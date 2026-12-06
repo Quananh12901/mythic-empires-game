@@ -224,7 +224,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
   herohall: {
     id: 'herohall',
     name: 'Đại sảnh anh hùng',
-    description: 'Nơi chiêu mộ và huấn luyện tướng. Hệ thống tướng sẽ mở ở giai đoạn sau.',
+    description: 'Nơi chiêu mộ, huấn luyện và nâng bậc cho các vị tướng của vương quốc.',
     category: 'utility',
     size: 4,
     texture: 'herohall',

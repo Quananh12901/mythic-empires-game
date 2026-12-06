@@ -417,14 +417,14 @@ export class BuildingView {
     const col = tierColor(tier);
     const g = this.badgeRing;
     g.clear();
-    g.fillStyle(0x0d1a33, 1).fillCircle(0, 0, 8.5);
-    g.lineStyle(2, col.main, 1).strokeCircle(0, 0, 8.5);
-    g.lineStyle(1, 0x000000, 0.55).strokeCircle(0, 0, 10);
+    g.fillStyle(0x0d1a33, 1).fillCircle(0, 0, 9.5);
+    g.lineStyle(2, col.main, 1).strokeCircle(0, 0, 9.5);
+    g.lineStyle(1, 0x000000, 0.55).strokeCircle(0, 0, 11);
     // Mỗi bậc thêm một chấm nhỏ dưới huy hiệu.
     for (let i = 0; i < tier; i++) {
-      const x = (i - (tier - 1) / 2) * 4.2;
-      g.fillStyle(0x0d1a33, 1).fillCircle(x, 11.5, 2.1);
-      g.fillStyle(col.main, 1).fillCircle(x, 11.5, 1.4);
+      const x = (i - (tier - 1) / 2) * 4.4;
+      g.fillStyle(0x0d1a33, 1).fillCircle(x, 12.8, 2.1);
+      g.fillStyle(col.main, 1).fillCircle(x, 12.8, 1.4);
     }
     this.badgeText?.setColor(col.css);
     if (pop && this.badge) {
@@ -441,14 +441,15 @@ export class BuildingView {
     const g = this.scene.add.graphics();
     this.badgeRing = g;
     this.badgeText = this.scene.add
-      .text(0, 0, '1', {
-        fontFamily: '"Be Vietnam Pro", sans-serif',
+      .text(0, 0.5, '1', {
+        fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
         fontStyle: '800',
-        fontSize: '11px',
+        fontSize: '10px',
         color: '#ffe49a',
+        align: 'center',
       })
+      .setOrigin(0.5, 0.5)
       .setResolution(4);
-    this.badgeText.setOrigin(0.5, digitOriginY(this.badgeText));
     this.badge = this.scene.add.container(0, 0, [g, this.badgeText]);
     this.overlay.add(this.badge);
   }
@@ -526,25 +527,4 @@ function formatShort(totalSeconds: number): string {
   const s = totalSeconds % 60;
   if (m >= 60) return `${Math.floor(m / 60)} giờ ${m % 60} phút`;
   return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s} giây`;
-}
-
-/**
- * Điểm neo dọc để tâm nét chữ số nằm đúng tâm vòng tròn.
- * Khung chữ của Phaser cao bằng ascent + descent của cả phông; phần ascent của Be Vietnam Pro
- * chừa chỗ cho dấu tiếng Việt nên neo 0.5 làm số tụt xuống dưới. Ở đây đo chiều cao thật của
- * chữ số (đứng trên đường cơ sở) rồi đặt tâm của nó vào giữa.
- */
-function digitOriginY(text: Phaser.GameObjects.Text): number {
-  const m = text.getTextMetrics();
-  const lineH = m.ascent + m.descent;
-  const ctx = text.context;
-  ctx.save();
-  ctx.font = `${text.style.fontStyle} ${text.style.fontSize} ${text.style.fontFamily}`;
-  const digit = ctx.measureText('0123456789').actualBoundingBoxAscent;
-  ctx.restore();
-  if (!lineH || !digit) return 0.5;
-  // Khung ảnh chữ có thêm padding trên dưới (mặc định 0); tính theo chiều cao hiển thị.
-  const top = text.padding.top ?? 0;
-  const baseline = top + m.ascent;
-  return (baseline - digit / 2) / (lineH + top + (text.padding.bottom ?? 0));
 }

@@ -8,7 +8,7 @@ import { FightFx } from '../battle/FightFx';
 import { createFightTextures } from '../battle/fightTextures';
 import { KaelRig } from '../battle/KaelRig';
 import { WukongRig } from '../battle/WukongRig';
-import { TROOP_DEFS } from '../config/army';
+import { civTroops, TROOP_DEFS } from '../config/army';
 import { textureFor } from '../config/buildings';
 import { CIVS } from '../config/civilizations';
 import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD } from '../config/defense';
@@ -186,7 +186,7 @@ export class DefenseScene extends Phaser.Scene {
       this.leader,
     );
     this.menu = new SummonMenu(this.hud.root, {
-      kinds: TROOP_DEFS.map((d) => d.kind),
+      kinds: (game().data.civ ? civTroops(game().data.civ!) : TROOP_DEFS).map((d) => d.kind),
       firstKey: 1,
       collapsible: false,
       cap: DEFENSE_MAX_TROOPS,
@@ -304,18 +304,20 @@ export class DefenseScene extends Phaser.Scene {
       if (tex) {
         const ctx = tex.getContext();
         const g = ctx.createLinearGradient(0, 0, 0, Hh);
-        g.addColorStop(0, '#3d5a2c');
+        g.addColorStop(0, 'rgba(42, 66, 30, 0)');
+        g.addColorStop(0.11, 'rgba(61, 90, 44, 0.96)');
+        g.addColorStop(0.22, '#3d5a2c');
         g.addColorStop(1, '#25381c');
         ctx.fillStyle = g;
         ctx.fillRect(0, 0, W, Hh);
-        // đường đất quái đi qua
-        const road = ctx.createLinearGradient(0, 60, 0, 280);
+        // đường đất quái đi qua (bắt đầu sau vùng chuyển mượt phía trên)
+        const road = ctx.createLinearGradient(0, 78, 0, 286);
         road.addColorStop(0, 'rgba(120,96,64,0)');
-        road.addColorStop(0.15, 'rgba(120,96,64,0.85)');
-        road.addColorStop(0.85, 'rgba(98,76,50,0.85)');
+        road.addColorStop(0.16, 'rgba(120,96,64,0.85)');
+        road.addColorStop(0.84, 'rgba(98,76,50,0.85)');
         road.addColorStop(1, 'rgba(98,76,50,0)');
         ctx.fillStyle = road;
-        ctx.fillRect(0, 60, W, 220);
+        ctx.fillRect(0, 78, W, 208);
         for (let i = 0; i < 1400; i++) {
           const light = Math.random() < 0.5;
           ctx.fillStyle = `rgba(${light ? '220,240,170' : '0,0,0'},${Math.random() * 0.08})`;
@@ -324,7 +326,7 @@ export class DefenseScene extends Phaser.Scene {
         tex.refresh();
       }
     }
-    this.add.image(-100, top, 'defense-floor').setOrigin(0, 0).setDepth(-10);
+    this.add.image(-100, top - 36, 'defense-floor').setOrigin(0, 0).setDepth(-10);
 
     // Thành: dùng tranh Thành chính theo bậc hiện tại.
     const key = textureFor('townhall', this.castleLevel);

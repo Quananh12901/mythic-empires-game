@@ -1,8 +1,10 @@
+import { TROOP_DEFS } from '../config/army';
+import { BUILDING_LIST, buildingImageUrl } from '../config/buildings';
 import { HEROES } from '../config/heroes';
 
 /**
  * Giữ các ảnh đã giải mã trong bộ nhớ để thẻ <img> cùng địa chỉ hiện ngay,
- * không phải chờ tải và giải mã khi mở Đại sảnh tướng lần đầu.
+ * không phải chờ tải và giải mã khi mở Đại sảnh tướng, Xây dựng hoặc Quân đoàn lần đầu.
  */
 const kept: HTMLImageElement[] = [];
 
@@ -15,12 +17,23 @@ function warm(src: string): Promise<void> {
   return img.decode().catch(() => undefined);
 }
 
-/** Tải trước chân dung 5 bậc và biểu tượng kỹ năng của mọi tướng. */
+/** Tải trước chân dung & kỹ năng tướng, ảnh công trình bậc I-II và icon toàn bộ lính. */
 export function preloadHeroArt(): Promise<void> {
   const urls = new Set<string>();
   for (const def of Object.values(HEROES)) {
     for (let t = 1; t <= 5; t++) urls.add(def.portrait(t));
     for (const s of def.skills) urls.add(s.icon);
+  }
+  for (const b of BUILDING_LIST) {
+    if (b.tiers?.length) {
+      urls.add(buildingImageUrl(b.tiers[0]));
+      if (b.tiers[1]) urls.add(buildingImageUrl(b.tiers[1]));
+    } else if (b.id !== 'wall') {
+      urls.add(buildingImageUrl(b.texture));
+    }
+  }
+  for (const t of TROOP_DEFS) {
+    urls.add(`assets/army/icon_${t.kind}.webp`);
   }
   return Promise.all([...urls].map(warm)).then(() => undefined);
 }

@@ -12,10 +12,11 @@
  * Thiếu tranh nào thì trò chơi dùng hình tạm (bóng Kael nhuộm màu, hiệu ứng vẽ bằng code).
  */
 
-export type ForestUnitId = 'wolf' | 'alphaWolf' | 'treantBoss';
+export type ForestUnitId = 'wolf' | 'alphaWolf' | 'treantBoss' | 'shadowSoldier' | 'shadowRunner' | 'shadowBrute';
 export type ForestSkillId = 'root_prison' | 'ancient_root_slam' | 'cursed_spore_bloom' | 'wrath_of_cursed_forest';
 
 export const FOREST_DIR = 'assets/enemies/forest';
+export const DEFENSE_DIR = 'assets/enemies/defense';
 /** Đuôi tệp được thử, theo thứ tự ưu tiên. */
 export const SHEET_EXTS = ['.webp', '.png'] as const;
 
@@ -85,11 +86,11 @@ export interface ForestUnitDef {
   fallback: { form: 't5' | 'dragon'; tint: number; scale: number };
 }
 
-const sheet = (unit: ForestUnitId, name: string, cols = 4, rows = 3): SheetDef => ({ path: `${FOREST_DIR}/${unit}/${name}`, cols, rows });
+const sheet = (unit: ForestUnitId, name: string, cols = 4, rows = 3, dir = FOREST_DIR): SheetDef => ({ path: `${dir}/${unit}/${name}`, cols, rows });
 
 /** Hai tấm cơ bản dùng chung cho mọi quái. */
-function baseSheets(unit: ForestUnitId): Record<string, SheetDef> {
-  return { base: sheet(unit, 'base'), extra: sheet(unit, 'extra') };
+function baseSheets(unit: ForestUnitId, dir = FOREST_DIR): Record<string, SheetDef> {
+  return { base: sheet(unit, 'base', 4, 3, dir), extra: sheet(unit, 'extra', 4, 3, dir) };
 }
 
 /** Nhịp khung lấy theo manifest.json của gói tranh. Sói: chạy 10 khung/giây. */
@@ -234,6 +235,72 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     attack: { duration: 444, hitAt: 222 },
     skills: TREANT_SKILLS,
     fallback: { form: 'dragon', tint: 0x7f9a46, scale: 1.45 },
+  },
+  shadowSoldier: {
+    id: 'shadowSoldier',
+    name: 'Bóng lính',
+    hpMult: 10,
+    atkMult: 0.15,
+    range: 70,
+    moveSpeed: 110,
+    attackInterval: 1250,
+    height: 1.0,
+    sheets: baseSheets('shadowSoldier', DEFENSE_DIR),
+    clips: {
+      idle: { sheet: 'base', start: 0, count: 4, fps: 6, loop: true },
+      run: { sheet: 'base', start: 4, count: 4, fps: 9, loop: true },
+      attack: { sheet: 'base', start: 8, count: 4, fps: 9, loop: false },
+      hurt: { sheet: 'extra', start: 0, count: 4, fps: 12, loop: false },
+      defeat: { sheet: 'extra', start: 4, count: 4, fps: 8, loop: false },
+      spawn: { sheet: 'none', start: 0, count: 1, fps: 10, loop: false },
+    },
+    attack: { duration: 440, hitAt: 220 },
+    skills: [],
+    fallback: { form: 't5', tint: 0x5d4b7a, scale: 1.0 },
+  },
+  shadowRunner: {
+    id: 'shadowRunner',
+    name: 'Bóng tốc',
+    hpMult: 7,
+    atkMult: 0.12,
+    range: 66,
+    moveSpeed: 180,
+    attackInterval: 1000,
+    height: 0.92,
+    sheets: baseSheets('shadowRunner', DEFENSE_DIR),
+    clips: {
+      idle: { sheet: 'base', start: 0, count: 4, fps: 7, loop: true },
+      run: { sheet: 'base', start: 4, count: 4, fps: 12, loop: true },
+      attack: { sheet: 'base', start: 8, count: 4, fps: 11, loop: false },
+      hurt: { sheet: 'extra', start: 0, count: 4, fps: 12, loop: false },
+      defeat: { sheet: 'extra', start: 4, count: 4, fps: 8, loop: false },
+      spawn: { sheet: 'none', start: 0, count: 1, fps: 10, loop: false },
+    },
+    attack: { duration: 360, hitAt: 180 },
+    skills: [],
+    fallback: { form: 't5', tint: 0x8a4fa8, scale: 0.9 },
+  },
+  shadowBrute: {
+    id: 'shadowBrute',
+    name: 'Bóng khổng lồ',
+    hpMult: 36,
+    atkMult: 0.25,
+    range: 86,
+    moveSpeed: 75,
+    attackInterval: 1600,
+    height: 1.48,
+    sheets: baseSheets('shadowBrute', DEFENSE_DIR),
+    clips: {
+      idle: { sheet: 'base', start: 0, count: 4, fps: 5, loop: true },
+      run: { sheet: 'base', start: 4, count: 4, fps: 6, loop: true },
+      attack: { sheet: 'base', start: 8, count: 4, fps: 7, loop: false },
+      hurt: { sheet: 'extra', start: 0, count: 4, fps: 10, loop: false },
+      defeat: { sheet: 'extra', start: 4, count: 4, fps: 7, loop: false },
+      spawn: { sheet: 'none', start: 0, count: 1, fps: 10, loop: false },
+    },
+    attack: { duration: 560, hitAt: 320 },
+    skills: [],
+    fallback: { form: 'dragon', tint: 0x4b2b63, scale: 1.35 },
   },
 };
 

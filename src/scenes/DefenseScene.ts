@@ -4,6 +4,8 @@ import { ArmyRenderer, preloadArmyAssets, type ArmySource, type TroopView } from
 import type { TroopVisualEvent } from '../battle/BattleSim';
 import { DefenseSim, type DefenseEvent, type DefenseUnit } from '../battle/DefenseSim';
 import { EnemyRig } from '../battle/EnemyRig';
+import { ensureForestSheets, SheetRig } from '../battle/SheetRig';
+import type { ForestUnitId } from '../config/forest';
 import { FightFx } from '../battle/FightFx';
 import { createFightTextures } from '../battle/fightTextures';
 import { KaelRig } from '../battle/KaelRig';
@@ -11,7 +13,7 @@ import { WukongRig } from '../battle/WukongRig';
 import { civTroops, TROOP_DEFS } from '../config/army';
 import { textureFor } from '../config/buildings';
 import { CIVS } from '../config/civilizations';
-import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD } from '../config/defense';
+import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD, type EnemyType } from '../config/defense';
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
 import { WUKONG_TUNING } from '../config/wukong';
 import { bus } from '../core/EventBus';
@@ -34,6 +36,12 @@ export interface DefenseData {
 }
 
 const ENEMY_BASE = 0.55;
+const DEFENSE_UNITS: ForestUnitId[] = ['shadowSoldier', 'shadowRunner', 'shadowBrute'];
+const ENEMY_SHEET: Record<EnemyType, { id: ForestUnitId; heightPx: number }> = {
+  grunt: { id: 'shadowSoldier', heightPx: 118 },
+  runner: { id: 'shadowRunner', heightPx: 106 },
+  brute: { id: 'shadowBrute', heightPx: 175 },
+};
 const POST_END_MS = 1400;
 /** Bề ngang sân nhìn thấy: màn hẹp và màn rộng. Camera đi theo tuyến giao tranh, kéo để xem chỗ khác. */
 const NARROW_VIEW_W = 580;
@@ -118,6 +126,7 @@ export class DefenseScene extends Phaser.Scene {
   private army!: ArmyRenderer;
   private adapter = new ArmyAdapter();
   private enemyRigs = new Map<number, EnemyRig>();
+  private sheetRigs = new Map<number, SheetRig>();
   private bars!: Phaser.GameObjects.Graphics;
   private arrowsGfx!: Phaser.GameObjects.Graphics;
   private arrows: { t: number; fromX: number; fromY: number; x: number; y: number }[] = [];
@@ -211,6 +220,7 @@ export class DefenseScene extends Phaser.Scene {
     });
     this.input.on('pointerup', () => (this.dragFrom = null));
 
+    ensureForestSheets(this, DEFENSE_UNITS, () => {});
     this.fit();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', () => this.cleanup());
@@ -229,6 +239,8 @@ export class DefenseScene extends Phaser.Scene {
     this.fx?.clear();
     this.enemyRigs.forEach((r) => r.destroy());
     this.enemyRigs.clear();
+    this.sheetRigs.forEach((r) => r.destroy());
+    this.sheetRigs.clear();
     this.kaelRig?.destroy();
     this.wkRig?.destroy();
   }
@@ -351,6 +363,8 @@ export class DefenseScene extends Phaser.Scene {
     this.army.reset();
     this.enemyRigs.forEach((r) => r.destroy());
     this.enemyRigs.clear();
+    this.sheetRigs.forEach((r) => r.destroy());
+    this.sheetRigs.clear();
     this.arrows = [];
     this.arrowsGfx.clear();
     this.bars.clear();
@@ -469,25 +483,54 @@ export class DefenseScene extends Phaser.Scene {
     for (const u of sim.units) {
       if (u.side !== 'enemy') continue;
       seen.add(u.id);
-      let rig = this.enemyRigs.get(u.id);
-      if (!rig) {
-        rig = new EnemyRig(this, ENEMY_BASE);
-        this.enemyRigs.set(u.id, rig);
-      }
       const acting = t >= u.actionStart && t < u.actionEnd;
-      rig.update({
-        look: u.look,
-        x: u.x,
-        y: u.y,
-        facing: u.facing,
-        time: t + u.id * 137,
-        moving: u.moving,
-        punchT: acting ? t - u.actionStart : -1,
-        hurt: Math.max(0, 1 - (t - u.hurtAt) / 180),
-        knock: 0,
-        alive: u.alive,
-        deadT: u.alive ? 0 : t - u.deadAt,
-      });
+      const spec = u.enemyType ? ENEMY_SHEET[u.enemyType] : null;
+      if (spec && SheetRig.available(spec.id)) {
+        // Nếu trước đó lỡ tạo EnemyRig tạm thì dọn đi.
+        const old = this.enemyRigs.get(u.id);
+        if (old) {
+          old.destroy();
+          this.enemyRigs.delete(u.id);
+        }
+        let srig = this.sheetRigs.get(u.id);
+        if (!srig) {
+          srig = new SheetRig(this, spec.id, spec.heightPx);
+          this.sheetRigs.set(u.id, srig);
+        }
+        srig.update({
+          x: u.x,
+          y: u.y,
+          facing: u.facing,
+          time: t + u.id * 137,
+          moving: u.moving,
+          alive: u.alive,
+          attackT: acting ? t - u.actionStart : -1,
+          skill: null,
+          hurtAge: t - u.hurtAt,
+          spawnT: t - u.born,
+          deadT: u.alive ? 0 : t - u.deadAt,
+          knock: 0,
+        });
+      } else {
+        let rig = this.enemyRigs.get(u.id);
+        if (!rig) {
+          rig = new EnemyRig(this, ENEMY_BASE);
+          this.enemyRigs.set(u.id, rig);
+        }
+        rig.update({
+          look: u.look,
+          x: u.x,
+          y: u.y,
+          facing: u.facing,
+          time: t + u.id * 137,
+          moving: u.moving,
+          punchT: acting ? t - u.actionStart : -1,
+          hurt: Math.max(0, 1 - (t - u.hurtAt) / 180),
+          knock: 0,
+          alive: u.alive,
+          deadT: u.alive ? 0 : t - u.deadAt,
+        });
+      }
       if (u.alive) {
         const bw = u.enemyType === 'brute' ? 60 : 40;
         const bx = u.x - bw / 2;
@@ -500,6 +543,12 @@ export class DefenseScene extends Phaser.Scene {
       if (!seen.has(id)) {
         rig.destroy();
         this.enemyRigs.delete(id);
+      }
+    }
+    for (const [id, rig] of this.sheetRigs) {
+      if (!seen.has(id)) {
+        rig.destroy();
+        this.sheetRigs.delete(id);
       }
     }
   }

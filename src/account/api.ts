@@ -1,0 +1,65 @@
+/**
+ * Gọi máy chủ tài khoản (/api/*, hàm Netlify trong netlify/functions/api.mts).
+ * Lỗi trả về có `status` để nơi gọi phân biệt sai mật khẩu, hết phiên, trùng tiến trình hay mất mạng.
+ */
+import type { SaveData } from '../core/types';
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    /** 0 nghĩa là không tới được máy chủ. */
+    readonly status: number,
+    readonly body: Record<string, unknown> = {},
+  ) {
+    super(message);
+  }
+}
+
+const API = 'api';
+
+async function request<T>(path: string, init: { method?: string; body?: unknown; token?: string; keepalive?: boolean } = {}): Promise<T> {
+  const headers: Record<string, string> = {};
+  if (init.body !== undefined) headers['content-type'] = 'application/json';
+  if (init.token) headers.authorization = `Bearer ${init.token}`;
+  let res: Response;
+  try {
+    res = await fetch(`${API}/${path}`, {
+      method: init.method ?? 'GET',
+      headers,
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      keepalive: init.keepalive,
+      cache: 'no-store',
+    });
+  } catch {
+    throw new ApiError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại', 0);
+  }
+  let data: Record<string, unknown> = {};
+  try {
+    data = await res.json();
+  } catch {
+    // Máy chủ trả trang lỗi thay vì JSON (ví dụ chạy `npm run dev` không có hàm Netlify).
+    if (!res.ok) throw new ApiError('Máy chủ tài khoản chưa chạy. Mở trò chơi qua Netlify để đăng nhập', res.status);
+  }
+  if (!res.ok) throw new ApiError(typeof data.error === 'string' ? data.error : `Lỗi máy chủ (${res.status})`, res.status, data);
+  return data as T;
+}
+
+export interface AuthResult {
+  token: string;
+  username: string;
+}
+
+export interface RemoteSave {
+  save: SaveData | null;
+  updatedAt: number;
+}
+
+export const accountApi = {
+  register: (username: string, password: string) => request<AuthResult>('register', { method: 'POST', body: { username, password } }),
+  login: (username: string, password: string) => request<AuthResult>('login', { method: 'POST', body: { username, password } }),
+  me: (token: string) => request<{ username: string }>('me', { token }),
+  logout: (token: string) => request<{ ok: boolean }>('logout', { method: 'POST', token }),
+  getSave: (token: string) => request<RemoteSave>('save', { token }),
+  putSave: (token: string, save: SaveData, keepalive = false) =>
+    request<{ updatedAt: number }>('save', { method: 'PUT', token, body: { save }, keepalive }),
+};

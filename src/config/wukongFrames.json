@@ -1,0 +1,870 @@
+{
+ "cell": 256,
+ "tiers": {
+  "1": {
+   "source": "assets-src/heroes/wukong_tier1.png",
+   "frames": {
+    "idle0": {
+     "w": 233,
+     "h": 169,
+     "anchorX": 127.0,
+     "anchorY": 167.0,
+     "grounded": true
+    },
+    "idle1": {
+     "w": 225,
+     "h": 197,
+     "anchorX": 123.0,
+     "anchorY": 193.0,
+     "grounded": true
+    },
+    "idle2": {
+     "w": 199,
+     "h": 191,
+     "anchorX": 123.0,
+     "anchorY": 189.0,
+     "grounded": true
+    },
+    "idle3": {
+     "w": 238,
+     "h": 192,
+     "anchorX": 133.0,
+     "anchorY": 189.0,
+     "grounded": true
+    },
+    "run0": {
+     "w": 243,
+     "h": 171,
+     "anchorX": 131.5,
+     "anchorY": 167.0,
+     "grounded": true
+    },
+    "run1": {
+     "w": 237,
+     "h": 201,
+     "anchorX": 128.5,
+     "anchorY": 196.5,
+     "grounded": false
+    },
+    "run2": {
+     "w": 247,
+     "h": 181,
+     "anchorX": 135.5,
+     "anchorY": 178.5,
+     "grounded": false
+    },
+    "run3": {
+     "w": 216,
+     "h": 162,
+     "anchorX": 130.5,
+     "anchorY": 160.0,
+     "grounded": true
+    },
+    "cloud0": {
+     "w": 204,
+     "h": 188,
+     "anchorX": 113.5,
+     "anchorY": 193.0,
+     "grounded": false
+    },
+    "cloud1": {
+     "w": 216,
+     "h": 239,
+     "anchorX": 121.5,
+     "anchorY": 245.0,
+     "grounded": false
+    },
+    "cloud2": {
+     "w": 237,
+     "h": 251,
+     "anchorX": 117.5,
+     "anchorY": 251.0,
+     "grounded": false
+    },
+    "cloud3": {
+     "w": 224,
+     "h": 175,
+     "anchorX": 115.5,
+     "anchorY": 179.0,
+     "grounded": false
+    },
+    "attack0": {
+     "w": 177,
+     "h": 151,
+     "anchorX": 104.0,
+     "anchorY": 146.0,
+     "grounded": true
+    },
+    "attack1": {
+     "w": 274,
+     "h": 149,
+     "anchorX": 132.0,
+     "anchorY": 145.0,
+     "grounded": true
+    },
+    "attack2": {
+     "w": 261,
+     "h": 196,
+     "anchorX": 117.0,
+     "anchorY": 192.0,
+     "grounded": true
+    },
+    "attack3": {
+     "w": 246,
+     "h": 147,
+     "anchorX": 106.0,
+     "anchorY": 140.0,
+     "grounded": true
+    },
+    "spin0": {
+     "w": 200,
+     "h": 192,
+     "anchorX": 107.0,
+     "anchorY": 190.0,
+     "grounded": false
+    },
+    "spin1": {
+     "w": 222,
+     "h": 191,
+     "anchorX": 123.0,
+     "anchorY": 189.0,
+     "grounded": false
+    },
+    "spin2": {
+     "w": 243,
+     "h": 210,
+     "anchorX": 124.0,
+     "anchorY": 208.0,
+     "grounded": false
+    },
+    "spin3": {
+     "w": 238,
+     "h": 155,
+     "anchorX": 119.0,
+     "anchorY": 153.0,
+     "grounded": true
+    },
+    "ultimate0": {
+     "w": 212,
+     "h": 164,
+     "anchorX": 112.5,
+     "anchorY": 161.0,
+     "grounded": true
+    },
+    "ultimate1": {
+     "w": 249,
+     "h": 182,
+     "anchorX": 131.5,
+     "anchorY": 178.0,
+     "grounded": true
+    },
+    "ultimate2": {
+     "w": 276,
+     "h": 290,
+     "anchorX": 144.5,
+     "anchorY": 263.0,
+     "grounded": false
+    },
+    "ultimate3": {
+     "w": 228,
+     "h": 168,
+     "anchorX": 106.5,
+     "anchorY": 164.0,
+     "grounded": true
+    }
+   }
+  },
+  "2": {
+   "source": "assets-src/heroes/wukong_tier2.webp",
+   "frames": {
+    "idle0": {
+     "w": 234,
+     "h": 167,
+     "anchorX": 130.0,
+     "anchorY": 165.0,
+     "grounded": true
+    },
+    "idle1": {
+     "w": 224,
+     "h": 186,
+     "anchorX": 123.0,
+     "anchorY": 182.0,
+     "grounded": true
+    },
+    "idle2": {
+     "w": 202,
+     "h": 179,
+     "anchorX": 125.0,
+     "anchorY": 177.0,
+     "grounded": true
+    },
+    "idle3": {
+     "w": 238,
+     "h": 184,
+     "anchorX": 132.0,
+     "anchorY": 181.0,
+     "grounded": true
+    },
+    "run0": {
+     "w": 253,
+     "h": 173,
+     "anchorX": 137.0,
+     "anchorY": 167.0,
+     "grounded": true
+    },
+    "run1": {
+     "w": 238,
+     "h": 195,
+     "anchorX": 124.0,
+     "anchorY": 188.0,
+     "grounded": false
+    },
+    "run2": {
+     "w": 247,
+     "h": 185,
+     "anchorX": 130.0,
+     "anchorY": 180.0,
+     "grounded": false
+    },
+    "run3": {
+     "w": 219,
+     "h": 155,
+     "anchorX": 128.0,
+     "anchorY": 152.0,
+     "grounded": true
+    },
+    "cloud0": {
+     "w": 208,
+     "h": 176,
+     "anchorX": 112.5,
+     "anchorY": 189.0,
+     "grounded": false
+    },
+    "cloud1": {
+     "w": 221,
+     "h": 243,
+     "anchorX": 124.5,
+     "anchorY": 256.0,
+     "grounded": false
+    },
+    "cloud2": {
+     "w": 242,
+     "h": 265,
+     "anchorX": 115.5,
+     "anchorY": 265.0,
+     "grounded": false
+    },
+    "cloud3": {
+     "w": 223,
+     "h": 171,
+     "anchorX": 111.5,
+     "anchorY": 185.0,
+     "grounded": false
+    },
+    "attack0": {
+     "w": 178,
+     "h": 149,
+     "anchorX": 104.5,
+     "anchorY": 142.0,
+     "grounded": true
+    },
+    "attack1": {
+     "w": 275,
+     "h": 148,
+     "anchorX": 131.5,
+     "anchorY": 143.0,
+     "grounded": true
+    },
+    "attack2": {
+     "w": 263,
+     "h": 209,
+     "anchorX": 117.5,
+     "anchorY": 202.0,
+     "grounded": true
+    },
+    "attack3": {
+     "w": 255,
+     "h": 141,
+     "anchorX": 114.5,
+     "anchorY": 131.0,
+     "grounded": true
+    },
+    "spin0": {
+     "w": 201,
+     "h": 192,
+     "anchorX": 108.5,
+     "anchorY": 188.0,
+     "grounded": false
+    },
+    "spin1": {
+     "w": 225,
+     "h": 191,
+     "anchorX": 123.5,
+     "anchorY": 188.0,
+     "grounded": false
+    },
+    "spin2": {
+     "w": 253,
+     "h": 222,
+     "anchorX": 126.5,
+     "anchorY": 216.0,
+     "grounded": false
+    },
+    "spin3": {
+     "w": 247,
+     "h": 151,
+     "anchorX": 124.5,
+     "anchorY": 148.0,
+     "grounded": true
+    },
+    "ultimate0": {
+     "w": 216,
+     "h": 162,
+     "anchorX": 112.5,
+     "anchorY": 155.0,
+     "grounded": true
+    },
+    "ultimate1": {
+     "w": 266,
+     "h": 186,
+     "anchorX": 133.5,
+     "anchorY": 181.0,
+     "grounded": true
+    },
+    "ultimate2": {
+     "w": 526,
+     "h": 298,
+     "anchorX": 392.5,
+     "anchorY": 267.0,
+     "grounded": false
+    },
+    "ultimate3": {
+     "w": 234,
+     "h": 166,
+     "anchorX": 108.5,
+     "anchorY": 158.0,
+     "grounded": true
+    }
+   }
+  },
+  "3": {
+   "source": "assets-src/heroes/wukong_tier3.png",
+   "frames": {
+    "idle0": {
+     "w": 236,
+     "h": 217,
+     "anchorX": 133.0,
+     "anchorY": 215.0,
+     "grounded": true
+    },
+    "idle1": {
+     "w": 229,
+     "h": 228,
+     "anchorX": 124.0,
+     "anchorY": 225.0,
+     "grounded": true
+    },
+    "idle2": {
+     "w": 205,
+     "h": 230,
+     "anchorX": 125.0,
+     "anchorY": 228.0,
+     "grounded": true
+    },
+    "idle3": {
+     "w": 238,
+     "h": 226,
+     "anchorX": 130.0,
+     "anchorY": 223.0,
+     "grounded": true
+    },
+    "run0": {
+     "w": 251,
+     "h": 214,
+     "anchorX": 139.0,
+     "anchorY": 211.0,
+     "grounded": true
+    },
+    "run1": {
+     "w": 237,
+     "h": 222,
+     "anchorX": 126.0,
+     "anchorY": 218.0,
+     "grounded": false
+    },
+    "run2": {
+     "w": 244,
+     "h": 216,
+     "anchorX": 131.0,
+     "anchorY": 213.0,
+     "grounded": false
+    },
+    "run3": {
+     "w": 217,
+     "h": 192,
+     "anchorX": 127.0,
+     "anchorY": 189.0,
+     "grounded": true
+    },
+    "cloud0": {
+     "w": 207,
+     "h": 231,
+     "anchorX": 114.0,
+     "anchorY": 232.0,
+     "grounded": false
+    },
+    "cloud1": {
+     "w": 213,
+     "h": 243,
+     "anchorX": 117.0,
+     "anchorY": 246.0,
+     "grounded": false
+    },
+    "cloud2": {
+     "w": 239,
+     "h": 255,
+     "anchorX": 114.0,
+     "anchorY": 255.0,
+     "grounded": false
+    },
+    "cloud3": {
+     "w": 219,
+     "h": 217,
+     "anchorX": 109.0,
+     "anchorY": 218.0,
+     "grounded": false
+    },
+    "attack0": {
+     "w": 180,
+     "h": 202,
+     "anchorX": 107.0,
+     "anchorY": 196.0,
+     "grounded": true
+    },
+    "attack1": {
+     "w": 274,
+     "h": 196,
+     "anchorX": 133.0,
+     "anchorY": 190.0,
+     "grounded": true
+    },
+    "attack2": {
+     "w": 262,
+     "h": 203,
+     "anchorX": 120.0,
+     "anchorY": 197.0,
+     "grounded": true
+    },
+    "attack3": {
+     "w": 247,
+     "h": 189,
+     "anchorX": 109.0,
+     "anchorY": 182.0,
+     "grounded": true
+    },
+    "spin0": {
+     "w": 201,
+     "h": 214,
+     "anchorX": 111.0,
+     "anchorY": 209.0,
+     "grounded": false
+    },
+    "spin1": {
+     "w": 222,
+     "h": 213,
+     "anchorX": 125.0,
+     "anchorY": 210.0,
+     "grounded": false
+    },
+    "spin2": {
+     "w": 248,
+     "h": 220,
+     "anchorX": 127.0,
+     "anchorY": 215.0,
+     "grounded": false
+    },
+    "spin3": {
+     "w": 237,
+     "h": 181,
+     "anchorX": 118.0,
+     "anchorY": 178.0,
+     "grounded": true
+    },
+    "ultimate0": {
+     "w": 216,
+     "h": 211,
+     "anchorX": 113.5,
+     "anchorY": 205.0,
+     "grounded": true
+    },
+    "ultimate1": {
+     "w": 249,
+     "h": 205,
+     "anchorX": 127.5,
+     "anchorY": 202.0,
+     "grounded": true
+    },
+    "ultimate2": {
+     "w": 274,
+     "h": 293,
+     "anchorX": 138.5,
+     "anchorY": 267.0,
+     "grounded": false
+    },
+    "ultimate3": {
+     "w": 229,
+     "h": 205,
+     "anchorX": 103.5,
+     "anchorY": 195.0,
+     "grounded": true
+    }
+   }
+  },
+  "4": {
+   "source": "assets-src/heroes/wukong_tier4.webp",
+   "frames": {
+    "idle0": {
+     "w": 232,
+     "h": 207,
+     "anchorX": 119.5,
+     "anchorY": 204.0,
+     "grounded": true
+    },
+    "idle1": {
+     "w": 242,
+     "h": 208,
+     "anchorX": 128.5,
+     "anchorY": 206.0,
+     "grounded": true
+    },
+    "idle2": {
+     "w": 219,
+     "h": 207,
+     "anchorX": 128.5,
+     "anchorY": 205.0,
+     "grounded": true
+    },
+    "idle3": {
+     "w": 240,
+     "h": 208,
+     "anchorX": 126.5,
+     "anchorY": 206.0,
+     "grounded": true
+    },
+    "run0": {
+     "w": 241,
+     "h": 204,
+     "anchorX": 117.5,
+     "anchorY": 201.0,
+     "grounded": true
+    },
+    "run1": {
+     "w": 249,
+     "h": 208,
+     "anchorX": 124.5,
+     "anchorY": 205.5,
+     "grounded": false
+    },
+    "run2": {
+     "w": 250,
+     "h": 204,
+     "anchorX": 122.5,
+     "anchorY": 202.5,
+     "grounded": false
+    },
+    "run3": {
+     "w": 226,
+     "h": 193,
+     "anchorX": 122.5,
+     "anchorY": 190.0,
+     "grounded": true
+    },
+    "cloud0": {
+     "w": 205,
+     "h": 222,
+     "anchorX": 106.0,
+     "anchorY": 224.0,
+     "grounded": false
+    },
+    "cloud1": {
+     "w": 211,
+     "h": 238,
+     "anchorX": 108.0,
+     "anchorY": 243.0,
+     "grounded": false
+    },
+    "cloud2": {
+     "w": 263,
+     "h": 252,
+     "anchorX": 134.0,
+     "anchorY": 253.0,
+     "grounded": false
+    },
+    "cloud3": {
+     "w": 225,
+     "h": 225,
+     "anchorX": 105.0,
+     "anchorY": 225.0,
+     "grounded": false
+    },
+    "attack0": {
+     "w": 180,
+     "h": 193,
+     "anchorX": 95.0,
+     "anchorY": 190.0,
+     "grounded": true
+    },
+    "attack1": {
+     "w": 271,
+     "h": 188,
+     "anchorX": 122.0,
+     "anchorY": 185.0,
+     "grounded": true
+    },
+    "attack2": {
+     "w": 266,
+     "h": 195,
+     "anchorX": 116.0,
+     "anchorY": 192.0,
+     "grounded": true
+    },
+    "attack3": {
+     "w": 237,
+     "h": 188,
+     "anchorX": 97.0,
+     "anchorY": 183.0,
+     "grounded": true
+    },
+    "spin0": {
+     "w": 201,
+     "h": 206,
+     "anchorX": 103.5,
+     "anchorY": 204.0,
+     "grounded": false
+    },
+    "spin1": {
+     "w": 217,
+     "h": 208,
+     "anchorX": 114.5,
+     "anchorY": 207.0,
+     "grounded": false
+    },
+    "spin2": {
+     "w": 244,
+     "h": 219,
+     "anchorX": 120.5,
+     "anchorY": 216.0,
+     "grounded": false
+    },
+    "spin3": {
+     "w": 234,
+     "h": 178,
+     "anchorX": 108.5,
+     "anchorY": 175.0,
+     "grounded": true
+    },
+    "ultimate0": {
+     "w": 204,
+     "h": 196,
+     "anchorX": 106.0,
+     "anchorY": 194.0,
+     "grounded": true
+    },
+    "ultimate1": {
+     "w": 250,
+     "h": 200,
+     "anchorX": 125.0,
+     "anchorY": 196.0,
+     "grounded": true
+    },
+    "ultimate2": {
+     "w": 269,
+     "h": 288,
+     "anchorX": 133.0,
+     "anchorY": 258.0,
+     "grounded": false
+    },
+    "ultimate3": {
+     "w": 229,
+     "h": 196,
+     "anchorX": 101.0,
+     "anchorY": 193.0,
+     "grounded": true
+    }
+   }
+  },
+  "5": {
+   "source": "assets-src/heroes/wukong_tier5.webp",
+   "frames": {
+    "idle0": {
+     "w": 237,
+     "h": 197,
+     "anchorX": 136.0,
+     "anchorY": 194.0,
+     "grounded": true
+    },
+    "idle1": {
+     "w": 228,
+     "h": 218,
+     "anchorX": 130.0,
+     "anchorY": 216.0,
+     "grounded": true
+    },
+    "idle2": {
+     "w": 210,
+     "h": 206,
+     "anchorX": 131.0,
+     "anchorY": 204.0,
+     "grounded": true
+    },
+    "idle3": {
+     "w": 244,
+     "h": 216,
+     "anchorX": 131.0,
+     "anchorY": 214.0,
+     "grounded": true
+    },
+    "run0": {
+     "w": 253,
+     "h": 195,
+     "anchorX": 142.0,
+     "anchorY": 190.0,
+     "grounded": true
+    },
+    "run1": {
+     "w": 238,
+     "h": 215,
+     "anchorX": 130.0,
+     "anchorY": 208.0,
+     "grounded": false
+    },
+    "run2": {
+     "w": 247,
+     "h": 206,
+     "anchorX": 136.0,
+     "anchorY": 199.0,
+     "grounded": false
+    },
+    "run3": {
+     "w": 214,
+     "h": 189,
+     "anchorX": 129.0,
+     "anchorY": 184.0,
+     "grounded": true
+    },
+    "cloud0": {
+     "w": 207,
+     "h": 220,
+     "anchorX": 115.0,
+     "anchorY": 223.0,
+     "grounded": false
+    },
+    "cloud1": {
+     "w": 223,
+     "h": 243,
+     "anchorX": 128.0,
+     "anchorY": 245.0,
+     "grounded": false
+    },
+    "cloud2": {
+     "w": 251,
+     "h": 254,
+     "anchorX": 131.0,
+     "anchorY": 255.0,
+     "grounded": false
+    },
+    "cloud3": {
+     "w": 221,
+     "h": 210,
+     "anchorX": 113.0,
+     "anchorY": 210.0,
+     "grounded": false
+    },
+    "attack0": {
+     "w": 180,
+     "h": 186,
+     "anchorX": 108.5,
+     "anchorY": 181.0,
+     "grounded": true
+    },
+    "attack1": {
+     "w": 275,
+     "h": 181,
+     "anchorX": 134.5,
+     "anchorY": 177.0,
+     "grounded": true
+    },
+    "attack2": {
+     "w": 259,
+     "h": 197,
+     "anchorX": 118.5,
+     "anchorY": 192.0,
+     "grounded": true
+    },
+    "attack3": {
+     "w": 247,
+     "h": 176,
+     "anchorX": 109.5,
+     "anchorY": 171.0,
+     "grounded": true
+    },
+    "spin0": {
+     "w": 202,
+     "h": 208,
+     "anchorX": 110.0,
+     "anchorY": 205.0,
+     "grounded": false
+    },
+    "spin1": {
+     "w": 224,
+     "h": 210,
+     "anchorX": 123.0,
+     "anchorY": 207.0,
+     "grounded": false
+    },
+    "spin2": {
+     "w": 255,
+     "h": 214,
+     "anchorX": 126.0,
+     "anchorY": 211.0,
+     "grounded": false
+    },
+    "spin3": {
+     "w": 239,
+     "h": 173,
+     "anchorX": 118.0,
+     "anchorY": 168.0,
+     "grounded": true
+    },
+    "ultimate0": {
+     "w": 212,
+     "h": 188,
+     "anchorX": 116.0,
+     "anchorY": 185.0,
+     "grounded": true
+    },
+    "ultimate1": {
+     "w": 252,
+     "h": 191,
+     "anchorX": 133.0,
+     "anchorY": 186.0,
+     "grounded": true
+    },
+    "ultimate2": {
+     "w": 277,
+     "h": 292,
+     "anchorX": 144.0,
+     "anchorY": 264.0,
+     "grounded": false
+    },
+    "ultimate3": {
+     "w": 238,
+     "h": 199,
+     "anchorX": 106.0,
+     "anchorY": 194.0,
+     "grounded": true
+    }
+   }
+  }
+ }
+}

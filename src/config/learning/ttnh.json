@@ -1,0 +1,3556 @@
+{
+ "source": "Ôn thi Tiền tệ, Ngân hàng và Fintech",
+ "importedAt": "2026-12-05",
+ "chapters": [
+  {
+   "id": 1,
+   "title": "Sự phát triển của tiền",
+   "questions": [
+    {
+     "id": "c1q01",
+     "q": "Theo Mishkin (2019), tiền là gì?",
+     "options": [
+      "Tài sản được chấp nhận rộng rãi để thanh toán hàng hóa, dịch vụ hoặc trả nợ",
+      "Tổng thu nhập của một người trong một thời kỳ",
+      "Toàn bộ của cải mà một người sở hữu",
+      "Lượng vàng do ngân hàng trung ương nắm giữ"
+     ],
+     "answer": 0,
+     "explain": "Mishkin định nghĩa tiền theo khả năng được chấp nhận trong thanh toán. Thu nhập là dòng, của cải là tổng tài sản, đều không phải tiền.",
+     "level": 1,
+     "src": "1.1 Khái niệm tiền"
+    },
+    {
+     "id": "c1q02",
+     "q": "Theo Marx, tiền tệ là hàng hóa đặc biệt, độc quyền giữ vai trò gì?",
+     "options": [
+      "Công cụ đầu tư sinh lời",
+      "Vật ngang giá chung",
+      "Phương tiện tích lũy vàng",
+      "Công cụ của chính sách tài khóa"
+     ],
+     "answer": 1,
+     "explain": "Marx (1962): tiền tệ độc quyền giữ vai trò vật ngang giá chung phục vụ trao đổi và lưu thông hàng hóa.",
+     "level": 1,
+     "src": "1.1 Khái niệm tiền"
+    },
+    {
+     "id": "c1q03",
+     "q": "Giá trị tài sản thuần (Net worth) được tính bằng:",
+     "options": [
+      "Tổng tài sản + Nợ phải trả",
+      "Tiền mặt + Tiền gửi",
+      "Tổng tài sản − Nợ phải trả",
+      "Thu nhập − Chi tiêu"
+     ],
+     "answer": 2,
+     "explain": "Net worth = Total asset − Liability. Đây là khái niệm của cải, khác với tiền.",
+     "level": 1,
+     "src": "1.1 Khái niệm tiền"
+    },
+    {
+     "id": "c1q04",
+     "q": "Một người có nhà 3 tỷ, xe 500 triệu, tiền gửi 200 triệu và nợ vay 1 tỷ. Giá trị tài sản thuần là bao nhiêu?",
+     "options": [
+      "2,7 tỷ",
+      "3,7 tỷ",
+      "4,7 tỷ",
+      "1,7 tỷ"
+     ],
+     "answer": 0,
+     "explain": "Tổng tài sản = 3 + 0,5 + 0,2 = 3,7 tỷ. Trừ nợ 1 tỷ còn 2,7 tỷ.",
+     "level": 2,
+     "src": "1.1 Khái niệm tiền"
+    },
+    {
+     "id": "c1q05",
+     "q": "Tiền gồm mấy chức năng theo bài giảng?",
+     "options": [
+      "2",
+      "4",
+      "5",
+      "3"
+     ],
+     "answer": 3,
+     "explain": "Ba chức năng: phương tiện trao đổi, đơn vị đo lường giá trị, lưu giữ giá trị.",
+     "level": 1,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "c1q06",
+     "q": "Niêm yết \"Rolls‑Royce Boat Tail giá 28 triệu USD\" thể hiện chức năng nào của tiền?",
+     "options": [
+      "Phương tiện trao đổi",
+      "Đơn vị đo lường giá trị",
+      "Lưu giữ giá trị",
+      "Phương tiện thanh toán quốc tế"
+     ],
+     "answer": 1,
+     "explain": "Dùng tiền để biểu thị giá cả là chức năng đơn vị đo lường giá trị (Unit of Account).",
+     "level": 1,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "c1q07",
+     "q": "Bạn cất 10 triệu đồng tiền lương để tháng sau mua laptop. Tiền đang thực hiện chức năng nào?",
+     "options": [
+      "Lưu giữ giá trị",
+      "Đơn vị đo lường giá trị",
+      "Phương tiện trao đổi",
+      "Vật ngang giá chung"
+     ],
+     "answer": 0,
+     "explain": "Giữ tiền để dùng trong tương lai là chức năng lưu giữ giá trị (Store of Value).",
+     "level": 1,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "c1q08",
+     "q": "Chức năng phương tiện trao đổi giúp nền kinh tế tránh được vấn đề gì?",
+     "options": [
+      "Lạm phát",
+      "Thất nghiệp",
+      "Sự trùng khớp nhu cầu kép của trao đổi hàng đổi hàng",
+      "Thâm hụt ngân sách"
+     ],
+     "answer": 2,
+     "explain": "Khi có tiền làm trung gian, người bán không cần tìm đúng người vừa có hàng mình cần vừa cần hàng mình có.",
+     "level": 2,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "c1q09",
+     "q": "Lạm phát cao làm suy yếu chức năng nào của tiền rõ rệt nhất?",
+     "options": [
+      "Phương tiện trao đổi",
+      "Vật ngang giá chung",
+      "Đơn vị đo lường giá trị",
+      "Lưu giữ giá trị"
+     ],
+     "answer": 3,
+     "explain": "Lạm phát làm sức mua của tiền giảm theo thời gian, nên tiền giữ giá trị kém đi.",
+     "level": 2,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "c1q10",
+     "q": "Hóa tệ là loại tiền có đặc điểm nào?",
+     "options": [
+      "Có giá trị nội tại",
+      "Chỉ có giá trị nhờ luật pháp",
+      "Chỉ tồn tại dưới dạng điện tử",
+      "Do ngân hàng thương mại phát hành"
+     ],
+     "answer": 0,
+     "explain": "Giá trị của hóa tệ dựa trên cả sự chấp nhận xã hội và giá trị thực tế của chính nó.",
+     "level": 1,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "c1q11",
+     "q": "Ở La Mã cổ đại, vật nào từng được dùng làm hóa tệ?",
+     "options": [
+      "Vỏ sò",
+      "Muối",
+      "Trà",
+      "Thuốc lá"
+     ],
+     "answer": 1,
+     "explain": "Bài giảng: La Mã dùng muối; châu Phi dùng vỏ sò; Trung Quốc dùng trà; Mỹ dùng thuốc lá.",
+     "level": 1,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "c1q12",
+     "q": "Ghép đúng: hóa tệ phi kim loại ở Trung Quốc là gì?",
+     "options": [
+      "Da thú",
+      "Súc vật",
+      "Trà",
+      "Muối"
+     ],
+     "answer": 2,
+     "explain": "Ấn Độ dùng súc vật; Trung Quốc dùng trà; Bắc Mỹ dùng da thú; La Mã dùng muối.",
+     "level": 2,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "c1q13",
+     "q": "Đâu KHÔNG phải bất lợi của hóa tệ phi kim loại?",
+     "options": [
+      "Dễ hư hỏng",
+      "Khó chia nhỏ thành đơn vị",
+      "Không có tính đồng nhất",
+      "Có giá trị nội tại"
+     ],
+     "answer": 3,
+     "explain": "Có giá trị nội tại là đặc điểm chung của hóa tệ, không phải bất lợi. Ba phương án còn lại đều là bất lợi được nêu.",
+     "level": 2,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "c1q14",
+     "q": "Nhược điểm của hóa tệ kim loại là:",
+     "options": [
+      "Dễ hư hỏng theo thời gian",
+      "Không đồng nhất",
+      "Tính khan hiếm và khó vận chuyển khối lượng lớn",
+      "Không thể chia nhỏ"
+     ],
+     "answer": 2,
+     "explain": "Kim loại bền, đồng nhất, dễ chia, nhưng khan hiếm, nặng khi số lượng lớn, nguy hiểm khi cất trữ và khó dùng cho giao dịch siêu nhỏ.",
+     "level": 2,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "c1q15",
+     "q": "Vì sao vàng và bạc được ưa chuộng làm tiền?",
+     "options": [
+      "Vì do nhà nước quy định",
+      "Vì là kim loại quý, chỉ cần lượng nhỏ cũng đại diện cho giá trị lớn",
+      "Vì có thể in thêm dễ dàng",
+      "Vì không bao giờ khan hiếm"
+     ],
+     "answer": 1,
+     "explain": "Giá trị cao trên một đơn vị khối lượng giúp vàng, bạc thuận tiện cho trao đổi.",
+     "level": 1,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "c1q16",
+     "q": "Giá trị của tiền pháp định chủ yếu đến từ đâu?",
+     "options": [
+      "Lượng vàng bảo chứng",
+      "Chi phí in tiền",
+      "Lòng tin của người dân vào chính phủ phát hành",
+      "Giá trị của giấy và kim loại làm tiền"
+     ],
+     "answer": 2,
+     "explain": "Tiền pháp định không có giá trị nội tại đáng kể. Người dân chấp nhận vì tin vào chính phủ phát hành.",
+     "level": 1,
+     "src": "1.3.2 Tiền pháp định"
+    },
+    {
+     "id": "c1q17",
+     "q": "Phát biểu nào đúng về tiền pháp định?",
+     "options": [
+      "Giá trị nội tại lớn hơn giá trị danh nghĩa",
+      "Giá trị nội tại nhỏ hơn giá trị danh nghĩa",
+      "Giá trị nội tại bằng giá trị danh nghĩa",
+      "Không được dùng để trả nợ"
+     ],
+     "answer": 1,
+     "explain": "Tờ 500.000đ có giá trị vật liệu rất nhỏ so với mệnh giá. Tiền pháp định được dùng cả để thanh toán nợ.",
+     "level": 2,
+     "src": "1.3.2 Tiền pháp định"
+    },
+    {
+     "id": "c1q18",
+     "q": "Rủi ro tiêu biểu của tiền pháp định là:",
+     "options": [
+      "Rủi ro lạm phát",
+      "Dễ hư hỏng như hóa tệ phi kim loại",
+      "Không thể chia nhỏ",
+      "Khan hiếm như vàng"
+     ],
+     "answer": 0,
+     "explain": "Chính phủ có thể tăng lượng tiền, nên tiền pháp định gắn với rủi ro lạm phát.",
+     "level": 1,
+     "src": "1.3.2 Tiền pháp định"
+    },
+    {
+     "id": "c1q19",
+     "q": "Ưu điểm nào của tiền pháp định giúp chính phủ điều hành kinh tế?",
+     "options": [
+      "Có giá trị nội tại cao",
+      "Không bị ảnh hưởng bởi kinh tế toàn cầu",
+      "Có thể thay đổi lượng tiền lưu thông để đáp ứng nhu cầu kinh tế",
+      "Không cần lòng tin của người dân"
+     ],
+     "answer": 2,
+     "explain": "Đây là ưu điểm được nêu. Hai phương án \"không bị ảnh hưởng toàn cầu\" và \"không cần lòng tin\" ngược với hạn chế trong bài.",
+     "level": 2,
+     "src": "1.3.2 Tiền pháp định"
+    },
+    {
+     "id": "c1q20",
+     "q": "Séc là gì?",
+     "options": [
+      "Một loại tiền pháp định do NHTW phát hành",
+      "Lệnh vô điều kiện của chủ tài khoản yêu cầu ngân hàng trả tiền cho người thụ hưởng",
+      "Giấy vay nợ ngắn hạn của doanh nghiệp",
+      "Thẻ thanh toán của ngân hàng"
+     ],
+     "answer": 1,
+     "explain": "Người ký phát ra lệnh cho ngân hàng chuyển tiền từ tài khoản thanh toán của mình cho người thụ hưởng ghi trên séc.",
+     "level": 1,
+     "src": "1.3.3 Thanh toán bằng séc"
+    },
+    {
+     "id": "c1q21",
+     "q": "Thứ tự đúng của quy trình xử lý séc là:",
+     "options": [
+      "Xuất trình → Điền và ký → Thanh toán",
+      "Kiểm tra → Điền và ký → Xuất trình",
+      "Điền và ký → Xuất trình → Kiểm tra và thanh toán",
+      "Điền → Thanh toán → Xuất trình"
+     ],
+     "answer": 2,
+     "explain": "Bước 1 điền và ký, bước 2 xuất trình, bước 3 kiểm tra và thanh toán.",
+     "level": 2,
+     "src": "1.3.3 Thanh toán bằng séc"
+    },
+    {
+     "id": "c1q22",
+     "q": "Đâu là hạn chế của thanh toán bằng séc?",
+     "options": [
+      "Thời gian xử lý không tức thời",
+      "Phải vận chuyển nhiều tiền mặt",
+      "Khó theo dõi chi tiêu",
+      "Không phù hợp cho giao dịch lớn"
+     ],
+     "answer": 0,
+     "explain": "Séc tiện cho giao dịch lớn và dễ theo dõi, nhưng xử lý chậm, tốn phí, có thể không được thanh toán đủ và lộ thông tin các bên.",
+     "level": 2,
+     "src": "1.3.3 Thanh toán bằng séc"
+    },
+    {
+     "id": "c1q23",
+     "q": "Theo bài giảng, các hình thức thanh toán điện tử gồm:",
+     "options": [
+      "Séc, hối phiếu, kỳ phiếu",
+      "Thẻ, ví điện tử, mobile banking",
+      "Vàng, bạc, ngoại tệ",
+      "Tiền giấy, tiền xu, tiền gửi"
+     ],
+     "answer": 1,
+     "explain": "Ba hình thức: thanh toán bằng thẻ, ví điện tử và ứng dụng mobile banking.",
+     "level": 1,
+     "src": "1.3.4 Thanh toán điện tử"
+    },
+    {
+     "id": "c1q24",
+     "q": "Hạn chế của thanh toán điện tử là:",
+     "options": [
+      "Chi phí in và kiểm đếm tiền mặt cao",
+      "Không theo dõi được giao dịch",
+      "Chi phí thiết lập hệ thống lớn và rủi ro bị hacker tấn công",
+      "Không thể chuyển tiền nhanh"
+     ],
+     "answer": 2,
+     "explain": "Chi phí in, kiểm đếm tiền mặt là thứ thanh toán điện tử giúp giảm. Hạn chế là đầu tư hạ tầng, bảo mật, hacker và thay đổi thói quen người dùng.",
+     "level": 1,
+     "src": "1.3.4 Thanh toán điện tử"
+    },
+    {
+     "id": "c1q25",
+     "q": "Đâu KHÔNG phải nhược điểm của tiền điện tử (E‑money) theo bài giảng?",
+     "options": [
+      "Rủi ro an ninh mạng",
+      "Lỗi hệ thống",
+      "Khoảng cách xã hội",
+      "Tốc độ giao dịch chậm"
+     ],
+     "answer": 3,
+     "explain": "Tốc độ tức thì là ưu điểm của tiền điện tử.",
+     "level": 2,
+     "src": "1.3.5 Tiền điện tử"
+    },
+    {
+     "id": "c1q26",
+     "q": "CBDC là tiền kỹ thuật số do ai phát hành?",
+     "options": [
+      "Ngân hàng thương mại",
+      "Công ty Fintech",
+      "Ngân hàng trung ương",
+      "Bộ Tài chính"
+     ],
+     "answer": 2,
+     "explain": "CBDC (Central Bank Digital Currency) do NHTW phát hành và là khoản nợ của NHTW.",
+     "level": 1,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "c1q27",
+     "q": "Về tính chất pháp lý, CBDC là:",
+     "options": [
+      "Tài sản của ngân hàng thương mại",
+      "Khoản nợ của ngân hàng trung ương",
+      "Một loại tài sản mã hóa phi tập trung",
+      "Cổ phiếu của NHTW"
+     ],
+     "answer": 1,
+     "explain": "Giống tiền mặt, CBDC là nghĩa vụ nợ của NHTW. CBDC được kiểm soát tập trung, không phải tài sản phi tập trung.",
+     "level": 2,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "c1q28",
+     "q": "CBDC bán buôn được thiết kế cho đối tượng nào?",
+     "options": [
+      "Cá nhân mua sắm hằng ngày",
+      "Các tổ chức tài chính trong giao dịch lớn liên ngân hàng",
+      "Doanh nghiệp nhỏ",
+      "Khách du lịch quốc tế"
+     ],
+     "answer": 1,
+     "explain": "CBDC bán buôn hoạt động tương tự dự trữ tại NHTW, dùng cho giao dịch lớn giữa các ngân hàng.",
+     "level": 1,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "c1q29",
+     "q": "Lợi ích của CBDC bán buôn là:",
+     "options": [
+      "Tăng tính bao trùm tài chính cho người dân",
+      "Thay thế hoàn toàn tiền mặt",
+      "Giảm rủi ro hệ thống và nâng cao hiệu quả thị trường",
+      "Bảo vệ tuyệt đối quyền riêng tư"
+     ],
+     "answer": 2,
+     "explain": "Bao trùm tài chính là lợi ích của CBDC bán lẻ. CBDC bán buôn giảm rủi ro hệ thống, nâng hiệu quả thị trường.",
+     "level": 2,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "c1q30",
+     "q": "Lợi ích nào thuộc về CBDC bán lẻ?",
+     "options": [
+      "Tính bao trùm tài chính",
+      "Giảm rủi ro thanh toán liên ngân hàng",
+      "Thay thế dự trữ bắt buộc",
+      "Chỉ dùng cho tổ chức tài chính"
+     ],
+     "answer": 0,
+     "explain": "CBDC bán lẻ: tiện lợi, bao trùm tài chính, hiệu quả, an toàn.",
+     "level": 2,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "c1q31",
+     "q": "Thách thức nào của CBDC liên quan đến hệ thống ngân hàng thương mại?",
+     "options": [
+      "Làm tăng lãi suất cho vay",
+      "Có thể làm suy yếu vai trò của ngân hàng thương mại",
+      "Bắt buộc ngân hàng thương mại phát hành tiền",
+      "Xóa bỏ ngân hàng trung ương"
+     ],
+     "answer": 1,
+     "explain": "Nếu người dân chuyển tiền gửi sang CBDC, NHTM mất nguồn vốn, vai trò trung gian bị suy yếu.",
+     "level": 2,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "c1q32",
+     "q": "Khả năng truy xuất giao dịch của CBDC dẫn đến lo ngại nào?",
+     "options": [
+      "Lạm phát",
+      "Quyền riêng tư cá nhân",
+      "Thiếu thanh khoản",
+      "Tỷ giá biến động"
+     ],
+     "answer": 1,
+     "explain": "NHTW theo dõi được giao dịch, nên người dùng lo ngại về quyền riêng tư.",
+     "level": 1,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "c1q33",
+     "q": "Tiền cơ sở MB (M0) được tính bằng:",
+     "options": [
+      "C + D",
+      "C + R",
+      "D + T",
+      "C + D + T"
+     ],
+     "answer": 1,
+     "explain": "MB = C + R: tiền mặt lưu thông cộng tiền gửi (dự trữ) của các NHTM tại NHTW.",
+     "level": 1,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q34",
+     "q": "Khối tiền M1 gồm:",
+     "options": [
+      "Tiền mặt lưu thông và tiền gửi không kỳ hạn",
+      "Tiền mặt và dự trữ tại NHTW",
+      "Tiền gửi tiết kiệm có kỳ hạn",
+      "Các giấy tờ có giá"
+     ],
+     "answer": 0,
+     "explain": "M1 = C + D, nhóm có tính thanh khoản cao nhất.",
+     "level": 1,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q35",
+     "q": "Cho C = 200, D = 300, T = 500, MMF = 100 (nghìn tỷ). M2 bằng bao nhiêu?",
+     "options": [
+      "500",
+      "1.000",
+      "1.100",
+      "900"
+     ],
+     "answer": 2,
+     "explain": "M2 = C + D + T + MMF = 200 + 300 + 500 + 100 = 1.100.",
+     "level": 2,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q36",
+     "q": "Cho C = 150, R = 50, D = 250. M1 và MB lần lượt bằng:",
+     "options": [
+      "400 và 200",
+      "450 và 200",
+      "400 và 300",
+      "200 và 400"
+     ],
+     "answer": 0,
+     "explain": "M1 = C + D = 400. MB = C + R = 200.",
+     "level": 3,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q37",
+     "q": "Thành phần K được cộng thêm vào M2 để có M3 là:",
+     "options": [
+      "Giấy tờ có giá chấp nhận trong thanh toán",
+      "Tiền gửi ở các tổ chức tài chính phi ngân hàng",
+      "Dự trữ của NHTM tại NHTW",
+      "Tiền gửi không kỳ hạn"
+     ],
+     "answer": 1,
+     "explain": "M3 = M2 + K, với K là tiền gửi ở các tổ chức phi ngân hàng.",
+     "level": 2,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q38",
+     "q": "Khối tiền nào có thêm \"các giấy tờ có giá được chấp nhận trong thanh toán (S)\"?",
+     "options": [
+      "M1",
+      "M2",
+      "M3",
+      "M4"
+     ],
+     "answer": 3,
+     "explain": "M4 = C + D + T + MMF + K + S, gọi là phép đo tiền tài sản.",
+     "level": 2,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q39",
+     "q": "Khi đi từ M1 đến M4, tính thanh khoản của các thành phần được cộng thêm thay đổi thế nào?",
+     "options": [
+      "Tăng dần",
+      "Giảm dần",
+      "Không đổi",
+      "Tăng rồi giảm"
+     ],
+     "answer": 1,
+     "explain": "Mỗi khối sau cộng thêm các tài sản kém thanh khoản hơn khối trước.",
+     "level": 3,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q40",
+     "q": "Một người chuyển 100 triệu từ tài khoản thanh toán sang sổ tiết kiệm 6 tháng. Điều gì xảy ra với M1 và M2?",
+     "options": [
+      "M1 giảm, M2 không đổi",
+      "M1 tăng, M2 tăng",
+      "M1 không đổi, M2 giảm",
+      "Cả hai đều giảm"
+     ],
+     "answer": 0,
+     "explain": "D giảm 100 nên M1 giảm. T tăng 100 bù lại nên M2 (gồm cả D và T) không đổi.",
+     "level": 3,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q41",
+     "q": "Một người rút 20 triệu tiền gửi không kỳ hạn ra tiền mặt. M1 thay đổi thế nào?",
+     "options": [
+      "Tăng 20 triệu",
+      "Giảm 20 triệu",
+      "Không đổi",
+      "Giảm 40 triệu"
+     ],
+     "answer": 2,
+     "explain": "C tăng 20, D giảm 20, nên tổng M1 = C + D không đổi.",
+     "level": 3,
+     "src": "1.4 Phép đo tiền tệ"
+    },
+    {
+     "id": "c1q42",
+     "q": "Đặc điểm nào là đặc điểm chính của CBDC?",
+     "options": [
+      "Phi tập trung, không ai kiểm soát",
+      "Kiểm soát tập trung và có khả năng truy xuất",
+      "Có giá trị nội tại như vàng",
+      "Do ngân hàng thương mại bảo lãnh"
+     ],
+     "answer": 1,
+     "explain": "Ba đặc điểm chính: là khoản nợ của NHTW, kiểm soát tập trung, có khả năng truy xuất.",
+     "level": 2,
+     "src": "1.3.6 CBDC"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Thị trường tài chính và công cụ tài chính",
+   "questions": [
+    {
+     "id": "c2q01",
+     "q": "Kỳ hạn của các công cụ trên thị trường tiền tệ là:",
+     "options": [
+      "Dưới một năm",
+      "Từ một đến năm năm",
+      "Trên mười năm",
+      "Không có kỳ hạn"
+     ],
+     "answer": 0,
+     "explain": "TTTT giao dịch công cụ ngắn hạn, kỳ hạn dưới một năm.",
+     "level": 1,
+     "src": "2.1.1 Khái niệm TTTT"
+    },
+    {
+     "id": "c2q02",
+     "q": "Đặc điểm của công cụ trên thị trường tiền tệ là:",
+     "options": [
+      "Thanh khoản thấp, rủi ro cao",
+      "Thanh khoản cao, rủi ro vỡ nợ thấp",
+      "Không có ngày đáo hạn",
+      "Lợi suất cao nhất thị trường"
+     ],
+     "answer": 1,
+     "explain": "Kỳ hạn ngắn nên thanh khoản cao và rủi ro vỡ nợ thấp.",
+     "level": 1,
+     "src": "2.1.1 Khái niệm TTTT"
+    },
+    {
+     "id": "c2q03",
+     "q": "Mục đích của thị trường tiền tệ là:",
+     "options": [
+      "Đầu tư dài hạn và sở hữu doanh nghiệp",
+      "Lưu trữ vốn nhàn rỗi tạm thời và cung ứng vốn",
+      "Chuyển đổi giữa các đồng tiền",
+      "Phát hành cổ phiếu"
+     ],
+     "answer": 1,
+     "explain": "TTTT giúp chủ thể cất giữ vốn nhàn rỗi tạm thời và cung ứng vốn ngắn hạn.",
+     "level": 1,
+     "src": "2.1.2 Mục đích TTTT"
+    },
+    {
+     "id": "c2q04",
+     "q": "Lợi tức của nhà đầu tư nắm giữ tín phiếu kho bạc đến đáo hạn đến từ:",
+     "options": [
+      "Lãi coupon trả định kỳ",
+      "Cổ tức",
+      "Chênh lệch giữa mệnh giá và giá mua",
+      "Phí phát hành"
+     ],
+     "answer": 2,
+     "explain": "TPKB bán dưới mệnh giá và không trả lãi trực tiếp. Nhà đầu tư hưởng phần chênh lệch F − P.",
+     "level": 1,
+     "src": "2.1.4 Tín phiếu kho bạc"
+    },
+    {
+     "id": "c2q05",
+     "q": "TPKB kỳ hạn 28 ngày, mệnh giá 1.000 USD, giá bán 998 USD. Theo bài giảng (năm 360 ngày), lãi suất chiết khấu xấp xỉ:",
+     "options": [
+      "2,58%",
+      "0,20%",
+      "7,14%",
+      "25,8%"
+     ],
+     "answer": 0,
+     "explain": "(1.000 − 998)/998 × 360/28 ≈ 2,58%.",
+     "level": 2,
+     "src": "2.1.4 Tín phiếu kho bạc"
+    },
+    {
+     "id": "c2q06",
+     "q": "Cùng TPKB trên (28 ngày, F = 1.000, P = 998), tính theo góc độ đầu tư (năm 365 ngày) thì lợi suất xấp xỉ:",
+     "options": [
+      "2,58%",
+      "2,61%",
+      "2,50%",
+      "2,71%"
+     ],
+     "answer": 1,
+     "explain": "(1.000 − 998)/998 × 365/28 ≈ 2,61%.",
+     "level": 2,
+     "src": "2.1.4 Tín phiếu kho bạc"
+    },
+    {
+     "id": "c2q07",
+     "q": "Mua TPKB 91 ngày, mệnh giá 10.000 USD, giá 9.900 USD, bán sau 60 ngày với giá 9.970 USD. Lợi suất kỳ vọng xấp xỉ:",
+     "options": [
+      "4,30%",
+      "1,01%",
+      "0,70%",
+      "6,06%"
+     ],
+     "answer": 0,
+     "explain": "(9.970 − 9.900)/9.900 × 365/60 ≈ 4,30%. Khi bán trước hạn, dùng giá bán SP thay cho mệnh giá.",
+     "level": 3,
+     "src": "2.1.4 Tín phiếu kho bạc"
+    },
+    {
+     "id": "c2q08",
+     "q": "Về bản chất, hợp đồng mua lại (Repo) là:",
+     "options": [
+      "Một khoản đầu tư cổ phiếu",
+      "Một khoản vay ngắn hạn có thế chấp bằng chứng khoán",
+      "Một khoản vay dài hạn không bảo đảm",
+      "Một hợp đồng bảo hiểm"
+     ],
+     "answer": 1,
+     "explain": "Bên bán chứng khoán nhận tiền và cam kết mua lại, giống vay tiền có chứng khoán làm tài sản đảm bảo.",
+     "level": 1,
+     "src": "2.1.4 Hợp đồng mua lại"
+    },
+    {
+     "id": "c2q09",
+     "q": "Phát biểu nào SAI về hợp đồng mua lại?",
+     "options": [
+      "Thời hạn ngắn",
+      "Rủi ro thấp nên lãi suất thấp",
+      "Có thị trường thứ cấp sôi động",
+      "Lợi suất là chênh lệch giá bán ban đầu và giá mua lại"
+     ],
+     "answer": 2,
+     "explain": "Bài giảng nêu rõ: không có thị trường thứ cấp cho hợp đồng mua lại.",
+     "level": 2,
+     "src": "2.1.4 Hợp đồng mua lại"
+    },
+    {
+     "id": "c2q10",
+     "q": "Mua chứng khoán giá 998.000 USD, thỏa thuận bán lại sau 15 ngày với giá 1.000.000 USD. Lợi suất năm (360 ngày) xấp xỉ:",
+     "options": [
+      "0,20%",
+      "2,40%",
+      "4,81%",
+      "9,62%"
+     ],
+     "answer": 2,
+     "explain": "(1.000.000 − 998.000)/998.000 × 360/15 ≈ 4,81%.",
+     "level": 3,
+     "src": "2.1.4 Hợp đồng mua lại"
+    },
+    {
+     "id": "c2q11",
+     "q": "Chứng chỉ tiền gửi có thể chuyển nhượng do ai phát hành?",
+     "options": [
+      "Kho bạc Nhà nước",
+      "Doanh nghiệp phi tài chính",
+      "NHTM và các tổ chức nhận tiền gửi",
+      "Chính quyền địa phương"
+     ],
+     "answer": 2,
+     "explain": "CCTG là nguồn huy động vốn ngắn hạn của NHTM. Doanh nghiệp phi tài chính thường là bên mua.",
+     "level": 1,
+     "src": "2.1.4 CCTG"
+    },
+    {
+     "id": "c2q12",
+     "q": "Kỳ hạn thường gặp của chứng chỉ tiền gửi chuyển nhượng là:",
+     "options": [
+      "Từ hai tuần đến một năm",
+      "Từ một đến năm năm",
+      "Qua đêm",
+      "Trên mười năm"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng: kỳ hạn CCTG thường từ hai tuần đến một năm.",
+     "level": 2,
+     "src": "2.1.4 CCTG"
+    },
+    {
+     "id": "c2q13",
+     "q": "Lợi tức của chứng chỉ tiền gửi chuyển nhượng gồm:",
+     "options": [
+      "Chỉ có cổ tức",
+      "Khoản lãi cộng chênh lệch giá mua bán",
+      "Chỉ có chênh lệch tỷ giá",
+      "Phí môi giới"
+     ],
+     "answer": 1,
+     "explain": "CCTG trả lãi, và nếu mua bán trên thị trường thì có thêm chênh lệch giá.",
+     "level": 2,
+     "src": "2.1.4 CCTG"
+    },
+    {
+     "id": "c2q14",
+     "q": "Thương phiếu là:",
+     "options": [
+      "Giấy hứa trả tiền không có bảo đảm do doanh nghiệp phát hành",
+      "Giấy nợ có thế chấp do ngân hàng phát hành",
+      "Chứng khoán vốn của doanh nghiệp",
+      "Công cụ nợ dài hạn của Kho bạc"
+     ],
+     "answer": 0,
+     "explain": "Thương phiếu không có tài sản bảo đảm, nên thường chỉ doanh nghiệp lớn, uy tín mới phát hành được.",
+     "level": 1,
+     "src": "2.1.4 Thương phiếu"
+    },
+    {
+     "id": "c2q15",
+     "q": "Thời hạn của thương phiếu thường không quá:",
+     "options": [
+      "90 ngày",
+      "180 ngày",
+      "270 ngày",
+      "365 ngày"
+     ],
+     "answer": 2,
+     "explain": "Theo Mishkin & Eakins (2018), thương phiếu có thời hạn thường không quá 270 ngày.",
+     "level": 2,
+     "src": "2.1.4 Thương phiếu"
+    },
+    {
+     "id": "c2q16",
+     "q": "Vì sao chỉ doanh nghiệp lớn, có uy tín mới phát hành được thương phiếu?",
+     "options": [
+      "Vì luật cấm doanh nghiệp nhỏ",
+      "Vì thương phiếu không có tài sản bảo đảm",
+      "Vì thương phiếu có kỳ hạn rất dài",
+      "Vì thương phiếu trả cổ tức"
+     ],
+     "answer": 1,
+     "explain": "Nhà đầu tư chỉ dựa vào uy tín của bên phát hành, nên doanh nghiệp phải đủ tin cậy.",
+     "level": 2,
+     "src": "2.1.4 Thương phiếu"
+    },
+    {
+     "id": "c2q17",
+     "q": "Mua thương phiếu 60 ngày, mệnh giá 1.000.000 USD, giá 990.000 USD, giữ đến hạn. Lợi suất năm (360 ngày) xấp xỉ:",
+     "options": [
+      "1,01%",
+      "6,06%",
+      "6,00%",
+      "12,12%"
+     ],
+     "answer": 1,
+     "explain": "(1.000.000 − 990.000)/990.000 × 360/60 ≈ 6,06%.",
+     "level": 3,
+     "src": "2.1.4 Thương phiếu"
+    },
+    {
+     "id": "c2q18",
+     "q": "Chấp phiếu ngân hàng hình thành khi:",
+     "options": [
+      "Doanh nghiệp phát hành cổ phiếu",
+      "Ngân hàng đóng dấu \"chấp nhận\" thanh toán trên hối phiếu",
+      "Kho bạc đấu thầu tín phiếu",
+      "NHTW mua lại trái phiếu"
+     ],
+     "answer": 1,
+     "explain": "Nhà xuất khẩu phát hành hối phiếu đòi nợ, ngân hàng đóng dấu chấp nhận, nhà xuất khẩu nhận tiền khi đến hạn hoặc bán lại cho nhà đầu tư.",
+     "level": 2,
+     "src": "2.1.4 Chấp phiếu ngân hàng"
+    },
+    {
+     "id": "c2q19",
+     "q": "Chấp phiếu ngân hàng gắn nhiều nhất với hoạt động nào?",
+     "options": [
+      "Thương mại xuất nhập khẩu",
+      "Mua nhà trả góp",
+      "Phát hành trái phiếu đô thị",
+      "Bầu cử hội đồng quản trị"
+     ],
+     "answer": 0,
+     "explain": "Ví dụ trong bài là nhà xuất khẩu bán hàng cho nhà nhập khẩu.",
+     "level": 1,
+     "src": "2.1.4 Chấp phiếu ngân hàng"
+    },
+    {
+     "id": "c2q20",
+     "q": "Thị trường vốn là nơi giao dịch:",
+     "options": [
+      "Công cụ nợ dưới một năm",
+      "Công cụ nợ dài hạn và công cụ vốn chủ sở hữu",
+      "Chỉ ngoại tệ",
+      "Chỉ tín phiếu kho bạc"
+     ],
+     "answer": 1,
+     "explain": "Thị trường vốn gồm công cụ nợ kỳ hạn từ một năm trở lên và cổ phiếu (không có ngày đáo hạn).",
+     "level": 1,
+     "src": "2.2.1 Khái niệm thị trường vốn"
+    },
+    {
+     "id": "c2q21",
+     "q": "Công cụ vốn chủ sở hữu có đặc điểm nào?",
+     "options": [
+      "Đáo hạn sau một năm",
+      "Không có ngày đáo hạn",
+      "Đáo hạn sau 270 ngày",
+      "Đáo hạn trong hai ngày làm việc"
+     ],
+     "answer": 1,
+     "explain": "Cổ phiếu tồn tại cùng doanh nghiệp, không có ngày đáo hạn.",
+     "level": 1,
+     "src": "2.2.1 Khái niệm thị trường vốn"
+    },
+    {
+     "id": "c2q22",
+     "q": "Đặc điểm của trái phiếu theo bài giảng là:",
+     "options": [
+      "Lãi trả định kỳ, gốc trả khi đáo hạn, lãi coupon cố định",
+      "Không trả lãi, chỉ bán dưới mệnh giá",
+      "Cổ tức thay đổi theo lợi nhuận",
+      "Không bao giờ đáo hạn"
+     ],
+     "answer": 0,
+     "explain": "Trái phiếu là công cụ nợ với lãi coupon cố định trả định kỳ và hoàn gốc khi đáo hạn.",
+     "level": 1,
+     "src": "2.2.4 Trái phiếu"
+    },
+    {
+     "id": "c2q23",
+     "q": "Trái phiếu do chính quyền địa phương phát hành để xây trường học, đường sá gọi là:",
+     "options": [
+      "Trái phiếu kho bạc",
+      "Trái phiếu doanh nghiệp",
+      "Trái phiếu đô thị",
+      "Thương phiếu"
+     ],
+     "answer": 2,
+     "explain": "Trái phiếu đô thị tài trợ các dự án vì lợi ích công cộng.",
+     "level": 1,
+     "src": "2.2.4 Trái phiếu đô thị"
+    },
+    {
+     "id": "c2q24",
+     "q": "Hai loại trái phiếu đô thị là:",
+     "options": [
+      "Trái phiếu nghĩa vụ chung và trái phiếu doanh thu",
+      "Trái phiếu ngắn hạn và trái phiếu dài hạn",
+      "Trái phiếu chuyển đổi và trái phiếu thường",
+      "Trái phiếu có bảo đảm và trái phiếu xanh"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng nêu hai loại: nghĩa vụ chung và doanh thu.",
+     "level": 2,
+     "src": "2.2.4 Trái phiếu đô thị"
+    },
+    {
+     "id": "c2q25",
+     "q": "Khi lợi suất thị trường tăng, giá trái phiếu đang lưu hành sẽ:",
+     "options": [
+      "Tăng",
+      "Giảm",
+      "Không đổi",
+      "Bằng mệnh giá"
+     ],
+     "answer": 1,
+     "explain": "Lợi suất và giá trái phiếu có quan hệ ngược chiều.",
+     "level": 2,
+     "src": "2.2.4 Trái phiếu doanh nghiệp"
+    },
+    {
+     "id": "c2q26",
+     "q": "Lợi tức của nhà đầu tư cổ phiếu đến từ:",
+     "options": [
+      "Lãi coupon cố định",
+      "Tăng giá cổ phiếu và/hoặc cổ tức",
+      "Chênh lệch mệnh giá khi đáo hạn",
+      "Phí lưu ký"
+     ],
+     "answer": 1,
+     "explain": "Cổ đông hưởng phần tăng giá theo thời gian và cổ tức công ty chi trả.",
+     "level": 1,
+     "src": "2.2.4 Cổ phiếu"
+    },
+    {
+     "id": "c2q27",
+     "q": "Điểm khác biệt của cổ phiếu ưu đãi so với cổ phiếu phổ thông là:",
+     "options": [
+      "Có quyền biểu quyết mạnh hơn",
+      "Cổ tức cố định và thường không có quyền biểu quyết",
+      "Không được nhận cổ tức",
+      "Bị đòi bồi thường sau cổ đông phổ thông"
+     ],
+     "answer": 1,
+     "explain": "Cổ phiếu ưu đãi có cổ tức không đổi, thường không có quyền bỏ phiếu, và được đòi bồi thường trước cổ đông phổ thông.",
+     "level": 2,
+     "src": "2.2.4 Cổ phiếu"
+    },
+    {
+     "id": "c2q28",
+     "q": "Khi công ty phá sản, thứ tự đòi bồi thường giữa hai nhóm cổ đông là:",
+     "options": [
+      "Cổ đông phổ thông trước cổ đông ưu đãi",
+      "Cổ đông ưu đãi trước cổ đông phổ thông",
+      "Hai nhóm ngang nhau",
+      "Cổ đông ưu đãi không được bồi thường"
+     ],
+     "answer": 1,
+     "explain": "Bài giảng: cổ đông ưu đãi có quyền yêu cầu bồi thường trước cổ đông phổ thông.",
+     "level": 2,
+     "src": "2.2.4 Cổ phiếu"
+    },
+    {
+     "id": "c2q29",
+     "q": "Khoản vay thế chấp (mortgage) là:",
+     "options": [
+      "Khoản vay ngắn hạn không bảo đảm",
+      "Khoản vay dài hạn được bảo đảm bằng tài sản, trả dần gốc và lãi",
+      "Giấy hứa trả tiền của doanh nghiệp",
+      "Hợp đồng mua bán ngoại tệ"
+     ],
+     "answer": 1,
+     "explain": "Người vay trả dần gốc và lãi theo thời gian. Lãi suất là yếu tố quan trọng nhất khi quyết định vay.",
+     "level": 1,
+     "src": "2.2.4 Hợp đồng vay thế chấp"
+    },
+    {
+     "id": "c2q30",
+     "q": "Hai hình thức cho thuê tài chính được nêu trong bài là:",
+     "options": [
+      "Ngắn hạn và dài hạn",
+      "Hai bên và ba bên",
+      "Có thế chấp và không thế chấp",
+      "Trong nước và quốc tế"
+     ],
+     "answer": 1,
+     "explain": "Bài giảng: cho thuê tài chính hai bên và cho thuê tài chính ba bên.",
+     "level": 2,
+     "src": "2.2.4 Cho thuê tài chính"
+    },
+    {
+     "id": "c2q31",
+     "q": "Đối tượng mua bán chủ yếu trên thị trường ngoại hối là:",
+     "options": [
+      "Vàng miếng",
+      "Tiền gửi ngân hàng bằng các đồng tiền khác nhau",
+      "Cổ phiếu niêm yết",
+      "Tín phiếu kho bạc"
+     ],
+     "answer": 1,
+     "explain": "Giao dịch chủ yếu là các khoản tiền gửi ngân hàng bằng các đồng tiền khác nhau.",
+     "level": 2,
+     "src": "2.3.1 Thị trường ngoại hối"
+    },
+    {
+     "id": "c2q32",
+     "q": "Mục đích nào KHÔNG phải của thị trường ngoại hối?",
+     "options": [
+      "Xác định tỷ giá",
+      "Phòng ngừa rủi ro tỷ giá",
+      "Huy động vốn dài hạn qua cổ phiếu",
+      "Kinh doanh chênh lệch giá"
+     ],
+     "answer": 2,
+     "explain": "Huy động vốn qua cổ phiếu thuộc thị trường vốn.",
+     "level": 1,
+     "src": "2.3.2 Mục đích thị trường ngoại hối"
+    },
+    {
+     "id": "c2q33",
+     "q": "Hợp đồng ngoại hối giao ngay được thanh toán trong vòng:",
+     "options": [
+      "Hai ngày làm việc",
+      "Một tuần",
+      "Một tháng",
+      "Ba tháng"
+     ],
+     "answer": 0,
+     "explain": "Giao ngay: ký hôm nay, thanh toán trong vòng hai ngày làm việc.",
+     "level": 1,
+     "src": "2.3.4 Công cụ ngoại hối"
+    },
+    {
+     "id": "c2q34",
+     "q": "Doanh nghiệp nhập khẩu muốn chốt tỷ giá hôm nay để 3 tháng nữa thanh toán. Công cụ phù hợp có nghĩa vụ thực hiện là:",
+     "options": [
+      "Hợp đồng giao ngay",
+      "Hợp đồng kỳ hạn",
+      "Thương phiếu",
+      "Cổ phiếu ưu đãi"
+     ],
+     "answer": 1,
+     "explain": "Hợp đồng kỳ hạn chốt tỷ giá hôm nay và thanh toán ở thời điểm xác định trong tương lai.",
+     "level": 2,
+     "src": "2.3.4 Công cụ ngoại hối"
+    },
+    {
+     "id": "c2q35",
+     "q": "Hợp đồng hoán đổi ngoại hối gồm:",
+     "options": [
+      "Hai giao dịch mua cùng ngày",
+      "Một giao dịch mua và một giao dịch bán cùng lượng tiền, ở hai ngày khác nhau",
+      "Một quyền chọn mua và một quyền chọn bán",
+      "Một khoản vay và một khoản gửi tiết kiệm"
+     ],
+     "answer": 1,
+     "explain": "Hai chân giao dịch có ngày thực hiện khác nhau, tỷ giá được xác định ngay ngày giao dịch.",
+     "level": 2,
+     "src": "2.3.4 Công cụ ngoại hối"
+    },
+    {
+     "id": "c2q36",
+     "q": "Người nắm giữ quyền chọn mua ngoại tệ có:",
+     "options": [
+      "Nghĩa vụ bắt buộc phải mua",
+      "Quyền nhưng không có nghĩa vụ mua ngoại tệ tại tỷ giá thỏa thuận",
+      "Nghĩa vụ phải bán",
+      "Quyền nhận cổ tức"
+     ],
+     "answer": 1,
+     "explain": "Quyền chọn cho quyền chứ không bắt buộc. Đây là điểm khác với hợp đồng kỳ hạn và tương lai.",
+     "level": 2,
+     "src": "2.3.4 Quyền chọn tiền tệ"
+    },
+    {
+     "id": "c2q37",
+     "q": "Doanh nghiệp xuất khẩu sẽ nhận USD sau 6 tháng và lo USD giảm giá, nhưng vẫn muốn hưởng lợi nếu USD tăng. Công cụ phù hợp nhất là:",
+     "options": [
+      "Mua quyền chọn bán USD",
+      "Mua quyền chọn mua USD",
+      "Hợp đồng giao ngay",
+      "Mua chứng chỉ tiền gửi"
+     ],
+     "answer": 0,
+     "explain": "Quyền chọn bán cho phép bán USD ở tỷ giá đã chốt nếu USD giảm, và bỏ qua quyền nếu USD tăng.",
+     "level": 3,
+     "src": "2.3.4 Quyền chọn tiền tệ"
+    },
+    {
+     "id": "c2q38",
+     "q": "Khi đồng nội tệ tăng giá, điều gì xảy ra?",
+     "options": [
+      "Hàng trong nước trở nên rẻ hơn hàng nước ngoài",
+      "Hàng trong nước trở nên đắt hơn hàng nước ngoài",
+      "Giá hàng trong nước và nước ngoài không đổi",
+      "Xuất khẩu chắc chắn tăng"
+     ],
+     "answer": 1,
+     "explain": "Nội tệ mạnh lên khiến hàng nội tính theo ngoại tệ đắt hơn, bất lợi cho xuất khẩu.",
+     "level": 2,
+     "src": "2.3.5 Tỷ giá hối đoái"
+    },
+    {
+     "id": "c2q39",
+     "q": "Nhân tố nào tác động đến tỷ giá trong DÀI HẠN?",
+     "options": [
+      "Lãi suất tài sản nước ngoài",
+      "Năng suất lao động",
+      "Kỳ vọng giá cả trong nước",
+      "Nhu cầu nhập khẩu dự kiến"
+     ],
+     "answer": 1,
+     "explain": "Nhân tố dài hạn: mức giá tương đối, thuế quan và hạn ngạch, năng suất lao động.",
+     "level": 3,
+     "src": "2.3.5 Tỷ giá hối đoái"
+    },
+    {
+     "id": "c2q40",
+     "q": "Nhân tố nào được bài giảng xếp vào nhóm tác động NGẮN HẠN đến tỷ giá?",
+     "options": [
+      "Thuế quan và hạn ngạch",
+      "Lãi suất của các tài sản tài chính trong nước",
+      "Mức giá chung dài hạn",
+      "Năng suất lao động dài hạn"
+     ],
+     "answer": 1,
+     "explain": "Lãi suất trong nước và nước ngoài là nhân tố ngắn hạn chủ đạo.",
+     "level": 3,
+     "src": "2.3.5 Tỷ giá hối đoái"
+    },
+    {
+     "id": "c2q41",
+     "q": "Tỷ giá USD/JPY = 155,76 nghĩa là:",
+     "options": [
+      "1 JPY đổi được 155,76 USD",
+      "1 USD đổi được 155,76 JPY",
+      "155,76 USD đổi được 1 EUR",
+      "JPY mạnh hơn USD 155 lần"
+     ],
+     "answer": 1,
+     "explain": "Ví dụ trong bài: JPY 155,76/USD, tức một USD bằng 155,76 yên.",
+     "level": 2,
+     "src": "2.3.5 Tỷ giá hối đoái"
+    },
+    {
+     "id": "c2q42",
+     "q": "Chủ thể nào KHÔNG được liệt kê là người tham gia thị trường tiền tệ?",
+     "options": [
+      "Kho bạc Nhà nước",
+      "Ngân hàng trung ương",
+      "Quỹ hưu trí",
+      "Hội đồng nhân dân xã"
+     ],
+     "answer": 3,
+     "explain": "Chủ thể TTTT gồm Kho bạc, NHTW, NHTM, doanh nghiệp, tổ chức tài chính khác (công ty tài chính, bảo hiểm, quỹ hưu trí, môi giới) và cá nhân.",
+     "level": 1,
+     "src": "2.1.3 Chủ thể TTTT"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Ngân hàng thương mại",
+   "questions": [
+    {
+     "id": "c3q01",
+     "q": "Theo Luật Các tổ chức tín dụng, bản chất hoạt động ngân hàng là:",
+     "options": [
+      "Kinh doanh bất động sản",
+      "Kinh doanh tiền tệ",
+      "Kinh doanh chứng khoán",
+      "Quản lý ngân sách nhà nước"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng kinh doanh tiền tệ qua nhận tiền gửi, cấp tín dụng và dịch vụ thanh toán qua tài khoản.",
+     "level": 1,
+     "src": "3.1 Khái niệm ngân hàng"
+    },
+    {
+     "id": "c3q02",
+     "q": "Vì sao hoạt động ngân hàng bị điều tiết chặt chẽ hơn doanh nghiệp thông thường?",
+     "options": [
+      "Vì ngân hàng không có lợi nhuận",
+      "Vì ngân hàng kinh doanh tiền tệ và có vai trò quan trọng trong nền kinh tế",
+      "Vì ngân hàng thuộc sở hữu nhà nước",
+      "Vì ngân hàng không nộp thuế"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng giữ tiền của công chúng và ảnh hưởng cả nền kinh tế, nên chịu quy định chặt hơn.",
+     "level": 1,
+     "src": "3.1 Khái niệm ngân hàng"
+    },
+    {
+     "id": "c3q03",
+     "q": "Ở Việt Nam, NHTM có thể tồn tại dưới hai hình thức nào?",
+     "options": [
+      "Cổ phần và TNHH",
+      "Hợp danh và tư nhân",
+      "Hợp tác xã và cổ phần",
+      "Nhà nước và hộ kinh doanh"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng nêu hai loại hình: NHTM cổ phần và NHTM dưới hình thức công ty TNHH.",
+     "level": 1,
+     "src": "3.2 Các loại hình ngân hàng"
+    },
+    {
+     "id": "c3q04",
+     "q": "Ngân hàng đầu tư thu lợi nhuận chủ yếu từ:",
+     "options": [
+      "Chênh lệch lãi tiền gửi và cho vay",
+      "Phí tư vấn và hoa hồng giao dịch",
+      "Phát hành tiền",
+      "Thu thuế"
+     ],
+     "answer": 1,
+     "explain": "Hai nguồn chính của ngân hàng đầu tư là phí tư vấn và hoa hồng giao dịch.",
+     "level": 1,
+     "src": "3.2 Ngân hàng đầu tư"
+    },
+    {
+     "id": "c3q05",
+     "q": "Một công ty muốn IPO lần đầu ra công chúng. Loại ngân hàng nào hỗ trợ chính?",
+     "options": [
+      "Ngân hàng trung ương",
+      "Ngân hàng đầu tư",
+      "Ngân hàng chính sách",
+      "Quỹ tín dụng nhân dân"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng đầu tư giúp công ty huy động vốn qua IPO hoặc phát hành trái phiếu doanh nghiệp.",
+     "level": 1,
+     "src": "3.2 Ngân hàng đầu tư"
+    },
+    {
+     "id": "c3q06",
+     "q": "Ngân hàng chuyên doanh (merchant bank) phục vụ chủ yếu:",
+     "options": [
+      "Chính phủ và NHTW",
+      "Doanh nghiệp vừa và nhỏ, cá nhân giàu có",
+      "Người có thu nhập thấp",
+      "Chỉ các tập đoàn đa quốc gia"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng chuyên doanh phục vụ doanh nghiệp vừa và nhỏ cũng như cá nhân giàu có cần huy động vốn và tư vấn.",
+     "level": 2,
+     "src": "3.2 Ngân hàng chuyên doanh"
+    },
+    {
+     "id": "c3q07",
+     "q": "Mô hình ngân hàng kết hợp cả nghiệp vụ NHTM và ngân hàng đầu tư gọi là:",
+     "options": [
+      "Ngân hàng chuyên doanh",
+      "Ngân hàng đa năng (toàn cầu)",
+      "Ngân hàng số",
+      "Ngân hàng chính sách"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng đa năng (universal bank) cung cấp đồng thời dịch vụ NHTM và ngân hàng đầu tư.",
+     "level": 1,
+     "src": "3.2 Ngân hàng toàn cầu"
+    },
+    {
+     "id": "c3q08",
+     "q": "Chức năng chính của NHTM là:",
+     "options": [
+      "Trung gian tín dụng",
+      "Phát hành tiền",
+      "Thu thuế",
+      "Quản lý dự trữ ngoại hối quốc gia"
+     ],
+     "answer": 0,
+     "explain": "Trung gian tín dụng là chức năng chính: huy động từ người thừa vốn, cho người cần vốn vay.",
+     "level": 1,
+     "src": "3.3.1 Chức năng của NHTM"
+    },
+    {
+     "id": "c3q09",
+     "q": "Lợi ích của chức năng trung gian thanh toán đối với nền kinh tế là:",
+     "options": [
+      "Tăng lượng tiền mặt lưu thông",
+      "Giảm tiền mặt lưu thông và tăng tốc độ thanh toán",
+      "Tăng lãi suất cho vay",
+      "Giảm số lượng ngân hàng"
+     ],
+     "answer": 1,
+     "explain": "Thanh toán qua ngân hàng giảm lượng tiền mặt và giúp hàng hóa lưu thông nhanh hơn.",
+     "level": 1,
+     "src": "3.3.1 Chức năng của NHTM"
+    },
+    {
+     "id": "c3q10",
+     "q": "Hoạt động nào thuộc chức năng trung gian đầu tư tài chính?",
+     "options": [
+      "Nhận tiền gửi tiết kiệm",
+      "Lưu ký chứng khoán và tư vấn đầu tư",
+      "Cho vay mua nhà",
+      "Phát hành séc"
+     ],
+     "answer": 1,
+     "explain": "Trung gian đầu tư gồm phát hành chứng khoán, quản lý tài sản và lưu ký, giao dịch phái sinh, tư vấn đầu tư.",
+     "level": 2,
+     "src": "3.3.1 Chức năng của NHTM"
+    },
+    {
+     "id": "c3q11",
+     "q": "Ở góc độ vĩ mô, NHTM có hai chức năng nào?",
+     "options": [
+      "Tạo tiền và truyền dẫn chính sách tiền tệ",
+      "Phát hành tiền và thu thuế",
+      "Lập ngân sách và chi tiêu công",
+      "Quản lý ngoại hối và vàng"
+     ],
+     "answer": 0,
+     "explain": "NHTM tạo tiền qua cho vay và là kênh truyền dẫn chính sách tiền tệ của NHTW.",
+     "level": 2,
+     "src": "3.3.1 Chức năng của NHTM"
+    },
+    {
+     "id": "c3q12",
+     "q": "NHTM đưa tài khoản, tín dụng, dịch vụ thanh toán đến mọi cá nhân và doanh nghiệp. Đây là vai trò:",
+     "options": [
+      "Thúc đẩy hòa nhập tài chính",
+      "Truyền dẫn chính sách tài khóa",
+      "Phát hành tiền",
+      "Quản lý ngân sách"
+     ],
+     "answer": 0,
+     "explain": "Hòa nhập (bao trùm) tài chính là đưa dịch vụ tài chính thiết yếu tới mọi người.",
+     "level": 1,
+     "src": "3.3.1 Vai trò của NHTM"
+    },
+    {
+     "id": "c3q13",
+     "q": "NHTM góp phần ổn định và tăng trưởng kinh tế bằng cách nào?",
+     "options": [
+      "Giám sát tình hình tài chính, rủi ro của doanh nghiệp vay vốn",
+      "Tự in tiền khi thiếu vốn",
+      "Định giá cổ phiếu niêm yết",
+      "Ấn định tỷ giá"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng: giám sát doanh nghiệp vay vốn, thu hút vốn nước ngoài, góp phần ổn định hệ thống tài chính.",
+     "level": 2,
+     "src": "3.3.1 Vai trò của NHTM"
+    },
+    {
+     "id": "c3q14",
+     "q": "Hoạt động nào là hoạt động ngân hàng truyền thống?",
+     "options": [
+      "Ngân hàng số không chi nhánh",
+      "Nhận tiền gửi có kỳ hạn và không kỳ hạn",
+      "Thanh toán không tiếp xúc qua ví di động",
+      "Mobile banking"
+     ],
+     "answer": 1,
+     "explain": "Nhận tiền gửi là hoạt động truyền thống. Các phương án còn lại thuộc hoạt động hiện đại.",
+     "level": 1,
+     "src": "3.4.1 Hoạt động truyền thống"
+    },
+    {
+     "id": "c3q15",
+     "q": "NHTM phát hành công cụ nào sau đây để huy động vốn?",
+     "options": [
+      "Tín phiếu kho bạc",
+      "Chứng chỉ tiền gửi, kỳ phiếu, trái phiếu",
+      "Cổ phiếu của khách hàng",
+      "Tiền giấy"
+     ],
+     "answer": 1,
+     "explain": "NHTM huy động qua CCTG, kỳ phiếu, tín phiếu, trái phiếu. Tín phiếu kho bạc do Kho bạc phát hành, tiền giấy do NHTW phát hành.",
+     "level": 2,
+     "src": "3.4.1 Hoạt động truyền thống"
+    },
+    {
+     "id": "c3q16",
+     "q": "Hoạt động nào KHÔNG thuộc nhóm cấp tín dụng?",
+     "options": [
+      "Bảo lãnh ngân hàng",
+      "Bao thanh toán",
+      "Phát hành thẻ tín dụng",
+      "Mở tài khoản thanh toán"
+     ],
+     "answer": 3,
+     "explain": "Mở tài khoản thanh toán thuộc dịch vụ thanh toán, không phải cấp tín dụng.",
+     "level": 2,
+     "src": "3.4.1 Cấp tín dụng"
+    },
+    {
+     "id": "c3q17",
+     "q": "Ủy nhiệm chi, nhờ thu, thư tín dụng (L/C) thuộc nhóm hoạt động nào?",
+     "options": [
+      "Huy động vốn",
+      "Dịch vụ thanh toán",
+      "Đầu tư chứng khoán",
+      "Quản trị rủi ro"
+     ],
+     "answer": 1,
+     "explain": "Đây là các dịch vụ thanh toán mà NHTM cung ứng.",
+     "level": 1,
+     "src": "3.4.1 Hoạt động truyền thống"
+    },
+    {
+     "id": "c3q18",
+     "q": "Trong tài trợ dự án, khoản vay được hoàn trả chủ yếu từ:",
+     "options": [
+      "Tài sản của công ty mẹ",
+      "Dòng tiền nội bộ của chính dự án",
+      "Ngân sách nhà nước",
+      "Bảo hiểm tiền gửi"
+     ],
+     "answer": 1,
+     "explain": "Tài trợ dự án đặc biệt ở chỗ nguồn trả nợ là dòng tiền của dự án, không phải dòng tiền tổng thể của công ty chủ quản.",
+     "level": 2,
+     "src": "3.4.1 Tài trợ dự án"
+    },
+    {
+     "id": "c3q19",
+     "q": "NHTM hỗ trợ người xuất khẩu từ khâu chuẩn bị nguyên liệu đến khi giao hàng cho nhà nhập khẩu. Đây là:",
+     "options": [
+      "Tài trợ xuất khẩu",
+      "Tài trợ bất động sản thương mại",
+      "Bảo lãnh dự thầu",
+      "Bao thanh toán theo món"
+     ],
+     "answer": 0,
+     "explain": "Tài trợ xuất khẩu là giải pháp tài chính cho người xuất khẩu trong suốt quá trình xuất khẩu.",
+     "level": 1,
+     "src": "3.4.1 Tài trợ xuất khẩu"
+    },
+    {
+     "id": "c3q20",
+     "q": "Bao thanh toán là gì?",
+     "options": [
+      "Ngân hàng cam kết thực hiện nghĩa vụ thay khách hàng",
+      "Khách hàng chuyển nhượng khoản phải thu cho ngân hàng để có tiền sớm",
+      "Ngân hàng cho vay mua nhà",
+      "Ngân hàng mua cổ phiếu của doanh nghiệp"
+     ],
+     "answer": 1,
+     "explain": "Bao thanh toán là tài trợ vốn lưu động bằng cách chuyển nhượng khoản phải thu cho ngân hàng.",
+     "level": 1,
+     "src": "3.4.1 Bao thanh toán"
+    },
+    {
+     "id": "c3q21",
+     "q": "Ở Việt Nam hiện có bao nhiêu loại hình và bao nhiêu hình thức bao thanh toán?",
+     "options": [
+      "3 loại hình, 4 hình thức",
+      "4 loại hình, 3 hình thức",
+      "2 loại hình, 2 hình thức",
+      "4 loại hình, 4 hình thức"
+     ],
+     "answer": 1,
+     "explain": "4 loại hình: bên bán, bên mua, trong nước, quốc tế. 3 hình thức: theo món, theo hạn mức, đồng bao thanh toán.",
+     "level": 2,
+     "src": "3.4.1 Bao thanh toán"
+    },
+    {
+     "id": "c3q22",
+     "q": "\"Đồng bao thanh toán\" thuộc cách phân loại nào?",
+     "options": [
+      "Loại hình bao thanh toán",
+      "Hình thức bao thanh toán",
+      "Loại bảo lãnh",
+      "Loại rủi ro"
+     ],
+     "answer": 1,
+     "explain": "Ba hình thức: theo món, theo hạn mức, đồng bao thanh toán.",
+     "level": 3,
+     "src": "3.4.1 Bao thanh toán"
+    },
+    {
+     "id": "c3q23",
+     "q": "Bảo lãnh ngân hàng là:",
+     "options": [
+      "Khoản vay không lãi",
+      "Cam kết bằng văn bản của ngân hàng đảm bảo nghĩa vụ của khách hàng sẽ được thực hiện",
+      "Hợp đồng mua bán ngoại tệ",
+      "Việc ngân hàng mua hối phiếu trước hạn"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng cam kết với bên nhận bảo lãnh rằng bên được bảo lãnh sẽ thực hiện nghĩa vụ.",
+     "level": 1,
+     "src": "3.4.1 Bảo lãnh ngân hàng"
+    },
+    {
+     "id": "c3q24",
+     "q": "Doanh nghiệp tham gia đấu thầu một công trình và cần ngân hàng cam kết với chủ đầu tư. Loại bảo lãnh phù hợp là:",
+     "options": [
+      "Bảo lãnh vay vốn",
+      "Bảo lãnh dự thầu",
+      "Bảo lãnh thanh toán",
+      "Bao thanh toán"
+     ],
+     "answer": 1,
+     "explain": "Bảo lãnh dự thầu đảm bảo nghĩa vụ của nhà thầu khi tham gia đấu thầu.",
+     "level": 2,
+     "src": "3.4.1 Bảo lãnh ngân hàng"
+    },
+    {
+     "id": "c3q25",
+     "q": "Trong quan hệ bảo lãnh, bên được ngân hàng cam kết bảo vệ quyền lợi là:",
+     "options": [
+      "Bên được bảo lãnh",
+      "Bên nhận bảo lãnh",
+      "Ngân hàng trung ương",
+      "Bên môi giới"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng cam kết với bên nhận bảo lãnh rằng bên được bảo lãnh (khách hàng) sẽ thực hiện nghĩa vụ.",
+     "level": 3,
+     "src": "3.4.1 Bảo lãnh ngân hàng"
+    },
+    {
+     "id": "c3q26",
+     "q": "Lợi ích của chiết khấu hối phiếu đối với doanh nghiệp là:",
+     "options": [
+      "Thu hồi tiền nhanh chóng trước hạn",
+      "Được miễn thuế",
+      "Không phải giao hàng",
+      "Được NHTW cấp vốn"
+     ],
+     "answer": 0,
+     "explain": "Ngân hàng mua hối phiếu trước hạn, giúp doanh nghiệp có tiền sớm và giảm rủi ro thanh toán.",
+     "level": 1,
+     "src": "3.4.1 Chiết khấu hối phiếu"
+    },
+    {
+     "id": "c3q27",
+     "q": "Điểm khác nhau cơ bản giữa E‑banking và Digital banking là:",
+     "options": [
+      "E‑banking số hóa toàn bộ hoạt động lõi, Digital banking chỉ có website",
+      "E‑banking hỗ trợ một số nghiệp vụ qua kênh điện tử, Digital banking số hóa toàn bộ quy trình từ lõi đến vận hành",
+      "Hai khái niệm hoàn toàn giống nhau",
+      "Digital banking không dùng internet"
+     ],
+     "answer": 1,
+     "explain": "E‑banking chỉ đưa một số giao dịch lên web và app. Digital banking số hóa toàn bộ công việc của quầy và chi nhánh.",
+     "level": 2,
+     "src": "3.4.2 Hoạt động hiện đại"
+    },
+    {
+     "id": "c3q28",
+     "q": "Đặc điểm khác biệt chính của ngân hàng số (digital bank) so với ngân hàng truyền thống là:",
+     "options": [
+      "Không cho vay",
+      "Không có chi nhánh vật lý",
+      "Không chịu sự quản lý của NHTW",
+      "Chỉ phục vụ doanh nghiệp"
+     ],
+     "answer": 1,
+     "explain": "Theo bài giảng, ngân hàng số hoạt động chủ yếu qua kênh số và không có chi nhánh vật lý.",
+     "level": 1,
+     "src": "3.4.2 Ngân hàng số"
+    },
+    {
+     "id": "c3q29",
+     "q": "Đâu là hạn chế của digital banking?",
+     "options": [
+      "Dịch vụ cá nhân hóa tốt hơn",
+      "Khó khăn cho khách hàng lớn tuổi",
+      "Nhiều tính năng mới",
+      "Dễ sử dụng hơn"
+     ],
+     "answer": 1,
+     "explain": "Hạn chế gồm rủi ro an ninh mạng, chi phí đầu tư ban đầu, nhân lực chuyên môn và khó khăn cho khách hàng lớn tuổi.",
+     "level": 1,
+     "src": "3.4.2 Hoạt động hiện đại"
+    },
+    {
+     "id": "c3q30",
+     "q": "Ngân hàng lỗ do lãi suất thị trường biến động mạnh. Đây là loại rủi ro nào?",
+     "options": [
+      "Rủi ro tín dụng",
+      "Rủi ro thị trường",
+      "Rủi ro danh tiếng",
+      "Rủi ro tuân thủ"
+     ],
+     "answer": 1,
+     "explain": "Rủi ro thị trường phát sinh từ biến động giá cả, tỷ giá, lãi suất.",
+     "level": 1,
+     "src": "3.5.1 Rủi ro tài chính"
+    },
+    {
+     "id": "c3q31",
+     "q": "Một doanh nghiệp vay vốn mất khả năng trả nợ. Ngân hàng gặp rủi ro:",
+     "options": [
+      "Rủi ro thanh khoản",
+      "Rủi ro tín dụng",
+      "Rủi ro chiến lược",
+      "Rủi ro mô hình"
+     ],
+     "answer": 1,
+     "explain": "Rủi ro tín dụng là khả năng khách hàng hoặc đối tác không thực hiện nghĩa vụ tài chính.",
+     "level": 1,
+     "src": "3.5.1 Rủi ro tài chính"
+    },
+    {
+     "id": "c3q32",
+     "q": "Nhân viên ngân hàng nhập sai số tiền chuyển khoản gây tổn thất. Đây là:",
+     "options": [
+      "Rủi ro hoạt động",
+      "Rủi ro thị trường",
+      "Rủi ro thanh khoản",
+      "Rủi ro tín dụng"
+     ],
+     "answer": 0,
+     "explain": "Rủi ro hoạt động gồm lỗi hệ thống, gian lận và sai sót con người.",
+     "level": 1,
+     "src": "3.5.1 Rủi ro tài chính"
+    },
+    {
+     "id": "c3q33",
+     "q": "Tin đồn khiến đông người dân xếp hàng rút tiền, ngân hàng không đủ tiền chi trả. Loại rủi ro trực tiếp là:",
+     "options": [
+      "Rủi ro thanh khoản",
+      "Rủi ro mô hình",
+      "Rủi ro tuân thủ",
+      "Rủi ro chiến lược"
+     ],
+     "answer": 0,
+     "explain": "Không đủ tiền đáp ứng nhu cầu rút tiền là rủi ro thanh khoản. Tin đồn là rủi ro danh tiếng kích hoạt nó.",
+     "level": 2,
+     "src": "3.5.1 Rủi ro tài chính"
+    },
+    {
+     "id": "c3q34",
+     "q": "Rủi ro nào sau đây thuộc nhóm rủi ro PHI tài chính?",
+     "options": [
+      "Rủi ro tín dụng",
+      "Rủi ro thanh khoản",
+      "Rủi ro danh tiếng",
+      "Rủi ro thị trường"
+     ],
+     "answer": 2,
+     "explain": "Phi tài chính gồm tuân thủ, chiến lược, danh tiếng, mô hình.",
+     "level": 2,
+     "src": "3.5.2 Rủi ro phi tài chính"
+    },
+    {
+     "id": "c3q35",
+     "q": "Ngân hàng bị phạt vì vi phạm quy định phòng chống rửa tiền. Đây là rủi ro:",
+     "options": [
+      "Rủi ro tuân thủ",
+      "Rủi ro thị trường",
+      "Rủi ro hoạt động",
+      "Rủi ro thanh khoản"
+     ],
+     "answer": 0,
+     "explain": "Rủi ro tuân thủ phát sinh do không tuân thủ quy định pháp lý, chính sách nội bộ, chuẩn mực đạo đức.",
+     "level": 2,
+     "src": "3.5.2 Rủi ro phi tài chính"
+    },
+    {
+     "id": "c3q36",
+     "q": "Ngân hàng dùng mô hình chấm điểm tín dụng sai, dẫn đến cho vay nhầm khách hàng xấu. Rủi ro gốc rễ là:",
+     "options": [
+      "Rủi ro mô hình",
+      "Rủi ro danh tiếng",
+      "Rủi ro thị trường",
+      "Rủi ro chiến lược"
+     ],
+     "answer": 0,
+     "explain": "Rủi ro mô hình là dùng mô hình định lượng không chính xác hoặc không phù hợp để ra quyết định.",
+     "level": 3,
+     "src": "3.5.2 Rủi ro phi tài chính"
+    },
+    {
+     "id": "c3q37",
+     "q": "Ngân hàng chậm chuyển đổi số trong khi đối thủ đã làm, dẫn đến mất thị phần. Đây là:",
+     "options": [
+      "Rủi ro chiến lược",
+      "Rủi ro tín dụng",
+      "Rủi ro thanh khoản",
+      "Rủi ro tuân thủ"
+     ],
+     "answer": 0,
+     "explain": "Rủi ro chiến lược là thất bại trong việc điều chỉnh chiến lược phù hợp với biến động thị trường.",
+     "level": 2,
+     "src": "3.5.2 Rủi ro phi tài chính"
+    },
+    {
+     "id": "c3q38",
+     "q": "Sắp xếp đúng: Người gửi tiền → ? → Người vay. Vị trí còn thiếu là:",
+     "options": [
+      "Ngân hàng trung ương",
+      "Ngân hàng (quỹ tiền gửi → cho vay)",
+      "Kho bạc Nhà nước",
+      "Sở giao dịch chứng khoán"
+     ],
+     "answer": 1,
+     "explain": "Sơ đồ trung gian tín dụng: người gửi tiền → ngân hàng → người vay.",
+     "level": 1,
+     "src": "3.3.1 Chức năng của NHTM"
+    },
+    {
+     "id": "c3q39",
+     "q": "Theo giáo trình (2025), ngân hàng là tổ chức tài chính được cấp phép với vai trò:",
+     "options": [
+      "Trung gian tài chính nhận tiền gửi và cung cấp cho vay, chiết khấu, thanh toán",
+      "Cơ quan quản lý nhà nước về tiền tệ",
+      "Doanh nghiệp bảo hiểm",
+      "Sở giao dịch chứng khoán"
+     ],
+     "answer": 0,
+     "explain": "Định nghĩa trong giáo trình nhấn mạnh vai trò trung gian tài chính có giấy phép.",
+     "level": 2,
+     "src": "3.1 Khái niệm ngân hàng"
+    },
+    {
+     "id": "c3q40",
+     "q": "Tài trợ cho công ty xây dựng khu công nghiệp, trung tâm thương mại gọi là:",
+     "options": [
+      "Tài trợ bất động sản thương mại",
+      "Tài trợ xuất khẩu",
+      "Bao thanh toán quốc tế",
+      "Chiết khấu hối phiếu"
+     ],
+     "answer": 0,
+     "explain": "Đây là hình thức tài trợ chuyên biệt cho phát triển và xây dựng BĐS công nghiệp, thương mại.",
+     "level": 2,
+     "src": "3.4.1 Cấp tín dụng"
+    },
+    {
+     "id": "c3q41",
+     "q": "Trong tài trợ thương mại, ngân hàng đóng vai trò gì?",
+     "options": [
+      "Trung gian thanh toán giữa người mua và người bán",
+      "Cơ quan cấp phép xuất nhập khẩu",
+      "Bên bảo hiểm hàng hóa",
+      "Cơ quan hải quan"
+     ],
+     "answer": 0,
+     "explain": "Ngân hàng là trung gian thanh toán giữa người mua và người bán trong giao dịch thương mại.",
+     "level": 2,
+     "src": "3.4.1 Tài trợ thương mại"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Ngân hàng trung ương và chính sách tiền tệ",
+   "questions": [
+    {
+     "id": "c4q01",
+     "q": "Vai trò \"người cho vay cuối cùng\" là của:",
+     "options": [
+      "Ngân hàng thương mại",
+      "Ngân hàng trung ương",
+      "Bộ Tài chính",
+      "Công ty tài chính"
+     ],
+     "answer": 1,
+     "explain": "NHTW cho vay tổ chức tài chính gặp khó khăn để giữ ổn định hệ thống.",
+     "level": 1,
+     "src": "4.1.1 Khái niệm NHTW"
+    },
+    {
+     "id": "c4q02",
+     "q": "Đâu KHÔNG phải chức năng của NHTW theo bài giảng?",
+     "options": [
+      "Xác định chính sách tiền tệ",
+      "Cho các NHTM vay thanh khoản",
+      "Nhận tiền gửi tiết kiệm của dân cư",
+      "Giám sát thị trường liên ngân hàng"
+     ],
+     "answer": 2,
+     "explain": "Nhận tiền gửi dân cư là việc của NHTM.",
+     "level": 1,
+     "src": "4.1.2 Chức năng NHTW"
+    },
+    {
+     "id": "c4q03",
+     "q": "Ngân hàng Nhà nước Việt Nam thuộc mô hình nào?",
+     "options": [
+      "NHTW độc lập với Chính phủ",
+      "NHTW trực thuộc Chính phủ",
+      "NHTW trực thuộc Bộ Tài chính",
+      "NHTW tư nhân"
+     ],
+     "answer": 1,
+     "explain": "Bài giảng xếp Việt Nam cùng Hàn Quốc, Đài Loan, Indonesia vào mô hình trực thuộc Chính phủ.",
+     "level": 1,
+     "src": "4.1.3 Cấu trúc NHTW"
+    },
+    {
+     "id": "c4q04",
+     "q": "Quốc gia nào là điển hình của mô hình NHTW độc lập với Chính phủ?",
+     "options": [
+      "Việt Nam",
+      "Indonesia",
+      "Hoa Kỳ",
+      "Hàn Quốc"
+     ],
+     "answer": 2,
+     "explain": "Điển hình: Hoa Kỳ, Đức, Nhật, Anh.",
+     "level": 1,
+     "src": "4.1.3 Cấu trúc NHTW"
+    },
+    {
+     "id": "c4q05",
+     "q": "Trong mô hình NHTW trực thuộc Chính phủ:",
+     "options": [
+      "Chính phủ không can thiệp vào NHTW",
+      "Quyết định của NHTW phải được Chính phủ chuẩn y mới thực hiện",
+      "NHTW chịu sự điều hành của NHTM",
+      "NHTW chỉ báo cáo cho Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Ở mô hình này, chính sách của NHTW phải được Chính phủ chuẩn y.",
+     "level": 2,
+     "src": "4.1.3 Cấu trúc NHTW"
+    },
+    {
+     "id": "c4q06",
+     "q": "NHTW được tự chọn công cụ để đạt mục tiêu do Chính phủ đặt ra. Đây là mức độc lập nào?",
+     "options": [
+      "Goal autonomy",
+      "Target autonomy",
+      "Instrument autonomy",
+      "Limited autonomy"
+     ],
+     "answer": 2,
+     "explain": "Instrument autonomy là tự chủ lựa chọn công cụ thực thi.",
+     "level": 2,
+     "src": "4.1.3 Mức độ độc lập"
+    },
+    {
+     "id": "c4q07",
+     "q": "Bên Nợ phải trả trong bảng cân đối NHTW gồm:",
+     "options": [
+      "Chứng khoán và cho vay",
+      "Tiền đang lưu hành và dự trữ",
+      "Tiền gửi tiết kiệm dân cư",
+      "Vốn điều lệ của NHTM"
+     ],
+     "answer": 1,
+     "explain": "Nợ phải trả của NHTW là C (tiền lưu hành) và R (dự trữ của NHTM gửi tại NHTW).",
+     "level": 1,
+     "src": "4.2 Bảng cân đối NHTW"
+    },
+    {
+     "id": "c4q08",
+     "q": "Vì sao dự trữ (R) là khoản nợ của NHTW?",
+     "options": [
+      "Vì NHTW nợ thuế các NHTM",
+      "Vì đó là tiền NHTM gửi tại NHTW, NHTW nợ NHTM",
+      "Vì đó là tiền NHTW vay của dân",
+      "Vì đó là vốn chủ sở hữu của NHTW"
+     ],
+     "answer": 1,
+     "explain": "R là khoản tiền các NHTM trích và gửi tại NHTW theo quy định, nên NHTW nợ các NHTM.",
+     "level": 2,
+     "src": "4.2 Bảng cân đối NHTW"
+    },
+    {
+     "id": "c4q09",
+     "q": "NHTW mua 100.000 trái phiếu từ một NHTM. Tác động lên tiền cơ sở MB là:",
+     "options": [
+      "MB giảm 100.000",
+      "MB tăng 100.000",
+      "MB không đổi",
+      "MB tăng 1.000.000"
+     ],
+     "answer": 1,
+     "explain": "Chứng khoán của NHTW tăng 100.000, tiền gửi của NHTM tại NHTW (R) tăng 100.000, nên MB tăng 100.000.",
+     "level": 2,
+     "src": "4.2 Hoạt động thị trường mở"
+    },
+    {
+     "id": "c4q10",
+     "q": "NHTW bán 500.000 trái phiếu cho các ngân hàng. Điều gì xảy ra?",
+     "options": [
+      "Dự trữ R giảm 500.000, MB giảm",
+      "Dự trữ R tăng 500.000, MB tăng",
+      "Tiền mặt C tăng 500.000",
+      "Không tác động đến MB"
+     ],
+     "answer": 0,
+     "explain": "Ngân hàng trả tiền mua trái phiếu bằng dự trữ, nên R giảm và MB giảm.",
+     "level": 2,
+     "src": "4.2 Hoạt động thị trường mở"
+    },
+    {
+     "id": "c4q11",
+     "q": "NHTM trả khoản vay 200.000 cho NHTW. Tác động lên MB là:",
+     "options": [
+      "Tăng 200.000",
+      "Giảm 200.000",
+      "Không đổi",
+      "Giảm 2.000.000"
+     ],
+     "answer": 1,
+     "explain": "Cho vay của NHTW giảm, dự trữ R giảm, nên MB giảm theo tỷ lệ 1:1.",
+     "level": 2,
+     "src": "4.2 Cho vay của NHTW"
+    },
+    {
+     "id": "c4q12",
+     "q": "Dịp Tết, công chúng rút 100.000 tiền gửi thanh toán ra tiền mặt. Tiền cơ sở MB:",
+     "options": [
+      "Tăng 100.000",
+      "Giảm 100.000",
+      "Không đổi",
+      "Tăng 200.000"
+     ],
+     "answer": 2,
+     "explain": "C tăng 100.000 và R giảm 100.000, nên MB = C + R không đổi. Chỉ cơ cấu thay đổi.",
+     "level": 3,
+     "src": "4.2 Thay đổi tiền mặt lưu thông"
+    },
+    {
+     "id": "c4q13",
+     "q": "NHTW kiểm soát cơ số tiền MB thông qua:",
+     "options": [
+      "Thuế thu nhập và chi tiêu công",
+      "Thị trường mở, cấp tín dụng cho tổ chức tài chính, lãi suất chiết khấu và tái chiết khấu",
+      "Phát hành cổ phiếu",
+      "Quy định giá cả hàng hóa"
+     ],
+     "answer": 1,
+     "explain": "Thuế và chi tiêu công là chính sách tài khóa, không phải công cụ của NHTW.",
+     "level": 2,
+     "src": "4.2 Kiểm soát cơ số tiền"
+    },
+    {
+     "id": "c4q14",
+     "q": "Số nhân tiền gửi giản đơn bằng:",
+     "options": [
+      "rr",
+      "1/rr",
+      "1 + rr",
+      "rr/(1 + c)"
+     ],
+     "answer": 1,
+     "explain": "Giả định không có dự trữ dư thừa và cho vay 100% bằng chuyển khoản, số nhân là 1/rr.",
+     "level": 1,
+     "src": "4.2 Mô hình tạo tiền"
+    },
+    {
+     "id": "c4q15",
+     "q": "Tỷ lệ dự trữ bắt buộc 10%, dự trữ tăng thêm 100.000. Tổng tiền gửi của hệ thống tăng tối đa:",
+     "options": [
+      "100.000",
+      "900.000",
+      "1.000.000",
+      "10.000"
+     ],
+     "answer": 2,
+     "explain": "ΔD = (1/0,1) × 100.000 = 1.000.000.",
+     "level": 2,
+     "src": "4.2 Mô hình tạo tiền"
+    },
+    {
+     "id": "c4q16",
+     "q": "Tỷ lệ dự trữ bắt buộc 20%, ngân hàng A nhận 100.000 tiền gửi mới. Số tiền ngân hàng A có thể cho vay là:",
+     "options": [
+      "20.000",
+      "80.000",
+      "100.000",
+      "500.000"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng giữ 20% = 20.000 làm dự trữ bắt buộc, cho vay 80.000.",
+     "level": 2,
+     "src": "4.2 Mô hình tạo tiền"
+    },
+    {
+     "id": "c4q17",
+     "q": "Tỷ lệ dự trữ bắt buộc 20%, dự trữ tăng 50.000. Theo số nhân giản đơn, tiền gửi tăng:",
+     "options": [
+      "250.000",
+      "100.000",
+      "10.000",
+      "500.000"
+     ],
+     "answer": 0,
+     "explain": "ΔD = (1/0,2) × 50.000 = 250.000.",
+     "level": 3,
+     "src": "4.2 Mô hình tạo tiền"
+    },
+    {
+     "id": "c4q18",
+     "q": "Công thức số nhân tiền theo khối M1 là:",
+     "options": [
+      "(1 + c)/(rr + e + c)",
+      "1/rr",
+      "(1 + c + t + f)/(rr + e)",
+      "(rr + e + c)/(1 + c)"
+     ],
+     "answer": 0,
+     "explain": "m1 = (1 + c)/(rr + e + c), và M1 = m1 × MB.",
+     "level": 2,
+     "src": "4.2 Số nhân M1"
+    },
+    {
+     "id": "c4q19",
+     "q": "Cho rr = 10%, c = 0,4, e = 0. Số nhân m1 bằng:",
+     "options": [
+      "2,8",
+      "3,5",
+      "1,4",
+      "2,0"
+     ],
+     "answer": 0,
+     "explain": "m1 = (1 + 0,4)/(0,1 + 0 + 0,4) = 1,4/0,5 = 2,8.",
+     "level": 3,
+     "src": "4.2 Số nhân M1"
+    },
+    {
+     "id": "c4q20",
+     "q": "Theo ví dụ trong bài, m1 ≈ 0,7253 nghĩa là:",
+     "options": [
+      "MB tăng 1 đô la thì M1 tăng khoảng 0,7253 đô la",
+      "M1 tăng 1 đô la thì MB tăng 0,7253 đô la",
+      "Lãi suất tăng 0,7253%",
+      "Dự trữ bắt buộc là 72,53%"
+     ],
+     "answer": 0,
+     "explain": "M1 = m1 × MB, nên mỗi đô la MB tăng thêm làm M1 tăng m1 đô la.",
+     "level": 2,
+     "src": "4.2 Số nhân M1"
+    },
+    {
+     "id": "c4q21",
+     "q": "Yếu tố nào trong số nhân tiền do QUY ĐỊNH của NHTW quyết định?",
+     "options": [
+      "c: tỷ lệ tiền mặt",
+      "e: tỷ lệ dự trữ dư thừa",
+      "rr: tỷ lệ dự trữ bắt buộc",
+      "t: tỷ lệ tiền gửi kỳ hạn"
+     ],
+     "answer": 2,
+     "explain": "c và t do hành vi công chúng, e do quản trị ngân hàng, rr do NHTW quy định.",
+     "level": 2,
+     "src": "4.2 Số nhân M1, M2"
+    },
+    {
+     "id": "c4q22",
+     "q": "Khi NHTM giữ nhiều dự trữ dư thừa hơn (e tăng), số nhân tiền sẽ:",
+     "options": [
+      "Tăng",
+      "Giảm",
+      "Không đổi",
+      "Bằng 1/rr"
+     ],
+     "answer": 1,
+     "explain": "e nằm ở mẫu số của m1 = (1 + c)/(rr + e + c), nên e tăng thì số nhân giảm.",
+     "level": 3,
+     "src": "4.2 Số nhân M1"
+    },
+    {
+     "id": "c4q23",
+     "q": "Công thức số nhân tiền theo khối M2 là:",
+     "options": [
+      "(1 + c)/(rr + e + c)",
+      "(1 + c + t + f)/(rr + e + c)",
+      "1/(rr + e)",
+      "(t + f)/(rr + c)"
+     ],
+     "answer": 1,
+     "explain": "m2 = (1 + c + t + f)/(rr + e + c), với t = T/D, f = MMF/D.",
+     "level": 2,
+     "src": "4.2 Số nhân M2"
+    },
+    {
+     "id": "c4q24",
+     "q": "Phương trình trao đổi của Irving Fisher là:",
+     "options": [
+      "M × V = P × Y",
+      "M = C + D",
+      "Md/P = f(i, Y)",
+      "MB = C + R"
+     ],
+     "answer": 0,
+     "explain": "M·V là tổng tiền chi tiêu, P·Y là thu nhập danh nghĩa.",
+     "level": 1,
+     "src": "4.3.1 Lý thuyết Fisher"
+    },
+    {
+     "id": "c4q25",
+     "q": "Y = 5.000 sản phẩm, P = 2.000 đồng, M = 2 triệu đồng. Vòng quay tiền V bằng:",
+     "options": [
+      "2",
+      "5",
+      "10",
+      "0,2"
+     ],
+     "answer": 1,
+     "explain": "V = P × Y / M = (2.000 × 5.000)/2.000.000 = 5.",
+     "level": 2,
+     "src": "4.3.1 Lý thuyết Fisher"
+    },
+    {
+     "id": "c4q26",
+     "q": "Theo Fisher, khi giả định V không đổi thì:",
+     "options": [
+      "Cầu tiền phụ thuộc mạnh vào lãi suất",
+      "Cầu tiền là hàm của thu nhập, lãi suất không ảnh hưởng",
+      "Cầu tiền không phụ thuộc thu nhập",
+      "Giá cả không liên quan đến lượng tiền"
+     ],
+     "answer": 1,
+     "explain": "Với V cố định, cầu tiền chỉ phụ thuộc thu nhập danh nghĩa.",
+     "level": 2,
+     "src": "4.3.1 Lý thuyết Fisher"
+    },
+    {
+     "id": "c4q27",
+     "q": "Ba động cơ giữ tiền theo Keynes là:",
+     "options": [
+      "Giao dịch, dự phòng, đầu cơ",
+      "Tiết kiệm, đầu tư, tiêu dùng",
+      "Giao dịch, xuất khẩu, nhập khẩu",
+      "Thanh khoản, sinh lời, an toàn"
+     ],
+     "answer": 0,
+     "explain": "Keynes (1923): động cơ giao dịch, động cơ dự phòng và động cơ đầu cơ.",
+     "level": 1,
+     "src": "4.3.2 Lý thuyết Keynes"
+    },
+    {
+     "id": "c4q28",
+     "q": "Giữ một khoản tiền phòng khi ốm đau bất ngờ thuộc động cơ nào?",
+     "options": [
+      "Giao dịch",
+      "Dự phòng",
+      "Đầu cơ",
+      "Tích lũy vàng"
+     ],
+     "answer": 1,
+     "explain": "Động cơ dự phòng: đáp ứng chi tiêu bất thường không dự báo trước.",
+     "level": 1,
+     "src": "4.3.2 Lý thuyết Keynes"
+    },
+    {
+     "id": "c4q29",
+     "q": "Giữ tiền để chờ giá chứng khoán giảm rồi mua vào thuộc động cơ nào?",
+     "options": [
+      "Đầu cơ",
+      "Giao dịch",
+      "Dự phòng",
+      "Tiêu dùng"
+     ],
+     "answer": 0,
+     "explain": "Động cơ đầu cơ: giữ tiền để mua tài sản khác khi giá của chúng giảm.",
+     "level": 1,
+     "src": "4.3.2 Lý thuyết Keynes"
+    },
+    {
+     "id": "c4q30",
+     "q": "Theo Keynes, cầu tiền thực có quan hệ thế nào với lãi suất và thu nhập?",
+     "options": [
+      "Dương với lãi suất, âm với thu nhập",
+      "Âm với lãi suất, dương với thu nhập",
+      "Dương với cả hai",
+      "Không phụ thuộc cả hai"
+     ],
+     "answer": 1,
+     "explain": "Lãi suất cao làm chi phí cơ hội của việc giữ tiền tăng, nên cầu tiền giảm. Thu nhập cao thì cầu tiền tăng.",
+     "level": 2,
+     "src": "4.3.2 Lý thuyết Keynes"
+    },
+    {
+     "id": "c4q31",
+     "q": "Theo Keynes, vòng quay của tiền:",
+     "options": [
+      "Là hằng số",
+      "Không phải hằng số, tương quan thuận với lãi suất",
+      "Tương quan nghịch với lãi suất",
+      "Luôn bằng 1"
+     ],
+     "answer": 1,
+     "explain": "Bài giảng: vòng quay tiền không phải hằng số và tương quan thuận với lãi suất.",
+     "level": 3,
+     "src": "4.3.2 Lý thuyết Keynes"
+    },
+    {
+     "id": "c4q32",
+     "q": "Friedman so sánh lợi tức của tiền với lợi tức của những tài sản nào?",
+     "options": [
+      "Chỉ trái phiếu",
+      "Trái phiếu, cổ phiếu và hàng hóa",
+      "Chỉ vàng",
+      "Chỉ bất động sản"
+     ],
+     "answer": 1,
+     "explain": "Keynes chỉ so với trái phiếu. Friedman mở rộng ra trái phiếu, cổ phiếu, hàng hóa.",
+     "level": 2,
+     "src": "4.3.3 Lý thuyết Friedman"
+    },
+    {
+     "id": "c4q33",
+     "q": "Theo Friedman, khi lạm phát dự tính tăng thì:",
+     "options": [
+      "Cầu tiền tăng",
+      "Cầu tiền giảm, người dân chuộng tài sản thật",
+      "Cầu trái phiếu tăng mạnh",
+      "Cầu tiền không đổi"
+     ],
+     "answer": 1,
+     "explain": "Lạm phát làm lợi tức thực của tiền giảm, người dân chuyển sang hàng hóa và tài sản thật.",
+     "level": 2,
+     "src": "4.3.3 Lý thuyết Friedman"
+    },
+    {
+     "id": "c4q34",
+     "q": "Biến thu nhập trong hàm cầu tiền của Friedman là:",
+     "options": [
+      "Thu nhập hiện hành",
+      "Thu nhập thường xuyên (Yp)",
+      "Thu nhập từ lãi",
+      "Thu nhập ngoài lao động"
+     ],
+     "answer": 1,
+     "explain": "Friedman dùng thu nhập thường xuyên Yp, tức thu nhập trung bình dài hạn dự kiến.",
+     "level": 3,
+     "src": "4.3.3 Lý thuyết Friedman"
+    },
+    {
+     "id": "c4q35",
+     "q": "Ba công cụ chính sách tiền tệ trong bài giảng là:",
+     "options": [
+      "Thuế, chi tiêu công, vay nợ",
+      "Thị trường mở, cho vay chiết khấu, dự trữ bắt buộc",
+      "Tỷ giá, thuế quan, hạn ngạch",
+      "Lương tối thiểu, giá trần, giá sàn"
+     ],
+     "answer": 1,
+     "explain": "Ba công cụ: nghiệp vụ thị trường mở, cho vay (chiết khấu) các ngân hàng, dự trữ bắt buộc.",
+     "level": 1,
+     "src": "4.4.1 Công cụ CSTT"
+    },
+    {
+     "id": "c4q36",
+     "q": "NHTW mua chứng khoán trên thị trường mở sẽ dẫn đến:",
+     "options": [
+      "Cung tiền giảm, lãi suất ngắn hạn tăng",
+      "Cung tiền tăng, lãi suất ngắn hạn giảm",
+      "Cung tiền và lãi suất đều tăng",
+      "Không ảnh hưởng"
+     ],
+     "answer": 1,
+     "explain": "Mua chứng khoán làm R và MB tăng, cung tiền tăng và lãi suất ngắn hạn giảm.",
+     "level": 2,
+     "src": "4.4.1 Thị trường mở"
+    },
+    {
+     "id": "c4q37",
+     "q": "NHTW tăng tỷ lệ dự trữ bắt buộc sẽ làm:",
+     "options": [
+      "Cung tiền mở rộng, lãi suất giảm",
+      "Cung tiền thu hẹp, lãi suất tăng",
+      "Số nhân tiền tăng",
+      "Tiền cơ sở tăng"
+     ],
+     "answer": 1,
+     "explain": "rr ở mẫu số của số nhân. rr tăng thì số nhân giảm, cung tiền thu hẹp, lãi suất tăng.",
+     "level": 2,
+     "src": "4.4.1 Dự trữ bắt buộc"
+    },
+    {
+     "id": "c4q38",
+     "q": "Lạm phát tăng cao, NHTW nên dùng chính sách nào?",
+     "options": [
+      "CSTT mở rộng: mua trái phiếu, giảm dự trữ bắt buộc",
+      "CSTT thắt chặt: bán trái phiếu, tăng dự trữ bắt buộc",
+      "Phát hành thêm tiền",
+      "Giảm lãi suất chiết khấu"
+     ],
+     "answer": 1,
+     "explain": "CSTT thắt chặt giảm cung tiền, mục tiêu chống lạm phát.",
+     "level": 2,
+     "src": "4.4.2 Các loại CSTT"
+    },
+    {
+     "id": "c4q39",
+     "q": "Mục tiêu của chính sách tiền tệ mở rộng là:",
+     "options": [
+      "Chống lạm phát",
+      "Chống suy thoái, kích thích tăng trưởng và tạo việc làm",
+      "Giảm đầu tư",
+      "Kìm hãm kinh tế quá nóng"
+     ],
+     "answer": 1,
+     "explain": "CSTT mở rộng tăng cung tiền, kích thích đầu tư, mở rộng sản xuất.",
+     "level": 1,
+     "src": "4.4.2 Các loại CSTT"
+    },
+    {
+     "id": "c4q40",
+     "q": "Đâu KHÔNG phải mục tiêu của chính sách tiền tệ theo bài giảng?",
+     "options": [
+      "Ổn định tiền tệ",
+      "Tăng trưởng kinh tế",
+      "Công ăn việc làm cao",
+      "Tối đa hóa lợi nhuận NHTM"
+     ],
+     "answer": 3,
+     "explain": "Ba mục tiêu: ổn định tiền tệ, tăng trưởng kinh tế, việc làm cao.",
+     "level": 1,
+     "src": "4.4.3 Mục tiêu CSTT"
+    },
+    {
+     "id": "c4q41",
+     "q": "Kênh truyền dẫn lãi suất của CSTT mở rộng diễn ra theo chuỗi nào?",
+     "options": [
+      "Lãi suất thực giảm → đầu tư tăng → tổng sản lượng tăng",
+      "Lãi suất thực tăng → đầu tư tăng → sản lượng giảm",
+      "Giá cổ phiếu giảm → tiêu dùng tăng",
+      "Tiền gửi giảm → tín dụng tăng"
+     ],
+     "answer": 0,
+     "explain": "CSTT mở rộng làm lãi suất thực giảm, đầu tư tăng, tổng sản lượng tăng.",
+     "level": 2,
+     "src": "4.4.4 Truyền dẫn CSTT"
+    },
+    {
+     "id": "c4q42",
+     "q": "CSTT mở rộng làm giá cổ phiếu tăng, người dân thấy giàu hơn nên tiêu dùng nhiều hơn. Đây là kênh:",
+     "options": [
+      "Kênh hiệu ứng của cải (giá cổ phiếu)",
+      "Kênh tỷ giá",
+      "Kênh tín dụng ngân hàng",
+      "Kênh dự trữ bắt buộc"
+     ],
+     "answer": 0,
+     "explain": "Giá cổ phiếu tăng, cá nhân giàu lên, tiêu dùng tăng, tổng sản lượng tăng.",
+     "level": 3,
+     "src": "4.4.4 Truyền dẫn CSTT"
+    },
+    {
+     "id": "c4q43",
+     "q": "Theo quan điểm tín dụng, CSTT mở rộng tác động qua chuỗi nào?",
+     "options": [
+      "Tiền gửi ngân hàng tăng → tín dụng tăng → đầu tư tăng → sản lượng tăng",
+      "Thuế giảm → chi tiêu công tăng",
+      "Tỷ giá tăng → nhập khẩu tăng",
+      "Lãi suất tăng → tiết kiệm tăng"
+     ],
+     "answer": 0,
+     "explain": "Kênh tín dụng ngân hàng: tiền gửi tăng làm ngân hàng cho vay nhiều hơn, đầu tư và sản lượng tăng.",
+     "level": 3,
+     "src": "4.4.4 Truyền dẫn CSTT"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Công nghệ tài chính (Fintech)",
+   "questions": [
+    {
+     "id": "c5q01",
+     "q": "Theo BIS (2018), Fintech là:",
+     "options": [
+      "Vận dụng công nghệ vào tài chính để cải thiện hiệu quả, giảm chi phí, tạo trải nghiệm tốt hơn",
+      "Một loại tiền điện tử do NHTW phát hành",
+      "Chính sách tiền tệ dựa trên dữ liệu",
+      "Ngân hàng không có giấy phép"
+     ],
+     "answer": 0,
+     "explain": "Định nghĩa BIS nhấn mạnh ba điểm: hiệu quả, chi phí, trải nghiệm người dùng.",
+     "level": 1,
+     "src": "5.1.1 Khái niệm Fintech"
+    },
+    {
+     "id": "c5q02",
+     "q": "Tổ chức nào định nghĩa Fintech là \"tiến bộ công nghệ có tiềm năng chuyển đổi việc cung cấp dịch vụ tài chính\" (2018)?",
+     "options": [
+      "FSB",
+      "IMF",
+      "Forbes Việt Nam",
+      "WTO"
+     ],
+     "answer": 1,
+     "explain": "Đây là định nghĩa của IMF (2018).",
+     "level": 2,
+     "src": "5.1.1 Khái niệm Fintech"
+    },
+    {
+     "id": "c5q03",
+     "q": "Định nghĩa nhấn mạnh việc \"giảm bớt gánh nặng tài chính cho người tiêu dùng\" (2019) là của:",
+     "options": [
+      "BIS",
+      "IMF",
+      "FSB",
+      "World Bank"
+     ],
+     "answer": 2,
+     "explain": "FSB (2019): mở rộng tiếp cận, sản phẩm đột phá, giảm gánh nặng tài chính cho người tiêu dùng.",
+     "level": 2,
+     "src": "5.1.1 Khái niệm Fintech"
+    },
+    {
+     "id": "c5q04",
+     "q": "Làn sóng thay đổi công nghệ thứ nhất trong Fintech là:",
+     "options": [
+      "Trí tuệ nhân tạo",
+      "Blockchain và tiền điện tử",
+      "Thanh toán điện tử",
+      "Điện toán lượng tử"
+     ],
+     "answer": 2,
+     "explain": "Ba làn sóng theo thứ tự: thanh toán điện tử → blockchain và tiền điện tử → AI.",
+     "level": 1,
+     "src": "5.1.2 Làn sóng công nghệ"
+    },
+    {
+     "id": "c5q05",
+     "q": "Yếu tố nào tạo ra làn sóng thanh toán điện tử?",
+     "options": [
+      "Internet và smartphone",
+      "Vàng và bạc",
+      "Séc giấy",
+      "Máy tính lượng tử"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng: Internet và smartphone dẫn đến làn sóng thanh toán điện tử.",
+     "level": 1,
+     "src": "5.1.2 Làn sóng công nghệ"
+    },
+    {
+     "id": "c5q06",
+     "q": "Đặc điểm của blockchain là:",
+     "options": [
+      "Sổ cái tập trung do một ngân hàng quản lý",
+      "Sổ cái phân tán, phi tập trung, bản ghi không thể thay đổi",
+      "Cơ sở dữ liệu có thể sửa tùy ý",
+      "Hệ thống chỉ dùng cho tiền mặt"
+     ],
+     "answer": 1,
+     "explain": "Mỗi giao dịch là một khối nối vào chuỗi theo trình tự thời gian và không thể thay đổi.",
+     "level": 1,
+     "src": "5.1.2 Blockchain"
+    },
+    {
+     "id": "c5q07",
+     "q": "Ứng dụng nào KHÔNG được bài giảng nêu cho blockchain?",
+     "options": [
+      "Hợp đồng thông minh",
+      "Thanh toán quốc tế",
+      "Bảo vệ dữ liệu bệnh nhân",
+      "Ấn định lãi suất điều hành"
+     ],
+     "answer": 3,
+     "explain": "Lãi suất điều hành do NHTW quyết định, không phải ứng dụng blockchain.",
+     "level": 2,
+     "src": "5.1.2 Blockchain"
+    },
+    {
+     "id": "c5q08",
+     "q": "Tiền điện tử (cryptocurrency) là:",
+     "options": [
+      "Tiền giấy được số hóa do NHTW phát hành",
+      "Tài sản kỹ thuật số dùng mật mã để bảo đảm an toàn giao dịch",
+      "Số dư tài khoản ngân hàng",
+      "Thẻ ghi nợ"
+     ],
+     "answer": 1,
+     "explain": "Tiền điện tử dùng mật mã để bảo vệ giao dịch và xác minh việc chuyển giao tài sản.",
+     "level": 2,
+     "src": "5.1.2 Tiền điện tử"
+    },
+    {
+     "id": "c5q09",
+     "q": "Ứng dụng AI xác thực danh tính khách hàng từ xa bằng giấy tờ và khuôn mặt gọi là:",
+     "options": [
+      "eKYC",
+      "P2P",
+      "AML",
+      "Crowdfunding"
+     ],
+     "answer": 0,
+     "explain": "eKYC là xác thực khách hàng điện tử, một trong sáu ứng dụng AI chính.",
+     "level": 1,
+     "src": "5.1.2 Trí tuệ nhân tạo"
+    },
+    {
+     "id": "c5q10",
+     "q": "Robo‑advisor là ứng dụng AI cho:",
+     "options": [
+      "Chấm điểm tín dụng",
+      "Tư vấn tài chính tự động",
+      "Phát hiện gian lận",
+      "In tiền"
+     ],
+     "answer": 1,
+     "explain": "Robo‑advisor dùng thuật toán để tư vấn đầu tư tự động.",
+     "level": 1,
+     "src": "5.1.2 Trí tuệ nhân tạo"
+    },
+    {
+     "id": "c5q11",
+     "q": "Đâu là động lực phát triển Fintech theo bài giảng?",
+     "options": [
+      "Sự thay đổi trong hành vi người tiêu dùng",
+      "Giá vàng tăng",
+      "Lạm phát cao",
+      "Tăng thuế"
+     ],
+     "answer": 0,
+     "explain": "Động lực: hành vi tiêu dùng, chuyển đổi số, cạnh tranh từ startup, hỗ trợ của chính phủ, hợp tác với tổ chức truyền thống.",
+     "level": 1,
+     "src": "5.1.3 Động lực Fintech"
+    },
+    {
+     "id": "c5q12",
+     "q": "Thách thức nào do Fintech tạo ra?",
+     "options": [
+      "Chính sách pháp luật phải thay đổi theo",
+      "Giảm chi phí giao dịch",
+      "Tăng tiếp cận tài chính",
+      "Cá nhân hóa trải nghiệm"
+     ],
+     "answer": 0,
+     "explain": "Ba phương án còn lại là lợi ích. Thách thức gồm bảo mật, pháp luật, cạnh tranh, sự chấp nhận của người dùng.",
+     "level": 2,
+     "src": "5.1.4 Thách thức"
+    },
+    {
+     "id": "c5q13",
+     "q": "Fintech giúp nhóm người chưa được ngân hàng phục vụ tiếp cận dịch vụ tài chính. Điều này thể hiện:",
+     "options": [
+      "Tài chính toàn diện",
+      "Rủi ro thanh khoản",
+      "Chính sách tiền tệ thắt chặt",
+      "Cạnh tranh không lành mạnh"
+     ],
+     "answer": 0,
+     "explain": "Mở rộng tiếp cận cho nhóm khó tiếp cận chính là thúc đẩy tài chính toàn diện.",
+     "level": 1,
+     "src": "5.1.4 Tầm quan trọng"
+    },
+    {
+     "id": "c5q14",
+     "q": "Theo bài giảng, các công ty tài chính vi mô mất một phần thị phần vào tay:",
+     "options": [
+      "Công ty cho vay ngang hàng",
+      "Ngân hàng trung ương",
+      "Công ty bảo hiểm",
+      "Sở giao dịch chứng khoán"
+     ],
+     "answer": 0,
+     "explain": "Ngân hàng mất thị phần cho công ty thanh toán điện tử, tài chính vi mô mất thị phần cho P2P.",
+     "level": 2,
+     "src": "5.1.5 Tác động đến tài chính truyền thống"
+    },
+    {
+     "id": "c5q15",
+     "q": "Phản ứng nào của tổ chức tài chính truyền thống trước Fintech được bài giảng nêu?",
+     "options": [
+      "Hợp tác với các công ty Fintech",
+      "Đóng cửa toàn bộ chi nhánh",
+      "Ngừng cho vay",
+      "Rời khỏi thị trường"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng: tổ chức tài chính truyền thống hợp tác với các công ty Fintech.",
+     "level": 1,
+     "src": "5.1.5 Tác động đến tài chính truyền thống"
+    },
+    {
+     "id": "c5q16",
+     "q": "Vai trò của Fintech trong nền kinh tế số là:",
+     "options": [
+      "Thúc đẩy thanh toán không dùng tiền mặt và thương mại điện tử",
+      "Tăng lượng tiền mặt lưu thông",
+      "Giảm số lượng doanh nghiệp khởi nghiệp",
+      "Tăng sai sót trong quy trình"
+     ],
+     "answer": 0,
+     "explain": "Fintech thúc đẩy thanh toán không tiền mặt, tài chính toàn diện, startup, thương mại điện tử và giảm sai sót.",
+     "level": 1,
+     "src": "5.1.6 Vai trò trong kinh tế số"
+    },
+    {
+     "id": "c5q17",
+     "q": "Bài giảng nêu mấy mô hình kinh doanh sáng tạo của Fintech?",
+     "options": [
+      "4",
+      "5",
+      "6",
+      "8"
+     ],
+     "answer": 2,
+     "explain": "Sáu mô hình: P2P, tài chính cá nhân, thanh toán, đầu tư, Insurtech, Regtech.",
+     "level": 2,
+     "src": "5.2 Mô hình kinh doanh"
+    },
+    {
+     "id": "c5q18",
+     "q": "Văn bản nào được bài giảng dẫn để định nghĩa cho vay ngang hàng (P2P lending)?",
+     "options": [
+      "Luật Các tổ chức tín dụng 2010",
+      "Nghị định 94/2025/NĐ‑CP",
+      "Thông tư 39/2016",
+      "Luật Chứng khoán 2019"
+     ],
+     "answer": 1,
+     "explain": "Khoản 3 Điều 3 Nghị định 94/2025/NĐ‑CP định nghĩa giải pháp cho vay ngang hàng.",
+     "level": 3,
+     "src": "5.2 Cho vay ngang hàng"
+    },
+    {
+     "id": "c5q19",
+     "q": "Theo Nghị định 94/2025/NĐ‑CP, giải pháp P2P lending là:",
+     "options": [
+      "Ngân hàng trực tiếp cho vay khách hàng",
+      "Giải pháp CNTT kết nối thông tin, hỗ trợ giao kết hợp đồng trên nền tảng số giữa bên vay và bên cho vay",
+      "Quỹ đầu tư mạo hiểm",
+      "Hình thức gửi tiết kiệm online"
+     ],
+     "answer": 1,
+     "explain": "Công ty P2P cung cấp nền tảng kết nối, không phải bên trực tiếp cho vay.",
+     "level": 2,
+     "src": "5.2 Cho vay ngang hàng"
+    },
+    {
+     "id": "c5q20",
+     "q": "MoMo, ZaloPay, VNPay thuộc mô hình Fintech nào?",
+     "options": [
+      "Thanh toán (ví điện tử)",
+      "Regtech",
+      "Insurtech",
+      "Crowdfunding"
+     ],
+     "answer": 0,
+     "explain": "Đây là ví điện tử, thuộc mảng thanh toán.",
+     "level": 1,
+     "src": "5.2 Thanh toán"
+    },
+    {
+     "id": "c5q21",
+     "q": "Mô hình cho phép cả người không phải nhà đầu tư chuyên nghiệp đầu tư vào doanh nghiệp mới là:",
+     "options": [
+      "Huy động vốn từ cộng đồng (crowdfunding)",
+      "Bao thanh toán",
+      "Chiết khấu hối phiếu",
+      "Dự trữ bắt buộc"
+     ],
+     "answer": 0,
+     "explain": "Crowdfunding giúp doanh nghiệp huy động vốn từ đông đảo cá nhân.",
+     "level": 1,
+     "src": "5.2 Đầu tư"
+    },
+    {
+     "id": "c5q22",
+     "q": "Insurtech là sự kết hợp của:",
+     "options": [
+      "Insurance và Technology",
+      "Investment và Technology",
+      "Interest và Technology",
+      "Internet và Trade"
+     ],
+     "answer": 0,
+     "explain": "InsurTech = Insurance + Technology.",
+     "level": 1,
+     "src": "5.2 Insurtech"
+    },
+    {
+     "id": "c5q23",
+     "q": "Điểm khác biệt của Insurtech so với bảo hiểm truyền thống là:",
+     "options": [
+      "Khách hàng mua bảo hiểm và yêu cầu bồi thường trực tuyến, AI đánh giá rủi ro",
+      "Chỉ bán qua đại lý tại văn phòng",
+      "Không dùng dữ liệu khách hàng",
+      "Thu hẹp phân khúc khách hàng"
+     ],
+     "answer": 0,
+     "explain": "Insurtech đưa toàn bộ chuỗi bảo hiểm lên online, dùng AI và blockchain, mở rộng phân khúc khách hàng.",
+     "level": 2,
+     "src": "5.2 Insurtech"
+    },
+    {
+     "id": "c5q24",
+     "q": "Regtech là công nghệ dùng để:",
+     "options": [
+      "Hỗ trợ tổ chức tuân thủ quy định pháp luật",
+      "Bán bảo hiểm trực tuyến",
+      "Kết nối người vay và người cho vay",
+      "Phát hành tiền điện tử"
+     ],
+     "answer": 0,
+     "explain": "Regtech (Regulatory Technology) hỗ trợ quản lý tuân thủ quy định.",
+     "level": 1,
+     "src": "5.2 Regtech"
+    },
+    {
+     "id": "c5q25",
+     "q": "Ngân hàng dùng phần mềm AI tự động phát hiện giao dịch đáng ngờ để chống rửa tiền (AML) và tự động nộp báo cáo cho cơ quan quản lý. Đây là ứng dụng của:",
+     "options": [
+      "Insurtech",
+      "Regtech",
+      "P2P lending",
+      "Crowdfunding"
+     ],
+     "answer": 1,
+     "explain": "Regtech tự động hóa KYC, AML, báo cáo theo quy định và giám sát giao dịch.",
+     "level": 2,
+     "src": "5.2 Regtech"
+    },
+    {
+     "id": "c5q26",
+     "q": "Theo Lee và Shin (2018), hệ sinh thái Fintech gồm bao nhiêu thành phần?",
+     "options": [
+      "3",
+      "4",
+      "5",
+      "6"
+     ],
+     "answer": 2,
+     "explain": "Năm thành phần: startup Fintech, tổ chức tài chính truyền thống, nhà phát triển công nghệ, cơ quan quản lý nhà nước, khách hàng.",
+     "level": 1,
+     "src": "5.3.1 Hệ sinh thái Fintech"
+    },
+    {
+     "id": "c5q27",
+     "q": "Thành phần giữ vị trí trung tâm trong hệ sinh thái Fintech là:",
+     "options": [
+      "Các công ty khởi nghiệp Fintech",
+      "Ngân hàng trung ương",
+      "Khách hàng",
+      "Nhà phát triển công nghệ"
+     ],
+     "answer": 0,
+     "explain": "Startup Fintech ở trung tâm nhờ chi phí thấp, mở rộng thị trường, nhiều dịch vụ cá nhân.",
+     "level": 2,
+     "src": "5.3.1 Hệ sinh thái Fintech"
+    },
+    {
+     "id": "c5q28",
+     "q": "Ai tạo nguồn doanh thu chủ yếu cho công ty Fintech?",
+     "options": [
+      "Cơ quan quản lý",
+      "Khách hàng",
+      "Nhà phát triển công nghệ",
+      "Ngân hàng trung ương"
+     ],
+     "answer": 1,
+     "explain": "Khách hàng sử dụng dịch vụ và là nguồn doanh thu chính.",
+     "level": 1,
+     "src": "5.3.1 Hệ sinh thái Fintech"
+    },
+    {
+     "id": "c5q29",
+     "q": "Nhà phát triển công nghệ trong hệ sinh thái Fintech cung cấp:",
+     "options": [
+      "Giấy phép hoạt động",
+      "Nền tảng như dữ liệu lớn, điện toán đám mây, AI, dịch vụ di động",
+      "Vốn đầu tư mạo hiểm",
+      "Quy định pháp lý"
+     ],
+     "answer": 1,
+     "explain": "Họ cung cấp nền tảng công nghệ: mạng xã hội, big data, cloud, AI, smartphone.",
+     "level": 2,
+     "src": "5.3.1 Hệ sinh thái Fintech"
+    },
+    {
+     "id": "c5q30",
+     "q": "Theo bài giảng, nhóm \"tổ chức tài chính truyền thống\" trong hệ sinh thái gồm:",
+     "options": [
+      "Ngân hàng, công ty bảo hiểm, công ty chứng khoán, nhà đầu tư mạo hiểm",
+      "Chỉ ngân hàng trung ương",
+      "Các startup công nghệ",
+      "Các cơ quan lập pháp"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng liệt kê ngân hàng, bảo hiểm, chứng khoán và nhà đầu tư mạo hiểm.",
+     "level": 2,
+     "src": "5.3.1 Hệ sinh thái Fintech"
+    },
+    {
+     "id": "c5q31",
+     "q": "Vai trò của cơ quan quản lý nhà nước trong hệ sinh thái Fintech là:",
+     "options": [
+      "Đặt quy định, tiêu chuẩn, giám sát để bảo vệ người tiêu dùng và ổn định thị trường",
+      "Tạo doanh thu cho Fintech",
+      "Viết phần mềm cho ngân hàng",
+      "Trực tiếp cho vay ngang hàng"
+     ],
+     "answer": 0,
+     "explain": "Cơ quan quản lý định hình hệ sinh thái bằng quy định, giám sát và thực thi.",
+     "level": 1,
+     "src": "5.3.1 Hệ sinh thái Fintech"
+    },
+    {
+     "id": "c5q32",
+     "q": "Yếu tố nào được bài giảng gọi là \"điểm đặc biệt quan trọng\" trong môi trường hỗ trợ Fintech?",
+     "options": [
+      "Chính sách hỗ trợ của chính phủ",
+      "Giá dầu",
+      "Tỷ giá hối đoái",
+      "Dự trữ ngoại hối"
+     ],
+     "answer": 0,
+     "explain": "Ba yếu tố: công nghệ mới, nhu cầu thị trường, và chính sách hỗ trợ của chính phủ (đặc biệt quan trọng).",
+     "level": 2,
+     "src": "5.3.2 Môi trường hỗ trợ"
+    },
+    {
+     "id": "c5q33",
+     "q": "Lợi ích của hợp tác trong hệ sinh thái Fintech là:",
+     "options": [
+      "Tận dụng mạng lưới và nguồn lực của nhau để mở rộng thị trường",
+      "Giảm số lượng sản phẩm",
+      "Tăng chi phí hạ tầng",
+      "Hạn chế đổi mới"
+     ],
+     "answer": 0,
+     "explain": "Hợp tác giúp đa dạng sản phẩm, tận dụng nguồn lực, mở rộng thị trường.",
+     "level": 1,
+     "src": "5.3.3 Hợp tác trong hệ sinh thái"
+    },
+    {
+     "id": "c5q34",
+     "q": "Cạnh tranh trong hệ sinh thái Fintech thúc đẩy doanh nghiệp:",
+     "options": [
+      "Tối ưu giao diện người dùng, cải thiện bảo mật, tăng tính linh hoạt sản phẩm",
+      "Tăng phí dịch vụ",
+      "Giảm đầu tư công nghệ",
+      "Bỏ qua trải nghiệm khách hàng"
+     ],
+     "answer": 0,
+     "explain": "Cạnh tranh hướng tới nâng cao trải nghiệm và đáp ứng nhu cầu đa dạng.",
+     "level": 1,
+     "src": "5.3.4 Cạnh tranh"
+    },
+    {
+     "id": "c5q35",
+     "q": "Khách hàng nhận email giả mạo ví điện tử yêu cầu nhập mã OTP và bị mất tiền. Đây là rủi ro:",
+     "options": [
+      "Gian lận và lừa đảo",
+      "Thanh khoản",
+      "Lãi suất",
+      "Tỷ giá"
+     ],
+     "answer": 0,
+     "explain": "Rủi ro gian lận và lừa đảo: web giả mạo, email lừa đảo, tấn công trực tuyến.",
+     "level": 1,
+     "src": "5.4.2 Rủi ro gian lận"
+    },
+    {
+     "id": "c5q36",
+     "q": "Vì sao công ty Fintech thường là mục tiêu của tấn công mạng?",
+     "options": [
+      "Vì xử lý lượng lớn dữ liệu nhạy cảm và tài chính",
+      "Vì không có khách hàng",
+      "Vì không dùng internet",
+      "Vì được NHTW bảo vệ"
+     ],
+     "answer": 0,
+     "explain": "Dữ liệu nhạy cảm và tài chính có giá trị cao với kẻ tấn công.",
+     "level": 1,
+     "src": "5.4.1 Rủi ro an ninh mạng"
+    },
+    {
+     "id": "c5q37",
+     "q": "Fintech làm hệ thống tài chính phức tạp và liên kết hơn, dẫn đến rủi ro nào?",
+     "options": [
+      "Rủi ro về tính ổn định của hệ thống tài chính",
+      "Rủi ro lạm phát",
+      "Rủi ro tỷ giá",
+      "Rủi ro chính trị"
+     ],
+     "answer": 0,
+     "explain": "Sự cố công nghệ, thanh khoản, thiếu minh bạch có thể đe dọa ổn định hệ thống.",
+     "level": 2,
+     "src": "5.4.3 Rủi ro ổn định hệ thống"
+    },
+    {
+     "id": "c5q38",
+     "q": "Nguyên nhân của rủi ro cạnh tranh không lành mạnh giữa Fintech và tổ chức truyền thống là:",
+     "options": [
+      "Khác biệt về quy định và giám sát giữa hai loại hình",
+      "Fintech không có công nghệ",
+      "Ngân hàng không có khách hàng",
+      "Lãi suất bằng 0"
+     ],
+     "answer": 0,
+     "explain": "Khác biệt về quy định và giám sát tạo áp lực, có thể dẫn tới hành vi kinh doanh không đúng đắn.",
+     "level": 3,
+     "src": "5.4.5 Rủi ro cạnh tranh không lành mạnh"
+    },
+    {
+     "id": "c5q39",
+     "q": "Một ứng dụng tài chính cá nhân dùng Big Data và AI để phân tích chi tiêu, lập ngân sách và gợi ý danh mục đầu tư. Nó thuộc mô hình nào?",
+     "options": [
+      "Tài chính cá nhân",
+      "Regtech",
+      "Insurtech",
+      "Thanh toán không tiếp xúc"
+     ],
+     "answer": 0,
+     "explain": "Tài chính cá nhân: lập ngân sách, quản lý tài sản, dùng AI, Big Data, robo‑advisor.",
+     "level": 2,
+     "src": "5.2 Tài chính cá nhân"
+    },
+    {
+     "id": "c5q40",
+     "q": "Ứng dụng AI nào giúp ngân hàng quyết định có nên cho một khách hàng vay hay không?",
+     "options": [
+      "Chấm điểm tín dụng (credit scoring)",
+      "eKYC",
+      "Crowdfunding",
+      "Contactless payment"
+     ],
+     "answer": 0,
+     "explain": "Credit scoring đánh giá khả năng trả nợ của khách hàng.",
+     "level": 1,
+     "src": "5.1.2 Trí tuệ nhân tạo"
+    },
+    {
+     "id": "c5q41",
+     "q": "Fintech tác động đến cơ quan quản lý như thế nào?",
+     "options": [
+      "Phải xây dựng quy định phù hợp với blockchain, AI và quyền riêng tư",
+      "Không cần thay đổi gì",
+      "Phải cấm toàn bộ Fintech",
+      "Chuyển giao quyền quản lý cho Fintech"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng: cơ quan quản lý thay đổi quy định trước sự phát triển của blockchain, AI và vấn đề quyền riêng tư.",
+     "level": 2,
+     "src": "5.1.5 Tác động đến tài chính truyền thống"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Công nghệ thúc đẩy Fintech",
+   "questions": [
+    {
+     "id": "c6q01",
+     "q": "Big Data là:",
+     "options": [
+      "Tập dữ liệu lớn và phức tạp đến mức công cụ xử lý truyền thống không xử lý hiệu quả",
+      "Một phần mềm kế toán",
+      "Dữ liệu lưu trên giấy",
+      "Cơ sở dữ liệu của NHTW"
+     ],
+     "answer": 0,
+     "explain": "Định nghĩa nhấn mạnh kích thước và độ phức tạp vượt khả năng công cụ truyền thống.",
+     "level": 1,
+     "src": "6.1.1 Giới thiệu Big Data"
+    },
+    {
+     "id": "c6q02",
+     "q": "Big Data trở nên phổ biến từ năm 2004, bắt đầu từ mô hình nào?",
+     "options": [
+      "MapReduce của Google",
+      "Bitcoin",
+      "SWIFT",
+      "Excel"
+     ],
+     "answer": 0,
+     "explain": "MapReduce dùng thuật toán xử lý tập dữ liệu lớn trên các cụm máy tính.",
+     "level": 2,
+     "src": "6.1.1 Giới thiệu Big Data"
+    },
+    {
+     "id": "c6q03",
+     "q": "Bài giảng nêu bao nhiêu đặc điểm \"V\" của dữ liệu lớn?",
+     "options": [
+      "3V",
+      "5V",
+      "7V",
+      "10V"
+     ],
+     "answer": 2,
+     "explain": "7V: Volume, Variety, Velocity, Veracity, Value, Variability, Visualization.",
+     "level": 1,
+     "src": "6.1.2 Đặc điểm Big Data"
+    },
+    {
+     "id": "c6q04",
+     "q": "Đơn vị terabyte, petabyte, zettabyte gắn với đặc điểm nào?",
+     "options": [
+      "Velocity",
+      "Volume",
+      "Value",
+      "Veracity"
+     ],
+     "answer": 1,
+     "explain": "Volume là khối lượng dữ liệu khổng lồ.",
+     "level": 1,
+     "src": "6.1.2 7V"
+    },
+    {
+     "id": "c6q05",
+     "q": "Hệ thống giao dịch phải phân tích dữ liệu thị trường theo thời gian thực. Đây là đặc điểm:",
+     "options": [
+      "Velocity: Tốc độ",
+      "Variety: Đa dạng",
+      "Visualization: Trực quan",
+      "Value: Giá trị"
+     ],
+     "answer": 0,
+     "explain": "Velocity là tốc độ dữ liệu được tạo ra, xử lý và phân tích.",
+     "level": 1,
+     "src": "6.1.2 7V"
+    },
+    {
+     "id": "c6q06",
+     "q": "Veracity (độ tin cậy) đòi hỏi xử lý hai vấn đề nào?",
+     "options": [
+      "Làm sạch dữ liệu và thiên lệch mẫu",
+      "Lưu trữ và sao lưu",
+      "Mã hóa và giải mã",
+      "Thu thập và bán dữ liệu"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng: cần làm sạch dữ liệu và xử lý thiên lệch mẫu.",
+     "level": 2,
+     "src": "6.1.2 7V"
+    },
+    {
+     "id": "c6q07",
+     "q": "Variability trong 7V đề cập đến:",
+     "options": [
+      "Sự thay đổi, không ổn định của dữ liệu theo thời gian",
+      "Khả năng trình bày dữ liệu dễ hiểu",
+      "Lợi ích dữ liệu mang lại",
+      "Khối lượng dữ liệu"
+     ],
+     "answer": 0,
+     "explain": "Variability là tính biến đổi. Visualization là trình bày trực quan, Value là lợi ích.",
+     "level": 2,
+     "src": "6.1.2 7V"
+    },
+    {
+     "id": "c6q08",
+     "q": "Đâu là ví dụ của dữ liệu CÓ cấu trúc?",
+     "options": [
+      "Bảng tính Excel giao dịch tài chính",
+      "Video trên mạng xã hội",
+      "Email cá nhân",
+      "Dữ liệu cảm biến thô"
+     ],
+     "answer": 0,
+     "explain": "Dữ liệu có cấu trúc được tổ chức trong bảng với hàng và cột.",
+     "level": 1,
+     "src": "6.1.2 Cấu trúc dữ liệu"
+    },
+    {
+     "id": "c6q09",
+     "q": "XML, JSON, HTML là ví dụ của loại dữ liệu nào?",
+     "options": [
+      "Có cấu trúc",
+      "Không cấu trúc",
+      "Bán cấu trúc",
+      "Dữ liệu thô"
+     ],
+     "answer": 2,
+     "explain": "Dữ liệu bán cấu trúc lưu trữ linh hoạt, có thẻ và siêu dữ liệu.",
+     "level": 2,
+     "src": "6.1.2 Bảng 7.1"
+    },
+    {
+     "id": "c6q10",
+     "q": "Phân tích cảm xúc, nhận dạng hình ảnh, xử lý ngôn ngữ tự nhiên là ứng dụng của loại dữ liệu nào?",
+     "options": [
+      "Có cấu trúc",
+      "Không cấu trúc",
+      "Bán cấu trúc",
+      "Dữ liệu kế toán"
+     ],
+     "answer": 1,
+     "explain": "Theo Bảng 7.1, đây là ứng dụng của dữ liệu không có cấu trúc.",
+     "level": 2,
+     "src": "6.1.2 Bảng 7.1"
+    },
+    {
+     "id": "c6q11",
+     "q": "Loại dữ liệu nào DỄ truy vấn nhất bằng các công cụ phổ biến?",
+     "options": [
+      "Dữ liệu có cấu trúc",
+      "Dữ liệu không cấu trúc",
+      "Dữ liệu bán cấu trúc",
+      "Ba loại như nhau"
+     ],
+     "answer": 0,
+     "explain": "Dữ liệu có cấu trúc dễ truy vấn. Không cấu trúc khó, cần công cụ tiên tiến. Bán cấu trúc cần công cụ đặc biệt.",
+     "level": 2,
+     "src": "6.1.2 Bảng 7.1"
+    },
+    {
+     "id": "c6q12",
+     "q": "Đâu là động lực làm bùng nổ dữ liệu lớn theo bài giảng?",
+     "options": [
+      "Sự phát triển của thiết bị thông minh và Internet of Things",
+      "Giảm dùng điện thoại",
+      "Cấm mạng xã hội",
+      "Lưu trữ trên giấy"
+     ],
+     "answer": 0,
+     "explain": "Động lực gồm truyền thông (video, ảnh), hoạt động kinh doanh, nhu cầu cá nhân hóa, thiết bị thông minh, sao chép dữ liệu.",
+     "level": 1,
+     "src": "6.1.2 Đặc điểm Big Data"
+    },
+    {
+     "id": "c6q13",
+     "q": "Ngân hàng phân tích thói quen đầu tư và mua sắm để đưa ra gói sản phẩm cá nhân hóa. Đây là ứng dụng Big Data nào?",
+     "options": [
+      "Tăng cường trải nghiệm khách hàng",
+      "Tuân thủ quy định",
+      "Báo cáo kiểm toán",
+      "Phát hành tiền"
+     ],
+     "answer": 0,
+     "explain": "Hiểu hành vi, sở thích khách hàng để cá nhân hóa và giữ chân khách hàng.",
+     "level": 1,
+     "src": "6.1.3 Ứng dụng Big Data"
+    },
+    {
+     "id": "c6q14",
+     "q": "Big Data hỗ trợ tuân thủ quy định thông qua công nghệ nào được nhắc trong bài?",
+     "options": [
+      "Regtech",
+      "Insurtech",
+      "Crowdfunding",
+      "Ripple"
+     ],
+     "answer": 0,
+     "explain": "Regtech hợp nhất thông tin ở định dạng dễ truy cập, giảm rủi ro vi phạm quy định.",
+     "level": 2,
+     "src": "6.1.3 Ứng dụng Big Data"
+    },
+    {
+     "id": "c6q15",
+     "q": "Theo NASA (2025), trí tuệ nhân tạo là:",
+     "options": [
+      "Hệ thống máy tính thực hiện nhiệm vụ phức tạp vốn do con người làm như suy luận, ra quyết định, sáng tạo",
+      "Robot công nghiệp",
+      "Phần mềm kế toán",
+      "Mạng internet"
+     ],
+     "answer": 0,
+     "explain": "Định nghĩa NASA nhấn mạnh suy luận, ra quyết định, sáng tạo.",
+     "level": 1,
+     "src": "6.2.1 Trí tuệ nhân tạo"
+    },
+    {
+     "id": "c6q16",
+     "q": "Quan hệ giữa học máy (ML) và trí tuệ nhân tạo (AI) là:",
+     "options": [
+      "ML là nhánh con của AI",
+      "AI là nhánh con của ML",
+      "Hai lĩnh vực không liên quan",
+      "ML là một loại blockchain"
+     ],
+     "answer": 0,
+     "explain": "Mitchell (1997): học máy là một nhánh con của AI.",
+     "level": 1,
+     "src": "6.2.1 Học máy"
+    },
+    {
+     "id": "c6q17",
+     "q": "Điểm cốt lõi của học máy là:",
+     "options": [
+      "Máy học từ dữ liệu và cải thiện hiệu suất mà không cần lập trình rõ ràng từng nhiệm vụ",
+      "Con người lập trình mọi trường hợp",
+      "Chỉ lưu trữ dữ liệu",
+      "Thay thế hoàn toàn internet"
+     ],
+     "answer": 0,
+     "explain": "Ví dụ: AI học nhận diện khuôn mặt sinh viên từ ảnh kỷ yếu.",
+     "level": 2,
+     "src": "6.2.1 Học máy"
+    },
+    {
+     "id": "c6q18",
+     "q": "Khách hàng bỗng giao dịch số tiền lớn lúc nửa đêm ở một nơi lạ, hệ thống tự cảnh báo và yêu cầu xác minh. Đây là ứng dụng AI nào?",
+     "options": [
+      "Phát hiện gian lận",
+      "Giao dịch thuật toán",
+      "Phân khúc khách hàng",
+      "Token hóa"
+     ],
+     "answer": 0,
+     "explain": "AI nhận diện mẫu giao dịch bất thường để phát hiện gian lận.",
+     "level": 1,
+     "src": "6.2.2 Ứng dụng AI"
+    },
+    {
+     "id": "c6q19",
+     "q": "Chiến lược tự động phân tích thị trường và đặt lệnh với sự can thiệp tối thiểu của con người là:",
+     "options": [
+      "Giao dịch thuật toán (Algorithmic trading)",
+      "Chấm điểm tín dụng",
+      "eKYC",
+      "Open Banking"
+     ],
+     "answer": 0,
+     "explain": "Giao dịch thuật toán xác định cơ hội và thực hiện giao dịch tự động.",
+     "level": 1,
+     "src": "6.2.2 Ứng dụng AI"
+    },
+    {
+     "id": "c6q20",
+     "q": "Ngân hàng chia khách hàng thành nhóm theo hành vi giao dịch để tối ưu chiến dịch tiếp thị. Đây là:",
+     "options": [
+      "Phân khúc khách hàng",
+      "Phát hiện gian lận",
+      "Giám sát thanh khoản",
+      "Hợp đồng thông minh"
+     ],
+     "answer": 0,
+     "explain": "AI và ML phân loại khách hàng theo hành vi để tối ưu marketing.",
+     "level": 1,
+     "src": "6.2.2 Ứng dụng AI"
+    },
+    {
+     "id": "c6q21",
+     "q": "Ba ứng dụng của ML trong quản lý rủi ro và tối ưu danh mục là:",
+     "options": [
+      "Rủi ro tín dụng, rủi ro thị trường, giám sát rủi ro thanh khoản",
+      "Rủi ro chính trị, thiên tai, chiến tranh",
+      "Rủi ro danh tiếng, chiến lược, mô hình",
+      "Rủi ro pháp lý, đạo đức, văn hóa"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng liệt kê: (i) rủi ro tín dụng, (ii) rủi ro thị trường, (iii) giám sát rủi ro thanh khoản.",
+     "level": 2,
+     "src": "6.2.2 Ứng dụng AI"
+    },
+    {
+     "id": "c6q22",
+     "q": "Chatbot hỗ trợ khách hàng 24/7 thuộc ứng dụng AI nào?",
+     "options": [
+      "Cá nhân hóa dịch vụ tài chính",
+      "Giao dịch thuật toán",
+      "Báo cáo kiểm toán",
+      "Token hóa"
+     ],
+     "answer": 0,
+     "explain": "Chatbot, trợ lý ảo, gợi ý cá nhân hóa đều thuộc cá nhân hóa dịch vụ.",
+     "level": 1,
+     "src": "6.2.2 Ứng dụng AI"
+    },
+    {
+     "id": "c6q23",
+     "q": "Giám sát giao dịch bằng AI giúp ngăn chặn hoạt động nào?",
+     "options": [
+      "Rửa tiền và tài trợ khủng bố",
+      "Gửi tiết kiệm",
+      "Mở tài khoản",
+      "Trả lương"
+     ],
+     "answer": 0,
+     "explain": "Ứng dụng giám sát và báo cáo tuân thủ phát hiện hoạt động đáng ngờ.",
+     "level": 1,
+     "src": "6.2.2 Ứng dụng AI"
+    },
+    {
+     "id": "c6q24",
+     "q": "Theo Yaga và cộng sự (2019), các khối trong blockchain được liên kết với nhau bằng:",
+     "options": [
+      "Hàm băm (hash functions)",
+      "Chữ ký tay",
+      "Email",
+      "Mã vạch"
+     ],
+     "answer": 0,
+     "explain": "Các khối liên kết theo thứ tự thời gian bằng hàm mã hóa (hash), tạo sổ cái không thể giả mạo.",
+     "level": 2,
+     "src": "6.3.1 Định nghĩa blockchain"
+    },
+    {
+     "id": "c6q25",
+     "q": "Đặc điểm nào cho phép giao dịch diễn ra trực tiếp giữa các bên mà không cần trung gian?",
+     "options": [
+      "Tính phi tập trung",
+      "Tính trừu tượng",
+      "Tính nhất quán",
+      "Tính mở rộng"
+     ],
+     "answer": 0,
+     "explain": "Phi tập trung loại bỏ thực thể trung gian.",
+     "level": 1,
+     "src": "6.3.2 Đặc điểm blockchain"
+    },
+    {
+     "id": "c6q26",
+     "q": "Dữ liệu đã ghi vào blockchain không thể bị thay đổi hay xóa bỏ. Đây là tính:",
+     "options": [
+      "Bất biến (Immutability)",
+      "Minh bạch",
+      "Hiệu quả",
+      "Phi tập trung"
+     ],
+     "answer": 0,
+     "explain": "Immutability là tính bất biến.",
+     "level": 1,
+     "src": "6.3.2 Đặc điểm blockchain"
+    },
+    {
+     "id": "c6q27",
+     "q": "Vì sao sửa thông tin trong một khối làm các khối phía sau mất hiệu lực?",
+     "options": [
+      "Vì hàm băm của khối thay đổi, phá vỡ liên kết với các khối sau",
+      "Vì ngân hàng trung ương khóa chuỗi",
+      "Vì dữ liệu tự xóa",
+      "Vì mạng bị ngắt"
+     ],
+     "answer": 0,
+     "explain": "Đây là cơ chế của tính bảo mật: mỗi khối chứa hàm băm liên kết, nên sửa một khối làm sai cả chuỗi phía sau.",
+     "level": 3,
+     "src": "6.3.2 Đặc điểm blockchain"
+    },
+    {
+     "id": "c6q28",
+     "q": "Mọi người trong mạng lưới đều xem và kiểm tra được giao dịch, giúp tăng niềm tin và trách nhiệm giải trình. Đây là tính:",
+     "options": [
+      "Minh bạch",
+      "Trừu tượng",
+      "Ẩn danh",
+      "Biến đổi"
+     ],
+     "answer": 0,
+     "explain": "Tính minh bạch (Transparence).",
+     "level": 1,
+     "src": "6.3.2 Đặc điểm blockchain"
+    },
+    {
+     "id": "c6q29",
+     "q": "Ripple được bài giảng nêu là ví dụ ứng dụng blockchain trong:",
+     "options": [
+      "Thanh toán quốc tế",
+      "Bảo hiểm y tế",
+      "Chấm điểm tín dụng",
+      "Phát hành cổ phiếu"
+     ],
+     "answer": 0,
+     "explain": "Blockchain cho thanh toán, chuyển tiền quốc tế nhanh, rẻ, không qua nhiều trung gian.",
+     "level": 2,
+     "src": "6.3.3 Ứng dụng blockchain"
+    },
+    {
+     "id": "c6q30",
+     "q": "Hợp đồng thông minh (smart contract) là:",
+     "options": [
+      "Chương trình máy tính tự động thực hiện điều khoản khi điều kiện định trước được đáp ứng",
+      "Hợp đồng giấy có chữ ký điện tử",
+      "Hợp đồng do luật sư AI soạn",
+      "Hợp đồng vay của ngân hàng"
+     ],
+     "answer": 0,
+     "explain": "Smart contract tự thực thi điều khoản khi điều kiện được thỏa mãn.",
+     "level": 1,
+     "src": "6.3.3 Ứng dụng blockchain"
+    },
+    {
+     "id": "c6q31",
+     "q": "Chia một tòa nhà thành nhiều token để nhiều người cùng sở hữu từng phần là ứng dụng:",
+     "options": [
+      "Token hóa tài sản",
+      "Bao thanh toán",
+      "Open Banking",
+      "Giao dịch thuật toán"
+     ],
+     "answer": 0,
+     "explain": "Token hóa cho phép sở hữu phân đoạn và tăng thanh khoản của tài sản truyền thống.",
+     "level": 2,
+     "src": "6.3.3 Ứng dụng blockchain"
+    },
+    {
+     "id": "c6q32",
+     "q": "Blockchain hỗ trợ KYC bằng cách:",
+     "options": [
+      "Lưu dữ liệu người dùng đã mã hóa trên sổ cái phân tán, cá nhân tự kiểm soát quyền truy cập",
+      "Công khai mật khẩu khách hàng",
+      "Bỏ hoàn toàn bước xác minh",
+      "Chỉ lưu trên giấy"
+     ],
+     "answer": 0,
+     "explain": "Cá nhân kiểm soát thông tin và chỉ cấp quyền cho tổ chức tin cậy.",
+     "level": 2,
+     "src": "6.3.3 Ứng dụng blockchain"
+    },
+    {
+     "id": "c6q33",
+     "q": "API là gì?",
+     "options": [
+      "Giao diện cho phép các phần mềm khác nhau tương tác và trao đổi dữ liệu",
+      "Một loại tiền điện tử",
+      "Một ngân hàng số",
+      "Một chỉ số chứng khoán"
+     ],
+     "answer": 0,
+     "explain": "API (Application Programming Interface) cung cấp phương thức và quy tắc để ứng dụng trao đổi dữ liệu hoặc dịch vụ.",
+     "level": 1,
+     "src": "6.4 API"
+    },
+    {
+     "id": "c6q34",
+     "q": "Ứng dụng gọi xe hiển thị bản đồ nhờ dịch vụ của Google Maps. Đây là ví dụ về:",
+     "options": [
+      "API",
+      "Blockchain",
+      "Big Data",
+      "Crowdfunding"
+     ],
+     "answer": 0,
+     "explain": "Bài giảng lấy ví dụ API của Google Maps cho phép ứng dụng khác hiển thị bản đồ.",
+     "level": 1,
+     "src": "6.4 API"
+    },
+    {
+     "id": "c6q35",
+     "q": "API vẫn xử lý tốt khi lượng yêu cầu tăng đột biến và có thể mở rộng tài nguyên. Đây là tính:",
+     "options": [
+      "Mở rộng (Scalability)",
+      "Trừu tượng (Abstraction)",
+      "Nhất quán (Consistency)",
+      "Ẩn danh"
+     ],
+     "answer": 0,
+     "explain": "Scalability bảo đảm hiệu suất khi số yêu cầu và dữ liệu tăng.",
+     "level": 2,
+     "src": "6.4.1 Đặc điểm API"
+    },
+    {
+     "id": "c6q36",
+     "q": "Hệ thống của các nhà cung cấp khác nhau, dùng công nghệ khác nhau vẫn hoạt động liền mạch với nhau. Đây là tính:",
+     "options": [
+      "Tương tác (Interoperability)",
+      "Bất biến",
+      "Mở rộng",
+      "Trừu tượng"
+     ],
+     "answer": 0,
+     "explain": "Interoperability cho phép các hệ thống khác nhau giao tiếp hiệu quả.",
+     "level": 2,
+     "src": "6.4.1 Đặc điểm API"
+    },
+    {
+     "id": "c6q37",
+     "q": "API che giấu chi tiết phức tạp của hệ thống, chỉ đưa ra chức năng cần thiết. Đây là tính:",
+     "options": [
+      "Trừu tượng (Abstraction)",
+      "Nhất quán",
+      "Minh bạch",
+      "Phi tập trung"
+     ],
+     "answer": 0,
+     "explain": "Abstraction là lớp trừu tượng giữa ứng dụng và hạ tầng.",
+     "level": 2,
+     "src": "6.4.1 Đặc điểm API"
+    },
+    {
+     "id": "c6q38",
+     "q": "Tính nhất quán (Consistency) của API giúp:",
+     "options": [
+      "Ngăn lỗi và sự không đồng bộ khi trao đổi dữ liệu giữa các hệ thống",
+      "Tăng khối lượng dữ liệu",
+      "Ẩn danh hóa người dùng",
+      "Tạo token"
+     ],
+     "answer": 0,
+     "explain": "Consistency giữ dữ liệu và hoạt động luôn đồng nhất, chính xác.",
+     "level": 3,
+     "src": "6.4.1 Đặc điểm API"
+    },
+    {
+     "id": "c6q39",
+     "q": "Ngân hàng mở (Open Banking) là:",
+     "options": [
+      "Ngân hàng dùng API chia sẻ dữ liệu với Fintech và bên thứ ba được ủy quyền",
+      "Ngân hàng mở cửa 24/7",
+      "Ngân hàng không cần giấy phép",
+      "Ngân hàng công khai mật khẩu khách hàng"
+     ],
+     "answer": 0,
+     "explain": "Open Banking dựa trên API mở dữ liệu cho bên thứ ba được khách hàng ủy quyền.",
+     "level": 1,
+     "src": "6.4.2 Ứng dụng API"
+    },
+    {
+     "id": "c6q40",
+     "q": "Ứng dụng quản lý chi tiêu xem được số dư ngân hàng mà khách KHÔNG phải đưa mật khẩu ngân hàng. Điều này nhờ ứng dụng API nào?",
+     "options": [
+      "Xác thực và bảo mật (cấp quyền truy cập không chia sẻ mật khẩu)",
+      "Giao dịch thuật toán",
+      "Token hóa",
+      "MapReduce"
+     ],
+     "answer": 0,
+     "explain": "Phương pháp xác thực qua API cho phép cấp quyền cho bên thứ ba mà không chia sẻ mật khẩu.",
+     "level": 3,
+     "src": "6.4.2 Ứng dụng API"
+    },
+    {
+     "id": "c6q41",
+     "q": "Blockchain giúp báo cáo và kiểm toán nhờ đặc điểm nào?",
+     "options": [
+      "Sổ cái minh bạch, không thể thay đổi",
+      "Dữ liệu dễ sửa",
+      "Không lưu lịch sử",
+      "Chỉ một người xem được"
+     ],
+     "answer": 0,
+     "explain": "Giao dịch được ghi lại vĩnh viễn và minh bạch nên thuận tiện cho kiểm toán.",
+     "level": 2,
+     "src": "6.3.3 Ứng dụng blockchain"
+    },
+    {
+     "id": "c6q42",
+     "q": "Trong 7V, Value đề cập đến:",
+     "options": [
+      "Mức độ dữ liệu mang lại lợi ích cho tổ chức",
+      "Tốc độ xử lý dữ liệu",
+      "Độ chính xác dữ liệu",
+      "Khả năng trình bày dữ liệu"
+     ],
+     "answer": 0,
+     "explain": "Value là giá trị, lợi ích mà dữ liệu mang lại.",
+     "level": 1,
+     "src": "6.1.2 7V"
+    }
+   ]
+  }
+ ]
+}

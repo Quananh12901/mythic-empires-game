@@ -1,0 +1,235 @@
+/**
+ * Màn hình trước khi vào game, vẽ trên lớp #loading: đăng nhập hoặc đăng ký, rồi chọn nền văn minh lần đầu.
+ * Chỉ dùng DOM, chạy trước Phaser, nên không đọc GameContext.
+ */
+import { civTroops } from '../config/army';
+import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
+import { HEROES, heroesOfCiv } from '../config/heroes';
+import type { SaveData } from '../core/types';
+import { sessionStore, type StoredSession } from '../systems/SaveManager';
+import { troopIcon } from '../ui/army/SummonMenu';
+import { button } from '../ui/common';
+import { h } from '../ui/dom';
+import { accountApi, ApiError } from './api';
+
+/** Thay thẻ "đang tải" bằng một thẻ khác; trả hàm trả lại thẻ tải. */
+function mount(card: HTMLElement): () => void {
+  const root = document.getElementById('loading')!;
+  const loadingCard = root.querySelector<HTMLElement>('.loading-card');
+  if (loadingCard) loadingCard.hidden = true;
+  root.classList.add('account-mode');
+  root.append(card);
+  return () => {
+    card.remove();
+    root.classList.remove('account-mode');
+    if (loadingCard) loadingCard.hidden = false;
+  };
+}
+
+function setLabel(text: string) {
+  const label = document.getElementById('loading-label');
+  if (label) label.textContent = text;
+}
+
+/**
+ * Trả về phiên đăng nhập. Có phiên cũ còn hạn thì vào thẳng. Mất mạng mà có phiên cũ thì vẫn cho vào,
+ * chơi trên bản lưu của máy và gửi lên khi có mạng lại.
+ */
+export async function signIn(): Promise<StoredSession & { offline?: boolean }> {
+  const stored = sessionStore.read();
+  if (stored) {
+    setLabel('Đang kiểm tra tài khoản');
+    try {
+      const me = await accountApi.me(stored.token);
+      const s = { token: stored.token, username: me.username };
+      sessionStore.write(s);
+      return s;
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 0) return { ...stored, offline: true };
+      sessionStore.clear();
+    }
+  }
+  const s = await authForm();
+  sessionStore.write(s);
+  setLabel('Đang dựng vương quốc');
+  return s;
+}
+
+function authForm(): Promise<StoredSession> {
+  return new Promise((resolve) => {
+    let mode: 'login' | 'register' = 'login';
+    const user = h('input.text-input', {
+      type: 'text',
+      name: 'username',
+      autocomplete: 'username',
+      autocapitalize: 'none',
+      spellcheck: 'false',
+      maxlength: 20,
+      required: true,
+    });
+    const pass = h('input.text-input', { type: 'password', name: 'password', autocomplete: 'current-password', maxlength: 72, required: true });
+    const pass2 = h('input.text-input', { type: 'password', name: 'password2', autocomplete: 'new-password', maxlength: 72 });
+    const pass2Field = h('label.field', {}, h('span', {}, 'Nhập lại mật khẩu'), pass2);
+    const hint = h('p.auth-hint', {}, 'Tên dài 3 đến 20 ký tự, gồm chữ không dấu, số, dấu chấm hoặc gạch dưới. Mật khẩu từ 6 ký tự.');
+    const error = h('p.auth-error', { role: 'alert' });
+    const submit = h('button.btn.btn-gold.auth-submit', { type: 'submit' }, 'Đăng nhập');
+    const tabLogin = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Đăng nhập');
+    const tabRegister = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Đăng ký');
+    const switchHint = h('p.auth-switch');
+
+    const setMode = (m: typeof mode) => {
+      mode = m;
+      const reg = m === 'register';
+      tabLogin.setAttribute('aria-selected', String(!reg));
+      tabRegister.setAttribute('aria-selected', String(reg));
+      pass2Field.hidden = !reg;
+      hint.hidden = !reg;
+      pass2.required = reg;
+      pass.autocomplete = reg ? 'new-password' : 'current-password';
+      submit.textContent = reg ? 'Tạo tài khoản' : 'Đăng nhập';
+      switchHint.replaceChildren(
+        reg ? 'Đã có tài khoản? ' : 'Lần đầu chơi? ',
+        h('button.link-btn', { type: 'button', onclick: () => setMode(reg ? 'login' : 'register') }, reg ? 'Đăng nhập' : 'Tạo tài khoản mới'),
+      );
+      error.textContent = '';
+      user.focus();
+    };
+    tabLogin.addEventListener('click', () => setMode('login'));
+    tabRegister.addEventListener('click', () => setMode('register'));
+
+    const form = h(
+      'form.auth-form',
+      { novalidate: true },
+      h('label.field', {}, h('span', {}, 'Tên đăng nhập'), user),
+      h('label.field', {}, h('span', {}, 'Mật khẩu'), pass),
+      pass2Field,
+      hint,
+      error,
+      submit,
+      switchHint,
+    );
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = user.value.trim();
+      const password = pass.value;
+      if (!/^[a-zA-Z0-9_.]{3,20}$/.test(username)) {
+        error.textContent = 'Tên đăng nhập dài 3 đến 20 ký tự, chỉ gồm chữ không dấu, số, dấu chấm và gạch dưới';
+        return user.focus();
+      }
+      if (password.length < 6) {
+        error.textContent = 'Mật khẩu cần ít nhất 6 ký tự';
+        return pass.focus();
+      }
+      if (mode === 'register' && password !== pass2.value) {
+        error.textContent = 'Hai mật khẩu chưa khớp';
+        return pass2.focus();
+      }
+      error.textContent = '';
+      submit.disabled = true;
+      submit.textContent = mode === 'register' ? 'Đang tạo tài khoản' : 'Đang đăng nhập';
+      try {
+        const res = mode === 'register' ? await accountApi.register(username, password) : await accountApi.login(username, password);
+        unmount();
+        resolve({ token: res.token, username: res.username });
+      } catch (err) {
+        error.textContent = err instanceof Error ? err.message : 'Có lỗi xảy ra. Thử lại sau';
+        submit.disabled = false;
+        submit.textContent = mode === 'register' ? 'Tạo tài khoản' : 'Đăng nhập';
+      }
+    });
+
+    const card = h(
+      'div.account-card',
+      {},
+      h('img.account-art', { src: 'assets/icons/townhall.png', alt: '' }),
+      h('h1', {}, 'Mythic Empires'),
+      h('div.auth-tabs', { role: 'tablist' }, tabLogin, tabRegister),
+      form,
+    );
+    const unmount = mount(card);
+    setMode('login');
+  });
+}
+
+export interface CivChoice {
+  civ: CivId;
+  /** Mang tiến trình đang chơi trên máy này vào tài khoản. */
+  importDevice: boolean;
+}
+
+/** Chọn nền văn minh cho tài khoản mới. `deviceSave` là tiến trình cũ trên máy, có thì hỏi có mang theo không. */
+export function pickCiv(username: string, deviceSave: SaveData | null): Promise<CivChoice> {
+  return new Promise((resolve) => {
+    let chosen: CivId | null = null;
+    const cards = new Map<CivId, HTMLButtonElement>();
+    const confirm = button('Chọn một nền văn minh', { variant: 'gold', cls: 'civ-confirm', disabled: true });
+
+    for (const id of CIV_ORDER) {
+      const c = CIVS[id];
+      const lead = HEROES[heroesOfCiv(id)[0]];
+      const card = h(
+        'button.civ-card',
+        { type: 'button', style: `--civ:${c.color}`, 'aria-pressed': 'false' },
+        h('img.civ-hero', { src: lead.portrait(1), alt: lead.name, draggable: 'false' }),
+        h(
+          'div.civ-body',
+          {},
+          h('h3', {}, c.name),
+          h('p.civ-lead', {}, `Tướng khởi đầu: ${lead.name}`),
+          h('p.civ-motto', {}, c.motto),
+          h('div.civ-troops', {}, h('span', {}, c.troopName), ...civTroops(id).map((d) => troopIcon(d.kind, 'civ-troop'))),
+        ),
+      );
+      card.addEventListener('click', () => {
+        chosen = id;
+        for (const [k, el] of cards) el.setAttribute('aria-pressed', String(k === id));
+        confirm.disabled = false;
+        confirm.textContent = `Theo ${c.name}`;
+      });
+      cards.set(id, card);
+    }
+
+    let importBox: HTMLInputElement | null = null;
+    let importRow: HTMLElement | null = null;
+    if (deviceSave) {
+      const th = deviceSave.buildings.find((b) => b.type === 'townhall')?.level ?? 1;
+      importBox = h('input', { type: 'checkbox', checked: true });
+      importRow = h(
+        'label.civ-import',
+        {},
+        importBox,
+        h('span', {}, `Mang theo vương quốc đang chơi trên máy này (nhà chính cấp ${th}, ${deviceSave.buildings.length} công trình). Tướng phe kia sẽ không theo sang.`),
+      );
+    }
+
+    confirm.addEventListener('click', () => {
+      if (!chosen) return;
+      unmount();
+      resolve({ civ: chosen, importDevice: !!importBox?.checked });
+    });
+
+    const card = h(
+      'div.account-card.civ-pick',
+      {},
+      h('h2', {}, 'Chọn nền văn minh'),
+      h('p.civ-intro', {}, `Chào ${username}. Phe bạn chọn quyết định tướng và lính đi theo bạn suốt hành trình.`),
+      h('div.civ-grid', {}, ...cards.values()),
+      importRow,
+      h('p.civ-note', {}, 'Lựa chọn gắn với tài khoản, không đổi được sau này.'),
+      confirm,
+    );
+    const unmount = mount(card);
+  });
+}
+
+/** Báo lỗi không vào được (ví dụ máy chủ lỗi khi tải bản lưu), có nút thử lại. */
+export function showFatal(message: string, retry: () => void): void {
+  const card = h(
+    'div.account-card',
+    {},
+    h('h2', {}, 'Chưa vào được trò chơi'),
+    h('p.auth-error', { role: 'alert' }, message),
+    button('Thử lại', { variant: 'gold', onClick: () => (unmount(), retry()) }),
+  );
+  const unmount = mount(card);
+}

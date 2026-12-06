@@ -1,0 +1,731 @@
+{
+  "townhall": {
+    "width": 374,
+    "height": 414,
+    "anchorX": 184.8,
+    "anchorY": 409.0,
+    "baseWidth": 365.0,
+    "sheetBox": [
+      53,
+      18,
+      427,
+      432
+    ]
+  },
+  "house": {
+    "width": 292,
+    "height": 278,
+    "anchorX": 139.6,
+    "anchorY": 273.0,
+    "baseWidth": 282.0,
+    "sheetBox": [
+      533,
+      97,
+      825,
+      375
+    ]
+  },
+  "sawmill": {
+    "width": 349,
+    "height": 305,
+    "anchorX": 176.4,
+    "anchorY": 300.0,
+    "baseWidth": 339.0,
+    "sheetBox": [
+      934,
+      86,
+      1283,
+      391
+    ]
+  },
+  "quarry": {
+    "width": 361,
+    "height": 289,
+    "anchorX": 172.1,
+    "anchorY": 284.0,
+    "baseWidth": 351.0,
+    "sheetBox": [
+      1365,
+      103,
+      1726,
+      392
+    ]
+  },
+  "goldvault": {
+    "width": 327,
+    "height": 308,
+    "anchorX": 163.6,
+    "anchorY": 303.0,
+    "baseWidth": 317.0,
+    "sheetBox": [
+      64,
+      502,
+      391,
+      810
+    ]
+  },
+  "farm": {
+    "width": 380,
+    "height": 354,
+    "anchorX": 189.3,
+    "anchorY": 349.0,
+    "baseWidth": 368.0,
+    "sheetBox": [
+      471,
+      480,
+      851,
+      834
+    ]
+  },
+  "academy": {
+    "width": 363,
+    "height": 357,
+    "anchorX": 187.6,
+    "anchorY": 351.0,
+    "baseWidth": 353.0,
+    "sheetBox": [
+      924,
+      480,
+      1287,
+      837
+    ]
+  },
+  "herohall": {
+    "width": 353,
+    "height": 368,
+    "anchorX": 177.6,
+    "anchorY": 363.0,
+    "baseWidth": 343.0,
+    "sheetBox": [
+      1367,
+      481,
+      1720,
+      849
+    ]
+  },
+  "townhall_t1": {
+    "width": 406,
+    "height": 413,
+    "anchorX": 202.7,
+    "anchorY": 408.0,
+    "baseWidth": 397.0,
+    "sheetBox": [
+      53,
+      58,
+      459,
+      471
+    ]
+  },
+  "townhall_t2": {
+    "width": 424,
+    "height": 452,
+    "anchorX": 212.4,
+    "anchorY": 447.0,
+    "baseWidth": 415.0,
+    "sheetBox": [
+      556,
+      19,
+      980,
+      471
+    ]
+  },
+  "townhall_t3": {
+    "width": 426,
+    "height": 451,
+    "anchorX": 210.6,
+    "anchorY": 446.0,
+    "baseWidth": 417.0,
+    "sheetBox": [
+      1068,
+      20,
+      1494,
+      471
+    ]
+  },
+  "townhall_t4": {
+    "width": 449,
+    "height": 491,
+    "anchorX": 225.3,
+    "anchorY": 486.0,
+    "baseWidth": 441.0,
+    "sheetBox": [
+      30,
+      523,
+      479,
+      1014
+    ]
+  },
+  "townhall_t5": {
+    "width": 480,
+    "height": 546,
+    "anchorX": 238.4,
+    "anchorY": 541.0,
+    "baseWidth": 470.0,
+    "sheetBox": [
+      530,
+      478,
+      1010,
+      1024
+    ]
+  },
+  "house_t1": {
+    "width": 340,
+    "height": 304,
+    "anchorX": 168.1,
+    "anchorY": 298.0,
+    "baseWidth": 330.0,
+    "sheetBox": [
+      40,
+      88,
+      380,
+      392
+    ],
+    "file": "house_t1.webp"
+  },
+  "house_t2": {
+    "width": 356,
+    "height": 368,
+    "anchorX": 176.7,
+    "anchorY": 362.0,
+    "baseWidth": 345.0,
+    "sheetBox": [
+      456,
+      24,
+      812,
+      392
+    ],
+    "file": "house_t2.webp"
+  },
+  "house_t3": {
+    "width": 356,
+    "height": 340,
+    "anchorX": 175.0,
+    "anchorY": 334.0,
+    "baseWidth": 346.0,
+    "sheetBox": [
+      880,
+      52,
+      1236,
+      392
+    ],
+    "file": "house_t3.webp"
+  },
+  "house_t4": {
+    "width": 376,
+    "height": 404,
+    "anchorX": 187.8,
+    "anchorY": 396.0,
+    "baseWidth": 365.0,
+    "sheetBox": [
+      20,
+      440,
+      396,
+      844
+    ],
+    "file": "house_t4.webp"
+  },
+  "house_t5": {
+    "width": 400,
+    "height": 440,
+    "anchorX": 196.7,
+    "anchorY": 436.0,
+    "baseWidth": 390.0,
+    "sheetBox": [
+      436,
+      408,
+      836,
+      848
+    ],
+    "file": "house_t5.webp"
+  },
+  "sawmill_t1": {
+    "width": 380,
+    "height": 260,
+    "anchorX": 187.8,
+    "anchorY": 256.0,
+    "baseWidth": 372.0,
+    "sheetBox": [
+      20,
+      132,
+      400,
+      392
+    ],
+    "file": "sawmill_t1.webp"
+  },
+  "sawmill_t2": {
+    "width": 380,
+    "height": 328,
+    "anchorX": 188.0,
+    "anchorY": 323.0,
+    "baseWidth": 374.0,
+    "sheetBox": [
+      444,
+      64,
+      824,
+      392
+    ],
+    "file": "sawmill_t2.webp"
+  },
+  "sawmill_t3": {
+    "width": 372,
+    "height": 332,
+    "anchorX": 186.7,
+    "anchorY": 325.0,
+    "baseWidth": 368.0,
+    "sheetBox": [
+      868,
+      56,
+      1240,
+      388
+    ],
+    "file": "sawmill_t3.webp"
+  },
+  "sawmill_t4": {
+    "width": 404,
+    "height": 376,
+    "anchorX": 199.6,
+    "anchorY": 368.0,
+    "baseWidth": 393.0,
+    "sheetBox": [
+      8,
+      468,
+      412,
+      844
+    ],
+    "file": "sawmill_t4.webp"
+  },
+  "sawmill_t5": {
+    "width": 412,
+    "height": 408,
+    "anchorX": 204.8,
+    "anchorY": 405.0,
+    "baseWidth": 404.0,
+    "sheetBox": [
+      428,
+      440,
+      840,
+      848
+    ],
+    "file": "sawmill_t5.webp"
+  },
+  "quarry_t1": {
+    "width": 400,
+    "height": 276,
+    "anchorX": 199.3,
+    "anchorY": 271.0,
+    "baseWidth": 391.0,
+    "sheetBox": [
+      8,
+      116,
+      408,
+      392
+    ],
+    "file": "quarry_t1.webp"
+  },
+  "quarry_t2": {
+    "width": 400,
+    "height": 324,
+    "anchorX": 199.8,
+    "anchorY": 318.0,
+    "baseWidth": 392.0,
+    "sheetBox": [
+      432,
+      68,
+      832,
+      392
+    ],
+    "file": "quarry_t2.webp"
+  },
+  "quarry_t3": {
+    "width": 396,
+    "height": 332,
+    "anchorX": 195.7,
+    "anchorY": 327.0,
+    "baseWidth": 391.0,
+    "sheetBox": [
+      860,
+      60,
+      1256,
+      392
+    ],
+    "file": "quarry_t3.webp"
+  },
+  "quarry_t4": {
+    "width": 376,
+    "height": 396,
+    "anchorX": 187.8,
+    "anchorY": 388.0,
+    "baseWidth": 366.0,
+    "sheetBox": [
+      20,
+      448,
+      396,
+      844
+    ],
+    "file": "quarry_t4.webp"
+  },
+  "quarry_t5": {
+    "width": 400,
+    "height": 412,
+    "anchorX": 196.5,
+    "anchorY": 409.0,
+    "baseWidth": 390.0,
+    "sheetBox": [
+      436,
+      436,
+      836,
+      848
+    ],
+    "file": "quarry_t5.webp"
+  },
+  "goldvault_t1": {
+    "width": 340,
+    "height": 304,
+    "anchorX": 167.9,
+    "anchorY": 298.0,
+    "baseWidth": 330.0,
+    "sheetBox": [
+      40,
+      88,
+      380,
+      392
+    ],
+    "file": "goldvault_t1.webp"
+  },
+  "goldvault_t2": {
+    "width": 360,
+    "height": 360,
+    "anchorX": 180.6,
+    "anchorY": 354.0,
+    "baseWidth": 349.0,
+    "sheetBox": [
+      452,
+      32,
+      812,
+      392
+    ],
+    "file": "goldvault_t2.webp"
+  },
+  "goldvault_t3": {
+    "width": 356,
+    "height": 364,
+    "anchorX": 174.9,
+    "anchorY": 358.0,
+    "baseWidth": 347.0,
+    "sheetBox": [
+      880,
+      28,
+      1236,
+      392
+    ],
+    "file": "goldvault_t3.webp"
+  },
+  "goldvault_t4": {
+    "width": 376,
+    "height": 404,
+    "anchorX": 187.6,
+    "anchorY": 396.0,
+    "baseWidth": 366.0,
+    "sheetBox": [
+      20,
+      440,
+      396,
+      844
+    ],
+    "file": "goldvault_t4.webp"
+  },
+  "goldvault_t5": {
+    "width": 400,
+    "height": 448,
+    "anchorX": 196.3,
+    "anchorY": 444.0,
+    "baseWidth": 390.0,
+    "sheetBox": [
+      436,
+      400,
+      836,
+      848
+    ],
+    "file": "goldvault_t5.webp"
+  },
+  "farm_t1": {
+    "width": 340,
+    "height": 260,
+    "anchorX": 168.0,
+    "anchorY": 254.0,
+    "baseWidth": 330.0,
+    "sheetBox": [
+      40,
+      132,
+      380,
+      392
+    ],
+    "file": "farm_t1.webp"
+  },
+  "farm_t2": {
+    "width": 380,
+    "height": 312,
+    "anchorX": 186.0,
+    "anchorY": 307.0,
+    "baseWidth": 372.0,
+    "sheetBox": [
+      444,
+      80,
+      824,
+      392
+    ],
+    "file": "farm_t2.webp"
+  },
+  "farm_t3": {
+    "width": 372,
+    "height": 348,
+    "anchorX": 185.2,
+    "anchorY": 343.0,
+    "baseWidth": 363.0,
+    "sheetBox": [
+      868,
+      40,
+      1240,
+      388
+    ],
+    "file": "farm_t3.webp"
+  },
+  "farm_t4": {
+    "width": 376,
+    "height": 400,
+    "anchorX": 187.7,
+    "anchorY": 392.0,
+    "baseWidth": 366.0,
+    "sheetBox": [
+      20,
+      444,
+      396,
+      844
+    ],
+    "file": "farm_t4.webp"
+  },
+  "farm_t5": {
+    "width": 404,
+    "height": 448,
+    "anchorX": 200.6,
+    "anchorY": 444.0,
+    "baseWidth": 392.0,
+    "sheetBox": [
+      432,
+      400,
+      836,
+      848
+    ],
+    "file": "farm_t5.webp"
+  },
+  "academy_t1": {
+    "width": 340,
+    "height": 304,
+    "anchorX": 168.2,
+    "anchorY": 298.0,
+    "baseWidth": 330.0,
+    "sheetBox": [
+      40,
+      88,
+      380,
+      392
+    ],
+    "file": "academy_t1.webp"
+  },
+  "academy_t2": {
+    "width": 356,
+    "height": 352,
+    "anchorX": 176.6,
+    "anchorY": 346.0,
+    "baseWidth": 345.0,
+    "sheetBox": [
+      456,
+      40,
+      812,
+      392
+    ],
+    "file": "academy_t2.webp"
+  },
+  "academy_t3": {
+    "width": 356,
+    "height": 352,
+    "anchorX": 184.0,
+    "anchorY": 347.0,
+    "baseWidth": 349.0,
+    "sheetBox": [
+      880,
+      32,
+      1236,
+      384
+    ],
+    "file": "academy_t3.webp"
+  },
+  "academy_t4": {
+    "width": 376,
+    "height": 416,
+    "anchorX": 187.7,
+    "anchorY": 408.0,
+    "baseWidth": 365.0,
+    "sheetBox": [
+      20,
+      428,
+      396,
+      844
+    ],
+    "file": "academy_t4.webp"
+  },
+  "academy_t5": {
+    "width": 400,
+    "height": 452,
+    "anchorX": 197.0,
+    "anchorY": 449.0,
+    "baseWidth": 390.0,
+    "sheetBox": [
+      436,
+      396,
+      836,
+      848
+    ],
+    "file": "academy_t5.webp"
+  },
+  "herohall_t1": {
+    "width": 376,
+    "height": 264,
+    "anchorX": 185.2,
+    "anchorY": 259.0,
+    "baseWidth": 369.0,
+    "sheetBox": [
+      24,
+      128,
+      400,
+      392
+    ],
+    "file": "herohall_t1.webp"
+  },
+  "herohall_t2": {
+    "width": 384,
+    "height": 344,
+    "anchorX": 189.9,
+    "anchorY": 339.0,
+    "baseWidth": 374.0,
+    "sheetBox": [
+      444,
+      48,
+      828,
+      392
+    ],
+    "file": "herohall_t2.webp"
+  },
+  "herohall_t3": {
+    "width": 380,
+    "height": 376,
+    "anchorX": 187.6,
+    "anchorY": 371.0,
+    "baseWidth": 370.0,
+    "sheetBox": [
+      868,
+      16,
+      1248,
+      392
+    ],
+    "file": "herohall_t3.webp"
+  },
+  "herohall_t4": {
+    "width": 376,
+    "height": 412,
+    "anchorX": 188.0,
+    "anchorY": 404.0,
+    "baseWidth": 366.0,
+    "sheetBox": [
+      20,
+      432,
+      396,
+      844
+    ],
+    "file": "herohall_t4.webp"
+  },
+  "herohall_t5": {
+    "width": 400,
+    "height": 448,
+    "anchorX": 196.8,
+    "anchorY": 445.0,
+    "baseWidth": 390.0,
+    "sheetBox": [
+      436,
+      400,
+      836,
+      848
+    ],
+    "file": "herohall_t5.webp"
+  },
+  "scaffold_t1": {
+    "width": 356,
+    "height": 252,
+    "anchorX": 177.1,
+    "anchorY": 246.0,
+    "baseWidth": 346.0,
+    "sheetBox": [
+      32,
+      140,
+      388,
+      392
+    ],
+    "file": "scaffold_t1.webp"
+  },
+  "scaffold_t2": {
+    "width": 356,
+    "height": 288,
+    "anchorX": 176.6,
+    "anchorY": 282.0,
+    "baseWidth": 345.0,
+    "sheetBox": [
+      456,
+      104,
+      812,
+      392
+    ],
+    "file": "scaffold_t2.webp"
+  },
+  "scaffold_t3": {
+    "width": 356,
+    "height": 348,
+    "anchorX": 175.1,
+    "anchorY": 342.0,
+    "baseWidth": 346.0,
+    "sheetBox": [
+      880,
+      44,
+      1236,
+      392
+    ],
+    "file": "scaffold_t3.webp"
+  },
+  "scaffold_t4": {
+    "width": 376,
+    "height": 408,
+    "anchorX": 187.6,
+    "anchorY": 400.0,
+    "baseWidth": 366.0,
+    "sheetBox": [
+      20,
+      436,
+      396,
+      844
+    ],
+    "file": "scaffold_t4.webp"
+  },
+  "scaffold_t5": {
+    "width": 400,
+    "height": 424,
+    "anchorX": 196.2,
+    "anchorY": 420.0,
+    "baseWidth": 390.0,
+    "sheetBox": [
+      436,
+      424,
+      836,
+      848
+    ],
+    "file": "scaffold_t5.webp"
+  }
+}

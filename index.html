@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1730" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Mythic Empires: xây vương quốc bằng tài nguyên nhận được khi học tập." />
+    <link rel="icon" type="image/png" href="assets/icons/townhall.png" />
+    <title>Mythic Empires</title>
+  </head>
+  <body>
+    <div id="game"></div>
+    <div id="hud"></div>
+    <div id="toast-root" aria-live="polite"></div>
+    <div id="modal-root"></div>
+
+    <div id="loading">
+      <div class="loading-card">
+        <img src="assets/icons/townhall.png" alt="" class="loading-art" />
+        <h1>Mythic Empires</h1>
+        <div class="loading-track"><div id="loading-bar"></div></div>
+        <p id="loading-label">Đang dựng vương quốc</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

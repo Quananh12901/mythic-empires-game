@@ -1,0 +1,102 @@
+import { SKILL_TUNING } from '../config/heroes';
+import { BASIC_DURATION, COMBO, COMBO_CONFIG, restPose, sampleBasic, sampleCombo, sampleTransform, sampleUltimate, type Hand, type HitKind, type Pose } from './combo';
+
+/**
+ * Nối hành động của tướng với tư thế và các mốc hiển thị. Đấu trường và trình xem dùng chung,
+ * nên những gì thấy trong trình xem đúng là những gì xảy ra trong trận.
+ */
+
+export type HeroActionKind = 'idle' | 'run' | 'basic' | 'combo' | 'ultimate' | 'transform';
+
+export type CueType = 'whoosh' | 'hit' | 'charge' | 'impact' | 'aftershock' | 'roar' | 'transformBurst' | 'dragonDash';
+
+export interface Cue {
+  at: number;
+  type: CueType;
+  hand?: Hand;
+  kind?: HitKind | 'ultimate';
+  /** Số thứ tự đòn trong combo. */
+  index?: number;
+  mult?: number;
+  /** Thời lượng (ms) cho âm tụ lực. */
+  dur?: number;
+}
+
+export function actionDuration(kind: HeroActionKind): number {
+  switch (kind) {
+    case 'basic':
+      return BASIC_DURATION;
+    case 'combo':
+      return COMBO.duration;
+    case 'ultimate':
+      return SKILL_TUNING.thienlong.castTime;
+    case 'transform':
+      return SKILL_TUNING.longhoa.castTime;
+    default:
+      return 1200;
+  }
+}
+
+export type ActionPose = Pose & { grow?: number; swapped?: boolean };
+
+export function actionPose(kind: HeroActionKind, t: number, hand: Hand = 'L'): ActionPose {
+  switch (kind) {
+    case 'basic':
+      return sampleBasic(t, hand, hand === 'L' ? SKILL_TUNING.basic.jabHitAt : SKILL_TUNING.basic.crossHitAt);
+    case 'combo':
+      return sampleCombo(t);
+    case 'ultimate':
+      return sampleUltimate(t, SKILL_TUNING.thienlong.hitAt, SKILL_TUNING.thienlong.castTime);
+    case 'transform':
+      return sampleTransform(t, SKILL_TUNING.longhoa.castTime);
+    default:
+      return restPose();
+  }
+}
+
+export function actionCues(kind: HeroActionKind, hand: Hand = 'L'): Cue[] {
+  switch (kind) {
+    case 'basic': {
+      const at = hand === 'L' ? SKILL_TUNING.basic.jabHitAt : SKILL_TUNING.basic.crossHitAt;
+      return [
+        { at: 0, type: 'whoosh', hand },
+        { at, type: 'hit', hand, kind: hand === 'L' ? 'jab' : 'cross', mult: hand === 'L' ? SKILL_TUNING.basic.jabMult : SKILL_TUNING.basic.crossMult },
+      ];
+    }
+    case 'combo': {
+      const cues: Cue[] = [];
+      for (const h of COMBO.hits) {
+        if (h.kind !== 'finisher') cues.push({ at: h.start, type: 'whoosh', hand: h.hand, index: h.index });
+        cues.push({ at: h.at, type: 'hit', hand: h.hand, kind: h.kind, index: h.index, mult: h.mult });
+      }
+      cues.push({ at: COMBO_CONFIG.charge.from, type: 'charge', dur: COMBO_CONFIG.charge.to - COMBO_CONFIG.charge.from });
+      cues.push({ at: COMBO_CONFIG.finisher.hitAt, type: 'impact' });
+      cues.push({ at: COMBO_CONFIG.recover.from, type: 'aftershock' });
+      cues.push({ at: COMBO_CONFIG.recover.from + 220, type: 'aftershock' });
+      return cues.sort((a, b) => a.at - b.at);
+    }
+    case 'ultimate': {
+      const t = SKILL_TUNING.thienlong;
+      return [
+        { at: 0, type: 'charge', dur: t.hitAt },
+        { at: t.hitAt, type: 'dragonDash' },
+        { at: t.hitAt, type: 'hit', kind: 'ultimate', hand: 'R', mult: t.mult },
+      ];
+    }
+    case 'transform': {
+      const t = SKILL_TUNING.longhoa;
+      return [
+        { at: 0, type: 'roar' },
+        { at: t.castTime / 2, type: 'transformBurst' },
+      ];
+    }
+    default:
+      return [];
+  }
+}
+
+/** Các mốc nằm trong (from, to], dùng khi đồng hồ hiển thị tiến từ `from` đến `to`. */
+export function cuesBetween(cues: Cue[], from: number, to: number): Cue[] {
+  if (to <= from) return [];
+  return cues.filter((c) => c.at > from && c.at <= to);
+}

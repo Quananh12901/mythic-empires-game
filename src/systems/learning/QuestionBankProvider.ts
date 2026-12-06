@@ -1,0 +1,131 @@
+import { makeId } from '../../utils/id';
+import type { AnswerResult, LearningProvider, LearningQuestion, LearningTopic } from './types';
+
+/** Một câu trong ngân hàng, đúng cấu trúc của web học tập (xem tools/import_learning.mjs). */
+export interface BankQuestion {
+  id: string;
+  q: string;
+  options: string[];
+  answer: number;
+  explain: string;
+  level: number;
+  src: string;
+}
+
+export interface BankChapter {
+  id: number;
+  title: string;
+  questions: BankQuestion[];
+}
+
+export interface QuestionBank {
+  source: string;
+  chapters: BankChapter[];
+}
+
+interface Entry {
+  chapter: BankChapter;
+  q: BankQuestion;
+}
+
+interface Pending {
+  entry: Entry;
+  answer: number;
+}
+
+/** Câu trả lời sai được hỏi lại sau chừng này câu. */
+export const RETRY_AFTER = 6;
+
+/**
+ * Hỏi câu từ ngân hàng có sẵn, chạy hoàn toàn trên máy.
+ * - Rút theo bộ bài đã xáo: hết một lượt mới lặp lại, nên không gặp lại câu vừa làm.
+ * - Câu trả lời sai được chèn lại vào bộ bài sau `RETRY_AFTER` câu để ôn lại.
+ * - Thứ tự đáp án được xáo mỗi lần hỏi.
+ * - Mỗi lần hỏi có mã riêng, nên trả lời đúng lại một câu cũ vẫn được thưởng.
+ */
+export class QuestionBankProvider implements LearningProvider {
+  readonly id: string;
+  readonly label: string;
+  private all: Entry[];
+  private deck: Entry[] = [];
+  private topic: string | null = null;
+  private pending = new Map<string, Pending>();
+
+  constructor(
+    private bank: QuestionBank,
+    private rng: () => number = Math.random,
+    id = 'bank-ttnh',
+  ) {
+    this.id = id;
+    this.label = bank.source;
+    this.all = bank.chapters.flatMap((chapter) => chapter.questions.map((q) => ({ chapter, q })));
+    if (!this.all.length) throw new Error('Ngân hàng câu hỏi trống');
+  }
+
+  topics(): LearningTopic[] {
+    return this.bank.chapters.map((c) => ({ id: String(c.id), label: `Chương ${c.id}`, title: c.title, count: c.questions.length }));
+  }
+
+  get currentTopic(): string | null {
+    return this.topic;
+  }
+
+  /** Chỉ hỏi một chương (`null` là tất cả). Đổi chương thì xáo lại bộ bài. */
+  setTopic(id: string | null): void {
+    const valid = id === null || this.bank.chapters.some((c) => String(c.id) === id);
+    this.topic = valid ? id : null;
+    this.deck = [];
+  }
+
+  private pool(): Entry[] {
+    return this.topic === null ? this.all : this.all.filter((e) => String(e.chapter.id) === this.topic);
+  }
+
+  private shuffle<T>(arr: T[]): T[] {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(this.rng() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  async next(): Promise<LearningQuestion> {
+    return this.draw();
+  }
+
+  /** Bản đồng bộ của `next`, dùng cho kiểm thử. */
+  draw(): LearningQuestion {
+    if (!this.deck.length) this.deck = this.shuffle(this.pool().slice());
+    const entry = this.deck.shift()!;
+    const order = this.shuffle(entry.q.options.map((_, i) => i));
+    const id = makeId('q');
+    this.pending.set(id, { entry, answer: order.indexOf(entry.q.answer) });
+    return {
+      id,
+      subject: `Chương ${entry.chapter.id}`,
+      topic: entry.q.src || entry.chapter.title,
+      prompt: entry.q.q,
+      choices: order.map((i) => entry.q.options[i]),
+      difficulty: (Math.min(3, Math.max(1, Math.round(entry.q.level))) as 1 | 2 | 3),
+      sourceId: entry.q.id,
+    };
+  }
+
+  async submit(questionId: string, choiceIndex: number): Promise<AnswerResult> {
+    return this.check(questionId, choiceIndex);
+  }
+
+  /** Bản đồng bộ của `submit`, dùng cho kiểm thử. */
+  check(questionId: string, choiceIndex: number): AnswerResult {
+    const p = this.pending.get(questionId);
+    if (!p) throw new Error('Câu hỏi đã hết hạn');
+    this.pending.delete(questionId);
+    const correct = p.answer === choiceIndex;
+    if (!correct) {
+      // ôn lại câu sai sau vài câu (chỉ khi câu đó thuộc chương đang chọn)
+      const inPool = this.topic === null || String(p.entry.chapter.id) === this.topic;
+      if (inPool) this.deck.splice(Math.min(RETRY_AFTER, this.deck.length), 0, p.entry);
+    }
+    return { correct, correctIndex: p.answer, explanation: p.entry.q.explain || undefined, showAnswer: true };
+  }
+}

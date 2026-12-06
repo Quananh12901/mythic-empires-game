@@ -1,0 +1,89 @@
+{
+  "cellW": 184,
+  "cellH": 168,
+  "cols": 7,
+  "rows": 4,
+  "anims": {
+    "idle": {
+      "from": 0,
+      "count": 8,
+      "fps": 9
+    },
+    "move": {
+      "from": 8,
+      "count": 8,
+      "fps": 12
+    },
+    "action": {
+      "from": 16,
+      "count": 12,
+      "impactFrame": 6
+    }
+  },
+  "troops": {
+    "0": {
+      "name": "Khiên Hầu",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 115.2,
+      "muzzleY": 111.3,
+      "flying": false
+    },
+    "1": {
+      "name": "Chiến Hầu",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 150.0,
+      "muzzleY": 82.0,
+      "flying": false
+    },
+    "2": {
+      "name": "Đào Hầu",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 113.7,
+      "muzzleY": 72.6,
+      "flying": false
+    },
+    "3": {
+      "name": "Linh Hầu",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 112.9,
+      "muzzleY": 95.1,
+      "flying": false
+    },
+    "4": {
+      "name": "Long Vệ",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 126.9,
+      "muzzleY": 110.5,
+      "flying": false
+    },
+    "5": {
+      "name": "Long Trảo",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 133.2,
+      "muzzleY": 115.6,
+      "flying": false
+    },
+    "6": {
+      "name": "Hỏa Long",
+      "anchorX": 76,
+      "anchorY": 150,
+      "muzzleX": 106.1,
+      "muzzleY": 92.7,
+      "flying": true
+    },
+    "7": {
+      "name": "Long Pháp Sư",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 126.0,
+      "muzzleY": 72.2,
+      "flying": false
+    }
+  }
+}

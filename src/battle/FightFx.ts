@@ -1,0 +1,481 @@
+import Phaser from 'phaser';
+import { fightSettings } from './fightSettings';
+
+/**
+ * Hiệu ứng chiến đấu chạy theo đồng hồ hiển thị do cảnh truyền vào (không theo đồng hồ của Phaser),
+ * nên dừng, chạy chậm 0.25x và bước từng khung trong trình xem đều đúng, và x2 nhanh gấp đôi.
+ */
+
+type Fx = {
+  objs: Phaser.GameObjects.GameObject[];
+  born: number;
+  life: number;
+  step: (u: number, now: number) => void;
+};
+
+const GOLD = 0xffc94a;
+const HOT = 0xfff3c4;
+const LEFT_TINT = 0xd9f3ff;
+const RIGHT_TINT = 0xffb347;
+
+const easeOut = (u: number) => 1 - Math.pow(1 - u, 3);
+
+export class FightFx {
+  private list: Fx[] = [];
+  private now = 0;
+  /** Số bật ra dồn dập (combo) xếp tầng lên nhau thay vì chồng một chỗ. */
+  private numStack = { at: -1e9, i: 0 };
+  /** Bảng đếm combo: số đòn và tổng sát thương cộng dồn, thay cho từng số rời khi đánh liên hoàn. */
+  private counter: { hits: Phaser.GameObjects.Text; total: Phaser.GameObjects.Text; last: number; pop: number } | null = null;
+  /** Lớp hiệu ứng nằm trên nhân vật; lớp đất nằm dưới. */
+  constructor(
+    private scene: Phaser.Scene,
+    private depthTop = 5000,
+    private depthGround = 1,
+  ) {}
+
+  get reduced(): boolean {
+    return fightSettings().reducedFx;
+  }
+
+  setNow(now: number): void {
+    this.now = now;
+  }
+
+  update(now: number): void {
+    this.now = now;
+    for (let i = this.list.length - 1; i >= 0; i--) {
+      const f = this.list[i];
+      const u = (now - f.born) / f.life;
+      if (u >= 1 || u < -0.001) {
+        for (const o of f.objs) o.destroy();
+        this.list.splice(i, 1);
+        continue;
+      }
+      f.step(Math.max(0, u), now);
+    }
+    if (this.counter) {
+      const c = this.counter;
+      const age = now - c.last;
+      const pop = 1 + 0.35 * Math.max(0, 1 - (now - c.pop) / 140);
+      c.hits.setScale(pop);
+      const a = age < 900 ? 1 : Math.max(0, 1 - (age - 900) / 300);
+      c.hits.setAlpha(a);
+      c.total.setAlpha(a);
+      if (a <= 0 || age < -1) this.dropCounter();
+    }
+  }
+
+  clear(): void {
+    for (const f of this.list) for (const o of f.objs) o.destroy();
+    this.list = [];
+    this.dropCounter();
+  }
+
+  private dropCounter(): void {
+    this.counter?.hits.destroy();
+    this.counter?.total.destroy();
+    this.counter = null;
+  }
+
+  /** Cập nhật bảng đếm combo đặt trên đầu mục tiêu. */
+  comboCounter(x: number, y: number, hits: number, total: number, final = false): void {
+    if (!this.counter) {
+      const style = (size: number, color: string) => ({
+        fontFamily: '"Be Vietnam Pro", sans-serif',
+        fontStyle: '800',
+        fontSize: `${size}px`,
+        color,
+        stroke: '#1a0f08',
+        strokeThickness: 5,
+      });
+      this.counter = {
+        hits: this.scene.add.text(x, y, '', style(26, '#ffd76a')).setOrigin(0.5, 1).setDepth(this.depthTop + 60),
+        total: this.scene.add.text(x, y + 2, '', style(16, '#ffffff')).setOrigin(0.5, 0).setDepth(this.depthTop + 60),
+        last: this.now,
+        pop: this.now,
+      };
+    }
+    const c = this.counter;
+    c.hits.setText(`${hits} đòn`).setPosition(x, y).setColor(final ? '#fff3c4' : '#ffd76a');
+    c.total.setText(total.toLocaleString('vi-VN')).setPosition(x, y + 2);
+    c.last = this.now + (final ? 500 : 0);
+    c.pop = this.now;
+  }
+
+  private add(objs: Phaser.GameObjects.GameObject[], life: number, step: Fx['step'], delay = 0): void {
+    const f: Fx = { objs, born: this.now + delay, life, step };
+    if (delay > 0) for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false);
+    const inner = step;
+    f.step = (u, now) => {
+      for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(true);
+      inner(u, now);
+    };
+    this.list.push(f);
+    if (delay <= 0) f.step(0, this.now);
+  }
+
+  private img(key: string, x: number, y: number, tint: number, additive = true, depth = this.depthTop): Phaser.GameObjects.Image {
+    const im = this.scene.add.image(x, y, key).setTint(tint).setDepth(depth);
+    if (additive) im.setBlendMode(Phaser.BlendModes.ADD);
+    return im;
+  }
+
+  // ------------------------------------------------------------ đòn đánh
+
+  /** Vệt tay ngắn từ đúng vai đang đấm tới nắm tay. Mỏng, mờ nhanh để không che tay. */
+  trail(x0: number, y0: number, x1: number, y1: number, hand: 'L' | 'R', scale = 1): void {
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 4) return;
+    const s = this.img('fx-streak', x1, y1, hand === 'L' ? LEFT_TINT : RIGHT_TINT, true, this.depthTop - 10);
+    s.setOrigin(1, 0.5).setRotation(Math.atan2(y1 - y0, x1 - x0));
+    const sx = len / 128;
+    this.add([s], 110, (u) => {
+      s.setScale(sx * (1 - 0.3 * u), 0.55 * scale * (1 - u));
+      s.setAlpha(0.6 * (1 - u));
+    });
+  }
+
+  /** Tia va chạm ở điểm trúng. Tay trái xanh trắng, tay phải cam vàng. */
+  spark(x: number, y: number, hand: 'L' | 'R' | 'enemy', power = 1, facing = 1): void {
+    const tint = hand === 'L' ? LEFT_TINT : hand === 'R' ? RIGHT_TINT : 0xc9a2ff;
+    const flash = this.img('fx-flare', x, y, tint);
+    const star = this.img('fx-star', x, y, HOT);
+    star.setRotation(Math.random() * Math.PI);
+    this.add([flash, star], 160 + 60 * power, (u) => {
+      const e = easeOut(u);
+      flash.setScale((0.35 + 0.5 * e) * power).setAlpha(1 - u);
+      star.setScale((0.4 + 0.9 * e) * power, (0.25 + 0.5 * e) * power).setAlpha(1 - u * u);
+    });
+    const n = this.reduced ? 2 : Math.round(4 + 3 * power);
+    for (let i = 0; i < n; i++) {
+      const a = (Math.random() - 0.5) * 1.6 + (facing > 0 ? 0 : Math.PI);
+      const sp = 40 + Math.random() * 70 * power;
+      const d = this.img('fx-dot', x, y, i % 2 ? tint : GOLD);
+      this.add([d], 180 + Math.random() * 120, (u) => {
+        const e = easeOut(u);
+        d.setPosition(x + Math.cos(a) * sp * e, y + Math.sin(a) * sp * e * 0.7 + 12 * u * u);
+        d.setScale(0.22 * (1 - u) * power);
+        d.setAlpha(1 - u);
+      });
+    }
+  }
+
+  /** Hạt sáng bay vào nắm tay khi tụ lực. Gọi mỗi khung, tần suất theo cường độ. */
+  gather(x: number, y: number, intensity: number, dtMs: number): void {
+    const rate = (this.reduced ? 0.012 : 0.04) * intensity;
+    let n = rate * dtMs;
+    while (n > 0) {
+      if (n < 1 && Math.random() > n) break;
+      n -= 1;
+      const a = Math.random() * Math.PI * 2;
+      const r = 50 + Math.random() * 45;
+      const d = this.img('fx-dot', x + Math.cos(a) * r, y + Math.sin(a) * r * 0.8, Math.random() < 0.5 ? GOLD : HOT);
+      this.add([d], 260, (u) => {
+        const e = u * u;
+        d.setPosition(x + Math.cos(a) * r * (1 - e), y + Math.sin(a) * r * 0.8 * (1 - e));
+        d.setScale(0.12 + 0.18 * u);
+        d.setAlpha(0.3 + 0.7 * u);
+      });
+    }
+  }
+
+  // ------------------------------------------------------------ Long Quyền
+
+  /**
+   * Cú kết thúc: lóe sáng, hàm rồng bung ra phía trước, vòng xung kích, bụi và đá văng.
+   * `dragonKey` là lớp hàm rồng đã tách; `groundY` là mặt đất dưới mục tiêu.
+   */
+  finisher(x: number, y: number, facing: 1 | -1, groundY: number, dragonKey: string | null, scale = 1): void {
+    const reduced = this.reduced;
+    const flash = this.img('fx-flare', x, y, HOT);
+    this.add([flash], 260, (u) => flash.setScale((1.2 + 2.6 * easeOut(u)) * scale).setAlpha(1 - u));
+    if (dragonKey && this.scene.textures.exists(dragonKey)) {
+      const d = this.img(dragonKey, x, y, 0xffffff);
+      d.setOrigin(0.15, 0.5);
+      const glow = this.img(dragonKey, x, y, GOLD);
+      glow.setOrigin(0.15, 0.5);
+      this.add([d, glow], 520, (u) => {
+        const e = easeOut(u);
+        const s = (1.15 + 1.1 * e) * scale;
+        d.setPosition(x + facing * 70 * e * scale, y - 6 * e);
+        d.setScale(s * facing, s).setAlpha(u < 0.25 ? 1 : 1 - (u - 0.25) / 0.75);
+        glow.setPosition(d.x, d.y);
+        glow.setScale(s * 1.18 * facing, s * 1.18).setAlpha(0.55 * (1 - u));
+      });
+    }
+    // vòng xung kích dựng đứng tại điểm va chạm và vòng dẹt trên đất
+    const shock = this.img('fx-shock', x, y, GOLD);
+    this.add([shock], 360, (u) => {
+      shock.setScale((0.25 + 0.75 * easeOut(u)) * scale * 0.9, (0.25 + 0.75 * easeOut(u)) * scale * 1.1).setAlpha(1 - u);
+    });
+    this.groundRing(x - facing * 10, groundY, 1.4 * scale, GOLD, 0);
+    if (!reduced) this.groundRing(x - facing * 10, groundY, 2.1 * scale, HOT, 70);
+    this.dust(x - facing * 20, groundY, reduced ? 4 : 10, 1.3 * scale, facing);
+    if (!reduced) this.rocks(x, groundY, 8, facing, scale);
+  }
+
+  /** Dư chấn: vòng mờ và bụi lắng. */
+  aftershock(x: number, groundY: number, scale = 1): void {
+    this.groundRing(x, groundY, 1.8 * scale, GOLD, 0, 0.45);
+    if (!this.reduced) this.groundRing(x, groundY, 2.6 * scale, GOLD, 160, 0.25);
+    this.dust(x, groundY, this.reduced ? 2 : 5, 1.1 * scale, 0);
+  }
+
+  /**
+   * Phát một chuỗi khung hiệu ứng từ sprite sheet (khung tên '0', '1', ...), một lần rồi biến mất.
+   * Chế độ hoà màu Screen làm nền đen của tranh hiệu ứng trong suốt mà không cần tách nền.
+   * `size` là bề rộng hiển thị (px thế giới); `ground` đặt đáy khung ở y thay vì tâm.
+   */
+  sheetBurst(key: string, frames: number, fps: number, x: number, y: number, size: number, opts: { delay?: number; ground?: boolean; depth?: number; alpha?: number } = {}): void {
+    if (!this.scene.textures.exists(key)) return;
+    const im = this.scene.add.image(x, y, key, '0').setBlendMode(Phaser.BlendModes.SCREEN);
+    im.setOrigin(0.5, opts.ground ? 0.92 : 0.5).setDepth(opts.depth ?? this.depthTop);
+    im.setScale(size / Math.max(1, im.frame.width));
+    const alpha = opts.alpha ?? 1;
+    const life = (frames / fps) * 1000;
+    this.add(
+      [im],
+      life,
+      (u) => {
+        const f = Math.min(frames - 1, Math.floor(u * frames));
+        if (im.frame.name !== String(f)) im.setFrame(String(f));
+        // Mờ dần ở hai khung cuối để không tắt cụt.
+        im.setAlpha(alpha * Math.min(1, (1 - u) * (frames / 2)));
+      },
+      opts.delay ?? 0,
+    );
+  }
+
+  groundRing(x: number, y: number, size: number, tint = GOLD, delay = 0, alpha = 0.9): void {
+    const r = this.img('fx-ring', x, y, tint, true, this.depthGround + 2);
+    this.add(
+      [r],
+      460,
+      (u) => {
+        r.setScale(0.2 + size * easeOut(u)).setAlpha(alpha * (1 - u));
+      },
+      delay,
+    );
+  }
+
+  dust(x: number, y: number, n: number, size = 1, facing = 0): void {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI;
+      const dir = facing ? -facing * (0.3 + Math.random()) : Math.cos(a);
+      const sp = (30 + Math.random() * 60) * size;
+      const d = this.img('fx-dust', x, y, 0xffffff, false, y + 2);
+      d.setAlpha(0.8);
+      const life = 520 + Math.random() * 400;
+      this.add([d], life, (u) => {
+        const e = easeOut(u);
+        d.setPosition(x + dir * sp * e, y - 10 * size * e);
+        d.setScale((0.5 + 0.9 * e) * size);
+        d.setAlpha(0.75 * (1 - u));
+      });
+    }
+  }
+
+  rocks(x: number, y: number, n: number, facing: number, scale = 1): void {
+    for (let i = 0; i < n; i++) {
+      const vx = (facing * (40 + Math.random() * 110) + (Math.random() - 0.5) * 60) * scale;
+      const vy = -(120 + Math.random() * 160) * scale;
+      const r = this.img('fx-rock', x, y, 0xffffff, false, y + 5);
+      const spin = (Math.random() - 0.5) * 12;
+      const rs = 0.5 + Math.random() * 0.4;
+      this.add([r], 620, (u) => {
+        const t = u * 0.62;
+        r.setPosition(x + vx * t, y + vy * t + 600 * t * t * scale);
+        r.setRotation(spin * t);
+        r.setScale(rs);
+        r.setAlpha(u > 0.8 ? (1 - u) / 0.2 : 1);
+      });
+    }
+  }
+
+  // ------------------------------------------------------------ kỹ năng
+
+  shieldPop(x: number, y: number, scale = 1): void {
+    const s = this.img('fx-shock', x, y, 0x7fd8ff);
+    this.add([s], 420, (u) => s.setScale((0.3 + 0.5 * easeOut(u)) * scale, (0.4 + 0.6 * easeOut(u)) * scale).setAlpha(1 - u));
+  }
+
+  /** Vảy sáng bay quanh thân khi Long Hóa. Gọi mỗi khung. */
+  scales(x: number, y: number, height: number, dtMs: number): void {
+    const rate = this.reduced ? 0.006 : 0.022;
+    if (Math.random() > rate * dtMs) return;
+    const sx = x + (Math.random() - 0.5) * height * 0.5;
+    const sy = y - Math.random() * height;
+    const s = this.img('fx-shard', sx, sy, Math.random() < 0.6 ? GOLD : HOT);
+    const drift = (Math.random() - 0.5) * 30;
+    s.setRotation(Math.random() * Math.PI);
+    this.add([s], 700, (u) => {
+      s.setPosition(sx + drift * u, sy - 40 * u);
+      s.setScale(0.35 * (1 - u * 0.5)).setAlpha(Math.sin(u * Math.PI));
+      s.rotation += 0.05;
+    });
+  }
+
+  /** Biến hình: vòng xoáy, cột bụi, vòng xung kích lớn. */
+  transformBurst(x: number, groundY: number, height: number): void {
+    const flash = this.img('fx-flare', x, groundY - height * 0.5, HOT);
+    this.add([flash], 500, (u) => flash.setScale(1 + 4 * easeOut(u)).setAlpha(1 - u));
+    this.groundRing(x, groundY, 2.4, GOLD, 0);
+    this.groundRing(x, groundY, 3.4, HOT, 120, 0.6);
+    this.dust(x, groundY, this.reduced ? 5 : 14, 1.6, 0);
+    if (!this.reduced) this.rocks(x, groundY, 10, 0, 1.2);
+  }
+
+  /** Thiên Long Phá Giới: rồng vàng lao theo hướng mặt, kéo vệt sáng dài. */
+  dragonDash(x: number, y: number, facing: 1 | -1, length: number, dragonKey: string | null): void {
+    const trail = this.img('fx-streak', x, y, GOLD, true, this.depthTop - 5);
+    trail.setOrigin(1, 0.5).setRotation(facing > 0 ? 0 : Math.PI);
+    const head = dragonKey && this.scene.textures.exists(dragonKey) ? this.img(dragonKey, x, y, 0xffffff) : this.img('fx-flare', x, y, GOLD);
+    head.setOrigin(0.2, 0.5);
+    const glow = this.img('fx-flare', x, y, GOLD);
+    this.add([trail, head, glow], 700, (u) => {
+      const e = easeOut(Math.min(1, u * 1.25));
+      const hx = x + facing * length * e;
+      head.setPosition(hx, y - 10 * Math.sin(u * Math.PI));
+      head.setScale(2.2 * facing, 2.2).setAlpha(u < 0.75 ? 1 : (1 - u) / 0.25);
+      glow.setPosition(hx + facing * 20, head.y).setScale(2.4).setAlpha(0.7 * (1 - u));
+      trail.setPosition(hx, head.y);
+      trail.setScale(Math.max(0.1, (length * e) / 128), 4.5 * (1 - u * 0.6)).setAlpha(0.75 * (1 - u));
+    });
+  }
+
+  // ------------------------------------------------------------ Tôn Ngộ Không
+
+  /** Khói vàng khi phân thân hiện ra hoặc tan biến. */
+  goldSmoke(x: number, groundY: number, scale = 1): void {
+    const n = this.reduced ? 4 : 10;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+      const r = (14 + Math.random() * 26) * scale;
+      const sx = x + Math.cos(a) * r;
+      const sy = groundY - 50 * scale + Math.sin(a) * r * 0.9;
+      const d = this.img('fx-dust', sx, sy, i % 3 ? 0xffe2a0 : 0xffc94a, false, groundY + 3);
+      const rise = (24 + Math.random() * 30) * scale;
+      this.add([d], 620 + Math.random() * 260, (u) => {
+        const e = easeOut(u);
+        d.setPosition(sx + Math.cos(a) * 18 * scale * e, sy - rise * e);
+        d.setScale((0.6 + 1.1 * e) * scale);
+        d.setAlpha(0.85 * (1 - u));
+      });
+    }
+    const glow = this.img('fx-flare', x, groundY - 55 * scale, 0xffd76a);
+    this.add([glow], 380, (u) => glow.setScale((0.6 + 1.4 * easeOut(u)) * scale).setAlpha(0.8 * (1 - u)));
+  }
+
+  /** Vệt mây sau lưng khi cưỡi Cân Đẩu Vân. Gọi mỗi khung. */
+  cloudTrail(x: number, y: number, facing: number, dtMs: number, scale = 1): void {
+    const rate = this.reduced ? 0.01 : 0.03;
+    let n = rate * dtMs;
+    while (n > 0) {
+      if (n < 1 && Math.random() > n) break;
+      n -= 1;
+      const sx = x - facing * (20 + Math.random() * 20) * scale;
+      const sy = y - Math.random() * 14 * scale;
+      const d = this.img('fx-dust', sx, sy, 0xfff1c0, false, y + 1);
+      this.add([d], 420, (u) => {
+        d.setPosition(sx - facing * 26 * scale * u, sy - 6 * u);
+        d.setScale((0.5 + 0.6 * u) * scale);
+        d.setAlpha(0.7 * (1 - u));
+      });
+    }
+  }
+
+  /** Vòng lốc vàng nằm dẹt quanh thân khi Thất Thập Nhị Biến. */
+  whirl(x: number, groundY: number, scale = 1): void {
+    this.groundRing(x, groundY, 1.6 * scale, GOLD, 0, 0.8);
+    if (!this.reduced) this.groundRing(x, groundY, 2.2 * scale, HOT, 90, 0.45);
+  }
+
+  /** Mây vàng phủ ngang chiến trường (Đại Náo Thiên Cung). */
+  goldClouds(x0: number, x1: number, y: number, life = 2600): void {
+    const n = this.reduced ? 6 : 16;
+    for (let i = 0; i < n; i++) {
+      const sx = x0 + ((i + Math.random() * 0.6) / n) * (x1 - x0);
+      const sy = y + (Math.random() - 0.5) * 50;
+      const c = this.img('fx-dust', sx, sy, i % 2 ? 0xffe2a0 : 0xffd06a, false, sy + 2);
+      const big = 1.6 + Math.random() * 1.4;
+      const drift = (Math.random() - 0.5) * 40;
+      const delay = Math.random() * 300;
+      this.add(
+        [c],
+        life,
+        (u) => {
+          const inA = Math.min(1, u * 6);
+          const outA = u > 0.75 ? (1 - u) / 0.25 : 1;
+          c.setPosition(sx + drift * u, sy - 10 * u);
+          c.setScale(big * (0.7 + 0.3 * inA));
+          c.setAlpha(0.75 * inA * outA);
+        },
+        delay,
+      );
+    }
+    const wash = this.img('fx-flare', (x0 + x1) / 2, y - 60, 0xffd76a);
+    this.add([wash], life, (u) => wash.setScale(9, 3).setAlpha(0.35 * Math.sin(Math.min(1, u * 1.2) * Math.PI)));
+  }
+
+  /** Dòng chữ tên tuyệt kỹ, bật lên giữa màn. */
+  banner(x: number, y: number, text: string, sub?: string): void {
+    const style = { fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '900', color: '#ffe08a', stroke: '#3a1d05', strokeThickness: 8 };
+    const t = this.scene.add.text(x, y, text, { ...style, fontSize: '46px' }).setOrigin(0.5).setDepth(this.depthTop + 80);
+    const objs: Phaser.GameObjects.GameObject[] = [t];
+    let st: Phaser.GameObjects.Text | null = null;
+    if (sub) {
+      st = this.scene.add
+        .text(x, y + 44, sub, { ...style, fontStyle: '700', fontSize: '20px', color: '#fff3c4', strokeThickness: 5 })
+        .setOrigin(0.5)
+        .setDepth(this.depthTop + 80);
+      objs.push(st);
+    }
+    this.add(objs, 1700, (u) => {
+      const pop = u < 0.12 ? 0.6 + 0.4 * easeOut(u / 0.12) * 1.08 : 1 + 0.04 * (1 - u);
+      const a = u < 0.8 ? 1 : (1 - u) / 0.2;
+      t.setScale(pop).setAlpha(a);
+      st?.setAlpha(a * Math.min(1, u * 4));
+    });
+  }
+
+  deathPoof(x: number, y: number): void {
+    this.dust(x, y, this.reduced ? 3 : 8, 1.2, 0);
+    const r = this.img('fx-shock', x, y - 40, 0xb48cff);
+    this.add([r], 500, (u) => r.setScale(0.3 + 0.8 * easeOut(u)).setAlpha(0.8 * (1 - u)));
+  }
+
+  /** Số sát thương bay lên. */
+  number(x: number, y: number, text: string, kind: 'normal' | 'big' | 'heal' | 'enemy' | 'shield'): void {
+    const color = kind === 'heal' ? '#7dff9a' : kind === 'enemy' ? '#ff8a8a' : kind === 'shield' ? '#9fe3ff' : kind === 'big' ? '#ffd76a' : '#ffffff';
+    const size = kind === 'big' ? 34 : kind === 'normal' ? 20 : 18;
+    const t = this.scene.add
+      .text(x, y, text, {
+        fontFamily: '"Be Vietnam Pro", sans-serif',
+        fontStyle: '800',
+        fontSize: `${size}px`,
+        color,
+        stroke: '#1a0f08',
+        strokeThickness: kind === 'big' ? 6 : 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(this.depthTop + 50);
+    if (kind === 'normal' || kind === 'big') {
+      this.numStack.i = this.now - this.numStack.at < 180 ? (this.numStack.i + 1) % 4 : 0;
+      this.numStack.at = this.now;
+      y -= this.numStack.i * 15;
+      x += (this.numStack.i % 2 ? 1 : -1) * this.numStack.i * 6;
+    }
+    // giữ cả dòng chữ trong khung nhìn (chữ dài như "chí mạng" không bị cắt ở mép)
+    const view = this.scene.cameras.main.worldView;
+    const half = (t.width * (kind === 'big' ? 1.6 : 1)) / 2 + 20;
+    if (view.width > half * 2) x = Math.min(view.right - half, Math.max(view.x + half, x));
+    const dx = (Math.random() - 0.5) * 30;
+    this.add([t], kind === 'big' ? 1000 : 700, (u) => {
+      const pop = kind === 'big' ? 1 + 0.6 * Math.max(0, 1 - u * 6) : 1;
+      t.setPosition(x + dx * u, y - 46 * easeOut(u));
+      t.setScale(pop);
+      t.setAlpha(u < 0.7 ? 1 : (1 - u) / 0.3);
+    });
+  }
+}

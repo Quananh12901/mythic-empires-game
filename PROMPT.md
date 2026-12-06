@@ -1,0 +1,4 @@
+Tiếp tục trực tiếp dự án Mythic-Empires bằng Antigravity hoặc Gemini. Đọc HANDOFF.md và mã nguồn hiện tại. Giữ nguyên thành, lưu game, tướng, đấu trường thời gian thực và tính năng triệu hồi đã có. Chỉ làm quân Ngộ Không và Kael.
+
+Ưu tiên thay chuyển động ảnh tĩnh bằng sprite riêng từng nhân vật. Làm lần lượt đứng 8 khung, chạy hoặc bay 8 khung, hành động 12 khung. Giữ điểm neo và nền trong suốt. Khiên Hầu và Long Vệ đỡ đòn, Chiến Hầu vung gậy, Đào Hầu ném đào theo cung, Linh Hầu hồi đúng đồng minh yếu nhất, Long Trảo đánh nhanh, Hỏa Long bay phun lửa diện rộng, Long Pháp Sư làm yếu địch. Đồng bộ hiệu ứng với thời điểm tác động. Tiếp theo bổ sung trúng đòn, tan biến và triệu hồi riêng cho hai phe. Nếu thiếu công cụ vẽ hãy giữ bản hiện hành và ghi rõ phần còn thiếu.
+Kiểm tra điện thoại, máy tính, tốc độ x2, chơi lại, đổi tướng, kỹ năng phân thân. Chạy npm test và npm run build. Cập nhật HANDOFF.md sau từng nhân vật để công cụ khác tiếp quản. Không tự xuất bản.

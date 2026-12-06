@@ -1,0 +1,539 @@
+# Mythic Empires
+
+Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi học tập để nhận tài nguyên, rồi dùng tài nguyên xây và nâng cấp công trình.
+
+Giai đoạn 1 gồm bản đồ, xây dựng, tài nguyên, giao diện và lưu dữ liệu trên trình duyệt. Giai đoạn 2 thêm hệ thống tiến hóa 25 cấp và chế độ nhà phát triển. Giai đoạn 3 thêm tướng Kael, Đại sảnh tướng và đấu trường tập luyện PvE. Chưa có PvP, nhiều người chơi hay máy chủ.
+
+## Chạy dự án
+
+Cần Node.js 20 trở lên.
+
+```powershell
+npm install
+npm run dev
+```
+
+Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa chỉ để mở bằng điện thoại cùng mạng Wi-Fi.
+
+| Lệnh | Việc làm |
+| --- | --- |
+| `npm run dev` | Chạy máy chủ phát triển, tự tải lại khi sửa code |
+| `npm run build` | Kiểm tra kiểu TypeScript rồi đóng gói vào `dist/` |
+| `npm run preview` | Chạy thử bản đã đóng gói |
+| `npm run typecheck` | Chỉ kiểm tra kiểu TypeScript |
+| `npm test` | Chạy kiểm thử các hệ thống: lưới, công trình, lưu trữ, học tập, ranh giới bậc tiến hóa, chế độ nhà phát triển, tướng, combo, trận đấu, đường đi trong làng |
+| `npm run sprites` | Cắt lại sprite từ `assets-src/buildings.png` và ảnh 5 bậc Nhà chính (cần Python, Pillow, NumPy) |
+| `npm run buildings` | Tách nền đen và cắt tranh 5 bậc của 7 công trình, 5 giai đoạn giàn giáo, cắt 4 biểu tượng tài nguyên từ `assets-src/buildings/` và `assets-src/ui/` |
+| `npm run kael` | Cắt lại khung hình, chân dung và biểu tượng kỹ năng Kael từ `assets-src/Kael/Kael/`, ghi `src/config/kaelFrames.json` |
+
+## Cách chơi
+
+| Thao tác | Máy tính | Điện thoại |
+| --- | --- | --- |
+| Xem bản đồ | Kéo chuột | Kéo một ngón |
+| Phóng to, thu nhỏ | Con lăn chuột | Chụm hoặc mở hai ngón |
+| Chọn công trình | Nhấp | Chạm |
+| Di chuyển công trình | Chọn rồi kéo | Chọn rồi kéo |
+| Xây mới | Nút Xây dựng hoặc phím B | Nút Xây dựng |
+| Học tập | Nút Học tập hoặc phím H, trả lời bằng phím 1 đến 4 | Nút Học tập |
+| Huỷ | Esc | Nút Huỷ |
+
+Khi đặt công trình, lưới hiện ra. Ô xanh là đặt được, ô đỏ là trùng công trình khác. Tường thành: kéo từ bóng tường để vẽ một đoạn thẳng, bấm Đặt tường, bóng tự chuyển sang ô kế tiếp để đặt tiếp.
+
+Công trình sản xuất (Nhà dân, Xưởng gỗ, Mỏ đá, Nông trại, Học viện) tích tài nguyên theo thời gian, kể cả khi đóng trang. Khi có bong bóng trên công trình, chạm để thu hoạch. Tri thức dùng để hoàn thành ngay công trình đang xây.
+
+## Tiến hóa công trình
+
+Mỗi công trình có 25 cấp, chia thành 5 bậc. Cứ 5 cấp, công trình đổi ngoại hình một lần:
+
+| Bậc | Cấp | Màu huy hiệu |
+| --- | --- | --- |
+| I | 1 đến 5 | Đồng |
+| II | 6 đến 10 | Bạc |
+| III | 11 đến 15 | Vàng |
+| IV | 16 đến 20 | Lam ngọc |
+| V | 21 đến 25 | Tử tinh |
+
+Vùng chiếm chỗ trên lưới không đổi khi tiến hóa. Tranh mỗi bậc được co sao cho nền đá khớp đúng vùng đó.
+
+Mỗi lần nâng cấp tăng chỉ số: sản lượng, sức chứa, phần trăm thưởng học tập, số ô tướng, độ bền. Chi phí và thời gian tăng theo cấp và tăng mạnh hơn ở mỗi lần tiến hóa. Nâng cấp cần vàng, gỗ, đá và tri thức.
+
+Điều kiện nâng cấp:
+
+- Công trình khác không vượt cấp Nhà chính.
+- Nhà chính lên bậc mới cần cấp người chơi và số câu trả lời đúng: bậc II cần cấp 2 và 10 câu, bậc III cần cấp 4 và 30 câu, bậc IV cần cấp 7 và 80 câu, bậc V cần cấp 10 và 150 câu.
+
+Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc sau, ảnh xem trước bậc sau, bảng so sánh chỉ số trước và sau, danh sách điều kiện. Nút Xem tiến hóa mở toàn bộ các bậc. Khi tiến hóa xong, công trình sáng lên, có cột sáng màu bậc mới, vòng sáng trên mặt đất, camera rung nhẹ và băng rôn Tiến hóa thành công.
+
+### Chỉnh hoặc mở rộng tiến hóa
+
+- `src/config/evolution.ts`: số cấp mỗi bậc, cấp tối đa (`MAX_LEVEL`), màu và tên bậc, các đường tăng chi phí, thời gian, độ bền.
+- `src/config/buildings.ts`: mỗi công trình có `baseCost`, `baseSeconds`, `bonuses(level)`, `evolution(tier)` (điều kiện riêng) và `tiers` (tên tranh theo bậc).
+- Mọi công trình trừ tường đã có tranh riêng cho cả 5 bậc. Nhà chính cắt bằng `npm run sprites`, 7 công trình còn lại bằng `npm run buildings`.
+- Thay tranh bậc: chép đè tấm mới vào `assets-src/buildings/<tên>_tiers.png` (5 hình trên nền đen, 3 hình hàng trên, 2 hình hàng dưới), rồi chạy `npm run buildings`. Muốn cắt riêng một tấm thì thêm id, ví dụ `npm run buildings -- house`. Script tự tách nền, tự tìm 5 hình, bỏ dấu ngôi sao ở góc, và ghi điểm neo vào `spriteMeta.json` mà không xoá mục khác.
+- Tranh mới lưu dạng WebP; tên tệp ghi ở trường `file` trong `spriteMeta.json`, và `buildingImageUrl()` đọc trường này.
+- Khi đang xây mới, công trình hiện giàn giáo theo tiến độ: 5 giai đoạn từ bãi đất trống tới gần xong (`scaffoldFor()` trong `config/buildings.ts`). Khi nâng cấp, công trình vẫn hiện tranh của mình kèm tia sáng.
+- Lên 50 cấp: đổi `MAX_LEVEL` thành 50. Tên bậc VI đến X và màu đã có sẵn. Điều kiện Nhà chính từ bậc VI tự tính theo công thức trong `evolution(tier)`.
+
+## Chế độ nhà phát triển
+
+Mở http://localhost:5173/?dev. Một thanh cam ghi Chế độ nhà phát triển hiện ở phía trên màn hình máy tính, hoặc ở góc dưới bên phải trên điện thoại. Bấm vào thanh để mở bảng công cụ.
+
+Lần đầu vào, game chép bản lưu thật sang khoá `mythicEmpires.save.v2.dev`. Từ đó mọi thay đổi chỉ ghi vào khoá này. Khoá `mythicEmpires.save.v2` của bản chơi thật không bị ghi.
+
+Bảng công cụ có:
+
+- Chọn công trình, kéo thanh cấp từ 1 đến 25, nút −1 và +1, nút I đến V để nhảy tới cấp đầu mỗi bậc.
+- +1 có hiệu ứng: lên một cấp và chạy hiệu ứng tiến hóa nếu sang bậc mới. Ranh giới bậc tới đặt công trình ở cấp cuối của bậc hiện tại.
+- Xem hiệu ứng: chạy lại hiệu ứng tiến hóa của bậc hiện tại.
+- Đặt mọi công trình cùng một cấp, thêm tài nguyên, hoàn thành mọi việc, tua 1 giờ, thêm cấp người chơi, thêm câu đúng.
+- Mục Tướng Kael: mở trình xem chuyển động, vào đấu trường, đặt cấp tướng 1, 10, 21, 41, 61, 81, 100, thêm 1.000 XP tướng.
+- Chép lại từ bản chơi thật, và Thoát để quay về chơi thường.
+
+Phím `[` và `]` giảm, tăng cấp công trình đang chọn.
+
+## Tướng Kael và đấu trường
+
+### Đường dẫn chơi thử
+
+| Địa chỉ | Dùng để |
+| --- | --- |
+| http://localhost:5173/ | Chơi thật, ghi vào bản lưu thật |
+| http://localhost:5173/?dev | Chế độ nhà phát triển, ghi vào khoá riêng `mythicEmpires.save.v2.dev` |
+| http://localhost:5173/?dev&lab | Mở thẳng trình xem chuyển động Kael |
+
+### Cách chơi
+
+- Kael có sẵn từ đầu, cấp 1, đứng ô đầu đội hình. Trả lời đúng một câu học tập cho 15 XP tướng (thêm 25% mỗi mức khó). XP đi qua `RewardService`, nên mã thưởng trùng không cộng hai lần.
+- Nút Tướng, hoặc nút Mở Đại sảnh tướng trong bảng Đại sảnh anh hùng, mở Đại sảnh tướng. Bảng có chân dung theo bậc, cấp, XP, chỉ số, 6 kỹ năng kèm cấp mở, 5 bậc thức tỉnh, nút nâng cấp và đội hình 5 ô.
+- Cấp tướng từ 1 đến 100, không liên quan cấp tối đa của công trình. Lên cấp tốn XP và vàng. Cấp 21, 41, 61, 81 là thức tỉnh: tốn thêm tri thức, cần Đại sảnh anh hùng đủ bậc, đổi chân dung và có hiệu ứng toàn màn hình. Năm bậc là Bán Long, Long Quyền, Long Vương, Long Thần, Thái Cổ Long Quyền.
+- Mỗi bậc Đại sảnh anh hùng mở một ô đội hình. Một tướng chỉ đứng một ô. Đưa vào ô mới thì tướng rời ô cũ.
+- Trong làng, tướng dẫn đầu đi dạo quanh Đại sảnh anh hùng (hoặc Nhà chính). Tướng đi vòng qua công trình, có bóng, vẽ trước hay sau công trình theo vị trí chân, không nhận chạm và không chiếm ô, nên không cản việc xây.
+- Vào đấu trường bằng nút Vào đấu trường. Chạm vào vùng sáng bên trái để chọn chỗ thả, bấm Bắt đầu. Kael tự chạy tới và tự đánh. Người chơi bấm Thiên Long Phá Giới (phím 1) và Nguyên Thủy Long Hóa (phím 2). Có thanh máu, năng lượng, hồi chiêu, x1 hoặc x2, bảng kết quả, Chơi lại và Về làng. Trận tập luyện không đổi dữ liệu vương quốc.
+
+### Kỹ năng
+
+| Cấp mở | Kỹ năng | Cách dùng |
+| --- | --- | --- |
+| 1 | Long Quyền | Đánh thường, thọc tay trái và đấm thẳng tay phải xen kẽ |
+| 10 | Bách Liệt Quyền | Tự dùng khi hết hồi chiêu 5 giây, 13 đòn trong 2,5 giây |
+| 21 | Long Lân Hộ Thể | Tự bật khiên khi máu dưới 70% |
+| 41 | Huyết Mạch Long Đế | Nội tại, mỗi đòn trúng thêm 1,5% sát thương, tối đa 20 tầng |
+| 61 | Thiên Long Phá Giới | Bấm khi có 50 năng lượng, rồng vàng lao qua mọi đối thủ phía trước |
+| 100 | Nguyên Thủy Long Hóa | Công tắc, không tốn năng lượng: bấm để hóa rồng, bấm lại để trở về hình người. Giữa hai lần bấm chờ 1,5 giây. Khi là rồng: to gấp 1,8 lần, thêm 70% sát thương, 50% phòng thủ, 30% tốc đánh, hồi máu bằng 15% sát thương gây ra. Hết trận thì tự trở về. Long Hóa không phải bậc thứ sáu |
+
+Thông số cân bằng nằm trong `src/config/heroes.ts` (`SKILL_TUNING`, tăng trưởng chỉ số, chi phí cấp) và `src/heroes/combo.ts` (`COMBO_CONFIG`). Đây là giả định ban đầu, chưa cân bằng qua chơi thật.
+
+### Nhịp combo Bách Liệt Quyền
+
+Mốc tính bằng ms mô phỏng, đọc từ `COMBO_CONFIG`.
+
+| Thời điểm | Pha | Nội dung |
+| --- | --- | --- |
+| 0 đến 200 | Thọc trái | Đòn 1 trúng ở 110 ms |
+| 200 đến 400 | Đấm thẳng phải | Đòn 2 trúng ở 320 ms |
+| 400 đến 1400 | Liên hoàn | 10 đòn trái phải xen kẽ, mỗi nhịp ngắn dần từ 130 ms xuống 80 ms |
+| 1400 đến 1800 | Tụ lực | Quầng sáng lớn dần ở nắm tay sau |
+| 1800 đến 2100 | Long Quyền | Đòn 13 trúng ở 1880 ms, khựng 80 ms, đầu rồng, xung kích, bụi đá, âm trầm, rung nhẹ |
+| 2100 đến 2500 | Dư chấn | Vòng đất lan ra, thu thế |
+
+Mỗi đòn là một sự kiện riêng trong `BattleSim`, sát thương tính đúng một lần. Mô phỏng chạy bước cố định 10 ms nên x1 và x2 cho cùng kết quả khi khung hình rơi. Rời trận hoặc hết trận thì mọi đòn còn chờ bị huỷ. Tùy chọn trong trận (nút bánh răng) tắt âm thanh, tắt rung, giảm hiệu ứng. Máy đặt chế độ giảm chuyển động thì hiệu ứng tự giảm.
+
+Trong trận, các đòn liên hoàn cộng dồn vào bảng đếm trên đầu Kael (số đòn và tổng sát thương). Chỉ cú Long Quyền và tuyệt kỹ bung số lớn riêng.
+
+### Trình xem chuyển động (chỉ ?dev)
+
+Mở bằng `?dev&lab`, hoặc nút Trình xem chuyển động trong bảng nhà phát triển. Có chọn hình thái I đến V và Long Hóa, hướng, tốc độ 0,25x đến 2x, dừng, lùi và tới từng khung, thanh thời gian kéo được, số đòn, tay đánh, mốc sát thương, Xem ngay cấp 100 và Bật hoặc tắt Long Hóa (bấm lần nữa để trở về). Phím cách để dừng, mũi tên trái phải để bước khung.
+
+### Khung hình
+
+`tools/extract_kael.py` cắt tranh trong `assets-src/Kael/Kael/` thành WebP nền trong suốt trong `public/assets/heroes/kael/`, neo ở điểm giữa hai chân, cùng tỉ lệ cho mọi tấm.
+
+- Mỗi hình thái có tấm chuyển động riêng: `motion1.png` đến `motion5.png` cho bậc I đến V, `motionDragon.png` cho Long Hóa. Mỗi tấm 4 cột × 3 hàng: đứng chờ, chạy, đánh (tụ lực, thọc trái, đấm thẳng phải, thủ thế). Mọi tấm dùng chung tỉ lệ của `motion5.png`, nên các bậc cao bằng nhau và chân đứng cùng một mặt đất.
+- Đấm thẳng phải (`crossRm`) lấy từ khung thứ ba của hàng đánh. Vai của bậc I đến IV suy ra từ bậc V, vì các tấm cùng bố cục.
+- Giữa hai cú đấm có khung thủ thế trung gian. Nhân vật luôn là một lớp hình đặc, không trộn mờ hai thân.
+- `forms.png` chỉ còn dùng cho ảnh đứng ở Đại sảnh. Từ `combo.png` trận đấu chỉ còn dùng đầu rồng (`dragonfx`) cho Long Quyền và Thiên Long Phá Giới. Bốn tư thế đánh cũ vẫn được cắt ra để dự phòng.
+- Hiệu ứng vệt tay, tụ lực, đầu rồng, xung kích và đá vụn vẽ trên lớp riêng (`FightFx`).
+
+### Kết quả kiểm tra thật (05/12/2026)
+
+- `npm run typecheck`, `npm test` (64 kiểm thử), `npm run build` đều qua.
+- Trên Chrome 1280×800 ở `?dev`: chụp combo ở 330, 700, 1100, 1620, 1890, 1960, 2250 ms. Tay phải xoay vai và tay trái thọc thẳng thay nhau, tụ lực có quầng sáng, Long Quyền nổ đúng 1880 ms. Đo x1 được 1,00 và x2 được 2,00 lần đồng hồ game ở 60 khung mỗi giây.
+- Long Hóa: to gấp 1,8 lần, đếm 15 giây, hồi máu hiện số xanh. Thiên Long Phá Giới trúng cả 3 đối thủ. Trận thắng, bảng kết quả, Về làng hoạt động. Khoá `mythicEmpires.save.v2` không đổi sau cả buổi thử.
+- Đại sảnh: nâng cấp, thức tỉnh cấp 21, 41, 61 có hiệu ứng, đội hình hiển thị đúng.
+- Kael đi dạo quanh Nhà chính, đứng trước bậc thang đúng thứ tự vẽ.
+- Tấm chuyển động bậc I đến IV (cùng ngày, bản sau): cắt ra 114 khung, nền tối và nền sáng đều sạch viền, chân cùng mặt đất. Trình xem ở 330, 700, 1620, 1890 ms chọn đúng đấm thẳng phải, thọc trái, tụ lực, Long Quyền cho cả 4 bậc. Trận ở cấp 21 và 41 dùng đủ khung đứng chờ, chạy, đánh của bậc II và III. Kael đi dạo trong làng dùng khung chạy thật của bậc I và IV.
+- Cỡ điện thoại 375×812: Đại sảnh vừa màn hình, đấu trường thu hẹp tầm nhìn còn 640 đơn vị và camera đi theo trận, chọn chỗ thả bằng chạm hoạt động, trình xem chuyển động mở được.
+
+### Chưa kiểm tra được
+
+- Điện thoại thật, cảm ứng nhiều ngón và hiệu năng trên máy yếu. Đã thử bằng trình duyệt máy tính giả lập cỡ màn hình.
+- Âm thanh: chỉ kiểm tra là không lỗi, chưa nghe thử chất lượng tiếng.
+- Cân bằng: chưa chơi đủ để chốt XP, chi phí và sức mạnh đối thủ.
+- Bậc I đến IV với tấm chuyển động mới: đã xem khung tĩnh trong trình xem và trận thật ở cấp 21, 41. Chưa xem kỹ ở 0,25x cho từng bậc.
+
+## Tướng Tôn Ngộ Không
+
+Tề Thiên Đại Thánh. Độ hiếm Thần Thoại, vai trò đấu sĩ cơ động, nền văn minh Hoa Quả Sơn. Tính cách ngông cuồng, tinh nghịch, nhanh nhẹn. Cấp tối đa 100.
+
+| Cấp | Bậc |
+| --- | --- |
+| 1 đến 20 | I. Thạch Hầu |
+| 21 đến 40 | II. Mỹ Hầu Vương |
+| 41 đến 60 | III. Tề Thiên Đại Thánh |
+| 61 đến 80 | IV. Đại Thánh Náo Thiên Cung |
+| 81 đến 100 | V. Đấu Chiến Thắng Phật |
+
+Cả 5 bậc đều có tranh chuyển động riêng: Thạch Hầu mình trần quấn da báo, Mỹ Hầu Vương áo nâu khăn đỏ, Tề Thiên Đại Thánh giáp vàng, Đại Thánh Náo Thiên Cung giáp đỏ áo choàng, Đấu Chiến Thắng Phật áo trắng vàng có hào quang. Đấu trường, làng, Đại sảnh và trình xem đổi tranh theo cấp hiện tại.
+
+### Kỹ năng
+
+Thông số nằm trong `src/config/wukong.ts` (`WUKONG_TUNING`). Mô tả và cấp mở nằm trong `src/config/heroes.ts`.
+
+| Cấp mở | Kỹ năng | Loại | Cách hoạt động |
+| --- | --- | --- | --- |
+| 1 | Thần Hầu | Đánh thường | Vụt gậy Như Ý, trúng ở khung thứ ba của hàng đánh |
+| 10 | Cân Đẩu Vân | Di chuyển, tự động | Đối thủ xa hơn 210 đơn vị thì cưỡi mây lao tới, đáp xuống đánh 1,3 lần. Hồi 6 giây |
+| 21 | Hỏa Nhãn Kim Tinh | Nội tại | Thêm 20% sát thương lên đối thủ bóng, 15% cơ hội chí mạng gấp 1,8 |
+| 41 | Thất Thập Nhị Biến | Tự động | Xoay gậy 3 nhịp quanh mình rồi nện đất. Né mọi đòn trong lúc xoay. Hồi 9 giây |
+| 61 | Phân Thân Thuật | Chủ động, 50 năng lượng | Gọi 1 phân thân đánh cùng trong 8 giây. Hồi 14 giây |
+| 100 | Đại Náo Thiên Cung | Tuyệt kỹ, 100 năng lượng | Mây vàng, chữ tuyệt kỹ, 3 phân thân trong 12 giây, gậy khổng lồ giáng lên mọi đối thủ (gấp 3 lần) |
+
+Phân thân không bị nhắm tới, đánh bằng 50% tấn công của Ngộ Không, có hào quang vàng và tan thành khói vàng khi hết giờ. Sát thương của phân thân tính cho Ngộ Không, nhưng không cộng năng lượng.
+
+### Khung hình
+
+`npm run wukong` (chạy `tools/extract_wukong.py`) cắt `assets-src/heroes/wukong_tier1.png` đến `wukong_tier5.webp` (mỗi tấm 4 cột × 6 hàng) thành 24 tấm WebP mỗi bậc trong `public/assets/heroes/wukong/t<bậc>/` và ghi `src/config/wukongFrames.json`. Script cũng cắt ảnh đại diện `portrait_t<bậc>.webp` cho từng bậc và 6 biểu tượng kỹ năng `skill_*.webp` từ bậc III. Muốn cắt lại riêng vài bậc: `python tools/extract_wukong.py 2 4`.
+
+- Tấm chuẩn là 1024 × 1536. Bậc I và III có bản gốc cỡ này. Bậc II, IV, V hiện chỉ có bản 750 × 1125 gửi qua chat, nên script phóng lên cỡ chuẩn trước khi cắt. Nhờ vậy mọi bậc dùng chung tỉ lệ và đứng cùng mặt đất, nhưng ba bậc này hơi mờ hơn khi phóng to trong trình xem. Có bản gốc thì chép đè vào `assets-src/heroes/` rồi chạy lại lệnh.
+
+- Hàng: đứng chờ, chạy, Cân Đẩu Vân, đánh, xoay gậy, tuyệt kỹ.
+- Mọi tấm giữ độ phân giải gốc và dùng chung một tỉ lệ. Không co giãn riêng từng tấm.
+- Điểm neo: cột neo là trung vị thân người của cả hàng, nên đổi khung không làm thân trôi ngang. Khung chạm đất neo ở đáy chân của chính khung đó. Khung đang bay (mây, nhảy) neo ở mặt đất chung của hàng.
+- Nền và viền thừa được xoá. Mảnh tranh nằm vắt qua hai ô được chia theo từng điểm ảnh về ô của nó. Mép bị ô cắt cụt được làm mờ dần 12 px.
+- Thời gian từng khung đặt trong `WUKONG_ANIMS`. Đứng chờ và chạy bắt đầu lại từ khung 0 mỗi lần đổi trạng thái.
+- Nhân vật là một lớp hình đặc, không trộn hai khung. Hiệu ứng (khói, vệt mây, lốc vàng, mây vàng, chữ tuyệt kỹ) vẽ trên lớp riêng (`FightFx`, `WukongPerformer`).
+
+### Trình xem (chỉ ?dev)
+
+Nút Trình xem Ngộ Không trong bảng nhà phát triển, hoặc nút Ngộ Không trong mục Tướng của trình xem Kael. Có chọn bậc I đến V, hướng, tốc độ 0,25x đến 2x, 7 động tác, lùi và tới từng khung, ±1/60 giây, thanh thời gian chia theo khung và mốc sát thương.
+
+### Khung chưa đạt
+
+Do tranh gốc, không sửa được bằng cách cắt:
+
+- Bậc III `cloud1`: mũi giày chạm mép trên ô trong tranh gốc, nên mũi giày bị mờ nhẹ.
+- Bậc II `ultimate1`, `ultimate2`: mây của hai khung chạm nhau ở đường biên cột, nên phải chia theo đường biên. Đã làm mờ dần chỗ chia, nhưng mây vẫn hết hơi sớm ở mép.
+- Mọi bậc, `ultimate2`: đây là khung bay, đáy mây thấp hơn mặt đất của hàng khoảng 20 px.
+- Bậc II, IV, V: phóng từ bản 750 × 1125, nên hơi mờ hơn bậc I và III khi xem to trong trình xem. Ở đấu trường và làng khó nhận ra.
+- Ảnh đại diện và biểu tượng kỹ năng được cắt từ tấm chuyển động, chưa phải tranh vẽ riêng.
+
+### Kết quả kiểm tra thật (05/12/2026)
+
+- `npm run typecheck`, `npm test` (88 kiểm thử, 18 cho Ngộ Không), `npm run build` đều qua.
+- 5 bậc (bản sau, cùng ngày): ảnh kiểm tra nền tối và nền sáng của cả 120 khung sạch viền, không còn mảnh của khung bên cạnh ở mép ô. Trình xem tua từng 1/60 giây qua 7 động tác × 2 hướng × 3 tốc độ cho từng bậc: đúng bộ tranh, tỉ lệ 0,84 cho mọi bậc, chân không trượt ngang. Ảnh chụp đánh gậy và Cân Đẩu Vân của 5 bậc cùng cỡ, cùng mặt đất. Đấu trường cấp 21 dùng bậc II, cấp 61 dùng bậc IV. Làng và Đại sảnh đổi tranh theo cấp. Đại sảnh và trình xem bậc I ở 375×812 hiển thị đúng.
+- Trình xem: tua từng 1/60 giây qua cả 7 động tác, 2 hướng, 3 tốc độ 0,25x, 1x, 2x. Thứ tự khung đúng, tỉ lệ không đổi (0,84), lật hướng đúng, chân không trượt ngang. Độ cao mây đổi tối đa 5 px mỗi khung ở 1x.
+- Đấu trường cấp 100 ở 1366×800 và 375×812: Cân Đẩu Vân, đánh gậy, xoay gậy có chữ Né, Đại Náo Thiên Cung gọi 3 phân thân 12 giây, gậy khổng lồ hạ một đối thủ, chữ chí mạng hiện.
+- Đại sảnh: chọn Kael hoặc Ngộ Không, thẻ độ hiếm, vai trò, phe, tính cách, nút dẫn đầu.
+- Làng: tướng dẫn đầu đi dạo. Ngộ Không dùng khung đứng chờ và chạy thật.
+- Kael: trận, trình xem và đại sảnh vẫn chạy như trước. Bản lưu cũ có thêm Ngộ Không cấp 1, cấp và đội hình của Kael giữ nguyên. Khoá `mythicEmpires.save.v2` không đổi sau buổi thử.
+- Sửa sau khi xem ảnh chụp: chữ chí mạng bị cắt ở mép màn hình, nhãn nút nhỏ ở điện thoại xuống dòng và bị số hồi chiêu đè, màn thức tỉnh ghi "ngoại hình mới" khi bậc chưa có tranh, đại sảnh luôn mở ở Kael.
+
+### Chưa kiểm tra được
+
+- Trên trình duyệt đã vào trận ở cấp 21, 61 và 100. Cấp 10 và 41 mới có kiểm thử Vitest.
+- Bậc I và V trong trận thật: đã xem trong trình xem, chưa đánh một trận ở cấp 1 đến 20 hoặc 81 đến 99.
+- Đội hình nhiều tướng: hiện mới mở 1 ô, nên chưa thấy hai tướng cùng đi dạo trong làng.
+- Điện thoại thật và âm thanh, giống Kael.
+
+## Nền văn minh
+
+Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh của tướng.
+
+| Nền văn minh | Tướng | Lính | Tài nguyên nâng cấp lính |
+| --- | --- | --- | --- |
+| Hoa Quả Sơn | Tôn Ngộ Không | Hầu binh: Khiên Hầu, Chiến Hầu, Đào Hầu, Linh Hầu | Vàng và gỗ |
+| Long Tộc | Kael | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
+
+- Đại sảnh anh hùng nhóm tướng theo nền văn minh, hồ sơ tướng có nhãn nền văn minh. Bảng Quân đoàn chia lính theo nền văn minh.
+- Trong đấu trường, tướng chỉ gọi được lính cùng nền văn minh.
+- Dữ liệu ở `src/config/civilizations.ts`. Thêm tướng mới: khai báo `civ` trong `src/config/heroes.ts`. Thêm lính mới: khai báo `civ` trong `src/config/army.ts`. Kiểm thử ở `tests/civilizations.test.ts`.
+
+## Quân đoàn và màn bảo vệ thành
+
+Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng thủ riêng, không lấy theo chỉ số tướng. Lính mạnh lên nhờ cấp của chính nó, nâng bằng tài nguyên ở bảng **Quân đoàn** (nút bên trái màn hình làng). Mỗi lần gọi một lính tốn tài nguyên.
+
+| Mã | Lính | Vai trò | Máu | Tấn công | Phòng thủ | Giá gọi ở cấp 1 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `0` | Khiên Hầu | Đỡ đòn, quái ưu tiên đánh | 560 | 24 | 40 | 60 vàng, 40 gỗ |
+| `1` | Chiến Hầu | Cận chiến vung gậy | 320 | 46 | 18 | 70 vàng, 20 gỗ |
+| `2` | Đào Hầu | Tầm xa ném đào | 230 | 36 | 8 | 70 vàng, 30 gỗ |
+| `3` | Linh Hầu | Hồi 60 máu cho lính yếu nhất | 240 | 0 | 10 | 80 vàng, 1 tri thức |
+| `4` | Long Vệ | Đỡ đòn, quái ưu tiên đánh | 600 | 22 | 44 | 60 vàng, 40 đá |
+| `5` | Long Trảo | Cận chiến, 0,76 giây một đòn | 300 | 28 | 16 | 70 vàng, 20 đá |
+| `6` | Hỏa Long | Bay, phun lửa lan bán kính 120 | 260 | 34 | 10 | 90 vàng, 30 đá |
+| `7` | Long Pháp Sư | Làm yếu quái còn 75% sức đánh trong 2,3 giây | 230 | 30 | 8 | 80 vàng, 1 tri thức |
+
+- Cấp tối đa 30. Mỗi cấp cộng 12% chỉ số gốc, nên cấp 30 gấp 4,48 lần cấp 1.
+- Giá gọi tăng 8% mỗi cấp. Phần tri thức giữ nguyên.
+- Giá nâng từ cấp L lên L+1: vàng `120·L^1,2`, cộng gỗ (Hầu binh) hoặc đá (Long binh) `60·L^1,2`, làm tròn 10. Từ cấp 4 cần thêm `⌊L/4⌋` tri thức.
+- Số liệu nằm trong `src/config/army.ts`. Cấp lính và giá do `src/systems/TroopManager.ts` quản lý.
+
+### Màn bảo vệ thành
+
+Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành chính đứng bên trái, quái kéo tới từ bên phải theo 5 đợt. Lính ra từ cổng thành, đánh quái gần nhất, hết quái thì về điểm tập kết. Quái gặp lính trong tầm thì đánh lính, ưu tiên Khiên Hầu và Long Vệ. Không gặp lính thì quái đi thẳng tới cổng và đánh thành. Tháp tên trên thành tự bắn quái lại gần.
+
+- Gọi lính bằng thanh dưới màn hình hoặc phím `1` đến `8`. Tối đa 10 lính sống cùng lúc, hồi chung 0,9 giây giữa hai lần gọi.
+- Máu thành, phòng thủ thành và sát thương tháp tên tăng theo cấp Thành chính.
+- Có 3 loại quái: Bóng lính, Bóng tốc (nhanh, ít máu), Bóng khổng lồ (đợt cuối). Mỗi màn sau quái mạnh thêm 35% và đông hơn.
+- Thắng khi chặn hết 5 đợt, thua khi thành hết máu. Lần đầu qua màn N nhận `300·N` vàng, `150·N` gỗ, `120·N` đá, `3+N` tri thức và `25·N` XP, đi qua RewardService với mã `defense:stage:N`. Qua màn N thì mở màn N+1.
+- Tài nguyên đã dùng để gọi lính không được hoàn lại khi thua hoặc rời trận.
+- Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính, vẽ bằng đúng tranh bậc hiện tại. Máu bằng 60% và tấn công bằng 40% chỉ số đấu trường của tướng ở cấp hiện tại. Lính đứng trong bán kính 240 quanh tướng đánh mạnh thêm 15%. Cứ 4 đòn thường thì đòn thứ 5 là đòn thống lĩnh, gấp 2,4 lần và đánh lan bán kính 120. Tướng gục thì về thành, 12 giây sau trở lại ở cổng với đầy máu. Tướng chỉ đuổi quái trong vòng 560 px tính từ cổng, hoặc tới 220 px trước lính đi đầu nếu lính đã tiến xa hơn. Lúc rảnh, tướng đứng ngay sau lính đi đầu. Camera luôn giữ tướng trong khung nhìn. Tướng không chiếm chỗ trong giới hạn 10 lính. Chưa xếp tướng vào đội hình thì trận chỉ có lính. Số liệu ở `COMMANDER` trong `src/config/defense.ts`, kiểm thử ở `tests/defenseCommander.test.ts`.
+- Mô phỏng thuần nằm ở `src/battle/DefenseSim.ts` (bước 10 ms, có kiểm thử trong `tests/defense.test.ts`). Số liệu màn chơi ở `src/config/defense.ts`. Cảnh Phaser là `src/scenes/DefenseScene.ts`, giao diện là `src/ui/defense/DefenseHud.ts`.
+- Thử nhanh trên console ở `?dev`: `__mythic.troops.devSetLevel(1, 20)` đặt Chiến Hầu cấp 20, `__bus.emit('ui:enterDefense', { stage: 1 })` vào màn 1.
+
+Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 1): cấp 1 thua màn 1, cấp 10 qua màn 1, cấp 20 thua màn 3, cấp 40 qua màn 3. Cân bằng thử bằng mô phỏng (Thành chính cấp 3, gọi lính đều tay, trước khi có tướng thống lĩnh): màn 1 thắng với lính cấp 1 sau khoảng 15 lần gọi. Màn 3 cần lính khoảng cấp 5. Màn 5 cần lính khoảng cấp 10. Đây là số liệu giả định, chỉnh trong `src/config/defense.ts`.
+
+### Lính trong đấu trường
+
+Đấu trường vẫn giữ lính trong lúc chờ. Tướng chỉ gọi được lính cùng nền văn minh (Ngộ Không gọi Hầu binh, Kael gọi Long binh), bằng bảng **Triệu hồi** bên trái hoặc phím `3` đến `6`. Lính dùng chỉ số theo cấp riêng và tốn tài nguyên như ở màn bảo vệ thành. Tối đa 6 lính, hồi 2 giây. Lính đỡ đòn gánh 50% sát thương tướng nhận, phần gánh được giảm theo phòng thủ của lính.
+
+### Hình lính
+
+`npm run army` chạy `tools/extract_army.py` rồi `tools/army_icons.py`. Script đầu xuất 8 tấm hoạt ảnh 28 khung (`public/assets/army/troop_0..7.webp`) và đạo cụ `peach.webp`, `fire.webp`. Script sau xuất biểu tượng 96×96 `icon_0..7.webp` cho giao diện. Cả hai đọc ảnh gốc `assets-src/army/0..7.png`.
+
+## Chương Khu rừng bị nguyền rủa
+
+Ở bảng chuẩn bị của Đấu trường có ô **Đối thủ**: Bóng luyện tập, Sói Hoang, Sói Chúa tinh anh hoặc Boss Cổ Thụ Ma Thần. Số liệu và kỹ năng nằm trong `src/config/forest.ts`.
+
+### Tranh đã có
+
+Gói tranh gốc (14 tấm nền đen và `manifest.json`) nằm trong `assets-src/enemies/forest/`, giữ nguyên bố cục. `npm run forest` (`tools/extract_forest.py`) tạo bản WebP chạy trong trò chơi, tổng 4,3 MB thay cho 28 MB PNG:
+
+- Tấm nhân vật được tách nền sẵn. Quầng sáng và lửa mờ dần theo độ sáng, không viền đen. Lỗ đen lớn bị quầng sáng bao kín cũng được xoá. Mép mỗi ô mờ dần 16 px, nên quầng sáng chạm mép ô không thành đường cắt thẳng.
+- Ô cuối của mỗi tấm có dấu ngôi sao của công cụ tạo ảnh. Ô cuối tấm nhân vật là tư thế trở về đứng chờ, nên được thay bằng khung đứng đầu tiên của tấm base. Ô cuối tấm hiệu ứng gần như trống, nên được tô đen.
+- Ảnh cao 896 không chia hết cho 3, nên script đặt lại vào lưới đều ô 300 × 299.
+- Nhịp khung theo manifest: sói chạy 10 khung/giây. Boss đi 7, đánh 9, trúng đòn 10, xuất hiện 9. Hiệu ứng 14 hoặc 15 khung/giây. Đòn chạm ở khung thứ 7 của tấm kỹ năng.
+
+Tranh chỉ tải khi chọn đội hình rừng ở bảng chuẩn bị, không tải với Bóng luyện tập.
+
+### Thêm hoặc thay tranh
+
+Đặt PNG (hoặc WebP) vào `public/assets/enemies/forest/<mã quái>/` với mã là `wolf`, `alphaWolf` hoặc `treantBoss`. Cùng tên thì WebP được ưu tiên, nên muốn thay bằng PNG thì xoá bản WebP cũ:
+
+| Tệp | Lưới | Nội dung |
+| --- | --- | --- |
+| `base.png` | 4 cột × 3 hàng, tỉ lệ 4:3 | Hàng 1 đứng chờ (6 khung/giây, lặp). Hàng 2 chạy (9 khung/giây, lặp). Hàng 3 đánh (10 khung/giây) |
+| `extra.png` | 4 × 3 | Hàng 1 trúng đòn (12 khung/giây). Hàng 2 gục (8 khung/giây, chạy một lần rồi ẩn). Hàng 3 xuất hiện (10 khung/giây, chạy khi vào trận) |
+| `skill_<mã kỹ năng>.png` | 4 × 3 | 12 khung liền mạch của boss, 11 khung/giây |
+| `vfx_<mã kỹ năng>.png` | 4 × 4, vuông | 16 khung hiệu ứng, 15 khung/giây |
+
+Mã kỹ năng của boss: `root_prison` (Địa Căn Trói Buộc), `ancient_root_slam` (Bạo Chùy Cổ Mộc), `cursed_spore_bloom` (Bào Tử Nguyền Rủa), `wrath_of_cursed_forest` (Cơn Thịnh Nộ Đại Ngàn).
+
+- Tranh nhìn sang phải. Quái đứng bên phải được lật ngang khi vẽ.
+- Nền đen đặc được tách khi tải: loang từ mép từng ô qua vùng tối liền nhau, nên vùng tối bên trong nhân vật vẫn giữ. PNG nền trong suốt giữ nguyên.
+- Điểm chân lấy từ đáy thấp nhất của hàng đầu tấm base, chung cho mọi tấm cùng cỡ ô, nên nhân vật không rung khi đổi khung hay đổi tấm. Cỡ hiển thị quy theo chiều cao nhân vật ở hàng đầu.
+- Hiệu ứng vẽ bằng chế độ Screen nên nền đen tự trong suốt. Hiệu ứng bật ở khung thứ 7 của động tác boss, đúng lúc đòn chạm.
+- Thiếu `base.png` thì quái dùng bóng Kael nhuộm màu. Thiếu `extra.png` thì trúng đòn chỉ nháy trắng, gục thì mờ dần, xuất hiện thì hiện dần. Thiếu tranh kỹ năng thì boss kéo dài cú đánh thường. Thiếu tranh hiệu ứng thì vẽ vòng sáng, bụi và đá bằng code.
+
+Mã liên quan: `src/battle/SheetRig.ts` (nạp, cắt khung, tách nền, vẽ), `src/systems/sprites/sheetPixels.ts` (xử lý điểm ảnh, có kiểm thử), `FightFx.sheetBurst` (phát hiệu ứng).
+
+### Boss Cổ Thụ Ma Thần
+
+Boss xoay vòng bốn kỹ năng, mỗi lần cách nhau khoảng 3 giây:
+
+- **Bạo Chùy Cổ Mộc** đập vùng trước mặt khi mục tiêu ở gần.
+- **Địa Căn Trói Buộc** trói chân mục tiêu 1,4 giây. Tướng vẫn đánh được nhưng không di chuyển.
+- **Bào Tử Nguyền Rủa** để lại vùng độc chạm 3 lần.
+- **Cơn Thịnh Nộ Đại Ngàn** đánh mọi mục tiêu trên sân, chỉ dùng khi boss còn dưới 60% máu.
+
+### Chế độ dùng thử toàn bộ kỹ năng
+
+Ô **Dùng thử toàn bộ kỹ năng** ở bảng chuẩn bị mở mọi kỹ năng ở cấp hiện tại (kể cả cấp 1), bắt đầu đầy năng lượng, hồi năng lượng nhanh gấp 6 lần và gọi lính miễn phí. Đấu trường vốn không ghi gì vào bản lưu, nên tiến trình thật không đổi.
+
+### Cảm giác đánh
+
+- Đối thủ chia nhau chỗ đứng quanh mục tiêu: một chỗ ngang hàng, hai chỗ lệch sâu ±24 px, cách mục tiêu 58 đến 64 px theo tầm đánh (boss xa hơn). Hết chỗ thì sang phía bên kia.
+- Trúng đòn: nháy trắng khoảng 80 ms và lùi 8 px.
+- Rung màn hình chuẩn hoá về 2 đến 4 px trong 120 đến 150 ms, không phụ thuộc cỡ màn hình (`src/battle/screenShake.ts`).
+- Nhịp x1 chạy nhanh hơn thời gian thực 15% (`X1_TEMPO`). x2 vẫn gấp đôi.
+
+## Cấu trúc mã nguồn
+
+```
+src/
+  main.ts                 Khởi động: tải dữ liệu, tạo giao diện, tạo Phaser
+  config/
+    heroes.ts             Dữ liệu tướng, kỹ năng, thông số cân bằng
+    civilizations.ts      Nền văn minh: tên, màu, tên lính, tài nguyên nâng cấp lính
+    kaelFrames.json       Điểm neo, nắm tay, vai của khung Kael (do tools/extract_kael.py tạo)
+    constants.ts          Kích thước lưới 44×44, ô 32×18, khoá lưu, thông số camera
+    evolution.ts          Bậc tiến hóa, màu bậc, đường tăng chi phí và thời gian
+    buildings.ts          Dữ liệu công trình: kích thước, chi phí gốc, chỉ số theo cấp, điều kiện, tranh theo bậc
+    resources.ts          Tên và biểu tượng tài nguyên
+    spriteMeta.json       Điểm neo của từng sprite (do tools/extract_sprites.py tạo)
+  core/
+    types.ts              Kiểu dữ liệu dùng chung, gồm cấu trúc bản lưu
+    EventBus.ts           Sự kiện giữa hệ thống, thế giới và giao diện
+    GameContext.ts        Gom các hệ thống của một ván chơi
+  systems/                Logic thuần, không phụ thuộc Phaser, có kiểm thử
+    iso.ts                Đổi toạ độ ô và toạ độ màn hình
+    villagePath.ts        Tìm đường cho tướng trong làng, né công trình
+    BuildingManager.ts    Đặt, di chuyển, nâng cấp, điều kiện tiến hóa, hẹn giờ, sản xuất, chống chồng lấn
+    ResourceManager.ts    Cộng, trừ, kiểm tra tài nguyên
+    PlayerManager.ts      Tên, kinh nghiệm, cấp người chơi
+    SaveManager.ts        localStorage, chuyển đổi dữ liệu v1, sửa bản lưu hỏng
+    TroopManager.ts       Cấp lính, giá gọi, giá nâng cấp, màn bảo vệ thành đã qua
+    learning/
+      types.ts            Hợp đồng LearningProvider
+      QuestionBankProvider.ts  Hỏi từ ngân hàng câu hỏi của web học tập (dùng hiện tại)
+      LocalQuizProvider.ts  Câu hỏi toán mẫu sinh trên máy
+      ApiLearningProvider.ts  Khung nối website học tập (chưa bật)
+      RewardService.ts    Cộng phần thưởng, chống nhận trùng theo mã thưởng
+      LearningService.ts  Tính thưởng theo Học viện, Kho vàng, chuỗi đúng, độ khó
+  scenes/
+    BootScene.ts          Tải ảnh, tạo texture tường và hiệu ứng
+    WorldScene.ts         Bản đồ, công trình, thao tác chạm và kéo
+    ArenaScene.ts         Đấu trường PvE: chọn chỗ thả, vẽ trận, nối mô phỏng với hiệu ứng
+    DefenseScene.ts       Màn bảo vệ thành: sân, thành, quái, nối DefenseSim với hình lính
+    AnimLabScene.ts       Trình xem chuyển động Kael (chỉ ?dev)
+  heroes/
+    HeroManager.ts        Cấp, XP, thức tỉnh, đội hình tướng
+    combo.ts              Nhịp combo 13 đòn và các tư thế theo thời gian
+    actions.ts            Thời lượng, tư thế và mốc nghe nhìn của từng hành động
+    kaelArt.ts            Tên khung hình, điểm neo, chọn khung theo tư thế
+  battle/
+    BattleSim.ts          Mô phỏng trận thuần, bước 10 ms, hàng đợi sự kiện có huỷ
+    DefenseSim.ts         Mô phỏng màn bảo vệ thành: đợt quái, lính, tháp tên, thắng thua
+    ArmyRenderer.ts       Vẽ lính, đạn bay, hiệu ứng triệu hồi (dùng cho cả hai chế độ)
+    KaelRig.ts            Dựng Kael từ khung hình: co giãn, nghiêng, quầng tụ lực, hào quang rồng
+    EnemyRig.ts           Đối thủ tập luyện
+    HeroPerformer.ts      Âm thanh và hiệu ứng của từng đòn
+    FightFx.ts            Hiệu ứng trận chạy theo đồng hồ hiển thị, bảng đếm combo
+    fightSettings.ts      Tùy chọn âm thanh, rung, giảm hiệu ứng
+  audio/Sfx.ts            Âm thanh tổng hợp bằng WebAudio
+  world/                  Phần hiển thị trong Phaser
+    CameraController.ts   Kéo, quán tính, zoom chuột và hai ngón, giới hạn camera
+    BuildingView.ts       Sprite, huy hiệu cấp, thanh tiến độ, bong bóng thu hoạch
+    PlacementController.ts  Bóng xây dựng, xanh/đỏ, tường kéo liên tiếp
+    GridOverlay.ts        Lưới, vùng chiếm chỗ, viền chọn
+    Effects.ts            Bụi, tia sáng, chữ bay, cột sáng tiến hóa
+    ProceduralTextures.ts Tường thành tạm vẽ bằng code
+    VillageHero.ts        Tướng đi dạo trong làng
+  ui/                     Giao diện HTML/CSS phủ trên canvas
+    Hud.ts                Hồ sơ, thanh tài nguyên, nút chức năng, thanh đặt công trình
+    panels/               Cửa hàng, thông tin công trình, xem tiến hóa, học tập, Đại sảnh tướng, hồ sơ
+    arena/ArenaHud.ts     Giao diện đấu trường
+    army/SummonMenu.ts    Bảng nút gọi lính có cấp và giá, dùng chung hai chế độ
+    defense/DefenseHud.ts Giao diện màn bảo vệ thành
+    evolutionUi.ts        Chip bậc, thanh tiến trình, bảng so sánh chỉ số, danh sách điều kiện
+    EvolutionBanner.ts    Băng rôn Tiến hóa thành công
+    dev/DevPanel.ts       Bảng công cụ của chế độ nhà phát triển
+  styles/main.css         Khung vàng, nền xanh đậm, bố cục điện thoại
+public/assets/            Ảnh dùng khi chạy (sprite đã tách, bản đồ, biểu tượng)
+assets-src/               Ảnh gốc bạn cung cấp, không sửa
+legacy/                   Mã nguồn bản v1 để tham khảo
+tests/                    Kiểm thử bằng Vitest
+tools/extract_sprites.py  Script tách sprite công trình
+tools/extract_kael.py     Script tách khung hình Kael
+tools/import_learning.mjs Script lấy câu hỏi từ trang web học tập
+```
+
+Giao diện dùng HTML thay vì vẽ trong Phaser để chữ tiếng Việt sắc nét trên mọi màn hình và dễ chỉnh bằng CSS.
+
+### Thêm một công trình mới
+
+1. Đặt ảnh vào `public/assets/buildings/<tên>.png`. Ảnh có nền trong suốt, nền cỏ hình thoi ở đáy.
+2. Thêm mục vào `BUILDINGS` trong `src/config/buildings.ts` và tên loại vào `BuildingTypeId` trong `src/core/types.ts`.
+3. Thêm điểm neo vào `src/config/spriteMeta.json`: `anchorX`, `anchorY` là đỉnh dưới của nền cỏ, `baseWidth` là bề rộng nền cỏ theo pixel.
+
+## Dữ liệu lưu
+
+Tiến trình lưu tự động vào `localStorage` với khoá `mythicEmpires.save.v2`, sau mỗi thay đổi và khi rời trang.
+
+Lần đầu mở bản mới, game đọc khoá `mythic1` của bản v1 và chuyển sang khoá mới. Tài nguyên, vị trí và cấp công trình được giữ nguyên. Khoá `mythic1` không bị xoá nên vẫn quay lại bản cũ được.
+
+Nếu bản lưu hỏng, game giữ lại bản hỏng với khoá `mythicEmpires.save.v2.corrupt.<thời điểm>` rồi tạo vương quốc mới. Nút Bắt đầu lại trong Hồ sơ chép bản hiện tại sang `mythicEmpires.save.v2.bak` trước khi xoá.
+
+Bản lưu cũ vẫn dùng được. Công trình cấp 1 đến 5 của bản cũ nằm ở bậc I và giữ nguyên cấp. Tiến hóa không thêm trường mới vào bản lưu.
+
+Giai đoạn 3 thêm trường `heroes` (cấp, XP từng tướng và đội hình). Bản lưu cũ không có trường này sẽ nhận Kael cấp 1 ở ô đầu. Dữ liệu tướng hỏng được sửa khi mở: cấp bị kẹp trong 1 đến 100, tướng lạ bị bỏ, tướng trùng trong đội hình bị xoá. Trận đấu không ghi gì vào bản lưu. Tùy chọn trong trận lưu riêng ở khoá `mythicEmpires.fightSettings`.
+
+Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như `chienhau`, `hoalong`) và `bestStage`, màn bảo vệ thành cao nhất đã qua. Bản lưu cũ không có trường này nhận mọi lính cấp 1 và `bestStage` 0. Cấp hỏng bị kẹp trong 1 đến 30, khoá lạ bị bỏ.
+
+Để thử nghiệm, dùng chế độ nhà phát triển ở trên thay vì sửa bản lưu thật.
+
+## Câu hỏi học tập
+
+Bảng Học tập hỏi 251 câu của web học tập "Ôn thi Tiền tệ, Ngân hàng và Fintech", chia 6 chương. Dữ liệu nằm trong `src/config/learning/ttnh.json`, game đọc bằng `QuestionBankProvider`.
+
+- Người chơi chọn ôn tất cả hoặc từng chương. Lựa chọn chỉ giữ trong lần mở trang, không ghi vào bản lưu.
+- Câu được rút theo bộ bài đã xáo: hỏi hết một lượt mới lặp lại. Thứ tự đáp án được xáo mỗi lần hỏi.
+- Trả lời sai thì thấy đáp án đúng và lời giải thích, và câu đó được hỏi lại sau 6 câu.
+- Độ khó 1 đến 3 của web học tập giữ nguyên, nên câu khó vẫn được thưởng nhiều hơn.
+- Mỗi lần hỏi có mã riêng, nên trả lời đúng lại một câu cũ vẫn được thưởng. Câu toán mẫu (`LocalQuizProvider`) vẫn còn trong mã nhưng không dùng nữa.
+
+### Cập nhật câu hỏi khi web học tập đổi
+
+1. Mở web học tập trên claude.ai. Trong console của trình duyệt, chạy `document.querySelector('iframe').src` để lấy địa chỉ trang thật.
+2. Tải trang đó về máy, ví dụ `curl -o page.html "<địa chỉ>"`.
+3. Chạy `node tools/import_learning.mjs page.html`. Script tìm các khối `const chN = ...` trong trang, chạy chúng trong vùng cách ly, kiểm tra mã câu không trùng và chỉ số đáp án hợp lệ, rồi ghi lại `ttnh.json`.
+4. Chạy `npm test`. Kiểm thử trong `tests/learningBank.test.ts` đang đếm đúng 251 câu, nên thêm hay bớt câu thì sửa con số đó.
+
+Tiến độ trên web học tập (khoá `onthi-ttnh-v1`) và bản lưu của game nằm ở hai trang khác nhau, nên hai bên chưa thấy câu sai của nhau.
+
+## Nối website học tập qua máy chủ
+
+Hệ thống thưởng tách khỏi giao diện. Khi có máy chủ, trong `src/core/GameContext.ts` thay `new QuestionBankProvider(...)` bằng:
+
+```ts
+new ApiLearningProvider({
+  baseUrl: 'https://<website>/api/game',
+  getToken: () => localStorage.getItem('token'),
+});
+```
+
+Website cần hai API, mô tả trong `src/systems/learning/ApiLearningProvider.ts`:
+
+- `GET /questions/next` trả câu hỏi, không kèm đáp án.
+- `POST /answers` nhận `{ questionId, choiceIndex }`, trả kết quả. Khi đúng, máy chủ gửi `reward` có `id` duy nhất. `RewardService` từ chối `id` đã nhận, nên gửi lại cùng kết quả không cộng hai lần.
+
+Khi có máy chủ, nên chuyển cả bản lưu lên máy chủ để người chơi không sửa được tài nguyên trên trình duyệt.
+
+## Tài nguyên đồ hoạ còn thiếu
+
+Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và biểu tượng tài nguyên vẽ riêng (gói tranh 06/12). Ảnh đại diện vẫn cắt từ tranh công trình. Gói tranh 06/12 còn tấm lính Khiên Hầu, 3 loại quái màn bảo vệ thành, thành có cổng, nền đấu trường và nền sân bảo vệ thành: đã chép vào `assets-src/army/sheets/`, `assets-src/enemies/defense/` và `assets-src/backgrounds/` nhưng chưa ghép vào game, nên các dòng tương ứng bên dưới vẫn còn. Những phần dưới đây chưa có tranh trong game. Gửi thêm thì tôi thay vào, phong cách giống `buildings.png` (isometric, nền trong suốt, nền cỏ hình thoi ở đáy).
+
+| Ưu tiên | Tài nguyên | Hiện đang dùng | Yêu cầu |
+| --- | --- | --- | --- |
+| Cao | Tường thành: một trụ và hai đoạn nối (hướng xuống phải, hướng xuống trái), 5 bậc | Khối đá vẽ bằng code, 5 màu đá theo bậc | PNG nền trong suốt, góc nhìn giống tranh công trình, mỗi đoạn chiếm 1 ô. Tấm `assets-src/buildings/wall_tiers.png` (06/12) vẽ mỗi bậc thành một pháo đài vuông nên không ghép thành đường tường liền được; cần vẽ lại theo trụ và đoạn nối |
+| Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
+| Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |
+| Cao | Đối thủ trong đấu trường | Bóng của Kael bậc V và Long Hóa nhuộm tím | Ít nhất 2 loại đối thủ, mỗi loại đứng chờ, chạy, đánh, trúng đòn, gục |
+| Thấp | Ô cuối không có dấu ngôi sao cho 14 tấm chương rừng | Ô cuối tấm nhân vật thay bằng khung đứng đầu, ô cuối tấm hiệu ứng tô đen | Xuất lại từ công cụ vẽ không kèm dấu, giữ nguyên lưới |
+| Cao | Lính: hoạt ảnh vẽ tay cho 8 loại (đứng, chạy, đánh) | 28 khung uốn từ một ảnh tĩnh mỗi loại, chạy gần giống đứng | Mỗi loại một tấm khung nhìn sang phải, nền trong suốt |
+| Cao | Thành và cổng cho màn bảo vệ thành | Tranh Nhà chính theo bậc, vòng sáng vẽ bằng code ở cổng | Thành nhìn ngang có cổng ở bên phải, PNG nền trong suốt |
+| Cao | Quái màn bảo vệ thành: Bóng lính, Bóng tốc, Bóng khổng lồ | Bóng Kael nhuộm tím, xanh lục và Long Hóa nhuộm đỏ | Mỗi loại đứng chờ, chạy, đánh, gục |
+| Trung bình | Huy hiệu nền văn minh Hoa Quả Sơn và Long Tộc | Chữ tên nền văn minh tô màu riêng | PNG vuông 256×256 nền trong suốt |
+| Trung bình | Tướng thứ hai cho mỗi nền văn minh | Mỗi nền văn minh mới có một tướng | Tấm chuyển động 5 bậc như của Ngộ Không, kèm ảnh đại diện và biểu tượng kỹ năng |
+| Trung bình | Nền sân bảo vệ thành | Bản đồ làng làm tối, đường đất vẽ bằng code | Ảnh ngang 1800×900 có đường đi từ phải sang trái |
+| Trung bình | Mũi tên tháp thành | Vạch sáng vẽ bằng code | PNG nhỏ nền trong suốt |
+| Trung bình | Kael trúng đòn, thắng, gục | Nháy sáng và mờ dần | Mỗi hình thái 1 đến 2 khung |
+| Trung bình | Nền đấu trường | Bản đồ làng làm mờ, sàn đá và đuốc vẽ bằng code | Ảnh ngang 1600×900 |
+| Trung bình | Tấm hiệu ứng riêng: đầu rồng Long Quyền, rồng Thiên Long, xung kích | Cắt từ tranh combo, vẽ bằng code | PNG nền trong suốt, tách khỏi nhân vật |
+| Trung bình | Kael đi trong làng theo góc isometric | Dùng khung nhìn ngang, lật trái phải | 4 hoặc 8 hướng đi |
+| Trung bình | Bản gốc 1024 × 1536 của tấm Ngộ Không bậc II, IV, V | Bản 750 × 1125 phóng lên | Đặt vào `assets-src/heroes/wukong_tier2.png` (4, 5) rồi chạy `npm run wukong` |
+| Trung bình | Ảnh đại diện và 6 biểu tượng kỹ năng Ngộ Không | Cắt từ tấm chuyển động của từng bậc | PNG vuông 256×256 |
+| Trung bình | Ngộ Không: khung tuyệt kỹ không bị mép ô cắt | `ultimate1`, `ultimate2` cắt cụt mây | Để mỗi khung cách mép ô ít nhất 10 px |
+| Thấp | Âm thanh trận | Tiếng đấm, gầm, nổ tổng hợp bằng WebAudio | MP3 hoặc OGG |
+| Thấp | Khung giao diện, nút, ruy băng tiêu đề vẽ tay | Khung vàng làm bằng CSS | PNG có thể co giãn 9 phần |
+| Thấp | Âm thanh: nhạc nền, tiếng xây, tiếng thu hoạch, trả lời đúng, sai | Chưa có | MP3 hoặc OGG |
+| Thấp | Bản đồ độ phân giải cao hơn | map.png 1672×941, hơi mờ khi phóng to tối đa | Cùng bố cục, rộng 3000 đến 3500 px |
+
+## Sao lưu
+
+Bản v1 vẫn còn trong `legacy/`.
+
+Các bản chụp hiện có, đặt cạnh thư mục dự án: `backup_before_building_tiers_2026-12-06` (trước tranh 5 bậc của 7 công trình, giàn giáo và biểu tượng tài nguyên mới), `backup_before_civ_commander_2026-12-06` (trước nền văn minh, tướng thống lĩnh và Long Hóa bật tắt), `backup_before_arena_polish_2026-12-06` (trước đợt giao diện, cảm giác đánh và sprite sheet rừng), `backup_before_wukong_tiers_2026-12-05` (trước khi thêm tranh bậc I, II, IV, V của Ngộ Không) và `backup_before_army_2026-12-05`.
+
+Ngày 06/12/2026, 6 bản cũ hơn (`backup_v1`, `backup_phase2`, `backup_before_straight_punch`, `backup_phase3-kael`, `backup_before_motion1-4`, `backup_before_wukong`) đã được chuyển vào Thùng rác của Windows để giảm dung lượng. Muốn lấy lại thì khôi phục từ Thùng rác trước khi dọn nó.

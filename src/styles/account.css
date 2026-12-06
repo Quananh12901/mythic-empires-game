@@ -1,0 +1,136 @@
+/* ---------- Đăng nhập, đăng ký và chọn nền văn minh (vẽ trên lớp #loading) ---------- */
+#loading.account-mode {
+  overflow-y: auto;
+  padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
+}
+.account-card {
+  width: min(400px, 100%);
+  margin: auto;
+  padding: 22px 22px 18px;
+  border-radius: 18px;
+  border: 2px solid var(--gold-500);
+  background: linear-gradient(180deg, rgba(24, 50, 98, 0.94), rgba(11, 23, 48, 0.96));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: left;
+  animation: toast-in 0.25s ease;
+}
+.account-card h1,
+.account-card h2 {
+  margin: 4px 0 14px;
+  text-align: center;
+  font-family: var(--font-title);
+  color: var(--gold-200);
+  text-shadow: 0 2px 0 var(--gold-700), 0 4px 10px rgba(0, 0, 0, 0.6);
+}
+.account-card h1 { font-size: 34px; }
+.account-card h2 { font-size: 28px; }
+.account-art { display: block; width: 104px; margin: -6px auto 0; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.6)); }
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  margin-bottom: 16px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.auth-tab {
+  height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: 700 15px var(--font-body);
+  cursor: pointer;
+}
+.auth-tab[aria-selected='true'] {
+  background: linear-gradient(180deg, var(--gold-300), var(--gold-500));
+  color: var(--gold-900);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.auth-form { display: flex; flex-direction: column; gap: 12px; }
+.auth-form .field[hidden],
+.auth-form p[hidden] { display: none; }
+.auth-form .text-input { flex: none; width: 100%; }
+.auth-hint { margin: -2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.auth-error { min-height: 1.2em; margin: 0; font-size: 13.5px; font-weight: 600; line-height: 1.4; color: #ffb3a8; }
+.auth-error:empty { min-height: 0; }
+.auth-submit { height: 46px; font-size: 16px; }
+.auth-switch { margin: 2px 0 0; text-align: center; font-size: 13.5px; color: var(--muted); }
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gold-200);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Chọn nền văn minh */
+.account-card.civ-pick { width: min(720px, 100%); }
+.civ-intro { margin: -4px 0 16px; text-align: center; font-size: 14.5px; line-height: 1.5; color: #d9d2bf; }
+.civ-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.civ-card {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 14px;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 2px solid color-mix(in srgb, var(--civ) 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--civ) 22%, #0b1730), #0b1730 70%);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.civ-card:hover { transform: translateY(-2px); border-color: var(--civ); }
+.civ-card[aria-pressed='true'] {
+  border-color: var(--civ);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--civ) 40%, transparent), 0 10px 24px rgba(0, 0, 0, 0.45);
+}
+.civ-hero {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: 50% 18%;
+  background: rgba(0, 0, 0, 0.3);
+}
+.civ-body { padding: 10px 14px 0; }
+.civ-body h3 { margin: 0 0 2px; font: 700 22px var(--font-title); color: var(--civ); }
+.civ-lead { margin: 0 0 6px; font-size: 13.5px; font-weight: 700; color: var(--gold-200); }
+.civ-motto { margin: 0 0 10px; font-size: 13px; line-height: 1.45; color: #d9d2bf; }
+.civ-troops { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--muted); }
+.civ-troops span { margin-right: 4px; }
+.civ-troop { width: 34px; height: 34px; object-fit: contain; border-radius: 8px; background: rgba(0, 0, 0, 0.35); }
+.civ-import {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.3);
+  font-size: 13.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.civ-import input { width: 18px; height: 18px; margin: 1px 0 0; flex: none; accent-color: var(--gold-400); }
+.civ-note { margin: 14px 0 10px; text-align: center; font-size: 13px; color: var(--muted); }
+.civ-confirm { display: flex; width: 100%; height: 48px; font-size: 16px; }
+
+@media (max-width: 560px) {
+  .account-card { padding: 18px 16px 14px; }
+  .account-card h1 { font-size: 30px; }
+  .account-card h2 { font-size: 24px; }
+  .civ-grid { grid-template-columns: 1fr; gap: 10px; }
+  .civ-card { flex-direction: row; padding: 0; }
+  .civ-hero { width: 104px; aspect-ratio: auto; flex: none; align-self: stretch; }
+  .civ-body { padding: 10px 12px 12px; }
+  .civ-body h3 { font-size: 19px; }
+  .civ-motto { font-size: 12.5px; margin-bottom: 8px; }
+  .civ-troop { width: 28px; height: 28px; }
+}

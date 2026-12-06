@@ -1,0 +1,103 @@
+import type { CivId } from '../config/civilizations';
+
+export const RESOURCE_TYPES = ['gold', 'wood', 'stone', 'knowledge'] as const;
+export type ResourceType = (typeof RESOURCE_TYPES)[number];
+export type Resources = Record<ResourceType, number>;
+
+export type BuildingTypeId =
+  | 'townhall'
+  | 'house'
+  | 'sawmill'
+  | 'quarry'
+  | 'goldvault'
+  | 'farm'
+  | 'academy'
+  | 'herohall'
+  | 'wall';
+
+export interface BuildingTask {
+  kind: 'build' | 'upgrade';
+  /** Mốc thời gian (ms) bắt đầu và kết thúc. */
+  start: number;
+  end: number;
+}
+
+export interface BuildingInstance {
+  id: string;
+  type: BuildingTypeId;
+  /** Toạ độ ô góc trên (ô nhỏ nhất) của công trình. */
+  x: number;
+  y: number;
+  /** Cấp đã hoàn thành. 0 nghĩa là đang xây lần đầu. */
+  level: number;
+  task?: BuildingTask;
+  /** Lần thu hoạch gần nhất (ms), dùng cho công trình sản xuất. */
+  lastCollect: number;
+}
+
+export interface PlayerProfile {
+  name: string;
+  xp: number;
+}
+
+export interface LearningStats {
+  answered: number;
+  correct: number;
+  streak: number;
+  bestStreak: number;
+}
+
+export interface RewardRecord {
+  id: string;
+  source: string;
+  at: number;
+  resources: Partial<Resources>;
+  heroXp?: number;
+}
+
+/** Tiến độ của một tướng đã sở hữu. */
+export interface HeroProgress {
+  level: number;
+  /** XP đang có, chưa dùng để nâng cấp. */
+  xp: number;
+}
+
+export interface HeroesSave {
+  roster: Record<string, HeroProgress>;
+  /** Đội hình 5 vị trí, mỗi tướng chỉ xuất hiện một lần. */
+  team: (string | null)[];
+}
+
+/** Quân đoàn: cấp từng loại lính (khoá là TroopId) và màn bảo vệ thành cao nhất đã qua. */
+export interface ArmySave {
+  levels: Record<string, number>;
+  /** 0 nghĩa là chưa qua màn nào. */
+  bestStage: number;
+}
+
+export interface SaveData {
+  version: 2;
+  createdAt: number;
+  updatedAt: number;
+  resources: Resources;
+  buildings: BuildingInstance[];
+  player: PlayerProfile;
+  learning: LearningStats;
+  /** Các lần nhận thưởng gần nhất, dùng để chống nhận trùng khi nối API. */
+  rewardLog: RewardRecord[];
+  /** Tướng (giai đoạn 3). Bản lưu cũ không có trường này sẽ nhận Kael miễn phí. */
+  heroes: HeroesSave;
+  army: ArmySave;
+  /**
+   * Nền văn minh tài khoản đã chọn, cố định từ lúc chọn. Chỉ có tướng và lính của phe này.
+   * null: chưa chọn (bản lưu cũ, chế độ nhà phát triển); khi đó có đủ tướng của mọi phe.
+   */
+  civ: CivId | null;
+  /** Ghi lại nguồn dữ liệu: 'new' hoặc 'migrated-v1'. */
+  origin: string;
+}
+
+export interface GridPoint {
+  x: number;
+  y: number;
+}

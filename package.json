@@ -1,0 +1,31 @@
+{
+  "name": "mythic-empires",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.server.json",
+    "test": "vitest run",
+    "sprites": "python tools/extract_sprites.py",
+    "buildings": "python tools/extract_building_tiers.py",
+    "kael": "python tools/extract_kael.py",
+    "wukong": "python tools/extract_wukong.py",
+    "army": "python tools/extract_army.py && python tools/army_icons.py",
+    "forest": "python tools/extract_forest.py"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.0",
+    "@fontsource/philosopher": "^5.3.0",
+    "@netlify/blobs": "^11.1.12",
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}

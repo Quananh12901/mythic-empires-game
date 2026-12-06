@@ -1,0 +1,821 @@
+{
+ "standHeight": 200,
+ "frames": {
+  "t1_jabL": {
+   "anchorX": 71.7,
+   "anchorY": 155.2,
+   "fistX": 175.3,
+   "fistY": 51.6,
+   "w": 181,
+   "h": 159
+  },
+  "t1_crossR": {
+   "anchorX": 74.9,
+   "anchorY": 153.9,
+   "fistX": 180.9,
+   "fistY": 50.9,
+   "w": 188,
+   "h": 158
+  },
+  "t1_charge": {
+   "anchorX": 77.5,
+   "anchorY": 137.9,
+   "glowX": 43.0,
+   "glowY": 45.7,
+   "w": 160,
+   "h": 142
+  },
+  "t1_finisher": {
+   "anchorX": 114.7,
+   "anchorY": 155.2,
+   "fistX": 215.5,
+   "fistY": 58.6,
+   "w": 267,
+   "h": 160
+  },
+  "t2_jabL": {
+   "anchorX": 90.6,
+   "anchorY": 155.9,
+   "fistX": 189.2,
+   "fistY": 52.7,
+   "w": 194,
+   "h": 161
+  },
+  "t2_crossR": {
+   "anchorX": 94.4,
+   "anchorY": 155.9,
+   "fistX": 196.1,
+   "fistY": 50.2,
+   "w": 202,
+   "h": 160
+  },
+  "t2_charge": {
+   "anchorX": 92.5,
+   "anchorY": 136.5,
+   "glowX": 55.2,
+   "glowY": 57.3,
+   "w": 177,
+   "h": 141
+  },
+  "t2_finisher": {
+   "anchorX": 114.7,
+   "anchorY": 159.4,
+   "fistX": 215.5,
+   "fistY": 64.5,
+   "w": 269,
+   "h": 165
+  },
+  "t3_jabL": {
+   "anchorX": 88.1,
+   "anchorY": 154.6,
+   "fistX": 189.2,
+   "fistY": 52.7,
+   "w": 195,
+   "h": 160
+  },
+  "t3_crossR": {
+   "anchorX": 92.0,
+   "anchorY": 156.6,
+   "fistX": 194.8,
+   "fistY": 53.0,
+   "w": 200,
+   "h": 161
+  },
+  "t3_charge": {
+   "anchorX": 88.4,
+   "anchorY": 146.9,
+   "glowX": 55.0,
+   "glowY": 69.8,
+   "w": 175,
+   "h": 152
+  },
+  "t3_finisher": {
+   "anchorX": 125.1,
+   "anchorY": 164.3,
+   "fistX": 224.6,
+   "fistY": 72.4,
+   "w": 273,
+   "h": 170
+  },
+  "t4_jabL": {
+   "anchorX": 81.3,
+   "anchorY": 145.5,
+   "fistX": 187.8,
+   "fistY": 52.3,
+   "w": 193,
+   "h": 150
+  },
+  "t4_crossR": {
+   "anchorX": 84.7,
+   "anchorY": 146.9,
+   "fistX": 183.7,
+   "fistY": 53.7,
+   "w": 189,
+   "h": 151
+  },
+  "t4_charge": {
+   "anchorX": 77.5,
+   "anchorY": 141.4,
+   "glowX": 49.2,
+   "glowY": 46.7,
+   "w": 166,
+   "h": 146
+  },
+  "t4_finisher": {
+   "anchorX": 125.1,
+   "anchorY": 145.5,
+   "fistX": 228.7,
+   "fistY": 60.3,
+   "w": 282,
+   "h": 150
+  },
+  "t5_jabL": {
+   "anchorX": 67.2,
+   "anchorY": 145.5,
+   "fistX": 171.2,
+   "fistY": 44.7,
+   "w": 177,
+   "h": 150
+  },
+  "t5_crossR": {
+   "anchorX": 71.6,
+   "anchorY": 145.5,
+   "fistX": 175.3,
+   "fistY": 48.2,
+   "w": 182,
+   "h": 150
+  },
+  "t5_charge": {
+   "anchorX": 79.4,
+   "anchorY": 133.1,
+   "glowX": 65.5,
+   "glowY": 41.1,
+   "w": 178,
+   "h": 137
+  },
+  "t5_finisher": {
+   "anchorX": 110.5,
+   "anchorY": 144.9,
+   "fistX": 225.2,
+   "fistY": 57.9,
+   "w": 275,
+   "h": 149
+  },
+  "dragon_jabL": {
+   "anchorX": 86.2,
+   "anchorY": 143.5,
+   "fistX": 187.8,
+   "fistY": 52.3,
+   "w": 193,
+   "h": 144
+  },
+  "dragon_crossR": {
+   "anchorX": 90.3,
+   "anchorY": 142.8,
+   "fistX": 193.4,
+   "fistY": 50.9,
+   "w": 200,
+   "h": 143
+  },
+  "dragon_charge": {
+   "anchorX": 83.3,
+   "anchorY": 137.2,
+   "glowX": 46.0,
+   "glowY": 63.2,
+   "w": 177,
+   "h": 138
+  },
+  "dragon_finisher": {
+   "anchorX": 137.2,
+   "anchorY": 155.2,
+   "fistX": 229.4,
+   "fistY": 69.3,
+   "w": 286,
+   "h": 155
+  },
+  "t5_idle0": {
+   "anchorX": 45.1,
+   "anchorY": 183.2,
+   "w": 95,
+   "h": 186
+  },
+  "t5_idle1": {
+   "anchorX": 44.7,
+   "anchorY": 184.8,
+   "w": 93,
+   "h": 188
+  },
+  "t5_idle2": {
+   "anchorX": 45.0,
+   "anchorY": 187.5,
+   "w": 95,
+   "h": 191
+  },
+  "t5_idle3": {
+   "anchorX": 45.4,
+   "anchorY": 182.1,
+   "w": 92,
+   "h": 185
+  },
+  "t5_run0": {
+   "anchorX": 61.6,
+   "anchorY": 175.2,
+   "w": 134,
+   "h": 178
+  },
+  "t5_run1": {
+   "anchorX": 46.7,
+   "anchorY": 174.1,
+   "w": 112,
+   "h": 177
+  },
+  "t5_run2": {
+   "anchorX": 70.5,
+   "anchorY": 172.0,
+   "w": 142,
+   "h": 175
+  },
+  "t5_run3": {
+   "anchorX": 48.3,
+   "anchorY": 173.1,
+   "w": 102,
+   "h": 177
+  },
+  "t5_punch0": {
+   "anchorX": 74.2,
+   "anchorY": 170.4,
+   "glowX": 37.3,
+   "glowY": 79.3,
+   "w": 142,
+   "h": 174
+  },
+  "t5_punch1": {
+   "anchorX": 67.4,
+   "anchorY": 177.3,
+   "fistX": 159.7,
+   "fistY": 54.2,
+   "shoulderX": 102.6,
+   "shoulderY": 49.1,
+   "w": 163,
+   "h": 181
+  },
+  "t5_punch2": {
+   "anchorX": 75.4,
+   "anchorY": 171.5,
+   "fistX": 158.6,
+   "fistY": 59.0,
+   "shoulderX": 63.0,
+   "shoulderY": 57.7,
+   "w": 162,
+   "h": 175
+  },
+  "t5_punch3": {
+   "anchorX": 59.7,
+   "anchorY": 179.5,
+   "w": 122,
+   "h": 183
+  },
+  "dragon_idle0": {
+   "anchorX": 72.5,
+   "anchorY": 175.3,
+   "w": 147,
+   "h": 179
+  },
+  "dragon_idle1": {
+   "anchorX": 71.6,
+   "anchorY": 176.8,
+   "w": 147,
+   "h": 180
+  },
+  "dragon_idle2": {
+   "anchorX": 71.9,
+   "anchorY": 176.8,
+   "w": 147,
+   "h": 180
+  },
+  "dragon_idle3": {
+   "anchorX": 72.2,
+   "anchorY": 172.3,
+   "w": 144,
+   "h": 175
+  },
+  "dragon_run0": {
+   "anchorX": 78.6,
+   "anchorY": 170.2,
+   "w": 172,
+   "h": 173
+  },
+  "dragon_run1": {
+   "anchorX": 59.9,
+   "anchorY": 168.2,
+   "w": 142,
+   "h": 172
+  },
+  "dragon_run2": {
+   "anchorX": 81.3,
+   "anchorY": 166.2,
+   "w": 175,
+   "h": 169
+  },
+  "dragon_run3": {
+   "anchorX": 61.7,
+   "anchorY": 168.2,
+   "w": 142,
+   "h": 171
+  },
+  "dragon_punch0": {
+   "anchorX": 76.2,
+   "anchorY": 171.3,
+   "glowX": 57.7,
+   "glowY": 79.8,
+   "w": 159,
+   "h": 175
+  },
+  "dragon_punch1": {
+   "anchorX": 74.2,
+   "anchorY": 176.3,
+   "fistX": 171.3,
+   "fistY": 59.7,
+   "shoulderX": 109.3,
+   "shoulderY": 53.4,
+   "w": 175,
+   "h": 179
+  },
+  "dragon_punch2": {
+   "anchorX": 76.4,
+   "anchorY": 170.2,
+   "fistX": 179.3,
+   "fistY": 65.7,
+   "shoulderX": 86.6,
+   "shoulderY": 63.5,
+   "w": 183,
+   "h": 173
+  },
+  "dragon_punch3": {
+   "anchorX": 72.8,
+   "anchorY": 175.3,
+   "w": 146,
+   "h": 178
+  },
+  "t1_idle0": {
+   "anchorX": 45.1,
+   "anchorY": 176.3,
+   "w": 96,
+   "h": 179
+  },
+  "t1_idle1": {
+   "anchorX": 44.9,
+   "anchorY": 175.7,
+   "w": 95,
+   "h": 179
+  },
+  "t1_idle2": {
+   "anchorX": 45.1,
+   "anchorY": 182.1,
+   "w": 96,
+   "h": 185
+  },
+  "t1_idle3": {
+   "anchorX": 45.7,
+   "anchorY": 175.2,
+   "w": 92,
+   "h": 178
+  },
+  "t1_run0": {
+   "anchorX": 60.2,
+   "anchorY": 170.9,
+   "w": 134,
+   "h": 175
+  },
+  "t1_run1": {
+   "anchorX": 49.4,
+   "anchorY": 168.2,
+   "w": 115,
+   "h": 172
+  },
+  "t1_run2": {
+   "anchorX": 71.8,
+   "anchorY": 168.2,
+   "w": 144,
+   "h": 172
+  },
+  "t1_run3": {
+   "anchorX": 51.8,
+   "anchorY": 167.2,
+   "w": 105,
+   "h": 170
+  },
+  "t1_punch0": {
+   "anchorX": 69.3,
+   "anchorY": 164.0,
+   "glowX": 32.7,
+   "glowY": 70.9,
+   "w": 137,
+   "h": 167
+  },
+  "t1_punch1": {
+   "anchorX": 67.0,
+   "anchorY": 168.2,
+   "fistX": 159.7,
+   "fistY": 48.1,
+   "shoulderX": 102.6,
+   "shoulderY": 43.0,
+   "w": 163,
+   "h": 172
+  },
+  "t1_punch2": {
+   "anchorX": 70.6,
+   "anchorY": 163.4,
+   "fistX": 155.4,
+   "fistY": 49.9,
+   "shoulderX": 59.8,
+   "shoulderY": 48.6,
+   "w": 159,
+   "h": 167
+  },
+  "t1_punch3": {
+   "anchorX": 58.8,
+   "anchorY": 170.4,
+   "w": 120,
+   "h": 174
+  },
+  "t2_idle0": {
+   "anchorX": 74.5,
+   "anchorY": 185.3,
+   "w": 127,
+   "h": 189
+  },
+  "t2_idle1": {
+   "anchorX": 76.1,
+   "anchorY": 185.9,
+   "w": 127,
+   "h": 189
+  },
+  "t2_idle2": {
+   "anchorX": 75.3,
+   "anchorY": 188.0,
+   "w": 129,
+   "h": 191
+  },
+  "t2_idle3": {
+   "anchorX": 75.0,
+   "anchorY": 183.7,
+   "w": 123,
+   "h": 187
+  },
+  "t2_run0": {
+   "anchorX": 85.1,
+   "anchorY": 176.3,
+   "w": 159,
+   "h": 180
+  },
+  "t2_run1": {
+   "anchorX": 73.2,
+   "anchorY": 177.3,
+   "w": 140,
+   "h": 181
+  },
+  "t2_run2": {
+   "anchorX": 83.3,
+   "anchorY": 174.1,
+   "w": 156,
+   "h": 178
+  },
+  "t2_run3": {
+   "anchorX": 65.4,
+   "anchorY": 175.2,
+   "w": 119,
+   "h": 178
+  },
+  "t2_punch0": {
+   "anchorX": 86.4,
+   "anchorY": 172.5,
+   "glowX": 50.7,
+   "glowY": 80.2,
+   "w": 153,
+   "h": 176
+  },
+  "t2_punch1": {
+   "anchorX": 83.3,
+   "anchorY": 178.9,
+   "fistX": 176.3,
+   "fistY": 56.4,
+   "shoulderX": 119.1,
+   "shoulderY": 51.3,
+   "w": 180,
+   "h": 182
+  },
+  "t2_punch2": {
+   "anchorX": 85.6,
+   "anchorY": 173.6,
+   "fistX": 168.8,
+   "fistY": 59.6,
+   "shoulderX": 73.2,
+   "shoulderY": 58.2,
+   "w": 173,
+   "h": 177
+  },
+  "t2_punch3": {
+   "anchorX": 75.6,
+   "anchorY": 181.6,
+   "w": 139,
+   "h": 185
+  },
+  "t3_idle0": {
+   "anchorX": 66.8,
+   "anchorY": 183.7,
+   "w": 128,
+   "h": 187
+  },
+  "t3_idle1": {
+   "anchorX": 65.4,
+   "anchorY": 183.7,
+   "w": 127,
+   "h": 187
+  },
+  "t3_idle2": {
+   "anchorX": 64.0,
+   "anchorY": 188.0,
+   "w": 127,
+   "h": 191
+  },
+  "t3_idle3": {
+   "anchorX": 62.5,
+   "anchorY": 182.1,
+   "w": 127,
+   "h": 185
+  },
+  "t3_run0": {
+   "anchorX": 79.5,
+   "anchorY": 175.7,
+   "w": 152,
+   "h": 179
+  },
+  "t3_run1": {
+   "anchorX": 59.8,
+   "anchorY": 174.7,
+   "w": 130,
+   "h": 178
+  },
+  "t3_run2": {
+   "anchorX": 77.4,
+   "anchorY": 174.7,
+   "w": 154,
+   "h": 178
+  },
+  "t3_run3": {
+   "anchorX": 56.1,
+   "anchorY": 175.7,
+   "w": 119,
+   "h": 179
+  },
+  "t3_punch0": {
+   "anchorX": 72.2,
+   "anchorY": 173.1,
+   "glowX": 38.8,
+   "glowY": 80.5,
+   "w": 142,
+   "h": 176
+  },
+  "t3_punch1": {
+   "anchorX": 79.2,
+   "anchorY": 176.3,
+   "fistX": 173.1,
+   "fistY": 53.7,
+   "shoulderX": 115.9,
+   "shoulderY": 48.6,
+   "w": 177,
+   "h": 179
+  },
+  "t3_punch2": {
+   "anchorX": 78.5,
+   "anchorY": 172.5,
+   "fistX": 164.0,
+   "fistY": 59.3,
+   "shoulderX": 68.4,
+   "shoulderY": 58.0,
+   "w": 168,
+   "h": 176
+  },
+  "t3_punch3": {
+   "anchorX": 67.7,
+   "anchorY": 178.9,
+   "w": 131,
+   "h": 182
+  },
+  "t4_idle0": {
+   "anchorX": 47.1,
+   "anchorY": 184.8,
+   "w": 96,
+   "h": 189
+  },
+  "t4_idle1": {
+   "anchorX": 46.1,
+   "anchorY": 186.4,
+   "w": 95,
+   "h": 190
+  },
+  "t4_idle2": {
+   "anchorX": 46.3,
+   "anchorY": 188.0,
+   "w": 97,
+   "h": 191
+  },
+  "t4_idle3": {
+   "anchorX": 46.7,
+   "anchorY": 182.7,
+   "w": 93,
+   "h": 186
+  },
+  "t4_run0": {
+   "anchorX": 65.0,
+   "anchorY": 176.8,
+   "w": 135,
+   "h": 181
+  },
+  "t4_run1": {
+   "anchorX": 44.9,
+   "anchorY": 174.7,
+   "w": 112,
+   "h": 178
+  },
+  "t4_run2": {
+   "anchorX": 72.6,
+   "anchorY": 172.5,
+   "w": 146,
+   "h": 176
+  },
+  "t4_run3": {
+   "anchorX": 48.1,
+   "anchorY": 173.6,
+   "w": 103,
+   "h": 177
+  },
+  "t4_punch0": {
+   "anchorX": 71.2,
+   "anchorY": 173.1,
+   "glowX": 35.3,
+   "glowY": 80.6,
+   "w": 138,
+   "h": 176
+  },
+  "t4_punch1": {
+   "anchorX": 66.8,
+   "anchorY": 176.8,
+   "fistX": 159.2,
+   "fistY": 54.7,
+   "shoulderX": 102.0,
+   "shoulderY": 49.7,
+   "w": 163,
+   "h": 180
+  },
+  "t4_punch2": {
+   "anchorX": 73.4,
+   "anchorY": 171.5,
+   "fistX": 154.4,
+   "fistY": 57.2,
+   "shoulderX": 58.8,
+   "shoulderY": 55.8,
+   "w": 158,
+   "h": 175
+  },
+  "t4_punch3": {
+   "anchorX": 60.4,
+   "anchorY": 178.9,
+   "w": 122,
+   "h": 182
+  },
+  "t1_crossRm": {
+   "anchorX": 70.6,
+   "anchorY": 163.4,
+   "fistX": 155.4,
+   "fistY": 49.9,
+   "shoulderX": 59.8,
+   "shoulderY": 48.6,
+   "w": 159,
+   "h": 167
+  },
+  "t2_crossRm": {
+   "anchorX": 85.6,
+   "anchorY": 173.6,
+   "fistX": 168.8,
+   "fistY": 59.6,
+   "shoulderX": 73.2,
+   "shoulderY": 58.2,
+   "w": 173,
+   "h": 177
+  },
+  "t3_crossRm": {
+   "anchorX": 78.5,
+   "anchorY": 172.5,
+   "fistX": 164.0,
+   "fistY": 59.3,
+   "shoulderX": 68.4,
+   "shoulderY": 58.0,
+   "w": 168,
+   "h": 176
+  },
+  "t4_crossRm": {
+   "anchorX": 73.4,
+   "anchorY": 171.5,
+   "fistX": 154.4,
+   "fistY": 57.2,
+   "shoulderX": 58.8,
+   "shoulderY": 55.8,
+   "w": 158,
+   "h": 175
+  },
+  "t5_crossRm": {
+   "anchorX": 75.4,
+   "anchorY": 171.5,
+   "fistX": 158.6,
+   "fistY": 59.0,
+   "shoulderX": 63.0,
+   "shoulderY": 57.7,
+   "w": 162,
+   "h": 175
+  },
+  "dragon_crossRm": {
+   "anchorX": 76.4,
+   "anchorY": 170.2,
+   "fistX": 179.3,
+   "fistY": 65.7,
+   "shoulderX": 86.6,
+   "shoulderY": 63.5,
+   "w": 183,
+   "h": 173
+  },
+  "t1_stand": {
+   "anchorX": 41.2,
+   "anchorY": 170.9,
+   "w": 89,
+   "h": 173
+  },
+  "t2_stand": {
+   "anchorX": 61.0,
+   "anchorY": 171.7,
+   "w": 109,
+   "h": 173
+  },
+  "t3_stand": {
+   "anchorX": 72.5,
+   "anchorY": 172.4,
+   "w": 133,
+   "h": 174
+  },
+  "t4_stand": {
+   "anchorX": 45.6,
+   "anchorY": 191.2,
+   "w": 101,
+   "h": 193
+  },
+  "t5_stand": {
+   "anchorX": 45.0,
+   "anchorY": 182.5,
+   "w": 98,
+   "h": 185
+  },
+  "dragon_stand": {
+   "anchorX": 68.8,
+   "anchorY": 189.8,
+   "w": 160,
+   "h": 192
+  },
+  "t1_dragonfx": {
+   "w": 58,
+   "h": 124,
+   "offsetX": 208.6,
+   "offsetY": 0.0
+  },
+  "t2_dragonfx": {
+   "w": 60,
+   "h": 128,
+   "offsetX": 208.6,
+   "offsetY": 0.0
+  },
+  "t3_dragonfx": {
+   "w": 55,
+   "h": 131,
+   "offsetX": 217.6,
+   "offsetY": 0.0
+  },
+  "t4_dragonfx": {
+   "w": 60,
+   "h": 114,
+   "offsetX": 221.8,
+   "offsetY": 2.1
+  },
+  "t5_dragonfx": {
+   "w": 57,
+   "h": 114,
+   "offsetX": 218.3,
+   "offsetY": 0.0
+  },
+  "dragon_dragonfx": {
+   "w": 64,
+   "h": 112,
+   "offsetX": 222.5,
+   "offsetY": 8.3
+  }
+ }
+}

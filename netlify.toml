@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Chạy thử cả trò chơi lẫn máy chủ tài khoản trên máy: npx netlify-cli dev
+# Cổng riêng để không đụng máy chủ Vite 5173 của các phiên khác.
+[dev]
+  framework = "#custom"
+  command = "npx vite --port 5180 --strictPort --bypass-lock"
+  targetPort = 5180
+  port = 8890
+  autoLaunch = false

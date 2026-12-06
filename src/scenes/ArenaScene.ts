@@ -1,0 +1,885 @@
+import { formatNumber } from '../utils/format';
+import Phaser from 'phaser';
+import { sfx } from '../audio/Sfx';
+import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
+import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../battle/BattleSim';
+import { EnemyRig } from '../battle/EnemyRig';
+import { ensureForestSheets, SheetRig, sheetKey } from '../battle/SheetRig';
+import { shakeScreen, SHAKE_PX } from '../battle/screenShake';
+import { ARENA_ROSTERS, FOREST_UNITS, forestIdOf, rosterUnits, TREANT_SKILLS, type ArenaRosterId, type ForestUnitId } from '../config/forest';
+import { FightFx } from '../battle/FightFx';
+import { createFightTextures } from '../battle/fightTextures';
+import { HeroPerformer, type PerformCtx } from '../battle/HeroPerformer';
+import { KaelRig } from '../battle/KaelRig';
+import { WukongPerformer, wukongCues, type WkPerformCtx } from '../battle/WukongPerformer';
+import { WukongRig } from '../battle/WukongRig';
+import { formKey, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { WUKONG_TUNING } from '../config/wukong';
+import { allWukongFrames, cloudFlight, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
+import { bus } from '../core/EventBus';
+import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../heroes/actions';
+import { restPose, type HitKind } from '../heroes/combo';
+import { allFrames, frameMeta, poseFrame, preloadKaelFrames, type FormKey } from '../heroes/kaelArt';
+import { ArenaHud } from '../ui/arena/ArenaHud';
+import { SummonMenu } from '../ui/army/SummonMenu';
+import { factionTroops, MAX_TROOPS } from '../config/army';
+import { game } from '../core/GameContext';
+
+/**
+ * Đấu trường PvE. Dữ liệu trận nằm trong BattleSim, tách khỏi vương quốc: không đọc hay ghi bản lưu
+ * ngoài việc đọc cấp tướng lúc vào trận.
+ */
+
+export interface ArenaData {
+  level: number;
+  dev: boolean;
+  /** Tướng dẫn đầu đội hình ra trận. Mặc định Kael. */
+  heroId?: HeroId;
+}
+
+
+const WK_STATES: WukongState[] = ['staff', 'cloud', 'spin', 'clone', 'havoc'];
+const WK_FADE_MS = 320;
+
+const BASE = 0.6;
+const POST_END_MS = 2600;
+
+/** Bề ngang sàn nhìn thấy trên màn hẹp. */
+const NARROW_VIEW_W = 640;
+
+export class ArenaScene extends Phaser.Scene {
+  private sim: BattleSim | null = null;
+  private hud!: ArenaHud;
+  private fx!: FightFx;
+  private perf!: HeroPerformer;
+  private heroRig!: KaelRig;
+  private enemyRigs = new Map<number, EnemyRig>();
+  /** Quái rừng có tranh sprite sheet. */
+  private sheetRigs = new Map<number, SheetRig>();
+  private roster: ArenaRosterId = 'training';
+  /** Dùng thử toàn bộ kỹ năng: không lưu, không tốn tài nguyên. */
+  private trial = false;
+  private vignette!: Phaser.GameObjects.Image;
+  private bars!: Phaser.GameObjects.Graphics;
+  private zone!: Phaser.GameObjects.Graphics;
+  private dropMarker!: Phaser.GameObjects.Image;
+  private pending: BattleEvent[] = [];
+  private comboTally = { token: -1, hits: 0, total: 0 };
+  private phase: 'deploy' | 'fight' | 'result' = 'deploy';
+  private narrow = false;
+  private camX = NARROW_VIEW_W / 2 + 60;
+  private camY = 0;
+  private drop = { x: 300, y: 470 };
+  private level = 1;
+  private realLevel = 1;
+  private dev = false;
+  private vis = 0;
+  private endedAt = -1;
+  private actionToken = -1;
+  private lastCueT = -1;
+  private knockAt = new Map<number, number>();
+  private deadAt = new Map<number, number>();
+  private deployTime = 0;
+  private heroId: HeroId = 'kael';
+  private wkPerf!: WukongPerformer;
+  /** Ngộ Không và phân thân, theo mã đơn vị. */
+  private wkRigs = new Map<number, WukongRig>();
+  /** Trạng thái đứng chờ hoặc chạy và mốc bắt đầu, để chuỗi khung luôn bắt đầu từ tư thế gốc. */
+  private wkState = new Map<number, { state: WukongState; since: number }>();
+  /** Phân thân đã tan: mốc bắt đầu mờ đi. */
+  private wkGone = new Map<number, number>();
+  private army!: ArmyRenderer;
+  private summonMenu!: SummonMenu;
+  private offBus: (() => void)[] = [];
+
+  constructor() {
+    super('Arena');
+  }
+
+  init(data: ArenaData): void {
+    this.realLevel = data.level;
+    this.level = data.level;
+    this.dev = data.dev;
+    this.heroId = data.heroId ?? 'kael';
+  }
+
+  preload(): void {
+    preloadArmyAssets(this);
+    // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
+    preloadKaelFrames(this, allFrames());
+    if (this.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
+  }
+
+  create(): void {
+    createFightTextures(this);
+    this.drawArena();
+    this.fx = new FightFx(this, 5000, 2);
+    this.perf = new HeroPerformer(this);
+    this.bars = this.add.graphics().setDepth(4800);
+    this.zone = this.add.graphics().setDepth(3);
+    this.dropMarker = this.add.image(0, 0, 'fx-ring').setTint(0x7fe0ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(4).setScale(0.55);
+    this.heroRig = new KaelRig(this, BASE);
+    if (this.heroId !== 'kael') this.heroRig.setVisible(false);
+    this.wkPerf = new WukongPerformer(this);
+    this.hud = new ArenaHud(
+      document.body,
+      {
+        onStart: () => this.startFight(),
+        onUltimate: () => this.sim?.requestUltimate(),
+        onTransform: () => this.sim?.requestTransform(),
+        onSpeed: (s) => this.sim?.setSpeed(s),
+        onLeave: () => this.leave(),
+        onReplay: () => this.resetDeploy(),
+        onTestLevel: (lv) => {
+          this.level = lv ?? this.realLevel;
+          this.hud.setLevel(this.level);
+          this.resetDeploy();
+        },
+        onRoster: (id) => {
+          this.roster = id;
+          this.hud.setSetup(this.trial, this.roster);
+          this.resetDeploy();
+          // Tranh quái rừng (khoảng 4 MB) chỉ tải khi chọn đội hình cần đến; xong thì vẽ lại bằng tranh thật.
+          ensureForestSheets(this, rosterUnits(id), () => {
+            if (this.roster === id && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
+          });
+        },
+        onTrial: (on) => {
+          this.trial = on;
+          this.hud.setSetup(this.trial, this.roster);
+          this.resetDeploy();
+        },
+      },
+      this.level,
+      this.dev,
+      this.heroId,
+    );
+    this.army = new ArmyRenderer(this, this.fx);
+    // Lính có chỉ số theo cấp riêng và tốn tài nguyên mỗi lần gọi; chỉ trừ khi trận cho phép gọi.
+    this.summonMenu = new SummonMenu(this.hud.root, {
+      kinds: factionTroops(this.heroId).map((d) => d.kind),
+      firstKey: 3,
+      collapsible: true,
+      cap: MAX_TROOPS,
+      onSummon: (kind) => {
+        const sim = this.sim;
+        if (this.phase !== 'fight' || !sim || !sim.canSummon(kind)) return false;
+        // Dùng thử: gọi lính miễn phí để không đụng tài nguyên thật.
+        if (!this.trial && !game().troops.paySummon(kind)) return false;
+        return sim.summon(kind);
+      },
+    });
+    const refresh = () => this.summonMenu.refreshCosts();
+    this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => p.isDown && this.onPointer(p));
+    this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
+    this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
+    this.fit();
+    this.scale.on('resize', this.fit, this);
+    this.events.once('shutdown', () => this.cleanup());
+    this.resetDeploy();
+  }
+
+  private cleanup(): void {
+    this.scale.off('resize', this.fit, this);
+    // rời cảnh giữa trận: huỷ mọi sự kiện còn lại
+    if (this.sim && !this.sim.ended) this.sim.abort();
+    this.sim = null;
+    this.army?.destroy();
+    this.summonMenu?.destroy();
+    this.offBus.forEach((off) => off());
+    this.offBus = [];
+    this.hud.destroy();
+    this.fx.clear();
+    this.enemyRigs.forEach((r) => r.destroy());
+    this.enemyRigs.clear();
+    this.sheetRigs.forEach((r) => r.destroy());
+    this.sheetRigs.clear();
+    this.wkRigs.forEach((r) => r.destroy());
+    this.wkRigs.clear();
+  }
+
+  private fit(): void {
+    const cam = this.cameras.main;
+    const W = this.scale.width;
+    const H = this.scale.height;
+    const narrow = window.innerWidth < 760;
+    // Màn hẹp (điện thoại dọc): chỉ thấy khoảng 640 đơn vị quanh trận, camera đi theo tướng (followCamera).
+    const viewW = narrow ? NARROW_VIEW_W : ARENA.width;
+    // chừa chỗ cho thanh trên và nút kỹ năng
+    const zoom = Math.min(W / viewW, H / (ARENA.floorBottom - 120 + (narrow ? 260 : 120)));
+    cam.setZoom(zoom);
+    this.narrow = narrow;
+    this.camY = (ARENA.floorTop + ARENA.floorBottom) / 2 - (narrow ? 30 : 60);
+    if (!narrow) this.camX = ARENA.width / 2;
+    cam.centerOn(this.camX, this.camY);
+  }
+
+  /** Màn hẹp: camera trượt mềm theo điểm giữa tướng và đối thủ gần nhất, không ra ngoài sàn. */
+  private followCamera(sim: BattleSim, dt: number): void {
+    if (!this.narrow) return;
+    let target = NARROW_VIEW_W / 2 + 60;
+    if (this.phase !== 'deploy') {
+      const h = sim.hero;
+      const foes = sim.enemies().filter((e) => e.alive);
+      const near = foes.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+      target = near ? (h.x + near.x) / 2 : h.x;
+    }
+    target = Math.min(ARENA.width - NARROW_VIEW_W / 2, Math.max(NARROW_VIEW_W / 2, target));
+    this.camX += (target - this.camX) * Math.min(1, dt / 260);
+    this.cameras.main.centerOn(this.camX, this.camY);
+  }
+
+  private drawArena(): void {
+    // Ngoài vùng vẽ là đá tối, không để lộ màu xanh rêu của canvas.
+    this.cameras.main.setBackgroundColor(0x0d0b0a);
+    // nền: làng phía xa, tối và mờ đi
+    const map = this.add.image(ARENA.width / 2, ARENA.floorTop - 40, 'map').setDepth(-20).setTint(0x343b52);
+    map.setScale(Math.max((ARENA.width * 1.6) / map.width, 1));
+    map.setOrigin(0.5, 0.78);
+    const sky = this.add.graphics().setDepth(-19);
+    sky.fillGradientStyle(0x0d1222, 0x0d1222, 0x0d1222, 0x0d1222, 0.88, 0.88, 0.5, 0.5);
+    sky.fillRect(-800, -900, ARENA.width + 1600, ARENA.floorTop + 900 - 40);
+    // Sương sát chân tường che dải cỏ xanh sáng của bản đồ phía xa.
+    const fog = this.add.graphics().setDepth(-19);
+    fog.fillGradientStyle(0x10141f, 0x10141f, 0x1a1712, 0x1a1712, 0, 0, 0.92, 0.92);
+    fog.fillRect(-800, ARENA.floorTop - 190, ARENA.width + 1600, 130);
+    // sàn đá
+    if (!this.textures.exists('arena-floor')) {
+      const W = 1600;
+      const Hh = 420;
+      const tex = this.textures.createCanvas('arena-floor', W, Hh);
+      if (tex) {
+        const ctx = tex.getContext();
+        const g = ctx.createLinearGradient(0, 0, 0, Hh);
+        g.addColorStop(0, '#5a4c3c');
+        g.addColorStop(1, '#3a3027');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, Hh);
+        // phiến đá theo phối cảnh
+        ctx.strokeStyle = 'rgba(20,14,8,0.45)';
+        ctx.lineWidth = 2;
+        for (let r = 0; r < 9; r++) {
+          const y = Math.pow(r / 9, 1.35) * Hh;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(W, y);
+          ctx.stroke();
+          const step = 90 + r * 14;
+          const off = (r % 2) * step * 0.5;
+          const y2 = Math.pow((r + 1) / 9, 1.35) * Hh;
+          for (let x = -step + off; x < W + step; x += step) {
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + (x - W / 2) * 0.05, y2);
+            ctx.stroke();
+          }
+        }
+        for (let i = 0; i < 900; i++) {
+          ctx.fillStyle = `rgba(${Math.random() < 0.5 ? '255,240,210' : '0,0,0'},${Math.random() * 0.06})`;
+          ctx.fillRect(Math.random() * W, Math.random() * Hh, 2 + Math.random() * 6, 1 + Math.random() * 3);
+        }
+        // vòng khắc giữa sàn
+        ctx.save();
+        ctx.translate(W / 2, Hh * 0.52);
+        ctx.scale(1, 0.32);
+        for (const [r, a] of [
+          [520, 0.22],
+          [500, 0.12],
+          [300, 0.1],
+        ] as const) {
+          ctx.strokeStyle = `rgba(242,193,78,${a})`;
+          ctx.lineWidth = 6;
+          ctx.beginPath();
+          ctx.arc(0, 0, r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
+        // tối bốn góc
+        const v = ctx.createRadialGradient(W / 2, Hh * 0.45, Hh * 0.3, W / 2, Hh * 0.45, W * 0.62);
+        v.addColorStop(0, 'rgba(0,0,0,0)');
+        v.addColorStop(1, 'rgba(0,0,0,0.55)');
+        ctx.fillStyle = v;
+        ctx.fillRect(0, 0, W, Hh);
+        tex.refresh();
+      }
+    }
+    this.add.image(ARENA.width / 2, ARENA.floorTop - 60, 'arena-floor').setOrigin(0.5, 0).setDepth(-10);
+    // Phần đá dưới mép sàn, nối liền màu đáy sàn rồi tối dần.
+    const under = this.add.graphics().setDepth(-10);
+    under.fillGradientStyle(0x3a3027, 0x3a3027, 0x0d0b0a, 0x0d0b0a, 1, 1, 1, 1);
+    under.fillRect(-800, ARENA.floorTop - 61 + 420, ARENA.width + 1600, 260);
+    under.fillStyle(0x0d0b0a, 1).fillRect(-800, ARENA.floorTop - 61 + 680, ARENA.width + 1600, 1200);
+    // Tối viền màn hình: một lớp phủ đi theo camera, sáng ở giữa, tối dần ra mép.
+    if (!this.textures.exists('arena-vignette')) {
+      const tex = this.textures.createCanvas('arena-vignette', 512, 512);
+      if (tex) {
+        const ctx = tex.getContext();
+        const g = ctx.createRadialGradient(256, 236, 120, 256, 256, 362);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.6, 'rgba(4,3,8,0.22)');
+        g.addColorStop(1, 'rgba(4,3,8,0.7)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+        tex.refresh();
+      }
+    }
+    this.vignette = this.add.image(0, 0, 'arena-vignette').setDepth(4700);
+    // mép sân và đuốc
+    const rim = this.add.graphics().setDepth(-9);
+    rim.fillStyle(0x2a2119, 1);
+    rim.fillRect(-200, ARENA.floorTop - 72, ARENA.width + 400, 14);
+    rim.fillStyle(0xf2c14e, 0.25);
+    rim.fillRect(-200, ARENA.floorTop - 60, ARENA.width + 400, 2);
+    for (const x of [60, 400, 800, 1140]) {
+      this.add.rectangle(x, ARENA.floorTop - 100, 10, 60, 0x3b2c1f).setDepth(-8);
+      const flame = this.add.image(x, ARENA.floorTop - 134, 'fx-dot').setTint(0xff9a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(-7);
+      const halo = this.add.image(x, ARENA.floorTop - 130, 'fx-dot').setTint(0xffb347).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25).setScale(6).setDepth(-8);
+      this.tweens.add({ targets: flame, scale: { from: 1.1, to: 1.5 }, alpha: { from: 0.8, to: 1 }, duration: 160 + Math.random() * 120, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: halo, alpha: { from: 0.18, to: 0.3 }, duration: 300, yoyo: true, repeat: -1 });
+    }
+  }
+
+  // ------------------------------------------------------------ chuẩn bị
+
+  private resetDeploy(): void {
+    if (this.sim && !this.sim.ended) this.sim.abort();
+    this.sim = null;
+    this.pending = [];
+    this.fx.clear();
+    this.army?.reset();
+    this.enemyRigs.forEach((r) => r.destroy());
+    this.enemyRigs.clear();
+    this.sheetRigs.forEach((r) => r.destroy());
+    this.sheetRigs.clear();
+    this.knockAt.clear();
+    this.deadAt.clear();
+    this.wkRigs.forEach((r) => r.destroy());
+    this.wkRigs.clear();
+    this.wkState.clear();
+    this.wkGone.clear();
+    this.phase = 'deploy';
+    this.endedAt = -1;
+    this.actionToken = -1;
+    this.cameras.main.resetFX();
+    this.hud.setPhase('deploy');
+    // trận xem trước để vẽ đối thủ đứng chờ
+    this.sim = this.makeSim();
+    this.vis = 0;
+    this.deployTime = 0;
+  }
+
+  private makeSim(): BattleSim {
+    const sim = new BattleSim({
+      heroId: this.heroId,
+      level: this.level,
+      drop: this.drop,
+      seed: (Math.random() * 1e9) | 0,
+      troopLevels: game().troops.levels(),
+      enemies:
+        this.roster === 'training'
+          ? undefined
+          : ARENA_ROSTERS[this.roster].units.map((u) => {
+              const d = FOREST_UNITS[u.unit];
+              return { name: d.name, look: u.unit, forest: u.unit, hpMult: d.hpMult, atkMult: d.atkMult, x: u.x, y: u.y };
+            }),
+      unlockAllSkills: this.trial,
+      startEnergy: this.trial ? 100 : undefined,
+    });
+    sim.on((e) => this.pending.push(e));
+    return sim;
+  }
+
+  private onPointer(p: Phaser.Input.Pointer): void {
+    if (this.phase !== 'deploy') return;
+    sfx.unlock();
+    const w = this.cameras.main.getWorldPoint(p.x, p.y);
+    if (w.x > ARENA.dropMaxX + 80 || w.y < ARENA.floorTop - 60) return;
+    this.drop = clampDrop({ x: w.x, y: w.y });
+    if (this.sim) {
+      this.sim.hero.x = this.drop.x;
+      this.sim.hero.y = this.drop.y;
+    }
+    sfx.ui();
+  }
+
+  private startFight(): void {
+    sfx.unlock();
+    sfx.ui();
+    this.sim = this.makeSim();
+    this.pending = [];
+    this.army?.reset();
+    this.comboTally = { token: -1, hits: 0, total: 0 };
+    this.phase = 'fight';
+    this.vis = 0;
+    this.hud.setPhase('fight');
+  }
+
+  private leave(): void {
+    if (this.sim && !this.sim.ended) this.sim.abort();
+    bus.emit('ui:leaveArena');
+  }
+
+  // ------------------------------------------------------------ vòng lặp
+
+  update(_t: number, delta: number): void {
+    const sim = this.sim;
+    if (!sim) return;
+    const dt = Math.min(250, delta);
+    this.followCamera(sim, dt);
+    if (this.phase === 'fight') {
+      sim.advance(dt);
+      this.vis = sim.time;
+      if (sim.ended) {
+        if (this.endedAt < 0) this.endedAt = 0;
+        // sau khi kết thúc: tư thế đang dở được vẽ nốt, không còn sự kiện mới
+        this.endedAt += dt * sim.speed;
+        this.vis = sim.time + this.endedAt;
+        if (this.endedAt > POST_END_MS * 0.45 && this.phase === 'fight') {
+          this.phase = 'result';
+          sfx.result(sim.result?.outcome === 'victory');
+          this.hud.showResult(sim.result!);
+        }
+      }
+    } else if (this.phase === 'result') {
+      this.endedAt += dt * sim.speed;
+      this.vis = sim.time + this.endedAt;
+    } else {
+      this.deployTime += dt;
+      this.vis = this.deployTime;
+    }
+
+    this.fx.update(this.vis);
+    const view = this.cameras.main.worldView;
+    this.vignette.setPosition(view.centerX, view.centerY).setDisplaySize(view.width * 1.04, view.height * 1.04);
+    const dtVis = dt * (this.phase === 'deploy' ? 1 : sim.speed);
+    const heroView = this.heroId === 'wukong' ? this.drawWukong(sim, dtVis) : this.drawHero(sim, dtVis);
+    for (const e of sim.enemies()) this.drawEnemy(e, heroView.frozen);
+    this.handleEvents(sim, heroView.ctx);
+    this.drawBars(sim);
+    this.drawZone();
+    this.hud.update(sim);
+    this.army.update(sim, this.vis);
+    this.summonMenu.update({
+      visible: this.phase === 'fight' && !sim.ended,
+      count: sim.troops.length,
+      waitMs: Math.max(0, sim.summonAt - sim.time),
+      blocked: this.phase !== 'fight' || sim.ended || !sim.hero.alive,
+    });
+  }
+
+  private heroLook(sim: BattleSim): { form: FormKey; scale: number; aura: boolean } {
+    const h = sim.hero;
+    const tierForm = formKey(heroTierOf(h.level));
+    if (h.action?.kind === 'transform') {
+      const p = actionPose('transform', this.vis - h.action.start);
+      return { form: p.swapped ? 'dragon' : tierForm, scale: 1 + (SKILL_TUNING.longhoa.scale - 1) * (p.grow ?? 0), aura: !!p.swapped };
+    }
+    if (h.dragon) return { form: 'dragon', scale: h.scale, aura: true };
+    return { form: tierForm, scale: 1, aura: false };
+  }
+
+  private drawHero(sim: BattleSim, dtVis: number): { frozen: boolean; ctx: PerformCtx } {
+    const h = sim.hero;
+    const look = this.heroLook(sim);
+    const a = h.action;
+    let kind: HeroActionKind = h.moving ? 'run' : 'idle';
+    let t = 0;
+    if (a && h.alive && this.vis < a.end + (sim.ended ? 0 : 1)) {
+      kind = a.kind === 'basic' || a.kind === 'combo' || a.kind === 'ultimate' || a.kind === 'transform' ? a.kind : 'idle';
+      t = this.vis - a.start;
+    }
+    const pose = kind === 'idle' || kind === 'run' ? restPose() : actionPose(kind, t, a?.hand);
+    const hurtAge = this.vis - h.hurtAt;
+    // Đang ra đòn: vẽ tướng trên các đối thủ đứng sát, để tay đấm luôn rõ.
+    let depthY = h.y;
+    if (kind !== 'idle' && kind !== 'run')
+      for (const e of sim.enemies()) if (e.alive && Math.abs(e.x - h.x) < 170 * look.scale) depthY = Math.max(depthY, e.y + 0.5);
+    this.heroRig.update({
+      depthY,
+      form: look.form,
+      pose,
+      x: h.x,
+      y: h.y,
+      facing: h.facing,
+      scale: look.scale,
+      time: this.vis,
+      moving: h.moving && !a,
+      hurt: hurtAge < 120 ? 0.4 * (1 - hurtAge / 120) : 0,
+      shield: h.shield > 0 ? 1 : 0,
+      dragonAura: look.aura,
+      alpha: h.alive ? 1 : Math.max(0, 1 - (this.vis - (this.deadAt.get(h.id) ?? this.vis)) / 900),
+    });
+    const target = a?.targetId ? sim.unit(a.targetId) : null;
+    const size = BASE * look.scale;
+    const ctx: PerformCtx = {
+      rig: this.heroRig,
+      fx: this.fx,
+      form: look.form,
+      facing: h.facing,
+      size,
+      x: h.x,
+      y: h.y,
+      target: target ? { x: target.x, y: target.y - 100 * BASE, groundY: target.y } : null,
+    };
+    // mốc hiển thị không gây sát thương: vệt gió, tụ lực, dư chấn, gầm, rồng lao
+    if (a && kind !== 'idle' && kind !== 'run') {
+      if (a.token !== this.actionToken) {
+        this.actionToken = a.token;
+        this.lastCueT = -1;
+      }
+      for (const c of cuesBetween(actionCues(kind, a.hand), this.lastCueT, Math.min(t, a.end - a.start))) {
+        if (c.type === 'hit' || c.type === 'impact') continue;
+        if (sim.ended && c.type !== 'aftershock') continue;
+        this.perf.cue(c, ctx);
+      }
+      this.lastCueT = Math.max(this.lastCueT, t);
+    }
+    if (pose.glow > 0.05) {
+      const f = poseFrame(look.form, 'charge', 0);
+      const m = frameMeta(f);
+      if (m.glowX !== undefined && m.glowY !== undefined) {
+        const gp = this.heroRig.framePoint(f, m.glowX, m.glowY);
+        if (gp) this.fx.gather(gp.x, gp.y, pose.glow, dtVis);
+      }
+    }
+    if (look.aura) {
+      this.fx.scales(h.x, h.y, 190 * size, dtVis);
+      if (h.moving && Math.random() < dtVis * 0.012) this.fx.dust(h.x - h.facing * 20, h.y, 1, 1, h.facing);
+    }
+    return { frozen: pose.frozen, ctx };
+  }
+
+  // ------------------------------------------------------------ Tôn Ngộ Không
+
+  private wkScale(): number {
+    return WUKONG_TUNING.scale.arena;
+  }
+
+  /** Bối cảnh hiệu ứng cho một đơn vị phe Ngộ Không. */
+  private wkCtx(sim: BattleSim, u: Unit): WkPerformCtx {
+    const v = this.cameras.main.worldView;
+    const target = u.action?.targetId ? sim.unit(u.action.targetId) : null;
+    return {
+      fx: this.fx,
+      x: u.x,
+      y: u.y,
+      facing: u.facing,
+      scale: this.wkScale(),
+      target: target ? { x: target.x, groundY: target.y } : null,
+      view: { left: v.x, right: v.x + v.width, centerX: v.centerX, top: v.y + Math.min(140, v.height * 0.22), groundY: (ARENA.floorTop + ARENA.floorBottom) / 2 },
+      foes: sim.enemies().filter((e) => e.alive).map((e) => ({ x: e.x, y: e.y })),
+    };
+  }
+
+  /** Vẽ Ngộ Không và các phân thân. Mỗi đơn vị một lớp hình đặc, khung chọn theo nhịp trong config/wukong.ts. */
+  private drawWukong(sim: BattleSim, dtVis: number): { frozen: boolean; ctx: PerformCtx | null } {
+    const scale = this.wkScale();
+    for (const u of sim.units) {
+      if (u.team !== 'hero') continue;
+      const isClone = u.ownerId !== null;
+      // phân thân tan khi hết giờ hoặc khi trận kết thúc: khói vàng rồi mờ dần
+      if (isClone && (!u.alive || sim.ended) && !this.wkGone.has(u.id)) {
+        this.wkGone.set(u.id, this.vis);
+        this.fx.goldSmoke(u.x, u.y, 0.8);
+      }
+      const goneAt = this.wkGone.get(u.id);
+      const fade = goneAt === undefined ? 1 : Math.max(0, 1 - (this.vis - goneAt) / WK_FADE_MS);
+      let rig = this.wkRigs.get(u.id);
+      if (fade <= 0) {
+        if (rig) {
+          rig.destroy();
+          this.wkRigs.delete(u.id);
+        }
+        continue;
+      }
+      if (!rig) {
+        rig = new WukongRig(this);
+        this.wkRigs.set(u.id, rig);
+      }
+      const a = u.action;
+      let state: WukongState = u.moving ? 'run' : 'idle';
+      let t = 0;
+      if (a && (u.alive || isClone) && WK_STATES.includes(a.kind as WukongState) && this.vis < a.end + (sim.ended ? 0 : 1)) {
+        state = a.kind as WukongState;
+        t = this.vis - a.start;
+      } else {
+        const st = this.wkState.get(u.id);
+        if (!st || st.state !== state) this.wkState.set(u.id, { state, since: this.vis });
+        t = this.vis - (this.wkState.get(u.id)?.since ?? this.vis);
+      }
+      if (a && state === a.kind) this.wkState.set(u.id, { state, since: this.vis });
+      const plan = state === 'cloud' ? a?.cloud?.plan : undefined;
+      const lift = plan ? cloudFlight(plan, t).lift : 0;
+      let depthY = u.y;
+      if (state !== 'idle' && state !== 'run')
+        for (const e of sim.enemies()) if (e.alive && Math.abs(e.x - u.x) < 170) depthY = Math.max(depthY, e.y + 0.5);
+      const hurtAge = this.vis - u.hurtAt;
+      const heroDead = !isClone && !u.alive;
+      rig.update({
+        frame: wukongFrameFor(state, t, plan),
+        // phân thân dùng cùng bộ tranh với bản thể
+        tier: heroTierOf(this.level),
+        x: u.x,
+        y: u.y,
+        facing: u.facing,
+        scale,
+        lift,
+        alpha: (heroDead ? Math.max(0, 1 - (this.vis - (this.deadAt.get(u.id) ?? this.vis)) / 900) : 1) * (isClone ? WUKONG_TUNING.clone.alpha : 1) * fade,
+        hurt: !isClone && hurtAge < 120 ? 1 - hurtAge / 120 : 0,
+        tint: isClone ? WUKONG_TUNING.clone.tint : undefined,
+        aura: isClone ? 1 : state === 'havoc' ? 1 : 0,
+        time: this.vis + u.id * 211,
+        depthY,
+      });
+      if (plan && t > plan.takeoff && t < plan.takeoff + plan.ride) this.fx.cloudTrail(u.x, u.y - lift + 4, u.facing, dtVis, 1);
+      // mốc nghe nhìn của bản thể (phân thân không phát tiếng để trận đỡ ồn)
+      if (!isClone && a && state === a.kind && !sim.ended) {
+        if (a.token !== this.actionToken) {
+          this.actionToken = a.token;
+          this.lastCueT = -1;
+        }
+        const now = Math.min(t, a.end - a.start);
+        for (const c of wukongCues(state, plan)) if (c.at > this.lastCueT && c.at <= now) this.wkPerf.cue(c, this.wkCtx(sim, u));
+        this.lastCueT = Math.max(this.lastCueT, now);
+      }
+    }
+    return { frozen: false, ctx: null };
+  }
+
+  private heroHeight(u: Unit): number {
+    return this.heroId === 'wukong' ? 205 * this.wkScale() : this.heroRig.height(u.scale);
+  }
+
+  /** Chiều cao hiển thị của đối thủ (px thế giới), dùng cho thanh máu và số sát thương. */
+  private enemyHeight(u: Unit): number {
+    const fid = forestIdOf(u.look);
+    if (fid) return 185 * BASE * (SheetRig.available(fid) ? FOREST_UNITS[fid].height : FOREST_UNITS[fid].fallback.scale);
+    return 185 * BASE * (u.look === 'shadowBoss' ? 1.12 : 1);
+  }
+
+  private drawEnemy(e: Unit, heroFrozen: boolean): void {
+    const fid = forestIdOf(e.look);
+    if (fid && SheetRig.available(fid)) {
+      this.drawSheetEnemy(e, fid);
+      return;
+    }
+    let rig = this.enemyRigs.get(e.id);
+    if (!rig) {
+      rig = new EnemyRig(this, BASE);
+      this.enemyRigs.set(e.id, rig);
+    }
+    const hurtAge = this.vis - e.hurtAt;
+    const hurt = heroFrozen && hurtAge < 120 ? 1 : Math.max(0, 1 - hurtAge / 140);
+    const kAge = this.vis - (this.knockAt.get(e.id) ?? -1e9);
+    const knock = kAge < 520 ? 34 * Math.sin(Math.min(1, kAge / 520) * Math.PI) * (kAge < 260 ? 1 : 0.6) : 0;
+    const punchT = e.action?.kind === 'enemyPunch' && this.vis < e.action.end ? this.vis - e.action.start : -1;
+    rig.update({
+      look: e.look,
+      x: e.x,
+      y: e.y,
+      facing: e.facing,
+      time: this.vis + e.id * 137,
+      moving: e.moving,
+      punchT,
+      hurt,
+      knock,
+      alive: e.alive,
+      deadT: e.alive ? 0 : this.vis - (this.deadAt.get(e.id) ?? this.vis),
+    });
+  }
+
+  private drawSheetEnemy(e: Unit, fid: ForestUnitId): void {
+    // Tranh vừa tải xong giữa chừng: bỏ hình tạm đang vẽ.
+    const temp = this.enemyRigs.get(e.id);
+    if (temp) {
+      temp.destroy();
+      this.enemyRigs.delete(e.id);
+    }
+    let rig = this.sheetRigs.get(e.id);
+    if (!rig) {
+      rig = new SheetRig(this, fid, 185 * BASE * FOREST_UNITS[fid].height);
+      this.sheetRigs.set(e.id, rig);
+    }
+    const a = e.action && this.vis < e.action.end ? e.action : null;
+    const kAge = this.vis - (this.knockAt.get(e.id) ?? -1e9);
+    const knock = kAge < 520 ? 34 * Math.sin(Math.min(1, kAge / 520) * Math.PI) * (kAge < 260 ? 1 : 0.6) : 0;
+    rig.update({
+      x: e.x,
+      y: e.y,
+      facing: e.facing,
+      time: this.vis + e.id * 137,
+      moving: e.moving,
+      alive: e.alive,
+      attackT: a?.kind === 'enemyPunch' ? this.vis - a.start : -1,
+      skill: a?.kind === 'enemySkill' && a.skill ? { id: a.skill, t: this.vis - a.start, duration: a.end - a.start } : null,
+      hurtAge: this.vis - e.hurtAt,
+      // Động tác xuất hiện chỉ chạy khi trận bắt đầu; lúc chuẩn bị quái đứng chờ sẵn.
+      spawnT: this.phase === 'deploy' ? 1e9 : this.vis,
+      deadT: e.alive ? 0 : this.vis - (this.deadAt.get(e.id) ?? this.vis),
+      knock,
+    });
+  }
+
+  /** Hiệu ứng kỹ năng boss: sprite sheet 16 khung nếu có, không thì vẽ tạm bằng hiệu ứng có sẵn. */
+  private forestSkillFx(unitId: number, skillId: string, points: { x: number; y: number }[], tick: number, sim: BattleSim): void {
+    const u = sim.unit(unitId);
+    const fid = u ? forestIdOf(u.look) : null;
+    const sk = TREANT_SKILLS.find((s) => s.id === skillId);
+    if (!u || !fid || !sk) return;
+    const key = sheetKey(fid, sk.vfx.sheet);
+    const size = 185 * BASE * FOREST_UNITS[fid].height * sk.vfxScale;
+    const has = this.textures.exists(key);
+    if (tick === 0 || !has) {
+      for (const p of points) {
+        if (has && tick === 0) this.fx.sheetBurst(key, sk.vfx.count, sk.vfx.fps, p.x, p.y, size, { ground: sk.place !== 'field' });
+        else if (!has) {
+          // Hình tạm khi chưa có tranh hiệu ứng.
+          const tint = sk.id === 'cursed_spore_bloom' ? 0x9be36a : sk.id === 'root_prison' ? 0x7a5a2e : 0xb7e05a;
+          this.fx.groundRing(p.x, p.y, (sk.radius / 60) * 0.9, tint, 0, 0.7);
+          this.fx.dust(p.x, p.y, this.fx.reduced ? 2 : 6, 1.2, 0);
+          if (sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest') this.fx.rocks(p.x, p.y, this.fx.reduced ? 2 : 5, u.facing, 1);
+        }
+      }
+    }
+    if (tick === 0) {
+      const heavy = sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest';
+      shakeScreen(this, heavy ? SHAKE_PX.heavy : SHAKE_PX.medium, heavy ? 150 : 130);
+    }
+  }
+
+  private handleEvents(sim: BattleSim, ctx: PerformCtx | null): void {
+    const events = this.pending;
+    this.pending = [];
+    for (const e of events) {
+      switch (e.type) {
+        case 'hit': {
+          const att = sim.unit(e.attacker)!;
+          const tgt = sim.unit(e.target)!;
+          const top = tgt.y - (tgt.team === 'hero' ? this.heroHeight(tgt) : this.enemyHeight(tgt));
+          if (att.team === 'hero' && this.heroId === 'wukong') {
+            const k = e.kind;
+            if (k === 'staff' || k === 'cloud' || k === 'spin' || k === 'slam' || k === 'havoc') {
+              this.wkPerf.hit(this.wkCtx(sim, att), { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y }, k, !!e.crit);
+              if (k === 'cloud' || k === 'slam' || k === 'havoc') this.knockAt.set(tgt.id, this.vis);
+            }
+            const big = !!e.crit || k === 'havoc';
+            this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, e.crit ? `${formatNumber(e.damage)} chí mạng` : formatNumber(e.damage), big ? 'big' : 'normal');
+          } else if (att.team === 'hero' && ctx) {
+            const local = { ...ctx, target: { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y } };
+            if (e.kind === 'ultimate') {
+              this.fx.spark(tgt.x, tgt.y - 90 * BASE, 'R', 1.6, att.facing);
+              this.knockAt.set(tgt.id, this.vis);
+            } else if (e.kind !== 'enemy') {
+              this.perf.hit(local, e.hand ?? 'R', e.kind as HitKind, e.index ?? 0);
+              if (e.kind === 'finisher') this.knockAt.set(tgt.id, this.vis);
+            }
+            const big = e.kind === 'finisher' || e.kind === 'ultimate';
+            const act = att.action;
+            if (act?.kind === 'combo' && e.kind !== 'ultimate') {
+              // Đánh liên hoàn: cộng dồn vào bảng đếm, chỉ cú Long Quyền bung số lớn riêng.
+              if (this.comboTally.token !== act.token) this.comboTally = { token: act.token, hits: 0, total: 0 };
+              this.comboTally.hits += 1;
+              this.comboTally.total += e.damage;
+              this.fx.comboCounter(att.x + att.facing * 70 * BASE, att.y - this.heroRig.height(att.scale) - 84, this.comboTally.hits, this.comboTally.total, e.kind === 'finisher');
+              if (big) this.fx.number(tgt.x, top - 6, formatNumber(e.damage), 'big');
+            } else {
+              this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, formatNumber(e.damage), big ? 'big' : 'normal');
+            }
+            if (e.heal > 0) this.fx.number(att.x, att.y - this.heroRig.height(att.scale) - 10, `+${e.heal}`, 'heal');
+          } else {
+            this.fx.spark(tgt.x - tgt.facing * 4, tgt.y - 95 * BASE * tgt.scale, 'enemy', 0.7, att.facing);
+            sfx.enemyHit();
+            if (e.absorbed > 0) this.fx.number(tgt.x, top - 4, `-${e.absorbed}`, 'shield');
+            if (e.damage - e.absorbed > 0) this.fx.number(tgt.x + 14, top + 10, `-${e.damage - e.absorbed}`, 'enemy');
+          }
+          break;
+        }
+        case 'enemySkill': {
+          const u = sim.unit(e.unit)!;
+          const sk = TREANT_SKILLS.find((s) => s.id === e.skill);
+          if (sk) {
+            // Giữ cả dòng chữ trong khung nhìn khi boss đứng sát mép.
+            const view = this.cameras.main.worldView;
+            const half = Math.min(300, view.width / 2);
+            const bx = Math.min(view.right - half, Math.max(view.left + half, u.x));
+            this.fx.banner(bx, Math.max(view.top + 150, u.y - this.enemyHeight(u) - 40), sk.name);
+          }
+          break;
+        }
+        case 'enemySkillHit':
+          this.forestSkillFx(e.unit, e.skill, e.points, e.tick, sim);
+          break;
+        case 'dodge': {
+          const u = sim.unit(e.unit)!;
+          if (u.team === 'hero') this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Né', 'shield');
+          break;
+        }
+        case 'clone': {
+          const u = sim.unit(e.unit)!;
+          if (e.on) this.fx.goldSmoke(u.x, u.y, 0.8);
+          break;
+        }
+        case 'death': {
+          const u = sim.unit(e.unit)!;
+          this.deadAt.set(u.id, this.vis);
+          this.fx.deathPoof(u.x, u.y);
+          sfx.death();
+          break;
+        }
+        case 'shield': {
+          const u = sim.unit(e.unit)!;
+          if (e.on) this.fx.shieldPop(u.x, u.y - 80 * BASE * u.scale, BASE / 0.62);
+          sfx.shield(e.on);
+          break;
+        }
+        case 'transform': {
+          const u = sim.unit(e.unit)!;
+          if (!e.on) {
+            this.fx.transformBurst(u.x, u.y, 120);
+            sfx.shield(false);
+          } else this.fx.groundRing(u.x, u.y, 3, 0xffc94a);
+          break;
+        }
+        case 'end':
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  private drawBars(sim: BattleSim): void {
+    const g = this.bars;
+    g.clear();
+    if (this.phase === 'deploy') return;
+    for (const u of sim.units) {
+      if (!u.alive || u.untargetable) continue;
+      const height = u.team === 'hero' ? this.heroHeight(u) : this.enemyHeight(u);
+      const fid = forestIdOf(u.look);
+      const w = u.team === 'hero' ? 64 : fid === 'treantBoss' ? 96 : u.look === 'shadowBoss' || fid === 'alphaWolf' ? 70 : 54;
+      const x = u.x - w / 2;
+      const y = u.y - height - 16;
+      g.fillStyle(0x0b0806, 0.75).fillRoundedRect(x - 2, y - 2, w + 4, 9, 3);
+      g.fillStyle(u.team === 'hero' ? 0x4be37a : 0xe0525a, 1).fillRoundedRect(x, y, Math.max(0, (w * u.hp) / u.maxHp), 5, 2);
+      if (u.shield > 0) g.fillStyle(0x7fd8ff, 0.9).fillRect(x, y - 3, Math.min(w, (w * u.shield) / u.maxHp), 2);
+      if (u.team === 'hero') {
+        g.fillStyle(0xf2c14e, 1).fillRect(x, y + 6, (w * u.energy) / SKILL_TUNING.energy.max, 2);
+      }
+    }
+  }
+
+  private drawZone(): void {
+    const z = this.zone;
+    z.clear();
+    this.dropMarker.setVisible(this.phase === 'deploy');
+    if (this.phase !== 'deploy') return;
+    const pulse = 0.5 + 0.5 * Math.sin(this.deployTime / 320);
+    z.fillStyle(0x7fe0ff, 0.06 + 0.04 * pulse);
+    z.fillRect(60 - 30, ARENA.floorTop - 20, ARENA.dropMaxX - 60 + 60, ARENA.floorBottom - ARENA.floorTop + 40);
+    z.lineStyle(2, 0x7fe0ff, 0.45 + 0.3 * pulse);
+    z.strokeRect(60 - 30, ARENA.floorTop - 20, ARENA.dropMaxX - 60 + 60, ARENA.floorBottom - ARENA.floorTop + 40);
+    this.dropMarker.setPosition(this.drop.x, this.drop.y + 2).setAlpha(0.6 + 0.4 * pulse);
+  }
+}

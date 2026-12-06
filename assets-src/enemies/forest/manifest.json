@@ -1,0 +1,252 @@
+{
+  "chapter": "Khu rừng bị nguyền rủa (Cursed Forest)",
+  "defaultFacing": "right",
+  "flipEnemyX": true,
+  "units": {
+    "wild_wolf": {
+      "name": "Sói Hoang",
+      "tier": "common",
+      "sheets": {
+        "base": {
+          "file": "wild_wolf/wild_wolf_base.png",
+          "cols": 4,
+          "rows": 3,
+          "animations": {
+            "idle": {
+              "row": 0,
+              "frames": 4,
+              "fps": 6,
+              "loop": true
+            },
+            "run": {
+              "row": 1,
+              "frames": 4,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "row": 2,
+              "frames": 4,
+              "fps": 10,
+              "loop": false,
+              "hitFrame": 2
+            }
+          }
+        },
+        "extra": {
+          "file": "wild_wolf/wild_wolf_extra.png",
+          "cols": 4,
+          "rows": 3,
+          "animations": {
+            "hurt": {
+              "row": 0,
+              "frames": 4,
+              "fps": 12,
+              "loop": false
+            },
+            "defeat": {
+              "row": 1,
+              "frames": 4,
+              "fps": 8,
+              "loop": false
+            },
+            "spawn": {
+              "row": 2,
+              "frames": 4,
+              "fps": 10,
+              "loop": false
+            }
+          }
+        }
+      }
+    },
+    "alpha_wolf_lord": {
+      "name": "Sói Chúa tinh anh",
+      "tier": "elite",
+      "sheets": {
+        "base": {
+          "file": "alpha_wolf_lord/alpha_wolf_base.png",
+          "cols": 4,
+          "rows": 3,
+          "animations": {
+            "idle": {
+              "row": 0,
+              "frames": 4,
+              "fps": 6,
+              "loop": true
+            },
+            "run": {
+              "row": 1,
+              "frames": 4,
+              "fps": 10,
+              "loop": true
+            },
+            "attack": {
+              "row": 2,
+              "frames": 4,
+              "fps": 10,
+              "loop": false,
+              "hitFrame": 2
+            }
+          }
+        },
+        "extra": {
+          "file": "alpha_wolf_lord/alpha_wolf_extra.png",
+          "cols": 4,
+          "rows": 3,
+          "animations": {
+            "hurt": {
+              "row": 0,
+              "frames": 4,
+              "fps": 12,
+              "loop": false
+            },
+            "defeat": {
+              "row": 1,
+              "frames": 4,
+              "fps": 8,
+              "loop": false
+            },
+            "spawn": {
+              "row": 2,
+              "frames": 4,
+              "fps": 10,
+              "loop": false
+            }
+          }
+        }
+      }
+    },
+    "ancient_treant_boss": {
+      "name": "Cổ Thụ Ma Thần",
+      "tier": "boss",
+      "sheets": {
+        "base": {
+          "file": "ancient_treant_boss/treant_boss_base.png",
+          "cols": 4,
+          "rows": 3,
+          "animations": {
+            "idle": {
+              "row": 0,
+              "frames": 4,
+              "fps": 6,
+              "loop": true
+            },
+            "walk": {
+              "row": 1,
+              "frames": 4,
+              "fps": 7,
+              "loop": true
+            },
+            "attack": {
+              "row": 2,
+              "frames": 4,
+              "fps": 9,
+              "loop": false,
+              "hitFrame": 2
+            }
+          }
+        },
+        "extra": {
+          "file": "ancient_treant_boss/treant_boss_extra.png",
+          "cols": 4,
+          "rows": 3,
+          "animations": {
+            "hurt": {
+              "row": 0,
+              "frames": 4,
+              "fps": 10,
+              "loop": false
+            },
+            "defeat": {
+              "row": 1,
+              "frames": 4,
+              "fps": 8,
+              "loop": false
+            },
+            "spawn": {
+              "row": 2,
+              "frames": 4,
+              "fps": 9,
+              "loop": false
+            }
+          }
+        },
+        "skill1_root_prison": {
+          "file": "ancient_treant_boss/skills/treant_skill1_root_prison.png",
+          "cols": 4,
+          "rows": 3,
+          "frames": 12,
+          "fps": 11,
+          "loop": false,
+          "vfxId": "vfx_root_prison",
+          "vfxTriggerFrame": 6
+        },
+        "skill2_root_slam": {
+          "file": "ancient_treant_boss/skills/treant_skill2_root_slam.png",
+          "cols": 4,
+          "rows": 3,
+          "frames": 12,
+          "fps": 11,
+          "loop": false,
+          "vfxId": "vfx_root_slam",
+          "vfxTriggerFrame": 6
+        },
+        "skill3_spore_bloom": {
+          "file": "ancient_treant_boss/skills/treant_skill3_spore_bloom.png",
+          "cols": 4,
+          "rows": 3,
+          "frames": 12,
+          "fps": 11,
+          "loop": false,
+          "vfxId": "vfx_spore_bloom",
+          "vfxTriggerFrame": 6
+        },
+        "skill4_forest_wrath": {
+          "file": "ancient_treant_boss/skills/treant_skill4_forest_wrath.png",
+          "cols": 4,
+          "rows": 3,
+          "frames": 12,
+          "fps": 11,
+          "loop": false,
+          "vfxId": "vfx_forest_wrath",
+          "vfxTriggerFrame": 6
+        }
+      }
+    }
+  },
+  "vfx": {
+    "vfx_root_prison": {
+      "file": "vfx/vfx_root_prison.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 14,
+      "blendMode": "screen"
+    },
+    "vfx_root_slam": {
+      "file": "vfx/vfx_root_slam.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 15,
+      "blendMode": "screen"
+    },
+    "vfx_spore_bloom": {
+      "file": "vfx/vfx_spore_bloom.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 14,
+      "blendMode": "screen"
+    },
+    "vfx_forest_wrath": {
+      "file": "vfx/vfx_forest_wrath.png",
+      "cols": 4,
+      "rows": 4,
+      "frames": 16,
+      "fps": 15,
+      "blendMode": "screen"
+    }
+  }
+}

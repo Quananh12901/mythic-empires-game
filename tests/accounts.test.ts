@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { handle, LIMITS, MemoryKV } from '../server/accounts.ts';
+
+const BASE = 'https://game.test/api';
+
+function call(kv: MemoryKV, method: string, path: string, body?: unknown, token?: string, now?: number) {
+  const headers: Record<string, string> = { 'content-type': 'application/json' };
+  if (token) headers.authorization = `Bearer ${token}`;
+  const req = new Request(BASE + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+  return handle(req, kv, now);
+}
+
+async function register(kv: MemoryKV, username = 'NgoKhong', password = 'matkhau123') {
+  const res = await call(kv, 'POST', '/register', { username, password });
+  return { res, data: (await res.json()) as { token: string; username: string; error?: string } };
+}
+
+const save = (updatedAt: number) => ({ version: 2, updatedAt, buildings: [], civ: 'hoaquason' });
+
+describe('Máy chủ tài khoản', () => {
+  it('đăng ký trả mã phiên, không lưu mật khẩu gốc', async () => {
+    const kv = new MemoryKV();
+    const { res, data } = await register(kv);
+    expect(res.status).toBe(201);
+    expect(data.username).toBe('NgoKhong');
+    expect(data.token.length).toBeGreaterThan(30);
+    const stored = [...kv.map.values()].join('\n');
+    expect(stored).not.toContain('matkhau123');
+    expect(stored).not.toContain(data.token);
+  });
+
+  it('tên trùng (không phân biệt hoa thường) bị từ chối', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    const { res } = await register(kv, 'ngokhong');
+    expect(res.status).toBe(409);
+  });
+
+  it('kiểm tra tên và mật khẩu khi đăng ký', async () => {
+    const kv = new MemoryKV();
+    expect((await register(kv, 'ab')).res.status).toBe(400);
+    expect((await register(kv, 'có dấu')).res.status).toBe(400);
+    expect((await register(kv, 'hople', '123')).res.status).toBe(400);
+  });
+
+  it('đăng nhập đúng và sai', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    const ok = await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' });
+    expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { username: string }).username).toBe('NgoKhong');
+    const bad = await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'sai-mat-khau' });
+    expect(bad.status).toBe(401);
+    const none = await call(kv, 'POST', '/login', { username: 'khongco', password: 'matkhau123' });
+    expect(none.status).toBe(401);
+    // Hai lỗi giống nhau để không lộ tên nào đã có người dùng.
+    expect(await bad.clone().json()).toEqual(await none.clone().json());
+  });
+
+  it('sai nhiều lần thì bị khoá một lúc', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    const t0 = 1_000_000;
+    for (let i = 0; i < LIMITS.maxFails; i++) await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'sai-sai' }, undefined, t0);
+    const locked = await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' }, undefined, t0 + 1000);
+    expect(locked.status).toBe(429);
+    const later = await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' }, undefined, t0 + LIMITS.lockMs + 1);
+    expect(later.status).toBe(200);
+  });
+
+  it('phiên: /me, đăng xuất, hết hạn', async () => {
+    const kv = new MemoryKV();
+    const { data } = await register(kv, 'Kael', 'rongvang1');
+    expect((await call(kv, 'GET', '/me', undefined, data.token)).status).toBe(200);
+    expect((await call(kv, 'GET', '/me')).status).toBe(401);
+    expect((await call(kv, 'GET', '/me', undefined, data.token, Date.now() + LIMITS.sessionMs + 1000)).status).toBe(401);
+    expect((await call(kv, 'POST', '/logout', undefined, data.token)).status).toBe(200);
+    expect((await call(kv, 'GET', '/me', undefined, data.token)).status).toBe(401);
+  });
+
+  it('lưu và đọc tiến trình, chặn bản cũ ghi đè bản mới', async () => {
+    const kv = new MemoryKV();
+    const { data } = await register(kv);
+    const empty = (await (await call(kv, 'GET', '/save', undefined, data.token)).json()) as { save: unknown };
+    expect(empty.save).toBeNull();
+
+    expect((await call(kv, 'PUT', '/save', { save: save(200) }, data.token)).status).toBe(200);
+    const got = (await (await call(kv, 'GET', '/save', undefined, data.token)).json()) as { save: { civ: string }; updatedAt: number };
+    expect(got.updatedAt).toBe(200);
+    expect(got.save.civ).toBe('hoaquason');
+
+    expect((await call(kv, 'PUT', '/save', { save: save(100) }, data.token)).status).toBe(409);
+    expect((await call(kv, 'PUT', '/save', { save: save(100), force: true }, data.token)).status).toBe(200);
+    expect((await call(kv, 'PUT', '/save', { save: { version: 1 } }, data.token)).status).toBe(400);
+    expect((await call(kv, 'PUT', '/save', { save: save(300) })).status).toBe(401);
+  });
+
+  it('mỗi tài khoản có bản lưu riêng', async () => {
+    const kv = new MemoryKV();
+    const a = (await register(kv, 'nguoi_a', 'matkhau1')).data;
+    const b = (await register(kv, 'nguoi_b', 'matkhau2')).data;
+    await call(kv, 'PUT', '/save', { save: { ...save(5), civ: 'longtoc' } }, a.token);
+    const gotB = (await (await call(kv, 'GET', '/save', undefined, b.token)).json()) as { save: unknown };
+    expect(gotB.save).toBeNull();
+  });
+});

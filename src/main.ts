@@ -26,6 +26,7 @@ import { accountSaveKey, applyCiv, claimDeviceSave, readDeviceSave, SaveManager,
 import { setWallThumb } from './ui/common';
 import { setupDevPanel } from './ui/dev/DevPanel';
 import { setupEvolutionBanner } from './ui/EvolutionBanner';
+import { initDailyQuests } from './systems/DailyQuestManager';
 import { Hud } from './ui/Hud';
 import { closeAllModals } from './ui/Modal';
 import { initHeroAwakening, openHeroes } from './ui/panels/HeroPanel';
@@ -118,6 +119,7 @@ async function boot(): Promise<void> {
   const heroArt = Promise.race([preloadHeroArt(), new Promise<void>((r) => setTimeout(r, 6000))]);
   await waitForFonts();
   setupToasts();
+  initDailyQuests();
   new Hud();
   setupEvolutionBanner(document.getElementById('hud')!);
   if (DEV_MODE) setupDevPanel(document.getElementById('hud')!);
@@ -165,9 +167,15 @@ async function boot(): Promise<void> {
     phaserGame.scene.sleep('World');
     phaserGame.scene.start(key, data);
   };
-  bus.on('ui:enterArena', () => {
+  bus.on('ui:enterArena', (opts) => {
     const lead = ctx.heroes.leader();
-    const data: ArenaData = { level: ctx.heroes.level(lead) || 1, dev: DEV_MODE, heroId: lead };
+    const data: ArenaData = {
+      level: ctx.heroes.level(lead) || 1,
+      dev: DEV_MODE,
+      heroId: lead,
+      roster: opts?.roster,
+      trial: opts?.trial,
+    };
     leaveTo('Arena', data);
   });
   bus.on('ui:enterDefense', ({ stage }) => {

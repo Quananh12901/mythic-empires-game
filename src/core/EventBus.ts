@@ -1,3 +1,4 @@
+import type { ArenaRosterId } from '../config/forest';
 import type { BuildingInstance, BuildingTypeId, Resources } from './types';
 
 /** Danh sách sự kiện giữa các hệ thống. Thêm sự kiện mới ở đây để có kiểm tra kiểu. */
@@ -31,7 +32,11 @@ export interface GameEvents {
   /** Mở Đại sảnh tướng. */
   'ui:openHeroes': void;
   /** Vào đấu trường PvE. */
-  'ui:enterArena': void;
+  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean } | void;
+  /** Chiến thắng một trận Viễn chinh hoặc Bảo vệ thành. */
+  'battle:victory': { source: 'arena' | 'defense'; roster?: string; stage?: number };
+  /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
+  'quest:changed': void;
   /** Mở trình xem chuyển động Kael (chỉ ?dev). */
   'ui:openAnimLab': void;
   /** Trình xem chuyển động Tôn Ngộ Không (chỉ ?dev). */
@@ -80,7 +85,7 @@ export class EventBus<E extends object> {
     this.handlers.get(event)?.delete(handler as Handler<never>);
   }
 
-  emit<K extends keyof E>(event: K, ...args: E[K] extends void ? [] : [E[K]]): void {
+  emit<K extends keyof E>(event: K, ...args: void extends E[K] ? [E[K]?] : [E[K]]): void {
     const set = this.handlers.get(event);
     if (!set) return;
     for (const h of [...set]) {

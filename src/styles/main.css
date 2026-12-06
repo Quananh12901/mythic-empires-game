@@ -1693,3 +1693,92 @@ button.team-slot { cursor: pointer; }
   .army-bar .army-btn .army-icon { width: 32px; height: 32px; }
   .army-bar .army-btn kbd { display: none; }
 }
+
+/* ---------- Viễn chinh & Nhiệm vụ hằng ngày ---------- */
+.side-campaign { position: relative; }
+.side-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff564a;
+  border: 2px solid #fff3c8;
+  box-shadow: 0 0 8px rgba(255, 86, 74, 0.9);
+}
+.modal-campaign { width: min(760px, 94vw); }
+.campaign-list, .quest-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+.campaign-stage, .quest-card {
+  background: linear-gradient(180deg, rgba(24, 50, 98, 0.72), rgba(11, 23, 48, 0.88));
+  border: 1.5px solid rgba(247, 207, 106, 0.42);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.campaign-stage[data-tier="boss"] {
+  border-color: rgba(255, 107, 94, 0.7);
+  background: linear-gradient(180deg, rgba(64, 24, 34, 0.75), rgba(18, 16, 36, 0.92));
+}
+.campaign-stage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.campaign-badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+.campaign-badge.tier-common { background: rgba(79, 207, 124, 0.2); color: #8ef2b1; border: 1px solid rgba(79, 207, 124, 0.45); }
+.campaign-badge.tier-elite { background: rgba(108, 198, 255, 0.2); color: #9ad8ff; border: 1px solid rgba(108, 198, 255, 0.45); }
+.campaign-badge.tier-boss { background: rgba(255, 107, 94, 0.24); color: #ffaba3; border: 1px solid rgba(255, 107, 94, 0.6); }
+.campaign-rec { color: var(--muted); }
+.campaign-cleared { color: var(--green); font-weight: 700; margin-left: auto; }
+.campaign-title { margin: 2px 0 4px; font-family: var(--font-title); font-size: 19px; color: var(--gold-100); }
+.campaign-lore { margin: 0 0 10px; font-size: 13.5px; color: var(--muted); line-height: 1.45; }
+.campaign-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.campaign-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 13px; }
+.campaign-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.quest-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.quest-card.ready { border-color: var(--green); box-shadow: 0 0 14px rgba(79, 207, 124, 0.22); }
+.quest-card.claimed { opacity: 0.68; }
+.quest-main { flex: 1; min-width: 0; }
+.quest-main h4 { margin: 0 0 3px; font-size: 16px; color: var(--gold-100); }
+.quest-main p { margin: 0 0 8px; font-size: 13px; }
+.quest-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(7, 15, 34, 0.85);
+  border: 1px solid rgba(247, 207, 106, 0.3);
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.quest-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4fcf7c, #9af7a6);
+  transition: width 0.25s ease;
+}
+.quest-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; }
+@media (max-width: 600px) {
+  .quest-card { flex-direction: column; align-items: stretch; }
+}

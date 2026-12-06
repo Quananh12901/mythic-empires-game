@@ -24,6 +24,8 @@ import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
+import { grantCampaignFirstClear } from '../systems/DailyQuestManager';
+import { toast } from '../ui/Toast';
 
 /**
  * Đấu trường PvE. Dữ liệu trận nằm trong BattleSim, tách khỏi vương quốc: không đọc hay ghi bản lưu
@@ -35,6 +37,10 @@ export interface ArenaData {
   dev: boolean;
   /** Tướng dẫn đầu đội hình ra trận. Mặc định Kael. */
   heroId?: HeroId;
+  /** Đội hình đối thủ mặc định khi vào từ bản đồ Viễn chinh. */
+  roster?: ArenaRosterId;
+  /** Bật sẵn chế độ dùng thử kỹ năng. */
+  trial?: boolean;
 }
 
 
@@ -101,6 +107,8 @@ export class ArenaScene extends Phaser.Scene {
     this.level = data.level;
     this.dev = data.dev;
     this.heroId = data.heroId ?? 'kael';
+    this.roster = data.roster ?? 'training';
+    this.trial = !!data.trial;
   }
 
   preload(): void {
@@ -175,6 +183,13 @@ export class ArenaScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => p.isDown && this.onPointer(p));
     this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
     this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
+    this.hud.setSetup(this.trial, this.roster);
+    if (this.roster !== 'training') {
+      const targetRoster = this.roster;
+      ensureForestSheets(this, rosterUnits(targetRoster), () => {
+        if (this.roster === targetRoster && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
+      });
+    }
     this.fit();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', () => this.cleanup());
@@ -438,7 +453,13 @@ export class ArenaScene extends Phaser.Scene {
         this.vis = sim.time + this.endedAt;
         if (this.endedAt > POST_END_MS * 0.45 && this.phase === 'fight') {
           this.phase = 'result';
-          sfx.result(sim.result?.outcome === 'victory');
+          const won = sim.result?.outcome === 'victory';
+          sfx.result(won);
+          if (won && !this.trial) {
+            bus.emit('battle:victory', { source: 'arena', roster: this.roster });
+            const cleared = grantCampaignFirstClear(this.roster);
+            if (cleared) toast(`Chinh phục "${cleared.title}"! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
+          }
           this.hud.showResult(sim.result!);
         }
       }

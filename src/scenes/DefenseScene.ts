@@ -380,6 +380,7 @@ export class DefenseScene extends Phaser.Scene {
     const r = sim.result!;
     let reward: ReturnType<typeof defenseReward> | null = null;
     if (r.outcome === 'victory') {
+      bus.emit('battle:victory', { source: 'defense', stage: r.stage });
       const ctx = game();
       if (ctx.troops.recordClear(r.stage)) {
         const rw = defenseReward(r.stage);

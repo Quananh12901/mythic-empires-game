@@ -8,7 +8,9 @@ import { buildingThumb, button, costRow } from './common';
 import { h, icon } from './dom';
 import { anyModalOpen } from './Modal';
 import { BuildingInfoPanel } from './panels/BuildingInfoPanel';
+import { unclaimedQuestCount } from '../systems/DailyQuestManager';
 import { openArmy } from './panels/ArmyPanel';
+import { openCampaign } from './panels/CampaignPanel';
 import { openHeroes } from './panels/HeroPanel';
 import { openLearning } from './panels/LearningPanel';
 import { openSettings } from './panels/SettingsPanel';
@@ -24,6 +26,7 @@ export class Hud {
   private thLevel!: HTMLElement;
   private learnBtn!: HTMLElement;
   private sideButtons!: HTMLElement;
+  private questDot!: HTMLElement;
   private placementBar!: HTMLElement;
   private info: BuildingInfoPanel;
 
@@ -86,6 +89,13 @@ export class Hud {
         h('span.side-label', {}, 'Tướng'),
       ),
       h(
+        'button.side-btn.frame.side-campaign',
+        { type: 'button', onclick: () => openCampaign(), 'aria-label': 'Viễn chinh và Nhiệm vụ' },
+        h('div.side-art', {}, h('img', { src: 'assets/heroes/kael/skill_longquyen.webp', alt: '', draggable: 'false' })),
+        h('span.side-label', {}, 'Viễn chinh'),
+        (this.questDot = h('span.side-dot', { hidden: unclaimedQuestCount() === 0 })),
+      ),
+      h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openArmy(), 'aria-label': 'Quân đoàn' },
         h('div.side-art', {}, h('img', { src: 'assets/army/icon_4.webp', alt: '', draggable: 'false' })),
@@ -129,7 +139,13 @@ export class Hud {
       if (anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.key === 'b' || e.key === 'B') openShop();
       if (e.key === 'h' || e.key === 'H') openLearning();
+      if (e.key === 'v' || e.key === 'V') openCampaign();
     });
+    const syncDot = () => {
+      if (this.questDot) this.questDot.hidden = unclaimedQuestCount() === 0;
+    };
+    bus.on('quest:changed', syncDot);
+    bus.on('learning:changed', syncDot);
   }
 
   private refreshPlayer(): void {

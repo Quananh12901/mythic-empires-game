@@ -10,10 +10,13 @@ import { ARENA_ROSTERS, FOREST_UNITS, forestIdOf, rosterUnits, TREANT_SKILLS, ty
 import { FightFx } from '../battle/FightFx';
 import { createFightTextures } from '../battle/fightTextures';
 import { HeroPerformer, type PerformCtx } from '../battle/HeroPerformer';
+import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim, type SheetHeroId } from '../battle/HeroSheetRig';
 import { KaelRig } from '../battle/KaelRig';
 import { WukongPerformer, wukongCues, type WkPerformCtx } from '../battle/WukongPerformer';
 import { WukongRig } from '../battle/WukongRig';
-import { formKey, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { CHUCUOI_TUNING, chucuoiAscendLift } from '../config/chucuoi';
+import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { LUBU_TUNING, lubuLeapLift } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
 import { allWukongFrames, cloudFlight, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
 import { bus } from '../core/EventBus';
@@ -94,6 +97,18 @@ export class ArenaScene extends Phaser.Scene {
   private wkState = new Map<number, { state: WukongState; since: number }>();
   /** Phân thân đã tan: mốc bắt đầu mờ đi. */
   private wkGone = new Map<number, number>();
+  /** Tướng dùng chuẩn 4×3 (Lữ Bố, Chú Cuội). */
+  private sheetHeroRig: HeroSheetRig | null = null;
+  private shAnimState: { anim: SheetHeroAnim; since: number } = { anim: 'idle', since: 0 };
+  /** Hiệu ứng vòng choáng / cháy / chậm trên đối thủ. */
+  private statusGfx!: Phaser.GameObjects.Graphics;
+  /** Lớp chuyển cảnh Lãnh Địa Mặt Trăng 6 giây (tuyệt kỹ Chú Cuội). */
+  private arenaFloorImg!: Phaser.GameObjects.Image;
+  private torchObjs: Phaser.GameObjects.Image[] = [];
+  private moonBg!: Phaser.GameObjects.Image;
+  private moonFloorOverlay!: Phaser.GameObjects.Graphics;
+  private moonAlpha = 0;
+  private leafTimer = 0;
   private army!: ArmyRenderer;
   private summonMenu!: SummonMenu;
   private offBus: (() => void)[] = [];
@@ -116,6 +131,7 @@ export class ArenaScene extends Phaser.Scene {
     // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
     preloadKaelFrames(this, allFrames());
     if (this.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
+    if (isSheetHero(this.heroId)) preloadSheetHero(this, this.heroId, [1, 2, 3, 4, 5], true);
   }
 
   create(): void {
@@ -124,17 +140,27 @@ export class ArenaScene extends Phaser.Scene {
     this.fx = new FightFx(this, 5000, 2);
     this.perf = new HeroPerformer(this);
     this.bars = this.add.graphics().setDepth(4800);
+    this.statusGfx = this.add.graphics().setDepth(4790);
     this.zone = this.add.graphics().setDepth(3);
     this.dropMarker = this.add.image(0, 0, 'fx-ring').setTint(0x7fe0ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(4).setScale(0.55);
     this.heroRig = new KaelRig(this, BASE);
     if (this.heroId !== 'kael') this.heroRig.setVisible(false);
     this.wkPerf = new WukongPerformer(this);
+    if (isSheetHero(this.heroId)) {
+      this.sheetHeroRig = new HeroSheetRig(this, this.heroId);
+    } else {
+      this.sheetHeroRig = null;
+    }
+    const triSkill = isSheetHero(this.heroId);
     this.hud = new ArenaHud(
       document.body,
       {
         onStart: () => this.startFight(),
         onUltimate: () => this.sim?.requestUltimate(),
         onTransform: () => this.sim?.requestTransform(),
+        onSkill1: () => this.sim?.requestSkill1(),
+        onSkill2: () => this.sim?.requestSkill2(),
+        onSkill3: () => this.sim?.requestSkill3(),
         onSpeed: (s) => this.sim?.setSpeed(s),
         onLeave: () => this.leave(),
         onReplay: () => this.resetDeploy(),
@@ -147,7 +173,6 @@ export class ArenaScene extends Phaser.Scene {
           this.roster = id;
           this.hud.setSetup(this.trial, this.roster);
           this.resetDeploy();
-          // Tranh quái rừng (khoảng 4 MB) chỉ tải khi chọn đội hình cần đến; xong thì vẽ lại bằng tranh thật.
           ensureForestSheets(this, rosterUnits(id), () => {
             if (this.roster === id && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
           });
@@ -163,16 +188,15 @@ export class ArenaScene extends Phaser.Scene {
       this.heroId,
     );
     this.army = new ArmyRenderer(this, this.fx);
-    // Lính có chỉ số theo cấp riêng và tốn tài nguyên mỗi lần gọi; chỉ trừ khi trận cho phép gọi.
+    // Tướng 3 kỹ năng chủ động dùng phím 1..3 cho kỹ năng nên gọi lính từ phím 4.
     this.summonMenu = new SummonMenu(this.hud.root, {
       kinds: factionTroops(this.heroId).map((d) => d.kind),
-      firstKey: 3,
+      firstKey: triSkill ? 4 : 3,
       collapsible: true,
       cap: MAX_TROOPS,
       onSummon: (kind) => {
         const sim = this.sim;
         if (this.phase !== 'fight' || !sim || !sim.canSummon(kind)) return false;
-        // Dùng thử: gọi lính miễn phí để không đụng tài nguyên thật.
         if (!this.trial && !game().troops.paySummon(kind)) return false;
         return sim.summon(kind);
       },
@@ -181,8 +205,14 @@ export class ArenaScene extends Phaser.Scene {
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => p.isDown && this.onPointer(p));
-    this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
-    this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
+    if (triSkill) {
+      this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestSkill1());
+      this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestSkill2());
+      this.input.keyboard?.on('keydown-THREE', () => this.sim?.requestSkill3());
+    } else {
+      this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
+      this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
+    }
     this.hud.setSetup(this.trial, this.roster);
     if (this.roster !== 'training') {
       const targetRoster = this.roster;
@@ -213,6 +243,8 @@ export class ArenaScene extends Phaser.Scene {
     this.sheetRigs.clear();
     this.wkRigs.forEach((r) => r.destroy());
     this.wkRigs.clear();
+    this.sheetHeroRig?.destroy();
+    this.sheetHeroRig = null;
   }
 
   private fit(): void {
@@ -320,12 +352,24 @@ export class ArenaScene extends Phaser.Scene {
         tex.refresh();
       }
     }
-    this.add.image(ARENA.width / 2, ARENA.floorTop - 60, 'arena-floor').setOrigin(0.5, 0).setDepth(-10);
+    this.arenaFloorImg = this.add.image(ARENA.width / 2, ARENA.floorTop - 60, 'arena-floor').setOrigin(0.5, 0).setDepth(-10);
     // Phần đá dưới mép sàn, nối liền màu đáy sàn rồi tối dần.
     const under = this.add.graphics().setDepth(-10);
     under.fillGradientStyle(0x3a3027, 0x3a3027, 0x0d0b0a, 0x0d0b0a, 1, 1, 1, 1);
     under.fillRect(-800, ARENA.floorTop - 61 + 420, ARENA.width + 1600, 260);
     under.fillStyle(0x0d0b0a, 1).fillRect(-800, ARENA.floorTop - 61 + 680, ARENA.width + 1600, 1200);
+
+    // Lớp chuyển cảnh Lãnh Địa Mặt Trăng (cross-fade mượt khi Chú Cuội tung Cây Đa Lên Trăng)
+    const moonKey = this.textures.exists(HERO_VFX_KEYS.moonDomainBg) ? HERO_VFX_KEYS.moonDomainBg : 'map';
+    this.moonBg = this.add.image(ARENA.width / 2, ARENA.floorTop + 60, moonKey).setDepth(-8.5).setAlpha(0).setVisible(false);
+    this.moonFloorOverlay = this.add.graphics().setDepth(-8.2).setAlpha(0).setVisible(false);
+    this.moonFloorOverlay.fillGradientStyle(0x091628, 0x091628, 0x10283f, 0x10283f, 0.35, 0.35, 0.88, 0.88);
+    this.moonFloorOverlay.fillRect(-600, ARENA.floorTop - 50, ARENA.width + 1200, 520);
+    this.moonFloorOverlay.lineStyle(2.5, 0x4fd1c5, 0.42);
+    this.moonFloorOverlay.strokeEllipse(ARENA.width / 2, (ARENA.floorTop + ARENA.floorBottom) / 2, 760, 190);
+    this.moonFloorOverlay.lineStyle(1.5, 0xffd76a, 0.32);
+    this.moonFloorOverlay.strokeEllipse(ARENA.width / 2, (ARENA.floorTop + ARENA.floorBottom) / 2, 520, 130);
+
     // Tối viền màn hình: một lớp phủ đi theo camera, sáng ở giữa, tối dần ra mép.
     if (!this.textures.exists('arena-vignette')) {
       const tex = this.textures.createCanvas('arena-vignette', 512, 512);
@@ -347,10 +391,12 @@ export class ArenaScene extends Phaser.Scene {
     rim.fillRect(-200, ARENA.floorTop - 72, ARENA.width + 400, 14);
     rim.fillStyle(0xf2c14e, 0.25);
     rim.fillRect(-200, ARENA.floorTop - 60, ARENA.width + 400, 2);
+    this.torchObjs = [];
     for (const x of [60, 400, 800, 1140]) {
       this.add.rectangle(x, ARENA.floorTop - 100, 10, 60, 0x3b2c1f).setDepth(-8);
       const flame = this.add.image(x, ARENA.floorTop - 134, 'fx-dot').setTint(0xff9a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(-7);
       const halo = this.add.image(x, ARENA.floorTop - 130, 'fx-dot').setTint(0xffb347).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25).setScale(6).setDepth(-8);
+      this.torchObjs.push(flame, halo);
       this.tweens.add({ targets: flame, scale: { from: 1.1, to: 1.5 }, alpha: { from: 0.8, to: 1 }, duration: 160 + Math.random() * 120, yoyo: true, repeat: -1 });
       this.tweens.add({ targets: halo, alpha: { from: 0.18, to: 0.3 }, duration: 300, yoyo: true, repeat: -1 });
     }
@@ -374,6 +420,9 @@ export class ArenaScene extends Phaser.Scene {
     this.wkRigs.clear();
     this.wkState.clear();
     this.wkGone.clear();
+    this.shAnimState = { anim: 'idle', since: 0 };
+    this.resetMoonDomainImmediate();
+    this.statusGfx?.clear();
     this.phase = 'deploy';
     this.endedAt = -1;
     this.actionToken = -1;
@@ -422,6 +471,7 @@ export class ArenaScene extends Phaser.Scene {
   private startFight(): void {
     sfx.unlock();
     sfx.ui();
+    this.resetMoonDomainImmediate();
     this.sim = this.makeSim();
     this.pending = [];
     this.army?.reset();
@@ -475,8 +525,15 @@ export class ArenaScene extends Phaser.Scene {
     const view = this.cameras.main.worldView;
     this.vignette.setPosition(view.centerX, view.centerY).setDisplaySize(view.width * 1.04, view.height * 1.04);
     const dtVis = dt * (this.phase === 'deploy' ? 1 : sim.speed);
-    const heroView = this.heroId === 'wukong' ? this.drawWukong(sim, dtVis) : this.drawHero(sim, dtVis);
+    this.updateMoonDomain(sim, dt, dtVis);
+    const heroView =
+      this.heroId === 'wukong'
+        ? this.drawWukong(sim, dtVis)
+        : isSheetHero(this.heroId)
+          ? this.drawSheetHero(sim, this.heroId, dtVis)
+          : this.drawHero(sim, dtVis);
     for (const e of sim.enemies()) this.drawEnemy(e, heroView.frozen);
+    this.drawEnemyStatuses(sim, dtVis);
     this.handleEvents(sim, heroView.ctx);
     this.drawBars(sim);
     this.drawZone();
@@ -670,7 +727,173 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private heroHeight(u: Unit): number {
-    return this.heroId === 'wukong' ? 205 * this.wkScale() : this.heroRig.height(u.scale);
+    if (this.heroId === 'wukong') return 205 * this.wkScale();
+    if (this.sheetHeroRig) {
+      const sc = this.heroId === 'lubu' ? LUBU_TUNING.scale.arena : CHUCUOI_TUNING.scale.arena;
+      return this.sheetHeroRig.height(sc);
+    }
+    return this.heroRig.height(u.scale);
+  }
+
+  private resetMoonDomainImmediate(): void {
+    this.moonAlpha = 0;
+    this.leafTimer = 0;
+    if (this.moonBg) this.moonBg.setAlpha(0).setVisible(false);
+    if (this.moonFloorOverlay) this.moonFloorOverlay.setAlpha(0).setVisible(false);
+    if (this.arenaFloorImg) this.arenaFloorImg.clearTint();
+    for (const t of this.torchObjs) t.setVisible(true);
+  }
+
+  /** Cross-fade mượt nền đấu trường sang Lãnh Địa Mặt Trăng trong 6 giây kèm lá đa vàng rơi nhẹ. */
+  private updateMoonDomain(sim: BattleSim, realDt: number, dtVis: number): void {
+    const active = this.phase === 'fight' && sim.isMoonDomainActive();
+    const target = active ? 1 : 0;
+    if (this.moonAlpha === target && target === 0) return;
+    const step = realDt / CHUCUOI_TUNING.caydalentrang.fadeMs;
+    if (this.moonAlpha < target) this.moonAlpha = Math.min(target, this.moonAlpha + step);
+    else if (this.moonAlpha > target) this.moonAlpha = Math.max(target, this.moonAlpha - step);
+
+    if (this.moonAlpha <= 0.005) {
+      this.resetMoonDomainImmediate();
+      return;
+    }
+
+    if (this.textures.exists(HERO_VFX_KEYS.moonDomainBg) && this.moonBg.texture.key !== HERO_VFX_KEYS.moonDomainBg) {
+      this.moonBg.setTexture(HERO_VFX_KEYS.moonDomainBg);
+      this.textures.get(HERO_VFX_KEYS.moonDomainBg).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    }
+    const view = this.cameras.main.worldView;
+    const w = Math.max(ARENA.width + 260, view.width * 1.06);
+    const h = Math.max(760, view.height * 1.06);
+    const scale = Math.max(w / Math.max(1, this.moonBg.width), h / Math.max(1, this.moonBg.height));
+    this.moonBg
+      .setPosition(view.centerX, view.centerY - 10)
+      .setScale(scale)
+      .setAlpha(this.moonAlpha)
+      .setVisible(true);
+
+    this.moonFloorOverlay.setAlpha(this.moonAlpha * 0.72).setVisible(true);
+    for (const t of this.torchObjs) t.setVisible(this.moonAlpha < 0.55);
+
+    // Chuyển nhẹ sắc thái sàn đá sang đá bạc ánh trăng
+    const k = this.moonAlpha;
+    const cr = Math.round(255 - 115 * k);
+    const cg = Math.round(255 - 55 * k);
+    const cb = 255;
+    this.arenaFloorImg.setTint((cr << 16) | (cg << 8) | cb);
+
+    // Lá đa vàng rơi nhẹ trong Lãnh Địa Mặt Trăng
+    if (this.moonAlpha > 0.25 && !this.fx.reduced) {
+      this.leafTimer += dtVis;
+      while (this.leafTimer >= 135) {
+        this.leafTimer -= 135;
+        const lx = view.x + Math.random() * view.width;
+        const ly = view.y + 30 + Math.random() * 90;
+        this.fx.banyanLeaf(lx, ly, -45 + Math.random() * 90, 210 + Math.random() * 120, 2100);
+      }
+    }
+  }
+
+  /** Dựng hình Lữ Bố hoặc Chú Cuội theo đúng bậc tiến hóa 1..5 và chuỗi khung kỹ năng. */
+  private drawSheetHero(sim: BattleSim, id: SheetHeroId, dtVis: number): { frozen: boolean; ctx: PerformCtx | null } {
+    const rig = this.sheetHeroRig;
+    if (!rig) return { frozen: false, ctx: null };
+    const h = sim.hero;
+    const scale = id === 'lubu' ? LUBU_TUNING.scale.arena : CHUCUOI_TUNING.scale.arena;
+    const tier = heroTierOf(this.level, HEROES[id]);
+    const a = h.action;
+    let anim: SheetHeroAnim = h.moving ? 'run' : 'idle';
+    let elapsed = 0;
+    let duration = 540;
+
+    if (a && h.alive && this.vis < a.end + (sim.ended ? 0 : 1)) {
+      if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic') anim = 'basic';
+      else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1') anim = 'skill1';
+      else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2') anim = 'skill2';
+      else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3') anim = 'skill3';
+      if (anim !== 'idle' && anim !== 'run') {
+        elapsed = Math.max(0, this.vis - a.start);
+        duration = a.end - a.start;
+        this.shAnimState = { anim, since: this.vis };
+      }
+    }
+    if (anim === 'idle' || anim === 'run') {
+      if (this.shAnimState.anim !== anim) this.shAnimState = { anim, since: this.vis };
+      elapsed = this.vis - this.shAnimState.since;
+    }
+
+    let lift = 0;
+    if (a?.kind === 'lubuSkill3') lift = lubuLeapLift(elapsed);
+    else if (a?.kind === 'chucuoiSkill3') lift = chucuoiAscendLift(elapsed);
+    else if (id === 'chucuoi' && sim.isMoonDomainActive() && h.alive) {
+      lift = 5 + 3.5 * Math.sin(this.vis / 260);
+    }
+
+    let depthY = h.y;
+    if (anim !== 'idle' && anim !== 'run') {
+      for (const e of sim.enemies()) if (e.alive && Math.abs(e.x - h.x) < 175) depthY = Math.max(depthY, e.y + 0.5);
+    }
+    const hurtAge = this.vis - h.hurtAt;
+    const inHaste = sim.time < h.hasteUntil;
+    if (inHaste && h.moving && Math.random() < dtVis * 0.03) {
+      this.fx.groundRing(h.x - h.facing * 12, h.y + 2, 0.45, 0x4fd1c5, 0, 0.4);
+    }
+
+    rig.update({
+      tier,
+      anim,
+      elapsedMs: elapsed,
+      durationMs: duration,
+      x: h.x,
+      y: h.y,
+      facing: h.facing,
+      scale,
+      lift,
+      alpha: h.alive ? 1 : Math.max(0, 1 - (this.vis - (this.deadAt.get(h.id) ?? this.vis)) / 900),
+      hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
+      shield: h.shield > 0 ? 1 : 0,
+      aura: anim === 'skill3' || (id === 'chucuoi' && sim.isMoonDomainActive()) ? 1 : inHaste ? 0.55 : 0,
+      time: this.vis,
+      depthY,
+    });
+    return { frozen: false, ctx: null };
+  }
+
+  /** Vẽ hiệu ứng choáng, thiêu đốt, làm chậm và lơ lửng trọng lực thấp trên kẻ địch. */
+  private drawEnemyStatuses(sim: BattleSim, dtVis: number): void {
+    const g = this.statusGfx;
+    g.clear();
+    if (this.phase === 'deploy') return;
+    const moon = sim.isMoonDomainActive();
+    for (const e of sim.enemies()) {
+      if (!e.alive) continue;
+      const eh = this.enemyHeight(e);
+      // 1) Lơ lửng giảm trọng lực hoặc làm chậm: vòng ánh trăng xanh ngọc dưới chân
+      if (moon || sim.time < e.slowedUntil) {
+        const pulse = 0.5 + 0.25 * Math.sin(this.vis * 0.01 + e.id);
+        g.lineStyle(2.2, 0x4fd1c5, pulse);
+        g.strokeEllipse(e.x, e.y + 2, 58, 18);
+      }
+      // 2) Thiêu đốt (Bá Vương Trảm): vòng lửa đỏ cam + tàn lửa bốc lên
+      if (sim.time < e.burnUntil) {
+        g.lineStyle(2.4, 0xff5a28, 0.65 + 0.2 * Math.sin(this.vis * 0.018 + e.id));
+        g.strokeEllipse(e.x, e.y + 2, 54, 16);
+        if (!this.fx.reduced && Math.random() < dtVis * 0.018) {
+          this.fx.spark(e.x + (Math.random() - 0.5) * 24, e.y - eh * 0.45, 'R', 0.45, 1);
+        }
+      }
+      // 3) Choáng (Ma Thần Giáng Thế): 3 ngôi sao vàng quay quanh đỉnh đầu
+      if (sim.time < e.stunnedUntil) {
+        const cy = e.y - eh - 26;
+        for (let k = 0; k < 3; k++) {
+          const ang = this.vis * 0.008 + (k * Math.PI * 2) / 3;
+          const sx = e.x + Math.cos(ang) * 22;
+          const sy = cy + Math.sin(ang) * 6;
+          g.fillStyle(0xffde6a, 0.95).fillCircle(sx, sy, 3.5);
+          g.lineStyle(1.2, 0xc8322b, 0.85).strokeCircle(sx, sy, 4.5);
+        }
+      }
+    }
   }
 
   /** Chiều cao hiển thị của đối thủ (px thế giới), dùng cho thanh máu và số sát thương. */
@@ -681,9 +904,10 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private drawEnemy(e: Unit, heroFrozen: boolean): void {
+    const moonLift = e.alive && this.moonAlpha > 0.05 ? this.moonAlpha * (10 + 5 * Math.sin(this.vis / 250 + e.id * 1.7)) : 0;
     const fid = forestIdOf(e.look);
     if (fid && SheetRig.available(fid)) {
-      this.drawSheetEnemy(e, fid);
+      this.drawSheetEnemy(e, fid, moonLift);
       return;
     }
     let rig = this.enemyRigs.get(e.id);
@@ -699,7 +923,7 @@ export class ArenaScene extends Phaser.Scene {
     rig.update({
       look: e.look,
       x: e.x,
-      y: e.y,
+      y: e.y - moonLift,
       facing: e.facing,
       time: this.vis + e.id * 137,
       moving: e.moving,
@@ -711,7 +935,7 @@ export class ArenaScene extends Phaser.Scene {
     });
   }
 
-  private drawSheetEnemy(e: Unit, fid: ForestUnitId): void {
+  private drawSheetEnemy(e: Unit, fid: ForestUnitId, moonLift = 0): void {
     // Tranh vừa tải xong giữa chừng: bỏ hình tạm đang vẽ.
     const temp = this.enemyRigs.get(e.id);
     if (temp) {
@@ -728,7 +952,7 @@ export class ArenaScene extends Phaser.Scene {
     const knock = kAge < 520 ? 34 * Math.sin(Math.min(1, kAge / 520) * Math.PI) * (kAge < 260 ? 1 : 0.6) : 0;
     rig.update({
       x: e.x,
-      y: e.y,
+      y: e.y - moonLift,
       facing: e.facing,
       time: this.vis + e.id * 137,
       moving: e.moving,
@@ -736,7 +960,6 @@ export class ArenaScene extends Phaser.Scene {
       attackT: a?.kind === 'enemyPunch' ? this.vis - a.start : -1,
       skill: a?.kind === 'enemySkill' && a.skill ? { id: a.skill, t: this.vis - a.start, duration: a.end - a.start } : null,
       hurtAge: this.vis - e.hurtAt,
-      // Động tác xuất hiện chỉ chạy khi trận bắt đầu; lúc chuẩn bị quái đứng chờ sẵn.
       spawnT: this.phase === 'deploy' ? 1e9 : this.vis,
       deadT: e.alive ? 0 : this.vis - (this.deadAt.get(e.id) ?? this.vis),
       knock,
@@ -779,7 +1002,28 @@ export class ArenaScene extends Phaser.Scene {
           const att = sim.unit(e.attacker)!;
           const tgt = sim.unit(e.target)!;
           const top = tgt.y - (tgt.team === 'hero' ? this.heroHeight(tgt) : this.enemyHeight(tgt));
-          if (att.team === 'hero' && this.heroId === 'wukong') {
+          if (att.team === 'hero' && isSheetHero(this.heroId)) {
+            const k = e.kind;
+            const isMoon = this.heroId === 'chucuoi';
+            if (k === 'moonDot') {
+              // Cột sáng ánh trăng giáng xuống kẻ địch mỗi giây trong Lãnh Địa Mặt Trăng
+              this.fx.sheetBurst(HERO_VFX_KEYS.chucuoiPillar, 15, 22, tgt.x, tgt.y + 8, 220, { ground: true });
+              this.fx.number(tgt.x + (Math.random() - 0.5) * 18, top - 4, formatNumber(e.damage), 'shield');
+            } else if (k === 'lubuBurn') {
+              this.fx.spark(tgt.x, tgt.y - 72 * BASE, 'R', 0.65, 1);
+              this.fx.number(tgt.x + (Math.random() - 0.5) * 18, top - 4, `${formatNumber(e.damage)} cháy`, 'normal');
+            } else {
+              this.fx.spark(tgt.x, tgt.y - 90 * BASE, isMoon ? 'L' : 'R', k === 'lubuSkill3' ? 1.8 : 1.05, att.facing);
+              if (k === 'lubuSkill1' || k === 'lubuSkill3' || k === 'chucuoiSkill2') {
+                this.knockAt.set(tgt.id, this.vis);
+              }
+              const big = k === 'lubuSkill3' || k === 'chucuoiSkill3' || k === 'lubuSkill2' || k === 'chucuoiSkill2';
+              const suffix = k === 'lubuSkill3' ? ' · Choáng' : k === 'chucuoiSkill2' ? ' · Chậm' : '';
+              this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, `${formatNumber(e.damage)}${suffix}`, big ? 'big' : 'normal');
+              if (big) sfx.boom();
+              else sfx.punch(isMoon ? 'L' : 'R', 'cross');
+            }
+          } else if (att.team === 'hero' && this.heroId === 'wukong') {
             const k = e.kind;
             if (k === 'staff' || k === 'cloud' || k === 'spin' || k === 'slam' || k === 'havoc') {
               this.wkPerf.hit(this.wkCtx(sim, att), { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y }, k, !!e.crit);
@@ -814,6 +1058,25 @@ export class ArenaScene extends Phaser.Scene {
             sfx.enemyHit();
             if (e.absorbed > 0) this.fx.number(tgt.x, top - 4, `-${e.absorbed}`, 'shield');
             if (e.damage - e.absorbed > 0) this.fx.number(tgt.x + 14, top + 10, `-${e.damage - e.absorbed}`, 'enemy');
+          }
+          break;
+        }
+        case 'heroSkill': {
+          this.playHeroSkillFx(e);
+          break;
+        }
+        case 'heroHeal': {
+          const u = sim.unit(e.unit);
+          if (u && e.amount > 0) {
+            this.fx.groundRing(u.x, u.y + 2, 1.1, 0x4fd1c5, 0, 0.8);
+            this.fx.number(u.x, u.y - this.heroHeight(u) - 8, `+${formatNumber(e.amount)}`, 'heal');
+          }
+          break;
+        }
+        case 'moonDomain': {
+          if (e.on) {
+            sfx.shield(true);
+            shakeScreen(this, SHAKE_PX.medium, 140);
           }
           break;
         }
@@ -867,6 +1130,101 @@ export class ArenaScene extends Phaser.Scene {
           break;
         default:
           break;
+      }
+    }
+  }
+
+  private playHeroSkillFx(e: Extract<BattleEvent, { type: 'heroSkill' }>): void {
+    if (e.heroId === 'lubu') {
+      if (e.slot === 1) {
+        // Xích Thố Đột Kích: vệt thương đỏ rực xuyên tuyến + bụi lửa
+        sfx.whoosh();
+        this.fx.groundRing(e.x, e.y + 2, 1.2, 0xc8322b, 0, 0.85);
+        this.fx.dust(e.x, e.y, this.fx.reduced ? 3 : 7, 1.1, e.facing);
+        this.fx.trail(e.x, e.y - 68, e.toX + e.facing * 50, e.toY - 68, 'R', 1.5);
+        shakeScreen(this, SHAKE_PX.light, 110);
+      } else if (e.slot === 2) {
+        // Bá Vương Trảm: sóng trăng khuyết lửa (vfx_lubu_crescent_4x4) phóng rộng về trước
+        sfx.whoosh();
+        this.fx.groundRing(e.x + e.facing * 24, e.y + 2, 1.55, 0xff5a28, LUBU_TUNING.bavuong.slashAt - 80, 0.9);
+        this.fx.travelingSheetWave(
+          HERO_VFX_KEYS.lubuCrescent,
+          15,
+          22,
+          e.x + e.facing * 56,
+          e.y - 74,
+          e.toX,
+          255,
+          e.facing,
+          { delay: 210, blend: Phaser.BlendModes.SCREEN },
+        );
+        shakeScreen(this, SHAKE_PX.medium, 130);
+      } else if (e.slot === 3) {
+        // Ma Thần Giáng Thế: tụ hắc-huyết khí -> nhảy cao -> nện xuống kích nổ vfx_lubu_ultimate_4x4
+        sfx.roar();
+        this.fx.groundRing(e.x, e.y + 2, 1.8, 0xc8322b, 0, 0.95);
+        this.fx.dust(e.x, e.y, this.fx.reduced ? 4 : 9, 1.25, 0);
+        const slamDelay = LUBU_TUNING.mathan.slamAt - 60;
+        this.fx.sheetBurst(HERO_VFX_KEYS.lubuUltimate, 15, 20, e.toX, e.toY + 12, 370, {
+          delay: slamDelay,
+          ground: true,
+          blend: Phaser.BlendModes.SCREEN,
+        });
+        this.fx.groundRing(e.toX, e.toY + 2, 2.5, 0xff4b2b, LUBU_TUNING.mathan.slamAt, 0.95);
+        this.time.delayedCall(LUBU_TUNING.mathan.slamAt, () => {
+          if (!this.sys.isActive()) return;
+          sfx.boom();
+          sfx.rumble();
+          if (!this.fx.reduced) this.fx.rocks(e.toX, e.toY, 9, e.facing, 1.15);
+          shakeScreen(this, SHAKE_PX.heavy, 165);
+        });
+      }
+      return;
+    }
+
+    if (e.heroId === 'chucuoi') {
+      if (e.slot === 1) {
+        // Nguyệt Ảnh Lướt: vệt trăng ngọc lam lướt nhanh + lá đa bay theo
+        sfx.whoosh();
+        this.fx.groundRing(e.x, e.y + 2, 1.15, 0x4fd1c5, 0, 0.85);
+        this.fx.trail(e.x, e.y - 64, e.toX + e.facing * 45, e.toY - 64, 'L', 1.35);
+        for (let i = 0; i < (this.fx.reduced ? 2 : 5); i++) {
+          this.fx.banyanLeaf(e.x + (e.toX - e.x) * (i / 5), e.y - 54, e.facing * 35, 36, 900);
+        }
+      } else if (e.slot === 2) {
+        // Trảm Cành Đa: sóng ánh trăng lá đa (vfx_chucuoi_crescent_4x4) toả rộng hình quạt
+        sfx.whoosh();
+        this.fx.groundRing(e.x + e.facing * 20, e.y + 2, 1.5, 0x4fd1c5, 190, 0.88);
+        this.fx.travelingSheetWave(
+          HERO_VFX_KEYS.chucuoiCrescent,
+          15,
+          22,
+          e.x + e.facing * 52,
+          e.y - 72,
+          e.toX,
+          260,
+          e.facing,
+          { delay: 200, blend: Phaser.BlendModes.SCREEN },
+        );
+        for (let i = 0; i < (this.fx.reduced ? 3 : 8); i++) {
+          this.fx.banyanLeaf(
+            e.x + e.facing * (60 + i * 28),
+            e.y - 90 + (i % 3 - 1) * 26,
+            e.facing * (50 + Math.random() * 40),
+            65 + Math.random() * 40,
+            1300,
+          );
+        }
+        shakeScreen(this, SHAKE_PX.light, 120);
+      } else if (e.slot === 3) {
+        // Cây Đa Lên Trăng: phát vfx_chucuoi_moon_ascension_4x4 ở giữa chiến trường
+        sfx.roar();
+        this.fx.groundRing(e.x, e.y + 2, 1.9, 0xffd76a, 0, 0.9);
+        this.fx.groundRing(e.toX, e.toY + 2, 2.7, 0x4fd1c5, 160, 0.85);
+        this.fx.sheetBurst(HERO_VFX_KEYS.chucuoiAscension, 15, 14, e.toX, e.toY + 24, 430, {
+          ground: true,
+          blend: Phaser.BlendModes.SCREEN,
+        });
       }
     }
   }

@@ -1,5 +1,6 @@
 import { TROOP_DEFS } from '../config/army';
 import { BUILDING_LIST, buildingImageUrl } from '../config/buildings';
+import { CIVS } from '../config/civilizations';
 import { HEROES } from '../config/heroes';
 
 /**
@@ -30,6 +31,12 @@ export function preloadHeroArt(): Promise<void> {
       if (b.tiers[1]) urls.add(buildingImageUrl(b.tiers[1]));
     } else if (b.id !== 'wall') {
       urls.add(buildingImageUrl(b.texture));
+    }
+  }
+  for (const c of Object.values(CIVS)) {
+    if (c.townhallPrefix) {
+      urls.add(buildingImageUrl(`${c.townhallPrefix}_t1`));
+      urls.add(buildingImageUrl(`${c.townhallPrefix}_t2`));
     }
   }
   for (const t of TROOP_DEFS) {

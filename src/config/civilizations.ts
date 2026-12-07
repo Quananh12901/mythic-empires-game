@@ -3,7 +3,7 @@
  * Thêm nền văn minh mới: thêm mục vào CIVS, gán `civ` cho tướng trong heroes.ts và cho lính trong army.ts.
  */
 
-export type CivId = 'hoaquason' | 'longtoc';
+export type CivId = 'hoaquason' | 'longtoc' | 'tamquoc' | 'nguyettoc';
 
 export interface CivDef {
   id: CivId;
@@ -17,6 +17,8 @@ export interface CivDef {
   troopResource: 'wood' | 'stone';
   /** Màu nhấn trên giao diện. */
   color: string;
+  /** Tiền tố texture Nhà chính 5 bậc riêng (mặc định dùng `townhall_t1..5`). */
+  townhallPrefix?: string;
 }
 
 export const CIVS: Record<CivId, CivDef> = {
@@ -36,7 +38,25 @@ export const CIVS: Record<CivId, CivDef> = {
     troopResource: 'stone',
     color: '#d9644a',
   },
+  tamquoc: {
+    id: 'tamquoc',
+    name: 'Tam Quốc',
+    motto: 'Thời đại anh hùng tranh bá. Chiến tướng xung phong, tinh binh phá trận.',
+    troopName: 'Tinh binh',
+    troopResource: 'stone',
+    color: '#c8322b',
+    townhallPrefix: 'tamquoc_townhall',
+  },
+  nguyettoc: {
+    id: 'nguyettoc',
+    name: 'Nguyệt Tộc',
+    motto: 'Cư dân Quảng Hàn Cung dưới gốc đa thần. Ánh trăng thanh tẩy và khống chế chiến trường.',
+    troopName: 'Nguyệt binh',
+    troopResource: 'wood',
+    color: '#4fd1c5',
+    townhallPrefix: 'nguyettoc_townhall',
+  },
 };
 
 /** Thứ tự hiện các nền văn minh trên giao diện. */
-export const CIV_ORDER: CivId[] = ['hoaquason', 'longtoc'];
+export const CIV_ORDER: CivId[] = ['hoaquason', 'longtoc', 'tamquoc', 'nguyettoc'];

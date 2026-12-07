@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
+import { preloadSheetHero } from '../battle/HeroSheetRig';
 import { probeForestSheets } from '../battle/SheetRig';
-import { BUILDING_LIST, buildingImageUrl, SCAFFOLD_STAGES } from '../config/buildings';
+import { allBuildingTextureKeys, buildingImageUrl } from '../config/buildings';
 import { RESOURCE_INFO } from '../config/resources';
 import { preloadKaelFrames, villageFrames } from '../heroes/kaelArt';
 import { preloadWukongFrames, wukongVillageFrames } from '../heroes/wukongArt';
@@ -24,18 +25,13 @@ export class BootScene extends Phaser.Scene {
     });
 
     this.load.image('map', 'assets/map.jpg');
-    const keys = new Set<string>();
-    for (const def of BUILDING_LIST) {
-      if (def.id === 'wall') continue;
-      keys.add(def.texture);
-      def.tiers?.forEach((k) => keys.add(k));
-    }
-    SCAFFOLD_STAGES.forEach((k) => keys.add(k));
-    for (const key of keys) this.load.image(key, buildingImageUrl(key));
+    for (const key of allBuildingTextureKeys()) this.load.image(key, buildingImageUrl(key));
     for (const r of Object.values(RESOURCE_INFO)) this.load.image(`icon-${r.id}`, r.icon);
-    // Kael đi dạo trong làng: chỉ tải tư thế đứng và chuỗi chạy (khung trận đấu tải khi vào đấu trường).
+    // Tướng đi dạo trong làng: chỉ tải các tấm đứng chờ và chạy theo bậc (khung kỹ năng tải khi vào đấu trường).
     preloadKaelFrames(this, villageFrames());
     preloadWukongFrames(this, wukongVillageFrames());
+    preloadSheetHero(this, 'lubu', [1, 2, 3, 4, 5], false);
+    preloadSheetHero(this, 'chucuoi', [1, 2, 3, 4, 5], false);
   }
 
   create(): void {

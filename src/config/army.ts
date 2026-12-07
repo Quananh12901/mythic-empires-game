@@ -3,14 +3,30 @@ import { CIVS, type CivId } from './civilizations';
 import { HEROES, type HeroId } from './heroes';
 
 /** Mã ổn định của từng loại lính, dùng làm khoá trong bản lưu. Đừng đổi khi đã phát hành. */
-export type TroopId = 'khienhau' | 'chienhau' | 'daohau' | 'linhhau' | 'longve' | 'longtrao' | 'hoalong' | 'longphapsu';
+export type TroopId =
+  | 'khienhau'
+  | 'chienhau'
+  | 'daohau'
+  | 'linhhau'
+  | 'longve'
+  | 'longtrao'
+  | 'hoalong'
+  | 'longphapsu'
+  | 'thuanbinh'
+  | 'thuongbinh'
+  | 'liennothu'
+  | 'quansu'
+  | 'codahove'
+  | 'thongockiem'
+  | 'nguyetcungthu'
+  | 'tiennuquanghan';
 
 /** Chỉ số gốc ở cấp 1. Độc lập với tướng: lính mạnh lên nhờ cấp của chính nó. */
 export interface TroopBaseStats {
   hp: number;
   atk: number;
   def: number;
-  /** Máu hồi mỗi lần thi triển (chỉ Linh Hầu). */
+  /** Máu hồi mỗi lần thi triển (Linh Hầu, Quân Sư, Tiên Nữ Quảng Hàn). */
   heal: number;
 }
 
@@ -186,6 +202,128 @@ export const TROOP_DEFS: readonly TroopDef[] = [
     cooldownMs: 1400,
     weakenMs: 2300,
   },
+  {
+    kind: 8,
+    id: 'thuanbinh',
+    civ: 'tamquoc',
+    name: 'Thuẫn Binh',
+    role: 'Đỡ đòn',
+    color: 0xc8322b,
+    base: { hp: 610, atk: 24, def: 46, heal: 0 },
+    summon: { gold: 60, stone: 40 },
+    guardShare: 0.5,
+    taunt: true,
+    melee: true,
+    windupMs: 340,
+    actionMs: 580,
+    cooldownMs: 1400,
+  },
+  {
+    kind: 9,
+    id: 'thuongbinh',
+    civ: 'tamquoc',
+    name: 'Trường Thương',
+    role: 'Đột kích',
+    color: 0xe85a3c,
+    base: { hp: 330, atk: 47, def: 19, heal: 0 },
+    summon: { gold: 70, stone: 25 },
+    guardShare: 0.2,
+    melee: true,
+    windupMs: 320,
+    actionMs: 560,
+    cooldownMs: 1120,
+  },
+  {
+    kind: 10,
+    id: 'liennothu',
+    civ: 'tamquoc',
+    name: 'Liên Nỏ Thủ',
+    role: 'Bắn nỏ',
+    color: 0xf09236,
+    base: { hp: 235, atk: 38, def: 10, heal: 0 },
+    summon: { gold: 75, stone: 30 },
+    guardShare: 0.2,
+    melee: false,
+    windupMs: 320,
+    actionMs: 580,
+    cooldownMs: 1260,
+  },
+  {
+    kind: 11,
+    id: 'quansu',
+    civ: 'tamquoc',
+    name: 'Quân Sư',
+    role: 'Hồi máu',
+    color: 0x62e6a4,
+    base: { hp: 245, atk: 0, def: 11, heal: 64 },
+    summon: { gold: 80, knowledge: 1 },
+    guardShare: 0.2,
+    melee: false,
+    windupMs: 340,
+    actionMs: 620,
+    cooldownMs: 2350,
+  },
+  {
+    kind: 12,
+    id: 'codahove',
+    civ: 'nguyettoc',
+    name: 'Cổ Đa Hộ Vệ',
+    role: 'Đỡ đòn',
+    color: 0x4fd1c5,
+    base: { hp: 640, atk: 23, def: 48, heal: 0 },
+    summon: { gold: 65, wood: 40 },
+    guardShare: 0.52,
+    taunt: true,
+    melee: true,
+    windupMs: 340,
+    actionMs: 580,
+    cooldownMs: 1420,
+  },
+  {
+    kind: 13,
+    id: 'thongockiem',
+    civ: 'nguyettoc',
+    name: 'Thỏ Ngọc Kiếm Sĩ',
+    role: 'Tốc kiếm',
+    color: 0x8ef6e4,
+    base: { hp: 295, atk: 32, def: 15, heal: 0 },
+    summon: { gold: 70, wood: 20 },
+    guardShare: 0.2,
+    melee: true,
+    windupMs: 250,
+    actionMs: 480,
+    cooldownMs: 720,
+  },
+  {
+    kind: 14,
+    id: 'nguyetcungthu',
+    civ: 'nguyettoc',
+    name: 'Nguyệt Cung Thủ',
+    role: 'Tên ánh trăng',
+    color: 0x63e2ff,
+    base: { hp: 235, atk: 39, def: 9, heal: 0 },
+    summon: { gold: 75, wood: 30 },
+    guardShare: 0.2,
+    melee: false,
+    windupMs: 320,
+    actionMs: 580,
+    cooldownMs: 1300,
+  },
+  {
+    kind: 15,
+    id: 'tiennuquanghan',
+    civ: 'nguyettoc',
+    name: 'Tiên Nữ Quảng Hàn',
+    role: 'Pháp sư & hồi máu',
+    color: 0xb6fff4,
+    base: { hp: 250, atk: 26, def: 11, heal: 36 },
+    summon: { gold: 85, knowledge: 1 },
+    guardShare: 0.2,
+    melee: false,
+    windupMs: 340,
+    actionMs: 620,
+    cooldownMs: 1650,
+  },
 ];
 
 export const TROOP_IDS: readonly TroopId[] = TROOP_DEFS.map((d) => d.id);
@@ -220,7 +358,7 @@ export function troopSummonCost(kind: number, level: number): Partial<Resources>
 }
 
 /**
- * Giá nâng từ `level` lên `level + 1`. Hầu binh tốn gỗ, Long binh tốn đá; từ cấp 4 cần thêm tri thức.
+ * Giá nâng từ `level` lên `level + 1`. Tài nguyên phụ lấy theo nền văn minh; từ cấp 4 cần thêm tri thức.
  * Trả null khi đã tối đa.
  */
 export function troopUpgradeCost(kind: number, level: number): Partial<Resources> | null {

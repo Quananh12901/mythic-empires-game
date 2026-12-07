@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heroesOfCiv } from '../src/config/heroes';
+import { HEROES, heroesOfCiv } from '../src/config/heroes';
 import { applyCiv, createDefaultSave, migrateV1, sanitizeHeroes, sanitizeV2 } from '../src/systems/SaveManager';
 
 const NOW = 1_700_000_000_000;
@@ -21,7 +21,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
     delete old.civ;
     const s = sanitizeV2(old, NOW)!;
     expect(s.civ).toBeNull();
-    expect(Object.keys(s.heroes.roster).sort()).toEqual(['kael', 'wukong']);
+    expect(Object.keys(s.heroes.roster).sort()).toEqual(Object.keys(HEROES).sort());
     expect(s.heroes.team[0]).toBe('kael');
   });
 

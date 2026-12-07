@@ -20,11 +20,12 @@ Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa c
 | `npm run dev` | Chạy máy chủ phát triển, tự tải lại khi sửa code |
 | `npm run build` | Kiểm tra kiểu TypeScript rồi đóng gói vào `dist/` |
 | `npm run preview` | Chạy thử bản đã đóng gói |
-| `npm run typecheck` | Chỉ kiểm tra kiểu TypeScript |
-| `npm test` | Chạy kiểm thử các hệ thống: lưới, công trình, lưu trữ, học tập, ranh giới bậc tiến hóa, chế độ nhà phát triển, tướng, combo, trận đấu, đường đi trong làng |
+| `npm run typecheck` | Chỉ kiểm tra kiểu TypeScript, cả trò chơi (`tsconfig.json`) lẫn máy chủ tài khoản (`tsconfig.server.json`) |
+| `npm test` | Chạy kiểm thử các hệ thống: lưới, công trình, lưu trữ, học tập, ranh giới bậc tiến hóa, chế độ nhà phát triển, tướng, combo, trận đấu, đường đi trong làng, tài khoản, chọn nền văn minh |
 | `npm run sprites` | Cắt lại sprite từ `assets-src/buildings.png` và ảnh 5 bậc Nhà chính (cần Python, Pillow, NumPy) |
 | `npm run buildings` | Tách nền đen và cắt tranh 5 bậc của 7 công trình, 5 giai đoạn giàn giáo, cắt 4 biểu tượng tài nguyên từ `assets-src/buildings/` và `assets-src/ui/` |
 | `npm run kael` | Cắt lại khung hình, chân dung và biểu tượng kỹ năng Kael từ `assets-src/Kael/Kael/`, ghi `src/config/kaelFrames.json` |
+| `npm run civpacks` | Tách nền và xuất WebP cho Tam Quốc (Lữ Bố, Nhà chính 5 bậc, lính) và Nguyệt Tộc (Chú Cuội, Nhà chính 5 bậc, 4 lính, VFX, nền Mặt Trăng) |
 
 ## Cách chơi
 
@@ -75,9 +76,53 @@ Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc s
 - Khi đang xây mới, công trình hiện giàn giáo theo tiến độ: 5 giai đoạn từ bãi đất trống tới gần xong (`scaffoldFor()` trong `config/buildings.ts`). Khi nâng cấp, công trình vẫn hiện tranh của mình kèm tia sáng.
 - Lên 50 cấp: đổi `MAX_LEVEL` thành 50. Tên bậc VI đến X và màu đã có sẵn. Điều kiện Nhà chính từ bậc VI tự tính theo công thức trong `evolution(tier)`.
 
+## Tài khoản
+
+Vào game phải đăng nhập. Lần đầu bấm Đăng ký để tạo tài khoản, sau đó chọn một nền văn minh. Tiến trình lưu theo tài khoản, đăng nhập ở máy khác vẫn chơi tiếp được.
+
+- Tên đăng nhập dài 3 đến 20 ký tự, gồm chữ không dấu, số, dấu chấm hoặc gạch dưới, không phân biệt hoa thường. Mật khẩu từ 6 ký tự.
+- Sai mật khẩu 8 lần liền thì tài khoản bị khoá đăng nhập 10 phút.
+- Phiên đăng nhập giữ 30 ngày trên trình duyệt. Nút Đăng xuất nằm trong Hồ sơ.
+- Chọn nền văn minh một lần, gắn với tài khoản và không đổi được. Chỉ có tướng và lính của phe đã chọn. Bắt đầu lại vẫn giữ phe cũ.
+- Máy đã có vương quốc chơi từ trước khi có tài khoản thì màn chọn phe hỏi có mang theo không. Chỉ tài khoản đầu tiên trên máy được mang theo. Tướng phe kia không theo sang, công trình, tài nguyên và cấp lính giữ nguyên.
+
+### Máy chủ
+
+Máy chủ là một hàm Netlify: `netlify/functions/api.mts` nhận mọi đường dẫn `/api/*` và lưu vào kho Netlify Blobs tên `mythic-accounts`. Phần xử lý nằm trong `server/accounts.ts`, viết không phụ thuộc Netlify để kiểm thử được (`tests/accounts.test.ts`).
+
+| Đường dẫn | Việc làm |
+| --- | --- |
+| `POST /api/register` | Tạo tài khoản, trả mã phiên |
+| `POST /api/login` | Đăng nhập, trả mã phiên |
+| `POST /api/logout` | Huỷ phiên |
+| `GET /api/me` | Kiểm tra phiên còn hạn |
+| `GET /api/save`, `PUT /api/save` | Đọc, ghi bản lưu của tài khoản |
+
+Mật khẩu băm bằng scrypt kèm muối riêng. Kho chỉ giữ mã băm sha256 của mã phiên, mã gốc chỉ trình duyệt giữ. Bản lưu cũ hơn bản trên máy chủ bị từ chối (409) để một thẻ trình duyệt mở từ lâu không ghi đè tiến trình mới.
+
+Trình duyệt giữ một bản sao ở khoá `mythicEmpires.save.v2.u.<tên>` để vào nhanh và chơi tiếp khi mất mạng. Khi đăng nhập, bản nào mới hơn (trên máy hay trên máy chủ) thì được dùng. Thay đổi được gửi lên sau khoảng 4 giây, và gửi ngay khi rời trang.
+
+### Chạy thử trên máy
+
+`npm run dev` không có máy chủ tài khoản nên chỉ chơi được bằng `?dev`. Muốn thử đăng nhập thì chạy:
+
+```powershell
+npx netlify-cli dev
+```
+
+rồi mở http://localhost:8890. Cấu hình ở `netlify.toml` (Vite chạy ở cổng 5180 để không đụng cổng 5173). `?dev&auth` bật đăng nhập trong chế độ nhà phát triển.
+
+### Đăng lên Netlify
+
+```powershell
+npx netlify-cli deploy --prod
+```
+
+Chạy trong thư mục `Mythic-Empires/`. Lệnh tự build theo `netlify.toml` và đăng cả hàm `/api`.
+
 ## Chế độ nhà phát triển
 
-Mở http://localhost:5173/?dev. Một thanh cam ghi Chế độ nhà phát triển hiện ở phía trên màn hình máy tính, hoặc ở góc dưới bên phải trên điện thoại. Bấm vào thanh để mở bảng công cụ.
+Mở http://localhost:5173/?dev. Chế độ này không cần đăng nhập và có đủ tướng của mọi phe. Một thanh cam ghi Chế độ nhà phát triển hiện ở phía trên màn hình máy tính, hoặc ở góc dưới bên phải trên điện thoại. Bấm vào thanh để mở bảng công cụ.
 
 Lần đầu vào, game chép bản lưu thật sang khoá `mythicEmpires.save.v2.dev`. Từ đó mọi thay đổi chỉ ghi vào khoá này. Khoá `mythicEmpires.save.v2` của bản chơi thật không bị ghi.
 
@@ -250,13 +295,16 @@ Do tranh gốc, không sửa được bằng cách cắt:
 
 Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh của tướng.
 
-| Nền văn minh | Tướng | Lính | Tài nguyên nâng cấp lính |
-| --- | --- | --- | --- |
-| Hoa Quả Sơn | Tôn Ngộ Không | Hầu binh: Khiên Hầu, Chiến Hầu, Đào Hầu, Linh Hầu | Vàng và gỗ |
-| Long Tộc | Kael | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
+| Nền văn minh | Tướng | Nhà chính 5 bậc | Lính | Tài nguyên nâng cấp lính |
+| --- | --- | --- | --- | --- |
+| Hoa Quả Sơn | Tôn Ngộ Không | Dùng chung | Hầu binh: Khiên Hầu, Chiến Hầu, Đào Hầu, Linh Hầu | Vàng và gỗ |
+| Long Tộc | Kael | Dùng chung | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
+| Tam Quốc (`#c8322b`) | Lữ Bố (5 bậc tiến hóa, 3 chiêu chủ động) | `tamquoc_townhall_t1..5` | Quân Tam Quốc: Thuẫn Binh, Trường Thương, Liên Nỏ Thủ, Quân Sư | Vàng và đá |
+| Nguyệt Tộc (`#4fd1c5`) | Chú Cuội (5 bậc tiến hóa, 3 chiêu chủ động + Lãnh Địa Mặt Trăng 6 giây) | `nguyettoc_townhall_t1..5` | Nguyệt binh: Cổ Đa Hộ Vệ, Thỏ Ngọc Kiếm Sĩ, Nguyệt Cung Thủ, Tiên Nữ Quảng Hàn | Vàng và gỗ |
 
 - Đại sảnh anh hùng nhóm tướng theo nền văn minh, hồ sơ tướng có nhãn nền văn minh. Bảng Quân đoàn chia lính theo nền văn minh.
 - Trong đấu trường, tướng chỉ gọi được lính cùng nền văn minh.
+- Mỗi tài khoản chọn một nền văn minh lúc tạo (xem phần Tài khoản). Trường `civ` trong bản lưu giữ lựa chọn này; `null` nghĩa là chưa chọn (bản lưu cũ, chế độ nhà phát triển) và có đủ tướng.
 - Dữ liệu ở `src/config/civilizations.ts`. Thêm tướng mới: khai báo `civ` trong `src/config/heroes.ts`. Thêm lính mới: khai báo `civ` trong `src/config/army.ts`. Kiểm thử ở `tests/civilizations.test.ts`.
 
 ## Quân đoàn và màn bảo vệ thành
@@ -461,6 +509,10 @@ Giai đoạn 3 thêm trường `heroes` (cấp, XP từng tướng và đội h�
 
 Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như `chienhau`, `hoalong`) và `bestStage`, màn bảo vệ thành cao nhất đã qua. Bản lưu cũ không có trường này nhận mọi lính cấp 1 và `bestStage` 0. Cấp hỏng bị kẹp trong 1 đến 30, khoá lạ bị bỏ.
 
+Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
+
+Từ khi có tài khoản, bản chơi trên Netlify lưu ở khoá `mythicEmpires.save.v2.u.<tên>` và trên máy chủ (xem phần Tài khoản). Khoá `mythicEmpires.save.v2` không còn được ghi, chỉ được đọc một lần khi tài khoản đầu tiên trên máy mang vương quốc cũ theo.
+
 Để thử nghiệm, dùng chế độ nhà phát triển ở trên thay vì sửa bản lưu thật.
 
 ## Câu hỏi học tập
@@ -507,6 +559,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Ưu tiên | Tài nguyên | Hiện đang dùng | Yêu cầu |
 | --- | --- | --- | --- |
 | Cao | Tường thành: một trụ và hai đoạn nối (hướng xuống phải, hướng xuống trái), 5 bậc | Khối đá vẽ bằng code, 5 màu đá theo bậc | PNG nền trong suốt, góc nhìn giống tranh công trình, mỗi đoạn chiếm 1 ô. Tấm `assets-src/buildings/wall_tiers.png` (06/12) vẽ mỗi bậc thành một pháo đài vuông nên không ghép thành đường tường liền được; cần vẽ lại theo trụ và đoạn nối |
+| Thấp | Nền màn đăng nhập và chọn nền văn minh | Nền xanh đậm vẽ bằng CSS và biểu tượng Nhà chính | Tranh phong cảnh 1920×1080, chừa khoảng giữa cho khung đăng nhập |
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
 | Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |
 | Cao | Đối thủ trong đấu trường | Bóng của Kael bậc V và Long Hóa nhuộm tím | Ít nhất 2 loại đối thủ, mỗi loại đứng chờ, chạy, đánh, trúng đòn, gục |

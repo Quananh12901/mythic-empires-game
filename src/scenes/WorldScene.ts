@@ -8,6 +8,7 @@ import { game } from '../core/GameContext';
 import type { BuildingInstance, GridPoint } from '../core/types';
 import { clampToGrid, footprintCenter, worldToGrid, worldToTile } from '../systems/iso';
 import { BuildingView } from '../world/BuildingView';
+import { activeKingdomCiv } from '../world/BuildingArt';
 import { CameraController } from '../world/CameraController';
 import { Effects } from '../world/Effects';
 import { GridOverlay } from '../world/GridOverlay';
@@ -127,7 +128,12 @@ export class WorldScene extends Phaser.Scene {
       bus.on('building:added', heroPath),
       bus.on('building:updated', heroPath),
       bus.on('building:removed', heroPath),
-      bus.on('hero:changed', () => this.syncWalkers()),
+      bus.on('hero:changed', () => {
+        this.syncWalkers();
+        for (const b of ctx.buildings.list()) {
+          if (b.type === 'townhall') this.views.get(b.id)?.sync(b);
+        }
+      }),
       bus.on('building:added', ({ building }) => {
         const v = this.addView(building);
         if (building.type === 'wall') this.refreshWallsAround(building.x, building.y);
@@ -156,7 +162,7 @@ export class WorldScene extends Phaser.Scene {
         const b = ctx.buildings.get(id);
         if (!b) return;
         const tier = tierOf(b.level);
-        const from = tier > 1 ? textureFor(b.type, b.level - LEVELS_PER_TIER) : undefined;
+        const from = tier > 1 ? textureFor(b.type, b.level - LEVELS_PER_TIER, activeKingdomCiv()) : undefined;
         this.playEvolution(id, tier, from);
       }),
       bus.on('building:taskComplete', ({ building }) => {

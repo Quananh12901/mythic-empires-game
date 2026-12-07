@@ -179,7 +179,9 @@ export function openHeroes(focus?: HeroId): void {
         ? h('p.hall-note', {}, 'Long Hóa mở ở cấp 100. Trong trận bấm để hóa rồng, bấm lại để trở về. Đây là trạng thái trong trận, không phải bậc thứ sáu.')
         : selected === 'wukong'
           ? h('p.hall-note', {}, `Đại Náo Thiên Cung gọi ${WUKONG_TUNING.dainao.count} phân thân ở lại ${WUKONG_TUNING.dainao.life / 1000} giây. Phân thân không bị đánh trúng và tan thành khói vàng khi hết giờ.`)
-          : null,
+          : selected === 'lubu'
+            ? h('p.hall-note', {}, 'Trong đấu trường, Lữ Bố có đủ 3 kỹ năng bấm chủ động (phím 1, 2, 3): Xích Thố Đột Kích đẩy lùi, Bá Vương Trảm thiêu đốt và Ma Thần Giáng Thế làm choáng diện rộng.')
+            : h('p.hall-note', {}, 'Trong đấu trường, Chú Cuội bấm chủ động 3 kỹ năng (phím 1, 2, 3). Tuyệt kỹ Cây Đa Lên Trăng đưa cả chiến trường lên Lãnh Địa Mặt Trăng trong 6 giây.'),
     );
 
     // Các bậc thức tỉnh

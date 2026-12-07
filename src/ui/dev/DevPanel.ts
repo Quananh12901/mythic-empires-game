@@ -1,6 +1,8 @@
 import { getDef } from '../../config/buildings';
+import { CIV_ORDER, CIVS, type CivId } from '../../config/civilizations';
 import { DEV_SAVE_KEY } from '../../config/constants';
 import { MAX_LEVEL, tierLabel, tierOf, tierRange, tierColor, TIER_NUMERALS } from '../../config/evolution';
+import { HEROES, heroesOfCiv, type HeroId } from '../../config/heroes';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import type { BuildingInstance } from '../../core/types';
@@ -244,6 +246,82 @@ export function setupDevPanel(parent: HTMLElement): void {
           render();
         },
       }),
+      ...(['lubu', 'chucuoi'] as HeroId[]).flatMap((hid) => {
+        const hd = HEROES[hid];
+        if (!ctx.heroes.get(hid)) return [];
+        return [
+          h('div.dev-sep', {}, `Tướng ${hd.name} (${CIVS[hd.civ].name})`),
+          h('p.dev-meta', {}, `${hd.name} cấp ${ctx.heroes.level(hid)}${ctx.heroes.leader() === hid ? ', đang dẫn đầu' : ''}`),
+          h(
+            'div.dev-row',
+            {},
+            button('Cho dẫn đầu', {
+              variant: 'ghost',
+              onClick: () => {
+                ctx.heroes.setTeamSlot(0, hid);
+                render();
+              },
+            }),
+            button('Đấu trường', {
+              variant: 'blue',
+              onClick: () => {
+                ctx.heroes.setTeamSlot(0, hid);
+                bus.emit('ui:enterArena');
+              },
+            }),
+            button('Bảo vệ thành', {
+              variant: 'gold',
+              onClick: () => {
+                ctx.heroes.setTeamSlot(0, hid);
+                bus.emit('ui:enterDefense', { stage: 1 });
+              },
+            }),
+          ),
+          h(
+            'div.dev-row',
+            {},
+            ...[1, 10, 21, 41, 61, 81, 100].map((lv) =>
+              button(String(lv), {
+                variant: 'ghost',
+                title: `Đặt ${hd.name} cấp ${lv}`,
+                onClick: () => {
+                  ctx.heroes.devSetLevel(hid, lv);
+                  render();
+                },
+              }),
+            ),
+          ),
+        ];
+      }),
+      h('div.dev-sep', {}, 'Nền văn minh (?dev)'),
+      h('p.dev-meta', {}, `Đang chọn: ${ctx.data.civ ? CIVS[ctx.data.civ].name : 'Tất cả phe (theo tướng dẫn đầu)'}`),
+      h(
+        'div.dev-row',
+        {},
+        button('Tất cả', {
+          variant: !ctx.data.civ ? 'gold' : 'ghost',
+          onClick: () => {
+            ctx.data.civ = null;
+            for (const hid of Object.keys(HEROES) as HeroId[]) {
+              if (!ctx.data.heroes.roster[hid]) ctx.data.heroes.roster[hid] = { level: 1, xp: 0 };
+            }
+            bus.emit('hero:changed', { id: 'team' });
+            render();
+          },
+        }),
+        ...CIV_ORDER.map((cid: CivId) =>
+          button(CIVS[cid].name, {
+            variant: ctx.data.civ === cid ? 'gold' : 'ghost',
+            onClick: () => {
+              ctx.data.civ = cid;
+              const lead = heroesOfCiv(cid)[0];
+              if (!ctx.data.heroes.roster[lead]) ctx.data.heroes.roster[lead] = { level: 1, xp: 0 };
+              ctx.heroes.setTeamSlot(0, lead);
+              render();
+            },
+          }),
+        ),
+      ),
       h('div.dev-sep', {}, 'Dữ liệu'),
       h('p.dev-meta', {}, `Đang ghi vào khoá ${DEV_SAVE_KEY}. Dữ liệu chơi thật không bị thay đổi.`),
       h(

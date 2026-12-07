@@ -2,6 +2,7 @@ import { buildingImageUrl, textureFor } from '../config/buildings';
 import { RESOURCE_INFO } from '../config/resources';
 import { RESOURCE_TYPES, type BuildingTypeId, type Resources } from '../core/types';
 import { formatCompact, formatNumber } from '../utils/format';
+import { activeKingdomCiv } from '../world/BuildingArt';
 import { h } from './dom';
 
 let wallThumb = '';
@@ -13,7 +14,7 @@ export function setWallThumb(url: string): void {
 /** Ảnh nhỏ của công trình cho giao diện. */
 export function buildingThumb(type: BuildingTypeId, level = 1): string {
   if (type === 'wall') return wallThumb;
-  return buildingImageUrl(textureFor(type, level));
+  return buildingImageUrl(textureFor(type, level, activeKingdomCiv()));
 }
 
 export function resourceIcon(type: keyof Resources, cls = 'res-icon'): HTMLImageElement {

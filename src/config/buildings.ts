@@ -1,4 +1,5 @@
 import type { BuildingTypeId, ResourceType, Resources } from '../core/types';
+import { CIVS, type CivId } from './civilizations';
 import {
   durability,
   levelCost,
@@ -312,12 +313,33 @@ export function buildingImageUrl(key: string): string {
   return `assets/buildings/${meta?.file ?? `${key}.png`}`;
 }
 
-/** Texture theo cấp: lấy tranh của bậc hiện tại, nếu chưa có thì bậc thấp hơn gần nhất. */
-export function textureFor(type: BuildingTypeId, level: number): string {
+/** Texture theo cấp: lấy tranh của bậc hiện tại (Nhà chính có bộ 5 bậc riêng theo nền văn minh nếu có). */
+export function textureFor(type: BuildingTypeId, level: number, civ?: CivId | null): string {
   const def = getDef(type);
   if (!def.tiers?.length) return def.texture;
   const tier = tierOf(level);
-  return def.tiers[Math.min(tier, def.tiers.length) - 1];
+  const idx = Math.min(tier, def.tiers.length) - 1;
+  if (type === 'townhall' && civ && CIVS[civ]?.townhallPrefix) {
+    return `${CIVS[civ].townhallPrefix}_t${idx + 1}`;
+  }
+  return def.tiers[idx];
+}
+
+/** Toàn bộ khoá texture của mọi công trình (kể cả Nhà chính riêng của các nền văn minh) để BootScene nạp sẵn. */
+export function allBuildingTextureKeys(): string[] {
+  const keys = new Set<string>();
+  for (const def of BUILDING_LIST) {
+    if (def.id === 'wall') continue;
+    keys.add(def.texture);
+    def.tiers?.forEach((k) => keys.add(k));
+  }
+  for (const c of Object.values(CIVS)) {
+    if (c.townhallPrefix) {
+      for (let t = 1; t <= 5; t++) keys.add(`${c.townhallPrefix}_t${t}`);
+    }
+  }
+  SCAFFOLD_STAGES.forEach((k) => keys.add(k));
+  return [...keys];
 }
 
 /** Bậc này có tranh riêng không (để giao diện nói rõ khi ngoại hình chưa đổi). */

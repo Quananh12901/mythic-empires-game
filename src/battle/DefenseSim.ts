@@ -1,5 +1,7 @@
-import { troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
+import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
+import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { LUBU_TUNING } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
 import {
   castleStats,
@@ -212,7 +214,7 @@ export class DefenseSim {
       !this.ended &&
       Number.isInteger(kind) &&
       kind >= 0 &&
-      kind <= 7 &&
+      kind < TROOP_DEFS.length &&
       this.time >= this.summonAt &&
       this.troops().length < DEFENSE_MAX_TROOPS
     );
@@ -223,7 +225,8 @@ export class DefenseSim {
     const def = troopDef(kind);
     const st = troopStats(kind, this.cfg.troopLevels?.[kind] ?? 1);
     const y = LANE_MID + (this.rand() - 0.5) * (FIELD.laneBottom - FIELD.laneTop) * 0.8;
-    const range = def.base.heal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;
+    const pureHeal = def.base.heal > 0 && def.base.atk === 0;
+    const range = pureHeal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;
     const u = this.add({
       side: 'ally',
       kind,
@@ -274,8 +277,15 @@ export class DefenseSim {
       speed: st.moveSpeed * COMMANDER.speedMult,
       range: st.range,
       cooldownMs: st.attackInterval,
-      // trúng đòn đúng lúc tay đấm hoặc gậy chạm đích trong hoạt ảnh đánh thường
-      windupMs: heroId === 'wukong' ? WUKONG_TUNING.basic.hitAt : SKILL_TUNING.basic.jabHitAt,
+      // trúng đòn đúng lúc vũ khí chạm đích trong hoạt ảnh đánh thường của từng tướng
+      windupMs:
+        heroId === 'wukong'
+          ? WUKONG_TUNING.basic.hitAt
+          : heroId === 'lubu'
+            ? LUBU_TUNING.basic.hitAt
+            : heroId === 'chucuoi'
+              ? CHUCUOI_TUNING.basic.hitAt
+              : SKILL_TUNING.basic.jabHitAt,
       actionMs: Math.min(COMMANDER.actionMs, st.attackInterval),
       aoeRadius: 0,
       weakenMs: 0,
@@ -444,7 +454,7 @@ export class DefenseSim {
 
   private weakestAlly(): DefenseUnit | undefined {
     return this.allies()
-      .filter((a) => a.hp < a.maxHp && a.heal === 0)
+      .filter((a) => a.hp < a.maxHp && !(a.heal > 0 && a.atk === 0))
       .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
   }
 
@@ -468,7 +478,7 @@ export class DefenseSim {
       const taunts = near.filter((a) => a.taunt);
       return this.nearest(u, taunts.length ? taunts : near) ?? null;
     }
-    if (u.heal) return this.weakestAlly() ?? null;
+    if (u.heal && u.atk === 0) return this.weakestAlly() ?? null;
     if (u.hero) {
       const limit = this.commanderLeashX();
       return this.nearest(u, this.enemies().filter((e) => e.x <= limit)) ?? null;
@@ -507,9 +517,10 @@ export class DefenseSim {
     } else {
       // không có việc: lính đánh về điểm tập kết, lính hồi máu theo sau tuyến đầu
       // tướng thống lĩnh đứng giữa, trước hàng lính một chút
-      const front = this.allies().filter((a) => !a.heal).sort((a, b) => b.x - a.x)[0];
-      goalX = u.hero ? this.commanderIdleX() : u.heal && front ? Math.max(FIELD.gateX + 60, front.x - 140) : FIELD.gateX + 150 + (u.id % 4) * 34;
-      goalY = u.hero ? LANE_MID : u.heal && front ? front.y : LANE_MID + ((u.id % 5) - 2) * 30;
+      const pureHealer = u.heal > 0 && u.atk === 0;
+      const front = this.allies().filter((a) => !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
+      goalX = u.hero ? this.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : FIELD.gateX + 150 + (u.id % 4) * 34;
+      goalY = u.hero ? LANE_MID : pureHealer && front ? front.y : LANE_MID + ((u.id % 5) - 2) * 30;
       inRange = false;
     }
 
@@ -551,11 +562,22 @@ export class DefenseSim {
     }
     const tgt = this.unit(u.target);
     if (!tgt || !tgt.alive) return;
-    if (u.heal) {
+    if (u.heal && u.atk === 0) {
       const amount = Math.min(tgt.maxHp - tgt.hp, u.heal);
       tgt.hp += amount;
       this.events.push({ type: 'heal', t: this.time, unit: u.id, target: tgt.id, amount, fromX: u.x, fromY: u.y, x: tgt.x, y: tgt.y });
       return;
+    }
+    if (u.heal > 0 && u.atk > 0) {
+      // Tiên Nữ Quảng Hàn: vừa tấn công tầm xa vừa hồi máu nhẹ cho đồng minh yếu nhất
+      const ally = this.weakestAlly();
+      if (ally) {
+        const amount = Math.min(ally.maxHp - ally.hp, u.heal);
+        ally.hp += amount;
+        if (amount > 0) {
+          this.events.push({ type: 'heal', t: this.time, unit: u.id, target: ally.id, amount, fromX: u.x, fromY: u.y, x: ally.x, y: ally.y });
+        }
+      }
     }
     let raw = u.atk;
     if (u.side === 'enemy' && u.weakenUntil > this.time) raw *= WEAKEN_ATK_MULT;

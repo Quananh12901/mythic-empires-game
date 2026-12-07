@@ -14,7 +14,8 @@
     "kael": "python tools/extract_kael.py",
     "wukong": "python tools/extract_wukong.py",
     "army": "python tools/extract_army.py && python tools/army_icons.py",
-    "forest": "python tools/extract_forest.py"
+    "forest": "python tools/extract_forest.py",
+    "civpacks": "python tools/extract_civ_packs.py"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",

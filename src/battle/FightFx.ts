@@ -227,11 +227,21 @@ export class FightFx {
    * Chế độ hoà màu Screen làm nền đen của tranh hiệu ứng trong suốt mà không cần tách nền.
    * `size` là bề rộng hiển thị (px thế giới); `ground` đặt đáy khung ở y thay vì tâm.
    */
-  sheetBurst(key: string, frames: number, fps: number, x: number, y: number, size: number, opts: { delay?: number; ground?: boolean; depth?: number; alpha?: number } = {}): void {
+  sheetBurst(
+    key: string,
+    frames: number,
+    fps: number,
+    x: number,
+    y: number,
+    size: number,
+    opts: { delay?: number; ground?: boolean; depth?: number; alpha?: number; flipX?: boolean; blend?: Phaser.BlendModes } = {},
+  ): void {
     if (!this.scene.textures.exists(key)) return;
-    const im = this.scene.add.image(x, y, key, '0').setBlendMode(Phaser.BlendModes.SCREEN);
+    this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const im = this.scene.add.image(x, y, key, 0).setBlendMode(opts.blend ?? Phaser.BlendModes.SCREEN);
     im.setOrigin(0.5, opts.ground ? 0.92 : 0.5).setDepth(opts.depth ?? this.depthTop);
-    im.setScale(size / Math.max(1, im.frame.width));
+    const s = size / Math.max(1, im.frame.width);
+    im.setScale(opts.flipX ? -s : s, s);
     const alpha = opts.alpha ?? 1;
     const life = (frames / fps) * 1000;
     this.add(
@@ -239,12 +249,65 @@ export class FightFx {
       life,
       (u) => {
         const f = Math.min(frames - 1, Math.floor(u * frames));
-        if (im.frame.name !== String(f)) im.setFrame(String(f));
+        if (String(im.frame.name) !== String(f)) im.setFrame(f);
         // Mờ dần ở hai khung cuối để không tắt cụt.
         im.setAlpha(alpha * Math.min(1, (1 - u) * (frames / 2)));
       },
       opts.delay ?? 0,
     );
+  }
+
+  /**
+   * Phóng sóng kiếm khí / trăng khuyết từ sprite sheet 4×4 bay dọc chiến trường (Bá Vương Trảm, Trảm Cành Đa).
+   * Dùng chế độ hoà trộn SCREEN / ADD để nền đen tự biến mất hoàn toàn và giữ ánh sáng rực rỡ.
+   */
+  travelingSheetWave(
+    key: string,
+    frames: number,
+    fps: number,
+    fromX: number,
+    y: number,
+    toX: number,
+    size: number,
+    facing: 1 | -1,
+    opts: { delay?: number; blend?: Phaser.BlendModes } = {},
+  ): void {
+    if (!this.scene.textures.exists(key)) return;
+    this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const im = this.scene.add.image(fromX, y, key, 0).setBlendMode(opts.blend ?? Phaser.BlendModes.ADD);
+    im.setOrigin(0.5, 0.5).setDepth(this.depthTop + 8);
+    const baseS = size / Math.max(1, im.frame.width);
+    const life = (frames / fps) * 1000;
+    this.add(
+      [im],
+      life,
+      (u) => {
+        const f = Math.min(frames - 1, Math.floor(u * frames));
+        if (String(im.frame.name) !== String(f)) im.setFrame(f);
+        const travel = 1 - Math.pow(1 - u, 1.8);
+        const curS = baseS * (0.85 + 0.3 * Math.sin(Math.min(1, u * 1.4) * Math.PI));
+        im.setPosition(fromX + (toX - fromX) * travel, y);
+        im.setScale(facing * curS, curS);
+        im.setAlpha(Math.min(1, (1 - u) * 3.2));
+      },
+      opts.delay ?? 0,
+    );
+  }
+
+  /** Hạt lá đa vàng rơi nhẹ lơ lửng trong Lãnh Địa Mặt Trăng. */
+  banyanLeaf(x: number, y: number, driftX: number, fallY: number, life = 1900): void {
+    const leaf = this.img('fx-shard', x, y, Math.random() < 0.65 ? 0xffd76a : 0xffeeb0, true, this.depthTop + 20);
+    const startRot = Math.random() * Math.PI * 2;
+    const sway = 14 + Math.random() * 18;
+    const phase = Math.random() * Math.PI * 2;
+    const sc = 0.28 + Math.random() * 0.2;
+    this.add([leaf], life, (u) => {
+      const fade = u < 0.15 ? u / 0.15 : u > 0.8 ? (1 - u) / 0.2 : 1;
+      leaf.setPosition(x + driftX * u + Math.sin(u * Math.PI * 3 + phase) * sway, y + fallY * u);
+      leaf.setScale(sc, sc * (0.55 + 0.45 * Math.abs(Math.cos(u * 5 + phase))));
+      leaf.setRotation(startRot + u * 2.8);
+      leaf.setAlpha(0.85 * fade);
+    });
   }
 
   groundRing(x: number, y: number, size: number, tint = GOLD, delay = 0, alpha = 0.9): void {

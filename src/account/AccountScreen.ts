@@ -43,9 +43,13 @@ export async function signIn(): Promise<StoredSession & { offline?: boolean }> {
       const me = await accountApi.me(stored.token);
       const s = { token: stored.token, username: me.username };
       sessionStore.write(s);
+      setLabel('Đang dựng vương quốc');
       return s;
     } catch (err) {
-      if (err instanceof ApiError && err.status === 0) return { ...stored, offline: true };
+      if (err instanceof ApiError && err.status === 0) {
+        setLabel('Đang dựng vương quốc');
+        return { ...stored, offline: true };
+      }
       sessionStore.clear();
     }
   }

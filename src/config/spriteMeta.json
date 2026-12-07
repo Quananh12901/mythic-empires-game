@@ -727,5 +727,145 @@
       848
     ],
     "file": "scaffold_t5.webp"
+  },
+  "tamquoc_townhall_t1": {
+    "width": 410,
+    "height": 314,
+    "anchorX": 205.6,
+    "anchorY": 309.0,
+    "baseWidth": 399.0,
+    "sheetBox": [
+      15,
+      70,
+      425,
+      384
+    ],
+    "file": "tamquoc_townhall_t1.webp"
+  },
+  "tamquoc_townhall_t2": {
+    "width": 410,
+    "height": 336,
+    "anchorX": 206.0,
+    "anchorY": 331.0,
+    "baseWidth": 400.0,
+    "sheetBox": [
+      433,
+      48,
+      843,
+      384
+    ],
+    "file": "tamquoc_townhall_t2.webp"
+  },
+  "tamquoc_townhall_t3": {
+    "width": 412,
+    "height": 362,
+    "anchorX": 207.7,
+    "anchorY": 357.0,
+    "baseWidth": 401.0,
+    "sheetBox": [
+      848,
+      22,
+      1260,
+      384
+    ],
+    "file": "tamquoc_townhall_t3.webp"
+  },
+  "tamquoc_townhall_t4": {
+    "width": 430,
+    "height": 370,
+    "anchorX": 215.8,
+    "anchorY": 365.0,
+    "baseWidth": 420.0,
+    "sheetBox": [
+      4,
+      447,
+      434,
+      817
+    ],
+    "file": "tamquoc_townhall_t4.webp"
+  },
+  "tamquoc_townhall_t5": {
+    "width": 438,
+    "height": 412,
+    "anchorX": 216.0,
+    "anchorY": 407.0,
+    "baseWidth": 420.0,
+    "sheetBox": [
+      439,
+      405,
+      877,
+      817
+    ],
+    "file": "tamquoc_townhall_t5.webp"
+  },
+  "nguyettoc_townhall_t1": {
+    "width": 411,
+    "height": 376,
+    "anchorX": 206.7,
+    "anchorY": 371.0,
+    "baseWidth": 400.0,
+    "sheetBox": [
+      14,
+      8,
+      425,
+      384
+    ],
+    "file": "nguyettoc_townhall_t1.webp"
+  },
+  "nguyettoc_townhall_t2": {
+    "width": 412,
+    "height": 332,
+    "anchorX": 206.8,
+    "anchorY": 327.0,
+    "baseWidth": 400.0,
+    "sheetBox": [
+      432,
+      52,
+      844,
+      384
+    ],
+    "file": "nguyettoc_townhall_t2.webp"
+  },
+  "nguyettoc_townhall_t3": {
+    "width": 427,
+    "height": 351,
+    "anchorX": 221.9,
+    "anchorY": 346.0,
+    "baseWidth": 401.0,
+    "sheetBox": [
+      834,
+      33,
+      1261,
+      384
+    ],
+    "file": "nguyettoc_townhall_t3.webp"
+  },
+  "nguyettoc_townhall_t4": {
+    "width": 430,
+    "height": 379,
+    "anchorX": 215.6,
+    "anchorY": 373.0,
+    "baseWidth": 418.0,
+    "sheetBox": [
+      4,
+      439,
+      434,
+      818
+    ],
+    "file": "nguyettoc_townhall_t4.webp"
+  },
+  "nguyettoc_townhall_t5": {
+    "width": 471,
+    "height": 454,
+    "anchorX": 215.9,
+    "anchorY": 448.0,
+    "baseWidth": 420.0,
+    "sheetBox": [
+      439,
+      364,
+      910,
+      818
+    ],
+    "file": "nguyettoc_townhall_t5.webp"
   }
 }

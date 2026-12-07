@@ -1,6 +1,9 @@
 import Phaser from 'phaser';
+import { isSheetHero, pickSheetHeroFrame, type SheetHeroId } from '../battle/HeroSheetRig';
 import { getDef } from '../config/buildings';
-import { formKey, heroTierOf, type HeroId } from '../config/heroes';
+import { CHUCUOI_TUNING } from '../config/chucuoi';
+import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
+import { LUBU_TUNING } from '../config/lubu';
 import { WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { game } from '../core/GameContext';
 import type { GridPoint } from '../core/types';
@@ -155,6 +158,10 @@ export class VillageHero {
       this.drawWukong();
       return;
     }
+    if (isSheetHero(this.heroId)) {
+      this.drawSheetHero(this.heroId);
+      return;
+    }
     const frame = this.moving ? runFrame(this.form, this.clock) : idleFrame(this.form, this.clock);
     const key = texKey(frame);
     if (!this.scene.textures.exists(key)) return;
@@ -199,5 +206,23 @@ export class VillageHero {
     const depth = (g.x + g.y) * 10 + 2;
     this.im.setDepth(depth);
     this.shadow.setPosition(this.x, this.y + 0.5).setScale(0.55, 0.55).setDepth(depth - 0.5);
+  }
+
+  private drawSheetHero(id: SheetHeroId): void {
+    const tier = heroTierOf(game().heroes.level(id) || 1, HEROES[id]);
+    const picked = pickSheetHeroFrame(id, tier, this.moving ? 'run' : 'idle', this.clock - this.since);
+    if (!this.scene.textures.exists(picked.texKey)) return;
+    this.scene.textures.get(picked.texKey).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    if (this.im.texture.key !== picked.texKey) this.im.setTexture(picked.texKey, picked.frame);
+    else if (String(this.im.frame.name) !== String(picked.frame)) this.im.setFrame(picked.frame);
+    const s = id === 'lubu' ? LUBU_TUNING.scale.village : CHUCUOI_TUNING.scale.village;
+    this.im.setOrigin(picked.meta.anchorX / picked.meta.fw, picked.meta.anchorY / picked.meta.fh);
+    this.im.setPosition(this.x, this.y);
+    this.im.setScale(s * this.facing, s);
+    this.im.setRotation(0);
+    const g = worldToGrid(this.x, this.y);
+    const depth = (g.x + g.y) * 10 + 2;
+    this.im.setDepth(depth);
+    this.shadow.setPosition(this.x, this.y + 0.5).setScale(0.58, 0.58).setDepth(depth - 0.5);
   }
 }

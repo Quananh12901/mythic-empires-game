@@ -43,7 +43,7 @@ interface TroopSlot {
 }
 
 export function preloadArmyAssets(scene: Phaser.Scene): void {
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < TROOP_DEFS.length; i++) {
     if (!scene.textures.exists(`troop-sheet-${i}`)) {
       scene.load.spritesheet(`troop-sheet-${i}`, `assets/army/troop_${i}.webp`, {
         frameWidth: META.cellW,
@@ -55,11 +55,19 @@ export function preloadArmyAssets(scene: Phaser.Scene): void {
   if (!scene.textures.exists('army-fire')) scene.load.image('army-fire', 'assets/army/fire.webp');
 }
 
+function civTintOfKind(kind: number): { flash: number; bar: number; ring: number } {
+  const civ = troopDef(kind).civ;
+  if (civ === 'hoaquason') return { flash: 0xffe29a, bar: 0x69e3a2, ring: 0xffd86b };
+  if (civ === 'longtoc') return { flash: 0xff9470, bar: 0xff8f5a, ring: 0xff5a36 };
+  if (civ === 'tamquoc') return { flash: 0xff8a7a, bar: 0xef5b4c, ring: 0xd9382e };
+  return { flash: 0x9efcf2, bar: 0x4fd1c5, ring: 0x64f5e8 };
+}
+
 /**
- * Hiển thị toàn bộ quân đoàn của Ngộ Không và Kael trên đấu trường:
+ * Hiển thị toàn bộ quân đoàn của cả 4 nền văn minh (Hoa Quả Sơn, Long Tộc, Tam Quốc, Nguyệt Tộc):
  * - Sprite riêng 28 khung cho từng nhân vật, giữ đúng điểm neo chân và nền trong suốt.
- * - Đạo cụ bay đồng bộ thời điểm tác động (trái đào bay theo cung, hồ lô hồi đúng đồng minh yếu nhất, luồng lửa Hỏa Long, ấn chú Long Pháp Sư).
- * - Hiệu ứng triệu hồi, đỡ đòn, trúng đòn và tan biến riêng cho hai phe.
+ * - Đạn bay đồng bộ thời điểm tác động (đào bay, hồ lô ngọc, lửa rồng, ấn chú, tên nỏ Tam Quốc, tên ánh trăng & cầu trăng Nguyệt Tộc).
+ * - Hiệu ứng triệu hồi, đỡ đòn, trúng đòn và tan biến riêng cho từng phe.
  */
 export class ArmyRenderer {
   private slots = new Map<number, TroopSlot>();
@@ -68,6 +76,7 @@ export class ArmyRenderer {
   private peachProj: Phaser.GameObjects.Image[] = [];
   private fireJets: Phaser.GameObjects.Image[] = [];
   private orbs: Phaser.GameObjects.Image[] = [];
+  private bolts: Phaser.GameObjects.Image[] = [];
 
   constructor(
     private scene: Phaser.Scene,
@@ -88,6 +97,7 @@ export class ArmyRenderer {
     this.peachProj.forEach((p) => p.setVisible(false));
     this.fireJets.forEach((p) => p.setVisible(false));
     this.orbs.forEach((p) => p.setVisible(false));
+    this.bolts.forEach((p) => p.setVisible(false));
     this.bars.clear();
     this.groundFx.clear();
   }
@@ -97,12 +107,10 @@ export class ArmyRenderer {
     this.bars.clear();
     this.groundFx.clear();
 
-    // 2. Tiêu thụ sự kiện hiển thị của quân đoàn (triệu hồi, va chạm, hồi máu, đỡ đòn, tan biến)
     for (const ev of sim.consumeTroopEvents()) {
       this.playEvent(ev, visTime);
     }
 
-    // 3. Vòng ấn chú làm yếu dưới chân địch bị Long Pháp Sư khắc ấn
     for (const e of sim.enemies()) {
       if (!e.alive) continue;
       const until = sim.weakened.get(e.id) ?? 0;
@@ -116,7 +124,6 @@ export class ArmyRenderer {
       }
     }
 
-    // 4. Dọn các slot lính không còn trong danh sách sống
     const aliveIds = new Set(sim.troops.map((u) => u.id));
     for (const [id, slot] of this.slots) {
       if (!aliveIds.has(id)) {
@@ -128,23 +135,22 @@ export class ArmyRenderer {
       }
     }
 
-    // 5. Vẽ từng đơn vị quân đoàn và đạn bay theo hành động
     let peachIdx = 0;
     let fireIdx = 0;
     let orbIdx = 0;
+    let boltIdx = 0;
 
     for (const u of sim.troops) {
       const slot = this.ensureSlot(u);
-      const m = META.troops[String(u.kind)];
+      const m = META.troops[String(u.kind)] ?? META.troops['0'];
+      const palette = civTintOfKind(u.kind);
       const sheetKey = `troop-sheet-${u.kind}`;
       const hasSheet = this.scene.textures.exists(sheetKey);
       const frame = pickTroopFrame(u, t);
 
-      // Nhịp xuất hiện khi mới triệu hồi (0..260ms)
       const age = Math.max(0, t - u.born);
       const pop = age < 260 ? 0.35 + 0.65 * (1 - Math.pow(1 - age / 260, 3)) : 1;
 
-      // Giật nhẹ khi đỡ đòn / trúng sát thương chia sẻ
       const hurtAge = t - u.hurtAt;
       const hurt = hurtAge >= 0 && hurtAge < 180 ? 1 - hurtAge / 180 : 0;
       const recoilX = -u.facing * hurt * 7;
@@ -162,14 +168,12 @@ export class ArmyRenderer {
         slot.sprite.setFlipX(u.facing < 0);
         slot.sprite.setScale(sx, sy);
       } else {
-        slot.sprite.setTexture(`army${u.kind}`);
         slot.sprite.setOrigin(0.5, 1);
         slot.sprite.setFlipX(u.facing < 0);
         slot.sprite.setDisplaySize(78 * pop, 78 * pop);
       }
       slot.sprite.setPosition(px, py).setDepth(u.y + 0.2).setVisible(true);
 
-      // Lớp sáng nháy nhẹ khi trúng đòn (không phủ trắng đặc)
       if (hurt > 0.04 && hasSheet) {
         slot.flash
           .setTexture(sheetKey, frame)
@@ -177,7 +181,7 @@ export class ArmyRenderer {
           .setFlipX(u.facing < 0)
           .setPosition(px, py)
           .setScale(sx, sy)
-          .setTint(u.kind < 4 ? 0xffe29a : 0xff9470)
+          .setTint(palette.flash)
           .setAlpha(hurt * 0.5)
           .setDepth(u.y + 0.25)
           .setVisible(true);
@@ -185,13 +189,12 @@ export class ArmyRenderer {
         slot.flash.setVisible(false);
       }
 
-      // Vòng khiên sáng khi Khiên Hầu / Long Vệ vừa đỡ đòn hộ tướng
       const blockAge = t - u.blockAt;
       if (blockAge >= 0 && blockAge < 260) {
         const bu = 1 - blockAge / 260;
         slot.guardGlow
           .setPosition(px + u.facing * 20, py - 34)
-          .setTint(u.kind === 0 ? 0xffd86b : 0xff5a36)
+          .setTint(palette.ring)
           .setScale(0.42 + (1 - bu) * 0.22, 0.55 + (1 - bu) * 0.25)
           .setAlpha(bu * 0.75)
           .setDepth(u.y + 0.3)
@@ -200,7 +203,6 @@ export class ArmyRenderer {
         slot.guardGlow.setVisible(false);
       }
 
-      // Bóng dưới mặt sàn
       slot.shadow
         .setPosition(px, u.y + 2)
         .setScale((m.flying ? 0.46 : 0.56) * pop, (m.flying ? 0.36 : 0.45) * pop)
@@ -208,15 +210,13 @@ export class ArmyRenderer {
         .setDepth(u.y - 0.8)
         .setVisible(true);
 
-      // Thanh máu gọn trên đầu hoặc dưới chân đơn vị
       const bw = 42;
       const bx = px - bw / 2;
       const by = u.y + 5;
       const hpRatio = Math.max(0, Math.min(1, u.hp / u.maxHp));
       this.bars.fillStyle(0x100d18, 0.82).fillRoundedRect(bx - 1, by - 1, bw + 2, 6, 2);
-      this.bars.fillStyle(u.kind < 4 ? 0x69e3a2 : 0xff8f5a, 1).fillRoundedRect(bx, by, bw * hpRatio, 4, 1.5);
+      this.bars.fillStyle(palette.bar, 1).fillRoundedRect(bx, by, bw * hpRatio, 4, 1.5);
 
-      // Đạn bay / luồng chiêu đồng bộ với pha ra chiêu trước mốc impact
       if (u.impact > t) {
         const def = troopDef(u.kind);
         const p = Math.max(0, Math.min(1, 1 - (u.impact - t) / def.windupMs));
@@ -224,7 +224,6 @@ export class ArmyRenderer {
         const muzY = py + (m.muzzleY - m.anchorY) * sy;
 
         if (u.kind === 2 && p > 0.28) {
-          // Đào Hầu: trái đào xoay bay theo cung parabol cao tới mục tiêu
           const uFlight = (p - 0.28) / 0.72;
           const tx = u.aimX;
           const ty = u.aimY - 48;
@@ -237,8 +236,8 @@ export class ArmyRenderer {
             .setRotation(uFlight * Math.PI * 2.4 * u.facing)
             .setDepth(Math.max(u.y, u.aimY) + 2)
             .setVisible(true);
-        } else if (u.kind === 3 && p > 0.25) {
-          // Linh Hầu: luồng ngọc lục bảo bay chính xác tới đồng minh yếu nhất
+        } else if ((u.kind === 3 || u.kind === 11) && p > 0.25) {
+          // Linh Hầu & Quân Sư: luồng linh khí xanh ngọc bay tới đồng minh yếu nhất
           const uFlight = (p - 0.25) / 0.75;
           const tx = u.aimX;
           const ty = u.aimY - 44;
@@ -247,13 +246,12 @@ export class ArmyRenderer {
           const orb = this.getOrb(orbIdx++);
           orb
             .setPosition(x, y)
-            .setTint(0x64ffab)
+            .setTint(u.kind === 3 ? 0x64ffab : 0x7effb2)
             .setScale(0.95 + 0.25 * Math.sin(uFlight * Math.PI))
             .setAlpha(0.92)
             .setDepth(Math.max(u.y, u.aimY) + 2)
             .setVisible(true);
         } else if (u.kind === 6 && p > 0.35) {
-          // Hỏa Long: luồng lửa rồng phóng thẳng xuống vùng mục tiêu
           const uFlight = (p - 0.35) / 0.65;
           const tx = u.aimX;
           const ty = u.aimY - 42;
@@ -268,7 +266,6 @@ export class ArmyRenderer {
             .setDepth(Math.max(u.y, u.aimY) + 3)
             .setVisible(true);
         } else if (u.kind === 7 && p > 0.3) {
-          // Long Pháp Sư: tia huyết tinh thể bay tới khắc ấn làm yếu địch
           const uFlight = (p - 0.3) / 0.7;
           const tx = u.aimX;
           const ty = u.aimY - 50;
@@ -282,6 +279,39 @@ export class ArmyRenderer {
             .setAlpha(0.95)
             .setDepth(Math.max(u.y, u.aimY) + 2)
             .setVisible(true);
+        } else if ((u.kind === 10 || u.kind === 14) && p > 0.28) {
+          // Liên Nỏ Thủ (tên lửa vàng đỏ) & Nguyệt Cung Thủ (tên ánh trăng ngọc lam)
+          const uFlight = (p - 0.28) / 0.72;
+          const tx = u.aimX;
+          const ty = u.aimY - 48;
+          const x = muzX + (tx - muzX) * uFlight;
+          const y = muzY + (ty - muzY) * uFlight - Math.sin(uFlight * Math.PI) * 10;
+          const ang = Math.atan2(ty - muzY, tx - muzX);
+          const bolt = this.getBolt(boltIdx++);
+          bolt
+            .setPosition(x, y)
+            .setOrigin(1, 0.5)
+            .setRotation(ang)
+            .setTint(u.kind === 14 ? 0x7efaff : 0xffb347)
+            .setScale(u.kind === 14 ? 0.55 : 0.44, u.kind === 14 ? 0.52 : 0.4)
+            .setAlpha(0.96)
+            .setDepth(Math.max(u.y, u.aimY) + 3)
+            .setVisible(true);
+        } else if (u.kind === 15 && p > 0.28) {
+          // Tiên Nữ Quảng Hàn: cầu phép ánh trăng bay tới kẻ địch
+          const uFlight = (p - 0.28) / 0.72;
+          const tx = u.aimX;
+          const ty = u.aimY - 48;
+          const x = muzX + (tx - muzX) * uFlight;
+          const y = muzY + (ty - muzY) * uFlight - Math.sin(uFlight * Math.PI) * 22;
+          const orb = this.getOrb(orbIdx++);
+          orb
+            .setPosition(x, y)
+            .setTint(0x9efcf2)
+            .setScale(0.92 + 0.28 * Math.sin(uFlight * Math.PI))
+            .setAlpha(0.95)
+            .setDepth(Math.max(u.y, u.aimY) + 2)
+            .setVisible(true);
         }
       }
     }
@@ -289,6 +319,7 @@ export class ArmyRenderer {
     for (let i = peachIdx; i < this.peachProj.length; i++) this.peachProj[i].setVisible(false);
     for (let i = fireIdx; i < this.fireJets.length; i++) this.fireJets[i].setVisible(false);
     for (let i = orbIdx; i < this.orbs.length; i++) this.orbs[i].setVisible(false);
+    for (let i = boltIdx; i < this.bolts.length; i++) this.bolts[i].setVisible(false);
   }
 
   private ensureSlot(u: TroopView): TroopSlot {
@@ -339,69 +370,86 @@ export class ArmyRenderer {
     return im;
   }
 
+  private getBolt(idx: number): Phaser.GameObjects.Image {
+    let im = this.bolts[idx];
+    if (!im) {
+      im = this.scene.add.image(0, 0, 'fx-streak').setBlendMode(Phaser.BlendModes.ADD);
+      this.bolts.push(im);
+    }
+    return im;
+  }
+
   private playEvent(ev: TroopVisualEvent, _visTime: number): void {
     switch (ev.type) {
       case 'summon': {
-        if (ev.kind < 4) {
-          // Triệu hồi phe Ngộ Không: khói vàng Cân Đẩu + vòng ngọc Hoa Quả Sơn
+        const civ = troopDef(ev.kind).civ;
+        if (civ === 'hoaquason') {
           this.fx.groundRing(ev.x, ev.y + 2, 1.05, 0xffd86b, 0, 0.85);
           this.fx.goldSmoke(ev.x, ev.y, 0.72);
-        } else {
-          // Triệu hồi phe Kael: vòng lửa hắc long + bụi nham thạch
+        } else if (civ === 'longtoc') {
           this.fx.groundRing(ev.x, ev.y + 2, 1.15, 0xff5a36, 0, 0.9);
           this.fx.dust(ev.x, ev.y, 4, 0.75, 0);
           this.fx.spark(ev.x, ev.y - 34, 'R', 0.7, 1);
+        } else if (civ === 'tamquoc') {
+          this.fx.groundRing(ev.x, ev.y + 2, 1.12, 0xd9382e, 0, 0.9);
+          this.fx.dust(ev.x, ev.y, 4, 0.7, 0);
+          this.spawnBurst(ev.x, ev.y - 34, 0xff7043, 5, 28, -24);
+        } else {
+          // Nguyệt Tộc: vòng ánh trăng xanh ngọc + tinh tú bay lên
+          this.fx.groundRing(ev.x, ev.y + 2, 1.15, 0x4fd1c5, 0, 0.9);
+          this.spawnBurst(ev.x, ev.y - 36, 0x9efcf2, 6, 30, -30);
         }
         break;
       }
       case 'heal': {
-        // Linh Hầu: vòng ngọc lục bảo + chữ hồi máu xanh ngay tại đồng minh yếu nhất được hồi!
         this.fx.groundRing(ev.x, ev.y + 2, 1.05, 0x64ffab, 0, 0.85);
         if (ev.amount > 0) this.fx.number(ev.x, ev.y - 76, `+${ev.amount}`, 'heal');
         this.spawnBurst(ev.x, ev.y - 42, 0x64ffab, 5, 28, -32);
         break;
       }
       case 'block': {
-        // Khiên Hầu / Long Vệ đỡ đòn hộ tướng
-        const col = ev.kind < 4 ? 0xffd86b : 0xff623d;
+        const col = civTintOfKind(ev.kind).ring;
         this.spawnBurst(ev.x, ev.y - 36, col, 4, 22, -10);
         break;
       }
       case 'dissolve': {
-        // Tan biến riêng cho hai phe (khói lông khỉ vàng vs tàn lửa vảy rồng)
         this.playDissolve(ev.kind, ev.x, ev.y, ev.facing);
         break;
       }
       case 'impact': {
         const def = TROOP_DEFS[ev.kind];
-        if (ev.kind === 0 || ev.kind === 4) {
-          // Khiên Hầu / Long Vệ húc khiên
-          this.fx.spark(ev.x - ev.facing * 8, ev.y - 46, ev.kind === 0 ? 'L' : 'R', 0.72, ev.facing);
-          this.fx.groundRing(ev.x, ev.y + 2, 0.75, def.color, 0, 0.65);
-        } else if (ev.kind === 1) {
-          // Chiến Hầu bổ gậy tre: vệt quét vàng xanh + tia va chạm
-          this.fx.trail(ev.fromX + ev.facing * 12, ev.fromY - 68, ev.x, ev.y - 44, 'R', 0.78);
+        if (def.taunt) {
+          this.fx.spark(ev.x - ev.facing * 8, ev.y - 46, def.civ === 'nguyettoc' ? 'L' : 'R', 0.72, ev.facing);
+          this.fx.groundRing(ev.x, ev.y + 2, 0.78, def.color, 0, 0.68);
+        } else if (ev.kind === 1 || ev.kind === 9) {
+          this.fx.trail(ev.fromX + ev.facing * 12, ev.fromY - 62, ev.x, ev.y - 44, 'R', 0.8);
           this.fx.spark(ev.x, ev.y - 46, 'R', 0.85, ev.facing);
         } else if (ev.kind === 2) {
-          // Đào Hầu: đào nổ bung cánh hoa hồng vàng
           this.spawnBurst(ev.x, ev.y - 48, 0xff88ac, 7, 34, -18);
           this.fx.spark(ev.x, ev.y - 48, 'R', 0.68, ev.facing);
         } else if (ev.kind === 5) {
-          // Long Trảo: hai vệt cào chéo đỏ thẫm
           this.fx.trail(ev.x - ev.facing * 26, ev.y - 68, ev.x + ev.facing * 18, ev.y - 28, 'R', 0.62);
           this.fx.trail(ev.x - ev.facing * 22, ev.y - 30, ev.x + ev.facing * 20, ev.y - 64, 'R', 0.58);
           this.fx.spark(ev.x, ev.y - 46, 'R', 0.75, ev.facing);
         } else if (ev.kind === 6) {
-          // Hỏa Long: bùng nổ lửa diện rộng 120px trên mọi mục tiêu trúng
           this.fx.groundRing(ev.x, ev.y + 2, 1.65, 0xff6e24, 0, 0.85);
           for (const hp of ev.hitPositions) {
             this.spawnBurst(hp.x, hp.y - 45, 0xff8822, 6, 42, -26);
             this.fx.spark(hp.x, hp.y - 46, 'R', 0.82, ev.facing);
           }
         } else if (ev.kind === 7) {
-          // Long Pháp Sư: bùng nổ huyết ấn làm yếu địch
           this.fx.groundRing(ev.x, ev.y + 2, 1.0, 0xed66ff, 0, 0.85);
           this.spawnBurst(ev.x, ev.y - 50, 0xed66ff, 6, 30, -16);
+        } else if (ev.kind === 10) {
+          this.fx.spark(ev.x, ev.y - 48, 'R', 0.78, ev.facing);
+        } else if (ev.kind === 13) {
+          // Thỏ Ngọc Kiếm Sĩ: song kiếm ánh trăng chém chéo
+          this.fx.trail(ev.x - ev.facing * 24, ev.y - 66, ev.x + ev.facing * 20, ev.y - 30, 'L', 0.65);
+          this.fx.trail(ev.x - ev.facing * 20, ev.y - 32, ev.x + ev.facing * 22, ev.y - 62, 'L', 0.6);
+          this.fx.spark(ev.x, ev.y - 46, 'L', 0.75, ev.facing);
+        } else if (ev.kind === 14 || ev.kind === 15) {
+          this.spawnBurst(ev.x, ev.y - 48, 0x7efaff, 6, 30, -18);
+          this.fx.spark(ev.x, ev.y - 48, 'L', 0.75, ev.facing);
         }
         break;
       }
@@ -432,16 +480,17 @@ export class ArmyRenderer {
   }
 
   private playDissolve(kind: number, x: number, y: number, facing: 1 | -1): void {
-    const m = META.troops[String(kind)];
+    const m = META.troops[String(kind)] ?? META.troops['0'];
     const sheetKey = `troop-sheet-${kind}`;
-    const isMonkey = kind < 4;
+    const civ = troopDef(kind).civ;
+    const tint = civTintOfKind(kind).ring;
     if (this.scene.textures.exists(sheetKey)) {
       const ghost = this.scene.add
         .sprite(x, y - (m.flying ? 26 : 0), sheetKey, 0)
         .setOrigin(m.anchorX / META.cellW, m.anchorY / META.cellH)
         .setFlipX(facing < 0)
         .setScale(DISPLAY_SCALE)
-        .setTint(isMonkey ? 0xffe082 : 0xff6e38)
+        .setTint(tint)
         .setBlendMode(Phaser.BlendModes.ADD)
         .setAlpha(0.85)
         .setDepth(y + 1);
@@ -456,12 +505,12 @@ export class ArmyRenderer {
         onComplete: () => ghost.destroy(),
       });
     }
-    if (isMonkey) {
+    if (civ === 'hoaquason') {
       this.fx.goldSmoke(x, y, 0.78);
       this.spawnBurst(x, y - 34, 0xffde73, 6, 32, -28);
     } else {
-      this.fx.groundRing(x, y + 2, 0.85, 0xff5528, 0, 0.7);
-      this.spawnBurst(x, y - 34, 0xff6b2b, 7, 34, -36);
+      this.fx.groundRing(x, y + 2, 0.85, tint, 0, 0.7);
+      this.spawnBurst(x, y - 34, tint, 7, 34, -36);
     }
   }
 
@@ -470,9 +519,11 @@ export class ArmyRenderer {
     this.peachProj.forEach((p) => p.destroy());
     this.fireJets.forEach((p) => p.destroy());
     this.orbs.forEach((p) => p.destroy());
+    this.bolts.forEach((p) => p.destroy());
     this.peachProj = [];
     this.fireJets = [];
     this.orbs = [];
+    this.bolts = [];
     this.bars.destroy();
     this.groundFx.destroy();
   }

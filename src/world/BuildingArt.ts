@@ -1,9 +1,22 @@
 import Phaser from 'phaser';
 import { getDef, textureFor } from '../config/buildings';
+import type { CivId } from '../config/civilizations';
+import { HEROES } from '../config/heroes';
 import spriteMeta from '../config/spriteMeta.json';
+import { game } from '../core/GameContext';
 import type { BuildingTypeId } from '../core/types';
 import { depthFor, footprintBottom, gridToWorld } from '../systems/iso';
 import { wallTextureKey } from './ProceduralTextures';
+
+/** Nền văn minh hiển thị cho Nhà chính: theo phe của tài khoản, hoặc theo tướng dẫn đầu trong ?dev. */
+export function activeKingdomCiv(): CivId | null {
+  try {
+    const ctx = game();
+    return ctx.data.civ ?? HEROES[ctx.heroes.leader()]?.civ ?? null;
+  } catch {
+    return null;
+  }
+}
 
 interface SpriteMeta {
   width: number;
@@ -28,7 +41,7 @@ export function spriteScale(type: BuildingTypeId, texture = getDef(type).texture
 
 /** Texture có sẵn trong scene cho công trình ở cấp này (bỏ qua tranh bậc chưa tải được). */
 export function buildingTexture(scene: Phaser.Scene, type: BuildingTypeId, level: number): string {
-  const key = textureFor(type, level);
+  const key = textureFor(type, level, activeKingdomCiv());
   return scene.textures.exists(key) ? key : getDef(type).texture;
 }
 

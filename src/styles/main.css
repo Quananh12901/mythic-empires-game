@@ -1677,9 +1677,9 @@ button.team-slot { cursor: pointer; }
 }
 .army-bar .army-list { flex-direction: row; margin-top: 0; gap: 6px; }
 .army-bar-status { font-size: 12px; font-weight: 800; color: var(--gold-200); padding: 0 4px 5px; position: sticky; left: 0; }
-.army-bar .army-btn { flex-direction: column; align-items: center; width: 86px; flex-shrink: 0; padding: 5px 4px; gap: 3px; text-align: center; position: relative; }
-.army-bar .army-btn-txt { align-items: center; }
-.army-bar .army-btn-txt strong { font-size: 11.5px; }
+.army-bar .army-btn { flex-direction: column; align-items: center; min-width: 98px; width: auto; flex-shrink: 0; padding: 5px 8px; gap: 3px; text-align: center; position: relative; }
+.army-bar .army-btn-txt { align-items: center; width: 100%; }
+.army-bar .army-btn-txt strong { font-size: 11.5px; white-space: nowrap; }
 .army-bar .army-lv { display: block; margin-left: 0; }
 .army-bar .army-cost .cost-row { justify-content: center; }
 .army-bar .army-btn kbd { position: absolute; top: 3px; right: 3px; padding: 2px 4px; font-size: 9.5px; }
@@ -1689,7 +1689,7 @@ button.team-slot { cursor: pointer; }
   .d-cmd { min-width: 0; flex: 1 1 auto; padding: 4px 8px 4px 4px; }
   .d-cmd img { width: 34px; height: 34px; }
   .army-bar { left: 8px; right: 8px; transform: none; max-width: none; }
-  .army-bar .army-btn { width: 78px; }
+  .army-bar .army-btn { min-width: 82px; width: auto; padding: 5px 6px; }
   .army-bar .army-btn .army-icon { width: 32px; height: 32px; }
   .army-bar .army-btn kbd { display: none; }
 }

@@ -10,7 +10,7 @@
 
 import type { CivId } from './civilizations';
 
-export type HeroId = 'kael' | 'wukong';
+export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi';
 export type SkillKind = 'basic' | 'auto' | 'mobility' | 'shield' | 'passive' | 'active' | 'ultimate' | 'transform';
 
 export interface SkillDef {
@@ -68,6 +68,8 @@ export const TEAM_SIZE = 5;
 
 const KAEL_DIR = 'assets/heroes/kael';
 const WUKONG_DIR = 'assets/heroes/wukong';
+const LUBU_DIR = 'assets/heroes/lubu';
+const CHUCUOI_DIR = 'assets/heroes/chucuoi';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   kael: {
@@ -197,6 +199,140 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'ultimate',
         icon: `${WUKONG_DIR}/skill_dainao.webp`,
         description: 'Tuyệt kỹ. Đủ 100 năng lượng thì bấm để gọi mây vàng và 3 phân thân trong 12 giây, rồi giáng gậy khổng lồ lên mọi đối thủ.',
+      },
+    ],
+  },
+  lubu: {
+    id: 'lubu',
+    name: 'Lữ Bố',
+    title: 'Chiến Thần Vô Song',
+    epithet: 'Phi Tướng Chiến Thần',
+    rarity: 'Thần Thoại',
+    role: 'Chiến thần đột kích',
+    civ: 'tamquoc',
+    personality: 'Kiêu hùng, dũng mãnh, áp đảo vạn quân',
+    tierNames: ['Võ Sinh Tịnh Châu', 'Phi Tướng Quân', 'Ôn Hầu Vô Song', 'Chiến Thần Xích Thố', 'Ma Thần Lữ Bố'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    base: { hp: 1280, atk: 92, def: 32, attackInterval: 820, moveSpeed: 165, range: 96 },
+    portrait: (tier) => `${LUBU_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    artTiers: [1, 2, 3, 4, 5],
+    lore: 'Chiến tướng mạnh nhất thời Tam Quốc, tay cầm Phương Thiên Họa Kích tung hoành giữa vạn quân. Đột kích xuyên tuyến, chém sóng trăng khuyết lửa thiêu đốt và giáng đòn Ma Thần làm choáng toàn bộ quân thù.',
+    skills: [
+      {
+        id: 'phuongthien',
+        name: 'Phương Thiên Họa Kích',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${LUBU_DIR}/skill_phuongthien.webp`,
+        description: 'Đánh thường quét Phương Thiên Họa Kích uy lực về phía trước.',
+      },
+      {
+        id: 'xichtho',
+        name: 'Xích Thố Đột Kích',
+        unlockLevel: 10,
+        kind: 'mobility',
+        icon: `${LUBU_DIR}/skill_xichtho.webp`,
+        description: 'Chiêu 1 chủ động. Lao nhanh về phía trước đâm xuyên Phương Thiên Họa Kích, gây sát thương lớn và đẩy lùi nhẹ kẻ địch. Hồi chiêu 5 giây.',
+      },
+      {
+        id: 'bavuong',
+        name: 'Bá Vương Trảm',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${LUBU_DIR}/skill_bavuong.webp`,
+        description: 'Chiêu 2 chủ động. Đứng trụ vung kích chém rộng phía trước, phóng sóng trăng khuyết lửa gây sát thương diện rộng và thiêu đốt kẻ địch trong 4 giây.',
+      },
+      {
+        id: 'chienthan',
+        name: 'Chiến Thần Giáp',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${LUBU_DIR}/skill_chienthan.webp`,
+        description: 'Khi máu dưới 65%, bùng phát hộ giáp hắc hỏa chặn sát thương bằng 20% máu tối đa trong 5,5 giây.',
+      },
+      {
+        id: 'mathan',
+        name: 'Ma Thần Giáng Thế',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${LUBU_DIR}/skill_mathan.webp`,
+        description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Tụ hắc-huyết khí, nhảy cao lên không trung rồi nện thẳng xuống mục tiêu, kích nổ cột huyết hỏa diện rộng và làm choáng địch 2,2 giây.',
+      },
+      {
+        id: 'vosong',
+        name: 'Vô Song Bá Khí',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${LUBU_DIR}/skill_vosong.webp`,
+        description: 'Nội tại thức tỉnh. Đòn đánh và kỹ năng của Lữ Bố xuyên 22% phòng thủ đối phương, đồng thời gây thêm 20% sát thương lên mục tiêu đang bị thiêu đốt hoặc choáng.',
+      },
+    ],
+  },
+  chucuoi: {
+    id: 'chucuoi',
+    name: 'Chú Cuội',
+    title: 'Quảng Hàn Nguyệt Đế',
+    epithet: 'Chủ Nhân Gốc Đa Thần',
+    rarity: 'Thần Thoại',
+    role: 'Đấu sĩ ánh trăng & Lãnh địa',
+    civ: 'nguyettoc',
+    personality: 'Điềm tĩnh, nhân hậu, uy nghiêm dưới trăng',
+    tierNames: ['Tiều Phu Gốc Đa', 'Người Giữ Cây Thần', 'Nguyệt Ảnh Chiến Sĩ', 'Quảng Hàn Hộ Pháp', 'Nguyệt Đế Chú Cuội'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    base: { hp: 1160, atk: 84, def: 29, attackInterval: 760, moveSpeed: 175, range: 92 },
+    portrait: (tier) => `${CHUCUOI_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    artTiers: [1, 2, 3, 4, 5],
+    lore: 'Người giữ rìu thần và gốc đa linh thiêng từ trần gian bay lên Quảng Hàn Cung. Lướt bóng trăng thanh thoát, phóng sóng lá đa khống chế và mở ra Lãnh Địa Mặt Trăng bao trùm cả chiến trường.',
+    skills: [
+      {
+        id: 'nguyetphu',
+        name: 'Nguyệt Phủ',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${CHUCUOI_DIR}/skill_nguyetphu.webp`,
+        description: 'Đánh thường vung Nguyệt Phủ chém dứt khoát vào mục tiêu phía trước.',
+      },
+      {
+        id: 'nguyetanh',
+        name: 'Nguyệt Ảnh Lướt',
+        unlockLevel: 10,
+        kind: 'mobility',
+        icon: `${CHUCUOI_DIR}/skill_nguyetanh.webp`,
+        description: 'Chiêu 1 chủ động. Lướt nhanh về phía trước chém Nguyệt Phủ gây sát thương xuyên tuyến và tăng 40% tốc độ di chuyển trong 3,5 giây.',
+      },
+      {
+        id: 'tramcanhda',
+        name: 'Trảm Cành Đa',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${CHUCUOI_DIR}/skill_tramcanhda.webp`,
+        description: 'Chiêu 2 chủ động. Vung rìu phóng sóng ánh trăng kèm lá đa vàng theo hình quạt, gây sát thương diện rộng và làm chậm 30% tốc độ của địch trong 3,5 giây.',
+      },
+      {
+        id: 'hoithocayda',
+        name: 'Hơi Thở Cây Đa',
+        unlockLevel: 41,
+        kind: 'passive',
+        icon: `${CHUCUOI_DIR}/skill_hoithocayda.webp`,
+        description: 'Nội tại. Linh khí cây đa thần giảm 12% sát thương nhận vào và mỗi đòn đánh thường thứ 3 hồi nhẹ 3,5% máu tối đa.',
+      },
+      {
+        id: 'caydalentrang',
+        name: 'Cây Đa Lên Trăng',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${CHUCUOI_DIR}/skill_caydalentrang.webp`,
+        description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Bay lơ lửng mở Lãnh Địa Mặt Trăng trong 6 giây: kẻ địch giảm trọng lực (chậm 35% tốc chạy & tốc đánh, chịu sát thương ánh trăng mỗi giây), đồng minh hồi máu mỗi giây và tăng 25% tốc đánh.',
+      },
+      {
+        id: 'quanghan',
+        name: 'Quảng Hàn Thần Uy',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${CHUCUOI_DIR}/skill_quanghan.webp`,
+        description: 'Nội tại thức tỉnh. Gây thêm 22% sát thương lên mục tiêu đang bị làm chậm hoặc nằm trong Lãnh Địa Mặt Trăng.',
       },
     ],
   },

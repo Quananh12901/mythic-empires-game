@@ -84,6 +84,70 @@
       "muzzleX": 126.0,
       "muzzleY": 72.2,
       "flying": false
+    },
+    "8": {
+      "name": "Thuẫn Binh",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 115.0,
+      "muzzleY": 108.0,
+      "flying": false
+    },
+    "9": {
+      "name": "Trường Thương",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 148.0,
+      "muzzleY": 86.0,
+      "flying": false
+    },
+    "10": {
+      "name": "Liên Nỏ Thủ",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 142.0,
+      "muzzleY": 92.0,
+      "flying": false
+    },
+    "11": {
+      "name": "Quân Sư",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 136.0,
+      "muzzleY": 84.0,
+      "flying": false
+    },
+    "12": {
+      "name": "Cổ Đa Hộ Vệ",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 128.0,
+      "muzzleY": 102.0,
+      "flying": false
+    },
+    "13": {
+      "name": "Thỏ Ngọc Kiếm Sĩ",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 127.0,
+      "muzzleY": 102.0,
+      "flying": false
+    },
+    "14": {
+      "name": "Nguyệt Cung Thủ",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 121.0,
+      "muzzleY": 102.0,
+      "flying": false
+    },
+    "15": {
+      "name": "Tiên Nữ Quảng Hàn",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 128.0,
+      "muzzleY": 102.0,
+      "flying": false
     }
   }
 }

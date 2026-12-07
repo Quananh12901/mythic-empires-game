@@ -70,9 +70,9 @@
 }
 
 /* Chọn nền văn minh */
-.account-card.civ-pick { width: min(720px, 100%); }
+.account-card.civ-pick { width: min(780px, 100%); }
 .civ-intro { margin: -4px 0 16px; text-align: center; font-size: 14.5px; line-height: 1.5; color: #d9d2bf; }
-.civ-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.civ-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .civ-card {
   display: flex;
   flex-direction: column;
@@ -132,5 +132,7 @@
   .civ-body { padding: 10px 12px 12px; }
   .civ-body h3 { font-size: 19px; }
   .civ-motto { font-size: 12.5px; margin-bottom: 8px; }
-  .civ-troop { width: 28px; height: 28px; }
+  .civ-troops { flex-wrap: nowrap; gap: 3px; }
+  .civ-troops span { margin-right: 2px; }
+  .civ-troop { width: 25px; height: 25px; border-radius: 6px; }
 }

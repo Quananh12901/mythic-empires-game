@@ -8,13 +8,16 @@ import { ensureForestSheets, SheetRig } from '../battle/SheetRig';
 import type { ForestUnitId } from '../config/forest';
 import { FightFx } from '../battle/FightFx';
 import { createFightTextures } from '../battle/fightTextures';
+import { HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim } from '../battle/HeroSheetRig';
 import { KaelRig } from '../battle/KaelRig';
 import { WukongRig } from '../battle/WukongRig';
 import { civTroops, TROOP_DEFS } from '../config/army';
 import { textureFor } from '../config/buildings';
+import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { CIVS } from '../config/civilizations';
 import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD, type EnemyType } from '../config/defense';
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
+import { LUBU_TUNING } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
@@ -24,6 +27,7 @@ import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
 import { allWukongFrames, preloadWukongFrames, wukongFrameFor } from '../heroes/wukongArt';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { DefenseHud } from '../ui/defense/DefenseHud';
+import { activeKingdomCiv } from '../world/BuildingArt';
 
 /**
  * Màn bảo vệ thành. Dữ liệu trận nằm trong DefenseSim. Cảnh chỉ đọc cấp lính và cấp Thành chính lúc vào trận,
@@ -117,6 +121,7 @@ export class DefenseScene extends Phaser.Scene {
   private leader: { heroId: HeroId; level: number } | null = null;
   private kaelRig: KaelRig | null = null;
   private wkRig: WukongRig | null = null;
+  private shRig: HeroSheetRig | null = null;
   private auraRing!: Phaser.GameObjects.Image;
   private cmdState: { state: string; since: number } = { state: 'idle', since: 0 };
   private phase: 'deploy' | 'fight' | 'result' = 'deploy';
@@ -167,6 +172,8 @@ export class DefenseScene extends Phaser.Scene {
       preloadKaelFrames(this, allFrames().filter((f) => f.startsWith(`${form}_`)));
     } else if (lead?.heroId === 'wukong') {
       preloadWukongFrames(this, allWukongFrames(), [heroTierOf(lead.level, HEROES.wukong)]);
+    } else if (lead && isSheetHero(lead.heroId)) {
+      preloadSheetHero(this, lead.heroId, [heroTierOf(lead.level, HEROES[lead.heroId])], false);
     }
   }
 
@@ -180,6 +187,7 @@ export class DefenseScene extends Phaser.Scene {
     this.auraRing = this.add.image(0, 0, 'fx-shock').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(3);
     if (this.leader?.heroId === 'kael') this.kaelRig = new KaelRig(this, KAEL_BASE);
     else if (this.leader?.heroId === 'wukong') this.wkRig = new WukongRig(this);
+    else if (this.leader && isSheetHero(this.leader.heroId)) this.shRig = new HeroSheetRig(this, this.leader.heroId);
     this.hud = new DefenseHud(
       document.body,
       {
@@ -194,8 +202,9 @@ export class DefenseScene extends Phaser.Scene {
       this.castleLevel,
       this.leader,
     );
+    const activeCiv = activeKingdomCiv();
     this.menu = new SummonMenu(this.hud.root, {
-      kinds: (game().data.civ ? civTroops(game().data.civ!) : TROOP_DEFS).map((d) => d.kind),
+      kinds: (activeCiv ? civTroops(activeCiv) : TROOP_DEFS).map((d) => d.kind),
       firstKey: 1,
       collapsible: false,
       cap: DEFENSE_MAX_TROOPS,
@@ -243,6 +252,10 @@ export class DefenseScene extends Phaser.Scene {
     this.sheetRigs.clear();
     this.kaelRig?.destroy();
     this.wkRig?.destroy();
+    this.shRig?.destroy();
+    this.kaelRig = null;
+    this.wkRig = null;
+    this.shRig = null;
   }
 
   private leave(): void {
@@ -340,8 +353,8 @@ export class DefenseScene extends Phaser.Scene {
     }
     this.add.image(-100, top - 36, 'defense-floor').setOrigin(0, 0).setDepth(-10);
 
-    // Thành: dùng tranh Thành chính theo bậc hiện tại.
-    const key = textureFor('townhall', this.castleLevel);
+    // Thành: dùng tranh Thành chính theo bậc và nền văn minh hiện tại.
+    const key = textureFor('townhall', this.castleLevel, activeKingdomCiv());
     const texKey = this.textures.exists(key) ? key : 'townhall';
     this.castleImg = this.add.image(FIELD.castleX, FIELD.laneBottom - 40, texKey).setOrigin(0.5, 1);
     if (this.castleImg.height > 0) this.castleImg.setScale(330 / this.castleImg.height);
@@ -605,6 +618,28 @@ export class DefenseScene extends Phaser.Scene {
       });
       this.wkRig.setVisible(fadeOut > 0);
       top = this.wkRig.height(WUKONG_SCALE);
+    } else if (this.shRig) {
+      const anim: SheetHeroAnim = acting ? 'basic' : c.moving ? 'run' : 'idle';
+      if (this.cmdState.state !== anim || (acting && this.cmdState.since !== c.actionStart)) {
+        this.cmdState = { state: anim, since: acting ? c.actionStart : t };
+      }
+      const sc = lead.heroId === 'lubu' ? LUBU_TUNING.scale.defense : CHUCUOI_TUNING.scale.defense;
+      this.shRig.update({
+        tier: heroTierOf(lead.level, HEROES[lead.heroId]),
+        anim,
+        elapsedMs: t - this.cmdState.since,
+        durationMs: c.actionEnd - c.actionStart,
+        x: c.x,
+        y: c.y,
+        facing: c.facing,
+        scale: sc,
+        alpha: fadeOut,
+        hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
+        time: t,
+        depthY,
+      });
+      this.shRig.setVisible(fadeOut > 0);
+      top = this.shRig.height(sc);
     } else return;
 
     // hào quang: vòng mờ đúng bán kính tăng công

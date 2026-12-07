@@ -1,8 +1,10 @@
 import type { BattleResult, BattleSim } from '../../battle/BattleSim';
 import { fightSettings, setFightSetting } from '../../battle/fightSettings';
-import { HEROES, hasSkill, heroTierOf, SKILL_TUNING, type HeroId } from '../../config/heroes';
-import { WUKONG_TUNING } from '../../config/wukong';
+import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
+import { HEROES, hasSkill, heroTierOf, SKILL_TUNING, type HeroId } from '../../config/heroes';
+import { LUBU_TUNING } from '../../config/lubu';
+import { WUKONG_TUNING } from '../../config/wukong';
 import { formatNumber } from '../../utils/format';
 import { h, icon } from '../dom';
 
@@ -10,6 +12,9 @@ export interface ArenaHudCallbacks {
   onStart: () => void;
   onUltimate: () => void;
   onTransform: () => void;
+  onSkill1?: () => void;
+  onSkill2?: () => void;
+  onSkill3?: () => void;
   onSpeed: (s: 1 | 2) => void;
   onLeave: () => void;
   onReplay: () => void;
@@ -67,10 +72,15 @@ export class ArenaHud {
     return this.trial || hasSkill(heroId, level, id);
   }
 
+  private isTriSkill(): boolean {
+    return this.heroId === 'lubu' || this.heroId === 'chucuoi';
+  }
+
   private build(): void {
     const def = HEROES[this.heroId];
     const tier = heroTierOf(this.level, def);
     const wk = this.heroId === 'wukong';
+    const tri = this.isTriSkill();
     const hp = h('div.a-bar.hp', {}, h('div.fill'), h('div.shield'), h('span.txt'));
     const en = h('div.a-bar.energy', {}, h('div.fill'), h('span.txt'));
     const status = h('div.a-status');
@@ -117,15 +127,32 @@ export class ArenaHud {
       if (onClick) b.addEventListener('click', onClick);
       return b;
     };
-    // Kael: Bách Liệt Quyền tự động, Thiên Long Phá Giới, Long Hóa.
-    // Ngộ Không: Cân Đẩu Vân và Thất Thập Nhị Biến tự động, Phân Thân Thuật, Đại Náo Thiên Cung.
-    const cloud = wk ? skill('candau', 'Tự động') : null;
-    const combo = skill(wk ? 'bienhoa' : 'bachliet', 'Tự động');
-    const ult = wk
-      ? skill('phanthan', `${WUKONG_TUNING.phanthan.cost} năng lượng`, () => this.cb.onUltimate())
-      : skill('thienlong', `${SKILL_TUNING.thienlong.cost} năng lượng`, () => this.cb.onUltimate());
-    const tf = skill(wk ? 'dainao' : 'longhoa', wk ? 'Đầy 100' : 'Hóa rồng', () => this.cb.onTransform());
-    const skills = h('div.a-skills', { 'data-hero': this.heroId }, cloud, combo, ult, tf);
+
+    let skills: HTMLElement;
+    const extraEls: Record<string, HTMLElement> = {};
+    if (tri) {
+      const isLb = this.heroId === 'lubu';
+      const sk1 = skill(isLb ? 'xichtho' : 'nguyetanh', 'Phím 1', () => this.cb.onSkill1?.());
+      const sk2 = skill(isLb ? 'bavuong' : 'tramcanhda', 'Phím 2', () => this.cb.onSkill2?.());
+      const sk3Cost = isLb ? LUBU_TUNING.mathan.cost : CHUCUOI_TUNING.caydalentrang.cost;
+      const sk3 = skill(isLb ? 'mathan' : 'caydalentrang', `${sk3Cost} NL · Phím 3`, () => (this.cb.onSkill3 ? this.cb.onSkill3() : this.cb.onUltimate()));
+      skills = h('div.a-skills', { 'data-hero': this.heroId }, sk1, sk2, sk3);
+      extraEls.sk1 = sk1;
+      extraEls.sk2 = sk2;
+      extraEls.sk3 = sk3;
+    } else {
+      const cloud = wk ? skill('candau', 'Tự động') : null;
+      const combo = skill(wk ? 'bienhoa' : 'bachliet', 'Tự động');
+      const ult = wk
+        ? skill('phanthan', `${WUKONG_TUNING.phanthan.cost} năng lượng`, () => this.cb.onUltimate())
+        : skill('thienlong', `${SKILL_TUNING.thienlong.cost} năng lượng`, () => this.cb.onUltimate());
+      const tf = skill(wk ? 'dainao' : 'longhoa', wk ? 'Đầy 100' : 'Hóa rồng', () => this.cb.onTransform());
+      skills = h('div.a-skills', { 'data-hero': this.heroId }, cloud, combo, ult, tf);
+      extraEls.combo = combo;
+      extraEls.ult = ult;
+      extraEls.tf = tf;
+      if (cloud) extraEls.cloud = cloud;
+    }
 
     const rosterSel = h(
       'select',
@@ -153,7 +180,7 @@ export class ArenaHud {
             {},
             h('span', {}, 'Cấp thử (không lưu)'),
             (() => {
-              const sel = h('select', {}, h('option', { value: '' }, `Cấp thật (${this.level})`), ...[10, 21, 41, 61, 81, 100].map((l) => h('option', { value: String(l) }, `Cấp ${l}`))) as HTMLSelectElement;
+              const sel = h('select', {}, h('option', { value: '' }, `Cấp thật (${this.level})`), ...[1, 10, 21, 41, 61, 81, 100].map((l) => h('option', { value: String(l) }, `Cấp ${l}`))) as HTMLSelectElement;
               sel.addEventListener('change', () => this.cb.onTestLevel?.(sel.value ? Number(sel.value) : null));
               return sel;
             })(),
@@ -164,12 +191,10 @@ export class ArenaHud {
     const result = h('div.a-result');
     result.hidden = true;
 
-    // Chỉ thay phần của HUD; bảng Triệu hồi và các phần khác gắn vào root được giữ nguyên.
     this.own.forEach((el) => el.remove());
     this.own = [h('div.a-top', {}, card, timer, tools), skills, deploy, result];
     this.root.prepend(...this.own);
-    this.els = { hp, en, status, timer, combo, ult, tf, deploy, result, skills, tools, card };
-    if (cloud) this.els.cloud = cloud;
+    this.els = { hp, en, status, timer, deploy, result, skills, tools, card, ...extraEls };
     this.setPhase('deploy');
   }
 
@@ -189,6 +214,10 @@ export class ArenaHud {
     (this.els.en.querySelector('.txt') as HTMLElement).textContent = `${Math.floor(hero.energy)}/${SKILL_TUNING.energy.max}`;
     this.els.en.classList.toggle('full', hero.energy >= SKILL_TUNING.energy.max);
 
+    if (this.isTriSkill()) {
+      this.updateTriSkill(sim);
+      return;
+    }
     if (this.heroId === 'wukong') {
       this.updateWukong(sim);
       return;
@@ -228,6 +257,78 @@ export class ArenaHud {
       (this.els.tf as HTMLButtonElement).disabled = !c.ok;
       setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : hero.dragon ? 'Trở về người' : 'Hóa rồng');
       this.els.tf.classList.toggle('active', hero.dragon);
+    }
+  }
+
+  /** Cập nhật HUD 3 kỹ năng chủ động riêng cho Lữ Bố và Chú Cuội. */
+  private updateTriSkill(sim: BattleSim): void {
+    const hero = sim.hero;
+    const isLb = this.heroId === 'lubu';
+    const chips: HTMLElement[] = [];
+    if (hero.shield > 0) chips.push(h('span.chip.shield', {}, `Chiến Thần Giáp ${formatNumber(hero.shield)}`));
+    if (sim.time < hero.hasteUntil) chips.push(h('span.chip.shield', {}, 'Nguyệt Ảnh +40% tốc chạy'));
+    if (sim.isMoonDomainActive()) {
+      const sec = Math.max(1, Math.ceil((sim.moonDomainUntil - sim.time) / 1000));
+      chips.push(h('span.chip.dragon', {}, `Lãnh Địa Mặt Trăng · ${sec}s`));
+    }
+    const foes = sim.enemies().filter((e) => e.alive);
+    const stunned = foes.filter((e) => sim.time < e.stunnedUntil).length;
+    const burning = foes.filter((e) => sim.time < e.burnUntil).length;
+    const slowed = foes.filter((e) => sim.time < e.slowedUntil).length;
+    if (stunned > 0) chips.push(h('span.chip.dragon', {}, `Choáng ×${stunned}`));
+    if (burning > 0) chips.push(h('span.chip.stack', {}, `Thiêu đốt ×${burning}`));
+    if (slowed > 0) chips.push(h('span.chip.stack', {}, `Làm chậm ×${slowed}`));
+    this.els.status.replaceChildren(...chips);
+
+    (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
+    (this.els.timer.querySelector('.e') as HTMLElement).textContent = `Còn ${foes.length} đối thủ`;
+
+    const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label: string) => {
+      const cd = btn.querySelector('.cd') as HTMLElement;
+      cd.style.setProperty('--p', total > 0 && left > 0 ? String(Math.min(1, left / total)) : '0');
+      cd.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '';
+      btn.classList.toggle('ready', ready);
+      (btn.querySelector('.lbl') as HTMLElement).textContent = label;
+    };
+
+    const act = hero.action?.kind;
+    const id1 = isLb ? 'xichtho' : 'nguyetanh';
+    const cd1 = isLb ? LUBU_TUNING.xichtho.cooldown : CHUCUOI_TUNING.nguyetanh.cooldown;
+    if (this.els.sk1 && this.has(this.heroId, hero.level, id1)) {
+      const c = sim.canSkill1();
+      const casting = act === 'lubuSkill1' || act === 'chucuoiSkill1';
+      const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
+      (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
+      setCd(this.els.sk1, left, cd1, c.ok, casting ? 'Đang lướt' : left > 0 ? 'Hồi chiêu' : 'Phím 1');
+    }
+
+    const id2 = isLb ? 'bavuong' : 'tramcanhda';
+    const cd2 = isLb ? LUBU_TUNING.bavuong.cooldown : CHUCUOI_TUNING.tramcanhda.cooldown;
+    if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
+      const c = sim.canSkill2();
+      const casting = act === 'lubuSkill2' || act === 'chucuoiSkill2';
+      const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
+      (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
+      setCd(this.els.sk2, left, cd2, c.ok, casting ? 'Đang chém' : left > 0 ? 'Hồi chiêu' : 'Phím 2');
+    }
+
+    const id3 = isLb ? 'mathan' : 'caydalentrang';
+    const cd3 = isLb ? LUBU_TUNING.mathan.cooldown : CHUCUOI_TUNING.caydalentrang.cooldown;
+    const cost3 = isLb ? LUBU_TUNING.mathan.cost : CHUCUOI_TUNING.caydalentrang.cost;
+    if (this.els.sk3 && this.has(this.heroId, hero.level, id3)) {
+      const c = sim.canSkill3();
+      const casting = act === 'lubuSkill3' || act === 'chucuoiSkill3';
+      const left = casting ? 0 : hero.cooldowns.ultimate - sim.time;
+      (this.els.sk3 as HTMLButtonElement).disabled = !c.ok;
+      const lbl = casting
+        ? 'Đang thi triển'
+        : !isLb && sim.isMoonDomainActive()
+          ? 'Lãnh địa mở'
+          : left > 0
+            ? 'Hồi chiêu'
+            : `${cost3} NL · Phím 3`;
+      setCd(this.els.sk3, left, cd3, c.ok, lbl);
+      this.els.sk3.classList.toggle('active', casting || (!isLb && sim.isMoonDomainActive()));
     }
   }
 

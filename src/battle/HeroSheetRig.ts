@@ -39,7 +39,10 @@ export function isSheetHero(id: HeroId): id is SheetHeroId {
 }
 
 export const heroTierSheetKey = (id: SheetHeroId, tier: number) => `sh-${id}-t${Math.min(5, Math.max(1, tier))}`;
-export const heroSkillsSheetKey = (id: SheetHeroId) => `sh-${id}-skills`;
+export const heroSkillsSheetKey = (id: SheetHeroId, tier = 3) => {
+  const t = Math.min(5, Math.max(1, tier));
+  return t === 3 ? `sh-${id}-skills` : `sh-${id}-skills-t${t}`;
+};
 
 export const HERO_VFX_KEYS = {
   lubuCrescent: 'vfx-lubu-crescent',
@@ -68,10 +71,18 @@ export function preloadSheetHero(
   }
   if (!withCombatAssets) return;
 
-  const skKey = heroSkillsSheetKey(id);
   const sm = META[id].skills;
-  if (!scene.textures.exists(skKey)) {
-    scene.load.spritesheet(skKey, `${dir}/skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
+  for (const rawTier of tiers) {
+    const t = Math.min(5, Math.max(1, rawTier));
+    const skKey = heroSkillsSheetKey(id, t);
+    const skFile = t === 3 ? `${dir}/skills.webp` : `${dir}/skills_t${t}.webp`;
+    if (!scene.textures.exists(skKey)) {
+      scene.load.spritesheet(skKey, skFile, { frameWidth: sm.fw, frameHeight: sm.fh });
+    }
+  }
+  const fallbackSkKey = heroSkillsSheetKey(id, 3);
+  if (!scene.textures.exists(fallbackSkKey)) {
+    scene.load.spritesheet(fallbackSkKey, `${dir}/skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
   }
 
   if (id === 'lubu') {
@@ -125,7 +136,7 @@ export function pickSheetHeroFrame(
     const sub = u < 0.24 ? 0 : u < 0.5 ? 1 : u < 0.78 ? 2 : 3;
     return { texKey: heroTierSheetKey(id, t), frame: 8 + sub, meta: sheetHeroCellMeta(id, t, false) };
   }
-  const skKey = heroSkillsSheetKey(id);
+  const skKey = heroSkillsSheetKey(id, t);
   const meta = sheetHeroCellMeta(id, t, true);
   const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
   if (anim === 'skill1') {
@@ -208,6 +219,10 @@ export class HeroSheetRig {
   update(s: HeroSheetUpdate): void {
     const picked = pickSheetHeroFrame(this.heroId, s.tier, s.anim, s.elapsedMs, s.durationMs);
     let texKey = picked.texKey;
+    if (!this.scene.textures.exists(texKey) && s.anim.startsWith('skill')) {
+      const t3SkKey = heroSkillsSheetKey(this.heroId, 3);
+      if (this.scene.textures.exists(t3SkKey)) texKey = t3SkKey;
+    }
     if (!this.scene.textures.exists(texKey)) {
       // Nếu đang dùng skills mà chưa kịp tải thì lùi về khung đánh thường của bậc hiện tại
       const fallback = pickSheetHeroFrame(this.heroId, s.tier, s.anim.startsWith('skill') ? 'basic' : s.anim, s.elapsedMs, s.durationMs);

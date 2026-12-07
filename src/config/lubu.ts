@@ -12,9 +12,9 @@
 
 export const LUBU_TUNING = {
   scale: {
-    arena: 0.56,
-    defense: 0.52,
-    village: 0.21,
+    arena: 0.465,
+    defense: 0.43,
+    village: 0.172,
   },
   /** Đánh thường: Phương Thiên Họa Kích (hàng 2 của t1..t5, khung 8..11). */
   basic: {

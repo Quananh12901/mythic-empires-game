@@ -12,9 +12,9 @@
 
 export const CHUCUOI_TUNING = {
   scale: {
-    arena: 0.56,
-    defense: 0.52,
-    village: 0.21,
+    arena: 0.455,
+    defense: 0.42,
+    village: 0.168,
   },
   /** Đánh thường: Nguyệt Phủ (hàng 2 của t1..t5, khung 8..11). */
   basic: {

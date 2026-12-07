@@ -58,8 +58,8 @@ export function preloadArmyAssets(scene: Phaser.Scene): void {
 function civTintOfKind(kind: number): { flash: number; bar: number; ring: number } {
   const civ = troopDef(kind).civ;
   if (civ === 'hoaquason') return { flash: 0xffe29a, bar: 0x69e3a2, ring: 0xffd86b };
-  if (civ === 'longtoc') return { flash: 0xff9470, bar: 0xff8f5a, ring: 0xff5a36 };
-  if (civ === 'tamquoc') return { flash: 0xff8a7a, bar: 0xef5b4c, ring: 0xd9382e };
+  if (civ === 'longtoc') return { flash: 0xff9470, bar: 0x52e59b, ring: 0xff5a36 };
+  if (civ === 'tamquoc') return { flash: 0xff8a7a, bar: 0x4ade80, ring: 0xd9382e };
   return { flash: 0x9efcf2, bar: 0x4fd1c5, ring: 0x64f5e8 };
 }
 

@@ -424,11 +424,11 @@ export class SaveManager {
   }
 
   /** Tạo vương quốc mới. Bản hiện tại được chép sang khoá sao lưu trước khi ghi đè. */
-  reset(): SaveData {
+  reset(keepCiv = false): SaveData {
     const current = this.storage.getItem(this.key);
     if (current) this.storage.setItem(this.key === SAVE_KEY ? SAVE_BACKUP_KEY : `${this.key}.bak`, current);
-    // Nền văn minh gắn với tài khoản nên vương quốc mới vẫn giữ phe cũ.
-    const fresh = createDefaultSave(Date.now(), this.data?.civ ?? null);
+    // Cho phép chọn lại nền văn minh khi người chơi bấm Bắt đầu lại.
+    const fresh = createDefaultSave(Date.now(), keepCiv ? (this.data?.civ ?? null) : null);
     this.data = fresh;
     this.saveNow();
     return fresh;

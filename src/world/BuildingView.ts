@@ -441,15 +441,15 @@ export class BuildingView {
     const g = this.scene.add.graphics();
     this.badgeRing = g;
     this.badgeText = this.scene.add
-      .text(0, 0.5, '1', {
+      .text(0, 0, '1', {
         fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
         fontStyle: '800',
-        fontSize: '10px',
+        fontSize: '20px',
         color: '#ffe49a',
         align: 'center',
       })
       .setOrigin(0.5, 0.5)
-      .setResolution(4);
+      .setScale(0.5);
     this.badge = this.scene.add.container(0, 0, [g, this.badgeText]);
     this.overlay.add(this.badge);
   }

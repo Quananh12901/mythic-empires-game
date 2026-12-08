@@ -44,8 +44,8 @@ describe('Tam Quốc (Lữ Bố) & Nguyệt Tộc (Chú Cuội)', () => {
         expect(pickSheetHeroFrame(id, t, 'idle', 0).texKey).toBe(`sh-${id}-t${t}`);
         expect(pickSheetHeroFrame(id, t, 'run', 120).frame).toBeGreaterThanOrEqual(4);
         expect(pickSheetHeroFrame(id, t, 'basic', 300, 520).frame).toBeGreaterThanOrEqual(8);
+        expect(pickSheetHeroFrame(id, t, 'skill1', 200, 550).texKey).toBe(t === 3 ? `sh-${id}-skills` : `sh-${id}-skills-t${t}`);
       }
-      expect(pickSheetHeroFrame(id, 5, 'skill1', 200, 550)).toMatchObject({ texKey: `sh-${id}-skills` });
       expect(pickSheetHeroFrame(id, 5, 'skill2', 350, 700).frame).toBeGreaterThanOrEqual(4);
       expect(pickSheetHeroFrame(id, 5, 'skill3', 600, 1120).frame).toBeGreaterThanOrEqual(8);
     }

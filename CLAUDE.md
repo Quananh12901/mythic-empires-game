@@ -1,0 +1,63 @@
+# Mythic Empires
+
+Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người chơi trả lời câu hỏi học tập để nhận tài nguyên, nuôi tướng, đánh Đấu trường, Bảo vệ thành và Viễn chinh.
+
+- Repo: `https://github.com/Quananh12901/mythic-empires-game` (nhánh `main`). Thư mục gốc repo là thư mục chứa file này; mọi lệnh `npm` chạy ở đây.
+- `README.md` là tài liệu cho người: cấu trúc thư mục, cách chơi, tiến hóa, chế độ nhà phát triển, tài khoản, nối API học tập, bảng "Tài nguyên đồ hoạ còn thiếu". Đọc phần liên quan khi cần.
+- `docs/PROJECT_HANDOFF.md`: nhật ký đầy đủ từng giai đoạn (05–06/12/2026). Đọc mục cuối khi cần biết vì sao một thứ được làm như vậy.
+- `docs/HUONG_DAN_TRANH_GEMINI.md`: quy tắc và câu lệnh mẫu để người dùng tự tạo tranh sprite bằng Gemini (bản web). Đưa cho người dùng khi cần tranh mới.
+
+## Bắt đầu trên máy mới
+
+1. `npm install` (Node 20 trở lên).
+2. Python 3 kèm `pip install pillow numpy` nếu cần chạy `tools/*.py` (cắt tranh, sinh sprite).
+3. `npm run typecheck` và `npm test` để chắc mọi thứ chạy.
+4. Chạy server: cấu hình `mythic-empires` trong `.claude/launch.json` (cổng 5173), hoặc `npm run dev`. Mở `http://localhost:5173/?dev` để thử trên khoá lưu riêng, không cần đăng nhập.
+5. Đăng bản thật lên Netlify: `npx netlify-cli deploy --prod` (cần người dùng đăng nhập Netlify trên máy này trước).
+
+## Trạng thái lúc bàn giao (08/12/2026)
+
+- Commit mới nhất trên `main`: `a8fc248` (07/12) "Sửa scale Lữ Bố, Chú Cuội, đủ 5 bậc kỹ năng và lỗi UI".
+- `npm run typecheck` sạch, `npm test` 171/171 qua (16 bộ).
+- Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Netlify (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
+  - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
+  - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
+- Chế độ chơi: Đấu trường PvE, Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
+
+### Việc còn dở / chưa kiểm chứng
+
+- Chưa rõ trang Netlify đã được đăng lại sau các commit 07/12 chưa. Hỏi người dùng trước khi đăng.
+- Chưa tạo tài khoản thử trên trang thật, nên phần ghi vào Netlify Blobs chỉ mới thử bằng máy chủ Node giả lập.
+- Lữ Bố từng bị người dùng chê (kỹ năng giống Ngộ Không, hiệu ứng rối, khung dính viền trắng) rồi được làm lại. Khi sửa hai tướng này, xem kỹ trên trình duyệt trước khi báo xong.
+- Việc tiếp theo do người dùng chọn. Hỏi họ muốn làm gì trước.
+
+## Cách làm việc
+
+- Dùng git thay cho thư mục backup: trước thay đổi lớn, commit trạng thái hiện tại (hoặc tạo nhánh). Commit message tiếng Việt không dấu như lịch sử cũ. Chỉ push khi người dùng đồng ý.
+- Phạm vi mỗi giai đoạn do người dùng quyết định. Multiplayer, chiến đấu mới và backend chỉ làm khi được yêu cầu.
+- Tranh: luôn dùng tranh người dùng cung cấp. Thiếu tranh thì làm tạm bằng texture vẽ trong code hoặc cắt từ tranh có sẵn, rồi thêm một dòng vào bảng "Tài nguyên đồ hoạ còn thiếu" trong README.
+- `assets-src/` là ảnh gốc, giữ nguyên. Ảnh dùng khi chạy (`public/`) được tạo bằng `tools/*.py` qua các lệnh `npm run sprites | buildings | kael | wukong | army | forest | civpacks`. Các script này cũng ghi `src/config/*Frames.json`, `spriteMeta.json`, `sheetHeroes.json`.
+- Chữ trên giao diện và chú thích trong code viết bằng tiếng Việt có dấu.
+- Xong việc: `npm run typecheck` và `npm test`. Thay đổi về hình ảnh hoặc thao tác thì mở `http://localhost:5173/?dev` trong trình duyệt và xem ở cả cỡ máy tính lẫn điện thoại (375×812).
+
+## Kiến trúc và bất biến
+
+- **Hệ toạ độ:** toạ độ thế giới là pixel của ảnh bản đồ (1672×941). Công thức lưới trong `src/systems/iso.ts` và hằng số `TILE_HALF_*`, `GRID_ORIGIN_*` giống hệt bản v1. Đổi chúng sẽ làm lệch vị trí công trình trong mọi bản lưu cũ.
+- **Ba tầng tách biệt:**
+  - `src/systems/` là logic thuần, không import Phaser, có kiểm thử Vitest.
+  - `src/scenes/`, `src/world/`, `src/battle/` là phần hiển thị Phaser. Mô phỏng trận (`BattleSim.ts`, `DefenseSim.ts`) tách khỏi phần vẽ.
+  - `src/ui/` là giao diện DOM phủ trên canvas, chọn DOM để chữ tiếng Việt sắc nét.
+
+  Thế giới và giao diện không gọi thẳng nhau. Cả hai đọc trạng thái qua `game()` (`GameContext`) và báo thay đổi qua `bus`. Sự kiện mới khai báo trong `src/core/EventBus.ts` để có kiểm tra kiểu.
+- **Màn hình nét:** canvas có kích thước CSS × dpr (dpr tối đa 2), chế độ `Scale.NONE` với zoom 1/dpr. Toạ độ con trỏ và `cam.zoom` đã nhân dpr. Kích thước tính theo px CSS dùng `CameraController.userZoom` hoặc chia cho dpr lấy từ `registry.get('dpr')`.
+- **Sprite công trình:** điểm neo là đỉnh dưới của nền cỏ, lấy từ `spriteMeta.json`. Mọi bậc tiến hóa dùng chung vùng chiếm chỗ.
+- **Thứ tự vẽ (depth):** công trình `(x+y+2·size)·10`; bóng xây +400000; thanh tiến độ và bong bóng 800000+; hiệu ứng 900000; vùng xanh/đỏ 950000.
+- **Thời gian:** việc xây và sản xuất lưu bằng mốc thời gian tuyệt đối (`task.start/end`, `lastCollect`) để tiến trình chạy cả khi đóng trang. Không dựa vào bộ đếm `setInterval`.
+- **Lưu trữ:**
+  - Chỉ `SaveManager` chạm vào localStorage (kể cả phiên đăng nhập và khoá theo tài khoản `mythicEmpires.save.v2.u.<tên>`).
+  - Khoá v1 `mythic1` chỉ đọc, giữ làm đường lùi.
+  - Đổi cấu trúc bản lưu thì sửa cả `sanitizeV2` và `migrateV1`, kèm kiểm thử.
+  - `?dev` ghi vào khoá riêng `mythicEmpires.save.v2.dev`; `?dev&auth` để thử đăng nhập.
+- **Tài khoản:** `server/accounts.ts` (code thuần) và `netlify/functions/api.mts` (Netlify Blobs, kho `mythic-accounts`, đường dẫn `/api/*`). `tsconfig.server.json` kiểm tra phần máy chủ; `tests/accounts.test.ts` thuộc cấu hình đó. `netlify dev` từng không nạp được hàm `/api`; thử bằng máy chủ Node nhỏ chạy `server/accounts.ts` với kho trong bộ nhớ.
+- **Phần thưởng học tập:** mỗi lần thưởng có `id` riêng và `RewardService` bỏ qua `id` đã nhận. Nguồn câu hỏi đi qua `LearningProvider` (hiện là `LocalQuizProvider`).
+- **Console trình duyệt:** `__mythic` (GameContext, ví dụ `__mythic.resources.add({ gold: 1000 })`). Khi chạy dev có thêm `__phaser` và `__bus`.

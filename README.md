@@ -518,15 +518,34 @@ Từ khi có tài khoản, bản chơi trên Netlify lưu ở khoá `mythicEmpir
 
 ## Câu hỏi học tập
 
-Bảng Học tập hỏi 251 câu của web học tập "Ôn thi Tiền tệ, Ngân hàng và Fintech", chia 6 chương. Dữ liệu nằm trong `src/config/learning/ttnh.json`, game đọc bằng `QuestionBankProvider`.
+Bảng Học tập có hai thẻ: **Bài học** (đọc bài rồi làm kiểm tra) và **Ôn tập** (trả lời từng câu để nhận tài nguyên).
 
-- Người chơi chọn ôn tất cả hoặc từng chương. Lựa chọn chỉ giữ trong lần mở trang, không ghi vào bản lưu.
-- Câu được rút theo bộ bài đã xáo: hỏi hết một lượt mới lặp lại. Thứ tự đáp án được xáo mỗi lần hỏi.
+### Học theo bài
+
+- Danh sách bài nằm trong `src/config/learning/curriculum.json`: 56 bài, 6 chương, đánh số theo slide bài giảng. Nội dung từng bài là file Markdown trong `src/content/learning/ch<N>/<mã bài>.md`. Bài chưa có file hiện "Đang soạn".
+- Hiện mới soạn xong chương 1 (9 bài). Mỗi bài 1.100 đến 1.600 chữ, viết lại bằng lời riêng từ giáo trình HUB và slide, không chép nguyên đoạn. File PDF giáo trình không đưa vào repo.
+- Học tuần tự: xong một bài mới mở bài sau. Bài kiểm tra có tối đa 5 câu, cần đúng 70%. Lần đầu qua bài được thưởng lớn (40 lần mức thưởng một câu). Học xong cả chương thì mở bài kiểm tra cuối chương 15 câu, cần đúng 10, thưởng 80 lần. Mỗi phần thưởng chỉ nhận một lần (`lesson:<mã>`, `chapter:<số>`).
+- Câu kiểm tra bài lấy từ ngân hàng `ttnh.json` theo cột `src`, hoặc theo danh sách `ids` trong `curriculum.json` nếu có. Bài nào ngân hàng có ít hơn 3 câu thì thêm câu vào `extraQuestions.json` (mã `x<chương>q<số>`) và ghi mã vào `extraChecks` của bài. Câu kiểm tra cuối chương nằm trong `chapterTests.json` (mã `t<chương>q<số>`).
+- Tiến độ lưu trong `learning.lessons`, `learning.tests` và `learning.qbox` của bản lưu. `qbox` là hộp Leitner 0 đến 4 của từng câu: trả lời sai về hộp 0, đúng lên một hộp.
+- Chế độ dev có nút "Mở khoá mọi bài" để xem bài chưa tới lượt.
+
+**Thêm bài cho một chương:**
+
+1. Viết file `src/content/learning/ch<N>/<mã bài>.md`. Dòng đầu `# <mã bài> <tên bài>` đúng như trong `curriculum.json`. Dùng `##` cho mục, bảng Markdown, và hộp `> [!vidu] Tiêu đề`, `> [!luuy] Tiêu đề`, `> [!nho] Ý cần nhớ`. Mỗi bài có đúng một hộp `[!nho]` gồm 3 đến 5 ý, dòng cuối bắt đầu bằng `Nguồn:`. Không dùng thẻ HTML.
+2. Thêm câu bổ sung nếu bài có dưới 3 câu kiểm tra, và 15 câu kiểm tra cuối chương vào `chapterTests.json`.
+3. Chạy `npm test`. `tests/lessonContent.test.ts` kiểm tra tiêu đề, hộp ý cần nhớ, dòng nguồn, độ dài 800 đến 2.000 chữ và câu hỏi hợp lệ.
+
+### Ôn tập
+
+Thẻ Ôn tập hỏi 251 câu của web học tập "Ôn thi Tiền tệ, Ngân hàng và Fintech", chia 6 chương. Dữ liệu nằm trong `src/config/learning/ttnh.json`, game đọc bằng `QuestionBankProvider`.
+
+- Người chơi chọn ôn tất cả, từng chương, hoặc "Bài đã học" (câu của các bài đã qua, kể cả câu bổ sung). Lựa chọn chỉ giữ trong lần mở trang, không ghi vào bản lưu.
+- Câu được rút theo bộ bài đã xáo: hỏi hết một lượt mới lặp lại. Câu hay sai (hộp Leitner thấp) xuất hiện nhiều lần hơn trong bộ bài. Thứ tự đáp án được xáo mỗi lần hỏi.
 - Trả lời sai thì thấy đáp án đúng và lời giải thích, và câu đó được hỏi lại sau 6 câu.
 - Độ khó 1 đến 3 của web học tập giữ nguyên, nên câu khó vẫn được thưởng nhiều hơn.
 - Mỗi lần hỏi có mã riêng, nên trả lời đúng lại một câu cũ vẫn được thưởng. Câu toán mẫu (`LocalQuizProvider`) vẫn còn trong mã nhưng không dùng nữa.
 
-### Cập nhật câu hỏi khi web học tập đổi
+#### Cập nhật câu hỏi khi web học tập đổi
 
 1. Mở web học tập trên claude.ai. Trong console của trình duyệt, chạy `document.querySelector('iframe').src` để lấy địa chỉ trang thật.
 2. Tải trang đó về máy, ví dụ `curl -o page.html "<địa chỉ>"`.

@@ -644,6 +644,221 @@
      "src": "Kiểm tra chương 3"
     }
    ]
+  },
+  {
+   "chapter": 4,
+   "questions": [
+    {
+     "id": "t4q01",
+     "q": "Ngân hàng Quốc gia Việt Nam, tiền thân của Ngân hàng Nhà nước, được thành lập ngày nào?",
+     "options": [
+      "6/5/1951",
+      "26/10/1961",
+      "2/9/1945",
+      "30/4/1975"
+     ],
+     "answer": 0,
+     "explain": "Ngày 6/5/1951 Chủ tịch Hồ Chí Minh ký Sắc lệnh 15/SL thành lập Ngân hàng Quốc gia Việt Nam; năm 1961 đổi tên thành Ngân hàng Nhà nước.",
+     "level": 1,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q02",
+     "q": "Năm 1990, hai Pháp lệnh ngân hàng đã chuyển hệ thống ngân hàng Việt Nam sang mô hình nào?",
+     "options": [
+      "Một cấp, Ngân hàng Nhà nước vừa phát hành tiền vừa cho vay doanh nghiệp",
+      "Ngân hàng trung ương độc lập với Chính phủ",
+      "Hai cấp: Ngân hàng Nhà nước quản lý, ngân hàng thương mại kinh doanh tiền tệ",
+      "Ngân hàng trung ương trực thuộc Bộ Tài chính"
+     ],
+     "answer": 2,
+     "explain": "Hai Pháp lệnh năm 1990 tách chức năng quản lý (Ngân hàng Nhà nước) khỏi kinh doanh (ngân hàng thương mại, tổ chức tín dụng).",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q03",
+     "q": "Luật đặt sẵn mục tiêu ổn định giá cả, ngân hàng trung ương tự đặt chỉ tiêu lạm phát cụ thể để đạt mục tiêu đó. Đây là mức độc lập nào?",
+     "options": [
+      "Goal autonomy",
+      "Limited autonomy",
+      "Instrument autonomy",
+      "Target autonomy"
+     ],
+     "answer": 3,
+     "explain": "Target autonomy: mục tiêu cơ bản được luật quy định rõ, ngân hàng trung ương tự thiết lập chỉ tiêu hoạt động, như ECB.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q04",
+     "q": "Theo các nghiên cứu thực nghiệm được giáo trình dẫn, ngân hàng trung ương càng độc lập thì:",
+     "options": [
+      "Lạm phát càng thấp",
+      "Tăng trưởng càng chậm",
+      "Thất nghiệp càng cao",
+      "Thâm hụt ngân sách càng lớn"
+     ],
+     "answer": 0,
+     "explain": "Nhiều nghiên cứu cho thấy mức độc lập của ngân hàng trung ương có quan hệ ngược chiều với lạm phát, mà không làm hại tăng trưởng.",
+     "level": 1,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q05",
+     "q": "Ngân hàng trung ương cho một ngân hàng thương mại vay 300.000 qua cửa sổ chiết khấu. Cơ sở tiền tệ MB thay đổi thế nào?",
+     "options": [
+      "Không đổi",
+      "Tăng 300.000",
+      "Giảm 300.000",
+      "Tăng 3.000.000"
+     ],
+     "answer": 1,
+     "explain": "Tiền vay được ghi vào dự trữ của ngân hàng thương mại, R tăng 300.000 nên MB tăng 300.000 theo tỷ lệ 1:1.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q06",
+     "q": "Sau Tết, người dân gửi lại 80.000 tiền mặt vào tài khoản thanh toán. Điều gì xảy ra với C, R và MB?",
+     "options": [
+      "C tăng, R giảm, MB tăng",
+      "C giảm, R giảm, MB giảm",
+      "C giảm, R tăng, MB không đổi",
+      "C không đổi, R tăng, MB tăng"
+     ],
+     "answer": 2,
+     "explain": "Tiền mặt rời tay công chúng (C giảm 80.000) và vào dự trữ ngân hàng (R tăng 80.000), nên MB = C + R không đổi.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q07",
+     "q": "Tỷ lệ dự trữ bắt buộc 5%, dự trữ của hệ thống tăng 40.000. Theo mô hình giản đơn, tổng tiền gửi tăng tối đa bao nhiêu?",
+     "options": [
+      "200.000",
+      "400.000",
+      "760.000",
+      "800.000"
+     ],
+     "answer": 3,
+     "explain": "Số nhân giản đơn = 1 / 0,05 = 20; ΔD = 20 × 40.000 = 800.000.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q08",
+     "q": "Trong số nhân m1 = (1 + c)/(rr + e + c), vì sao ngân hàng trung ương không kiểm soát hoàn toàn được cung tiền?",
+     "options": [
+      "Vì c và e do công chúng và ngân hàng thương mại quyết định, chỉ rr do ngân hàng trung ương quy định",
+      "Vì MB do Bộ Tài chính quyết định",
+      "Vì rr do ngân hàng thương mại tự chọn",
+      "Vì công thức không chứa MB"
+     ],
+     "answer": 0,
+     "explain": "c phụ thuộc hành vi công chúng, e phụ thuộc quản trị ngân hàng; ngân hàng trung ương chỉ trực tiếp quyết định rr và tác động vào MB.",
+     "level": 3,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q09",
+     "q": "Vì sao số nhân m2 luôn lớn hơn m1 với cùng dữ liệu?",
+     "options": [
+      "Vì mẫu số của m2 nhỏ hơn",
+      "Vì tử số của m2 cộng thêm t và f, còn mẫu số giống m1",
+      "Vì m2 không tính dự trữ bắt buộc",
+      "Vì m2 dùng thu nhập thường xuyên"
+     ],
+     "answer": 1,
+     "explain": "m2 = (1 + c + t + f)/(rr + e + c) có cùng mẫu số với m1 nhưng tử số lớn hơn.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q10",
+     "q": "Nền kinh tế có thu nhập danh nghĩa P × Y = 12 triệu đồng, vòng quay tiền V = 4. Theo Fisher, cầu tiền bằng bao nhiêu?",
+     "options": [
+      "48 triệu đồng",
+      "16 triệu đồng",
+      "8 triệu đồng",
+      "3 triệu đồng"
+     ],
+     "answer": 3,
+     "explain": "Md = (1 / V) × P × Y = 12 triệu / 4 = 3 triệu đồng.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q11",
+     "q": "Điểm khác biệt cốt lõi giữa Keynes và Fisher về cầu tiền là gì?",
+     "options": [
+      "Keynes cho rằng lãi suất ảnh hưởng đến cầu tiền, Fisher thì không",
+      "Fisher có ba động cơ giữ tiền, Keynes chỉ có một",
+      "Keynes coi vòng quay tiền là hằng số",
+      "Fisher dùng thu nhập thường xuyên"
+     ],
+     "answer": 0,
+     "explain": "Fisher coi V không đổi và lãi suất không ảnh hưởng; Keynes thêm động cơ đầu cơ nên cầu tiền tương quan âm với lãi suất.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q12",
+     "q": "Ngân hàng trung ương mua trái phiếu làm cung tiền tăng, cầu tiền không đổi. Trên thị trường tiền tệ, lãi suất cân bằng sẽ:",
+     "options": [
+      "Tăng, vì người dân muốn giữ nhiều tiền hơn",
+      "Không đổi, vì cầu tiền không đổi",
+      "Giảm, cho đến khi lượng tiền người dân muốn giữ bằng lượng cung mới",
+      "Giảm rồi tăng trở lại mức cũ ngay lập tức"
+     ],
+     "answer": 2,
+     "explain": "Đường cung dịch sang phải; ở lãi suất cũ có tiền dư, người dân mua trái phiếu, giá trái phiếu tăng và lãi suất giảm đến mức cân bằng mới.",
+     "level": 3,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q13",
+     "q": "Công cụ chính sách tiền tệ nào được ưu tiên dùng trong điều hành hằng ngày vì chính xác, tức thời và dễ đảo ngược?",
+     "options": [
+      "Dự trữ bắt buộc",
+      "Hoạt động thị trường mở",
+      "Cho vay chiết khấu",
+      "Thuế thu nhập doanh nghiệp"
+     ],
+     "answer": 1,
+     "explain": "Thị trường mở do ngân hàng trung ương chủ động hoàn toàn, mua bán đúng lượng cần và có thể làm ngược lại ngay.",
+     "level": 1,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q14",
+     "q": "Kinh tế suy thoái, thất nghiệp tăng. Tổ hợp biện pháp nào phù hợp?",
+     "options": [
+      "Bán trái phiếu và tăng dự trữ bắt buộc",
+      "Tăng lãi suất chiết khấu và thu hồi cho vay",
+      "Bán trái phiếu và giảm lãi suất chiết khấu",
+      "Mua trái phiếu và giảm dự trữ bắt buộc"
+     ],
+     "answer": 3,
+     "explain": "Chống suy thoái cần chính sách mở rộng: mua trái phiếu, giảm dự trữ bắt buộc, hạ lãi suất để tăng cung tiền.",
+     "level": 3,
+     "src": "Kiểm tra chương 4"
+    },
+    {
+     "id": "t4q15",
+     "q": "Chính sách mở rộng làm lãi suất giảm, cổ phiếu hấp dẫn hơn, giá trị thị trường của doanh nghiệp tăng so với chi phí thay thế tài sản nên doanh nghiệp đầu tư nhiều hơn. Đây là kênh nào?",
+     "options": [
+      "Kênh hiệu ứng của cải",
+      "Kênh tín dụng ngân hàng",
+      "Kênh Tobin's q",
+      "Kênh dòng tiền"
+     ],
+     "answer": 2,
+     "explain": "Tobin's q so giá trị thị trường doanh nghiệp với chi phí thay thế tài sản; q tăng thì đầu tư tăng.",
+     "level": 2,
+     "src": "Kiểm tra chương 4"
+    }
+   ]
   }
  ]
 }

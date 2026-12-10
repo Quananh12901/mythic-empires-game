@@ -125,6 +125,34 @@
    "explain": "Hệ thống ngân hàng vững củng cố niềm tin của nhà đầu tư, từ đó thu hút vốn nước ngoài và thúc đẩy tăng trưởng.",
    "level": 2,
    "src": "3.3.1 Vai trò của NHTM"
+  },
+  {
+   "id": "x4q01",
+   "q": "Ngân hàng trung ương nào được xem là ra đời đầu tiên trên thế giới?",
+   "options": [
+    "Ngân hàng Anh (1694)",
+    "Sveriges Riksbank của Thụy Điển (1668)",
+    "Banque de France (1800)",
+    "Cục Dự trữ Liên bang Mỹ (1913)"
+   ],
+   "answer": 1,
+   "explain": "Sveriges Riksbank thành lập năm 1668, được xem là ngân hàng trung ương đầu tiên; Ngân hàng Anh ra đời năm 1694.",
+   "level": 1,
+   "src": "4.1.1 Khái niệm NHTW"
+  },
+  {
+   "id": "x4q02",
+   "q": "Ngân hàng trung ương nâng lãi suất chính thức để kéo lạm phát xuống. Việc này thuộc chức năng nào?",
+   "options": [
+    "Giám sát thị trường liên ngân hàng",
+    "Cố vấn cho Chính phủ",
+    "Xác định chính sách tiền tệ",
+    "Cho ngân hàng thương mại vay thanh khoản"
+   ],
+   "answer": 2,
+   "explain": "Đặt mục tiêu vĩ mô như ổn định giá rồi dùng công cụ lãi suất để đạt nó là chức năng xác định chính sách tiền tệ.",
+   "level": 2,
+   "src": "4.1.2 Chức năng NHTW"
   }
  ]
 }

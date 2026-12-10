@@ -859,6 +859,221 @@
      "src": "Kiểm tra chương 4"
     }
    ]
+  },
+  {
+   "chapter": 5,
+   "questions": [
+    {
+     "id": "t5q01",
+     "q": "Ba làn sóng công nghệ của Fintech theo đúng thứ tự là gì?",
+     "options": [
+      "Thanh toán điện tử, blockchain và tiền điện tử, trí tuệ nhân tạo",
+      "Trí tuệ nhân tạo, thanh toán điện tử, blockchain",
+      "Blockchain, trí tuệ nhân tạo, thanh toán điện tử",
+      "Ngân hàng số, ví điện tử, tiền điện tử"
+     ],
+     "answer": 0,
+     "explain": "Làn sóng thứ nhất là thanh toán điện tử, thứ hai là blockchain và tiền điện tử, thứ ba là trí tuệ nhân tạo.",
+     "level": 1,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q02",
+     "q": "Định nghĩa Fintech nhấn mạnh cụm \"cải thiện hiệu quả, giảm chi phí, tạo trải nghiệm tốt hơn cho người dùng\" là của tổ chức nào?",
+     "options": [
+      "IMF (2018)",
+      "FSB (2019)",
+      "BIS (2018)",
+      "Forbes Việt Nam"
+     ],
+     "answer": 2,
+     "explain": "BIS (2018) định nghĩa Fintech là vận dụng công nghệ vào tài chính để cải thiện hiệu quả, giảm chi phí, tạo trải nghiệm tốt hơn.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q03",
+     "q": "Vì sao một bản ghi trên blockchain rất khó bị sửa đổi?",
+     "options": [
+      "Vì có một ngân hàng trung ương giữ bản gốc",
+      "Vì mỗi khối nối vào chuỗi theo thời gian và sổ cái được sao trên nhiều máy tính",
+      "Vì dữ liệu được in ra giấy",
+      "Vì chỉ có một máy chủ duy nhất lưu dữ liệu"
+     ],
+     "answer": 1,
+     "explain": "Blockchain là sổ cái phân tán, phi tập trung; các khối nối nhau theo trình tự thời gian nên sửa một khối sẽ lệch với các bản còn lại.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q04",
+     "q": "Ngân hàng cho khách mở tài khoản bằng cách chụp căn cước và quay video khuôn mặt, không cần đến quầy. Đây là ứng dụng AI nào?",
+     "options": [
+      "Chấm điểm tín dụng",
+      "Robo-advisor",
+      "Tự động hóa quy trình",
+      "eKYC"
+     ],
+     "answer": 3,
+     "explain": "eKYC là xác thực khách hàng điện tử từ xa bằng giấy tờ và sinh trắc học.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q05",
+     "q": "Ý nào là động lực phát triển Fintech, không phải tầm quan trọng hay thách thức?",
+     "options": [
+      "Cạnh tranh từ các công ty khởi nghiệp Fintech",
+      "Chính sách pháp luật phải thay đổi theo",
+      "Mở rộng tiếp cận cho người chưa được phục vụ",
+      "Sự chấp nhận của người tiêu dùng"
+     ],
+     "answer": 0,
+     "explain": "Cạnh tranh từ startup là một trong năm động lực. Pháp luật phải thay đổi và sự chấp nhận là thách thức; mở rộng tiếp cận là tầm quan trọng.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q06",
+     "q": "Sandbox (hộp cát quy định) cho phép điều gì?",
+     "options": [
+      "Miễn thuế vĩnh viễn cho công ty Fintech",
+      "Công ty Fintech thử nghiệm sản phẩm mới trong môi trường được kiểm soát",
+      "Ngân hàng trung ương phát hành tiền điện tử",
+      "Công ty Fintech hoạt động không cần đăng ký"
+     ],
+     "answer": 1,
+     "explain": "Sandbox giúp thử nghiệm sản phẩm mới trong môi trường kiểm soát, vừa khuyến khích đổi mới vừa hạn chế rủi ro.",
+     "level": 1,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q07",
+     "q": "Theo bài giảng, ngân hàng mất một phần thị phần vào tay ai?",
+     "options": [
+      "Các công ty cho vay ngang hàng",
+      "Các công ty bảo hiểm",
+      "Các công ty thanh toán điện tử",
+      "Các quỹ đầu tư mạo hiểm"
+     ],
+     "answer": 2,
+     "explain": "Ngân hàng mất thị phần cho công ty thanh toán điện tử; công ty tài chính vi mô mất thị phần cho công ty cho vay ngang hàng.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q08",
+     "q": "Trong mô hình cho vay ngang hàng, công ty P2P đóng vai trò gì?",
+     "options": [
+      "Dùng vốn của chính mình để cho vay",
+      "Nhận tiền gửi tiết kiệm của dân cư",
+      "Phát hành trái phiếu để huy động vốn",
+      "Cung cấp nền tảng kết nối thông tin và hỗ trợ giao kết hợp đồng giữa bên vay và bên cho vay"
+     ],
+     "answer": 3,
+     "explain": "Theo Nghị định 94/2025/NĐ-CP, giải pháp P2P là giải pháp công nghệ kết nối và hỗ trợ giao kết hợp đồng trên nền tảng số giữa hai bên.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q09",
+     "q": "Một nhóm bạn trẻ đăng dự án lên nền tảng trực tuyến để hàng trăm người góp vốn nhỏ. Đây là mô hình nào?",
+     "options": [
+      "Huy động vốn từ cộng đồng (crowdfunding)",
+      "Regtech",
+      "Insurtech",
+      "Ví điện tử"
+     ],
+     "answer": 0,
+     "explain": "Crowdfunding thuộc mô hình đầu tư, cho phép cả người không chuyên góp vốn vào doanh nghiệp mới.",
+     "level": 1,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q10",
+     "q": "Vì sao các công ty Insurtech thường hợp tác với công ty bảo hiểm truyền thống?",
+     "options": [
+      "Vì Insurtech không được dùng AI",
+      "Vì thị trường bảo hiểm được quản lý chặt, hợp tác giúp bảo đảm tuân thủ pháp lý",
+      "Vì khách hàng chỉ mua bảo hiểm tại quầy",
+      "Vì blockchain bị cấm trong bảo hiểm"
+     ],
+     "answer": 1,
+     "explain": "Bảo hiểm được quản lý chặt chẽ; Insurtech mang công nghệ, công ty truyền thống mang chuyên môn và giấy phép.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q11",
+     "q": "Ngân hàng dùng phần mềm tự động xác minh danh tính khách hàng (KYC) và soạn báo cáo định kỳ gửi cơ quan quản lý. Đây là mô hình nào?",
+     "options": [
+      "Insurtech",
+      "Tài chính cá nhân",
+      "Regtech",
+      "Cho vay ngang hàng"
+     ],
+     "answer": 2,
+     "explain": "Regtech dùng công nghệ để tự động hóa tuân thủ: KYC, AML, tạo và nộp báo cáo, giám sát giao dịch.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q12",
+     "q": "Trong hệ sinh thái Fintech, nhà phát triển công nghệ đóng góp gì?",
+     "options": [
+      "Đặt ra quy định và giám sát thị trường",
+      "Tạo nguồn doanh thu chủ yếu",
+      "Cung cấp vốn mạo hiểm",
+      "Cung cấp nền tảng như dữ liệu lớn, điện toán đám mây, AI, dịch vụ di động"
+     ],
+     "answer": 3,
+     "explain": "Nhà phát triển công nghệ cung cấp nền tảng giúp startup Fintech triển khai dịch vụ nhanh và rẻ.",
+     "level": 1,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q13",
+     "q": "Trong môi trường hỗ trợ Fintech, yếu tố nào được gọi là điểm đặc biệt quan trọng?",
+     "options": [
+      "Chính sách hỗ trợ của chính phủ",
+      "Giá điện thoại thông minh",
+      "Số lượng chi nhánh ngân hàng",
+      "Lãi suất tiết kiệm"
+     ],
+     "answer": 0,
+     "explain": "Ba yếu tố là công nghệ mới, nhu cầu thị trường và chính sách chính phủ; chính sách chính phủ được gọi là điểm đặc biệt quan trọng.",
+     "level": 2,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q14",
+     "q": "Tin tặc xâm nhập máy chủ của một công ty ví điện tử và lấy cắp dữ liệu hàng triệu người dùng. Rủi ro trực tiếp là gì, và rủi ro nào người dùng còn phải chịu sau đó?",
+     "options": [
+      "Gian lận là trực tiếp, cạnh tranh không lành mạnh là hệ quả",
+      "An ninh mạng là trực tiếp, quyền riêng tư và bảo vệ dữ liệu bị xâm phạm là hệ quả",
+      "Ổn định hệ thống là trực tiếp, thanh khoản là hệ quả",
+      "Tuân thủ pháp lý là trực tiếp, an ninh mạng là hệ quả"
+     ],
+     "answer": 1,
+     "explain": "Tấn công vào hệ thống công ty là rủi ro an ninh mạng; dữ liệu cá nhân bị lộ khiến quyền riêng tư của người dùng bị vi phạm.",
+     "level": 3,
+     "src": "Kiểm tra chương 5"
+    },
+    {
+     "id": "t5q15",
+     "q": "Biện pháp nào giải quyết đúng gốc rễ của rủi ro cạnh tranh không lành mạnh giữa Fintech và ngân hàng?",
+     "options": [
+      "Cấm hoàn toàn các công ty Fintech",
+      "Giáo dục người dùng không bấm link lạ",
+      "Áp dụng tiêu chuẩn giống nhau về vốn, thanh khoản, bảo vệ người tiêu dùng cho mọi tổ chức tài chính",
+      "Tăng lãi suất điều hành"
+     ],
+     "answer": 2,
+     "explain": "Gốc rễ là khác biệt về quy định và giám sát; đưa hai bên về cùng bộ tiêu chuẩn và giám sát, chế tài nghiêm là cách giải quyết.",
+     "level": 3,
+     "src": "Kiểm tra chương 5"
+    }
+   ]
   }
  ]
 }

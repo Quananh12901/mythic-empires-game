@@ -1,0 +1,653 @@
+{
+ "chapters": [
+  {
+   "id": 1,
+   "title": "Sự phát triển của tiền",
+   "lessons": [
+    {
+     "id": "1.1",
+     "title": "Khái niệm tiền",
+     "file": "ch1/1.1.md",
+     "minutes": 9,
+     "srcs": [
+      "1.1 Khái niệm tiền"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "1.2",
+     "title": "Chức năng của tiền",
+     "file": "ch1/1.2.md",
+     "minutes": 9,
+     "srcs": [
+      "1.2 Chức năng của tiền"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "1.3.1",
+     "title": "Hóa tệ",
+     "file": "ch1/1.3.1.md",
+     "minutes": 9,
+     "srcs": [
+      "1.3.1 Hóa tệ"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "1.3.2",
+     "title": "Tiền pháp định",
+     "file": "ch1/1.3.2.md",
+     "minutes": 9,
+     "srcs": [
+      "1.3.2 Tiền pháp định"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "1.3.3",
+     "title": "Thanh toán bằng séc",
+     "file": "ch1/1.3.3.md",
+     "minutes": 9,
+     "srcs": [
+      "1.3.3 Thanh toán bằng séc"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "1.3.4",
+     "title": "Thanh toán điện tử và tiền điện tử",
+     "file": "ch1/1.3.4.md",
+     "minutes": 9,
+     "srcs": [
+      "1.3.4 Thanh toán điện tử",
+      "1.3.5 Tiền điện tử"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "1.3.6a",
+     "title": "CBDC: khái niệm và mô hình",
+     "file": "ch1/1.3.6a.md",
+     "minutes": 9,
+     "srcs": [
+      "1.3.6 CBDC"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "1.3.6b",
+     "title": "CBDC: lợi ích, rủi ro và kinh nghiệm các nước",
+     "file": "ch1/1.3.6b.md",
+     "minutes": 9,
+     "srcs": [],
+     "extraChecks": []
+    },
+    {
+     "id": "1.4",
+     "title": "Phép đo tiền tệ",
+     "file": "ch1/1.4.md",
+     "minutes": 9,
+     "srcs": [
+      "1.4 Phép đo tiền tệ"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Thị trường tài chính và công cụ tài chính",
+   "lessons": [
+    {
+     "id": "2.1a",
+     "title": "Thị trường tiền tệ: khái niệm, mục đích, chủ thể",
+     "file": "ch2/2.1a.md",
+     "minutes": 9,
+     "srcs": [
+      "2.1.1 Khái niệm TTTT",
+      "2.1.2 Mục đích TTTT",
+      "2.1.3 Chủ thể TTTT"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.1b",
+     "title": "Tín phiếu kho bạc và hợp đồng mua lại",
+     "file": "ch2/2.1b.md",
+     "minutes": 9,
+     "srcs": [
+      "2.1.4 Tín phiếu kho bạc",
+      "2.1.4 Hợp đồng mua lại"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.1c",
+     "title": "Chứng chỉ tiền gửi, thương phiếu, chấp phiếu ngân hàng",
+     "file": "ch2/2.1c.md",
+     "minutes": 9,
+     "srcs": [
+      "2.1.4 CCTG",
+      "2.1.4 Thương phiếu",
+      "2.1.4 Chấp phiếu ngân hàng"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.2a",
+     "title": "Thị trường vốn: khái niệm, mục đích, chủ thể",
+     "file": "ch2/2.2a.md",
+     "minutes": 9,
+     "srcs": [
+      "2.2.1 Khái niệm thị trường vốn"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.2b",
+     "title": "Trái phiếu",
+     "file": "ch2/2.2b.md",
+     "minutes": 9,
+     "srcs": [
+      "2.2.4 Trái phiếu",
+      "2.2.4 Trái phiếu đô thị",
+      "2.2.4 Trái phiếu doanh nghiệp"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.2c",
+     "title": "Cổ phiếu, vay thế chấp, cho thuê tài chính",
+     "file": "ch2/2.2c.md",
+     "minutes": 9,
+     "srcs": [
+      "2.2.4 Cổ phiếu",
+      "2.2.4 Hợp đồng vay thế chấp",
+      "2.2.4 Cho thuê tài chính"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.3a",
+     "title": "Thị trường ngoại hối: khái niệm, mục đích, chủ thể",
+     "file": "ch2/2.3a.md",
+     "minutes": 9,
+     "srcs": [
+      "2.3.1 Thị trường ngoại hối",
+      "2.3.2 Mục đích thị trường ngoại hối"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.3b",
+     "title": "Công cụ thị trường ngoại hối",
+     "file": "ch2/2.3b.md",
+     "minutes": 9,
+     "srcs": [
+      "2.3.4 Công cụ ngoại hối",
+      "2.3.4 Quyền chọn tiền tệ"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "2.3c",
+     "title": "Tỷ giá hối đoái",
+     "file": "ch2/2.3c.md",
+     "minutes": 9,
+     "srcs": [
+      "2.3.5 Tỷ giá hối đoái"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Ngân hàng thương mại",
+   "lessons": [
+    {
+     "id": "3.1",
+     "title": "Khái niệm ngân hàng",
+     "file": "ch3/3.1.md",
+     "minutes": 9,
+     "srcs": [
+      "3.1 Khái niệm ngân hàng"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.2",
+     "title": "Các loại hình ngân hàng",
+     "file": "ch3/3.2.md",
+     "minutes": 9,
+     "srcs": [
+      "3.2 Các loại hình ngân hàng",
+      "3.2 Ngân hàng đầu tư",
+      "3.2 Ngân hàng chuyên doanh",
+      "3.2 Ngân hàng toàn cầu"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.3.1",
+     "title": "Chức năng của ngân hàng thương mại",
+     "file": "ch3/3.3.1.md",
+     "minutes": 9,
+     "srcs": [
+      "3.3.1 Chức năng của NHTM"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.3.2",
+     "title": "Vai trò của ngân hàng thương mại",
+     "file": "ch3/3.3.2.md",
+     "minutes": 9,
+     "srcs": [
+      "3.3.1 Vai trò của NHTM"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.4.1a",
+     "title": "Huy động vốn và cấp tín dụng",
+     "file": "ch3/3.4.1a.md",
+     "minutes": 9,
+     "srcs": [
+      "3.4.1 Hoạt động truyền thống",
+      "3.4.1 Cấp tín dụng"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.4.1b",
+     "title": "Tài trợ dự án, xuất khẩu, thương mại và chiết khấu",
+     "file": "ch3/3.4.1b.md",
+     "minutes": 9,
+     "srcs": [
+      "3.4.1 Tài trợ dự án",
+      "3.4.1 Tài trợ xuất khẩu",
+      "3.4.1 Tài trợ thương mại",
+      "3.4.1 Chiết khấu hối phiếu"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.4.1c",
+     "title": "Bao thanh toán và bảo lãnh ngân hàng",
+     "file": "ch3/3.4.1c.md",
+     "minutes": 9,
+     "srcs": [
+      "3.4.1 Bao thanh toán",
+      "3.4.1 Bảo lãnh ngân hàng"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.4.2",
+     "title": "Hoạt động ngân hàng hiện đại",
+     "file": "ch3/3.4.2.md",
+     "minutes": 9,
+     "srcs": [
+      "3.4.2 Hoạt động hiện đại",
+      "3.4.2 Ngân hàng số"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.5.1",
+     "title": "Rủi ro tài chính",
+     "file": "ch3/3.5.1.md",
+     "minutes": 9,
+     "srcs": [
+      "3.5.1 Rủi ro tài chính"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "3.5.2",
+     "title": "Rủi ro phi tài chính",
+     "file": "ch3/3.5.2.md",
+     "minutes": 9,
+     "srcs": [
+      "3.5.2 Rủi ro phi tài chính"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Ngân hàng trung ương và chính sách tiền tệ",
+   "lessons": [
+    {
+     "id": "4.1a",
+     "title": "Khái niệm, nguồn gốc và chức năng NHTW",
+     "file": "ch4/4.1a.md",
+     "minutes": 9,
+     "srcs": [
+      "4.1.1 Khái niệm NHTW",
+      "4.1.2 Chức năng NHTW"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.1b",
+     "title": "Cấu trúc và mức độ độc lập của NHTW",
+     "file": "ch4/4.1b.md",
+     "minutes": 9,
+     "srcs": [
+      "4.1.3 Cấu trúc NHTW",
+      "4.1.3 Mức độ độc lập"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.2a",
+     "title": "Bảng cân đối NHTW và hoạt động thị trường mở",
+     "file": "ch4/4.2a.md",
+     "minutes": 9,
+     "srcs": [
+      "4.2 Bảng cân đối NHTW",
+      "4.2 Hoạt động thị trường mở"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.2b",
+     "title": "Cho vay của NHTW và kiểm soát cơ số tiền",
+     "file": "ch4/4.2b.md",
+     "minutes": 9,
+     "srcs": [
+      "4.2 Cho vay của NHTW",
+      "4.2 Thay đổi tiền mặt lưu thông",
+      "4.2 Kiểm soát cơ số tiền"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.3a",
+     "title": "Mô hình tạo tiền giản đơn",
+     "file": "ch4/4.3a.md",
+     "minutes": 9,
+     "srcs": [
+      "4.2 Mô hình tạo tiền"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.3b",
+     "title": "Số nhân tiền M1 và M2",
+     "file": "ch4/4.3b.md",
+     "minutes": 9,
+     "srcs": [
+      "4.2 Số nhân M1",
+      "4.2 Số nhân M1, M2",
+      "4.2 Số nhân M2"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.4a",
+     "title": "Lý thuyết số lượng tiền của Fisher",
+     "file": "ch4/4.4a.md",
+     "minutes": 9,
+     "srcs": [
+      "4.3.1 Lý thuyết Fisher"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.4b",
+     "title": "Lý thuyết ưa thích thanh khoản của Keynes",
+     "file": "ch4/4.4b.md",
+     "minutes": 9,
+     "srcs": [
+      "4.3.2 Lý thuyết Keynes"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.4c",
+     "title": "Lý thuyết của Friedman và cân bằng cung cầu tiền",
+     "file": "ch4/4.4c.md",
+     "minutes": 9,
+     "srcs": [
+      "4.3.3 Lý thuyết Friedman"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.5a",
+     "title": "Công cụ chính sách tiền tệ",
+     "file": "ch4/4.5a.md",
+     "minutes": 9,
+     "srcs": [
+      "4.4.1 Công cụ CSTT",
+      "4.4.1 Thị trường mở",
+      "4.4.1 Dự trữ bắt buộc"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "4.5b",
+     "title": "Loại, mục tiêu và truyền dẫn chính sách tiền tệ",
+     "file": "ch4/4.5b.md",
+     "minutes": 9,
+     "srcs": [
+      "4.4.2 Các loại CSTT",
+      "4.4.3 Mục tiêu CSTT",
+      "4.4.4 Truyền dẫn CSTT"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Công nghệ tài chính (Fintech)",
+   "lessons": [
+    {
+     "id": "5.1a",
+     "title": "Khái niệm Fintech và các làn sóng công nghệ",
+     "file": "ch5/5.1a.md",
+     "minutes": 9,
+     "srcs": [
+      "5.1.1 Khái niệm Fintech",
+      "5.1.2 Làn sóng công nghệ"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.1b",
+     "title": "Công nghệ của làn sóng mới",
+     "file": "ch5/5.1b.md",
+     "minutes": 9,
+     "srcs": [
+      "5.1.2 Blockchain",
+      "5.1.2 Tiền điện tử",
+      "5.1.2 Trí tuệ nhân tạo"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.1c",
+     "title": "Động lực, tầm quan trọng và thách thức",
+     "file": "ch5/5.1c.md",
+     "minutes": 9,
+     "srcs": [
+      "5.1.3 Động lực Fintech",
+      "5.1.4 Thách thức",
+      "5.1.4 Tầm quan trọng"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.1d",
+     "title": "Tác động và vai trò của Fintech",
+     "file": "ch5/5.1d.md",
+     "minutes": 9,
+     "srcs": [
+      "5.1.5 Tác động đến tài chính truyền thống",
+      "5.1.6 Vai trò trong kinh tế số"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.2a",
+     "title": "Cho vay ngang hàng, tài chính cá nhân, thanh toán, đầu tư",
+     "file": "ch5/5.2a.md",
+     "minutes": 9,
+     "srcs": [
+      "5.2 Mô hình kinh doanh",
+      "5.2 Cho vay ngang hàng",
+      "5.2 Thanh toán",
+      "5.2 Đầu tư",
+      "5.2 Tài chính cá nhân"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.2b",
+     "title": "Insurtech và Regtech",
+     "file": "ch5/5.2b.md",
+     "minutes": 9,
+     "srcs": [
+      "5.2 Insurtech",
+      "5.2 Regtech"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.3a",
+     "title": "Các bên trong hệ sinh thái Fintech",
+     "file": "ch5/5.3a.md",
+     "minutes": 9,
+     "srcs": [
+      "5.3.1 Hệ sinh thái Fintech"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.3b",
+     "title": "Môi trường hỗ trợ, hợp tác và cạnh tranh",
+     "file": "ch5/5.3b.md",
+     "minutes": 9,
+     "srcs": [
+      "5.3.2 Môi trường hỗ trợ",
+      "5.3.3 Hợp tác trong hệ sinh thái",
+      "5.3.4 Cạnh tranh"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "5.4",
+     "title": "Quản trị rủi ro trong Fintech",
+     "file": "ch5/5.4.md",
+     "minutes": 9,
+     "srcs": [
+      "5.4.1 Rủi ro an ninh mạng",
+      "5.4.2 Rủi ro gian lận",
+      "5.4.3 Rủi ro ổn định hệ thống",
+      "5.4.5 Rủi ro cạnh tranh không lành mạnh"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Công nghệ thúc đẩy Fintech",
+   "lessons": [
+    {
+     "id": "6.1a",
+     "title": "Dữ liệu lớn: giới thiệu và đặc điểm 7V",
+     "file": "ch6/6.1a.md",
+     "minutes": 9,
+     "srcs": [
+      "6.1.1 Giới thiệu Big Data",
+      "6.1.2 Đặc điểm Big Data",
+      "6.1.2 7V"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "6.1b",
+     "title": "Cấu trúc dữ liệu và ứng dụng dữ liệu lớn",
+     "file": "ch6/6.1b.md",
+     "minutes": 9,
+     "srcs": [
+      "6.1.2 Cấu trúc dữ liệu",
+      "6.1.2 Bảng 7.1",
+      "6.1.3 Ứng dụng Big Data"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "6.2a",
+     "title": "Trí tuệ nhân tạo và học máy",
+     "file": "ch6/6.2a.md",
+     "minutes": 9,
+     "srcs": [
+      "6.2.1 Trí tuệ nhân tạo",
+      "6.2.1 Học máy"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "6.2b",
+     "title": "Ứng dụng AI trong tài chính ngân hàng",
+     "file": "ch6/6.2b.md",
+     "minutes": 9,
+     "srcs": [
+      "6.2.2 Ứng dụng AI"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "6.3a",
+     "title": "Blockchain: định nghĩa và đặc điểm",
+     "file": "ch6/6.3a.md",
+     "minutes": 9,
+     "srcs": [
+      "6.3.1 Định nghĩa blockchain",
+      "6.3.2 Đặc điểm blockchain"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "6.3b",
+     "title": "Ứng dụng blockchain",
+     "file": "ch6/6.3b.md",
+     "minutes": 9,
+     "srcs": [
+      "6.3.3 Ứng dụng blockchain"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "6.4a",
+     "title": "API: giới thiệu và đặc điểm",
+     "file": "ch6/6.4a.md",
+     "minutes": 9,
+     "srcs": [
+      "6.4 API",
+      "6.4.1 Đặc điểm API"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "6.4b",
+     "title": "Ứng dụng API trong tài chính ngân hàng",
+     "file": "ch6/6.4b.md",
+     "minutes": 9,
+     "srcs": [
+      "6.4.2 Ứng dụng API"
+     ],
+     "extraChecks": []
+    }
+   ]
+  }
+ ]
+}

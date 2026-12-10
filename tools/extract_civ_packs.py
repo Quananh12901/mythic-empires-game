@@ -420,6 +420,10 @@ def extract_heroes_and_vfx() -> None:
             sk_rgba = np.zeros((*sk_rgb.shape[:2], 4), dtype=np.uint8)
             sk_rgba[..., :3] = sk_rgb
             sk_rgba[..., 3] = np.where(bg_sk, 0, 255).astype(np.uint8)
+            # Hiệu ứng vẽ chạm mép ô bị cắt thành đường thẳng: làm mờ dần alpha trong dải 14 px sát mép mỗi ô.
+            ramp = np.clip(np.minimum(np.arange(300), np.arange(300)[::-1]) / 14.0, 0.0, 1.0)
+            fade = np.tile(np.minimum(ramp[:, None], ramp[None, :]), (3, 4))
+            sk_rgba[..., 3] = np.round(sk_rgba[..., 3] * fade).astype(np.uint8)
             h_entry["skills"] = dict(realistic_defaults[hero_id])
         else:
             sk_rgba = regrid_sheet(key_black_sheet(sk_rgb, 4, 3, hard=8, soft=46, pit_r=3, edge_fade=8), 4, 3)

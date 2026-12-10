@@ -1,7 +1,12 @@
 """
-Chuẩn hoá và chép toàn bộ tranh Lữ Bố & Chú Cuội tỉ lệ người thật (~7 đầu) vừa vẽ từ thư mục
-artifact vào `assets-src/`, khử nhiễu JPEG nền đen về `#000000` tuyệt đối (1200×900, lề ≥ 12 px,
-chân đứng đều trên đường mặt đất `y = 286` cho các tấm base 4×3).
+Chuẩn hoá tranh Lữ Bố & Chú Cuội tỉ lệ người thật (~7 đầu) do Gemini vẽ (JPEG nền đen) thành các tấm
+1200×900 nền `#000000` tuyệt đối trong `assets-src/<phe>/heroes|ui/`: lề ≥ 11 px, chân đứng đều trên
+đường mặt đất `y = 286` của từng ô 300×300 ở các tấm base 4×3.
+
+Tranh gốc Gemini để nguyên trong `assets-src/tamquoc/gemini/` và `assets-src/nguyettoc/gemini/`, đặt tên
+`<tướng>_tier<N>_base_4x3`, `<tướng>_skills_4x3`, `<tướng>_portrait_1x1`, `<tướng>_skill_icons_3x2`
+(đuôi `.png` hoặc `.jpg`). Thiếu file nào thì bỏ qua file đó. Bậc I không chạy ở đây: tranh gốc
+bậc I là nền trắng và đã được chuẩn hoá xong ngày 08/12, file `.jpg` chỉ giữ làm bản gốc.
 
 Chạy trong thư mục `Mythic-Empires/`:
     python tools/apply_redrawn_heroes.py
@@ -19,7 +24,9 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets-src"
-BRAIN = Path(r"C:\Users\HP\.gemini\antigravity\brain\e37e3d5b-125b-43da-8018-ceadf16ccd72")
+RAW = {"lubu": SRC / "tamquoc" / "gemini", "chucuoi": SRC / "nguyettoc" / "gemini"}
+CIV = {"lubu": "tamquoc", "chucuoi": "nguyettoc"}
+ANCHOR_X = {"lubu": 142, "chucuoi": 146}
 
 
 def dilate(mask: np.ndarray, iters: int = 1) -> np.ndarray:
@@ -272,46 +279,31 @@ def copy_clean_ui_image(src_img: Path, dst_png: Path, patch_watermark: bool = Fa
     print(f"  [ui] {src_img.name} -> {dst_png.relative_to(ROOT)} ({arr.shape[1]}x{arr.shape[0]})")
 
 
-def latest_match(pattern: str) -> Path | None:
-    matches = sorted(BRAIN.glob(pattern), key=lambda p: p.stat().st_mtime, reverse=True)
-    return matches[0] if matches else None
+def raw_file(raw: Path, stem: str) -> Path | None:
+    """Tranh Gemini tải về có thể là .png hoặc .jpg."""
+    for ext in (".png", ".jpg", ".jpeg"):
+        if (raw / f"{stem}{ext}").exists():
+            return raw / f"{stem}{ext}"
+    return None
 
 
 def main() -> None:
-    base_jobs = [
-        ("lubu_tier2_base_4x3_*.jpg", SRC / "tamquoc" / "heroes" / "lubu_tier2_base_4x3.png", 142),
-        ("lubu_tier3_base_4x3_*.jpg", SRC / "tamquoc" / "heroes" / "lubu_tier3_base_4x3.png", 142),
-        ("lubu_tier4_base_4x3_*.jpg", SRC / "tamquoc" / "heroes" / "lubu_tier4_base_4x3.png", 142),
-        ("lubu_tier5_base_4x3_*.jpg", SRC / "tamquoc" / "heroes" / "lubu_tier5_base_4x3.png", 142),
-        ("chucuoi_tier2_base_4x3_*.jpg", SRC / "nguyettoc" / "heroes" / "chucuoi_tier2_base_4x3.png", 146),
-        ("chucuoi_tier3_base_4x3_*.jpg", SRC / "nguyettoc" / "heroes" / "chucuoi_tier3_base_4x3.png", 146),
-        ("chucuoi_tier4_base_4x3_*.jpg", SRC / "nguyettoc" / "heroes" / "chucuoi_tier4_base_4x3.png", 146),
-        ("chucuoi_tier5_base_4x3_*.jpg", SRC / "nguyettoc" / "heroes" / "chucuoi_tier5_base_4x3.png", 146),
-    ]
-    for pat, dst, ax in base_jobs:
-        src = latest_match(pat)
+    for hero, raw in RAW.items():
+        heroes_dir = SRC / CIV[hero] / "heroes"
+        ui_dir = SRC / CIV[hero] / "ui"
+        for t in range(2, 6):
+            src = raw_file(raw, f"{hero}_tier{t}_base_4x3")
+            if src:
+                pack_base_sheet(src, heroes_dir / f"{hero}_tier{t}_base_4x3.png", target_anchor_x=ANCHOR_X[hero])
+        src = raw_file(raw, f"{hero}_skills_4x3")
         if src:
-            pack_base_sheet(src, dst, target_anchor_x=ax)
-
-    skill_jobs = [
-        ("lubu_skills_4x3_v3_*.jpg", SRC / "tamquoc" / "heroes" / "lubu_skills_4x3.png"),
-        ("chucuoi_skills_4x3*.jpg", SRC / "nguyettoc" / "heroes" / "chucuoi_skills_4x3.png"),
-    ]
-    for pat, dst in skill_jobs:
-        src = latest_match(pat)
+            pack_skills_sheet(src, heroes_dir / f"{hero}_skills_4x3.png")
+        src = raw_file(raw, f"{hero}_portrait_1x1")
         if src:
-            pack_skills_sheet(src, dst)
-
-    ui_jobs = [
-        ("lubu_portrait_1x1_*.jpg", SRC / "tamquoc" / "ui" / "lubu_portrait_1x1.png", True),
-        ("lubu_skill_icons_3x2_*.jpg", SRC / "tamquoc" / "ui" / "lubu_skill_icons_3x2.png", False),
-        ("chucuoi_portrait_1x1_*.jpg", SRC / "nguyettoc" / "ui" / "chucuoi_portrait_1x1.png", True),
-        ("chucuoi_skill_icons_3x2_*.jpg", SRC / "nguyettoc" / "ui" / "chucuoi_skill_icons_3x2.png", False),
-    ]
-    for pat, dst, patch_wm in ui_jobs:
-        src = latest_match(pat)
+            copy_clean_ui_image(src, ui_dir / f"{hero}_portrait_1x1.png", patch_watermark=True)
+        src = raw_file(raw, f"{hero}_skill_icons_3x2")
         if src:
-            copy_clean_ui_image(src, dst, patch_watermark=patch_wm)
+            copy_clean_ui_image(src, ui_dir / f"{hero}_skill_icons_3x2.png", patch_watermark=False)
 
 
 if __name__ == "__main__":

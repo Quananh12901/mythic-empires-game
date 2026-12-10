@@ -11,38 +11,38 @@
       "2": {
         "fw": 300,
         "fh": 300,
-        "anchorX": 140.5,
-        "anchorY": 288.0,
-        "refHeight": 272.0
+        "anchorX": 142.0,
+        "anchorY": 286.0,
+        "refHeight": 244.4
       },
       "3": {
         "fw": 300,
         "fh": 300,
-        "anchorX": 140.5,
-        "anchorY": 288.0,
-        "refHeight": 272.0
+        "anchorX": 142.0,
+        "anchorY": 286.0,
+        "refHeight": 244.4
       },
       "4": {
         "fw": 300,
         "fh": 300,
-        "anchorX": 140.5,
-        "anchorY": 288.0,
-        "refHeight": 272.0
+        "anchorX": 142.0,
+        "anchorY": 286.0,
+        "refHeight": 244.4
       },
       "5": {
         "fw": 300,
         "fh": 300,
-        "anchorX": 140.5,
-        "anchorY": 288.0,
-        "refHeight": 272.0
+        "anchorX": 142.0,
+        "anchorY": 286.0,
+        "refHeight": 244.4
       }
     },
     "skills": {
       "fw": 300,
       "fh": 300,
-      "anchorX": 140.5,
-      "anchorY": 288.0,
-      "refHeight": 272.0
+      "anchorX": 142.0,
+      "anchorY": 286.0,
+      "refHeight": 244.4
     }
   },
   "chucuoi": {
@@ -57,16 +57,16 @@
       "2": {
         "fw": 300,
         "fh": 300,
-        "anchorX": 148.0,
-        "anchorY": 288.0,
-        "refHeight": 270.0
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 262.6
       },
       "3": {
         "fw": 300,
         "fh": 300,
-        "anchorX": 148.0,
-        "anchorY": 288.0,
-        "refHeight": 270.0
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 262.6
       },
       "4": {
         "fw": 300,

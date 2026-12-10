@@ -1821,9 +1821,9 @@ button.team-slot { cursor: pointer; }
 .lesson-body table { border-collapse: collapse; min-width: 100%; font-size: 15px; line-height: 1.45; }
 .lesson-body th, .lesson-body td { padding: 8px 10px; border: 1px solid rgba(227, 173, 69, 0.3); vertical-align: top; text-align: left; }
 .lesson-body th { background: rgba(227, 173, 69, 0.15); color: var(--gold-100); }
-.lbox { margin: 0 0 1em; padding: 12px 14px; border-radius: 12px; border-left: 4px solid var(--blue); background: rgba(108, 198, 255, 0.08); }
-.lbox.luuy { border-left-color: var(--red); background: rgba(255, 107, 94, 0.08); }
-.lbox.nho { border-left-color: var(--gold-400); background: rgba(227, 173, 69, 0.12); }
+.lbox { margin: 0 0 1em; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(108, 198, 255, 0.45); background: rgba(108, 198, 255, 0.08); }
+.lbox.luuy { border-color: rgba(255, 107, 94, 0.5); background: rgba(255, 107, 94, 0.08); }
+.lbox.nho { border-color: rgba(227, 173, 69, 0.6); background: rgba(227, 173, 69, 0.12); }
 .lbox-title { font-weight: 800; margin-bottom: 4px; color: var(--gold-100); }
 .lbox > :last-child { margin-bottom: 0; }
 .lesson-source { font-size: 13px; color: var(--muted); }

@@ -15,7 +15,8 @@
     "wukong": "python tools/extract_wukong.py",
     "army": "python tools/extract_army.py && python tools/army_icons.py",
     "forest": "python tools/extract_forest.py",
-    "civpacks": "python tools/extract_civ_packs.py"
+    "civpacks": "python tools/extract_civ_packs.py",
+    "apply-redrawn": "python tools/apply_redrawn_heroes.py && python tools/extract_civ_packs.py --heroes-only"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.3.0",

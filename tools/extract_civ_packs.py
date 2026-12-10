@@ -284,7 +284,13 @@ def extract_townhalls() -> None:
 # ---------------------------------------------------------------------------
 
 
-def make_bust_portrait(frame_rgba: np.ndarray, bg_top: tuple[int, int, int], bg_bot: tuple[int, int, int], glow_col: tuple[int, int, int]) -> Image.Image:
+def make_bust_portrait(
+    frame_rgba: np.ndarray,
+    bg_top: tuple[int, int, int],
+    bg_bot: tuple[int, int, int],
+    glow_col: tuple[int, int, int],
+    bust_frac: float = 0.76,
+) -> Image.Image:
     size = 256
     yy = np.linspace(0, 1, size, dtype=np.float32)[:, None]
     xx = np.linspace(0, 1, size, dtype=np.float32)[None, :]
@@ -299,7 +305,7 @@ def make_bust_portrait(frame_rgba: np.ndarray, bg_top: tuple[int, int, int], bg_
     ys, xs = np.nonzero(frame_rgba[..., 3] > 35)
     y0, y1 = int(ys.min()), int(ys.max())
     x0, x1 = int(xs.min()), int(xs.max())
-    bust_y1 = y0 + int((y1 - y0) * 0.76)
+    bust_y1 = y0 + int((y1 - y0) * bust_frac)
     bust = frame_rgba[max(0, y0 - 4) : min(frame_rgba.shape[0], bust_y1), max(0, x0 - 4) : min(frame_rgba.shape[1], x1 + 4)]
     bh, bw = bust.shape[:2]
     scale = min((size * 0.94) / max(1, bw), (size * 0.94) / max(1, bh))
@@ -351,6 +357,18 @@ def extract_heroes_and_vfx() -> None:
         "lubu": {"fw": 300, "fh": 300, "anchorX": 140.5, "anchorY": 288.0, "refHeight": 272.0},
         "chucuoi": {"fw": 300, "fh": 300, "anchorX": 148.0, "anchorY": 288.0, "refHeight": 270.0},
     }
+    # Điểm neo & chiều cao thân thực tế cho các bậc đã vẽ lại theo tỉ lệ người thật (~7 đầu như Kael).
+    # Tự động nhận diện các tấm 1200×900 nền đen sạch đã chuẩn hoá bởi apply_redrawn_heroes.py / build_tier1_sheets.py!
+    realistic_defaults: dict[str, dict[str, float | int]] = {
+        "lubu": {"fw": 300, "fh": 300, "anchorX": 142.0, "anchorY": 286.0, "refHeight": 244.4},
+        "chucuoi": {"fw": 300, "fh": 300, "anchorX": 146.0, "anchorY": 286.0, "refHeight": 262.6},
+    }
+    tier_anchor_overrides: dict[tuple[str, int], dict[str, float | int]] = {}
+    for h_id, c_folder in [("lubu", "tamquoc"), ("chucuoi", "nguyettoc")]:
+        for t_idx in range(1, 6):
+            p_check = SRC / c_folder / "heroes" / f"{h_id}_tier{t_idx}_base_4x3.png"
+            if p_check.exists() and Image.open(p_check).size == (1200, 900):
+                tier_anchor_overrides[(h_id, t_idx)] = dict(realistic_defaults[h_id])
 
     for hero_id, civ_folder, colors in [
         ("lubu", "tamquoc", ((38, 12, 12), (16, 6, 8), (220, 62, 42))),
@@ -365,25 +383,63 @@ def extract_heroes_and_vfx() -> None:
         for t in range(1, 6):
             src_p = SRC / civ_folder / "heroes" / f"{hero_id}_tier{t}_base_4x3.png"
             rgb = np.asarray(Image.open(src_p).convert("RGB"))
-            rgba = regrid_sheet(key_black_sheet(rgb, 4, 3, hard=8, soft=44, pit_r=3, edge_fade=6), 4, 3)
+            is_clean_black = (hero_id, t) in tier_anchor_overrides
+            if is_clean_black:
+                m_val = rgb.max(axis=2)
+                seed_b = np.zeros(m_val.shape, dtype=bool)
+                for bx0, by0, bx1, by1 in cells_grid(rgb.shape[1], rgb.shape[0], 4, 3):
+                    seed_b[by0, bx0:bx1] = seed_b[by1 - 1, bx0:bx1] = True
+                    seed_b[by0:by1, bx0] = seed_b[by0:by1, bx1 - 1] = True
+                seed_b |= erode4(m_val == 0, 2)
+                bg_b = flood4(seed_b, m_val <= 6)
+                keyed = np.zeros((*rgb.shape[:2], 4), dtype=np.uint8)
+                keyed[..., :3] = rgb
+                keyed[..., 3] = np.where(bg_b, 0, 255).astype(np.uint8)
+            else:
+                keyed = key_black_sheet(rgb, 4, 3, hard=8, soft=44, pit_r=3, edge_fade=6)
+            rgba = regrid_sheet(keyed, 4, 3)
             out_p = out_dir / f"t{t}.webp"
             Image.fromarray(rgba, "RGBA").save(out_p, "WEBP", quality=90, method=4, alpha_quality=92)
-            h_entry["tiers"][str(t)] = dict(std_m)
+            t_meta = dict(tier_anchor_overrides.get((hero_id, t), std_m))
+            h_entry["tiers"][str(t)] = t_meta
             tier_frame0s[t] = rgba[0:300, 0:300].copy()
-            print(f"  {hero_id}/t{t}.webp -> 1200x900 unified anchor=({std_m['anchorX']},{std_m['anchorY']})", flush=True)
+            print(f"  {hero_id}/t{t}.webp -> 1200x900 anchor=({t_meta['anchorX']},{t_meta['anchorY']}) refH={t_meta['refHeight']}", flush=True)
 
         sk_p = SRC / civ_folder / "heroes" / f"{hero_id}_skills_4x3.png"
-        sk_rgb = np.asarray(Image.open(sk_p).convert("RGB"))
-        sk_rgba = regrid_sheet(key_black_sheet(sk_rgb, 4, 3, hard=8, soft=46, pit_r=3, edge_fade=8), 4, 3)
+        sk_im = Image.open(sk_p).convert("RGB")
+        sk_rgb = np.asarray(sk_im)
+        is_clean_skills = sk_im.size == (1200, 900)
+        if is_clean_skills:
+            m_sk = sk_rgb.max(axis=2)
+            seed_sk = np.zeros(m_sk.shape, dtype=bool)
+            for bx0, by0, bx1, by1 in cells_grid(sk_rgb.shape[1], sk_rgb.shape[0], 4, 3):
+                seed_sk[by0, bx0:bx1] = seed_sk[by1 - 1, bx0:bx1] = True
+                seed_sk[by0:by1, bx0] = seed_sk[by0:by1, bx1 - 1] = True
+            seed_sk |= erode4(m_sk == 0, 2)
+            bg_sk = flood4(seed_sk, m_sk <= 6)
+            sk_rgba = np.zeros((*sk_rgb.shape[:2], 4), dtype=np.uint8)
+            sk_rgba[..., :3] = sk_rgb
+            sk_rgba[..., 3] = np.where(bg_sk, 0, 255).astype(np.uint8)
+            h_entry["skills"] = dict(realistic_defaults[hero_id])
+        else:
+            sk_rgba = regrid_sheet(key_black_sheet(sk_rgb, 4, 3, hard=8, soft=46, pit_r=3, edge_fade=8), 4, 3)
         Image.fromarray(sk_rgba, "RGBA").save(out_dir / "skills.webp", "WEBP", quality=90, method=4, alpha_quality=92)
+        if is_clean_skills:
+            # Cập nhật đồng bộ skills_t1..t5.webp để mọi bậc đều dùng khung kỹ năng tỉ lệ 7 đầu mới
+            for t_sk in (1, 2, 4, 5):
+                Image.fromarray(sk_rgba, "RGBA").save(
+                    out_dir / f"skills_t{t_sk}.webp", "WEBP", quality=90, method=4, alpha_quality=92
+                )
         hero_meta[hero_id] = h_entry
 
         for t in range(1, 6):
-            bust_im = make_bust_portrait(tier_frame0s[t], colors[0], colors[1], colors[2])
+            frac = 0.68 if (hero_id, t) in tier_anchor_overrides else 0.76
+            bust_im = make_bust_portrait(tier_frame0s[t], colors[0], colors[1], colors[2], bust_frac=frac)
             bust_im.save(out_dir / f"portrait_t{t}.webp", "WEBP", quality=90, method=4)
 
-        if hero_id == "lubu":
-            p_main = Image.open(SRC / "tamquoc" / "ui" / "lubu_portrait_1x1.png").convert("RGB").resize((256, 256), Image.LANCZOS)
+        p_ui = SRC / civ_folder / "ui" / f"{hero_id}_portrait_1x1.png"
+        if p_ui.exists():
+            p_main = Image.open(p_ui).convert("RGB").resize((256, 256), Image.LANCZOS)
             p_main.save(out_dir / "portrait_main.webp", "WEBP", quality=90, method=4)
 
     # Icon kỹ năng Lữ Bố
@@ -394,8 +450,8 @@ def extract_heroes_and_vfx() -> None:
         "skill_xichtho",
         "skill_bavuong",
         "skill_chienthan",
-        "skill_vosong",
         "skill_mathan",
+        "skill_vosong",
     ]
     for idx, ic_name in enumerate(lubu_icon_names):
         r, c = divmod(idx, 3)
@@ -436,22 +492,45 @@ def extract_heroes_and_vfx() -> None:
         Image.fromarray(v_rgb, "RGB").save(out_vfx, "WEBP", quality=88, method=4)
         print(f"  VFX {out_vfx.relative_to(PUB)} ({vw}x{vh})", flush=True)
 
-    # Icon kỹ năng Chú Cuội
+    # Icon kỹ năng Chú Cuội (ưu tiên tấm 3×2 vẽ riêng nếu đã có trong assets-src/nguyettoc/ui/)
     cc_dir = PUB / "heroes" / "chucuoi"
-    cc_t3 = np.asarray(Image.open(cc_dir / "t3.webp").convert("RGBA"))
-    cc_t5 = np.asarray(Image.open(cc_dir / "t5.webp").convert("RGBA"))
-    cc_sk = np.asarray(Image.open(cc_dir / "skills.webp").convert("RGBA"))
-    cc_cres = np.asarray(Image.open(cc_dir / "vfx_crescent.webp").convert("RGB"))
-    cc_asc = np.asarray(Image.open(cc_dir / "vfx_ascension.webp").convert("RGB"))
+    cc_icons_path = SRC / "nguyettoc" / "ui" / "chucuoi_skill_icons_3x2.png"
+    if cc_icons_path.exists():
+        cc_ic_rgb = np.asarray(Image.open(cc_icons_path).convert("RGB")).copy()
+        cih, ciw = cc_ic_rgb.shape[:2]
+        cc_icon_names = [
+            "skill_nguyetphu",
+            "skill_nguyetanh",
+            "skill_tramcanhda",
+            "skill_hoithocayda",
+            "skill_caydalentrang",
+            "skill_quanghan",
+        ]
+        for idx, ic_name in enumerate(cc_icon_names):
+            r, c = divmod(idx, 3)
+            cell = cc_ic_rgb[r * cih // 2 : (r + 1) * cih // 2, c * ciw // 3 : (c + 1) * ciw // 3].copy()
+            non_black = cell.max(axis=2) > 18
+            ys = np.where(non_black.mean(axis=1) > 0.25)[0]
+            xs = np.where(non_black.mean(axis=0) > 0.25)[0]
+            sq = cell[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1].copy() if (len(ys) and len(xs)) else cell
+            Image.fromarray(sq, "RGB").resize((160, 160), Image.LANCZOS).save(
+                cc_dir / f"{ic_name}.webp", "WEBP", quality=90, method=4
+            )
+    else:
+        cc_t3 = np.asarray(Image.open(cc_dir / "t3.webp").convert("RGBA"))
+        cc_t5 = np.asarray(Image.open(cc_dir / "t5.webp").convert("RGBA"))
+        cc_sk = np.asarray(Image.open(cc_dir / "skills.webp").convert("RGBA"))
+        cc_cres = np.asarray(Image.open(cc_dir / "vfx_crescent.webp").convert("RGB"))
+        cc_asc = np.asarray(Image.open(cc_dir / "vfx_ascension.webp").convert("RGB"))
 
-    bg_cc = (10, 26, 36)
-    acc_cc = (79, 209, 197)
-    make_framed_icon(cc_t3[600:900, 600:900], bg_cc, acc_cc).save(cc_dir / "skill_nguyetphu.webp", "WEBP", quality=90)
-    make_framed_icon(cc_sk[0:300, 600:900], bg_cc, acc_cc).save(cc_dir / "skill_nguyetanh.webp", "WEBP", quality=90)
-    make_framed_icon(cc_cres[256:512, 512:768], bg_cc, (126, 244, 218), is_rgb_vfx=True).save(cc_dir / "skill_tramcanhda.webp", "WEBP", quality=90)
-    make_framed_icon(cc_asc[0:256, 768:1024], bg_cc, (238, 201, 96), is_rgb_vfx=True).save(cc_dir / "skill_hoithocayda.webp", "WEBP", quality=90)
-    make_framed_icon(cc_asc[256:512, 768:1024], bg_cc, (255, 224, 130), is_rgb_vfx=True).save(cc_dir / "skill_caydalentrang.webp", "WEBP", quality=90)
-    make_framed_icon(cc_t5[0:220, 40:260], bg_cc, (140, 248, 240)).save(cc_dir / "skill_quanghan.webp", "WEBP", quality=90)
+        bg_cc = (10, 26, 36)
+        acc_cc = (79, 209, 197)
+        make_framed_icon(cc_t3[600:900, 600:900], bg_cc, acc_cc).save(cc_dir / "skill_nguyetphu.webp", "WEBP", quality=90)
+        make_framed_icon(cc_sk[0:300, 600:900], bg_cc, acc_cc).save(cc_dir / "skill_nguyetanh.webp", "WEBP", quality=90)
+        make_framed_icon(cc_cres[256:512, 512:768], bg_cc, (126, 244, 218), is_rgb_vfx=True).save(cc_dir / "skill_tramcanhda.webp", "WEBP", quality=90)
+        make_framed_icon(cc_asc[0:256, 768:1024], bg_cc, (238, 201, 96), is_rgb_vfx=True).save(cc_dir / "skill_hoithocayda.webp", "WEBP", quality=90)
+        make_framed_icon(cc_asc[256:512, 768:1024], bg_cc, (255, 224, 130), is_rgb_vfx=True).save(cc_dir / "skill_caydalentrang.webp", "WEBP", quality=90)
+        make_framed_icon(cc_t5[0:220, 40:260], bg_cc, (140, 248, 240)).save(cc_dir / "skill_quanghan.webp", "WEBP", quality=90)
 
     # Nền Lãnh Địa Mặt Trăng 16:9
     bg_dir = PUB / "backgrounds"
@@ -684,12 +763,16 @@ def write_previews() -> None:
 
 
 def main() -> None:
-    print("1. Cắt Nhà chính 5 bậc Tam Quốc & Nguyệt Tộc...", flush=True)
-    extract_townhalls()
+    import sys
+    heroes_only = "--heroes-only" in sys.argv
+    if not heroes_only:
+        print("1. Cắt Nhà chính 5 bậc Tam Quốc & Nguyệt Tộc...", flush=True)
+        extract_townhalls()
     print("2. Cắt Tướng, Chân dung, Icon & VFX Lữ Bố + Chú Cuội...", flush=True)
     extract_heroes_and_vfx()
-    print("3. Xuất Quân đoàn Tam Quốc (8..11) & Nguyệt Tộc (12..15)...", flush=True)
-    extract_all_new_troops()
+    if not heroes_only:
+        print("3. Xuất Quân đoàn Tam Quốc (8..11) & Nguyệt Tộc (12..15)...", flush=True)
+        extract_all_new_troops()
     write_previews()
     print("Hoàn tất xuất toàn bộ tài nguyên WebP!", flush=True)
 

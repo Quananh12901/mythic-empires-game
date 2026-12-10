@@ -567,6 +567,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Cao | Lính: hoạt ảnh vẽ tay cho 8 loại (đứng, chạy, đánh) | 28 khung uốn từ một ảnh tĩnh mỗi loại, chạy gần giống đứng | Mỗi loại một tấm khung nhìn sang phải, nền trong suốt |
 | Cao | Thành và cổng cho màn bảo vệ thành | Tranh Nhà chính theo bậc, vòng sáng vẽ bằng code ở cổng | Thành nhìn ngang có cổng ở bên phải, PNG nền trong suốt |
 | Cao | Quái màn bảo vệ thành: Bóng lính, Bóng tốc, Bóng khổng lồ | Bóng Kael nhuộm tím, xanh lục và Long Hóa nhuộm đỏ | Mỗi loại đứng chờ, chạy, đánh, gục |
+| Cao | Lữ Bố và Chú Cuội bậc II đến V theo tỉ lệ người thật (khoảng 7 đầu), giống bậc I vẽ lại ngày 09/12 | Tranh chibi đầu to cũ, nên lúc thức tỉnh tướng đổi hẳn dáng người | Mỗi bậc một tấm 1200×900, lưới 4×3, nền đen tuyệt đối, chân đứng trên đường `y = 286` của từng ô. Đặt vào `assets-src/tamquoc/heroes/lubu_tier<N>_base_4x3.png` và `assets-src/nguyettoc/heroes/chucuoi_tier<N>_base_4x3.png` rồi chạy `npm run civpacks` |
 | Trung bình | Huy hiệu nền văn minh Hoa Quả Sơn và Long Tộc | Chữ tên nền văn minh tô màu riêng | PNG vuông 256×256 nền trong suốt |
 | Trung bình | Tướng thứ hai cho mỗi nền văn minh | Mỗi nền văn minh mới có một tướng | Tấm chuyển động 5 bậc như của Ngộ Không, kèm ảnh đại diện và biểu tượng kỹ năng |
 | Trung bình | Nền sân bảo vệ thành | Bản đồ làng làm tối, đường đất vẽ bằng code | Ảnh ngang 1800×900 có đường đi từ phải sang trái |

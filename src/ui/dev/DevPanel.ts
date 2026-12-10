@@ -168,6 +168,13 @@ export function setupDevPanel(parent: HTMLElement): void {
         'div.dev-row',
         {},
         button('Tua 1 giờ', { variant: 'ghost', onClick: () => ctx.buildings.devSkipTime(3_600_000) }),
+        button('Mở khoá mọi bài', {
+          variant: 'ghost',
+          onClick: () => {
+            ctx.lessons.curriculum.unlockAll = true;
+            toast('Đã mở mọi bài học đã soạn', 'info');
+          },
+        }),
         button('+1 cấp người chơi', {
           variant: 'ghost',
           onClick: () => ctx.player.addXp(xpForLevel(ctx.player.level + 1) - ctx.player.xp),

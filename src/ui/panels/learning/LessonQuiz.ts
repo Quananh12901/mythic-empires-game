@@ -1,0 +1,110 @@
+import { game } from '../../../core/GameContext';
+import { CHAPTER_PASS, LessonService, type QuizItem, type QuizResult } from '../../../systems/learning/LessonService';
+import { button, rewardRow } from '../../common';
+import { h } from '../../dom';
+import type { LessonNav } from './LessonsTab';
+import type { TabView } from './ReviewTab';
+
+type Target = { kind: 'lesson'; lessonId: string } | { kind: 'chapter'; chapterId: number };
+
+/**
+ * Bài kiểm tra: trả lời lần lượt, chưa báo đúng sai; làm hết mới chấm và hiện kết quả.
+ * Đóng bảng giữa chừng thì không chấm gì cả.
+ */
+export function lessonQuiz(target: Target, nav: LessonNav): TabView {
+  const { lessons } = game();
+  const cur = lessons.curriculum;
+  const items: QuizItem[] = target.kind === 'lesson' ? lessons.lessonQuiz(target.lessonId) : lessons.chapterQuiz(target.chapterId);
+  const picks: number[] = [];
+  const title =
+    target.kind === 'lesson'
+      ? `Kiểm tra bài ${target.lessonId} ${cur.lesson(target.lessonId)?.title ?? ''}`
+      : `Kiểm tra cuối chương ${target.chapterId}`;
+  const need = target.kind === 'lesson' ? LessonService.passMark(items.length) : Math.min(CHAPTER_PASS, items.length);
+  const back = () => (target.kind === 'lesson' ? nav.read(target.lessonId) : nav.list());
+  const root = h('div.lesson-quiz');
+  let finished = false;
+
+  const showQuestion = (i: number) => {
+    const q = items[i];
+    const answers = h('div.answers.is-text.is-long');
+    q.choices.forEach((c, k) => {
+      const b = h('button.answer', { type: 'button' }, h('span.key', {}, String(k + 1)), h('span.val', {}, c));
+      b.addEventListener('click', () => choose(k));
+      answers.append(b);
+    });
+    root.replaceChildren(
+      h('div.reader-top', {}, button(target.kind === 'lesson' ? '← Đọc lại bài' : '← Danh sách bài', { variant: 'ghost', onClick: back, cls: 'lesson-back' }), h('span.reader-chapter', {}, `Câu ${i + 1}/${items.length} · cần đúng ${need}`)),
+      h('h2.lesson-title', {}, title),
+      h('div.quiz-dots', { 'aria-hidden': 'true' }, ...items.map((_, k) => h('span', { class: k < i ? 'past' : k === i ? 'now' : undefined }))),
+      h('div.question-card.is-long', {}, h('div.q-prompt', {}, q.prompt)),
+      answers,
+    );
+    (answers.firstChild as HTMLElement | null)?.focus({ preventScroll: true });
+  };
+
+  const choose = (k: number) => {
+    if (finished || picks.length >= items.length) return;
+    picks.push(k);
+    if (picks.length < items.length) showQuestion(picks.length);
+    else finish();
+  };
+
+  const finish = () => {
+    finished = true;
+    const r: QuizResult = target.kind === 'lesson' ? lessons.finishLesson(target.lessonId, picks, items) : lessons.finishChapter(target.chapterId, picks, items);
+    const next = target.kind === 'lesson' ? cur.following(target.lessonId) : undefined;
+    const nextOpen = next && cur.stateOf(next.id, game().data.learning) === 'open';
+    const actions = h('div.quiz-actions');
+    if (r.passed && nextOpen) actions.append(button(`Bài tiếp theo: ${next!.id}`, { variant: 'gold', onClick: () => nav.read(next!.id) }));
+    if (target.kind === 'lesson') actions.append(button('Đọc lại bài', { variant: r.passed ? 'ghost' : 'gold', onClick: () => nav.read(target.lessonId) }));
+    actions.append(
+      button('Làm lại', { variant: 'ghost', onClick: () => (target.kind === 'lesson' ? nav.quiz(target.lessonId) : nav.chapterQuiz(target.chapterId)) }),
+      button('Danh sách bài', { variant: 'ghost', onClick: () => nav.list() }),
+    );
+    const summary = r.passed
+      ? r.firstPass
+        ? `Qua rồi! Đúng ${r.score}/${r.total}.${target.kind === 'lesson' ? ' Bài sau đã mở.' : ''}`
+        : `Qua, đúng ${r.score}/${r.total}. Phần thưởng đã nhận từ lần trước.`
+      : `Đúng ${r.score}/${r.total}, cần ${need} để qua. Đọc lại phần bị sai rồi làm lại nhé.`;
+    root.replaceChildren(
+      h('h2.lesson-title', {}, title),
+      h(
+        'div.quiz-result',
+        { class: r.passed ? 'pass' : 'fail' },
+        h('strong', {}, summary),
+        r.reward ? rewardRow(r.reward.resources) : null,
+        r.reward?.heroXp ? h('div.hero-xp-line', {}, `+${r.reward.heroXp} XP tướng, +${r.reward.xp} XP lãnh chúa`) : null,
+        r.leveledUp ? h('div.hero-xp-line', {}, `Bạn đã lên cấp ${game().player.level}`) : null,
+      ),
+      actions,
+      h(
+        'ol.quiz-review',
+        {},
+        ...items.map((q, i) => {
+          const ok = picks[i] === q.correctIndex;
+          return h(
+            'li',
+            { class: ok ? 'ok' : 'bad' },
+            h('div.qr-prompt', {}, q.prompt),
+            ok
+              ? h('div.qr-line', {}, h('b', {}, 'Đúng: '), q.choices[q.correctIndex])
+              : h('div.qr-line', {}, h('b', {}, 'Bạn chọn: '), q.choices[picks[i]], h('br'), h('b', {}, 'Đáp án: '), q.choices[q.correctIndex]),
+            q.explanation ? h('div.qr-why', {}, q.explanation) : null,
+          );
+        }),
+      ),
+    );
+    (actions.firstChild as HTMLElement | null)?.focus({ preventScroll: true });
+  };
+
+  if (items.length) showQuestion(0);
+  else root.append(h('div.warn', {}, 'Bài này chưa có câu kiểm tra.'));
+
+  const onKey = (e: KeyboardEvent) => {
+    if (finished) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= (items[picks.length]?.choices.length ?? 0)) choose(n - 1);
+  };
+  return { el: root, onKey };
+}

@@ -5,7 +5,17 @@ import { CIVS, type CivId } from '../config/civilizations';
 import { HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
 import { STARTING_RESOURCES } from '../config/resources';
 import { bus } from '../core/EventBus';
-import { RESOURCE_TYPES, type ArmySave, type BuildingInstance, type BuildingTypeId, type HeroesSave, type Resources, type SaveData } from '../core/types';
+import {
+  RESOURCE_TYPES,
+  type ArmySave,
+  type BuildingInstance,
+  type BuildingTypeId,
+  type ChapterTestRecord,
+  type HeroesSave,
+  type LearningStats,
+  type Resources,
+  type SaveData,
+} from '../core/types';
 import { makeId } from '../utils/id';
 
 export type LoadSource = 'v2' | 'migrated-v1' | 'new' | 'recovered';
@@ -43,7 +53,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
       lastCollect: now,
     })),
     player: { name: 'Lãnh chúa', xp: 0 },
-    learning: { answered: 0, correct: 0, streak: 0, bestStreak: 0 },
+    learning: { answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {} },
     rewardLog: [],
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
@@ -135,6 +145,46 @@ export function sanitizeArmy(raw: unknown): ArmySave {
 
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const int = (v: unknown, fallback: number) => Math.floor(num(v, fallback));
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+/**
+ * Sửa tiến độ học: số đếm không âm, điểm bài 0..1, điểm chương 0..15, hộp thuộc 0..4.
+ * Mục sai kiểu bị bỏ. Không lọc theo danh sách bài ở đây (xem Curriculum.prune).
+ */
+export function sanitizeLearning(raw: unknown): LearningStats {
+  const o = isObj(raw) ? raw : {};
+  const lessons: LearningStats['lessons'] = {};
+  if (isObj(o.lessons)) {
+    for (const [id, r] of Object.entries(o.lessons)) {
+      if (isObj(r)) lessons[id] = { at: Math.max(0, num(r.at, 0)), score: clamp(num(r.score, 0), 0, 1) };
+    }
+  }
+  const tests: LearningStats['tests'] = {};
+  if (isObj(o.tests)) {
+    for (const [id, r] of Object.entries(o.tests)) {
+      if (!isObj(r)) continue;
+      const rec: ChapterTestRecord = { best: clamp(int(r.best, 0), 0, 15) };
+      if (typeof r.passedAt === 'number' && Number.isFinite(r.passedAt)) rec.passedAt = r.passedAt;
+      tests[id] = rec;
+    }
+  }
+  const qbox: LearningStats['qbox'] = {};
+  if (isObj(o.qbox)) {
+    for (const [id, v] of Object.entries(o.qbox)) {
+      if (typeof v === 'number' && Number.isFinite(v)) qbox[id] = clamp(Math.floor(v), 0, 4);
+    }
+  }
+  return {
+    answered: Math.max(0, int(o.answered, 0)),
+    correct: Math.max(0, int(o.correct, 0)),
+    streak: Math.max(0, int(o.streak, 0)),
+    bestStreak: Math.max(0, int(o.bestStreak, 0)),
+    lessons,
+    tests,
+    qbox,
+  };
+}
 
 /**
  * Chuyển dữ liệu bản v1 ({ r: [vàng, gỗ, đá, tri thức], b: [{ t, x, y, l }] }) sang v2.
@@ -216,12 +266,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
       name: typeof o.player?.name === 'string' && o.player.name.trim() ? o.player.name.slice(0, 24) : base.player.name,
       xp: Math.max(0, int(o.player?.xp, 0)),
     },
-    learning: {
-      answered: Math.max(0, int(learning.answered, 0)),
-      correct: Math.max(0, int(learning.correct, 0)),
-      streak: Math.max(0, int(learning.streak, 0)),
-      bestStreak: Math.max(0, int(learning.bestStreak, 0)),
-    },
+    learning: sanitizeLearning(learning),
     rewardLog: Array.isArray(o.rewardLog) ? o.rewardLog.slice(-200) : [],
     heroes: sanitizeHeroes(o.heroes, sanitizeCiv(o.civ)),
     army: sanitizeArmy(o.army),

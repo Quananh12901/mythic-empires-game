@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { createDefaultSave, migrateV1, sanitizeLearning, sanitizeV2 } from '../src/systems/SaveManager';
+
+describe('bản lưu tiến độ học', () => {
+  it('bản lưu cũ không có lessons, tests, qbox thì nhận rỗng', () => {
+    const old = createDefaultSave(0) as unknown as Record<string, unknown>;
+    old.learning = { answered: 3, correct: 2, streak: 1, bestStreak: 2 };
+    const fixed = sanitizeV2(old)!;
+    expect(fixed.learning).toEqual({ answered: 3, correct: 2, streak: 1, bestStreak: 2, lessons: {}, tests: {}, qbox: {} });
+  });
+
+  it('bản mới và bản chuyển từ v1 có ba trường rỗng', () => {
+    const fresh = createDefaultSave(0).learning;
+    expect([fresh.lessons, fresh.tests, fresh.qbox]).toEqual([{}, {}, {}]);
+    const v1 = migrateV1({ r: [1, 2, 3, 4], b: [{ t: 0, x: 19, y: 19, l: 1 }] }, 0)!;
+    expect([v1.learning.lessons, v1.learning.tests, v1.learning.qbox]).toEqual([{}, {}, {}]);
+  });
+
+  it('làm sạch dữ liệu hỏng', () => {
+    const s = sanitizeLearning({
+      answered: 1,
+      lessons: { '1.1': { at: 5, score: 7 }, x: 3, '1.2': { at: 'a', score: 0.5 } },
+      qbox: { c1q01: 9, c1q02: -2, c1q03: 'a', c1q04: 2.6 },
+      tests: { '1': { best: 99, passedAt: 'x' }, '2': { best: 12, passedAt: 40 }, '3': null },
+    });
+    expect(s.lessons).toEqual({ '1.1': { at: 5, score: 1 }, '1.2': { at: 0, score: 0.5 } });
+    expect(s.qbox).toEqual({ c1q01: 4, c1q02: 0, c1q04: 2 });
+    expect(s.tests).toEqual({ '1': { best: 15 }, '2': { best: 12, passedAt: 40 } });
+  });
+
+  it('dữ liệu không phải object thì về mặc định', () => {
+    expect(sanitizeLearning(null)).toEqual({ answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {} });
+    expect(sanitizeLearning({ lessons: [1], qbox: 'x', tests: 5 }).lessons).toEqual({});
+  });
+});

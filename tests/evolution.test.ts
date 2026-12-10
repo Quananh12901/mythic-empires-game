@@ -243,7 +243,7 @@ describe('giữ dữ liệu người chơi', () => {
     old.buildings[1].level = 3;
     old.resources.gold = 4321;
     old.player = { name: 'An', xp: 777 };
-    old.learning = { answered: 40, correct: 31, streak: 2, bestStreak: 9 };
+    old.learning = { ...old.learning, answered: 40, correct: 31, streak: 2, bestStreak: 9 };
     const back = sanitizeV2(JSON.parse(JSON.stringify(old)), 2000)!;
     expect(back.buildings).toEqual(old.buildings);
     expect(back.resources).toEqual(old.resources);

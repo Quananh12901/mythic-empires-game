@@ -45,6 +45,25 @@ export interface LearningStats {
   correct: number;
   streak: number;
   bestStreak: number;
+  /** Bài đã học xong (khoá là mã bài, ví dụ "1.3.1"). score là tỉ lệ đúng 0..1 tốt nhất. */
+  lessons: Record<string, LessonRecord>;
+  /** Kiểm tra cuối chương, khoá là số chương. */
+  tests: Record<string, ChapterTestRecord>;
+  /** Mức thuộc từng câu: mã câu gốc → hộp 0..4 (0 là hay sai). */
+  qbox: Record<string, number>;
+}
+
+export interface LessonRecord {
+  /** Lúc học xong lần đầu. */
+  at: number;
+  score: number;
+}
+
+export interface ChapterTestRecord {
+  /** Số câu đúng cao nhất (trên 15). */
+  best: number;
+  /** Lúc qua lần đầu; có nghĩa là đã nhận thưởng chương. */
+  passedAt?: number;
 }
 
 export interface RewardRecord {

@@ -15,17 +15,24 @@ function block(b: Block): HTMLElement {
     case 'ul':
     case 'ol':
       return h(b.t, {}, ...b.items.map((it) => h('li', {}, ...inline(it))));
-    case 'table':
+    case 'table': {
+      // Tên cột gắn vào từng ô để bảng từ 3 cột trở lên hiện dạng thẻ trên màn hẹp.
+      const labels = b.head.map((c) => c.map((p) => p.v).join('').trim());
       return h(
         'div.table-scroll',
         { tabindex: 0, role: 'region', 'aria-label': 'Bảng' },
         h(
           'table',
-          {},
+          { class: labels.length >= 3 ? 'wide' : undefined },
           h('thead', {}, h('tr', {}, ...b.head.map((c) => h('th', { scope: 'col' }, ...inline(c))))),
-          h('tbody', {}, ...b.rows.map((r) => h('tr', {}, ...r.map((c) => h('td', {}, ...inline(c)))))),
+          h(
+            'tbody',
+            {},
+            ...b.rows.map((r) => h('tr', {}, ...r.map((c, i) => h('td', { 'data-label': labels[i] || undefined }, ...inline(c))))),
+          ),
         ),
       );
+    }
     case 'box':
       return h('aside.lbox', { class: b.kind }, h('div.lbox-title', {}, b.title), ...b.body.map(block));
     case 'source':

@@ -1821,6 +1821,15 @@ button.team-slot { cursor: pointer; }
 .lesson-body table { border-collapse: collapse; min-width: 100%; font-size: 15px; line-height: 1.45; }
 .lesson-body th, .lesson-body td { padding: 8px 10px; border: 1px solid rgba(227, 173, 69, 0.3); vertical-align: top; text-align: left; }
 .lesson-body th { background: rgba(227, 173, 69, 0.15); color: var(--gold-100); }
+/* Màn hẹp: bảng từ 3 cột trở lên chuyển thành thẻ, mỗi hàng một thẻ, mỗi ô ghi kèm tên cột. */
+@media (max-width: 560px) {
+  .lesson-body table.wide, .lesson-body table.wide tbody, .lesson-body table.wide tr, .lesson-body table.wide td { display: block; }
+  .lesson-body table.wide thead { display: none; }
+  .lesson-body table.wide tr { margin: 0 0 10px; border: 1px solid rgba(227, 173, 69, 0.3); border-radius: 10px; overflow: hidden; }
+  .lesson-body table.wide td { border: 0; border-top: 1px solid rgba(227, 173, 69, 0.15); padding: 6px 12px; }
+  .lesson-body table.wide td:first-child { border-top: 0; background: rgba(227, 173, 69, 0.15); color: var(--gold-100); font-weight: 700; }
+  .lesson-body table.wide td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; font-size: 12px; font-weight: 700; color: var(--muted); }
+}
 .lbox { margin: 0 0 1em; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(108, 198, 255, 0.45); background: rgba(108, 198, 255, 0.08); }
 .lbox.luuy { border-color: rgba(255, 107, 94, 0.5); background: rgba(255, 107, 94, 0.08); }
 .lbox.nho { border-color: rgba(227, 173, 69, 0.6); background: rgba(227, 173, 69, 0.12); }

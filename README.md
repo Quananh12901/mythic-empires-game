@@ -523,7 +523,7 @@ Bảng Học tập có hai thẻ: **Bài học** (đọc bài rồi làm kiểm 
 ### Học theo bài
 
 - Danh sách bài nằm trong `src/config/learning/curriculum.json`: 56 bài, 6 chương, đánh số theo slide bài giảng. Nội dung từng bài là file Markdown trong `src/content/learning/ch<N>/<mã bài>.md`. Bài chưa có file hiện "Đang soạn".
-- Hiện mới soạn xong chương 1 (9 bài). Mỗi bài 1.100 đến 1.600 chữ, viết lại bằng lời riêng từ giáo trình HUB và slide, không chép nguyên đoạn. File PDF giáo trình không đưa vào repo.
+- Đã soạn đủ 56 bài của cả 6 chương, kèm 15 câu kiểm tra cuối mỗi chương. Mỗi bài khoảng 900 đến 1.600 chữ, viết lại bằng lời riêng từ giáo trình HUB và slide, không chép nguyên đoạn. File PDF giáo trình không đưa vào repo.
 - Học tuần tự: xong một bài mới mở bài sau. Bài kiểm tra có tối đa 5 câu, cần đúng 70%. Lần đầu qua bài được thưởng lớn (40 lần mức thưởng một câu). Học xong cả chương thì mở bài kiểm tra cuối chương 15 câu, cần đúng 10, thưởng 80 lần. Mỗi phần thưởng chỉ nhận một lần (`lesson:<mã>`, `chapter:<số>`).
 - Câu kiểm tra bài lấy từ ngân hàng `ttnh.json` theo cột `src`, hoặc theo danh sách `ids` trong `curriculum.json` nếu có. Bài nào ngân hàng có ít hơn 3 câu thì thêm câu vào `extraQuestions.json` (mã `x<chương>q<số>`) và ghi mã vào `extraChecks` của bài. Câu kiểm tra cuối chương nằm trong `chapterTests.json` (mã `t<chương>q<số>`).
 - Tiến độ lưu trong `learning.lessons`, `learning.tests` và `learning.qbox` của bản lưu. `qbox` là hộp Leitner 0 đến 4 của từng câu: trả lời sai về hộp 0, đúng lên một hộp.

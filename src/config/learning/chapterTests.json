@@ -1,1 +1,219 @@
-{ "chapters": [] }
+{
+ "chapters": [
+  {
+   "chapter": 1,
+   "questions": [
+    {
+     "id": "t1q01",
+     "q": "Câu nào dùng chữ \"tiền\" đúng với nghĩa trong kinh tế học?",
+     "options": [
+      "Chị Hà kiếm được nhiều tiền vì lương tháng 40 triệu",
+      "Ông Tùng có nhiều tiền vì sở hữu ba căn nhà",
+      "Trong ví Nam còn 300.000 đồng để trả tiền ăn",
+      "Công ty X có nhiều tiền vì giá trị nhà xưởng lớn"
+     ],
+     "answer": 2,
+     "explain": "Tiền là tài sản dùng ngay để thanh toán. Lương tháng là thu nhập, nhà và nhà xưởng là của cải. Chỉ 300.000 đồng trong ví là tiền theo nghĩa hẹp.",
+     "level": 2,
+     "src": "1.1 Khái niệm tiền"
+    },
+    {
+     "id": "t1q02",
+     "q": "Bình có xe máy 40 triệu, sổ tiết kiệm 60 triệu, tiền mặt 5 triệu và đang nợ thẻ tín dụng 15 triệu. Giá trị tài sản thuần của Bình là bao nhiêu?",
+     "options": [
+      "105 triệu",
+      "90 triệu",
+      "65 triệu",
+      "50 triệu"
+     ],
+     "answer": 1,
+     "explain": "Tổng tài sản = 40 + 60 + 5 = 105 triệu. Trừ nợ 15 triệu còn 90 triệu.",
+     "level": 2,
+     "src": "1.1 Khái niệm tiền"
+    },
+    {
+     "id": "t1q03",
+     "q": "Kế toán ghi vào sổ \"Công ty B còn nợ 120 triệu đồng\". Tiền đang thực hiện chức năng nào?",
+     "options": [
+      "Phương tiện trao đổi",
+      "Lưu giữ giá trị",
+      "Phương tiện tích lũy",
+      "Đơn vị đo lường giá trị"
+     ],
+     "answer": 3,
+     "explain": "Không có tiền nào đổi tay hay được cất giữ. Tiền chỉ dùng để ghi nhận giá trị khoản nợ, tức là chức năng đơn vị đo lường giá trị.",
+     "level": 2,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "t1q04",
+     "q": "Vì sao người ta vẫn giữ tiền dù trái phiếu và cổ phiếu có thể sinh lời hơn?",
+     "options": [
+      "Vì tiền có tính thanh khoản cao nhất",
+      "Vì tiền không bao giờ mất giá",
+      "Vì tiền có giá trị nội tại lớn",
+      "Vì pháp luật cấm giữ trái phiếu quá lâu"
+     ],
+     "answer": 0,
+     "explain": "Tiền đã là phương tiện thanh toán nên không tốn chi phí chuyển đổi. Tiền vẫn có thể mất giá khi lạm phát, và tiền pháp định không có giá trị nội tại lớn.",
+     "level": 2,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "t1q05",
+     "q": "Khả năng vay được tiền để mua chứng khoán hoặc để cho vay được gọi là gì?",
+     "options": [
+      "Thanh khoản thị trường",
+      "Thanh khoản tài trợ",
+      "Giá trị tài sản thuần",
+      "Tiền có quyền lực cao"
+     ],
+     "answer": 1,
+     "explain": "Thanh khoản tài trợ là khả năng vay được tiền. Thanh khoản thị trường là khả năng bán tài sản nhanh mà không làm giá giảm.",
+     "level": 1,
+     "src": "1.2 Chức năng của tiền"
+    },
+    {
+     "id": "t1q06",
+     "q": "Trong chế độ song bản vị, khi nhà nước quy định một tỷ giá cố định giữa tiền vàng và tiền bạc bất kể giá thị trường, đó là chế độ gì?",
+     "options": [
+      "Bản vị song song",
+      "Bản vị vàng thoi",
+      "Bản vị kép",
+      "Bản vị hối đoái vàng"
+     ],
+     "answer": 2,
+     "explain": "Bản vị kép dùng tỷ giá cố định do nhà nước quy định. Bản vị song song để tiền vàng và tiền bạc đổi theo giá thị trường.",
+     "level": 2,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "t1q07",
+     "q": "Một nước ít dự trữ vàng muốn gắn đồng tiền của mình với vàng sau năm 1918. Theo giáo trình, nước đó thường theo chế độ nào?",
+     "options": [
+      "Bản vị vàng cổ điển",
+      "Bản vị hối đoái vàng",
+      "Bản vị vàng thoi",
+      "Đơn bản vị bạc"
+     ],
+     "answer": 1,
+     "explain": "Nước ít vàng đổi tiền của mình sang một đồng tiền mạnh như bảng Anh rồi mới đổi ra vàng thoi. Đó là bản vị hối đoái vàng. Nước nhiều vàng như Anh dùng bản vị vàng thoi.",
+     "level": 3,
+     "src": "1.3.1 Hóa tệ"
+    },
+    {
+     "id": "t1q08",
+     "q": "Điểm khác nhau cốt lõi giữa tiền giấy khả hoán và tiền giấy bất khả hoán là gì?",
+     "options": [
+      "Tiền khả hoán làm bằng polymer, tiền bất khả hoán làm bằng giấy",
+      "Tiền khả hoán chỉ dùng trong nước, tiền bất khả hoán dùng được quốc tế",
+      "Tiền khả hoán do ngân hàng thương mại phát hành, tiền bất khả hoán do nhà nước phát hành",
+      "Tiền khả hoán đổi được ra vàng, bạc theo tỷ lệ nhất định; tiền bất khả hoán thì không"
+     ],
+     "answer": 3,
+     "explain": "Khả hoán nghĩa là đổi được ra vàng, bạc. Khi các nước bỏ bản vị vàng, tiền giấy không đổi ra vàng được nữa và tiền pháp định ra đời.",
+     "level": 2,
+     "src": "1.3.2 Tiền pháp định"
+    },
+    {
+     "id": "t1q09",
+     "q": "Hệ thống tiền tệ hình thành tại Hội nghị Bretton Woods năm 1944 sụp đổ khi nào và vì sao?",
+     "options": [
+      "Năm 1971, khi Mỹ ngừng đổi đô la ra vàng",
+      "Năm 1933, do đại khủng hoảng kinh tế",
+      "Năm 1999, khi đồng EURO ra đời",
+      "Năm 2008, do khủng hoảng tài chính toàn cầu"
+     ],
+     "answer": 0,
+     "explain": "Bản vị đô la Mỹ gắn đô la với vàng. Khi Mỹ đình chỉ việc đổi đô la ra vàng năm 1971, hệ thống này sụp đổ.",
+     "level": 1,
+     "src": "1.3.2 Tiền pháp định"
+    },
+    {
+     "id": "t1q10",
+     "q": "Một chủ quán từ chối nhận đồng xu 2.000 đồng còn nguyên vẹn của khách. Theo Luật Ngân hàng Nhà nước 2010, việc này thế nào?",
+     "options": [
+      "Hợp pháp, vì Ngân hàng Nhà nước đã ngừng phát hành tiền xu từ 2011",
+      "Hợp pháp, vì người bán được tự chọn phương tiện thanh toán",
+      "Vi phạm pháp luật, vì từ chối nhận đồng tiền đủ tiêu chuẩn lưu thông bị cấm",
+      "Chỉ vi phạm nếu số tiền trên 100.000 đồng"
+     ],
+     "answer": 2,
+     "explain": "Ngừng phát hành thêm không có nghĩa là hết giá trị. Điều 23 Luật Ngân hàng Nhà nước 2010 cấm từ chối nhận đồng tiền đủ tiêu chuẩn lưu thông.",
+     "level": 2,
+     "src": "1.3.2 Tiền pháp định"
+    },
+    {
+     "id": "t1q11",
+     "q": "Ai là người bị ký phát trong một tờ séc?",
+     "options": [
+      "Chủ tài khoản viết séc",
+      "Người có tên nhận tiền trên séc",
+      "Ngân hàng trung ương",
+      "Ngân hàng giữ tài khoản của người viết séc"
+     ],
+     "answer": 3,
+     "explain": "Người ký phát là chủ tài khoản viết séc. Người bị ký phát là ngân hàng nhận lệnh trả tiền. Người thụ hưởng là bên nhận tiền.",
+     "level": 2,
+     "src": "1.3.3 Thanh toán bằng séc"
+    },
+    {
+     "id": "t1q12",
+     "q": "So với thẻ tín dụng, thẻ ghi nợ có đặc điểm nào?",
+     "options": [
+      "Giúp xây dựng lịch sử tín dụng tốt hơn",
+      "Không phát sinh lãi hay phí trễ hạn nhưng phải có sẵn tiền trong tài khoản",
+      "Cho phép mua trước và trả sau vào cuối kỳ",
+      "Không cần tài khoản ngân hàng"
+     ],
+     "answer": 1,
+     "explain": "Thẻ ghi nợ trừ thẳng vào số dư nên không có lãi hay phí trễ hạn, nhưng phải có đủ tiền và không giúp xây dựng lịch sử tín dụng. Mua trước trả sau là thẻ tín dụng.",
+     "level": 2,
+     "src": "1.3.5 Tiền điện tử"
+    },
+    {
+     "id": "t1q13",
+     "q": "Vì sao Bitcoin khó làm tốt chức năng đơn vị đo lường giá trị?",
+     "options": [
+      "Vì giá Bitcoin biến động quá mạnh",
+      "Vì phí giao dịch Bitcoin quá cao",
+      "Vì Bitcoin do ngân hàng trung ương kiểm soát",
+      "Vì Bitcoin không thể chia nhỏ"
+     ],
+     "answer": 0,
+     "explain": "Một thước đo phải ổn định. Giá Bitcoin có lúc giảm từ 255 xuống 55 đô la chỉ trong một tuần, nên doanh nghiệp không thể niêm yết giá bằng Bitcoin.",
+     "level": 2,
+     "src": "1.3.5 Tiền điện tử"
+    },
+    {
+     "id": "t1q14",
+     "q": "Ngân hàng X dùng CBDC để thanh toán bù trừ một khoản lớn với ngân hàng Y. Đây là loại CBDC nào và lợi ích tiêu biểu là gì?",
+     "options": [
+      "CBDC bán lẻ, giúp bao trùm tài chính",
+      "CBDC bán lẻ, giúp giảm rủi ro hệ thống",
+      "CBDC bán buôn, giúp giảm rủi ro hệ thống",
+      "CBDC bán buôn, giúp bao trùm tài chính"
+     ],
+     "answer": 2,
+     "explain": "Giao dịch giữa các ngân hàng dùng CBDC bán buôn. Lợi ích của nó là giảm rủi ro hệ thống và nâng cao hiệu quả thị trường. Bao trùm tài chính là lợi ích của CBDC bán lẻ.",
+     "level": 3,
+     "src": "1.3.6 CBDC"
+    },
+    {
+     "id": "t1q15",
+     "q": "Cho C = 300, R = 80, D = 400, T = 600, MMF = 50 (nghìn tỷ đồng). Phát biểu nào đúng?",
+     "options": [
+      "MB = 380, M1 = 780",
+      "MB = 300, M1 = 700",
+      "MB = 380, M2 = 1.430",
+      "MB = 380, M1 = 700, M2 = 1.350"
+     ],
+     "answer": 3,
+     "explain": "MB = C + R = 380. M1 = C + D = 700. M2 = C + D + T + MMF = 1.350. R chỉ nằm trong MB, không cộng vào M1 hay M2.",
+     "level": 3,
+     "src": "1.4 Phép đo tiền tệ"
+    }
+   ]
+  }
+ ]
+}

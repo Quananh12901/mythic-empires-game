@@ -1,1 +1,46 @@
-{ "questions": [] }
+{
+ "questions": [
+  {
+   "id": "x1q01",
+   "q": "Để hạn chế việc người dân chuyển ồ ạt tiền gửi từ ngân hàng thương mại sang CBDC, nhà quản lý có thể làm gì?",
+   "options": [
+    "Trả lãi suất cao trên số dư CBDC",
+    "Không trả lãi hoặc giới hạn số dư tài khoản CBDC",
+    "Bắt buộc mọi giao dịch phải dùng CBDC",
+    "Bỏ bảo hiểm tiền gửi tại ngân hàng thương mại"
+   ],
+   "answer": 1,
+   "explain": "Không trả lãi hoặc giới hạn số dư làm CBDC kém hấp dẫn để tích trữ, nên tiền gửi ít rời khỏi ngân hàng thương mại. Trả lãi cao thì ngược lại.",
+   "level": 2,
+   "src": "1.3.6 CBDC"
+  },
+  {
+   "id": "x1q02",
+   "q": "Hệ thống e-CNY của Trung Quốc được phân phối đến người dân theo cách nào?",
+   "options": [
+    "Ngân hàng Nhân dân Trung Quốc mở ví trực tiếp cho từng người dân",
+    "Mạng lưới đào phi tập trung giống Bitcoin",
+    "Hai tầng: ngân hàng trung ương phát hành, ngân hàng và công ty công nghệ phân phối qua ví điện tử",
+    "Chỉ các ngân hàng thương mại nhà nước được giao dịch, người dân không dùng được"
+   ],
+   "answer": 2,
+   "explain": "e-CNY vận hành hai tầng. Ngân hàng Nhân dân Trung Quốc phát hành, còn ngân hàng và các công ty như Alipay, WeChat Pay đưa đến người dùng qua ví điện tử.",
+   "level": 2,
+   "src": "1.3.6 CBDC"
+  },
+  {
+   "id": "x1q03",
+   "q": "Văn bản nào giao Ngân hàng Nhà nước Việt Nam nghiên cứu, thí điểm tiền ảo dựa trên blockchain?",
+   "options": [
+    "Quyết định 942/QĐ-TTg năm 2021",
+    "Luật Ngân hàng Nhà nước năm 2010",
+    "Luật Các tổ chức tín dụng năm 2024",
+    "Nghị định về thanh toán không dùng tiền mặt năm 2016"
+   ],
+   "answer": 0,
+   "explain": "Ngày 15/6/2021, Thủ tướng ban hành Quyết định 942/QĐ-TTg, trong đó giao Ngân hàng Nhà nước nghiên cứu, xây dựng và thí điểm tiền ảo dựa trên blockchain.",
+   "level": 1,
+   "src": "1.3.6 CBDC"
+  }
+ ]
+}

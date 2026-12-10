@@ -64,7 +64,7 @@ describe('danh sách bài học', () => {
   it('kiểm tra cuối chương mở khi học xong chương và có câu', () => {
     const q: BankQuestion = { id: 't1q01', q: 'Câu thử?', options: ['a', 'b'], answer: 0, explain: 'x', level: 1, src: '' };
     const ch1 = make().chapters()[0].lessons.map((l) => l.id);
-    expect(make().chapterTestOpen(1, stats(ch1))).toBe(false);
+    expect(make(() => true, []).chapterTestOpen(1, stats(ch1))).toBe(false);
     const c = make(() => true, [{ chapter: 1, questions: [q] }]);
     expect(c.chapterTestOpen(1, stats(ch1.slice(1)))).toBe(false);
     expect(c.chapterTestOpen(1, stats(ch1))).toBe(true);

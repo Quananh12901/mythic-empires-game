@@ -429,6 +429,221 @@
      "src": "Kiểm tra chương 2"
     }
    ]
+  },
+  {
+   "chapter": 3,
+   "questions": [
+    {
+     "id": "t3q01",
+     "q": "Nguồn lợi nhuận chủ yếu của ngân hàng thương mại là gì?",
+     "options": [
+      "Phí tư vấn M&A",
+      "Phát hành tiền mặt",
+      "Chênh lệch lãi suất giữa cho vay và tiền gửi",
+      "Cổ tức từ cổ phiếu nắm giữ"
+     ],
+     "answer": 2,
+     "explain": "Ngân hàng trả lãi để huy động tiền gửi và thu lãi cao hơn khi cho vay; chênh lệch là nguồn thu chính.",
+     "level": 1,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q02",
+     "q": "Theo Basel II, hoạt động ngân hàng được chia thành bao nhiêu mảng kinh doanh cốt lõi?",
+     "options": [
+      "4",
+      "6",
+      "10",
+      "8"
+     ],
+     "answer": 3,
+     "explain": "Basel II chia thành 8 mảng: tài chính doanh nghiệp, giao dịch mua bán, bán lẻ, ngân hàng thương mại, thanh toán, đại lý, quản lý tài sản, môi giới bán lẻ.",
+     "level": 1,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q03",
+     "q": "Ngân hàng thương mại dưới hình thức công ty TNHH khác ngân hàng thương mại cổ phần ở điểm nào?",
+     "options": [
+      "Không được phát hành cổ phiếu để gọi vốn từ công chúng",
+      "Không được nhận tiền gửi",
+      "Không được cho vay doanh nghiệp",
+      "Không chịu sự điều chỉnh của Luật Doanh nghiệp"
+     ],
+     "answer": 0,
+     "explain": "Vốn điều lệ của ngân hàng TNHH không chia thành cổ phần bán ra ngoài, nên không được phát hành cổ phiếu để gọi vốn.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q04",
+     "q": "Một doanh nghiệp cỡ vừa quá lớn để chỉ vay ngân hàng bán lẻ nhưng chưa đủ lớn để làm IPO cùng ngân hàng đầu tư. Loại ngân hàng nào phù hợp nhất?",
+     "options": [
+      "Ngân hàng trung ương",
+      "Ngân hàng chuyên doanh",
+      "Ngân hàng chính sách xã hội",
+      "Ngân hàng số"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng chuyên doanh phục vụ doanh nghiệp vừa và nhỏ, cá nhân giàu có, lấp khoảng trống giữa ngân hàng bán lẻ và ngân hàng đầu tư.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q05",
+     "q": "Lợi thế lớn nhất về nguồn vốn của ngân hàng đa năng so với ngân hàng đầu tư thuần túy là gì?",
+     "options": [
+      "Được ngân hàng trung ương cấp vốn miễn phí",
+      "Không phải chịu quy định nào",
+      "Có nguồn vốn ổn định từ tiền gửi của khách hàng",
+      "Chỉ cho vay ngắn hạn nên ít rủi ro"
+     ],
+     "answer": 2,
+     "explain": "Ngân hàng đa năng huy động được tiền gửi ổn định, trong khi ngân hàng đầu tư thường dựa vào vốn ngắn hạn chi phí cao.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q06",
+     "q": "Ngân hàng thương mại tạo ra bút tệ nhiều hơn khi nào?",
+     "options": [
+      "Khi tỷ lệ dự trữ bắt buộc giảm",
+      "Khi tỷ lệ dự trữ bắt buộc tăng",
+      "Khi người dân rút nhiều tiền mặt",
+      "Khi ngân hàng trung ương in thêm tiền giấy"
+     ],
+     "answer": 0,
+     "explain": "Tỷ lệ dự trữ bắt buộc thấp thì ngân hàng được cho vay nhiều hơn trên mỗi đồng tiền gửi, hệ số nhân tiền lớn hơn.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q07",
+     "q": "Hoạt động nào thuộc chức năng trung gian thanh toán của ngân hàng thương mại?",
+     "options": [
+      "Cho doanh nghiệp vay vốn lưu động",
+      "Tư vấn đầu tư cổ phiếu",
+      "Bảo lãnh dự thầu",
+      "Thực hiện ủy nhiệm chi, chuyển khoản, thanh toán thẻ"
+     ],
+     "answer": 3,
+     "explain": "Ủy nhiệm chi, chuyển khoản, thẻ là các dịch vụ thanh toán. Cho vay là trung gian tín dụng, tư vấn đầu tư là trung gian đầu tư.",
+     "level": 1,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q08",
+     "q": "Doanh nghiệp được rút tiền vượt quá số dư tài khoản trong một hạn mức đã thỏa thuận. Đây là hình thức gì?",
+     "options": [
+      "Chiết khấu hối phiếu",
+      "Cho vay thấu chi",
+      "Bao thanh toán",
+      "Tài trợ dự án"
+     ],
+     "answer": 1,
+     "explain": "Thấu chi cho phép chi vượt số dư trong hạn mức, là một dạng tài trợ vốn lưu động ngắn hạn.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q09",
+     "q": "Ngân hàng cho công ty dự án vay để xây nhà máy điện; nguồn trả nợ duy nhất là tiền bán điện của chính nhà máy. Đây là hình thức nào?",
+     "options": [
+      "Tài trợ thương mại",
+      "Bảo lãnh vay vốn",
+      "Tài trợ dự án",
+      "Bao thanh toán"
+     ],
+     "answer": 2,
+     "explain": "Tài trợ dự án có đặc điểm nguồn trả nợ là dòng tiền nội bộ của chính dự án.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q10",
+     "q": "Bao thanh toán theo món, theo hạn mức và đồng bao thanh toán là cách phân loại theo gì?",
+     "options": [
+      "Hình thức bao thanh toán",
+      "Loại hình bao thanh toán",
+      "Phạm vi địa lý",
+      "Bên được tài trợ"
+     ],
+     "answer": 0,
+     "explain": "Ba hình thức nói về cách ký hợp đồng. Bốn loại hình (bên bán, bên mua, trong nước, quốc tế) là cách phân loại khác.",
+     "level": 1,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q11",
+     "q": "Bảo lãnh ngân hàng được xếp là hoạt động ngoại bảng vì sao?",
+     "options": [
+      "Vì chỉ dành cho khách hàng nước ngoài",
+      "Vì ngân hàng chưa bỏ tiền ra, chỉ cam kết sẽ thực hiện thay nếu khách hàng không làm đúng nghĩa vụ",
+      "Vì bảo lãnh không có văn bản",
+      "Vì bảo lãnh do ngân hàng trung ương phát hành"
+     ],
+     "answer": 1,
+     "explain": "Bảo lãnh là cam kết, chưa phát sinh khoản cho vay thực tế nên không nằm trực tiếp trên bảng cân đối kế toán.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q12",
+     "q": "Điểm khác biệt chính của ngân hàng số (digital bank) so với ngân hàng truyền thống là gì?",
+     "options": [
+      "Không cần giấy phép hoạt động",
+      "Không nhận tiền gửi",
+      "Chỉ phục vụ doanh nghiệp",
+      "Không có chi nhánh vật lý"
+     ],
+     "answer": 3,
+     "explain": "Ngân hàng số cung cấp dịch vụ ngân hàng chủ yếu qua kênh số và không có chi nhánh vật lý.",
+     "level": 1,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q13",
+     "q": "Ngân hàng giữ nhiều trái phiếu chính phủ và chịu lỗ khi lãi suất thị trường tăng mạnh. Đây là rủi ro nào?",
+     "options": [
+      "Rủi ro tín dụng",
+      "Rủi ro thị trường",
+      "Rủi ro tuân thủ",
+      "Rủi ro danh tiếng"
+     ],
+     "answer": 1,
+     "explain": "Lãi suất tăng làm giá trái phiếu giảm. Biến động lãi suất, tỷ giá, giá cả là rủi ro thị trường.",
+     "level": 2,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q14",
+     "q": "Tin đồn trên mạng khiến khách hàng rút tiền ồ ạt và ngân hàng không đủ tiền chi trả. Rủi ro nào là nguyên nhân và rủi ro nào là hậu quả trực tiếp?",
+     "options": [
+      "Rủi ro danh tiếng là nguyên nhân, rủi ro thanh khoản là hậu quả trực tiếp",
+      "Rủi ro thanh khoản là nguyên nhân, rủi ro danh tiếng là hậu quả",
+      "Rủi ro tín dụng là nguyên nhân, rủi ro mô hình là hậu quả",
+      "Cả hai đều là rủi ro hoạt động"
+     ],
+     "answer": 0,
+     "explain": "Tin đồn làm mất niềm tin là rủi ro danh tiếng; không đủ tiền đáp ứng nhu cầu rút là rủi ro thanh khoản.",
+     "level": 3,
+     "src": "Kiểm tra chương 3"
+    },
+    {
+     "id": "t3q15",
+     "q": "Ngân hàng dùng mô hình chấm điểm tín dụng xây từ dữ liệu cũ, cho vay nhầm nhiều khách hàng yếu và nợ xấu tăng. Rủi ro gốc rễ là gì?",
+     "options": [
+      "Rủi ro chiến lược",
+      "Rủi ro thanh khoản",
+      "Rủi ro mô hình",
+      "Rủi ro thị trường"
+     ],
+     "answer": 2,
+     "explain": "Nợ xấu là biểu hiện của rủi ro tín dụng, nhưng gốc rễ là dùng mô hình định lượng không phù hợp, tức rủi ro mô hình.",
+     "level": 3,
+     "src": "Kiểm tra chương 3"
+    }
+   ]
   }
  ]
 }

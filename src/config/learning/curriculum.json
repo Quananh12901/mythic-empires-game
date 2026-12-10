@@ -267,7 +267,10 @@
      "srcs": [
       "3.3.1 Vai trò của NHTM"
      ],
-     "extraChecks": []
+     "extraChecks": [
+      "x3q01",
+      "x3q02"
+     ]
     },
     {
      "id": "3.4.1a",

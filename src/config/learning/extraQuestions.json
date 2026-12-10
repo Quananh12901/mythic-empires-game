@@ -97,6 +97,34 @@
    "explain": "Ngân hàng trung ương mua bán ngoại tệ để điều tiết tỷ giá, không nhằm kiếm lời.",
    "level": 1,
    "src": "2.3.1 Thị trường ngoại hối"
+  },
+  {
+   "id": "x3q01",
+   "q": "Ngân hàng mở chi nhánh ở vùng sâu vùng xa để gom tiền tiết kiệm của người dân rồi cho doanh nghiệp vay. Việc này thể hiện vai trò nào?",
+   "options": [
+    "Huy động và phân bổ nguồn vốn",
+    "Truyền dẫn chính sách tiền tệ",
+    "Tạo bút tệ",
+    "Quản lý rủi ro mô hình"
+   ],
+   "answer": 0,
+   "explain": "Gom tiết kiệm rồi đưa vốn vào nơi sử dụng hiệu quả là vai trò huy động và phân bổ nguồn vốn.",
+   "level": 1,
+   "src": "3.3.1 Vai trò của NHTM"
+  },
+  {
+   "id": "x3q02",
+   "q": "Vì sao một hệ thống ngân hàng ổn định giúp thu hút vốn đầu tư nước ngoài?",
+   "options": [
+    "Vì ngân hàng ổn định được miễn thuế cho nhà đầu tư nước ngoài",
+    "Vì nó tạo niềm tin cho nhà đầu tư về an toàn của dòng tiền và khả năng tiếp cận vốn",
+    "Vì ngân hàng ổn định được phép phát hành tiền",
+    "Vì nhà đầu tư nước ngoài bắt buộc phải gửi tiền ở ngân hàng nhà nước"
+   ],
+   "answer": 1,
+   "explain": "Hệ thống ngân hàng vững củng cố niềm tin của nhà đầu tư, từ đó thu hút vốn nước ngoài và thúc đẩy tăng trưởng.",
+   "level": 2,
+   "src": "3.3.1 Vai trò của NHTM"
   }
  ]
 }

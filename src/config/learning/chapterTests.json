@@ -1074,6 +1074,221 @@
      "src": "Kiểm tra chương 5"
     }
    ]
+  },
+  {
+   "chapter": 6,
+   "questions": [
+    {
+     "id": "t6q01",
+     "q": "Bốn công nghệ thúc đẩy Fintech được học trong chương 6 là gì?",
+     "options": [
+      "Dữ liệu lớn, AI và học máy, blockchain, API",
+      "Internet, điện thoại, máy ATM, thẻ tín dụng",
+      "Ví điện tử, P2P, Insurtech, Regtech",
+      "Điện toán lượng tử, 5G, thực tế ảo, robot"
+     ],
+     "answer": 0,
+     "explain": "Chương 6 trình bày dữ liệu lớn, trí tuệ nhân tạo và học máy, chuỗi khối và giao diện lập trình ứng dụng.",
+     "level": 1,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q02",
+     "q": "Mạng xã hội phải xử lý hàng triệu bài đăng mỗi giây để bảng tin luôn cập nhật. Đặc điểm nào của dữ liệu lớn được thể hiện rõ nhất?",
+     "options": [
+      "Veracity",
+      "Value",
+      "Velocity",
+      "Visualization"
+     ],
+     "answer": 2,
+     "explain": "Velocity là tốc độ dữ liệu được tạo ra, xử lý và phân tích, kể cả theo thời gian thực.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q03",
+     "q": "Mô hình phát hiện gian lận bảo hiểm học từ dữ liệu có rất ít hồ sơ gian lận so với hồ sơ thật nên hay bỏ sót gian lận. Đây là vấn đề gì thuộc đặc điểm Veracity?",
+     "options": [
+      "Thiên lệch mẫu",
+      "Thiếu dung lượng lưu trữ",
+      "Tốc độ xử lý chậm",
+      "Dữ liệu bán cấu trúc"
+     ],
+     "answer": 0,
+     "explain": "Veracity đòi hỏi xử lý làm sạch dữ liệu và thiên lệch mẫu; mẫu lệch về phía hồ sơ thật khiến mô hình khó nhận ra gian lận.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q04",
+     "q": "Email, hình ảnh, video và bài đăng mạng xã hội thuộc loại dữ liệu nào?",
+     "options": [
+      "Có cấu trúc",
+      "Bán cấu trúc",
+      "Siêu dữ liệu",
+      "Không cấu trúc"
+     ],
+     "answer": 3,
+     "explain": "Dữ liệu không cấu trúc không theo mô hình cố định; ví dụ là văn bản, email, ảnh, video, mạng xã hội.",
+     "level": 1,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q05",
+     "q": "Loại học máy nào học từ dữ liệu KHÔNG được gán nhãn để tự tìm cấu trúc ẩn, như phân nhóm khách hàng?",
+     "options": [
+      "Học có giám sát",
+      "Học không giám sát",
+      "Học tăng cường",
+      "Lập trình truyền thống"
+     ],
+     "answer": 1,
+     "explain": "Học không giám sát không cần nhãn, thường dùng để phân cụm và phát hiện bất thường.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q06",
+     "q": "Điểm khác nhau cốt lõi giữa học máy và lập trình truyền thống là gì?",
+     "options": [
+      "Học máy không cần dữ liệu",
+      "Lập trình truyền thống tự học từ dữ liệu",
+      "Học máy chỉ chạy trên điện thoại",
+      "Học máy tự phát hiện quy luật từ dữ liệu thay vì cần lập trình viên viết từng quy tắc"
+     ],
+     "answer": 3,
+     "explain": "Học máy không cần hướng dẫn lập trình rõ ràng cho từng nhiệm vụ; nó học quy luật từ lượng dữ liệu lớn.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q07",
+     "q": "Ngân hàng dùng AI theo dõi giao dịch, phát hiện chuỗi chuyển tiền nhỏ bất thường rồi chuyển ra nước ngoài, và lập báo cáo gửi cơ quan quản lý. Đây là ứng dụng nào?",
+     "options": [
+      "Giám sát và báo cáo tuân thủ",
+      "Phân khúc khách hàng",
+      "Giao dịch thuật toán",
+      "Cá nhân hóa dịch vụ"
+     ],
+     "answer": 0,
+     "explain": "Giám sát giao dịch để ngăn rửa tiền, tài trợ khủng bố và báo cáo theo quy định là giám sát và báo cáo tuân thủ.",
+     "level": 3,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q08",
+     "q": "Ba ứng dụng của học máy trong quản lý rủi ro được bài giảng nêu là gì?",
+     "options": [
+      "Rủi ro danh tiếng, rủi ro chiến lược, rủi ro pháp lý",
+      "Rủi ro tín dụng, rủi ro thị trường, giám sát rủi ro thanh khoản",
+      "Rủi ro lạm phát, rủi ro tỷ giá, rủi ro chính trị",
+      "Rủi ro an ninh mạng, gian lận, quyền riêng tư"
+     ],
+     "answer": 1,
+     "explain": "Học máy hỗ trợ quản lý rủi ro tín dụng, rủi ro thị trường và giám sát rủi ro thanh khoản.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q09",
+     "q": "Các khối trong blockchain được liên kết với nhau theo thứ tự thời gian bằng gì?",
+     "options": [
+      "Mật khẩu của ngân hàng trung ương",
+      "Địa chỉ email",
+      "Hàm băm",
+      "Chữ ký tay"
+     ],
+     "answer": 2,
+     "explain": "Theo Yaga và cộng sự (2019), các khối liên kết với nhau bằng hàm băm, tạo sổ cái không thể làm giả.",
+     "level": 1,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q10",
+     "q": "Kẻ gian sửa số tiền trong một khối cũ của blockchain. Điều gì xảy ra?",
+     "options": [
+      "Hàm băm của khối đổi, liên kết với các khối sau bị phá vỡ nên chúng mất hiệu lực và việc sửa bị phát hiện",
+      "Không có gì xảy ra vì blockchain không lưu số tiền",
+      "Ngân hàng trung ương tự động duyệt thay đổi",
+      "Chỉ khối đó bị xóa, các khối khác giữ nguyên hiệu lực"
+     ],
+     "answer": 0,
+     "explain": "Tính bảo mật của blockchain: thay đổi một khối làm hàm băm thay đổi, các khối sau trở nên không hợp lệ.",
+     "level": 3,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q11",
+     "q": "Cơ chế đồng thuận Proof of Stake chọn người xác thực giao dịch dựa trên gì?",
+     "options": [
+      "Ai giải bài toán mật mã nhanh nhất",
+      "Ai có nhiều máy tính nhất",
+      "Do ngân hàng trung ương chỉ định",
+      "Lượng tiền điện tử họ đặt cọc"
+     ],
+     "answer": 3,
+     "explain": "PoS chọn người xác thực theo lượng tiền điện tử đặt cọc, tốn ít năng lượng hơn Proof of Work.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q12",
+     "q": "Hợp đồng bảo hiểm tự động trả tiền cho khách khi dữ liệu cho thấy chuyến bay trễ quá 2 giờ, không cần ai duyệt. Đây là ứng dụng nào của blockchain?",
+     "options": [
+      "Token hóa tài sản",
+      "Hợp đồng thông minh",
+      "Thanh toán quốc tế qua Ripple",
+      "Báo cáo kiểm toán"
+     ],
+     "answer": 1,
+     "explain": "Hợp đồng thông minh là chương trình tự động thực hiện điều khoản khi điều kiện định trước được đáp ứng.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q13",
+     "q": "Đặc điểm nào KHÔNG phải đặc điểm của API?",
+     "options": [
+      "Tính mở rộng",
+      "Tính tương tác",
+      "Tính bất biến",
+      "Tính trừu tượng"
+     ],
+     "answer": 2,
+     "explain": "Tính bất biến là đặc điểm của blockchain. API có tính bảo mật, mở rộng, tương tác, nhất quán, trừu tượng.",
+     "level": 1,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q14",
+     "q": "Trong hình ảnh nhà hàng, API giống với ai?",
+     "options": [
+      "Người phục vụ nhận đơn từ khách và chuyển vào bếp, rồi mang món ra",
+      "Đầu bếp nấu món ăn",
+      "Khách hàng gọi món",
+      "Chủ nhà hàng thu tiền"
+     ],
+     "answer": 0,
+     "explain": "API là trung gian truyền yêu cầu và kết quả giữa hai hệ thống không giao tiếp trực tiếp, như người phục vụ.",
+     "level": 2,
+     "src": "Kiểm tra chương 6"
+    },
+    {
+     "id": "t6q15",
+     "q": "Ứng dụng quản lý chi tiêu đọc số dư ngân hàng của bạn mà bạn không phải đưa mật khẩu. Cơ chế nào làm điều này an toàn?",
+     "options": [
+      "Ngân hàng gửi mật khẩu của bạn qua email cho ứng dụng",
+      "Ứng dụng đoán mật khẩu bằng AI",
+      "Bạn đăng nhập ở ngân hàng và cấp cho ứng dụng một mã thông báo chỉ có quyền hạn chế, có thể thu hồi",
+      "Ứng dụng sao chép toàn bộ cơ sở dữ liệu ngân hàng"
+     ],
+     "answer": 2,
+     "explain": "Xác thực và ủy quyền qua API cho phép bên thứ ba truy cập với quyền hạn chế bằng token, không cần chia sẻ mật khẩu.",
+     "level": 3,
+     "src": "Kiểm tra chương 6"
+    }
+   ]
   }
  ]
 }

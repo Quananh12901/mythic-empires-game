@@ -153,6 +153,34 @@
    "explain": "Đặt mục tiêu vĩ mô như ổn định giá rồi dùng công cụ lãi suất để đạt nó là chức năng xác định chính sách tiền tệ.",
    "level": 2,
    "src": "4.1.2 Chức năng NHTW"
+  },
+  {
+   "id": "x6q01",
+   "q": "Ứng dụng ngân hàng cho mua vé máy bay, trả tiền điện, mua bảo hiểm của các đối tác ngay trong ứng dụng. Đây là ứng dụng API nào?",
+   "options": [
+    "Xác thực và bảo mật",
+    "Tích hợp dịch vụ tài chính",
+    "Phân tích và dự đoán tài chính",
+    "Token hóa tài sản"
+   ],
+   "answer": 1,
+   "explain": "API cho phép gộp dịch vụ từ nhiều nguồn vào một chỗ, giúp ngân hàng cung cấp dịch vụ toàn diện hơn.",
+   "level": 1,
+   "src": "6.4.2 Ứng dụng API"
+  },
+  {
+   "id": "x6q02",
+   "q": "Trong ngân hàng mở, ngân hàng chia sẻ dữ liệu khách hàng cho ai?",
+   "options": [
+    "Bất kỳ ai gửi yêu cầu",
+    "Chỉ cơ quan thuế",
+    "Công ty Fintech và bên thứ ba được ủy quyền",
+    "Các ngân hàng đối thủ, không cần khách đồng ý"
+   ],
+   "answer": 2,
+   "explain": "Open Banking chỉ mở dữ liệu qua API cho Fintech và bên thứ ba được ủy quyền, khi khách hàng đồng ý.",
+   "level": 2,
+   "src": "6.4.2 Ứng dụng API"
   }
  ]
 }

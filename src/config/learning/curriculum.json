@@ -671,7 +671,10 @@
      "srcs": [
       "6.4.2 Ứng dụng API"
      ],
-     "extraChecks": []
+     "extraChecks": [
+      "x6q01",
+      "x6q02"
+     ]
     }
    ]
   }

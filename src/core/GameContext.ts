@@ -3,7 +3,13 @@ import { HeroManager } from '../heroes/HeroManager';
 import { BuildingManager } from '../systems/BuildingManager';
 import { LearningService } from '../systems/learning/LearningService';
 import ttnhBank from '../config/learning/ttnh.json';
-import { QuestionBankProvider, type QuestionBank } from '../systems/learning/QuestionBankProvider';
+import curriculumJson from '../config/learning/curriculum.json';
+import extraJson from '../config/learning/extraQuestions.json';
+import chapterTestsJson from '../config/learning/chapterTests.json';
+import { hasLessonFile } from '../config/learning/lessonFiles';
+import { Curriculum, type ChapterTestDef, type CurriculumDef } from '../systems/learning/Curriculum';
+import { LessonService } from '../systems/learning/LessonService';
+import { QuestionBankProvider, type BankQuestion, type QuestionBank } from '../systems/learning/QuestionBankProvider';
 import { RewardService } from '../systems/learning/RewardService';
 import { PlayerManager } from '../systems/PlayerManager';
 import { ResourceManager } from '../systems/ResourceManager';
@@ -25,6 +31,7 @@ export class GameContext {
   readonly heroes: HeroManager;
   readonly troops: TroopManager;
   readonly learning: LearningService;
+  readonly lessons: LessonService;
 
   constructor(
     readonly saves: SaveManager,
@@ -37,11 +44,22 @@ export class GameContext {
     this.heroes = new HeroManager(this.data, this.resources, this.buildings);
     this.troops = new TroopManager(this.data, this.resources);
     this.rewards = new RewardService(this.data, this.resources, this.player, this.heroes);
+    const extra = (extraJson as { questions: BankQuestion[] }).questions;
+    const curriculum = new Curriculum(
+      curriculumJson as CurriculumDef,
+      ttnhBank as QuestionBank,
+      extra,
+      (chapterTestsJson as { chapters: ChapterTestDef[] }).chapters,
+      hasLessonFile,
+    );
+    curriculum.prune(this.data.learning);
+    this.lessons = new LessonService(this.data, curriculum, this.rewards, this.buildings);
     this.learning = new LearningService(
       this.data,
       new QuestionBankProvider(ttnhBank as QuestionBank),
       this.rewards,
       this.buildings,
+      (sourceId, correct) => this.lessons.recordAnswer(sourceId, correct),
     );
 
     // XP khi hoàn thành xây dựng / nâng cấp.

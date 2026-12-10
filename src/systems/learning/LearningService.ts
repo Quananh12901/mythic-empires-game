@@ -30,6 +30,8 @@ export class LearningService {
     private provider: LearningProvider,
     private rewards: RewardService,
     private buildings: BuildingManager,
+    /** Ghi mức thuộc của câu gốc sau mỗi lần trả lời (LessonService.recordAnswer). */
+    private onAnswered?: (sourceId: string, correct: boolean) => void,
   ) {}
 
   get stats() {
@@ -94,6 +96,7 @@ export class LearningService {
     const result = await this.provider.submit(question.id, choiceIndex);
     const s = this.data.learning;
     s.answered++;
+    if (question.sourceId) this.onAnswered?.(question.sourceId, result.correct);
     let reward: RewardGrant | undefined;
     let leveledUp = false;
     if (result.correct) {

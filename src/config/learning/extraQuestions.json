@@ -41,6 +41,62 @@
    "explain": "Ngày 15/6/2021, Thủ tướng ban hành Quyết định 942/QĐ-TTg, trong đó giao Ngân hàng Nhà nước nghiên cứu, xây dựng và thí điểm tiền ảo dựa trên blockchain.",
    "level": 1,
    "src": "1.3.6 CBDC"
+  },
+  {
+   "id": "x2q01",
+   "q": "Ai là người mua lớn nhất các công cụ trên thị trường vốn?",
+   "options": [
+    "Kho bạc Nhà nước",
+    "Ngân hàng trung ương",
+    "Hộ gia đình",
+    "Chính quyền địa phương"
+   ],
+   "answer": 2,
+   "explain": "Hộ gia đình là người mua lớn nhất, thường gián tiếp qua ngân hàng, quỹ và công ty bảo hiểm. Chính phủ và chính quyền địa phương là bên phát hành.",
+   "level": 1,
+   "src": "2.2.1 Khái niệm thị trường vốn"
+  },
+  {
+   "id": "x2q02",
+   "q": "Vì sao lãi suất công cụ thị trường vốn thường cao hơn công cụ thị trường tiền tệ?",
+   "options": [
+    "Vì công cụ thị trường vốn luôn do doanh nghiệp nhỏ phát hành",
+    "Vì người cho vay dài hạn chịu thêm rủi ro, đặc biệt rủi ro lãi suất thay đổi trong thời gian dài",
+    "Vì thị trường vốn không có thị trường thứ cấp",
+    "Vì ngân hàng trung ương quy định như vậy"
+   ],
+   "answer": 1,
+   "explain": "Người vay chốt được vốn dài hạn và tránh biến động lãi suất ngắn hạn; người cho vay gánh rủi ro đó nên đòi lãi suất cao hơn.",
+   "level": 2,
+   "src": "2.2.1 Khái niệm thị trường vốn"
+  },
+  {
+   "id": "x2q03",
+   "q": "Một ngân hàng mua euro ở London và bán ngay ở New York cùng lúc vì giá ở New York cao hơn. Hoạt động này gọi là gì?",
+   "options": [
+    "Đầu cơ tỷ giá",
+    "Phòng ngừa rủi ro tỷ giá",
+    "Kinh doanh chênh lệch giá",
+    "Can thiệp tỷ giá"
+   ],
+   "answer": 2,
+   "explain": "Kinh doanh chênh lệch giá dựa vào khác biệt tỷ giá giữa các thị trường tại cùng một thời điểm. Đầu cơ dựa vào dự đoán tỷ giá thay đổi theo thời gian.",
+   "level": 2,
+   "src": "2.3.2 Mục đích thị trường ngoại hối"
+  },
+  {
+   "id": "x2q04",
+   "q": "Ngân hàng trung ương tham gia thị trường ngoại hối chủ yếu để làm gì?",
+   "options": [
+    "Kiếm lời từ đầu cơ",
+    "Thực thi chính sách tiền tệ, điều tiết tỷ giá và ổn định giá trị đồng tiền",
+    "Phục vụ nhu cầu du lịch của người dân",
+    "Phát hành cổ phiếu ra nước ngoài"
+   ],
+   "answer": 1,
+   "explain": "Ngân hàng trung ương mua bán ngoại tệ để điều tiết tỷ giá, không nhằm kiếm lời.",
+   "level": 1,
+   "src": "2.3.1 Thị trường ngoại hối"
   }
  ]
 }

@@ -156,7 +156,10 @@
      "srcs": [
       "2.2.1 Khái niệm thị trường vốn"
      ],
-     "extraChecks": []
+     "extraChecks": [
+      "x2q01",
+      "x2q02"
+     ]
     },
     {
      "id": "2.2b",
@@ -191,7 +194,10 @@
       "2.3.1 Thị trường ngoại hối",
       "2.3.2 Mục đích thị trường ngoại hối"
      ],
-     "extraChecks": []
+     "extraChecks": [
+      "x2q03",
+      "x2q04"
+     ]
     },
     {
      "id": "2.3b",

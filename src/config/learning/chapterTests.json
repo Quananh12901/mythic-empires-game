@@ -214,6 +214,221 @@
      "src": "1.4 Phép đo tiền tệ"
     }
    ]
+  },
+  {
+   "chapter": 2,
+   "questions": [
+    {
+     "id": "t2q01",
+     "q": "Công cụ nào sau đây thuộc thị trường tiền tệ?",
+     "options": [
+      "Trái phiếu chính phủ kỳ hạn 10 năm",
+      "Cổ phiếu ưu đãi",
+      "Tín phiếu kho bạc kỳ hạn 91 ngày",
+      "Khoản vay thế chấp mua nhà 20 năm"
+     ],
+     "answer": 2,
+     "explain": "Thị trường tiền tệ giao dịch công cụ dưới một năm. Tín phiếu 91 ngày là công cụ ngắn hạn.",
+     "level": 1,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q02",
+     "q": "Tín phiếu kho bạc kỳ hạn 30 ngày, mệnh giá 1.000 USD, giá mua 997 USD. Lãi suất chiết khấu (năm 360 ngày) xấp xỉ bao nhiêu?",
+     "options": [
+      "3,61%",
+      "3,66%",
+      "3,00%",
+      "0,30%"
+     ],
+     "answer": 0,
+     "explain": "(1.000 − 997) / 997 × 360 / 30 ≈ 3,61%. Nếu tính 365 ngày sẽ ra khoảng 3,66%.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q03",
+     "q": "Về bản chất, hợp đồng mua lại (repo) là gì?",
+     "options": [
+      "Một khoản đầu tư cổ phiếu dài hạn",
+      "Một khoản vay ngắn hạn có thế chấp bằng chứng khoán",
+      "Một hợp đồng quyền chọn",
+      "Một khoản tiền gửi không kỳ hạn"
+     ],
+     "answer": 1,
+     "explain": "Bên bán chứng khoán nhận tiền hôm nay và cam kết mua lại sau, nên thực chất là vay ngắn hạn có chứng khoán bảo đảm.",
+     "level": 1,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q04",
+     "q": "Vì sao chỉ doanh nghiệp lớn, uy tín mới phát hành được thương phiếu?",
+     "options": [
+      "Vì thương phiếu có kỳ hạn trên 5 năm",
+      "Vì luật cấm doanh nghiệp nhỏ vay vốn",
+      "Vì thương phiếu được ngân hàng trung ương bảo lãnh",
+      "Vì thương phiếu không có tài sản bảo đảm, người mua chỉ dựa vào uy tín người phát hành"
+     ],
+     "answer": 3,
+     "explain": "Thương phiếu là giấy hứa trả tiền không có bảo đảm, nên người mua chỉ tin vào uy tín của doanh nghiệp phát hành.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q05",
+     "q": "So với tín phiếu kho bạc cùng kỳ hạn, lãi suất chứng chỉ tiền gửi chuyển nhượng thường thế nào và vì sao?",
+     "options": [
+      "Cao hơn, vì ngân hàng phát hành có rủi ro vỡ nợ và thanh khoản kém hơn",
+      "Thấp hơn, vì ngân hàng an toàn hơn chính phủ",
+      "Bằng nhau, vì cùng thuộc thị trường tiền tệ",
+      "Thấp hơn, vì chứng chỉ tiền gửi ghi danh"
+     ],
+     "answer": 0,
+     "explain": "Tín phiếu kho bạc gần như không rủi ro nên có lãi suất thấp nhất. Ngân hàng vẫn có thể vỡ nợ nên phải trả cao hơn.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q06",
+     "q": "Chấp phiếu ngân hàng hình thành khi nào?",
+     "options": [
+      "Khi nhà nhập khẩu ký hợp đồng mua hàng",
+      "Khi nhà xuất khẩu giao hàng lên tàu",
+      "Khi ngân hàng đóng dấu chấp nhận thanh toán lên hối phiếu",
+      "Khi ngân hàng trung ương phát hành tín phiếu"
+     ],
+     "answer": 2,
+     "explain": "Hối phiếu của nhà xuất khẩu chỉ trở thành chấp phiếu ngân hàng khi ngân hàng cam kết thanh toán bằng cách đóng dấu chấp nhận.",
+     "level": 1,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q07",
+     "q": "Trái phiếu mệnh giá 10.000 USD, lãi coupon 8%/năm, đang bán giá 8.000 USD. Lợi suất hiện hành là bao nhiêu?",
+     "options": [
+      "8%",
+      "6,4%",
+      "12,5%",
+      "10%"
+     ],
+     "answer": 3,
+     "explain": "Tiền lãi mỗi năm = 8% × 10.000 = 800 USD. Lợi suất hiện hành = 800 / 8.000 = 10%.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q08",
+     "q": "Lãi suất trên thị trường tăng mạnh. Giá các trái phiếu đang lưu hành có lãi coupon cố định sẽ thế nào?",
+     "options": [
+      "Tăng, vì trái phiếu hấp dẫn hơn",
+      "Giảm, vì giá và lợi suất trái phiếu ngược chiều",
+      "Không đổi, vì lãi coupon cố định",
+      "Tăng bằng đúng mức tăng lãi suất"
+     ],
+     "answer": 1,
+     "explain": "Trái phiếu cũ trả lãi thấp hơn trái phiếu mới, nên phải hạ giá để người mua đạt lợi suất bằng thị trường.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q09",
+     "q": "Trái phiếu đô thị được trả nợ bằng dòng tiền thu phí của một con đường cụ thể là loại nào?",
+     "options": [
+      "Trái phiếu doanh thu",
+      "Trái phiếu nghĩa vụ chung",
+      "Trái phiếu kho bạc dài hạn",
+      "Trái phiếu doanh nghiệp xếp hạng AAA"
+     ],
+     "answer": 0,
+     "explain": "Trái phiếu doanh thu được trả bằng dòng tiền của dự án được tài trợ. Trái phiếu nghĩa vụ chung dựa vào uy tín của chính quyền phát hành.",
+     "level": 1,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q10",
+     "q": "Khi công ty phá sản, thứ tự được nhận tiền từ tài sản còn lại là gì?",
+     "options": [
+      "Cổ đông phổ thông, cổ đông ưu đãi, trái chủ",
+      "Cổ đông ưu đãi, trái chủ, cổ đông phổ thông",
+      "Trái chủ, cổ đông ưu đãi, cổ đông phổ thông",
+      "Tất cả chia đều theo số tiền đã góp"
+     ],
+     "answer": 2,
+     "explain": "Chủ nợ (trái chủ) được trả trước. Cổ đông ưu đãi đứng trước cổ đông phổ thông, người nhận phần còn lại sau cùng.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q11",
+     "q": "Cổ phiếu giá 50.000 đồng, thu nhập mỗi cổ phiếu năm trước là 4.000 đồng. Chỉ số P/E là bao nhiêu?",
+     "options": [
+      "8%",
+      "12,5",
+      "0,08",
+      "46.000"
+     ],
+     "answer": 1,
+     "explain": "P/E = giá / thu nhập mỗi cổ phiếu = 50.000 / 4.000 = 12,5.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q12",
+     "q": "Hợp đồng tiền tệ tương lai khác hợp đồng kỳ hạn ở điểm nào?",
+     "options": [
+      "Hợp đồng tương lai không chốt tỷ giá trước",
+      "Hợp đồng tương lai cho người mua quyền không thực hiện",
+      "Hợp đồng tương lai được thiết kế riêng cho từng khách hàng",
+      "Hợp đồng tương lai được tiêu chuẩn hóa, giao dịch trên sàn tập trung và bắt buộc ký quỹ"
+     ],
+     "answer": 3,
+     "explain": "Cả hai đều chốt tỷ giá cho ngày tương lai. Hợp đồng kỳ hạn giao dịch không tập trung và có thể thiết kế riêng; hợp đồng tương lai thì tiêu chuẩn hóa trên sàn, có ký quỹ.",
+     "level": 1,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q13",
+     "q": "Doanh nghiệp nhập khẩu phải trả 500.000 USD sau 3 tháng. Họ sợ USD tăng giá nhưng muốn được hưởng lợi nếu USD giảm. Công cụ phù hợp nhất là gì?",
+     "options": [
+      "Mua quyền chọn mua USD",
+      "Mua quyền chọn bán USD",
+      "Ký hợp đồng kỳ hạn mua USD",
+      "Mua USD giao ngay hôm nay"
+     ],
+     "answer": 0,
+     "explain": "Quyền chọn mua cho quyền mua USD ở tỷ giá thực hiện nếu USD tăng, và được bỏ quyền để mua rẻ ngoài thị trường nếu USD giảm. Hợp đồng kỳ hạn bảo vệ nhưng không cho hưởng lợi khi giá giảm.",
+     "level": 3,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q14",
+     "q": "Tỷ giá VND/USD tăng từ 25.000 lên 26.000. Điều gì đúng?",
+     "options": [
+      "Tiền đồng tăng giá, hàng Việt Nam đắt hơn với người nước ngoài",
+      "Tiền đồng giảm giá, hàng Việt Nam rẻ hơn với người nước ngoài",
+      "Đô la giảm giá, hàng nhập khẩu rẻ hơn",
+      "Không ảnh hưởng gì đến xuất nhập khẩu"
+     ],
+     "answer": 1,
+     "explain": "Cần nhiều tiền đồng hơn để mua 1 USD nên tiền đồng giảm giá. Hàng Việt Nam tính bằng USD trở nên rẻ hơn, có lợi cho xuất khẩu.",
+     "level": 2,
+     "src": "Kiểm tra chương 2"
+    },
+    {
+     "id": "t2q15",
+     "q": "Trong ngắn hạn, nhân tố nào làm đồng nội tệ giảm giá?",
+     "options": [
+      "Lãi suất tài sản trong nước tăng",
+      "Rào cản thương mại dự kiến cao hơn",
+      "Lãi suất tài sản nước ngoài tăng",
+      "Nhu cầu xuất khẩu dự kiến tăng"
+     ],
+     "answer": 2,
+     "explain": "Lãi suất nước ngoài tăng làm tài sản nước ngoài hấp dẫn hơn, nhu cầu giữ tài sản bằng nội tệ giảm nên nội tệ giảm giá. Ba nhân tố còn lại làm nội tệ tăng giá.",
+     "level": 3,
+     "src": "Kiểm tra chương 2"
+    }
+   ]
   }
  ]
 }

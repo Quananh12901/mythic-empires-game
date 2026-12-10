@@ -56,7 +56,13 @@ export class GameContext {
     this.lessons = new LessonService(this.data, curriculum, this.rewards, this.buildings);
     this.learning = new LearningService(
       this.data,
-      new QuestionBankProvider(ttnhBank as QuestionBank),
+      new QuestionBankProvider(ttnhBank as QuestionBank, Math.random, 'bank-ttnh', {
+        extra,
+        lessonOf: (id) => curriculum.lessonOf(id),
+        // câu hay sai (hộp thấp) ra nhiều hơn: hộp 0 gấp 5 lần hộp 4
+        weight: (id) => 5 - (this.data.learning.qbox[id] ?? 0),
+        learned: () => curriculum.learnedLessons(this.data.learning),
+      }),
       this.rewards,
       this.buildings,
       (sourceId, correct) => this.lessons.recordAnswer(sourceId, correct),

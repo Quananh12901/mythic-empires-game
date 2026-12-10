@@ -35,6 +35,19 @@ interface Pending {
 
 /** Câu trả lời sai được hỏi lại sau chừng này câu. */
 export const RETRY_AFTER = 6;
+/** Chủ đề đặc biệt: chỉ hỏi câu của các bài đã học. */
+export const LEARNED_TOPIC = 'learned';
+
+export interface BankProviderOptions {
+  /** Câu bổ sung của bài học (extraQuestions.json). Chỉ được hỏi khi bài của nó đã học. */
+  extra?: BankQuestion[];
+  /** Bài chứa câu (mã câu gốc → mã bài). */
+  lessonOf?: (sourceId: string) => string | undefined;
+  /** Số lần câu xuất hiện trong một lượt xáo (mặc định 1). Câu hay sai có trọng số cao hơn. */
+  weight?: (sourceId: string) => number;
+  /** Các bài đã học. */
+  learned?: () => Set<string>;
+}
 
 /**
  * Hỏi câu từ ngân hàng có sẵn, chạy hoàn toàn trên máy.
@@ -51,19 +64,41 @@ export class QuestionBankProvider implements LearningProvider {
   private topic: string | null = null;
   private pending = new Map<string, Pending>();
 
+  private extra: Entry[];
+
   constructor(
     private bank: QuestionBank,
     private rng: () => number = Math.random,
     id = 'bank-ttnh',
+    private opts: BankProviderOptions = {},
   ) {
     this.id = id;
     this.label = bank.source;
     this.all = bank.chapters.flatMap((chapter) => chapter.questions.map((q) => ({ chapter, q })));
     if (!this.all.length) throw new Error('Ngân hàng câu hỏi trống');
+    // câu bổ sung thuộc chương theo mã bài ("2.1a" → chương 2)
+    this.extra = (opts.extra ?? []).flatMap((q) => {
+      const lesson = opts.lessonOf?.(q.id);
+      const chapter = bank.chapters.find((c) => String(c.id) === lesson?.split('.')[0]) ?? bank.chapters[0];
+      return lesson ? [{ chapter, q }] : [];
+    });
+  }
+
+  private learnedSet(): Set<string> {
+    return this.opts.learned?.() ?? new Set();
+  }
+
+  /** Câu (kể cả câu bổ sung) thuộc các bài đã học. */
+  private learnedEntries(): Entry[] {
+    const learned = this.learnedSet();
+    if (!learned.size || !this.opts.lessonOf) return [];
+    return [...this.all, ...this.extra].filter((e) => learned.has(this.opts.lessonOf!(e.q.id) ?? ''));
   }
 
   topics(): LearningTopic[] {
-    return this.bank.chapters.map((c) => ({ id: String(c.id), label: `Chương ${c.id}`, title: c.title, count: c.questions.length }));
+    const chapters = this.bank.chapters.map((c) => ({ id: String(c.id), label: `Chương ${c.id}`, title: c.title, count: c.questions.length }));
+    const learned = this.learnedEntries().length;
+    return learned ? [{ id: LEARNED_TOPIC, label: 'Bài đã học', title: `Câu của các bài đã học (${learned} câu)`, count: learned }, ...chapters] : chapters;
   }
 
   get currentTopic(): string | null {
@@ -72,13 +107,35 @@ export class QuestionBankProvider implements LearningProvider {
 
   /** Chỉ hỏi một chương (`null` là tất cả). Đổi chương thì xáo lại bộ bài. */
   setTopic(id: string | null): void {
-    const valid = id === null || this.bank.chapters.some((c) => String(c.id) === id);
+    const valid =
+      id === null ||
+      (id === LEARNED_TOPIC ? this.learnedEntries().length > 0 : this.bank.chapters.some((c) => String(c.id) === id));
     this.topic = valid ? id : null;
     this.deck = [];
   }
 
   private pool(): Entry[] {
-    return this.topic === null ? this.all : this.all.filter((e) => String(e.chapter.id) === this.topic);
+    if (this.topic === LEARNED_TOPIC) {
+      const learned = this.learnedEntries();
+      if (learned.length) return learned;
+      this.topic = null;
+    }
+    const learnedSet = this.learnedSet();
+    const extras = this.extra.filter((e) => learnedSet.has(this.opts.lessonOf?.(e.q.id) ?? ''));
+    const base = [...this.all, ...extras];
+    return this.topic === null ? base : base.filter((e) => String(e.chapter.id) === this.topic);
+  }
+
+  /** Bộ bài một lượt: mỗi câu lặp theo trọng số, xáo, rồi tách các câu trùng đứng liền nhau. */
+  private buildDeck(): Entry[] {
+    const w = this.opts.weight;
+    const deck = this.shuffle(this.pool().flatMap((e) => Array(Math.max(1, Math.round(w ? w(e.q.id) : 1))).fill(e) as Entry[]));
+    for (let i = 1; i < deck.length; i++) {
+      if (deck[i] !== deck[i - 1]) continue;
+      const j = deck.findIndex((e, k) => k > i && e !== deck[i - 1] && deck[k - 1] !== deck[i] && deck[k + 1] !== deck[i]);
+      if (j > 0) [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    return deck;
   }
 
   private shuffle<T>(arr: T[]): T[] {
@@ -95,7 +152,7 @@ export class QuestionBankProvider implements LearningProvider {
 
   /** Bản đồng bộ của `next`, dùng cho kiểm thử. */
   draw(): LearningQuestion {
-    if (!this.deck.length) this.deck = this.shuffle(this.pool().slice());
+    if (!this.deck.length) this.deck = this.buildDeck();
     const entry = this.deck.shift()!;
     const order = this.shuffle(entry.q.options.map((_, i) => i));
     const id = makeId('q');
@@ -123,7 +180,10 @@ export class QuestionBankProvider implements LearningProvider {
     const correct = p.answer === choiceIndex;
     if (!correct) {
       // ôn lại câu sai sau vài câu (chỉ khi câu đó thuộc chương đang chọn)
-      const inPool = this.topic === null || String(p.entry.chapter.id) === this.topic;
+      const inPool =
+        this.topic === null ||
+        String(p.entry.chapter.id) === this.topic ||
+        (this.topic === LEARNED_TOPIC && this.learnedEntries().includes(p.entry));
       if (inPool) this.deck.splice(Math.min(RETRY_AFTER, this.deck.length), 0, p.entry);
     }
     return { correct, correctIndex: p.answer, explanation: p.entry.q.explain || undefined, showAnswer: true };

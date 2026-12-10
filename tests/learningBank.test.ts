@@ -94,3 +94,56 @@ describe('ngân hàng câu hỏi Tiền tệ, Ngân hàng và Fintech', () => {
     expect(p.currentTopic).toBeNull();
   });
 });
+
+describe('ôn tập có trọng số và bài đã học', () => {
+  const lessonOf = (id: string) => (id.startsWith('c1q0') ? '1.x' : id.startsWith('x') ? '1.x' : 'khác');
+
+  it('câu hộp 0 ra nhiều hơn hẳn câu hộp 4', () => {
+    const box: Record<string, number> = {};
+    for (const id of byId.keys()) box[id] = id.startsWith('c1') ? 0 : 4;
+    const p = new QuestionBankProvider(B, seeded(5), 'bank', { weight: (id) => 5 - (box[id] ?? 0) });
+    let c1 = 0;
+    const n = 500;
+    for (let i = 0; i < n; i++) {
+      const q = p.draw();
+      if (q.sourceId!.startsWith('c1')) c1++;
+      p.check(q.id, byId.get(q.sourceId!)!.answer === 0 ? 0 : 0);
+    }
+    // chương 1 có 42/251 câu (17%); trọng số 5 so với 1 phải đẩy tỉ lệ lên trên 40%
+    expect(c1 / n).toBeGreaterThan(0.4);
+  });
+
+  it('chọn "Bài đã học" chỉ ra câu của bài đã học, kể cả câu bổ sung', () => {
+    const extraQ = { id: 'x1q01', q: 'Câu bổ sung?', options: ['a', 'b'], answer: 0, explain: '', level: 1, src: '1.1 Khái niệm tiền' };
+    const p = new QuestionBankProvider(B, seeded(), 'bank', { extra: [extraQ], lessonOf, learned: () => new Set(['1.x']) });
+    expect(p.topics()[0]).toMatchObject({ id: 'learned', label: 'Bài đã học', count: 10 });
+    p.setTopic('learned');
+    expect(p.currentTopic).toBe('learned');
+    const seen = new Set<string>();
+    for (let i = 0; i < 40; i++) {
+      const q = p.draw();
+      seen.add(q.sourceId!);
+      p.check(q.id, 0);
+    }
+    expect([...seen].every((id) => id.startsWith('c1q0') || id === 'x1q01')).toBe(true);
+    expect(seen.has('x1q01')).toBe(true);
+  });
+
+  it('chọn "Bài đã học" khi chưa học bài nào thì về Tất cả', () => {
+    const p = new QuestionBankProvider(B, seeded(), 'bank', { lessonOf, learned: () => new Set() });
+    expect(p.topics().map((t) => t.id)).not.toContain('learned');
+    p.setTopic('learned');
+    expect(p.currentTopic).toBeNull();
+    expect(() => p.draw()).not.toThrow();
+  });
+
+  it('câu bổ sung của bài chưa học không vào Tất cả', () => {
+    const extraQ = { id: 'x1q01', q: 'Câu bổ sung?', options: ['a', 'b'], answer: 0, explain: '', level: 1, src: '' };
+    const p = new QuestionBankProvider(B, seeded(), 'bank', { extra: [extraQ], lessonOf, learned: () => new Set() });
+    for (let i = 0; i < 251; i++) {
+      const q = p.draw();
+      expect(q.sourceId).not.toBe('x1q01');
+      p.check(q.id, 0);
+    }
+  });
+});

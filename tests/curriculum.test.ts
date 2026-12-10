@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import curriculumJson from '../src/config/learning/curriculum.json';
 import chapterTestsJson from '../src/config/learning/chapterTests.json';
@@ -9,8 +7,8 @@ import type { LearningStats } from '../src/core/types';
 import { Curriculum, type CurriculumDef } from '../src/systems/learning/Curriculum';
 import type { BankQuestion, QuestionBank } from '../src/systems/learning/QuestionBankProvider';
 
-const CONTENT = path.resolve(__dirname, '../src/content/learning');
-const realHasFile = (f: string) => fs.existsSync(path.join(CONTENT, f));
+const FILES = new Set(Object.keys(import.meta.glob('../src/content/learning/**/*.md')).map((k) => k.replace('../src/content/learning/', '')));
+const realHasFile = (f: string) => FILES.has(f);
 const B = bank as QuestionBank;
 const extra = (extraJson as { questions: BankQuestion[] }).questions;
 const tests = (chapterTestsJson as { chapters: { chapter: number; questions: BankQuestion[] }[] }).chapters;

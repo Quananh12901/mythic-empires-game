@@ -41,6 +41,9 @@ export class HeroPerformer {
         break;
       case 'charge':
         sfx.charge(c.dur ?? 400);
+        // Tụ lực của tuyệt kỹ (không phải combo): gọi tên chiêu.
+        // Đặt dưới chân, chỗ sàn trống: trên đầu đã có bảng đếm combo và tên chiêu của boss.
+        if (c.ultimate) p.fx.banner(p.x + p.facing * 120 * p.size, p.y + 70, 'Thiên Long Phá Giới');
         break;
       case 'aftershock': {
         const gx = p.target ? p.target.x - p.facing * 30 : p.x + p.facing * 60 * p.size;
@@ -58,9 +61,15 @@ export class HeroPerformer {
         break;
       case 'dragonDash': {
         const f = p.rig.fist() ?? { x: p.x + p.facing * 80 * p.size, y: p.y - 90 * p.size };
-        p.fx.dragonDash(f.x, f.y, p.facing, SKILL_TUNING.thienlong.length * (p.size / 0.62), texKey(`${p.form === 'dragon' ? 'dragon' : 't5'}_dragonfx`));
+        // Sát thương vẫn tính hết dải 640; phần hình rồng dừng trước mép khung nhìn để đầu rồng không bay ra ngoài.
+        const view = this.scene.cameras.main.worldView;
+        const room = p.facing > 0 ? view.right - 110 - f.x : f.x - (view.x + 110);
+        const len = Math.max(220, Math.min(SKILL_TUNING.thienlong.length * (p.size / 0.62), room));
+        p.fx.dragonDash(f.x, f.y, p.facing, len, texKey(`${p.form === 'dragon' ? 'dragon' : 't5'}_dragonfx`), p.y);
         sfx.ultimate();
         this.shake(450, 0.01);
+        // Lóe vàng toàn màn hình lúc rồng xuất hiện (bỏ khi giảm hiệu ứng).
+        if (!p.fx.reduced) this.scene.cameras.main.flash(240, 255, 214, 120);
         break;
       }
       case 'impact':

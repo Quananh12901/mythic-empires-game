@@ -20,6 +20,8 @@ export interface RigState {
   /** Khiên Long Lân, 0 tắt. */
   shield?: number;
   dragonAura?: boolean;
+  /** Huyết Mạch Long Đế: tỉ lệ tầng 0 đến 1. Đủ 1 thì quầng đỏ đập mạnh (Long Huyết bùng phát). */
+  blood?: number;
   /** Nhuộm màu cả người (dùng cho bóng tập luyện). */
   tint?: number;
   /** Độ sâu vẽ thay cho y, để khi ra đòn tay tướng không bị đối thủ đứng sát che. */
@@ -39,6 +41,8 @@ export class KaelRig {
   private glow: Phaser.GameObjects.Image;
   private glowCore: Phaser.GameObjects.Image;
   private aura: Phaser.GameObjects.Image;
+  private bloodAura: Phaser.GameObjects.Image;
+  private bloodCore: Phaser.GameObjects.Image;
   private shieldImg: Phaser.GameObjects.Image;
   private last: { key: string; px: number; py: number; S: number; sx: number; sy: number; rot: number; facing: number } | null = null;
   private lastB: typeof this.last = null;
@@ -51,6 +55,8 @@ export class KaelRig {
   ) {
     this.shadow = scene.add.image(0, 0, 'fx-shadow').setAlpha(0.55);
     this.aura = scene.add.image(0, 0, 'fx-dot').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb83a).setVisible(false);
+    this.bloodAura = scene.add.image(0, 0, 'fx-dot').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff2436).setVisible(false);
+    this.bloodCore = scene.add.image(0, 0, 'fx-ring').setBlendMode(Phaser.BlendModes.ADD).setTint(0xff4a3a).setVisible(false);
     this.a = scene.add.image(0, 0, '__DEFAULT');
     this.b = scene.add.image(0, 0, '__DEFAULT').setVisible(false);
     this.glow = scene.add.image(0, 0, 'fx-dot').setBlendMode(Phaser.BlendModes.ADD).setTint(0xffb020).setVisible(false);
@@ -151,6 +157,31 @@ export class KaelRig {
       this.aura.setPosition(s.x, s.y - 85 * S).setScale(S * 9, S * 11).setAlpha(pulse * alpha).setDepth(depth - 0.5).setVisible(this.visible);
     } else this.aura.setVisible(false);
 
+    // Huyết Mạch Long Đế: quầng huyết khí đậm dần theo tầng; đủ tầng thì đập nhanh, có vòng đỏ dưới chân.
+    const blood = Math.max(0, Math.min(1, s.blood ?? 0));
+    if (blood > 0.01) {
+      const full = blood >= 1;
+      const beat = full ? 0.5 + 0.5 * Math.abs(Math.sin(t * 0.006)) : 0.5 + 0.5 * Math.sin(t * 0.003);
+      const a = (0.06 + 0.22 * blood + (full ? 0.12 * beat : 0.04 * beat)) * alpha;
+      this.bloodAura
+        .setPosition(s.x, s.y - 80 * S)
+        .setScale(S * (6 + 2.5 * blood), S * (8.5 + 3 * blood))
+        .setAlpha(a)
+        .setDepth(depth - 0.6)
+        .setVisible(this.visible);
+      if (full) {
+        this.bloodCore
+          .setPosition(s.x, s.y + 2)
+          .setScale(S * (2.4 + 0.3 * beat), S * (0.8 + 0.1 * beat))
+          .setAlpha((0.35 + 0.3 * beat) * alpha)
+          .setDepth(depth - 0.7)
+          .setVisible(this.visible);
+      } else this.bloodCore.setVisible(false);
+    } else {
+      this.bloodAura.setVisible(false);
+      this.bloodCore.setVisible(false);
+    }
+
     if (s.shield && s.shield > 0) {
       const sh = 0.3 + 0.12 * Math.sin(t * 0.012);
       this.shieldImg.setPosition(s.x, s.y - 80 * S).setScale(S * 1.1, S * 1.35).setAlpha(sh * Math.min(1, s.shield) * alpha).setDepth(depth + 0.04).setVisible(this.visible);
@@ -211,10 +242,10 @@ export class KaelRig {
 
   setVisible(v: boolean): void {
     this.visible = v;
-    if (!v) for (const o of [this.a, this.b, this.glow, this.glowCore, this.aura, this.shieldImg, this.shadow]) o.setVisible(false);
+    if (!v) for (const o of [this.a, this.b, this.glow, this.glowCore, this.aura, this.bloodAura, this.bloodCore, this.shieldImg, this.shadow]) o.setVisible(false);
   }
 
   destroy(): void {
-    for (const o of [this.a, this.b, this.glow, this.glowCore, this.aura, this.shieldImg, this.shadow]) o.destroy();
+    for (const o of [this.a, this.b, this.glow, this.glowCore, this.aura, this.bloodAura, this.bloodCore, this.shieldImg, this.shadow]) o.destroy();
   }
 }

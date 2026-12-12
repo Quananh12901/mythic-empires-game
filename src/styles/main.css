@@ -1275,6 +1275,7 @@ body.in-arena #game { background: #0d1222; }
 .a-status .chip { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: rgba(0, 0, 0, 0.4); }
 .a-status .chip.shield { color: #9fe3ff; }
 .a-status .chip.stack { color: #ff9a9a; }
+.a-status .chip.stack.full { color: #ffe0d6; background: rgba(190, 30, 40, 0.55); box-shadow: 0 0 8px rgba(255, 60, 60, 0.6); }
 .a-status .chip.dragon { color: var(--gold-200); background: rgba(196, 138, 42, 0.35); }
 .a-timer { margin: 0 auto; padding: 6px 16px; text-align: center; display: flex; flex-direction: column; }
 .a-timer .t { font: 700 22px var(--font-title); color: var(--gold-100); font-variant-numeric: tabular-nums; }
@@ -1350,6 +1351,8 @@ body.in-arena #game { background: #0d1222; }
   .a-btn { min-width: 42px; min-height: 42px; padding: 4px 10px; font-size: 14px; }
   .a-skill { width: 72px; height: 72px; }
   .a-skills .a-skill:first-child { width: 56px; height: 56px; }
+  /* Nút nhỏ 56px chỉ còn 50px bên trong viền: chữ 10,5px bị cắt chữ cuối. */
+  .a-skills .a-skill:first-child .lbl { font-size: 9px; padding: 2px 1px 3px; }
   .a-skills { gap: 8px; padding: 6px 10px; border-radius: 20px; bottom: calc(24px + var(--safe-bottom)); }
 }
 .hero-xp-line { margin-top: 6px; font-size: 12px; font-weight: 700; color: #ffd76a; }

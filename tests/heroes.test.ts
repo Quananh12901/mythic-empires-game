@@ -255,6 +255,47 @@ describe('trận đấu', () => {
     expect(sim.canTransform().ok).toBe(true);
   });
 
+  it('Long Hóa: đối thủ không đứng lọt vào thân rồng nhưng vẫn đánh tới', () => {
+    const wolves: EnemySpec[] = [0, 1, 2].map((i) => ({ name: 'Sói', look: 'shadow', hpMult: 100_000, atkMult: 1, x: 520 + i * 30, y: 440 + i * 12 }));
+    const sim = battle(100, { startEnergy: 0, enemies: wolves });
+    sim.requestTransform();
+    sim.run(SKILL_TUNING.longhoa.castTime + 20);
+    expect(sim.hero.dragon).toBe(true);
+    sim.hero.hp = sim.hero.maxHp * 10;
+    const hpStart = sim.hero.hp;
+    let closest = Infinity;
+    for (let t = 0; t < 8000; t += 100) {
+      sim.run(100);
+      for (const e of sim.enemies()) {
+        if (e.alive && Math.abs((e.y - sim.hero.y) * 2) < 44) closest = Math.min(closest, Math.abs(e.x - sim.hero.x));
+      }
+    }
+    // Thân thường giữ 58; rồng to 1,8 lần phải giãn hơn hẳn.
+    expect(closest).toBeGreaterThan(95);
+    expect(sim.hero.hp).toBeLessThan(hpStart);
+  });
+
+  it('Huyết Mạch: đủ 15 tầng thì báo bùng phát một lần, sau đó Long Quyền luôn chí mạng', () => {
+    const sim = battle(41);
+    sim.run(30_000);
+    const T = SKILL_TUNING.huyetmach;
+    expect(sim.hero.passiveStacks).toBe(T.maxStacks);
+    const burst = sim.log.filter((e) => e.type === 'bloodline');
+    expect(burst).toHaveLength(1);
+    const finishers = sim.log.filter((e): e is Extract<BattleEvent, { type: 'hit' }> => e.type === 'hit' && e.kind === 'finisher');
+    const after = finishers.filter((e) => e.t > burst[0].t);
+    expect(after.length).toBeGreaterThan(0);
+    expect(after.every((e) => e.crit)).toBe(true);
+    expect(finishers.filter((e) => e.t < burst[0].t).every((e) => !e.crit)).toBe(true);
+  });
+
+  it('Huyết Mạch chưa mở dưới cấp 41: không tích tầng, không bùng phát', () => {
+    const sim = battle(40);
+    sim.run(30_000);
+    expect(sim.hero.passiveStacks).toBe(0);
+    expect(sim.log.some((e) => e.type === 'bloodline')).toBe(false);
+  });
+
   it('Long Hóa vẫn khoá dưới cấp 100', () => {
     const sim = battle(99, { startEnergy: 100 });
     expect(sim.canTransform()).toEqual({ ok: false, reason: 'Mở ở cấp 100' });

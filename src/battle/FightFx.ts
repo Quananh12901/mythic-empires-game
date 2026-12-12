@@ -27,6 +27,8 @@ export class FightFx {
   private now = 0;
   /** Số bật ra dồn dập (combo) xếp tầng lên nhau thay vì chồng một chỗ. */
   private numStack = { at: -1e9, i: 0 };
+  /** Số hồi máu xếp riêng: hút máu khi hóa rồng bật liên tục, không được chồng lên nhau. */
+  private healStack = { at: -1e9, i: 0 };
   /** Bảng đếm combo: số đòn và tổng sát thương cộng dồn, thay cho từng số rời khi đánh liên hoàn. */
   private counter: { hits: Phaser.GameObjects.Text; total: Phaser.GameObjects.Text; last: number; pop: number } | null = null;
   /** Lớp hiệu ứng nằm trên nhân vật; lớp đất nằm dưới. */
@@ -449,21 +451,38 @@ export class FightFx {
   }
 
   /** Thiên Long Phá Giới: rồng vàng lao theo hướng mặt, kéo vệt sáng dài. */
-  dragonDash(x: number, y: number, facing: 1 | -1, length: number, dragonKey: string | null): void {
+  /**
+   * Thiên Long Phá Giới: rồng vàng lao hết dải sát thương trong 1 giây đầu, lượn lại rồi tan.
+   * Tổng 1,4 giây để người chơi kịp thấy tuyệt kỹ (trước là 0,7 giây, nhỏ hơn cả đòn Long Quyền).
+   * `groundY`: mặt đất dưới tướng, để vẽ vòng xung kích dọc đường rồng bay.
+   */
+  dragonDash(x: number, y: number, facing: 1 | -1, length: number, dragonKey: string | null, groundY = y + 90): void {
+    const LIFE = 1400;
     const trail = this.img('fx-streak', x, y, GOLD, true, this.depthTop - 5);
     trail.setOrigin(1, 0.5).setRotation(facing > 0 ? 0 : Math.PI);
     const head = dragonKey && this.scene.textures.exists(dragonKey) ? this.img(dragonKey, x, y, 0xffffff) : this.img('fx-flare', x, y, GOLD);
     head.setOrigin(0.2, 0.5);
     const glow = this.img('fx-flare', x, y, GOLD);
-    this.add([trail, head, glow], 700, (u) => {
-      const e = easeOut(Math.min(1, u * 1.25));
+    const burst = this.img('fx-flare', x, y, 0xfff1c2);
+    this.add([trail, head, glow, burst], LIFE, (u) => {
+      // 0..0,7: lao tới cuối dải; 0,7..1: lượn lên nhẹ rồi mờ dần.
+      const e = easeOut(Math.min(1, u / 0.7));
       const hx = x + facing * length * e;
-      head.setPosition(hx, y - 10 * Math.sin(u * Math.PI));
-      head.setScale(2.2 * facing, 2.2).setAlpha(u < 0.75 ? 1 : (1 - u) / 0.25);
-      glow.setPosition(hx + facing * 20, head.y).setScale(2.4).setAlpha(0.7 * (1 - u));
+      const lift = u < 0.7 ? 14 * Math.sin((u / 0.7) * Math.PI) : -30 * ((u - 0.7) / 0.3);
+      head.setPosition(hx, y - lift);
+      const pulse = 1 + 0.06 * Math.sin(u * Math.PI * 10);
+      head.setScale(2.8 * pulse * facing, 2.8 * pulse).setAlpha(u < 0.8 ? 1 : (1 - u) / 0.2);
+      glow.setPosition(hx + facing * 24, head.y).setScale(3.2 * pulse).setAlpha(0.8 * (1 - u));
+      burst.setScale(1 + 5 * easeOut(Math.min(1, u * 4))).setAlpha(Math.max(0, 0.9 - u * 3.6));
       trail.setPosition(hx, head.y);
-      trail.setScale(Math.max(0.1, (length * e) / 128), 4.5 * (1 - u * 0.6)).setAlpha(0.75 * (1 - u));
+      trail.setScale(Math.max(0.1, (length * e) / 128), 6 * (1 - u * 0.6)).setAlpha(0.85 * (1 - u));
     });
+    // Vòng xung kích nổ dọc đường rồng bay.
+    const rings = this.reduced ? 2 : 5;
+    for (let i = 0; i < rings; i++) {
+      const k = (i + 1) / rings;
+      this.groundRing(x + facing * length * k * 0.92, groundY, 1.6 + k, GOLD, 980 * easeOut(k) * 0.7, 0.85);
+    }
   }
 
   // ------------------------------------------------------------ Tôn Ngộ Không
@@ -544,19 +563,26 @@ export class FightFx {
   banner(x: number, y: number, text: string, sub?: string): void {
     const style = { fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '900', color: '#ffe08a', stroke: '#3a1d05', strokeThickness: 8 };
     const t = this.scene.add.text(x, y, text, { ...style, fontSize: '46px' }).setOrigin(0.5).setDepth(this.depthTop + 80);
+    // Giữ cả dòng chữ trong khung nhìn: thu nhỏ nếu rộng hơn khung (điện thoại), rồi đẩy vào trong mép.
+    const view = this.scene.cameras.main.worldView;
+    const fit = Math.min(1, (view.width - 32) / t.width);
+    const half = (t.width * fit) / 2 + 16;
+    x = view.width > half * 2 ? Math.min(view.right - half, Math.max(view.x + half, x)) : view.centerX;
+    t.setX(x);
     const objs: Phaser.GameObjects.GameObject[] = [t];
     let st: Phaser.GameObjects.Text | null = null;
     if (sub) {
       st = this.scene.add
-        .text(x, y + 44, sub, { ...style, fontStyle: '700', fontSize: '20px', color: '#fff3c4', strokeThickness: 5 })
+        .text(x, y + 44 * fit, sub, { ...style, fontStyle: '700', fontSize: '20px', color: '#fff3c4', strokeThickness: 5 })
         .setOrigin(0.5)
         .setDepth(this.depthTop + 80);
+      st.setScale(Math.min(1, (view.width - 32) / st.width));
       objs.push(st);
     }
     this.add(objs, 1700, (u) => {
       const pop = u < 0.12 ? 0.6 + 0.4 * easeOut(u / 0.12) * 1.08 : 1 + 0.04 * (1 - u);
       const a = u < 0.8 ? 1 : (1 - u) / 0.2;
-      t.setScale(pop).setAlpha(a);
+      t.setScale(pop * fit).setAlpha(a);
       st?.setAlpha(a * Math.min(1, u * 4));
     });
   }
@@ -568,8 +594,9 @@ export class FightFx {
   }
 
   /** Số sát thương bay lên. */
-  number(x: number, y: number, text: string, kind: 'normal' | 'big' | 'heal' | 'enemy' | 'shield'): void {
-    const color = kind === 'heal' ? '#7dff9a' : kind === 'enemy' ? '#ff8a8a' : kind === 'shield' ? '#9fe3ff' : kind === 'big' ? '#ffd76a' : '#ffffff';
+  /** `tint`: màu thay cho màu mặc định của loại số (ví dụ số ngả đỏ theo tầng Huyết Mạch). */
+  number(x: number, y: number, text: string, kind: 'normal' | 'big' | 'heal' | 'enemy' | 'shield', tint?: string): void {
+    const color = tint ?? (kind === 'heal' ? '#7dff9a' : kind === 'enemy' ? '#ff8a8a' : kind === 'shield' ? '#9fe3ff' : kind === 'big' ? '#ffd76a' : '#ffffff');
     const size = kind === 'big' ? 34 : kind === 'normal' ? 20 : 18;
     const t = this.scene.add
       .text(x, y, text, {
@@ -587,6 +614,11 @@ export class FightFx {
       this.numStack.at = this.now;
       y -= this.numStack.i * 15;
       x += (this.numStack.i % 2 ? 1 : -1) * this.numStack.i * 6;
+    } else if (kind === 'heal') {
+      this.healStack.i = this.now - this.healStack.at < 400 ? (this.healStack.i + 1) % 4 : 0;
+      this.healStack.at = this.now;
+      y -= this.healStack.i * 18;
+      x -= 26 + this.healStack.i * 4;
     }
     // giữ cả dòng chữ trong khung nhìn (chữ dài như "chí mạng" không bị cắt ở mép)
     const view = this.scene.cameras.main.worldView;

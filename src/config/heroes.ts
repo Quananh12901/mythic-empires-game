@@ -81,7 +81,9 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierNames: ['Bán Long', 'Long Quyền', 'Long Vương', 'Long Thần', 'Thái Cổ Long Quyền'],
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
-    base: { hp: 1200, atk: 80, def: 30, attackInterval: 900, moveSpeed: 150, range: 74 },
+    // Nhịp 0,72 giây như Ngộ Không và Diệp Phàm (trước 0,9 giây, chậm nhất). Công hạ 80 → 72 để tổng sát thương
+    // không vượt các tướng khác, vì từ cấp 10 Kael đã mạnh nhờ Bách Liệt Quyền.
+    base: { hp: 1200, atk: 72, def: 30, attackInterval: 720, moveSpeed: 175, range: 84 },
     portrait: (tier) => `${KAEL_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
     lore: 'Võ sĩ mang huyết mạch rồng cổ. Mỗi lần thức tỉnh, vảy rồng lan rộng và nắm đấm nặng thêm.',
     skills: [
@@ -115,7 +117,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 41,
         kind: 'passive',
         icon: `${KAEL_DIR}/skill_huyetmach.webp`,
-        description: 'Nội tại. Mỗi đòn trúng tích một tầng sức mạnh trong trận, tối đa 20 tầng.',
+        description: 'Nội tại. Mỗi đòn trúng thêm 2% sát thương, tối đa 15 tầng. Đủ 15 tầng thì Long Huyết bùng phát: cú Long Quyền kết combo luôn chí mạng.',
       },
       {
         id: 'thienlong',
@@ -408,10 +410,12 @@ export const HEROES: Record<HeroId, HeroDef> = {
 
 /** Thông số kỹ năng trong trận. Đơn vị thời gian là ms mô phỏng. */
 export const SKILL_TUNING = {
-  basic: { jabMult: 0.9, crossMult: 1.05, jabHitAt: 110, crossHitAt: 130, energy: 4 },
+  // Đòn thường nặng hơn 15% (trước 0,9 và 1,05) bù cho công gốc hạ 80 → 72; Bách Liệt Quyền không đổi.
+  basic: { jabMult: 1.05, crossMult: 1.2, jabHitAt: 110, crossHitAt: 130, energy: 4 },
   bachliet: { cooldown: 5000, firstAt: 1200 },
   longlan: { cooldown: 14000, hpThreshold: 0.7, shieldPct: 0.18, duration: 6000 },
-  huyetmach: { maxStacks: 20, perStack: 0.015 },
+  // Vẫn tối đa +30% như trước (20 × 1,5%) nhưng đầy nhanh hơn. Đầy tầng: Long Quyền chí mạng ×1,5.
+  huyetmach: { maxStacks: 15, perStack: 0.02, finisherCrit: 1.5 },
   thienlong: { cost: 50, cooldown: 12000, castTime: 1500, hitAt: 650, mult: 4.2, width: 150, length: 640 },
   // Long Hóa là công tắc: bấm để hóa rồng, bấm lại để trở về. Không tốn năng lượng, chỉ chờ một nhịp ngắn giữa hai lần bấm.
   longhoa: { toggleCooldown: 1500, castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.3, lifesteal: 0.15 },

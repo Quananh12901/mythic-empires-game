@@ -166,11 +166,13 @@ Phím `[` và `]` giảm, tăng cấp công trình đang chọn.
 | 1 | Long Quyền | Đánh thường, thọc tay trái và đấm thẳng tay phải xen kẽ |
 | 10 | Bách Liệt Quyền | Tự dùng khi hết hồi chiêu 5 giây, 13 đòn trong 2,5 giây |
 | 21 | Long Lân Hộ Thể | Tự bật khiên khi máu dưới 70% |
-| 41 | Huyết Mạch Long Đế | Nội tại, mỗi đòn trúng thêm 1,5% sát thương, tối đa 20 tầng |
+| 41 | Huyết Mạch Long Đế | Nội tại, mỗi đòn trúng thêm 2% sát thương, tối đa 15 tầng (đầy sau khoảng 5 giây). Quầng huyết khí và số sát thương đỏ dần theo tầng. Đủ tầng thì Long Huyết bùng phát: sóng đỏ, chữ "Huyết Mạch Thức Tỉnh", từ đó cú Long Quyền kết combo luôn chí mạng ×1,5 |
 | 61 | Thiên Long Phá Giới | Bấm khi có 50 năng lượng, rồng vàng lao qua mọi đối thủ phía trước |
 | 100 | Nguyên Thủy Long Hóa | Công tắc, không tốn năng lượng: bấm để hóa rồng, bấm lại để trở về hình người. Giữa hai lần bấm chờ 1,5 giây. Khi là rồng: to gấp 1,8 lần, thêm 70% sát thương, 50% phòng thủ, 30% tốc đánh, hồi máu bằng 15% sát thương gây ra. Hết trận thì tự trở về. Long Hóa không phải bậc thứ sáu |
 
 Thông số cân bằng nằm trong `src/config/heroes.ts` (`SKILL_TUNING`, tăng trưởng chỉ số, chi phí cấp) và `src/heroes/combo.ts` (`COMBO_CONFIG`). Đây là giả định ban đầu, chưa cân bằng qua chơi thật.
+
+Chỉ số gốc của Kael (13/12/2026): công 72, nhịp đánh 0,72 giây, tốc chạy 175, tầm đánh 84. Trước đó nhịp 0,9 giây, tốc chạy 150, tầm 74 làm Kael chậm nhất và yếu nhất ở cấp 1 đến 9. Công hạ từ 80 xuống 72, còn hệ số đòn thường tăng lên 1,05 (thọc trái) và 1,2 (đấm phải). Nhờ vậy cấp 1 đạt khoảng 99 sát thương mỗi giây, ngang nhóm giữa. Từ cấp 10 trở lên sát thương gần như không đổi, vì Bách Liệt Quyền giữ nguyên.
 
 ### Nhịp combo Bách Liệt Quyền
 

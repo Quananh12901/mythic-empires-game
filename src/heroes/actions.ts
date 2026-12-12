@@ -20,6 +20,8 @@ export interface Cue {
   mult?: number;
   /** Thời lượng (ms) cho âm tụ lực. */
   dur?: number;
+  /** Tụ lực của tuyệt kỹ: hiện tên chiêu. */
+  ultimate?: boolean;
 }
 
 export function actionDuration(kind: HeroActionKind): number {
@@ -78,7 +80,7 @@ export function actionCues(kind: HeroActionKind, hand: Hand = 'L'): Cue[] {
     case 'ultimate': {
       const t = SKILL_TUNING.thienlong;
       return [
-        { at: 0, type: 'charge', dur: t.hitAt },
+        { at: 0, type: 'charge', dur: t.hitAt, ultimate: true },
         { at: t.hitAt, type: 'dragonDash' },
         { at: t.hitAt, type: 'hit', kind: 'ultimate', hand: 'R', mult: t.mult },
       ];

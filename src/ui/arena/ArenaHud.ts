@@ -39,8 +39,11 @@ const fmtTime = (ms: number) => {
 export class ArenaHud {
   readonly root: HTMLElement;
   private els: Record<string, HTMLElement> = {};
-  private speed: 1 | 2 = 1;
+  private speed: 1 | 2 = fightSettings().speed;
   private level = 1;
+  /** Cấp trong bản lưu; `level` có thể là cấp thử trong ?dev. */
+  private realLevel = 1;
+  private testing = false;
   private trial = false;
   private roster: ArenaRosterId = 'training';
   private tower: number | null = null;
@@ -57,13 +60,16 @@ export class ArenaHud {
     private heroId: HeroId = 'kael',
   ) {
     this.level = level;
+    this.realLevel = level;
     this.root = h('div.arena-ui');
     parent.append(this.root);
     this.build();
   }
 
-  setLevel(level: number): void {
+  /** Đổi cấp đang đánh. `testing`: cấp thử của ?dev, không phải cấp trong bản lưu. */
+  setLevel(level: number, testing = false): void {
     this.level = level;
+    this.testing = testing;
     this.build();
   }
 
@@ -142,6 +148,8 @@ export class ArenaHud {
     const tri = this.isTriSkill();
     const hp = h('div.a-bar.hp', {}, h('div.fill'), h('div.shield'), h('span.txt'));
     const en = h('div.a-bar.energy', {}, h('div.fill'), h('span.txt'));
+    // Kael chỉ tiêu năng lượng cho tuyệt kỹ (mở ở cấp 61): trước đó thanh đầy mà không dùng được, nên ẩn đi.
+    en.hidden = this.heroId === 'kael' && !this.has('kael', this.level, 'thienlong');
     const status = h('div.a-status');
     const card = h(
       'div.a-hero.frame',
@@ -151,11 +159,13 @@ export class ArenaHud {
     );
     const timer = h('div.a-timer.frame', {}, h('span.t', {}, '1:30'), h('span.e', {}, ''));
 
-    const speedBtn = h('button.a-btn.speed', { type: 'button', title: 'Đổi tốc độ trận', 'aria-label': 'Đổi tốc độ trận' }, 'x1');
+    const speedBtn = h('button.a-btn.speed', { type: 'button', title: 'Đổi tốc độ trận', 'aria-label': 'Đổi tốc độ trận' }, `x${this.speed}`);
+    speedBtn.classList.toggle('on', this.speed === 2);
     speedBtn.addEventListener('click', () => {
       this.speed = this.speed === 1 ? 2 : 1;
       speedBtn.textContent = `x${this.speed}`;
       speedBtn.classList.toggle('on', this.speed === 2);
+      setFightSetting('speed', this.speed);
       this.cb.onSpeed(this.speed);
     });
     const optBtn = h('button.a-btn', { type: 'button', title: 'Tùy chọn hiển thị', 'aria-label': 'Tùy chọn hiển thị' }, icon('gear'));
@@ -242,7 +252,8 @@ export class ArenaHud {
             {},
             h('span', {}, 'Cấp thử (không lưu)'),
             (() => {
-              const sel = h('select', {}, h('option', { value: '' }, `Cấp thật (${this.level})`), ...[1, 10, 21, 41, 61, 81, 100].map((l) => h('option', { value: String(l) }, `Cấp ${l}`))) as HTMLSelectElement;
+              const sel = h('select', {}, h('option', { value: '' }, `Cấp thật (${this.realLevel})`), ...[1, 10, 21, 41, 61, 81, 100].map((l) => h('option', { value: String(l) }, `Cấp ${l}`))) as HTMLSelectElement;
+              sel.value = this.testing ? String(this.level) : '';
               sel.addEventListener('change', () => this.cb.onTestLevel?.(sel.value ? Number(sel.value) : null));
               return sel;
             })(),
@@ -286,7 +297,10 @@ export class ArenaHud {
     }
     const chips: HTMLElement[] = [];
     if (hero.shield > 0) chips.push(h('span.chip.shield', {}, `Khiên ${formatNumber(hero.shield)}`));
-    if (hero.passiveStacks > 0) chips.push(h('span.chip.stack', {}, `Huyết mạch ${hero.passiveStacks}/${SKILL_TUNING.huyetmach.maxStacks}`));
+    if (hero.passiveStacks > 0) {
+      const full = hero.passiveStacks >= SKILL_TUNING.huyetmach.maxStacks;
+      chips.push(h(full ? 'span.chip.stack.full' : 'span.chip.stack', {}, full ? 'Huyết mạch thức tỉnh' : `Huyết mạch ${hero.passiveStacks}/${SKILL_TUNING.huyetmach.maxStacks}`));
+    }
     if (hero.dragon) chips.push(h('span.chip.dragon', {}, 'Long Hóa đang bật'));
     this.els.status.replaceChildren(...chips);
 
@@ -304,7 +318,7 @@ export class ArenaHud {
     if (this.has('kael', hero.level, 'bachliet')) {
       const inCombo = hero.action?.kind === 'combo';
       const left = inCombo ? 0 : hero.cooldowns.combo - sim.time;
-      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, !inCombo && left <= 0, inCombo ? 'Đang ra đòn' : 'Tự động');
+      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, !inCombo && left <= 0, inCombo ? 'Đang đánh' : 'Tự động');
     }
     if (this.has('kael', hero.level, 'thienlong')) {
       const c = sim.canUltimate();
@@ -466,7 +480,7 @@ export class ArenaHud {
           stat('Thời gian', fmtTime(r.time)),
           stat('Sát thương gây ra', formatNumber(Math.round(r.damage))),
           stat('Số đòn trúng', formatNumber(r.hits)),
-          this.heroId === 'kael' ? stat('Chuỗi combo dài nhất', `${r.maxComboHits}/13`) : null,
+          this.heroId === 'kael' && this.has('kael', this.level, 'bachliet') ? stat('Chuỗi combo dài nhất', `${r.maxComboHits}/13`) : null,
           stat('Đối thủ bị hạ', String(r.enemiesDefeated)),
         ),
         h(

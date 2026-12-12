@@ -6,6 +6,7 @@ import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../bat
 import { EnemyRig } from '../battle/EnemyRig';
 import { ensureForestSheets, SheetRig, sheetKey } from '../battle/SheetRig';
 import { shakeScreen, SHAKE_PX } from '../battle/screenShake';
+import { fightSettings } from '../battle/fightSettings';
 import { ARENA_ROSTERS, FOREST_UNITS, forestIdOf, rosterUnits, skillDef, type ArenaRosterId, type ForestUnitId } from '../config/forest';
 import { FightFx } from '../battle/FightFx';
 import { createFightTextures } from '../battle/fightTextures';
@@ -61,7 +62,16 @@ const BASE = 0.6;
 const POST_END_MS = 2600;
 
 /** Bề ngang sàn nhìn thấy trên màn hẹp. */
-const NARROW_VIEW_W = 640;
+/** Trộn hai màu #rrggbb theo tỉ lệ k (0: màu a, 1: màu b). */
+function mixHex(a: string, b: string, k: number): string {
+  const p = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
+  const t = Math.max(0, Math.min(1, k));
+  return `#${[0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+/** Màn hẹp chỉ thấy chừng này đơn vị ngang quanh trận (camera đi theo). Nhỏ hơn thì nhân vật to hơn trên điện thoại. */
+const NARROW_VIEW_W = 520;
+/** Phần đáy màn hẹp (px CSS) dành cho nút kỹ năng và bảng triệu hồi. */
+const NARROW_BOTTOM_UI = 170;
 /** Tranh nền đấu trường (gói tranh 06/12) và tỉ lệ phóng để sân đá trong tranh phủ vùng đứng của trận. */
 const ARENA_BG = 'bg-arena';
 /** Nền Chương 2 · Hang Nham Thạch, cùng bố cục với nền đấu trường. */
@@ -200,7 +210,7 @@ export class ArenaScene extends Phaser.Scene {
         onReplay: () => this.resetDeploy(),
         onTestLevel: (lv) => {
           this.level = lv ?? this.realLevel;
-          this.hud.setLevel(this.level);
+          this.hud.setLevel(this.level, lv !== null);
           this.resetDeploy();
         },
         onNextFloor: () => {
@@ -308,6 +318,13 @@ export class ArenaScene extends Phaser.Scene {
     cam.setZoom(zoom);
     this.narrow = narrow;
     this.camY = (ARENA.floorTop + ARENA.floorBottom) / 2 - (narrow ? 30 : 60);
+    if (narrow) {
+      // Điện thoại dọc: hạ cảnh xuống sát nút kỹ năng để không còn dải đen giữa sân và nút.
+      // Mép dưới tranh (ARENA.height) nằm ngay trên phần NARROW_BOTTOM_UI; không kéo cảnh lên cao hơn mặc định.
+      const dpr = (this.registry.get('dpr') as number | undefined) ?? 1;
+      const fitY = ARENA.height + (NARROW_BOTTOM_UI * dpr) / zoom - H / 2 / zoom;
+      this.camY = Math.min(this.camY, fitY);
+    }
     if (!narrow) this.camX = ARENA.width / 2;
     cam.centerOn(this.camX, this.camY);
   }
@@ -576,6 +593,7 @@ export class ArenaScene extends Phaser.Scene {
       unlockAllSkills: this.trial,
       startEnergy: this.trial ? 100 : undefined,
     });
+    sim.setSpeed(fightSettings().speed);
     sim.on((e) => this.pending.push(e));
     return sim;
   }
@@ -723,6 +741,7 @@ export class ArenaScene extends Phaser.Scene {
       hurt: hurtAge < 120 ? 0.4 * (1 - hurtAge / 120) : 0,
       shield: h.shield > 0 ? 1 : 0,
       dragonAura: look.aura,
+      blood: h.passiveStacks / SKILL_TUNING.huyetmach.maxStacks,
       alpha: h.alive ? 1 : Math.max(0, 1 - (this.vis - (this.deadAt.get(h.id) ?? this.vis)) / 900),
     });
     const target = a?.targetId ? sim.unit(a.targetId) : null;
@@ -1203,15 +1222,19 @@ export class ArenaScene extends Phaser.Scene {
             }
             const big = e.kind === 'finisher' || e.kind === 'ultimate';
             const act = att.action;
+            // Huyết Mạch: số sát thương ngả dần sang đỏ theo tầng.
+            const blood = att.passiveStacks / SKILL_TUNING.huyetmach.maxStacks;
+            const tint = blood > 0 ? mixHex(big ? '#ffd76a' : '#ffffff', big ? '#ff6a3a' : '#ff8a7a', blood) : undefined;
+            const label = e.crit ? `${formatNumber(e.damage)} chí mạng` : formatNumber(e.damage);
             if (act?.kind === 'combo' && e.kind !== 'ultimate') {
               // Đánh liên hoàn: cộng dồn vào bảng đếm, chỉ cú Long Quyền bung số lớn riêng.
               if (this.comboTally.token !== act.token) this.comboTally = { token: act.token, hits: 0, total: 0 };
               this.comboTally.hits += 1;
               this.comboTally.total += e.damage;
               this.fx.comboCounter(att.x + att.facing * 70 * BASE, att.y - this.heroRig.height(att.scale) - 84, this.comboTally.hits, this.comboTally.total, e.kind === 'finisher');
-              if (big) this.fx.number(tgt.x, top - 6, formatNumber(e.damage), 'big');
+              if (big) this.fx.number(tgt.x, top - 6, label, 'big', tint);
             } else {
-              this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, formatNumber(e.damage), big ? 'big' : 'normal');
+              this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, label, big ? 'big' : 'normal', tint);
             }
             if (e.heal > 0) this.fx.number(att.x, att.y - this.heroRig.height(att.scale) - 10, `+${e.heal}`, 'heal');
           } else {
@@ -1274,13 +1297,27 @@ export class ArenaScene extends Phaser.Scene {
             const view = this.cameras.main.worldView;
             const half = Math.min(300, view.width / 2);
             const bx = Math.min(view.right - half, Math.max(view.left + half, u.x));
-            this.fx.banner(bx, Math.max(view.top + 150, u.y - this.enemyHeight(u) - 40), sk.name);
+            // Đặt cao hơn thanh máu và chỗ bật số sát thương để tên chiêu không đè lên số.
+            this.fx.banner(bx, Math.max(view.top + 150, u.y - this.enemyHeight(u) - 120), sk.name);
           }
           break;
         }
         case 'enemySkillHit':
           this.forestSkillFx(e.unit, e.skill, e.points, e.tick, sim);
           break;
+        case 'bloodline': {
+          // Long Huyết bùng phát: hai vòng sóng đỏ, lóe đỏ, tên nội tại dưới chân (trên đầu là bảng đếm combo).
+          const u = sim.unit(e.unit);
+          if (u) {
+            const sc = u.scale;
+            this.fx.groundRing(u.x, u.y + 2, 2.6 * sc, 0xff3a3a, 0, 0.95);
+            this.fx.groundRing(u.x, u.y + 2, 3.6 * sc, 0xff7a4a, 140, 0.8);
+            this.fx.banner(u.x, u.y + 70, 'Huyết Mạch Thức Tỉnh', 'Long Quyền kết combo luôn chí mạng');
+            sfx.roar();
+            if (!this.fx.reduced) this.cameras.main.flash(200, 255, 70, 60);
+          }
+          break;
+        }
         case 'dodge': {
           const u = sim.unit(e.unit)!;
           if (u.team === 'hero') this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Né', 'shield');

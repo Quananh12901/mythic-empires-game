@@ -6,10 +6,12 @@ export interface FightSettings {
   sound: boolean;
   shake: boolean;
   reducedFx: boolean;
+  /** Tốc độ trận lần chơi trước, giữ qua Chơi lại và lần vào sau. */
+  speed: 1 | 2;
 }
 
 const KEY = 'mythicEmpires.fightSettings';
-const DEFAULTS: FightSettings = { sound: true, shake: true, reducedFx: false };
+const DEFAULTS: FightSettings = { sound: true, shake: true, reducedFx: false, speed: 1 };
 
 let current: FightSettings | null = null;
 
@@ -26,6 +28,7 @@ export function fightSettings(): FightSettings {
     sound: typeof stored.sound === 'boolean' ? stored.sound : DEFAULTS.sound,
     shake: typeof stored.shake === 'boolean' ? stored.shake : DEFAULTS.shake && !reduceMotion,
     reducedFx: typeof stored.reducedFx === 'boolean' ? stored.reducedFx : DEFAULTS.reducedFx || reduceMotion,
+    speed: stored.speed === 2 ? 2 : 1,
   };
   return current;
 }

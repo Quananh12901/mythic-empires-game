@@ -194,6 +194,8 @@ export interface Unit {
 export type BattleEvent =
   | { type: 'hit'; t: number; attacker: number; target: number; damage: number; absorbed: number; heal: number; kind: AnyHitKind; hand?: Hand; index?: number; killed: boolean; crit?: boolean }
   | { type: 'dodge'; t: number; unit: number; attacker: number }
+  /** Huyết Mạch Long Đế vừa đủ tầng (Long Huyết bùng phát). */
+  | { type: 'bloodline'; t: number; unit: number }
   | { type: 'clone'; t: number; unit: number; owner: number; on: boolean }
   | { type: 'whiff'; t: number; attacker: number; kind: HitKind; index?: number }
   | { type: 'action'; t: number; unit: number; action: ActionKind; hand?: Hand }
@@ -750,6 +752,29 @@ export class BattleSim {
     return best;
   }
 
+  /** Bề ngang thân so với người thường: tướng theo cỡ hiển thị (hóa rồng 1,8), quái theo chiều cao tranh. */
+  private bodySize(u: Unit): number {
+    if (u.team !== 'enemy') return u.scale;
+    const fid = forestIdOf(u.look);
+    return Math.max(1, fid ? FOREST_UNITS[fid].height : 1);
+  }
+
+  /**
+   * Khoảng cách ngang tối thiểu giữa hai đơn vị khác phe để tranh không đè lên nhau.
+   * Hai thân thường: 58. Rồng hay boss to thì giãn ra tương ứng.
+   */
+  private bodyGap(a: Unit, b: Unit): number {
+    const mine = a.team === 'enemy' ? b : a;
+    const foe = mine === a ? b : a;
+    // Tranh rồng rộng hơn tỉ lệ 1,8 (móng và đuôi xoè ngang), nên phần thân to hơn bình thường tính 55 mỗi đơn vị.
+    return Math.round(30 + 55 * (this.bodySize(mine) - 1) + 28 * this.bodySize(foe));
+  }
+
+  /** Tầm đánh tới một mục tiêu cụ thể: cộng phần thân to hơn bình thường để vẫn đánh tới khi bị giãn ra. */
+  private reachTo(u: Unit, target: Unit): number {
+    return this.reach(u) + (u.team === target.team ? 0 : Math.max(0, this.bodyGap(u, target) - 58));
+  }
+
   private reach(u: Unit): number {
     return u.range * (u.dragon ? 1.35 : this.isSaint(u) ? 1.2 : 1);
   }
@@ -1057,7 +1082,7 @@ export class BattleSim {
         }
         // Đối thủ đi tới chỗ đứng riêng quanh mục tiêu, không dồn vào một điểm.
         const slot = this.slotFor(u, target);
-        const inReach = Math.abs(target.x - u.x) <= this.reach(u) + 8 && Math.abs(target.y - u.y) <= ATTACK_DY;
+        const inReach = Math.abs(target.x - u.x) <= this.reachTo(u, target) + 8 && Math.abs(target.y - u.y) <= ATTACK_DY;
         if (inReach && Math.hypot(slot.x - u.x, (slot.y - u.y) * 1.4) < 22) {
           this.setMoving(u, false);
           this.face(u, target.x - u.x, 1);
@@ -1065,7 +1090,7 @@ export class BattleSim {
         } else this.moveTo(u, slot.x, slot.y, target, dt);
         continue;
       }
-      if (d > this.reach(u) - 4) {
+      if (d > this.reachTo(u, target) - 4) {
         if (this.time < u.rootedUntil) {
           this.setMoving(u, false);
           continue;
@@ -1101,7 +1126,8 @@ export class BattleSim {
     const crowd = this.units.filter((o) => o.alive && o.team === 'enemy' && o.action?.kind !== 'spawn' && this.nearest(o) === target);
     crowd.sort((a, b) => a.id - b.id);
     const i = Math.max(0, crowd.indexOf(u));
-    const near = Math.max(56, Math.min(this.reach(u) - 6, 96));
+    const pad = Math.max(0, this.bodyGap(u, target) - 58);
+    const near = Math.max(56, Math.min(this.reach(u) - 6, 96)) + pad;
     const sideOf = (x: number) => (x >= target.x ? 1 : -1);
     let side = crowd.length ? sideOf(crowd[0].x) : sideOf(u.x);
     const ring = [
@@ -1125,7 +1151,8 @@ export class BattleSim {
   /** Khoảng cách tối thiểu tới mép sân. Boss to nên đứng lùi vào trong để không tràn ra ngoài khung hình. */
   private edge(u: Unit): number {
     const fid = forestIdOf(u.look);
-    return 40 + (fid && FOREST_UNITS[fid].boss && FOREST_UNITS[fid].skills.length ? 90 : 0);
+    // Boss cầm vũ khí dài (búa, gậy) nên phần tranh rộng hơn thân nhiều: 130 vẫn để lộ búa ra ngoài mép phải.
+    return 40 + (fid && FOREST_UNITS[fid].boss && FOREST_UNITS[fid].skills.length ? 150 : 0);
   }
 
   private moveTo(u: Unit, gx: number, gy: number, target: { x: number }, dt: number): void {
@@ -1144,7 +1171,7 @@ export class BattleSim {
   private moveToward(u: Unit, target: Unit, dt: number): void {
     // đứng lệch sang bên của mục tiêu, ngang hàng với nó
     const side = u.x <= target.x ? -1 : 1;
-    const gx = target.x + side * (this.reach(u) - 14);
+    const gx = target.x + side * (this.reachTo(u, target) - 14);
     const gy = target.y;
     const dx = gx - u.x;
     const dy = gy - u.y;
@@ -1171,8 +1198,8 @@ export class BattleSim {
           const foe = hero === a ? b : a;
           // Hành Tự Bí lướt xuyên qua hàng địch: không đẩy địch theo trong lúc lướt.
           if (hero.action?.kind === 'diephamSkill1' && hero.action.dash && this.time < hero.action.start + hero.action.dash.endOffset) continue;
-          // 58 vẫn nhỏ hơn tầm đánh của đối thủ (68 - 4), nên đối thủ vẫn đánh tới được, kể cả khi tướng hóa rồng.
-          const gap = 58;
+          // Hai thân thường 58, nhỏ hơn tầm đánh 68 - 4. Rồng hay boss to thì giãn thêm, và reachTo cộng đúng phần đó.
+          const gap = this.bodyGap(hero, foe);
           const dxh = foe.x - hero.x;
           if (Math.abs((foe.y - hero.y) * 2) < 44 && Math.abs(dxh) < gap) {
             const side = dxh !== 0 ? Math.sign(dxh) : -foe.facing;
@@ -2249,7 +2276,14 @@ export class BattleSim {
     let crit = false;
     let armorFactor = 1;
     if (att.team === 'hero') {
-      if (this.can(att.level, 'huyetmach')) raw *= 1 + att.passiveStacks * tune.huyetmach.perStack;
+      if (this.can(att.level, 'huyetmach')) {
+        raw *= 1 + att.passiveStacks * tune.huyetmach.perStack;
+        // Long Huyết bùng phát: cú Long Quyền kết combo luôn chí mạng.
+        if (kind === 'finisher' && att.passiveStacks >= tune.huyetmach.maxStacks) {
+          raw *= tune.huyetmach.finisherCrit;
+          crit = true;
+        }
+      }
       if (att.dragon) raw *= 1 + tune.longhoa.dmg;
       if (this.isSaint(att)) raw *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
       if (this.heroId === 'lubu' && this.can(att.level, 'vosong')) {
@@ -2288,7 +2322,10 @@ export class BattleSim {
       if (!isDot) {
         att.hitsLanded++;
         if (!att.saint) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
-        if (this.can(att.level, 'huyetmach')) att.passiveStacks = Math.min(tune.huyetmach.maxStacks, att.passiveStacks + 1);
+        if (this.can(att.level, 'huyetmach') && att.passiveStacks < tune.huyetmach.maxStacks) {
+          att.passiveStacks += 1;
+          if (att.passiveStacks === tune.huyetmach.maxStacks) this.emit({ type: 'bloodline', t: this.time, unit: att.id });
+        }
       }
       if (att.dragon && !isDot) {
         heal = Math.min(att.maxHp - att.hp, Math.round(actual * tune.longhoa.lifesteal));

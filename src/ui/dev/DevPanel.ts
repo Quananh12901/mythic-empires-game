@@ -58,6 +58,20 @@ export function setupDevPanel(parent: HTMLElement): void {
     const walls = ctx.buildings.list().filter((b) => b.type === 'wall');
     if (!selected()) selectedId = all[0]?.id ?? null;
     const b = selected();
+    /** Bản lưu thử chưa có tướng này: một nút thêm thay cho các nút không có tác dụng. */
+    const notOwned = (hid: HeroId) =>
+      h(
+        'div.dev-row',
+        {},
+        h('p.dev-meta', {}, `Bản lưu thử chưa có ${HEROES[hid].name}.`),
+        button(`Thêm ${HEROES[hid].name}`, {
+          variant: 'gold',
+          onClick: () => {
+            ctx.heroes.devGrant(hid);
+            render();
+          },
+        }),
+      );
 
     const select = h('select.dev-select', { 'aria-label': 'Công trình' });
     for (const o of all) {
@@ -191,189 +205,210 @@ export function setupDevPanel(parent: HTMLElement): void {
       ),
       h('p.dev-meta', {}, `Người chơi cấp ${ctx.player.level} · ${learning.correct} câu đúng · tối đa cấp ${MAX_LEVEL}`),
       h('div.dev-sep', {}, 'Tướng Kael'),
-      h('p.dev-meta', {}, `Kael cấp ${ctx.heroes.level('kael')}, ${ctx.heroes.get('kael')?.xp ?? 0} XP chưa dùng`),
-      h(
-        'div.dev-row',
-        {},
-        button('Trình xem chuyển động', { variant: 'gold', onClick: () => bus.emit('ui:openAnimLab') }),
-        button('Đấu trường', { variant: 'blue', onClick: () => bus.emit('ui:enterArena') }),
-      ),
-      h(
-        'div.dev-row',
-        {},
-        ...[1, 10, 21, 41, 61, 81, 100].map((lv) =>
-          button(String(lv), { variant: 'ghost', title: `Đặt Kael cấp ${lv}`, onClick: () => ctx.heroes.devSetLevel('kael', lv) }),
-        ),
-      ),
-      button('+1.000 XP tướng', { variant: 'ghost', cls: 'dev-wide', onClick: () => ctx.heroes.addXp(1000) }),
-      h('div.dev-sep', {}, 'Tướng Tôn Ngộ Không'),
-      h(
-        'p.dev-meta',
-        {},
-        `Ngộ Không cấp ${ctx.heroes.level('wukong')}${ctx.heroes.activeTeam()[0] === 'wukong' ? ', đang dẫn đầu' : ''}`,
-      ),
-      h(
-        'div.dev-row',
-        {},
-        button('Trình xem Ngộ Không', { variant: 'gold', onClick: () => bus.emit('ui:openWukongLab') }),
-        button('Cho dẫn đầu', {
-          variant: 'ghost',
-          onClick: () => {
-            ctx.heroes.setTeamSlot(0, 'wukong');
-            render();
-          },
-        }),
-        button('Đấu trường', {
-          variant: 'blue',
-          onClick: () => {
-            ctx.heroes.setTeamSlot(0, 'wukong');
-            bus.emit('ui:enterArena');
-          },
-        }),
-      ),
-      h(
-        'div.dev-row',
-        {},
-        ...[1, 10, 21, 41, 61, 81, 100].map((lv) =>
-          button(String(lv), {
-            variant: 'ghost',
-            title: `Đặt Ngộ Không cấp ${lv}`,
-            onClick: () => {
-              ctx.heroes.devSetLevel('wukong', lv);
-              render();
-            },
-          }),
-        ),
-      ),
-      button('Cho Kael dẫn đầu lại', {
-        variant: 'ghost',
-        cls: 'dev-wide',
-        onClick: () => {
-          ctx.heroes.setTeamSlot(0, 'kael');
-          render();
-        },
-      }),
-      ...(['lubu', 'chucuoi', 'diepham'] as HeroId[]).flatMap((hid) => {
-        const hd = HEROES[hid];
-        if (!ctx.heroes.get(hid)) return [];
-        return [
-          h('div.dev-sep', {}, `Tướng ${hd.name} (${CIVS[hd.civ].name})`),
-          h('p.dev-meta', {}, `${hd.name} cấp ${ctx.heroes.level(hid)}${ctx.heroes.leader() === hid ? ', đang dẫn đầu' : ''}`),
-          h(
-            'div.dev-row',
-            {},
-            button('Cho dẫn đầu', {
-              variant: 'ghost',
-              onClick: () => {
-                ctx.heroes.setTeamSlot(0, hid);
-                render();
-              },
-            }),
-            button('Đấu trường', {
-              variant: 'blue',
-              onClick: () => {
-                ctx.heroes.setTeamSlot(0, hid);
-                bus.emit('ui:enterArena');
-              },
-            }),
-            button('Bảo vệ thành', {
-              variant: 'gold',
-              onClick: () => {
-                ctx.heroes.setTeamSlot(0, hid);
-                bus.emit('ui:enterDefense', { stage: 1 });
-              },
-            }),
-          ),
-          h(
-            'div.dev-row',
-            {},
-            ...[1, 10, 21, 41, 61, 81, 100].map((lv) =>
-              button(String(lv), {
-                variant: 'ghost',
-                title: `Đặt ${hd.name} cấp ${lv}`,
+      ...(ctx.heroes.get('kael')
+        ? [
+            h('p.dev-meta', {}, `Kael cấp ${ctx.heroes.level('kael')}, ${ctx.heroes.get('kael')?.xp ?? 0} XP chưa dùng`),
+            h(
+              'div.dev-row',
+              {},
+              button('Trình xem chuyển động', { variant: 'gold', onClick: () => bus.emit('ui:openAnimLab') }),
+              button('Đấu trường', {
+                variant: 'blue',
                 onClick: () => {
-                  ctx.heroes.devSetLevel(hid, lv);
-                  render();
+                  ctx.heroes.setTeamSlot(0, 'kael');
+                  bus.emit('ui:enterArena');
                 },
               }),
             ),
-          ),
-        ];
-      }),
-      h('div.dev-sep', {}, 'Nền văn minh (?dev)'),
-      h('p.dev-meta', {}, `Đang chọn: ${ctx.data.civ ? CIVS[ctx.data.civ].name : 'Tất cả phe (theo tướng dẫn đầu)'}`),
-      h(
-        'div.dev-row',
-        {},
-        button('Tất cả', {
-          variant: !ctx.data.civ ? 'gold' : 'ghost',
-          onClick: () => {
-            ctx.data.civ = null;
-            for (const hid of Object.keys(HEROES) as HeroId[]) {
-              if (!ctx.data.heroes.roster[hid]) ctx.data.heroes.roster[hid] = { level: 1, xp: 0 };
-            }
-            bus.emit('hero:changed', { id: 'team' });
-            render();
-          },
+            h(
+              'div.dev-row',
+              {},
+              ...[1, 10, 21, 41, 61, 81, 100].map((lv) =>
+                button(String(lv), { variant: 'ghost', title: `Đặt Kael cấp ${lv}`, onClick: () => {
+                  ctx.heroes.devSetLevel('kael', lv);
+                  render();
+                } }),
+              ),
+            ),
+            button('+1.000 XP tướng', { variant: 'ghost', cls: 'dev-wide', onClick: () => ctx.heroes.addXp(1000) }),
+          ]
+        : [notOwned('kael')]),
+      h('div.dev-sep', {}, 'Tướng Tôn Ngộ Không'),
+      ...(ctx.heroes.get('wukong')
+        ? [
+            h(
+              'p.dev-meta',
+              {},
+              `Ngộ Không cấp ${ctx.heroes.level('wukong')}${ctx.heroes.activeTeam()[0] === 'wukong' ? ', đang dẫn đầu' : ''}`,
+            ),
+            h(
+              'div.dev-row',
+              {},
+              button('Trình xem Ngộ Không', { variant: 'gold', onClick: () => bus.emit('ui:openWukongLab') }),
+              button('Cho dẫn đầu', {
+                variant: 'ghost',
+                onClick: () => {
+                  ctx.heroes.setTeamSlot(0, 'wukong');
+                  render();
+                },
+              }),
+              button('Đấu trường', {
+                variant: 'blue',
+                onClick: () => {
+                  ctx.heroes.setTeamSlot(0, 'wukong');
+                  bus.emit('ui:enterArena');
+                },
+              }),
+            ),
+            h(
+              'div.dev-row',
+              {},
+              ...[1, 10, 21, 41, 61, 81, 100].map((lv) =>
+                button(String(lv), {
+                  variant: 'ghost',
+                  title: `Đặt Ngộ Không cấp ${lv}`,
+                  onClick: () => {
+                    ctx.heroes.devSetLevel('wukong', lv);
+                    render();
+                  },
+                }),
+              ),
+            ),
+          ]
+        : [notOwned('wukong')]),
+      ...(ctx.heroes.get('kael')
+        ? [
+              button('Cho Kael dẫn đầu lại', {
+                variant: 'ghost',
+                cls: 'dev-wide',
+                onClick: () => {
+                  ctx.heroes.setTeamSlot(0, 'kael');
+                  render();
+                },
+              }),
+            ]
+          : []),
+        ...(['lubu', 'chucuoi', 'diepham'] as HeroId[]).flatMap((hid) => {
+          const hd = HEROES[hid];
+          if (!ctx.heroes.get(hid)) return [];
+          return [
+            h('div.dev-sep', {}, `Tướng ${hd.name} (${CIVS[hd.civ].name})`),
+            h('p.dev-meta', {}, `${hd.name} cấp ${ctx.heroes.level(hid)}${ctx.heroes.leader() === hid ? ', đang dẫn đầu' : ''}`),
+            h(
+              'div.dev-row',
+              {},
+              button('Cho dẫn đầu', {
+                variant: 'ghost',
+                onClick: () => {
+                  ctx.heroes.setTeamSlot(0, hid);
+                  render();
+                },
+              }),
+              button('Đấu trường', {
+                variant: 'blue',
+                onClick: () => {
+                  ctx.heroes.setTeamSlot(0, hid);
+                  bus.emit('ui:enterArena');
+                },
+              }),
+              button('Bảo vệ thành', {
+                variant: 'gold',
+                onClick: () => {
+                  ctx.heroes.setTeamSlot(0, hid);
+                  bus.emit('ui:enterDefense', { stage: 1 });
+                },
+              }),
+            ),
+            h(
+              'div.dev-row',
+              {},
+              ...[1, 10, 21, 41, 61, 81, 100].map((lv) =>
+                button(String(lv), {
+                  variant: 'ghost',
+                  title: `Đặt ${hd.name} cấp ${lv}`,
+                  onClick: () => {
+                    ctx.heroes.devSetLevel(hid, lv);
+                    render();
+                  },
+                }),
+              ),
+            ),
+          ];
         }),
-        ...CIV_ORDER.map((cid: CivId) =>
-          button(CIVS[cid].name, {
-            variant: ctx.data.civ === cid ? 'gold' : 'ghost',
+        h('div.dev-sep', {}, 'Nền văn minh (?dev)'),
+        h('p.dev-meta', {}, `Đang chọn: ${ctx.data.civ ? CIVS[ctx.data.civ].name : 'Tất cả phe (theo tướng dẫn đầu)'}`),
+        h(
+          'div.dev-row',
+          {},
+          button('Tất cả', {
+            variant: !ctx.data.civ ? 'gold' : 'ghost',
             onClick: () => {
-              ctx.data.civ = cid;
-              const lead = heroesOfCiv(cid)[0];
-              if (!ctx.data.heroes.roster[lead]) ctx.data.heroes.roster[lead] = { level: 1, xp: 0 };
-              ctx.heroes.setTeamSlot(0, lead);
+              ctx.data.civ = null;
+              for (const hid of Object.keys(HEROES) as HeroId[]) {
+                if (!ctx.data.heroes.roster[hid]) ctx.data.heroes.roster[hid] = { level: 1, xp: 0 };
+              }
+              bus.emit('hero:changed', { id: 'team' });
               render();
             },
           }),
+          ...CIV_ORDER.map((cid: CivId) =>
+            button(CIVS[cid].name, {
+              variant: ctx.data.civ === cid ? 'gold' : 'ghost',
+              onClick: () => {
+                ctx.data.civ = cid;
+                const lead = heroesOfCiv(cid)[0];
+                if (!ctx.data.heroes.roster[lead]) ctx.data.heroes.roster[lead] = { level: 1, xp: 0 };
+                ctx.heroes.setTeamSlot(0, lead);
+                render();
+              },
+            }),
+          ),
         ),
-      ),
-      h('div.dev-sep', {}, 'Dữ liệu'),
-      h('p.dev-meta', {}, `Đang ghi vào khoá ${DEV_SAVE_KEY}. Dữ liệu chơi thật không bị thay đổi.`),
-      h(
-        'div.dev-row',
-        {},
-        button('Chép lại từ bản chơi thật', {
-          variant: 'ghost',
-          onClick: () => {
-            ctx.saves.discard();
-            localStorage.removeItem(DEV_SAVE_KEY);
-            location.reload();
-          },
-        }),
-        button('Thoát', {
-          variant: 'red',
-          onClick: () => {
-            ctx.saves.saveNow();
-            location.href = normalUrl();
-          },
-        }),
-      ),
-    );
-    panel.replaceChildren(h('header.dev-head', {}, h('h3', {}, 'Xem nhanh cấp và bậc')), ...sections);
-  };
+        h('div.dev-sep', {}, 'Dữ liệu'),
+        h('p.dev-meta', {}, `Đang ghi vào khoá ${DEV_SAVE_KEY}. Dữ liệu chơi thật không bị thay đổi.`),
+        h(
+          'div.dev-row',
+          {},
+          button('Chép lại từ bản chơi thật', {
+            variant: 'ghost',
+            onClick: () => {
+              ctx.saves.discard();
+              localStorage.removeItem(DEV_SAVE_KEY);
+              location.reload();
+            },
+          }),
+          button('Thoát', {
+            variant: 'red',
+            onClick: () => {
+              ctx.saves.saveNow();
+              location.href = normalUrl();
+            },
+          }),
+        ),
+      );
+      panel.replaceChildren(h('header.dev-head', {}, h('h3', {}, 'Xem nhanh cấp và bậc')), ...sections);
+    };
 
-  bus.on('world:selected', ({ id }) => {
-    if (id) {
-      selectedId = id;
-      render();
-    }
-  });
-  bus.on('building:updated', ({ building }) => building.id === selectedId && render());
-  bus.on('building:added', render);
-  bus.on('player:changed', render);
-  bus.on('hero:changed', render);
+    bus.on('world:selected', ({ id }) => {
+      if (id) {
+        selectedId = id;
+        render();
+      }
+    });
+    bus.on('building:updated', ({ building }) => building.id === selectedId && render());
+    bus.on('building:added', render);
+    bus.on('player:changed', render);
+    bus.on('hero:changed', render);
 
-  // Phím tắt: [ và ] giảm, tăng cấp công trình đang chọn.
-  window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-    const b = selected();
-    if (!b) return;
-    if (e.key === ']') setLevel(b.level + 1, true);
-    if (e.key === '[') setLevel(b.level - 1);
-  });
+    // Phím tắt: [ và ] giảm, tăng cấp công trình đang chọn.
+    window.addEventListener('keydown', (e) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+      const b = selected();
+      if (!b) return;
+      if (e.key === ']') setLevel(b.level + 1, true);
+      if (e.key === '[') setLevel(b.level - 1);
+    });
 
-  document.body.classList.add('dev-mode');
-  render();
-}
+    document.body.classList.add('dev-mode');
+    render();
+  }

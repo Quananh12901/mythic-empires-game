@@ -155,4 +155,11 @@ export class HeroManager {
     bus.emit('hero:changed', { id });
     if (toTier > fromTier) bus.emit('hero:awakened', { id, fromTier, toTier });
   }
+
+  /** Chỉ dùng trong chế độ nhà phát triển: thêm tướng chưa có vào bản lưu thử, cấp 1. */
+  devGrant(id: HeroId): void {
+    if (this.data.heroes.roster[id] || !(id in HEROES)) return;
+    this.data.heroes.roster[id] = { level: 1, xp: 0 };
+    bus.emit('hero:changed', { id });
+  }
 }

@@ -1952,20 +1952,25 @@ button.team-slot { cursor: pointer; }
 }
 .terr-svg { display: block; }
 .terr-region { font-family: var(--font-title); font-size: 15px; font-weight: 700; paint-order: stroke; stroke: rgba(7, 15, 34, 0.85); stroke-width: 4px; pointer-events: none; }
-.terr-edges .e { stroke: rgba(183, 178, 162, 0.28); stroke-width: 3; stroke-linecap: round; }
+.terr-edges .e { stroke: rgba(255, 246, 220, 0.45); stroke-width: 3; stroke-linecap: round; }
 .terr-edges .e.held { stroke: var(--gold-300); stroke-width: 4; stroke-opacity: 0.85; }
-.terr-castle { fill: #26406e; stroke: var(--gold-300); stroke-width: 3; }
-.terr-glyph { font-size: 18px; pointer-events: none; }
-.terr-glyph.big { font-size: 26px; }
+.terr-castle { fill: rgba(38, 64, 110, 0.55); stroke: var(--gold-300); stroke-width: 3; }
+.terr-bg { pointer-events: none; }
+.terr-icon, .terr-flag { pointer-events: none; }
+.terr-icon { filter: drop-shadow(0 2px 2px rgba(7, 15, 34, 0.55)); }
+.terr-tile.locked .terr-icon { filter: grayscale(0.55) brightness(0.8); }
+.terr-legend-icon { width: 18px; height: 18px; object-fit: contain; }
+.terr-faction { display: inline-flex; align-items: center; gap: 6px; }
+.terr-faction img { width: 20px; height: 22px; object-fit: contain; }
 .terr-lv { font-size: 11px; font-weight: 700; fill: #dfe7f7; paint-order: stroke; stroke: rgba(7, 15, 34, 0.9); stroke-width: 3px; pointer-events: none; }
 .terr-star { font-size: 14px; fill: var(--gold-200); pointer-events: none; }
 .terr-tile { cursor: pointer; outline: none; }
-.terr-tile .body { fill: #2a3550; stroke: rgba(255, 255, 255, 0.18); stroke-width: 2; transition: fill 0.2s; }
+.terr-tile .body { fill: rgba(16, 26, 50, 0.55); stroke: rgba(255, 255, 255, 0.18); stroke-width: 2; transition: fill 0.2s; }
 .terr-tile .halo { fill: none; stroke: transparent; stroke-width: 3; }
 .terr-tile.locked { opacity: 0.55; }
-.terr-tile.can .body { fill: #2f4268; stroke: #fff; stroke-width: 2.5; }
+.terr-tile.can .body { fill: rgba(47, 66, 104, 0.6); stroke: #fff; stroke-width: 2.5; }
 .terr-tile.can .halo { stroke: rgba(255, 255, 255, 0.45); animation: terrHalo 1.8s ease-in-out infinite; }
-.terr-tile.held .body { fill: var(--region); fill-opacity: 0.85; stroke: var(--gold-200); stroke-width: 3; }
+.terr-tile.held .body { fill: var(--region); fill-opacity: 0.6; stroke: var(--gold-200); stroke-width: 3; }
 .terr-tile.raided .body { stroke: var(--red); stroke-width: 4; }
 .terr-tile.raided .halo { stroke: var(--red); animation: terrHalo 0.9s ease-in-out infinite; }
 .terr-tile.sel .halo { stroke: var(--gold-100); stroke-width: 4; animation: none; }

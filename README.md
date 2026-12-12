@@ -486,6 +486,16 @@ Tab **Tháp thử thách** trong bảng Viễn chinh. 60 tầng, mỗi tầng c�
 
 Số liệu nằm trong `src/config/tower.ts`, phần thưởng trong `src/systems/DailyQuestManager.ts`.
 
+## Bản đồ lãnh thổ
+
+Tab "Lãnh thổ" trong bảng Viễn chinh vẽ bản đồ bằng SVG (`src/ui/territory/TerritoryView.ts`) phủ trên tranh Gemini (vẽ ngày 13/12):
+
+- `assets-src/territory/world_map.png`: nền thế giới 2048×2048 nhìn từ trên xuống. Thành người chơi ở giữa, sáu vùng quanh thành theo thứ tự vòng của `buildTerritoryMap`: rừng ở trên, đồng ruộng trên phải, núi chùa dưới phải, núi lửa ở dưới, hồ bạch dương dưới trái, sa mạc phế tích trên trái. Đổi thứ tự vùng trong `src/config/territory.ts` thì nền không còn khớp.
+- `assets-src/territory/tile_icons.png`: lưới 3×2 nền hồng tím gồm rừng, mỏ, làng / đền, thủ phủ, thành người chơi.
+- `assets-src/territory/faction_flags.png`: lưới 3×2 nền hồng tím gồm cờ hoaquason, longtoc, tamquoc / nguyettoc, hoangco, wild.
+
+`npm run territory` (`tools/extract_territory.py`) xoá dấu ngôi sao Gemini trên nền, tách nền hồng tím, cắt từng ô và ghi WebP vào `public/assets/territory/` (`world_map.webp` 1600×1600, `icon_<loại>.webp`, `flag_<phe>.webp`).
+
 ## Lò rèn
 
 Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng một cái. Tăng máu, sát thương và lượng hồi máu của lính trong Đấu trường, Viễn chinh, Tháp và Bảo vệ thành: thêm 3% mỗi cấp và 5% mỗi lần lên bậc (cấp 25 là 95%). Thủ không đổi. Tranh 5 bậc ở `assets-src/buildings/forge_tiers.png`, cắt bằng `npm run buildings`.
@@ -662,7 +672,6 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Ưu tiên | Tài nguyên | Hiện đang dùng | Yêu cầu |
 | --- | --- | --- | --- |
 | Cao | Tường thành: một trụ và hai đoạn nối (hướng xuống phải, hướng xuống trái), 5 bậc | Khối đá vẽ bằng code, 5 màu đá theo bậc | PNG nền trong suốt, góc nhìn giống tranh công trình, mỗi đoạn chiếm 1 ô. Tấm `assets-src/buildings/wall_tiers.png` (06/12) vẽ mỗi bậc thành một pháo đài vuông nên không ghép thành đường tường liền được; cần vẽ lại theo trụ và đoạn nối |
-| Cao | Tranh bản đồ Viễn chinh lãnh thổ: nền thế giới (vùng nhà ở giữa, bốn vùng phe, hai vùng hoang), biểu tượng ô (rừng, mỏ, làng, đền, thủ phủ), cờ phe giữ ô | Bản đồ SVG vẽ bằng code trong `src/ui/territory/TerritoryView.ts` (vòng tròn vùng, biểu tượng emoji, nét nối) | Tranh nền 2000×2000 nhìn từ trên xuống, chừa vùng giữa cho thành; bộ biểu tượng ô 128×128 nền trong suốt; cờ 5 phe. Vẽ bằng Gemini bản web theo `docs/HUONG_DAN_TRANH_GEMINI.md`. Toạ độ ô ở `src/config/territory.ts` |
 | Thấp | Nền màn đăng nhập và chọn nền văn minh | Nền xanh đậm vẽ bằng CSS và biểu tượng Nhà chính | Tranh phong cảnh 1920×1080, chừa khoảng giữa cho khung đăng nhập |
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
 | Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |

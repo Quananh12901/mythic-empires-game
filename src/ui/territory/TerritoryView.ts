@@ -9,8 +9,8 @@ import {
   tileEnemyLabel,
   tileReward,
   tileRewardId,
+  type FactionId,
   type TileDef,
-  type TileTerrain,
 } from '../../config/territory';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
@@ -22,15 +22,19 @@ import { h } from '../dom';
 import { toast } from '../Toast';
 
 /**
- * Bản đồ Viễn chinh lãnh thổ (vẽ bằng SVG theo code). Tranh bản đồ thật sẽ vẽ bằng Gemini sau,
- * xem bảng "Tài nguyên đồ hoạ còn thiếu" trong README. Thành của người chơi ở giữa, vùng nhà bao quanh,
- * sáu vùng ngoài là bốn phe khác và hai vùng hoang.
+ * Bản đồ Viễn chinh lãnh thổ: nền thế giới, biểu tượng ô và cờ phe là tranh Gemini (assets-src/territory/,
+ * cắt bằng tools/extract_territory.py), vòng vùng, đường nối và trạng thái ô vẽ bằng SVG phủ lên trên.
+ * Thành của người chơi ở giữa, vùng nhà bao quanh, sáu vùng ngoài là bốn phe khác và hai vùng hoang.
  */
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 /** Một đơn vị bản đồ ra px. Bản đồ rộng hơn màn điện thoại nên cuộn ngang, ô vẫn đủ lớn để chạm. */
 const UNIT = 44;
-const GLYPH: Record<TileTerrain, string> = { forest: '🌲', mine: '⛏️', village: '🏘️', temple: '🏛️' };
+const TERR_ART = 'assets/territory/';
+/** Biểu tượng ô theo loại đất; thủ phủ dùng tranh pháo đài riêng. */
+const tileIcon = (t: TileDef): string => `${TERR_ART}icon_${t.kind === 'capital' ? 'capital' : t.terrain}.webp`;
+/** Cờ của một phe (nền văn minh hoặc quái hoang). */
+const flagOf = (f: FactionId): string => `${TERR_ART}flag_${f}.webp`;
 
 let selected: string | null = null;
 
@@ -142,14 +146,22 @@ export function territoryView(): TerritoryViewHandle {
     const px = (x: number) => (x + map.extent.x) * UNIT;
     const py = (y: number) => (y + map.extent.y) * UNIT;
     const canvas = svg('svg', { viewBox: `0 0 ${w} ${hgt}`, width: w, height: hgt, role: 'group', 'aria-label': 'Bản đồ lãnh thổ', class: 'terr-svg' });
+    // Nền thế giới: rừng ở trên, núi lửa ở dưới, thành ở giữa, khớp thứ tự vòng của buildTerritoryMap.
+    canvas.append(svg('image', { href: `${TERR_ART}world_map.webp`, x: 0, y: 0, width: w, height: hgt, preserveAspectRatio: 'xMidYMid slice', class: 'terr-bg' }));
 
     // Vùng
     for (const r of map.regions) {
       const g = svg('g');
-      g.append(svg('circle', { cx: px(r.cx), cy: py(r.cy), r: (r.home ? 3.5 : 3.1) * UNIT, fill: r.color, 'fill-opacity': r.home ? 0.16 : 0.1, stroke: r.color, 'stroke-opacity': 0.4, 'stroke-width': 2, 'stroke-dasharray': '6 6' }));
-      const label = svg('text', { x: px(r.cx), y: py(r.cy) + (r.home ? 3.75 : r.cy < 0 ? -3.25 : 3.55) * UNIT, 'text-anchor': 'middle', class: 'terr-region' }, r.name);
+      g.append(svg('circle', { cx: px(r.cx), cy: py(r.cy), r: (r.home ? 3.5 : 3.1) * UNIT, fill: r.color, 'fill-opacity': r.home ? 0.08 : 0.06, stroke: r.color, 'stroke-opacity': 0.55, 'stroke-width': 2, 'stroke-dasharray': '6 6' }));
+      const ly = py(r.cy) + (r.home ? 3.75 : r.cy < 0 ? -3.25 : 3.55) * UNIT;
+      const label = svg('text', { x: px(r.cx) + 0.22 * UNIT, y: ly, 'text-anchor': 'middle', class: 'terr-region' }, r.name);
       label.setAttribute('fill', r.color);
-      g.append(label);
+      // Vùng nhà mang cờ nền văn minh của người chơi; vùng khác mang cờ phe đang giữ.
+      const flag = flagOf(r.home ? map.home : r.faction);
+      const fw = 0.42 * UNIT;
+      // Chỗ đặt cờ tạm theo ước lượng độ rộng chữ; vẽ xong thì đặt sát mép trái nhãn (xem cuối hàm).
+      const tx = px(r.cx) - (r.name.length * 3.8 + fw / 2 + 4);
+      g.append(svg('image', { href: flag, x: tx - fw / 2, y: ly - fw * 1.05, width: fw, height: fw * 1.08, class: 'terr-flag', 'data-gap': fw + 4 }), label);
       canvas.append(g);
     }
 
@@ -171,8 +183,8 @@ export function territoryView(): TerritoryViewHandle {
 
     // Thành người chơi
     canvas.append(
-      svg('circle', { cx: px(0), cy: py(0), r: 0.55 * UNIT, class: 'terr-castle' }),
-      svg('text', { x: px(0), y: py(0) + 0.14 * UNIT, 'text-anchor': 'middle', class: 'terr-glyph big' }, '🏰'),
+      svg('circle', { cx: px(0), cy: py(0), r: 0.62 * UNIT, class: 'terr-castle' }),
+      svg('image', { href: `${TERR_ART}icon_castle.webp`, x: px(0) - 0.66 * UNIT, y: py(0) - 0.74 * UNIT, width: 1.32 * UNIT, height: 1.32 * UNIT, class: 'terr-icon' }),
     );
 
     // Ô
@@ -195,7 +207,7 @@ export function territoryView(): TerritoryViewHandle {
       g.append(
         svg('circle', { r: r + 5, class: 'halo' }),
         body,
-        svg('text', { y: t.kind === 'capital' ? 0.2 * UNIT : 0.15 * UNIT, 'text-anchor': 'middle', class: 'terr-glyph' }, t.kind === 'capital' ? '👑' : GLYPH[t.terrain]),
+        svg('image', { href: tileIcon(t), x: -r * 1.05, y: -r * 1.12, width: r * 2.1, height: r * 2.1, class: 'terr-icon' }),
         svg('text', { y: r + 14, 'text-anchor': 'middle', class: 'terr-lv' }, String(t.level)),
       );
       if (t.kind === 'elite') g.append(svg('text', { x: r * 0.8, y: -r * 0.55, class: 'terr-star' }, '★'));
@@ -204,6 +216,12 @@ export function territoryView(): TerritoryViewHandle {
     const scroller = h('div.terr-map', { tabindex: 0, 'aria-label': 'Bản đồ, cuộn để xem' }, canvas as unknown as Node);
     // Mở ra thì căn giữa quanh thành.
     requestAnimationFrame(() => {
+      for (const f of canvas.querySelectorAll<SVGImageElement>('.terr-flag')) {
+        const text = f.nextElementSibling as SVGTextElement | null;
+        if (!text?.isConnected) continue;
+        const box = text.getBBox();
+        if (box.width > 0) f.setAttribute('x', String(box.x - Number(f.dataset.gap)));
+      }
       scroller.scrollLeft = (scroller.scrollWidth - scroller.clientWidth) / 2;
       scroller.scrollTop = (scroller.scrollHeight - scroller.clientHeight) / 2;
     });
@@ -218,7 +236,8 @@ export function territoryView(): TerritoryViewHandle {
       h('span', {}, h('i.k.can'), 'Đánh được'),
       h('span', {}, h('i.k.locked'), 'Chưa kề'),
       h('span', {}, h('i.k.raided'), 'Bị tấn công'),
-      h('span', {}, '★ Tinh anh · 👑 Thủ phủ'),
+      h('span', {}, '★ Tinh anh'),
+      h('span', {}, h('img.terr-legend-icon', { src: `${TERR_ART}icon_capital.webp`, alt: '' }), 'Thủ phủ'),
     );
 
   // ---------- Thẻ chi tiết ô ----------
@@ -231,7 +250,7 @@ export function territoryView(): TerritoryViewHandle {
     const claimed = ctx.rewards.hasClaimed(tileRewardId(t.id));
     const rw = tileReward(t);
     const facts: HTMLElement[] = [
-      h('div.r-stat', {}, h('span', {}, 'Phe giữ'), h('strong', { style: `color:${region.color}` }, factionName(t.faction))),
+      h('div.r-stat', {}, h('span', {}, 'Phe giữ'), h('strong.terr-faction', { style: `color:${region.color}` }, h('img', { src: flagOf(t.faction), alt: '' }), factionName(t.faction))),
       h('div.r-stat', {}, h('span', {}, 'Sản xuất'), h('strong', {}, `${TERRAIN_LABEL[t.terrain]} · ${RESOURCE_INFO[res].name}`)),
     ];
     let actions: HTMLElement;

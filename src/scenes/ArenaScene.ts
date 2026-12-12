@@ -29,6 +29,7 @@ import { SummonMenu } from '../ui/army/SummonMenu';
 import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
 import { grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
+import { tileEnemies, tileUnits, type TileDef } from '../config/territory';
 import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
 
@@ -48,6 +49,8 @@ export interface ArenaData {
   trial?: boolean;
   /** Tầng Tháp thử thách; có giá trị thì bỏ qua `roster`. */
   tower?: number;
+  /** Mã ô đất Viễn chinh lãnh thổ đang đánh chiếm; có giá trị thì bỏ qua `roster` và `tower`. */
+  tile?: string;
 }
 
 
@@ -79,6 +82,7 @@ export class ArenaScene extends Phaser.Scene {
   private roster: ArenaRosterId = 'training';
   /** Tầng Tháp thử thách đang đánh, null nếu không phải trận tháp. */
   private tower: number | null = null;
+  private tile: TileDef | null = null;
   /** Dùng thử toàn bộ kỹ năng: không lưu, không tốn tài nguyên. */
   private trial = false;
   private vignette!: Phaser.GameObjects.Image;
@@ -140,10 +144,17 @@ export class ArenaScene extends Phaser.Scene {
     this.roster = data.roster ?? 'training';
     this.trial = !!data.trial;
     this.tower = data.tower ?? null;
+    const tile = data.tile ? game().territory.tile(data.tile) : undefined;
+    this.tile = tile && game().territory.canAttack(tile.id).ok ? tile : null;
+    if (this.tile) {
+      this.tower = null;
+      this.trial = false;
+    }
   }
 
   /** Quái cần tải tranh cho trận hiện tại. */
   private neededUnits(): ForestUnitId[] {
+    if (this.tile) return tileUnits(this.tile);
     return this.tower ? towerUnits(this.tower) : rosterUnits(this.roster);
   }
 
@@ -244,6 +255,7 @@ export class ArenaScene extends Phaser.Scene {
       this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
       this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
     }
+    this.hud.setTile(this.tile ? { name: this.tile.name, level: this.tile.level } : null);
     this.hud.setSetup(this.trial, this.roster, this.tower);
     this.loadEnemyArt();
     this.fit();
@@ -549,8 +561,11 @@ export class ArenaScene extends Phaser.Scene {
       troopLevels: game().troops.levels(),
       troopPower: game().buildings.bonusTotal('forge', 'troopPower'),
       // Tháp: quái cố định theo cấp đề xuất của tầng. Luyện tập: quy theo tướng nên không đặt.
-      enemyLevel: this.tower ? towerLevel(this.tower) : undefined,
-      enemies: this.tower
+      enemyLevel: this.tile ? this.tile.level : this.tower ? towerLevel(this.tower) : undefined,
+      // Ô của phe khác tạm đánh bằng đội quái có sẵn. Bước sau thay bằng tướng và lính của `tile.faction`.
+      enemies: this.tile
+        ? tileEnemies(this.tile).enemies.map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
+        : this.tower
         ? towerEnemies(this.tower).map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
         : this.roster === 'training'
           ? undefined
@@ -615,7 +630,13 @@ export class ArenaScene extends Phaser.Scene {
           this.phase = 'result';
           const won = sim.result?.outcome === 'victory';
           sfx.result(won);
-          if (won && !this.trial && this.tower) {
+          if (won && !this.trial && this.tile) {
+            const cq = game().territory.conquer(this.tile.id);
+            if (cq) {
+              bus.emit('battle:victory', { source: 'territory' });
+              toast(cq.firstTime ? `Đã chiếm ${this.tile.name}! Đã cộng thưởng lần đầu vào kho` : `Đã chiếm lại ${this.tile.name}`, 'success');
+            }
+          } else if (won && !this.trial && this.tower) {
             bus.emit('battle:victory', { source: 'tower', stage: this.tower });
             if (grantTowerFloor(this.tower)) toast(`Qua ${towerFloorLabel(this.tower)}! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
           } else if (won && !this.trial) {
@@ -623,6 +644,7 @@ export class ArenaScene extends Phaser.Scene {
           }
           this.hud.showResult(sim.result!, {
             tower: this.tower,
+            tile: this.tile?.name ?? null,
             canClimb: !!this.tower && won && this.tower < TOWER_MAX_FLOOR && this.tower < towerNextFloor(),
           });
         }

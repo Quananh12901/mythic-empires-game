@@ -1901,3 +1901,86 @@ button.team-slot { cursor: pointer; }
   .lesson-next { flex-direction: column; align-items: stretch; }
 }
 .campaign-chapter { margin: 10px 0 2px; color: var(--gold-100); }
+
+/* ---------- Viễn chinh lãnh thổ ---------- */
+.terr { display: flex; flex-direction: column; gap: 10px; }
+.terr-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(8, 16, 34, 0.6);
+  border: 1px solid rgba(247, 207, 106, 0.3);
+}
+.terr-sum-main, .terr-collect { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.terr-count { display: flex; flex-direction: column; line-height: 1.2; }
+.terr-count strong { font-size: 18px; color: var(--gold-200); }
+.terr-pending { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.terr-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.terr-alert-text { display: flex; flex-direction: column; gap: 2px; }
+.terr-alert.raid { background: rgba(255, 107, 94, 0.18); border: 1px solid rgba(255, 107, 94, 0.7); animation: terrPulse 1.6s ease-in-out infinite; }
+.terr-alert.lost { background: rgba(255, 107, 94, 0.1); border: 1px solid rgba(255, 107, 94, 0.35); color: #ffaba3; }
+.terr-alert.calm { background: rgba(108, 198, 255, 0.08); border: 1px solid rgba(108, 198, 255, 0.25); color: var(--muted); }
+@keyframes terrPulse { 50% { box-shadow: 0 0 14px rgba(255, 107, 94, 0.55); } }
+.terr-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); }
+.terr-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.terr-legend .k { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 2px solid transparent; }
+.terr-legend .k.held { background: var(--gold-300); border-color: var(--gold-100); }
+.terr-legend .k.can { border-color: #fff; }
+.terr-legend .k.locked { background: #3a4560; }
+.terr-legend .k.raided { background: var(--red); border-color: #ffd0cb; }
+.terr-map {
+  overflow: auto;
+  max-height: min(56vh, 520px);
+  border-radius: 12px;
+  border: 1px solid rgba(247, 207, 106, 0.3);
+  background: radial-gradient(ellipse at center, #1c3a52 0%, #11263d 55%, #0a1829 100%);
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+}
+.terr-svg { display: block; }
+.terr-region { font-family: var(--font-title); font-size: 15px; font-weight: 700; paint-order: stroke; stroke: rgba(7, 15, 34, 0.85); stroke-width: 4px; pointer-events: none; }
+.terr-edges .e { stroke: rgba(183, 178, 162, 0.28); stroke-width: 3; stroke-linecap: round; }
+.terr-edges .e.held { stroke: var(--gold-300); stroke-width: 4; stroke-opacity: 0.85; }
+.terr-castle { fill: #26406e; stroke: var(--gold-300); stroke-width: 3; }
+.terr-glyph { font-size: 18px; pointer-events: none; }
+.terr-glyph.big { font-size: 26px; }
+.terr-lv { font-size: 11px; font-weight: 700; fill: #dfe7f7; paint-order: stroke; stroke: rgba(7, 15, 34, 0.9); stroke-width: 3px; pointer-events: none; }
+.terr-star { font-size: 14px; fill: var(--gold-200); pointer-events: none; }
+.terr-tile { cursor: pointer; outline: none; }
+.terr-tile .body { fill: #2a3550; stroke: rgba(255, 255, 255, 0.18); stroke-width: 2; transition: fill 0.2s; }
+.terr-tile .halo { fill: none; stroke: transparent; stroke-width: 3; }
+.terr-tile.locked { opacity: 0.55; }
+.terr-tile.can .body { fill: #2f4268; stroke: #fff; stroke-width: 2.5; }
+.terr-tile.can .halo { stroke: rgba(255, 255, 255, 0.45); animation: terrHalo 1.8s ease-in-out infinite; }
+.terr-tile.held .body { fill: var(--region); fill-opacity: 0.85; stroke: var(--gold-200); stroke-width: 3; }
+.terr-tile.raided .body { stroke: var(--red); stroke-width: 4; }
+.terr-tile.raided .halo { stroke: var(--red); animation: terrHalo 0.9s ease-in-out infinite; }
+.terr-tile.sel .halo { stroke: var(--gold-100); stroke-width: 4; animation: none; }
+.terr-tile:focus-visible .halo { stroke: var(--blue); stroke-width: 4; }
+@keyframes terrHalo { 50% { stroke-opacity: 0.15; } }
+.terr-rec { font-size: 12.5px; color: var(--muted); }
+.terr-rec.warn { color: #ffaba3; }
+.terr-hint { text-align: center; margin: 4px 0; }
+@media (max-width: 560px) {
+  .terr-summary, .terr-alert { flex-direction: column; align-items: stretch; }
+  .terr-collect .btn, .terr-alert .btn { width: 100%; }
+  .terr-map { max-height: 58vh; }
+  .terr > .campaign-intro { display: none; }
+  .terr-count { flex-direction: row; align-items: baseline; gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .terr-alert.raid, .terr-tile .halo { animation: none !important; }
+}

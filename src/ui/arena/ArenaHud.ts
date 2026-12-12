@@ -44,6 +44,8 @@ export class ArenaHud {
   private trial = false;
   private roster: ArenaRosterId = 'training';
   private tower: number | null = null;
+  /** Trận đánh chiếm ô của Viễn chinh lãnh thổ. */
+  private tile: { name: string; level: number } | null = null;
   /** Các phần tử do HUD dựng, để dựng lại mà không đụng phần tử khác trong root. */
   private own: HTMLElement[] = [];
 
@@ -63,6 +65,11 @@ export class ArenaHud {
   setLevel(level: number): void {
     this.level = level;
     this.build();
+  }
+
+  /** Đặt ô đang đánh chiếm (null: không phải trận lãnh thổ). Gọi trước setSetup. */
+  setTile(tile: { name: string; level: number } | null): void {
+    this.tile = tile;
   }
 
   /** Chế độ dùng thử và đội hình: dựng lại giao diện để nút kỹ năng mở khoá theo. */
@@ -116,11 +123,14 @@ export class ArenaHud {
 
   /** Cấp đề xuất của tầng; tướng thấp hơn thì chữ màu cảnh báo. */
   private towerLevelTag(floor: number): HTMLElement {
-    const rec = towerLevel(floor);
+    return this.recTag(towerLevel(floor));
+  }
+
+  private recTag(rec: number): HTMLElement {
     const low = this.level < rec;
     return h(
       low ? 'span.a-rec.warn' : 'span.a-rec',
-      { title: low ? `Tướng của bạn thấp hơn cấp đề xuất ${rec - this.level} cấp, trận sẽ khó.` : 'Quái của tầng cố định theo cấp đề xuất.' },
+      { title: low ? `Tướng của bạn thấp hơn cấp đề xuất ${rec - this.level} cấp, trận sẽ khó.` : 'Quái cố định theo cấp đề xuất.' },
       `Cấp đề xuất: ${rec}${low ? ` (tướng cấp ${this.level})` : ''}`,
     );
   }
@@ -213,10 +223,12 @@ export class ArenaHud {
     const setup = h(
       'div.a-setup',
       {},
-      this.tower
+      this.tile
+        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Đánh chiếm'), h('strong', {}, this.tile.name), this.recTag(this.tile.level))
+        : this.tower
         ? h('div.a-roster.a-tower', {}, h('span', {}, 'Tháp thử thách'), h('strong', {}, towerFloorLabel(this.tower)), this.towerLevelTag(this.tower))
         : h('label.a-roster', {}, h('span', {}, 'Đối thủ'), rosterSel),
-      h('label.a-toggle.a-trial', { title: 'Mở mọi kỹ năng và hiệu ứng ở cấp hiện tại, đầy năng lượng. Không đổi tiến trình thật.' }, trialBox, h('span', {}, 'Dùng thử toàn bộ kỹ năng')),
+      this.tile ? null : h('label.a-toggle.a-trial', { title: 'Mở mọi kỹ năng và hiệu ứng ở cấp hiện tại, đầy năng lượng. Không đổi tiến trình thật.' }, trialBox, h('span', {}, 'Dùng thử toàn bộ kỹ năng')),
     );
     const deploy = h(
       'div.a-deploy.frame',
@@ -430,7 +442,7 @@ export class ArenaHud {
     }
   }
 
-  showResult(r: BattleResult, opts: { tower?: number | null; canClimb?: boolean } = {}): void {
+  showResult(r: BattleResult, opts: { tower?: number | null; canClimb?: boolean; tile?: string | null } = {}): void {
     const name = HEROES[this.heroId].name;
     const title = r.outcome === 'victory' ? 'Chiến thắng' : r.outcome === 'timeout' ? 'Hết giờ' : r.outcome === 'aborted' ? 'Đã rời trận' : 'Thất bại';
     const note =
@@ -462,7 +474,11 @@ export class ArenaHud {
           {},
           this.trial
             ? 'Chế độ dùng thử không đổi tiến trình thật.'
-            : opts.tower
+            : opts.tile
+              ? r.outcome === 'victory'
+                ? `Đã chiếm ${opts.tile}. Ô bắt đầu sản xuất tài nguyên về thành.`
+                : `Chưa chiếm được ${opts.tile}. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`
+              : opts.tower
               ? r.outcome === 'victory'
                 ? `Đã qua tầng ${opts.tower}.`
                 : `Chưa qua tầng ${opts.tower}. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`
@@ -472,7 +488,7 @@ export class ArenaHud {
           'div.r-actions',
           {},
           h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'),
-          h('button.btn', { type: 'button', class: opts.canClimb ? 'btn-ghost' : 'btn-gold', onclick: () => this.cb.onReplay() }, opts.tower ? 'Đánh lại tầng' : 'Chơi lại'),
+          h('button.btn', { type: 'button', class: opts.canClimb ? 'btn-ghost' : 'btn-gold', onclick: () => this.cb.onReplay() }, opts.tile ? 'Đánh lại ô' : opts.tower ? 'Đánh lại tầng' : 'Chơi lại'),
           opts.canClimb && opts.tower ? h('button.btn.btn-gold', { type: 'button', onclick: () => this.cb.onNextFloor?.() }, `Lên tầng ${opts.tower + 1}`) : null,
         ),
       ),

@@ -1,4 +1,4 @@
-import { BUILDING_LIST, CATEGORY_LABELS, costFor, secondsFor, type BuildingCategory } from '../../config/buildings';
+import { BUILDING_LIST, CATEGORY_LABELS, costFor, secondsFor, type BuildingCategory, type BuildingDef } from '../../config/buildings';
 import { RESOURCE_INFO } from '../../config/resources';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
@@ -11,6 +11,12 @@ const TABS: BuildingCategory[] = ['resource', 'utility', 'defense'];
 let lastTab: BuildingCategory = 'resource';
 
 /** Cửa hàng công trình, chia theo nhóm. */
+/** Cấp Nhà chính nhỏ nhất cho phép xây công trình này. */
+function unlockTh(def: BuildingDef): number {
+  for (let th = 1; th <= 40; th++) if (def.limit(th) > 0) return th;
+  return 40;
+}
+
 export function openShop(): void {
   const ctx = game();
   openModal({
@@ -69,9 +75,17 @@ export function openShop(): void {
                   ? h('div.shop-prod', {}, def.summary(1))
                   : h('div.shop-prod', {}, def.description.split('.')[0]),
               costRow(cost, ctx.resources.all),
-              h('div.shop-count', { class: full ? 'full' : undefined }, full ? h('span', {}, icon('lock'), ` Tối đa ${limit}`) : `${count}/${limit}`),
+              h(
+                'div.shop-count',
+                { class: full ? 'full' : undefined },
+                full ? h('span', {}, icon('lock'), limit === 0 ? ` Nhà chính cấp ${unlockTh(def)}` : ` Tối đa ${limit}`) : `${count}/${limit}`,
+              ),
             );
             card.addEventListener('click', () => {
+              if (full && limit === 0) {
+                bus.emit('toast', { text: `Cần Nhà chính cấp ${unlockTh(def)} để xây ${def.name.toLowerCase()}`, kind: 'error' });
+                return;
+              }
               if (full) {
                 bus.emit('toast', { text: `Đã đủ ${limit} ${def.name.toLowerCase()}. Nâng cấp Nhà chính để xây thêm`, kind: 'error' });
                 return;

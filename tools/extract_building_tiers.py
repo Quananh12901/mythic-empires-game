@@ -40,6 +40,7 @@ SHEETS = {
     "academy_tiers.png": "academy",
     "herohall_tiers.png": "herohall",
     "scaffold_tiers.png": "scaffold",
+    "forge_tiers.png": "forge",
 }
 
 BG_MAX = 26  # điểm có kênh sáng nhất dưới mức này và nối với mép ảnh là nền

@@ -2,6 +2,7 @@ import type { BattleResult, BattleSim } from '../../battle/BattleSim';
 import { fightSettings, setFightSetting } from '../../battle/fightSettings';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
+import { towerFloorLabel } from '../../config/tower';
 import { HEROES, hasSkill, heroTierOf, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -24,6 +25,8 @@ export interface ArenaHudCallbacks {
   onRoster?: (id: ArenaRosterId) => void;
   /** Bật hoặc tắt chế độ dùng thử toàn bộ kỹ năng. */
   onTrial?: (on: boolean) => void;
+  /** Tháp thử thách: sang tầng kế tiếp sau khi thắng. */
+  onNextFloor?: () => void;
 }
 
 const fmtTime = (ms: number) => {
@@ -39,6 +42,7 @@ export class ArenaHud {
   private level = 1;
   private trial = false;
   private roster: ArenaRosterId = 'training';
+  private tower: number | null = null;
   /** Các phần tử do HUD dựng, để dựng lại mà không đụng phần tử khác trong root. */
   private own: HTMLElement[] = [];
 
@@ -61,9 +65,10 @@ export class ArenaHud {
   }
 
   /** Chế độ dùng thử và đội hình: dựng lại giao diện để nút kỹ năng mở khoá theo. */
-  setSetup(trial: boolean, roster: ArenaRosterId): void {
+  setSetup(trial: boolean, roster: ArenaRosterId, tower: number | null = null): void {
     this.trial = trial;
     this.roster = roster;
+    this.tower = tower;
     this.build();
   }
 
@@ -165,7 +170,9 @@ export class ArenaHud {
     const setup = h(
       'div.a-setup',
       {},
-      h('label.a-roster', {}, h('span', {}, 'Đối thủ'), rosterSel),
+      this.tower
+        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Tháp thử thách'), h('strong', {}, towerFloorLabel(this.tower)))
+        : h('label.a-roster', {}, h('span', {}, 'Đối thủ'), rosterSel),
       h('label.a-toggle.a-trial', { title: 'Mở mọi kỹ năng và hiệu ứng ở cấp hiện tại, đầy năng lượng. Không đổi tiến trình thật.' }, trialBox, h('span', {}, 'Dùng thử toàn bộ kỹ năng')),
     );
     const deploy = h(
@@ -377,7 +384,7 @@ export class ArenaHud {
     }
   }
 
-  showResult(r: BattleResult): void {
+  showResult(r: BattleResult, opts: { tower?: number | null; canClimb?: boolean } = {}): void {
     const name = HEROES[this.heroId].name;
     const title = r.outcome === 'victory' ? 'Chiến thắng' : r.outcome === 'timeout' ? 'Hết giờ' : r.outcome === 'aborted' ? 'Đã rời trận' : 'Thất bại';
     const note =
@@ -404,8 +411,24 @@ export class ArenaHud {
           this.heroId === 'kael' ? stat('Chuỗi combo dài nhất', `${r.maxComboHits}/13`) : null,
           stat('Đối thủ bị hạ', String(r.enemiesDefeated)),
         ),
-        h('p.r-note', {}, this.trial ? 'Chế độ dùng thử không đổi tiến trình thật.' : 'Trận tập luyện không đổi dữ liệu vương quốc.'),
-        h('div.r-actions', {}, h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'), h('button.btn.btn-gold', { type: 'button', onclick: () => this.cb.onReplay() }, 'Chơi lại')),
+        h(
+          'p.r-note',
+          {},
+          this.trial
+            ? 'Chế độ dùng thử không đổi tiến trình thật.'
+            : opts.tower
+              ? r.outcome === 'victory'
+                ? `Đã qua tầng ${opts.tower}.`
+                : `Chưa qua tầng ${opts.tower}. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`
+              : 'Trận tập luyện không đổi dữ liệu vương quốc.',
+        ),
+        h(
+          'div.r-actions',
+          {},
+          h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'),
+          h('button.btn', { type: 'button', class: opts.canClimb ? 'btn-ghost' : 'btn-gold', onclick: () => this.cb.onReplay() }, opts.tower ? 'Đánh lại tầng' : 'Chơi lại'),
+          opts.canClimb && opts.tower ? h('button.btn.btn-gold', { type: 'button', onclick: () => this.cb.onNextFloor?.() }, `Lên tầng ${opts.tower + 1}`) : null,
+        ),
       ),
     );
     this.setPhase('result');

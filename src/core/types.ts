@@ -13,6 +13,7 @@ export type BuildingTypeId =
   | 'farm'
   | 'academy'
   | 'herohall'
+  | 'forge'
   | 'wall';
 
 export interface BuildingTask {

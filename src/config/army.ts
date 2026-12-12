@@ -332,17 +332,18 @@ const clampLevel = (level: number) => Math.min(TROOP_MAX_LEVEL, Math.max(1, Math
 const round5 = (v: number) => Math.max(5, Math.round(v / 5) * 5);
 const round10 = (v: number) => Math.max(10, Math.round(v / 10) * 10);
 
-/** Chỉ số của một lính ở cấp cho trước. */
-export function troopStats(kind: number, level: number): TroopStats {
+/** Chỉ số của một lính ở cấp cho trước. `powerPct` là phần trăm cộng thêm từ Lò rèn (không đổi phòng thủ). */
+export function troopStats(kind: number, level: number, powerPct = 0): TroopStats {
   const def = troopDef(kind);
   const lv = clampLevel(level);
   const m = 1 + TROOP_GROWTH_PER_LEVEL * (lv - 1);
+  const p = 1 + Math.max(0, powerPct) / 100;
   return {
     level: lv,
-    hp: Math.round(def.base.hp * m),
-    atk: Math.round(def.base.atk * m),
+    hp: Math.round(def.base.hp * m * p),
+    atk: Math.round(def.base.atk * m * p),
     def: Math.round(def.base.def * m),
-    heal: Math.round(def.base.heal * m),
+    heal: Math.round(def.base.heal * m * p),
   };
 }
 

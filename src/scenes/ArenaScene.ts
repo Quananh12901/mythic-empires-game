@@ -6,7 +6,7 @@ import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../bat
 import { EnemyRig } from '../battle/EnemyRig';
 import { ensureForestSheets, SheetRig, sheetKey } from '../battle/SheetRig';
 import { shakeScreen, SHAKE_PX } from '../battle/screenShake';
-import { ARENA_ROSTERS, FOREST_UNITS, forestIdOf, rosterUnits, TREANT_SKILLS, type ArenaRosterId, type ForestUnitId } from '../config/forest';
+import { ARENA_ROSTERS, FOREST_UNITS, forestIdOf, rosterUnits, skillDef, type ArenaRosterId, type ForestUnitId } from '../config/forest';
 import { FightFx } from '../battle/FightFx';
 import { createFightTextures } from '../battle/fightTextures';
 import { HeroPerformer, type PerformCtx } from '../battle/HeroPerformer';
@@ -27,7 +27,8 @@ import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
-import { grantCampaignFirstClear } from '../systems/DailyQuestManager';
+import { grantCampaignFirstClear, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
+import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
 
 /**
@@ -44,6 +45,8 @@ export interface ArenaData {
   roster?: ArenaRosterId;
   /** Bật sẵn chế độ dùng thử kỹ năng. */
   trial?: boolean;
+  /** Tầng Tháp thử thách; có giá trị thì bỏ qua `roster`. */
+  tower?: number;
 }
 
 
@@ -57,6 +60,10 @@ const POST_END_MS = 2600;
 const NARROW_VIEW_W = 640;
 /** Tranh nền đấu trường (gói tranh 06/12) và tỉ lệ phóng để sân đá trong tranh phủ vùng đứng của trận. */
 const ARENA_BG = 'bg-arena';
+/** Nền Chương 2 · Hang Nham Thạch, cùng bố cục với nền đấu trường. */
+const LAVA_BG = 'bg-lava';
+/** Quái thuộc Chương 2: trận có chúng thì dùng nền hang nham thạch. */
+const LAVA_UNITS: ReadonlySet<ForestUnitId> = new Set(['salamander', 'lavaGolem', 'infernoLord']);
 const ARENA_BG_SCALE = 1.9;
 
 export class ArenaScene extends Phaser.Scene {
@@ -69,6 +76,8 @@ export class ArenaScene extends Phaser.Scene {
   /** Quái rừng có tranh sprite sheet. */
   private sheetRigs = new Map<number, SheetRig>();
   private roster: ArenaRosterId = 'training';
+  /** Tầng Tháp thử thách đang đánh, null nếu không phải trận tháp. */
+  private tower: number | null = null;
   /** Dùng thử toàn bộ kỹ năng: không lưu, không tốn tài nguyên. */
   private trial = false;
   private vignette!: Phaser.GameObjects.Image;
@@ -127,11 +136,18 @@ export class ArenaScene extends Phaser.Scene {
     this.heroId = data.heroId ?? 'kael';
     this.roster = data.roster ?? 'training';
     this.trial = !!data.trial;
+    this.tower = data.tower ?? null;
+  }
+
+  /** Quái cần tải tranh cho trận hiện tại. */
+  private neededUnits(): ForestUnitId[] {
+    return this.tower ? towerUnits(this.tower) : rosterUnits(this.roster);
   }
 
   preload(): void {
     preloadArmyAssets(this);
     if (!this.textures.exists(ARENA_BG)) this.load.image(ARENA_BG, 'assets/backgrounds/bg_arena.webp');
+    if (!this.textures.exists(LAVA_BG)) this.load.image(LAVA_BG, 'assets/backgrounds/bg_lava.webp');
     // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
     preloadKaelFrames(this, allFrames());
     if (this.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
@@ -173,9 +189,17 @@ export class ArenaScene extends Phaser.Scene {
           this.hud.setLevel(this.level);
           this.resetDeploy();
         },
+        onNextFloor: () => {
+          if (!this.tower) return;
+          this.tower = Math.min(TOWER_MAX_FLOOR, this.tower + 1);
+          this.hud.setSetup(this.trial, this.roster, this.tower);
+          this.resetDeploy();
+          this.loadEnemyArt();
+        },
         onRoster: (id) => {
           this.roster = id;
-          this.hud.setSetup(this.trial, this.roster);
+          this.hud.setSetup(this.trial, this.roster, this.tower);
+          this.applyBg();
           this.resetDeploy();
           ensureForestSheets(this, rosterUnits(id), () => {
             if (this.roster === id && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
@@ -183,7 +207,7 @@ export class ArenaScene extends Phaser.Scene {
         },
         onTrial: (on) => {
           this.trial = on;
-          this.hud.setSetup(this.trial, this.roster);
+          this.hud.setSetup(this.trial, this.roster, this.tower);
           this.resetDeploy();
         },
       },
@@ -217,17 +241,23 @@ export class ArenaScene extends Phaser.Scene {
       this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
       this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
     }
-    this.hud.setSetup(this.trial, this.roster);
-    if (this.roster !== 'training') {
-      const targetRoster = this.roster;
-      ensureForestSheets(this, rosterUnits(targetRoster), () => {
-        if (this.roster === targetRoster && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
-      });
-    }
+    this.hud.setSetup(this.trial, this.roster, this.tower);
+    this.loadEnemyArt();
     this.fit();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', () => this.cleanup());
     this.resetDeploy();
+  }
+
+  /** Tải tranh quái của trận hiện tại (nếu chưa có), xong thì dựng lại sân chờ. */
+  private loadEnemyArt(): void {
+    this.applyBg();
+    const units = this.neededUnits();
+    if (!units.length) return;
+    const tag = `${this.tower ?? ''}|${this.roster}`;
+    ensureForestSheets(this, units, () => {
+      if (`${this.tower ?? ''}|${this.roster}` === tag && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
+    });
   }
 
   private cleanup(): void {
@@ -414,10 +444,30 @@ export class ArenaScene extends Phaser.Scene {
    * Nền đấu trường vẽ tay (bg_arena.webp): chân tường vòng cung trong tranh (y = 550) đặt ở mép sau sàn,
    * sân đá trong tranh trùng vùng đứng của trận. Dưới mép tranh nối bằng màu đá tối.
    */
+  /** Nền hợp với trận: hang nham thạch nếu đa số quái thuộc Chương 2, còn lại là đấu trường. */
+  private bgKey(): string {
+    const units = this.neededUnits();
+    const lava = units.filter((u) => LAVA_UNITS.has(u)).length;
+    return lava > 0 && lava * 2 >= units.length && this.textures.exists(LAVA_BG) ? LAVA_BG : ARENA_BG;
+  }
+
+  /** Đổi tranh nền khi đổi đối thủ (chỉ khi đang dùng nền vẽ tay). */
+  private applyBg(): void {
+    const bg = this.arenaFloorImg;
+    if (!bg || !this.textures.exists(ARENA_BG) || bg.texture.key === 'arena-floor') return;
+    const key = this.bgKey();
+    if (bg.texture.key === key) return;
+    bg.setTexture(key);
+    // Hai tranh cùng khổ 1376 × 768; điểm neo là giữa mép sau của sân.
+    bg.setOrigin(688 / bg.width, 550 / bg.height);
+    this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  }
+
   private drawArenaPainting(): void {
-    const bg = this.add.image(ARENA.width / 2, ARENA.floorTop - 60, ARENA_BG).setDepth(-20);
+    const key = this.bgKey();
+    const bg = this.add.image(ARENA.width / 2, ARENA.floorTop - 60, key).setDepth(-20);
     bg.setOrigin(688 / bg.width, 550 / bg.height).setScale(ARENA_BG_SCALE);
-    this.textures.get(ARENA_BG).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
     this.arenaFloorImg = bg;
     const bottom = ARENA.floorTop - 60 + (bg.height - 550) * ARENA_BG_SCALE;
     // Hạ sáng một chút để hiệu ứng (vẽ kiểu cộng sáng) vẫn nổi trên nền chiều tà.
@@ -494,8 +544,10 @@ export class ArenaScene extends Phaser.Scene {
       drop: this.drop,
       seed: (Math.random() * 1e9) | 0,
       troopLevels: game().troops.levels(),
-      enemies:
-        this.roster === 'training'
+      troopPower: game().buildings.bonusTotal('forge', 'troopPower'),
+      enemies: this.tower
+        ? towerEnemies(this.tower).map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
+        : this.roster === 'training'
           ? undefined
           : ARENA_ROSTERS[this.roster].units.map((u) => {
               const d = FOREST_UNITS[u.unit];
@@ -558,12 +610,18 @@ export class ArenaScene extends Phaser.Scene {
           this.phase = 'result';
           const won = sim.result?.outcome === 'victory';
           sfx.result(won);
-          if (won && !this.trial) {
+          if (won && !this.trial && this.tower) {
+            bus.emit('battle:victory', { source: 'tower', stage: this.tower });
+            if (grantTowerFloor(this.tower)) toast(`Qua ${towerFloorLabel(this.tower)}! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
+          } else if (won && !this.trial) {
             bus.emit('battle:victory', { source: 'arena', roster: this.roster });
             const cleared = grantCampaignFirstClear(this.roster);
             if (cleared) toast(`Chinh phục "${cleared.title}"! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
           }
-          this.hud.showResult(sim.result!);
+          this.hud.showResult(sim.result!, {
+            tower: this.tower,
+            canClimb: !!this.tower && won && this.tower < TOWER_MAX_FLOOR && this.tower < towerNextFloor(),
+          });
         }
       }
     } else if (this.phase === 'result') {
@@ -1023,25 +1081,26 @@ export class ArenaScene extends Phaser.Scene {
   private forestSkillFx(unitId: number, skillId: string, points: { x: number; y: number }[], tick: number, sim: BattleSim): void {
     const u = sim.unit(unitId);
     const fid = u ? forestIdOf(u.look) : null;
-    const sk = TREANT_SKILLS.find((s) => s.id === skillId);
+    const sk = skillDef(skillId);
     if (!u || !fid || !sk) return;
     const key = sheetKey(fid, sk.vfx.sheet);
     const size = 185 * BASE * FOREST_UNITS[fid].height * sk.vfxScale;
     const has = this.textures.exists(key);
     if (tick === 0 || !has) {
       for (const p of points) {
-        if (has && tick === 0) this.fx.sheetBurst(key, sk.vfx.count, sk.vfx.fps, p.x, p.y, size, { ground: sk.place !== 'field' });
+        if (has && tick === 0) this.fx.sheetBurst(key, sk.vfx.count, sk.vfx.fps, p.x, p.y, size, { ground: sk.vfxGround ?? sk.place !== 'field' });
         else if (!has) {
           // Hình tạm khi chưa có tranh hiệu ứng.
-          const tint = sk.id === 'cursed_spore_bloom' ? 0x9be36a : sk.id === 'root_prison' ? 0x7a5a2e : 0xb7e05a;
+          const lava = sk.id === 'magma_slam' || sk.id === 'flame_chains' || sk.id === 'meteor_rain';
+          const tint = lava ? (sk.id === 'flame_chains' ? 0xff7a2a : 0xff4a1a) : sk.id === 'cursed_spore_bloom' ? 0x9be36a : sk.id === 'root_prison' ? 0x7a5a2e : 0xb7e05a;
           this.fx.groundRing(p.x, p.y, (sk.radius / 60) * 0.9, tint, 0, 0.7);
           this.fx.dust(p.x, p.y, this.fx.reduced ? 2 : 6, 1.2, 0);
-          if (sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest') this.fx.rocks(p.x, p.y, this.fx.reduced ? 2 : 5, u.facing, 1);
+          if (sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest' || sk.id === 'magma_slam' || sk.id === 'meteor_rain') this.fx.rocks(p.x, p.y, this.fx.reduced ? 2 : 5, u.facing, 1);
         }
       }
     }
     if (tick === 0) {
-      const heavy = sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest';
+      const heavy = sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest' || sk.id === 'magma_slam' || sk.id === 'meteor_rain';
       shakeScreen(this, heavy ? SHAKE_PX.heavy : SHAKE_PX.medium, heavy ? 150 : 130);
     }
   }
@@ -1135,7 +1194,7 @@ export class ArenaScene extends Phaser.Scene {
         }
         case 'enemySkill': {
           const u = sim.unit(e.unit)!;
-          const sk = TREANT_SKILLS.find((s) => s.id === e.skill);
+          const sk = skillDef(e.skill);
           if (sk) {
             // Giữ cả dòng chữ trong khung nhìn khi boss đứng sát mép.
             const view = this.cameras.main.worldView;
@@ -1290,7 +1349,8 @@ export class ArenaScene extends Phaser.Scene {
       if (!u.alive || u.untargetable) continue;
       const height = u.team === 'hero' ? this.heroHeight(u) : this.enemyHeight(u);
       const fid = forestIdOf(u.look);
-      const w = u.team === 'hero' ? 64 : fid === 'treantBoss' ? 96 : u.look === 'shadowBoss' || fid === 'alphaWolf' ? 70 : 54;
+      const big = fid ? FOREST_UNITS[fid] : null;
+      const w = u.team === 'hero' ? 64 : big?.boss && big.skills.length ? 96 : u.look === 'shadowBoss' || (big && big.hpMult >= 20) ? 70 : 54;
       const x = u.x - w / 2;
       const y = u.y - height - 16;
       g.fillStyle(0x0b0806, 0.75).fillRoundedRect(x - 2, y - 2, w + 4, 9, 3);

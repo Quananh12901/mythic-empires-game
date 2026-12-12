@@ -12,11 +12,29 @@
  * Thiếu tranh nào thì trò chơi dùng hình tạm (bóng Kael nhuộm màu, hiệu ứng vẽ bằng code).
  */
 
-export type ForestUnitId = 'wolf' | 'alphaWolf' | 'treantBoss' | 'shadowSoldier' | 'shadowRunner' | 'shadowBrute';
-export type ForestSkillId = 'root_prison' | 'ancient_root_slam' | 'cursed_spore_bloom' | 'wrath_of_cursed_forest';
+export type ForestUnitId =
+  | 'wolf'
+  | 'alphaWolf'
+  | 'treantBoss'
+  | 'shadowSoldier'
+  | 'shadowRunner'
+  | 'shadowBrute'
+  | 'salamander'
+  | 'lavaGolem'
+  | 'infernoLord';
+export type ForestSkillId =
+  | 'root_prison'
+  | 'ancient_root_slam'
+  | 'cursed_spore_bloom'
+  | 'wrath_of_cursed_forest'
+  | 'magma_slam'
+  | 'flame_chains'
+  | 'meteor_rain';
 
 export const FOREST_DIR = 'assets/enemies/forest';
 export const DEFENSE_DIR = 'assets/enemies/defense';
+/** Chương 2 · Hang Nham Thạch. */
+export const LAVA_DIR = 'assets/enemies/lava';
 /** Đuôi tệp được thử, theo thứ tự ưu tiên. */
 export const SHEET_EXTS = ['.webp', '.png'] as const;
 
@@ -65,6 +83,8 @@ export interface ForestSkillDef {
   belowHp?: number;
   /** Cỡ hiệu ứng so với chiều cao boss. */
   vfxScale: number;
+  /** Đặt đáy hiệu ứng ở mặt đất thay vì giữa mục tiêu. Mặc định: mọi kỹ năng trừ loại toàn sân. */
+  vfxGround?: boolean;
 }
 
 export interface ForestUnitDef {
@@ -82,11 +102,26 @@ export interface ForestUnitDef {
   /** Thời điểm cú đánh thường chạm (ms) và tổng thời gian động tác. */
   attack: { duration: number; hitAt: number };
   skills: ForestSkillDef[];
+  /** Boss: luôn nhắm tướng, đứng lùi vào trong sân, thanh máu rộng. */
+  boss?: boolean;
   /** Hình tạm khi thiếu base.png: dạng bóng Kael và màu nhuộm. */
   fallback: { form: 't5' | 'dragon'; tint: number; scale: number };
 }
 
 const sheet = (unit: ForestUnitId, name: string, cols = 4, rows = 3, dir = FOREST_DIR): SheetDef => ({ path: `${dir}/${unit}/${name}`, cols, rows });
+
+/** Tấm base, extra và một cặp skill/vfx cho mỗi kỹ năng của boss. */
+function bossSheets(unit: ForestUnitId, skills: ForestSkillDef[], dir: string): Record<string, SheetDef> {
+  return {
+    ...baseSheets(unit, dir),
+    ...Object.fromEntries(
+      skills.flatMap((s) => [
+        [`skill_${s.id}`, sheet(unit, `skill_${s.id}`, 4, 3, dir)],
+        [`vfx_${s.id}`, sheet(unit, `vfx_${s.id}`, 4, 4, dir)],
+      ]),
+    ),
+  };
+}
 
 /** Hai tấm cơ bản dùng chung cho mọi quái. */
 function baseSheets(unit: ForestUnitId, dir = FOREST_DIR): Record<string, SheetDef> {
@@ -180,6 +215,57 @@ export const TREANT_SKILLS: ForestSkillDef[] = [
   },
 ];
 
+/** Ba kỹ năng của Viêm Ma Vương (Chương 2). */
+export const INFERNO_SKILLS: ForestSkillDef[] = [
+  {
+    id: 'magma_slam',
+    name: 'Nham Chùy Phá Địa',
+    clip: skillClip('magma_slam'),
+    vfx: vfxClip('magma_slam', 15),
+    impactFrame: 6,
+    place: 'front',
+    damage: 2.3,
+    ticks: 1,
+    tickGap: 0,
+    radius: 160,
+    root: 0,
+    cooldown: 6000,
+    vfxScale: 1.1,
+  },
+  {
+    id: 'flame_chains',
+    name: 'Hỏa Xích Trói Hồn',
+    clip: skillClip('flame_chains'),
+    vfx: vfxClip('flame_chains', 14),
+    impactFrame: 6,
+    place: 'target',
+    damage: 0.6,
+    ticks: 3,
+    tickGap: 420,
+    radius: 100,
+    root: 1600,
+    cooldown: 8500,
+    vfxScale: 0.85,
+  },
+  {
+    id: 'meteor_rain',
+    name: 'Mưa Thiên Thạch',
+    clip: skillClip('meteor_rain'),
+    vfx: vfxClip('meteor_rain', 15),
+    impactFrame: 6,
+    place: 'field',
+    damage: 1.8,
+    ticks: 1,
+    tickGap: 0,
+    radius: 9999,
+    root: 0,
+    cooldown: 15000,
+    belowHp: 0.6,
+    vfxScale: 1.25,
+    vfxGround: true,
+  },
+];
+
 export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
   wolf: {
     id: 'wolf',
@@ -221,19 +307,12 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     moveSpeed: 70,
     attackInterval: 1700,
     height: 1.7,
-    sheets: {
-      ...baseSheets('treantBoss'),
-      ...Object.fromEntries(
-        TREANT_SKILLS.flatMap((s) => [
-          [`skill_${s.id}`, sheet('treantBoss', `skill_${s.id}`)],
-          [`vfx_${s.id}`, sheet('treantBoss', `vfx_${s.id}`, 4, 4)],
-        ]),
-      ),
-    },
+    sheets: bossSheets('treantBoss', TREANT_SKILLS, FOREST_DIR),
     clips: TREANT_CLIPS,
     // 4 khung ở 9 khung/giây, đòn chạm ở khung 2
     attack: { duration: 444, hitAt: 222 },
     skills: TREANT_SKILLS,
+    boss: true,
     fallback: { form: 'dragon', tint: 0x7f9a46, scale: 1.45 },
   },
   shadowSoldier: {
@@ -300,9 +379,67 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     },
     attack: { duration: 560, hitAt: 320 },
     skills: [],
+    boss: true,
     fallback: { form: 'dragon', tint: 0x4b2b63, scale: 1.35 },
   },
+  salamander: {
+    id: 'salamander',
+    name: 'Thằn Lằn Hỏa Ngục',
+    hpMult: 11,
+    atkMult: 0.16,
+    range: 66,
+    moveSpeed: 150,
+    attackInterval: 1100,
+    height: 0.62,
+    sheets: baseSheets('salamander', LAVA_DIR),
+    clips: WOLF_CLIPS,
+    attack: { duration: 400, hitAt: 200 },
+    skills: [],
+    fallback: { form: 't5', tint: 0xc8502a, scale: 0.86 },
+  },
+  lavaGolem: {
+    id: 'lavaGolem',
+    name: 'Người Đá Dung Nham',
+    hpMult: 30,
+    atkMult: 0.24,
+    range: 84,
+    moveSpeed: 90,
+    attackInterval: 1500,
+    height: 1.2,
+    sheets: baseSheets('lavaGolem', LAVA_DIR),
+    clips: {
+      idle: { sheet: 'base', start: 0, count: 4, fps: 5, loop: true },
+      run: { sheet: 'base', start: 4, count: 4, fps: 7, loop: true },
+      attack: { sheet: 'base', start: 8, count: 4, fps: 8, loop: false },
+      hurt: { sheet: 'extra', start: 0, count: 4, fps: 10, loop: false },
+      defeat: { sheet: 'extra', start: 4, count: 4, fps: 7, loop: false },
+      spawn: { sheet: 'extra', start: 8, count: 4, fps: 8, loop: false },
+    },
+    attack: { duration: 500, hitAt: 250 },
+    skills: [],
+    fallback: { form: 'dragon', tint: 0x8a3b1e, scale: 1.2 },
+  },
+  infernoLord: {
+    id: 'infernoLord',
+    name: 'Viêm Ma Vương',
+    hpMult: 95,
+    atkMult: 0.3,
+    range: 110,
+    moveSpeed: 80,
+    attackInterval: 1600,
+    height: 1.75,
+    sheets: bossSheets('infernoLord', INFERNO_SKILLS, LAVA_DIR),
+    clips: TREANT_CLIPS,
+    attack: { duration: 444, hitAt: 222 },
+    skills: INFERNO_SKILLS,
+    boss: true,
+    fallback: { form: 'dragon', tint: 0xd2401c, scale: 1.5 },
+  },
 };
+
+/** Mọi kỹ năng boss, tra theo mã. */
+export const ALL_SKILLS: ForestSkillDef[] = Object.values(FOREST_UNITS).flatMap((u) => u.skills);
+export const skillDef = (id: string): ForestSkillDef | undefined => ALL_SKILLS.find((s) => s.id === id);
 
 /** Thời gian của một chuỗi khung (ms). */
 export const clipMs = (c: ClipDef): number => (c.count / c.fps) * 1000;
@@ -311,7 +448,7 @@ export const clipMs = (c: ClipDef): number => (c.count / c.fps) * 1000;
 export const impactMs = (s: ForestSkillDef): number => (s.impactFrame / s.clip.fps) * 1000;
 
 /** Các đội hình chọn được trong đấu trường. */
-export type ArenaRosterId = 'training' | 'wolves' | 'alphaWolf' | 'treantBoss';
+export type ArenaRosterId = 'training' | 'wolves' | 'alphaWolf' | 'treantBoss' | 'salamanders' | 'lavaGolem' | 'infernoLord';
 
 export interface RosterEntry {
   unit: ForestUnitId;
@@ -340,6 +477,27 @@ export const ARENA_ROSTERS: Record<Exclude<ArenaRosterId, 'training'>, { label: 
     label: 'Boss Cổ Thụ Ma Thần',
     units: [{ unit: 'treantBoss', x: 1020, y: 480 }],
   },
+  salamanders: {
+    label: 'Thằn Lằn Hỏa Ngục',
+    units: [
+      { unit: 'salamander', x: 850, y: 405 },
+      { unit: 'salamander', x: 880, y: 550 },
+      { unit: 'salamander', x: 990, y: 440 },
+      { unit: 'salamander', x: 1020, y: 525 },
+    ],
+  },
+  lavaGolem: {
+    label: 'Người Đá Dung Nham',
+    units: [
+      { unit: 'lavaGolem', x: 1000, y: 480 },
+      { unit: 'salamander', x: 870, y: 410 },
+      { unit: 'salamander', x: 890, y: 550 },
+    ],
+  },
+  infernoLord: {
+    label: 'Boss Viêm Ma Vương',
+    units: [{ unit: 'infernoLord', x: 1020, y: 480 }],
+  },
 };
 
 export const ROSTER_LABELS: Record<ArenaRosterId, string> = {
@@ -347,6 +505,9 @@ export const ROSTER_LABELS: Record<ArenaRosterId, string> = {
   wolves: ARENA_ROSTERS.wolves.label,
   alphaWolf: ARENA_ROSTERS.alphaWolf.label,
   treantBoss: ARENA_ROSTERS.treantBoss.label,
+  salamanders: ARENA_ROSTERS.salamanders.label,
+  lavaGolem: ARENA_ROSTERS.lavaGolem.label,
+  infernoLord: ARENA_ROSTERS.infernoLord.label,
 };
 
 /** Kiểu hiển thị của quái rừng trong mô phỏng: 'forest:<mã>'. */

@@ -32,9 +32,9 @@ export interface GameEvents {
   /** Mở Đại sảnh tướng. */
   'ui:openHeroes': void;
   /** Vào đấu trường PvE. */
-  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean } | void;
+  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number } | void;
   /** Chiến thắng một trận Viễn chinh hoặc Bảo vệ thành. */
-  'battle:victory': { source: 'arena' | 'defense'; roster?: string; stage?: number };
+  'battle:victory': { source: 'arena' | 'defense' | 'tower'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mở trình xem chuyển động Kael (chỉ ?dev). */

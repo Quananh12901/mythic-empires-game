@@ -121,6 +121,8 @@ export interface DefenseConfig {
   castleLevel: number;
   /** Cấp 8 loại lính theo mã kind. */
   troopLevels?: readonly number[];
+  /** Phần trăm sức mạnh lính cộng thêm từ Lò rèn. */
+  troopPower?: number;
   /** Tướng thống lĩnh theo đội hình. Bỏ trống thì chỉ có lính. */
   commander?: { heroId: HeroId; level: number };
   seed?: number;
@@ -223,7 +225,7 @@ export class DefenseSim {
   summon(kind: number): boolean {
     if (!this.canSummon(kind)) return false;
     const def = troopDef(kind);
-    const st = troopStats(kind, this.cfg.troopLevels?.[kind] ?? 1);
+    const st = troopStats(kind, this.cfg.troopLevels?.[kind] ?? 1, this.cfg.troopPower ?? 0);
     const y = LANE_MID + (this.rand() - 0.5) * (FIELD.laneBottom - FIELD.laneTop) * 0.8;
     const pureHeal = def.base.heal > 0 && def.base.atk === 0;
     const range = pureHeal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;

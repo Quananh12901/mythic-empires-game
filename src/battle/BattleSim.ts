@@ -250,6 +250,8 @@ export interface BattleConfig {
   unlockAllSkills?: boolean;
   /** Cấp của 8 loại lính theo mã kind. Thiếu thì coi là cấp 1. */
   troopLevels?: readonly number[];
+  /** Phần trăm sức mạnh lính cộng thêm từ Lò rèn. */
+  troopPower?: number;
 }
 
 /** Đối thủ tập luyện mặc định. Chỉ số tính theo tướng để trận luôn kéo dài khoảng nửa phút. */
@@ -732,7 +734,7 @@ export class BattleSim {
   summon(kind: number): boolean {
     if (!this.canSummon(kind)) return false;
     const h = this.hero;
-    const st = troopStats(kind, this.cfg.troopLevels?.[kind] ?? 1);
+    const st = troopStats(kind, this.cfg.troopLevels?.[kind] ?? 1, this.cfg.troopPower ?? 0);
     const hp = st.hp;
     const id = ++this.troopSeq;
     const foe = this.enemies().find((e) => e.alive);
@@ -1028,7 +1030,8 @@ export class BattleSim {
 
   /** Khoảng cách tối thiểu tới mép sân. Boss to nên đứng lùi vào trong để không tràn ra ngoài khung hình. */
   private edge(u: Unit): number {
-    return 40 + (forestIdOf(u.look) === 'treantBoss' ? 90 : 0);
+    const fid = forestIdOf(u.look);
+    return 40 + (fid && FOREST_UNITS[fid].boss && FOREST_UNITS[fid].skills.length ? 90 : 0);
   }
 
   private moveTo(u: Unit, gx: number, gy: number, target: { x: number }, dt: number): void {
@@ -1691,7 +1694,8 @@ export class BattleSim {
   // ------------------------------------------------------------ đối thủ
 
   private isBoss(u: Unit): boolean {
-    return u.look === 'shadowBoss' || forestIdOf(u.look) === 'treantBoss';
+    const fid = forestIdOf(u.look);
+    return u.look === 'shadowBoss' || (!!fid && !!FOREST_UNITS[fid].boss);
   }
 
   /**

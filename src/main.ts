@@ -175,6 +175,7 @@ async function boot(): Promise<void> {
       heroId: lead,
       roster: opts?.roster,
       trial: opts?.trial,
+      tower: opts?.tower,
     };
     leaveTo('Arena', data);
   });

@@ -867,5 +867,89 @@
       818
     ],
     "file": "nguyettoc_townhall_t5.webp"
+  },
+  "forge_t1": {
+    "width": 700,
+    "height": 632,
+    "anchorX": 348.7,
+    "anchorY": 626.0,
+    "baseWidth": 691.0,
+    "sheetBox": [
+      60,
+      132,
+      760,
+      764
+    ],
+    "file": "forge_t1.webp"
+  },
+  "forge_t2": {
+    "width": 732,
+    "height": 716,
+    "anchorX": 365.8,
+    "anchorY": 710.0,
+    "baseWidth": 722.0,
+    "sheetBox": [
+      876,
+      48,
+      1608,
+      764
+    ],
+    "file": "forge_t2.webp"
+  },
+  "forge_t3": {
+    "width": 732,
+    "height": 764,
+    "anchorX": 364.8,
+    "anchorY": 758.0,
+    "baseWidth": 722.0,
+    "sheetBox": [
+      1704,
+      0,
+      2436,
+      764
+    ],
+    "file": "forge_t3.webp"
+  },
+  "forge_t4": {
+    "width": 724,
+    "height": 792,
+    "anchorX": 364.1,
+    "anchorY": 785.0,
+    "baseWidth": 716.0,
+    "sheetBox": [
+      44,
+      856,
+      768,
+      1648
+    ],
+    "file": "forge_t4.webp"
+  },
+  "forge_t5": {
+    "width": 772,
+    "height": 860,
+    "anchorX": 382.1,
+    "anchorY": 854.0,
+    "baseWidth": 765.0,
+    "sheetBox": [
+      860,
+      804,
+      1632,
+      1664
+    ],
+    "file": "forge_t5.webp"
+  },
+  "forge": {
+    "width": 700,
+    "height": 632,
+    "anchorX": 348.7,
+    "anchorY": 626.0,
+    "baseWidth": 691.0,
+    "sheetBox": [
+      60,
+      132,
+      760,
+      764
+    ],
+    "file": "forge_t1.webp"
   }
 }

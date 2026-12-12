@@ -422,6 +422,7 @@ export class DefenseScene extends Phaser.Scene {
       stage: this.stage,
       castleLevel: this.castleLevel,
       troopLevels: game().troops.levels(),
+      troopPower: game().buildings.bonusTotal('forge', 'troopPower'),
       commander: this.leader ?? undefined,
       seed: (Math.random() * 1e9) | 0,
     });

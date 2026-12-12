@@ -1708,6 +1708,46 @@ button.team-slot { cursor: pointer; }
   box-shadow: 0 0 8px rgba(255, 86, 74, 0.9);
 }
 .modal-campaign { width: min(760px, 94vw); }
+.campaign-tabs { overflow-x: auto; scrollbar-width: none; }
+.campaign-tabs .tab { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.campaign-tabs .tab.locked { opacity: 0.62; }
+.campaign-tabs .tab svg { width: 13px; height: 13px; }
+@media (max-width: 560px) {
+  /* Màn hẹp: bốn tab xếp hai hàng để tab đang chọn luôn thấy được. */
+  .campaign-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; overflow: visible; }
+  .campaign-tabs .tab { justify-content: center; padding-left: 6px; padding-right: 6px; font-size: 13px; }
+  .tower-progress { flex-wrap: wrap; }
+}
+.campaign-intro { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.45; }
+.campaign-stage.locked { filter: grayscale(0.7); opacity: 0.7; }
+.tower-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(8, 16, 34, 0.6);
+  border: 1px solid rgba(247, 207, 106, 0.3);
+}
+.tower-best { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+.tower-best strong { font-family: var(--font-title); font-size: 24px; color: var(--gold-100); line-height: 1.1; }
+.tower-steps { display: flex; gap: 6px; }
+.tower-step {
+  min-width: 38px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  text-align: center;
+  font-weight: 800;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.tower-step.current { color: #1d1405; background: linear-gradient(180deg, #ffe39a, #e2a93f); border-color: #ffe9b0; }
+.tower-step.boss { border-color: rgba(255, 107, 94, 0.8); color: #ffaba3; }
+.tower-step.current.boss { color: #2a0906; background: linear-gradient(180deg, #ffb3a8, #e2594a); }
+.a-tower { display: flex; flex-direction: column; gap: 2px; }
+.a-tower strong { color: var(--gold-100); }
 .campaign-list, .quest-list {
   display: flex;
   flex-direction: column;

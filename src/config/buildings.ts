@@ -80,6 +80,11 @@ const produce = (resource: ResourceType, perHour: number, capacityHours: number)
   capacity: (l) => Math.round(perHour * l * (1 + 0.1 * (tierOf(l) - 1)) * capacityHours),
 });
 
+/** Phần trăm sức mạnh lính Lò rèn cấp `level` cộng thêm: 3% mỗi cấp, thêm 5% mỗi bậc từ bậc II. */
+export function forgePower(level: number): number {
+  return level <= 0 ? 0 : 3 * level + 5 * (tierOf(level) - 1);
+}
+
 /** Tổng số công trình (trừ tường) Nhà chính cấp `level` cho phép, để hiện trong bảng chỉ số. */
 function totalBuildingLimit(level: number): number {
   return BUILDING_LIST.filter((d) => d.buyable && d.id !== 'wall').reduce((s, d) => s + d.limit(level), 0);
@@ -242,6 +247,24 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     summary: (l) => `Mở ${tierOf(l)} ô tướng`,
     buyable: true,
     legacyIndex: 7,
+  },
+  forge: {
+    id: 'forge',
+    name: 'Lò rèn',
+    description: 'Thợ rèn đúc vũ khí và giáp cho quân đoàn. Mỗi cấp Lò rèn làm mọi lính khỏe hơn trong mọi trận.',
+    category: 'utility',
+    size: 4,
+    texture: 'forge',
+    tiers: ['forge_t1', 'forge_t2', 'forge_t3', 'forge_t4', 'forge_t5'],
+    maxLevel: MAX_LEVEL,
+    baseCost: r(180, 140, 160, 6),
+    baseSeconds: 14,
+    baseDurability: 950,
+    // Mở khi Nhà chính cấp 3.
+    limit: (th) => (th >= 3 ? 1 : 0),
+    bonuses: (l) => [{ key: 'troopPower', label: 'Máu, đánh và hồi máu của lính', value: forgePower(l), unit: '%' }],
+    summary: (l) => `+${forgePower(l)}% sức mạnh lính`,
+    buyable: true,
   },
   wall: {
     id: 'wall',

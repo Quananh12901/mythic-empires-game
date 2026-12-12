@@ -253,7 +253,7 @@ export function setupDevPanel(parent: HTMLElement): void {
           render();
         },
       }),
-      ...(['lubu', 'chucuoi'] as HeroId[]).flatMap((hid) => {
+      ...(['lubu', 'chucuoi', 'diepham'] as HeroId[]).flatMap((hid) => {
         const hd = HEROES[hid];
         if (!ctx.heroes.get(hid)) return [];
         return [

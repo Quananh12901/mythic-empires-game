@@ -9,6 +9,8 @@ import { fightSettings } from './fightSettings';
 type Fx = {
   objs: Phaser.GameObjects.GameObject[];
   born: number;
+  /** Mốc tạo hiệu ứng (trước born nếu có delay). Đồng hồ lùi về trước mốc này nghĩa là đã sang trận mới. */
+  created: number;
   life: number;
   step: (u: number, now: number) => void;
 };
@@ -47,12 +49,14 @@ export class FightFx {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const f = this.list[i];
       const u = (now - f.born) / f.life;
-      if (u >= 1 || u < -0.001) {
+      if (u >= 1 || now < f.created - 1) {
         for (const o of f.objs) o.destroy();
         this.list.splice(i, 1);
         continue;
       }
-      f.step(Math.max(0, u), now);
+      // Hiệu ứng có delay: còn ẩn, chờ tới mốc born mới chạy (trước đây bị xoá ngay nên không bao giờ hiện).
+      if (u < 0) continue;
+      f.step(u, now);
     }
     if (this.counter) {
       const c = this.counter;
@@ -104,7 +108,7 @@ export class FightFx {
   }
 
   private add(objs: Phaser.GameObjects.GameObject[], life: number, step: Fx['step'], delay = 0): void {
-    const f: Fx = { objs, born: this.now + delay, life, step };
+    const f: Fx = { objs, born: this.now + delay, created: this.now, life, step };
     if (delay > 0) for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false);
     const inner = step;
     f.step = (u, now) => {
@@ -252,6 +256,61 @@ export class FightFx {
         if (String(im.frame.name) !== String(f)) im.setFrame(f);
         // Mờ dần ở hai khung cuối để không tắt cụt.
         im.setAlpha(alpha * Math.min(1, (1 - u) * (frames / 2)));
+      },
+      opts.delay ?? 0,
+    );
+  }
+
+  /**
+   * Hiệu ứng bay chéo rồi nổ (nắm đấm vàng khổng lồ của Lục Đạo Thánh Quyền Lâm). Tranh vẽ nắm đấm chĩa
+   * thẳng xuống: khi bay, khung 0..flyFrames-1 được xoay theo hướng bay (từ fromX, fromY tới toX, groundY) và giữ
+   * nguyên cỡ; chạm đất thì đứng thẳng lại và phát các khung nổ còn lại tại chỗ.
+   */
+  flyingSheetBurst(
+    key: string,
+    frames: number,
+    flyFrames: number,
+    fps: number,
+    fromX: number,
+    fromY: number,
+    toX: number,
+    groundY: number,
+    size: number,
+    flyMs: number,
+    opts: { delay?: number; blend?: Phaser.BlendModes } = {},
+  ): void {
+    if (!this.scene.textures.exists(key)) return;
+    this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const im = this.scene.add.image(fromX, fromY, key, 0).setBlendMode(opts.blend ?? Phaser.BlendModes.SCREEN);
+    im.setDepth(this.depthTop + 6);
+    const s = size / Math.max(1, im.frame.width);
+    im.setScale(s, s);
+    // Tranh chĩa xuống (+y), nên góc xoay = hướng bay − 90°.
+    const rot = Math.atan2(groundY - fromY, toX - fromX) - Math.PI / 2;
+    const rest = ((frames - flyFrames) / fps) * 1000;
+    const life = flyMs + rest;
+    this.add(
+      [im],
+      life,
+      (u) => {
+        const t = u * life;
+        let f: number;
+        if (t < flyMs) {
+          const k = t / flyMs;
+          // Lao nhanh dần về phía địch; đốt ngón tay (khoảng 84% chiều cao ô) là mũi bay.
+          const e = k * k * 0.6 + k * 0.4;
+          im.setOrigin(0.5, 0.84).setRotation(rot);
+          im.setPosition(fromX + (toX - fromX) * e, fromY + (groundY - fromY) * e);
+          f = Math.min(flyFrames - 1, Math.floor(k * flyFrames));
+          im.setAlpha(Math.min(1, k * 6));
+        } else {
+          // Vòng chạm đất của tranh nằm ở ~78% chiều cao ô.
+          im.setOrigin(0.5, 0.78).setRotation(0).setPosition(toX, groundY);
+          const k = (t - flyMs) / Math.max(1, rest);
+          f = Math.min(frames - 1, flyFrames + Math.floor(k * (frames - flyFrames)));
+          im.setAlpha(Math.min(1, (1 - k) * 3));
+        }
+        if (String(im.frame.name) !== String(f)) im.setFrame(f);
       },
       opts.delay ?? 0,
     );

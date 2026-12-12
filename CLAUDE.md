@@ -35,7 +35,11 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 
 - Dùng git thay cho thư mục backup: trước thay đổi lớn, commit trạng thái hiện tại (hoặc tạo nhánh). Commit message tiếng Việt không dấu như lịch sử cũ. Chỉ push khi người dùng đồng ý.
 - Phạm vi mỗi giai đoạn do người dùng quyết định. Multiplayer, chiến đấu mới và backend chỉ làm khi được yêu cầu.
-- Tranh: luôn dùng tranh người dùng cung cấp. Thiếu tranh thì làm tạm bằng texture vẽ trong code hoặc cắt từ tranh có sẵn, rồi thêm một dòng vào bảng "Tài nguyên đồ hoạ còn thiếu" trong README.
+- Tranh: ưu tiên tranh người dùng cung cấp. Khi cần tranh mới (sprite, hiệu ứng, nền, công trình), tự tạo bằng Gemini bản web (gemini.google.com) trên Chrome của người dùng, nơi họ đã đăng nhập sẵn. Không dùng `gemini` CLI.
+  - Mỗi ảnh mở một cuộc trò chuyện mới. Có tranh mẫu thì tải lên ô tải tệp ẩn. Gửi từng câu lệnh một, dùng từ ngữ nhẹ nhàng (xem `docs/HUONG_DAN_TRANH_GEMINI.md`).
+  - Gemini từ chối hoặc báo lỗi thì chỉnh "Cấp độ tư duy" ở nút chọn mô hình: thử "Trung bình" trước, vẫn không được mới lên "Cao".
+  - Tải ảnh về, chuyển vào `assets-src/`, rồi cắt bằng `tools/*.py`.
+  - Chỉ khi mức "Cao" cũng thất bại mới làm tạm bằng texture vẽ trong code hoặc cắt từ tranh có sẵn, rồi thêm một dòng vào bảng "Tài nguyên đồ hoạ còn thiếu" trong README.
 - `assets-src/` là ảnh gốc, giữ nguyên. Ảnh dùng khi chạy (`public/`) được tạo bằng `tools/*.py` qua các lệnh `npm run sprites | buildings | kael | wukong | army | forest | civpacks`. Các script này cũng ghi `src/config/*Frames.json`, `spriteMeta.json`, `sheetHeroes.json`.
 - Chữ trên giao diện và chú thích trong code viết bằng tiếng Việt có dấu.
 - Xong việc: `npm run typecheck` và `npm test`. Thay đổi về hình ảnh hoặc thao tác thì mở `http://localhost:5173/?dev` trong trình duyệt và xem ở cả cỡ máy tính lẫn điện thoại (375×812).

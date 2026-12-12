@@ -148,6 +148,38 @@
       "muzzleX": 128.0,
       "muzzleY": 102.0,
       "flying": false
+    },
+    "16": {
+      "name": "Thể Tu Hộ Pháp",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 125.0,
+      "muzzleY": 102.0,
+      "flying": false
+    },
+    "17": {
+      "name": "Kiếm Tu",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 127.0,
+      "muzzleY": 102.0,
+      "flying": false
+    },
+    "18": {
+      "name": "Phù Sư",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 125.0,
+      "muzzleY": 102.0,
+      "flying": false
+    },
+    "19": {
+      "name": "Đan Sư",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 122.0,
+      "muzzleY": 102.0,
+      "flying": false
     }
   }
 }

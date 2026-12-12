@@ -27,6 +27,7 @@ Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa c
 | `npm run kael` | Cắt lại khung hình, chân dung và biểu tượng kỹ năng Kael từ `assets-src/Kael/Kael/`, ghi `src/config/kaelFrames.json` |
 | `npm run civpacks` | Tách nền và xuất WebP cho Tam Quốc (Lữ Bố, Nhà chính 5 bậc, lính) và Nguyệt Tộc (Chú Cuội, Nhà chính 5 bậc, 4 lính, VFX, nền Mặt Trăng) |
 | `npm run scenery` | Xuất nền đấu trường, nền sân bảo vệ thành (xoá dấu ngôi sao), thành có cổng (tách nền đen) và tấm lính vẽ tay `assets-src/army/sheets/army_<k>_sheet.png` (4×3 nền trắng) thành 28 khung. `npm run army` tự chạy lệnh này sau cùng để không đè mất tấm vẽ tay |
+| `npm run diepham` | Chuẩn hoá tranh Gemini của Diệp Phàm (`assets-src/hoangco/gemini/`, mọi bậc chung một tỉ lệ), rồi cắt tướng, dạng Hiển Hóa, tấm kỹ năng, tấm chiêu Thánh Thể, chân dung, 9 biểu tượng, 5 VFX, Nhà chính 5 bậc và 4 lính tu sĩ (`tools/extract_diepham.py`, có thể chỉ chạy `hero`, `townhall` hoặc `troops`) |
 | `npm run apply-redrawn` | Chuẩn hoá tranh Gemini của Lữ Bố, Chú Cuội trong `assets-src/<phe>/gemini/` (nền đen tuyệt đối, chân trên đường `y = 286`) rồi cắt lại tướng như `civpacks` |
 
 ## Cách chơi
@@ -293,6 +294,42 @@ Do tranh gốc, không sửa được bằng cách cắt:
 - Đội hình nhiều tướng: hiện mới mở 1 ô, nên chưa thấy hai tướng cùng đi dạo trong làng.
 - Điện thoại thật và âm thanh, giống Kael.
 
+## Tướng Diệp Phàm (Thánh Địa Hoang Cổ)
+
+Tu sĩ luyện Hoang Cổ Thánh Thể, đánh tay không. Thiết kế gốc, không sao chép nhân vật phim. Cấu hình ở `src/config/diepham.ts`, logic trận ở `BattleSim.ts` (`startDiepham*`), khung hình ở `HeroSheetRig.ts`, hiệu ứng ở `ArenaScene.ts`. Kiểm thử ở `tests/hoangco.test.ts`.
+
+| Bậc | Cấp | Tên |
+| --- | --- | --- |
+| I | 1 | Phàm Thể |
+| II | 21 | Khổ Hải |
+| III | 41 | Thánh Thể Tiểu Thành |
+| IV | 61 | Thánh Thể Đại Thành |
+| V | 81 | Hoang Cổ Thánh Thể (cởi trần, gân vàng) |
+
+### Kỹ năng
+
+| Cấp | Kỹ năng | Phím | Tác dụng |
+| --- | --- | --- | --- |
+| 1 | Thánh Thể Quyền | đánh thường | Chuỗi 3 đòn: tay trái, tay phải, đòn thứ 3 lùi lấy đà, bật lên lao tới đấm mạnh và đẩy lùi |
+| 10 | Hành Tự Bí | 1 | Lướt xuyên hàng địch, đánh mọi kẻ trên đường đi |
+| 21 | Khí Huyết Như Long | nội tại | Dưới 50% máu thì hút máu theo sát thương gây ra |
+| 41 | Lục Đạo Luân Hồi Quyền | 2 | 6 cú đấm kèm xoáy nhỏ, cú cuối thành luân bàn lớn hất tung và làm choáng 1 giây |
+| 61 | Kim Huyết Bất Diệt | nội tại | Mỗi trận hồi sinh một lần với 30% máu |
+| 81 | Hoang Cổ Thánh Thể Hiển Hóa | 3 (công tắc) | Đứng lặng khoảng 1 giây, bóng thánh nhân hiện ra, rồi biến hình: to ×1.4, +60% sát thương, +40% phòng thủ. Tốn 1 năng lượng mỗi giây; trong lúc biến hình không hồi năng lượng (cả tự hồi, đánh trúng, trúng đòn lẫn chiêu). Hết năng lượng thì tự trở về, dưới 1 năng lượng thì không bật được. Bấm phím 3 lần nữa để trở về (chờ 1,5 giây giữa hai lần bấm). Hết trận tự trở về |
+
+Khi đang ở dạng Thánh Thể, thanh kỹ năng đổi sang bộ chiêu riêng (tấm `saint_skills.webp`):
+
+| Phím | Chiêu | Mô tả |
+|---|---|---|
+| đánh thường | Thánh Quyền Băng Thiên | Mỗi cú đấm phóng sóng vàng bay về trước, trúng mọi địch trên đường |
+| 1 | Thánh Hư Đạp Bộ | Bật cao rồi dậm xuống chỗ đông địch nhất, hố vàng gây sát thương và choáng 1,2 giây |
+| 2 | Lục Đạo Thánh Quyền Lâm | Gọi 7 nắm đấm vàng khổng lồ lần lượt rơi xuống phía địch, mỗi nắm gây sát thương vùng |
+| 3 | Trở về hình người | Hào quang tan, trở lại hình người |
+
+### Tranh
+
+Tất cả tranh vẽ bằng Gemini bản web, gốc ở `assets-src/hoangco/` (`gemini/`, `ui/`, `vfx/`, `buildings/`, `troops/`). Chạy `npm run diepham` để cắt lại. Hàng đánh của 5 tấm bậc: khung 8 đấm trái, 9 đấm phải, 10 lùi lấy đà, 11 bật lên lao tới đấm.
+
 ## Nền văn minh
 
 Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh của tướng.
@@ -303,6 +340,7 @@ Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh
 | Long Tộc | Kael | Dùng chung | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
 | Tam Quốc (`#c8322b`) | Lữ Bố (5 bậc tiến hóa, 3 chiêu chủ động) | `tamquoc_townhall_t1..5` | Quân Tam Quốc: Thuẫn Binh, Trường Thương, Liên Nỏ Thủ, Quân Sư | Vàng và đá |
 | Nguyệt Tộc (`#4fd1c5`) | Chú Cuội (5 bậc tiến hóa, 3 chiêu chủ động + Lãnh Địa Mặt Trăng 6 giây) | `nguyettoc_townhall_t1..5` | Nguyệt binh: Cổ Đa Hộ Vệ, Thỏ Ngọc Kiếm Sĩ, Nguyệt Cung Thủ, Tiên Nữ Quảng Hàn | Vàng và gỗ |
+| Thánh Địa Hoang Cổ (`#d4a62a`) | Diệp Phàm (5 bậc tiến hóa, 3 chiêu chủ động, 2 nội tại, biến hình Hiển Hóa bật tắt kèm bộ chiêu Thánh Thể) | `hoangco_townhall_t1..5` | Tu sĩ: Thể Tu Hộ Pháp, Kiếm Tu, Phù Sư, Đan Sư | Vàng và đá |
 
 - Đại sảnh anh hùng nhóm tướng theo nền văn minh, hồ sơ tướng có nhãn nền văn minh. Bảng Quân đoàn chia lính theo nền văn minh.
 - Trong đấu trường, tướng chỉ gọi được lính cùng nền văn minh.

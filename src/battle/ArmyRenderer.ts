@@ -60,13 +60,14 @@ function civTintOfKind(kind: number): { flash: number; bar: number; ring: number
   if (civ === 'hoaquason') return { flash: 0xffe29a, bar: 0x69e3a2, ring: 0xffd86b };
   if (civ === 'longtoc') return { flash: 0xff9470, bar: 0x52e59b, ring: 0xff5a36 };
   if (civ === 'tamquoc') return { flash: 0xff8a7a, bar: 0x4ade80, ring: 0xd9382e };
+  if (civ === 'hoangco') return { flash: 0xffe08a, bar: 0x5ee08f, ring: 0xd4a62a };
   return { flash: 0x9efcf2, bar: 0x4fd1c5, ring: 0x64f5e8 };
 }
 
 /**
- * Hiển thị toàn bộ quân đoàn của cả 4 nền văn minh (Hoa Quả Sơn, Long Tộc, Tam Quốc, Nguyệt Tộc):
+ * Hiển thị toàn bộ quân đoàn của cả 5 nền văn minh (Hoa Quả Sơn, Long Tộc, Tam Quốc, Nguyệt Tộc, Thánh Địa Hoang Cổ):
  * - Sprite riêng 28 khung cho từng nhân vật, giữ đúng điểm neo chân và nền trong suốt.
- * - Đạn bay đồng bộ thời điểm tác động (đào bay, hồ lô ngọc, lửa rồng, ấn chú, tên nỏ Tam Quốc, tên ánh trăng & cầu trăng Nguyệt Tộc).
+ * - Đạn bay đồng bộ thời điểm tác động (đào bay, hồ lô ngọc, lửa rồng, ấn chú, tên nỏ Tam Quốc, tên ánh trăng & cầu trăng Nguyệt Tộc, bùa vàng Phù Sư, đan dược Đan Sư).
  * - Hiệu ứng triệu hồi, đỡ đòn, trúng đòn và tan biến riêng cho từng phe.
  */
 export class ArmyRenderer {
@@ -297,7 +298,24 @@ export class ArmyRenderer {
             .setAlpha(0.96)
             .setDepth(Math.max(u.y, u.aimY) + 3)
             .setVisible(true);
-        } else if (u.kind === 15 && p > 0.28) {
+        } else if (u.kind === 18 && p > 0.28) {
+          // Phù Sư: lá bùa vàng xoay tròn bay thẳng tới kẻ địch
+          const uFlight = (p - 0.28) / 0.72;
+          const tx = u.aimX;
+          const ty = u.aimY - 48;
+          const x = muzX + (tx - muzX) * uFlight;
+          const y = muzY + (ty - muzY) * uFlight - Math.sin(uFlight * Math.PI) * 6;
+          const bolt = this.getBolt(boltIdx++);
+          bolt
+            .setPosition(x, y)
+            .setOrigin(0.5, 0.5)
+            .setRotation(uFlight * Math.PI * 4)
+            .setTint(0xffc84a)
+            .setScale(0.3, 0.46)
+            .setAlpha(0.96)
+            .setDepth(Math.max(u.y, u.aimY) + 3)
+            .setVisible(true);
+        } else if ((u.kind === 15 || u.kind === 19) && p > 0.28) {
           // Tiên Nữ Quảng Hàn: cầu phép ánh trăng bay tới kẻ địch
           const uFlight = (p - 0.28) / 0.72;
           const tx = u.aimX;
@@ -307,8 +325,8 @@ export class ArmyRenderer {
           const orb = this.getOrb(orbIdx++);
           orb
             .setPosition(x, y)
-            .setTint(0x9efcf2)
-            .setScale(0.92 + 0.28 * Math.sin(uFlight * Math.PI))
+            .setTint(u.kind === 19 ? 0xffd27a : 0x9efcf2)
+            .setScale((u.kind === 19 ? 0.72 : 0.92) + 0.28 * Math.sin(uFlight * Math.PI))
             .setAlpha(0.95)
             .setDepth(Math.max(u.y, u.aimY) + 2)
             .setVisible(true);
@@ -394,6 +412,11 @@ export class ArmyRenderer {
           this.fx.groundRing(ev.x, ev.y + 2, 1.12, 0xd9382e, 0, 0.9);
           this.fx.dust(ev.x, ev.y, 4, 0.7, 0);
           this.spawnBurst(ev.x, ev.y - 34, 0xff7043, 5, 28, -24);
+        } else if (civ === 'hoangco') {
+          // Thánh Địa Hoang Cổ: trận pháp vàng dưới chân + linh khí bay lên
+          this.fx.groundRing(ev.x, ev.y + 2, 1.15, 0xd4a62a, 0, 0.9);
+          this.fx.groundRing(ev.x, ev.y + 2, 0.7, 0xffe08a, 90, 0.7);
+          this.spawnBurst(ev.x, ev.y - 36, 0xffe08a, 6, 30, -32);
         } else {
           // Nguyệt Tộc: vòng ánh trăng xanh ngọc + tinh tú bay lên
           this.fx.groundRing(ev.x, ev.y + 2, 1.15, 0x4fd1c5, 0, 0.9);
@@ -447,6 +470,14 @@ export class ArmyRenderer {
           this.fx.trail(ev.x - ev.facing * 24, ev.y - 66, ev.x + ev.facing * 20, ev.y - 30, 'L', 0.65);
           this.fx.trail(ev.x - ev.facing * 20, ev.y - 32, ev.x + ev.facing * 22, ev.y - 62, 'L', 0.6);
           this.fx.spark(ev.x, ev.y - 46, 'L', 0.75, ev.facing);
+        } else if (ev.kind === 17) {
+          // Kiếm Tu: một đường kiếm khí vàng chém ngang
+          this.fx.trail(ev.x - ev.facing * 28, ev.y - 58, ev.x + ev.facing * 26, ev.y - 40, 'R', 0.7);
+          this.fx.spark(ev.x, ev.y - 46, 'R', 0.78, ev.facing);
+        } else if (ev.kind === 18 || ev.kind === 19) {
+          // Phù Sư nổ bùa, Đan Sư nổ đan khí
+          this.spawnBurst(ev.x, ev.y - 48, ev.kind === 18 ? 0xffb347 : 0xffe08a, 6, 30, -18);
+          this.fx.spark(ev.x, ev.y - 48, 'R', 0.72, ev.facing);
         } else if (ev.kind === 14 || ev.kind === 15) {
           this.spawnBurst(ev.x, ev.y - 48, 0x7efaff, 6, 30, -18);
           this.fx.spark(ev.x, ev.y - 48, 'L', 0.75, ev.facing);

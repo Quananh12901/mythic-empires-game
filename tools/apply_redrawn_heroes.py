@@ -1,5 +1,5 @@
 """
-Chuẩn hoá tranh Lữ Bố & Chú Cuội tỉ lệ người thật (~7 đầu) do Gemini vẽ (JPEG nền đen) thành các tấm
+Chuẩn hoá tranh Lữ Bố, Chú Cuội & Diệp Phàm tỉ lệ người thật (~7 đầu) do Gemini vẽ (JPEG nền đen) thành các tấm
 1200×900 nền `#000000` tuyệt đối trong `assets-src/<phe>/heroes|ui/`: lề ≥ 11 px, chân đứng đều trên
 đường mặt đất `y = 286` của từng ô 300×300 ở các tấm base 4×3.
 
@@ -31,10 +31,13 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets-src"
-RAW = {"lubu": SRC / "tamquoc" / "gemini", "chucuoi": SRC / "nguyettoc" / "gemini"}
+RAW = {"lubu": SRC / "tamquoc" / "gemini", "chucuoi": SRC / "nguyettoc" / "gemini", "diepham": SRC / "hoangco" / "gemini"}
 BRAIN = Path(r"C:\Users\HP\.gemini\antigravity\brain\e37e3d5b-125b-43da-8018-ceadf16ccd72")
-CIV = {"lubu": "tamquoc", "chucuoi": "nguyettoc"}
-ANCHOR_X = {"lubu": 142, "chucuoi": 146}
+CIV = {"lubu": "tamquoc", "chucuoi": "nguyettoc", "diepham": "hoangco"}
+ANCHOR_X = {"lubu": 142, "chucuoi": 146, "diepham": 146}
+# Diệp Phàm vẽ nền đen ngay từ bậc I, nên chuẩn hoá cả bậc I và thêm tấm Thánh Thể (biến hình).
+SHARED_SCALE = {"diepham"}
+FIRST_TIER = {"lubu": 2, "chucuoi": 2, "diepham": 1}
 
 
 def dilate(mask: np.ndarray, iters: int = 1) -> np.ndarray:
@@ -116,7 +119,7 @@ def key_black_rgba(rgb: np.ndarray, hard: int = 10, soft: int = 24) -> np.ndarra
     return out
 
 
-def pack_base_sheet(src_img: Path, dst_png: Path, target_anchor_x: int, ground_y: int = 286) -> None:
+def pack_base_sheet(src_img: Path, dst_png: Path | None, target_anchor_x: int, ground_y: int = 286, fixed_scale: float | None = None) -> float:
     """
     Cắt từng ô trong lưới 4×3 độc lập (không gộp xuyên biên ô để quầng sáng giữa 2 ô không bao giờ
     dính làm 1 mảng), giữ nguyên quầng sáng gốc trên nền đen #000000 và đặt chân đều ở y = 286.
@@ -127,6 +130,10 @@ def pack_base_sheet(src_img: Path, dst_png: Path, target_anchor_x: int, ground_y
     if corner.max(axis=2).mean() < 95:
         rgb[h - 46 :, w - 46 :] = 0
 
+    if "diepham" in src_img.name:
+        # Dấu sao Gemini của tranh Diệp Phàm nằm lùi vào trong, cách góc khoảng 100 px.
+        rgb[h - 150 :, w - 150 :] = 0
+
     xs_grid = [round(c * w / 4) for c in range(5)]
     ys_grid = [round(r * h / 3) for r in range(4)]
 
@@ -136,6 +143,9 @@ def pack_base_sheet(src_img: Path, dst_png: Path, target_anchor_x: int, ground_y
         for c in range(4):
             cell_rgb = rgb[ys_grid[r] : ys_grid[r + 1], xs_grid[c] : xs_grid[c + 1]].copy()
             ch0, cw0 = cell_rgb.shape[:2]
+            if "diepham" in src_img.name and c > 0:
+                # Quầng nổ của khung bên trái tràn qua biên ô: bỏ dải 3% sát mép trái.
+                cell_rgb[:, : int(cw0 * 0.03)] = 0
             m = cell_rgb.max(axis=2).astype(np.int32)
             seed = np.zeros((ch0, cw0), dtype=bool)
             seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
@@ -162,6 +172,11 @@ def pack_base_sheet(src_img: Path, dst_png: Path, target_anchor_x: int, ground_y
             max_h = max(max_h, y1 - y0)
 
     scale = min(280.0 / max(1, max_w), 280.0 / max(1, max_h), 1.0)
+    if dst_png is None:
+        # Chỉ đo tỉ lệ (để các bậc của cùng một tướng dùng chung một tỉ lệ).
+        return scale
+    if fixed_scale is not None:
+        scale = fixed_scale
     out_rgb = np.zeros((900, 1200, 3), dtype=np.uint8)
 
     for r in range(3):
@@ -210,7 +225,8 @@ def pack_base_sheet(src_img: Path, dst_png: Path, target_anchor_x: int, ground_y
 
     dst_png.parent.mkdir(parents=True, exist_ok=True)
     Image.fromarray(out_rgb, "RGB").save(dst_png, "PNG")
-    print(f"  [base 4x3] {src_img.name} -> {dst_png.relative_to(ROOT)} (scale={scale:.3f})", flush=True)
+    print(f"  [base 4x3] {src_img.name} -> {dst_png.name} (scale={scale:.3f})", flush=True)
+    return scale
 
 
 def pack_skills_sheet(src_img: Path, dst_png: Path) -> None:
@@ -284,16 +300,39 @@ def raw_file(raw: Path, stem: str) -> Path | None:
 
 
 def main() -> None:
+    # Có thể chỉ định tướng: python tools/apply_redrawn_heroes.py diepham
+    only = [a for a in sys.argv[1:] if a in RAW]
     for hero, raw in RAW.items():
+        if only and hero not in only:
+            continue
         heroes_dir = SRC / CIV[hero] / "heroes"
         ui_dir = SRC / CIV[hero] / "ui"
-        for t in range(2, 6):
+        # Diệp Phàm: mọi bậc và dạng biến hình dùng chung một tỉ lệ để thân người cao bằng nhau.
+        shared: float | None = None
+        if hero in SHARED_SCALE:
+            stems = [f"{hero}_tier{t}_base_4x3" for t in range(FIRST_TIER[hero], 6)] + [f"{hero}_transform_4x3"]
+            found = [f for f in (raw_file(raw, st) for st in stems) if f]
+            if found:
+                shared = min(pack_base_sheet(f, None, ANCHOR_X[hero]) for f in found)
+        for t in range(FIRST_TIER[hero], 6):
             src = raw_file(raw, f"{hero}_tier{t}_base_4x3")
             if src:
-                pack_base_sheet(src, heroes_dir / f"{hero}_tier{t}_base_4x3.png", target_anchor_x=ANCHOR_X[hero])
+                pack_base_sheet(src, heroes_dir / f"{hero}_tier{t}_base_4x3.png", target_anchor_x=ANCHOR_X[hero], fixed_scale=shared)
+        src = raw_file(raw, f"{hero}_transform_4x3")
+        if src:
+            pack_base_sheet(src, heroes_dir / f"{hero}_transform_4x3.png", target_anchor_x=ANCHOR_X[hero], fixed_scale=shared)
         src = raw_file(raw, f"{hero}_skills_4x3")
         if src:
             pack_skills_sheet(src, heroes_dir / f"{hero}_skills_4x3.png")
+        # Tấm kỹ năng riêng theo bậc (để lúc tung chiêu tướng giữ đúng trang phục của bậc đó).
+        for t in (1, 2, 4, 5):
+            src = raw_file(raw, f"{hero}_skills_t{t}_4x3")
+            if src:
+                pack_skills_sheet(src, heroes_dir / f"{hero}_skills_t{t}_4x3.png")
+        # Tấm chiêu dạng Thánh Thể (Diệp Phàm).
+        src = raw_file(raw, f"{hero}_saint_skills_4x3")
+        if src:
+            pack_skills_sheet(src, heroes_dir / f"{hero}_saint_skills_4x3.png")
         src = raw_file(raw, f"{hero}_portrait_1x1")
         if src:
             copy_clean_ui_image(src, ui_dir / f"{hero}_portrait_1x1.png", patch_watermark=True)

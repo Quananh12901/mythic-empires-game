@@ -542,7 +542,10 @@ def extract_heroes_and_vfx() -> None:
     Image.fromarray(moon_bg, "RGB").save(bg_dir / "bg_moon_domain.webp", "WEBP", quality=88, method=4)
     print(f"  Background bg_moon_domain.webp ({bw}x{bh})", flush=True)
 
-    HERO_META_PATH.write_text(json.dumps(hero_meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    # Giữ nguyên mục của tướng khác (ví dụ Diệp Phàm do tools/extract_diepham.py ghi).
+    merged = json.loads(HERO_META_PATH.read_text(encoding="utf-8")) if HERO_META_PATH.exists() else {}
+    merged.update(hero_meta)
+    HERO_META_PATH.write_text(json.dumps(merged, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
 # ---------------------------------------------------------------------------

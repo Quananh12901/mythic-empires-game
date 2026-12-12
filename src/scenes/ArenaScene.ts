@@ -15,6 +15,7 @@ import { KaelRig } from '../battle/KaelRig';
 import { WukongPerformer, wukongCues, type WkPerformCtx } from '../battle/WukongPerformer';
 import { WukongRig } from '../battle/WukongRig';
 import { CHUCUOI_TUNING, chucuoiAscendLift } from '../config/chucuoi';
+import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from '../config/diepham';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING, lubuLeapLift } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
@@ -111,6 +112,8 @@ export class ArenaScene extends Phaser.Scene {
   private wkGone = new Map<number, number>();
   /** Tướng dùng chuẩn 4×3 (Lữ Bố, Chú Cuội). */
   private sheetHeroRig: HeroSheetRig | null = null;
+  /** Mốc bắt đầu dạng Thánh Thể để phóng to dần (-1 khi không ở dạng này). */
+  private saintSince = -1;
   private shAnimState: { anim: SheetHeroAnim; since: number } = { anim: 'idle', since: 0 };
   /** Hiệu ứng vòng choáng / cháy / chậm trên đối thủ. */
   private statusGfx!: Phaser.GameObjects.Graphics;
@@ -840,10 +843,16 @@ export class ArenaScene extends Phaser.Scene {
   private heroHeight(u: Unit): number {
     if (this.heroId === 'wukong') return 205 * this.wkScale();
     if (this.sheetHeroRig) {
-      const sc = this.heroId === 'lubu' ? LUBU_TUNING.scale.arena : CHUCUOI_TUNING.scale.arena;
-      return this.sheetHeroRig.height(sc);
+      return this.sheetHeroRig.height(this.sheetScale() * u.scale);
     }
     return this.heroRig.height(u.scale);
+  }
+
+  /** Tỉ lệ vẽ tướng chuẩn lưới 4×3 trên sân đấu. */
+  private sheetScale(): number {
+    if (this.heroId === 'lubu') return LUBU_TUNING.scale.arena;
+    if (this.heroId === 'diepham') return DIEPHAM_TUNING.scale.arena;
+    return CHUCUOI_TUNING.scale.arena;
   }
 
   private resetMoonDomainImmediate(): void {
@@ -910,7 +919,12 @@ export class ArenaScene extends Phaser.Scene {
     const rig = this.sheetHeroRig;
     if (!rig) return { frozen: false, ctx: null };
     const h = sim.hero;
-    const scale = id === 'lubu' ? LUBU_TUNING.scale.arena : CHUCUOI_TUNING.scale.arena;
+    const saint = id === 'diepham' && sim.isSaint(h);
+    // Dạng Thánh Thể lớn dần trong 300ms đầu thay vì bật cỡ đột ngột.
+    if (saint && this.saintSince < 0) this.saintSince = this.vis;
+    if (!saint) this.saintSince = -1;
+    const grow = saint ? 1 + (DIEPHAM_TUNING.hienhoa.sizeMult - 1) * Math.min(1, (this.vis - this.saintSince) / 300) : 1;
+    const scale = this.sheetScale() * grow;
     const tier = heroTierOf(this.level, HEROES[id]);
     const a = h.action;
     let anim: SheetHeroAnim = h.moving ? 'run' : 'idle';
@@ -918,10 +932,13 @@ export class ArenaScene extends Phaser.Scene {
     let duration = 540;
 
     if (a && h.alive && this.vis < a.end + (sim.ended ? 0 : 1)) {
-      if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic') anim = 'basic';
-      else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1') anim = 'skill1';
-      else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2') anim = 'skill2';
-      else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3') anim = 'skill3';
+      if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic' || a.kind === 'diephamBasic') anim = 'basic';
+      else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1' || a.kind === 'diephamSkill1') anim = 'skill1';
+      else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2' || a.kind === 'diephamSkill2') anim = 'skill2';
+      else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3' || a.kind === 'diephamSkill3') anim = 'skill3';
+      else if (a.kind === 'diephamStomp') anim = 'saint1';
+      else if (a.kind === 'diephamFists') anim = 'saint2';
+      else if (a.kind === 'diephamRevert') anim = 'saint3';
       if (anim !== 'idle' && anim !== 'run') {
         elapsed = Math.max(0, this.vis - a.start);
         duration = a.end - a.start;
@@ -936,6 +953,8 @@ export class ArenaScene extends Phaser.Scene {
     let lift = 0;
     if (a?.kind === 'lubuSkill3') lift = lubuLeapLift(elapsed);
     else if (a?.kind === 'chucuoiSkill3') lift = chucuoiAscendLift(elapsed);
+    else if (a?.kind === 'diephamBasic' && (h.basicSwings + 2) % 3 === 2) lift = diephamLeapLift(elapsed) * grow;
+    else if (a?.kind === 'diephamStomp') lift = diephamStompLift(elapsed) * grow;
     else if (id === 'chucuoi' && sim.isMoonDomainActive() && h.alive) {
       lift = 5 + 3.5 * Math.sin(this.vis / 260);
     }
@@ -963,10 +982,16 @@ export class ArenaScene extends Phaser.Scene {
       alpha: h.alive ? 1 : Math.max(0, 1 - (this.vis - (this.deadAt.get(h.id) ?? this.vis)) / 900),
       hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
       shield: h.shield > 0 ? 1 : 0,
-      aura: anim === 'skill3' || (id === 'chucuoi' && sim.isMoonDomainActive()) ? 1 : inHaste ? 0.55 : 0,
+      aura: anim === 'skill3' || saint || (id === 'chucuoi' && sim.isMoonDomainActive()) ? 1 : inHaste ? 0.55 : 0,
       time: this.vis,
       depthY,
+      saint,
+      comboStep: a?.kind === 'diephamBasic' ? (h.basicSwings + 2) % 3 : 0,
     });
+    if (saint && h.alive && !this.fx.reduced && Math.random() < dtVis * 0.012) {
+      // Khói huyết vàng bốc lên quanh Thánh Thể.
+      this.fx.goldSmoke(h.x + (Math.random() - 0.5) * 40, h.y, 0.55);
+    }
     return { frozen: false, ctx: null };
   }
 
@@ -1117,7 +1142,9 @@ export class ArenaScene extends Phaser.Scene {
           if (att.team === 'hero' && isSheetHero(this.heroId)) {
             const k = e.kind;
             const isMoon = this.heroId === 'chucuoi';
-            if (k === 'moonDot') {
+            if (this.heroId === 'diepham') {
+              this.diephamHitFx(sim, att, tgt, k, e.damage, top, e.hand);
+            } else if (k === 'moonDot') {
               // Cột sáng ánh trăng giáng xuống kẻ địch mỗi giây trong Lãnh Địa Mặt Trăng
               this.fx.sheetBurst(HERO_VFX_KEYS.chucuoiPillar, 15, 22, tgt.x, tgt.y + 8, 220, { ground: true });
               this.fx.number(tgt.x + (Math.random() - 0.5) * 18, top - 4, formatNumber(e.damage), 'shield');
@@ -1175,6 +1202,31 @@ export class ArenaScene extends Phaser.Scene {
         }
         case 'heroSkill': {
           this.playHeroSkillFx(e);
+          break;
+        }
+        case 'saintFx': {
+          this.playSaintFx(e);
+          break;
+        }
+        case 'saint': {
+          const u = sim.unit(e.unit)!;
+          if (e.on) {
+            this.fx.banner(u.x, u.y - this.heroHeight(u) - 40, 'Hoang Cổ Thánh Thể', 'Tốn 1 năng lượng mỗi giây · Phím 3 để trở về');
+          } else {
+            // Hết dạng Thánh Thể: ánh vàng tan ra.
+            this.fx.transformBurst(u.x, u.y, 120);
+            sfx.shield(false);
+          }
+          break;
+        }
+        case 'revive': {
+          const u = sim.unit(e.unit)!;
+          // Kim Huyết Bất Diệt: máu vàng hồi sinh tại chỗ.
+          sfx.roar();
+          this.fx.groundRing(u.x, u.y + 2, 2.2, 0xffc23a, 0, 0.95);
+          this.fx.goldSmoke(u.x, u.y, 1.1);
+          this.fx.banner(u.x, u.y - this.heroHeight(u) - 40, 'Kim Huyết Bất Diệt', `Hồi ${formatNumber(e.hp)} máu`);
+          if (!this.fx.reduced) this.cameras.main.flash(220, 255, 214, 120);
           break;
         }
         case 'heroHeal': {
@@ -1246,7 +1298,138 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /** Tia lửa, số sát thương và tiếng đấm cho đòn của Diệp Phàm. */
+  private diephamHitFx(sim: BattleSim, att: Unit, tgt: Unit, k: string, damage: number, top: number, hand?: 'L' | 'R'): void {
+    const saint = sim.isSaint(att);
+    const heavy = k === 'diephamHeavy' || k === 'diephamFinal' || k === 'diephamSkill3' || k === 'diephamStomp' || k === 'diephamFist';
+    const power = k === 'diephamSplash' ? 0.6 : heavy ? 1.6 : k === 'diephamSkill2' ? 0.85 : 1.05;
+    this.fx.spark(tgt.x, tgt.y - 90 * BASE, hand ?? 'R', saint ? power * 1.25 : power, att.facing);
+    if (heavy || k === 'diephamSkill1') this.knockAt.set(tgt.id, this.vis);
+    if (saint && k === 'diephamBasic') this.fx.groundRing(tgt.x, tgt.y + 2, 0.9, 0xffc23a, 0, 0.7);
+    if (saint && k === 'diephamHeavy') this.fx.groundRing(tgt.x, tgt.y + 2, 1.5, 0xffc23a, 0, 0.85);
+    if (k === 'diephamFinal') shakeScreen(this, SHAKE_PX.medium, 140);
+    const suffix = k === 'diephamFinal' || k === 'diephamStomp' ? ' · Choáng' : '';
+    this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, `${formatNumber(damage)}${suffix}`, heavy ? 'big' : 'normal');
+    if (heavy) sfx.boom();
+    else sfx.punch(hand ?? 'R', k === 'diephamBasic' ? 'jab' : 'cross');
+  }
+
+  /** Hiệu ứng bộ chiêu dạng Thánh Thể của Diệp Phàm. */
+  private playSaintFx(e: Extract<BattleEvent, { type: 'saintFx' }>): void {
+    const reduced = this.fx.reduced;
+    if (e.fx === 'wave') {
+      // Thánh Quyền Băng Thiên: sóng vàng bay về trước theo cú đấm.
+      const w = DIEPHAM_TUNING.bangthien;
+      this.fx.travelingSheetWave(HERO_VFX_KEYS.diephamWheel, 8, (8 / w.waveMs) * 1000, e.x, e.y - 78, e.toX, 120, e.facing, {
+        blend: Phaser.BlendModes.SCREEN,
+      });
+    } else if (e.fx === 'leap') {
+      // Thánh Hư Đạp Bộ: khuỵu gối tụ lực rồi bật lên, đất dưới chân vỡ bụi.
+      this.fx.groundRing(e.x, e.y + 2, 1.2, 0xffc23a, 0, 0.8);
+      this.time.delayedCall(e.delay, () => {
+        if (!this.sys.isActive()) return;
+        sfx.whoosh();
+        this.fx.dust(e.x, e.y, reduced ? 3 : 8, 1.2, e.facing);
+      });
+    } else if (e.fx === 'crater') {
+      // Đáp xuống: hố vàng, đá văng, rung màn hình.
+      const c = DIEPHAM_TUNING.thanhhu;
+      // Vành hố chiếm ~70% bề ngang ô, tâm hố ở ~74% chiều cao ô: đặt tâm ô cao hơn chân 24% cỡ ô.
+      const size = (c.radius * 2) / 0.7;
+      this.fx.sheetBurst(HERO_VFX_KEYS.diephamCrater, 16, 20, e.x, e.y - size * 0.24, size, { blend: Phaser.BlendModes.SCREEN, depth: 5 });
+      this.fx.groundRing(e.x, e.y + 2, 2.6, 0xffc23a, 0, 0.95);
+      sfx.boom();
+      sfx.rumble();
+      if (!reduced) this.fx.rocks(e.x, e.y, 9, e.facing, 1.1);
+      shakeScreen(this, SHAKE_PX.heavy, 200);
+    } else if (e.fx === 'call') {
+      // Lục Đạo Thánh Quyền Lâm: tụ khí vàng quanh người trước khi tung chuỗi đấm.
+      sfx.roar();
+      this.fx.groundRing(e.x, e.y + 2, 1.8, 0xffd76a, 0, 0.9);
+      this.fx.goldSmoke(e.x, e.y, 1.0);
+    } else if (e.fx === 'fist') {
+      // Nắm đấm vàng khổng lồ hiện trên cao sau đầu Diệp Phàm, bay chéo xuống chỗ địch, chạm đất nổ sóng vàng.
+      const c = DIEPHAM_TUNING.quyenlam;
+      const d = Math.max(0, e.delay);
+      const hero = this.sim?.unit(e.unit);
+      const hx = hero?.x ?? e.x - e.facing * 200;
+      const hy = hero?.y ?? e.y;
+      const hh = hero ? this.heroHeight(hero) : 230;
+      // Mỗi nắm hiện ở chỗ hơi khác nhau phía trên vai sau để chuỗi đấm không chồng khít lên nhau.
+      const jitter = ((Math.round(d / c.interval) % 3) - 1) * 34;
+      const fromX = hx - e.facing * (50 + jitter * 0.5);
+      const fromY = hy - hh * 1.25 + jitter;
+      this.fx.flyingSheetBurst(HERO_VFX_KEYS.diephamFist, 16, 6, 24, fromX, fromY, e.x, e.y + 14, c.radius * 2.1, c.flyMs, { delay: d });
+      this.fx.groundRing(e.x, e.y + 2, 2.0, 0xffc23a, d + c.flyMs, 0.9);
+      this.time.delayedCall(d + c.flyMs, () => {
+        if (!this.sys.isActive()) return;
+        sfx.boom();
+        if (!reduced) this.fx.rocks(e.x, e.y, 4, e.facing, 0.8);
+        shakeScreen(this, SHAKE_PX.medium, 110);
+      });
+    }
+  }
+
   private playHeroSkillFx(e: Extract<BattleEvent, { type: 'heroSkill' }>): void {
+    if (e.heroId === 'diepham') {
+      if (e.slot === 1) {
+        // Hành Tự Bí: chớp người lướt xuyên hàng địch, để lại vệt sáng vàng
+        const c = DIEPHAM_TUNING.hanhtubi;
+        sfx.whoosh();
+        this.fx.groundRing(e.x, e.y + 2, 1.1, 0xffc23a, 0, 0.85);
+        this.fx.dust(e.x, e.y, this.fx.reduced ? 3 : 7, 1, e.facing);
+        const midX = (e.x + e.toX) / 2;
+        const midY = (e.y + e.toY) / 2;
+        this.fx.sheetBurst(HERO_VFX_KEYS.diephamDash, 16, 26, midX, midY - 70, Math.abs(e.toX - e.x) + 140, {
+          delay: c.dashStart - 40,
+          flipX: e.facing < 0,
+        });
+        this.fx.groundRing(e.toX, e.toY + 2, 1.0, 0xffc23a, c.dashEnd, 0.8);
+        shakeScreen(this, SHAKE_PX.light, 110);
+      } else if (e.slot === 2) {
+        // Lục Đạo Luân Hồi Quyền: 5 vòng xoáy nhỏ bay về trước, cú cuối luân bàn lớn nổ tung
+        const c = DIEPHAM_TUNING.lucdao;
+        const last = c.punchTimes.length - 1;
+        c.punchTimes.forEach((at, i) => {
+          if (i === last) return;
+          const off = i % 2 === 0 ? -8 : 8;
+          this.fx.travelingSheetWave(HERO_VFX_KEYS.diephamWheel, 8, 30, e.x + e.facing * 48, e.y - 70 + off, e.toX, 90, e.facing, {
+            delay: at - 40,
+            blend: Phaser.BlendModes.SCREEN,
+          });
+        });
+        const fin = c.punchTimes[last];
+        const cx = e.x + e.facing * c.range * 0.55;
+        this.fx.sheetBurst(HERO_VFX_KEYS.diephamWheel, 16, 22, cx, e.y - 40, 300, { delay: fin - 120, blend: Phaser.BlendModes.SCREEN });
+        this.fx.groundRing(cx, e.y + 2, 2.2, 0xffc23a, fin, 0.9);
+        sfx.whoosh();
+        this.time.delayedCall(fin, () => {
+          if (!this.sys.isActive()) return;
+          sfx.boom();
+          if (!this.fx.reduced) this.fx.rocks(cx, e.y, 6, e.facing, 0.9);
+        });
+      } else if (e.slot === 3) {
+        // Hiển Hóa: khựng tụ khí, vân vàng, bóng thánh nhân khổng lồ sau lưng, lóe vàng và rung màn hình
+        const c = DIEPHAM_TUNING.hienhoa;
+        sfx.roar();
+        this.fx.groundRing(e.x, e.y + 2, 1.6, 0xffc23a, 0, 0.95);
+        this.fx.goldSmoke(e.x, e.y, 1.2);
+        this.fx.sheetBurst(HERO_VFX_KEYS.diephamAwaken, 16, 15, e.x - e.facing * 10, e.y + 20, 460, {
+          ground: true,
+          blend: Phaser.BlendModes.SCREEN,
+        });
+        this.fx.groundRing(e.x, e.y + 2, 3.2, 0xffd76a, c.burstAt, 0.95);
+        this.time.delayedCall(c.burstAt, () => {
+          if (!this.sys.isActive()) return;
+          sfx.boom();
+          sfx.rumble();
+          if (!this.fx.reduced) this.cameras.main.flash(260, 255, 214, 120);
+          shakeScreen(this, SHAKE_PX.heavy, 180);
+        });
+      }
+      return;
+    }
+
     if (e.heroId === 'lubu') {
       if (e.slot === 1) {
         // Xích Thố Đột Kích: vệt thương đỏ rực xuyên tuyến + bụi lửa

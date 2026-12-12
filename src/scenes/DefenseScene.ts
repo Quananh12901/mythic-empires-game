@@ -14,6 +14,7 @@ import { WukongRig } from '../battle/WukongRig';
 import { civTroops, TROOP_DEFS } from '../config/army';
 import { textureFor } from '../config/buildings';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
+import { DIEPHAM_TUNING } from '../config/diepham';
 import { CIVS } from '../config/civilizations';
 import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD, type EnemyType } from '../config/defense';
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
@@ -660,7 +661,7 @@ export class DefenseScene extends Phaser.Scene {
       if (this.cmdState.state !== anim || (acting && this.cmdState.since !== c.actionStart)) {
         this.cmdState = { state: anim, since: acting ? c.actionStart : t };
       }
-      const sc = lead.heroId === 'lubu' ? LUBU_TUNING.scale.defense : CHUCUOI_TUNING.scale.defense;
+      const sc = lead.heroId === 'lubu' ? LUBU_TUNING.scale.defense : lead.heroId === 'diepham' ? DIEPHAM_TUNING.scale.defense : CHUCUOI_TUNING.scale.defense;
       this.shRig.update({
         tier: heroTierOf(lead.level, HEROES[lead.heroId]),
         anim,

@@ -90,5 +90,58 @@
       "anchorY": 286.0,
       "refHeight": 262.6
     }
+  },
+  "diepham": {
+    "tiers": {
+      "1": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 226.0
+      },
+      "2": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 226.0
+      },
+      "3": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 226.0
+      },
+      "4": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 228.0
+      },
+      "5": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 229.0
+      }
+    },
+    "skills": {
+      "fw": 300,
+      "fh": 300,
+      "anchorX": 146.0,
+      "anchorY": 286.0,
+      "refHeight": 226.0
+    },
+    "transform": {
+      "fw": 300,
+      "fh": 300,
+      "anchorX": 146.0,
+      "anchorY": 286.0,
+      "refHeight": 236.0
+    }
   }
 }

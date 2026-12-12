@@ -19,14 +19,18 @@ export type TroopId =
   | 'codahove'
   | 'thongockiem'
   | 'nguyetcungthu'
-  | 'tiennuquanghan';
+  | 'tiennuquanghan'
+  | 'thetuhophap'
+  | 'kiemtu'
+  | 'phusu'
+  | 'dansu';
 
 /** Chỉ số gốc ở cấp 1. Độc lập với tướng: lính mạnh lên nhờ cấp của chính nó. */
 export interface TroopBaseStats {
   hp: number;
   atk: number;
   def: number;
-  /** Máu hồi mỗi lần thi triển (Linh Hầu, Quân Sư, Tiên Nữ Quảng Hàn). */
+  /** Máu hồi mỗi lần thi triển (Linh Hầu, Quân Sư, Tiên Nữ Quảng Hàn, Đan Sư). */
   heal: number;
 }
 
@@ -317,6 +321,67 @@ export const TROOP_DEFS: readonly TroopDef[] = [
     role: 'Pháp sư & hồi máu',
     color: 0xb6fff4,
     base: { hp: 250, atk: 26, def: 11, heal: 36 },
+    summon: { gold: 85, knowledge: 1 },
+    guardShare: 0.2,
+    melee: false,
+    windupMs: 340,
+    actionMs: 620,
+    cooldownMs: 1650,
+  },
+  {
+    kind: 16,
+    id: 'thetuhophap',
+    civ: 'hoangco',
+    name: 'Thể Tu Hộ Pháp',
+    role: 'Đỡ đòn',
+    color: 0xd4a62a,
+    base: { hp: 660, atk: 24, def: 47, heal: 0 },
+    summon: { gold: 65, stone: 40 },
+    guardShare: 0.52,
+    taunt: true,
+    melee: true,
+    windupMs: 360,
+    actionMs: 600,
+    cooldownMs: 1450,
+  },
+  {
+    kind: 17,
+    id: 'kiemtu',
+    civ: 'hoangco',
+    name: 'Kiếm Tu',
+    role: 'Kiếm khí',
+    color: 0xf0d27a,
+    base: { hp: 300, atk: 33, def: 15, heal: 0 },
+    summon: { gold: 70, stone: 20 },
+    guardShare: 0.2,
+    melee: true,
+    windupMs: 250,
+    actionMs: 480,
+    cooldownMs: 740,
+  },
+  {
+    kind: 18,
+    id: 'phusu',
+    civ: 'hoangco',
+    name: 'Phù Sư',
+    role: 'Phóng bùa',
+    color: 0xffb347,
+    base: { hp: 230, atk: 40, def: 9, heal: 0 },
+    summon: { gold: 75, stone: 30 },
+    guardShare: 0.2,
+    melee: false,
+    windupMs: 330,
+    actionMs: 600,
+    cooldownMs: 1320,
+  },
+  {
+    kind: 19,
+    id: 'dansu',
+    civ: 'hoangco',
+    name: 'Đan Sư',
+    role: 'Luyện đan hồi máu',
+    color: 0xffe08a,
+    base: { hp: 255, atk: 24, def: 12, heal: 37 },
     summon: { gold: 85, knowledge: 1 },
     guardShare: 0.2,
     melee: false,

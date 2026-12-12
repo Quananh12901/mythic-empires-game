@@ -10,7 +10,7 @@
 
 import type { CivId } from './civilizations';
 
-export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi';
+export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi' | 'diepham';
 export type SkillKind = 'basic' | 'auto' | 'mobility' | 'shield' | 'passive' | 'active' | 'ultimate' | 'transform';
 
 export interface SkillDef {
@@ -70,6 +70,7 @@ const KAEL_DIR = 'assets/heroes/kael';
 const WUKONG_DIR = 'assets/heroes/wukong';
 const LUBU_DIR = 'assets/heroes/lubu';
 const CHUCUOI_DIR = 'assets/heroes/chucuoi';
+const DIEPHAM_DIR = 'assets/heroes/diepham';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   kael: {
@@ -333,6 +334,73 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'passive',
         icon: `${CHUCUOI_DIR}/skill_quanghan.webp`,
         description: 'Nội tại thức tỉnh. Gây thêm 22% sát thương lên mục tiêu đang bị làm chậm hoặc nằm trong Lãnh Địa Mặt Trăng.',
+      },
+    ],
+  },
+  diepham: {
+    id: 'diepham',
+    name: 'Diệp Phàm',
+    title: 'Hoang Cổ Thánh Thể',
+    epithet: 'Thánh Thể Nghịch Thiên',
+    rarity: 'Thần Thoại',
+    role: 'Thánh Thể cận chiến',
+    civ: 'hoangco',
+    personality: 'Kiên định, trầm tĩnh, càng đánh càng mạnh',
+    tierNames: ['Phàm Thể', 'Khổ Hải', 'Thánh Thể Tiểu Thành', 'Thánh Thể Đại Thành', 'Hoang Cổ Thánh Thể'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    base: { hp: 1260, atk: 90, def: 33, attackInterval: 720, moveSpeed: 172, range: 88 },
+    portrait: (tier) => `${DIEPHAM_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    artTiers: [1, 2, 3, 4, 5],
+    lore: 'Tu sĩ mang thể chất cổ xưa bị trời đất phong ấn. Không thần binh, chỉ dựa vào đôi quyền và thân thể luyện đến cứng như thần kim. Khi máu vàng sôi trào, bóng thánh nhân hiện sau lưng và thân thể hoá Hoang Cổ Thánh Thể.',
+    skills: [
+      {
+        id: 'thanhthequyen',
+        name: 'Thánh Thể Quyền',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${DIEPHAM_DIR}/skill_thanhthequyen.webp`,
+        description: 'Đánh thường là chuỗi 3 đấm luân phiên hai tay. Cú thứ 3 nặng tay và đẩy lùi kẻ địch.',
+      },
+      {
+        id: 'hanhtubi',
+        name: 'Hành Tự Bí',
+        unlockLevel: 10,
+        kind: 'mobility',
+        icon: `${DIEPHAM_DIR}/skill_hanhtubi.webp`,
+        description: 'Chiêu 1 chủ động. Lướt chớp nhoáng xuyên qua hàng địch, gây sát thương cho mọi kẻ trên đường. Hồi chiêu 5 giây.',
+      },
+      {
+        id: 'khihuyet',
+        name: 'Khí Huyết Như Long',
+        unlockLevel: 21,
+        kind: 'passive',
+        icon: `${DIEPHAM_DIR}/skill_khihuyet.webp`,
+        description: 'Nội tại. Khi máu dưới 50%, mỗi đòn đánh hồi máu bằng 15% sát thương gây ra.',
+      },
+      {
+        id: 'lucdao',
+        name: 'Lục Đạo Luân Hồi Quyền',
+        unlockLevel: 41,
+        kind: 'active',
+        icon: `${DIEPHAM_DIR}/skill_lucdao.webp`,
+        description: 'Chiêu 2 chủ động. Đứng tại chỗ tung 6 cú đấm liên tiếp, mỗi cú bắn vòng xoáy năng lượng về phía trước. Cú cuối gộp thành luân bàn lớn nổ tung, hất tung và làm choáng 1 giây. Hồi chiêu 8 giây.',
+      },
+      {
+        id: 'kimhuyet',
+        name: 'Kim Huyết Bất Diệt',
+        unlockLevel: 61,
+        kind: 'shield',
+        icon: `${DIEPHAM_DIR}/skill_kimhuyet.webp`,
+        description: 'Nội tại. Mỗi trận một lần, khi gục thì máu vàng sôi trào, đứng dậy với 30% máu.',
+      },
+      {
+        id: 'hienhoa',
+        name: 'Hoang Cổ Thánh Thể Hiển Hóa',
+        unlockLevel: 81,
+        kind: 'transform',
+        icon: `${DIEPHAM_DIR}/skill_hienhoa.webp`,
+        description: 'Phím 3 biến hình, bấm lại để trở về. Da hiện vân vàng, bóng thánh nhân khổng lồ hiện sau lưng. Khi biến hình: to gấp 1,4 lần, thêm 60% sát thương, thêm 40% phòng thủ, tốn 1 năng lượng mỗi giây (không hồi năng lượng trong lúc này, hết năng lượng thì tự trở về), và đổi sang bộ chiêu Thánh Thể: mỗi cú đấm phóng sóng vàng, phím 1 Thánh Hư Đạp Bộ, phím 2 Lục Đạo Thánh Quyền Lâm.',
       },
     ],
   },

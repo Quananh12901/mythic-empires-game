@@ -181,7 +181,9 @@ export function openHeroes(focus?: HeroId): void {
           ? h('p.hall-note', {}, `Đại Náo Thiên Cung gọi ${WUKONG_TUNING.dainao.count} phân thân ở lại ${WUKONG_TUNING.dainao.life / 1000} giây. Phân thân không bị đánh trúng và tan thành khói vàng khi hết giờ.`)
           : selected === 'lubu'
             ? h('p.hall-note', {}, 'Trong đấu trường, Lữ Bố có đủ 3 kỹ năng bấm chủ động (phím 1, 2, 3): Xích Thố Đột Kích đẩy lùi, Bá Vương Trảm thiêu đốt và Ma Thần Giáng Thế làm choáng diện rộng.')
-            : h('p.hall-note', {}, 'Trong đấu trường, Chú Cuội bấm chủ động 3 kỹ năng (phím 1, 2, 3). Tuyệt kỹ Cây Đa Lên Trăng đưa cả chiến trường lên Lãnh Địa Mặt Trăng trong 6 giây.'),
+            : selected === 'diepham'
+              ? h('p.hall-note', {}, 'Trong đấu trường, Diệp Phàm bấm chủ động 3 kỹ năng (phím 1, 2, 3). Phím 3 bật dạng Hoang Cổ Thánh Thể (tốn 1 năng lượng mỗi giây, hết thì tự trở về, có bộ chiêu riêng), bấm lại để trở về hình người.')
+              : h('p.hall-note', {}, 'Trong đấu trường, Chú Cuội bấm chủ động 3 kỹ năng (phím 1, 2, 3). Tuyệt kỹ Cây Đa Lên Trăng đưa cả chiến trường lên Lãnh Địa Mặt Trăng trong 6 giây.'),
     );
 
     // Các bậc thức tỉnh

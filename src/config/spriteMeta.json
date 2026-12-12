@@ -951,5 +951,75 @@
       764
     ],
     "file": "forge_t1.webp"
+  },
+  "hoangco_townhall_t1": {
+    "width": 398,
+    "height": 304,
+    "anchorX": 200.1,
+    "anchorY": 301.0,
+    "baseWidth": 393.0,
+    "sheetBox": [
+      33,
+      139,
+      829,
+      748
+    ],
+    "file": "hoangco_townhall_t1.webp"
+  },
+  "hoangco_townhall_t2": {
+    "width": 398,
+    "height": 304,
+    "anchorX": 200.4,
+    "anchorY": 295.0,
+    "baseWidth": 377.0,
+    "sheetBox": [
+      854,
+      152,
+      1651,
+      761
+    ],
+    "file": "hoangco_townhall_t2.webp"
+  },
+  "hoangco_townhall_t3": {
+    "width": 417,
+    "height": 311,
+    "anchorX": 217.7,
+    "anchorY": 308.0,
+    "baseWidth": 394.0,
+    "sheetBox": [
+      1639,
+      126,
+      2473,
+      748
+    ],
+    "file": "hoangco_townhall_t3.webp"
+  },
+  "hoangco_townhall_t4": {
+    "width": 425,
+    "height": 364,
+    "anchorX": 215.5,
+    "anchorY": 361.0,
+    "baseWidth": 417.0,
+    "sheetBox": [
+      0,
+      870,
+      850,
+      1599
+    ],
+    "file": "hoangco_townhall_t4.webp"
+  },
+  "hoangco_townhall_t5": {
+    "width": 431,
+    "height": 418,
+    "anchorX": 211.7,
+    "anchorY": 415.0,
+    "baseWidth": 420.0,
+    "sheetBox": [
+      859,
+      765,
+      1721,
+      1600
+    ],
+    "file": "hoangco_townhall_t5.webp"
   }
 }

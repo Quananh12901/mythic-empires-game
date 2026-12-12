@@ -17,6 +17,7 @@
     "scenery": "python tools/extract_scenery.py",
     "forest": "python tools/extract_forest.py",
     "civpacks": "python tools/extract_civ_packs.py",
+    "diepham": "python tools/apply_redrawn_heroes.py diepham && python tools/extract_diepham.py",
     "lava": "python tools/extract_lava.py",
     "apply-redrawn": "python tools/apply_redrawn_heroes.py && python tools/extract_civ_packs.py --heroes-only"
   },

@@ -3,7 +3,7 @@
  * Thêm nền văn minh mới: thêm mục vào CIVS, gán `civ` cho tướng trong heroes.ts và cho lính trong army.ts.
  */
 
-export type CivId = 'hoaquason' | 'longtoc' | 'tamquoc' | 'nguyettoc';
+export type CivId = 'hoaquason' | 'longtoc' | 'tamquoc' | 'nguyettoc' | 'hoangco';
 
 export interface CivDef {
   id: CivId;
@@ -56,7 +56,16 @@ export const CIVS: Record<CivId, CivDef> = {
     color: '#4fd1c5',
     townhallPrefix: 'nguyettoc_townhall',
   },
+  hoangco: {
+    id: 'hoangco',
+    name: 'Thánh Địa Hoang Cổ',
+    motto: 'Tu sĩ luyện thân thành thánh, phá giới nghịch thiên.',
+    troopName: 'Tu sĩ',
+    troopResource: 'stone',
+    color: '#d4a62a',
+    townhallPrefix: 'hoangco_townhall',
+  },
 };
 
 /** Thứ tự hiện các nền văn minh trên giao diện. */
-export const CIV_ORDER: CivId[] = ['hoaquason', 'longtoc', 'tamquoc', 'nguyettoc'];
+export const CIV_ORDER: CivId[] = ['hoaquason', 'longtoc', 'tamquoc', 'nguyettoc', 'hoangco'];

@@ -1,5 +1,6 @@
 import { MAX_TROOPS, SUMMON_COOLDOWN_MS, TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
+import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
@@ -45,7 +46,14 @@ export type ActionKind =
   | 'chucuoiBasic'
   | 'chucuoiSkill1'
   | 'chucuoiSkill2'
-  | 'chucuoiSkill3';
+  | 'chucuoiSkill3'
+  | 'diephamBasic'
+  | 'diephamSkill1'
+  | 'diephamSkill2'
+  | 'diephamSkill3'
+  | 'diephamStomp'
+  | 'diephamFists'
+  | 'diephamRevert';
 /** Loại đòn của Ngộ Không. */
 export type WukongHitKind = 'staff' | 'cloud' | 'spin' | 'slam' | 'havoc';
 /** Loại đòn của Lữ Bố và Chú Cuội. */
@@ -59,7 +67,16 @@ export type SheetHeroHitKind =
   | 'chucuoiSkill1'
   | 'chucuoiSkill2'
   | 'chucuoiSkill3'
-  | 'moonDot';
+  | 'moonDot'
+  | 'diephamBasic'
+  | 'diephamHeavy'
+  | 'diephamSkill1'
+  | 'diephamSkill2'
+  | 'diephamFinal'
+  | 'diephamSkill3'
+  | 'diephamSplash'
+  | 'diephamStomp'
+  | 'diephamFist';
 export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | WukongHitKind | SheetHeroHitKind;
 
 export interface CloudMove {
@@ -77,6 +94,8 @@ export interface DashMove {
   toY: number;
   startOffset: number;
   endOffset: number;
+  /** Lùi lấy đà bao nhiêu px (ngược hướng lao) trước startOffset rồi mới lao tới. */
+  windBack?: number;
 }
 
 export interface UnitAction {
@@ -160,8 +179,13 @@ export interface Unit {
   slowedUntil: number;
   /** Tăng tốc độ di chuyển tới lúc này (Nguyệt Ảnh Lướt). */
   hasteUntil: number;
-  /** Đếm đòn đánh thường (Hơi Thở Cây Đa). */
+  /** Đếm đòn đánh thường (Hơi Thở Cây Đa, chuỗi 3 đấm của Diệp Phàm). */
   basicSwings: number;
+  /** Diệp Phàm: dạng Hoang Cổ Thánh Thể Hiển Hóa còn tới lúc này. */
+  /** Diệp Phàm đang ở dạng Thánh Thể (công tắc, không có hạn giờ). */
+  saint: boolean;
+  /** Diệp Phàm: đã dùng Kim Huyết Bất Diệt trong trận này. */
+  reviveUsed: boolean;
   /** Kỹ năng boss: mốc dùng lại được của từng kỹ năng, và mốc sớm nhất cho kỹ năng kế tiếp. */
   skillReady: Record<string, number>;
   nextSkill: number;
@@ -179,6 +203,12 @@ export type BattleEvent =
   | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; slot: 1 | 2 | 3; x: number; y: number; toX: number; toY: number; facing: 1 | -1 }
   | { type: 'moonDomain'; t: number; on: boolean; duration: number }
   | { type: 'heroHeal'; t: number; unit: number; amount: number }
+  /** Diệp Phàm bật hoặc tắt dạng Thánh Thể (công tắc như Long Hóa). */
+  | { type: 'saint'; t: number; unit: number; on: boolean }
+  /** Chiêu dạng Thánh Thể của Diệp Phàm: sóng đấm, hố vàng, nắm đấm vàng rơi. */
+  | { type: 'saintFx'; t: number; unit: number; fx: 'wave' | 'leap' | 'crater' | 'call' | 'fist'; x: number; y: number; toX: number; facing: 1 | -1; delay: number }
+  /** Kim Huyết Bất Diệt: tướng gục rồi đứng dậy. */
+  | { type: 'revive'; t: number; unit: number; hp: number }
   | { type: 'death'; t: number; unit: number }
   | { type: 'enemySkill'; t: number; unit: number; skill: ForestSkillId; targetId?: number }
   | { type: 'enemySkillHit'; t: number; unit: number; skill: ForestSkillId; points: { x: number; y: number }[]; tick: number }
@@ -451,7 +481,25 @@ export class BattleSim {
 
   /** Tướng dùng bộ 3 kỹ năng bấm chủ động (Lữ Bố, Chú Cuội). */
   get isTriSkillHero(): boolean {
-    return this.heroId === 'lubu' || this.heroId === 'chucuoi';
+    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham';
+  }
+
+  /** Diệp Phàm đang ở dạng Hoang Cổ Thánh Thể Hiển Hóa. */
+  isSaint(u: Unit = this.hero): boolean {
+    return !this.ended && u.alive && u.saint;
+  }
+
+  /** Mã 3 kỹ năng bấm của tướng dùng bộ 3 chiêu. */
+  private triSkillIds(): [string, string, string] {
+    if (this.heroId === 'lubu') return ['xichtho', 'bavuong', 'mathan'];
+    // Dạng Thánh Thể dùng chung mốc mở khoá của chiêu 3 (đã biến hình được thì dùng được cả bộ chiêu Thánh Thể).
+    if (this.heroId === 'diepham') return this.isSaint() ? ['hienhoa', 'hienhoa', 'hienhoa'] : ['hanhtubi', 'lucdao', 'hienhoa'];
+    return ['nguyetanh', 'tramcanhda', 'caydalentrang'];
+  }
+
+  private unlockText(skillId: string): string {
+    const sk = HEROES[this.heroId].skills.find((k) => k.id === skillId);
+    return `Mở ở cấp ${sk?.unlockLevel ?? '?'}`;
   }
 
   /** Lãnh Địa Mặt Trăng đang phủ chiến trường. */
@@ -467,7 +515,13 @@ export class BattleSim {
       k === 'lubuSkill3' ||
       k === 'chucuoiSkill1' ||
       k === 'chucuoiSkill2' ||
-      k === 'chucuoiSkill3'
+      k === 'chucuoiSkill3' ||
+      k === 'diephamSkill1' ||
+      k === 'diephamSkill2' ||
+      k === 'diephamSkill3' ||
+      k === 'diephamStomp' ||
+      k === 'diephamFists' ||
+      k === 'diephamRevert'
     );
   }
 
@@ -476,11 +530,10 @@ export class BattleSim {
     const h = this.hero;
     if (!this.isTriSkillHero) return { ok: false, reason: 'Không hỗ trợ' };
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    const id = this.heroId === 'lubu' ? 'xichtho' : 'nguyetanh';
-    if (!this.can(h.level, id)) return { ok: false, reason: 'Mở ở cấp 10' };
+    const id = this.triSkillIds()[0];
+    if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     if (this.busyWithHeroSkill() || this.time < h.stunnedUntil) return { ok: false, reason: 'Đang thi triển' };
-    if (id === 'xichtho' && this.time < h.rootedUntil) return { ok: false, reason: 'Đang bị trói chân' };
-    if (id === 'nguyetanh' && this.time < h.rootedUntil) return { ok: false, reason: 'Đang bị trói chân' };
+    if (this.time < h.rootedUntil) return { ok: false, reason: 'Đang bị trói chân' };
     if (this.time < h.cooldowns.skill1) return { ok: false, reason: 'Đang hồi chiêu' };
     return { ok: true };
   }
@@ -490,8 +543,8 @@ export class BattleSim {
     const h = this.hero;
     if (!this.isTriSkillHero) return { ok: false, reason: 'Không hỗ trợ' };
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    const id = this.heroId === 'lubu' ? 'bavuong' : 'tramcanhda';
-    if (!this.can(h.level, id)) return { ok: false, reason: 'Mở ở cấp 21' };
+    const id = this.triSkillIds()[1];
+    if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     if (this.busyWithHeroSkill() || this.time < h.stunnedUntil) return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.skill2) return { ok: false, reason: 'Đang hồi chiêu' };
     return { ok: true };
@@ -502,16 +555,26 @@ export class BattleSim {
     const h = this.hero;
     if (!this.isTriSkillHero) return { ok: false, reason: 'Không hỗ trợ' };
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    const isLb = this.heroId === 'lubu';
-    const id = isLb ? 'mathan' : 'caydalentrang';
-    const cost = isLb ? LUBU_TUNING.mathan.cost : CHUCUOI_TUNING.caydalentrang.cost;
-    if (!this.can(h.level, id)) return { ok: false, reason: 'Mở ở cấp 61' };
-    if (h.action?.kind === 'lubuSkill3' || h.action?.kind === 'chucuoiSkill3' || this.time < h.stunnedUntil) {
+    const id = this.triSkillIds()[2];
+    const cost = this.skill3Cost();
+    if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
+    const k = h.action?.kind;
+    if (k === 'lubuSkill3' || k === 'chucuoiSkill3' || k === 'diephamSkill3' || k === 'diephamRevert' || this.time < h.stunnedUntil) {
       return { ok: false, reason: 'Đang thi triển' };
     }
+    // Diệp Phàm: phím 3 là công tắc, đang tung chiêu Thánh Thể thì chờ chiêu xong mới trở về.
+    if (this.heroId === 'diepham' && (k === 'diephamStomp' || k === 'diephamFists')) return { ok: false, reason: 'Đang thi triển' };
+    if (this.heroId === 'diepham' && !this.isSaint(h) && h.energy < DIEPHAM_TUNING.hienhoa.minEnergy) return { ok: false, reason: 'Hết năng lượng' };
     if (this.time < h.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
     if (h.energy < cost) return { ok: false, reason: `Cần ${cost} năng lượng` };
     return { ok: true };
+  }
+
+  /** Năng lượng cần cho chiêu 3 (Diệp Phàm không trừ một lần mà tốn dần mỗi giây khi biến hình). */
+  skill3Cost(): number {
+    if (this.heroId === 'lubu') return LUBU_TUNING.mathan.cost;
+    if (this.heroId === 'diepham') return 0;
+    return CHUCUOI_TUNING.caydalentrang.cost;
   }
 
   requestSkill1(): boolean {
@@ -639,6 +702,8 @@ export class BattleSim {
       slowedUntil: 0,
       hasteUntil: 0,
       basicSwings: 0,
+      saint: false,
+      reviveUsed: false,
       skillReady: {},
       nextSkill: 0,
     };
@@ -679,7 +744,7 @@ export class BattleSim {
   }
 
   private reach(u: Unit): number {
-    return u.range * (u.dragon ? 1.35 : 1);
+    return u.range * (u.dragon ? 1.35 : this.isSaint(u) ? 1.2 : 1);
   }
 
   private attackSpeed(u: Unit): number {
@@ -882,13 +947,23 @@ export class BattleSim {
     const h = this.hero;
     if (h.alive) {
       const regen = SKILL_TUNING.energy.perSecond * (this.trial ? TRIAL_ENERGY_MULT : 1);
-      h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + (regen * dt) / 1000);
+      if (h.saint) {
+        // Dạng Thánh Thể: không tự hồi năng lượng mà tốn dần; hết thì tự trở về hình người.
+        h.energy = Math.max(0, h.energy - (DIEPHAM_TUNING.hienhoa.energyPerSec * dt) / 1000);
+        if (h.energy <= 0) this.saintOutOfEnergy();
+      } else {
+        h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + (regen * dt) / 1000);
+      }
       this.autoShield();
       if (this.pending.skill3) {
         this.pending.skill3 = false;
         if (this.canSkill3().ok) {
           if (this.heroId === 'lubu') this.startLubuSkill3();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill3();
+          else if (this.heroId === 'diepham') {
+            if (this.isSaint(h)) this.startDiephamRevert();
+            else this.startDiephamSkill3();
+          }
         }
       }
       if (this.pending.skill2) {
@@ -896,6 +971,10 @@ export class BattleSim {
         if (this.canSkill2().ok) {
           if (this.heroId === 'lubu') this.startLubuSkill2();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill2();
+          else if (this.heroId === 'diepham') {
+            if (this.isSaint(h)) this.startDiephamFists();
+            else this.startDiephamSkill2();
+          }
         }
       }
       if (this.pending.skill1) {
@@ -903,6 +982,10 @@ export class BattleSim {
         if (this.canSkill1().ok) {
           if (this.heroId === 'lubu') this.startLubuSkill1();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill1();
+          else if (this.heroId === 'diepham') {
+            if (this.isSaint(h)) this.startDiephamStomp();
+            else this.startDiephamSkill1();
+          }
         }
       }
       if (this.pending.transform) {
@@ -919,6 +1002,10 @@ export class BattleSim {
           if (this.isWukong) this.startPhanThan();
           else if (this.heroId === 'lubu') this.startLubuSkill3();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill3();
+          else if (this.heroId === 'diepham') {
+            if (this.isSaint(h)) this.startDiephamRevert();
+            else this.startDiephamSkill3();
+          }
           else this.startUltimate();
         }
       }
@@ -1075,6 +1162,8 @@ export class BattleSim {
           // Đối thủ không được đứng đè hay đi xuyên qua tướng: giữ khoảng cách ngang tối thiểu, chỉ đẩy đối thủ.
           const hero = a.team === 'hero' ? a : b;
           const foe = hero === a ? b : a;
+          // Hành Tự Bí lướt xuyên qua hàng địch: không đẩy địch theo trong lúc lướt.
+          if (hero.action?.kind === 'diephamSkill1' && hero.action.dash && this.time < hero.action.start + hero.action.dash.endOffset) continue;
           // 58 vẫn nhỏ hơn tầm đánh của đối thủ (68 - 4), nên đối thủ vẫn đánh tới được, kể cả khi tướng hóa rồng.
           const gap = 58;
           const dxh = foe.x - hero.x;
@@ -1118,6 +1207,10 @@ export class BattleSim {
     }
     if (this.heroId === 'chucuoi') {
       if (this.time >= h.nextAttack) this.startChucuoiBasic(h, target);
+      return;
+    }
+    if (this.heroId === 'diepham') {
+      if (this.time >= h.nextAttack) this.startDiephamBasic(h, target);
       return;
     }
     if (this.can(h.level, 'bachliet') && this.time >= h.cooldowns.combo) {
@@ -1266,8 +1359,13 @@ export class BattleSim {
   // ------------------------------------------------------------ Lữ Bố & Chú Cuội
 
   private dashPosition(u: Unit, d: DashMove, elapsed: number): void {
+    const back = d.windBack ?? 0;
+    const dir = Math.sign(d.toX - d.fromX) || u.facing;
+    const startX = d.fromX - dir * back;
     if (elapsed <= d.startOffset) {
-      u.x = d.fromX;
+      // Lùi lấy đà (nếu có), giảm tốc dần ở cuối pha.
+      const k = back > 0 ? 1 - Math.pow(1 - Math.min(1, elapsed / Math.max(1, d.startOffset)), 2) : 0;
+      u.x = d.fromX - dir * back * k;
       u.y = d.fromY;
       return;
     }
@@ -1278,7 +1376,7 @@ export class BattleSim {
     }
     const raw = (elapsed - d.startOffset) / Math.max(1, d.endOffset - d.startOffset);
     const e = 1 - Math.pow(1 - raw, 2.4);
-    u.x = d.fromX + (d.toX - d.fromX) * e;
+    u.x = startX + (d.toX - startX) * e;
     u.y = d.fromY + (d.toY - d.fromY) * e;
   }
 
@@ -1405,6 +1503,282 @@ export class BattleSim {
         }
       }
     });
+  }
+
+  // ------------------------------------------------------------ Diệp Phàm
+
+  /** Thánh Thể Quyền: chuỗi 3 đấm luân phiên hai tay, đòn 3 nặng và đẩy lùi. Ở dạng Thánh Thể mỗi cú có sóng vàng đánh lan. */
+  private startDiephamBasic(h: Unit, target: Unit): void {
+    const t = DIEPHAM_TUNING.basic;
+    const step = h.basicSwings % 3;
+    h.basicSwings++;
+    const heavy = step === 2;
+    const dur = heavy ? t.heavyDuration : t.duration;
+    const hitAt = heavy ? t.heavyHitAt : t.hitAt;
+    const a = this.beginAction(h, 'diephamBasic', dur, target.id, step === 0 ? 'L' : 'R');
+    if (heavy) {
+      // Cú 3: lùi lấy đà rồi bật người lao tới, dừng ngay trước mục tiêu.
+      this.face(h, target.x - h.x, 1);
+      const stopX = target.x - h.facing * Math.min(h.range * 0.72, 64);
+      const dist = Math.max(0, Math.min(t.lungeMax, (stopX - h.x) * h.facing));
+      const toX = Math.min(ARENA.width - 44, Math.max(44, h.x + h.facing * dist));
+      a.dash = { fromX: h.x, fromY: h.y, toX, toY: h.y, startOffset: t.backEnd, endOffset: t.heavyHitAt - 20, windBack: t.backPx };
+    }
+    // Khung hình biết đòn thứ mấy qua basicSwings (đã tăng ở trên).
+    h.nextAttack = this.time + (heavy ? h.attackInterval * 1.25 : h.attackInterval * 0.78) / this.attackSpeed(h);
+    this.schedule(a.start + hitAt, a.token, () => {
+      const tgt = this.resolveTarget(h, a);
+      if (!tgt) {
+        this.emit({ type: 'whiff', t: this.time, attacker: h.id, kind: heavy ? 'cross' : 'jab' });
+        return;
+      }
+      this.dealDamage(h, tgt, t.mults[step], heavy ? 'diephamHeavy' : 'diephamBasic', step === 0 ? 'L' : 'R', step);
+      if (heavy && tgt.alive && !this.isBoss(tgt)) {
+        tgt.x = Math.min(ARENA.width - this.edge(tgt), Math.max(this.edge(tgt), tgt.x + h.facing * t.knockbackPx));
+      }
+      if (this.isSaint(h)) {
+        // Thánh Quyền Băng Thiên: sóng vàng bay tiếp về phía trước, trúng mọi địch khác trên đường.
+        const w = DIEPHAM_TUNING.bangthien;
+        const fromX = h.x + h.facing * 40;
+        const toX = Math.min(ARENA.width - 20, Math.max(20, fromX + h.facing * w.waveRange));
+        this.emit({ type: 'saintFx', t: this.time, unit: h.id, fx: 'wave', x: fromX, y: h.y, toX, facing: h.facing, delay: 0 });
+        for (const e of this.foes(h)) {
+          if (e === tgt) continue;
+          const dx = (e.x - fromX) * h.facing;
+          if (dx >= -30 && dx <= w.waveRange && Math.abs(e.y - h.y) <= w.waveHalfY) this.dealDamage(h, e, w.waveMult, 'diephamSplash');
+        }
+      }
+    });
+  }
+
+  /** Chiêu 1: Hành Tự Bí — lướt chớp xuyên hàng địch, trúng mọi kẻ trên đường. */
+  private startDiephamSkill1(): void {
+    const h = this.hero;
+    const c = DIEPHAM_TUNING.hanhtubi;
+    const target = this.nearest(h);
+    if (target) this.face(h, target.x - h.x, 1);
+    const fromX = h.x;
+    const fromY = h.y;
+    const toX = Math.min(ARENA.width - 44, Math.max(44, fromX + h.facing * c.dashDist));
+    const toY = target ? Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, fromY + Math.max(-60, Math.min(60, target.y - fromY)))) : fromY;
+
+    h.cooldowns.skill1 = this.time + c.cooldown;
+    const a = this.beginAction(h, 'diephamSkill1', c.duration, target?.id);
+    a.dash = { fromX, fromY, toX, toY, startOffset: c.dashStart, endOffset: c.dashEnd };
+    h.dodgeFrom = a.start + c.dashStart;
+    h.dodgeUntil = a.start + c.dashEnd;
+    h.nextAttack = a.end + 60;
+    this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'diepham', slot: 1, x: fromX, y: fromY, toX, toY, facing: h.facing });
+
+    this.schedule(a.start + c.hitAt, a.token, () => {
+      const minX = Math.min(fromX, toX) - 30;
+      const maxX = Math.max(fromX, toX) + 40;
+      const midY = (fromY + toY) * 0.5;
+      let hitAny = false;
+      for (const e of this.foes(h)) {
+        if (e.x >= minX && e.x <= maxX && Math.abs(e.y - midY) <= c.corridorHalfY) {
+          hitAny = true;
+          this.dealDamage(h, e, c.mult, 'diephamSkill1');
+        }
+      }
+      if (hitAny) h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + c.energyGain);
+    });
+  }
+
+  /** Chiêu 2: Lục Đạo Luân Hồi Quyền — 6 cú đấm tại chỗ, cú cuối luân bàn lớn hất tung và choáng. */
+  private startDiephamSkill2(): void {
+    const h = this.hero;
+    const c = DIEPHAM_TUNING.lucdao;
+    const target = this.nearest(h);
+    if (target) this.face(h, target.x - h.x, 1);
+
+    h.cooldowns.skill2 = this.time + c.cooldown;
+    const a = this.beginAction(h, 'diephamSkill2', c.duration, target?.id);
+    h.nextAttack = a.end + 80;
+    const endX = Math.min(ARENA.width - 30, Math.max(30, h.x + h.facing * c.range));
+    this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'diepham', slot: 2, x: h.x, y: h.y, toX: endX, toY: h.y, facing: h.facing });
+
+    const last = c.punchTimes.length - 1;
+    c.punchTimes.forEach((at, i) => {
+      this.schedule(a.start + at, a.token, () => {
+        let hitAny = false;
+        if (i < last) {
+          for (const e of this.foes(h)) {
+            const dx = (e.x - h.x) * h.facing;
+            if (dx >= -20 && dx <= c.range && Math.abs(e.y - h.y) <= c.halfY) {
+              hitAny = true;
+              this.dealDamage(h, e, c.smallMult, 'diephamSkill2', i % 2 === 0 ? 'L' : 'R', i);
+            }
+          }
+        } else {
+          // Luân bàn lớn nổ ở mục tiêu gần nhất phía trước (hoặc giữa tầm đánh).
+          const front = this.foes(h).filter((e) => (e.x - h.x) * h.facing >= -20 && (e.x - h.x) * h.facing <= c.range && Math.abs(e.y - h.y) <= c.halfY);
+          front.sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x));
+          const cx = front[0]?.x ?? h.x + h.facing * c.range * 0.5;
+          const cy = front[0]?.y ?? h.y;
+          for (const e of this.foes(h)) {
+            if (Math.hypot(e.x - cx, (e.y - cy) * 2) <= c.finalRadius) {
+              hitAny = true;
+              this.dealDamage(h, e, c.finalMult, 'diephamFinal', 'R', i);
+              if (e.alive) {
+                e.stunnedUntil = Math.max(e.stunnedUntil, this.time + c.stunMs);
+                if (!this.isBoss(e)) e.x = Math.min(ARENA.width - this.edge(e), Math.max(this.edge(e), e.x + h.facing * c.launchPx));
+                if (e.action) {
+                  this.cancelToken(e.action.token);
+                  e.action = null;
+                }
+                this.setMoving(e, false);
+              }
+            }
+          }
+        }
+        if (hitAny && i === last) h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + c.energyGain);
+      });
+    });
+  }
+
+  /** Chiêu 3: Hoang Cổ Thánh Thể Hiển Hóa — khựng tụ khí, bùng sóng vàng, rồi ở dạng Thánh Thể tới khi bấm lại phím 3. */
+  private startDiephamSkill3(): void {
+    const h = this.hero;
+    const c = DIEPHAM_TUNING.hienhoa;
+    const target = this.nearest(h);
+    if (target) this.face(h, target.x - h.x, 1);
+
+    h.cooldowns.ultimate = this.time + c.cooldown;
+    const a = this.beginAction(h, 'diephamSkill3', c.castDuration, target?.id);
+    h.dodgeFrom = a.start;
+    h.dodgeUntil = a.end;
+    h.nextAttack = a.end + 60;
+    this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'diepham', slot: 3, x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });
+
+    this.schedule(a.start + c.burstAt, a.token, () => {
+      h.saint = true;
+      h.scale = c.sizeMult;
+      h.cooldowns.skill1 = Math.min(h.cooldowns.skill1, this.time);
+      h.cooldowns.skill2 = Math.min(h.cooldowns.skill2, this.time);
+      this.emit({ type: 'saint', t: this.time, unit: h.id, on: true });
+      for (const e of this.foes(h)) {
+        if (this.dist(h, e) <= c.burstRadius) {
+          this.dealDamage(h, e, c.burstMult, 'diephamSkill3');
+          if (e.alive && !this.isBoss(e)) {
+            const dir = e.x >= h.x ? 1 : -1;
+            e.x = Math.min(ARENA.width - this.edge(e), Math.max(this.edge(e), e.x + dir * c.knockbackPx));
+          }
+        }
+      }
+    });
+  }
+
+  /** Hết năng lượng ở dạng Thánh Thể: chờ chiêu đang tung xong rồi tự trở về hình người. */
+  private saintOutOfEnergy(): void {
+    const h = this.hero;
+    const k = h.action?.kind;
+    if (k === 'diephamRevert' || k === 'diephamStomp' || k === 'diephamFists' || this.time < h.stunnedUntil) return;
+    this.startDiephamRevert();
+  }
+
+  /** Phím 3 lúc đang là Thánh Thể: hào quang tan dần rồi trở lại hình người. */
+  private startDiephamRevert(): void {
+    const h = this.hero;
+    const c = DIEPHAM_TUNING.hienhoa;
+    h.cooldowns.ultimate = this.time + c.cooldown;
+    const a = this.beginAction(h, 'diephamRevert', c.revertDuration);
+    h.nextAttack = Math.max(h.nextAttack, a.end + 40);
+    this.schedule(a.end - 1, a.token, () => this.endSaint());
+  }
+
+  /** Phím 1 dạng Thánh Thể: Thánh Hư Đạp Bộ — bật lên, dậm xuống chỗ đông địch nhất, hố vàng gây choáng. */
+  private startDiephamStomp(): void {
+    const h = this.hero;
+    const c = DIEPHAM_TUNING.thanhhu;
+    // Chọn điểm đáp: kẻ địch có nhiều đồng đội đứng quanh nhất, trong tầm nhảy.
+    const foes = this.foes(h).filter((e) => Math.hypot(e.x - h.x, e.y - h.y) <= c.reach);
+    let best: Unit | null = null;
+    let bestCount = -1;
+    for (const e of foes) {
+      const n = foes.filter((o) => Math.hypot(o.x - e.x, (o.y - e.y) * 2) <= c.clusterRadius).length;
+      if (n > bestCount || (n === bestCount && best && this.dist(h, e) < this.dist(h, best))) {
+        best = e;
+        bestCount = n;
+      }
+    }
+    const fromX = h.x;
+    const fromY = h.y;
+    let toX = best ? best.x - Math.sign(best.x - h.x || h.facing) * 30 : h.x + h.facing * 160;
+    toX = Math.min(ARENA.width - 44, Math.max(44, toX));
+    const toY = best ? Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, best.y)) : fromY;
+    this.face(h, (best ? best.x : toX) - h.x, 1);
+
+    h.cooldowns.skill1 = this.time + c.cooldown;
+    const a = this.beginAction(h, 'diephamStomp', c.duration, best?.id);
+    a.dash = { fromX, fromY, toX, toY, startOffset: c.jumpAt, endOffset: c.landAt };
+    h.dodgeFrom = a.start + c.jumpAt;
+    h.dodgeUntil = a.start + c.landAt;
+    h.nextAttack = a.end + 60;
+    this.emit({ type: 'saintFx', t: this.time, unit: h.id, fx: 'leap', x: fromX, y: fromY, toX, facing: h.facing, delay: c.jumpAt });
+
+    this.schedule(a.start + c.landAt, a.token, () => {
+      const cx = toX + h.facing * 20;
+      this.emit({ type: 'saintFx', t: this.time, unit: h.id, fx: 'crater', x: cx, y: toY, toX: cx, facing: h.facing, delay: 0 });
+      for (const e of this.foes(h)) {
+        if (Math.hypot(e.x - cx, (e.y - toY) * 2) > c.radius) continue;
+        this.dealDamage(h, e, c.mult, 'diephamStomp');
+        if (e.alive) {
+          e.stunnedUntil = Math.max(e.stunnedUntil, this.time + c.stunMs);
+          if (e.action) {
+            this.cancelToken(e.action.token);
+            e.action = null;
+          }
+          this.setMoving(e, false);
+        }
+      }
+    });
+  }
+
+  /** Phím 2 dạng Thánh Thể: Lục Đạo Thánh Quyền Lâm — đứng đấm thẳng, mỗi cú phóng một nắm đấm vàng khổng lồ bay chéo xuống chỗ địch. */
+  private startDiephamFists(): void {
+    const h = this.hero;
+    const c = DIEPHAM_TUNING.quyenlam;
+    const target = this.nearest(h);
+    if (target) this.face(h, target.x - h.x, 1);
+
+    h.cooldowns.skill2 = this.time + c.cooldown;
+    const a = this.beginAction(h, 'diephamFists', c.duration, target?.id);
+    h.nextAttack = a.end + 80;
+    this.emit({ type: 'saintFx', t: this.time, unit: h.id, fx: 'call', x: h.x, y: h.y, toX: h.x + h.facing * c.range, facing: h.facing, delay: 0 });
+
+    // Điểm rơi: lần lượt nhắm vào các kẻ địch trong tầm (gần trước), thiếu thì rải đều về phía trước.
+    const inRange = this.foes(h)
+      .filter((e) => (e.x - h.x) * h.facing >= -40 && (e.x - h.x) * h.facing <= c.range)
+      .sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x));
+    const spots: { x: number; y: number }[] = [];
+    for (let i = 0; i < c.fists; i++) {
+      const e = inRange[i % Math.max(1, inRange.length)];
+      if (e && i < inRange.length * 2) spots.push({ x: e.x + (i >= inRange.length ? h.facing * 26 : 0), y: e.y });
+      else spots.push({ x: h.x + h.facing * (110 + (i * (c.range - 110)) / Math.max(1, c.fists - 1)), y: h.y + ((i % 3) - 1) * 40 });
+    }
+    spots.forEach((p, i) => {
+      const x = Math.min(ARENA.width - 30, Math.max(30, p.x));
+      const y = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, p.y));
+      const at = c.firstImpact + i * c.interval;
+      this.emit({ type: 'saintFx', t: this.time, unit: h.id, fx: 'fist', x, y, toX: x, facing: h.facing, delay: at - c.flyMs });
+      // Nắm đấm đã gọi ra thì vẫn rơi dù tướng bị ngắt chiêu (token 0).
+      this.schedule(a.start + at, 0, () => {
+        if (this.ended || !h.alive) return;
+        for (const e of this.foes(h)) {
+          if (Math.hypot(e.x - x, (e.y - y) * 2) <= c.radius) this.dealDamage(h, e, c.mult, 'diephamFist', undefined, i);
+        }
+      });
+    });
+  }
+
+  /** Hết dạng Thánh Thể: trở lại hình người. */
+  private endSaint(): void {
+    const h = this.hero;
+    if (!h.saint) return;
+    h.saint = false;
+    h.scale = 1;
+    this.emit({ type: 'saint', t: this.time, unit: h.id, on: false });
   }
 
   private startChucuoiBasic(h: Unit, target: Unit): void {
@@ -1870,6 +2244,7 @@ export class BattleSim {
     if (att.team === 'hero') {
       if (this.can(att.level, 'huyetmach')) raw *= 1 + att.passiveStacks * tune.huyetmach.perStack;
       if (att.dragon) raw *= 1 + tune.longhoa.dmg;
+      if (this.isSaint(att)) raw *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
       if (this.heroId === 'lubu' && this.can(att.level, 'vosong')) {
         armorFactor = 1 - LUBU_TUNING.vosong.armorIgnore;
         if (tgt.burnUntil > this.time || tgt.stunnedUntil > this.time) raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
@@ -1886,7 +2261,7 @@ export class BattleSim {
         }
       }
     }
-    const def = tgt.def * (tgt.dragon ? 1 + tune.longhoa.def : 1) * armorFactor;
+    const def = tgt.def * (tgt.dragon ? 1 + tune.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1) * armorFactor;
     const dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
     const absorbed = Math.min(tgt.shield, dmg);
     tgt.shield -= absorbed;
@@ -1905,15 +2280,21 @@ export class BattleSim {
       att.dealt += actual;
       if (!isDot) {
         att.hitsLanded++;
-        att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
+        if (!att.saint) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
         if (this.can(att.level, 'huyetmach')) att.passiveStacks = Math.min(tune.huyetmach.maxStacks, att.passiveStacks + 1);
       }
       if (att.dragon && !isDot) {
         heal = Math.min(att.maxHp - att.hp, Math.round(actual * tune.longhoa.lifesteal));
         att.hp += heal;
       }
+      if (this.heroId === 'diepham' && !isDot && this.can(att.level, 'khihuyet') && att.hp / att.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold) {
+        // Khí Huyết Như Long: máu dưới 50% thì hồi theo sát thương gây ra.
+        const kh = Math.min(att.maxHp - att.hp, Math.round(actual * DIEPHAM_TUNING.khihuyet.lifesteal));
+        att.hp += kh;
+        heal += kh;
+      }
     } else if (tgt.team === 'hero') {
-      tgt.energy = Math.min(tune.energy.max, tgt.energy + tune.energy.perHurt);
+      if (!tgt.saint) tgt.energy = Math.min(tune.energy.max, tgt.energy + tune.energy.perHurt);
     }
     const killed = tgt.hp <= 0;
     this.emit({ type: 'hit', t: this.time, attacker: att.id, target: tgt.id, damage: actual, absorbed, heal, kind, hand, index, killed, crit });
@@ -1921,6 +2302,20 @@ export class BattleSim {
   }
 
   private kill(u: Unit): void {
+    if (u === this.hero && this.heroId === 'diepham' && !u.reviveUsed && !this.ended && this.can(u.level, 'kimhuyet')) {
+      // Kim Huyết Bất Diệt: mỗi trận một lần, gục thì đứng dậy với 30% máu và bất tử thoáng chốc.
+      const kh = DIEPHAM_TUNING.kimhuyet;
+      u.reviveUsed = true;
+      u.hp = Math.max(1, Math.round(u.maxHp * kh.reviveHpPct));
+      u.dodgeFrom = this.time;
+      u.dodgeUntil = this.time + kh.invulnMs;
+      if (u.action) {
+        this.cancelToken(u.action.token);
+        u.action = null;
+      }
+      this.emit({ type: 'revive', t: this.time, unit: u.id, hp: u.hp });
+      return;
+    }
     u.alive = false;
     u.hp = 0;
     if (u.action) this.cancelToken(u.action.token);
@@ -1942,6 +2337,7 @@ export class BattleSim {
       this.emit({ type: 'moonDomain', t: this.time, on: false, duration: 0 });
     }
     this.revertTransform();
+    this.endSaint();
     // Tư thế đang dở vẫn được vẽ nốt theo đồng hồ hiển thị, nhưng không còn sự kiện nào xảy ra.
     for (const u of this.units) u.moving = false;
     this.hero.shield = 0;

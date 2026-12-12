@@ -32,6 +32,7 @@ export class BootScene extends Phaser.Scene {
     preloadWukongFrames(this, wukongVillageFrames());
     preloadSheetHero(this, 'lubu', [1, 2, 3, 4, 5], false);
     preloadSheetHero(this, 'chucuoi', [1, 2, 3, 4, 5], false);
+    preloadSheetHero(this, 'diepham', [1, 2, 3, 4, 5], false);
   }
 
   create(): void {

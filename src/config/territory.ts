@@ -200,7 +200,9 @@ export function buildTerritoryMap(civ: CivId | null): TerritoryMap {
       kind: n.kind,
       terrain: n.terrain,
       level: HOME_LEVELS[i],
-      faction: home,
+      // Vùng nhà là đất của phe người chơi nhưng đang bị quái chiếm, nên phe giữ là quái hoang.
+      // Nhờ vậy khi bước sau thay đội quái bằng quân của phe giữ ô, người chơi không phải đánh chính phe mình.
+      faction: 'wild',
       entry: n.entry,
       neighbors: [],
       x: n.pos.x,
@@ -208,7 +210,7 @@ export function buildTerritoryMap(civ: CivId | null): TerritoryMap {
     };
   });
   homeNodes.forEach((n, i) => (tiles[homeIds[i]].neighbors = [...new Set(n.neighbors)].map((j) => homeIds[j])));
-  regions.push({ id: homeId, name: CIVS[home].name, faction: home, home: true, color: CIVS[home].color, cx: 0, cy: 0, capital: homeIds[8], tiles: homeIds });
+  regions.push({ id: homeId, name: CIVS[home].name, faction: 'wild', home: true, color: CIVS[home].color, cx: 0, cy: 0, capital: homeIds[8], tiles: homeIds });
 
   // Sáu vùng vòng ngoài: hang và rừng xen giữa bốn phe.
   const others = CIV_ORDER.filter((c) => c !== home);

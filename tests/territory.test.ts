@@ -82,6 +82,10 @@ describe('bản đồ lãnh thổ', () => {
     expect(tileEnemies(hang).enemies.some((e) => e.unit === 'infernoLord')).toBe(true);
     expect(map.tiles[map.regions.find((r) => r.id === 'tamquoc')!.tiles[0]].faction).toBe('tamquoc');
     expect(rung.faction).toBe('wild');
+    // Vùng nhà do quái giữ, không phải phe của người chơi.
+    const homeRegion = map.regions.find((r) => r.home)!;
+    expect(homeRegion.faction).toBe('wild');
+    for (const id of homeRegion.tiles) expect(map.tiles[id].faction).toBe('wild');
     for (const t of Object.values(map.tiles)) expect(tileEnemies(t).enemies.length).toBeGreaterThan(0);
   });
 

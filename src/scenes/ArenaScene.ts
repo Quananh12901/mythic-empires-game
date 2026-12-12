@@ -55,6 +55,9 @@ const POST_END_MS = 2600;
 
 /** Bề ngang sàn nhìn thấy trên màn hẹp. */
 const NARROW_VIEW_W = 640;
+/** Tranh nền đấu trường (gói tranh 06/12) và tỉ lệ phóng để sân đá trong tranh phủ vùng đứng của trận. */
+const ARENA_BG = 'bg-arena';
+const ARENA_BG_SCALE = 1.9;
 
 export class ArenaScene extends Phaser.Scene {
   private sim: BattleSim | null = null;
@@ -128,6 +131,7 @@ export class ArenaScene extends Phaser.Scene {
 
   preload(): void {
     preloadArmyAssets(this);
+    if (!this.textures.exists(ARENA_BG)) this.load.image(ARENA_BG, 'assets/backgrounds/bg_arena.webp');
     // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
     preloadKaelFrames(this, allFrames());
     if (this.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
@@ -281,6 +285,10 @@ export class ArenaScene extends Phaser.Scene {
   private drawArena(): void {
     // Ngoài vùng vẽ là đá tối, không để lộ màu xanh rêu của canvas.
     this.cameras.main.setBackgroundColor(0x0d0b0a);
+    if (this.textures.exists(ARENA_BG)) {
+      this.drawArenaPainting();
+      return;
+    }
     // nền: làng phía xa, tối và mờ đi
     const map = this.add.image(ARENA.width / 2, ARENA.floorTop - 40, 'map').setDepth(-20).setTint(0x343b52);
     map.setScale(Math.max((ARENA.width * 1.6) / map.width, 1));
@@ -393,13 +401,58 @@ export class ArenaScene extends Phaser.Scene {
     rim.fillRect(-200, ARENA.floorTop - 60, ARENA.width + 400, 2);
     this.torchObjs = [];
     for (const x of [60, 400, 800, 1140]) {
-      this.add.rectangle(x, ARENA.floorTop - 100, 10, 60, 0x3b2c1f).setDepth(-8);
+      this.add.rectangle(x, ARENA.floorTop - 100, 10, 60, 0x3b2c1f).setDepth(-8.8);
       const flame = this.add.image(x, ARENA.floorTop - 134, 'fx-dot').setTint(0xff9a2e).setBlendMode(Phaser.BlendModes.ADD).setDepth(-7);
       const halo = this.add.image(x, ARENA.floorTop - 130, 'fx-dot').setTint(0xffb347).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25).setScale(6).setDepth(-8);
       this.torchObjs.push(flame, halo);
       this.tweens.add({ targets: flame, scale: { from: 1.1, to: 1.5 }, alpha: { from: 0.8, to: 1 }, duration: 160 + Math.random() * 120, yoyo: true, repeat: -1 });
       this.tweens.add({ targets: halo, alpha: { from: 0.18, to: 0.3 }, duration: 300, yoyo: true, repeat: -1 });
     }
+  }
+
+  /**
+   * Nền đấu trường vẽ tay (bg_arena.webp): chân tường vòng cung trong tranh (y = 550) đặt ở mép sau sàn,
+   * sân đá trong tranh trùng vùng đứng của trận. Dưới mép tranh nối bằng màu đá tối.
+   */
+  private drawArenaPainting(): void {
+    const bg = this.add.image(ARENA.width / 2, ARENA.floorTop - 60, ARENA_BG).setDepth(-20);
+    bg.setOrigin(688 / bg.width, 550 / bg.height).setScale(ARENA_BG_SCALE);
+    this.textures.get(ARENA_BG).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    this.arenaFloorImg = bg;
+    const bottom = ARENA.floorTop - 60 + (bg.height - 550) * ARENA_BG_SCALE;
+    // Hạ sáng một chút để hiệu ứng (vẽ kiểu cộng sáng) vẫn nổi trên nền chiều tà.
+    const dim = this.add.graphics().setDepth(-19);
+    dim.fillStyle(0x0b0a14, 0.2).fillRect(-1200, -1200, ARENA.width + 2400, bottom + 1200);
+    // Sàn gần người xem tối dần để thanh nút kỹ năng phía dưới dễ đọc.
+    dim.fillGradientStyle(0x0d0b0a, 0x0d0b0a, 0x0d0b0a, 0x0d0b0a, 0, 0, 0.85, 0.85);
+    dim.fillRect(-1200, ARENA.floorBottom + 20, ARENA.width + 2400, bottom - ARENA.floorBottom - 18);
+    dim.fillStyle(0x0d0b0a, 1).fillRect(-1200, bottom, ARENA.width + 2400, 1400);
+
+    if (!this.textures.exists('arena-vignette')) {
+      const tex = this.textures.createCanvas('arena-vignette', 512, 512);
+      if (tex) {
+        const ctx = tex.getContext();
+        const g = ctx.createRadialGradient(256, 236, 120, 256, 256, 362);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(0.6, 'rgba(4,3,8,0.22)');
+        g.addColorStop(1, 'rgba(4,3,8,0.7)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+        tex.refresh();
+      }
+    }
+    this.vignette = this.add.image(0, 0, 'arena-vignette').setDepth(4700);
+
+    const moonKey = this.textures.exists(HERO_VFX_KEYS.moonDomainBg) ? HERO_VFX_KEYS.moonDomainBg : ARENA_BG;
+    this.moonBg = this.add.image(ARENA.width / 2, ARENA.floorTop + 60, moonKey).setDepth(-8.5).setAlpha(0).setVisible(false);
+    this.moonFloorOverlay = this.add.graphics().setDepth(-8.2).setAlpha(0).setVisible(false);
+    this.moonFloorOverlay.fillGradientStyle(0x091628, 0x091628, 0x10283f, 0x10283f, 0.35, 0.35, 0.88, 0.88);
+    this.moonFloorOverlay.fillRect(-600, ARENA.floorTop - 50, ARENA.width + 1200, 520);
+    this.moonFloorOverlay.lineStyle(2.5, 0x4fd1c5, 0.42);
+    this.moonFloorOverlay.strokeEllipse(ARENA.width / 2, (ARENA.floorTop + ARENA.floorBottom) / 2, 760, 190);
+    this.moonFloorOverlay.lineStyle(1.5, 0xffd76a, 0.32);
+    this.moonFloorOverlay.strokeEllipse(ARENA.width / 2, (ARENA.floorTop + ARENA.floorBottom) / 2, 520, 130);
+    this.torchObjs = [];
   }
 
   // ------------------------------------------------------------ chuẩn bị

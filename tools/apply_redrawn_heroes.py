@@ -18,6 +18,13 @@ from __future__ import annotations
 
 from collections import deque
 from pathlib import Path
+import shutil
+import sys
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 import numpy as np
 from PIL import Image, ImageFilter
@@ -25,6 +32,7 @@ from PIL import Image, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets-src"
 RAW = {"lubu": SRC / "tamquoc" / "gemini", "chucuoi": SRC / "nguyettoc" / "gemini"}
+BRAIN = Path(r"C:\Users\HP\.gemini\antigravity\brain\e37e3d5b-125b-43da-8018-ceadf16ccd72")
 CIV = {"lubu": "tamquoc", "chucuoi": "nguyettoc"}
 ANCHOR_X = {"lubu": 142, "chucuoi": 146}
 
@@ -89,117 +97,84 @@ def label_cc(mask: np.ndarray) -> tuple[np.ndarray, int]:
     return lab, n
 
 
-def key_black_rgba(rgb: np.ndarray, hard: int = 10, soft: int = 38) -> np.ndarray:
-    """Tách nền đen JPEG thành RGBA sạch, xoá dấu sao góc phải dưới ô 12 nếu có."""
+def key_black_rgba(rgb: np.ndarray, hard: int = 10, soft: int = 24) -> np.ndarray:
+    """Giữ nguyên 100% màu quầng sáng gốc trên nền đen, chỉ dọn sạch nhiễu JPEG nền ngoài về #000000 tuyệt đối."""
     rgb = rgb.copy()
     h, w = rgb.shape[:2]
-    # Xoá vùng góc dưới phải (44x44) của ô cuối nếu có dấu ngôi sao mờ trên nền trống
     corner = rgb[h - 46 :, w - 46 :]
     if corner.max(axis=2).mean() < 95:
         rgb[h - 46 :, w - 46 :] = 0
 
     m = rgb.max(axis=2).astype(np.int32)
-    dark = m <= soft
-    seed = np.zeros((h, w), dtype=bool)
-    seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
-    seed |= erode4(m <= hard, 3)
-    bg = flood4(seed, dark)
-
-    m_f = m.astype(np.float32)
-    tight_edge = dilate(bg, 2) & (~bg) & (m_f < float(soft + 14))
-    alpha = np.ones((h, w), dtype=np.float32)
-    alpha[bg] = np.clip((m_f[bg] - hard) / float(max(1, soft - hard)), 0.0, 1.0)
-    alpha[tight_edge] = np.minimum(
-        alpha[tight_edge], np.clip((m_f[tight_edge] - hard) / float(max(1, soft + 14 - hard)), 0.0, 1.0)
+    bg = flood4(
+        np.pad(np.zeros((h - 2, w - 2), dtype=bool), 1, constant_values=True) | erode4(m <= hard, 3),
+        m <= soft,
     )
-
-    unpremul_zone = bg | tight_edge
-    safe_a = np.maximum(alpha, 1e-2)[..., None]
-    rgb_f = rgb.astype(np.float32)
-    col = np.where(unpremul_zone[..., None], np.clip(rgb_f / safe_a, 0.0, 255.0), rgb_f)
-
-    # Nâng nhẹ điểm ảnh viền tối bên trong nhân vật >= 20 để lossless black keying giữ trọn nét mực
-    opaque = alpha > 0.45
-    very_dark = opaque & (col.max(axis=2) < 20.0)
-    col[very_dark] = np.maximum(col[very_dark], 20.0)
-
     out = np.zeros((h, w, 4), dtype=np.uint8)
-    out[..., :3] = np.round(col).astype(np.uint8)
-    out[..., 3] = np.round(alpha * 255.0).astype(np.uint8)
-    out[out[..., 3] < 18] = 0
+    out[..., :3] = np.where(bg[..., None], 0, rgb)
+    out[..., 3] = np.where(bg, 0, 255).astype(np.uint8)
     return out
 
 
 def pack_base_sheet(src_img: Path, dst_png: Path, target_anchor_x: int, ground_y: int = 286) -> None:
-    rgb = np.asarray(Image.open(src_img).convert("RGB"))
-    rgba = key_black_rgba(rgb)
-    solid = rgba[..., 3] > 24
-    lab, n = label_cc(solid)
-    h, w = solid.shape
-    cw_src, ch_src = w / 4.0, h / 3.0
+    """
+    Cắt từng ô trong lưới 4×3 độc lập (không gộp xuyên biên ô để quầng sáng giữa 2 ô không bao giờ
+    dính làm 1 mảng), giữ nguyên quầng sáng gốc trên nền đen #000000 và đặt chân đều ở y = 286.
+    """
+    rgb = np.asarray(Image.open(src_img).convert("RGB")).copy()
+    h, w = rgb.shape[:2]
+    corner = rgb[h - 46 :, w - 46 :]
+    if corner.max(axis=2).mean() < 95:
+        rgb[h - 46 :, w - 46 :] = 0
 
-    cell_comps: dict[tuple[int, int], list[int]] = {(r, c): [] for r in range(3) for c in range(4)}
-    comp_info = {}
-    for cid in range(1, n + 1):
-        m = lab == cid
-        cnt = int(m.sum())
-        if cnt < 14:
-            continue
-        ys, xs = np.nonzero(m)
-        comp_info[cid] = (cnt, float(xs.mean()), float(ys.mean()), m)
+    xs_grid = [round(c * w / 4) for c in range(5)]
+    ys_grid = [round(r * h / 3) for r in range(4)]
 
-    primaries: dict[tuple[int, int], int] = {}
-    for cid, (cnt, cx, cy, m) in sorted(comp_info.items(), key=lambda kv: -kv[1][0]):
-        r = min(2, max(0, int(cy // ch_src)))
-        c = min(3, max(0, int(cx // cw_src)))
-        if (r, c) not in primaries and cnt >= 1200:
-            primaries[(r, c)] = cid
-            cell_comps[(r, c)].append(cid)
-
-    primary_dilated = {rc: dilate(comp_info[pid][3], 22) for rc, pid in primaries.items()}
-    for cid, (cnt, cx, cy, m) in comp_info.items():
-        if cid in primaries.values():
-            continue
-        assigned = None
-        for rc, pd in primary_dilated.items():
-            if (m & pd).any():
-                assigned = rc
-                break
-        if assigned is None:
-            r = min(2, max(0, int(cy // ch_src)))
-            c = min(3, max(0, int(cx // cw_src)))
-            assigned = (r, c)
-        cell_comps[assigned].append(cid)
-
-    crops = {}
+    crops: dict[tuple[int, int], np.ndarray] = {}
     max_w, max_h = 0, 0
     for r in range(3):
         for c in range(4):
-            mask = np.zeros((h, w), dtype=bool)
-            for cid in cell_comps[(r, c)]:
-                mask |= comp_info[cid][3]
-            mask = dilate(mask, 2)
-            ys, xs = np.nonzero(mask & (rgba[..., 3] > 0))
-            x0, x1 = int(xs.min()), int(xs.max()) + 1
-            y0, y1 = int(ys.min()), int(ys.max()) + 1
-            sub = rgba[y0:y1, x0:x1].copy()
-            sub[~mask[y0:y1, x0:x1]] = 0
+            cell_rgb = rgb[ys_grid[r] : ys_grid[r + 1], xs_grid[c] : xs_grid[c + 1]].copy()
+            ch0, cw0 = cell_rgb.shape[:2]
+            m = cell_rgb.max(axis=2).astype(np.int32)
+            seed = np.zeros((ch0, cw0), dtype=bool)
+            seed[0, :] = seed[-1, :] = seed[:, 0] = seed[:, -1] = True
+            seed |= erode4(m <= 10, 3)
+            # Dùng ngưỡng 36 để tìm thân đặc căn chân/lề, nhưng chỉ xoá nền ngoài <= 14 để giữ nguyên quầng sáng mềm
+            bg_clean = flood4(seed, m <= 14)
+            cell_rgb[bg_clean] = 0
+
+            fg_solid = ~flood4(seed, m <= 36)
+            ys, xs = np.nonzero(fg_solid)
+            if len(ys) == 0:
+                ys, xs = np.nonzero(m > 16)
+            if len(ys) == 0:
+                crops[(r, c)] = np.zeros((40, 40, 3), dtype=np.uint8)
+                continue
+            # Mở rộng khung cắt 10 px quanh thân đặc để ôm trọn quầng sáng lửa / ánh trăng
+            x0 = max(0, int(xs.min()) - 10)
+            x1 = min(cw0, int(xs.max()) + 11)
+            y0 = max(0, int(ys.min()) - 10)
+            y1 = min(ch0, int(ys.max()) + 11)
+            sub = cell_rgb[y0:y1, x0:x1].copy()
             crops[(r, c)] = sub
             max_w = max(max_w, x1 - x0)
             max_h = max(max_h, y1 - y0)
 
-    scale = min(276.0 / max(1, max_w), 276.0 / max(1, max_h), 1.0)
-    out_rgba = np.zeros((900, 1200, 4), dtype=np.uint8)
+    scale = min(280.0 / max(1, max_w), 280.0 / max(1, max_h), 1.0)
+    out_rgb = np.zeros((900, 1200, 3), dtype=np.uint8)
 
     for r in range(3):
         for c in range(4):
             sub = crops[(r, c)]
             nw = max(1, round(sub.shape[1] * scale))
             nh = max(1, round(sub.shape[0] * scale))
-            arr = np.asarray(Image.fromarray(sub, "RGBA").resize((nw, nh), Image.LANCZOS))
+            arr = np.asarray(Image.fromarray(sub, "RGB").resize((nw, nh), Image.LANCZOS))
 
-            solid_s = arr[..., 3] > 40
+            solid_s = arr.max(axis=2) > 42
             ys_s, xs_s = np.nonzero(solid_s)
+            if len(ys_s) == 0:
+                continue
             y_bot = int(ys_s.max())
             y_top = int(ys_s.min())
             fig_h = max(1, y_bot - y_top + 1)
@@ -209,35 +184,33 @@ def pack_base_sheet(src_img: Path, dst_png: Path, target_anchor_x: int, ground_y
                 body_cx = float((dense_cols.min() + dense_cols.max()) / 2.0)
             else:
                 lxs = np.nonzero(lower_band.any(axis=0))[0]
-                body_cx = float((lxs.min() + lxs.max()) / 2.0)
+                body_cx = float((lxs.min() + lxs.max()) / 2.0) if len(lxs) else nw / 2.0
 
             ox = round(target_anchor_x - body_cx)
             oy = ground_y - 1 - y_bot
 
             min_x, max_x = int(xs_s.min()), int(xs_s.max())
             min_y, max_y = int(ys_s.min()), int(ys_s.max())
-            if ox + min_x < 11:
-                ox = 11 - min_x
-            if ox + max_x > 288:
-                ox = 288 - max_x
-            if oy + min_y < 11:
-                oy = 11 - min_y
-            if oy + max_y > 288:
-                oy = 288 - max_y
+            if ox + min_x < 10:
+                ox = 10 - min_x
+            if ox + max_x > 289:
+                ox = 289 - max_x
+            if oy + min_y < 10:
+                oy = 10 - min_y
+            if oy + max_y > 289:
+                oy = 289 - max_y
 
-            cell = np.zeros((300, 300, 4), dtype=np.uint8)
+            cell = np.zeros((300, 300, 3), dtype=np.uint8)
             cy0, cx0 = max(0, oy), max(0, ox)
             sy0, sx0 = max(0, -oy), max(0, -ox)
             ch_c = min(300 - cy0, nh - sy0)
             cw_c = min(300 - cx0, nw - sx0)
             cell[cy0 : cy0 + ch_c, cx0 : cx0 + cw_c] = arr[sy0 : sy0 + ch_c, sx0 : sx0 + cw_c]
-            out_rgba[r * 300 : (r + 1) * 300, c * 300 : (c + 1) * 300] = cell
+            out_rgb[r * 300 : (r + 1) * 300, c * 300 : (c + 1) * 300] = cell
 
-    black_bg = Image.new("RGBA", (1200, 900), (0, 0, 0, 255))
-    black_bg.alpha_composite(Image.fromarray(out_rgba, "RGBA"))
     dst_png.parent.mkdir(parents=True, exist_ok=True)
-    black_bg.convert("RGB").save(dst_png, "PNG")
-    print(f"  [base 4x3] {src_img.name} -> {dst_png.relative_to(ROOT)} (scale={scale:.3f})")
+    Image.fromarray(out_rgb, "RGB").save(dst_png, "PNG")
+    print(f"  [base 4x3] {src_img.name} -> {dst_png.relative_to(ROOT)} (scale={scale:.3f})", flush=True)
 
 
 def pack_skills_sheet(src_img: Path, dst_png: Path) -> None:
@@ -280,11 +253,34 @@ def copy_clean_ui_image(src_img: Path, dst_png: Path, patch_watermark: bool = Fa
 
 
 def raw_file(raw: Path, stem: str) -> Path | None:
-    """Tranh Gemini tải về có thể là .png hoặc .jpg."""
+    """
+    Tìm tranh Gemini trong `assets-src/<phe>/gemini/<stem>.(png|jpg|jpeg)`.
+    Nếu chưa có trong `gemini/` (hoặc có bản mới hơn trong thư mục BRAIN của phiên tạo ảnh),
+    tự động chép bản mới nhất từ BRAIN vào `assets-src/<phe>/gemini/<stem>.jpg` rồi trả về.
+    """
+    existing: Path | None = None
     for ext in (".png", ".jpg", ".jpeg"):
-        if (raw / f"{stem}{ext}").exists():
-            return raw / f"{stem}{ext}"
-    return None
+        cand = raw / f"{stem}{ext}"
+        if cand.exists():
+            existing = cand
+            break
+
+    if BRAIN.exists():
+        matches = sorted(
+            [*BRAIN.glob(f"{stem}_*.jpg"), *BRAIN.glob(f"{stem}_*.png"), *BRAIN.glob(f"{stem}.jpg"), *BRAIN.glob(f"{stem}.png")],
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        if matches:
+            newest = matches[0]
+            if existing is None or newest.stat().st_mtime > existing.stat().st_mtime + 1.0:
+                raw.mkdir(parents=True, exist_ok=True)
+                dst = raw / f"{stem}{newest.suffix.lower()}"
+                shutil.copy2(newest, dst)
+                print(f"  [sync] {newest.name} -> {dst.relative_to(ROOT)}", flush=True)
+                return dst
+
+    return existing
 
 
 def main() -> None:

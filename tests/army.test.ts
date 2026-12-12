@@ -80,6 +80,60 @@ describe('quân đoàn triệu hồi (Kael & Ngộ Không)', () => {
     expect(evs.some((e) => e.type === 'dissolve' && e.kind === 4)).toBe(true);
   });
 
+  describe('lính đỡ đòn kéo đối thủ', () => {
+    // Tướng đứng yên bên trái, đối thủ thường đi từ bên phải sang.
+    function lane(heroId: 'kael' | 'wukong', look = 'shadow') {
+      const s = new BattleSim({
+        heroId,
+        level: 1,
+        seed: 4,
+        drop: { x: 150, y: 450 },
+        enemies: [{ name: 'Quái', look, hpMult: 100000, atkMult: 0.3, x: 760, y: 450 }],
+      });
+      s.hero.rootedUntil = 1e12;
+      s.hero.nextAttack = 1e12;
+      return s;
+    }
+
+    for (const [id, kind] of [['wukong', 0], ['kael', 4]] as const) {
+      it(`${troopDef(kind).name} đứng chắn: đối thủ đánh lính, tướng không mất máu`, () => {
+        const s = lane(id);
+        const control = lane(id);
+        expect(s.summon(kind)).toBe(true);
+        s.run(8000);
+        control.run(8000);
+        expect(control.hero.hp).toBeLessThan(control.hero.maxHp);
+        expect(s.hero.hp).toBe(s.hero.maxHp);
+        expect(s.consumeTroopEvents().some((e) => e.type === 'block' && e.kind === kind)).toBe(true);
+      });
+    }
+
+    it('lính không đỡ đòn (Chiến Hầu) không kéo được đối thủ', () => {
+      const s = lane('wukong');
+      expect(s.summon(1)).toBe(true);
+      s.run(8000);
+      expect(s.hero.hp).toBeLessThan(s.hero.maxHp);
+    });
+
+    it('boss bỏ qua lính đỡ đòn và vẫn nhắm tướng', () => {
+      const s = lane('wukong', 'shadowBoss');
+      expect(s.summon(0)).toBe(true);
+      s.troops[0].hp = s.troops[0].maxHp = 1e9;
+      s.run(9000);
+      expect(s.hero.hp).toBeLessThan(s.hero.maxHp);
+    });
+
+    it('lính chết thì đối thủ quay lại đánh tướng', () => {
+      const s = lane('wukong');
+      expect(s.summon(0)).toBe(true);
+      s.run(2500);
+      s.troops[0].hp = 1;
+      s.run(6000);
+      expect(s.troops.length).toBe(0);
+      expect(s.hero.hp).toBeLessThan(s.hero.maxHp);
+    });
+  });
+
   it('Hỏa Long phun lửa diện rộng trúng các mục tiêu trong bán kính 120px và bỏ qua mục tiêu ở xa', () => {
     const s = new BattleSim({
       heroId: 'kael',

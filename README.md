@@ -26,6 +26,7 @@ Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa c
 | `npm run buildings` | Tách nền đen và cắt tranh 5 bậc của 7 công trình, 5 giai đoạn giàn giáo, cắt 4 biểu tượng tài nguyên từ `assets-src/buildings/` và `assets-src/ui/` |
 | `npm run kael` | Cắt lại khung hình, chân dung và biểu tượng kỹ năng Kael từ `assets-src/Kael/Kael/`, ghi `src/config/kaelFrames.json` |
 | `npm run civpacks` | Tách nền và xuất WebP cho Tam Quốc (Lữ Bố, Nhà chính 5 bậc, lính) và Nguyệt Tộc (Chú Cuội, Nhà chính 5 bậc, 4 lính, VFX, nền Mặt Trăng) |
+| `npm run scenery` | Xuất nền đấu trường, nền sân bảo vệ thành (xoá dấu ngôi sao), thành có cổng (tách nền đen) và tấm lính vẽ tay `assets-src/army/sheets/army_<k>_sheet.png` (4×3 nền trắng) thành 28 khung. `npm run army` tự chạy lệnh này sau cùng để không đè mất tấm vẽ tay |
 | `npm run apply-redrawn` | Chuẩn hoá tranh Gemini của Lữ Bố, Chú Cuội trong `assets-src/<phe>/gemini/` (nền đen tuyệt đối, chân trên đường `y = 286`) rồi cắt lại tướng như `civpacks` |
 
 ## Cách chơi
@@ -330,7 +331,7 @@ Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng t
 
 ### Màn bảo vệ thành
 
-Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành chính đứng bên trái, quái kéo tới từ bên phải theo 5 đợt. Lính ra từ cổng thành, đánh quái gần nhất, hết quái thì về điểm tập kết. Quái gặp lính trong tầm thì đánh lính, ưu tiên Khiên Hầu và Long Vệ. Không gặp lính thì quái đi thẳng tới cổng và đánh thành. Tháp tên trên thành tự bắn quái lại gần.
+Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành có cổng đứng bên trái, quái kéo tới từ bên phải theo 5 đợt. Lính ra từ cổng thành, đánh quái gần nhất, hết quái thì về điểm tập kết. Quái gặp lính trong tầm thì đánh lính, ưu tiên Khiên Hầu và Long Vệ. Không gặp lính thì quái đi thẳng tới cổng và đánh thành. Tháp tên trên thành tự bắn quái lại gần.
 
 - Gọi lính bằng thanh dưới màn hình hoặc phím `1` đến `8`. Tối đa 10 lính sống cùng lúc, hồi chung 0,9 giây giữa hai lần gọi.
 - Máu thành, phòng thủ thành và sát thương tháp tên tăng theo cấp Thành chính.
@@ -345,7 +346,7 @@ Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 
 
 ### Lính trong đấu trường
 
-Đấu trường vẫn giữ lính trong lúc chờ. Tướng chỉ gọi được lính cùng nền văn minh (Ngộ Không gọi Hầu binh, Kael gọi Long binh), bằng bảng **Triệu hồi** bên trái hoặc phím `3` đến `6`. Lính dùng chỉ số theo cấp riêng và tốn tài nguyên như ở màn bảo vệ thành. Tối đa 6 lính, hồi 2 giây. Lính đỡ đòn gánh 50% sát thương tướng nhận, phần gánh được giảm theo phòng thủ của lính.
+Đấu trường vẫn giữ lính trong lúc chờ. Tướng chỉ gọi được lính cùng nền văn minh (Ngộ Không gọi Hầu binh, Kael gọi Long binh), bằng bảng **Triệu hồi** bên trái hoặc phím `3` đến `6`. Lính dùng chỉ số theo cấp riêng và tốn tài nguyên như ở màn bảo vệ thành. Tối đa 6 lính, hồi 2 giây. Lính đỡ đòn gánh 50% sát thương tướng nhận, phần gánh được giảm theo phòng thủ của lính. Quái thường đứng trong 230 px quanh Khiên Hầu hoặc Long Vệ, và ở gần lính đó hơn tướng, sẽ quay sang đánh thẳng vào lính. Boss vẫn nhắm tướng.
 
 ### Hình lính
 
@@ -574,7 +575,7 @@ Khi có máy chủ, nên chuyển cả bản lưu lên máy chủ để người
 
 ## Tài nguyên đồ hoạ còn thiếu
 
-Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và biểu tượng tài nguyên vẽ riêng (gói tranh 06/12). Ảnh đại diện vẫn cắt từ tranh công trình. Gói tranh 06/12 còn tấm lính Khiên Hầu, 3 loại quái màn bảo vệ thành, thành có cổng, nền đấu trường và nền sân bảo vệ thành: đã chép vào `assets-src/army/sheets/`, `assets-src/enemies/defense/` và `assets-src/backgrounds/` nhưng chưa ghép vào game, nên các dòng tương ứng bên dưới vẫn còn. Những phần dưới đây chưa có tranh trong game. Gửi thêm thì tôi thay vào, phong cách giống `buildings.png` (isometric, nền trong suốt, nền cỏ hình thoi ở đáy).
+Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và biểu tượng tài nguyên vẽ riêng (gói tranh 06/12). Ảnh đại diện vẫn cắt từ tranh công trình. Gói tranh 06/12 (tấm lính Khiên Hầu vẽ tay, nền đấu trường, nền sân bảo vệ thành, thành có cổng) đã ghép vào game bằng `npm run scenery` ngày 12/12. Những phần dưới đây chưa có tranh trong game. Gửi thêm thì tôi thay vào, phong cách giống `buildings.png` (isometric, nền trong suốt, nền cỏ hình thoi ở đáy).
 
 | Ưu tiên | Tài nguyên | Hiện đang dùng | Yêu cầu |
 | --- | --- | --- | --- |
@@ -584,16 +585,13 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |
 | Cao | Đối thủ trong đấu trường | Bóng của Kael bậc V và Long Hóa nhuộm tím | Ít nhất 2 loại đối thủ, mỗi loại đứng chờ, chạy, đánh, trúng đòn, gục |
 | Thấp | Ô cuối không có dấu ngôi sao cho 14 tấm chương rừng | Ô cuối tấm nhân vật thay bằng khung đứng đầu, ô cuối tấm hiệu ứng tô đen | Xuất lại từ công cụ vẽ không kèm dấu, giữ nguyên lưới |
-| Cao | Lính: hoạt ảnh vẽ tay cho 8 loại (đứng, chạy, đánh) | 28 khung uốn từ một ảnh tĩnh mỗi loại, chạy gần giống đứng | Mỗi loại một tấm khung nhìn sang phải, nền trong suốt |
-| Cao | Thành và cổng cho màn bảo vệ thành | Tranh Nhà chính theo bậc, vòng sáng vẽ bằng code ở cổng | Thành nhìn ngang có cổng ở bên phải, PNG nền trong suốt |
+| Cao | Lính: hoạt ảnh vẽ tay cho 7 loại còn lại của Hoa Quả Sơn và Long Tộc (đứng, chạy, đánh). Khiên Hầu đã có | 28 khung uốn từ một ảnh tĩnh mỗi loại, chạy gần giống đứng | Mỗi loại một tấm khung nhìn sang phải, nền trong suốt |
 | Cao | Chú Cuội theo tỉ lệ người thật: bậc IV, V, tấm kỹ năng, chân dung, 6 biểu tượng kỹ năng | Bậc IV, V và tấm kỹ năng là tranh chibi cũ, nên lúc thức tỉnh lên bậc IV và lúc tung chiêu tướng đổi dáng người. Chân dung và biểu tượng cắt từ tấm chuyển động | Gói hướng dẫn và câu lệnh: `Ve-tiep-Chu-Cuoi.zip` (10/12). Lưu tranh Gemini vào `assets-src/nguyettoc/gemini/` với tên `chucuoi_tier<N>_base_4x3`, `chucuoi_skills_4x3`, `chucuoi_portrait_1x1`, `chucuoi_skill_icons_3x2` (đuôi `.png` hoặc `.jpg`), rồi chạy `npm run apply-redrawn` |
 | Thấp | Lữ Bố: tấm kỹ năng riêng cho từng bậc | Một tấm kỹ năng (giáp đồng đen, lửa) dùng chung cho cả 5 bậc | Tấm 4×3 như `assets-src/tamquoc/gemini/lubu_skills_4x3.jpg`, đổi trang phục theo bậc. Cần sửa thêm `extract_civ_packs.py` để đọc tấm riêng từng bậc |
 | Trung bình | Huy hiệu nền văn minh Hoa Quả Sơn và Long Tộc | Chữ tên nền văn minh tô màu riêng | PNG vuông 256×256 nền trong suốt |
 | Trung bình | Tướng thứ hai cho mỗi nền văn minh | Mỗi nền văn minh mới có một tướng | Tấm chuyển động 5 bậc như của Ngộ Không, kèm ảnh đại diện và biểu tượng kỹ năng |
-| Trung bình | Nền sân bảo vệ thành | Bản đồ làng làm tối, đường đất vẽ bằng code | Ảnh ngang 1800×900 có đường đi từ phải sang trái |
 | Trung bình | Mũi tên tháp thành | Vạch sáng vẽ bằng code | PNG nhỏ nền trong suốt |
 | Trung bình | Kael trúng đòn, thắng, gục | Nháy sáng và mờ dần | Mỗi hình thái 1 đến 2 khung |
-| Trung bình | Nền đấu trường | Bản đồ làng làm mờ, sàn đá và đuốc vẽ bằng code | Ảnh ngang 1600×900 |
 | Trung bình | Tấm hiệu ứng riêng: đầu rồng Long Quyền, rồng Thiên Long, xung kích | Cắt từ tranh combo, vẽ bằng code | PNG nền trong suốt, tách khỏi nhân vật |
 | Trung bình | Kael đi trong làng theo góc isometric | Dùng khung nhìn ngang, lật trái phải | 4 hoặc 8 hướng đi |
 | Trung bình | Bản gốc 1024 × 1536 của tấm Ngộ Không bậc II, IV, V | Bản 750 × 1125 phóng lên | Đặt vào `assets-src/heroes/wukong_tier2.png` (4, 5) rồi chạy `npm run wukong` |

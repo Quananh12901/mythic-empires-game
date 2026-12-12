@@ -51,6 +51,13 @@ const POST_END_MS = 1400;
 const NARROW_VIEW_W = 580;
 const WIDE_VIEW_W = 1250;
 const ARROW_FLIGHT_MS = 260;
+/**
+ * Tranh nền sân (gói tranh 06/12): đường đất trong tranh (y 480 đến 610) trùng làn quái đi, mép phải đường
+ * thành phía trái tranh (x 560) đặt ở mép trái sân nên phần thành vẽ sẵn nằm ngoài khung nhìn.
+ */
+const DEFENSE_BG = 'bg-defense';
+const DEFENSE_BG_SCALE = 1.66;
+const CASTLE_GATE = 'castle-gate';
 /** Cỡ vẽ tướng thống lĩnh: Kael theo cỡ đấu trường, Ngộ Không theo tỉ lệ riêng. */
 const KAEL_BASE = 0.55;
 const WUKONG_SCALE = WUKONG_TUNING.scale.arena * 0.92;
@@ -160,6 +167,8 @@ export class DefenseScene extends Phaser.Scene {
 
   preload(): void {
     preloadArmyAssets(this);
+    if (!this.textures.exists(DEFENSE_BG)) this.load.image(DEFENSE_BG, 'assets/backgrounds/bg_defense.webp');
+    if (!this.textures.exists(CASTLE_GATE)) this.load.image(CASTLE_GATE, 'assets/backgrounds/castle_gate.webp');
     // Quái là bóng của Kael (bậc V và Long Hóa), chỉ tải các khung đó.
     preloadKaelFrames(
       this,
@@ -314,6 +323,25 @@ export class DefenseScene extends Phaser.Scene {
   // ------------------------------------------------------------ sân
 
   private drawField(): void {
+    if (this.textures.exists(DEFENSE_BG)) this.drawFieldPainting();
+    else this.drawFieldFallback();
+    this.placeCastle();
+  }
+
+  private drawFieldPainting(): void {
+    this.cameras.main.setBackgroundColor(0x1b2414);
+    const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
+    const bg = this.add.image(0, laneMid, DEFENSE_BG).setOrigin(560 / 1584, 545 / 672).setScale(DEFENSE_BG_SCALE).setDepth(-20);
+    this.textures.get(DEFENSE_BG).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const bottom = laneMid + (bg.height - 545) * DEFENSE_BG_SCALE;
+    // Dưới mép tranh nối bằng cỏ tối dần, để thanh gọi lính phía dưới dễ đọc.
+    const under = this.add.graphics().setDepth(-19);
+    under.fillGradientStyle(0x1b2414, 0x1b2414, 0x1b2414, 0x1b2414, 0, 0, 0.9, 0.9);
+    under.fillRect(-1200, FIELD.laneBottom + 30, FIELD.width + 2400, bottom - FIELD.laneBottom - 28);
+    under.fillStyle(0x1b2414, 1).fillRect(-1200, bottom, FIELD.width + 2400, 1400);
+  }
+
+  private drawFieldFallback(): void {
     const top = FIELD.laneTop - 70;
     const map = this.add.image(FIELD.width / 2, top, 'map').setDepth(-20).setTint(0x56607a);
     map.setScale(Math.max((FIELD.width * 1.5) / map.width, 1));
@@ -352,12 +380,20 @@ export class DefenseScene extends Phaser.Scene {
       }
     }
     this.add.image(-100, top - 36, 'defense-floor').setOrigin(0, 0).setDepth(-10);
+  }
 
-    // Thành: dùng tranh Thành chính theo bậc và nền văn minh hiện tại.
-    const key = textureFor('townhall', this.castleLevel, activeKingdomCiv());
-    const texKey = this.textures.exists(key) ? key : 'townhall';
-    this.castleImg = this.add.image(FIELD.castleX, FIELD.laneBottom - 40, texKey).setOrigin(0.5, 1);
-    if (this.castleImg.height > 0) this.castleImg.setScale(330 / this.castleImg.height);
+  private placeCastle(): void {
+    if (this.textures.exists(CASTLE_GATE)) {
+      // Thành có cổng vẽ tay: cổng ở mặt phải dưới (khoảng 67% bề ngang, 82% chiều cao tranh) trùng FIELD.gateX.
+      this.castleImg = this.add.image(FIELD.gateX - 40, FIELD.laneBottom - 34, CASTLE_GATE).setOrigin(0.67, 1);
+      this.castleImg.setScale(360 / this.castleImg.height);
+    } else {
+      // Không có tranh thành: dùng tranh Thành chính theo bậc và nền văn minh hiện tại.
+      const key = textureFor('townhall', this.castleLevel, activeKingdomCiv());
+      const texKey = this.textures.exists(key) ? key : 'townhall';
+      this.castleImg = this.add.image(FIELD.castleX, FIELD.laneBottom - 40, texKey).setOrigin(0.5, 1);
+      if (this.castleImg.height > 0) this.castleImg.setScale(330 / this.castleImg.height);
+    }
     this.castleImg.setDepth(FIELD.laneTop - 20);
     this.gateRing = this.add
       .image(FIELD.gateX + 10, (FIELD.laneTop + FIELD.laneBottom) / 2, 'fx-shock')

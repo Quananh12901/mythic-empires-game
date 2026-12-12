@@ -286,6 +286,11 @@ const TRIAL_ENERGY_MULT = 6;
 const SLOT_DY = 24;
 /** Đối thủ được đánh khi lệch chiều sâu không quá chừng này (px). */
 const ATTACK_DY = 34;
+/**
+ * Lính đỡ đòn (Khiên Hầu, Long Vệ…) kéo đối thủ thường trong bán kính này (khoảng cách sàn, chiều sâu nhân 2)
+ * về phía mình khi nó đứng gần đối thủ hơn tướng. Boss không bị kéo.
+ */
+export const TAUNT_RADIUS = 230;
 
 export class BattleSim {
   time = 0;
@@ -949,6 +954,11 @@ export class BattleSim {
       }
       if (u.team === 'enemy') {
         if (this.bossSkill(u, target)) continue;
+        const guard = this.tauntGuardFor(u, target);
+        if (guard) {
+          this.fightGuard(u, guard, dt);
+          continue;
+        }
         // Đối thủ đi tới chỗ đứng riêng quanh mục tiêu, không dồn vào một điểm.
         const slot = this.slotFor(u, target);
         const inReach = Math.abs(target.x - u.x) <= this.reach(u) + 8 && Math.abs(target.y - u.y) <= ATTACK_DY;
@@ -1021,7 +1031,7 @@ export class BattleSim {
     return 40 + (forestIdOf(u.look) === 'treantBoss' ? 90 : 0);
   }
 
-  private moveTo(u: Unit, gx: number, gy: number, target: Unit, dt: number): void {
+  private moveTo(u: Unit, gx: number, gy: number, target: { x: number }, dt: number): void {
     const dx = gx - u.x;
     const dy = gy - u.y;
     const len = Math.hypot(dx, dy * 1.4) || 1;
@@ -1680,6 +1690,81 @@ export class BattleSim {
 
   // ------------------------------------------------------------ đối thủ
 
+  private isBoss(u: Unit): boolean {
+    return u.look === 'shadowBoss' || forestIdOf(u.look) === 'treantBoss';
+  }
+
+  /**
+   * Lính đỡ đòn gần nhất kéo đối thủ thường về phía mình: phải trong `TAUNT_RADIUS` và gần đối thủ hơn
+   * mục tiêu nó đang nhắm (tướng hoặc phân thân). Boss luôn nhắm tướng.
+   */
+  private tauntGuardFor(u: Unit, target: Unit): TroopUnit | null {
+    if (this.isBoss(u)) return null;
+    const floor = (p: { x: number; y: number }) => Math.hypot(p.x - u.x, (p.y - u.y) * 2);
+    const toTarget = this.dist(u, target);
+    let best: TroopUnit | null = null;
+    let bd = Infinity;
+    for (const g of this.troops) {
+      if (g.hp <= 0 || !troopDef(g.kind).taunt) continue;
+      const d = floor(g);
+      if (d <= TAUNT_RADIUS && d < toTarget && d < bd) {
+        bd = d;
+        best = g;
+      }
+    }
+    return best;
+  }
+
+  /** Đối thủ đi tới đứng cạnh lính đỡ đòn rồi đánh nó. */
+  private fightGuard(u: Unit, g: TroopUnit, dt: number): void {
+    const side = u.x >= g.x ? 1 : -1;
+    const gx = g.x + side * Math.max(48, this.reach(u) - 10);
+    const gy = g.y;
+    const inReach = Math.abs(g.x - u.x) <= this.reach(u) + 8 && Math.abs(g.y - u.y) <= ATTACK_DY;
+    if (inReach) {
+      this.setMoving(u, false);
+      this.face(u, g.x - u.x, 1);
+      if (this.time >= u.nextAttack) this.enemyStrikeGuard(u, g);
+    } else this.moveTo(u, gx, gy, g, dt);
+  }
+
+  private enemyStrikeGuard(u: Unit, g: TroopUnit): void {
+    const fid = forestIdOf(u.look);
+    const p = fid ? FOREST_UNITS[fid].attack : ENEMY_PUNCH;
+    const a = this.beginAction(u, 'enemyPunch', p.duration);
+    let aspdDiv = 1;
+    if (this.isMoonDomainActive()) aspdDiv *= CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult;
+    if (this.time < u.slowedUntil) aspdDiv *= CHUCUOI_TUNING.tramcanhda.slowFactor;
+    u.nextAttack = this.time + (u.attackInterval / aspdDiv) * (0.9 + this.rand() * 0.3);
+    this.schedule(a.start + p.hitAt, a.token, () => {
+      if (!u.alive || !this.troops.includes(g)) return;
+      if (Math.abs(g.x - u.x) > this.reach(u) * 1.7 || Math.abs(g.y - u.y) > ATTACK_DY * 2) return;
+      let raw = u.atk;
+      if ((this.weakened.get(u.id) ?? 0) > this.time) raw *= WEAKEN_ATK_MULT;
+      this.hurtTroop(g, raw);
+    });
+  }
+
+  /**
+   * Lính nhận `raw` sát thương, giảm theo phòng thủ riêng. Trả về phần sát thương gốc đã đỡ được.
+   * Lính hết máu thì tan biến và rời trận.
+   */
+  private hurtTroop(g: TroopUnit, raw: number): number {
+    if (raw <= 0) return 0;
+    const loss = Math.min(g.hp, Math.max(1, Math.round((raw * 100) / (100 + g.def))));
+    const blocked = Math.min(raw, Math.ceil((loss * (100 + g.def)) / 100));
+    g.hp -= loss;
+    g.hurtAt = this.time;
+    if (troopDef(g.kind).taunt) g.blockAt = this.time;
+    const died = g.hp <= 0;
+    this.troopQueue.push({ type: 'block', t: this.time, troopId: g.id, kind: g.kind, x: g.x, y: g.y, blocked, died });
+    if (died) {
+      this.troopQueue.push({ type: 'dissolve', t: this.time, troopId: g.id, kind: g.kind, x: g.x, y: g.y, facing: g.facing });
+      this.troops.splice(this.troops.indexOf(g), 1);
+    }
+    return blocked;
+  }
+
   private enemyPunch(u: Unit, target: Unit): void {
     const fid = forestIdOf(u.look);
     const p = fid ? FOREST_UNITS[fid].attack : ENEMY_PUNCH;
@@ -1773,21 +1858,7 @@ export class BattleSim {
       const guard = this.troops.find((u) => troopDef(u.kind).taunt) ?? this.troops[0];
       if (guard) {
         // Lính đỡ một phần đòn đánh tướng; phần đỡ được giảm theo phòng thủ riêng của lính.
-        const share = Math.floor(raw * troopDef(guard.kind).guardShare);
-        const loss = Math.min(guard.hp, Math.max(1, Math.round((share * 100) / (100 + guard.def))));
-        const blocked = share > 0 ? Math.min(share, Math.ceil((loss * (100 + guard.def)) / 100)) : 0;
-        if (blocked > 0) {
-          guard.hp -= loss;
-          raw -= blocked;
-          guard.hurtAt = this.time;
-          if (troopDef(guard.kind).taunt) guard.blockAt = this.time;
-          const died = guard.hp <= 0;
-          this.troopQueue.push({ type: 'block', t: this.time, troopId: guard.id, kind: guard.kind, x: guard.x, y: guard.y, blocked, died });
-          if (died) {
-            this.troopQueue.push({ type: 'dissolve', t: this.time, troopId: guard.id, kind: guard.kind, x: guard.x, y: guard.y, facing: guard.facing });
-            this.troops.splice(this.troops.indexOf(guard), 1);
-          }
-        }
+        raw -= this.hurtTroop(guard, Math.floor(raw * troopDef(guard.kind).guardShare));
       }
     }
     let crit = false;

@@ -20,8 +20,14 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 from collections import deque
 from pathlib import Path
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "reconfigure"):
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -383,8 +389,8 @@ def extract_heroes_and_vfx() -> None:
         for t in range(1, 6):
             src_p = SRC / civ_folder / "heroes" / f"{hero_id}_tier{t}_base_4x3.png"
             rgb = np.asarray(Image.open(src_p).convert("RGB"))
-            is_clean_black = (hero_id, t) in tier_anchor_overrides
-            if is_clean_black:
+            is_tier1_from_white = (t == 1) and ((hero_id, t) in tier_anchor_overrides)
+            if is_tier1_from_white:
                 m_val = rgb.max(axis=2)
                 seed_b = np.zeros(m_val.shape, dtype=bool)
                 for bx0, by0, bx1, by1 in cells_grid(rgb.shape[1], rgb.shape[0], 4, 3):
@@ -396,7 +402,7 @@ def extract_heroes_and_vfx() -> None:
                 keyed[..., :3] = rgb
                 keyed[..., 3] = np.where(bg_b, 0, 255).astype(np.uint8)
             else:
-                keyed = key_black_sheet(rgb, 4, 3, hard=8, soft=44, pit_r=3, edge_fade=6)
+                keyed = key_black_sheet(rgb, 4, 3, hard=6, soft=44, pit_r=3, edge_fade=6)
             rgba = regrid_sheet(keyed, 4, 3)
             out_p = out_dir / f"t{t}.webp"
             Image.fromarray(rgba, "RGBA").save(out_p, "WEBP", quality=90, method=4, alpha_quality=92)
@@ -409,24 +415,9 @@ def extract_heroes_and_vfx() -> None:
         sk_im = Image.open(sk_p).convert("RGB")
         sk_rgb = np.asarray(sk_im)
         is_clean_skills = sk_im.size == (1200, 900)
+        sk_rgba = regrid_sheet(key_black_sheet(sk_rgb, 4, 3, hard=6, soft=46, pit_r=3, edge_fade=12), 4, 3)
         if is_clean_skills:
-            m_sk = sk_rgb.max(axis=2)
-            seed_sk = np.zeros(m_sk.shape, dtype=bool)
-            for bx0, by0, bx1, by1 in cells_grid(sk_rgb.shape[1], sk_rgb.shape[0], 4, 3):
-                seed_sk[by0, bx0:bx1] = seed_sk[by1 - 1, bx0:bx1] = True
-                seed_sk[by0:by1, bx0] = seed_sk[by0:by1, bx1 - 1] = True
-            seed_sk |= erode4(m_sk == 0, 2)
-            bg_sk = flood4(seed_sk, m_sk <= 6)
-            sk_rgba = np.zeros((*sk_rgb.shape[:2], 4), dtype=np.uint8)
-            sk_rgba[..., :3] = sk_rgb
-            sk_rgba[..., 3] = np.where(bg_sk, 0, 255).astype(np.uint8)
-            # Hiệu ứng vẽ chạm mép ô bị cắt thành đường thẳng: làm mờ dần alpha trong dải 14 px sát mép mỗi ô.
-            ramp = np.clip(np.minimum(np.arange(300), np.arange(300)[::-1]) / 14.0, 0.0, 1.0)
-            fade = np.tile(np.minimum(ramp[:, None], ramp[None, :]), (3, 4))
-            sk_rgba[..., 3] = np.round(sk_rgba[..., 3] * fade).astype(np.uint8)
             h_entry["skills"] = dict(realistic_defaults[hero_id])
-        else:
-            sk_rgba = regrid_sheet(key_black_sheet(sk_rgb, 4, 3, hard=8, soft=46, pit_r=3, edge_fade=8), 4, 3)
         Image.fromarray(sk_rgba, "RGBA").save(out_dir / "skills.webp", "WEBP", quality=90, method=4, alpha_quality=92)
         if is_clean_skills:
             # Cập nhật đồng bộ skills_t1..t5.webp để mọi bậc đều dùng khung kỹ năng tỉ lệ 7 đầu mới
@@ -445,6 +436,7 @@ def extract_heroes_and_vfx() -> None:
         if p_ui.exists():
             p_main = Image.open(p_ui).convert("RGB").resize((256, 256), Image.LANCZOS)
             p_main.save(out_dir / "portrait_main.webp", "WEBP", quality=90, method=4)
+            p_main.save(out_dir / "portrait_t5.webp", "WEBP", quality=90, method=4)
 
     # Icon kỹ năng Lữ Bố
     lubu_ic_rgb = np.asarray(Image.open(SRC / "tamquoc" / "ui" / "lubu_skill_icons_3x2.png").convert("RGB")).copy()

@@ -37,5 +37,5 @@
 
 ## 3. Hạn chế còn lại & hướng mở rộng tiếp theo
 - Các tấm 28 khung hiện được sinh tự động bằng biến dạng khớp bộ phận (mesh-part articulation) từ 8 tranh gốc đơn (`assets-src/army/0..7.png`). Nếu sau này có bộ tranh vẽ tay riêng từng góc xoay cho từng lính, chỉ cần thay vào `public/assets/army/troop_<k>.webp` và giữ nguyên cấu trúc `armyFrames.json` (`8 đứng + 8 chạy/bay + 12 hành động`).
-- Địch hiện ưu tiên nhắm tướng chính còn lính nhận sát thương qua cơ chế chia sẻ sát thương đỡ đòn (`50%` với Khiên Hầu / Long Vệ, `20%` với lính khác). Nếu muốn mở rộng chiến thuật đội hình sâu hơn, có thể cho địch chọn mục tiêu gần nhất bao gồm cả Khiên Hầu / Long Vệ đứng chắn tuyến đầu.
+- Đã làm (10/12): trong đấu trường, Khiên Hầu / Long Vệ kéo đối thủ thường đứng trong bán kính `230 px` (`TAUNT_RADIUS` trong `BattleSim.ts`) và gần nó hơn tướng; đối thủ đó đánh thẳng vào lính. Boss vẫn nhắm tướng. Đòn đánh vào tướng vẫn được lính chia sẻ như cũ (`50%` với Khiên Hầu / Long Vệ, `20%` với lính khác).
 - Chưa tự xuất bản lên mạng (giữ nguyên theo yêu cầu).

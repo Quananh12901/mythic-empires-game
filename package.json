@@ -13,7 +13,8 @@
     "buildings": "python tools/extract_building_tiers.py",
     "kael": "python tools/extract_kael.py",
     "wukong": "python tools/extract_wukong.py",
-    "army": "python tools/extract_army.py && python tools/army_icons.py",
+    "army": "python tools/extract_army.py && python tools/army_icons.py && python tools/extract_scenery.py",
+    "scenery": "python tools/extract_scenery.py",
     "forest": "python tools/extract_forest.py",
     "civpacks": "python tools/extract_civ_packs.py",
     "apply-redrawn": "python tools/apply_redrawn_heroes.py && python tools/extract_civ_packs.py --heroes-only"

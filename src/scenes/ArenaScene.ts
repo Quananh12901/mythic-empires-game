@@ -24,7 +24,7 @@ import { allWukongFrames, cloudFlight, preloadWukongFrames, wukongFrameFor, type
 import { bus } from '../core/EventBus';
 import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../heroes/actions';
 import { restPose, type HitKind } from '../heroes/combo';
-import { allFrames, frameMeta, poseFrame, preloadKaelFrames, type FormKey } from '../heroes/kaelArt';
+import { allFrames, frameMeta, poseFrame, preloadKaelFrames, texKey, type FormKey } from '../heroes/kaelArt';
 import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { factionTroops, MAX_TROOPS } from '../config/army';
@@ -60,6 +60,15 @@ const WK_FADE_MS = 320;
 
 const BASE = 0.6;
 const POST_END_MS = 2600;
+/**
+ * Lớp tối của Long Thần Nhất Quyền: trên viền tối (4700), dưới thanh máu (4790+) và hiệu ứng (5000).
+ * Kael và bóng rồng được vẽ trên lớp này trong lúc dừng hình.
+ */
+const CINE_DIM_DEPTH = 4740;
+const CINE_SPIRIT_DEPTH = 4750;
+const CINE_HERO_DEPTH = 4760;
+/** Độ cao địch bị đấm móc hất lên (px ở cỡ gốc). */
+const UPPER_LIFT = 70;
 
 /** Bề ngang sàn nhìn thấy trên màn hẹp. */
 /** Trộn hai màu #rrggbb theo tỉ lệ k (0: màu a, 1: màu b). */
@@ -114,7 +123,14 @@ export class ArenaScene extends Phaser.Scene {
   private actionToken = -1;
   private lastCueT = -1;
   private knockAt = new Map<number, number>();
+  /** Bá Long Trảo Quyền: mốc địch bị hất lên không. */
+  private liftAt = new Map<number, number>();
   private deadAt = new Map<number, number>();
+  /** Lớp tối khi dừng hình (Long Thần Nhất Quyền) và độ tối đang hướng tới. */
+  private cineDim!: Phaser.GameObjects.Rectangle;
+  private cineDimTarget = 0;
+  /** Đồng hồ vẽ của đối thủ: đứng yên trong lúc dừng hình nên nhịp thở, bước chạy cũng dừng. */
+  private enemyVis = 0;
   private deployTime = 0;
   private heroId: HeroId = 'kael';
   private wkPerf!: WukongPerformer;
@@ -187,6 +203,8 @@ export class ArenaScene extends Phaser.Scene {
     this.statusGfx = this.add.graphics().setDepth(4790);
     this.zone = this.add.graphics().setDepth(3);
     this.dropMarker = this.add.image(0, 0, 'fx-ring').setTint(0x7fe0ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(4).setScale(0.55);
+    this.cineDim = this.add.rectangle(0, 0, 10, 10, 0x05030a).setOrigin(0.5).setDepth(CINE_DIM_DEPTH).setAlpha(0).setVisible(false);
+    this.cineDimTarget = 0;
     this.heroRig = new KaelRig(this, BASE);
     if (this.heroId !== 'kael') this.heroRig.setVisible(false);
     this.wkPerf = new WukongPerformer(this);
@@ -550,6 +568,9 @@ export class ArenaScene extends Phaser.Scene {
     this.sheetRigs.forEach((r) => r.destroy());
     this.sheetRigs.clear();
     this.knockAt.clear();
+    this.liftAt.clear();
+    this.cineDimTarget = 0;
+    this.cineDim?.setAlpha(0).setVisible(false);
     this.deadAt.clear();
     this.wkRigs.forEach((r) => r.destroy());
     this.wkRigs.clear();
@@ -679,6 +700,17 @@ export class ArenaScene extends Phaser.Scene {
     const view = this.cameras.main.worldView;
     this.vignette.setPosition(view.centerX, view.centerY).setDisplaySize(view.width * 1.04, view.height * 1.04);
     const dtVis = dt * (this.phase === 'deploy' ? 1 : sim.speed);
+    const cine = this.phase === 'fight' && !sim.ended && sim.time < sim.cinematicUntil;
+    if (!cine) this.enemyVis += dtVis;
+    if (!cine && sim.hero.action?.kind !== 'dragonGodFist') this.cineDimTarget = 0;
+    const dimA = this.cineDim.alpha + (this.cineDimTarget - this.cineDim.alpha) * Math.min(1, dtVis / (this.cineDimTarget > this.cineDim.alpha ? 90 : 160));
+    this.cineDim
+      .setPosition(view.centerX, view.centerY)
+      .setSize(view.width * 1.1, view.height * 1.1)
+      // đổi kích thước xong phải đặt lại tâm, không thì lớp tối lệch xuống góc dưới phải
+      .setOrigin(0.5)
+      .setAlpha(dimA < 0.01 && this.cineDimTarget === 0 ? 0 : dimA)
+      .setVisible(dimA > 0.01 || this.cineDimTarget > 0);
     this.updateMoonDomain(sim, dt, dtVis);
     const heroView =
       this.heroId === 'wukong'
@@ -686,7 +718,7 @@ export class ArenaScene extends Phaser.Scene {
         : isSheetHero(this.heroId)
           ? this.drawSheetHero(sim, this.heroId, dtVis)
           : this.drawHero(sim, dtVis);
-    for (const e of sim.enemies()) this.drawEnemy(e, heroView.frozen);
+    for (const e of sim.enemies()) this.drawEnemy(e, heroView.frozen || cine);
     this.drawEnemyStatuses(sim, dtVis);
     this.handleEvents(sim, heroView.ctx);
     this.drawBars(sim);
@@ -719,7 +751,18 @@ export class ArenaScene extends Phaser.Scene {
     let kind: HeroActionKind = h.moving ? 'run' : 'idle';
     let t = 0;
     if (a && h.alive && this.vis < a.end + (sim.ended ? 0 : 1)) {
-      kind = a.kind === 'basic' || a.kind === 'combo' || a.kind === 'ultimate' || a.kind === 'transform' ? a.kind : 'idle';
+      kind =
+        a.kind === 'basic'
+          ? a.variant === 'upper'
+            ? 'upper'
+            : 'basic'
+          : a.kind === 'combo' || a.kind === 'ultimate' || a.kind === 'transform'
+            ? a.kind
+            : a.kind === 'dragonRampage'
+              ? 'rampage'
+              : a.kind === 'dragonGodFist'
+                ? 'godfist'
+                : 'idle';
       t = this.vis - a.start;
     }
     const pose = kind === 'idle' || kind === 'run' ? restPose() : actionPose(kind, t, a?.hand);
@@ -728,6 +771,8 @@ export class ArenaScene extends Phaser.Scene {
     let depthY = h.y;
     if (kind !== 'idle' && kind !== 'run')
       for (const e of sim.enemies()) if (e.alive && Math.abs(e.x - h.x) < 170 * look.scale) depthY = Math.max(depthY, e.y + 0.5);
+    // Long Thần Nhất Quyền: Kael sáng rõ trên lớp tối suốt chiêu.
+    if (kind === 'godfist' && (this.cineDimTarget > 0 || this.cineDim.alpha > 0.02)) depthY = CINE_HERO_DEPTH;
     this.heroRig.update({
       depthY,
       form: look.form,
@@ -741,7 +786,9 @@ export class ArenaScene extends Phaser.Scene {
       hurt: hurtAge < 120 ? 0.4 * (1 - hurtAge / 120) : 0,
       shield: h.shield > 0 ? 1 : 0,
       dragonAura: look.aura,
-      blood: h.passiveStacks / SKILL_TUNING.huyetmach.maxStacks,
+      // Cuồng Bạo (Dã Long Huyết): quầng huyết khí đập mạnh như đủ tầng.
+      blood: h.frenzy ? 1 : h.passiveStacks / SKILL_TUNING.huyetmach.maxStacks,
+      tint: h.frenzy ? 0xffc8b8 : undefined,
       alpha: h.alive ? 1 : Math.max(0, 1 - (this.vis - (this.deadAt.get(h.id) ?? this.vis)) / 900),
     });
     const target = a?.targetId ? sim.unit(a.targetId) : null;
@@ -1100,9 +1147,9 @@ export class ArenaScene extends Phaser.Scene {
     rig.update({
       look: e.look,
       x: e.x,
-      y: e.y - moonLift,
+      y: e.y - moonLift - this.upperLift(e),
       facing: e.facing,
-      time: this.vis + e.id * 137,
+      time: this.enemyVis + e.id * 137,
       moving: e.moving,
       punchT,
       hurt,
@@ -1110,6 +1157,15 @@ export class ArenaScene extends Phaser.Scene {
       alive: e.alive,
       deadT: e.alive ? 0 : this.vis - (this.deadAt.get(e.id) ?? this.vis),
     });
+  }
+
+  /** Bá Long Trảo Quyền: địch bị móc bay lên rồi rơi xuống trong thời gian bị hất. */
+  private upperLift(e: Unit): number {
+    const at = this.liftAt.get(e.id);
+    if (at === undefined) return 0;
+    const u = (this.vis - at) / SKILL_TUNING.balongtrao.airMs;
+    if (u < 0 || u >= 1) return 0;
+    return UPPER_LIFT * Math.sin(u * Math.PI) * (u < 0.5 ? 1 : 1 - 0.15 * (u - 0.5));
   }
 
   private drawSheetEnemy(e: Unit, fid: ForestUnitId, moonLift = 0): void {
@@ -1129,9 +1185,9 @@ export class ArenaScene extends Phaser.Scene {
     const knock = kAge < 520 ? 34 * Math.sin(Math.min(1, kAge / 520) * Math.PI) * (kAge < 260 ? 1 : 0.6) : 0;
     rig.update({
       x: e.x,
-      y: e.y - moonLift,
+      y: e.y - moonLift - this.upperLift(e),
       facing: e.facing,
-      time: this.vis + e.id * 137,
+      time: this.enemyVis + e.id * 137,
       moving: e.moving,
       alive: e.alive,
       attackT: a?.kind === 'enemyPunch' ? this.vis - a.start : -1,
@@ -1213,20 +1269,49 @@ export class ArenaScene extends Phaser.Scene {
             this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, e.crit ? `${formatNumber(e.damage)} chí mạng` : formatNumber(e.damage), big ? 'big' : 'normal');
           } else if (att.team === 'hero' && ctx) {
             const local = { ...ctx, target: { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y } };
-            if (e.kind === 'ultimate') {
+            const k = e.kind;
+            if (k === 'ultimate') {
               this.fx.spark(tgt.x, tgt.y - 90 * BASE, 'R', 1.6, att.facing);
               this.knockAt.set(tgt.id, this.vis);
-            } else if (e.kind !== 'enemy') {
-              this.perf.hit(local, e.hand ?? 'R', e.kind as HitKind, e.index ?? 0);
-              if (e.kind === 'finisher') this.knockAt.set(tgt.id, this.vis);
+            } else if (k === 'dragonUpper') {
+              // Đấm móc: vệt tay, tia lớn, địch bay lên.
+              this.perf.hit(local, 'R', 'cross', 0);
+              this.fx.spark(tgt.x, tgt.y - 70 * BASE, 'R', 1.5, att.facing);
+              this.fx.dust(tgt.x, tgt.y, 4, 1, att.facing);
+              if (!this.isBossUnit(tgt)) this.liftAt.set(tgt.id, this.vis);
+              else this.knockAt.set(tgt.id, this.vis);
+              sfx.boom();
+            } else if (k === 'dragonRampage') {
+              // Loạn vũ trúng nhiều địch một lúc: tia ở từng địch, chỉ một tiếng đấm mỗi nhịp.
+              this.fx.spark(tgt.x - att.facing * 10, tgt.y - (80 + Math.random() * 40) * BASE * tgt.scale, e.hand ?? 'R', 1.05, att.facing);
+              if (tgt.id === att.action?.targetId || this.lastRampageSfx !== e.index) {
+                this.lastRampageSfx = e.index ?? -1;
+                sfx.punch(e.hand ?? 'R', 'flurry', e.index ?? 0);
+                const fist = this.heroRig.fist();
+                const sh = this.heroRig.shoulder();
+                if (fist && sh) this.fx.trail(sh.x, sh.y, fist.x, fist.y, e.hand ?? 'R', local.size / 0.62);
+              }
+            } else if (k === 'dragonCounter') {
+              this.perf.hit(local, e.hand ?? 'R', 'cross', 0);
+              this.knockAt.set(tgt.id, this.vis);
+            } else if (k === 'dragonGodFist' || k === 'dragonGodWave') {
+              this.fx.spark(tgt.x, tgt.y - 90 * BASE * tgt.scale, 'R', k === 'dragonGodFist' ? 2.4 : 1.4, att.facing);
+              this.knockAt.set(tgt.id, this.vis);
+            } else if (k !== 'enemy') {
+              this.perf.hit(local, e.hand ?? 'R', k as HitKind, e.index ?? 0);
+              if (k === 'finisher') this.knockAt.set(tgt.id, this.vis);
             }
-            const big = e.kind === 'finisher' || e.kind === 'ultimate';
+            const big = k === 'finisher' || k === 'ultimate' || k === 'dragonUpper' || k === 'dragonGodFist';
             const act = att.action;
             // Huyết Mạch: số sát thương ngả dần sang đỏ theo tầng.
             const blood = att.passiveStacks / SKILL_TUNING.huyetmach.maxStacks;
             const tint = blood > 0 ? mixHex(big ? '#ffd76a' : '#ffffff', big ? '#ff6a3a' : '#ff8a7a', blood) : undefined;
-            const label = e.crit ? `${formatNumber(e.damage)} chí mạng` : formatNumber(e.damage);
-            if (act?.kind === 'combo' && e.kind !== 'ultimate') {
+            const label = e.crit
+              ? `${formatNumber(e.damage)} chí mạng`
+              : k === 'dragonCounter'
+                ? `${formatNumber(e.damage)} phản đòn`
+                : formatNumber(e.damage);
+            if ((act?.kind === 'combo' || act?.kind === 'dragonRampage') && k !== 'ultimate' && k !== 'dragonCounter') {
               // Đánh liên hoàn: cộng dồn vào bảng đếm, chỉ cú Long Quyền bung số lớn riêng.
               if (this.comboTally.token !== act.token) this.comboTally = { token: act.token, hits: 0, total: 0 };
               this.comboTally.hits += 1;
@@ -1320,9 +1405,17 @@ export class ArenaScene extends Phaser.Scene {
         }
         case 'dodge': {
           const u = sim.unit(e.unit)!;
-          if (u.team === 'hero') this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Né', 'shield');
+          if (u.team === 'hero' && e.parry) {
+            // Long Bộ Tá Lực: gạt đòn ra trước mặt.
+            this.fx.parryFlash(u.x + u.facing * 60 * BASE * u.scale, u.y - 95 * BASE * u.scale, u.facing, u.scale * 0.9);
+            this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Gạt', 'shield');
+            sfx.whoosh();
+          } else if (u.team === 'hero' && u.action?.kind !== 'dragonGodFist') this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Né', 'shield');
           break;
         }
+        case 'dragonFx':
+          this.playDragonFx(sim, e);
+          break;
         case 'clone': {
           const u = sim.unit(e.unit)!;
           if (e.on) this.fx.goldSmoke(u.x, u.y, 0.8);
@@ -1354,6 +1447,102 @@ export class ArenaScene extends Phaser.Scene {
         default:
           break;
       }
+    }
+  }
+
+  /** Nhịp loạn vũ vừa phát tiếng đấm (mỗi nhịp một tiếng dù trúng nhiều địch). */
+  private lastRampageSfx = -1;
+
+  private isBossUnit(u: Unit): boolean {
+    const fid = forestIdOf(u.look);
+    return u.look === 'shadowBoss' || (!!fid && !!FOREST_UNITS[fid].boss);
+  }
+
+  /** Các nhịp hiển thị chiêu dạng rồng: năm nhịp Long Thần Nhất Quyền, Tá Lực, Cuồng Bạo. */
+  private playDragonFx(sim: BattleSim, e: Extract<BattleEvent, { type: 'dragonFx' }>): void {
+    const u = sim.unit(e.unit);
+    if (!u) return;
+    const size = BASE * u.scale;
+    const height = this.heroRig.height(u.scale);
+    const shake = (px: number, ms: number) => shakeScreen(this, px, ms);
+    switch (e.fx) {
+      case 'godStill': {
+        // Tĩnh: chiến trường tối lại, chỉ còn Kael sáng.
+        this.cineDimTarget = this.fx.reduced ? 0.45 : 0.7;
+        this.fx.groundRing(u.x, u.y + 2, 2.2 * u.scale * 0.6, 0xffc94a, 0, 0.6);
+        break;
+      }
+      case 'godEyes': {
+        // Mở mắt: hai đốm đỏ, tiếng tim đập, đất rung nhẹ.
+        const head = { x: u.x + u.facing * 34 * size, y: u.y - height * 0.9 };
+        this.fx.dragonEyes(head.x, head.y, 16 * size, size / 0.62);
+        sfx.rumble();
+        shake(SHAKE_PX.medium, 160);
+        break;
+      }
+      case 'godDash': {
+        // Lướt: tàn ảnh dọc đường, mặt đất nứt theo.
+        this.fx.groundCrack(e.x, e.toX, e.y, e.toY, u.scale * 0.6);
+        const frame = 'dragon_punch3';
+        const m = frameMeta(frame);
+        const ox = (m.anchorX ?? m.w / 2) / m.w;
+        const oy = (m.anchorY ?? m.h) / m.h;
+        const n = this.fx.reduced ? 2 : 4;
+        for (let i = 0; i < n; i++) {
+          const k = i / n;
+          this.fx.ghost(texKey(frame), e.x + (e.toX - e.x) * k, e.y + (e.toY - e.y) * k, size * u.facing, size, ox, oy, 0xffc94a, 0.5 - 0.08 * i, 420, CINE_SPIRIT_DEPTH, 40 * i);
+        }
+        sfx.whoosh();
+        break;
+      }
+      case 'godFreeze': {
+        // Ngưng: nắm đấm chạm ngực, im lặng, tên chiêu, bóng rồng nguyên thủy khổng lồ cùng tư thế sau lưng.
+        const frame = poseFrame('dragon', 'crossR', 0);
+        const m = frameMeta(frame);
+        const ox = (m.anchorX ?? m.w / 2) / m.w;
+        const oy = (m.anchorY ?? m.h) / m.h;
+        const big = size * 2.6;
+        this.fx.dragonSpirit(texKey(frame), u.x - u.facing * 70 * size, u.y + 8, big * u.facing, big, ox, oy, u.facing, SKILL_TUNING.longthan.freeze, CINE_SPIRIT_DEPTH);
+        const fist = this.heroRig.fist();
+        if (fist) this.fx.spark(fist.x, fist.y, 'R', 1.2, u.facing);
+        this.fx.banner(u.x, u.y + 70, 'Long Thần Nhất Quyền');
+        break;
+      }
+      case 'godBurst': {
+        // Bùng: sóng quyền xuyên qua đích, màn hình loé trắng, rung mạnh, lớp tối tan.
+        this.cineDimTarget = 0;
+        const fist = this.heroRig.fist() ?? { x: e.x - u.facing * 20, y: u.y - 100 * size };
+        const view = this.cameras.main.worldView;
+        const room = u.facing > 0 ? view.right - fist.x : fist.x - view.x;
+        this.fx.fistWave(fist.x, fist.y, u.facing, Math.max(260, Math.min(SKILL_TUNING.longthan.waveLength, room + 80)), e.y, size / 0.62);
+        sfx.ultimate();
+        sfx.boom();
+        shake(SHAKE_PX.heavy, 320);
+        if (!this.fx.reduced) this.cameras.main.flash(200, 255, 250, 235);
+        break;
+      }
+      case 'godKill': {
+        // Đòn kết liễu: dừng thêm một nhịp, Kael gầm.
+        sfx.roar();
+        this.fx.groundRing(u.x, u.y + 2, 2.8 * u.scale * 0.6, 0xff4a3a, 0, 0.9);
+        if (!this.fx.reduced) this.cameras.main.flash(160, 255, 90, 60);
+        break;
+      }
+      case 'parryOn': {
+        this.fx.groundRing(u.x, u.y + 2, 2 * u.scale * 0.6, 0x9fe3ff, 0, 0.85);
+        this.fx.banner(u.x, u.y + 70, 'Long Bộ Tá Lực');
+        sfx.shield(true);
+        break;
+      }
+      case 'frenzyOn': {
+        this.fx.groundRing(u.x, u.y + 2, 2.6 * u.scale * 0.6, 0xff3a3a, 0, 0.95);
+        this.fx.banner(u.x, u.y + 70, 'Cuồng Bạo', 'Không bị khống chế');
+        sfx.roar();
+        if (!this.fx.reduced) this.cameras.main.flash(180, 255, 60, 50);
+        break;
+      }
+      case 'frenzyOff':
+        break;
     }
   }
 

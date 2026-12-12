@@ -322,8 +322,12 @@ describe('trận đấu', () => {
     sim.run(3000);
     const dragonHits = sim.log.filter((e): e is Extract<BattleEvent, { type: 'hit' }> => e.type === 'hit' && e.attacker === sim.hero.id && e.t > 1000);
     expect(dragonHits.length).toBeGreaterThan(3);
-    // máu đang thấp nên mỗi lần hồi đủ 15%, không bị giới hạn bởi máu tối đa
-    for (const h of dragonHits.slice(0, 3)) expect(h.heal).toBe(Math.round(h.damage * 0.15));
+    // Máu đang rất thấp nên không bị giới hạn bởi máu tối đa: hồi ít nhất 15% (Long Hóa),
+    // cộng tới 15% nữa theo phần máu đã mất (Dã Long Huyết).
+    for (const h of dragonHits.slice(0, 3)) {
+      expect(h.heal).toBeGreaterThanOrEqual(Math.round(h.damage * 0.15));
+      expect(h.heal).toBeLessThanOrEqual(Math.round(h.damage * 0.3));
+    }
     const normal = battle(100);
     normal.run(4000);
     const n = normal.log.find((e) => e.type === 'hit' && e.attacker === normal.hero.id && e.kind === 'jab' && e.index === undefined) as Extract<BattleEvent, { type: 'hit' }>;

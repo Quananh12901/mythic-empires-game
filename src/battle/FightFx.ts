@@ -559,6 +559,115 @@ export class FightFx {
     this.add([wash], life, (u) => wash.setScale(9, 3).setAlpha(0.35 * Math.sin(Math.min(1, u * 1.2) * Math.PI)));
   }
 
+  // ------------------------------------------------------------ Kael dạng rồng
+
+  /** Mở mắt rồng: hai đốm đỏ loé lên ở chỗ mắt rồi tắt dần. `gap`: khoảng cách hai mắt (px). */
+  dragonEyes(x: number, y: number, gap: number, scale = 1): void {
+    for (const dx of [-gap / 2, gap / 2]) {
+      const core = this.img('fx-flare', x + dx, y, 0xff3a2a, true, this.depthTop + 60);
+      const glow = this.img('fx-dot', x + dx, y, 0xff6a3a, true, this.depthTop + 59);
+      this.add([core, glow], 650, (u) => {
+        const pop = u < 0.15 ? easeOut(u / 0.15) : 1;
+        const a = u < 0.5 ? 1 : (1 - u) / 0.5;
+        core.setScale(0.5 * pop * scale, 0.22 * pop * scale).setAlpha(a);
+        glow.setScale(1.2 * pop * scale).setAlpha(0.55 * a);
+      });
+    }
+  }
+
+  /**
+   * Tàn ảnh: một bản sao mờ của khung nhân vật, tan dần. `origin` là điểm neo (0 đến 1) của khung,
+   * `sx` đã gồm hướng nhìn.
+   */
+  ghost(key: string, x: number, y: number, sx: number, sy: number, originX: number, originY: number, tint: number, alpha: number, life: number, depth: number, delay = 0): void {
+    if (!this.scene.textures.exists(key)) return;
+    const g = this.scene.add.image(x, y, key).setOrigin(originX, originY).setScale(sx, sy).setTint(tint).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
+    this.add([g], life, (u) => g.setAlpha(alpha * (1 - u)), delay);
+  }
+
+  /**
+   * Bóng rồng nguyên thủy khổng lồ sau lưng Kael, cùng tư thế đấm. Hiện dần, đứng yên suốt nhịp Ngưng (`holdMs`),
+   * rồi lao theo cú đấm và tan khi sóng quyền bùng ra.
+   */
+  dragonSpirit(key: string, x: number, y: number, sx: number, sy: number, originX: number, originY: number, facing: 1 | -1, holdMs: number, depth: number): void {
+    if (!this.scene.textures.exists(key)) return;
+    const tail = 520;
+    const life = holdMs + tail;
+    const s = this.scene.add.image(x, y, key).setOrigin(originX, originY).setTint(0xffc94a).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
+    const rim = this.scene.add.image(x, y, key).setOrigin(originX, originY).setTint(0xfff3c4).setDepth(depth + 0.01).setBlendMode(Phaser.BlendModes.ADD);
+    const cut = holdMs / life;
+    this.add([s, rim], life, (u) => {
+      if (u < cut) {
+        const k = easeOut(Math.min(1, u / (cut * 0.5)));
+        const breathe = 1 + 0.015 * Math.sin(u * 40);
+        s.setScale(sx * (0.92 + 0.08 * k) * breathe, sy * (0.92 + 0.08 * k) * breathe).setAlpha(0.42 * k).setX(x);
+        rim.setScale(sx * 1.01, sy * 1.01).setAlpha(0.12 * k).setX(x);
+      } else {
+        const v = (u - cut) / (1 - cut);
+        const e = easeOut(v);
+        s.setX(x + facing * 140 * e).setScale(sx * (1 + 0.15 * e), sy * (1 + 0.05 * e)).setAlpha(0.6 * (1 - v));
+        rim.setX(x + facing * 160 * e).setAlpha(0.3 * (1 - v));
+      }
+    });
+  }
+
+  /**
+   * Sóng quyền của Long Thần Nhất Quyền: luồng sáng bắn thẳng theo hướng đấm, vòng xung kích và đá văng dọc đường.
+   * `y`: độ cao nắm đấm, `groundY`: mặt đất.
+   */
+  fistWave(x: number, y: number, facing: 1 | -1, length: number, groundY: number, scale = 1): void {
+    const reduced = this.reduced;
+    const beam = this.img('fx-streak', x, y, HOT, true, this.depthTop + 20);
+    const halo = this.img('fx-streak', x, y, GOLD, true, this.depthTop + 19);
+    beam.setOrigin(0, 0.5);
+    halo.setOrigin(0, 0.5);
+    if (facing < 0) {
+      beam.setFlipX(true).setOrigin(1, 0.5);
+      halo.setFlipX(true).setOrigin(1, 0.5);
+    }
+    this.add([beam, halo], 620, (u) => {
+      const reach = easeOut(Math.min(1, u / 0.35));
+      const thick = u < 0.35 ? 1 : 1 - (u - 0.35) / 0.65;
+      beam.setScale((length / 128) * reach, 0.9 * scale * thick).setAlpha(thick);
+      halo.setScale((length / 128) * reach * 1.04, 2.4 * scale * thick).setAlpha(0.55 * thick);
+    });
+    const burst = this.img('fx-shock', x, y, HOT, true, this.depthTop + 21);
+    this.add([burst], 420, (u) => burst.setScale((0.5 + 2.2 * easeOut(u)) * scale).setAlpha(1 - u));
+    const flare = this.img('fx-flare', x, y, 0xffffff, true, this.depthTop + 22);
+    this.add([flare], 300, (u) => flare.setScale((1.2 + 3 * easeOut(u)) * scale).setAlpha(1 - u));
+    const rings = reduced ? 2 : 5;
+    for (let i = 0; i < rings; i++) {
+      const k = (i + 1) / rings;
+      this.groundRing(x + facing * length * k * 0.95, groundY, (1.2 + 0.8 * k) * scale, i % 2 ? HOT : GOLD, 220 * k, 0.85);
+    }
+    this.groundRing(x, groundY, 3 * scale, HOT, 0, 0.95);
+    this.dust(x, groundY, reduced ? 4 : 12, 1.6 * scale, -facing);
+    if (!reduced) this.rocks(x + facing * 30, groundY, 12, facing, 1.3 * scale);
+  }
+
+  /** Nứt đất dọc đường lướt: chuỗi bụi và vòng nhỏ từ `x0` tới `x1`. */
+  groundCrack(x0: number, x1: number, y0: number, y1: number, scale = 1): void {
+    const n = this.reduced ? 3 : 7;
+    for (let i = 0; i <= n; i++) {
+      const k = i / n;
+      const x = x0 + (x1 - x0) * k;
+      const y = y0 + (y1 - y0) * k;
+      this.groundRing(x, y, 0.7 * scale, GOLD, 30 * i, 0.55);
+      if (!this.reduced || i % 2 === 0) this.dust(x, y, 2, 0.9 * scale, Math.sign(x1 - x0) || 1);
+    }
+  }
+
+  /** Gạt đòn (Long Bộ Tá Lực): vòng cung sáng xanh trước mặt. */
+  parryFlash(x: number, y: number, facing: 1 | -1, scale = 1): void {
+    const arc = this.img('fx-shock', x, y, 0x9fe3ff, true, this.depthTop + 10);
+    const spark = this.img('fx-flare', x, y, 0xffffff, true, this.depthTop + 11);
+    arc.setRotation(facing > 0 ? -0.3 : 0.3);
+    this.add([arc, spark], 260, (u) => {
+      arc.setScale((0.35 + 0.35 * easeOut(u)) * scale, (0.7 + 0.4 * easeOut(u)) * scale).setAlpha(0.9 * (1 - u));
+      spark.setScale((0.6 + 0.8 * easeOut(u)) * scale).setAlpha(1 - u);
+    });
+  }
+
   /** Dòng chữ tên tuyệt kỹ, bật lên giữa màn. */
   banner(x: number, y: number, text: string, sub?: string): void {
     const style = { fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '900', color: '#ffe08a', stroke: '#3a1d05', strokeThickness: 8 };

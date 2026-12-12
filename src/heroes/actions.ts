@@ -1,12 +1,13 @@
 import { SKILL_TUNING } from '../config/heroes';
 import { BASIC_DURATION, COMBO, COMBO_CONFIG, restPose, sampleBasic, sampleCombo, sampleTransform, sampleUltimate, type Hand, type HitKind, type Pose } from './combo';
+import { godFistBeats, sampleGodFist, sampleRampage, sampleUppercut } from './dragonMoves';
 
 /**
  * Nối hành động của tướng với tư thế và các mốc hiển thị. Đấu trường và trình xem dùng chung,
  * nên những gì thấy trong trình xem đúng là những gì xảy ra trong trận.
  */
 
-export type HeroActionKind = 'idle' | 'run' | 'basic' | 'combo' | 'ultimate' | 'transform';
+export type HeroActionKind = 'idle' | 'run' | 'basic' | 'combo' | 'ultimate' | 'transform' | 'upper' | 'rampage' | 'godfist';
 
 export type CueType = 'whoosh' | 'hit' | 'charge' | 'impact' | 'aftershock' | 'roar' | 'transformBurst' | 'dragonDash';
 
@@ -34,6 +35,12 @@ export function actionDuration(kind: HeroActionKind): number {
       return SKILL_TUNING.thienlong.castTime;
     case 'transform':
       return SKILL_TUNING.longhoa.castTime;
+    case 'upper':
+      return SKILL_TUNING.balongtrao.duration;
+    case 'rampage':
+      return SKILL_TUNING.cuonglong.duration;
+    case 'godfist':
+      return godFistBeats().end;
     default:
       return 1200;
   }
@@ -51,6 +58,12 @@ export function actionPose(kind: HeroActionKind, t: number, hand: Hand = 'L'): A
       return sampleUltimate(t, SKILL_TUNING.thienlong.hitAt, SKILL_TUNING.thienlong.castTime);
     case 'transform':
       return sampleTransform(t, SKILL_TUNING.longhoa.castTime);
+    case 'upper':
+      return sampleUppercut(t);
+    case 'rampage':
+      return sampleRampage(t);
+    case 'godfist':
+      return sampleGodFist(t);
     default:
       return restPose();
   }
@@ -92,6 +105,17 @@ export function actionCues(kind: HeroActionKind, hand: Hand = 'L'): Cue[] {
         { at: t.castTime / 2, type: 'transformBurst' },
       ];
     }
+    // Chiêu dạng rồng: đòn trúng và các nhịp lớn do sự kiện của mô phỏng điều khiển; ở đây chỉ còn tiếng gió và tụ lực.
+    case 'upper':
+      return [{ at: SKILL_TUNING.balongtrao.hitAt - 70, type: 'whoosh', hand: 'R' }];
+    case 'rampage': {
+      const c = SKILL_TUNING.cuonglong;
+      const cues: Cue[] = [{ at: 0, type: 'roar' }];
+      for (let i = 0; i < c.hits; i++) cues.push({ at: c.firstAt + i * c.gap - 90, type: 'whoosh', hand: i % 2 === 0 ? 'L' : 'R' });
+      return cues.filter((q) => q.at >= 0);
+    }
+    case 'godfist':
+      return [{ at: 0, type: 'charge', dur: godFistBeats().dash }];
     default:
       return [];
   }

@@ -53,7 +53,9 @@ export type ActionKind =
   | 'diephamSkill3'
   | 'diephamStomp'
   | 'diephamFists'
-  | 'diephamRevert';
+  | 'diephamRevert'
+  | 'dragonRampage'
+  | 'dragonGodFist';
 /** Loại đòn của Ngộ Không. */
 export type WukongHitKind = 'staff' | 'cloud' | 'spin' | 'slam' | 'havoc';
 /** Loại đòn của Lữ Bố và Chú Cuội. */
@@ -77,7 +79,11 @@ export type SheetHeroHitKind =
   | 'diephamSplash'
   | 'diephamStomp'
   | 'diephamFist';
-export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | WukongHitKind | SheetHeroHitKind;
+/** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
+export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
+export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
+/** Các nhịp hiển thị của chiêu dạng rồng. */
+export type DragonFxKind = 'godStill' | 'godEyes' | 'godDash' | 'godFreeze' | 'godBurst' | 'godKill' | 'parryOn' | 'frenzyOn' | 'frenzyOff';
 
 export interface CloudMove {
   plan: CloudPlan;
@@ -111,6 +117,8 @@ export interface UnitAction {
   dash?: DashMove;
   /** Kỹ năng của boss đang tung. */
   skill?: ForestSkillId;
+  /** Cú đánh thường dạng rồng là cú đấm móc (Bá Long Trảo Quyền). */
+  variant?: 'upper';
 }
 
 export interface Unit {
@@ -189,11 +197,17 @@ export interface Unit {
   /** Kỹ năng boss: mốc dùng lại được của từng kỹ năng, và mốc sớm nhất cho kỹ năng kế tiếp. */
   skillReady: Record<string, number>;
   nextSkill: number;
+  /** Long Bộ Tá Lực còn hiệu lực tới lúc này (chỉ khi đang là rồng). */
+  parryUntil: number;
+  /** Dã Long Huyết: đang Cuồng Bạo (rồng, máu dưới ngưỡng). */
+  frenzy: boolean;
 }
 
 export type BattleEvent =
   | { type: 'hit'; t: number; attacker: number; target: number; damage: number; absorbed: number; heal: number; kind: AnyHitKind; hand?: Hand; index?: number; killed: boolean; crit?: boolean }
-  | { type: 'dodge'; t: number; unit: number; attacker: number }
+  | { type: 'dodge'; t: number; unit: number; attacker: number; parry?: boolean }
+  /** Nhịp hiển thị chiêu dạng rồng của Kael. `toX/toY`: điểm đến (lướt) hoặc cuối sóng quyền. */
+  | { type: 'dragonFx'; t: number; unit: number; fx: DragonFxKind; x: number; y: number; toX: number; toY: number; facing: 1 | -1; targetId?: number }
   /** Huyết Mạch Long Đế vừa đủ tầng (Long Huyết bùng phát). */
   | { type: 'bloodline'; t: number; unit: number }
   | { type: 'clone'; t: number; unit: number; owner: number; on: boolean }
@@ -356,6 +370,11 @@ export class BattleSim {
   private maxComboHits = 0;
   /** Lãnh Địa Mặt Trăng (tuyệt kỹ Chú Cuội) còn hiệu lực tới mốc mô phỏng này. */
   moonDomainUntil = 0;
+  /**
+   * Long Thần Nhất Quyền: tới mốc này cả chiến trường đứng yên (đối thủ, lính hai phe), chỉ Kael cử động.
+   * Đối thủ bị huỷ đòn đang dở nên không có cú nào trúng trong lúc dừng hình.
+   */
+  cinematicUntil = 0;
   readonly timeLimit: number;
   readonly heroId: HeroId;
   /** Chế độ dùng thử toàn bộ kỹ năng. */
@@ -611,9 +630,12 @@ export class BattleSim {
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
     if (!this.can(h.level, 'thienlong')) return { ok: false, reason: 'Mở ở cấp 61' };
-    if (h.action?.kind === 'ultimate' || h.action?.kind === 'transform') return { ok: false, reason: 'Đang thi triển' };
+    if (h.action?.kind === 'ultimate' || h.action?.kind === 'transform' || h.action?.kind === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
-    if (h.energy < SKILL_TUNING.thienlong.cost) return { ok: false, reason: `Cần ${SKILL_TUNING.thienlong.cost} năng lượng` };
+    // Dạng rồng: Long Thần Nhất Quyền thay Thiên Long Phá Giới, cần có đối thủ để lướt tới.
+    const cost = h.dragon ? SKILL_TUNING.longthan.cost : SKILL_TUNING.thienlong.cost;
+    if (h.energy < cost) return { ok: false, reason: `Cần ${cost} năng lượng` };
+    if (h.dragon && !this.strongestFoe(h)) return { ok: false, reason: 'Không có đối thủ' };
     return { ok: true };
   }
 
@@ -627,7 +649,7 @@ export class BattleSim {
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
     if (!this.can(h.level, 'longhoa')) return { ok: false, reason: 'Mở ở cấp 100' };
     if (h.action?.kind === 'transform') return { ok: false, reason: 'Đang biến hình' };
-    if (h.action?.kind === 'ultimate') return { ok: false, reason: 'Đang thi triển' };
+    if (h.action?.kind === 'ultimate' || h.action?.kind === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.dragon) return { ok: false, reason: 'Chờ một chút' };
     return { ok: true };
   }
@@ -714,6 +736,8 @@ export class BattleSim {
       saint: false,
       reviveUsed: false,
       skillReady: {},
+      parryUntil: 0,
+      frenzy: false,
       nextSkill: 0,
     };
     this.units.push(u);
@@ -780,7 +804,7 @@ export class BattleSim {
   }
 
   private attackSpeed(u: Unit): number {
-    let aspd = 1 + (u.dragon ? SKILL_TUNING.longhoa.aspd : 0);
+    let aspd = 1 + (u.dragon ? SKILL_TUNING.longhoa.aspd + SKILL_TUNING.dalong.aspdMax * this.missingHp(u) : 0);
     if (u.team === 'hero' && this.isMoonDomainActive()) {
       aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
     }
@@ -974,10 +998,13 @@ export class BattleSim {
   // ------------------------------------------------------------ mỗi bước
 
   private tick(dt: number): void {
-    this.march(dt);
+    const frozen = this.time < this.cinematicUntil;
+    // Dừng hình của Long Thần Nhất Quyền: lính hai phe cũng đứng yên.
+    if (!frozen) this.march(dt);
     if (this.ended) return;
     const h = this.hero;
     if (h.alive) {
+      this.updateFrenzy();
       const regen = SKILL_TUNING.energy.perSecond * (this.trial ? TRIAL_ENERGY_MULT : 1);
       if (h.saint) {
         // Dạng Thánh Thể: không tự hồi năng lượng mà tốn dần; hết thì tự trở về hình người.
@@ -1038,12 +1065,21 @@ export class BattleSim {
             if (this.isSaint(h)) this.startDiephamRevert();
             else this.startDiephamSkill3();
           }
+          else if (h.dragon) this.startGodFist();
           else this.startUltimate();
         }
       }
     }
     for (const u of this.units) {
       if (!u.alive) continue;
+      if (frozen && u !== h) {
+        if (u.action) {
+          this.cancelToken(u.action.token);
+          u.action = null;
+        }
+        this.setMoving(u, false);
+        continue;
+      }
       if (u.action && this.time >= u.action.end) {
         if (u.action.cloud) this.cloudPosition(u, u.action.cloud, u.action.end - u.action.start);
         if (u.action.dash) this.dashPosition(u, u.action.dash, u.action.end - u.action.start);
@@ -1091,7 +1127,7 @@ export class BattleSim {
         continue;
       }
       if (d > this.reachTo(u, target) - 4) {
-        if (this.time < u.rootedUntil) {
+        if (this.time < u.rootedUntil && !u.frenzy) {
           this.setMoving(u, false);
           continue;
         }
@@ -1198,6 +1234,8 @@ export class BattleSim {
           const foe = hero === a ? b : a;
           // Hành Tự Bí lướt xuyên qua hàng địch: không đẩy địch theo trong lúc lướt.
           if (hero.action?.kind === 'diephamSkill1' && hero.action.dash && this.time < hero.action.start + hero.action.dash.endOffset) continue;
+          // Long Thần Nhất Quyền lướt xuyên qua hàng địch trong lúc chiến trường đứng yên: không xô ai.
+          if (hero.action?.kind === 'dragonGodFist') continue;
           // Hai thân thường 58, nhỏ hơn tầm đánh 68 - 4. Rồng hay boss to thì giãn thêm, và reachTo cộng đúng phần đó.
           const gap = this.bodyGap(hero, foe);
           const dxh = foe.x - hero.x;
@@ -1248,7 +1286,9 @@ export class BattleSim {
       return;
     }
     if (this.can(h.level, 'bachliet') && this.time >= h.cooldowns.combo) {
-      this.startCombo(h, target);
+      // Dạng rồng: Cuồng Long Loạn Vũ thay Bách Liệt Quyền, cùng hồi chiêu.
+      if (h.dragon) this.startRampage(h, target);
+      else this.startCombo(h, target);
       return;
     }
     if (this.time >= h.nextAttack) this.startBasic(h, target);
@@ -1267,6 +1307,13 @@ export class BattleSim {
   }
 
   private startBasic(h: Unit, target: Unit): void {
+    if (h.dragon) {
+      h.basicSwings++;
+      if (h.basicSwings % SKILL_TUNING.balongtrao.every === 0) {
+        this.startUppercut(h, target);
+        return;
+      }
+    }
     const hand = h.nextHand;
     h.nextHand = hand === 'L' ? 'R' : 'L';
     const tune = SKILL_TUNING.basic;
@@ -1362,7 +1409,161 @@ export class BattleSim {
     if (!h.dragon) return;
     h.dragon = false;
     h.scale = 1;
+    h.basicSwings = 0;
+    if (h.frenzy) {
+      h.frenzy = false;
+      this.emit({ type: 'dragonFx', t: this.time, unit: h.id, fx: 'frenzyOff', x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });
+    }
+    if (h.action?.kind === 'dragonRampage') {
+      this.cancelToken(h.action.token);
+      h.action = null;
+    }
     this.emit({ type: 'transform', t: this.time, unit: h.id, on: false });
+  }
+
+  // ------------------------------------------------------------ Kael dạng rồng
+
+  /** Phần máu đã mất, 0 đến 1 (Dã Long Huyết). */
+  private missingHp(u: Unit): number {
+    return Math.max(0, Math.min(1, 1 - u.hp / u.maxHp));
+  }
+
+  /** Dã Long Huyết: rồng dưới ngưỡng máu thì Cuồng Bạo, gỡ mọi khống chế đang dính. */
+  private updateFrenzy(): void {
+    const h = this.hero;
+    const on = h.dragon && this.can(h.level, 'huyetmach') && h.hp / h.maxHp < SKILL_TUNING.dalong.frenzyHp;
+    if (on === h.frenzy) return;
+    h.frenzy = on;
+    if (on) {
+      h.rootedUntil = 0;
+      h.stunnedUntil = 0;
+    }
+    this.emit({ type: 'dragonFx', t: this.time, unit: h.id, fx: on ? 'frenzyOn' : 'frenzyOff', x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });
+  }
+
+  /** Đối thủ mạnh nhất (máu tối đa lớn nhất, bằng nhau thì gần hơn): đích của Long Thần Nhất Quyền. */
+  private strongestFoe(h: Unit): Unit | null {
+    let best: Unit | null = null;
+    for (const o of this.foes(h)) {
+      if (!best || o.maxHp > best.maxHp || (o.maxHp === best.maxHp && this.dist(h, o) < this.dist(h, best))) best = o;
+    }
+    return best;
+  }
+
+  /** Bá Long Trảo Quyền: cú thứ 4 là đấm móc tay phải, hất địch thường lên không. */
+  private startUppercut(h: Unit, target: Unit): void {
+    const tune = SKILL_TUNING.balongtrao;
+    const a = this.beginAction(h, 'basic', tune.duration, target.id, 'R');
+    a.variant = 'upper';
+    h.nextHand = 'L';
+    h.nextAttack = this.time + tune.duration + 60;
+    this.schedule(a.start + tune.hitAt, a.token, () => {
+      const t = this.resolveTarget(h, a);
+      if (!t) {
+        this.emit({ type: 'whiff', t: this.time, attacker: h.id, kind: 'cross' });
+        return;
+      }
+      this.dealDamage(h, t, tune.mult, 'dragonUpper', 'R');
+      // Boss nặng quá, không hất lên được.
+      if (t.alive && !this.isBoss(t)) t.stunnedUntil = Math.max(t.stunnedUntil, this.time + tune.airMs);
+    });
+  }
+
+  /** Cuồng Long Loạn Vũ: mỗi nhịp đánh mọi địch quanh thân, càng đông càng nặng. */
+  private startRampage(h: Unit, target: Unit): void {
+    const tune = SKILL_TUNING.cuonglong;
+    const a = this.beginAction(h, 'dragonRampage', tune.duration, target.id);
+    this.comboHitsThisAction = 0;
+    for (let i = 0; i < tune.hits; i++) {
+      const hand: Hand = i % 2 === 0 ? 'L' : 'R';
+      this.schedule(a.start + tune.firstAt + i * tune.gap, a.token, () => {
+        const radius = this.reach(h) * tune.radius;
+        const near = this.foes(h).filter((e) => Math.abs(e.x - h.x) <= radius + Math.max(0, this.bodyGap(h, e) - 58) && Math.abs(e.y - h.y) <= ATTACK_DY * 1.6);
+        if (!near.length) {
+          this.emit({ type: 'whiff', t: this.time, attacker: h.id, kind: 'flurry', index: i + 1 });
+          return;
+        }
+        const crowd = Math.min(near.length, tune.crowdMax);
+        const mult = tune.mult * (1 + tune.crowdBonus * (crowd - 1));
+        // Quay mặt về phía đông địch hơn cho cú kế tiếp.
+        const right = near.filter((e) => e.x >= h.x).length;
+        this.face(h, right * 2 >= near.length ? 1 : -1, 0);
+        for (const e of near) this.dealDamage(h, e, mult, 'dragonRampage', hand, i + 1);
+        this.comboHitsThisAction++;
+        this.maxComboHits = Math.max(this.maxComboHits, this.comboHitsThisAction);
+      });
+    }
+    h.cooldowns.combo = a.end + tune.cooldown;
+    h.nextAttack = a.end + 150;
+  }
+
+  /**
+   * Long Thần Nhất Quyền. Mốc (ms từ lúc bấm): Tĩnh 0, Mở mắt `still`, Lướt tới `still+eyes`, chạm ngực ở `contact`,
+   * Ngưng tới `burst` (sát thương và sóng quyền), rồi hồi thế. Chiến trường đứng yên tới `burst`;
+   * nếu cú đấm hạ gục đích thì dừng thêm `killPause`.
+   */
+  private startGodFist(): void {
+    const h = this.hero;
+    const g = SKILL_TUNING.longthan;
+    const target = this.strongestFoe(h);
+    if (!target) return;
+    h.energy -= g.cost;
+    h.cooldowns.ultimate = this.time + g.cooldown;
+    const dashAt = g.still + g.eyes;
+    const contact = dashAt + g.dash;
+    const burst = contact + g.freeze;
+    const total = burst + g.recover;
+    const facing: 1 | -1 = target.x >= h.x ? 1 : -1;
+    h.facing = facing;
+    const a = this.beginAction(h, 'dragonGodFist', total, target.id);
+    // Đứng sát trước mặt đích, phía Kael đang đứng; sát mép sân thì sang phía bên kia.
+    const stand = this.reachTo(h, target) - 18;
+    let toX = target.x - facing * stand;
+    if (toX < 40 || toX > ARENA.width - 40) toX = target.x + facing * stand;
+    toX = Math.min(ARENA.width - 40, Math.max(40, toX));
+    const toY = target.y;
+    a.dash = { fromX: h.x, fromY: h.y, toX, toY, startOffset: dashAt, endOffset: contact };
+    h.dodgeFrom = this.time;
+    h.dodgeUntil = a.end;
+    this.cinematicUntil = a.start + burst;
+    const fx = (kind: DragonFxKind, x: number, y: number, tx: number, ty: number) =>
+      this.emit({ type: 'dragonFx', t: this.time, unit: h.id, fx: kind, x, y, toX: tx, toY: ty, facing: h.facing, targetId: target.id });
+    fx('godStill', h.x, h.y, h.x, h.y);
+    this.schedule(a.start + g.still, a.token, () => fx('godEyes', h.x, h.y, h.x, h.y));
+    this.schedule(a.start + dashAt, a.token, () => {
+      const f: 1 | -1 = target.x >= h.x ? 1 : -1;
+      h.facing = f;
+      fx('godDash', h.x, h.y, toX, toY);
+    });
+    this.schedule(a.start + contact, a.token, () => {
+      h.facing = target.x >= h.x ? 1 : -1;
+      fx('godFreeze', h.x, h.y, target.x, target.y);
+    });
+    this.schedule(a.start + burst, a.token, () => {
+      const f = h.facing;
+      const ox = target.alive ? target.x : h.x + f * stand;
+      const oy = target.alive ? target.y : h.y;
+      fx('godBurst', ox, oy, ox + f * g.waveLength, oy);
+      const struck: Unit[] = [];
+      if (target.alive) {
+        this.dealDamage(h, target, g.mult, 'dragonGodFist', 'R');
+        struck.push(target);
+      }
+      for (const e of this.foes(h)) {
+        if (e === target) continue;
+        const dx = (e.x - ox) * f;
+        if (dx > -40 && dx < g.waveLength && Math.abs(e.y - oy) < g.waveWidth / 2 + 30) {
+          this.dealDamage(h, e, g.waveMult, 'dragonGodWave', 'R');
+          struck.push(e);
+        }
+      }
+      for (const e of struck) if (e.alive) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + g.stunMs);
+      if (!target.alive) {
+        this.cinematicUntil = this.time + g.killPause;
+        fx('godKill', h.x, h.y, ox, oy);
+      }
+    });
+    h.nextAttack = a.end;
   }
 
   private autoShield(): void {
@@ -1379,6 +1580,16 @@ export class BattleSim {
       h.shieldUntil = this.time + ct.duration;
       h.cooldowns.shield = this.time + ct.cooldown;
       this.emit({ type: 'shield', t: this.time, unit: h.id, amount: h.shield, on: true });
+      return;
+    }
+    if (h.dragon) {
+      // Long Bộ Tá Lực thay Long Lân Hộ Thể: không có khiên, né và phản đòn.
+      const tl = SKILL_TUNING.taluc;
+      if (!this.can(h.level, 'longlan')) return;
+      if (this.time < h.cooldowns.shield || h.hp / h.maxHp >= tl.hpThreshold) return;
+      h.parryUntil = this.time + tl.duration;
+      h.cooldowns.shield = this.time + tl.cooldown;
+      this.emit({ type: 'dragonFx', t: this.time, unit: h.id, fx: 'parryOn', x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });
       return;
     }
     const tune = SKILL_TUNING.longlan;
@@ -2260,6 +2471,17 @@ export class BattleSim {
       this.emit({ type: 'dodge', t: this.time, unit: tgt.id, attacker: att.id });
       return;
     }
+    if (tgt === this.hero && tgt.dragon && att.team === 'enemy' && this.time < tgt.parryUntil && this.rand() < SKILL_TUNING.taluc.chance) {
+      // Long Bộ Tá Lực: gạt đòn, rồi phản một cú vào kẻ vừa đánh nếu nó còn trong tầm.
+      this.emit({ type: 'dodge', t: this.time, unit: tgt.id, attacker: att.id, parry: true });
+      this.schedule(this.time + SKILL_TUNING.taluc.counterDelay, 0, () => {
+        if (!tgt.alive || !att.alive || !tgt.dragon) return;
+        if (this.dist(tgt, att) > this.reachTo(tgt, att) * 1.8) return;
+        this.face(tgt, att.x - tgt.x, 1);
+        this.dealDamage(tgt, att, SKILL_TUNING.taluc.counterMult, 'dragonCounter', tgt.nextHand);
+      });
+      return;
+    }
     const tune = SKILL_TUNING;
     let raw = att.atk * mult;
     if (att.team === 'enemy' && tgt === this.hero) {
@@ -2285,6 +2507,11 @@ export class BattleSim {
         }
       }
       if (att.dragon) raw *= 1 + tune.longhoa.dmg;
+      // Long Thần Nhất Quyền luôn chí mạng.
+      if (kind === 'dragonGodFist') {
+        raw *= tune.longthan.critMult;
+        crit = true;
+      }
       if (this.isSaint(att)) raw *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
       if (this.heroId === 'lubu' && this.can(att.level, 'vosong')) {
         armorFactor = 1 - LUBU_TUNING.vosong.armorIgnore;
@@ -2328,7 +2555,8 @@ export class BattleSim {
         }
       }
       if (att.dragon && !isDot) {
-        heal = Math.min(att.maxHp - att.hp, Math.round(actual * tune.longhoa.lifesteal));
+        const steal = tune.longhoa.lifesteal + (this.can(att.level, 'huyetmach') ? tune.dalong.lifestealMax * this.missingHp(att) : 0);
+        heal = Math.min(att.maxHp - att.hp, Math.round(actual * steal));
         att.hp += heal;
       }
       if (this.heroId === 'diepham' && !isDot && this.can(att.level, 'khihuyet') && att.hp / att.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold) {

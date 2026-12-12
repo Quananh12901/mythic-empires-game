@@ -4,7 +4,7 @@ import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
 import { towerFloorLabel, towerLevel } from '../../config/tower';
-import { HEROES, hasSkill, heroTierOf, SKILL_TUNING, type HeroId } from '../../config/heroes';
+import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { formatNumber } from '../../utils/format';
@@ -107,6 +107,27 @@ export class ArenaHud {
       b.setAttribute('aria-label', s.name);
       b.classList.toggle('saint', saint);
     });
+  }
+
+  /** Thanh kỹ năng của Kael đang hiện bộ chiêu rồng. */
+  private dragonShown = false;
+
+  /** Đổi biểu tượng, chú thích của nút Bách Liệt Quyền và tuyệt kỹ giữa hình người và dạng rồng. */
+  private swapKaelSkills(dragon: boolean): void {
+    this.dragonShown = dragon;
+    const human = HEROES.kael.skills;
+    const pairs: [HTMLElement | undefined, string][] = [
+      [this.els.combo, 'bachliet'],
+      [this.els.ult, 'thienlong'],
+    ];
+    for (const [b, id] of pairs) {
+      if (!b || b.classList.contains('locked')) continue;
+      const s = dragon ? KAEL_DRAGON_SKILLS.find((k) => k.replaces === id)! : human.find((k) => k.id === id)!;
+      (b.querySelector('img') as HTMLImageElement).src = s.icon;
+      b.title = s.description;
+      b.setAttribute('aria-label', s.name);
+      b.classList.toggle('dragon', dragon);
+    }
   }
 
   private isTriSkill(): boolean {
@@ -302,7 +323,11 @@ export class ArenaHud {
       chips.push(h(full ? 'span.chip.stack.full' : 'span.chip.stack', {}, full ? 'Huyết mạch thức tỉnh' : `Huyết mạch ${hero.passiveStacks}/${SKILL_TUNING.huyetmach.maxStacks}`));
     }
     if (hero.dragon) chips.push(h('span.chip.dragon', {}, 'Long Hóa đang bật'));
+    const parryLeft = hero.dragon ? hero.parryUntil - sim.time : 0;
+    if (parryLeft > 0) chips.push(h('span.chip.shield', {}, `Tá Lực ${Math.ceil(parryLeft / 1000)} giây`));
+    if (hero.frenzy) chips.push(h('span.chip.stack.full', {}, 'Cuồng Bạo'));
     this.els.status.replaceChildren(...chips);
+    if (hero.dragon !== this.dragonShown) this.swapKaelSkills(hero.dragon);
 
     const alive = sim.enemies().filter((e) => e.alive).length;
     (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
@@ -316,7 +341,7 @@ export class ArenaHud {
       if (label !== undefined) (btn.querySelector('.lbl') as HTMLElement).textContent = label;
     };
     if (this.has('kael', hero.level, 'bachliet')) {
-      const inCombo = hero.action?.kind === 'combo';
+      const inCombo = hero.action?.kind === 'combo' || hero.action?.kind === 'dragonRampage';
       const left = inCombo ? 0 : hero.cooldowns.combo - sim.time;
       setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, !inCombo && left <= 0, inCombo ? 'Đang đánh' : 'Tự động');
     }
@@ -324,7 +349,8 @@ export class ArenaHud {
       const c = sim.canUltimate();
       const left = hero.cooldowns.ultimate - sim.time;
       (this.els.ult as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.ult, left, SKILL_TUNING.thienlong.cooldown, c.ok, left > 0 ? 'Hồi chiêu' : `${SKILL_TUNING.thienlong.cost} năng lượng`);
+      const ut = hero.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
+      setCd(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : `${ut.cost} năng lượng`);
     }
     if (this.has('kael', hero.level, 'longhoa')) {
       const c = sim.canTransform();

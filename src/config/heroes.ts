@@ -419,8 +419,81 @@ export const SKILL_TUNING = {
   thienlong: { cost: 50, cooldown: 12000, castTime: 1500, hitAt: 650, mult: 4.2, width: 150, length: 640 },
   // Long Hóa là công tắc: bấm để hóa rồng, bấm lại để trở về. Không tốn năng lượng, chỉ chờ một nhịp ngắn giữa hai lần bấm.
   longhoa: { toggleCooldown: 1500, castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.3, lifesteal: 0.15 },
+  // ---- Bộ chiêu dạng rồng: thay bộ chiêu hình người khi Long Hóa đang bật (xem KAEL_DRAGON_SKILLS).
+  // Bá Long Trảo Quyền: cứ 4 cú đánh thường thì cú thứ 4 là đấm móc, hất địch thường lên không (không làm gì được).
+  balongtrao: { every: 4, mult: 1.6, hitAt: 180, duration: 460, airMs: 550 },
+  // Cuồng Long Loạn Vũ: thay Bách Liệt Quyền, cùng hồi chiêu. Mỗi nhịp đánh mọi địch quanh thân;
+  // mỗi địch đứng quanh thêm 15% sát thương (tính tối đa 5 địch).
+  cuonglong: { cooldown: 5000, duration: 2500, hits: 10, firstAt: 160, gap: 230, mult: 0.5, crowdBonus: 0.15, crowdMax: 5, radius: 1.35 },
+  // Long Bộ Tá Lực: thay Long Lân Hộ Thể, cùng điều kiện máu dưới 70%. Né theo xác suất, mỗi lần né phản một cú.
+  taluc: { cooldown: 14000, hpThreshold: 0.7, duration: 2500, chance: 0.6, counterMult: 0.9, counterDelay: 120 },
+  // Dã Long Huyết: theo phần máu đã mất, tối đa +40% tốc đánh và +15% hút máu. Dưới 30% máu: Cuồng Bạo, không bị khống chế.
+  dalong: { aspdMax: 0.4, lifestealMax: 0.15, frenzyHp: 0.3 },
+  // Long Thần Nhất Quyền: thay Thiên Long Phá Giới. Năm nhịp (ms): Tĩnh, Mở mắt, Lướt, Ngưng, Bùng.
+  // Từ đầu tới lúc Bùng, cả chiến trường đứng yên; Kael không bị đánh trúng suốt chiêu.
+  longthan: {
+    cost: 50,
+    cooldown: 12000,
+    still: 400,
+    eyes: 220,
+    dash: 280,
+    freeze: 600,
+    recover: 1000,
+    mult: 6,
+    critMult: 1.5,
+    waveMult: 2,
+    waveLength: 560,
+    waveWidth: 150,
+    stunMs: 2000,
+    killPause: 300,
+  },
   energy: { max: 100, perHit: 4, perHurt: 2, perSecond: 2 },
 };
+
+/**
+ * Bộ chiêu dạng rồng của Kael (Long Hóa). Mỗi chiêu thay một chiêu hình người (`replaces`), dùng chung mốc mở khoá
+ * và hồi chiêu của chiêu đó. Thanh kỹ năng và bảng Tướng đọc danh sách này.
+ */
+export const KAEL_DRAGON_SKILLS = [
+  {
+    id: 'balongtrao',
+    replaces: 'longquyen',
+    name: 'Bá Long Trảo Quyền',
+    icon: `${KAEL_DIR}/skill_balongtrao.webp`,
+    description: 'Đánh thường dạng rồng. Hai tay vuốt đấm xen kẽ, cú thứ 4 là cú đấm móc hất địch bay lên không.',
+  },
+  {
+    id: 'cuonglong',
+    replaces: 'bachliet',
+    name: 'Cuồng Long Loạn Vũ',
+    icon: `${KAEL_DIR}/skill_cuonglong.webp`,
+    description: 'Tự dùng khi hết hồi chiêu 5 giây. Đánh loạn 2,5 giây vào mọi địch quanh thân; càng đông địch, mỗi đòn càng nặng.',
+  },
+  {
+    id: 'taluc',
+    replaces: 'longlan',
+    name: 'Long Bộ Tá Lực',
+    icon: `${KAEL_DIR}/skill_taluc.webp`,
+    description: 'Khi máu dưới 70%: trong 2,5 giây gạt đòn với 60% cơ hội né, mỗi lần né phản ngay một cú đấm.',
+  },
+  {
+    id: 'dalong',
+    replaces: 'huyetmach',
+    name: 'Dã Long Huyết',
+    icon: `${KAEL_DIR}/skill_dalong.webp`,
+    description: 'Nội tại dạng rồng. Máu càng thấp đánh càng nhanh, hút máu càng nhiều. Dưới 30% máu thì Cuồng Bạo: không bị khống chế.',
+  },
+  {
+    id: 'longthan',
+    replaces: 'thienlong',
+    name: 'Long Thần Nhất Quyền',
+    icon: `${KAEL_DIR}/skill_longthan.webp`,
+    description:
+      'Tuyệt kỹ dạng rồng. Cả chiến trường đứng lặng, Kael lướt tới đối thủ mạnh nhất và tung một cú đấm chí mạng. Sóng quyền xuyên ra sau, làm choáng mọi địch trên đường 2 giây.',
+  },
+] as const;
+
+export type KaelDragonSkillId = (typeof KAEL_DRAGON_SKILLS)[number]['id'];
 
 export function heroDef(id: HeroId): HeroDef {
   return HEROES[id];

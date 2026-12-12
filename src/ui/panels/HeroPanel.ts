@@ -5,6 +5,7 @@ import {
   heroTierEnd,
   heroTierOf,
   heroXpToNext,
+  KAEL_DRAGON_SKILLS,
   TEAM_SIZE,
   type HeroId,
   type SkillDef,
@@ -176,7 +177,24 @@ export function openHeroes(focus?: HeroId): void {
         }),
       ),
       selected === 'kael'
-        ? h('p.hall-note', {}, 'Long Hóa mở ở cấp 100. Trong trận bấm để hóa rồng, bấm lại để trở về. Đây là trạng thái trong trận, không phải bậc thứ sáu.')
+        ? h(
+            'div.hall-dragon',
+            {},
+            h('p.hall-note', {}, 'Long Hóa mở ở cấp 100. Trong trận bấm để hóa rồng, bấm lại để trở về. Đây là trạng thái trong trận, không phải bậc thứ sáu. Khi là rồng, Kael dùng bộ chiêu riêng:'),
+            h(
+              'div.hall-skill-list',
+              {},
+              ...KAEL_DRAGON_SKILLS.map((s) => {
+                const open = level >= 100;
+                return h(
+                  'article.hall-skill',
+                  { class: open ? 'open' : 'locked' },
+                  h('div.hs-icon', {}, h('img', { src: s.icon, alt: '', draggable: 'false' }), open ? null : icon('lock')),
+                  h('div.hs-text', {}, h('div.hs-head', {}, h('strong', {}, s.name), h('span.hs-kind', {}, 'Dạng rồng')), h('p', {}, s.description)),
+                );
+              }),
+            ),
+          )
         : selected === 'wukong'
           ? h('p.hall-note', {}, `Đại Náo Thiên Cung gọi ${WUKONG_TUNING.dainao.count} phân thân ở lại ${WUKONG_TUNING.dainao.life / 1000} giây. Phân thân không bị đánh trúng và tan thành khói vàng khi hết giờ.`)
           : selected === 'lubu'

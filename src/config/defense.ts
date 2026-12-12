@@ -89,11 +89,11 @@ export function stageMult(stage: number): number {
 }
 
 /** Danh sách quái của một đợt (1..DEFENSE_WAVES), theo thứ tự xuất hiện. */
-export function waveEnemies(stage: number, wave: number): EnemyType[] {
+export function waveEnemies(stage: number, wave: number, totalWaves = DEFENSE_WAVES): EnemyType[] {
   const s = Math.max(1, Math.floor(stage));
   const grunts = 3 + wave + Math.floor(s / 2);
   const runners = wave >= 2 ? wave - 1 + Math.floor(s / 3) : 0;
-  const brutes = wave === DEFENSE_WAVES ? 1 + Math.floor(s / 3) : wave >= 3 ? Math.floor(s / 4) : 0;
+  const brutes = wave === totalWaves ? 1 + Math.floor(s / 3) : wave >= 3 ? Math.floor(s / 4) : 0;
   const out: EnemyType[] = [];
   // Xen kẽ để quái nhanh không dồn cả lên đầu.
   for (let i = 0; i < grunts; i++) {

@@ -16,14 +16,15 @@ import {
 import { button, rewardRow } from '../common';
 import { h, icon } from '../dom';
 import { openModal } from '../Modal';
+import { territoryView, type TerritoryViewHandle } from '../territory/TerritoryView';
 import { toast } from '../Toast';
 
-type CampaignTab = 'train' | 'tower' | 'quests';
-let activeTab: CampaignTab = 'tower';
+type CampaignTab = 'map' | 'train' | 'tower' | 'quests';
+let activeTab: CampaignTab = 'map';
 
-/** Bảng Viễn chinh: Tháp thử thách, Luyện tập (6 trận cũ), Bảo vệ thành và Nhiệm vụ hằng ngày. */
+/** Bảng Viễn chinh: Lãnh thổ (bản đồ chiếm ô), Tháp thử thách, Luyện tập (6 trận cũ), Bảo vệ thành và Nhiệm vụ hằng ngày. */
 export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
-  if (initialTab === 'campaign') activeTab = 'train';
+  if (initialTab === 'campaign') activeTab = 'map';
   else if (initialTab) activeTab = initialTab;
   else if (unclaimedQuestCount() > 0) activeTab = 'quests';
 
@@ -104,7 +105,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
     return h(
       'div.campaign-list',
       {},
-      h('p.campaign-intro', {}, 'Viễn chinh lãnh thổ đang được xây dựng. Trong lúc chờ, sáu trận cũ của hai chương rừng và hang nham thạch là Luyện tập: chọn đối thủ tự do, quái quy theo sức tướng của bạn nên luôn vừa sức, không có thưởng mới.'),
+      h('p.campaign-intro', {}, 'Sáu trận cũ của hai chương rừng và hang nham thạch là Luyện tập: chọn đối thủ tự do, quái quy theo sức tướng của bạn nên luôn vừa sức, không có thưởng mới.'),
       ...CAMPAIGN_CHAPTERS.flatMap((ch) => [h('h4.campaign-chapter', {}, `Chương ${ch.no} · ${ch.title}`), ...stagesOfChapter(ch.no).map(stageCard)]),
       defense,
     );
@@ -202,24 +203,33 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
     );
   };
 
+  let mapHandle: TerritoryViewHandle | null = null;
   const render = () => {
+    mapHandle?.dispose();
+    mapHandle = null;
+    ctx.territory.tick();
     const readyQuests = unclaimedQuestCount();
     const tabs = h(
       'nav.tabs.campaign-tabs',
       { role: 'tablist' },
+      tabBtn('map', ctx.territory.raid ? 'Lãnh thổ (!)' : 'Lãnh thổ'),
       tabBtn('tower', 'Tháp thử thách'),
       tabBtn('train', 'Luyện tập'),
       tabBtn('quests', readyQuests > 0 ? `Nhiệm vụ (${readyQuests})` : 'Nhiệm vụ'),
     );
-    const body = activeTab === 'train' ? trainView() : activeTab === 'tower' ? towerView() : questsView();
+    if (activeTab === 'map') mapHandle = territoryView();
+    const body = activeTab === 'map' ? mapHandle!.el : activeTab === 'train' ? trainView() : activeTab === 'tower' ? towerView() : questsView();
     root.replaceChildren(tabs, body);
   };
 
   openModal({
     title: 'Viễn chinh & Nhiệm vụ',
-    subtitle: 'Tháp thử thách, Luyện tập và nhiệm vụ hằng ngày. Viễn chinh lãnh thổ sắp ra mắt',
+    subtitle: 'Chiếm lãnh thổ, Tháp thử thách, Luyện tập và nhiệm vụ hằng ngày',
     className: 'modal-campaign',
-    onClose: () => offs.forEach((off) => off()),
+    onClose: () => {
+      mapHandle?.dispose();
+      offs.forEach((off) => off());
+    },
     content: () => root,
   });
   render();

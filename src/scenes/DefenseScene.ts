@@ -20,6 +20,7 @@ import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD, ty
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
+import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
 import { actionPose } from '../heroes/actions';
@@ -28,6 +29,7 @@ import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
 import { allWukongFrames, preloadWukongFrames, wukongFrameFor } from '../heroes/wukongArt';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { DefenseHud } from '../ui/defense/DefenseHud';
+import { toast } from '../ui/Toast';
 import { activeKingdomCiv } from '../world/BuildingArt';
 
 /**
@@ -38,6 +40,8 @@ import { activeKingdomCiv } from '../world/BuildingArt';
 
 export interface DefenseData {
   stage: number;
+  /** Mã ô đang bị phản công: trận giữ ô 3 đợt, thắng thì giữ ô, thua hoặc rút lui thì mất ô. */
+  tile?: string;
 }
 
 const ENEMY_BASE = 0.55;
@@ -124,6 +128,8 @@ class ArmyAdapter implements ArmySource {
 export class DefenseScene extends Phaser.Scene {
   private sim: DefenseSim | null = null;
   private stage = 1;
+  private tile: TileDef | null = null;
+  private holdResolved = false;
   private castleLevel = 1;
   /** Tướng thống lĩnh: tướng dẫn đầu đội hình và cấp lúc vào trận. */
   private leader: { heroId: HeroId; level: number } | null = null;
@@ -159,7 +165,12 @@ export class DefenseScene extends Phaser.Scene {
 
   init(data: DefenseData): void {
     const t = game().troops;
-    this.stage = Math.min(t.maxPlayableStage, Math.max(1, Math.floor(data?.stage ?? 1)));
+    const tile = data?.tile ? game().territory.tile(data.tile) : undefined;
+    const raided = !!tile && game().territory.isRaided(tile.id);
+    this.tile = raided ? tile! : null;
+    this.holdResolved = false;
+    // Giữ ô: màn theo cấp đề xuất của ô, không bị giới hạn bởi màn đã mở.
+    this.stage = this.tile ? raidStage(this.tile.level) : Math.min(t.maxPlayableStage, Math.max(1, Math.floor(data?.stage ?? 1)));
     this.castleLevel = Math.max(1, game().buildings.highestLevel('townhall'));
     const heroes = game().heroes;
     const lead = heroes.activeTeam()[0];
@@ -211,6 +222,7 @@ export class DefenseScene extends Phaser.Scene {
       game().troops.maxPlayableStage,
       this.castleLevel,
       this.leader,
+      this.tile ? { tileName: this.tile.name, waves: RAID_WAVES } : null,
     );
     const activeCiv = activeKingdomCiv();
     this.menu = new SummonMenu(this.hud.root, {
@@ -268,7 +280,21 @@ export class DefenseScene extends Phaser.Scene {
     this.shRig = null;
   }
 
+  /** Chốt kết quả giữ ô một lần. Rút lui giữa trận tính là thua. */
+  private resolveHold(victory: boolean): void {
+    if (!this.tile || this.holdResolved) return;
+    this.holdResolved = true;
+    const t = game().territory;
+    const name = this.tile.name;
+    if (!t.resolveRaid(victory, this.tile.id)) return;
+    toast(victory ? `Giữ được ${name}!` : `Đã mất ${name}`, victory ? 'success' : 'error');
+  }
+
   private leave(): void {
+    if (this.tile && !this.holdResolved && this.sim) {
+      if (this.sim.ended) this.resolveHold(this.sim.result?.outcome === 'victory');
+      else if (this.phase === 'fight') this.resolveHold(false);
+    }
     bus.emit('ui:leaveArena');
   }
 
@@ -426,6 +452,7 @@ export class DefenseScene extends Phaser.Scene {
       troopPower: game().buildings.bonusTotal('forge', 'troopPower'),
       commander: this.leader ?? undefined,
       seed: (Math.random() * 1e9) | 0,
+      waves: this.tile ? RAID_WAVES : undefined,
     });
     this.phase = 'deploy';
     this.hud.setPhase('deploy');
@@ -444,6 +471,12 @@ export class DefenseScene extends Phaser.Scene {
   private onEnd(sim: DefenseSim): void {
     const r = sim.result!;
     let reward: ReturnType<typeof defenseReward> | null = null;
+    if (this.tile) {
+      this.resolveHold(r.outcome === 'victory');
+      this.hud.showResult(r, null, game().troops.maxPlayableStage);
+      this.phase = 'result';
+      return;
+    }
     if (r.outcome === 'victory') {
       bus.emit('battle:victory', { source: 'defense', stage: r.stage });
       const ctx = game();

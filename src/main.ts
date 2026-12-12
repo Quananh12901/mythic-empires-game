@@ -16,6 +16,7 @@ import { setAccount } from './account/session';
 import { DEV_SAVE_KEY, SAVE_KEY } from './config/constants';
 import { bus } from './core/EventBus';
 import { GameContext, setGame } from './core/GameContext';
+import type { TerritoryEvent } from './systems/TerritoryManager';
 import { AnimLabScene } from './scenes/AnimLabScene';
 import { WukongLabScene } from './scenes/WukongLabScene';
 import { ArenaScene, type ArenaData } from './scenes/ArenaScene';
@@ -176,11 +177,12 @@ async function boot(): Promise<void> {
       roster: opts?.roster,
       trial: opts?.trial,
       tower: opts?.tower,
+      tile: opts?.tile,
     };
     leaveTo('Arena', data);
   });
-  bus.on('ui:enterDefense', ({ stage }) => {
-    const data: DefenseData = { stage };
+  bus.on('ui:enterDefense', ({ stage, tile }) => {
+    const data: DefenseData = { stage, tile };
     leaveTo('Defense', data);
   });
   bus.on('ui:openAnimLab', () => DEV_MODE && leaveTo('AnimLab'));
@@ -190,6 +192,16 @@ async function boot(): Promise<void> {
     document.body.classList.remove('in-arena');
     phaserGame.scene.wake('World');
   });
+
+  // Phản công của địch: kiểm tra mỗi phút để báo ngay khi có ô bị tấn công hoặc vừa mất ô.
+  const announce = (events: TerritoryEvent[]) => {
+    for (const e of events) {
+      const name = ctx.territory.tile(e.tileId)?.name ?? 'một ô';
+      if (e.type === 'raid') toast(`Địch đang tấn công ${name}! Mở Viễn chinh để giữ ô`, 'error');
+      else toast(`Đã mất ${name} vào tay địch`, 'error');
+    }
+  };
+  window.setInterval(() => announce(ctx.territory.tick()), 60_000);
 
   bus.on('world:ready', async () => {
     await heroArt;
@@ -201,6 +213,7 @@ async function boot(): Promise<void> {
     if (loaded.source === 'migrated-v1') toast('Đã chuyển dữ liệu từ bản cũ. Tài nguyên và công trình được giữ nguyên', 'success');
     if (loaded.source === 'recovered') toast('Bản lưu bị hỏng nên đã tạo vương quốc mới. Bản hỏng vẫn được giữ lại', 'error');
     if (loaded.warning) toast(loaded.warning, 'error');
+    announce(ctx.startupTerritoryEvents);
     if (DEV_MODE && new URLSearchParams(location.search).has('lab')) bus.emit('ui:openAnimLab');
   });
 

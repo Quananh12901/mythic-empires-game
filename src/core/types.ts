@@ -1,4 +1,5 @@
 import type { CivId } from '../config/civilizations';
+import type { FactionId } from '../config/territory';
 
 export const RESOURCE_TYPES = ['gold', 'wood', 'stone', 'knowledge'] as const;
 export type ResourceType = (typeof RESOURCE_TYPES)[number];
@@ -95,6 +96,33 @@ export interface ArmySave {
   bestStage: number;
 }
 
+/** Ô đất đang giữ. Mốc thời gian tuyệt đối (ms) để sản xuất chạy cả khi đóng trang. */
+export interface HeldTile {
+  since: number;
+  lastCollect: number;
+}
+
+/** Phản công đang chờ: một ô biên bị tấn công, phải giữ trước `expiresAt`. */
+export interface RaidState {
+  tileId: string;
+  /** Phe tấn công (phe giữ ô kề chưa chiếm). Bước sau dùng để chọn quân địch. */
+  from: FactionId;
+  startedAt: number;
+  expiresAt: number;
+}
+
+/** Viễn chinh lãnh thổ: ô đã chiếm và phản công. Cấu trúc bản đồ sinh bằng code (config/territory.ts), không lưu. */
+export interface TerritorySave {
+  held: Record<string, HeldTile>;
+  raid: RaidState | null;
+  /** Mốc sớm nhất cho phản công kế tiếp (0: chưa đặt). */
+  nextRaidAt: number;
+  /** Số phản công đã sinh, dùng làm hạt giống nên kết quả xác định. */
+  raidSeq: number;
+  /** Ô mất gần nhất, để báo cho người chơi lần mở game sau. */
+  lastLoss: { tileId: string; at: number } | null;
+}
+
 export interface SaveData {
   version: 2;
   createdAt: number;
@@ -108,6 +136,8 @@ export interface SaveData {
   /** Tướng (giai đoạn 3). Bản lưu cũ không có trường này sẽ nhận Kael miễn phí. */
   heroes: HeroesSave;
   army: ArmySave;
+  /** Viễn chinh lãnh thổ. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
+  territory: TerritorySave;
   /**
    * Nền văn minh tài khoản đã chọn, cố định từ lúc chọn. Chỉ có tướng và lính của phe này.
    * null: chưa chọn (bản lưu cũ, chế độ nhà phát triển); khi đó có đủ tướng của mọi phe.

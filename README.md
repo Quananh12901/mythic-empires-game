@@ -428,7 +428,7 @@ Trận có từ một nửa số quái thuộc Chương 2 trở lên thì dùng 
 
 ### Tranh
 
-Tranh gốc Gemini nằm trong `assets-src/enemies/lava/` với tên `<mã quái>_base.png`, `<mã quái>_extra.png`, `infernoLord_skill_<mã kỹ năng>.png`, `infernoLord_vfx_<mã kỹ năng>.png`. Nền ở `assets-src/backgrounds/bg_lava.png`. `npm run lava` (`tools/extract_lava.py`) tạo WebP trong `public/assets/enemies/lava/` và `public/assets/backgrounds/bg_lava.webp`:
+Tranh gốc Gemini (vẽ ngày 12/12, tấm tung chiêu của boss vẽ ở cấp độ tư duy Trung bình sau nhiều lần bị từ chối) nằm trong `assets-src/enemies/lava/` với tên `<mã quái>_base.png`, `<mã quái>_extra.png`, `infernoLord_skill_<mã kỹ năng>.png`, `infernoLord_vfx_<mã kỹ năng>.png`. Nền ở `assets-src/backgrounds/bg_lava.png`. `npm run lava` (`tools/extract_lava.py`) tạo WebP trong `public/assets/enemies/lava/` và `public/assets/backgrounds/bg_lava.webp`:
 
 - Xoá dấu ngôi sao Gemini ở góc phải dưới (vị trí cố định, cách mép 97 đến 144 px).
 - Lưới Gemini không đều, nên script tìm khe tối gần mỗi đường chia rồi cắt theo khe đó.
@@ -631,7 +631,6 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Thấp | Ô cuối không có dấu ngôi sao cho 14 tấm chương rừng | Ô cuối tấm nhân vật thay bằng khung đứng đầu, ô cuối tấm hiệu ứng tô đen | Xuất lại từ công cụ vẽ không kèm dấu, giữ nguyên lưới |
 | Cao | Lính: hoạt ảnh vẽ tay cho 7 loại còn lại của Hoa Quả Sơn và Long Tộc (đứng, chạy, đánh). Khiên Hầu đã có | 28 khung uốn từ một ảnh tĩnh mỗi loại, chạy gần giống đứng | Mỗi loại một tấm khung nhìn sang phải, nền trong suốt |
 | Cao | Chú Cuội theo tỉ lệ người thật: bậc IV, V, tấm kỹ năng, chân dung, 6 biểu tượng kỹ năng | Bậc IV, V và tấm kỹ năng là tranh chibi cũ, nên lúc thức tỉnh lên bậc IV và lúc tung chiêu tướng đổi dáng người. Chân dung và biểu tượng cắt từ tấm chuyển động | Gói hướng dẫn và câu lệnh: `Ve-tiep-Chu-Cuoi.zip` (10/12). Lưu tranh Gemini vào `assets-src/nguyettoc/gemini/` với tên `chucuoi_tier<N>_base_4x3`, `chucuoi_skills_4x3`, `chucuoi_portrait_1x1`, `chucuoi_skill_icons_3x2` (đuôi `.png` hoặc `.jpg`), rồi chạy `npm run apply-redrawn` |
-| Trung bình | Viêm Ma Vương: 3 tấm động tác tung chiêu (`magma_slam`, `flame_chains`, `meteor_rain`) | Ghép từ hàng đánh của tấm base, nên ba chiêu cùng một động tác vung búa | Tấm 4×3 nền đen, giữ búa và giáp như tấm base, đòn chạm ở khung 7. Gemini hay từ chối yêu cầu này; một lần vẽ ra boss không cầm búa nên đã bỏ. Lưu vào `assets-src/enemies/lava/infernoLord_skill_<mã>.png` rồi chạy `npm run lava` |
 | Thấp | Lữ Bố: tấm kỹ năng riêng cho từng bậc | Một tấm kỹ năng (giáp đồng đen, lửa) dùng chung cho cả 5 bậc | Tấm 4×3 như `assets-src/tamquoc/gemini/lubu_skills_4x3.jpg`, đổi trang phục theo bậc. Cần sửa thêm `extract_civ_packs.py` để đọc tấm riêng từng bậc |
 | Trung bình | Huy hiệu nền văn minh Hoa Quả Sơn và Long Tộc | Chữ tên nền văn minh tô màu riêng | PNG vuông 256×256 nền trong suốt |
 | Trung bình | Tướng thứ hai cho mỗi nền văn minh | Mỗi nền văn minh mới có một tướng | Tấm chuyển động 5 bậc như của Ngộ Không, kèm ảnh đại diện và biểu tượng kỹ năng |

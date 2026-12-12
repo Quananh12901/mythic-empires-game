@@ -3,7 +3,7 @@ import { fightSettings, setFightSetting } from '../../battle/fightSettings';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
-import { towerFloorLabel } from '../../config/tower';
+import { towerFloorLabel, towerLevel } from '../../config/tower';
 import { HEROES, hasSkill, heroTierOf, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -114,6 +114,17 @@ export class ArenaHud {
     return { ids: ['nguyetanh', 'tramcanhda', 'caydalentrang'], cds: [CHUCUOI_TUNING.nguyetanh.cooldown, CHUCUOI_TUNING.tramcanhda.cooldown, CHUCUOI_TUNING.caydalentrang.cooldown], cost3: CHUCUOI_TUNING.caydalentrang.cost, casting: ['Đang lướt', 'Đang chém'] };
   }
 
+  /** Cấp đề xuất của tầng; tướng thấp hơn thì chữ màu cảnh báo. */
+  private towerLevelTag(floor: number): HTMLElement {
+    const rec = towerLevel(floor);
+    const low = this.level < rec;
+    return h(
+      low ? 'span.a-rec.warn' : 'span.a-rec',
+      { title: low ? `Tướng của bạn thấp hơn cấp đề xuất ${rec - this.level} cấp, trận sẽ khó.` : 'Quái của tầng cố định theo cấp đề xuất.' },
+      `Cấp đề xuất: ${rec}${low ? ` (tướng cấp ${this.level})` : ''}`,
+    );
+  }
+
   private build(): void {
     const def = HEROES[this.heroId];
     const tier = heroTierOf(this.level, def);
@@ -203,7 +214,7 @@ export class ArenaHud {
       'div.a-setup',
       {},
       this.tower
-        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Tháp thử thách'), h('strong', {}, towerFloorLabel(this.tower)))
+        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Tháp thử thách'), h('strong', {}, towerFloorLabel(this.tower)), this.towerLevelTag(this.tower))
         : h('label.a-roster', {}, h('span', {}, 'Đối thủ'), rosterSel),
       h('label.a-toggle.a-trial', { title: 'Mở mọi kỹ năng và hiệu ứng ở cấp hiện tại, đầy năng lượng. Không đổi tiến trình thật.' }, trialBox, h('span', {}, 'Dùng thử toàn bộ kỹ năng')),
     );

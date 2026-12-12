@@ -117,12 +117,6 @@ export const CAMPAIGN_STAGES: CampaignStageDef[] = [
 
 export const stagesOfChapter = (no: CampaignChapter): CampaignStageDef[] => CAMPAIGN_STAGES.filter((s) => s.chapter === no);
 
-/** Chương mở khi đã hạ boss chương trước (chương 1 luôn mở). */
-export function isChapterUnlocked(no: CampaignChapter): boolean {
-  if (no === 1) return true;
-  const prevBoss = stagesOfChapter((no - 1) as CampaignChapter).find((s) => s.tierClass === 'boss');
-  return !prevBoss || isCampaignCleared(prevBoss.roster);
-}
 
 export const DAILY_QUESTS: DailyQuestDef[] = [
   {
@@ -246,22 +240,9 @@ export function campaignRewardId(roster: Exclude<ArenaRosterId, 'training'>): st
   return `campaign:${key}:${roster}`;
 }
 
+/** Phần thưởng lần đầu của 6 trận cũ nhận từ bản lưu trước đó (nay các trận này là Luyện tập, không còn thưởng mới). */
 export function isCampaignCleared(roster: Exclude<ArenaRosterId, 'training'>): boolean {
   return game().rewards.hasClaimed(campaignRewardId(roster));
-}
-
-export function grantCampaignFirstClear(roster: ArenaRosterId): CampaignStageDef | null {
-  if (roster === 'training') return null;
-  const stage = CAMPAIGN_STAGES.find((s) => s.roster === roster);
-  if (!stage || !isChapterUnlocked(stage.chapter)) return null;
-  const res = game().rewards.grant({
-    id: campaignRewardId(stage.roster),
-    source: 'campaign',
-    resources: stage.reward.resources,
-    xp: stage.reward.xp,
-    heroXp: stage.reward.heroXp,
-  });
-  return res.granted ? stage : null;
 }
 
 /** Tầng cao nhất của Tháp thử thách đã qua. */

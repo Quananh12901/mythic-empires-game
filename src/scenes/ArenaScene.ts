@@ -28,8 +28,8 @@ import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
-import { grantCampaignFirstClear, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
-import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerUnits } from '../config/tower';
+import { grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
+import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
 
 /**
@@ -548,6 +548,8 @@ export class ArenaScene extends Phaser.Scene {
       seed: (Math.random() * 1e9) | 0,
       troopLevels: game().troops.levels(),
       troopPower: game().buildings.bonusTotal('forge', 'troopPower'),
+      // Tháp: quái cố định theo cấp đề xuất của tầng. Luyện tập: quy theo tướng nên không đặt.
+      enemyLevel: this.tower ? towerLevel(this.tower) : undefined,
       enemies: this.tower
         ? towerEnemies(this.tower).map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
         : this.roster === 'training'
@@ -618,8 +620,6 @@ export class ArenaScene extends Phaser.Scene {
             if (grantTowerFloor(this.tower)) toast(`Qua ${towerFloorLabel(this.tower)}! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
           } else if (won && !this.trial) {
             bus.emit('battle:victory', { source: 'arena', roster: this.roster });
-            const cleared = grantCampaignFirstClear(this.roster);
-            if (cleared) toast(`Chinh phục "${cleared.title}"! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
           }
           this.hud.showResult(sim.result!, {
             tower: this.tower,

@@ -282,6 +282,11 @@ export interface BattleConfig {
   troopLevels?: readonly number[];
   /** Phần trăm sức mạnh lính cộng thêm từ Lò rèn. */
   troopPower?: number;
+  /**
+   * Cấp đề xuất của đối thủ (Tháp thử thách). Khi có, máu và sức đánh quái tính từ chỉ số của chính tướng ở cấp này,
+   * nên tướng người chơi cấp cao hơn thì thắng dễ hơn. Khi thiếu, quái quy theo tướng người chơi (Luyện tập).
+   */
+  enemyLevel?: number;
 }
 
 /** Đối thủ tập luyện mặc định. Chỉ số tính theo tướng để trận luôn kéo dài khoảng nửa phút. */
@@ -379,7 +384,9 @@ export class BattleSim {
     this.hero.cooldowns.combo = SKILL_TUNING.bachliet.firstAt;
     this.hero.cooldowns.spin = WUKONG_TUNING.bienhoa.firstAt;
     // Đòn của đối thủ quy về cùng tỉ lệ máu dù tướng cấp nào (bù phòng thủ tăng theo cấp).
-    const defNorm = (100 + s.def) / 130;
+    // Có cấp đề xuất thì quái cố định theo cấp đó, không đổi khi tướng người chơi lên cấp.
+    const ref = cfg.enemyLevel != null ? heroStats(cfg.heroId, cfg.enemyLevel) : s;
+    const defNorm = (100 + ref.def) / 130;
     for (const e of cfg.enemies ?? TRAINING_ENEMIES) {
       const fd = e.forest ? FOREST_UNITS[e.forest] : null;
       const u = this.addUnit({
@@ -388,8 +395,8 @@ export class BattleSim {
         look: fd ? forestLook(fd.id) : e.look,
         x: e.x,
         y: e.y,
-        hp: Math.round(s.atk * e.hpMult),
-        atk: Math.round(s.atk * e.atkMult * defNorm * 10) / 10,
+        hp: Math.round(ref.atk * e.hpMult),
+        atk: Math.round(ref.atk * e.atkMult * defNorm * 10) / 10,
         def: 10,
         range: fd?.range ?? (e.look === 'shadowBoss' ? 80 : 68),
         moveSpeed: fd?.moveSpeed ?? (e.look === 'shadowBoss' ? 95 : 115),

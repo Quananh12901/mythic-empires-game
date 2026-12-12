@@ -1748,6 +1748,8 @@ button.team-slot { cursor: pointer; }
 .tower-step.current.boss { color: #2a0906; background: linear-gradient(180deg, #ffb3a8, #e2594a); }
 .a-tower { display: flex; flex-direction: column; gap: 2px; }
 .a-tower strong { color: var(--gold-100); }
+.a-tower .a-rec { font-size: 12px; color: var(--ink-300, #b9c3d6); }
+.a-tower .a-rec.warn { color: #ff8a6b; font-weight: 700; }
 .campaign-list, .quest-list {
   display: flex;
   flex-direction: column;
@@ -1898,3 +1900,4 @@ button.team-slot { cursor: pointer; }
   .lesson-body { font-size: 16.5px; }
   .lesson-next { flex-direction: column; align-items: stretch; }
 }
+.campaign-chapter { margin: 10px 0 2px; color: var(--gold-100); }

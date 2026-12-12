@@ -8,15 +8,22 @@ import { FOREST_UNITS, type ForestUnitId } from './forest';
  *   nên tiến trình tháp suy ra từ các phần thưởng đã nhận, bản lưu không cần trường mới.
  * - Tầng chia hết cho 5 là tầng boss: tầng 5, 15, 25… gặp Cổ Thụ Ma Thần, tầng 10, 20, 30… gặp Viêm Ma Vương.
  * - Tầng thường có 2 đến 5 quái, chọn theo hạt giống của số tầng nên mỗi tầng luôn giống nhau.
- * - Máu và sức đánh của quái tăng theo tầng. Chỉ số gốc vẫn quy theo sức đánh của tướng như các chương khác.
+ * - Mỗi tầng có cấp đề xuất (`towerLevel`). Quái cố định theo chỉ số của tướng ở cấp đó (BattleConfig.enemyLevel),
+ *   không đổi khi tướng người chơi lên cấp. Hệ số tầng chỉ cộng nhẹ vì chỉ số mẫu đã tăng theo cấp.
  */
 
 export const TOWER_MAX_FLOOR = 60;
 
-/** Máu quái nhân thêm mỗi tầng sau tầng 1. */
-export const TOWER_HP_STEP = 0.14;
+/** Cấp đề xuất của tầng: tầng 1 là cấp 1, tầng 60 là cấp 100, tăng đều. Quái cố định theo cấp này, không theo tướng người chơi. */
+export function towerLevel(floor: number): number {
+  const f = Math.max(1, Math.min(TOWER_MAX_FLOOR, Math.floor(floor)));
+  return Math.round(1 + (99 * (f - 1)) / (TOWER_MAX_FLOOR - 1));
+}
+
+/** Máu quái nhân thêm mỗi tầng sau tầng 1 (nhỏ, vì công tướng mẫu đã tăng theo cấp đề xuất). */
+export const TOWER_HP_STEP = 0.01;
 /** Sức đánh quái nhân thêm mỗi tầng sau tầng 1. */
-export const TOWER_ATK_STEP = 0.06;
+export const TOWER_ATK_STEP = 0.015;
 
 export interface TowerEnemy {
   unit: ForestUnitId;

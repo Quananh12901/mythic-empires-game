@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/Sfx';
-import { isBossFloor, towerEnemies, towerFloorLabel, towerHpScale, towerReward, TOWER_MAX_FLOOR } from '../../config/tower';
+import { isBossFloor, towerEnemies, towerFloorLabel, towerLevel, towerReward, TOWER_MAX_FLOOR } from '../../config/tower';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import {
@@ -7,12 +7,10 @@ import {
   claimDailyQuest,
   getDailyQuestStatuses,
   isCampaignCleared,
-  isChapterUnlocked,
   stagesOfChapter,
   towerBest,
   towerNextFloor,
   unclaimedQuestCount,
-  type CampaignChapter,
   type CampaignStageDef,
 } from '../../systems/DailyQuestManager';
 import { button, rewardRow } from '../common';
@@ -20,12 +18,12 @@ import { h, icon } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
 
-type CampaignTab = 'ch1' | 'ch2' | 'tower' | 'quests';
-let activeTab: CampaignTab = 'ch1';
+type CampaignTab = 'train' | 'tower' | 'quests';
+let activeTab: CampaignTab = 'tower';
 
-/** Bảng Viễn chinh: hai chương, Tháp thử thách, Bảo vệ thành và Nhiệm vụ hằng ngày. */
+/** Bảng Viễn chinh: Tháp thử thách, Luyện tập (6 trận cũ), Bảo vệ thành và Nhiệm vụ hằng ngày. */
 export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
-  if (initialTab === 'campaign') activeTab = isChapterUnlocked(2) ? 'ch2' : 'ch1';
+  if (initialTab === 'campaign') activeTab = 'train';
   else if (initialTab) activeTab = initialTab;
   else if (unclaimedQuestCount() > 0) activeTab = 'quests';
 
@@ -51,41 +49,34 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
       label,
     );
 
-  const stageCard = (st: CampaignStageDef, unlocked: boolean, leadLv: number) => {
+  const stageCard = (st: CampaignStageDef) => {
     const cleared = isCampaignCleared(st.roster);
     return h(
       'article.campaign-stage',
-      { 'data-tier': st.tierClass, class: unlocked ? undefined : 'locked' },
+      { 'data-tier': st.tierClass },
       h(
         'div.campaign-stage-head',
         {},
         h('span.campaign-badge', { class: `tier-${st.tierClass}` }, `Ải ${st.stageNo} · ${st.tierLabel}`),
-        h('span.campaign-rec', {}, `Đề xuất Tướng cấp ${st.recommendedLevel}+ (hiện cấp ${leadLv})`),
-        cleared ? h('span.campaign-cleared', {}, icon('check'), ' Đã nhận thưởng lần đầu') : null,
+        h('span.campaign-rec', {}, `Quy theo tướng của bạn, không thưởng`),
+        cleared ? h('span.campaign-cleared', {}, icon('check'), ' Đã nhận thưởng lần đầu (bản lưu cũ)') : null,
       ),
       h('h3.campaign-title', {}, st.title),
       h('p.campaign-lore', {}, st.lore),
       h(
         'div.campaign-foot',
         {},
-        h(
-          'div.campaign-reward',
-          {},
-          h('span.muted', {}, cleared ? 'Thưởng lần đầu (đã nhận):' : 'Thưởng lần đầu:'),
-          rewardRow(st.reward.resources),
-        ),
+        h('span.muted', {}, 'Luyện tập trong Đấu trường'),
         h(
           'div.campaign-actions',
           {},
           button('Thử kỹ năng', {
             variant: 'ghost',
             title: 'Vào đấu trường chế độ dùng thử toàn bộ kỹ năng (không tốn tài nguyên)',
-            disabled: !unlocked,
             onClick: () => bus.emit('ui:enterArena', { roster: st.roster, trial: true }),
           }),
-          button(unlocked ? (cleared ? 'Đánh lại' : 'Xuất quân') : 'Chưa mở', {
+          button('Luyện tập', {
             variant: st.tierClass === 'boss' ? 'red' : 'gold',
-            disabled: !unlocked,
             onClick: () => bus.emit('ui:enterArena', { roster: st.roster, trial: false }),
           }),
         ),
@@ -93,32 +84,30 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
     );
   };
 
-  const chapterView = (no: CampaignChapter) => {
-    const ch = CAMPAIGN_CHAPTERS.find((c) => c.no === no)!;
-    const unlocked = isChapterUnlocked(no);
-    const leadLv = ctx.heroes.level(ctx.heroes.leader());
-    const cards = stagesOfChapter(no).map((st) => stageCard(st, unlocked, leadLv));
-    const intro = h('p.campaign-intro', {}, unlocked ? ch.intro : 'Chương này mở sau khi hạ Boss Cổ Thụ Ma Thần ở Chương 1.');
-    const extra =
-      no === 1
-        ? h(
-            'article.campaign-stage.campaign-defense-card',
-            {},
-            h('div.campaign-stage-head', {}, h('span.campaign-badge.tier-common', {}, 'Phòng thủ vương quốc')),
-            h('h3.campaign-title', {}, `Bảo vệ thành · Màn ${ctx.troops.maxPlayableStage}`),
-            h('p.campaign-lore', {}, 'Chặn 5 đợt quái bóng tối tiến vào cổng thành cùng tướng thống lĩnh và quân đoàn của bạn.'),
-            h(
-              'div.campaign-foot',
-              {},
-              h('span.muted', {}, ctx.troops.bestStage ? `Kỷ lục hiện tại: qua màn ${ctx.troops.bestStage}` : 'Chưa vượt màn nào'),
-              button(`Vào màn ${ctx.troops.maxPlayableStage}`, {
-                variant: 'blue',
-                onClick: () => bus.emit('ui:enterDefense', { stage: ctx.troops.maxPlayableStage }),
-              }),
-            ),
-          )
-        : null;
-    return h('div.campaign-list', {}, intro, ...cards, extra);
+  const trainView = () => {
+    const defense = h(
+      'article.campaign-stage.campaign-defense-card',
+      {},
+      h('div.campaign-stage-head', {}, h('span.campaign-badge.tier-common', {}, 'Phòng thủ vương quốc')),
+      h('h3.campaign-title', {}, `Bảo vệ thành · Màn ${ctx.troops.maxPlayableStage}`),
+      h('p.campaign-lore', {}, 'Chặn 5 đợt quái bóng tối tiến vào cổng thành cùng tướng thống lĩnh và quân đoàn của bạn.'),
+      h(
+        'div.campaign-foot',
+        {},
+        h('span.muted', {}, ctx.troops.bestStage ? `Kỷ lục hiện tại: qua màn ${ctx.troops.bestStage}` : 'Chưa vượt màn nào'),
+        button(`Vào màn ${ctx.troops.maxPlayableStage}`, {
+          variant: 'blue',
+          onClick: () => bus.emit('ui:enterDefense', { stage: ctx.troops.maxPlayableStage }),
+        }),
+      ),
+    );
+    return h(
+      'div.campaign-list',
+      {},
+      h('p.campaign-intro', {}, 'Viễn chinh lãnh thổ đang được xây dựng. Trong lúc chờ, sáu trận cũ của hai chương rừng và hang nham thạch là Luyện tập: chọn đối thủ tự do, quái quy theo sức tướng của bạn nên luôn vừa sức, không có thưởng mới.'),
+      ...CAMPAIGN_CHAPTERS.flatMap((ch) => [h('h4.campaign-chapter', {}, `Chương ${ch.no} · ${ch.title}`), ...stagesOfChapter(ch.no).map(stageCard)]),
+      defense,
+    );
   };
 
   const towerView = () => {
@@ -137,7 +126,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
       h(
         'p.campaign-intro',
         {},
-        'Mỗi tầng quái khỏe hơn tầng trước. Tầng 5, 10, 15 và cứ thế tiếp là tầng boss. Mỗi tầng chỉ thưởng lần đầu qua. Thua thì đánh lại tầng đó.',
+        'Mỗi tầng có cấp đề xuất riêng, quái cố định theo cấp đó: tướng cấp cao hơn thì thắng dễ hơn, thấp hơn thì rất khó. Tầng 5, 10, 15 và cứ thế tiếp là tầng boss. Mỗi tầng chỉ thưởng lần đầu qua. Thua thì đánh lại tầng đó.',
       ),
       h(
         'div.tower-progress',
@@ -159,7 +148,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
           'div.campaign-stage-head',
           {},
           h('span.campaign-badge', { class: isBossFloor(next) ? 'tier-boss' : 'tier-common' }, isBossFloor(next) ? 'Tầng boss' : 'Tầng thường'),
-          h('span.campaign-rec', {}, next > 1 ? `Máu quái gấp ${towerHpScale(next).toFixed(2).replace('.', ',')} lần tầng 1` : 'Tầng khởi đầu'),
+          h('span.campaign-rec', {}, `Đề xuất Tướng cấp ${towerLevel(next)}+ (hiện cấp ${ctx.heroes.level(ctx.heroes.leader())})`),
         ),
         h('h3.campaign-title', {}, towerFloorLabel(next)),
         h('p.campaign-lore', {}, `Đối thủ: ${names.map((n) => (count(n) > 1 ? `${count(n)} ${n}` : n)).join(', ')}.`),
@@ -218,18 +207,17 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
     const tabs = h(
       'nav.tabs.campaign-tabs',
       { role: 'tablist' },
-      tabBtn('ch1', 'Chương 1 · Rừng'),
-      tabBtn('ch2', 'Chương 2 · Nham Thạch', !isChapterUnlocked(2)),
       tabBtn('tower', 'Tháp thử thách'),
+      tabBtn('train', 'Luyện tập'),
       tabBtn('quests', readyQuests > 0 ? `Nhiệm vụ (${readyQuests})` : 'Nhiệm vụ'),
     );
-    const body = activeTab === 'ch1' ? chapterView(1) : activeTab === 'ch2' ? chapterView(2) : activeTab === 'tower' ? towerView() : questsView();
+    const body = activeTab === 'train' ? trainView() : activeTab === 'tower' ? towerView() : questsView();
     root.replaceChildren(tabs, body);
   };
 
   openModal({
     title: 'Viễn chinh & Nhiệm vụ',
-    subtitle: 'Hai chương phiêu lưu, Tháp thử thách và nhiệm vụ hằng ngày',
+    subtitle: 'Tháp thử thách, Luyện tập và nhiệm vụ hằng ngày. Viễn chinh lãnh thổ sắp ra mắt',
     className: 'modal-campaign',
     onClose: () => offs.forEach((off) => off()),
     content: () => root,

@@ -214,6 +214,221 @@
      "explain": "Chính nơi nhiều người ốm mới cần nhiều bệnh viện. Kết luận đã đảo ngược chiều nhân quả."
     }
    ]
+  },
+  {
+   "chapter": 2,
+   "questions": [
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q1",
+     "q": "Vì sao với toàn bộ nền kinh tế, tổng thu nhập luôn bằng tổng chi tiêu?",
+     "options": [
+      "Vì chính phủ điều chỉnh cho hai số bằng nhau",
+      "Vì mỗi giao dịch có một người mua và một người bán",
+      "Vì hộ gia đình tiêu hết thu nhập",
+      "Vì không có thương mại quốc tế"
+     ],
+     "answer": 1,
+     "explain": "Mỗi đồng người mua chi ra là một đồng thu nhập của người bán, nên cộng cả nền kinh tế, chi tiêu luôn bằng thu nhập."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q2",
+     "q": "Khoản nào được tính vào GDP Việt Nam năm nay?",
+     "options": [
+      "Bạn mua lại chiếc xe máy cũ của hàng xóm",
+      "Bạn mua 100 cổ phiếu của một ngân hàng",
+      "Một quán phở làm và bán bát phở cho khách",
+      "Mẹ bạn tự nấu cơm cho cả nhà"
+     ],
+     "answer": 2,
+     "explain": "Bát phở là dịch vụ cuối cùng mới sản xuất, bán trên thị trường. Xe cũ đã tính năm trước, cổ phiếu là tài sản tài chính, nấu cơm ở nhà không qua thị trường."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q3",
+     "q": "Nhà máy làm 500 thùng sữa năm nay nhưng chỉ bán 400 thùng, 100 thùng còn lại vào kho. GDP năm nay tính:",
+     "options": [
+      "Chỉ 400 thùng đã bán",
+      "Cả 500 thùng, trong đó 100 thùng là đầu tư tồn kho",
+      "Chỉ 100 thùng tồn kho",
+      "Không tính thùng nào cho tới khi bán hết"
+     ],
+     "answer": 1,
+     "explain": "Hàng làm ra chưa bán được tính là đầu tư vào hàng tồn kho trong năm sản xuất, nên GDP năm nay gồm cả 500 thùng."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q4",
+     "q": "Xưởng gỗ bán gỗ 30 triệu cho xưởng mộc; xưởng mộc làm bàn ghế bán cho hộ gia đình 80 triệu. GDP tăng thêm:",
+     "options": [
+      "30 triệu",
+      "50 triệu",
+      "80 triệu",
+      "110 triệu"
+     ],
+     "answer": 2,
+     "explain": "Chỉ tính giá trị hàng cuối cùng là bàn ghế 80 triệu. Cộng thêm gỗ 30 triệu là tính trùng; tổng giá trị gia tăng 30 + 50 cũng bằng 80 triệu."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q5",
+     "q": "Lương của một kỹ sư Việt Nam làm việc hai năm ở Nhật Bản được tính vào:",
+     "options": [
+      "GDP Việt Nam và GNP Nhật Bản",
+      "GDP Nhật Bản và GNP Việt Nam",
+      "GDP và GNP của Việt Nam",
+      "GDP và GNP của Nhật Bản"
+     ],
+     "answer": 1,
+     "explain": "GDP tính theo lãnh thổ nên lương làm ở Nhật vào GDP Nhật Bản. GNP tính theo công dân nên vào GNP Việt Nam."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q6",
+     "q": "Một hộ gia đình mua căn hộ mới xây xong năm nay. Khoản này thuộc thành phần nào của GDP?",
+     "options": [
+      "Tiêu dùng",
+      "Đầu tư",
+      "Mua sắm của chính phủ",
+      "Không được tính"
+     ],
+     "answer": 1,
+     "explain": "Theo quy ước, mua nhà ở mới của hộ gia đình được xếp vào đầu tư chứ không phải tiêu dùng."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q7",
+     "q": "Khoản chi nào của chính phủ KHÔNG nằm trong thành phần G?",
+     "options": [
+      "Lương giáo viên trường công",
+      "Xây cầu vượt",
+      "Trợ cấp thất nghiệp",
+      "Mua máy soi chiếu ở sân bay"
+     ],
+     "answer": 2,
+     "explain": "Trợ cấp thất nghiệp là chi chuyển nhượng, không đổi lấy hàng hóa dịch vụ được sản xuất, nên không tính vào G."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q8",
+     "q": "C = 4.000; I = 800; G = 1.200; xuất khẩu 600; nhập khẩu 900. GDP bằng:",
+     "options": [
+      "6.000",
+      "5.700",
+      "6.300",
+      "7.500"
+     ],
+     "answer": 1,
+     "explain": "NX = 600 − 900 = −300, nên Y = 4.000 + 800 + 1.200 − 300 = 5.700."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q9",
+     "q": "Năm 2023 so với 2022, GDP danh nghĩa tăng 10% và chỉ số giảm phát GDP tăng 10%. Điều nào đúng?",
+     "options": [
+      "GDP thực tăng 10%",
+      "GDP thực xấp xỉ không đổi",
+      "GDP thực giảm 10%",
+      "GDP thực tăng 20%"
+     ],
+     "answer": 1,
+     "explain": "GDP thực = GDP danh nghĩa ÷ chỉ số giảm phát. Cả hai cùng tăng 10% thì GDP thực gần như không đổi: toàn bộ tăng là do giá."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q10",
+     "q": "GDP danh nghĩa là 900 tỷ, GDP thực là 750 tỷ. Chỉ số giảm phát GDP là:",
+     "options": [
+      "83,3",
+      "120",
+      "150",
+      "1,2"
+     ],
+     "answer": 1,
+     "explain": "Chỉ số giảm phát = 900 ÷ 750 × 100 = 120, tức mức giá cao hơn năm cơ sở 20%."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q11",
+     "q": "Vì sao GDP chưa phải thước đo hoàn hảo của phúc lợi?",
+     "options": [
+      "Vì GDP tính cả hàng trung gian",
+      "Vì GDP không tính thời gian nghỉ ngơi, chất lượng môi trường và phân phối thu nhập",
+      "Vì GDP chỉ tính hàng hóa, không tính dịch vụ",
+      "Vì GDP tính theo giá năm cơ sở"
+     ],
+     "answer": 1,
+     "explain": "GDP bỏ sót nghỉ ngơi, việc làm tại nhà, môi trường và cách phân phối thu nhập, nên chỉ là thước đo tốt cho hầu hết chứ không phải mọi mục đích."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q12",
+     "q": "Giỏ hàng CPI có chi phí 200 nghìn ở năm gốc và 230 nghìn năm nay. CPI năm nay là:",
+     "options": [
+      "30",
+      "115",
+      "130",
+      "87"
+     ],
+     "answer": 1,
+     "explain": "CPI = chi phí giỏ hàng năm nay ÷ chi phí năm gốc × 100 = 230 ÷ 200 × 100 = 115."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q13",
+     "q": "Giá thịt bò tăng mạnh nên người tiêu dùng chuyển sang ăn thịt gà nhiều hơn. Vì giỏ hàng cố định, CPI sẽ:",
+     "options": [
+      "Phản ánh đúng chi phí sinh hoạt",
+      "Phóng đại mức tăng chi phí sinh hoạt",
+      "Đánh giá thấp mức tăng chi phí sinh hoạt",
+      "Không thay đổi"
+     ],
+     "answer": 1,
+     "explain": "Đây là thiên vị thay thế: CPI giả định người dân vẫn mua thịt bò như cũ, bỏ qua việc họ chuyển sang hàng rẻ tương đối, nên tính dư mức tăng chi phí sinh hoạt."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q14",
+     "q": "Giá iPhone nhập khẩu từ Trung Quốc tăng. Điều này thể hiện ở:",
+     "options": [
+      "Chỉ số giảm phát GDP Việt Nam, không ở CPI",
+      "CPI Việt Nam, không ở chỉ số giảm phát GDP",
+      "Cả hai chỉ số",
+      "Không chỉ số nào"
+     ],
+     "answer": 1,
+     "explain": "CPI tính hàng người tiêu dùng mua, kể cả hàng nhập khẩu. Chỉ số giảm phát GDP chỉ tính hàng sản xuất trong nước."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt2q15",
+     "q": "Gửi tiết kiệm lãi suất 7% một năm, trong năm lạm phát là 4%. Sức mua của khoản tiền gửi tăng xấp xỉ:",
+     "options": [
+      "7%",
+      "11%",
+      "3%",
+      "−3%"
+     ],
+     "answer": 2,
+     "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 7% − 4% = 3%, chính là mức tăng sức mua."
+    }
+   ]
   }
  ]
 }

@@ -1,3 +1,60 @@
 {
- "questions": []
+ "questions": [
+  {
+   "src": "2.5 Chỉ số hóa",
+   "level": 2,
+   "id": "vmx2q1",
+   "q": "Hợp đồng lao động có điều khoản tự động tăng lương theo CPI. Đây là ví dụ của:",
+   "options": [
+    "Chỉ số hóa",
+    "Thiên vị thay thế",
+    "Chi chuyển nhượng",
+    "Giảm phát"
+   ],
+   "answer": 0,
+   "explain": "Một khoản tiền được tự động điều chỉnh theo lạm phát bằng luật hay hợp đồng gọi là chỉ số hóa, ví dụ điều khoản COLA trong hợp đồng lao động."
+  },
+  {
+   "src": "2.5 Lãi suất thực",
+   "level": 2,
+   "id": "vmx2q2",
+   "q": "Lạm phát thực tế cao hơn nhiều so với mức mọi người dự kiến khi ký hợp đồng vay. Ai được lợi?",
+   "options": [
+    "Người cho vay",
+    "Người đi vay",
+    "Người gửi tiết kiệm",
+    "Không ai được lợi"
+   ],
+   "answer": 1,
+   "explain": "Lạm phát cao bất ngờ làm lãi suất thực thấp đi. Người đi vay trả lại những đồng tiền đã mất giá nên được lợi, người cho vay bị thiệt."
+  },
+  {
+   "src": "2.5 Quy đổi tiền",
+   "level": 2,
+   "id": "vmx2q3",
+   "q": "Một khóa học giá 2 triệu đồng năm 2015 khi CPI là 80. Năm nay CPI là 120. Theo giá năm nay khóa học tương đương:",
+   "options": [
+    "1,33 triệu đồng",
+    "2 triệu đồng",
+    "3 triệu đồng",
+    "2,4 triệu đồng"
+   ],
+   "answer": 2,
+   "explain": "Số tiền theo giá hôm nay = 2 triệu × 120 ÷ 80 = 3 triệu đồng."
+  },
+  {
+   "src": "2.5 Lãi suất thực",
+   "level": 2,
+   "id": "vmx2q4",
+   "q": "Lãi suất danh nghĩa 4% trong khi nền kinh tế giảm phát 2%. Lãi suất thực xấp xỉ:",
+   "options": [
+    "2%",
+    "4%",
+    "6%",
+    "−2%"
+   ],
+   "answer": 2,
+   "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 4% − (−2%) = 6%. Giảm phát làm sức mua của tiền gửi tăng nhiều hơn lãi suất."
+  }
+ ]
 }

@@ -32,6 +32,11 @@ for (const ch of bank.chapters) {
     if (seen.has(id)) throw new Error(`${id} thuộc cả ${seen.get(id)} và ${l.id}`);
     seen.set(id, l.id);
   }
+  // chương đã có bài thì mọi câu ngân hàng phải thuộc một bài
+  if (lessons.length) {
+    const miss = ch.questions.map((q) => q.id).filter((id) => !seen.has(id));
+    if (miss.length) throw new Error(`chương ${ch.id} chưa gán: ${miss.join(', ')}`);
+  }
   chapters.push({ id: ch.id, key: `vm${ch.id}`, title: ch.title, lessons });
   if (spec.tests?.length) tests.push({ chapter: ch.id, questions: spec.tests.map((q) => ({ src: 'Kiểm tra chương', level: 2, ...q })) });
 }

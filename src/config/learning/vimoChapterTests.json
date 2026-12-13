@@ -644,6 +644,221 @@
      "explain": "Vốn phải chia cho nhiều người hơn, mỗi lao động có ít máy móc và ít nguồn lực giáo dục hơn. Tuy vậy dân số đông cũng có thể thúc đẩy phát minh, nên tác động tổng thể không chắc chắn."
     }
    ]
+  },
+  {
+   "chapter": 4,
+   "questions": [
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q1",
+     "q": "Trong nền kinh tế hàng đổi hàng, giao dịch khó xảy ra vì cần:",
+     "options": [
+      "Ngân hàng trung ương",
+      "Sự trùng hợp kép về nhu cầu",
+      "Tiền pháp định",
+      "Thẻ tín dụng"
+     ],
+     "answer": 1,
+     "explain": "Hàng đổi hàng chỉ xảy ra khi hai bên có đúng thứ người kia cần. Tiền giúp tránh đòi hỏi trùng hợp kép này."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q2",
+     "q": "Một hợp đồng vay ghi khoản nợ phải trả là 50 triệu đồng. Tiền đang làm chức năng:",
+     "options": [
+      "Phương tiện trao đổi",
+      "Đơn vị tính toán",
+      "Phương tiện cất giữ giá trị",
+      "Tiền hàng hóa"
+     ],
+     "answer": 1,
+     "explain": "Dùng tiền làm thước đo để niêm yết giá và ghi nợ là chức năng đơn vị tính toán."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q3",
+     "q": "Tiền hàng hóa khác tiền pháp định ở chỗ:",
+     "options": [
+      "Tiền hàng hóa có giá trị nội tại",
+      "Tiền hàng hóa do chính phủ in",
+      "Tiền pháp định có giá trị nội tại lớn hơn",
+      "Tiền hàng hóa không dùng để trao đổi"
+     ],
+     "answer": 0,
+     "explain": "Tiền hàng hóa như vàng vẫn có giá trị dù không làm tiền. Tiền pháp định không có giá trị nội tại, có giá trị nhờ luật và niềm tin."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q4",
+     "q": "Khoản nào thuộc M2 nhưng KHÔNG thuộc M1?",
+     "options": [
+      "Tiền mặt",
+      "Tiền gửi không kỳ hạn",
+      "Tiền gửi tiết kiệm",
+      "Séc du lịch"
+     ],
+     "answer": 2,
+     "explain": "M1 gồm tiền mặt, tiền gửi không kỳ hạn, séc du lịch. M2 thêm tiền gửi tiết kiệm, có kỳ hạn nhỏ, quỹ thị trường tiền tệ."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q5",
+     "q": "Vì sao thẻ tín dụng không được tính vào cung tiền?",
+     "options": [
+      "Vì nó chỉ dùng được ở nước ngoài",
+      "Vì nó là cách trì hoãn thanh toán bằng một khoản vay",
+      "Vì ngân hàng trung ương cấm",
+      "Vì nó có giá trị nội tại"
+     ],
+     "answer": 1,
+     "explain": "Quẹt thẻ tín dụng là vay ngân hàng phát hành thẻ; bạn chỉ dùng tiền khi trả nợ. Hạn mức thẻ không phải là tài sản của bạn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q6",
+     "q": "Một hệ thống ngân hàng giữ 100% tiền gửi làm dự trữ. Khi người dân gửi 500 tiền mặt vào ngân hàng, cung tiền:",
+     "options": [
+      "Tăng 500",
+      "Không đổi",
+      "Tăng 5.000",
+      "Giảm 500"
+     ],
+     "answer": 1,
+     "explain": "Tiền mặt giảm 500 nhưng tiền gửi tăng 500 và ngân hàng không cho vay. Dự trữ 100% không tạo ra tiền."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q7",
+     "q": "Tỷ lệ dự trữ 25%. Số nhân tiền là:",
+     "options": [
+      "2,5",
+      "4",
+      "25",
+      "0,25"
+     ],
+     "answer": 1,
+     "explain": "Số nhân tiền = 1 ÷ tỷ lệ dự trữ = 1 ÷ 0,25 = 4."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q8",
+     "q": "Tỷ lệ dự trữ 10%. Ngân hàng trung ương làm dự trữ của hệ thống tăng thêm 200. Cung tiền tăng tối đa:",
+     "options": [
+      "200",
+      "1.000",
+      "2.000",
+      "20"
+     ],
+     "answer": 2,
+     "explain": "Số nhân tiền là 10, nên 200 dự trữ mới có thể tạo ra tối đa 200 × 10 = 2.000 tiền."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q9",
+     "q": "Ngân hàng có tài sản 1.000, vốn chủ sở hữu 50. Nếu tài sản giảm 5%, vốn chủ sở hữu còn:",
+     "options": [
+      "47,5",
+      "25",
+      "0",
+      "950"
+     ],
+     "answer": 2,
+     "explain": "Tài sản mất 50 và khoản lỗ trừ hết vào vốn chủ sở hữu 50. Với đòn bẩy 20, giảm 5% tài sản xóa sạch vốn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q10",
+     "q": "Vì sao cơ quan quản lý đặt yêu cầu vốn tối thiểu cho ngân hàng?",
+     "options": [
+      "Để ngân hàng cho vay nhiều hơn",
+      "Để ngân hàng đủ vốn chịu được khoản lỗ, tránh mất khả năng thanh toán",
+      "Để tăng số nhân tiền",
+      "Để giảm lãi suất cho vay"
+     ],
+     "answer": 1,
+     "explain": "Đòn bẩy cao làm một khoản lỗ nhỏ có thể xóa sạch vốn. Giữ đủ vốn chủ sở hữu giúp ngân hàng trả được người gửi tiền khi gặp lỗ."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q11",
+     "q": "Ngân hàng trung ương muốn tăng cung tiền. Trên thị trường mở, nó sẽ:",
+     "options": [
+      "Bán trái phiếu chính phủ",
+      "Mua trái phiếu chính phủ",
+      "Tăng dự trữ bắt buộc",
+      "Tăng lãi suất chiết khấu"
+     ],
+     "answer": 1,
+     "explain": "Mua trái phiếu đưa tiền vào lưu thông và làm tăng dự trữ ngân hàng, qua số nhân tạo thêm tiền."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q12",
+     "q": "Biện pháp nào làm GIẢM cung tiền?",
+     "options": [
+      "Giảm tỷ lệ dự trữ bắt buộc",
+      "Giảm lãi suất chiết khấu",
+      "Tăng lãi suất trả cho dự trữ",
+      "Mua trái phiếu chính phủ"
+     ],
+     "answer": 2,
+     "explain": "Lãi trả cho dự trữ cao hơn khiến ngân hàng giữ nhiều dự trữ, cho vay ít, số nhân giảm và cung tiền giảm. Ba cách còn lại làm cung tiền tăng."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q13",
+     "q": "Ở Mỹ, cơ quan quyết định chính sách tiền tệ là:",
+     "options": [
+      "Bộ Tài chính",
+      "Quốc hội",
+      "Ủy ban Thị trường Mở Liên bang (FOMC)",
+      "Ngân hàng Thế giới"
+     ],
+     "answer": 2,
+     "explain": "FOMC, gồm 7 thống đốc Fed và 5 chủ tịch ngân hàng dự trữ khu vực, quyết định chính sách tiền tệ."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q14",
+     "q": "Kinh tế khó khăn, các ngân hàng quyết định giữ nhiều dự trữ dôi ra thay vì cho vay. Cung tiền sẽ:",
+     "options": [
+      "Tăng",
+      "Giảm",
+      "Không đổi vì ngân hàng trung ương không làm gì",
+      "Tăng gấp đôi"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng cho vay ít hơn thì số nhân tiền giảm và cung tiền giảm. Đây là lý do ngân hàng trung ương không kiểm soát hoàn hảo cung tiền."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt4q15",
+     "q": "Bảo hiểm tiền gửi giúp ích cho hệ thống ngân hàng vì:",
+     "options": [
+      "Làm tăng tỷ lệ dự trữ bắt buộc",
+      "Giảm nguy cơ người gửi đổ xô rút tiền",
+      "Buộc ngân hàng giữ 100% dự trữ",
+      "Làm giảm số nhân tiền"
+     ],
+     "answer": 1,
+     "explain": "Khi tin rằng tiền gửi được bảo đảm, người gửi không có lý do chạy đến rút, nên tránh được làn sóng rút tiền làm ngân hàng sụp đổ."
+    }
+   ]
   }
  ]
 }

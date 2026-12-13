@@ -476,7 +476,64 @@
    "id": 4,
    "key": "vm4",
    "title": "Hệ thống tiền tệ",
-   "lessons": []
+   "lessons": [
+    {
+     "id": "vm4.1",
+     "title": "Tiền là gì: chức năng, các loại tiền và cách đo lượng tiền",
+     "file": "vimo/ch4/vm4.1.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm4q1",
+      "vm4q2",
+      "vm4q3",
+      "vm4tf1",
+      "vm4tf5",
+      "vm4tf6"
+     ],
+     "extraChecks": [
+      "vmx4q1",
+      "vmx4q2"
+     ]
+    },
+    {
+     "id": "vm4.2",
+     "title": "Ngân hàng tạo ra tiền: dự trữ một phần, số nhân tiền và đòn bẩy",
+     "file": "vimo/ch4/vm4.2.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm4q4",
+      "vm4q5",
+      "vm4q9",
+      "vm4tf2",
+      "vm4tf3",
+      "vm4tf7"
+     ],
+     "extraChecks": [
+      "vmx4q3",
+      "vmx4q4"
+     ]
+    },
+    {
+     "id": "vm4.3",
+     "title": "Ngân hàng trung ương và các công cụ kiểm soát cung tiền",
+     "file": "vimo/ch4/vm4.3.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "vm4q6",
+      "vm4q7",
+      "vm4q8",
+      "vm4q10",
+      "vm4tf4",
+      "vm4tf8"
+     ],
+     "extraChecks": [
+      "vmx4q5"
+     ]
+    }
+   ]
   },
   {
    "id": 5,

@@ -55,6 +55,76 @@
    ],
    "answer": 2,
    "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 4% − (−2%) = 6%. Giảm phát làm sức mua của tiền gửi tăng nhiều hơn lãi suất."
+  },
+  {
+   "src": "4.1 Tính thanh khoản",
+   "level": 2,
+   "id": "vmx4q1",
+   "q": "Tài sản nào sau đây có tính thanh khoản cao nhất?",
+   "options": [
+    "Một căn hộ chung cư",
+    "Tiền mặt",
+    "Bức tranh sơn dầu quý",
+    "Trái phiếu doanh nghiệp kỳ hạn 10 năm"
+   ],
+   "answer": 1,
+   "explain": "Tính thanh khoản là mức độ dễ chuyển tài sản thành phương tiện trao đổi. Tiền mặt đã là phương tiện trao đổi nên thanh khoản nhất."
+  },
+  {
+   "src": "4.1 Chức năng của tiền",
+   "level": 2,
+   "id": "vmx4q2",
+   "q": "Bạn để dành tiền lương tháng này để tháng sau mua điện thoại. Tiền đang làm chức năng:",
+   "options": [
+    "Phương tiện trao đổi",
+    "Đơn vị tính toán",
+    "Phương tiện cất giữ giá trị",
+    "Tiền hàng hóa"
+   ],
+   "answer": 2,
+   "explain": "Giữ sức mua từ hiện tại sang tương lai là chức năng cất giữ giá trị của tiền."
+  },
+  {
+   "src": "4.2 Dự trữ một phần",
+   "level": 2,
+   "id": "vmx4q3",
+   "q": "Ngân hàng nhận 1.000 tiền gửi, tỷ lệ dự trữ 15% và cho vay phần còn lại. Ngân hàng cho vay:",
+   "options": [
+    "150",
+    "850",
+    "1.000",
+    "667"
+   ],
+   "answer": 1,
+   "explain": "Ngân hàng giữ 15% × 1.000 = 150 làm dự trữ và cho vay 1.000 − 150 = 850."
+  },
+  {
+   "src": "4.2 Đòn bẩy",
+   "level": 2,
+   "id": "vmx4q4",
+   "q": "Ngân hàng có tổng tài sản 2.000 và vốn chủ sở hữu 100. Tỷ số đòn bẩy là:",
+   "options": [
+    "5",
+    "10",
+    "20",
+    "200"
+   ],
+   "answer": 2,
+   "explain": "Tỷ số đòn bẩy = tổng tài sản ÷ vốn chủ sở hữu = 2.000 ÷ 100 = 20."
+  },
+  {
+   "src": "4.3 Đổ xô rút tiền",
+   "level": 2,
+   "id": "vmx4q5",
+   "q": "Người dân mất niềm tin, rút ồ ạt tiền gửi để giữ tiền mặt. Nếu ngân hàng trung ương không can thiệp, cung tiền sẽ:",
+   "options": [
+    "Tăng vì tiền mặt tăng",
+    "Không đổi",
+    "Giảm vì dự trữ ngân hàng và số nhân tiền giảm",
+    "Tăng gấp đôi"
+   ],
+   "answer": 2,
+   "explain": "Tiền rút ra làm dự trữ ngân hàng giảm, ngân hàng cho vay ít đi, số nhân tiền giảm, nên tổng cung tiền giảm."
   }
  ]
 }

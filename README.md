@@ -677,7 +677,7 @@ Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythic
 
 ## Câu hỏi học tập
 
-Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech) hoặc **Vĩ mô** (Kinh tế vĩ mô MES303), và ba thẻ: **Bài học** (đọc bài rồi làm kiểm tra, chỉ môn Tiền tệ), **Ôn tập** (trả lời từng câu để nhận tài nguyên) và **Thi thử** (đề có giờ, chấm điểm thang 10).
+Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech) hoặc **Vĩ mô** (Kinh tế vĩ mô MES303), và ba thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên) và **Thi thử** (đề có giờ, chấm điểm thang 10).
 
 Môn đang chọn lưu trong `learning.subject` (`'ttnh'` hoặc `'vimo'`). Danh sách môn, ngân hàng câu và thể thức đề nằm trong `src/config/learning/subjects.ts`. Mức thuộc (`qbox`) dùng chung cho cả hai môn vì mã câu không trùng.
 
@@ -722,6 +722,13 @@ Tiến độ trên web học tập (khoá `onthi-ttnh-v1`) và bản lưu của 
 Mã câu: `vm<chương>q<số>` (câu trắc nghiệm của web), `vm<chương>lms<số>` (LMS), `vm<chương>tf<số>` (Đúng/Sai). Câu có đáp án kiểu "Tất cả đều đúng", "Cả (a) và (b)" và mọi câu Đúng/Sai được đánh `fixedOrder: true` để không xáo thứ tự đáp án.
 
 Cập nhật: tải trang web học tập Vĩ mô như bước 1, 2 ở trên, rồi chạy `node tools/import_macro.mjs page.html` và `npm test`.
+
+#### Bài học Vĩ mô
+
+- 35 bài trong 8 chương, viết lại bằng lời riêng từ giáo trình Mankiw bản tiếng Việt (chương 1, 2, 10, 11, 12, 15 đến 22), không chép nguyên đoạn. File PDF giáo trình không đưa vào repo. Chương của môn ứng với chương Mankiw: 1 ↔ 1–2, 2 ↔ 10–11, 3 ↔ 12, 4 ↔ 16, 5 ↔ 20, 6 ↔ 21, 7 ↔ 15, 17, 22, 8 ↔ 18–19.
+- Mã bài `vm<chương>.<số>`, file `src/content/learning/vimo/ch<N>/vm<N>.<k>.md`. Mã chương `vm<N>` (trường `key` trong lộ trình), nên phần thưởng là `lesson:vm…` và `chapter:vm<N>`, không trùng với môn Tiền tệ. Câu bổ sung mã `vmx<chương>q<số>`, câu kiểm tra cuối chương mã `vmt<chương>q<số>`.
+- Nguồn để sửa là `data-src/vimo/lessons/ch<N>.json`: danh sách bài, mã câu ngân hàng (`ids`) của từng bài, câu bổ sung (`extra`) và 15 câu cuối chương (`tests`). Chạy `node tools/build_vimo_lessons.mjs` để ghi `vimoCurriculum.json`, `vimoExtra.json`, `vimoChapterTests.json`. Script báo lỗi nếu một câu thuộc hai bài, mã câu không có trong `vimo.json`, hoặc câu ngân hàng của một chương đã có bài mà chưa được gán. Một bài có thể dùng câu của chương khác (ví dụ câu CPI nằm trong ngân hàng chương 3 được gán cho bài 2.4).
+- Khi tải bản lưu, `pruneLearning` chỉ xoá tiến độ và mức thuộc của bài, câu không còn trong bất kỳ môn nào.
 
 ### Thi thử
 

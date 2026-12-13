@@ -126,4 +126,17 @@ describe('Vân Long (rồng phương Đông, Long Tộc)', () => {
     // Quái lao vào áp sát sau đó, nhưng phát mở màn phải bắn từ xa chứ không chạy vào đấm.
     expect(Math.abs(hits[0].x - hits[0].fromX)).toBeGreaterThan(200);
   });
+
+  it('Thủy Long Quyển: đối thủ đứng sát vẫn bị cuốn, xoáy dựng trước mặt rồng chứ không đè lên rồng', () => {
+    const sim = new BattleSim({ heroId: 'vanlong', level: 90, drop: { x: 300, y: 460 }, enemies: [foe(360)] });
+    const seen: { toX: number; x: number }[] = [];
+    sim.on((e) => {
+      if (e.type === 'heroSkill' && e.slot === 1) seen.push({ toX: e.toX, x: e.x });
+    });
+    sim.enemies()[0].moveSpeed = 0;
+    expect(sim.requestSkill1()).toBe(true);
+    sim.run(VANLONG_TUNING.thuylongquyen.duration + 30);
+    expect(Math.abs(seen[0].toX - seen[0].x)).toBeGreaterThanOrEqual(VANLONG_TUNING.thuylongquyen.radius);
+    expect(sim.log.filter((e) => e.type === 'hit' && e.kind === 'vanlongVortex').length).toBe(VANLONG_TUNING.thuylongquyen.ticks);
+  });
 });

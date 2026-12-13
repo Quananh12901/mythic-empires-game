@@ -28,6 +28,7 @@ Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa c
 | `npm run civpacks` | Tách nền và xuất WebP cho Tam Quốc (Lữ Bố, Nhà chính 5 bậc, lính) và Nguyệt Tộc (Chú Cuội, Nhà chính 5 bậc, 4 lính, VFX, nền Mặt Trăng) |
 | `npm run scenery` | Xuất nền đấu trường, nền sân bảo vệ thành (xoá dấu ngôi sao), thành có cổng (tách nền đen) và tấm lính vẽ tay `assets-src/army/sheets/army_<k>_sheet.png` (4×3 nền trắng) thành 28 khung. `npm run army` tự chạy lệnh này sau cùng để không đè mất tấm vẽ tay |
 | `npm run diepham` | Chuẩn hoá tranh Gemini của Diệp Phàm (`assets-src/hoangco/gemini/`, mọi bậc chung một tỉ lệ), rồi cắt tướng, dạng Hiển Hóa, tấm kỹ năng, tấm chiêu Thánh Thể, chân dung, 9 biểu tượng, 5 VFX, Nhà chính 5 bậc và 4 lính tu sĩ (`tools/extract_diepham.py`, có thể chỉ chạy `hero`, `townhall` hoặc `troops`) |
+| `npm run vanlong` | Chuẩn hoá tranh Gemini của Vân Long (`assets-src/longtoc/gemini/`), rồi cắt 5 tấm bậc, 5 tấm chiêu theo bậc, chân dung, 6 biểu tượng và 3 VFX (`tools/extract_vanlong.py`) |
 | `npm run apply-redrawn` | Chuẩn hoá tranh Gemini của Lữ Bố, Chú Cuội trong `assets-src/<phe>/gemini/` (nền đen tuyệt đối, chân trên đường `y = 286`) rồi cắt lại tướng như `civpacks` |
 
 ## Cách chơi
@@ -332,6 +333,21 @@ Khi đang ở dạng Thánh Thể, thanh kỹ năng đổi sang bộ chiêu riê
 
 Tất cả tranh vẽ bằng Gemini bản web, gốc ở `assets-src/hoangco/` (`gemini/`, `ui/`, `vfx/`, `buildings/`, `troops/`). Chạy `npm run diepham` để cắt lại. Hàng đánh của 5 tấm bậc: khung 8 đấm trái, 9 đấm phải, 10 lùi lấy đà, 11 bật lên lao tới đấm.
 
+## Tướng Vân Long (Long Tộc)
+
+Rồng phương Đông thứ hai của Long Tộc, lớn dần qua 5 bậc: Ấu Long, Tiểu Long, Thủy Long, Lôi Long, Thần Long. Đánh tầm xa bằng tia nước. Cấu hình ở `src/config/vanlong.ts`, logic trận ở `BattleSim.ts` (`startVanlong*`), hiệu ứng ở `ArenaScene.ts` (`vanlongHitFx`, `playHeroSkillFx`). Kiểm thử ở `tests/vanlong.test.ts`.
+
+| Cấp mở | Chiêu | Loại | Tác dụng |
+| --- | --- | --- | --- |
+| 1 | Thủy Tức | Đánh thường | Phun tia nước tầm xa (tầm 300) |
+| 10 | Thủy Long Quyển | Phím 1 | Vòi rồng nước dựng trước mặt, 4 nhịp sát thương, kéo đối thủ về phía rồng nhưng không sát hơn 90 px |
+| 21 | Long Châu Lôi Kích | Phím 2 | Mỗi đòn trúng nạp một tầng ngọc (tối đa 10). Phóng sét nảy qua tối đa 4 đối thủ, mạnh theo số ngọc, bắn xong ngọc về 0 |
+| 41 | Vân Long Hộ Thể | Tự động | Máu dưới 60% thì mây bọc thân thành khiên 20% máu tối đa |
+| 61 | Cửu Thiên Lôi Vũ | Phím 3, 50 năng lượng | 5 đợt sấm trút xuống mọi đối thủ trên sân |
+| 81 | Thần Long Chi Uy | Nội tại | Đòn nước làm đối thủ ướt 4 giây; sét đánh vào đối thủ ướt mạnh thêm 30% |
+
+Tranh mọi bậc vẽ cùng cỡ, nên code nhân thêm hệ số lớn dần `VANLONG_TUNING.growByTier` (0,7 tới 1,2) ở đấu trường, làng và Bảo vệ thành. Trong Bảo vệ thành, Vân Long làm tướng thống lĩnh như các tướng khác và mở trận bằng tia nước từ xa.
+
 ## Nền văn minh
 
 Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh của tướng.
@@ -339,7 +355,7 @@ Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh
 | Nền văn minh | Tướng | Nhà chính 5 bậc | Lính | Tài nguyên nâng cấp lính |
 | --- | --- | --- | --- | --- |
 | Hoa Quả Sơn | Tôn Ngộ Không | Dùng chung | Hầu binh: Khiên Hầu, Chiến Hầu, Đào Hầu, Linh Hầu | Vàng và gỗ |
-| Long Tộc | Kael | Dùng chung | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
+| Long Tộc | Kael; Vân Long (rồng phương Đông, 5 bậc từ rồng con tới Thần Long, 3 chiêu chủ động, khiên và 1 nội tại) | Dùng chung | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
 | Tam Quốc (`#c8322b`) | Lữ Bố (5 bậc tiến hóa, 3 chiêu chủ động) | `tamquoc_townhall_t1..5` | Quân Tam Quốc: Thuẫn Binh, Trường Thương, Liên Nỏ Thủ, Quân Sư | Vàng và đá |
 | Nguyệt Tộc (`#4fd1c5`) | Chú Cuội (5 bậc tiến hóa, 3 chiêu chủ động + Lãnh Địa Mặt Trăng 6 giây) | `nguyettoc_townhall_t1..5` | Nguyệt binh: Cổ Đa Hộ Vệ, Thỏ Ngọc Kiếm Sĩ, Nguyệt Cung Thủ, Tiên Nữ Quảng Hàn | Vàng và gỗ |
 | Thánh Địa Hoang Cổ (`#d4a62a`) | Diệp Phàm (5 bậc tiến hóa, 3 chiêu chủ động, 2 nội tại, biến hình Hiển Hóa bật tắt kèm bộ chiêu Thánh Thể) | `hoangco_townhall_t1..5` | Tu sĩ: Thể Tu Hộ Pháp, Kiếm Tu, Phù Sư, Đan Sư | Vàng và đá |

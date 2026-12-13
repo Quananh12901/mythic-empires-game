@@ -19,8 +19,8 @@ export function vanlongGrow(tier: number): number {
 
 export const VANLONG_TUNING = {
   scale: {
-    arena: 0.46,
-    defense: 0.42,
+    arena: 0.56,
+    defense: 0.5,
     village: 0.17,
   },
   /** Rồng lớn dần theo bậc: tranh mọi bậc vẽ cùng cỡ, nên nhân thêm hệ số này (bậc 3 là chuẩn). */

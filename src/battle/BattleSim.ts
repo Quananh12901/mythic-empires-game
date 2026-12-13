@@ -1689,7 +1689,10 @@ export class BattleSim {
     const c = VANLONG_TUNING.thuylongquyen;
     const target = this.nearest(h);
     if (target) this.face(h, target.x - h.x, 1);
-    const cx = Math.min(ARENA.width - 40, Math.max(40, target && Math.abs(target.x - h.x) <= c.reach + c.radius ? target.x : h.x + h.facing * c.reach));
+    // Tâm xoáy luôn cách rồng ít nhất một bán kính để vòi nước không đè lên chính rồng khi đối thủ đứng sát;
+    // vùng trúng đòn vẫn phủ từ trước mặt rồng tới tâm xoáy nên đối thủ đứng sát vẫn bị cuốn.
+    const gap = target && Math.abs(target.x - h.x) <= c.reach + c.radius ? Math.max(c.radius, Math.abs(target.x - h.x)) : c.reach;
+    const cx = Math.min(ARENA.width - 40, Math.max(40, h.x + h.facing * gap));
     const cy = target ? Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, target.y)) : h.y;
 
     h.cooldowns.skill1 = this.time + c.cooldown;

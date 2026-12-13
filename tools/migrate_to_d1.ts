@@ -126,7 +126,7 @@ export async function planMigration(entries: { key: string; value: string }[], n
 
     if (wrapper && save) {
       stripExclusiveHeroes(save, name);
-      lines.push(...statements(`save/${name}`, JSON.stringify(wrapper)));
+      lines.push(...statements(`save/${name}`, JSON.stringify({ updatedAt: Number(wrapper.updatedAt) || now, data: save })));
       saveCount++;
     } else {
       withoutSave.push(name);

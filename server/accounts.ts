@@ -125,7 +125,7 @@ export function makeClaimCode(): string {
   return [...randomBytes(8)].map((b) => CLAIM_ALPHABET[b % CLAIM_ALPHABET.length]).join('');
 }
 
-function json(status: number, body: unknown): Response {
+export function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },

@@ -99,11 +99,11 @@ function authForm(): Promise<StoredSession> {
       tabLogin.setAttribute('aria-selected', String(m === 'login'));
       tabRegister.setAttribute('aria-selected', String(reg));
       tabClaim.setAttribute('aria-selected', String(claim));
-      pass2Field.hidden = !reg;
+      pass2Field.hidden = !(reg || claim);
       codeField.hidden = !claim;
       code.required = claim;
       hint.hidden = !reg;
-      pass2.required = reg;
+      pass2.required = reg || claim;
       passLabel.textContent = claim ? 'Mật khẩu mới' : 'Mật khẩu';
       pass.autocomplete = reg || claim ? 'new-password' : 'current-password';
       submit.textContent = reg ? 'Tạo tài khoản' : claim ? 'Nhận tài khoản' : 'Đăng nhập';
@@ -146,7 +146,7 @@ function authForm(): Promise<StoredSession> {
         error.textContent = 'Mật khẩu cần ít nhất 6 ký tự';
         return pass.focus();
       }
-      if (mode === 'register' && password !== pass2.value) {
+      if ((mode === 'register' || mode === 'claim') && password !== pass2.value) {
         error.textContent = 'Hai mật khẩu chưa khớp';
         return pass2.focus();
       }
@@ -171,6 +171,7 @@ function authForm(): Promise<StoredSession> {
           // Tài khoản vừa chuyển máy chủ: sang thẻ nhận tài khoản, giữ tên đã gõ, bỏ mật khẩu cũ.
           setMode('claim');
           pass.value = '';
+          pass2.value = '';
           error.textContent = err.message;
           code.focus();
         } else {

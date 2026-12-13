@@ -114,6 +114,20 @@ Ngày 13/12/2026 hai tài khoản `Quananh12901` (cấp 12) và `mint` (cấp 5)
 
 `tools/migrate_to_d1.ts` là script chạy một lần để chuyển dữ liệu. Không chạy lại trên kho thật, vì nó đặt lại các tài khoản đã nhận. Trang Netlify cũ không bị xoá, nhưng không còn dùng.
 
+**Cấp lại mã nhận khi mã hết hạn.** Sinh mã và mã băm của nó (in ra hai dòng: mã gửi cho người chơi, rồi mã băm):
+
+```powershell
+npx tsx -e "import {makeClaimCode,hashClaimCode} from './server/accounts.ts'; const c=makeClaimCode(); hashClaimCode(c).then(h=>console.log(c+'\n'+h))"
+```
+
+Rồi ghi mã băm (không ghi mã gốc) vào bản ghi người chơi. `<hạn>` là mốc mili giây, ví dụ `Date.now() + 30*24*3600*1000`:
+
+```powershell
+npx wrangler d1 execute mythic-db --remote --command "UPDATE kv SET value = json_set(value, '$.reset', json_object('codeHash', '<mã băm>', 'exp', <hạn>)) WHERE key = 'user/<tên viết thường>'"
+```
+
+Đã thử câu SQL này trên D1 cục bộ (`--local`). Không lưu mã gốc vào file nào.
+
 ### Chạy thử trên máy
 
 `npm run dev` (Vite, cổng 5173) không có máy chủ tài khoản nên chỉ chơi được bằng `?dev`. Muốn thử đăng nhập thì chạy:

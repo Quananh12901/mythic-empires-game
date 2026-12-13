@@ -82,6 +82,21 @@ describe('planMigration', () => {
     expect(b.data.heroes.roster.wukong).toBeTruthy();
   });
 
+  it('bản lưu thô (không bọc) được bọc lại thành { updatedAt, data }', async () => {
+    const raw = { version: 2, buildings: [], player: { xp: 1500 }, heroes: { roster: { wukong: { level: 1 } }, team: ['wukong'] } };
+    const plan = await planMigration(
+      [
+        { key: 'user/tho', value: oldUser('tho') },
+        { key: 'save/tho', value: JSON.stringify(raw) },
+      ],
+      NOW,
+    );
+    const v = valueOf(plan.sql, 'save/tho');
+    expect(v.updatedAt).toBe(NOW);
+    expect(v.data.player.xp).toBe(1500);
+    expect(v.data.heroes.roster.wukong).toBeTruthy();
+  });
+
   it('nhân đôi dấu nháy đơn trong JSON', async () => {
     const plan = await planMigration(entries, NOW);
     expect(plan.sql).toContain("Ban''1");

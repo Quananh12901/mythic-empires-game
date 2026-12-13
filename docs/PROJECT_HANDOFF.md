@@ -288,3 +288,8 @@ Người dùng muốn vào game phải đăng ký, đăng nhập để có tài 
 - `src/systems/TerritoryManager.ts`: logic thuần (chiếm, sản xuất có sức chứa, phản công bằng mốc tuyệt đối có hạt giống, mất ô). `SaveData.territory` mới, có `sanitizeTerritory`; bản cũ mở ra là trống.
 - Trận chiếm ô dùng ArenaScene (`tile`), trận giữ ô dùng DefenseScene với `DefenseSim` 3 đợt (`cfg.waves`). Rút lui giữa trận giữ ô tính là thua.
 - Giao diện: tab "Lãnh thổ" trong `CampaignPanel`, bản đồ SVG trong `src/ui/territory/TerritoryView.ts`. Tranh bản đồ thật còn thiếu (xem bảng trong README).
+
+## 13/12/2026 · Chuyển từ Netlify sang Cloudflare Pages + D1
+
+- Trang thật: https://mythic-empires.pages.dev. Máy chủ tài khoản là `functions/api/[[path]].ts`, kho D1 `mythic-db` (bảng `kv`). Đã bỏ `netlify/`, `netlify.toml` và `@netlify/blobs`.
+- Chuyển hai tài khoản `Quananh12901` và `mint` bằng `tools/migrate_to_d1.ts`; nhận bằng mã dùng một lần. Chi tiết trong README, mục Tài khoản.

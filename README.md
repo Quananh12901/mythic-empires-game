@@ -92,7 +92,9 @@ Vào game phải đăng nhập. Lần đầu bấm Đăng ký để tạo tài k
 
 ### Máy chủ
 
-Máy chủ là một hàm Netlify: `netlify/functions/api.mts` nhận mọi đường dẫn `/api/*` và lưu vào kho Netlify Blobs tên `mythic-accounts`. Phần xử lý nằm trong `server/accounts.ts`, viết không phụ thuộc Netlify để kiểm thử được (`tests/accounts.test.ts`).
+Máy chủ là một Cloudflare Pages Function: `functions/api/[[path]].ts` nhận mọi đường dẫn `/api/*` và lưu vào kho D1 tên `mythic-db` (id `45135da2-c04b-452f-a300-4dc91de257a3`). Kho có một bảng `kv(key, value)`, lược đồ ở `migrations/0001_kv.sql`. Các khoá là `user/<tên>`, `session/<sha256>` và `save/<tên>`. Phần xử lý nằm trong `server/accounts.ts`, viết không phụ thuộc nền tảng để kiểm thử được (`tests/accounts.test.ts`, `tests/d1kv.test.ts`).
+
+Trang thật: https://mythic-empires.pages.dev (dự án Pages `mythic-empires`, nhánh production `main`).
 
 | Đường dẫn | Việc làm |
 | --- | --- |
@@ -102,28 +104,39 @@ Máy chủ là một hàm Netlify: `netlify/functions/api.mts` nhận mọi đư
 | `GET /api/me` | Kiểm tra phiên còn hạn |
 | `GET /api/save`, `PUT /api/save` | Đọc, ghi bản lưu của tài khoản |
 
-Mật khẩu băm bằng scrypt kèm muối riêng. Kho chỉ giữ mã băm sha256 của mã phiên, mã gốc chỉ trình duyệt giữ. Bản lưu cũ hơn bản trên máy chủ bị từ chối (409) để một thẻ trình duyệt mở từ lâu không ghi đè tiến trình mới.
+Mật khẩu băm bằng PBKDF2-SHA256, 10.000 vòng (`PBKDF2_ITER` trong `server/accounts.ts`), kèm muối riêng. Mỗi tài khoản lưu số vòng của chính nó (`iter`). Đo trên Workers ngày 13/12/2026 cho 2 đến 5 ms CPU, dưới trần 10 ms của gói miễn phí. Kho chỉ giữ mã băm sha256 của mã phiên, mã gốc chỉ trình duyệt giữ. Bản lưu cũ hơn bản trên máy chủ bị từ chối (409) để một thẻ trình duyệt mở từ lâu không ghi đè tiến trình mới.
 
 Trình duyệt giữ một bản sao ở khoá `mythicEmpires.save.v2.u.<tên>` để vào nhanh và chơi tiếp khi mất mạng. Khi đăng nhập, bản nào mới hơn (trên máy hay trên máy chủ) thì được dùng. Thay đổi được gửi lên sau khoảng 4 giây, và gửi ngay khi rời trang.
 
+### Tài khoản chuyển từ Netlify
+
+Ngày 13/12/2026 hai tài khoản `Quananh12901` (cấp 12) và `mint` (cấp 5) được chép từ Netlify Blobs sang D1. Các tài khoản còn lại (dưới cấp 5 hoặc tài khoản thử) không được chuyển. Tài khoản đã chuyển đăng nhập một lần ở tab "Tài khoản cũ" bằng mã nhận dùng một lần, hạn 30 ngày. Kho chỉ giữ mã băm sha256 của mã nhận. Nhập mã xong, người chơi đặt mật khẩu mới.
+
+`tools/migrate_to_d1.ts` là script chạy một lần để chuyển dữ liệu. Không chạy lại trên kho thật, vì nó đặt lại các tài khoản đã nhận. Trang Netlify cũ không bị xoá, nhưng không còn dùng.
+
 ### Chạy thử trên máy
 
-`npm run dev` không có máy chủ tài khoản nên chỉ chơi được bằng `?dev`. Muốn thử đăng nhập thì chạy:
+`npm run dev` (Vite, cổng 5173) không có máy chủ tài khoản nên chỉ chơi được bằng `?dev`. Muốn thử đăng nhập thì chạy:
 
 ```powershell
-npx netlify-cli dev
+npm run cf:dev
 ```
 
-rồi mở http://localhost:8890. Cấu hình ở `netlify.toml` (Vite chạy ở cổng 5180 để không đụng cổng 5173). `?dev&auth` bật đăng nhập trong chế độ nhà phát triển.
-
-### Đăng lên Netlify
+Lệnh build rồi chạy `wrangler pages dev` ở http://localhost:8788 (cấu hình `mythic-empires-cf` trong `.claude/launch.json`). Máy chủ dùng bản sao D1 cục bộ trong `.wrangler/`. Lần đầu phải tạo bảng:
 
 ```powershell
-npx netlify-cli deploy --prod
+npx wrangler d1 migrations apply mythic-db --local
 ```
 
-Chạy trong thư mục `Mythic-Empires/`. Lệnh tự build theo `netlify.toml` và đăng cả hàm `/api`.
+`?dev&auth` bật đăng nhập trong chế độ nhà phát triển.
 
+### Đăng lên Cloudflare
+
+```powershell
+npm run cf:deploy -- --project-name mythic-empires --branch main
+```
+
+Chạy trong thư mục gốc repo, sau khi đăng nhập một lần bằng `npx wrangler login`. Lệnh build rồi đăng cả thư mục `dist` và hàm `/api`. Dịch vụ miễn phí, không tốn tín dụng.
 
 ### Tướng độc quyền
 
@@ -132,7 +145,7 @@ Kael chỉ thuộc tài khoản `Quananh12901`. Danh sách nằm ở `src/config
 - **Máy chủ** (`server/accounts.ts`) là chỗ chặn thật. Bản lưu của tài khoản khác bị gỡ Kael cả khi gửi lên (`PUT /save`) lẫn khi tải về (`GET /save`). Vì vậy sửa bản lưu trong trình duyệt cũng không giữ được Kael.
 - **Trò chơi** chỉ lọc để giao diện khớp với máy chủ. `setHeroViewer(tên)` được gọi ngay sau khi đăng nhập. Người chơi Long Tộc khác bắt đầu với Vân Long dẫn đầu.
 - `?dev` không đăng nhập vẫn xem đủ tướng, vì bản lưu đó chỉ nằm trên máy.
-- Luật phía máy chủ chỉ có hiệu lực sau khi đăng lại trang lên Netlify.
+- Luật phía máy chủ chỉ có hiệu lực sau khi đăng lại trang lên Cloudflare.
 
 ## Chế độ nhà phát triển
 
@@ -633,7 +646,7 @@ Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như
 
 Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
 
-Từ khi có tài khoản, bản chơi trên Netlify lưu ở khoá `mythicEmpires.save.v2.u.<tên>` và trên máy chủ (xem phần Tài khoản). Khoá `mythicEmpires.save.v2` không còn được ghi, chỉ được đọc một lần khi tài khoản đầu tiên trên máy mang vương quốc cũ theo.
+Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythicEmpires.save.v2.u.<tên>` và trên máy chủ (xem phần Tài khoản). Khoá `mythicEmpires.save.v2` không còn được ghi, chỉ được đọc một lần khi tài khoản đầu tiên trên máy mang vương quốc cũ theo.
 
 Để thử nghiệm, dùng chế độ nhà phát triển ở trên thay vì sửa bản lưu thật.
 

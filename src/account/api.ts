@@ -1,5 +1,5 @@
 /**
- * Gọi máy chủ tài khoản (/api/*, hàm Netlify trong netlify/functions/api.mts).
+ * Gọi máy chủ tài khoản (/api/*, Cloudflare Pages Function trong functions/api/[[path]].ts).
  * Lỗi trả về có `status` để nơi gọi phân biệt sai mật khẩu, hết phiên, trùng tiến trình hay mất mạng.
  */
 import type { SaveData } from '../core/types';
@@ -37,8 +37,8 @@ async function request<T>(path: string, init: { method?: string; body?: unknown;
   try {
     data = await res.json();
   } catch {
-    // Máy chủ trả trang lỗi thay vì JSON (ví dụ chạy `npm run dev` không có hàm Netlify).
-    if (!res.ok) throw new ApiError('Máy chủ tài khoản chưa chạy. Mở trò chơi qua Netlify để đăng nhập', res.status);
+    // Máy chủ trả trang lỗi thay vì JSON (ví dụ chạy `npm run dev` không có máy chủ tài khoản).
+    if (!res.ok) throw new ApiError('Máy chủ tài khoản chưa chạy. Mở trò chơi qua `npm run cf:dev` hoặc trang thật để đăng nhập', res.status);
   }
   if (!res.ok) throw new ApiError(typeof data.error === 'string' ? data.error : `Lỗi máy chủ (${res.status})`, res.status, data);
   return data as T;

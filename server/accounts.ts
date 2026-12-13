@@ -2,7 +2,7 @@
  * Máy chủ tài khoản của Mythic Empires: đăng ký, đăng nhập, phiên đăng nhập và bản lưu trên mạng.
  *
  * Phần này không phụ thuộc nền tảng (chỉ dùng WebCrypto): nhận một kho khoá-giá trị (`KV`) và trả về `Response`, nên kiểm thử
- * được bằng Vitest với kho trong bộ nhớ. `netlify/functions/api.mts` nối nó với Netlify Blobs.
+ * được bằng Vitest với kho trong bộ nhớ. `functions/api/[[path]].ts` nối nó với D1 (bảng `kv`).
  *
  * Khoá trong kho:
  * - `user/<tên viết thường>`: tên hiển thị, muối, mật khẩu đã băm (PBKDF2-SHA256), mã nhận tài khoản nếu có, số lần đăng nhập sai.
@@ -182,7 +182,7 @@ async function authUser(req: Request, kv: KV, now: number): Promise<{ key: strin
 
 /** Xử lý một yêu cầu tới /api/*. `now` cho phép kiểm thử chỉnh đồng hồ. */
 export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Response> {
-  const path = new URL(req.url).pathname.replace(/^\/(\.netlify\/functions\/api|api)/, '').replace(/\/+$/, '') || '/';
+  const path = new URL(req.url).pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/';
   const method = req.method.toUpperCase();
 
   if (path === '/register' && method === 'POST') {

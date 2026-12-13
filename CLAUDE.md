@@ -13,21 +13,21 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 2. Python 3 kèm `pip install pillow numpy` nếu cần chạy `tools/*.py` (cắt tranh, sinh sprite).
 3. `npm run typecheck` và `npm test` để chắc mọi thứ chạy.
 4. Chạy server: cấu hình `mythic-empires` trong `.claude/launch.json` (cổng 5173), hoặc `npm run dev`. Mở `http://localhost:5173/?dev` để thử trên khoá lưu riêng, không cần đăng nhập.
-5. Đăng bản thật lên Netlify: `npx netlify-cli deploy --prod` (cần người dùng đăng nhập Netlify trên máy này trước).
+5. Thử cả máy chủ tài khoản: `npm run cf:dev` (cổng 8788, cấu hình `mythic-empires-cf`). Lần đầu chạy `npx wrangler d1 migrations apply mythic-db --local`.
+6. Đăng bản thật lên Cloudflare Pages: `npm run cf:deploy -- --project-name mythic-empires --branch main` (cần `npx wrangler login` trên máy này trước). Trang thật: https://mythic-empires.pages.dev.
 
 ## Trạng thái lúc bàn giao (08/12/2026)
 
 - Commit mới nhất trên `main`: `a8fc248` (07/12) "Sửa scale Lữ Bố, Chú Cuội, đủ 5 bậc kỹ năng và lỗi UI".
 - `npm run typecheck` sạch, `npm test` 171/171 qua (16 bộ).
-- Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Netlify (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
+- Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Cloudflare (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
   - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
 - Chế độ chơi: Đấu trường PvE, Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
 
 ### Việc còn dở / chưa kiểm chứng
 
-- Chưa rõ trang Netlify đã được đăng lại sau các commit 07/12 chưa. Hỏi người dùng trước khi đăng.
-- Chưa tạo tài khoản thử trên trang thật, nên phần ghi vào Netlify Blobs chỉ mới thử bằng máy chủ Node giả lập.
+- Trang thật đã chuyển từ Netlify sang Cloudflare Pages ngày 13/12/2026. Trang Netlify cũ còn đó nhưng không dùng. Hỏi người dùng trước khi đăng lại.
 - Lữ Bố từng bị người dùng chê (kỹ năng giống Ngộ Không, hiệu ứng rối, khung dính viền trắng) rồi được làm lại. Khi sửa hai tướng này, xem kỹ trên trình duyệt trước khi báo xong.
 - Việc tiếp theo do người dùng chọn. Hỏi họ muốn làm gì trước.
 
@@ -62,6 +62,6 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
   - Khoá v1 `mythic1` chỉ đọc, giữ làm đường lùi.
   - Đổi cấu trúc bản lưu thì sửa cả `sanitizeV2` và `migrateV1`, kèm kiểm thử.
   - `?dev` ghi vào khoá riêng `mythicEmpires.save.v2.dev`; `?dev&auth` để thử đăng nhập.
-- **Tài khoản:** `server/accounts.ts` (code thuần) và `netlify/functions/api.mts` (Netlify Blobs, kho `mythic-accounts`, đường dẫn `/api/*`). `tsconfig.server.json` kiểm tra phần máy chủ; `tests/accounts.test.ts` thuộc cấu hình đó. `netlify dev` từng không nạp được hàm `/api`; thử bằng máy chủ Node nhỏ chạy `server/accounts.ts` với kho trong bộ nhớ.
+- **Tài khoản:** `server/accounts.ts` (code thuần, nhận kho `KV`) và `functions/api/[[path]].ts` (Cloudflare Pages Function, kho D1 `mythic-db`, bảng `kv`, đường dẫn `/api/*`). `tsconfig.server.json` kiểm tra phần máy chủ; `tests/accounts.test.ts` thuộc cấu hình đó. Mật khẩu PBKDF2-SHA256 10.000 vòng, giữ dưới trần 10 ms CPU của gói miễn phí; mỗi tài khoản lưu `iter` riêng. Hai tài khoản cũ (`Quananh12901`, `mint`) được chép từ Netlify bằng `tools/migrate_to_d1.ts` và nhận bằng mã dùng một lần. Không chạy lại script này trên kho thật.
 - **Phần thưởng học tập:** mỗi lần thưởng có `id` riêng và `RewardService` bỏ qua `id` đã nhận. Nguồn câu hỏi đi qua `LearningProvider` (hiện là `LocalQuizProvider`).
 - **Console trình duyệt:** `__mythic` (GameContext, ví dụ `__mythic.resources.add({ gold: 1000 })`). Khi chạy dev có thêm `__phaser` và `__bus`.

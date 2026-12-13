@@ -1,15 +1,14 @@
 /**
  * Máy chủ tài khoản của Mythic Empires: đăng ký, đăng nhập, phiên đăng nhập và bản lưu trên mạng.
  *
- * Phần này không phụ thuộc Netlify: nhận một kho khoá-giá trị (`KV`) và trả về `Response`, nên kiểm thử
+ * Phần này không phụ thuộc nền tảng (chỉ dùng WebCrypto): nhận một kho khoá-giá trị (`KV`) và trả về `Response`, nên kiểm thử
  * được bằng Vitest với kho trong bộ nhớ. `netlify/functions/api.mts` nối nó với Netlify Blobs.
  *
  * Khoá trong kho:
- * - `user/<tên viết thường>`: tên hiển thị, muối, mật khẩu đã băm (scrypt), số lần đăng nhập sai.
+ * - `user/<tên viết thường>`: tên hiển thị, muối, mật khẩu đã băm (PBKDF2-SHA256), mã nhận tài khoản nếu có, số lần đăng nhập sai.
  * - `session/<sha256 của mã phiên>`: tên tài khoản và hạn phiên. Mã phiên gốc chỉ trình duyệt giữ.
  * - `save/<tên viết thường>`: bản lưu trò chơi (JSON) và mốc `updatedAt`.
  */
-import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
 import { stripExclusiveHeroes } from '../src/config/exclusive.ts';
 
 export interface KV {
@@ -20,8 +19,12 @@ export interface KV {
 
 interface UserRecord {
   name: string;
-  salt: string;
-  hash: string;
+  algo?: 'pbkdf2-sha256';
+  iter?: number;
+  salt?: string;
+  hash?: string;
+  /** Có khi tài khoản vừa chuyển từ máy chủ cũ: phải nhận bằng mã trước khi đăng nhập. */
+  reset?: { codeHash: string; exp: number };
   createdAt: number;
   fails: number;
   lockUntil: number;
@@ -49,27 +52,77 @@ export const LIMITS = {
   saveBytes: 512 * 1024,
 };
 
-const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 32 };
+/**
+ * Số vòng PBKDF2-SHA256. Tạm thời: chưa đo trên Cloudflare (Task 1), nên chọn mức thấp để không vượt giới hạn CPU.
+ * Đo xong thì chỉnh lại; bản ghi cũ vẫn xác thực được vì mỗi bản ghi lưu số vòng riêng.
+ */
+export const PBKDF2_ITER = 20000;
 
-function scrypt(password: string, salt: Buffer): Promise<Buffer> {
-  return new Promise((resolve, reject) =>
-    scryptCb(password, salt, SCRYPT.keylen, { N: SCRYPT.N, r: SCRYPT.r, p: SCRYPT.p }, (err, key) => (err ? reject(err) : resolve(key))),
-  );
+/** Bảng chữ của mã nhận tài khoản: bỏ I, O, 0, 1 cho dễ đọc. */
+export const CLAIM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+const enc = new TextEncoder();
+
+function toB64(bytes: Uint8Array): string {
+  let s = '';
+  for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s);
 }
 
-export async function hashPassword(password: string): Promise<{ salt: string; hash: string }> {
+function fromB64(text: string): Uint8Array<ArrayBuffer> {
+  const s = atob(text);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+}
+
+const toHex = (bytes: Uint8Array) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+function randomBytes(n: number): Uint8Array<ArrayBuffer> {
+  return crypto.getRandomValues(new Uint8Array(n));
+}
+
+/** So sánh hằng thời gian trên hai chuỗi byte. */
+function equalBytes(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i];
+  return d === 0;
+}
+
+async function pbkdf2(password: string, salt: Uint8Array<ArrayBuffer>, iter: number): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: iter }, key, 256);
+  return new Uint8Array(bits);
+}
+
+export async function hashPassword(password: string): Promise<{ algo: 'pbkdf2-sha256'; iter: number; salt: string; hash: string }> {
   const salt = randomBytes(16);
-  const hash = await scrypt(password, salt);
-  return { salt: salt.toString('base64'), hash: hash.toString('base64') };
+  const hash = await pbkdf2(password, salt, PBKDF2_ITER);
+  return { algo: 'pbkdf2-sha256', iter: PBKDF2_ITER, salt: toB64(salt), hash: toB64(hash) };
 }
 
-export async function verifyPassword(password: string, salt: string, hash: string): Promise<boolean> {
-  const want = Buffer.from(hash, 'base64');
-  const got = await scrypt(password, Buffer.from(salt, 'base64'));
-  return want.length === got.length && timingSafeEqual(want, got);
+/** Bản ghi cũ (scrypt, không có `algo`) không còn xác thực được: coi như sai mật khẩu. */
+export async function verifyPassword(
+  password: string,
+  rec: { algo?: string; iter?: number; salt?: string; hash?: string },
+): Promise<boolean> {
+  if (rec.algo !== 'pbkdf2-sha256' || !rec.salt || !rec.hash || !rec.iter) return false;
+  const got = await pbkdf2(password, fromB64(rec.salt), rec.iter);
+  return equalBytes(fromB64(rec.hash), got);
 }
 
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
+async function sha256(s: string): Promise<string> {
+  return toHex(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(s))));
+}
+
+/** SHA-256 hex của mã nhận đã viết hoa và bỏ khoảng trắng. */
+export const hashClaimCode = (code: string) => sha256(code.toUpperCase().replace(/\s+/g, ''));
+
+/** Mã nhận tài khoản 8 ký tự, rút từ `CLAIM_ALPHABET` (32 chữ nên không lệch xác suất). */
+export function makeClaimCode(): string {
+  return [...randomBytes(8)].map((b) => CLAIM_ALPHABET[b % CLAIM_ALPHABET.length]).join('');
+}
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -111,9 +164,9 @@ function credentials(b: Record<string, unknown> | null): { username: string; pas
 }
 
 async function newSession(kv: KV, user: string, now: number): Promise<string> {
-  const token = randomBytes(32).toString('base64url');
+  const token = toB64(randomBytes(32)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const rec: SessionRecord = { user, exp: now + LIMITS.sessionMs };
-  await kv.set(`session/${sha256(token)}`, JSON.stringify(rec));
+  await kv.set(`session/${await sha256(token)}`, JSON.stringify(rec));
   return token;
 }
 
@@ -121,7 +174,7 @@ async function newSession(kv: KV, user: string, now: number): Promise<string> {
 async function authUser(req: Request, kv: KV, now: number): Promise<{ key: string; token: string } | null> {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,})$/.exec(req.headers.get('authorization') ?? '');
   if (!m) return null;
-  const s = await readJson<SessionRecord>(kv, `session/${sha256(m[1])}`);
+  const s = await readJson<SessionRecord>(kv, `session/${await sha256(m[1])}`);
   if (!s || s.exp < now) return null;
   return { key: s.user, token: m[1] };
 }
@@ -136,8 +189,7 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     if (typeof c === 'string') return fail(400, c);
     const key = c.username.toLowerCase();
     if (await kv.get(`user/${key}`)) return fail(409, 'Tên đăng nhập này đã có người dùng');
-    const { salt, hash } = await hashPassword(c.password);
-    const rec: UserRecord = { name: c.username, salt, hash, createdAt: now, fails: 0, lockUntil: 0 };
+    const rec: UserRecord = { name: c.username, ...(await hashPassword(c.password)), createdAt: now, fails: 0, lockUntil: 0 };
     await kv.set(`user/${key}`, JSON.stringify(rec));
     return json(201, { token: await newSession(kv, key, now), username: c.username });
   }
@@ -149,11 +201,13 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     const key = c.username.toLowerCase();
     const rec = await readJson<UserRecord>(kv, `user/${key}`);
     if (!rec) return fail(401, wrong);
+    if (rec.reset)
+      return json(403, { error: 'Tài khoản này vừa chuyển sang máy chủ mới. Nhập mã nhận tài khoản.', claim: true });
     if (rec.lockUntil > now) {
       const min = Math.ceil((rec.lockUntil - now) / 60000);
       return fail(429, `Đăng nhập sai nhiều lần. Thử lại sau ${min} phút`);
     }
-    if (!(await verifyPassword(c.password, rec.salt, rec.hash))) {
+    if (!(await verifyPassword(c.password, rec))) {
       rec.fails += 1;
       if (rec.fails >= LIMITS.maxFails) {
         rec.fails = 0;
@@ -170,11 +224,38 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     return json(200, { token: await newSession(kv, key, now), username: rec.name });
   }
 
+  if (path === '/claim' && method === 'POST') {
+    const b = await body(req);
+    const c = credentials(b);
+    if (typeof c === 'string') return fail(400, c);
+    const key = c.username.toLowerCase();
+    const rec = await readJson<UserRecord>(kv, `user/${key}`);
+    if (!rec?.reset) return fail(400, 'Tài khoản này không cần nhận bằng mã');
+    if (rec.lockUntil > now) {
+      const min = Math.ceil((rec.lockUntil - now) / 60000);
+      return fail(429, `Nhập sai nhiều lần. Thử lại sau ${min} phút`);
+    }
+    if (rec.reset.exp < now) return fail(410, 'Mã nhận tài khoản đã hết hạn');
+    const code = typeof b?.code === 'string' ? b.code : '';
+    if ((await hashClaimCode(code)) !== rec.reset.codeHash) {
+      rec.fails += 1;
+      if (rec.fails >= LIMITS.maxFails) {
+        rec.fails = 0;
+        rec.lockUntil = now + LIMITS.lockMs;
+      }
+      await kv.set(`user/${key}`, JSON.stringify(rec));
+      return fail(401, 'Mã nhận tài khoản không đúng');
+    }
+    const next: UserRecord = { name: rec.name, ...(await hashPassword(c.password)), createdAt: rec.createdAt, fails: 0, lockUntil: 0 };
+    await kv.set(`user/${key}`, JSON.stringify(next));
+    return json(200, { token: await newSession(kv, key, now), username: rec.name });
+  }
+
   const auth = await authUser(req, kv, now);
   if (!auth) return fail(401, 'Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại');
 
   if (path === '/logout' && method === 'POST') {
-    await kv.delete(`session/${sha256(auth.token)}`);
+    await kv.delete(`session/${await sha256(auth.token)}`);
     return json(200, { ok: true });
   }
 

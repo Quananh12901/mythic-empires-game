@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { handle, LIMITS, MemoryKV } from '../server/accounts.ts';
+import { handle, hashClaimCode, LIMITS, makeClaimCode, MemoryKV, PBKDF2_ITER } from '../server/accounts.ts';
 
 const BASE = 'https://game.test/api';
 
@@ -129,6 +129,62 @@ describe('Máy chủ tài khoản', () => {
     const mine = (await (await call(kv, 'GET', '/save', undefined, owner.data.token)).json()) as Got;
     expect(mine.save.heroes.roster.kael).toEqual({ level: 90, xp: 0 });
     expect(mine.save.heroes.team[0]).toBe('kael');
+  });
+
+  it('mật khẩu băm bằng PBKDF2 và lưu số vòng', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    const rec = JSON.parse(kv.map.get('user/ngokhong')!) as { algo: string; iter: number };
+    expect(rec.algo).toBe('pbkdf2-sha256');
+    expect(rec.iter).toBe(PBKDF2_ITER);
+    expect([...kv.map.values()].join('\n')).not.toContain('matkhau123');
+  });
+
+  async function pendingUser(kv: MemoryKV, now: number, exp = now + 1e6) {
+    const rec = { name: 'Cu_Cu', createdAt: 1, fails: 0, lockUntil: 0, reset: { codeHash: await hashClaimCode('ABCD2345'), exp } };
+    kv.map.set('user/cu_cu', JSON.stringify(rec));
+  }
+
+  it('tài khoản chuyển sang phải nhận bằng mã', async () => {
+    const kv = new MemoryKV();
+    const now = 5_000_000;
+    await pendingUser(kv, now);
+    const login = await call(kv, 'POST', '/login', { username: 'cu_cu', password: 'matkhaumoi' }, undefined, now);
+    expect(login.status).toBe(403);
+    const lb = (await login.json()) as { error: string; claim?: boolean };
+    expect(lb.error).toContain('mã nhận tài khoản');
+    expect(lb.claim).toBe(true);
+
+    const claim = await call(kv, 'POST', '/claim', { username: 'cu_cu', code: 'abcd 2345', password: 'matkhaumoi' }, undefined, now);
+    expect(claim.status).toBe(200);
+    expect(((await claim.json()) as { token: string }).token.length).toBeGreaterThan(30);
+    expect((await call(kv, 'POST', '/login', { username: 'cu_cu', password: 'matkhaumoi' }, undefined, now)).status).toBe(200);
+    expect((await call(kv, 'POST', '/claim', { username: 'cu_cu', code: 'ABCD2345', password: 'matkhaumoi' }, undefined, now)).status).toBe(400);
+  });
+
+  it('mã sai hoặc hết hạn bị từ chối, sai nhiều lần thì khoá', async () => {
+    const now = 5_000_000;
+    const kv = new MemoryKV();
+    await pendingUser(kv, now);
+    const claim = (code: string, t = now) => call(kv, 'POST', '/claim', { username: 'cu_cu', code, password: 'matkhaumoi' }, undefined, t);
+    expect((await claim('ZZZZ2222')).status).toBe(401);
+
+    const kv2 = new MemoryKV();
+    await pendingUser(kv2, now, now - 1);
+    expect((await call(kv2, 'POST', '/claim', { username: 'cu_cu', code: 'ABCD2345', password: 'matkhaumoi' }, undefined, now)).status).toBe(410);
+
+    for (let i = 0; i < LIMITS.maxFails - 1; i++) await claim('ZZZZ2222');
+    expect((await claim('ABCD2345')).status).toBe(429);
+  });
+
+  it('đăng ký trùng tên tài khoản đang chờ nhận bị từ chối', async () => {
+    const kv = new MemoryKV();
+    await pendingUser(kv, 1);
+    expect((await register(kv, 'Cu_Cu', 'matkhau123')).res.status).toBe(409);
+  });
+
+  it('makeClaimCode chỉ dùng bảng chữ dễ đọc', () => {
+    for (let i = 0; i < 200; i++) expect(makeClaimCode()).toMatch(/^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
   });
 });
 

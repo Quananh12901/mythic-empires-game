@@ -2029,7 +2029,7 @@ button.team-slot { cursor: pointer; }
 .exam-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px; }
 .exam-cell { min-height: 38px; border-radius: 8px; border: 1px solid rgba(227, 173, 69, 0.35); background: rgba(0, 0, 0, 0.3); color: var(--muted); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
 .exam-cell.done { background: rgba(108, 198, 255, 0.22); color: #fff; }
-.exam-cell.flag { border-color: #ffcf5c; box-shadow: inset 0 -3px 0 #ffcf5c; }
+.exam-cell.flag { border: 2px solid #ffcf5c; color: #ffcf5c; }
 .exam-cell.cur { outline: 2px solid var(--gold-200); outline-offset: 1px; }
 
 .exam-score { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; border-radius: 14px; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(227, 173, 69, 0.45); text-align: center; }

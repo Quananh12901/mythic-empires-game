@@ -4,3 +4,6 @@ dist
 
 # Local Netlify folder
 .netlify
+
+# Trạng thái cục bộ của Wrangler (D1 local)
+.wrangler

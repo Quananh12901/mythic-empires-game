@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["server", "netlify/functions", "tests/accounts.test.ts"]
+  "include": ["server", "functions", "netlify/functions", "tests/accounts.test.ts", "tests/d1kv.test.ts"]
 }

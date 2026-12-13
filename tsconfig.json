@@ -26,6 +26,7 @@
     "tests"
   ],
   "exclude": [
-    "tests/accounts.test.ts"
+    "tests/accounts.test.ts",
+    "tests/d1kv.test.ts"
   ]
 }

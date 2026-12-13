@@ -1,0 +1,8 @@
+name = "mythic-empires"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-13"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mythic-db"
+database_id = "45135da2-c04b-452f-a300-4dc91de257a3"

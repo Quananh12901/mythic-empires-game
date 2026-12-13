@@ -1504,6 +1504,221 @@
      "explain": "Nếu cam kết đáng tin, mọi người hạ lạm phát kỳ vọng ngay, đường Phillips ngắn hạn dịch xuống, nên thất nghiệp tăng ít."
     }
    ]
+  },
+  {
+   "chapter": 8,
+   "questions": [
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q1",
+     "q": "Xuất khẩu 500, nhập khẩu 620. Cán cân thương mại là:",
+     "options": [
+      "Thặng dư 120",
+      "Thâm hụt 120",
+      "Cân bằng",
+      "Thặng dư 1.120"
+     ],
+     "answer": 1,
+     "explain": "NX = 500 − 620 = −120, nhập khẩu lớn hơn xuất khẩu nên thâm hụt thương mại 120."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q2",
+     "q": "Một quỹ đầu tư Việt Nam mua trái phiếu chính phủ Mỹ. Điều này làm:",
+     "options": [
+      "NCO của Việt Nam tăng",
+      "NCO của Việt Nam giảm",
+      "NX của Việt Nam giảm ngay lập tức",
+      "Không ảnh hưởng tới NCO"
+     ],
+     "answer": 0,
+     "explain": "Cư dân Việt Nam mua tài sản nước ngoài, nên dòng vốn ra ròng của Việt Nam tăng."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q3",
+     "q": "Vì sao dòng vốn ra ròng luôn bằng xuất khẩu ròng?",
+     "options": [
+      "Vì chính phủ điều chỉnh cho hai số bằng nhau",
+      "Vì mỗi giao dịch quốc tế là trao đổi ngang giá trị",
+      "Vì tỷ giá luôn cố định",
+      "Vì không có thương mại dịch vụ"
+     ],
+     "answer": 1,
+     "explain": "Khi bán hàng cho nước ngoài, người bán nhận lại tài sản nước ngoài (ngoại tệ hay chứng khoán), nên NX và NCO luôn thay đổi bằng nhau."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q4",
+     "q": "Tiết kiệm quốc gia 400, đầu tư trong nước 480. Điều nào đúng?",
+     "options": [
+      "NCO = 80, thặng dư thương mại",
+      "NCO = −80, thâm hụt thương mại",
+      "NCO = 880",
+      "NX = 80"
+     ],
+     "answer": 1,
+     "explain": "NCO = S − I = 400 − 480 = −80. NX = NCO = −80: nước này thâm hụt thương mại và có dòng vốn chảy vào."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q5",
+     "q": "Tỷ giá từ 1 USD = 24.000 đồng thành 1 USD = 23.000 đồng. Điều nào đúng?",
+     "options": [
+      "VND mất giá",
+      "VND lên giá",
+      "USD lên giá",
+      "Doanh nghiệp xuất khẩu Việt Nam được lợi"
+     ],
+     "answer": 1,
+     "explain": "Cần ít đồng hơn để đổi một USD, nên VND lên giá. Hàng Việt đắt hơn với người nước ngoài, xuất khẩu bị bất lợi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q6",
+     "q": "Một chiếc áo ở Mỹ giá 20 USD, ở Việt Nam giá 400.000 đồng, tỷ giá 1 USD = 25.000 đồng. Tỷ giá thực của áo Mỹ đổi áo Việt là:",
+     "options": [
+      "0,8",
+      "1,25",
+      "1",
+      "20"
+     ],
+     "answer": 1,
+     "explain": "Áo Mỹ quy ra đồng là 20 × 25.000 = 500.000. Tỷ giá thực = 500.000 ÷ 400.000 = 1,25: một áo Mỹ đổi được 1,25 áo Việt."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q7",
+     "q": "Tỷ giá thực của một nước giảm. Xuất khẩu ròng của nước đó sẽ:",
+     "options": [
+      "Tăng vì hàng trong nước rẻ tương đối",
+      "Giảm vì hàng trong nước đắt tương đối",
+      "Không đổi",
+      "Bằng không"
+     ],
+     "answer": 0,
+     "explain": "Tỷ giá thực giảm làm hàng trong nước rẻ hơn so với hàng nước ngoài, xuất khẩu tăng và nhập khẩu giảm."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q8",
+     "q": "Ngang giá sức mua dựa trên nguyên tắc nào?",
+     "options": [
+      "Quy luật một giá",
+      "Lợi suất giảm dần",
+      "Hiệu ứng Fisher",
+      "Hiệu ứng lấn át"
+     ],
+     "answer": 0,
+     "explain": "Quy luật một giá: kinh doanh chênh lệch giá làm cùng một hàng hóa bán cùng giá ở mọi nơi, nên mỗi đồng tiền có cùng sức mua ở mọi nước."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q9",
+     "q": "Một giỏ hàng giá 50 USD ở Mỹ và 1.200.000 đồng ở Việt Nam. Theo PPP, tỷ giá là:",
+     "options": [
+      "1 USD = 20.000 đồng",
+      "1 USD = 24.000 đồng",
+      "1 USD = 25.000 đồng",
+      "1 USD = 60.000 đồng"
+     ],
+     "answer": 1,
+     "explain": "Theo PPP, tỷ giá bằng tỷ lệ mức giá: 1.200.000 ÷ 50 = 24.000 đồng đổi 1 USD."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q10",
+     "q": "Vì sao ngang giá sức mua không đúng hoàn toàn trong thực tế?",
+     "options": [
+      "Vì tiền không có giá trị",
+      "Vì nhiều hàng, nhất là dịch vụ, khó trao đổi giữa các nước và hàng không thay thế hoàn hảo cho nhau",
+      "Vì tỷ giá luôn cố định",
+      "Vì lạm phát luôn bằng nhau ở mọi nước"
+     ],
+     "answer": 1,
+     "explain": "Không thể chở việc cắt tóc từ Hà Nội sang Paris để bán, và người tiêu dùng có sở thích riêng, nên giá không tự bằng nhau hoàn toàn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q11",
+     "q": "Trong mô hình nền kinh tế mở, lãi suất thực được quyết định trên:",
+     "options": [
+      "Thị trường ngoại hối",
+      "Thị trường vốn vay",
+      "Thị trường lao động",
+      "Thị trường hàng hóa nhập khẩu"
+     ],
+     "answer": 1,
+     "explain": "Lãi suất thực cân bằng cung vốn vay (tiết kiệm) và cầu vốn vay (đầu tư cộng NCO)."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q12",
+     "q": "Chính phủ tăng thâm hụt ngân sách. Theo mô hình nền kinh tế mở, nội tệ sẽ:",
+     "options": [
+      "Mất giá vì lãi suất giảm",
+      "Lên giá vì lãi suất tăng làm NCO giảm",
+      "Không đổi",
+      "Mất giá vì NX tăng"
+     ],
+     "answer": 1,
+     "explain": "Tiết kiệm quốc gia giảm, lãi suất tăng, NCO giảm nên cung nội tệ trên thị trường ngoại hối giảm, nội tệ lên giá."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q13",
+     "q": "Thâm hụt kép là tình trạng:",
+     "options": [
+      "Thâm hụt ngân sách đi kèm thâm hụt thương mại",
+      "Hai nước cùng thâm hụt thương mại với nhau",
+      "Thâm hụt ngân sách trong hai năm liên tiếp",
+      "Lạm phát và thất nghiệp cùng tăng"
+     ],
+     "answer": 0,
+     "explain": "Thâm hụt ngân sách làm NCO giảm, nội tệ lên giá và NX giảm, nên thâm hụt ngân sách có thể kéo theo thâm hụt thương mại."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q14",
+     "q": "Một nước áp thuế quan cao lên hàng nhập khẩu. Theo mô hình của Mankiw, cán cân thương mại sẽ:",
+     "options": [
+      "Cải thiện mạnh",
+      "Xấu đi",
+      "Không đổi, nhưng nội tệ lên giá",
+      "Không đổi và tỷ giá không đổi"
+     ],
+     "answer": 2,
+     "explain": "Thuế quan làm cầu nội tệ tăng nên nội tệ lên giá, nhưng NCO không đổi nên NX (luôn bằng NCO) cũng không đổi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt8q15",
+     "q": "Bất ổn chính trị khiến nhà đầu tư ồ ạt rút vốn khỏi một nước. Ở nước đó:",
+     "options": [
+      "Lãi suất giảm, nội tệ lên giá",
+      "Lãi suất tăng, nội tệ mất giá",
+      "Lãi suất giảm, nội tệ mất giá",
+      "Không có gì thay đổi"
+     ],
+     "answer": 1,
+     "explain": "Tháo chạy vốn làm NCO tăng: cầu vốn vay tăng đẩy lãi suất lên, cung nội tệ trên thị trường ngoại hối tăng làm nội tệ mất giá."
+    }
+   ]
   }
  ]
 }

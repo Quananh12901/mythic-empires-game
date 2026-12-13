@@ -757,7 +757,70 @@
    "id": 8,
    "key": "vm8",
    "title": "Kinh tế vĩ mô trong nền kinh tế mở",
-   "lessons": []
+   "lessons": [
+    {
+     "id": "vm8.1",
+     "title": "Dòng hàng hóa và dòng vốn quốc tế: xuất khẩu ròng và dòng vốn ra ròng",
+     "file": "vimo/ch8/vm8.1.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm8q1",
+      "vm8q2",
+      "vm8q3",
+      "vm8q4",
+      "vm8tf1",
+      "vm8tf3",
+      "vm8tf6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm8.2",
+     "title": "Tỷ giá hối đoái danh nghĩa, tỷ giá thực và ngang giá sức mua",
+     "file": "vimo/ch8/vm8.2.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm8q5",
+      "vm8q6",
+      "vm8q7",
+      "vm8q11",
+      "vm8tf4",
+      "vm8tf5",
+      "vm8tf8"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm8.3",
+     "title": "Mô hình kinh tế vĩ mô của nền kinh tế mở: hai thị trường và một sợi dây nối",
+     "file": "vimo/ch8/vm8.3.md",
+     "minutes": 6,
+     "srcs": [],
+     "ids": [],
+     "extraChecks": [
+      "vmx8q1",
+      "vmx8q2",
+      "vmx8q3"
+     ]
+    },
+    {
+     "id": "vm8.4",
+     "title": "Chính sách và sự kiện trong nền kinh tế mở: thâm hụt ngân sách, chính sách thương mại, tháo chạy vốn",
+     "file": "vimo/ch8/vm8.4.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm8q8",
+      "vm8q9",
+      "vm8q10",
+      "vm8tf2",
+      "vm8tf7"
+     ],
+     "extraChecks": []
+    }
+   ]
   }
  ]
 }

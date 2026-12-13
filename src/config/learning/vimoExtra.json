@@ -223,6 +223,48 @@
    ],
    "answer": 1,
    "explain": "Tiền in thêm làm giá tăng, mỗi đồng tiền mọi người đang giữ mất bớt giá trị, giống một khoản thuế đánh lên người giữ tiền."
+  },
+  {
+   "src": "8.3 Thị trường vốn vay",
+   "level": 2,
+   "id": "vmx8q1",
+   "q": "Trong mô hình nền kinh tế mở, cầu vốn vay gồm:",
+   "options": [
+    "Tiết kiệm quốc gia",
+    "Đầu tư trong nước cộng dòng vốn ra ròng",
+    "Xuất khẩu ròng",
+    "Chi tiêu chính phủ cộng thuế"
+   ],
+   "answer": 1,
+   "explain": "Từ S = I + NCO: cung vốn vay là tiết kiệm quốc gia, cầu vốn vay là vốn cho đầu tư trong nước và để mua tài sản nước ngoài."
+  },
+  {
+   "src": "8.3 Liên kết hai thị trường",
+   "level": 2,
+   "id": "vmx8q2",
+   "q": "Lãi suất thực trong nước tăng sẽ làm dòng vốn ra ròng:",
+   "options": [
+    "Tăng",
+    "Giảm",
+    "Không đổi",
+    "Bằng xuất khẩu"
+   ],
+   "answer": 1,
+   "explain": "Lãi suất trong nước cao làm tài sản trong nước hấp dẫn hơn, người trong nước bớt mua tài sản nước ngoài và người nước ngoài mua thêm tài sản trong nước, nên NCO giảm."
+  },
+  {
+   "src": "8.3 Thị trường ngoại hối",
+   "level": 2,
+   "id": "vmx8q3",
+   "q": "Trên thị trường ngoại hối của mô hình, cung nội tệ đến từ đâu và có hình dạng gì?",
+   "options": [
+    "Từ NX, dốc xuống",
+    "Từ NCO, thẳng đứng",
+    "Từ tiết kiệm, dốc lên",
+    "Từ ngân hàng trung ương, nằm ngang"
+   ],
+   "answer": 1,
+   "explain": "Người trong nước bán nội tệ để mua tài sản nước ngoài, nên cung nội tệ là NCO. NCO do lãi suất quyết định, không phụ thuộc tỷ giá, nên đường cung thẳng đứng."
   }
  ]
 }

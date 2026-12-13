@@ -11,8 +11,10 @@ Quy trình:
   gom thành từng mảng liên thông, gán mỗi mảng vào ô theo trọng tâm (các hàng có thể lệch).
 - motion5.png, motionDragon.png: lưới 4 cột, 3 hàng. Bỏ viền đỏ có alpha rất thấp.
 - forms.png: 3 cột, 2 hàng, đã có alpha.
-- motionDragon_dodge.png (Gemini, nền xanh lá): 3 khung lách của rồng trên một hàng: ngả ra sau giơ cẳng tay gạt,
-  khom người lách sang quét tay, nửa đường về thế thủ. Tách nền xanh, co cho khung 3 cao bằng khung đứng chờ.
+- Khung né kiểu boxer của rồng (Gemini, nền xanh lá, mỗi tấm một hàng thân):
+  motionDragon_slip2.png: slip ra ngoài (ngực xoay về người xem), slip vào trong (xoay lưng vai), slip chéo xuống trước;
+  motionDragon_boxer.png: lấy khung cúi luồn (thứ 3) và móc ngắn phản đòn (thứ 4).
+  Tách nền xanh; co mỗi tấm để bề ngang hai bàn chân bằng khung đứng chờ của rồng (chân đứng yên khi slip).
 - Điểm neo là điểm giữa hai bàn chân, tính trên mảng thân lớn nhất.
 - Mỗi tấm được co theo một tỉ lệ chung để chiều cao nhân vật nhất quán giữa các tấm.
 - Ở khung kết thúc combo, đầu rồng phía trước nắm tay được tách thành ảnh hiệu ứng riêng.
@@ -440,28 +442,45 @@ def key_green(rgb: np.ndarray) -> np.ndarray:
     return out.clip(0, 255).astype(np.int32)
 
 
+# Tấm khung né của rồng: tên tệp và tên khung theo thứ tự trái sang phải (None là bỏ qua).
+DRAGON_DODGE_SHEETS: list[tuple[str, list[str | None]]] = [
+    ("motionDragon_slip2.png", ["dragon_slipOut", "dragon_slipIn", "dragon_slipFwd"]),
+    ("motionDragon_boxer.png", [None, None, "dragon_duck", "dragon_hook"]),
+]
+
+
+def foot_span(body: np.ndarray) -> float:
+    """Bề ngang dải đáy 8% của thân: từ móng chân sau tới móng chân trước."""
+    x0, y0, x1, y1 = bbox(body)
+    band = body[y1 - max(3, int((y1 - y0) * 0.08)) : y1]
+    xs = np.nonzero(band.any(axis=0))[0]
+    return float(xs.max() - xs.min())
+
+
 def extract_dodge(frames: dict) -> None:
-    name = "motionDragon_dodge.png"
-    if not os.path.exists(os.path.join(SRC, name)):
-        return
-    a = key_green(np.array(Image.open(os.path.join(SRC, name)).convert("RGB")))
-    m = a[..., 3] > 30
-    # ba mảng liên thông lớn nhất (trên ảnh thu 4 lần) là ba thân, xếp trái sang phải
-    small = m[::4, ::4]
-    lab, n = label(small)
-    sizes = np.bincount(lab.ravel())[1:]
-    top = [int(k) + 1 for k in np.argsort(sizes)[::-1][:3]]
-    if len(top) != 3 or sizes[top[2] - 1] < sizes[top[0] - 1] * 0.3:
-        raise SystemExit(f"{name}: không tách được 3 thân")
-    top.sort(key=lambda k: np.nonzero(lab == k)[1].mean())
-    for i, k in enumerate(top):
-        keep = np.kron(lab == k, np.ones((4, 4), bool))[: m.shape[0], : m.shape[1]]
-        keep = dilate(keep, 3) & dilate(m, 0)
-        c = a.copy()
-        c[..., 3] = np.where(keep, c[..., 3], 0)
-        bx0, by0, bx1, by1 = bbox(c[..., 3] > 30)
-        crop = c[max(0, by0 - PAD) : by1 + PAD, max(0, bx0 - PAD) : bx1 + PAD]
-        frames[f"dragon_dodge{i}"] = {"img": crop, "body": crop[..., 3] > 60, "sheet": "dodge"}
+    for name, keys in DRAGON_DODGE_SHEETS:
+        if not os.path.exists(os.path.join(SRC, name)):
+            continue
+        a = key_green(np.array(Image.open(os.path.join(SRC, name)).convert("RGB")))
+        m = a[..., 3] > 30
+        # các mảng liên thông lớn nhất (trên ảnh thu 4 lần) là các thân, xếp trái sang phải
+        small = m[::4, ::4]
+        lab, n = label(small)
+        sizes = np.bincount(lab.ravel())[1:]
+        top = [int(k) + 1 for k in np.argsort(sizes)[::-1][: len(keys)]]
+        if len(top) != len(keys) or sizes[top[-1] - 1] < sizes[top[0] - 1] * 0.3:
+            raise SystemExit(f"{name}: không tách được {len(keys)} thân")
+        top.sort(key=lambda k: np.nonzero(lab == k)[1].mean())
+        for key, k in zip(keys, top):
+            if key is None:
+                continue
+            keep = np.kron(lab == k, np.ones((4, 4), bool))[: m.shape[0], : m.shape[1]]
+            keep = dilate(keep, 3)
+            c = a.copy()
+            c[..., 3] = np.where(keep, c[..., 3], 0)
+            bx0, by0, bx1, by1 = bbox(c[..., 3] > 30)
+            crop = c[max(0, by0 - PAD) : by1 + PAD, max(0, bx0 - PAD) : bx1 + PAD]
+            frames[key] = {"img": crop, "body": crop[..., 3] > 60, "sheet": name}
 
 
 def extract_forms(frames: dict) -> None:
@@ -554,8 +573,14 @@ def main() -> None:
     dragon_motion_scale = motion_scale * 0.943  # hai tấm motion vẽ cùng cỡ, tấm rồng nhỏ hơn chút
     combo_scale = STAND_HEIGHT * 0.70 / body_h("t5_jabL")
     forms_scale = body_h("t5_idle0") * motion_scale / body_h("t5_stand")
-    # Khung lách rồng vẽ to hơn nhiều: co cho khung 3 (gần thế thủ) cao bằng khung đứng chờ của rồng.
-    dodge_scale = body_h("dragon_idle0") * dragon_motion_scale * 0.97 / body_h("dragon_dodge2") if "dragon_dodge2" in frames else 1.0
+    # Tấm né của rồng vẽ to hơn nhiều: co mỗi tấm để bề ngang hai bàn chân (trung bình các khung) bằng khung đứng chờ.
+    idle_feet = foot_span(frames["dragon_idle0"]["body"]) * dragon_motion_scale
+    dodge_scales: dict[str, float] = {}
+    for sheet_name, _ in DRAGON_DODGE_SHEETS:
+        spans = [foot_span(f["body"]) for f in frames.values() if f["sheet"] == sheet_name]
+        if spans:
+            dodge_scales[sheet_name] = idle_feet / float(np.mean(spans))
+    print("scale né rồng:", {k: round(v, 3) for k, v in dodge_scales.items()})
     print(f"scale combo={combo_scale:.3f} motion={motion_scale:.3f} dragonMotion={dragon_motion_scale:.3f} forms={forms_scale:.3f}")
 
     # Vai của tay đấm ở bậc I đến IV: bốn tấm vẽ cùng khuôn với motion5, nên lấy độ lệch vai so với
@@ -577,8 +602,8 @@ def main() -> None:
         s = (
             combo_scale
             if sheet == "combo"
-            else dodge_scale
-            if sheet == "dodge"
+            else dodge_scales[sheet]
+            if sheet in dodge_scales
             else dragon_motion_scale
             if sheet == "motionDragon.png"
             else motion_scale

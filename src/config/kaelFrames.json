@@ -745,23 +745,35 @@
    "w": 183,
    "h": 173
   },
-  "dragon_dodge0": {
-   "anchorX": 90.7,
-   "anchorY": 162.8,
-   "w": 159,
-   "h": 164
+  "dragon_slipOut": {
+   "anchorX": 72.5,
+   "anchorY": 170.6,
+   "w": 153,
+   "h": 172
   },
-  "dragon_dodge1": {
-   "anchorX": 87.9,
-   "anchorY": 151.4,
+  "dragon_slipIn": {
+   "anchorX": 76.1,
+   "anchorY": 173.5,
    "w": 160,
-   "h": 152
+   "h": 175
   },
-  "dragon_dodge2": {
-   "anchorX": 89.7,
-   "anchorY": 167.6,
-   "w": 156,
-   "h": 169
+  "dragon_slipFwd": {
+   "anchorX": 79.6,
+   "anchorY": 167.3,
+   "w": 159,
+   "h": 168
+  },
+  "dragon_duck": {
+   "anchorX": 75.4,
+   "anchorY": 146.2,
+   "w": 150,
+   "h": 147
+  },
+  "dragon_hook": {
+   "anchorX": 85.4,
+   "anchorY": 167.3,
+   "w": 177,
+   "h": 168
   },
   "t1_stand": {
    "anchorX": 41.2,

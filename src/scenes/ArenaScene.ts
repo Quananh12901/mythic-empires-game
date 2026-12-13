@@ -23,7 +23,7 @@ import { WUKONG_TUNING } from '../config/wukong';
 import { allWukongFrames, cloudFlight, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
 import { bus } from '../core/EventBus';
 import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../heroes/actions';
-import { handFrame, restPose, type HitKind } from '../heroes/combo';
+import { restPose, type HitKind } from '../heroes/combo';
 import { allFrames, frameMeta, poseFrame, preloadKaelFrames, texKey, type FormKey } from '../heroes/kaelArt';
 import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
@@ -69,10 +69,18 @@ const CINE_SPIRIT_DEPTH = 4750;
 const CINE_HERO_DEPTH = 4760;
 /** Độ cao địch bị đấm móc hất lên (px ở cỡ gốc). */
 const UPPER_LIFT = 70;
-/** Long Bộ Tá Lực: nhịp lách (khung lách trái hoặc phải), đấm phản, rồi về thế (khung dodge2). */
-const PARRY_SLIP_MS = 150;
-const PARRY_MS = 420;
+/**
+ * Long Bộ Tá Lực né kiểu boxer: giật đầu vào thế slip thật nhanh (PARRY_SNAP_MS), giữ thế cho tới cú phản,
+ * đấm phản (COUNTER_SHOW_MS), rồi về thế thủ. Thứ tự slip luân phiên: ra ngoài, vào trong, cúi luồn.
+ */
+const PARRY_SNAP_MS = 55;
+const PARRY_MS = 320;
 const COUNTER_SHOW_MS = 150;
+const SLIP_FRAMES = ['dragon_slipOut', 'dragon_slipIn', 'dragon_duck'] as const;
+/** Dịch người theo từng kiểu slip (px ở cỡ gốc, dương là về phía trước). */
+const SLIP_SHIFT = [-6, 8, 2];
+/** Cú phản sau từng kiểu slip: móc ngắn sau slip ra ngoài và sau cúi luồn, đấm thẳng tay sau khi slip vào trong. */
+const COUNTER_FRAMES = ['dragon_hook', 'dragon_crossRm', 'dragon_hook'] as const;
 
 /** Bề ngang sàn nhìn thấy trên màn hẹp. */
 /** Trộn hai màu #rrggbb theo tỉ lệ k (0: màu a, 1: màu b). */
@@ -131,11 +139,11 @@ export class ArenaScene extends Phaser.Scene {
   private liftAt = new Map<number, number>();
   /** Long Bộ Tá Lực: mốc hiển thị của lần gạt đòn gần nhất. */
   private parryAt = -1e9;
-  /** Lần gạt này lách sang trái (0, ngả ra sau) hay phải (1, khom người lách sang); luân phiên. */
-  private parrySide = 1;
-  /** Mốc cú đấm phản vừa trúng, và tay đấm. */
+  /** Kiểu slip của lần gạt này (chỉ số trong SLIP_FRAMES), luân phiên. */
+  private parrySide = 2;
+  /** Mốc cú đấm phản vừa trúng, và kiểu slip trước nó. */
   private counterAt = -1e9;
-  private counterHand: 'L' | 'R' = 'R';
+  private counterSide = 0;
   private deadAt = new Map<number, number>();
   /** Lớp tối khi dừng hình (Long Thần Nhất Quyền) và độ tối đang hướng tới. */
   private cineDim!: Phaser.GameObjects.Rectangle;
@@ -779,28 +787,27 @@ export class ArenaScene extends Phaser.Scene {
       t = this.vis - a.start;
     }
     let pose = kind === 'idle' || kind === 'run' ? restPose() : actionPose(kind, t, a?.hand);
-    // Long Bộ Tá Lực: lách trái (ngả ra sau, cẳng tay gạt) hoặc lách phải (khom người, xoè tay quét), luân phiên,
-    // rồi đấm phản bằng tay đối diện, rồi qua khung nửa đường về thế thủ. Đang Loạn Vũ thì chỉ cộng nhịp lách.
+    // Long Bộ Tá Lực né kiểu boxer: giật vào thế slip (ra ngoài, vào trong, cúi luồn, luân phiên), giữ thế,
+    // rồi đấm phản. Đang Loạn Vũ thì giữ khung đấm loạn, chỉ cộng nhịp lắc người.
     let heroFrame: string | undefined;
     const parryAge = this.vis - this.parryAt;
     const counterAge = this.vis - this.counterAt;
     if (h.dragon && h.alive && kind !== 'godfist' && kind !== 'transform') {
       const own = kind !== 'rampage';
       if (counterAge >= 0 && counterAge < COUNTER_SHOW_MS && own) {
-        heroFrame = this.counterHand === 'L' ? 'dragon_punch1' : 'dragon_crossRm';
+        heroFrame = COUNTER_FRAMES[this.counterSide];
         const k = Math.sin((counterAge / COUNTER_SHOW_MS) * Math.PI);
-        pose = { ...restPose(), phase: 'basic', a: handFrame(this.counterHand), b: handFrame(this.counterHand), ext: 1, lunge: 22 * k };
+        pose = { ...restPose(), phase: 'basic', a: 'crossR', b: 'crossR', ext: 1, hand: 'R', lunge: 18 * k };
       } else if (parryAge >= 0 && parryAge < PARRY_MS) {
-        const left = this.parrySide === 0;
-        if (parryAge < PARRY_SLIP_MS) {
-          const k = Math.sin((parryAge / PARRY_SLIP_MS) * (Math.PI / 2));
-          if (own) heroFrame = left ? 'dragon_dodge0' : 'dragon_dodge1';
-          pose = own ? { ...restPose(), phase: 'basic', lunge: (left ? -34 : 10) * k } : { ...pose, lunge: pose.lunge + (left ? -24 : 8) * k };
-        } else {
-          const k = 1 - (parryAge - PARRY_SLIP_MS) / (PARRY_MS - PARRY_SLIP_MS);
-          if (own) heroFrame = 'dragon_dodge2';
-          pose = own ? { ...restPose(), phase: 'basic', lunge: (left ? -34 : 10) * k } : { ...pose, lunge: pose.lunge + (left ? -24 : 8) * k };
-        }
+        // vào thế gắt (ease out), giữ, 25% cuối thả về
+        const inK = Math.min(1, parryAge / PARRY_SNAP_MS);
+        const outK = parryAge > PARRY_MS * 0.75 ? 1 - (parryAge - PARRY_MS * 0.75) / (PARRY_MS * 0.25) : 1;
+        const k = (1 - Math.pow(1 - inK, 3)) * outK;
+        const shift = SLIP_SHIFT[this.parrySide] * k;
+        if (own) {
+          heroFrame = k > 0.3 ? SLIP_FRAMES[this.parrySide] : 'dragon_punch3';
+          pose = { ...restPose(), phase: 'basic', lunge: shift };
+        } else pose = { ...pose, lunge: pose.lunge + shift, lean: pose.lean + 0.06 * k * (this.parrySide === 0 ? -1 : 1) };
       }
     }
     const hurtAge = this.vis - h.hurtAt;
@@ -1331,7 +1338,7 @@ export class ArenaScene extends Phaser.Scene {
               }
             } else if (k === 'dragonCounter') {
               this.counterAt = this.vis;
-              this.counterHand = this.parrySide === 0 ? 'R' : 'L';
+              this.counterSide = this.parrySide;
               this.perf.hit(local, e.hand ?? 'R', 'cross', 0);
               this.knockAt.set(tgt.id, this.vis);
             } else if (k === 'dragonGodFist' || k === 'dragonGodWave') {
@@ -1448,9 +1455,9 @@ export class ArenaScene extends Phaser.Scene {
           if (u.team === 'hero' && e.parry) {
             // Long Bộ Tá Lực: gạt đòn ra trước mặt.
             this.fx.parryFlash(u.x + u.facing * 60 * BASE * u.scale, u.y - 95 * BASE * u.scale, u.facing, u.scale * 0.9);
-            // tàn ảnh xanh ở chỗ cũ, thân thật lách ra sau (xem PARRY_MS trong drawHero)
-            this.parrySide = this.parrySide === 0 ? 1 : 0;
-            if (this.vis - this.parryAt > PARRY_SLIP_MS) {
+            // tàn ảnh xanh ở chỗ đầu vừa rời đi, thân thật đã slip (xem PARRY_MS trong drawHero)
+            this.parrySide = (this.parrySide + 1) % SLIP_FRAMES.length;
+            if (this.vis - this.parryAt > PARRY_SNAP_MS * 2) {
               const frame = 'dragon_punch3';
               const m = frameMeta(frame);
               const size = BASE * u.scale;

@@ -1,0 +1,5482 @@
+{
+ "source": "Ôn Kinh tế vĩ mô MES303",
+ "importedAt": "2026-12-13",
+ "chapters": [
+  {
+   "id": 1,
+   "title": "Giới thiệu kinh tế học vĩ mô",
+   "questions": [
+    {
+     "id": "vm1q1",
+     "q": "Khoản nào KHÔNG thuộc chi phí cơ hội của việc đi học đại học?",
+     "options": [
+      "Học phí",
+      "Thu nhập bỏ lỡ",
+      "Tiền ăn ở mà dù không học vẫn phải chi",
+      "Sách giáo khoa"
+     ],
+     "answer": 2,
+     "explain": "Ăn ở phải trả dù có đi học hay không.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q2",
+     "q": "Sinh viên quyết định học thêm một giờ thay vì đi chơi. Quyết định này minh hoạ nguyên lý nào?",
+     "options": [
+      "Thương mại làm mọi người có lợi",
+      "Người duy lý suy nghĩ tại điểm cận biên",
+      "Thị trường là cách tổ chức tốt",
+      "Giá tăng khi in nhiều tiền"
+     ],
+     "answer": 1,
+     "explain": "So sánh lợi ích và chi phí của một giờ thêm (câu quiz 1.1 của thầy).",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q3",
+     "q": "Trong kinh tế thị trường, “bàn tay vô hình” vận hành chủ yếu thông qua:",
+     "options": [
+      "Kế hoạch Nhà nước",
+      "Quảng cáo",
+      "Giá cả",
+      "Thuế"
+     ],
+     "answer": 2,
+     "explain": "Giá phản ánh giá trị với người mua và chi phí với người bán.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q4",
+     "q": "Lý do nào KHÔNG phải là lý do chính đáng để Chính phủ can thiệp vào thị trường?",
+     "options": [
+      "Nâng hiệu quả khi có ngoại tác",
+      "Nâng công bằng",
+      "Bảo vệ quyền sở hữu",
+      "Bảo hộ ngành trong nước trước cạnh tranh nước ngoài"
+     ],
+     "answer": 3,
+     "explain": "Slide của thầy nói rõ bảo hộ không phải lý do chính đáng.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q5",
+     "q": "Ngân hàng trung ương tăng mạnh lượng tiền. Phát biểu nào đúng?",
+     "options": [
+      "Cầu hàng hoá tăng",
+      "Thất nghiệp giảm trong ngắn hạn",
+      "Lạm phát tăng trong dài hạn",
+      "Tất cả các câu trên"
+     ],
+     "answer": 3,
+     "explain": "NL9 và NL10 cùng lúc.",
+     "level": 2,
+     "src": "Quiz",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1q6",
+     "q": "Mọi hộ gia đình cùng tăng tiết kiệm khi kinh tế suy yếu khiến thu nhập chung giảm. Đây là:",
+     "options": [
+      "Hiệu ứng thay thế",
+      "Sai lầm hợp thành (nghịch lý tiết kiệm)",
+      "Thất bại thị trường",
+      "Chi phí cơ hội"
+     ],
+     "answer": 1,
+     "explain": "Đúng với một hộ chưa chắc đúng với cả nền kinh tế.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q7",
+     "q": "“Chính phủ nên giảm thuế xăng dầu.” Đây là phát biểu:",
+     "options": [
+      "Thực chứng",
+      "Chuẩn tắc",
+      "Vừa thực chứng vừa chuẩn tắc",
+      "Không thuộc loại nào"
+     ],
+     "answer": 1,
+     "explain": "Có “nên”, dựa trên giá trị.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q8",
+     "q": "“Thuế 20% làm giảm xuất khẩu tôm sang Mỹ.” Đây là phát biểu:",
+     "options": [
+      "Chuẩn tắc",
+      "Thực chứng",
+      "Chuẩn tắc vì nói về chính sách",
+      "Không kiểm chứng được"
+     ],
+     "answer": 1,
+     "explain": "Kiểm chứng được bằng dữ liệu.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q9",
+     "q": "Theo slide của thầy, giá dầu thế giới tăng vọt khi có chiến tranh ở Trung Đông là:",
+     "options": [
+      "Mối quan tâm trung tâm của vĩ mô",
+      "Vấn đề của một thị trường cụ thể, thuộc vi mô",
+      "Không thuộc kinh tế học",
+      "Phát biểu chuẩn tắc"
+     ],
+     "answer": 1,
+     "explain": "Một thị trường cụ thể thì thuộc vi mô.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q10",
+     "q": "Trên thị trường yếu tố sản xuất trong sơ đồ chu chuyển:",
+     "options": [
+      "Hộ mua, DN bán",
+      "Hộ bán, DN mua",
+      "Cả hai cùng mua",
+      "Chỉ Chính phủ mua"
+     ],
+     "answer": 1,
+     "explain": "Hộ sở hữu và bán lao động, đất, vốn.",
+     "level": 2,
+     "src": "Quiz",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1q11",
+     "q": "Nền kinh tế chuyển từ C (2 tấn gạo; 12 nghìn áo) sang D (3 tấn gạo; 9 nghìn áo). Chi phí cơ hội của 1 tấn gạo là:",
+     "options": [
+      "1 nghìn áo",
+      "3 nghìn áo",
+      "9 nghìn áo",
+      "12 nghìn áo"
+     ],
+     "answer": 1,
+     "explain": "(12 − 9) ÷ (3 − 2) = 3.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q12",
+     "q": "Một điểm nằm bên trong PPF cho thấy:",
+     "options": [
+      "Sản xuất hiệu quả",
+      "Có nguồn lực bị lãng phí, ví dụ thất nghiệp",
+      "Không thể đạt được",
+      "Công nghệ đã tiến bộ"
+     ],
+     "answer": 1,
+     "explain": "Có thể tăng cả hai hàng hoá.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q13",
+     "q": "PPF cong ra ngoài vì:",
+     "options": [
+      "Nguồn lực vô hạn",
+      "Chi phí cơ hội tăng dần do nguồn lực chuyên biệt",
+      "Công nghệ thay đổi",
+      "Chính phủ can thiệp"
+     ],
+     "answer": 1,
+     "explain": "Càng chuyển nhiều, càng phải dùng nguồn lực kém phù hợp.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q14",
+     "q": "Công nghệ mới chỉ ở ngành lúa (gạo trục hoành, áo trục tung). PPF sẽ:",
+     "options": [
+      "Dịch song song ra ngoài",
+      "Xoay quanh điểm trên trục áo, đầu mút trục gạo tăng",
+      "Dịch vào trong",
+      "Không đổi"
+     ],
+     "answer": 1,
+     "explain": "Tối đa áo vẫn 15 nghìn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q15",
+     "q": "Đánh đổi “súng và bơ” là đánh đổi giữa:",
+     "options": [
+      "Tiêu dùng hiện tại và tương lai",
+      "Hiệu quả và công bằng",
+      "Chi quốc phòng và hàng tiêu dùng",
+      "Lạm phát và thất nghiệp"
+     ],
+     "answer": 2,
+     "explain": "Quốc phòng nhiều thì ít hàng tiêu dùng.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q16",
+     "q": "Thành phố nhiều cảnh sát thì nhiều tội phạm, nên kết luận “cảnh sát gây ra tội phạm” mắc lỗi:",
+     "options": [
+      "Bỏ sót biến",
+      "Nhân quả ngược",
+      "Sai số đo lường",
+      "Không có lỗi"
+     ],
+     "answer": 1,
+     "explain": "Tội phạm làm tăng số cảnh sát.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1q17",
+     "q": "Đường cầu qua (21; 6) và (13; 8). Độ dốc là:",
+     "options": [
+      "−4",
+      "−1/4",
+      "1/4",
+      "−2"
+     ],
+     "answer": 1,
+     "explain": "(6 − 8)/(21 − 13) = −1/4.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm1lms1",
+     "q": "Câu hỏi nào dưới đây sẽ được nghiên cứu trong Kinh tế học vi mô hơn là Kinh tế học vĩ mô?",
+     "options": [
+      "Tại sao thu nhập và sản lượng lại tăng trong một số giai đoạn và không tăng trong các giai đoạn khác?",
+      "GDP hiện nay đang tăng với tốc độ như thế nào?",
+      "Tại sao giá cả nói chung lại tăng cao hơn ở một số quốc gia so với các quốc gia khác?",
+      "Tại sao lương lại khác nhau giữa các ngành?"
+     ],
+     "answer": 3,
+     "explain": "Lương khác nhau giữa các ngành là chuyện của từng thị trường lao động cụ thể, nên thuộc vi mô. Ba câu còn lại hỏi về sản lượng, GDP, mức giá chung của cả nền kinh tế: vĩ mô.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms2",
+     "q": "Hầu hết các nhà kinh tế tin rằng sự tăng lên của khối lượng tiền sẽ gây ra",
+     "options": [
+      "sự tăng lên của nhu cầu về hàng hóa và dịch vụ.",
+      "mức lạm phát cao hơn trong dài hạn.",
+      "Tất cả các câu trên đều đúng.",
+      "mức thất nghiệp thấp hơn trong ngắn hạn."
+     ],
+     "answer": 2,
+     "explain": "Tiền tăng làm tổng cầu tăng; ngắn hạn thất nghiệp giảm (NL10), dài hạn chỉ làm giá tăng (NL9). Cả ba ý đều đúng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1lms3",
+     "q": "Phát biểu “Không có bữa ăn trưa miễn phí” dùng để mô tả nguyên lý rằng",
+     "options": [
+      "các hộ gia đình phải đối mặt với nhiều quyết định.",
+      "thu nhập phải được tạo ra.",
+      "con người phải đối mặt với sự đánh đổi.",
+      "hàng hóa là khan hiếm."
+     ],
+     "answer": 2,
+     "explain": "Câu này là khẩu hiệu của NL1: muốn có thứ này thì phải từ bỏ thứ khác, tức là đánh đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms4",
+     "q": "Thương mại giữa các quốc gia có khuynh hướng",
+     "options": [
+      "tăng sự cạnh tranh và giảm chuyên môn hóa.",
+      "giảm cả sự cạnh tranh và chuyên môn hóa.",
+      "tăng cả sự cạnh tranh và chuyên môn hóa.",
+      "giảm sự cạnh tranh và tăng cường chuyên môn hóa."
+     ],
+     "answer": 2,
+     "explain": "NL5: thương mại cho phép mỗi nước chuyên môn hoá vào việc mình làm tốt nhất, đồng thời doanh nghiệp phải cạnh tranh với đối thủ nước ngoài.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms5",
+     "q": "Phát biểu nào sau đây là một phát biểu chuẩn tắc?",
+     "options": [
+      "Việc in quá nhiều tiền sẽ gây ra lạm phát.",
+      "Tỉ lệ thất nghiệp hiện tại là 5%.",
+      "Giá xăng dầu tăng dẫn đến việc người dân giảm tiêu thụ xăng.",
+      "Chính phủ liên bang nên giảm thâm hụt ngân sách."
+     ],
+     "answer": 3,
+     "explain": "Có chữ “nên” là dấu hiệu chuẩn tắc: nói thế giới phải như thế nào, dựa trên giá trị. Ba câu kia đều kiểm chứng được bằng dữ liệu (thực chứng).",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms6",
+     "q": "Trong kinh tế học, cụm từ “chi phí cơ hội” của một món hàng được định nghĩa là:",
+     "options": [
+      "số tiền bạn phải trả để mua món hàng đó.",
+      "tất cả những gì bạn phải từ bỏ để có được món hàng đó.",
+      "chi phí để sản xuất ra món hàng đó.",
+      "thời gian bạn bỏ ra để mua món hàng."
+     ],
+     "answer": 1,
+     "explain": "NL2: chi phí cơ hội là tất cả những gì phải từ bỏ, gồm tiền, thời gian, thu nhập bỏ lỡ. Các đáp án khác chỉ là một phần.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1lms7",
+     "q": "Kinh tế học vĩ mô nghiên cứu",
+     "options": [
+      "các quyết định của hộ gia đình và doanh nghiệp.",
+      "sự điều tiết các doanh nghiệp và công đoàn.",
+      "các hiện tượng trong tổng thể nền kinh tế.",
+      "sự tương tác giữa hộ gia đình và doanh nghiệp."
+     ],
+     "answer": 2,
+     "explain": "Vĩ mô nhìn toàn bộ nền kinh tế: lạm phát, thất nghiệp, tăng trưởng. Quyết định và tương tác của hộ, doanh nghiệp là vi mô.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms8",
+     "q": "Canada có thể thu lợi khi tiến hành trao đổi thương mại",
+     "options": [
+      "chỉ với các quốc gia bên ngoài Bắc Mỹ.",
+      "với bất cứ quốc gia nào.",
+      "chỉ với các quốc gia sản xuất các loại hàng hóa mà Canada không thể sản xuất.",
+      "chỉ với các quốc gia kém phát triển hơn."
+     ],
+     "answer": 1,
+     "explain": "NL5: thương mại có lợi cho mọi bên nhờ chuyên môn hoá, kể cả khi đối tác giàu hơn hay làm được cùng loại hàng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms9",
+     "q": "Mức lạm phát cao và dai dẳng gần như luôn là kết quả của",
+     "options": [
+      "chi tiêu chính phủ quá cao.",
+      "sự tăng trưởng quá mức trong khối lượng tiền tệ.",
+      "năng suất cao hơn mức bình thường.",
+      "sự cạnh tranh từ nước ngoài."
+     ],
+     "answer": 1,
+     "explain": "NL9: giá cả tăng khi chính phủ in quá nhiều tiền. Lạm phát cao, kéo dài (như Việt Nam 1986, Đức 1923) đều do tiền tăng quá nhanh.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms10",
+     "q": "Nguyên lý “Con người phải đối mặt với sự đánh đổi” áp dụng cho",
+     "options": [
+      "gia đình.",
+      "xã hội.",
+      "Tất cả các câu trên đều đúng.",
+      "cá nhân."
+     ],
+     "answer": 2,
+     "explain": "Cá nhân đánh đổi thời gian học và chơi, gia đình đánh đổi cách tiêu thu nhập, xã hội đánh đổi “súng và bơ”, hiệu quả và công bằng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1lms11",
+     "q": "Một cách để giúp các nhà kinh tế đơn giản hóa một vấn đề thực tế là",
+     "options": [
+      "cố gắng nắm bắt mọi khía cạnh của thế giới thực trong mô hình họ xây dựng.",
+      "đưa ra các giả định.",
+      "Tất cả các câu trên đều đúng.",
+      "bỏ qua quá khứ."
+     ],
+     "answer": 1,
+     "explain": "Giả định giúp đơn giản hoá thế giới để tập trung vào điều quan trọng. Mô hình không cần (và không thể) chứa mọi chi tiết; quá khứ là dữ liệu quý.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1lms12",
+     "q": "Phát biểu nào dưới đây là đúng nhất về thương mại quốc tế?",
+     "options": [
+      "Thương mại làm cho mọi quốc gia đều có lợi.",
+      "Thương mại làm cho một số quốc gia có lợi và một số quốc gia bị thiệt hại.",
+      "Một quốc gia chỉ có lợi nếu trao đổi một loại hàng hóa mà quốc gia đó không thể sản xuất.",
+      "Thương mại làm lợi cho quốc gia giàu và làm hại quốc gia nghèo."
+     ],
+     "answer": 0,
+     "explain": "NL5: thương mại không phải trò chơi thắng – thua. Mọi bên tham gia trao đổi tự nguyện đều có thể có lợi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms13",
+     "q": "Hoạt động nào sau đây là một ví dụ của người ra quyết định biên?",
+     "options": [
+      "Quyết định nghỉ học đi làm ngay sau khi tốt nghiệp trung học phổ thông.",
+      "Quyết định tiết kiệm toàn bộ tiền lương hàng tháng.",
+      "Quyết định mua một chiếc xe hơi mới thay vì xe cũ.",
+      "Quyết định học thêm một giờ vào buổi tối."
+     ],
+     "answer": 3,
+     "explain": "NL3: thay đổi biên là điều chỉnh nhỏ thêm một chút so với kế hoạch hiện có. “Thêm một giờ học” là ví dụ điển hình; các câu khác là quyết định “tất cả hoặc không”.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms14",
+     "q": "Nghiên cứu về cách thức các hộ gia đình và doanh nghiệp đưa ra quyết định và tương tác với nhau trên các thị trường cụ thể được gọi là",
+     "options": [
+      "Kinh tế học chuẩn tắc.",
+      "Kinh tế học vĩ mô.",
+      "Kinh tế học thực chứng.",
+      "Kinh tế học vi mô."
+     ],
+     "answer": 3,
+     "explain": "Đây đúng là định nghĩa kinh tế học vi mô trong Mankiw. Thực chứng và chuẩn tắc là loại phát biểu, không phải phân ngành.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms15",
+     "q": "Trong mô hình sơ đồ dòng chu chuyển, điều nào sau đây là đúng khi nói về thị trường các yếu tố sản xuất?",
+     "options": [
+      "Cả hộ gia đình và doanh nghiệp đều là người bán.",
+      "Cả hộ gia đình và doanh nghiệp đều là người mua.",
+      "Hộ gia đình là người mua, còn doanh nghiệp là người bán.",
+      "Hộ gia đình là người bán, còn doanh nghiệp là người mua."
+     ],
+     "answer": 3,
+     "explain": "Hộ gia đình sở hữu lao động, đất đai, vốn và bán cho doanh nghiệp. Trên thị trường hàng hoá thì ngược lại: doanh nghiệp bán, hộ mua.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms16",
+     "q": "Để đạt được kết quả kinh tế tốt, các nhà làm chính sách nên tập trung vào điều gì?",
+     "options": [
+      "nâng cao năng suất.",
+      "nâng cao quyền lực thị trường của cá nhân.",
+      "Tất cả các câu trên đều đúng.",
+      "tăng nhanh khối lượng tiền tệ."
+     ],
+     "answer": 0,
+     "explain": "NL8: mức sống phụ thuộc vào năng suất. Tăng tiền nhanh gây lạm phát (NL9); quyền lực thị trường làm thị trường kém hiệu quả.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1lms17",
+     "q": "Phát biểu nào sau đây là một phát biểu thực chứng?",
+     "options": [
+      "Chúng ta cần bảo vệ môi trường bằng mọi giá.",
+      "Lạm phát cao làm giảm sức mua của người dân.",
+      "Người giàu nên đóng thuế nhiều hơn người nghèo.",
+      "Chính phủ nên tăng mức lương tối thiểu để giúp người nghèo."
+     ],
+     "answer": 1,
+     "explain": "Câu B mô tả quan hệ nhân quả, kiểm chứng được bằng dữ liệu. Các câu còn lại có “cần”, “nên”: chuẩn tắc.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms18",
+     "q": "Khi chính phủ thực hiện chính sách tái phân phối thu nhập và tài sản từ người giàu sang người nghèo thì tác động có thể xảy ra là",
+     "options": [
+      "Tất cả các câu trên đều đúng.",
+      "nâng cao công bằng xã hội.",
+      "giảm phần thưởng cho sự lao động siêng năng.",
+      "giảm hiệu quả của nền kinh tế."
+     ],
+     "answer": 0,
+     "explain": "Đánh đổi hiệu quả – công bằng (NL1): chia bánh đều hơn nhưng giảm động cơ làm việc (NL4), nên bánh có thể nhỏ lại.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1lms19",
+     "q": "Để tăng mức sống, chính sách công nên",
+     "options": [
+      "đưa nhiều người lao động từ trường trung học vào làm việc.",
+      "đảm bảo rằng mọi người lao động đều được giáo dục tốt, có đầy đủ các công cụ cần thiết và công nghệ phù hợp.",
+      "có mức trợ cấp thất nghiệp hào phóng.",
+      "đảm bảo một mức công bằng lớn hơn cho mọi người lao động."
+     ],
+     "answer": 1,
+     "explain": "Mức sống do năng suất quyết định, và năng suất tăng nhờ vốn nhân lực (giáo dục), tư bản (công cụ) và công nghệ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms20",
+     "q": "Súng và bơ được sử dụng để minh họa sự đánh đổi kinh điển trong xã hội giữa chi tiêu cho",
+     "options": [
+      "nhập khẩu và xuất khẩu.",
+      "hàng lâu bền và không lâu bền.",
+      "quốc phòng và hàng tiêu dùng.",
+      "khả năng thi hành luật và nông nghiệp."
+     ],
+     "answer": 2,
+     "explain": "“Súng” đại diện quốc phòng, “bơ” đại diện hàng tiêu dùng. Chi thêm cho cái này thì phải bớt cái kia.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms21",
+     "q": "Câu hỏi nào dưới đây không được các nhà kinh tế học vĩ mô quan tâm?",
+     "options": [
+      "Tại sao giá dầu lại tăng cao khi chiến tranh bùng nổ ở Trung Đông?",
+      "Tại sao thu nhập trung bình ở một số quốc gia lại cao trong khi ở một số quốc gia khác lại thấp?",
+      "Tại sao sản xuất và việc làm lại mở rộng trong một số năm trong khi lại thu hẹp trong những năm khác?",
+      "Tại sao giá cả lại tăng nhanh trong một số giai đoạn trong khi lại ổn định trong những giai đoạn khác?"
+     ],
+     "answer": 0,
+     "explain": "Bẫy quen thuộc của thầy: giá dầu là giá của một thị trường cụ thể, thuộc vi mô. Ba câu kia hỏi thu nhập, sản lượng, mức giá chung: vĩ mô.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms22",
+     "q": "Yếu tố chủ yếu quyết định đến mức sống của một quốc gia là",
+     "options": [
+      "khả năng của quốc gia đó trong việc tạo lợi thế cạnh tranh so với nước ngoài.",
+      "độ tuổi trung bình của lực lượng lao động ở quốc gia đó.",
+      "tổng cung tiền trong nền kinh tế.",
+      "khả năng của quốc gia đó trong việc sản xuất hàng hóa và dịch vụ."
+     ],
+     "answer": 3,
+     "explain": "Nguyên văn NL8: mức sống phụ thuộc vào khả năng sản xuất hàng hoá và dịch vụ (năng suất).",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms23",
+     "q": "Lý do nào dưới đây nói chung không được các nhà kinh tế học coi là lý do hợp lý cho việc chính phủ can thiệp vào thị trường?",
+     "options": [
+      "Để bảo vệ một ngành công nghiệp khỏi sự cạnh tranh từ nước ngoài.",
+      "Để khuyến khích sự công bằng.",
+      "Để khắc phục sự thất bại của thị trường.",
+      "Để bảo đảm quyền sở hữu."
+     ],
+     "answer": 0,
+     "explain": "NL7: chính phủ can thiệp vì hiệu quả (thất bại thị trường), công bằng và bảo vệ quyền sở hữu. Bảo hộ ngành trong nước không phải lý do chính đáng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms24",
+     "q": "“Bàn tay vô hình” hướng dẫn các hoạt động kinh tế thông qua",
+     "options": [
+      "sự điều tiết của chính phủ.",
+      "kế hoạch hóa tập trung.",
+      "giá cả.",
+      "quảng cáo."
+     ],
+     "answer": 2,
+     "explain": "NL6 (Adam Smith): giá cả là công cụ của bàn tay vô hình, phản ánh giá trị với xã hội và chi phí sản xuất.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1lms25",
+     "q": "Trong nền kinh tế thị trường, các hoạt động kinh tế được dẫn dắt chủ yếu bởi",
+     "options": [
+      "nhà lập kế hoạch trung ương.",
+      "chính phủ.",
+      "các công ty.",
+      "lợi ích cá nhân và giá cả."
+     ],
+     "answer": 3,
+     "explain": "Hộ và doanh nghiệp theo đuổi lợi ích riêng, còn giá cả điều phối họ. Kế hoạch trung ương là đặc trưng của kinh tế kế hoạch hoá tập trung.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm1tf1",
+     "q": "Các nhà kinh tế học cố gắng tiếp cận chủ đề của họ với tính khách quan của một nhà khoa học.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Họ xây dựng lý thuyết, thu thập và phân tích dữ liệu.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf2",
+     "q": "Các nhà kinh tế học xây dựng lý thuyết, thu thập dữ liệu và sau đó phân tích dữ liệu này để xác minh hoặc bác bỏ lý thuyết của họ.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đây là phương pháp khoa học.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf3",
+     "q": "Phương pháp khoa học là quá trình phát triển và kiểm tra lý thuyết một cách khách quan về cách thế giới vận hành.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Bản chất khoa học nằm ở phương pháp.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf4",
+     "q": "Trong khi phương pháp khoa học có thể áp dụng cho khoa học tự nhiên, nó không thể áp dụng cho nghiên cứu nền kinh tế của một quốc gia.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Phương pháp khoa học áp dụng được cho kinh tế.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf5",
+     "q": "Đối với các nhà kinh tế học, việc tiến hành thí nghiệm thường khó khăn và đôi khi không thể thực hiện được.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Không thể điều khiển chính sách của cả một quốc gia chỉ để lấy dữ liệu.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf6",
+     "q": "Các sự kiện lịch sử không có giá trị đối với các nhà kinh tế học.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Sự kiện lịch sử là thí nghiệm tự nhiên rất có giá trị.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf7",
+     "q": "Các giả định tốt giúp đơn giản hóa vấn đề mà không ảnh hưởng đáng kể đến kết quả.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Như giả định bi rơi trong chân không.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf8",
+     "q": "Giả định có thể giúp đơn giản hóa thế giới phức tạp và làm cho nó dễ hiểu hơn.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Ví dụ thế giới chỉ có 2 nước, 2 hàng hoá.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf9",
+     "q": "Các mô hình kinh tế chỉ có thể giúp chúng ta hiểu thực tế khi chúng bao gồm tất cả các chi tiết của nền kinh tế.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Mô hình có ích chính vì nó bỏ bớt chi tiết.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf10",
+     "q": "Sơ đồ chu chuyển kinh tế giải thích tổng quát cách nền kinh tế được tổ chức và cách các thành phần kinh tế tương tác với nhau.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đúng định nghĩa.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf11",
+     "q": "Mô hình chu chuyển kinh tế không còn được sử dụng vì nó không thể mô phỏng chính xác các tình huống thực tế.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Vẫn được dùng; sự đơn giản là giá trị của nó.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf12",
+     "q": "Trong sơ đồ chu chuyển kinh tế, doanh nghiệp sản xuất hàng hóa và dịch vụ bằng cách sử dụng các yếu tố sản xuất.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đúng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf13",
+     "q": "Trong sơ đồ chu chuyển kinh tế, doanh nghiệp sở hữu các yếu tố sản xuất và sử dụng chúng để sản xuất hàng hóa và dịch vụ.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Hộ gia đình sở hữu yếu tố sản xuất.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf14",
+     "q": "Trong sơ đồ chu chuyển kinh tế, hai loại thị trường mà hộ gia đình và doanh nghiệp tương tác là thị trường hàng hóa và dịch vụ và thị trường các yếu tố sản xuất.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đúng hai thị trường này.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf15",
+     "q": "Trong thị trường các yếu tố sản xuất trong sơ đồ chu chuyển kinh tế, hộ gia đình là người mua và doanh nghiệp là người bán.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Ngược lại: hộ bán, doanh nghiệp mua.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf16",
+     "q": "Trong sơ đồ chu chuyển kinh tế, một vòng cung thể hiện dòng chảy của hàng hóa và dịch vụ, còn vòng cung kia thể hiện dòng chảy của các yếu tố sản xuất.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Vòng trong là hàng hoá và yếu tố, vòng ngoài là tiền.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf17",
+     "q": "Đường giới hạn khả năng sản xuất là một đồ thị thể hiện các tổ hợp đầu ra khác nhau mà nền kinh tế có thể sản xuất với các yếu tố sản xuất và công nghệ sẵn có.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đúng định nghĩa.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf18",
+     "q": "Các điểm nằm bên trong đường giới hạn khả năng sản xuất thể hiện mức sản xuất khả thi.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Khả thi nhưng không hiệu quả.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf19",
+     "q": "Các điểm trên đường giới hạn khả năng sản xuất thể hiện mức sản xuất hiệu quả.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đúng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf20",
+     "q": "Một kết quả được coi là hiệu quả nếu nền kinh tế bảo tồn lượng tài nguyên khan hiếm nhiều nhất có thể trong khi vẫn đáp ứng nhu cầu cơ bản của xã hội.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Hiệu quả là thu được nhiều nhất từ nguồn lực, không phải tiết kiệm tài nguyên.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf21",
+     "q": "Nếu một nền kinh tế có thể sản xuất thêm một loại hàng hóa mà không cần giảm sản xuất hàng hóa khác, thì điểm sản xuất hiện tại của nền kinh tế là không hiệu quả.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Điểm đó nằm trong PPF.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf22",
+     "q": "Tác động của việc chính phủ liên bang vay nợ sẽ được nghiên cứu bởi một nhà kinh tế vi mô hơn là một nhà kinh tế vĩ mô.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Vay nợ chính phủ là chủ đề vĩ mô.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf23",
+     "q": "Một nhà kinh tế vĩ mô, hơn là một nhà kinh tế vi mô, sẽ nghiên cứu tác động của việc hai công ty hợp nhất trên thị trường.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Sáp nhập là chủ đề vi mô.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf24",
+     "q": "Các nhà kinh tế hành động như nhà khoa học đưa ra các tuyên bố thực chứng, trong khi họ hành động như cố vấn chính sách thì đưa ra các tuyên bố chuẩn tắc.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đúng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf25",
+     "q": "Tuyên bố chuẩn tắc mô tả thế giới như nó đang tồn tại, trong khi tuyên bố thực chứng đưa ra đề xuất thế giới nên như thế nào.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Định nghĩa bị đảo ngược.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf26",
+     "q": "Tuyên bố thực chứng có thể được đánh giá bằng dữ liệu, nhưng tuyên bố chuẩn tắc thì không.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Chuẩn tắc cần cả giá trị.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf27",
+     "q": "“Luật lương tối thiểu gây ra thất nghiệp” là một tuyên bố chuẩn tắc, trong khi “lương tối thiểu nên cao hơn” là một tuyên bố thực chứng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Đảo ngược.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf28",
+     "q": "“Nếu các yếu tố khác không đổi, tăng cung dẫn đến giảm giá” là một tuyên bố chuẩn tắc, không phải tuyên bố thực chứng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Đây là thực chứng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm1tf29",
+     "q": "Đánh giá các tuyên bố chuẩn tắc liên quan đến cả giá trị và thực tế.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đúng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Dữ liệu kinh tế vĩ mô: GDP và CPI",
+   "questions": [
+    {
+     "id": "vm2q1",
+     "q": "Giao dịch nào được tính vào GDP Việt Nam năm nay?",
+     "options": [
+      "Mua 100 cổ phiếu Vinamilk",
+      "Mua lại xe máy cũ",
+      "Phí môi giới chứng khoán",
+      "Trợ cấp thất nghiệp"
+     ],
+     "answer": 2,
+     "explain": "Phí môi giới là dịch vụ mới.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q2",
+     "q": "C = 5.000, I = 1.000, G = 900, X = 100, M = 200. GDP bằng:",
+     "options": [
+      "6.900",
+      "7.100",
+      "6.800",
+      "6.700"
+     ],
+     "answer": 2,
+     "explain": "5.000 + 1.000 + 900 + (100 − 200) = 6.800.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q3",
+     "q": "Y = 8.800, C = 5.300, I = 2.000, G = 1.800, M = 500. Xuất khẩu X bằng:",
+     "options": [
+      "−300",
+      "200",
+      "500",
+      "800"
+     ],
+     "answer": 1,
+     "explain": "NX = −300, X = NX + M = 200.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q4",
+     "q": "Hộ mua TV nhập từ Hàn Quốc giá 10 triệu. GDP Việt Nam:",
+     "options": [
+      "Tăng 10 triệu",
+      "Giảm 10 triệu",
+      "Không đổi: C +10, NX −10",
+      "Tăng 20 triệu"
+     ],
+     "answer": 2,
+     "explain": "Nhập khẩu bù trừ.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q5",
+     "q": "Năm N sản xuất 1.000 bộ bàn ghế, bán 800. Năm N+1 bán 200 bộ từ kho. GDP năm N+1 từ 200 bộ này:",
+     "options": [
+      "Tăng 200",
+      "Không đổi",
+      "Giảm 200",
+      "Tăng 1.000"
+     ],
+     "answer": 1,
+     "explain": "C +200, I tồn kho −200.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q6",
+     "q": "Kỹ sư Hàn Quốc làm việc tại Hà Nội. Thu nhập của anh ấy:",
+     "options": [
+      "Vào GDP và GNP Việt Nam",
+      "Vào GDP, không vào GNP Việt Nam",
+      "Vào GNP, không vào GDP Việt Nam",
+      "Không vào cả hai"
+     ],
+     "answer": 1,
+     "explain": "GDP theo lãnh thổ, GNP theo người cư trú.",
+     "level": 2,
+     "src": "Quiz",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2q7",
+     "q": "GDP = 900, thu nhập yếu tố từ nước ngoài về = 80, trả ra nước ngoài = 110. GNP bằng:",
+     "options": [
+      "1.090",
+      "930",
+      "870",
+      "900"
+     ],
+     "answer": 2,
+     "explain": "900 + 80 − 110.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q8",
+     "q": "GDP danh nghĩa 1.680, GDP thực 1.400. Chỉ số giảm phát và mức tăng giá so với năm gốc:",
+     "options": [
+      "120; giá tăng 120%",
+      "120; giá tăng 20%",
+      "83; giá giảm 17%",
+      "280; giá tăng 180%"
+     ],
+     "answer": 1,
+     "explain": "1.680/1.400 × 100 = 120.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q9",
+     "q": "GDP danh nghĩa 18, deflator 120. GDP thực bằng:",
+     "options": [
+      "21,6",
+      "15",
+      "18",
+      "12"
+     ],
+     "answer": 1,
+     "explain": "18 ÷ 120 × 100 = 15.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q10",
+     "q": "Hộ gia đình mua căn nhà mới xây được tính vào:",
+     "options": [
+      "C",
+      "I",
+      "G",
+      "Không tính"
+     ],
+     "answer": 1,
+     "explain": "Nhà ở mới là đầu tư.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q11",
+     "q": "CPI tăng từ 150 lên 165. Tỷ lệ lạm phát là:",
+     "options": [
+      "15%",
+      "10%",
+      "9,1%",
+      "165%"
+     ],
+     "answer": 1,
+     "explain": "15 ÷ 150.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q12",
+     "q": "CPI năm 2023 = 92, lạm phát 13%. CPI năm 2022 xấp xỉ:",
+     "options": [
+      "79",
+      "81,4",
+      "104",
+      "105"
+     ],
+     "answer": 1,
+     "explain": "92 ÷ 1,13.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q13",
+     "q": "Lương 500.000đ năm 1990; CPI 1990 = 50, CPI 2024 = 150. Theo giá 2024 tương đương:",
+     "options": [
+      "166.667đ",
+      "1.000.000đ",
+      "1.500.000đ",
+      "7.500.000đ"
+     ],
+     "answer": 2,
+     "explain": "500.000 × 150 ÷ 50.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q14",
+     "q": "Lãi suất tiền gửi 6%, lạm phát 8%. Lãi suất thực xấp xỉ:",
+     "options": [
+      "14%",
+      "2%",
+      "−2%",
+      "0,75%"
+     ],
+     "answer": 2,
+     "explain": "6 − 8 = −2.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2q15",
+     "q": "Giá máy cày sản xuất trong nước tăng sẽ thể hiện ở:",
+     "options": [
+      "Chỉ CPI",
+      "Chỉ GDP deflator",
+      "Cả hai",
+      "Không chỉ số nào"
+     ],
+     "answer": 1,
+     "explain": "Không thuộc giỏ tiêu dùng.",
+     "level": 2,
+     "src": "Quiz",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2q16",
+     "q": "Giá xăng nhập khẩu tăng sẽ thể hiện ở:",
+     "options": [
+      "Chỉ CPI",
+      "Chỉ GDP deflator",
+      "Cả hai",
+      "Không chỉ số nào"
+     ],
+     "answer": 0,
+     "explain": "Hàng nhập khẩu không có trong deflator.",
+     "level": 2,
+     "src": "Quiz",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2q17",
+     "q": "GDP thực tăng 12%, dân số tăng 5%. GDP thực/người tăng khoảng:",
+     "options": [
+      "17%",
+      "12%",
+      "6,7%",
+      "2,4%"
+     ],
+     "answer": 2,
+     "explain": "1,12 ÷ 1,05 − 1 ≈ 6,7%.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm2lms1",
+     "q": "GDP đo lường điều gì?",
+     "options": [
+      "Giá trị tài sản ròng của các hộ gia đình.",
+      "Cả tổng thu nhập và tổng chi tiêu nói trên.",
+      "Tổng thu nhập của mọi người trong nền kinh tế.",
+      "Tổng chi tiêu về hàng hóa và dịch vụ trong nền kinh tế."
+     ],
+     "answer": 1,
+     "explain": "Tổng thu nhập bằng tổng chi tiêu vì mỗi giao dịch có một người mua và một người bán, nên GDP đo được cả hai. Giá trị tài sản ròng là của cải tích luỹ, không phải sản lượng trong kỳ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms2",
+     "q": "Nếu CPI của năm nay là 125 và năm trước là 120 thì",
+     "options": [
+      "chi phí của giỏ hàng hóa và dịch vụ tính CPI tăng 4,2% trong năm nay.",
+      "mức giá cả tăng 4,2% trong năm nay.",
+      "Tất cả các câu trên đều đúng.",
+      "tỷ lệ lạm phát là 4,2% trong năm nay."
+     ],
+     "answer": 2,
+     "explain": "π = (125 − 120) ÷ 120 ≈ 4,2%. Lạm phát theo CPI chính là mức tăng chi phí của giỏ hàng, tức mức giá tăng 4,2%. Cả ba cách nói đều đúng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms3",
+     "q": "Một quốc gia có GDP danh nghĩa là 200 tỷ USD vào năm 2023 và 180 tỷ USD vào năm 2022. Hệ số giảm phát GDP (GDP deflator) năm 2023 là 125 và năm 2022 là 105. So sánh năm 2023 với năm 2022,",
+     "options": [
+      "cả sản lượng thực và mức giá đều tăng.",
+      "cả sản lượng thực và mức giá đều giảm.",
+      "sản lượng thực giảm và mức giá tăng.",
+      "sản lượng thực tăng và mức giá giảm."
+     ],
+     "answer": 2,
+     "explain": "GDP thực = danh nghĩa ÷ deflator × 100: năm 2022 ≈ 171,4, năm 2023 = 160. Sản lượng thực giảm, còn deflator tăng từ 105 lên 125 nên mức giá tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms4",
+     "q": "Khi một người Mỹ mua một chai rượu vang được sản xuất ở Ý với giá 100 USD thì",
+     "options": [
+      "tiêu dùng của Mỹ không đổi, xuất khẩu ròng của Mỹ giảm 100 USD và GDP của Mỹ giảm 100 USD.",
+      "tiêu dùng của Mỹ không đổi, xuất khẩu ròng của Mỹ tăng 100 USD và GDP của Mỹ tăng 100 USD.",
+      "tiêu dùng của Mỹ tăng 100 USD, xuất khẩu ròng của Mỹ không đổi và GDP của Mỹ tăng 100 USD.",
+      "tiêu dùng của Mỹ tăng 100 USD, xuất khẩu ròng của Mỹ giảm 100 USD và GDP của Mỹ không đổi."
+     ],
+     "answer": 3,
+     "explain": "Chai rượu làm C tăng 100 USD nhưng là hàng nhập khẩu nên NX giảm 100 USD. Hai khoản triệt tiêu, GDP Mỹ không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms5",
+     "q": "GDP cộng nhiều loại sản phẩm khác nhau vào trong một thước đo giá trị duy nhất của các hoạt động kinh tế, bằng cách sử dụng giá cả được quyết định bởi",
+     "options": [
+      "các ngân hàng.",
+      "thị trường.",
+      "chính phủ.",
+      "các nhà kinh tế."
+     ],
+     "answer": 1,
+     "explain": "GDP cộng các hàng hoá khác nhau bằng giá thị trường, vì giá phản ánh số tiền người mua sẵn lòng trả.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms6",
+     "q": "Giả sử CPI năm 2022 là 140 và năm 2023 là 149,10. Tỷ lệ lạm phát năm 2023 là",
+     "options": [
+      "9,1%.",
+      "49,1%.",
+      "6,1%.",
+      "6,5%."
+     ],
+     "answer": 3,
+     "explain": "π = (149,10 − 140) ÷ 140 = 6,5%. Mẫu số là CPI năm trước.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms7",
+     "q": "Trong tài khoản thu nhập quốc gia, “Đầu tư” (I) đề cập đến việc mua sắm:",
+     "options": [
+      "Tiền tệ của các quốc gia khác.",
+      "Đất đai để chờ tăng giá.",
+      "Tư bản mới (máy móc, thiết bị, công trình xây dựng) và hàng tồn kho.",
+      "Cổ phiếu và trái phiếu trên thị trường chứng khoán."
+     ],
+     "answer": 2,
+     "explain": "I gồm tư bản mới (máy móc, nhà xưởng, nhà ở mới) và tăng tồn kho. Cổ phiếu, đất chờ tăng giá, ngoại tệ chỉ là chuyển quyền sở hữu tài sản.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms8",
+     "q": "Thành phần \"Chi tiêu của chính phủ\" (G) trong tính toán GDP bao gồm khoản nào sau đây?",
+     "options": [
+      "Chi trả lương cho giáo viên trường công lập.",
+      "Tiền chính phủ trả nợ nước ngoài.",
+      "Trợ cấp thất nghiệp cho người lao động.",
+      "Tiền chi trả lương hưu cho người cao tuổi."
+     ],
+     "answer": 0,
+     "explain": "Lương giáo viên công là chính phủ mua dịch vụ nên vào G. Trợ cấp, lương hưu, trả nợ là chuyển nhượng hoặc giao dịch tài chính, không vào G.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms9",
+     "q": "Điều nào sau đây được tính vào GDP của Mỹ?",
+     "options": [
+      "giá trị của những hàng hóa và dịch vụ bất hợp pháp.",
+      "giá trị của ô tô và xe tải được sản xuất ở nước ngoài và bán ở Mỹ.",
+      "Không điều nào ở trên được tính vào GDP của Mỹ.",
+      "giá trị của những sản phẩm được sản xuất và tiêu thụ tại gia đình như rau trồng ở vườn nhà."
+     ],
+     "answer": 2,
+     "explain": "GDP chỉ tính hàng hoá, dịch vụ hợp pháp bán trên thị trường và sản xuất trong nước. Xe nhập khẩu không tính, hàng bất hợp pháp và rau tự trồng cũng không.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms10",
+     "q": "Phát biểu nào dưới đây là đúng?",
+     "options": [
+      "GDP danh nghĩa luôn đánh giá thấp giá trị sản lượng, ngược lại GDP thực luôn đánh giá cao giá trị sản lượng.",
+      "GDP danh nghĩa đo lường giá trị sản xuất ở mức giá hiện hành, ngược lại GDP thực đo lường giá trị sản xuất ở mức giá cố định.",
+      "GDP danh nghĩa đo lường giá trị sản xuất ở mức giá cố định, ngược lại GDP thực đo lường giá trị sản xuất ở mức giá hiện hành.",
+      "GDP danh nghĩa đo lường giá trị sản xuất ở mức giá thị trường, ngược lại GDP thực đo lường giá trị sản xuất ở mức chi phí nguồn lực được sử dụng trong quá trình sản xuất."
+     ],
+     "answer": 1,
+     "explain": "GDP danh nghĩa tính theo giá năm hiện hành, GDP thực tính theo giá cố định của năm gốc để loại bỏ ảnh hưởng của giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms11",
+     "q": "Giả sử CPI năm 2022 là 120 và năm 2023 là 127,2. Tỷ lệ lạm phát năm 2023 là",
+     "options": [
+      "27,2%.",
+      "7,2%.",
+      "6,0%.",
+      "5,7%."
+     ],
+     "answer": 2,
+     "explain": "π = (127,2 − 120) ÷ 120 = 6%. Đừng lấy 127,2 − 120 = 7,2 điểm làm phần trăm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms12",
+     "q": "Một công ty của Ý vận hành một nhà hàng pasta ở Mỹ. Giá trị sản lượng được sản xuất bởi nhà hàng pasta này được bao gồm trong",
+     "options": [
+      "GNP của Mỹ và GNP của Ý.",
+      "GDP của Mỹ và GDP của Ý.",
+      "GDP của Mỹ và GNP của Ý.",
+      "GNP của Mỹ và GDP của Ý."
+     ],
+     "answer": 2,
+     "explain": "Nhà hàng nằm trên đất Mỹ nên vào GDP Mỹ; chủ sở hữu là công ty Ý nên vào GNP Ý.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms13",
+     "q": "Sự tăng lên của giá rượu whisky được sản xuất ở Scotland mà người Mỹ thường mua sẽ",
+     "options": [
+      "không được phản ánh trong cả chỉ số giảm phát (GDP deflator) của Mỹ và chỉ số giá tiêu dùng (CPI) của Mỹ.",
+      "được phản ánh trong cả chỉ số giảm phát (GDP deflator) của Mỹ và chỉ số giá tiêu dùng (CPI) của Mỹ.",
+      "được phản ánh trong chỉ số giảm phát (GDP deflator) của Mỹ nhưng không được phản ánh trong chỉ số giá tiêu dùng (CPI) của Mỹ.",
+      "không được phản ánh trong chỉ số giảm phát (GDP deflator) của Mỹ nhưng được phản ánh trong chỉ số giá tiêu dùng (CPI) của Mỹ."
+     ],
+     "answer": 3,
+     "explain": "Whisky Scotland không sản xuất ở Mỹ nên không vào deflator Mỹ, nhưng nằm trong giỏ hàng người tiêu dùng Mỹ mua nên vào CPI.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms14",
+     "q": "Chỉ số giá tiêu dùng (CPI) được sử dụng rộng rãi hơn hệ số giảm phát GDP (GDP deflator) như một thước đo của lạm phát vì",
+     "options": [
+      "GDP deflator không thể được sử dụng để đo lường lạm phát.",
+      "CPI dễ đo lường hơn.",
+      "CPI thường được tính toán hơn GDP deflator.",
+      "CPI phản ánh tốt hơn sự thay đổi của giá cả của hàng hóa và dịch vụ được mua bởi người tiêu dùng."
+     ],
+     "answer": 3,
+     "explain": "CPI dùng giỏ hàng người tiêu dùng thật sự mua, nên phản ánh chi phí sinh hoạt sát hơn deflator.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms15",
+     "q": "Giả sử 25 năm trước đây, một quốc gia có GDP danh nghĩa là 1.000 USD, hệ số giảm phát GDP (GDP deflator) là 200 và dân số là 100. Hiện nay, quốc gia đó có GDP danh nghĩa là 3.000 USD, chỉ số giảm phát (GDP deflator) là 400 và dân số là 150. Điều gì đã xảy ra với GDP thực bình quân đầu người?",
+     "options": [
+      "GDP thực bình quân đầu người không đổi.",
+      "GDP thực bình quân đầu người tăng, nhưng ít hơn gấp đôi.",
+      "GDP thực bình quân đầu người giảm.",
+      "GDP thực bình quân đầu người tăng hơn gấp đôi."
+     ],
+     "answer": 0,
+     "explain": "GDP thực: trước 1.000 ÷ 200 × 100 = 500, chia 100 người = 5; nay 3.000 ÷ 400 × 100 = 750, chia 150 người = 5. Không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms16",
+     "q": "Hàng hóa được đưa vào hàng tồn kho mà không được bán trong kỳ hiện tại sẽ",
+     "options": [
+      "được tính vào GDP ở kỳ hiện tại như khoản mục đầu tư hàng tồn kho.",
+      "được tính vào GDP ở kỳ hiện tại chỉ khi doanh nghiệp sản xuất và bán nó cho doanh nghiệp khác.",
+      "được tính vào GDP ở kỳ hiện tại như hàng tiêu dùng.",
+      "được tính như hàng trung gian và không được tính vào GDP ở kỳ hiện tại."
+     ],
+     "answer": 0,
+     "explain": "Hàng sản xuất trong kỳ mà chưa bán được tính vào GDP kỳ đó dưới dạng đầu tư tồn kho, vì GDP đo sản xuất chứ không đo bán hàng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms17",
+     "q": "Nền kinh tế A có GDP thực năm 2023 là 5 nghìn tỷ USD và hệ số giảm phát GDP (GDP deflator) là 200. Vậy GDP danh nghĩa của nền kinh tế A là",
+     "options": [
+      "2,5 nghìn tỷ USD.",
+      "10 nghìn tỷ USD.",
+      "40 nghìn tỷ USD.",
+      "100 nghìn tỷ USD."
+     ],
+     "answer": 1,
+     "explain": "GDP danh nghĩa = GDP thực × deflator ÷ 100 = 5 × 200 ÷ 100 = 10 nghìn tỷ USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms18",
+     "q": "Giao dịch nào sau đây KHÔNG làm thay đổi GDP của Việt Nam trong năm nay?",
+     "options": [
+      "Bạn cắt tóc tại một tiệm salon ở TP.HCM với giá 200.000 VNĐ.",
+      "Một công ty du lịch bán tour cho khách quốc tế đến thăm Vịnh Hạ Long.",
+      "Bạn mua một chiếc máy tính xách tay cũ sản xuất cách đây 3 năm với giá 10 triệu đồng từ một người bạn.",
+      "Chính phủ xây dựng một con đường cao tốc mới trị giá 1.000 tỷ đồng."
+     ],
+     "answer": 2,
+     "explain": "Máy tính cũ đã được tính vào GDP năm sản xuất. Bán lại chỉ là chuyển quyền sở hữu, không tạo sản phẩm mới.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms19",
+     "q": "Một trang trại ở Thái Bình mua một chiếc máy kéo được sản xuất bởi một công ty của Nhật đóng tại Hà Nội. Điều này làm",
+     "options": [
+      "đầu tư và GDP của Việt Nam tăng nhưng GDP của Nhật không thay đổi.",
+      "đầu tư và GDP của Việt Nam, GDP của Nhật đều không bị tác động vì chiếc máy kéo là hàng trung gian.",
+      "đầu tư của Việt Nam và GDP của Nhật tăng nhưng GDP của Việt Nam không thay đổi.",
+      "đầu tư và GDP của Việt Nam, GDP của Nhật đều tăng."
+     ],
+     "answer": 0,
+     "explain": "Máy kéo sản xuất ở Hà Nội nên vào GDP Việt Nam, không vào GDP Nhật (GDP theo lãnh thổ). Trang trại mua tư bản mới nên I tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms20",
+     "q": "Khi các nhà kinh tế đề cập tới “hàng hóa vô hình” (intangible items) thì họ đang muốn chỉ các hàng hóa như",
+     "options": [
+      "hàng hóa bất hợp pháp, giá trị của chúng không được bao gồm trong GDP.",
+      "hàng hóa bất hợp pháp, giá trị của chúng được bao gồm trong GDP.",
+      "dịch vụ tư vấn và chữa răng, giá trị của chúng được bao gồm trong GDP.",
+      "dịch vụ tư vấn và chữa răng, giá trị của chúng không được bao gồm trong GDP."
+     ],
+     "answer": 2,
+     "explain": "Hàng vô hình là dịch vụ như tư vấn, chữa răng. Dịch vụ bán trên thị trường được tính vào GDP.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms21",
+     "q": "Chi tiêu của hộ gia đình cho giáo dục được tính vào thành tố nào của GDP?",
+     "options": [
+      "Tiêu dùng hàng lâu bền.",
+      "Đầu tư.",
+      "Tiêu dùng dịch vụ.",
+      "Tiêu dùng hàng không lâu bền."
+     ],
+     "answer": 2,
+     "explain": "Hộ gia đình trả tiền học là mua dịch vụ, nên thuộc tiêu dùng dịch vụ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms22",
+     "q": "Nếu GDP danh nghĩa là 8 nghìn tỷ USD và GDP thực là 10 ngàn tỷ USD thì hệ số giảm phát GDP (GDP deflator) là",
+     "options": [
+      "125 và điều này cho thấy mức giá đã tăng 125% so với năm gốc.",
+      "80 và điều này cho thấy mức giá đã giảm 20% so với năm gốc.",
+      "80 và điều này cho thấy mức giá đã tăng 80% so với năm gốc.",
+      "125 và điều này cho thấy mức giá đã tăng 25% so với năm gốc."
+     ],
+     "answer": 1,
+     "explain": "Deflator = 8 ÷ 10 × 100 = 80, tức giá thấp hơn năm gốc 20%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms23",
+     "q": "Quả nho",
+     "options": [
+      "được tính như hàng hóa trung gian khi nó được sử dụng để sản xuất hàng hóa khác hoặc tiêu dùng.",
+      "được tính như hàng hóa trung gian chỉ khi nó được sử dụng để sản xuất ra hàng hóa khác.",
+      "được tính như hàng hóa trung gian chỉ khi nó được tiêu dùng.",
+      "luôn được tính như hàng hóa trung gian."
+     ],
+     "answer": 1,
+     "explain": "Nho là hàng trung gian khi dùng để làm ra hàng khác (rượu). Nho ăn ngay là hàng cuối cùng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms24",
+     "q": "Anna, một công dân Mỹ chỉ làm việc ở Đức. Giá trị sản phẩm của cô làm ra ở Đức sẽ",
+     "options": [
+      "được tính vào GDP của Mỹ nhưng không được tính vào GDP của Đức.",
+      "được tính vào GDP của cả Đức và Mỹ.",
+      "được tính vào GDP của Đức nhưng không được tính vào GDP của Mỹ.",
+      "không được tính vào GDP của cả Đức và Mỹ."
+     ],
+     "answer": 2,
+     "explain": "GDP tính theo lãnh thổ: Anna làm ở Đức nên vào GDP Đức, không vào GDP Mỹ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms25",
+     "q": "Trong nền kinh tế A, GDP danh nghĩa là 18 tỷ USD và hệ số giảm phát GDP (GDP deflator) là 120. GDP thực của nền kinh tế A là bao nhiêu?",
+     "options": [
+      "38 tỷ USD.",
+      "21,6 tỷ USD.",
+      "6,7 tỷ USD.",
+      "15 tỷ USD."
+     ],
+     "answer": 3,
+     "explain": "GDP thực = 18 ÷ 120 × 100 = 15 tỷ USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms26",
+     "q": "Giả sử chính phủ loại bỏ mọi qui định về bảo vệ môi trường và do đó, việc sản xuất hàng hóa và dịch vụ sẽ tăng lên nhưng sẽ có thêm rất nhiều ô nhiễm. Nếu điều đó xảy ra thì phát biểu nào dưới đây là đúng?",
+     "options": [
+      "GDP chắc chắn sẽ giảm xuống bởi vì GDP đã bao gồm chất lượng môi trường.",
+      "GDP có thể tăng hoặc giảm bởi vì GDP đã loại bỏ chất lượng môi trường.",
+      "GDP chắc chắn sẽ tăng lên bởi vì GDP đã loại bỏ chất lượng môi trường.",
+      "GDP chắc chắn sẽ tăng lên dù rằng GDP đã bao gồm chất lượng môi trường."
+     ],
+     "answer": 2,
+     "explain": "GDP không trừ thiệt hại môi trường. Bỏ quy định làm sản xuất tăng nên GDP chắc chắn tăng, dù phúc lợi có thể giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms27",
+     "q": "Điều nào sau đây không được tính vào GDP của Mỹ?",
+     "options": [
+      "thu nhập của một người từ tiền cho thuê nhà.",
+      "những dịch vụ được cung cấp bởi luật sư và người tạo mẫu tóc.",
+      "việc tự lau dọn và sửa chữa nhà của mình.",
+      "việc sản xuất của một công dân nước ngoài sống trên lãnh thổ Mỹ."
+     ],
+     "answer": 2,
+     "explain": "Tự dọn, tự sửa nhà không qua thị trường nên không tính. Tiền thuê nhà, dịch vụ luật sư, sản xuất của người nước ngoài trên đất Mỹ đều được tính.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms28",
+     "q": "Nếu lãi suất danh nghĩa là 5% và tỷ lệ lạm phát là 2%, thì lãi suất thực gần đúng nhất là bao nhiêu?",
+     "options": [
+      "7%.",
+      "3%.",
+      "5%.",
+      "2%."
+     ],
+     "answer": 1,
+     "explain": "Lãi suất thực ≈ danh nghĩa − lạm phát = 5% − 2% = 3%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms29",
+     "q": "Khi nói về sự tăng trưởng của nền kinh tế, các nhà kinh tế đo lường sự tăng trưởng đó bằng",
+     "options": [
+      "phần trăm thay đổi của GDP thực từ giai đoạn này sang giai đoạn khác.",
+      "sự thay đổi trong con số tuyệt đối của GDP danh nghĩa từ giai đoạn này sang giai đoạn khác.",
+      "phần trăm thay đổi của GDP danh nghĩa từ giai đoạn này sang giai đoạn khác.",
+      "sự thay đổi trong con số tuyệt đối của GDP thực từ giai đoạn này sang giai đoạn khác."
+     ],
+     "answer": 0,
+     "explain": "Tăng trưởng là phần trăm thay đổi của GDP thực, vì GDP danh nghĩa còn lẫn tác động của giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms30",
+     "q": "Một người thợ làm bánh mua 50.000đ bột mì để làm ra những chiếc bánh mì và bán chúng với tổng giá 150.000đ. Giao dịch này đóng góp tổng cộng bao nhiêu vào GDP?",
+     "options": [
+      "50.000đ.",
+      "100.000đ.",
+      "150.000đ.",
+      "200.000đ."
+     ],
+     "answer": 2,
+     "explain": "Bột mì là hàng trung gian. Chỉ tính hàng cuối cùng là bánh mì 150.000đ, cũng bằng tổng giá trị gia tăng 50.000 + 100.000.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms31",
+     "q": "Một nền kinh tế A trong năm 2023 có tiêu dùng là 5.000, xuất khẩu là 100, chi tiêu của chính phủ là 900, nhập khẩu là 200 và đầu tư là 1.000. Như vậy, GDP năm 2023 của nền kinh tế A là bao nhiêu?",
+     "options": [
+      "7.200.",
+      "6.700.",
+      "7.000.",
+      "6.800."
+     ],
+     "answer": 3,
+     "explain": "Y = C + I + G + X − M = 5.000 + 1.000 + 900 + 100 − 200 = 6.800.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms32",
+     "q": "Giả sử CPI là 110 vào năm 2021, 120 vào năm 2022 và 125 vào năm 2023. Phát biểu nào dưới đây là đúng?",
+     "options": [
+      "Tỷ lệ lạm phát năm 2023 cao hơn tỷ lệ lạm phát năm 2022.",
+      "Nền kinh tế trải qua lạm phát dương vào năm 2022 và năm 2023.",
+      "Tỷ lệ lạm phát là dương vào năm 2022 và âm vào năm 2023.",
+      "Tất cả các câu trên đều đúng."
+     ],
+     "answer": 1,
+     "explain": "π 2022 = (120 − 110) ÷ 110 ≈ 9,1%; π 2023 = (125 − 120) ÷ 120 ≈ 4,2%. Cả hai năm lạm phát dương, nhưng năm 2023 thấp hơn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms33",
+     "q": "Điều nào sau đây làm GDP của Việt Nam năm 2020 tăng?",
+     "options": [
+      "Vào tháng 2/2020, Lan bán 1 chiếc xe Honda Accord cũ sản xuất từ năm 2010 cho Tuyết.",
+      "Vào tháng 2/2020, Lan mua 1 vé đi tham quan Thảo Cầm Viên.",
+      "Tất cả những điều trên đều làm tăng GDP.",
+      "Vào tháng 4/2020, gia đình Lan ăn rau cô tự trồng trong vườn nhà."
+     ],
+     "answer": 1,
+     "explain": "Vé Thảo Cầm Viên là dịch vụ sản xuất trong năm. Xe cũ đã tính năm 2010; rau tự trồng không qua thị trường.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms34",
+     "q": "Sự thay đổi chỉ số giá nào sau đây tạo ra tỷ lệ lạm phát cao nhất?",
+     "options": [
+      "Chỉ số giá tăng từ 100 lên 120.",
+      "Các mức trên có cùng tỷ lệ lạm phát.",
+      "Chỉ số giá tăng từ 80 lên 100.",
+      "Chỉ số giá tăng từ 150 lên 170."
+     ],
+     "answer": 2,
+     "explain": "80 lên 100 là tăng 25%; 100 lên 120 là 20%; 150 lên 170 khoảng 13,3%. Cùng tăng 20 điểm nhưng mẫu số nhỏ nhất cho tỷ lệ cao nhất.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms35",
+     "q": "Nếu chỉ số giá năm 2023 là 128,96 và tỷ lệ lạm phát năm 2023 (so với năm 2022) là 24% thì chỉ số giá năm 2022 là",
+     "options": [
+      "152,96.",
+      "104.",
+      "104,96.",
+      "159,91."
+     ],
+     "answer": 1,
+     "explain": "CPI năm trước = 128,96 ÷ 1,24 = 104.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms36",
+     "q": "Hệ số giảm phát GDP (GDP deflator) được tính bằng công thức nào?",
+     "options": [
+      "(GDP thực / GDP danh nghĩa) x 100",
+      "(GDP danh nghĩa - GDP thực) / 100",
+      "(Tốc độ tăng GDP / Tỷ lệ lạm phát) x 100",
+      "(GDP danh nghĩa / GDP thực) x 100"
+     ],
+     "answer": 3,
+     "explain": "Deflator = GDP danh nghĩa ÷ GDP thực × 100.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms37",
+     "q": "Khi chỉ số giá tiêu dùng (CPI) tăng lên, một hộ gia đình điển hình",
+     "options": [
+      "có thể bù đắp cho tác động tăng giá bằng việc tiết kiệm nhiều hơn.",
+      "thấy rằng mức sống không bị ảnh hưởng.",
+      "phải chi nhiều tiền hơn để giữ được mức sống như cũ.",
+      "có thể chi tiêu ít hơn để giữ mức sống như cũ."
+     ],
+     "answer": 2,
+     "explain": "CPI tăng nghĩa là cùng giỏ hàng đắt hơn, nên phải chi nhiều tiền hơn mới giữ được mức sống cũ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms38",
+     "q": "Một công ty sản xuất thép bán sản phẩm của nó trị giá 150 USD cho 1 công ty sản xuất xe đạp. Công ty sản xuất xe đạp sử dụng lượng thép đó để sản xuất xe đạp và bán cho người tiêu dùng với giá 250 USD. Cả 2 giao dịch này đã đóng góp",
+     "options": [
+      "150 USD vào GDP.",
+      "250 USD vào GDP.",
+      "trong khoảng giữa 250 USD và 400 USD vào GDP, tùy thuộc vào lợi nhuận kiếm được bởi công ty xe đạp khi nó bán chiếc xe.",
+      "400 USD vào GDP."
+     ],
+     "answer": 1,
+     "explain": "Thép là hàng trung gian, chỉ tính xe đạp 250 USD. Cộng cả 150 + 250 là tính trùng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms39",
+     "q": "Một giỏ hàng hóa và dịch vụ được lựa chọn để tính CPI và năm 2021 được chọn làm năm gốc. Giá của giỏ hàng là 50 USD vào năm 2017, 52 USD vào năm 2021 và 54,6 USD vào năm 2023. CPI năm 2023 là",
+     "options": [
+      "105,0.",
+      "95,2.",
+      "109,2.",
+      "91,6."
+     ],
+     "answer": 0,
+     "explain": "CPI 2023 = 54,6 ÷ 52 × 100 = 105, vì năm gốc là 2021 (giỏ 52 USD).",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms40",
+     "q": "Giả sử một xưởng sản xuất bàn ghế mộc tại Đồng Nai sản xuất được 1.000 bộ bàn ghế trong năm 2023 nhưng chỉ bán được 800 bộ, số còn lại cất vào kho. 200 bộ cất trong kho này sẽ:",
+     "options": [
+      "Không được tính vào GDP năm 2023 vì chưa được bán.",
+      "Được tính vào GDP năm 2023 dưới dạng đầu tư hàng tồn kho (I).",
+      "Được tính vào GDP năm 2024 khi chúng thực sự được bán ra.",
+      "Được tính vào GDP năm 2023 dưới dạng chi tiêu tiêu dùng (C)."
+     ],
+     "answer": 1,
+     "explain": "200 bộ sản xuất năm 2023 nên tính vào GDP 2023 dưới dạng đầu tư tồn kho (I).",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms41",
+     "q": "Trong một nền kinh tế, hàng hóa và dịch vụ được mua bởi",
+     "options": [
+      "hộ gia đình nhưng không phải doanh nghiệp hay chính phủ.",
+      "hộ gia đình, doanh nghiệp và chính phủ.",
+      "hộ gia đình và doanh nghiệp nhưng không phải chính phủ.",
+      "hộ gia đình và chính phủ nhưng không phải doanh nghiệp."
+     ],
+     "answer": 1,
+     "explain": "Cả hộ gia đình (C), doanh nghiệp (I) và chính phủ (G) đều mua hàng hoá, dịch vụ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms42",
+     "q": "Nếu một quốc gia có GDP danh nghĩa là 1.500 tỷ USD và hệ số giảm phát GDP (GDP deflator) GDP là 125, GDP thực là bao nhiêu?",
+     "options": [
+      "1.875 tỷ USD.",
+      "2.000 tỷ USD.",
+      "1.200 tỷ USD.",
+      "1.500 tỷ USD."
+     ],
+     "answer": 2,
+     "explain": "GDP thực = 1.500 ÷ 125 × 100 = 1.200 tỷ USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms43",
+     "q": "GDP bỏ sót các sản phẩm được sản xuất và tiêu thụ bất hợp pháp và các sản phẩm được sản xuất và tiêu thụ tại gia đình bởi vì",
+     "options": [
+      "những hàng hóa đó không được khai báo trong tờ khai thuế thu nhập.",
+      "việc đo lường chúng rất khó khăn.",
+      "chính phủ không muốn khuyến khích và tiêu dùng những hàng hóa đó.",
+      "chất lượng của những sản phẩm đó không đủ cao để đóng góp vào GDP."
+     ],
+     "answer": 1,
+     "explain": "Hàng bất hợp pháp và hàng tự làm không qua thị trường chính thức, không có giá ghi nhận nên rất khó đo.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms44",
+     "q": "Nếu chỉ số giá tiêu dùng (CPI) giảm từ 110 xuống 105, nền kinh tế đã trải qua giai đoạn",
+     "options": [
+      "Tăng trưởng kinh tế.",
+      "Lạm phát.",
+      "Suy thoái kinh tế.",
+      "Giảm phát."
+     ],
+     "answer": 3,
+     "explain": "CPI giảm nghĩa là mức giá chung giảm: giảm phát.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms45",
+     "q": "Tổng sản phẩm quốc nội (GDP) là giá trị thị trường của:",
+     "options": [
+      "Tất cả hàng hóa và dịch vụ được sản xuất ra trong phạm vi một lãnh thổ quốc gia trong một thời kỳ nhất định.",
+      "Tất cả hàng hóa trung gian và cuối cùng được sản xuất ra trong một thời kỳ nhất định.",
+      "Tất cả hàng hóa và dịch vụ cuối cùng được sản xuất ra trong phạm vi một lãnh thổ quốc gia trong một thời kỳ nhất định.",
+      "Tất cả hàng hóa và dịch vụ cuối cùng do công dân một nước sản xuất ra trong một thời kỳ nhất định."
+     ],
+     "answer": 2,
+     "explain": "Định nghĩa đủ bốn ý: giá trị thị trường, hàng cuối cùng, trong lãnh thổ quốc gia, trong một thời kỳ. Đáp án theo công dân là GNP.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms46",
+     "q": "Giá trị của hàng hóa được thêm vào hàng tồn kho của doanh nghiệp trong một năm nhất định được coi như",
+     "options": [
+      "đầu tư, vì GDP có mục đích đo lường giá trị sản lượng của nền kinh tế được sản xuất trong năm đó.",
+      "chi tiêu vào hàng lâu bền, vì hàng hóa không thể được đưa vào tồn kho trừ phi nó là hàng lâu bền.",
+      "tiết kiệm, vì hàng hóa đang được tiết kiệm cho tới khi nó được bán ở một thời điểm khác.",
+      "tiêu dùng, vì hàng hóa sẽ được bán cho người tiêu dùng vào một lúc khác."
+     ],
+     "answer": 0,
+     "explain": "Tăng tồn kho được coi là đầu tư, vì GDP đo sản lượng làm ra trong năm, kể cả hàng chưa bán.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms47",
+     "q": "Nếu một công dân Mỹ mua một chiếc tivi được sản xuất ở Hàn Quốc bởi một doanh nghiệp Hàn Quốc thì",
+     "options": [
+      "xuất khẩu ròng của Mỹ không bị ảnh hưởng và GDP của Mỹ giảm.",
+      "xuất khẩu ròng và GDP của Mỹ giảm.",
+      "xuất khẩu ròng và GDP của Mỹ không bị ảnh hưởng.",
+      "xuất khẩu ròng của Mỹ giảm và GDP của Mỹ không bị ảnh hưởng."
+     ],
+     "answer": 3,
+     "explain": "TV nhập khẩu: C tăng, NX giảm cùng một lượng, nên GDP Mỹ không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms48",
+     "q": "Việc một hộ gia đình Việt Nam mua một chiếc xe máy Honda mới được lắp ráp tại Vĩnh Phúc (Việt Nam) sẽ làm thay đổi các thành phần nào của GDP Việt Nam?",
+     "options": [
+      "C tăng, NX giảm.",
+      "I tăng và GDP tăng.",
+      "C tăng và GDP tăng.",
+      "C tăng, I giảm."
+     ],
+     "answer": 2,
+     "explain": "Xe lắp ráp trong nước, hộ gia đình mua dùng nên C tăng và GDP tăng. Không có nhập khẩu nên NX không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms49",
+     "q": "Phát biểu nào dưới đây là đúng?",
+     "options": [
+      "GDP danh nghĩa bằng GDP thực tại năm gốc.",
+      "GDP danh nghĩa luôn bằng GDP thực.",
+      "GDP danh nghĩa không bao giờ bằng GDP thực.",
+      "GDP danh nghĩa bằng GDP thực ở mọi năm, trừ năm gốc."
+     ],
+     "answer": 0,
+     "explain": "Ở năm gốc, giá dùng để tính GDP thực chính là giá hiện hành, nên hai con số bằng nhau.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms50",
+     "q": "Sau khủng bố 11/9/2001, chính phủ Mỹ tăng chi tiêu để bảo đảm an ninh ở các sân bay. Những khoản chi tiêu đó",
+     "options": [
+      "không được bao gồm trong GDP vì nó không biểu thị cho sản xuất.",
+      "bao gồm trong GDP vì chi tiêu của chính phủ cho hàng hóa và dịch vụ được tính trong GDP.",
+      "chỉ bao gồm trong GDP nếu chính phủ liên bang chứ không phải chính quyền bang hay địa phương trả cho khoản chi đó.",
+      "không được bao gồm trong GDP vì chính phủ thu thuế để thanh toán lại những khoản chi đó."
+     ],
+     "answer": 1,
+     "explain": "Chính phủ mua dịch vụ an ninh là G, được tính vào GDP, bất kể cấp chính quyền nào chi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms51",
+     "q": "Khi chỉ số giá tiêu dùng (CPI) giảm đi, một hộ gia đình điển hình",
+     "options": [
+      "phải chi nhiều tiền hơn để giữ được mức sống như cũ.",
+      "thấy rằng mức sống không bị ảnh hưởng.",
+      "có thể chi tiêu ít hơn để giữ mức sống như cũ.",
+      "có thể tiết kiệm ít hơn bởi vì họ không cần bù đắp cho tác động tăng giá."
+     ],
+     "answer": 2,
+     "explain": "CPI giảm nghĩa là giỏ hàng rẻ hơn, nên chi ít hơn vẫn giữ được mức sống cũ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms52",
+     "q": "Thanh toán chuyển nhượng (transfer payments) là khoản thanh toán được chi trả bởi",
+     "options": [
+      "Người nước ngoài, nhưng không phải để trao đổi lấy hàng hóa và dịch vụ được sản xuất trong nước.",
+      "Người tiêu dùng, nhưng không phải để trao đổi lấy hàng hóa hữu hình.",
+      "Chính phủ, nhưng không phải để trao đổi lấy hàng hóa và dịch vụ ngay lúc đó.",
+      "Doanh nghiệp, nhưng không phải để trao đổi lấy thiết bị máy móc."
+     ],
+     "answer": 2,
+     "explain": "Chuyển nhượng là khoản chính phủ chi mà không nhận lại hàng hoá, dịch vụ nào, như trợ cấp, lương hưu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms53",
+     "q": "GDP không phản ánh điều nào sau đây?",
+     "options": [
+      "Chất lượng môi trường.",
+      "Giá trị của sự nghỉ ngơi.",
+      "Giá trị của hàng hóa và dịch vụ được sản xuất và tiêu dùng trong gia đình.",
+      "Tất cả các câu trên đều đúng."
+     ],
+     "answer": 3,
+     "explain": "GDP bỏ sót cả ba: chất lượng môi trường, giá trị nghỉ ngơi, hàng tự làm trong gia đình.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms54",
+     "q": "Để tính GDP, giá thị trường được sử dụng để tính giá trị cuối cùng của hàng hóa và dịch vụ bởi vì",
+     "options": [
+      "Không có điều nào ở trên là đúng.",
+      "nếu giá thị trường không phù hợp với cách mà mọi người xác định giá trị sản phẩm thì chính phủ có thể ấn định giá trần hoặc giá sàn.",
+      "giá thị trường không thay đổi nhiều theo thời gian, do đó sẽ dễ dàng để so sánh giữa các năm.",
+      "giá thị trường phản ánh giá trị của hàng hóa và dịch vụ."
+     ],
+     "answer": 3,
+     "explain": "Giá thị trường phản ánh số tiền người ta sẵn lòng trả, tức giá trị của hàng hoá.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms55",
+     "q": "Công ty Toyota (Nhật Bản) có nhà máy sản xuất ô tô đặt tại Việt Nam. Lợi nhuận do nhà máy này tạo ra được tính vào:",
+     "options": [
+      "GDP của Việt Nam và GNP của Nhật Bản.",
+      "GDP của Việt Nam và GDP của Nhật Bản.",
+      "GNP của Việt Nam và GNP của Nhật Bản.",
+      "GNP của Việt Nam và GDP của Nhật Bản."
+     ],
+     "answer": 0,
+     "explain": "Nhà máy ở Việt Nam nên vào GDP Việt Nam; chủ sở hữu là Toyota nên lợi nhuận vào GNP Nhật.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms56",
+     "q": "Một công ty của Mỹ vận hành một cửa hàng bán đồ ăn nhanh ở Romania. Phát biểu nào dưới đây là đúng?",
+     "options": [
+      "Giá trị của hàng hóa và dịch vụ được sản xuất bởi cửa hàng đó được tính vào GDP của Romania, nhưng không được tính vào GDP của Mỹ.",
+      "Giá trị của hàng hóa và dịch vụ được sản xuất bởi cửa hàng đó được tính vào GDP của Mỹ, nhưng không được tính vào GDP của Romania.",
+      "Giá trị của hàng hóa và dịch vụ được sản xuất bởi cửa hàng đó được bao gồm trong cả GDP của Romania và Mỹ.",
+      "1/2 giá trị của hàng hóa và dịch vụ được sản xuất bởi cửa hàng đó được tính vào GDP của Romania, và 1/2 giá trị còn lại được tính vào GDP của Mỹ."
+     ],
+     "answer": 0,
+     "explain": "GDP theo lãnh thổ: cửa hàng ở Romania nên chỉ vào GDP Romania.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms57",
+     "q": "Thanh toán chuyển nhượng (transfer payments)",
+     "options": [
+      "là khoản tiền thanh toán chảy từ chính phủ sang hộ gia đình.",
+      "làm thay đổi thu nhập của hộ gia đình, nhưng không phản ánh hoạt động sản xuất của nền kinh tế.",
+      "Tất cả các câu trên đều đúng.",
+      "không được dùng để trao đổi lấy hàng hóa hay dịch vụ ngay lúc đó."
+     ],
+     "answer": 2,
+     "explain": "Chuyển nhượng đi từ chính phủ tới hộ, làm đổi thu nhập của hộ nhưng không đổi lấy hàng hoá, dịch vụ nào, nên không phản ánh sản xuất.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms58",
+     "q": "Năm 1990, lương của ông A là 500.000 VNĐ. CPI năm 1990 là 50, CPI năm 2024 là 150. Mức lương năm 1990 của ông A tương đương với sức mua bao nhiêu vào năm 2024?",
+     "options": [
+      "1.000.000 VNĐ.",
+      "750.000 VNĐ.",
+      "1.500.000 VNĐ.",
+      "2.000.000 VNĐ."
+     ],
+     "answer": 2,
+     "explain": "Quy đổi: 500.000 × 150 ÷ 50 = 1.500.000 VNĐ. Giá tăng gấp 3 nên con số quy đổi phải lớn hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms59",
+     "q": "Yếu tố nào sau đây không được tính vào GDP?",
+     "options": [
+      "Thu nhập từ việc bán cổ phiếu.",
+      "Chi tiêu của hộ gia đình cho thực phẩm.",
+      "Chi tiêu của chính phủ cho quốc phòng.",
+      "Đầu tư vào máy móc thiết bị."
+     ],
+     "answer": 0,
+     "explain": "Bán cổ phiếu là chuyển quyền sở hữu tài sản, không tạo sản phẩm mới.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms60",
+     "q": "Nếu chỉ số giá năm 2023 là 92 và tỷ lệ lạm phát năm 2023 (so với năm 2022) là 13% thì chỉ số giá năm 2022 là",
+     "options": [
+      "105.",
+      "81,4.",
+      "79.",
+      "103,96."
+     ],
+     "answer": 1,
+     "explain": "CPI năm trước = 92 ÷ 1,13 ≈ 81,4.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms61",
+     "q": "Nếu một người ở bang Iowa (Mỹ) nhận một khoản tiền trợ cấp trị giá 500 USD, sau đó anh ta sử dụng nó để mua một chiếc tivi sản xuất tại Nhật bởi một công ty Nhật với giá 480 USD và ăn một bữa ăn tối với giá 20 USD ở một nhà hàng của địa phương. Hoạt động này đóng góp bao nhiêu vào GDP của Mỹ",
+     "options": [
+      "1000 USD.",
+      "520 USD.",
+      "20 USD.",
+      "Không đổi."
+     ],
+     "answer": 2,
+     "explain": "Trợ cấp là chuyển nhượng, không tính. TV nhập khẩu: C +480, NX −480. Chỉ bữa tối 20 USD làm GDP Mỹ tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms62",
+     "q": "Theo phương pháp chi tiêu, các thành phần cấu thành nên GDP được xác định bao gồm:",
+     "options": [
+      "Tiền lương (W), Tiền thuê (R), Tiền lãi (i), Lợi nhuận (Pr).",
+      "Tiêu dùng (C), Đầu tư (I), Chi mua hàng hóa và dịch vụ của chính phủ (G), Xuất khẩu ròng (NX).",
+      "Tiêu dùng (C), Tiết kiệm (S), Chi mua hàng hóa và dịch vụ của chính phủ (G), Xuất khẩu ròng (NX).",
+      "Tiêu dùng (C), Đầu tư (I), Chi mua hàng hóa và dịch vụ của chính phủ (G), Xuất khẩu (X)."
+     ],
+     "answer": 1,
+     "explain": "Phương pháp chi tiêu: Y = C + I + G + NX. Lương, tiền thuê, lãi, lợi nhuận là phương pháp thu nhập.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms63",
+     "q": "Một trang trại điện gió ở Ninh Thuận mua một chiếc turbin điện gió từ một công ty của Thụy Điển đóng tại Bình Dương, sử dụng lao động tại Bình Dương. Điều đó làm",
+     "options": [
+      "GDP và GNP của Việt Nam tăng một lượng giống nhau.",
+      "đầu tư và GDP của Việt Nam tăng một lượng giống nhau nhưng GNP của Việt Nam tăng ít hơn.",
+      "đầu tư của Việt Nam tăng nhưng GDP và GNP của Việt Nam không bị ảnh hưởng.",
+      "đầu tư và GNP của Việt Nam tăng một lượng giống nhau nhưng GDP của Việt Nam tăng ít hơn."
+     ],
+     "answer": 1,
+     "explain": "Turbin sản xuất ở Bình Dương nên I và GDP Việt Nam tăng như nhau. Phần lợi nhuận thuộc công ty Thuỵ Điển nên GNP Việt Nam tăng ít hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms64",
+     "q": "Trong công thức Y = C + I + G + NX,",
+     "options": [
+      "mọi biến số trong phương trình này đều là số dương.",
+      "Tất cả các câu trên đều đúng.",
+      "Y là tổng chi tiêu của nền kinh tế.",
+      "C là chi tiêu của hộ gia đình cho dịch vụ và hàng lâu bền."
+     ],
+     "answer": 2,
+     "explain": "Y là tổng chi tiêu, cũng là GDP. NX có thể âm; C gồm cả hàng không lâu bền.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms65",
+     "q": "Điều nào sau đây không được tính vào GDP của Việt Nam?",
+     "options": [
+      "1 lít mật ong rừng Cà Mau được bán trên thị trường.",
+      "Tất cả những điều trên đều được tính vào GDP của Việt Nam.",
+      "dịch vụ đào tạo của trường Đại học Ngân hàng TP. Hồ Chí Minh.",
+      "1 két bia Sài Gòn được bán trên thị trường."
+     ],
+     "answer": 1,
+     "explain": "Mật ong, bia bán trên thị trường và dịch vụ đào tạo của trường đều là sản phẩm cuối cùng sản xuất trong nước, nên đều được tính.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms66",
+     "q": "Một nền kinh tế A trong năm 2023 có tiêu dùng là 5.300, GDP là 8.800, chi tiêu của chính phủ là 1.800, nhập khẩu là 500 và đầu tư là 2.000. Như vậy, xuất khẩu năm 2023 của nền kinh tế A là bao nhiêu?",
+     "options": [
+      "-300",
+      "-800",
+      "300",
+      "200"
+     ],
+     "answer": 3,
+     "explain": "NX = 8.800 − 5.300 − 2.000 − 1.800 = −300. X = NX + M = −300 + 500 = 200. Đề hỏi X, không hỏi NX.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms67",
+     "q": "Trong sơ đồ chu chuyển (circular-flow diagram) đơn giản của nền kinh tế, tổng thu nhập và tổng chi tiêu",
+     "options": [
+      "luôn bằng nhau vì mọi giao dịch phải có người mua và người bán.",
+      "không bao giờ bằng nhau vì tổng chi tiêu luôn lớn hơn tổng thu nhập.",
+      "đôi khi bằng nhau vì sự thay đổi trong tỷ lệ thất nghiệp của nền kinh tế.",
+      "không bao giờ bằng nhau vì tổng thu nhập luôn lớn hơn tổng chi tiêu."
+     ],
+     "answer": 0,
+     "explain": "Mỗi giao dịch có người mua và người bán, nên tổng thu nhập luôn bằng tổng chi tiêu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms68",
+     "q": "Nếu một quốc gia có GDP thực là 800 tỷ USD và hệ số giảm phát GDP (GDP deflator) là 120, GDP danh nghĩa là bao nhiêu?",
+     "options": [
+      "1.200 tỷ USD.",
+      "1.440 tỷ USD.",
+      "1.000 tỷ USD.",
+      "960 tỷ USD."
+     ],
+     "answer": 3,
+     "explain": "GDP danh nghĩa = 800 × 120 ÷ 100 = 960 tỷ USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms69",
+     "q": "Hệ số giảm phát GDP (GDP deflator) phản ánh điều gì?",
+     "options": [
+      "Sự thay đổi trong giá cả của hàng hóa nhập khẩu.",
+      "Sự thay đổi trong giá cả của hàng hóa xuất khẩu.",
+      "Sự thay đổi trong giá cả của hàng hóa và dịch vụ sản xuất trong nước.",
+      "Sự thay đổi trong giá cả của hàng hóa và dịch vụ tiêu dùng."
+     ],
+     "answer": 2,
+     "explain": "Deflator dựa trên hàng hoá, dịch vụ sản xuất trong nước. Giá hàng nhập khẩu không vào deflator.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms70",
+     "q": "Công ty Spots sản xuất mực và bán cho công ty Write để làm bút bi. Mực được sản xuất bởi công ty Spots được gọi là",
+     "options": [
+      "hàng hóa tạm thời.",
+      "hàng hóa trung gian.",
+      "hàng hóa sơ cấp.",
+      "hàng hóa tồn kho."
+     ],
+     "answer": 1,
+     "explain": "Mực dùng để làm bút bi là đầu vào cho hàng khác, tức hàng trung gian.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms71",
+     "q": "Thành phần nào dưới đây trong GDP có thể có giá trị âm hoặc dương?",
+     "options": [
+      "Xuất khẩu ròng.",
+      "Chi tiêu của doanh nghiệp vào máy móc thiết bị.",
+      "Tất cả các câu trên.",
+      "Chi tiêu tiêu dùng vào hàng lâu bền."
+     ],
+     "answer": 0,
+     "explain": "NX = X − M, âm khi nhập khẩu lớn hơn xuất khẩu. Các khoản chi tiêu kia không thể âm.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms72",
+     "q": "Greg, một công dân Mỹ, chỉ làm việc ở Canada. Giá trị sản phẩm anh ta sản xuất ra",
+     "options": [
+      "được bao gồm trong cả GDP và GNP của Mỹ.",
+      "được bao gồm trong GDP của Mỹ, nhưng không bao gồm trong GNP của Mỹ.",
+      "không được bao gồm trong cả GDP và GNP của Mỹ.",
+      "được bao gồm trong GNP của Mỹ, nhưng không bao gồm trong GDP của Mỹ."
+     ],
+     "answer": 3,
+     "explain": "Greg là công dân Mỹ nên vào GNP Mỹ; làm ở Canada nên vào GDP Canada, không vào GDP Mỹ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms73",
+     "q": "Hàng hóa trung gian KHÔNG được tính trực tiếp vào GDP vì:",
+     "options": [
+      "Chúng không được bán cho người tiêu dùng cuối cùng.",
+      "Sẽ dẫn đến tình trạng tính trùng.",
+      "Chúng thường được sản xuất ở nước ngoài.",
+      "Chúng không có giá trị thị trường."
+     ],
+     "answer": 1,
+     "explain": "Giá trị hàng trung gian đã nằm trong giá hàng cuối cùng, cộng thêm sẽ tính trùng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms74",
+     "q": "GDP bao gồm tất cả",
+     "options": [
+      "hàng hóa hợp pháp và bất hợp pháp, dịch vụ hợp pháp, nhưng loại bỏ mọi dịch vụ bất hợp pháp.",
+      "hàng hóa và dịch vụ hợp pháp, nhưng loại bỏ mọi hàng hóa và dịch vụ bất hợp pháp.",
+      "hàng hóa hợp pháp và bất hợp pháp, nhưng loại bỏ mọi dịch vụ hợp pháp và bất hợp pháp.",
+      "hàng hóa hợp pháp và bất hợp pháp, và mọi dịch vụ hợp pháp và bất hợp pháp."
+     ],
+     "answer": 1,
+     "explain": "GDP chỉ tính hàng hoá, dịch vụ hợp pháp, vì hoạt động bất hợp pháp không được ghi nhận.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms75",
+     "q": "GDP bằng",
+     "options": [
+      "Y.",
+      "giá trị thị trường của toàn bộ hàng hóa và dịch vụ cuối cùng được sản xuất trong lãnh thổ của một quốc gia trong một khoảng thời gian nhất định.",
+      "Tất cả các câu trên đều đúng.",
+      "C + I + G + NX."
+     ],
+     "answer": 2,
+     "explain": "GDP là Y, cũng bằng C + I + G + NX, và chính là giá trị thị trường của hàng hoá, dịch vụ cuối cùng sản xuất trong nước. Cả ba cách nói đều đúng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms76",
+     "q": "Nếu GDP danh nghĩa tăng gấp hai lần và hệ số giảm phát GDP (GDP deflator) tăng gấp hai lần thì GDP thực",
+     "options": [
+      "không đổi.",
+      "tăng gấp ba lần.",
+      "tăng gấp bốn lần.",
+      "tăng gấp hai lần."
+     ],
+     "answer": 0,
+     "explain": "GDP thực = danh nghĩa ÷ deflator × 100. Tử và mẫu cùng gấp đôi nên GDP thực không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms77",
+     "q": "Xăng được coi như hàng hóa cuối cùng nếu nó được bán bởi",
+     "options": [
+      "công ty vận hành đường ống cho trạm xăng.",
+      "trạm xăng cho công ty xe bus TP. Hồ Chí Minh.",
+      "Tất cả các câu trên đều đúng.",
+      "trạm xăng cho người đi xe máy."
+     ],
+     "answer": 3,
+     "explain": "Xăng là hàng cuối cùng khi người tiêu dùng mua để dùng. Trạm xăng mua từ đường ống, hay công ty xe buýt mua để chạy xe, là hàng trung gian.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms78",
+     "q": "GDP danh nghĩa của một quốc gia tăng từ 1000 tỷ USD lên 1200 tỷ USD, hệ số giảm phát GDP (GDP deflator) tăng từ 100 lên 110, GDP thực đã thay đổi như thế nào?",
+     "options": [
+      "Tăng 20%.",
+      "Tăng 10%.",
+      "Tăng 9,1%.",
+      "Tăng 182%."
+     ],
+     "answer": 2,
+     "explain": "GDP thực mới = 1.200 ÷ 110 × 100 ≈ 1.090,9. So với 1.000 là tăng khoảng 9,1%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms79",
+     "q": "Sự giảm xuống của giá một loại robot sản xuất nội địa dùng trong công nghiệp sẽ",
+     "options": [
+      "không được phản ánh trong cả chỉ số giảm phát (GDP deflator) và chỉ số giá tiêu dùng (CPI).",
+      "không được phản ánh trong chỉ số giảm phát (GDP deflator) nhưng được phản ánh trong chỉ số giá tiêu dùng (CPI).",
+      "được phản ánh trong cả chỉ số giảm phát (GDP deflator) và chỉ số giá tiêu dùng (CPI).",
+      "được phản ánh trong chỉ số giảm phát (GDP deflator) nhưng không được phản ánh trong chỉ số giá tiêu dùng (CPI)."
+     ],
+     "answer": 3,
+     "explain": "Robot công nghiệp sản xuất trong nước nằm trong deflator, nhưng người tiêu dùng không mua nên không có trong giỏ CPI.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms80",
+     "q": "Một hàng hóa được sản xuất bởi một doanh nghiệp vào năm 2023, được đưa vào hàng tồn kho năm 2023 và được bán cho hộ gia đình vào năm 2024. Điều đó làm",
+     "options": [
+      "GDP năm 2023 không thay đổi và GDP năm 2024 tăng.",
+      "GDP năm 2023 tăng và GDP năm 2024 không thay đổi.",
+      "GDP năm 2023 giảm và GDP năm 2024 tăng.",
+      "GDP năm 2023 tăng và GDP năm 2024 giảm."
+     ],
+     "answer": 1,
+     "explain": "Hàng tính vào GDP năm sản xuất (2023, dưới dạng tồn kho). Năm 2024 bán ra thì C tăng, I tồn kho giảm, GDP 2024 không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms81",
+     "q": "Nếu Hệ số giảm phát GDP năm 2023 là 120 (năm cơ sở là 2020), điều này có nghĩa là:",
+     "options": [
+      "Sản lượng danh nghĩa tăng 20% so với năm 2020.",
+      "Mức giá chung năm 2023 cao hơn 20% so với năm 2020.",
+      "Sản lượng thực tế năm 2023 cao hơn 20% so với năm 2020.",
+      "Mức giá chung năm 2023 cao hơn 120% so với năm 2020."
+     ],
+     "answer": 1,
+     "explain": "Deflator 120 nghĩa là mức giá cao hơn năm gốc 20%, không phải 120%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms82",
+     "q": "Một nền kinh tế A trong năm 2023 có tiêu dùng là 6.000, xuất khẩu là 1.000, GDP là 10.000, chi tiêu chính phủ là 2.000, nhập khẩu là 600. Như vậy, đầu tư năm 2023 của nền kinh tế A là bao nhiêu?",
+     "options": [
+      "2.400.",
+      "3.600.",
+      "1.600.",
+      "1.400."
+     ],
+     "answer": 2,
+     "explain": "I = Y − C − G − (X − M) = 10.000 − 6.000 − 2.000 − 400 = 1.600.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms83",
+     "q": "Sự thay đổi của GDP danh nghĩa",
+     "options": [
+      "không phản ánh sự thay đổi trong giá cả hay số lượng sản phẩm được sản xuất.",
+      "chỉ phản ánh sự thay đổi trong số lượng sản phẩm được sản xuất.",
+      "chỉ phản ánh sự thay đổi trong giá cả.",
+      "phản ánh cả sự thay đổi trong giá cả và số lượng sản phẩm được sản xuất."
+     ],
+     "answer": 3,
+     "explain": "GDP danh nghĩa = giá × lượng, nên thay đổi khi giá đổi, lượng đổi, hoặc cả hai.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms84",
+     "q": "GDP và GNP Việt Nam có quan hệ với nhau như thế nào?",
+     "options": [
+      "GNP = GDP - Thu nhập từ các yếu tố sản xuất do người nước ngoài ở Việt Nam làm ra + Thu nhập được từ các yếu tố sản xuất do công dân Việt Nam làm ra ở nước ngoài.",
+      "GNP = GDP + Giá trị hàng xuất khẩu – Giá trị hàng nhập khẩu.",
+      "GNP = GDP + Thu nhập được tạo ra bởi người nước ngoài ở Việt Nam – Thu nhập được tạo ra bởi công dân Việt Nam ở nước ngoài.",
+      "GNP = GDP - Giá trị hàng xuất khẩu + Giá trị hàng nhập khẩu."
+     ],
+     "answer": 0,
+     "explain": "GNP = GDP − thu nhập yếu tố trả cho người nước ngoài ở Việt Nam + thu nhập yếu tố công dân Việt Nam kiếm ở nước ngoài.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms85",
+     "q": "Nếu GDP danh nghĩa của một quốc gia tăng lên từ năm này sang năm khác, chúng ta có thể kết luận chắc chắn rằng:",
+     "options": [
+      "Mức giá chung (lạm phát) đã tăng.",
+      "Đời sống của người dân chắc chắn được cải thiện.",
+      "Sản lượng hoặc mức giá (hoặc cả hai) đã tăng.",
+      "Sản lượng hàng hóa và dịch vụ thực tế đã tăng."
+     ],
+     "answer": 2,
+     "explain": "GDP danh nghĩa tăng có thể do giá tăng, lượng tăng hoặc cả hai. Không kết luận được riêng phần nào.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms86",
+     "q": "GDP không phải là thước đo hoàn hảo cho phúc lợi vì",
+     "options": [
+      "GDP không đề cập tới vấn đề phân phối thu nhập.",
+      "GDP loại bỏ giá trị của các công việc tình nguyện.",
+      "Tất cả các câu trên đều đúng.",
+      "GDP không đề cập tới vấn đề chất lượng môi trường."
+     ],
+     "answer": 2,
+     "explain": "GDP bỏ qua phân phối thu nhập, công việc tình nguyện, chất lượng môi trường, nên không đo trọn phúc lợi.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms87",
+     "q": "Một quốc gia có GDP danh nghĩa là 100 tỷ USD vào năm 2023 và 75 tỷ USD vào năm 2022. Hệ số giảm phát GDP (GDP deflator) năm 2023 là 125 và năm 2022 là 120. So sánh năm 2023 với năm 2022,",
+     "options": [
+      "sản lượng thực giảm và mức giá tăng.",
+      "cả sản lượng thực và mức giá đều tăng.",
+      "sản lượng thực tăng và mức giá giảm.",
+      "cả sản lượng thực và mức giá đều giảm."
+     ],
+     "answer": 1,
+     "explain": "GDP thực: 2022 = 75 ÷ 120 × 100 = 62,5; 2023 = 100 ÷ 125 × 100 = 80. Sản lượng thực tăng, deflator tăng từ 120 lên 125 nên giá cũng tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms88",
+     "q": "Darla, một công dân Canada chỉ làm việc ở Mỹ. Giá trị sản phẩm của cô ta làm ra",
+     "options": [
+      "được bao gồm trong cả GDP và GNP của Mỹ.",
+      "được bao gồm trong GNP của Mỹ nhưng không bao gồm trong GDP của Mỹ.",
+      "không được bao gồm trong cả GDP và GNP của Mỹ.",
+      "được bao gồm trong GDP của Mỹ nhưng không bao gồm trong GNP của Mỹ."
+     ],
+     "answer": 3,
+     "explain": "Darla làm ở Mỹ nên vào GDP Mỹ; là công dân Canada nên vào GNP Canada, không vào GNP Mỹ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms89",
+     "q": "Sự gia tăng trong giá cả của sản phẩm bơ sữa được sản xuất trong nước sẽ",
+     "options": [
+      "được phản ánh trong cả chỉ số giảm phát (GDP deflator) và chỉ số giá tiêu dùng (CPI).",
+      "được phản ánh trong chỉ số giảm phát (GDP deflator) nhưng không được phản ánh trong chỉ số giá tiêu dùng (CPI).",
+      "không được phản ánh trong chỉ số giảm phát (GDP deflator) nhưng được phản ánh trong chỉ số giá tiêu dùng (CPI).",
+      "không được phản ánh trong cả chỉ số giảm phát (GDP deflator) và chỉ số giá tiêu dùng (CPI)."
+     ],
+     "answer": 0,
+     "explain": "Bơ sữa sản xuất trong nước và người tiêu dùng mua, nên nằm trong cả deflator lẫn CPI.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms90",
+     "q": "Sự gia tăng trong giá cả của một loại bánh mì được sản xuất trong nước sẽ",
+     "options": [
+      "không được phản ánh trong chỉ số giảm phát (GDP deflator) nhưng được phản ánh trong chỉ số giá tiêu dùng (CPI).",
+      "không được phản ánh trong cả chỉ số giảm phát (GDP deflator) và chỉ số giá tiêu dùng (CPI).",
+      "được phản ánh trong cả chỉ số giảm phát (GDP deflator) và chỉ số giá tiêu dùng (CPI).",
+      "được phản ánh trong chỉ số giảm phát (GDP deflator) nhưng không được phản ánh trong chỉ số giá tiêu dùng (CPI)."
+     ],
+     "answer": 2,
+     "explain": "Bánh mì sản xuất trong nước và người tiêu dùng mua, nên nằm trong cả deflator lẫn CPI.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms91",
+     "q": "Nếu CPI là 100 vào năm gốc và 107 vào năm kế tiếp thì tỷ lệ lạm phát là",
+     "options": [
+      "1,07%.",
+      "7%.",
+      "10,7%.",
+      "107%."
+     ],
+     "answer": 1,
+     "explain": "π = (107 − 100) ÷ 100 = 7%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms92",
+     "q": "Nếu chỉ số giá tiêu dùng (CPI) tăng từ 150 lên 165, tỷ lệ lạm phát là:",
+     "options": [
+      "20%.",
+      "11%.",
+      "10%.",
+      "15%"
+     ],
+     "answer": 2,
+     "explain": "π = (165 − 150) ÷ 150 = 10%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms93",
+     "q": "Thay đổi trong hệ số giảm phát GDP (GDP deflator)",
+     "options": [
+      "không phản ánh sự thay đổi trong giá cũng như sản lượng.",
+      "chỉ phản ánh sự thay đổi trong giá.",
+      "phản ánh sự thay đổi trong cả giá và sản lượng.",
+      "chỉ phản ánh sự thay đổi trong sản lượng."
+     ],
+     "answer": 1,
+     "explain": "Deflator = danh nghĩa ÷ thực, phần sản lượng đã bị chia đi nên chỉ còn phản ánh giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms94",
+     "q": "Một công ty bán một lượng inox trị giá 20 tỷ VND cho công ty TT . TT dùng lượng inox đó để sản xuất bồn nước và bán cho người tiêu dùng với giá 30 tỷ VND. Các giao dịch này đóng góp vào GDP một lượng là",
+     "options": [
+      "20 tỷ VND.",
+      "30 tỷ VND.",
+      "50 tỷ VND.",
+      "10 tỷ VND."
+     ],
+     "answer": 1,
+     "explain": "Inox là hàng trung gian. Chỉ tính bồn nước 30 tỷ VND (bằng giá trị gia tăng 20 + 10).",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms95",
+     "q": "Theo thời gian, nhiều người đã dựa nhiều vào các hàng hóa được mua bán trên thị trường hơn là các hàng hóa tự họ sản xuất. Ví dụ, những người có thu nhập cao thay vì tự lau dọn nhà đã thuê người lau dọn nhà cho họ. Sự thay đổi này, tự nó đã",
+     "options": [
+      "không gây ra bất cứ ảnh hưởng nào tới GDP được đo lường.",
+      "làm tăng GDP được đo lường.",
+      "có thể làm thay đổi GDP được đo lường nhưng không chắc chắn về chiều hướng thay đổi.",
+      "gây ra sự sụt giảm trong GDP được đo lường."
+     ],
+     "answer": 1,
+     "explain": "Việc tự dọn nhà không được tính, còn thuê người dọn là dịch vụ qua thị trường nên được tính. GDP đo được tăng lên.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms96",
+     "q": "Thuật ngữ GNP (Tổng sản phẩm quốc dân) khác với GDP ở điểm nào?",
+     "options": [
+      "GNP bao gồm trợ cấp của chính phủ, GDP thì không.",
+      "GNP dựa trên sở hữu của công dân một nước (quốc tịch), GDP dựa trên ranh giới địa lý lãnh thổ.",
+      "GNP đo lường sản lượng theo năm cơ sở, GDP đo lường theo năm hiện hành.",
+      "GNP không bao gồm khấu hao, GDP bao gồm khấu hao."
+     ],
+     "answer": 1,
+     "explain": "GNP tính theo quốc tịch của người sở hữu yếu tố sản xuất, GDP tính theo lãnh thổ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms97",
+     "q": "James sở hữu hai căn nhà và cho John thuê một căn với giá 10.000 USD/năm. James sống trong ngôi nhà còn lại. Nếu James cho thuê căn nhà còn lại với giá 12.000 USD/năm thì việc cho thuê hai căn nhà đóng góp bao nhiêu vào GDP?",
+     "options": [
+      "22.000 USD.",
+      "12.000 USD.",
+      "0 USD.",
+      "10.000 USD."
+     ],
+     "answer": 0,
+     "explain": "Nhà cho thuê tính theo tiền thuê thật (10.000). Nhà tự ở được tính theo tiền thuê quy đổi (12.000). Tổng 22.000 USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms98",
+     "q": "Nếu GDP danh nghĩa là 10 ngàn tỷ USD và GDP thực là 8 ngàn tỷ USD thì hệ số giảm phát GDP (GDP deflator) là",
+     "options": [
+      "80 và điều này cho thấy mức giá đã giảm 20% so với năm gốc.",
+      "125 và điều này cho thấy mức giá đã tăng 25% so với năm gốc.",
+      "125 và điều này cho thấy mức giá đã tăng 125% so với năm gốc.",
+      "80 và điều này cho thấy mức giá đã tăng 80% so với năm gốc."
+     ],
+     "answer": 1,
+     "explain": "Deflator = 10 ÷ 8 × 100 = 125, tức giá cao hơn năm gốc 25%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms99",
+     "q": "GDP thực (Real GDP) đo lường giá trị sản lượng hàng hóa và dịch vụ tính theo:",
+     "options": [
+      "Giá cả dự kiến của năm tiếp theo.",
+      "Giá cả của một năm cơ sở (năm gốc).",
+      "Giá cả của năm hiện hành.",
+      "Giá cả trung bình của 10 năm qua."
+     ],
+     "answer": 1,
+     "explain": "GDP thực tính theo giá của năm gốc để loại bỏ ảnh hưởng của giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms100",
+     "q": "Nếu CPI năm 2011 là 90, CPI năm 2012 là 100, CPI năm 2013 là 95. Nền kinh tế đã trải qua lạm phát …năm 2012 so với 2011 và …5% năm 2013 so với 2012",
+     "options": [
+      "10% ; lạm phát.",
+      "11,1% ; lạm phát.",
+      "10% ; giảm phát.",
+      "11,1% ; giảm phát."
+     ],
+     "answer": 3,
+     "explain": "Năm 2012: (100 − 90) ÷ 90 ≈ 11,1%, lạm phát. Năm 2013: (95 − 100) ÷ 100 = −5%, giảm phát.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms101",
+     "q": "Điều nào sau đây được tính vào GDP của Mỹ?",
+     "options": [
+      "các hoạt động bất hợp pháp.",
+      "Không điều nào ở trên được tính vào GDP của Mỹ.",
+      "sự chênh lệch trong việc bán một ngôi nhà đang được sử dụng so với giá ban đầu của nó.",
+      "hàng hóa được sản xuất bởi công dân nước ngoài làm việc ở Mỹ."
+     ],
+     "answer": 3,
+     "explain": "Sản xuất trên đất Mỹ được tính vào GDP Mỹ, kể cả do người nước ngoài làm. Nhà đã qua sử dụng và hoạt động bất hợp pháp không tính.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2lms102",
+     "q": "Hệ số giảm phát GDP (GDP deflator) của năm gốc luôn là",
+     "options": [
+      "100.",
+      "1.",
+      "0.",
+      "-1."
+     ],
+     "answer": 0,
+     "explain": "Ở năm gốc GDP danh nghĩa bằng GDP thực, nên deflator luôn bằng 100.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms103",
+     "q": "Nếu bạn mua một chiếc burger và khoai tây chiên ở nhà hàng thức ăn nhanh,",
+     "options": [
+      "thì GDP sẽ cao hơn, nhưng chi tiêu tiêu dùng sẽ không đổi.",
+      "thì cả GDP và chi tiêu tiêu dùng sẽ cao hơn.",
+      "thì GDP sẽ không đổi, nhưng chi tiêu tiêu dùng sẽ cao hơn.",
+      "thì cả GDP và chi tiêu tiêu dùng sẽ không bị ảnh hưởng. Bởi vì nếu bạn không mua bữa ăn đó ở nhà hàng thì bạn cũng phải ăn ở nhà."
+     ],
+     "answer": 1,
+     "explain": "Bữa ăn ở nhà hàng là dịch vụ cuối cùng hộ gia đình mua, nên C và GDP cùng tăng. Bữa tự nấu ở nhà mới không được tính.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2lms104",
+     "q": "Với các thông tin dưới đây (World Bank, 2021), hãy xếp hạng các nước theo GDP danh nghĩa bình quân đầu người từ cao xuống thấp. Quốc gia GDP danh nghĩa năm 2000 Dân số năm 2000 Nhật Bản 4.800.000 triệu USD 127 triệu người Thuỵ Sĩ 240.000 triệu USD 7,2 triệu người Mỹ 9.800.000 triệu USD 280 triệu người",
+     "options": [
+      "Thụy Sĩ, Mỹ, Nhật Bản.",
+      "Nhật Bản, Mỹ, Thụy Sĩ.",
+      "Mỹ, Nhật Bản, Thụy Sĩ.",
+      "Nhật Bản, Thụy Sĩ, Mỹ."
+     ],
+     "answer": 1,
+     "explain": "GDP/người: Nhật 4.800.000 ÷ 127 ≈ 37.800 USD; Mỹ 9.800.000 ÷ 280 = 35.000 USD; Thuỵ Sĩ 240.000 ÷ 7,2 ≈ 33.300 USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm2tf1",
+     "q": "Mua cổ phiếu Vinamilk được tính vào đầu tư (I) trong GDP.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Đó là đầu tư tài chính, chỉ chuyển quyền sở hữu tài sản.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf2",
+     "q": "Nhập khẩu làm giảm GDP trong nước.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Nhập khẩu được trừ chỉ để bù phần đã nằm trong C, I, G; GDP không đổi.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf3",
+     "q": "Trợ cấp thất nghiệp thuộc thành phần G.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Đó là chi chuyển nhượng, không đổi lấy sản phẩm hiện tại.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf4",
+     "q": "Hàng tồn kho được tính vào GDP của năm sản xuất ra nó.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Ghi vào I tồn kho năm sản xuất.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf5",
+     "q": "GDP deflator bằng 120 nghĩa là giá đã tăng 120% so với năm gốc.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Tăng 20%.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf6",
+     "q": "CPI tăng chậm lại nghĩa là đang có giảm phát.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Đó là giảm lạm phát; giảm phát là CPI giảm.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf7",
+     "q": "Sản lượng của nhà máy Toyota tại Việt Nam được tính vào GDP Việt Nam.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "GDP gắn với lãnh thổ sản xuất.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf8",
+     "q": "Tự dọn nhà không được tính vào GDP, nhưng thuê người dọn thì được tính.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Chỉ tính giao dịch qua thị trường.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf9",
+     "q": "CPI có xu hướng đánh giá thấp mức tăng chi phí sinh hoạt.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "CPI phóng đại do thiên lệch thay thế, hàng mới, chất lượng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf10",
+     "q": "Giá robot công nghiệp sản xuất trong nước tăng sẽ làm CPI tăng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Robot không nằm trong giỏ tiêu dùng; chỉ deflator tăng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm2tf11",
+     "q": "Khi lãi suất danh nghĩa thấp hơn lạm phát, lãi suất thực âm.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "r ≈ i − π < 0: tiền gửi mất sức mua.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Sản xuất và tăng trưởng",
+   "questions": [
+    {
+     "id": "vm3q1",
+     "q": "Yếu tố quyết định mức sống dài hạn của một nước là:",
+     "options": [
+      "Năng suất",
+      "Lượng tiền",
+      "Tỷ giá",
+      "Thuế quan"
+     ],
+     "answer": 0,
+     "explain": "NL8.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q2",
+     "q": "Thu nhập tăng 5%/năm. Theo quy tắc 70, thu nhập gấp đôi sau khoảng:",
+     "options": [
+      "5 năm",
+      "14 năm",
+      "35 năm",
+      "70 năm"
+     ],
+     "answer": 1,
+     "explain": "70 ÷ 5.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q3",
+     "q": "Kỹ năng lập trình một kỹ sư học được ở đại học là:",
+     "options": [
+      "Tư bản vật chất",
+      "Vốn nhân lực",
+      "Tri thức công nghệ",
+      "Tài nguyên thiên nhiên"
+     ],
+     "answer": 1,
+     "explain": "Kỹ năng trong người lao động.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q4",
+     "q": "Lợi suất giảm dần của tư bản hàm ý:",
+     "options": [
+      "Tăng tiết kiệm làm tăng trưởng cao mãi mãi",
+      "Tăng tiết kiệm chỉ làm tăng trưởng cao hơn tạm thời",
+      "Tư bản không ảnh hưởng năng suất",
+      "Nước giàu tăng trưởng nhanh hơn nước nghèo"
+     ],
+     "answer": 1,
+     "explain": "Mỗi đơn vị vốn thêm tạo ít sản lượng hơn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q5",
+     "q": "Hiệu ứng đuổi kịp nói rằng:",
+     "options": [
+      "Nước nghèo dễ tăng trưởng nhanh hơn nước giàu",
+      "Nước giàu luôn tăng nhanh hơn",
+      "Dân số tăng làm thu nhập tăng",
+      "Công nghệ không lan toả"
+     ],
+     "answer": 0,
+     "explain": "Vốn thêm vào nước ít vốn có hiệu quả cao.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q6",
+     "q": "Samsung xây và vận hành nhà máy ở Bắc Ninh là:",
+     "options": [
+      "Đầu tư gián tiếp nước ngoài",
+      "FDI",
+      "Viện trợ",
+      "Xuất khẩu"
+     ],
+     "answer": 1,
+     "explain": "Nhà đầu tư nước ngoài sở hữu và vận hành.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q7",
+     "q": "Dầu mỏ là ví dụ của:",
+     "options": [
+      "Tài nguyên tái tạo",
+      "Tài nguyên không tái tạo",
+      "Vốn nhân lực",
+      "Tư bản vật chất"
+     ],
+     "answer": 1,
+     "explain": "Có hạn, dùng hết là hết.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q8",
+     "q": "Hàm sản xuất có lợi suất không đổi theo quy mô nghĩa là:",
+     "options": [
+      "Nhân đôi mọi đầu vào thì sản lượng gấp đôi",
+      "Sản lượng không đổi",
+      "Chỉ lao động quan trọng",
+      "Năng suất giảm dần"
+     ],
+     "answer": 0,
+     "explain": "Cho phép viết theo đầu vào trên mỗi lao động.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q9",
+     "q": "Dân số tăng nhanh có thể làm giảm năng suất vì:",
+     "options": [
+      "Tăng tri thức công nghệ",
+      "Pha loãng tư bản trên mỗi lao động",
+      "Tăng tài nguyên",
+      "Giảm thất nghiệp"
+     ],
+     "answer": 1,
+     "explain": "Mỗi lao động có ít vốn hơn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3q10",
+     "q": "Chính sách nào được Mankiw cho là thường giúp tăng trưởng tốt hơn?",
+     "options": [
+      "Hướng nội, thay thế nhập khẩu",
+      "Hướng ngoại, thương mại tự do",
+      "Cấm FDI",
+      "Quốc hữu hoá"
+     ],
+     "answer": 1,
+     "explain": "Thương mại như một loại công nghệ.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm3lms1",
+     "q": "Giả sử một quốc gia áp đặt các hạn chế mới về số giờ mọi người có thể làm việc. Nếu những hạn chế này làm giảm tổng số giờ làm việc trong nền kinh tế, nhưng tất cả các yếu tố khác quyết định sản lượng đều được giữ cố định, thì",
+     "options": [
+      "năng suất và sản lượng đều giảm.",
+      "năng suất và sản lượng đều tăng.",
+      "năng suất tăng và sản lượng giảm.",
+      "năng suất giảm và sản lượng tăng."
+     ],
+     "answer": 2,
+     "explain": "Năng suất = sản lượng ÷ số giờ. Bớt giờ làm thì sản lượng giảm, nhưng mỗi giờ còn lại có nhiều vốn và tài nguyên hơn (hiệu suất giảm dần đảo chiều), nên năng suất tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms2",
+     "q": "Năm 2022, quốc gia A có dân số 2.700 người và GDP thực là 16.200.000 USD. Năm 2023, dân số quốc gia A là 2.500 người và GDP thực là 14.640.000 USD. Tốc độ tăng trưởng GDP thực bình quân đầu người của quốc gia A năm 2023 so với năm 2022 là bao nhiêu?",
+     "options": [
+      "5,2%.",
+      "-2,4%.",
+      "4,4%.",
+      "-0,7%."
+     ],
+     "answer": 1,
+     "explain": "GDP/người: 16.200.000 ÷ 2.700 = 6.000; 14.640.000 ÷ 2.500 = 5.856. Tăng trưởng = (5.856 − 6.000) ÷ 6.000 = −2,4%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms3",
+     "q": "Tại sao đầu tư vào nghiên cứu và phát triển (R&D) lại quan trọng đối với thúc đẩy tăng trưởng kinh tế, theo lý thuyết tăng trưởng nội sinh ?",
+     "options": [
+      "Tạo ra việc làm mới.",
+      "Giúp giảm chi phí sản xuất.",
+      "Thúc đẩy sự đổi mới và tăng năng suất.",
+      "Làm tăng tiêu dùng."
+     ],
+     "answer": 2,
+     "explain": "Lý thuyết tăng trưởng nội sinh coi tri thức do R&D tạo ra là động lực đổi mới, làm năng suất tăng liên tục.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms4",
+     "q": "Vấn đề \"Thiên vị thay thế\" (Substitution bias) dẫn đến hệ quả gì đối với Chỉ số giá tiêu dùng (CPI)?",
+     "options": [
+      "Nó làm cho CPI có xu hướng đánh giá cao (phóng đại) mức độ tăng của chi phí sinh hoạt thực tế.",
+      "Nó làm cho CPI luôn luôn thấp hơn tỷ lệ lạm phát thực tế.",
+      "Nó làm cho CPI đo lường chính xác tuyệt đối chi phí sinh hoạt.",
+      "Nó làm cho CPI không thể đo lường được giá của hàng hóa nhập khẩu."
+     ],
+     "answer": 0,
+     "explain": "Giỏ CPI cố định nên bỏ qua việc người mua chuyển sang hàng rẻ hơn. Vì vậy CPI phóng đại mức tăng chi phí sinh hoạt.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms5",
+     "q": "Giả sử có một nước tăng tỷ lệ tiết kiệm. Về lâu dài, nước này sẽ có",
+     "options": [
+      "năng suất cao hơn, và thêm một đơn vị vốn khác sẽ tăng sản lượng nhiều hơn trước.",
+      "năng suất thấp hơn, và thêm một đơn vị vốn khác sẽ tăng sản lượng ít hơn trước.",
+      "năng suất thấp hơn, và thêm một đơn vị vốn khác sẽ tăng sản lượng nhiều hơn trước.",
+      "năng suất cao hơn, và thêm một đơn vị vốn khác sẽ tăng sản lượng ít hơn trước."
+     ],
+     "answer": 3,
+     "explain": "Tiết kiệm cao làm vốn tăng nên năng suất cao hơn. Nhưng vốn có hiệu suất giảm dần, nên thêm một đơn vị vốn nữa làm sản lượng tăng ít hơn trước.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms6",
+     "q": "Sự xuất hiện của các hàng hóa mới làm cho rổ hàng hóa cố định của CPI gặp vấn đề gì?",
+     "options": [
+      "CPI sẽ đánh giá thấp mức tăng của chi phí sinh hoạt.",
+      "CPI sẽ đánh giá cao mức tăng của chi phí sinh hoạt do không phản ánh được sức mua của đồng tiền đã tăng lên.",
+      "Không ảnh hưởng đến CPI vì rổ hàng đã cố định.",
+      "Làm giảm giá trị của đồng tiền."
+     ],
+     "answer": 1,
+     "explain": "Hàng mới cho người tiêu dùng thêm lựa chọn, mỗi đồng mua được nhiều giá trị hơn. Giỏ cố định không thấy điều đó nên CPI phóng đại chi phí sinh hoạt.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms7",
+     "q": "Năm 2022, quốc gia A có dân số 2.700 người và GDP thực là 16.200.000 USD. Năm 2023, dân số là 2.800 người và GDP thực là 14.640.000 USD. Tốc độ tăng trưởng GDP thực bình quân đầu người của quốc gia A trong năm 2023 là bao nhiêu?",
+     "options": [
+      "-12,86%.",
+      "-2,4%.",
+      "4,4%.",
+      "-5,2%."
+     ],
+     "answer": 0,
+     "explain": "GDP/người: 2022 = 6.000; 2023 = 14.640.000 ÷ 2.800 ≈ 5.228,6. Tăng trưởng ≈ −12,86%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms8",
+     "q": "Đầu tư vào",
+     "options": [
+      "vốn con người đặc biệt hấp dẫn bởi vì nó không liên quan đến các ngoại tác.",
+      "vốn vật chất, không giống như đầu tư vào vốn con người, có chi phí cơ hội.",
+      "vốn con người đã được chứng minh là tương đối không quan trọng, so với đầu tư vào vốn vật chất, đối với thành công về kinh tế trong dài hạn của một quốc gia.",
+      "vốn vật chất, giống như đầu tư vào vốn con người, có chi phí cơ hội."
+     ],
+     "answer": 3,
+     "explain": "Mọi khoản đầu tư đều có chi phí cơ hội: phải bớt tiêu dùng hôm nay. Vốn vật chất và vốn con người đều vậy.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms9",
+     "q": "Trong dài hạn, tỷ lệ tiết kiệm cao hơn",
+     "options": [
+      "làm tăng mức năng suất.",
+      "Tất cả các câu trên đều sai.",
+      "có nghĩa là mọi người phải tiêu thụ ít hơn trong tương lai.",
+      "không thể làm tăng trữ lượng vốn (tư bản)."
+     ],
+     "answer": 0,
+     "explain": "Tiết kiệm cao làm tích luỹ vốn, nên trong dài hạn năng suất cao hơn. Tiêu dùng tương lai nhờ đó còn có thể nhiều hơn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms10",
+     "q": "Công ty Dilbert đã sản xuất 6.000.000 đơn vị phần mềm vào năm 2022. Vào đầu năm 2023, ông chủ công ty đã tăng số giờ lao động từ 10.000 giờ hàng năm lên 14.000 giờ hàng năm và đã sản xuất ra 7.000.000 đơn vị phần mềm. Dựa trên những con số này, điều gì đã xảy ra với năng suất?",
+     "options": [
+      "Năng suất đã tăng khoảng 16,7%.",
+      "Năng suất đã giảm khoảng 16,7%.",
+      "Năng suất đã tăng khoảng 40%.",
+      "Năng suất vẫn giữ nguyên."
+     ],
+     "answer": 1,
+     "explain": "Năng suất: 6.000.000 ÷ 10.000 = 600; 7.000.000 ÷ 14.000 = 500 đơn vị/giờ. Giảm khoảng 16,7%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms11",
+     "q": "Tổng thống của nước A, một quốc gia đang phát triển, đề xuất rằng đất nước của ông cần giúp đỡ các công ty nội địa bằng cách áp đặt các hạn chế thương mại.",
+     "options": [
+      "Đây là những chính sách hướng nội và hầu hết các nhà kinh tế tin rằng chúng sẽ có tác dụng tích cực đối với tăng trưởng của nước A.",
+      "Đây là những chính sách hướng ngoại và hầu hết các nhà kinh tế tin rằng chúng sẽ có tác dụng tiêu cực đối với tăng trưởng của nước A.",
+      "Đây là những chính sách hướng nội và hầu hết các nhà kinh tế tin rằng chúng sẽ có tác dụng tiêu cực đối với tăng trưởng của nước A.",
+      "Đây là những chính sách hướng ngoại và hầu hết các nhà kinh tế tin rằng chúng sẽ có tác dụng tích cực đối với tăng trưởng của nước A."
+     ],
+     "answer": 2,
+     "explain": "Hạn chế thương mại để bảo vệ doanh nghiệp nội là chính sách hướng nội. Đa số nhà kinh tế cho rằng nó làm chậm tăng trưởng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms12",
+     "q": "Trong nền kinh tế thị trường, chúng ta biết rằng một nguồn lực trở nên khan hiếm hơn khi",
+     "options": [
+      "Tất cả các câu trên đều đúng.",
+      "nó không thể tái tạo và một phần của nó được sử dụng.",
+      "giá của nó tăng tương đối so với giá các nguồn lực khác.",
+      "người ta tìm kiếm hàng hóa thay thế."
+     ],
+     "answer": 2,
+     "explain": "Thị trường báo hiệu khan hiếm qua giá: nguồn lực khan hiếm hơn khi giá của nó tăng so với giá các nguồn lực khác.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms13",
+     "q": "Khi những yếu tố khác giữ nguyên , điều nào sau đây có thể giải thích sự gia tăng năng suất?",
+     "options": [
+      "Sự gia tăng vốn vật chất nhưng không phải sự gia tăng vốn con người.",
+      "Sự gia tăng vốn con người hoặc sự gia tăng vốn vật chất.",
+      "Không phải sự gia tăng vốn con người và cũng không phải sự gia tăng vốn vật chất.",
+      "Sự gia tăng vốn con người nhưng không phải sự gia tăng vốn vật chất."
+     ],
+     "answer": 1,
+     "explain": "Mỗi công nhân có thêm máy móc (vốn vật chất) hoặc thêm kỹ năng (vốn con người) đều làm năng suất tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms14",
+     "q": "Chỉ số giá tiêu dùng (CPI) của năm cơ sở luôn luôn có giá trị bằng:",
+     "options": [
+      "10.",
+      "100.",
+      "0.",
+      "50."
+     ],
+     "answer": 1,
+     "explain": "CPI năm gốc = chi phí giỏ năm gốc ÷ chính nó × 100 = 100.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms15",
+     "q": "Sự gia tăng trong việc sử dụng công nghệ thông tin trong sản xuất sẽ ảnh hưởng như thế nào đến GDP?",
+     "options": [
+      "Không ảnh hưởng đến GDP.",
+      "Giảm GDP do giảm số lượng lao động.",
+      "Giảm GDP do chi phí công nghệ cao.",
+      "Tăng GDP do tăng năng suất."
+     ],
+     "answer": 3,
+     "explain": "Công nghệ thông tin giúp mỗi giờ lao động làm ra nhiều hơn, nên năng suất và GDP tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms16",
+     "q": "Nếu giá của một hàng hóa tăng theo thời gian,",
+     "options": [
+      "nó phải trở nên khan hiếm hơn.",
+      "nó đã trở nên ít khan hiếm hơn chỉ khi giá được điều chỉnh theo lạm phát tăng lên.",
+      "nó đã trở nên khan hiếm hơn chỉ khi giá được điều chỉnh theo lạm phát tăng lên.",
+      "nó phải trở nên ít khan hiếm hơn."
+     ],
+     "answer": 2,
+     "explain": "Giá danh nghĩa tăng có thể chỉ do lạm phát. Hàng chỉ khan hiếm hơn khi giá đã trừ lạm phát (giá thực) tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms17",
+     "q": "Khi một quốc gia tăng cường đầu tư vào máy móc và thiết bị, yếu tố sản xuất nào được cải thiện và ảnh hưởng như thế nào đến GDP?",
+     "options": [
+      "Lao động, tăng GDP.",
+      "Công nghệ, không ảnh hưởng đến GDP.",
+      "Vốn, tăng GDP.",
+      "Đất đai, giảm GDP."
+     ],
+     "answer": 2,
+     "explain": "Máy móc, thiết bị là vốn vật chất. Có thêm vốn thì năng suất và GDP tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms18",
+     "q": "Khi lạm phát cao hơn mức dự kiến, nhóm người nào sau đây thường được hưởng lợi?",
+     "options": [
+      "Những người hưởng lương hưu cố định hàng tháng.",
+      "Những người cho vay tiền với mức lãi suất danh nghĩa cố định.",
+      "Những người đi vay tiền với mức lãi suất danh nghĩa cố định.",
+      "Các ngân hàng cho vay thế chấp với lãi suất cố định."
+     ],
+     "answer": 2,
+     "explain": "Lạm phát cao hơn dự kiến làm giá trị thực của khoản nợ giảm. Người đi vay với lãi cố định trả lại bằng tiền mất giá nên có lợi; người cho vay, người hưởng lương hưu cố định bị thiệt.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms19",
+     "q": "Máy móc công nghiệp là một ví dụ của",
+     "options": [
+      "một yếu tố sản xuất mà trong quá khứ lại chính là đầu ra của quá trình sản xuất.",
+      "vốn vật chất.",
+      "Tất cả các câu trên đều đúng.",
+      "một thứ ảnh hưởng đến năng suất sản xuất."
+     ],
+     "answer": 2,
+     "explain": "Máy móc là vốn vật chất, là đầu vào làm tăng năng suất, và chính nó cũng từng là sản phẩm của quá trình sản xuất trước đó.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms20",
+     "q": "Bước đầu tiên trong quá trình tính toán Chỉ số giá tiêu dùng (CPI) là gì?",
+     "options": [
+      "Chọn năm cơ sở.",
+      "Tìm giá cả của các mặt hàng.",
+      "Tính toán chi phí của rổ hàng hóa.",
+      "Cố định rổ hàng hóa (Xác định hàng hóa nào quan trọng nhất với người tiêu dùng)."
+     ],
+     "answer": 3,
+     "explain": "Bước đầu tiên là cố định giỏ hàng: chọn những hàng người tiêu dùng mua nhiều nhất. Sau đó mới tìm giá, tính chi phí giỏ, chọn năm gốc.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms21",
+     "q": "Mai và Lan làm việc cùng nhau trong 2 giờ để tạo ra tổng cộng 12 tấm nệm. Năng suất trung bình của mỗi người là bao nhiêu?",
+     "options": [
+      "1,5 tấm nệm mỗi giờ lao động.",
+      "3 tấm nệm mỗi giờ lao động.",
+      "3 tấm nệm.",
+      "12 tấm nệm."
+     ],
+     "answer": 1,
+     "explain": "Hai người × 2 giờ = 4 giờ lao động. Năng suất = 12 ÷ 4 = 3 tấm nệm mỗi giờ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms22",
+     "q": "Mức sống của một quốc gia được đo lường tốt nhất bằng chỉ tiêu nào sau đây?",
+     "options": [
+      "GDP thực.",
+      "GDP thực bình quân đầu người.",
+      "GDP danh nghĩa.",
+      "GDP danh nghĩa bình quân đầu người."
+     ],
+     "answer": 1,
+     "explain": "GDP thực/người loại bỏ ảnh hưởng của giá và của quy mô dân số, nên đo mức sống tốt nhất.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms23",
+     "q": "Ở các quốc gia gặp bất ổn chính trị, mức sống có xu hướng thấp vì",
+     "options": [
+      "thiếu tôn trọng quyền tài sản.",
+      "vi phạm nguyên tắc hiệu suất giảm dần.",
+      "có lượng calo nhiều quá mức.",
+      "các quan chức chính phủ nỗ lực nhằm ngăn chặn hiệu ứng bắt kịp (catch-up effect)."
+     ],
+     "answer": 0,
+     "explain": "Bất ổn chính trị làm quyền tài sản không được bảo vệ, người dân ngại đầu tư, nên năng suất và mức sống thấp.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms24",
+     "q": "Trong 8 giờ, Sonja sản xuất 8 đơn vị hàng hóa và dịch vụ. Trong 10 giờ, Emma sản xuất 9 đơn vị hàng hóa và dịch vụ. Theo đó,",
+     "options": [
+      "năng suất của Emma cao hơn của Sonja.",
+      "thu nhập mỗi ngày của Emma cao hơn của Sonja.",
+      "thu nhập mỗi ngày của Sonja cao hơn của Emma.",
+      "năng suất của Sonja cao hơn của Emma."
+     ],
+     "answer": 3,
+     "explain": "Sonja: 8 ÷ 8 = 1 đơn vị/giờ. Emma: 9 ÷ 10 = 0,9 đơn vị/giờ. Sonja năng suất cao hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms25",
+     "q": "Điều nào sau đây được sắp xếp theo trật tự: tài nguyên thiên nhiên, vốn con người (human capital) và vốn vật chất (physical capital)?",
+     "options": [
+      "Đối với một nhà hàng: mảnh đất mà nhà hàng được xây lên, những điều mà người đầu bếp học được ở trường dạy nấu ăn, tủ lạnh đựng thịt heo và thịt bò.",
+      "Tất cả các câu trên đều sai.",
+      "Đối với công ty nội thất: gỗ, nhà ăn của công ty, cái cưa.",
+      "Đối với đường sắt: nhiên liệu, động cơ đường sắt, đường ray xe lửa."
+     ],
+     "answer": 0,
+     "explain": "Đất là tài nguyên thiên nhiên, kỹ năng học ở trường nấu ăn là vốn con người, tủ lạnh là vốn vật chất. Đúng thứ tự đề hỏi.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms26",
+     "q": "Tỷ lệ lạm phát được định nghĩa là:",
+     "options": [
+      "Phần trăm thay đổi của mức giá (CPI hoặc GDP deflator) so với kỳ trước.",
+      "Mức giá trị tuyệt đối của rổ hàng hóa tiêu dùng.",
+      "Sự sụt giảm của tỷ lệ thất nghiệp.",
+      "Sự gia tăng của GDP thực tế qua các năm."
+     ],
+     "answer": 0,
+     "explain": "Lạm phát là phần trăm thay đổi của mức giá (CPI hoặc deflator) so với kỳ trước.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms27",
+     "q": "“Khi công nhân đã có một lượng lớn vốn để sử dụng trong sản xuất hàng hóa và dịch vụ, việc cho họ thêm một đơn vị vốn chỉ làm tăng năng suất của họ thêm một chút ít”. Câu nói này",
+     "options": [
+      "Tất cả các câu trên đều đúng.",
+      "khẳng định rằng vốn (tư bản) mang đặc điểm hiệu suất giảm dần (diminishing returns).",
+      "đại diện cho quan điểm truyền thống của quá trình sản xuất.",
+      "được đưa ra với giả định rằng số lượng vốn con người, tài nguyên thiên nhiên và công nghệ được giữ không đổi."
+     ],
+     "answer": 0,
+     "explain": "Câu nói mô tả hiệu suất giảm dần của vốn, là quan điểm truyền thống, và chỉ đúng khi các đầu vào khác giữ nguyên. Cả ba ý đều đúng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms28",
+     "q": "Một trong những nguyên lý kinh tế học nói rằng con người đối mặt với sự đánh đổi. Tăng trưởng phát sinh từ tích lũy vốn không phải là một bữa trưa miễn phí. Nó đòi hỏi xã hội phải",
+     "options": [
+      "hy sinh hàng hóa và dịch vụ tiêu dùng ở hiện tại để tận hưởng tiêu dùng nhiều hơn trong tương lai.",
+      "tái tạo các nguồn lực để các thế hệ tương lai có thể sản xuất hàng hóa và dịch vụ với tư bản được tích lũy.",
+      "Tất cả các câu trên đều sai.",
+      "bảo tồn các nguồn lực cho các thế hệ tương lai."
+     ],
+     "answer": 0,
+     "explain": "Muốn tích luỹ vốn thì phải tiết kiệm, tức bớt tiêu dùng hôm nay để có nhiều hơn trong tương lai.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms29",
+     "q": "Khi mọi thứ khác đều như nhau, các nước nghèo có xu hướng tăng trưởng",
+     "options": [
+      "chậm hơn các nước giàu; điều này được gọi là hiệu ứng bỏ lại phía sau (fall-behind effect).",
+      "nhanh hơn các nước giàu; điều này được gọi là hiệu ứng hiệu suất không đổi theo quy mô (constant-returns-to-scale effect).",
+      "nhanh hơn các nước giàu; điều này được gọi là hiệu ứng bắt kịp (catch-up effect).",
+      "chậm hơn các nước giàu; điều này được gọi là bẫy nghèo (poverty trap)."
+     ],
+     "answer": 2,
+     "explain": "Nước nghèo có ít vốn nên mỗi đơn vị vốn thêm làm năng suất tăng nhiều. Đó là hiệu ứng bắt kịp.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms30",
+     "q": "“Khi công nhân có một lượng vốn tương đối nhỏ để sử dụng trong sản xuất hàng hóa và dịch vụ, cho họ thêm một đơn vị vốn thì sẽ làm tăng năng suất của họ thêm một lượng tương đối lớn”. Tuyên bố này",
+     "options": [
+      "khẳng định rằng các hàm sản xuất có đặc tính hiệu suất không đổi theo quy mô (constant returns to scale).",
+      "Tất cả các câu trên đều đúng.",
+      "phù hợp với quan điểm cho rằng vốn (tư bản) mang đặc điểm hiệu suất giảm dần.",
+      "không phù hợp với quan điểm cho rằng một quốc gia sẽ phát triển nhanh hơn nếu nước này bắt đầu tương đối nghèo."
+     ],
+     "answer": 2,
+     "explain": "Ít vốn thì thêm vốn tăng năng suất nhiều; nhiều vốn thì tăng ít. Đó chính là hiệu suất giảm dần của vốn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms31",
+     "q": "Công ty Real Foods sản xuất được 400.000 lon nước ép cà chua trong năm 2022 và 460.000 lon nước ép cà chua trong năm 2023. Họ sử dụng cùng số giờ lao động mỗi năm. So với năm 2022, năng suất của họ trong năm 2023",
+     "options": [
+      "thấp hơn 6%.",
+      "cao hơn 15%.",
+      "không đổi.",
+      "cao hơn 6%."
+     ],
+     "answer": 1,
+     "explain": "Cùng số giờ lao động nên năng suất tăng bằng mức tăng sản lượng: (460.000 − 400.000) ÷ 400.000 = 15%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms32",
+     "q": "GDP thực đo lường điều gì sau đây?",
+     "options": [
+      "Tiêu chuẩn sống.",
+      "Năng suất sản xuất.",
+      "Tất cả các câu trên đều đúng.",
+      "Tổng thu nhập thực."
+     ],
+     "answer": 3,
+     "explain": "GDP thực đo tổng sản lượng tính theo giá cố định, cũng là tổng thu nhập thực của nền kinh tế. Mức sống và năng suất phải chia thêm cho dân số hoặc số giờ.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms33",
+     "q": "Giả sử giá điện thoại iPhone nhập khẩu từ Mỹ bán tại Việt Nam tăng mạnh. Sự kiện này ảnh hưởng thế nào đến CPI và hệ số giảm phát GDP của Việt Nam?",
+     "options": [
+      "Hệ số giảm phát GDP tăng, CPI không đổi.",
+      "Cả CPI và hệ số giảm phát GDP đều tăng.",
+      "CPI tăng, hệ số giảm phát GDP không đổi.",
+      "Cả CPI và hệ số giảm phát GDP đều giảm."
+     ],
+     "answer": 2,
+     "explain": "iPhone nhập khẩu nằm trong giỏ hàng người tiêu dùng Việt Nam mua nên CPI tăng, nhưng không sản xuất trong nước nên deflator không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms34",
+     "q": "Năm 2023, GDP thực của nước A là 561 tỷ USD và dân số là 2,2 triệu người Năm 2022, GDP thực là 510 tỷ USD và dân số là 2 triệu người. Tỷ lệ tăng trưởng GDP thực bình quân đầu người trong năm qua là bao nhiêu?",
+     "options": [
+      "4%.",
+      "10%.",
+      "Không tăng trưởng.",
+      "2%."
+     ],
+     "answer": 2,
+     "explain": "GDP/người: 561 ÷ 2,2 = 255; 510 ÷ 2 = 255. Không tăng trưởng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms35",
+     "q": "Hiệu ứng bắt kịp (catch-up effect) hàm ý rằng:",
+     "options": [
+      "Nếu một quốc gia bắt đầu ở mức tương đối nghèo thì nó sẽ dễ dàng tăng trưởng nhanh hơn.",
+      "Tất cả các câu trên đều đúng.",
+      "Tiết kiệm luôn bắt kịp chi tiêu cho đầu tư.",
+      "Tổng thu nhập thực bắt kịp tổng thu nhập danh nghĩa."
+     ],
+     "answer": 0,
+     "explain": "Nước bắt đầu nghèo có ít vốn, mỗi đồng đầu tư thêm tăng năng suất nhiều, nên dễ tăng trưởng nhanh.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms36",
+     "q": "Điều nào sau đây sẽ tiết lộ nhiều nhất về mức sống của một quốc gia?",
+     "options": [
+      "Năng suất.",
+      "Mức tư bản (vốn).",
+      "Nguồn tài nguyên thiên nhiên sẵn có.",
+      "Số giờ làm việc."
+     ],
+     "answer": 0,
+     "explain": "Mức sống phụ thuộc vào năng suất: lượng hàng hoá, dịch vụ làm ra mỗi giờ lao động.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms37",
+     "q": "Năm ngoái, một quốc gia có 800 công nhân làm việc trung bình 8 giờ và sản xuất 12.800 đơn vị sản phẩm. Năm nay, quốc gia này có 1.000 công nhân làm việc trung bình 8 giờ và sản xuất 14.000 đơn vị sản phẩm. Năng suất của đất nước này",
+     "options": [
+      "năm nay thấp hơn năm ngoái. Sự thay đổi về quy mô của vốn (tư bản) không tác động lên năng suất.",
+      "năm nay thấp hơn năm ngoái. Nguồn của sự thay đổi năng suất này có thể là do sự thay đổi về quy mô của vốn (tư bản).",
+      "năm nay cao hơn năm ngoái. Sự thay đổi về quy mô của vốn (tư bản) không tác động lên năng suất.",
+      "năm nay cao hơn năm ngoái. Nguồn của sự thay đổi năng suất này có thể là do sự thay đổi về quy mô của vốn (tư bản)."
+     ],
+     "answer": 1,
+     "explain": "Năng suất: năm ngoái 12.800 ÷ 6.400 = 2; năm nay 14.000 ÷ 8.000 = 1,75 đơn vị/giờ. Thêm công nhân mà vốn không tăng theo thì vốn trên mỗi người giảm, có thể là nguyên nhân năng suất giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms38",
+     "q": "Hãy xem xét hai quốc gia. Quốc gia A có dân số 1.000 người, trong đó 800 người làm việc 8 giờ mỗi ngày để tạo ra 128.000 hàng hóa cuối cùng. Quốc gia B có dân số 2.000 người, trong đó 1.800 người làm việc 6 giờ mỗi ngày để tạo ra 270.000 hàng hóa cuối cùng.",
+     "options": [
+      "Quốc gia A có năng suất cao hơn và GDP thực bình quân đầu người cao hơn quốc gia B.",
+      "Quốc gia A có năng suất cao hơn nhưng GDP thực bình quân đầu người thấp hơn quốc gia B.",
+      "Quốc gia A có năng suất thấp hơn và GDP thực bình quân đầu người thấp hơn quốc gia B.",
+      "Quốc gia A có năng suất thấp hơn nhưng GDP thực bình quân đầu người cao hơn quốc gia B."
+     ],
+     "answer": 2,
+     "explain": "A: năng suất 128.000 ÷ 6.400 = 20/giờ, GDP/người 128. B: 270.000 ÷ 10.800 = 25/giờ, GDP/người 135. A thấp hơn cả hai.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms39",
+     "q": "Phát biểu nào dưới đây về các yếu tố đầu vào là đúng?",
+     "options": [
+      "Không có sự khác biệt giữa vốn con người (human capital) và kiến thức công nghệ (technological knowledge).",
+      "Vốn vật chất (physical capital) là một yếu tố sản xuất mà không được sản xuất ra.",
+      "Vốn con người (human capital) là một yếu tố sản xuất mà không được sản xuất ra.",
+      "Rừng là một ví dụ về tài nguyên thiên nhiên; nó cũng là một ví dụ về tài nguyên có thể tái tạo."
+     ],
+     "answer": 3,
+     "explain": "Rừng là tài nguyên thiên nhiên và tái tạo được (trồng lại). Vốn con người và vốn vật chất đều là đầu vào được sản xuất ra; vốn con người khác tri thức công nghệ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms40",
+     "q": "Nếu một công ty của Mỹ mở và vận hành một nhà máy sản xuất đồng hồ mới ở Canada thì công ty này đang thực hiện",
+     "options": [
+      "đầu tư danh mục nước ngoài (foreign portfolio investment).",
+      "đầu tư trực tiếp nước ngoài (foreign direct investment).",
+      "đầu tư tài chính nước ngoài (foreign financial investment).",
+      "đầu tư gián tiếp nước ngoài (foreign indirect investment)."
+     ],
+     "answer": 1,
+     "explain": "Công ty tự mở và điều hành nhà máy ở nước khác là đầu tư trực tiếp nước ngoài (FDI). Mua cổ phiếu mà không điều hành là đầu tư gián tiếp.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms41",
+     "q": "Trong thời gian dài, tăng dân số",
+     "options": [
+      "không có tác động gì lên mức sống.",
+      "nâng cao mức sống thấy rõ.",
+      "làm giảm mức sống thấy rõ.",
+      "có tác động không chắc chắn lên mức sống."
+     ],
+     "answer": 3,
+     "explain": "Dân số tăng vừa có thể làm loãng vốn, tốn tài nguyên, vừa có thể thúc đẩy tiến bộ công nghệ. Tác động lên mức sống không chắc chắn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms42",
+     "q": "Yếu tố quyết định mức sống của một quốc gia là",
+     "options": [
+      "lượng hàng hóa và dịch vụ được sản xuất trong quốc gia đó.",
+      "tổng lượng vốn vật chất của quốc gia đó.",
+      "lượng hàng hóa và dịch vụ được sản xuất từ mỗi một giờ công lao động.",
+      "tốc độ tăng trưởng GDP thực của quốc gia đó."
+     ],
+     "answer": 2,
+     "explain": "Mức sống do năng suất quyết định: hàng hoá, dịch vụ làm ra từ mỗi giờ lao động.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms43",
+     "q": "Bạn gửi 10 triệu đồng vào tài khoản tiết kiệm với lãi suất danh nghĩa là 8%/năm. Trong năm đó, tỷ lệ lạm phát là 3%. Lãi suất thực tế bạn nhận được là bao nhiêu và sức mua của khoản tiền gửi này thay đổi như thế nào?",
+     "options": [
+      "Lãi suất thực là -5%, sức mua của bạn giảm đi.",
+      "Lãi suất thực là 11%, sức mua của bạn tăng lên.",
+      "Lãi suất thực là 5%, sức mua của bạn giảm đi.",
+      "Lãi suất thực là 5%, sức mua của bạn tăng lên."
+     ],
+     "answer": 3,
+     "explain": "Lãi suất thực ≈ 8% − 3% = 5%. Dương nên sức mua của khoản tiền gửi tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms44",
+     "q": "Năm 2022, Modern Electronics, Inc. đã sản xuất 60.000 máy tính, sử dụng 80 công nhân, mỗi người làm việc 8 giờ mỗi ngày. Năm 2023, công ty này đã sản xuất 76.500 máy tính, sử dụng 85 công nhân, mỗi người làm việc 10 giờ mỗi ngày. Từ năm 2022 đến 2023, năng suất tại Modern Electronics",
+     "options": [
+      "đã tăng 8,33%.",
+      "duy trì không đổi.",
+      "đã giảm 4%.",
+      "đã tăng 27,5%."
+     ],
+     "answer": 2,
+     "explain": "Năng suất: 2022 = 60.000 ÷ (80 × 8) = 93,75; 2023 = 76.500 ÷ (85 × 10) = 90 máy/giờ. Giảm 4%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms45",
+     "q": "Năng suất sản xuất",
+     "options": [
+      "gần như giống nhau giữa các quốc gia và do đó không giúp giải thích sự khác biệt về mức sống giữa các quốc gia.",
+      "giải thích một số, nhưng không phải hầu hết sự khác biệt về mức sống giữa các quốc gia.",
+      "giải thích hầu hết sự khác biệt về mức sống giữa các quốc gia.",
+      "giải thích rất ít về sự khác biệt trong mức sống giữa các quốc gia."
+     ],
+     "answer": 2,
+     "explain": "Khác biệt về năng suất giải thích phần lớn chênh lệch mức sống giữa các nước.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms46",
+     "q": "Cách nào dưới đây là đúng để đo lường năng suất?",
+     "options": [
+      "Sản lượng chia cho số giờ lao động.",
+      "Số giờ lao động chia cho sản lượng.",
+      "Thay đổi sản lượng chia cho thay đổi số giờ lao động.",
+      "Sản lượng chia cho lượng vốn vật chất (physical capital)."
+     ],
+     "answer": 0,
+     "explain": "Năng suất = sản lượng ÷ số giờ lao động.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms47",
+     "q": "Tèo sở hữu một tiệm bánh. Tất cả các thợ làm bánh của anh làm việc 8 giờ mỗi ngày. Năm 2022, anh thuê 5 thợ làm bánh và họ sản xuất được 200 chiếc bánh mỗi ngày. Năm 2023, anh thuê 6 thợ làm bánh và họ sản xuất được 249 chiếc bánh mỗi ngày. Trong tiệm bánh của Tèo, năng suất năm 2023",
+     "options": [
+      "tăng 3,75% so với năm 2022.",
+      "giảm 2,33% so với năm 2022.",
+      "tăng 2,33% so với năm 2022.",
+      "tăng 24,5% so với năm 2022."
+     ],
+     "answer": 0,
+     "explain": "Năng suất: 2022 = 200 ÷ 40 = 5; 2023 = 249 ÷ 48 = 5,1875 bánh/giờ. Tăng 3,75%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms48",
+     "q": "Nếu một quốc gia tăng cường đầu tư vào giáo dục và đào tạo, điều này sẽ ảnh hưởng như thế nào đến GDP?",
+     "options": [
+      "Không ảnh hưởng đến GDP.",
+      "Giảm GDP do chi phí giáo dục cao.",
+      "Giảm GDP do giảm số lượng lao động.",
+      "Tăng GDP do tăng năng suất lao động."
+     ],
+     "answer": 3,
+     "explain": "Giáo dục, đào tạo làm tăng vốn con người, nên năng suất lao động và GDP tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms49",
+     "q": "Năm vừa rồi, GDP thực của nước A là 561 tỷ USD và dân số là 2,2 triệu người. Năm trước đó, GDP thực là 500 tỷ USD và dân số là 2 triệu người. Tỷ lệ tăng trưởng GDP thực bình quân đầu người trong năm qua là bao nhiêu?",
+     "options": [
+      "4%.",
+      "2%.",
+      "12%.",
+      "10%."
+     ],
+     "answer": 1,
+     "explain": "GDP/người: 561 ÷ 2,2 = 255; 500 ÷ 2 = 250. Tăng (255 − 250) ÷ 250 = 2%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms50",
+     "q": "Hiệu ứng bắt kịp (catch-up effect) hàm ý rằng",
+     "options": [
+      "nếu một quốc gia bắt đầu ở mức tương đối nghèo thì nó sẽ dễ dàng tăng trưởng nhanh và bắt kịp.",
+      "cuối cùng thì dân số sẽ bắt kịp sản lượng gia tăng.",
+      "nếu chi tiêu cho đầu tư thấp thì tăng tiết kiệm sẽ giúp đầu tư có thể bắt kịp.",
+      "tiết kiệm luôn bắt kịp chi tiêu cho đầu tư."
+     ],
+     "answer": 0,
+     "explain": "Nước nghèo ít vốn, mỗi đơn vị vốn thêm tăng năng suất nhiều, nên dễ tăng trưởng nhanh và bắt kịp nước giàu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms51",
+     "q": "Tăng trưởng kinh tế bền vững thường đòi hỏi",
+     "options": [
+      "Tăng cường đầu tư vào nghiên cứu và phát triển.",
+      "Tăng cường đầu tư vào cơ sở hạ tầng.",
+      "Tăng cường đầu tư vào giáo dục và đào tạo.",
+      "Tất cả các câu trên đều đúng."
+     ],
+     "answer": 3,
+     "explain": "R&D, hạ tầng và giáo dục đều nâng năng suất lâu dài. Cả ba đều cần cho tăng trưởng bền vững.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms52",
+     "q": "Điều nào sau đây lần lượt là vốn con người (human capital) và vốn vật chất (physical capital)?",
+     "options": [
+      "Đối với một nhà hàng: kiến thức về chuẩn bị thức ăn của người đầu bếp và dụng cụ trong nhà bếp.",
+      "Đối với một thư viện: tòa nhà và kiến thức về internet của các thủ thư.",
+      "Đối với một công ty kế toán: kiến thức về luật thuế của các kế toán viên và số lượng giờ lao động của họ.",
+      "Đối với cửa hàng tạp hóa: xe đẩy hàng và quầy tính tiền."
+     ],
+     "answer": 0,
+     "explain": "Kiến thức nấu ăn của đầu bếp là vốn con người, dụng cụ bếp là vốn vật chất. Các phương án khác sai thứ tự hoặc lẫn số giờ lao động vào.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms53",
+     "q": "Chỉ số giá tiêu dùng (CPI) là thước đo chi phí tổng quát của:",
+     "options": [
+      "Tất cả các hàng hóa và dịch vụ được sản xuất trong nền kinh tế.",
+      "Các hàng hóa và dịch vụ được chính phủ mua sắm.",
+      "Các nguyên vật liệu thô được các doanh nghiệp mua để sản xuất.",
+      "Các hàng hóa và dịch vụ được mua bởi một người tiêu dùng điển hình."
+     ],
+     "answer": 3,
+     "explain": "CPI đo chi phí của giỏ hàng hoá, dịch vụ mà người tiêu dùng điển hình mua.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms54",
+     "q": "Quốc gia A có dân số 1.000 người, trong đó 700 người làm việc trung bình 8 giờ mỗi ngày và có năng suất là 2,5. Quốc gia B có dân số 800 người, trong đó có 560 người làm việc 8 giờ mỗi ngày và có năng suất là 3. Quốc gia có GDP thực cao hơn là",
+     "options": [
+      "quốc gia A và quốc gia có GDP thực bình quân đầu người cao hơn là quốc gia B.",
+      "quốc gia B và quốc gia có GDP thực bình quân đầu người cao hơn là quốc gia B.",
+      "quốc gia B và quốc gia có GDP thực bình quân đầu người cao hơn là quốc gia A.",
+      "quốc gia A và quốc gia có GDP thực bình quân đầu người cao hơn là quốc gia A."
+     ],
+     "answer": 0,
+     "explain": "A: GDP = 700 × 8 × 2,5 = 14.000, chia 1.000 người = 14. B: 560 × 8 × 3 = 13.440, chia 800 người = 16,8. A có GDP lớn hơn, B có GDP/người cao hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms55",
+     "q": "Hãy xem xét ba quốc gia sau. Ở quốc gia A, tiết kiệm lên tới 3.000 USD và tiêu dùng lên tới 7.000 USD; ở quốc gia B, tiết kiệm lên tới 2.000 USD và tiêu dùng lên tới 8.000 USD; và ở quốc gia C, tiết kiệm lên tới 4.500 USD và tiêu dùng lên tới 10.500 USD. Tỷ lệ tiết kiệm",
+     "options": [
+      "ở A cao hơn ở B, còn ở A và C thì bằng nhau.",
+      "ở B cao hơn ở C và ở C cao hơn ở A.",
+      "ở A cao hơn ở C và ở C cao hơn ở B.",
+      "ở C cao hơn ở B, còn ở B và A thì bằng nhau."
+     ],
+     "answer": 0,
+     "explain": "Tỷ lệ tiết kiệm = S ÷ (S + C): A 3.000 ÷ 10.000 = 30%, B 20%, C 4.500 ÷ 15.000 = 30%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms56",
+     "q": "Mai và Lan làm việc cùng nhau trong 4 giờ để tạo ra tổng cộng 12 tấm nệm. Năng suất trung bình là bao nhiêu?",
+     "options": [
+      "3 tấm nệm mỗi giờ lao động.",
+      "12 tấm nệm.",
+      "24 tấm nệm.",
+      "1,5 tấm nệm mỗi giờ lao động."
+     ],
+     "answer": 3,
+     "explain": "Hai người × 4 giờ = 8 giờ lao động. Năng suất = 12 ÷ 8 = 1,5 tấm nệm mỗi giờ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms57",
+     "q": "Giả sử rằng trong mười năm qua, năng suất ở quốc gia A tăng nhanh hơn ở quốc gia B và dân số của cả hai quốc gia không thay đổi.",
+     "options": [
+      "Theo đó, GDP thực bình quân đầu người ở quốc gia A phải tăng nhanh hơn so với quốc gia B.",
+      "Theo đó, mức sống ở quốc gia A phải cao hơn so với quốc gia B.",
+      "Theo đó, GDP thực bình quân đầu người ở quốc gia A phải cao hơn so với quốc gia B.",
+      "Tất cả các câu trên đều đúng."
+     ],
+     "answer": 0,
+     "explain": "Dân số không đổi nên năng suất tăng nhanh hơn thì GDP thực/người tăng nhanh hơn. Nhưng không suy ra được mức hiện tại của A cao hơn B.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms58",
+     "q": "Nếu giá của máy kéo nông nghiệp (sản xuất trong nước) được các công ty nông nghiệp mua tăng đột biến, điều này sẽ ảnh hưởng như thế nào đến các chỉ số giá?",
+     "options": [
+      "Hệ số giảm phát GDP tăng, CPI không bị ảnh hưởng.",
+      "Cả CPI và hệ số giảm phát GDP đều tăng.",
+      "CPI tăng, hệ số giảm phát GDP không bị ảnh hưởng.",
+      "Cả CPI và hệ số giảm phát GDP đều không bị ảnh hưởng."
+     ],
+     "answer": 0,
+     "explain": "Máy kéo sản xuất trong nước và doanh nghiệp mua (không thuộc giỏ người tiêu dùng): deflator tăng, CPI không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms59",
+     "q": "Mối quan hệ giữa lãi suất thực và lãi suất danh nghĩa được thể hiện qua phương trình Fisher là:",
+     "options": [
+      "Lãi suất thực = Lãi suất danh nghĩa / Tỷ lệ lạm phát.",
+      "Lãi suất danh nghĩa = Lãi suất thực - Tỷ lệ lạm phát.",
+      "Lãi suất thực = Lãi suất danh nghĩa - Tỷ lệ lạm phát.",
+      "Lãi suất thực = Lãi suất danh nghĩa + Tỷ lệ lạm phát."
+     ],
+     "answer": 2,
+     "explain": "Fisher: lãi suất thực ≈ lãi suất danh nghĩa − tỷ lệ lạm phát.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms60",
+     "q": "Quốc gia A có dân số 1.000 người, trong đó 700 người làm việc trung bình 8 giờ mỗi ngày và có năng suất là 2 đơn vị/giờ. Quốc gia B có dân số 800 người, trong đó có 560 người làm việc 8 giờ mỗi ngày và có năng suất là 3 đơn vị/giờ. Quốc gia nào có GDP thực bình quân đầu người cao hơn?",
+     "options": [
+      "Quốc gia A.",
+      "Cả hai quốc gia có GDP thực bình quân đầu người bằng nhau.",
+      "Quốc gia B.",
+      "Không thể xác định."
+     ],
+     "answer": 2,
+     "explain": "A: 700 × 8 × 2 ÷ 1.000 = 11,2. B: 560 × 8 × 3 ÷ 800 = 16,8. B cao hơn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms61",
+     "q": "Sự đánh đổi/thay thế của người tiêu dùng đối với các hàng hóa rẻ hơn khi giá cả thay đổi gọi là hiện tượng gì trong đo lường CPI?",
+     "options": [
+      "Sự ra đời của hàng hóa mới.",
+      "Hiệu ứng bắt kịp.",
+      "Thay đổi chất lượng không đo lường được.",
+      "Thiên vị thay thế (Substitution bias)."
+     ],
+     "answer": 3,
+     "explain": "Người tiêu dùng chuyển sang hàng rẻ hơn khi giá đổi, nhưng giỏ CPI cố định không ghi nhận. Đó là thiên lệch thay thế.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms62",
+     "q": "Giả sử hiệu suất không đổi theo quy mô. Giả sử rằng theo thời gian, một quốc gia tăng gấp đôi số công nhân, tài nguyên thiên nhiên, vốn vật chất và vốn con người, nhưng công nghệ của nó không thay đổi. Điều nào sau đây sẽ tăng gấp đôi?",
+     "options": [
+      "Không phải sản lượng và cũng không phải năng suất.",
+      "Năng suất, nhưng sản lượng thì không.",
+      "Sản lượng, nhưng năng suất thì không.",
+      "Cả sản lượng và năng suất."
+     ],
+     "answer": 2,
+     "explain": "Hiệu suất không đổi theo quy mô: mọi đầu vào gấp đôi thì sản lượng gấp đôi. Số công nhân cũng gấp đôi nên sản lượng trên mỗi công nhân (năng suất) không đổi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms63",
+     "q": "Có ý kiến cho rằng lợi ích có thể có được của sự gia tăng nhanh dân số là khả năng khi có nhiều người hơn thì sẽ có số lượng",
+     "options": [
+      "người tiết kiệm nhiều hơn, và do đó vốn trên mỗi công nhân có xu hướng tăng theo thời gian.",
+      "người tiêu dùng nhiều hơn, và vì vậy tăng trưởng kinh tế nhanh hơn.",
+      "người nhiều hơn để khám phá mọi thứ và vì vậy sẽ nhanh chóng có tiến bộ công nghệ.",
+      "giáo viên nhiều hơn và vì vậy sinh viên có được nhiều kiến thức và kỹ năng."
+     ],
+     "answer": 2,
+     "explain": "Lập luận lạc quan về dân số: nhiều người hơn thì nhiều người phát minh hơn, tiến bộ công nghệ nhanh hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms64",
+     "q": "Phát biểu nào dưới đây là đúng?",
+     "options": [
+      "Mức vốn hiện tại của quốc gia độc lập với mức độ ảnh hưởng của việc tăng vốn lên sản lượng của quốc gia đó.",
+      "Không có tranh luận về tác động lên tăng trưởng kinh tế của việc dân số tăng cao hơn.",
+      "Các nhà kinh tế học cho rằng các chính sách hướng ngoại có khả năng thúc đẩy tăng trưởng kinh tế hơn là chính sách hướng nội.",
+      "Tài nguyên thiên nhiên rõ ràng đặt giới hạn cho tăng trưởng; đơn giản là không có cách nào để giảm số lượng hoặc loại tài nguyên thiên nhiên cần thiết để sản xuất hàng hóa."
+     ],
+     "answer": 2,
+     "explain": "Phần lớn nhà kinh tế ủng hộ chính sách hướng ngoại (mở cửa thương mại). Các ý còn lại sai: mức vốn ảnh hưởng tác dụng của vốn thêm, dân số còn tranh luận, công nghệ giúp giảm phụ thuộc tài nguyên.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms65",
+     "q": "Nếu chỉ số giá tiêu dùng (CPI) năm 2022 là 110 và CPI năm 2023 là 121. Tỷ lệ lạm phát của năm 2023 là bao nhiêu?",
+     "options": [
+      "21%.",
+      "9.09%.",
+      "10%.",
+      "11%."
+     ],
+     "answer": 2,
+     "explain": "π = (121 − 110) ÷ 110 = 10%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms66",
+     "q": "Một số nước nghèo dường như bị tụt lại phía sau thay vì bắt kịp các nước giàu. Điều nào sau đây có thể giải thích cho sự thất bại trong việc “bắt kịp” của một nước nghèo?",
+     "options": [
+      "Tất cả các câu trên đều đúng.",
+      "Nước nghèo có chính sách thương mại hướng ngoại.",
+      "Nước nghèo cho phép đầu tư trực tiếp nước ngoài.",
+      "Nước nghèo có quyền tài sản kém phát triển."
+     ],
+     "answer": 3,
+     "explain": "Quyền tài sản yếu làm người dân và nhà đầu tư ngại bỏ vốn, nên nước nghèo khó bắt kịp. Hướng ngoại và FDI giúp tăng trưởng chứ không cản.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms67",
+     "q": "Một cửa hàng cắt tóc thực hiện 96 lần cắt tóc mỗi ngày. Mỗi thợ cắt tóc trong cửa hàng làm việc 8 giờ mỗi ngày và tạo ra cùng số lần cắt tóc mỗi giờ. Nếu năng suất của cửa hàng là 3 lần cắt tóc mỗi giờ lao động, thì cửa hàng thuê bao nhiêu thợ cắt tóc?",
+     "options": [
+      "6",
+      "3",
+      "4",
+      "2"
+     ],
+     "answer": 2,
+     "explain": "Tổng giờ lao động = 96 ÷ 3 = 32 giờ mỗi ngày. Mỗi thợ làm 8 giờ nên có 32 ÷ 8 = 4 thợ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms68",
+     "q": "Năm ngoái, nước A có GDP thực là 27 tỷ USD. Năm nay, nước A có GDP thực là 31,5 tỷ USD. Những thay đổi nào trong dân số sau đây phù hợp với tốc độ tăng trưởng GDP thực bình quân đầu người là 5% trong năm qua?",
+     "options": [
+      "Dân số giảm từ 75 triệu người xuống còn 73 triệu người.",
+      "Dân số tăng từ 45 triệu người lên thành 50 triệu người.",
+      "Dân số giảm từ 88 triệu người xuống còn 84 triệu người.",
+      "Dân số tăng từ 60 triệu người lên thành 62 triệu người."
+     ],
+     "answer": 1,
+     "explain": "GDP thực tăng 31,5 ÷ 27 ≈ 1,1667 lần. Muốn GDP/người tăng 5% thì dân số phải tăng 1,1667 ÷ 1,05 ≈ 1,111 lần: 45 → 50 triệu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms69",
+     "q": "Công ty Dilbert đã sản xuất 5.000.000 đơn vị phần mềm kế toán vào năm 2022. Vào đầu năm 2023, ông chủ công ty đã giảm tổng số giờ làm việc hàng năm từ 10.000 xuống còn 8.000 và sản lượng là 4.800.000. Những con số này cho thấy năng suất",
+     "options": [
+      "đã giảm 4%.",
+      "đã tăng 12%.",
+      "đã tăng 20%.",
+      "đã giảm 20%."
+     ],
+     "answer": 2,
+     "explain": "Năng suất: 5.000.000 ÷ 10.000 = 500; 4.800.000 ÷ 8.000 = 600 đơn vị/giờ. Tăng 20%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms70",
+     "q": "Công thức toán học nào sau đây được sử dụng để tính Chỉ số giá tiêu dùng (CPI) cho một năm cụ thể?",
+     "options": [
+      "(Chi phí của rổ hàng hóa năm hiện tại - Chi phí của rổ hàng hóa năm cơ sở) / 100.",
+      "(Chi phí của rổ hàng hóa năm cơ sở / Chi phí của rổ hàng hóa năm hiện tại) x 100.",
+      "(Mức giá trung bình năm hiện tại / Mức giá trung bình năm trước) x 100.",
+      "(Chi phí của rổ hàng hóa năm hiện tại / Chi phí của rổ hàng hóa năm cơ sở) x 100."
+     ],
+     "answer": 3,
+     "explain": "CPI năm t = chi phí giỏ năm t ÷ chi phí giỏ năm gốc × 100.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms71",
+     "q": "Hàm sản xuất của một nền kinh tế mang thuộc tính hiệu suất không đổi theo quy mô (constant-returns-to-scale). Nếu lực lượng lao động của nền kinh tế tăng gấp đôi và tất cả các yếu tố đầu vào khác giữ nguyên, thì GDP thực sẽ",
+     "options": [
+      "tăng, nhưng không nhất thiết phải bằng 50% hay 100%.",
+      "giữ nguyên.",
+      "tăng đúng 100%.",
+      "tăng đúng 50%."
+     ],
+     "answer": 0,
+     "explain": "Hiệu suất không đổi chỉ nói khi mọi đầu vào cùng gấp đôi. Chỉ lao động tăng gấp đôi thì sản lượng tăng, nhưng mức tăng tuỳ hàm sản xuất.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms72",
+     "q": "Lập luận đằng sau hiệu ứng bắt kịp (catch-up effect) là",
+     "options": [
+      "Tất cả các câu trên đều sai.",
+      "lượng vốn ở các nước giàu suy giảm với tốc độ cao hơn vì nó đã có rất nhiều vốn.",
+      "ở quốc gia không có nhiều vốn thì lượng vốn mới được bổ sung làm tăng năng suất nhiều hơn so với ở quốc gia đã có nhiều vốn.",
+      "người lao động ở các quốc gia có thu nhập thấp sẽ làm việc nhiều giờ hơn so với người lao động ở các quốc gia có thu nhập cao."
+     ],
+     "answer": 2,
+     "explain": "Vốn có hiệu suất giảm dần: ở nước ít vốn, mỗi đơn vị vốn thêm làm năng suất tăng nhiều hơn ở nước đã nhiều vốn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3lms73",
+     "q": "Hiệu suất giảm dần của vốn (diminishing returns to capital) có nghĩa là",
+     "options": [
+      "Khi các yếu tố khác không đổi, mỗi đơn vị vốn bổ sung sẽ không thay đổi sản lượng.",
+      "Khi các yếu tố khác không đổi, mỗi đơn vị vốn bổ sung sẽ tạo ra ít sản lượng hơn.",
+      "Khi các yếu tố khác không đổi, mỗi đơn vị vốn bổ sung sẽ tạo ra sản lượng bằng nhau.",
+      "Khi các yếu tố khác không đổi, mỗi đơn vị vốn bổ sung sẽ tạo ra nhiều sản lượng hơn."
+     ],
+     "answer": 1,
+     "explain": "Hiệu suất giảm dần: giữ các yếu tố khác, mỗi đơn vị vốn thêm làm sản lượng tăng ít hơn đơn vị trước.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms74",
+     "q": "Yếu tố nào sau đây có tác động lớn nhất đến tăng trưởng kinh tế dài hạn?",
+     "options": [
+      "Chính sách tiền tệ.",
+      "Tài nguyên thiên nhiên.",
+      "Đầu tư vào vốn con người.",
+      "Chi tiêu chính phủ."
+     ],
+     "answer": 2,
+     "explain": "Tăng trưởng dài hạn dựa vào năng suất, và vốn con người là nguồn năng suất quan trọng nhất trong các lựa chọn. Chính sách tiền tệ chủ yếu tác động ngắn hạn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3lms75",
+     "q": "Trong một quy trình sản xuất cụ thể, nếu số lượng của tất cả các yếu tố đầu vào được sử dụng tăng 60% thì số lượng đầu ra cũng tăng 60%. Điều này có nghĩa là",
+     "options": [
+      "không có biểu diễn toán học nào cho hàm sản xuất này.",
+      "quá trình sản xuất không thể được tăng cường bởi những tiến bộ công nghệ.",
+      "hàm sản xuất có thuộc tính hiệu suất không đổi theo quy mô (constant-returns-to-scale).",
+      "hàm sản xuất này có thuộc tính giới hạn tăng trưởng (limits-to-growth)."
+     ],
+     "answer": 2,
+     "explain": "Mọi đầu vào tăng 60% và đầu ra cũng tăng đúng 60%: hiệu suất không đổi theo quy mô.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm3tf1",
+     "q": "Vốn nhân lực cũng cần đầu tư, giống tư bản vật chất.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đi học tốn thời gian và học phí.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3tf2",
+     "q": "Tri thức công nghệ và vốn nhân lực là một khái niệm.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Công nghệ là hiểu biết của xã hội; vốn nhân lực là kỹ năng trong từng người.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3tf3",
+     "q": "Do lợi suất giảm dần, tăng tỷ lệ tiết kiệm làm tăng trưởng cao hơn mãi mãi.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Chỉ tạm thời; mức năng suất cao hơn vĩnh viễn.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3tf4",
+     "q": "Một nước phải giàu tài nguyên thiên nhiên mới có thể giàu.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Nhật Bản là phản ví dụ.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3tf5",
+     "q": "Quyền sở hữu và ổn định chính trị ảnh hưởng đến đầu tư và tăng trưởng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Không ai đầu tư nếu sợ bị tước đoạt.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3tf6",
+     "q": "Chính sách hướng nội thường giúp tăng trưởng tốt hơn chính sách hướng ngoại.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Kinh nghiệm cho thấy điều ngược lại.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3tf7",
+     "q": "Theo quy tắc 70, tăng trưởng 2%/năm thì khoảng 35 năm thu nhập gấp đôi.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "70 ÷ 2 = 35.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm3tf8",
+     "q": "Với cùng tỷ lệ đầu tư, nước nghèo thường tăng trưởng nhanh hơn nước giàu.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Hiệu ứng đuổi kịp.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "title": "Hệ thống tiền tệ",
+   "questions": [
+    {
+     "id": "vm4q1",
+     "q": "Giá cả được niêm yết bằng đồng thể hiện chức năng:",
+     "options": [
+      "Phương tiện trao đổi",
+      "Đơn vị tính toán",
+      "Dự trữ giá trị",
+      "Thanh khoản"
+     ],
+     "answer": 1,
+     "explain": "Thước đo giá trị.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q2",
+     "q": "Tiền pháp định là:",
+     "options": [
+      "Tiền có giá trị nội tại như vàng",
+      "Tiền không có giá trị nội tại, dùng do nhà nước quy định",
+      "Thẻ tín dụng",
+      "Trái phiếu"
+     ],
+     "answer": 1,
+     "explain": "VND, USD.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q3",
+     "q": "Khoản nào KHÔNG được tính vào cung tiền?",
+     "options": [
+      "Tiền mặt",
+      "Tiền gửi không kỳ hạn",
+      "Hạn mức thẻ tín dụng",
+      "Tiền gửi tiết kiệm (trong M2)"
+     ],
+     "answer": 2,
+     "explain": "Thẻ tín dụng chỉ hoãn thanh toán.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q4",
+     "q": "Tỷ lệ dự trữ 10%. Số nhân tiền là:",
+     "options": [
+      "0,1",
+      "1",
+      "10",
+      "100"
+     ],
+     "answer": 2,
+     "explain": "1 ÷ 0,1.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q5",
+     "q": "Tỷ lệ dự trữ 20%, dự trữ mới 100. Tiền gửi tối đa toàn hệ thống:",
+     "options": [
+      "120",
+      "200",
+      "500",
+      "2.000"
+     ],
+     "answer": 2,
+     "explain": "100 × 5.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q6",
+     "q": "NHTW mua trái phiếu chính phủ trên thị trường mở sẽ:",
+     "options": [
+      "Giảm cung tiền",
+      "Tăng cung tiền",
+      "Không ảnh hưởng",
+      "Tăng dự trữ bắt buộc"
+     ],
+     "answer": 1,
+     "explain": "Bơm tiền vào hệ thống.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q7",
+     "q": "NHTW tăng tỷ lệ dự trữ bắt buộc thì:",
+     "options": [
+      "Số nhân tăng, cung tiền tăng",
+      "Số nhân giảm, cung tiền giảm",
+      "Lãi suất giảm",
+      "Không đổi"
+     ],
+     "answer": 1,
+     "explain": "1/R giảm.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q8",
+     "q": "NHTW tăng lãi suất chiết khấu thì:",
+     "options": [
+      "Ngân hàng vay NHTW nhiều hơn",
+      "Cung tiền giảm",
+      "Cung tiền tăng",
+      "Lạm phát tăng ngay"
+     ],
+     "answer": 1,
+     "explain": "Vay đắt hơn nên dự trữ ít hơn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q9",
+     "q": "Ngân hàng có tài sản 1.000, vốn tự có 100. Tài sản giảm 5% thì vốn tự có giảm:",
+     "options": [
+      "5%",
+      "10%",
+      "50%",
+      "100%"
+     ],
+     "answer": 2,
+     "explain": "Mất 50 trên vốn 100; đòn bẩy 10.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4q10",
+     "q": "Vì sao NHTW không kiểm soát hoàn hảo cung tiền?",
+     "options": [
+      "Không in được tiền",
+      "Không quyết định được người dân giữ bao nhiêu tiền mặt và ngân hàng giữ bao nhiêu dự trữ dư",
+      "Không có công cụ",
+      "Luật cấm"
+     ],
+     "answer": 1,
+     "explain": "Hành vi của hộ và ngân hàng.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm4tf1",
+     "q": "Thẻ tín dụng là một dạng tiền.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Chỉ là cách hoãn thanh toán.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4tf2",
+     "q": "Hệ thống ngân hàng dự trữ 100% không tạo ra tiền.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Tiền gửi chỉ thay tiền mặt.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4tf3",
+     "q": "Tỷ lệ dự trữ càng cao, số nhân tiền càng lớn.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Số nhân = 1/R, R tăng thì số nhân giảm.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4tf4",
+     "q": "NHTW bán trái phiếu chính phủ làm tăng cung tiền.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Bán trái phiếu rút tiền về, cung tiền giảm.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4tf5",
+     "q": "Vàng là ví dụ về tiền hàng hoá.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Có giá trị nội tại.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4tf6",
+     "q": "Tiền gửi không kỳ hạn nằm trong M1.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Có thể dùng thanh toán ngay.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4tf7",
+     "q": "Đòn bẩy càng cao, ngân hàng càng an toàn trước khoản lỗ.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Đòn bẩy cao thì một khoản lỗ nhỏ cũng xoá sạch vốn tự có.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4tf8",
+     "q": "NHTW kiểm soát được hoàn toàn cung tiền.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Không kiểm soát được hành vi giữ tiền mặt và dự trữ dư.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "title": "Tổng cầu và tổng cung (AD–AS)",
+   "questions": [
+    {
+     "id": "vm5q1",
+     "q": "Mức giá giảm làm tiền đang giữ có giá trị thực cao hơn, kích thích tiêu dùng. Đây là:",
+     "options": [
+      "Hiệu ứng lãi suất",
+      "Hiệu ứng của cải",
+      "Hiệu ứng tỷ giá",
+      "Hiệu ứng số nhân"
+     ],
+     "answer": 1,
+     "explain": "Thành phần C.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q2",
+     "q": "Mức giá giảm → lãi suất giảm → nội tệ mất giá → NX tăng. Đây là:",
+     "options": [
+      "Hiệu ứng của cải",
+      "Hiệu ứng tỷ giá",
+      "Lấn át",
+      "Hiệu ứng Fisher"
+     ],
+     "answer": 1,
+     "explain": "Thành phần NX.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q3",
+     "q": "Thị trường chứng khoán bùng nổ khiến hộ thấy giàu hơn. Trên đồ thị:",
+     "options": [
+      "AD dịch phải",
+      "AD dịch trái",
+      "LRAS dịch phải",
+      "Di chuyển dọc AD"
+     ],
+     "answer": 0,
+     "explain": "Tiêu dùng tăng ở mỗi mức giá.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q4",
+     "q": "LRAS thẳng đứng vì:",
+     "options": [
+      "Giá cả kết dính",
+      "Dài hạn sản lượng do lao động, tư bản, tài nguyên, công nghệ quyết định",
+      "Tiền lương kết dính",
+      "Chính phủ cố định sản lượng"
+     ],
+     "answer": 1,
+     "explain": "Không phụ thuộc mức giá.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q5",
+     "q": "Mức giá kỳ vọng tăng sẽ làm:",
+     "options": [
+      "SRAS dịch phải",
+      "SRAS dịch trái",
+      "AD dịch trái",
+      "LRAS dịch trái"
+     ],
+     "answer": 1,
+     "explain": "Lương, giá được đặt cao hơn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q6",
+     "q": "Giá dầu thế giới tăng vọt. Ngắn hạn:",
+     "options": [
+      "Sản lượng tăng, giá tăng",
+      "Sản lượng giảm, giá tăng",
+      "Sản lượng giảm, giá giảm",
+      "Không đổi"
+     ],
+     "answer": 1,
+     "explain": "Đình lạm.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q7",
+     "q": "AD giảm và chính phủ không làm gì. Trong dài hạn:",
+     "options": [
+      "Sản lượng thấp mãi",
+      "Sản lượng về mức tự nhiên, giá thấp hơn",
+      "Giá tăng",
+      "LRAS dịch trái"
+     ],
+     "answer": 1,
+     "explain": "SRAS dịch phải khi giá kỳ vọng giảm.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q8",
+     "q": "Sau cú sốc cung bất lợi, NHTW mở rộng tổng cầu (thích ứng). Kết quả:",
+     "options": [
+      "Giá về mức cũ",
+      "Sản lượng về tự nhiên, giá cao hơn vĩnh viễn",
+      "Sản lượng giảm thêm",
+      "Không đổi"
+     ],
+     "answer": 1,
+     "explain": "Đổi sản lượng lấy giá cao.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q9",
+     "q": "Sự kiện nào làm LRAS dịch sang phải?",
+     "options": [
+      "NHTW in thêm tiền",
+      "Phát minh công nghệ mới",
+      "Mức giá giảm",
+      "Người dân bi quan"
+     ],
+     "answer": 1,
+     "explain": "Tăng năng lực sản xuất.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5q10",
+     "q": "Sự kiện nào KHÔNG làm dịch đường AD?",
+     "options": [
+      "Chính phủ tăng chi",
+      "Mức giá chung thay đổi",
+      "Nước ngoài suy thoái",
+      "Giảm thuế thu nhập"
+     ],
+     "answer": 1,
+     "explain": "Đó là di chuyển dọc AD.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm5tf1",
+     "q": "Đường AD dốc xuống vì lý do giống hệt đường cầu của một hàng hoá.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "AD dốc xuống do 3 hiệu ứng: của cải, lãi suất, tỷ giá.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5tf2",
+     "q": "Tăng cung tiền làm LRAS dịch sang phải.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Dài hạn tiền trung lập; LRAS phụ thuộc yếu tố thực.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5tf3",
+     "q": "Trong dài hạn, tổng cầu giảm chỉ làm giảm mức giá.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Sản lượng về mức tự nhiên.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5tf4",
+     "q": "Đình lạm là tình trạng sản lượng giảm trong khi giá tăng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Thường do cú sốc cung bất lợi.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5tf5",
+     "q": "Mức giá chung thay đổi làm dịch chuyển đường AD.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Đó là di chuyển dọc theo AD.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5tf6",
+     "q": "Vị trí SRAS phụ thuộc vào mức giá kỳ vọng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Giá kỳ vọng tăng thì SRAS dịch trái.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5tf7",
+     "q": "Theo lý thuyết tiền lương kết dính, P giảm ngoài dự kiến làm lương thực tăng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Lương danh nghĩa cố định, P giảm.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5tf8",
+     "q": "Thích ứng với cú sốc cung bất lợi bằng cách tăng AD giúp giá quay về mức cũ.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Sản lượng về tự nhiên nhưng giá cao hơn vĩnh viễn.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "title": "Chính sách tiền tệ và chính sách tài khoá",
+   "questions": [
+    {
+     "id": "vm6q1",
+     "q": "Theo lý thuyết sở thích thanh khoản, lãi suất điều chỉnh để cân bằng:",
+     "options": [
+      "Tiết kiệm và đầu tư",
+      "Cung tiền và cầu tiền",
+      "Xuất và nhập khẩu",
+      "Thu và chi ngân sách"
+     ],
+     "answer": 1,
+     "explain": "Keynes, ngắn hạn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q2",
+     "q": "Mức giá tăng thì trên thị trường tiền tệ:",
+     "options": [
+      "Cầu tiền giảm, lãi suất giảm",
+      "Cầu tiền tăng, lãi suất tăng",
+      "Cung tiền tăng",
+      "Không đổi"
+     ],
+     "answer": 1,
+     "explain": "Giải thích hiệu ứng lãi suất.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q3",
+     "q": "NHTW tăng cung tiền thì:",
+     "options": [
+      "Lãi suất tăng, AD dịch trái",
+      "Lãi suất giảm, AD dịch phải",
+      "LRAS dịch phải",
+      "Lạm phát giảm"
+     ],
+     "answer": 1,
+     "explain": "Kênh lãi suất – đầu tư.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q4",
+     "q": "MPC = 0,8. Số nhân chi tiêu là:",
+     "options": [
+      "0,8",
+      "1,25",
+      "5",
+      "8"
+     ],
+     "answer": 2,
+     "explain": "1 ÷ 0,2.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q5",
+     "q": "Chính phủ tăng chi 10 nghìn tỷ, MPC = 0,75, chưa tính lấn át. AD dịch chuyển:",
+     "options": [
+      "7,5",
+      "10",
+      "40",
+      "75"
+     ],
+     "answer": 2,
+     "explain": "10 × 4.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q6",
+     "q": "Tác động lấn át xảy ra vì:",
+     "options": [
+      "G tăng → thu nhập tăng → cầu tiền tăng → lãi suất tăng → đầu tư giảm",
+      "Thuế tăng",
+      "Xuất khẩu tăng",
+      "Giá giảm"
+     ],
+     "answer": 0,
+     "explain": "Làm giảm tác động của tài khoá.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q7",
+     "q": "Ví dụ nhân tố bình ổn tự động:",
+     "options": [
+      "Gói kích thích do Quốc hội thông qua",
+      "Trợ cấp thất nghiệp",
+      "Xây cao tốc mới",
+      "NHTW hạ lãi suất"
+     ],
+     "answer": 1,
+     "explain": "Tự tăng khi suy thoái.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q8",
+     "q": "Lập luận chính chống lại bình ổn chủ động là:",
+     "options": [
+      "Chính sách không có tác dụng",
+      "Độ trễ khiến chính sách có thể đến sai thời điểm",
+      "Lãi suất không đổi",
+      "Thuế không ảnh hưởng chi tiêu"
+     ],
+     "answer": 1,
+     "explain": "Có thể gây bất ổn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q9",
+     "q": "Muốn hạ lãi suất mục tiêu, NHTW sẽ:",
+     "options": [
+      "Bán trái phiếu",
+      "Mua trái phiếu, tăng cung tiền",
+      "Tăng dự trữ bắt buộc",
+      "Tăng lãi suất chiết khấu"
+     ],
+     "answer": 1,
+     "explain": "Mục tiêu lãi suất và cung tiền là hai mặt.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6q10",
+     "q": "Cắt giảm thuế nào tác động tới tiêu dùng mạnh hơn?",
+     "options": [
+      "Tạm thời một năm",
+      "Vĩnh viễn",
+      "Như nhau",
+      "Không tác động"
+     ],
+     "answer": 1,
+     "explain": "Thu nhập lâu dài tăng nhiều hơn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm6tf1",
+     "q": "Số nhân chi tiêu lớn hơn khi MPC lớn hơn.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "1/(1 − MPC) tăng theo MPC.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm6tf2",
+     "q": "Tác động lấn át làm AD dịch chuyển nhiều hơn.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Lấn át làm giảm tác động của tài khoá.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm6tf3",
+     "q": "CSTT tác động đến AD chủ yếu qua lãi suất và đầu tư.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "M↑ → r↓ → I↑.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm6tf4",
+     "q": "Các nhân tố bình ổn tự động cần Quốc hội phê duyệt mỗi khi có suy thoái.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Chúng tự hoạt động.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm6tf5",
+     "q": "Lãi suất là chi phí cơ hội của việc giữ tiền.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Giữ tiền mặt thì mất lãi.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm6tf6",
+     "q": "Theo lý thuyết sở thích thanh khoản, đường cung tiền dốc lên theo lãi suất.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Thẳng đứng vì NHTW cố định lượng cung.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm6tf7",
+     "q": "Giảm thuế vĩnh viễn thường tác động đến tiêu dùng mạnh hơn giảm thuế tạm thời.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Người ta chi tiêu theo thu nhập lâu dài.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "title": "Lạm phát và thất nghiệp",
+   "questions": [
+    {
+     "id": "vm7q1",
+     "q": "Dân số trưởng thành 100 triệu, có việc 57, thất nghiệp 3. Tỷ lệ thất nghiệp và tham gia:",
+     "options": [
+      "3% và 57%",
+      "5% và 60%",
+      "5,3% và 57%",
+      "3% và 60%"
+     ],
+     "answer": 1,
+     "explain": "3/60 và 60/100.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q2",
+     "q": "Người lao động nản chí bỏ cuộc tìm việc thì:",
+     "options": [
+      "Được tính là thất nghiệp",
+      "Nằm ngoài LLLĐ, làm tỷ lệ thất nghiệp đo được thấp hơn thực tế",
+      "Được tính là có việc",
+      "Làm tỷ lệ tham gia tăng"
+     ],
+     "answer": 1,
+     "explain": "Không còn tìm việc.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q3",
+     "q": "Thất nghiệp do lương tối thiểu cao hơn mức cân bằng là:",
+     "options": [
+      "Tạm thời",
+      "Cơ cấu",
+      "Chu kỳ",
+      "Tự nguyện"
+     ],
+     "answer": 1,
+     "explain": "Cung lao động > cầu.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q4",
+     "q": "Sinh viên mới ra trường đang tìm công việc phù hợp là:",
+     "options": [
+      "Thất nghiệp tạm thời",
+      "Thất nghiệp cơ cấu",
+      "Ngoài LLLĐ",
+      "Nản chí"
+     ],
+     "answer": 0,
+     "explain": "Do thời gian tìm việc.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q5",
+     "q": "Lương hiệu quả là:",
+     "options": [
+      "Lương tối thiểu theo luật",
+      "Lương DN tự trả cao hơn cân bằng để tăng năng suất",
+      "Lương theo sản phẩm",
+      "Lương công đoàn đòi"
+     ],
+     "answer": 1,
+     "explain": "Sức khoẻ, ít nghỉ việc, người giỏi, nỗ lực.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q6",
+     "q": "M tăng 8%, Y tăng 3%, V không đổi. Lạm phát xấp xỉ:",
+     "options": [
+      "11%",
+      "8%",
+      "5%",
+      "3%"
+     ],
+     "answer": 2,
+     "explain": "%ΔP = 8 − 3.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q7",
+     "q": "Theo hiệu ứng Fisher, dài hạn lạm phát tăng từ 3% lên 5% thì:",
+     "options": [
+      "Lãi suất thực tăng 2 điểm",
+      "Lãi suất danh nghĩa tăng 2 điểm",
+      "Lãi suất danh nghĩa giảm",
+      "Không đổi"
+     ],
+     "answer": 1,
+     "explain": "i = r + π.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q8",
+     "q": "Lạm phát cao hơn dự kiến:",
+     "options": [
+      "Có lợi cho người cho vay",
+      "Có lợi cho người đi vay",
+      "Không ai bị ảnh hưởng",
+      "Làm lãi suất thực tăng"
+     ],
+     "answer": 1,
+     "explain": "Trả nợ bằng tiền mất giá.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q9",
+     "q": "Chi phí mòn giày của lạm phát là:",
+     "options": [
+      "Chi phí in bảng giá mới",
+      "Nguồn lực tốn để giữ ít tiền mặt hơn",
+      "Thuế cao hơn",
+      "Giá giày tăng"
+     ],
+     "answer": 1,
+     "explain": "Đi ngân hàng nhiều hơn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q10",
+     "q": "Đường Phillips dài hạn:",
+     "options": [
+      "Dốc xuống",
+      "Thẳng đứng tại tỷ lệ thất nghiệp tự nhiên",
+      "Nằm ngang",
+      "Dốc lên"
+     ],
+     "answer": 1,
+     "explain": "Friedman – Phelps.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q11",
+     "q": "Lạm phát kỳ vọng tăng làm đường Phillips ngắn hạn:",
+     "options": [
+      "Dịch lên",
+      "Dịch xuống",
+      "Di chuyển dọc",
+      "Thẳng đứng"
+     ],
+     "answer": 0,
+     "explain": "Mỗi mức thất nghiệp đi với lạm phát cao hơn.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q12",
+     "q": "Cú sốc cung bất lợi (giá dầu tăng) làm đường Phillips ngắn hạn:",
+     "options": [
+      "Dịch xuống, đánh đổi thuận lợi hơn",
+      "Dịch lên, đánh đổi kém thuận lợi hơn",
+      "Không đổi",
+      "Thẳng đứng"
+     ],
+     "answer": 1,
+     "explain": "Như thập niên 1970.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q13",
+     "q": "Tỷ lệ hy sinh là:",
+     "options": [
+      "% thất nghiệp khi lạm phát tăng 1 điểm",
+      "Số điểm % sản lượng một năm mất đi để giảm lạm phát 1 điểm %",
+      "Thuế lạm phát",
+      "Tỷ lệ dự trữ"
+     ],
+     "answer": 1,
+     "explain": "Đo chi phí giảm lạm phát.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7q14",
+     "q": "Theo kỳ vọng hợp lý, giảm lạm phát ít tốn kém nhất khi:",
+     "options": [
+      "Bất ngờ",
+      "Cam kết đáng tin",
+      "Tăng chi tiêu",
+      "In thêm tiền"
+     ],
+     "answer": 1,
+     "explain": "Kỳ vọng điều chỉnh nhanh.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm7tf1",
+     "q": "Người không có việc và không tìm việc được tính là thất nghiệp.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Họ nằm ngoài lực lượng lao động.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf2",
+     "q": "Tỷ lệ thất nghiệp tự nhiên bằng 0.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Luôn có thất nghiệp tạm thời và cơ cấu.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf3",
+     "q": "Bảo hiểm thất nghiệp có thể làm tăng thất nghiệp tạm thời.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Giảm áp lực tìm việc gấp.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf4",
+     "q": "Theo phân đôi cổ điển, tiền ảnh hưởng đến sản lượng trong dài hạn.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Dài hạn tiền chỉ ảnh hưởng biến danh nghĩa.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf5",
+     "q": "Lạm phát làm mọi người nghèo đi vì thu nhập không tăng theo giá.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Ảo tưởng lạm phát: thu nhập danh nghĩa cũng tăng.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf6",
+     "q": "Đường Phillips dài hạn dốc xuống.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Thẳng đứng tại tỷ lệ thất nghiệp tự nhiên.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf7",
+     "q": "Trong ngắn hạn, mở rộng tổng cầu làm giảm thất nghiệp và tăng lạm phát.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Di chuyển lên dọc Phillips ngắn hạn.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf8",
+     "q": "Lạm phát cao hơn dự kiến có lợi cho người đi vay.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Họ trả nợ bằng đồng tiền mất giá.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm7tf9",
+     "q": "Người lao động nản chí làm tỷ lệ thất nghiệp đo được cao hơn thực tế.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Họ không được tính nên tỷ lệ đo được thấp hơn.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "title": "Kinh tế vĩ mô trong nền kinh tế mở",
+   "questions": [
+    {
+     "id": "vm8q1",
+     "q": "X = 400, M = 350. NX và cán cân thương mại:",
+     "options": [
+      "−50, thâm hụt",
+      "50, thặng dư",
+      "750",
+      "0"
+     ],
+     "answer": 1,
+     "explain": "400 − 350.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q2",
+     "q": "S = 300, I = 250. NCO và NX:",
+     "options": [
+      "50 và 50",
+      "−50 và 50",
+      "550 và 0",
+      "50 và −50"
+     ],
+     "answer": 0,
+     "explain": "S = I + NCO; NX = NCO.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q3",
+     "q": "Người Việt Nam mua cổ phiếu Apple thì:",
+     "options": [
+      "NCO Việt Nam tăng",
+      "NCO Việt Nam giảm",
+      "NX giảm ngay",
+      "Không ảnh hưởng"
+     ],
+     "answer": 0,
+     "explain": "Mua tài sản nước ngoài.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q4",
+     "q": "Samsung xây nhà máy ở Việt Nam thì NCO Việt Nam:",
+     "options": [
+      "Tăng",
+      "Giảm",
+      "Không đổi",
+      "Bằng NX của Hàn Quốc"
+     ],
+     "answer": 1,
+     "explain": "Người nước ngoài mua tài sản trong nước.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q5",
+     "q": "1 USD từ 25.000 lên 26.000 đồng. Ai được lợi?",
+     "options": [
+      "Du học sinh đang trả học phí bằng USD",
+      "Doanh nghiệp xuất khẩu tôm, dệt may",
+      "Doanh nghiệp vay nợ USD",
+      "Người mua iPhone"
+     ],
+     "answer": 1,
+     "explain": "VND mất giá, hàng Việt rẻ hơn với người nước ngoài.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q6",
+     "q": "Giỏ hàng ở Mỹ 100 USD, ở Việt Nam 2.500.000đ. Tỷ giá theo PPP:",
+     "options": [
+      "1 USD = 2.500đ",
+      "1 USD = 25.000đ",
+      "1 USD = 250.000đ",
+      "1 USD = 250đ"
+     ],
+     "answer": 1,
+     "explain": "2.500.000đ ÷ 100 USD = 25.000đ cho 1 USD.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q7",
+     "q": "Theo PPP, nước in nhiều tiền, lạm phát cao thì đồng tiền:",
+     "options": [
+      "Lên giá",
+      "Mất giá",
+      "Không đổi",
+      "Không xác định"
+     ],
+     "answer": 1,
+     "explain": "e = P*/P.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q8",
+     "q": "Thâm hụt ngân sách tăng (Mankiw Ch. 19). Kết quả:",
+     "options": [
+      "Lãi suất giảm, NX tăng",
+      "Lãi suất tăng, NCO giảm, nội tệ lên giá, NX giảm",
+      "Nội tệ mất giá",
+      "Không đổi"
+     ],
+     "answer": 1,
+     "explain": "Thâm hụt kép.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q9",
+     "q": "Áp hạn ngạch nhập khẩu (Mankiw Ch. 19). Kết quả:",
+     "options": [
+      "NX tăng",
+      "Tỷ giá thực tăng, NX không đổi",
+      "Nội tệ mất giá",
+      "Lãi suất tăng"
+     ],
+     "answer": 1,
+     "explain": "S, I không đổi nên NCO, NX không đổi.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q10",
+     "q": "Tháo chạy vốn khỏi một nước làm:",
+     "options": [
+      "Lãi suất giảm, nội tệ lên giá",
+      "Lãi suất tăng, nội tệ mất giá",
+      "Không ảnh hưởng",
+      "NX giảm"
+     ],
+     "answer": 1,
+     "explain": "NCO tăng mạnh.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8q11",
+     "q": "Tỷ giá thực của nội tệ tăng thì:",
+     "options": [
+      "Hàng trong nước rẻ tương đối, NX tăng",
+      "Hàng trong nước đắt tương đối, NX giảm",
+      "Lạm phát giảm",
+      "Không ảnh hưởng"
+     ],
+     "answer": 1,
+     "explain": "Cầu hàng nội giảm.",
+     "level": 2,
+     "src": "Quiz"
+    },
+    {
+     "id": "vm8tf1",
+     "q": "Xuất khẩu ròng luôn bằng dòng vốn ra ròng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Đẳng thức kế toán.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm8tf2",
+     "q": "Thuế quan chắc chắn cải thiện cán cân thương mại.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Nội tệ lên giá, NX không đổi.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm8tf3",
+     "q": "Samsung xây nhà máy ở Việt Nam làm tăng NCO của Việt Nam.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Người nước ngoài mua tài sản trong nước làm NCO giảm.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm8tf4",
+     "q": "1 USD từ 25.000 lên 26.000 đồng nghĩa là VND lên giá.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "VND mất giá: cần nhiều VND hơn để đổi 1 USD.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm8tf5",
+     "q": "Theo PPP, nước có lạm phát cao thì đồng tiền mất giá.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "e = P*/P.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm8tf6",
+     "q": "Một nước có tiết kiệm lớn hơn đầu tư sẽ có NCO dương.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "S = I + NCO.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm8tf7",
+     "q": "Thâm hụt ngân sách có thể kéo theo thâm hụt thương mại.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 0,
+     "explain": "Thâm hụt kép.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm8tf8",
+     "q": "Tỷ giá thực tăng làm hàng trong nước rẻ tương đối và NX tăng.",
+     "options": [
+      "Đúng",
+      "Sai"
+     ],
+     "answer": 1,
+     "explain": "Hàng trong nước đắt tương đối, NX giảm.",
+     "level": 1,
+     "src": "Đúng/Sai",
+     "fixedOrder": true
+    }
+   ]
+  }
+ ]
+}

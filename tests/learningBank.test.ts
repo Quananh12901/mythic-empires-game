@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import bank from '../src/config/learning/ttnh.json';
+import vimo from '../src/config/learning/vimo.json';
 import { QuestionBankProvider, RETRY_AFTER, type QuestionBank } from '../src/systems/learning/QuestionBankProvider';
 
 /** Số ngẫu nhiên tất định để kiểm thử lặp lại được. */
@@ -145,5 +146,41 @@ describe('ôn tập có trọng số và bài đã học', () => {
       expect(q.sourceId).not.toBe('x1q01');
       p.check(q.id, 0);
     }
+  });
+});
+
+describe('ngân hàng câu hỏi Kinh tế vĩ mô', () => {
+  const V = vimo as QuestionBank;
+  const all = V.chapters.flatMap((c) => c.questions);
+
+  it('có 8 chương, 303 câu 4 đáp án, 88 câu Đúng/Sai, mã riêng và đủ lời giải', () => {
+    expect(V.chapters.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(all.filter((q) => q.options.length === 4)).toHaveLength(99 + 25 + 179);
+    expect(all.filter((q) => q.options.length === 2)).toHaveLength(88);
+    expect(new Set(all.map((q) => q.id)).size).toBe(all.length);
+    for (const q of all) {
+      expect(q.id.startsWith('vm')).toBe(true);
+      expect(q.explain.length).toBeGreaterThan(0);
+      expect(q.answer).toBeLessThan(q.options.length);
+    }
+    expect(all.filter((q) => q.src === 'LMS')).toHaveLength(25 + 179);
+  });
+
+  it('câu giữ thứ tự đáp án thì không bị xáo', () => {
+    const p = new QuestionBankProvider(V, seeded(3), 'bank-vimo');
+    const fixed = all.filter((q) => q.fixedOrder);
+    expect(fixed.length).toBeGreaterThan(80);
+    const vById = new Map(all.map((q) => [q.id, q]));
+    let checked = 0;
+    for (let i = 0; i < all.length; i++) {
+      const q = p.draw();
+      const orig = vById.get(q.sourceId!)!;
+      if (orig.fixedOrder) {
+        expect(q.choices).toEqual(orig.options);
+        checked++;
+      }
+      p.check(q.id, 0);
+    }
+    expect(checked).toBeGreaterThan(80);
   });
 });

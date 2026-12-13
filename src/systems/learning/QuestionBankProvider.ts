@@ -10,6 +10,8 @@ export interface BankQuestion {
   explain: string;
   level: number;
   src: string;
+  /** Đáp án nhắc tới đáp án khác ("Tất cả các câu trên", Đúng/Sai): không xáo thứ tự. */
+  fixedOrder?: boolean;
 }
 
 export interface BankChapter {
@@ -154,7 +156,8 @@ export class QuestionBankProvider implements LearningProvider {
   draw(): LearningQuestion {
     if (!this.deck.length) this.deck = this.buildDeck();
     const entry = this.deck.shift()!;
-    const order = this.shuffle(entry.q.options.map((_, i) => i));
+    const order = entry.q.options.map((_, i) => i);
+    if (!entry.q.fixedOrder) this.shuffle(order);
     const id = makeId('q');
     this.pending.set(id, { entry, answer: order.indexOf(entry.q.answer) });
     return {

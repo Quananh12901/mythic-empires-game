@@ -3,15 +3,11 @@ import { HeroManager } from '../heroes/HeroManager';
 import { BuildingManager } from '../systems/BuildingManager';
 import { ExamService } from '../systems/learning/ExamService';
 import { LearningService } from '../systems/learning/LearningService';
-import ttnhBank from '../config/learning/ttnh.json';
-import curriculumJson from '../config/learning/curriculum.json';
-import extraJson from '../config/learning/extraQuestions.json';
-import chapterTestsJson from '../config/learning/chapterTests.json';
 import { hasLessonFile } from '../config/learning/lessonFiles';
-import { SUBJECTS } from '../config/learning/subjects';
-import { Curriculum, type ChapterTestDef, type CurriculumDef } from '../systems/learning/Curriculum';
+import { SUBJECT_IDS, SUBJECTS } from '../config/learning/subjects';
+import { Curriculum, pruneLearning } from '../systems/learning/Curriculum';
 import { LessonService } from '../systems/learning/LessonService';
-import { QuestionBankProvider, type BankQuestion, type QuestionBank } from '../systems/learning/QuestionBankProvider';
+import { QuestionBankProvider, type QuestionBank } from '../systems/learning/QuestionBankProvider';
 import { RewardService } from '../systems/learning/RewardService';
 import { PlayerManager } from '../systems/PlayerManager';
 import { ResourceManager } from '../systems/ResourceManager';
@@ -19,7 +15,7 @@ import { SaveManager, type LoadResult } from '../systems/SaveManager';
 import { TerritoryManager, type TerritoryEvent } from '../systems/TerritoryManager';
 import { TroopManager } from '../systems/TroopManager';
 import { bus } from './EventBus';
-import type { SaveData } from './types';
+import type { SaveData, SubjectId } from './types';
 
 /**
  * Gom các hệ thống của một ván chơi. Phaser (thế giới) và giao diện DOM đều đọc qua đây,
@@ -37,8 +33,14 @@ export class GameContext {
   /** Phản công và ô mất trong lúc đóng trang, để báo cho người chơi khi vào game. */
   readonly startupTerritoryEvents: TerritoryEvent[];
   readonly learning: LearningService;
-  readonly lessons: LessonService;
+  /** Bài học theo môn. Dùng `lessons` để lấy môn đang chọn. */
+  readonly lessonsBySubject: Record<SubjectId, LessonService>;
   readonly exams: ExamService;
+
+  /** Bài học của môn đang chọn. */
+  get lessons(): LessonService {
+    return this.lessonsBySubject[this.data.learning.subject] ?? this.lessonsBySubject.ttnh;
+  }
 
   constructor(
     readonly saves: SaveManager,
@@ -52,35 +54,37 @@ export class GameContext {
     this.troops = new TroopManager(this.data, this.resources);
     this.rewards = new RewardService(this.data, this.resources, this.player, this.heroes);
     this.territory = new TerritoryManager(this.data, this.resources, this.rewards);
-    const extra = (extraJson as { questions: BankQuestion[] }).questions;
-    const curriculum = new Curriculum(
-      curriculumJson as CurriculumDef,
-      ttnhBank as QuestionBank,
-      extra,
-      (chapterTestsJson as { chapters: ChapterTestDef[] }).chapters,
-      hasLessonFile,
-    );
-    curriculum.prune(this.data.learning);
-    this.lessons = new LessonService(this.data, curriculum, this.rewards, this.buildings);
+    const curricula = Object.fromEntries(
+      SUBJECT_IDS.map((id) => {
+        const { curriculum, extra, tests } = SUBJECTS[id].lessons;
+        return [id, new Curriculum(curriculum, SUBJECTS[id].bank, extra, tests, hasLessonFile)];
+      }),
+    ) as Record<SubjectId, Curriculum>;
+    // phải gom lộ trình của mọi môn, nếu không tiến độ môn kia bị xoá
+    pruneLearning(this.data.learning, Object.values(curricula));
+    this.lessonsBySubject = Object.fromEntries(
+      SUBJECT_IDS.map((id) => [id, new LessonService(this.data, curricula[id], this.rewards, this.buildings)]),
+    ) as Record<SubjectId, LessonService>;
+    // mức thuộc (qbox) dùng chung hai môn vì mã câu không trùng
+    const record = (sourceId: string, correct: boolean) => this.lessonsBySubject.ttnh.recordAnswer(sourceId, correct);
     // câu hay sai (hộp thấp) ra nhiều hơn: hộp 0 gấp 5 lần hộp 4
     const weight = (id: string) => 5 - (this.data.learning.qbox[id] ?? 0);
+    const provider = (id: SubjectId) =>
+      new QuestionBankProvider(SUBJECTS[id].bank as QuestionBank, Math.random, `bank-${id}`, {
+        extra: SUBJECTS[id].lessons.extra,
+        lessonOf: (q) => curricula[id].lessonOf(q),
+        weight,
+        learned: () => curricula[id].learnedLessons(this.data.learning),
+      });
     this.learning = new LearningService(
       this.data,
-      {
-        ttnh: new QuestionBankProvider(ttnhBank as QuestionBank, Math.random, 'bank-ttnh', {
-          extra,
-          lessonOf: (id) => curriculum.lessonOf(id),
-          weight,
-          learned: () => curriculum.learnedLessons(this.data.learning),
-        }),
-        vimo: new QuestionBankProvider(SUBJECTS.vimo.bank, Math.random, 'bank-vimo', { weight }),
-      },
+      { ttnh: provider('ttnh'), vimo: provider('vimo') },
       this.rewards,
       this.buildings,
-      (sourceId, correct) => this.lessons.recordAnswer(sourceId, correct),
+      record,
     );
 
-    this.exams = new ExamService(this.data, SUBJECTS, this.rewards, (id, ok) => this.lessons.recordAnswer(id, ok));
+    this.exams = new ExamService(this.data, SUBJECTS, this.rewards, record);
 
     // XP khi hoàn thành xây dựng / nâng cấp.
     bus.on('building:taskComplete', ({ building }) => {

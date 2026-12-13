@@ -1,3 +1,4 @@
+import { lessonNo } from '../../../systems/learning/Curriculum';
 import { loadLesson } from '../../../config/learning/lessonFiles';
 import { game } from '../../../core/GameContext';
 import { parseLesson } from '../../../systems/learning/lessonMarkdown';
@@ -23,7 +24,7 @@ export function lessonReader(lessonId: string, nav: LessonNav, scroller: HTMLEle
     h('p', {}, done ? 'Bạn đã học bài này. Làm lại kiểm tra để ôn, không nhận thêm thưởng.' : 'Đọc xong rồi thì làm bài kiểm tra ngắn để mở bài sau và nhận thưởng.'),
     button('Làm bài kiểm tra', { variant: 'gold', onClick: () => nav.quiz(lessonId) }),
   );
-  const root = h('div.lesson-reader', {}, top, h('h2.lesson-title', {}, `${lesson.id} ${lesson.title}`), body, end);
+  const root = h('div.lesson-reader', {}, top, h('h2.lesson-title', {}, `${lessonNo(lesson.id)} ${lesson.title}`), body, end);
 
   const onScroll = () => {
     const max = scroller.scrollHeight - scroller.clientHeight;

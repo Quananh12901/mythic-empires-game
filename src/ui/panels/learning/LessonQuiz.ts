@@ -1,3 +1,4 @@
+import { lessonNo } from '../../../systems/learning/Curriculum';
 import { game } from '../../../core/GameContext';
 import { CHAPTER_PASS, LessonService, type QuizItem, type QuizResult } from '../../../systems/learning/LessonService';
 import { button, rewardRow } from '../../common';
@@ -18,7 +19,7 @@ export function lessonQuiz(target: Target, nav: LessonNav): TabView {
   const picks: number[] = [];
   const title =
     target.kind === 'lesson'
-      ? `Kiểm tra bài ${target.lessonId} ${cur.lesson(target.lessonId)?.title ?? ''}`
+      ? `Kiểm tra bài ${lessonNo(target.lessonId)} ${cur.lesson(target.lessonId)?.title ?? ''}`
       : `Kiểm tra cuối chương ${target.chapterId}`;
   const need = target.kind === 'lesson' ? LessonService.passMark(items.length) : Math.min(CHAPTER_PASS, items.length);
   const back = () => (target.kind === 'lesson' ? nav.read(target.lessonId) : nav.list());
@@ -56,7 +57,7 @@ export function lessonQuiz(target: Target, nav: LessonNav): TabView {
     const next = target.kind === 'lesson' ? cur.following(target.lessonId) : undefined;
     const nextOpen = next && cur.stateOf(next.id, game().data.learning) === 'open';
     const actions = h('div.quiz-actions');
-    if (r.passed && nextOpen) actions.append(button(`Bài tiếp theo: ${next!.id}`, { variant: 'gold', onClick: () => nav.read(next!.id) }));
+    if (r.passed && nextOpen) actions.append(button(`Bài tiếp theo: ${lessonNo(next!.id)}`, { variant: 'gold', onClick: () => nav.read(next!.id) }));
     if (target.kind === 'lesson') actions.append(button('Đọc lại bài', { variant: r.passed ? 'ghost' : 'gold', onClick: () => nav.read(target.lessonId) }));
     actions.append(
       button('Làm lại', { variant: 'ghost', onClick: () => (target.kind === 'lesson' ? nav.quiz(target.lessonId) : nav.chapterQuiz(target.chapterId)) }),

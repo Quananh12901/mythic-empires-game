@@ -1,3 +1,4 @@
+import { lessonNo } from '../../../systems/learning/Curriculum';
 import { game } from '../../../core/GameContext';
 import type { LessonDef, LessonState } from '../../../systems/learning/Curriculum';
 import { CHAPTER_PASS } from '../../../systems/learning/LessonService';
@@ -26,7 +27,7 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
     ? h(
         'div.lesson-next',
         {},
-        h('div', {}, h('div.lesson-next-label', {}, stats.lessons[next.id] ? 'Đọc lại' : 'Bài tiếp theo'), h('strong', {}, `${next.id} ${next.title}`)),
+        h('div', {}, h('div.lesson-next-label', {}, stats.lessons[next.id] ? 'Đọc lại' : 'Bài tiếp theo'), h('strong', {}, `${lessonNo(next.id)} ${next.title}`)),
         button('Học tiếp', { variant: 'gold', onClick: () => nav.read(next.id) }),
       )
     : h('div.lesson-next.done', {}, h('strong', {}, 'Bạn đã học hết các bài đã soạn. Vào Ôn tập để giữ kiến thức.'));
@@ -44,9 +45,9 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
     const meta = rec ? `Đúng ${Math.round(rec.score * 100)}%` : st === 'open' ? `${l.minutes} phút đọc` : '';
     const el = h(
       'button.lesson-row',
-      { type: 'button', class: `st-${st}`, disabled: st === 'locked' || st === 'soon', 'aria-label': `${l.id} ${l.title}, ${STATE_LABEL[st]}` },
+      { type: 'button', class: `st-${st}`, disabled: st === 'locked' || st === 'soon', 'aria-label': `${lessonNo(l.id)} ${l.title}, ${STATE_LABEL[st]}` },
       h('span.lesson-mark', { 'aria-hidden': 'true' }, st === 'done' ? '✓' : st === 'open' ? '▶' : ''),
-      h('span.lesson-name', {}, h('span.lesson-id', {}, l.id), l.title),
+      h('span.lesson-name', {}, h('span.lesson-id', {}, lessonNo(l.id)), l.title),
       h('span.lesson-meta', {}, meta || STATE_LABEL[st]),
     );
     el.addEventListener('click', () => nav.read(l.id));
@@ -56,7 +57,7 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
   const chapters = cur.chapters().map((ch) => {
     const done = ch.lessons.filter((l) => stats.lessons[l.id]).length;
     const hasOpen = ch.lessons.some((l) => cur.stateOf(l.id, stats) === 'open');
-    const test = stats.tests[String(ch.id)];
+    const test = stats.tests[lessons.curriculum.testKey(ch.id)];
     const testOpen = lessons.curriculum.chapterTestOpen(ch.id, stats);
     const hasTest = cur.testPool(ch.id).length > 0;
     const testMeta = test?.passedAt !== undefined ? `Đã qua, cao nhất ${test.best}/15` : test ? `Cao nhất ${test.best}/15, cần ${CHAPTER_PASS}` : testOpen ? '15 câu' : hasTest ? 'Học xong chương để mở' : 'Đang soạn';

@@ -1,0 +1,52 @@
+{
+ "chapters": [
+  {
+   "id": 1,
+   "key": "vm1",
+   "title": "Giới thiệu kinh tế học vĩ mô",
+   "lessons": []
+  },
+  {
+   "id": 2,
+   "key": "vm2",
+   "title": "Dữ liệu kinh tế vĩ mô: GDP và CPI",
+   "lessons": []
+  },
+  {
+   "id": 3,
+   "key": "vm3",
+   "title": "Sản xuất và tăng trưởng",
+   "lessons": []
+  },
+  {
+   "id": 4,
+   "key": "vm4",
+   "title": "Hệ thống tiền tệ",
+   "lessons": []
+  },
+  {
+   "id": 5,
+   "key": "vm5",
+   "title": "Tổng cầu và tổng cung (AD–AS)",
+   "lessons": []
+  },
+  {
+   "id": 6,
+   "key": "vm6",
+   "title": "Chính sách tiền tệ và chính sách tài khoá",
+   "lessons": []
+  },
+  {
+   "id": 7,
+   "key": "vm7",
+   "title": "Lạm phát và thất nghiệp",
+   "lessons": []
+  },
+  {
+   "id": 8,
+   "key": "vm8",
+   "title": "Kinh tế vĩ mô trong nền kinh tế mở",
+   "lessons": []
+  }
+ ]
+}

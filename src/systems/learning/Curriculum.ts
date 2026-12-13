@@ -18,6 +18,8 @@ export interface LessonDef {
 
 export interface ChapterDef {
   id: number;
+  /** Khoá kiểm tra chương trong bản lưu và mã thưởng `chapter:<key>`. Thiếu thì dùng `String(id)`. */
+  key?: string;
   title: string;
   lessons: LessonDef[];
 }
@@ -161,10 +163,41 @@ export class Curriculum {
     return new Set(Object.keys(stats.lessons).filter((id) => this.byId.has(id)));
   }
 
+  /** Khoá của chương trong `learning.tests` và mã thưởng. */
+  testKey(chapterId: number): string {
+    const ch = this.def.chapters.find((c) => c.id === chapterId);
+    return ch?.key ?? String(chapterId);
+  }
+
+  hasLesson(id: string): boolean {
+    return this.byId.has(id);
+  }
+
+  hasTestKey(key: string): boolean {
+    return this.def.chapters.some((c) => (c.key ?? String(c.id)) === key);
+  }
+
+  knowsQuestion(id: string): boolean {
+    return this.knownQuestions.has(id);
+  }
+
   /** Bỏ tiến độ của bài, chương và câu không còn tồn tại (đổi danh sách bài, bản lưu lạ). */
   prune(stats: LearningStats): void {
-    for (const id of Object.keys(stats.lessons)) if (!this.byId.has(id)) delete stats.lessons[id];
-    for (const id of Object.keys(stats.tests)) if (!this.def.chapters.some((c) => String(c.id) === id)) delete stats.tests[id];
-    for (const id of Object.keys(stats.qbox)) if (!this.knownQuestions.has(id)) delete stats.qbox[id];
+    pruneLearning(stats, [this]);
   }
+}
+
+/**
+ * Bỏ tiến độ không thuộc lộ trình nào. Phải truyền đủ lộ trình của mọi môn,
+ * nếu không dữ liệu của môn bị thiếu sẽ bị xoá.
+ */
+export function pruneLearning(stats: LearningStats, curricula: Curriculum[]): void {
+  for (const id of Object.keys(stats.lessons)) if (!curricula.some((c) => c.hasLesson(id))) delete stats.lessons[id];
+  for (const id of Object.keys(stats.tests)) if (!curricula.some((c) => c.hasTestKey(id))) delete stats.tests[id];
+  for (const id of Object.keys(stats.qbox)) if (!curricula.some((c) => c.knowsQuestion(id))) delete stats.qbox[id];
+}
+
+/** Số bài để hiện cho người chơi: bỏ tiền tố môn (`vm2.3` → `2.3`). */
+export function lessonNo(id: string): string {
+  return id.replace(/^[a-z]+/, '');
 }

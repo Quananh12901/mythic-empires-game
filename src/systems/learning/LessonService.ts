@@ -64,7 +64,8 @@ export class LessonService {
   }
 
   private toItem(q: BankQuestion, topic: string): QuizItem {
-    const order = this.shuffle(q.options.map((_, i) => i));
+    const order = q.options.map((_, i) => i);
+    if (!q.fixedOrder) this.shuffle(order);
     return {
       sourceId: q.id,
       prompt: q.q,
@@ -125,14 +126,14 @@ export class LessonService {
     const score = this.grade(items, answers);
     const total = items.length;
     const passed = total > 0 && score >= Math.min(CHAPTER_PASS, total);
-    const key = String(chapterId);
+    const key = this.curriculum.testKey(chapterId);
     const prev = this.data.learning.tests[key];
     const already = prev?.passedAt !== undefined;
     const rec = { best: Math.max(prev?.best ?? 0, score), ...(already ? { passedAt: prev!.passedAt } : {}) };
     const out: QuizResult = { score, total, passed, firstPass: passed && !already, leveledUp: false };
     if (out.firstPass) {
       rec.passedAt = Date.now();
-      this.pay(this.rewardPreview('chapter', `chapter:${chapterId}`), out);
+      this.pay(this.rewardPreview('chapter', `chapter:${key}`), out);
     }
     this.data.learning.tests[key] = rec;
     bus.emit('learning:changed');

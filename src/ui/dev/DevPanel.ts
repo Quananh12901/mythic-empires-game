@@ -185,7 +185,7 @@ export function setupDevPanel(parent: HTMLElement): void {
         button('Mở khoá mọi bài', {
           variant: 'ghost',
           onClick: () => {
-            ctx.lessons.curriculum.unlockAll = true;
+            for (const l of Object.values(ctx.lessonsBySubject)) l.curriculum.unlockAll = true;
             toast('Đã mở mọi bài học đã soạn', 'info');
           },
         }),

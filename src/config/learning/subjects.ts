@@ -1,9 +1,14 @@
 import type { SubjectId } from '../../core/types';
+import type { ChapterTestDef, CurriculumDef } from '../../systems/learning/Curriculum';
 import type { BankChapter, BankQuestion, QuestionBank } from '../../systems/learning/QuestionBankProvider';
 import chapterTestsJson from './chapterTests.json';
+import curriculumJson from './curriculum.json';
 import extraJson from './extraQuestions.json';
 import ttnhBank from './ttnh.json';
 import vimoBank from './vimo.json';
+import vimoChapterTestsJson from './vimoChapterTests.json';
+import vimoCurriculumJson from './vimoCurriculum.json';
+import vimoExtraJson from './vimoExtra.json';
 
 /** Thể thức một bài thi thử. */
 export interface ExamFormat {
@@ -21,6 +26,8 @@ export interface SubjectDef {
   bank: QuestionBank;
   /** Có thẻ Bài học hay không. */
   hasLessons: boolean;
+  /** Lộ trình bài học, câu bổ sung của bài và câu kiểm tra cuối chương. */
+  lessons: { curriculum: CurriculumDef; extra: BankQuestion[]; tests: ChapterTestDef[] };
   /** Câu dùng để ra đề thi thử, chia theo chương. Chỉ gồm câu 4 đáp án. */
   examBank: BankChapter[];
   exam: { full: ExamFormat; chapter: ExamFormat };
@@ -31,7 +38,7 @@ const EXAM = { full: { count: 40, minutes: 60 }, chapter: { count: 10, minutes: 
 const ttnh = ttnhBank as QuestionBank;
 const vimo = vimoBank as QuestionBank;
 const extra = (extraJson as { questions: BankQuestion[] }).questions;
-const chapterTests = (chapterTestsJson as { chapters: { chapter: number; questions: BankQuestion[] }[] }).chapters;
+const chapterTests = (chapterTestsJson as { chapters: ChapterTestDef[] }).chapters;
 
 /** Câu bổ sung mang mã `x<chương>q<số>`. */
 const extraChapter = (id: string) => Number(/^x(\d+)q/.exec(id)?.[1] ?? 0);
@@ -55,6 +62,7 @@ export const SUBJECTS: Record<SubjectId, SubjectDef> = {
     short: 'Tiền tệ',
     bank: ttnh,
     hasLessons: true,
+    lessons: { curriculum: curriculumJson as CurriculumDef, extra, tests: chapterTests },
     examBank: ttnhExamBank(),
     exam: EXAM,
   },
@@ -63,7 +71,12 @@ export const SUBJECTS: Record<SubjectId, SubjectDef> = {
     name: vimo.source,
     short: 'Vĩ mô',
     bank: vimo,
-    hasLessons: false,
+    hasLessons: true,
+    lessons: {
+      curriculum: vimoCurriculumJson as CurriculumDef,
+      extra: (vimoExtraJson as { questions: BankQuestion[] }).questions,
+      tests: (vimoChapterTestsJson as { chapters: ChapterTestDef[] }).chapters,
+    },
     examBank: vimo.chapters.map((c) => ({ ...c, questions: c.questions.filter((q) => q.options.length >= 4) })),
     exam: EXAM,
   },

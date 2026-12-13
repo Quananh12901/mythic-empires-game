@@ -195,6 +195,34 @@
    ],
    "answer": 1,
    "explain": "Suy thoái làm thu thuế giảm và chi trợ cấp tăng. Ép cân bằng ngân sách buộc chính phủ thắt chặt đúng lúc kinh tế yếu nhất, làm suy thoái nặng thêm."
+  },
+  {
+   "src": "7.3 Phương trình số lượng",
+   "level": 2,
+   "id": "vmx7q1",
+   "q": "GDP danh nghĩa là 1.200 tỷ, lượng tiền là 300 tỷ. Tốc độ lưu thông của tiền là:",
+   "options": [
+    "0,25",
+    "4",
+    "900",
+    "1.500"
+   ],
+   "answer": 1,
+   "explain": "V = (P × Y) ÷ M = 1.200 ÷ 300 = 4: trung bình mỗi đồng tiền đổi chủ 4 lần trong năm."
+  },
+  {
+   "src": "7.3 Thuế lạm phát",
+   "level": 2,
+   "id": "vmx7q2",
+   "q": "Khi chính phủ in tiền để chi tiêu, ai chịu thuế lạm phát?",
+   "options": [
+    "Chỉ doanh nghiệp xuất khẩu",
+    "Mọi người đang giữ tiền",
+    "Chỉ người đi vay",
+    "Không ai cả"
+   ],
+   "answer": 1,
+   "explain": "Tiền in thêm làm giá tăng, mỗi đồng tiền mọi người đang giữ mất bớt giá trị, giống một khoản thuế đánh lên người giữ tiền."
   }
  ]
 }

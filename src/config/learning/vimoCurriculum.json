@@ -664,7 +664,94 @@
    "id": 7,
    "key": "vm7",
    "title": "Lạm phát và thất nghiệp",
-   "lessons": []
+   "lessons": [
+    {
+     "id": "vm7.1",
+     "title": "Đo lường thất nghiệp: lực lượng lao động, tỷ lệ thất nghiệp và thất nghiệp tự nhiên",
+     "file": "vimo/ch7/vm7.1.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm7q1",
+      "vm7q2",
+      "vm7tf1",
+      "vm7tf2",
+      "vm7tf9"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm7.2",
+     "title": "Vì sao luôn có thất nghiệp: tìm việc, lương tối thiểu, công đoàn và lương hiệu quả",
+     "file": "vimo/ch7/vm7.2.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm7q3",
+      "vm7q4",
+      "vm7q5",
+      "vm7tf3"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm7.3",
+     "title": "Tăng trưởng tiền và lạm phát: lý thuyết số lượng tiền và hiệu ứng Fisher",
+     "file": "vimo/ch7/vm7.3.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm7q6",
+      "vm7q7",
+      "vm7tf4"
+     ],
+     "extraChecks": [
+      "vmx7q1",
+      "vmx7q2"
+     ]
+    },
+    {
+     "id": "vm7.4",
+     "title": "Chi phí của lạm phát",
+     "file": "vimo/ch7/vm7.4.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm7q8",
+      "vm7q9",
+      "vm7tf5",
+      "vm7tf8"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm7.5",
+     "title": "Đường Phillips: đánh đổi ngắn hạn giữa lạm phát và thất nghiệp",
+     "file": "vimo/ch7/vm7.5.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm7q10",
+      "vm7q11",
+      "vm7tf6",
+      "vm7tf7"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm7.6",
+     "title": "Cú sốc cung, chi phí giảm lạm phát và kỳ vọng hợp lý",
+     "file": "vimo/ch7/vm7.6.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm7q12",
+      "vm7q13",
+      "vm7q14"
+     ],
+     "extraChecks": []
+    }
+   ]
   },
   {
    "id": 8,

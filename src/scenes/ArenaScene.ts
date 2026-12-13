@@ -1,7 +1,7 @@
 import { formatNumber } from '../utils/format';
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
-import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
+import { ArmyRenderer, preloadArmyAssets, type ArmySource, type TroopView } from '../battle/ArmyRenderer';
 import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../battle/BattleSim';
 import { EnemyRig } from '../battle/EnemyRig';
 import { ensureForestSheets, SheetRig, sheetKey } from '../battle/SheetRig';
@@ -28,10 +28,10 @@ import { restPose, type HitKind } from '../heroes/combo';
 import { allFrames, frameMeta, poseFrame, preloadKaelFrames, texKey, type FormKey } from '../heroes/kaelArt';
 import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
-import { factionTroops, MAX_TROOPS } from '../config/army';
+import { factionTroops, MAX_TROOPS, troopDef } from '../config/army';
 import { game } from '../core/GameContext';
 import { grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
-import { tileEnemies, tileUnits, type TileDef } from '../config/territory';
+import { tileArmy, tileEnemies, tileUnits, type TileArmy, type TileDef } from '../config/territory';
 import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
 
@@ -101,6 +101,43 @@ const LAVA_BG = 'bg-lava';
 /** Quái thuộc Chương 2: trận có chúng thì dùng nền hang nham thạch. */
 const LAVA_UNITS: ReadonlySet<ForestUnitId> = new Set(['salamander', 'lavaGolem', 'infernoLord']);
 const ARENA_BG_SCALE = 1.9;
+
+/**
+ * Trạng thái vẽ riêng của một tướng. Tướng địch (Viễn chinh) dùng lại toàn bộ hàm vẽ của tướng người chơi:
+ * `withFoeView` đổi các trường này sang bản của tướng địch trong lúc vẽ và phát hiệu ứng.
+ */
+interface HeroView {
+  heroId: HeroId;
+  level: number;
+  heroRig: KaelRig;
+  sheetHeroRig: HeroSheetRig | null;
+  parryAt: number;
+  parrySide: number;
+  counterAt: number;
+  counterSide: number;
+  actionToken: number;
+  lastCueT: number;
+  saintSince: number;
+  shAnimState: { anim: SheetHeroAnim; since: number };
+  comboTally: { token: number; hits: number; total: number };
+  lastRampageSfx: number;
+}
+const VIEW_KEYS = [
+  'heroId',
+  'level',
+  'heroRig',
+  'sheetHeroRig',
+  'parryAt',
+  'parrySide',
+  'counterAt',
+  'counterSide',
+  'actionToken',
+  'lastCueT',
+  'saintSince',
+  'shAnimState',
+  'comboTally',
+  'lastRampageSfx',
+] as const;
 
 export class ArenaScene extends Phaser.Scene {
   private sim: BattleSim | null = null;
@@ -175,6 +212,14 @@ export class ArenaScene extends Phaser.Scene {
   private moonAlpha = 0;
   private leafTimer = 0;
   private army!: ArmyRenderer;
+  /** Quân giữ ô của nền văn minh khác (null: trận quái). */
+  private tileForce: TileArmy | null = null;
+  /** Trạng thái vẽ của tướng địch, và hiệu ứng đòn của nó. */
+  private foeView: HeroView | null = null;
+  private foeCtx: PerformCtx | null = null;
+  /** Lính địch vẽ bằng bộ vẽ quân đoàn, thanh máu đỏ. */
+  private foeArmy: ArmyRenderer | null = null;
+  private foeArmyGone = new Set<number>();
   private summonMenu!: SummonMenu;
   private offBus: (() => void)[] = [];
 
@@ -196,11 +241,16 @@ export class ArenaScene extends Phaser.Scene {
       this.tower = null;
       this.trial = false;
     }
+    this.tileForce = this.tile ? tileArmy(this.tile) : null;
+    this.foeView = null;
+    this.foeCtx = null;
+    this.foeArmy = null;
+    this.foeArmyGone.clear();
   }
 
   /** Quái cần tải tranh cho trận hiện tại. */
   private neededUnits(): ForestUnitId[] {
-    if (this.tile) return tileUnits(this.tile);
+    if (this.tile) return this.tileForce ? [] : tileUnits(this.tile);
     return this.tower ? towerUnits(this.tower) : rosterUnits(this.roster);
   }
 
@@ -212,6 +262,9 @@ export class ArenaScene extends Phaser.Scene {
     preloadKaelFrames(this, allFrames());
     if (this.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
     if (isSheetHero(this.heroId)) preloadSheetHero(this, this.heroId, [1, 2, 3, 4, 5], true);
+    const foe = this.tileForce?.hero.heroId;
+    if (foe === 'wukong' && this.heroId !== 'wukong') preloadWukongFrames(this, allWukongFrames());
+    if (foe && foe !== this.heroId && isSheetHero(foe)) preloadSheetHero(this, foe, [1, 2, 3, 4, 5], true);
   }
 
   create(): void {
@@ -278,6 +331,26 @@ export class ArenaScene extends Phaser.Scene {
       this.heroId,
     );
     this.army = new ArmyRenderer(this, this.fx);
+    if (this.tileForce) {
+      const f = this.tileForce.hero;
+      this.foeView = {
+        heroId: f.heroId,
+        level: f.level,
+        heroRig: f.heroId === 'kael' ? new KaelRig(this, BASE) : this.heroRig,
+        sheetHeroRig: isSheetHero(f.heroId) ? new HeroSheetRig(this, f.heroId) : null,
+        parryAt: -1e9,
+        parrySide: 2,
+        counterAt: -1e9,
+        counterSide: 0,
+        actionToken: -1,
+        lastCueT: -1,
+        saintSince: -1,
+        shAnimState: { anim: 'idle', since: 0 },
+        comboTally: { token: -1, hits: 0, total: 0 },
+        lastRampageSfx: -1,
+      };
+      this.foeArmy = new ArmyRenderer(this, this.fx, 0xe0525a);
+    }
     // Tướng 3 kỹ năng chủ động dùng phím 1..3 cho kỹ năng nên gọi lính từ phím 4.
     this.summonMenu = new SummonMenu(this.hud.root, {
       kinds: factionTroops(this.heroId).map((d) => d.kind),
@@ -342,6 +415,13 @@ export class ArenaScene extends Phaser.Scene {
     this.wkRigs.clear();
     this.sheetHeroRig?.destroy();
     this.sheetHeroRig = null;
+    if (this.foeView) {
+      this.foeView.sheetHeroRig?.destroy();
+      if (this.foeView.heroRig !== this.heroRig) this.foeView.heroRig.destroy();
+      this.foeView = null;
+    }
+    this.foeArmy?.destroy();
+    this.foeArmy = null;
   }
 
   private fit(): void {
@@ -583,6 +663,8 @@ export class ArenaScene extends Phaser.Scene {
     this.pending = [];
     this.fx.clear();
     this.army?.reset();
+    this.foeArmy?.reset();
+    this.foeArmyGone.clear();
     this.enemyRigs.forEach((r) => r.destroy());
     this.enemyRigs.clear();
     this.sheetRigs.forEach((r) => r.destroy());
@@ -622,8 +704,12 @@ export class ArenaScene extends Phaser.Scene {
       troopPower: game().buildings.bonusTotal('forge', 'troopPower'),
       // Tháp: quái cố định theo cấp đề xuất của tầng. Luyện tập: quy theo tướng nên không đặt.
       enemyLevel: this.tile ? this.tile.level : this.tower ? towerLevel(this.tower) : undefined,
-      // Ô của phe khác tạm đánh bằng đội quái có sẵn. Bước sau thay bằng tướng và lính của `tile.faction`.
-      enemies: this.tile
+      // Ô của nền văn minh khác: tướng và lính phe đó. Vùng hoang: đội quái có sẵn.
+      enemyHero: this.tileForce?.hero,
+      enemyTroops: this.tileForce?.troops,
+      enemies: this.tileForce
+        ? []
+        : this.tile
         ? tileEnemies(this.tile).enemies.map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
         : this.tower
         ? towerEnemies(this.tower).map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
@@ -661,6 +747,8 @@ export class ArenaScene extends Phaser.Scene {
     this.sim = this.makeSim();
     this.pending = [];
     this.army?.reset();
+    this.foeArmy?.reset();
+    this.foeArmyGone.clear();
     this.comboTally = { token: -1, hits: 0, total: 0 };
     this.phase = 'fight';
     this.vis = 0;
@@ -740,7 +828,21 @@ export class ArenaScene extends Phaser.Scene {
         : isSheetHero(this.heroId)
           ? this.drawSheetHero(sim, this.heroId, dtVis)
           : this.drawHero(sim, dtVis);
-    for (const e of sim.enemies()) this.drawEnemy(e, heroView.frozen || cine);
+    if (this.foeView && sim.foe) {
+      this.foeCtx = this.withFoeView(sim, () =>
+        this.heroId === 'wukong'
+          ? this.drawWukong(sim, dtVis)
+          : isSheetHero(this.heroId)
+            ? this.drawSheetHero(sim, this.heroId, dtVis)
+            : this.drawHero(sim, dtVis),
+      ).ctx;
+    }
+    for (const e of sim.enemies()) {
+      // Tướng địch, phân thân và lính địch có bộ vẽ riêng.
+      if (sim.heroIdOf(e) || e.troopKind !== null) continue;
+      this.drawEnemy(e, heroView.frozen || cine);
+    }
+    if (this.foeArmy) this.foeArmy.update(this.foeArmySource(sim), this.vis);
     this.drawEnemyStatuses(sim, dtVis);
     this.handleEvents(sim, heroView.ctx);
     this.drawBars(sim);
@@ -903,7 +1005,8 @@ export class ArenaScene extends Phaser.Scene {
   private drawWukong(sim: BattleSim, dtVis: number): { frozen: boolean; ctx: PerformCtx | null } {
     const scale = this.wkScale();
     for (const u of sim.units) {
-      if (u.team !== 'hero') continue;
+      // Chỉ Ngộ Không của tướng đang vẽ và phân thân của nó (hai phe có thể cùng là Ngộ Không).
+      if (u !== sim.hero && u.ownerId !== sim.hero.id) continue;
       const isClone = u.ownerId !== null;
       // phân thân tan khi hết giờ hoặc khi trận kết thúc: khói vàng rồi mờ dần
       if (isClone && (!u.alive || sim.ended) && !this.wkGone.has(u.id)) {
@@ -1001,7 +1104,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Cross-fade mượt nền đấu trường sang Lãnh Địa Mặt Trăng trong 6 giây kèm lá đa vàng rơi nhẹ. */
   private updateMoonDomain(sim: BattleSim, realDt: number, dtVis: number): void {
-    const active = this.phase === 'fight' && sim.isMoonDomainActive();
+    const active = this.phase === 'fight' && (sim.isMoonDomainActive() || (!!sim.foe && sim.ctxRun('foe', () => sim.isMoonDomainActive())));
     const target = active ? 1 : 0;
     if (this.moonAlpha === target && target === 0) return;
     const step = realDt / CHUCUOI_TUNING.caydalentrang.fadeMs;
@@ -1278,12 +1381,99 @@ export class ArenaScene extends Phaser.Scene {
     const events = this.pending;
     this.pending = [];
     for (const e of events) {
+      if (this.foeView && sim.foe && this.isFoeEvent(sim, e)) this.withFoeView(sim, () => this.handleEvent(sim, e, this.foeCtx));
+      else this.handleEvent(sim, e, ctx);
+    }
+  }
+
+  /** Sự kiện do tướng địch hoặc phân thân của nó gây ra: phát hiệu ứng bằng bộ vẽ của tướng địch. */
+  private isFoeEvent(sim: BattleSim, e: BattleEvent): boolean {
+    const id = e.type === 'hit' ? e.attacker : e.type === 'death' || e.type === 'heroHeal' ? -1 : 'unit' in e && typeof e.unit === 'number' ? e.unit : -1;
+    const u = id >= 0 ? sim.unit(id) : undefined;
+    return !!u && !!sim.foeHero && (u === sim.foeHero || u.ownerId === sim.foeHero.id);
+  }
+
+  /** Đổi trạng thái vẽ sang tướng địch (và mô phỏng sang ngữ cảnh tướng địch) trong lúc chạy `fn`. */
+  private withFoeView<T>(sim: BattleSim, fn: () => T): T {
+    const foe = this.foeView!;
+    const self = this as unknown as Record<string, unknown>;
+    const mine: Record<string, unknown> = {};
+    const theirs = foe as unknown as Record<string, unknown>;
+    for (const k of VIEW_KEYS) {
+      mine[k] = self[k];
+      self[k] = theirs[k];
+    }
+    try {
+      return sim.ctxRun('foe', fn);
+    } finally {
+      for (const k of VIEW_KEYS) {
+        theirs[k] = self[k];
+        self[k] = mine[k];
+      }
+    }
+  }
+
+  /** Lính địch dưới dạng bộ vẽ quân đoàn đọc được: nhịp ra đòn, điểm ngắm và lúc tan biến. */
+  private foeArmySource(sim: BattleSim): ArmySource {
+    const t = sim.time;
+    const troops: TroopView[] = [];
+    const events: ReturnType<ArmySource['consumeTroopEvents']> = [];
+    for (const u of sim.units) {
+      if (u.troopKind === null) continue;
+      if (!u.alive) {
+        if (!this.foeArmyGone.has(u.id)) {
+          this.foeArmyGone.add(u.id);
+          events.push({ type: 'dissolve', t, troopId: u.id, kind: u.troopKind, x: u.x, y: u.y, facing: u.facing });
+        }
+        continue;
+      }
+      const def = troopDef(u.troopKind);
+      const a = u.action?.kind === 'enemyPunch' && t < u.action.end ? u.action : null;
+      const heals = def.base.heal > 0 && def.base.atk === 0;
+      let aim: { x: number; y: number } | undefined = a?.targetId ? sim.unit(a.targetId) : undefined;
+      if (heals) {
+        let best: Unit | undefined;
+        for (const o of sim.units) if (o.alive && o.team === u.team && !o.untargetable && (!best || o.hp / o.maxHp < best.hp / best.maxHp)) best = o;
+        aim = best;
+      }
+      troops.push({
+        id: u.id,
+        kind: u.troopKind,
+        x: u.x,
+        y: u.y,
+        hp: u.hp,
+        maxHp: u.maxHp,
+        born: -1e6,
+        impact: a && t < a.start + def.windupMs ? a.start + def.windupMs : 0,
+        actionStart: a ? a.start : -1e9,
+        actionEnd: a ? a.end : 0,
+        aimX: aim?.x ?? u.x + u.facing * 120,
+        aimY: aim?.y ?? u.y,
+        moving: u.moving,
+        facing: u.facing,
+        hurtAt: u.hurtAt,
+        blockAt: -1e9,
+      });
+    }
+    return {
+      time: t,
+      troops,
+      enemies: () => sim.units.filter((o) => o.team === 'hero'),
+      weakened: new Map(),
+      consumeTroopEvents: () => events,
+    };
+  }
+
+  private handleEvent(sim: BattleSim, e: BattleEvent, ctx: PerformCtx | null): void {
+    {
       switch (e.type) {
         case 'hit': {
           const att = sim.unit(e.attacker)!;
           const tgt = sim.unit(e.target)!;
-          const top = tgt.y - (tgt.team === 'hero' ? this.heroHeight(tgt) : this.enemyHeight(tgt));
-          if (att.team === 'hero' && isSheetHero(this.heroId)) {
+          const top = tgt.y - (sim.heroIdOf(tgt) ? this.heroHeight(tgt) : this.enemyHeight(tgt));
+          // Đòn của tướng (người chơi hoặc địch, đã đổi bộ vẽ ở handleEvents) dùng hiệu ứng riêng của tướng đó.
+          const heroHit = !!sim.heroIdOf(att);
+          if (heroHit && isSheetHero(this.heroId)) {
             const k = e.kind;
             const isMoon = this.heroId === 'chucuoi';
             if (this.heroId === 'diepham') {
@@ -1308,7 +1498,7 @@ export class ArenaScene extends Phaser.Scene {
               if (big) sfx.boom();
               else sfx.punch(isMoon ? 'L' : 'R', 'cross');
             }
-          } else if (att.team === 'hero' && this.heroId === 'wukong') {
+          } else if (heroHit && this.heroId === 'wukong') {
             const k = e.kind;
             if (k === 'staff' || k === 'cloud' || k === 'spin' || k === 'slam' || k === 'havoc') {
               this.wkPerf.hit(this.wkCtx(sim, att), { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y }, k, !!e.crit);
@@ -1316,7 +1506,7 @@ export class ArenaScene extends Phaser.Scene {
             }
             const big = !!e.crit || k === 'havoc';
             this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, e.crit ? `${formatNumber(e.damage)} chí mạng` : formatNumber(e.damage), big ? 'big' : 'normal');
-          } else if (att.team === 'hero' && ctx) {
+          } else if (heroHit && ctx) {
             const local = { ...ctx, target: { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y } };
             const k = e.kind;
             if (k === 'ultimate') {
@@ -1456,7 +1646,7 @@ export class ArenaScene extends Phaser.Scene {
         }
         case 'dodge': {
           const u = sim.unit(e.unit)!;
-          if (u.team === 'hero' && e.parry) {
+          if (sim.heroIdOf(u) && e.parry) {
             // Long Bộ Tá Lực: gạt đòn ra trước mặt.
             this.fx.parryFlash(u.x + u.facing * 60 * BASE * u.scale, u.y - 95 * BASE * u.scale, u.facing, u.scale * 0.9);
             // tàn ảnh xanh ở chỗ đầu vừa rời đi, thân thật đã slip (xem PARRY_MS trong drawHero)
@@ -1470,7 +1660,7 @@ export class ArenaScene extends Phaser.Scene {
             this.parryAt = this.vis;
             this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Gạt', 'shield');
             sfx.whoosh();
-          } else if (u.team === 'hero' && u.action?.kind !== 'dragonGodFist') this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Né', 'shield');
+          } else if (sim.heroIdOf(u) && u.action?.kind !== 'dragonGodFist') this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Né', 'shield');
           break;
         }
         case 'dragonFx':
@@ -1871,17 +2061,19 @@ export class ArenaScene extends Phaser.Scene {
     g.clear();
     if (this.phase === 'deploy') return;
     for (const u of sim.units) {
-      if (!u.alive || u.untargetable) continue;
-      const height = u.team === 'hero' ? this.heroHeight(u) : this.enemyHeight(u);
+      // Lính địch: thanh máu do bộ vẽ quân đoàn vẽ.
+      if (!u.alive || u.untargetable || u.troopKind !== null) continue;
+      const isHero = !!sim.heroIdOf(u);
+      const height = !isHero ? this.enemyHeight(u) : u.team === 'hero' ? this.heroHeight(u) : this.withFoeView(sim, () => this.heroHeight(u));
       const fid = forestIdOf(u.look);
       const big = fid ? FOREST_UNITS[fid] : null;
-      const w = u.team === 'hero' ? 64 : big?.boss && big.skills.length ? 96 : u.look === 'shadowBoss' || (big && big.hpMult >= 20) ? 70 : 54;
+      const w = isHero ? 64 : big?.boss && big.skills.length ? 96 : u.look === 'shadowBoss' || (big && big.hpMult >= 20) ? 70 : 54;
       const x = u.x - w / 2;
       const y = u.y - height - 16;
       g.fillStyle(0x0b0806, 0.75).fillRoundedRect(x - 2, y - 2, w + 4, 9, 3);
       g.fillStyle(u.team === 'hero' ? 0x4be37a : 0xe0525a, 1).fillRoundedRect(x, y, Math.max(0, (w * u.hp) / u.maxHp), 5, 2);
       if (u.shield > 0) g.fillStyle(0x7fd8ff, 0.9).fillRect(x, y - 3, Math.min(w, (w * u.shield) / u.maxHp), 2);
-      if (u.team === 'hero') {
+      if (isHero) {
         g.fillStyle(0xf2c14e, 1).fillRect(x, y + 6, (w * u.energy) / SKILL_TUNING.energy.max, 2);
       }
     }

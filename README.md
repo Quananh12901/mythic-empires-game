@@ -551,6 +551,16 @@ Tab "Lãnh thổ" trong bảng Viễn chinh vẽ bản đồ bằng SVG (`src/ui
 
 `npm run territory` (`tools/extract_territory.py`) xoá dấu ngôi sao Gemini trên nền, tách nền hồng tím, cắt từng ô và ghi WebP vào `public/assets/territory/` (`world_map.webp` 1600×1600, `icon_<loại>.webp`, `flag_<phe>.webp`).
 
+### Đối thủ trong ô
+
+- Vùng quái (Rừng, Hang Nham Thạch, vùng nhà) gặp quái của Tháp thử thách (`tileEnemies`).
+- Ô của nền văn minh khác gặp một tướng phe đó dẫn lính phe đó (`tileArmy`):
+  - Ô thường có 2 lính (cận chiến, đánh xa). Ô tinh anh thêm lính đỡ đòn. Thủ phủ thêm lính hỗ trợ.
+  - Phe có hai tướng (Long Tộc) thì chia theo mã ô.
+  - Tướng địch cùng cấp với ô. Máu và sức đánh nhân `ARMY_POWER` (0,62 ở cấp 0, giảm 0,0024 mỗi cấp). Lính địch cấp bằng cấp ô chia 6.
+- Tướng địch dùng đủ kỹ năng đã mở theo cấp. `BattleSim` giữ trạng thái riêng của mỗi tướng trong một `HeroCtx`, nên mã kỹ năng chạy chung cho cả hai bên. AI ở `foeThink` bấm cùng các nút như người chơi.
+- `ArenaScene` vẽ tướng địch bằng chính các hàm vẽ tướng của người chơi, đổi trạng thái qua `withFoeView`. Lính địch dùng thêm một `ArmyRenderer`, thanh máu màu đỏ.
+
 ## Lò rèn
 
 Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng một cái. Tăng máu, sát thương và lượng hồi máu của lính trong Đấu trường, Viễn chinh, Tháp và Bảo vệ thành: thêm 3% mỗi cấp và 5% mỗi lần lên bậc (cấp 25 là 95%). Thủ không đổi. Tranh 5 bậc ở `assets-src/buildings/forge_tiers.png`, cắt bằng `npm run buildings`.

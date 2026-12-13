@@ -82,6 +82,8 @@ export class ArmyRenderer {
   constructor(
     private scene: Phaser.Scene,
     private fx: FightFx,
+    /** Màu thanh máu cố định (lính phe địch dùng đỏ). Thiếu thì theo màu phe. */
+    private barColor?: number,
   ) {
     this.groundFx = scene.add.graphics().setDepth(5);
     this.bars = scene.add.graphics().setDepth(4720);
@@ -216,7 +218,7 @@ export class ArmyRenderer {
       const by = u.y + 5;
       const hpRatio = Math.max(0, Math.min(1, u.hp / u.maxHp));
       this.bars.fillStyle(0x100d18, 0.82).fillRoundedRect(bx - 1, by - 1, bw + 2, 6, 2);
-      this.bars.fillStyle(palette.bar, 1).fillRoundedRect(bx, by, bw * hpRatio, 4, 1.5);
+      this.bars.fillStyle(this.barColor ?? palette.bar, 1).fillRoundedRect(bx, by, bw * hpRatio, 4, 1.5);
 
       if (u.impact > t) {
         const def = troopDef(u.kind);

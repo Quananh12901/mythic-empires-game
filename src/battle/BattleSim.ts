@@ -1701,17 +1701,19 @@ export class BattleSim {
     this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'vanlong', slot: 1, x: h.x, y: h.y, toX: cx, toY: cy, facing: h.facing });
 
     let hitAny = false;
+    // Giữ hướng lúc thi triển: rồng có quay người giữa chừng thì vòi nước vẫn ở chỗ cũ.
+    const dir = h.facing;
     for (let k = 0; k < c.ticks; k++) {
       this.schedule(a.start + c.firstTickAt + k * c.tickEvery, a.token, () => {
         for (const e of this.foes(h)) {
           // Vòi nước quét cả vùng trước mặt rồng (tới tâm xoáy + bán kính), nên đối thủ bị kéo lại gần vẫn còn trong xoáy.
-          const fwd = (e.x - h.x) * h.facing;
+          const fwd = (e.x - h.x) * dir;
           if (fwd < -20 || fwd > Math.abs(cx - h.x) + c.radius || Math.abs(e.y - cy) > c.radius * 0.6) continue;
           hitAny = true;
           this.dealDamage(h, e, c.multPerTick, 'vanlongVortex');
           if (!e.alive) continue;
           // Kéo về phía rồng nhưng không kéo qua rồng và không gần hơn minGap.
-          const side = Math.sign(e.x - h.x) || h.facing;
+          const side = Math.sign(e.x - h.x) || dir;
           const gap = Math.abs(e.x - h.x);
           const pulled = Math.max(c.minGap, gap - c.pullPx);
           if (pulled < gap) e.x = Math.min(ARENA.width - this.edge(e), Math.max(this.edge(e), h.x + side * pulled));
@@ -2712,10 +2714,13 @@ export class BattleSim {
       att.dealt += actual;
       if (!isDot) {
         att.hitsLanded++;
-        if (!att.saint) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
+        // Mưa sấm của tuyệt kỹ đánh trúng cả sân nhiều lần: không cho nó hoàn năng lượng hay nạp ngọc,
+        // nếu không tuyệt kỹ tự trả giá của chính nó khi đánh đông đối thủ.
+        const ultStorm = kind === 'vanlongStorm';
+        if (!att.saint && !ultStorm) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
         if (this.heroId === 'vanlong') {
-          // Long Châu: mỗi đòn trúng (trừ chính tia sét) nạp một tầng sấm vào ngọc.
-          if (kind !== 'vanlongBolt' && this.can(att.level, 'longchau')) att.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, att.pearl + 1);
+          // Long Châu: mỗi đòn trúng (trừ tia sét và mưa sấm) nạp một tầng sấm vào ngọc.
+          if (kind !== 'vanlongBolt' && !ultStorm && this.can(att.level, 'longchau')) att.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, att.pearl + 1);
           // Thần Long Chi Uy: đòn nước làm đối thủ ướt.
           if ((kind === 'vanlongBasic' || kind === 'vanlongVortex') && this.can(att.level, 'thanlongchiuy')) {
             tgt.wetUntil = Math.max(tgt.wetUntil, this.time + VANLONG_TUNING.thanlongchiuy.wetMs);

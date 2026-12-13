@@ -139,4 +139,38 @@ describe('Vân Long (rồng phương Đông, Long Tộc)', () => {
     expect(Math.abs(seen[0].toX - seen[0].x)).toBeGreaterThanOrEqual(VANLONG_TUNING.thuylongquyen.radius);
     expect(sim.log.filter((e) => e.type === 'hit' && e.kind === 'vanlongVortex').length).toBe(VANLONG_TUNING.thuylongquyen.ticks);
   });
+
+  it('Cửu Thiên Lôi Vũ không tự hoàn năng lượng và không nạp đầy ngọc khi đánh đông đối thủ', () => {
+    const foes = [500, 560, 620, 680].map((x) => foe(x));
+    const sim = new BattleSim({ heroId: 'vanlong', level: 90, drop: { x: 200, y: 460 }, startEnergy: 50, enemies: foes });
+    sim.hero.pearl = 0;
+    for (const e of sim.enemies()) e.moveSpeed = 0;
+    expect(sim.requestSkill3()).toBe(true);
+    sim.run(VANLONG_TUNING.cuuthienloivu.duration + 50);
+    expect(sim.hero.energy).toBeLessThan(VANLONG_TUNING.cuuthienloivu.cost);
+    expect(sim.pearlStacks()).toBeLessThan(VANLONG_TUNING.longchau.maxPearl);
+  });
+
+  it('mưa sấm dừng khi trận đã kết thúc', () => {
+    const sim = new BattleSim({ heroId: 'vanlong', level: 90, drop: { x: 200, y: 460 }, startEnergy: 100, enemies: [foe(600, 0.001)] });
+    sim.requestSkill3();
+    sim.run(VANLONG_TUNING.cuuthienloivu.duration + 300);
+    expect(sim.log.filter((e) => e.type === 'hit' && e.kind === 'vanlongStorm').length).toBe(1);
+  });
+
+  it('dưới cấp 81 không có ướt, sét không được cộng thêm', () => {
+    const bolt = (wet: boolean) => {
+      const sim = new BattleSim({ heroId: 'vanlong', level: 70, drop: { x: 300, y: 460 }, enemies: [foe(520, 5000)] });
+      sim.hero.pearl = 0;
+      if (wet) sim.enemies()[0].wetUntil = 1e9;
+      sim.requestSkill2();
+      sim.run(VANLONG_TUNING.longchau.duration + 30);
+      const h = sim.log.find((e) => e.type === 'hit' && e.kind === 'vanlongBolt');
+      return h && h.type === 'hit' ? h.damage : 0;
+    };
+    expect(bolt(true)).toBe(bolt(false));
+    const sim = new BattleSim({ heroId: 'vanlong', level: 70, drop: { x: 300, y: 460 }, enemies: [foe(560)] });
+    sim.run(3000);
+    expect(sim.enemies()[0].wetUntil).toBe(0);
+  });
 });

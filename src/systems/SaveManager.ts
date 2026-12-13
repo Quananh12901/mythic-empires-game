@@ -71,7 +71,7 @@ function heroesFor(civ: CivId | null): HeroId[] {
 }
 
 /**
- * Tướng khởi đầu miễn phí ở cấp 1. Đã chọn nền văn minh thì chỉ có tướng của phe đó (Long Tộc: Kael,
+ * Tướng khởi đầu miễn phí ở cấp 1. Đã chọn nền văn minh thì chỉ có tướng của phe đó (Long Tộc: Kael và Vân Long,
  * Hoa Quả Sơn: Ngộ Không), tướng đầu tiên đứng ô đầu đội hình.
  * Chưa chọn (bản lưu cũ, chế độ nhà phát triển): có đủ tướng, Kael dẫn đầu như trước.
  */

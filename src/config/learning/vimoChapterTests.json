@@ -1074,6 +1074,221 @@
      "explain": "Sản lượng và mức giá cùng giảm là dấu hiệu AD dịch trái. Cung tiền giảm, chứng khoán sụp đổ và tăng thuế đã làm tổng cầu giảm mạnh."
     }
    ]
+  },
+  {
+   "chapter": 6,
+   "questions": [
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q1",
+     "q": "Theo lý thuyết sở thích thanh khoản, trong ngắn hạn lãi suất được xác định bởi:",
+     "options": [
+      "Cung và cầu vốn vay dài hạn",
+      "Cung tiền và cầu tiền",
+      "Tổng cung và tổng cầu",
+      "Tỷ giá hối đoái"
+     ],
+     "answer": 1,
+     "explain": "Keynes cho rằng trong ngắn hạn lãi suất điều chỉnh để cân bằng cung tiền và cầu tiền."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q2",
+     "q": "Vì sao đường cầu tiền dốc xuống?",
+     "options": [
+      "Vì lãi suất là chi phí cơ hội của việc giữ tiền",
+      "Vì ngân hàng trung ương cố định cung tiền",
+      "Vì mức giá tăng",
+      "Vì tiền có giá trị nội tại"
+     ],
+     "answer": 0,
+     "explain": "Lãi suất cao làm giữ tiền (không sinh lãi) tốn kém hơn, nên người ta giữ ít tiền hơn và chuyển sang tài sản sinh lãi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q3",
+     "q": "Mức giá chung tăng. Trên thị trường tiền tệ, với cung tiền cố định:",
+     "options": [
+      "Cầu tiền giảm, lãi suất giảm",
+      "Cầu tiền tăng, lãi suất tăng",
+      "Cung tiền tăng, lãi suất giảm",
+      "Không có gì thay đổi"
+     ],
+     "answer": 1,
+     "explain": "Giá cao hơn thì cần nhiều tiền hơn cho giao dịch, cầu tiền tăng và lãi suất cân bằng tăng. Đây là gốc của hiệu ứng lãi suất."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q4",
+     "q": "Ngân hàng trung ương bán trái phiếu chính phủ trên thị trường mở. Trong ngắn hạn:",
+     "options": [
+      "Lãi suất giảm, AD dịch phải",
+      "Lãi suất tăng, AD dịch trái",
+      "Lãi suất tăng, AD dịch phải",
+      "LRAS dịch trái"
+     ],
+     "answer": 1,
+     "explain": "Bán trái phiếu làm cung tiền giảm, lãi suất tăng, đầu tư giảm, nên AD dịch trái."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q5",
+     "q": "Ngân hàng trung ương công bố hạ mục tiêu lãi suất liên ngân hàng. Để đạt mục tiêu, nó sẽ:",
+     "options": [
+      "Bán trái phiếu, giảm cung tiền",
+      "Mua trái phiếu, tăng cung tiền",
+      "Tăng dự trữ bắt buộc",
+      "Tăng thuế"
+     ],
+     "answer": 1,
+     "explain": "Muốn lãi suất giảm thì phải tăng cung tiền, cách thường dùng là mua trái phiếu trên thị trường mở."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q6",
+     "q": "Khuynh hướng tiêu dùng cận biên là 0,6. Số nhân chi tiêu là:",
+     "options": [
+      "1,67",
+      "2,5",
+      "6",
+      "0,4"
+     ],
+     "answer": 1,
+     "explain": "Số nhân = 1 ÷ (1 − MPC) = 1 ÷ 0,4 = 2,5."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q7",
+     "q": "Chính phủ tăng chi 50 nghìn tỷ, MPC = 0,8, bỏ qua hiệu ứng lấn át. Tổng cầu tăng tối đa:",
+     "options": [
+      "50 nghìn tỷ",
+      "62,5 nghìn tỷ",
+      "250 nghìn tỷ",
+      "400 nghìn tỷ"
+     ],
+     "answer": 2,
+     "explain": "Số nhân = 1 ÷ (1 − 0,8) = 5, nên tổng cầu tăng 50 × 5 = 250 nghìn tỷ."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q8",
+     "q": "Số nhân chi tiêu lớn hơn khi:",
+     "options": [
+      "Người dân tiết kiệm phần lớn thu nhập thêm",
+      "Khuynh hướng tiêu dùng cận biên lớn hơn",
+      "Lãi suất tăng mạnh",
+      "Hiệu ứng lấn át mạnh hơn"
+     ],
+     "answer": 1,
+     "explain": "MPC càng lớn, mỗi vòng chi tiêu sau càng lớn, nên số nhân 1 ÷ (1 − MPC) càng lớn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q9",
+     "q": "Hiệu ứng lấn át xảy ra vì chi tiêu chính phủ tăng làm:",
+     "options": [
+      "Cung tiền tăng, lãi suất giảm",
+      "Thu nhập và cầu tiền tăng, lãi suất tăng, đầu tư tư nhân giảm",
+      "Thuế giảm, tiêu dùng tăng",
+      "Tỷ giá giảm, xuất khẩu tăng"
+     ],
+     "answer": 1,
+     "explain": "Thu nhập tăng làm cầu tiền tăng, với cung tiền cố định lãi suất tăng, đầu tư tư nhân giảm, làm AD dịch chuyển ít hơn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q10",
+     "q": "Hiệu ứng lấn át làm cho:",
+     "options": [
+      "AD dịch chuyển nhiều hơn mức chi tiêu ban đầu",
+      "AD dịch chuyển ít hơn so với khi chỉ có hiệu ứng số nhân",
+      "LRAS dịch phải",
+      "Lãi suất giảm"
+     ],
+     "answer": 1,
+     "explain": "Lấn át kéo ngược lại tác động của số nhân, nên mức dịch chuyển của AD nhỏ hơn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q11",
+     "q": "Đợt giảm thuế nào nhiều khả năng làm tiêu dùng tăng mạnh nhất?",
+     "options": [
+      "Giảm thuế tạm thời trong một năm",
+      "Giảm thuế vĩnh viễn",
+      "Giảm thuế chỉ dành cho doanh nghiệp nước ngoài",
+      "Giảm thuế đã được công bố sẽ hủy bỏ ngay năm sau"
+     ],
+     "answer": 1,
+     "explain": "Giảm thuế vĩnh viễn cải thiện thu nhập dài hạn đáng kể, nên hộ gia đình tăng tiêu dùng nhiều; giảm thuế tạm thời phần lớn được tiết kiệm."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q12",
+     "q": "Kinh tế đang suy thoái với tổng cầu yếu. Tổ hợp chính sách nào phù hợp?",
+     "options": [
+      "Tăng thuế và bán trái phiếu",
+      "Giảm chi tiêu và tăng dự trữ bắt buộc",
+      "Tăng chi tiêu chính phủ và tăng cung tiền",
+      "Giảm cung tiền và tăng thuế"
+     ],
+     "answer": 2,
+     "explain": "Đi ngược gió: khi tổng cầu quá thấp thì mở rộng tài khóa (tăng chi, giảm thuế) và nới lỏng tiền tệ (tăng cung tiền)."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q13",
+     "q": "Lập luận quan trọng nhất của những người phản đối chính sách ổn định chủ động là:",
+     "options": [
+      "Chính sách không ảnh hưởng tới tổng cầu",
+      "Độ trễ khiến chính sách có thể đến sai thời điểm và gây bất ổn",
+      "Lãi suất không ảnh hưởng tới đầu tư",
+      "Số nhân luôn bằng 0"
+     ],
+     "answer": 1,
+     "explain": "Chính sách tiền tệ mất ít nhất khoảng sáu tháng mới có tác dụng, chính sách tài khóa chậm vì quá trình chính trị, nên có thể kích thích đúng lúc kinh tế đã tự phục hồi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q14",
+     "q": "Khoản nào là nhân tố ổn định tự động?",
+     "options": [
+      "Một gói kích thích được Quốc hội thông qua",
+      "Thuế thu nhập tự động giảm khi thu nhập người dân giảm",
+      "Ngân hàng trung ương họp quyết định hạ lãi suất",
+      "Chính phủ quyết định xây thêm sân bay"
+     ],
+     "answer": 1,
+     "explain": "Thu thuế tự giảm và trợ cấp thất nghiệp tự tăng khi suy thoái, không cần ai ra quyết định mới, nên gọi là ổn định tự động."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt6q15",
+     "q": "Khi lãi suất danh nghĩa đã gần bằng 0, chính sách tiền tệ thông thường:",
+     "options": [
+      "Mạnh hơn bao giờ hết",
+      "Gần như mất tác dụng vì lãi suất khó giảm thêm",
+      "Làm lãi suất tăng",
+      "Không còn cần thiết vì kinh tế luôn ổn định"
+     ],
+     "answer": 1,
+     "explain": "Lãi suất danh nghĩa khó xuống dưới 0, nên tăng cung tiền không hạ lãi suất được thêm. Ngân hàng trung ương phải dùng công cụ khác như mua tài sản dài hạn."
+    }
+   ]
   }
  ]
 }

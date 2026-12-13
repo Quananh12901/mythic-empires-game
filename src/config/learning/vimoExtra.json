@@ -167,6 +167,34 @@
    ],
    "answer": 2,
    "explain": "Trong dài hạn tiền chỉ ảnh hưởng tới biến danh nghĩa. Trong ngắn hạn biến thực và biến danh nghĩa gắn bó, nên tiền có thể ảnh hưởng tới sản lượng."
+  },
+  {
+   "src": "6.3 Bình ổn chủ động",
+   "level": 2,
+   "id": "vmx6q1",
+   "q": "Keynes dùng cụm từ nào để chỉ những làn sóng lạc quan và bi quan thất thường làm tổng cầu dao động?",
+   "options": [
+    "Bàn tay vô hình",
+    "Tinh thần bầy đàn",
+    "Kỳ vọng hợp lý",
+    "Hiệu ứng lấn át"
+   ],
+   "answer": 1,
+   "explain": "Keynes cho rằng tổng cầu dao động vì tinh thần bầy đàn (animal spirits), nên chính phủ nên chủ động ổn định nền kinh tế."
+  },
+  {
+   "src": "6.3 Nhân tố ổn định tự động",
+   "level": 2,
+   "id": "vmx6q2",
+   "q": "Vì sao nhiều nhà kinh tế phản đối quy định buộc chính phủ cân bằng ngân sách mỗi năm?",
+   "options": [
+    "Vì nó làm thuế luôn tăng",
+    "Vì nó buộc chính phủ tăng thuế hoặc cắt chi đúng lúc suy thoái, làm mất tác dụng của nhân tố ổn định tự động",
+    "Vì nó làm cung tiền tăng",
+    "Vì nó làm số nhân chi tiêu lớn hơn"
+   ],
+   "answer": 1,
+   "explain": "Suy thoái làm thu thuế giảm và chi trợ cấp tăng. Ép cân bằng ngân sách buộc chính phủ thắt chặt đúng lúc kinh tế yếu nhất, làm suy thoái nặng thêm."
   }
  ]
 }

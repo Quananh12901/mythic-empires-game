@@ -607,7 +607,58 @@
    "id": 6,
    "key": "vm6",
    "title": "Chính sách tiền tệ và chính sách tài khoá",
-   "lessons": []
+   "lessons": [
+    {
+     "id": "vm6.1",
+     "title": "Chính sách tiền tệ tác động đến tổng cầu: lý thuyết sở thích thanh khoản",
+     "file": "vimo/ch6/vm6.1.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm6q1",
+      "vm6q2",
+      "vm6q3",
+      "vm6q9",
+      "vm6tf3",
+      "vm6tf5",
+      "vm6tf6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm6.2",
+     "title": "Chính sách tài khóa tác động đến tổng cầu: số nhân và hiệu ứng lấn át",
+     "file": "vimo/ch6/vm6.2.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm6q4",
+      "vm6q5",
+      "vm6q6",
+      "vm6q10",
+      "vm6tf1",
+      "vm6tf2",
+      "vm6tf7"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm6.3",
+     "title": "Dùng chính sách để ổn định nền kinh tế: chủ động hay bị động",
+     "file": "vimo/ch6/vm6.3.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm6q7",
+      "vm6q8",
+      "vm6tf4"
+     ],
+     "extraChecks": [
+      "vmx6q1",
+      "vmx6q2"
+     ]
+    }
+   ]
   },
   {
    "id": 7,

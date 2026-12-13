@@ -31,13 +31,14 @@ from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets-src"
-RAW = {"lubu": SRC / "tamquoc" / "gemini", "chucuoi": SRC / "nguyettoc" / "gemini", "diepham": SRC / "hoangco" / "gemini"}
+RAW = {"lubu": SRC / "tamquoc" / "gemini", "chucuoi": SRC / "nguyettoc" / "gemini", "diepham": SRC / "hoangco" / "gemini", "vanlong": SRC / "longtoc" / "gemini"}
 BRAIN = Path(r"C:\Users\HP\.gemini\antigravity\brain\e37e3d5b-125b-43da-8018-ceadf16ccd72")
-CIV = {"lubu": "tamquoc", "chucuoi": "nguyettoc", "diepham": "hoangco"}
-ANCHOR_X = {"lubu": 142, "chucuoi": 146, "diepham": 146}
+CIV = {"lubu": "tamquoc", "chucuoi": "nguyettoc", "diepham": "hoangco", "vanlong": "longtoc"}
+ANCHOR_X = {"lubu": 142, "chucuoi": 146, "diepham": 146, "vanlong": 146}
 # Diệp Phàm vẽ nền đen ngay từ bậc I, nên chuẩn hoá cả bậc I và thêm tấm Thánh Thể (biến hình).
-SHARED_SCALE = {"diepham"}
-FIRST_TIER = {"lubu": 2, "chucuoi": 2, "diepham": 1}
+# Vân Long: dùng chung tỉ lệ để rồng non nhỏ hơn rồng trưởng thành đúng như tranh gốc.
+SHARED_SCALE = {"diepham", "vanlong"}
+FIRST_TIER = {"lubu": 2, "chucuoi": 2, "diepham": 1, "vanlong": 1}
 
 
 def dilate(mask: np.ndarray, iters: int = 1) -> np.ndarray:
@@ -130,7 +131,7 @@ def pack_base_sheet(src_img: Path, dst_png: Path | None, target_anchor_x: int, g
     if corner.max(axis=2).mean() < 95:
         rgb[h - 46 :, w - 46 :] = 0
 
-    if "diepham" in src_img.name:
+    if "diepham" in src_img.name or "vanlong" in src_img.name:
         # Dấu sao Gemini của tranh Diệp Phàm nằm lùi vào trong, cách góc khoảng 100 px.
         rgb[h - 150 :, w - 150 :] = 0
 

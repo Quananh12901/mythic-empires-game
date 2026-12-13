@@ -1,3 +1,219 @@
 {
- "chapters": []
+ "chapters": [
+  {
+   "chapter": 1,
+   "questions": [
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q1",
+     "q": "Thứ Bảy bạn định đi làm thêm được 300 nghìn đồng, nhưng lại đi xem phim với vé 100 nghìn. Chi phí cơ hội của buổi xem phim là:",
+     "options": [
+      "100 nghìn đồng",
+      "300 nghìn đồng",
+      "400 nghìn đồng",
+      "200 nghìn đồng"
+     ],
+     "answer": 2,
+     "explain": "Chi phí cơ hội gồm tiền vé 100 nghìn cộng thu nhập bỏ lỡ 300 nghìn, tổng 400 nghìn đồng."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q2",
+     "q": "Một chuyến bay 200 ghế tốn 100.000 USD. Sắp cất cánh còn ghế trống, một khách trả 200 USD. Hãng nên:",
+     "options": [
+      "Từ chối vì giá thấp hơn chi phí bình quân 500 USD",
+      "Bán vé vì giá cao hơn chi phí biên của thêm một khách",
+      "Bán vé chỉ khi giá bằng chi phí bình quân",
+      "Hủy chuyến bay để tiết kiệm chi phí"
+     ],
+     "answer": 1,
+     "explain": "Người duy lý so sánh lợi ích biên với chi phí biên. Chi phí biên của thêm một khách trên ghế trống rất nhỏ, nên bán 200 USD vẫn có lợi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q3",
+     "q": "Luật bắt buộc thắt dây an toàn khiến tài xế lái nhanh hơn và số vụ tai nạn tăng. Ví dụ này minh họa nguyên lý:",
+     "options": [
+      "Con người phản ứng với các động cơ khuyến khích",
+      "Thương mại làm mọi người cùng có lợi",
+      "Mức sống phụ thuộc vào năng suất",
+      "Chính phủ in nhiều tiền gây lạm phát"
+     ],
+     "answer": 0,
+     "explain": "Dây an toàn làm giảm lợi ích của việc lái cẩn thận, nên tài xế thay đổi hành vi: đây là phản ứng với động cơ khuyến khích (nghiên cứu của Peltzman)."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q4",
+     "q": "Hiệu quả và bình đẳng khác nhau ở chỗ:",
+     "options": [
+      "Hiệu quả nói về cách chia chiếc bánh, bình đẳng nói về kích thước chiếc bánh",
+      "Hiệu quả nói về kích thước chiếc bánh, bình đẳng nói về cách chia chiếc bánh",
+      "Hai khái niệm giống nhau",
+      "Hiệu quả chỉ áp dụng cho doanh nghiệp, bình đẳng chỉ áp dụng cho chính phủ"
+     ],
+     "answer": 1,
+     "explain": "Hiệu quả là xã hội lấy được nhiều nhất từ nguồn lực khan hiếm (bánh lớn); bình đẳng là lợi ích được chia đều giữa các thành viên (cách chia bánh)."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q5",
+     "q": "Ô nhiễm từ một nhà máy làm hại sức khỏe dân cư xung quanh là ví dụ của:",
+     "options": [
+      "Quyền lực thị trường",
+      "Ngoại tác",
+      "Quyền sở hữu",
+      "Chi phí cơ hội"
+     ],
+     "answer": 1,
+     "explain": "Ngoại tác là tác động của hành động một người lên phúc lợi của người ngoài cuộc. Ô nhiễm là ví dụ kinh điển của ngoại tác."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q6",
+     "q": "Cả thị trấn chỉ có một cái giếng nước và chủ giếng tự định giá. Đây là nguyên nhân thất bại thị trường nào?",
+     "options": [
+      "Ngoại tác",
+      "Quyền lực thị trường",
+      "Lạm phát",
+      "Thương mại"
+     ],
+     "answer": 1,
+     "explain": "Quyền lực thị trường là khả năng một người hay nhóm nhỏ chi phối đáng kể giá thị trường. Chủ giếng duy nhất không bị cạnh tranh."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q7",
+     "q": "Theo Mankiw, thu nhập ở Mỹ tăng khoảng 2% mỗi năm. Với tốc độ đó, thu nhập bình quân tăng gấp đôi sau khoảng:",
+     "options": [
+      "10 năm",
+      "20 năm",
+      "35 năm",
+      "70 năm"
+     ],
+     "answer": 2,
+     "explain": "Tăng 2% mỗi năm thì khoảng 35 năm thu nhập tăng gấp đôi (quy tắc 70: 70 ÷ 2 = 35)."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q8",
+     "q": "Trong ngắn hạn, khi ngân hàng trung ương bơm thêm nhiều tiền, điều thường xảy ra là:",
+     "options": [
+      "Lạm phát giảm và thất nghiệp tăng",
+      "Lạm phát tăng và thất nghiệp giảm",
+      "Cả lạm phát và thất nghiệp đều giảm",
+      "Không có gì thay đổi"
+     ],
+     "answer": 1,
+     "explain": "Tiền nhiều hơn kích thích tổng cầu: doanh nghiệp tăng giá và thuê thêm người. Lạm phát tăng, thất nghiệp giảm, đúng với đánh đổi ngắn hạn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q9",
+     "q": "Trong sơ đồ chu chuyển, dòng tiền đi từ doanh nghiệp sang hộ gia đình là:",
+     "options": [
+      "Chi tiêu mua hàng hóa và dịch vụ",
+      "Tiền lương, tiền thuê, tiền lãi và lợi nhuận",
+      "Thuế nộp cho chính phủ",
+      "Tiền mua hàng nhập khẩu"
+     ],
+     "answer": 1,
+     "explain": "Doanh nghiệp trả cho hộ gia đình tiền công các yếu tố sản xuất: lương, tiền thuê, lãi và lợi nhuận. Chi tiêu mua hàng là dòng tiền theo chiều ngược lại."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q10",
+     "q": "Nền kinh tế đang ở một điểm nằm trên đường giới hạn khả năng sản xuất. Muốn sản xuất thêm ô tô thì:",
+     "options": [
+      "Không cần giảm hàng hóa nào khác",
+      "Phải giảm sản lượng hàng hóa khác",
+      "Phải ở ngoài đường giới hạn",
+      "Phải giảm cả ô tô lẫn hàng khác"
+     ],
+     "answer": 1,
+     "explain": "Điểm trên PPF là hiệu quả: không thể làm thêm thứ này mà không bớt thứ kia. Đó là sự đánh đổi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q11",
+     "q": "Một trận hạn hán phá hủy mùa màng (lương thực ở trục hoành, quần áo ở trục tung). Đường giới hạn khả năng sản xuất sẽ:",
+     "options": [
+      "Dịch ra ngoài ở đầu mút trục lương thực",
+      "Dịch vào trong ở đầu mút trục lương thực",
+      "Không thay đổi",
+      "Dịch vào trong ở đầu mút trục quần áo"
+     ],
+     "answer": 1,
+     "explain": "Hạn hán làm giảm khả năng làm lương thực, nên đầu mút trên trục lương thực dịch vào trong; đầu mút trên trục quần áo không đổi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q12",
+     "q": "Phát biểu nào là phát biểu chuẩn tắc?",
+     "options": [
+      "Tăng lương tối thiểu làm tăng thất nghiệp ở lao động trẻ",
+      "Lãi suất cao làm giảm đầu tư",
+      "Chính phủ nên dành nhiều ngân sách hơn cho giáo dục",
+      "Năm 2008 thu nhập bình quân ở Mỹ khoảng 47.000 USD"
+     ],
+     "answer": 2,
+     "explain": "Câu có chữ \"nên\" nói thế giới nên thế nào là phát biểu chuẩn tắc. Ba câu còn lại mô tả và kiểm chứng được bằng dữ liệu."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q13",
+     "q": "Hai nhà kinh tế cùng đồng ý về mọi dữ kiện nhưng vẫn bất đồng có nên tăng thuế người giàu. Lý do nhiều khả năng nhất là:",
+     "options": [
+      "Khác nhau về đánh giá khoa học",
+      "Khác nhau về giá trị",
+      "Một người dùng sai số liệu",
+      "Kinh tế học không phải là khoa học"
+     ],
+     "answer": 1,
+     "explain": "Khi đồng ý về dữ kiện mà vẫn bất đồng, nguyên nhân là khác nhau về giá trị, ví dụ coi trọng công bằng và hiệu quả khác nhau."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q14",
+     "q": "Nhà kinh tế giả định giá cả cố định khi phân tích tác động ngắn hạn của chính sách tiền tệ vì:",
+     "options": [
+      "Giá cả không bao giờ thay đổi",
+      "Nhiều giá thay đổi không thường xuyên, giả định này đơn giản hóa mà không làm sai đáng kể",
+      "Đó là quy định bắt buộc của mô hình",
+      "Để kết quả luôn có lợi cho chính phủ"
+     ],
+     "answer": 1,
+     "explain": "Giả định tốt làm đơn giản bài toán mà không ảnh hưởng đáng kể tới kết quả. Trong ngắn hạn nhiều giá ít đổi; trong dài hạn lại giả định giá linh hoạt."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt1q15",
+     "q": "Nhận thấy những nơi có nhiều bệnh viện thì có nhiều người ốm, một người kết luận bệnh viện làm người ta ốm. Đây là lỗi:",
+     "options": [
+      "Biến bị bỏ sót",
+      "Nhân quả ngược",
+      "Sai lầm hợp thành",
+      "Phát biểu chuẩn tắc"
+     ],
+     "answer": 1,
+     "explain": "Chính nơi nhiều người ốm mới cần nhiều bệnh viện. Kết luận đã đảo ngược chiều nhân quả."
+    }
+   ]
+  }
+ ]
 }

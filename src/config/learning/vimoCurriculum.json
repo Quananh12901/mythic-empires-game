@@ -4,7 +4,139 @@
    "id": 1,
    "key": "vm1",
    "title": "Giới thiệu kinh tế học vĩ mô",
-   "lessons": []
+   "lessons": [
+    {
+     "id": "vm1.1",
+     "title": "Khan hiếm và bốn nguyên lý về cách con người ra quyết định",
+     "file": "vimo/ch1/vm1.1.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "vm1q1",
+      "vm1q2",
+      "vm1q15",
+      "vm1lms3",
+      "vm1lms6",
+      "vm1lms10",
+      "vm1lms13",
+      "vm1lms20"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm1.2",
+     "title": "Con người tương tác với nhau: thương mại, thị trường và chính phủ",
+     "file": "vimo/ch1/vm1.2.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "vm1q3",
+      "vm1q4",
+      "vm1lms4",
+      "vm1lms8",
+      "vm1lms12",
+      "vm1lms18",
+      "vm1lms23",
+      "vm1lms24",
+      "vm1lms25"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm1.3",
+     "title": "Nền kinh tế vận hành thế nào: năng suất, tiền và lạm phát, đánh đổi ngắn hạn",
+     "file": "vimo/ch1/vm1.3.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm1q5",
+      "vm1lms2",
+      "vm1lms9",
+      "vm1lms16",
+      "vm1lms19",
+      "vm1lms22"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm1.4",
+     "title": "Nhà kinh tế là nhà khoa học: phương pháp, giả định và sơ đồ chu chuyển",
+     "file": "vimo/ch1/vm1.4.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "vm1q10",
+      "vm1lms11",
+      "vm1lms15",
+      "vm1tf1",
+      "vm1tf2",
+      "vm1tf3",
+      "vm1tf4",
+      "vm1tf5",
+      "vm1tf6",
+      "vm1tf7",
+      "vm1tf8",
+      "vm1tf9",
+      "vm1tf10",
+      "vm1tf11",
+      "vm1tf12",
+      "vm1tf13",
+      "vm1tf14",
+      "vm1tf15",
+      "vm1tf16"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm1.5",
+     "title": "Đường giới hạn khả năng sản xuất; kinh tế vi mô và vĩ mô",
+     "file": "vimo/ch1/vm1.5.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm1q9",
+      "vm1q11",
+      "vm1q12",
+      "vm1q13",
+      "vm1q14",
+      "vm1lms1",
+      "vm1lms7",
+      "vm1lms14",
+      "vm1lms21",
+      "vm1tf17",
+      "vm1tf18",
+      "vm1tf19",
+      "vm1tf20",
+      "vm1tf21",
+      "vm1tf22",
+      "vm1tf23"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm1.6",
+     "title": "Nhà kinh tế làm tư vấn chính sách; vì sao các nhà kinh tế bất đồng",
+     "file": "vimo/ch1/vm1.6.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm1q6",
+      "vm1q7",
+      "vm1q8",
+      "vm1q16",
+      "vm1q17",
+      "vm1lms5",
+      "vm1lms17",
+      "vm1tf24",
+      "vm1tf25",
+      "vm1tf26",
+      "vm1tf27",
+      "vm1tf28",
+      "vm1tf29"
+     ],
+     "extraChecks": []
+    }
+   ]
   },
   {
    "id": 2,

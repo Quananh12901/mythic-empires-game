@@ -69,6 +69,8 @@ const CINE_SPIRIT_DEPTH = 4750;
 const CINE_HERO_DEPTH = 4760;
 /** Độ cao địch bị đấm móc hất lên (px ở cỡ gốc). */
 const UPPER_LIFT = 70;
+/** Long Bộ Tá Lực: thời gian một nhịp gạt đòn của thân rồng (ngả ra, lách nửa bước, rồi về thế). */
+const PARRY_MS = 260;
 
 /** Bề ngang sàn nhìn thấy trên màn hẹp. */
 /** Trộn hai màu #rrggbb theo tỉ lệ k (0: màu a, 1: màu b). */
@@ -125,6 +127,8 @@ export class ArenaScene extends Phaser.Scene {
   private knockAt = new Map<number, number>();
   /** Bá Long Trảo Quyền: mốc địch bị hất lên không. */
   private liftAt = new Map<number, number>();
+  /** Long Bộ Tá Lực: mốc hiển thị của lần gạt đòn gần nhất. */
+  private parryAt = -1e9;
   private deadAt = new Map<number, number>();
   /** Lớp tối khi dừng hình (Long Thần Nhất Quyền) và độ tối đang hướng tới. */
   private cineDim!: Phaser.GameObjects.Rectangle;
@@ -569,6 +573,7 @@ export class ArenaScene extends Phaser.Scene {
     this.sheetRigs.clear();
     this.knockAt.clear();
     this.liftAt.clear();
+    this.parryAt = -1e9;
     this.cineDimTarget = 0;
     this.cineDim?.setAlpha(0).setVisible(false);
     this.deadAt.clear();
@@ -765,7 +770,16 @@ export class ArenaScene extends Phaser.Scene {
                 : 'idle';
       t = this.vis - a.start;
     }
-    const pose = kind === 'idle' || kind === 'run' ? restPose() : actionPose(kind, t, a?.hand);
+    let pose = kind === 'idle' || kind === 'run' ? restPose() : actionPose(kind, t, a?.hand);
+    // Long Bộ Tá Lực: mỗi lần gạt, thân rồng ngả ra sau và lách nửa bước rồi về thế.
+    // Đang đứng hoặc chạy thì đưa thế thủ lên; đang đấm thì giữ khung đấm, chỉ cộng thêm nhịp lách.
+    const parryAge = this.vis - this.parryAt;
+    if (h.dragon && h.alive && parryAge >= 0 && parryAge < PARRY_MS && kind !== 'godfist' && kind !== 'transform') {
+      const u = parryAge / PARRY_MS;
+      const k = u < 0.3 ? Math.sin((u / 0.3) * (Math.PI / 2)) : 1 - Math.pow((u - 0.3) / 0.7, 2);
+      if (kind === 'idle' || kind === 'run') pose = { ...restPose(), phase: 'basic', a: 'jabL', b: 'idle', blend: 0.3 };
+      pose = { ...pose, lunge: pose.lunge - 30 * k, lean: pose.lean - 0.18 * k, sy: pose.sy * (1 - 0.04 * k) };
+    }
     const hurtAge = this.vis - h.hurtAt;
     // Đang ra đòn: vẽ tướng trên các đối thủ đứng sát, để tay đấm luôn rõ.
     let depthY = h.y;
@@ -1408,6 +1422,14 @@ export class ArenaScene extends Phaser.Scene {
           if (u.team === 'hero' && e.parry) {
             // Long Bộ Tá Lực: gạt đòn ra trước mặt.
             this.fx.parryFlash(u.x + u.facing * 60 * BASE * u.scale, u.y - 95 * BASE * u.scale, u.facing, u.scale * 0.9);
+            // tàn ảnh xanh ở chỗ cũ, thân thật lách ra sau (xem PARRY_MS trong drawHero)
+            if (this.vis - this.parryAt > PARRY_MS * 0.5) {
+              const frame = 'dragon_punch3';
+              const m = frameMeta(frame);
+              const size = BASE * u.scale;
+              this.fx.ghost(texKey(frame), u.x, u.y, size * u.facing, size, (m.anchorX ?? m.w / 2) / m.w, (m.anchorY ?? m.h) / m.h, 0x9fe3ff, 0.4, 240, u.y - 0.5);
+            }
+            this.parryAt = this.vis;
             this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Gạt', 'shield');
             sfx.whoosh();
           } else if (u.team === 'hero' && u.action?.kind !== 'dragonGodFist') this.fx.number(u.x, u.y - this.heroHeight(u) - 4, 'Né', 'shield');

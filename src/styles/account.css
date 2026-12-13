@@ -28,7 +28,7 @@
 
 .auth-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   padding: 4px;
   margin-bottom: 16px;
   border-radius: 12px;
@@ -40,7 +40,7 @@
   border-radius: 9px;
   background: transparent;
   color: var(--muted);
-  font: 700 15px var(--font-body);
+  font: 700 14px var(--font-body);
   cursor: pointer;
 }
 .auth-tab[aria-selected='true'] {

@@ -61,7 +61,7 @@ export async function signIn(): Promise<StoredSession & { offline?: boolean }> {
 
 function authForm(): Promise<StoredSession> {
   return new Promise((resolve) => {
-    let mode: 'login' | 'register' = 'login';
+    let mode: 'login' | 'register' | 'claim' = 'login';
     const user = h('input.text-input', {
       type: 'text',
       name: 'username',
@@ -73,39 +73,61 @@ function authForm(): Promise<StoredSession> {
     });
     const pass = h('input.text-input', { type: 'password', name: 'password', autocomplete: 'current-password', maxlength: 72, required: true });
     const pass2 = h('input.text-input', { type: 'password', name: 'password2', autocomplete: 'new-password', maxlength: 72 });
+    const code = h('input.text-input', {
+      type: 'text',
+      name: 'claimcode',
+      autocomplete: 'off',
+      autocapitalize: 'characters',
+      spellcheck: 'false',
+      maxlength: 32,
+    });
+    const codeField = h('label.field', {}, h('span', {}, 'Mã nhận tài khoản'), code);
+    const passLabel = h('span', {}, 'Mật khẩu');
     const pass2Field = h('label.field', {}, h('span', {}, 'Nhập lại mật khẩu'), pass2);
     const hint = h('p.auth-hint', {}, 'Tên dài 3 đến 20 ký tự, gồm chữ không dấu, số, dấu chấm hoặc gạch dưới. Mật khẩu từ 6 ký tự.');
     const error = h('p.auth-error', { role: 'alert' });
     const submit = h('button.btn.btn-gold.auth-submit', { type: 'submit' }, 'Đăng nhập');
     const tabLogin = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Đăng nhập');
     const tabRegister = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Đăng ký');
+    const tabClaim = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Nhận tài khoản cũ');
     const switchHint = h('p.auth-switch');
 
     const setMode = (m: typeof mode) => {
       mode = m;
       const reg = m === 'register';
-      tabLogin.setAttribute('aria-selected', String(!reg));
+      const claim = m === 'claim';
+      tabLogin.setAttribute('aria-selected', String(m === 'login'));
       tabRegister.setAttribute('aria-selected', String(reg));
+      tabClaim.setAttribute('aria-selected', String(claim));
       pass2Field.hidden = !reg;
+      codeField.hidden = !claim;
+      code.required = claim;
       hint.hidden = !reg;
       pass2.required = reg;
-      pass.autocomplete = reg ? 'new-password' : 'current-password';
-      submit.textContent = reg ? 'Tạo tài khoản' : 'Đăng nhập';
+      passLabel.textContent = claim ? 'Mật khẩu mới' : 'Mật khẩu';
+      pass.autocomplete = reg || claim ? 'new-password' : 'current-password';
+      submit.textContent = reg ? 'Tạo tài khoản' : claim ? 'Nhận tài khoản' : 'Đăng nhập';
       switchHint.replaceChildren(
-        reg ? 'Đã có tài khoản? ' : 'Lần đầu chơi? ',
-        h('button.link-btn', { type: 'button', onclick: () => setMode(reg ? 'login' : 'register') }, reg ? 'Đăng nhập' : 'Tạo tài khoản mới'),
+        claim ? 'Đã đặt mật khẩu mới? ' : reg ? 'Đã có tài khoản? ' : 'Lần đầu chơi? ',
+        h(
+          'button.link-btn',
+          { type: 'button', onclick: () => setMode(reg || claim ? 'login' : 'register') },
+          reg || claim ? 'Đăng nhập' : 'Tạo tài khoản mới',
+        ),
       );
       error.textContent = '';
       user.focus();
     };
     tabLogin.addEventListener('click', () => setMode('login'));
     tabRegister.addEventListener('click', () => setMode('register'));
+    tabClaim.addEventListener('click', () => setMode('claim'));
 
     const form = h(
       'form.auth-form',
       { novalidate: true },
       h('label.field', {}, h('span', {}, 'Tên đăng nhập'), user),
-      h('label.field', {}, h('span', {}, 'Mật khẩu'), pass),
+      codeField,
+      h('label.field', {}, passLabel, pass),
       pass2Field,
       hint,
       error,
@@ -128,17 +150,34 @@ function authForm(): Promise<StoredSession> {
         error.textContent = 'Hai mật khẩu chưa khớp';
         return pass2.focus();
       }
+      if (mode === 'claim' && !code.value.trim()) {
+        error.textContent = 'Nhập mã nhận tài khoản bạn được cấp';
+        return code.focus();
+      }
       error.textContent = '';
       submit.disabled = true;
-      submit.textContent = mode === 'register' ? 'Đang tạo tài khoản' : 'Đang đăng nhập';
+      submit.textContent = mode === 'register' ? 'Đang tạo tài khoản' : mode === 'claim' ? 'Đang nhận tài khoản' : 'Đang đăng nhập';
       try {
-        const res = mode === 'register' ? await accountApi.register(username, password) : await accountApi.login(username, password);
+        const res =
+          mode === 'register'
+            ? await accountApi.register(username, password)
+            : mode === 'claim'
+              ? await accountApi.claim(username, code.value.trim(), password)
+              : await accountApi.login(username, password);
         unmount();
         resolve({ token: res.token, username: res.username });
       } catch (err) {
-        error.textContent = err instanceof Error ? err.message : 'Có lỗi xảy ra. Thử lại sau';
+        if (mode === 'login' && err instanceof ApiError && err.status === 403 && err.body.claim === true) {
+          // Tài khoản vừa chuyển máy chủ: sang thẻ nhận tài khoản, giữ tên đã gõ, bỏ mật khẩu cũ.
+          setMode('claim');
+          pass.value = '';
+          error.textContent = err.message;
+          code.focus();
+        } else {
+          error.textContent = err instanceof Error ? err.message : 'Có lỗi xảy ra. Thử lại sau';
+        }
         submit.disabled = false;
-        submit.textContent = mode === 'register' ? 'Tạo tài khoản' : 'Đăng nhập';
+        submit.textContent = mode === 'register' ? 'Tạo tài khoản' : mode === 'claim' ? 'Nhận tài khoản' : 'Đăng nhập';
       }
     });
 
@@ -147,7 +186,7 @@ function authForm(): Promise<StoredSession> {
       {},
       h('img.account-art', { src: 'assets/icons/townhall.png', alt: '' }),
       h('h1', {}, 'Mythic Empires'),
-      h('div.auth-tabs', { role: 'tablist' }, tabLogin, tabRegister),
+      h('div.auth-tabs', { role: 'tablist' }, tabLogin, tabRegister, tabClaim),
       form,
     );
     const unmount = mount(card);

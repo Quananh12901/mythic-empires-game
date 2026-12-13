@@ -57,6 +57,8 @@ export interface RemoteSave {
 export const accountApi = {
   register: (username: string, password: string) => request<AuthResult>('register', { method: 'POST', body: { username, password } }),
   login: (username: string, password: string) => request<AuthResult>('login', { method: 'POST', body: { username, password } }),
+  claim: (username: string, code: string, password: string) =>
+    request<AuthResult>('claim', { method: 'POST', body: { username, code, password } }),
   me: (token: string) => request<{ username: string }>('me', { token }),
   logout: (token: string) => request<{ ok: boolean }>('logout', { method: 'POST', token }),
   getSave: (token: string) => request<RemoteSave>('save', { token }),

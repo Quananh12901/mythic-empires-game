@@ -644,6 +644,7 @@ tests/                    Kiểm thử bằng Vitest
 tools/extract_sprites.py  Script tách sprite công trình
 tools/extract_kael.py     Script tách khung hình Kael
 tools/import_learning.mjs Script lấy câu hỏi từ trang web học tập
+tools/import_macro.mjs    Script lấy câu hỏi môn Kinh tế vĩ mô (kèm câu LMS)
 ```
 
 Giao diện dùng HTML thay vì vẽ trong Phaser để chữ tiếng Việt sắc nét trên mọi màn hình và dễ chỉnh bằng CSS.
@@ -676,7 +677,9 @@ Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythic
 
 ## Câu hỏi học tập
 
-Bảng Học tập có hai thẻ: **Bài học** (đọc bài rồi làm kiểm tra) và **Ôn tập** (trả lời từng câu để nhận tài nguyên).
+Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech) hoặc **Vĩ mô** (Kinh tế vĩ mô MES303), và ba thẻ: **Bài học** (đọc bài rồi làm kiểm tra, chỉ môn Tiền tệ), **Ôn tập** (trả lời từng câu để nhận tài nguyên) và **Thi thử** (đề có giờ, chấm điểm thang 10).
+
+Môn đang chọn lưu trong `learning.subject` (`'ttnh'` hoặc `'vimo'`). Danh sách môn, ngân hàng câu và thể thức đề nằm trong `src/config/learning/subjects.ts`. Mức thuộc (`qbox`) dùng chung cho cả hai môn vì mã câu không trùng.
 
 ### Học theo bài
 
@@ -711,6 +714,23 @@ Thẻ Ôn tập hỏi 251 câu của web học tập "Ôn thi Tiền tệ, Ngân
 4. Chạy `npm test`. Kiểm thử trong `tests/learningBank.test.ts` đang đếm đúng 251 câu, nên thêm hay bớt câu thì sửa con số đó.
 
 Tiến độ trên web học tập (khoá `onthi-ttnh-v1`) và bản lưu của game nằm ở hai trang khác nhau, nên hai bên chưa thấy câu sai của nhau.
+
+### Môn Kinh tế vĩ mô
+
+`src/config/learning/vimo.json` có 8 chương: 303 câu bốn đáp án và 88 câu Đúng/Sai. Nguồn gồm câu trắc nghiệm và câu Đúng/Sai của web học tập "Ôn Kinh tế vĩ mô MES303", 25 câu LMS chương 1 có sẵn trên web đó, và 179 câu ôn tập chương 2, 3 chép từ LMS HUB (`data-src/vimo/lms_c2_c3.json`). LMS chương 4 đến 8 chưa mở nên chưa có câu. Lời giải câu LMS do Claude viết (`data-src/vimo/lms_explain_c2.json`, `lms_explain_c3.json`), `lms_overrides.json` sửa đáp án có nhãn "(a) và (b)".
+
+Mã câu: `vm<chương>q<số>` (câu trắc nghiệm của web), `vm<chương>lms<số>` (LMS), `vm<chương>tf<số>` (Đúng/Sai). Câu có đáp án kiểu "Tất cả đều đúng", "Cả (a) và (b)" và mọi câu Đúng/Sai được đánh `fixedOrder: true` để không xáo thứ tự đáp án.
+
+Cập nhật: tải trang web học tập Vĩ mô như bước 1, 2 ở trên, rồi chạy `node tools/import_macro.mjs page.html` và `npm test`.
+
+### Thi thử
+
+- Chọn thi cả môn (40 câu, 60 phút, chia đều các chương) hoặc từng chương (10 câu, 15 phút). Thể thức nằm ở hằng `EXAM` trong `subjects.ts`. Đề chỉ dùng câu bốn đáp án; câu Đúng/Sai chỉ có ở Ôn tập. Câu chưa làm bao giờ được rút trước.
+- Trong giờ thi không báo đúng sai. Người chơi chuyển câu, đánh dấu câu, xem lưới số câu. Hết giờ tự nộp, kể cả khi quay lại tab sau lúc ẩn, vì đồng hồ tính theo mốc `exam.end`.
+- Đóng bảng hoặc đổi thẻ, đổi môn giữa giờ thi thì hỏi "Bỏ bài thi?". Bài đang làm không ghi vào bản lưu.
+- Kết quả: điểm thang 10 (làm tròn 0,25), số câu đúng từng chương, danh sách câu sai kèm lời giải, nút ôn chương yếu nhất. Mỗi câu cập nhật `qbox` như Ôn tập.
+- Thưởng: chỉ lần nộp đầu mỗi ngày (giờ máy) của từng môn và phạm vi, mã `exam:<môn>:full|ch<N>:<ngày>`. Mỗi câu đúng được một mức thưởng cơ bản; thi cả môn đạt từ 8 điểm thêm 10 mức. Không cộng hệ số Học viện, chuỗi đúng hay độ khó.
+- Lịch sử 30 lần thi gần nhất lưu trong `learning.exams` (`{ subject, scope, correct, total, at }`). Logic ở `src/systems/learning/ExamService.ts`, kiểm thử ở `tests/exam.test.ts`.
 
 ## Nối website học tập qua máy chủ
 

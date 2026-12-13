@@ -12,6 +12,8 @@ interface ModalOptions {
   className?: string;
   content: HTMLElement | ((handle: ModalHandle) => HTMLElement);
   onClose?: () => void;
+  /** Gọi khi người chơi bấm X, Esc hoặc chạm nền. Trả về true để giữ hộp thoại lại (tự xử lý việc đóng). */
+  beforeClose?: (close: () => void) => boolean;
 }
 
 const stack: ModalHandle[] = [];
@@ -49,15 +51,20 @@ export function openModal(opts: ModalOptions): ModalHandle {
       opts.onClose?.();
     },
   };
+  /** Đóng do người chơi: hỏi beforeClose trước. */
+  const requestClose = () => {
+    if (opts.beforeClose?.(handle.close)) return;
+    handle.close();
+  };
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && stack[stack.length - 1] === handle) {
       e.stopPropagation();
-      handle.close();
+      requestClose();
     }
   };
-  closeBtn.addEventListener('click', handle.close);
+  closeBtn.addEventListener('click', requestClose);
   backdrop.addEventListener('pointerdown', (e) => {
-    if (e.target === backdrop) handle.close();
+    if (e.target === backdrop) requestClose();
   });
   document.addEventListener('keydown', onKey);
   body.append(typeof opts.content === 'function' ? opts.content(handle) : opts.content);

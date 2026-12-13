@@ -13,6 +13,7 @@ import {
   type BuildingInstance,
   type BuildingTypeId,
   type ChapterTestRecord,
+  type ExamRecord,
   type HeroesSave,
   type LearningStats,
   type TerritorySave,
@@ -56,7 +57,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
       lastCollect: now,
     })),
     player: { name: 'Lãnh chúa', xp: 0 },
-    learning: { answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {} },
+    learning: { answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] },
     rewardLog: [],
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
@@ -220,7 +221,25 @@ export function sanitizeLearning(raw: unknown): LearningStats {
     lessons,
     tests,
     qbox,
+    subject: o.subject === 'vimo' ? 'vimo' : 'ttnh',
+    exams: sanitizeExams(o.exams),
   };
+}
+
+/** Số lần thi thử giữ lại trong bản lưu. */
+export const EXAM_HISTORY_LIMIT = 30;
+
+function sanitizeExams(raw: unknown): ExamRecord[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ExamRecord[] = [];
+  for (const r of raw) {
+    if (!isObj(r) || (r.subject !== 'ttnh' && r.subject !== 'vimo')) continue;
+    const scope = r.scope === 'full' ? 'full' : int(r.scope, 0);
+    const total = int(r.total, 0);
+    if ((scope !== 'full' && scope < 1) || total < 1) continue;
+    out.push({ subject: r.subject, scope, correct: clamp(int(r.correct, 0), 0, total), total, at: Math.max(0, num(r.at, 0)) });
+  }
+  return out.slice(-EXAM_HISTORY_LIMIT);
 }
 
 /**

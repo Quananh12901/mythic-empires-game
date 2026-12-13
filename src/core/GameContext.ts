@@ -7,6 +7,7 @@ import curriculumJson from '../config/learning/curriculum.json';
 import extraJson from '../config/learning/extraQuestions.json';
 import chapterTestsJson from '../config/learning/chapterTests.json';
 import { hasLessonFile } from '../config/learning/lessonFiles';
+import { SUBJECTS } from '../config/learning/subjects';
 import { Curriculum, type ChapterTestDef, type CurriculumDef } from '../systems/learning/Curriculum';
 import { LessonService } from '../systems/learning/LessonService';
 import { QuestionBankProvider, type BankQuestion, type QuestionBank } from '../systems/learning/QuestionBankProvider';
@@ -59,15 +60,19 @@ export class GameContext {
     );
     curriculum.prune(this.data.learning);
     this.lessons = new LessonService(this.data, curriculum, this.rewards, this.buildings);
+    // câu hay sai (hộp thấp) ra nhiều hơn: hộp 0 gấp 5 lần hộp 4
+    const weight = (id: string) => 5 - (this.data.learning.qbox[id] ?? 0);
     this.learning = new LearningService(
       this.data,
-      new QuestionBankProvider(ttnhBank as QuestionBank, Math.random, 'bank-ttnh', {
-        extra,
-        lessonOf: (id) => curriculum.lessonOf(id),
-        // câu hay sai (hộp thấp) ra nhiều hơn: hộp 0 gấp 5 lần hộp 4
-        weight: (id) => 5 - (this.data.learning.qbox[id] ?? 0),
-        learned: () => curriculum.learnedLessons(this.data.learning),
-      }),
+      {
+        ttnh: new QuestionBankProvider(ttnhBank as QuestionBank, Math.random, 'bank-ttnh', {
+          extra,
+          lessonOf: (id) => curriculum.lessonOf(id),
+          weight,
+          learned: () => curriculum.learnedLessons(this.data.learning),
+        }),
+        vimo: new QuestionBankProvider(SUBJECTS.vimo.bank, Math.random, 'bank-vimo', { weight }),
+      },
       this.rewards,
       this.buildings,
       (sourceId, correct) => this.lessons.recordAnswer(sourceId, correct),

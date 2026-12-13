@@ -1,0 +1,72 @@
+import type { SubjectId } from '../../core/types';
+import type { BankChapter, BankQuestion, QuestionBank } from '../../systems/learning/QuestionBankProvider';
+import chapterTestsJson from './chapterTests.json';
+import extraJson from './extraQuestions.json';
+import ttnhBank from './ttnh.json';
+import vimoBank from './vimo.json';
+
+/** Thể thức một bài thi thử. */
+export interface ExamFormat {
+  count: number;
+  minutes: number;
+}
+
+export interface SubjectDef {
+  id: SubjectId;
+  /** Tên đầy đủ, hiện ở phụ đề bảng Học tập. */
+  name: string;
+  /** Tên ngắn trên công tắc môn. */
+  short: string;
+  /** Ngân hàng cho thẻ Ôn tập. */
+  bank: QuestionBank;
+  /** Có thẻ Bài học hay không. */
+  hasLessons: boolean;
+  /** Câu dùng để ra đề thi thử, chia theo chương. Chỉ gồm câu 4 đáp án. */
+  examBank: BankChapter[];
+  exam: { full: ExamFormat; chapter: ExamFormat };
+}
+
+const EXAM = { full: { count: 40, minutes: 60 }, chapter: { count: 10, minutes: 15 } };
+
+const ttnh = ttnhBank as QuestionBank;
+const vimo = vimoBank as QuestionBank;
+const extra = (extraJson as { questions: BankQuestion[] }).questions;
+const chapterTests = (chapterTestsJson as { chapters: { chapter: number; questions: BankQuestion[] }[] }).chapters;
+
+/** Câu bổ sung mang mã `x<chương>q<số>`. */
+const extraChapter = (id: string) => Number(/^x(\d+)q/.exec(id)?.[1] ?? 0);
+
+/** Đề thi TTNH: ngân hàng chính, câu kiểm tra cuối chương và câu bổ sung của từng chương. */
+function ttnhExamBank(): BankChapter[] {
+  return ttnh.chapters.map((c) => ({
+    ...c,
+    questions: [
+      ...c.questions,
+      ...(chapterTests.find((t) => t.chapter === c.id)?.questions ?? []),
+      ...extra.filter((q) => extraChapter(q.id) === c.id),
+    ].filter((q) => q.options.length >= 4),
+  }));
+}
+
+export const SUBJECTS: Record<SubjectId, SubjectDef> = {
+  ttnh: {
+    id: 'ttnh',
+    name: ttnh.source,
+    short: 'Tiền tệ',
+    bank: ttnh,
+    hasLessons: true,
+    examBank: ttnhExamBank(),
+    exam: EXAM,
+  },
+  vimo: {
+    id: 'vimo',
+    name: vimo.source,
+    short: 'Vĩ mô',
+    bank: vimo,
+    hasLessons: false,
+    examBank: vimo.chapters.map((c) => ({ ...c, questions: c.questions.filter((q) => q.options.length >= 4) })),
+    exam: EXAM,
+  },
+};
+
+export const SUBJECT_IDS: SubjectId[] = ['ttnh', 'vimo'];

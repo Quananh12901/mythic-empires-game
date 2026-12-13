@@ -22,6 +22,8 @@ function stats(lessons: string[] = []): LearningStats {
     lessons: Object.fromEntries(lessons.map((id) => [id, { at: 1, score: 1 }])),
     tests: {},
     qbox: {},
+    subject: 'ttnh',
+    exams: [],
   };
 }
 

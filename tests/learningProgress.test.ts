@@ -2,11 +2,40 @@ import { describe, expect, it } from 'vitest';
 import { createDefaultSave, migrateV1, sanitizeLearning, sanitizeV2 } from '../src/systems/SaveManager';
 
 describe('bản lưu tiến độ học', () => {
+  it('bản mới và bản v1 học môn Tiền tệ, chưa có lần thi nào', () => {
+    expect(createDefaultSave(0).learning.subject).toBe('ttnh');
+    const v1 = migrateV1({ r: [1, 2, 3, 4], b: [{ t: 0, x: 19, y: 19, l: 1 }] }, 0)!;
+    expect([v1.learning.subject, v1.learning.exams]).toEqual(['ttnh', []]);
+  });
+
+  it('làm sạch môn và lịch sử thi', () => {
+    expect(sanitizeLearning({ subject: 'vimo' }).subject).toBe('vimo');
+    expect(sanitizeLearning({ subject: 'hoa' }).subject).toBe('ttnh');
+    const s = sanitizeLearning({
+      exams: [
+        { subject: 'vimo', scope: 'full', correct: 30, total: 40, at: 5 },
+        { subject: 'ttnh', scope: 2, correct: 99, total: 10, at: 6 },
+        { subject: 'toan', scope: 'full', correct: 1, total: 40, at: 7 },
+        { subject: 'vimo', scope: 0, correct: 1, total: 10, at: 8 },
+        { subject: 'vimo', scope: 'full', correct: 1, total: 0, at: 9 },
+        null,
+      ],
+    });
+    expect(s.exams).toEqual([
+      { subject: 'vimo', scope: 'full', correct: 30, total: 40, at: 5 },
+      { subject: 'ttnh', scope: 2, correct: 10, total: 10, at: 6 },
+    ]);
+    const many = Array.from({ length: 40 }, (_, i) => ({ subject: 'vimo', scope: 'full', correct: 1, total: 40, at: i }));
+    const cut = sanitizeLearning({ exams: many }).exams;
+    expect(cut).toHaveLength(30);
+    expect(cut[0].at).toBe(10);
+  });
+
   it('bản lưu cũ không có lessons, tests, qbox thì nhận rỗng', () => {
     const old = createDefaultSave(0) as unknown as Record<string, unknown>;
     old.learning = { answered: 3, correct: 2, streak: 1, bestStreak: 2 };
     const fixed = sanitizeV2(old)!;
-    expect(fixed.learning).toEqual({ answered: 3, correct: 2, streak: 1, bestStreak: 2, lessons: {}, tests: {}, qbox: {} });
+    expect(fixed.learning).toEqual({ answered: 3, correct: 2, streak: 1, bestStreak: 2, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
   });
 
   it('bản mới và bản chuyển từ v1 có ba trường rỗng', () => {
@@ -29,7 +58,7 @@ describe('bản lưu tiến độ học', () => {
   });
 
   it('dữ liệu không phải object thì về mặc định', () => {
-    expect(sanitizeLearning(null)).toEqual({ answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {} });
+    expect(sanitizeLearning(null)).toEqual({ answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
     expect(sanitizeLearning({ lessons: [1], qbox: 'x', tests: 5 }).lessons).toEqual({});
   });
 });

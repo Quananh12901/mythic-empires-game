@@ -51,8 +51,24 @@ export interface LearningStats {
   lessons: Record<string, LessonRecord>;
   /** Kiểm tra cuối chương, khoá là số chương. */
   tests: Record<string, ChapterTestRecord>;
-  /** Mức thuộc từng câu: mã câu gốc → hộp 0..4 (0 là hay sai). */
+  /** Mức thuộc từng câu: mã câu gốc → hộp 0..4 (0 là hay sai). Mã câu hai môn không trùng nhau. */
   qbox: Record<string, number>;
+  /** Môn đang học. Bản lưu cũ không có trường này là 'ttnh'. */
+  subject: SubjectId;
+  /** Các lần thi thử gần nhất, tối đa 30, cũ trước mới sau. */
+  exams: ExamRecord[];
+}
+
+/** Môn học: Tiền tệ, Ngân hàng và Fintech; Kinh tế vĩ mô. */
+export type SubjectId = 'ttnh' | 'vimo';
+
+/** Một lần nộp bài thi thử. `scope` là 'full' (cả môn) hoặc số chương. */
+export interface ExamRecord {
+  subject: SubjectId;
+  scope: 'full' | number;
+  correct: number;
+  total: number;
+  at: number;
 }
 
 export interface LessonRecord {

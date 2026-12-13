@@ -1,5 +1,5 @@
 import { bus } from '../../core/EventBus';
-import type { Resources, SaveData } from '../../core/types';
+import type { Resources, SaveData, SubjectId } from '../../core/types';
 import type { BuildingManager } from '../BuildingManager';
 import type { RewardService } from './RewardService';
 import type { AnswerResult, LearningProvider, LearningQuestion, LearningTopic, RewardGrant } from './types';
@@ -25,14 +25,36 @@ export interface AnswerOutcome {
 }
 
 export class LearningService {
+  private providers: Partial<Record<SubjectId, LearningProvider>>;
+  /** Câu đang chờ trả lời → nguồn đã ra câu đó, để đổi môn giữa chừng vẫn chấm đúng nguồn. */
+  private owner = new Map<string, LearningProvider>();
+
   constructor(
     private data: SaveData,
-    private provider: LearningProvider,
+    providers: LearningProvider | Partial<Record<SubjectId, LearningProvider>>,
     private rewards: RewardService,
     private buildings: BuildingManager,
     /** Ghi mức thuộc của câu gốc sau mỗi lần trả lời (LessonService.recordAnswer). */
     private onAnswered?: (sourceId: string, correct: boolean) => void,
-  ) {}
+  ) {
+    this.providers = 'next' in providers ? { ttnh: providers as LearningProvider } : providers;
+  }
+
+  /** Nguồn câu hỏi của môn đang chọn (môn chưa có nguồn thì dùng TTNH). */
+  private get provider(): LearningProvider {
+    return this.providers[this.data.learning.subject] ?? this.providers.ttnh!;
+  }
+
+  get subject(): SubjectId {
+    return this.data.learning.subject;
+  }
+
+  /** Đổi môn đang học. Ghi vào bản lưu để lần sau mở lại đúng môn. */
+  setSubject(id: SubjectId): void {
+    if (id === this.data.learning.subject || !this.providers[id]) return;
+    this.data.learning.subject = id;
+    bus.emit('learning:changed');
+  }
 
   get stats() {
     return this.data.learning;
@@ -55,13 +77,16 @@ export class LearningService {
     this.provider.setTopic?.(id);
   }
 
-  /** Đổi nguồn câu hỏi, ví dụ sang ApiLearningProvider khi có website. */
+  /** Đổi nguồn câu hỏi của môn đang chọn, ví dụ sang ApiLearningProvider khi có website. */
   setProvider(provider: LearningProvider): void {
-    this.provider = provider;
+    this.providers[this.data.learning.subject] = provider;
   }
 
-  next(): Promise<LearningQuestion> {
-    return this.provider.next();
+  async next(): Promise<LearningQuestion> {
+    const provider = this.provider;
+    const q = await provider.next();
+    this.owner.set(q.id, provider);
+    return q;
   }
 
   /** Tính phần thưởng dự kiến cho câu hỏi kế tiếp, dựa trên công trình và chuỗi đúng hiện tại. */
@@ -93,7 +118,9 @@ export class LearningService {
   }
 
   async answer(question: LearningQuestion, choiceIndex: number): Promise<AnswerOutcome> {
-    const result = await this.provider.submit(question.id, choiceIndex);
+    const provider = this.owner.get(question.id) ?? this.provider;
+    this.owner.delete(question.id);
+    const result = await provider.submit(question.id, choiceIndex);
     const s = this.data.learning;
     s.answered++;
     if (question.sourceId) this.onAnswered?.(question.sourceId, result.correct);
@@ -107,7 +134,7 @@ export class LearningService {
         reward = result.reward;
       } else {
         const b = this.preview(question.difficulty, s.streak);
-        reward = { id: `learn:${question.id}`, source: this.provider.id, resources: b.resources, xp: b.xp, heroXp: b.heroXp };
+        reward = { id: `learn:${question.id}`, source: provider.id, resources: b.resources, xp: b.xp, heroXp: b.heroXp };
       }
       const g = this.rewards.grant(reward);
       leveledUp = g.leveledUp;

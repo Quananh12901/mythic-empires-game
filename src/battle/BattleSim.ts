@@ -212,6 +212,8 @@ export interface Unit {
   nextSkill: number;
   /** Dã Long Huyết: đang Cuồng Bạo (rồng, máu dưới ngưỡng). */
   frenzy: boolean;
+  /** Lính địch (Viễn chinh): mã loại lính trong TROOP_DEFS. null với mọi đơn vị khác. */
+  troopKind: number | null;
 }
 
 export type BattleEvent =
@@ -314,6 +316,8 @@ export interface BattleConfig {
    * nên tướng người chơi cấp cao hơn thì thắng dễ hơn. Khi thiếu, quái quy theo tướng người chơi (Luyện tập).
    */
   enemyLevel?: number;
+  /** Lính của phe địch (Viễn chinh lãnh thổ). Có thì không thêm đối thủ tập luyện mặc định. */
+  enemyTroops?: { kind: number; level: number; x: number; y: number }[];
 }
 
 /** Đối thủ tập luyện mặc định. Chỉ số tính theo tướng để trận luôn kéo dài khoảng nửa phút. */
@@ -350,6 +354,9 @@ const TRIAL_ENERGY_MULT = 6;
 const SLOT_DY = 24;
 /** Đối thủ được đánh khi lệch chiều sâu không quá chừng này (px). */
 const ATTACK_DY = 34;
+/** Tầm đánh của lính địch cận chiến và đánh xa (px sàn). */
+const TROOP_MELEE_RANGE = 70;
+const TROOP_RANGED_RANGE = 300;
 /**
  * Lính đỡ đòn (Khiên Hầu, Long Vệ…) kéo đối thủ thường trong bán kính này (khoảng cách sàn, chiều sâu nhân 2)
  * về phía mình khi nó đứng gần đối thủ hơn tướng. Boss không bị kéo.
@@ -419,7 +426,8 @@ export class BattleSim {
     // Có cấp đề xuất thì quái cố định theo cấp đó, không đổi khi tướng người chơi lên cấp.
     const ref = cfg.enemyLevel != null ? heroStats(cfg.heroId, cfg.enemyLevel) : s;
     const defNorm = (100 + ref.def) / 130;
-    for (const e of cfg.enemies ?? TRAINING_ENEMIES) {
+    const hasArmy = !!cfg.enemyTroops?.length;
+    for (const e of cfg.enemies ?? (hasArmy ? [] : TRAINING_ENEMIES)) {
       const fd = e.forest ? FOREST_UNITS[e.forest] : null;
       const u = this.addUnit({
         team: 'enemy',
@@ -442,7 +450,31 @@ export class BattleSim {
         for (const sk of fd.skills) u.skillReady[sk.id] = sk.belowHp ? 0 : 1500 + this.rand() * 2000;
       }
     }
+    for (const t of cfg.enemyTroops ?? []) this.addEnemyTroop(t.kind, t.level, t.x, t.y);
     this.schedule(this.timeLimit, 0, () => this.finish('timeout'));
+  }
+
+  /** Lính địch: chỉ số theo cấp lính, tầm và nhịp đòn theo loại lính. */
+  private addEnemyTroop(kind: number, level: number, x: number, y: number): Unit {
+    const def = troopDef(kind);
+    const st = troopStats(kind, level);
+    const u = this.addUnit({
+      team: 'enemy',
+      name: def.name,
+      look: `troop:${kind}`,
+      x,
+      y,
+      hp: st.hp,
+      atk: st.atk,
+      def: st.def,
+      range: def.melee ? TROOP_MELEE_RANGE : TROOP_RANGED_RANGE,
+      moveSpeed: def.melee ? 112 : 100,
+      attackInterval: def.cooldownMs,
+      level: st.level,
+    });
+    u.troopKind = kind;
+    u.nextAttack = 500 + (this.units.length % 3) * 150;
+    return u;
   }
 
   // ------------------------------------------------------------ vòng lặp
@@ -761,6 +793,7 @@ export class BattleSim {
       skillReady: {},
       frenzy: false,
       nextSkill: 0,
+      troopKind: null,
     };
     this.units.push(u);
     return u;
@@ -1136,6 +1169,10 @@ export class BattleSim {
         continue;
       }
       if (u.team === 'enemy') {
+        if (u.troopKind !== null) {
+          this.enemyTroopAct(u, target, dt);
+          continue;
+        }
         if (this.bossSkill(u, target)) continue;
         const guard = this.tauntGuardFor(u, target);
         if (guard) {
@@ -2542,6 +2579,85 @@ export class BattleSim {
       this.troops.splice(this.troops.indexOf(g), 1);
     }
     return blocked;
+  }
+
+  /** Đồng minh cùng phe (không tính phân thân) đang có tỉ lệ máu thấp nhất. */
+  private weakestTeammate(u: Unit): Unit | null {
+    let best: Unit | null = null;
+    for (const o of this.units) {
+      if (!o.alive || o.team !== u.team || o.untargetable) continue;
+      if (!best || o.hp / o.maxHp < best.hp / best.maxHp) best = o;
+    }
+    return best;
+  }
+
+  /** Lính địch hồi máu cho đồng minh yếu nhất cùng phe. */
+  private troopHeal(u: Unit, amount: number): void {
+    const ally = this.weakestTeammate(u);
+    if (!ally) return;
+    const gain = Math.min(ally.maxHp - ally.hp, Math.round(amount));
+    if (gain <= 0) return;
+    ally.hp += gain;
+    this.emit({ type: 'heroHeal', t: this.time, unit: ally.id, amount: gain });
+  }
+
+  /**
+   * Lính địch: cận chiến đứng vào chỗ quanh mục tiêu như quái thường, đánh xa giữ cự ly gần hết tầm,
+   * lính chỉ hồi máu đứng sau và hồi cho đồng minh yếu nhất. Nhịp đòn và lúc chạm theo loại lính.
+   */
+  private enemyTroopAct(u: Unit, target: Unit, dt: number): void {
+    const def = troopDef(u.troopKind!);
+    const pureHeal = def.base.heal > 0 && def.base.atk === 0;
+    if (def.melee) {
+      const guard = this.tauntGuardFor(u, target);
+      if (guard) {
+        this.fightGuard(u, guard, dt);
+        return;
+      }
+      const slot = this.slotFor(u, target);
+      const inReach = Math.abs(target.x - u.x) <= this.reachTo(u, target) + 8 && Math.abs(target.y - u.y) <= ATTACK_DY;
+      if (inReach && Math.hypot(slot.x - u.x, (slot.y - u.y) * 1.4) < 22) {
+        this.setMoving(u, false);
+        this.face(u, target.x - u.x, 1);
+        if (this.time >= u.nextAttack) this.troopStrike(u, target, def, false);
+      } else this.moveTo(u, slot.x, slot.y, target, dt);
+      return;
+    }
+    // Đánh xa và hồi máu: đứng phía mình, cách mục tiêu gần hết tầm, mỗi lính một hàng sâu khác nhau.
+    const side = u.x >= target.x ? 1 : -1;
+    const stand = pureHeal ? u.range * 0.8 : u.range - 40;
+    const gx = Math.min(ARENA.width - 40, Math.max(40, target.x + side * stand));
+    const gy = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, target.y + ((u.id % 3) - 1) * 40));
+    const inRange = Math.abs(target.x - u.x) <= u.range + 8 && Math.abs(target.y - u.y) <= 90;
+    if (inRange && Math.abs(gx - u.x) < 60) {
+      this.setMoving(u, false);
+      this.face(u, target.x - u.x, 1);
+      if (this.time >= u.nextAttack) this.troopStrike(u, target, def, pureHeal);
+    } else this.moveTo(u, gx, gy, target, dt);
+  }
+
+  private troopStrike(u: Unit, target: Unit, def: ReturnType<typeof troopDef>, pureHeal: boolean): void {
+    const a = this.beginAction(u, 'enemyPunch', def.actionMs, target.id);
+    let aspdDiv = 1;
+    if (this.isMoonDomainActive()) aspdDiv *= CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult;
+    if (this.time < u.slowedUntil) aspdDiv *= CHUCUOI_TUNING.tramcanhda.slowFactor;
+    u.nextAttack = this.time + (u.attackInterval / aspdDiv) * (0.9 + this.rand() * 0.3);
+    const heal = troopStats(u.troopKind!, u.level).heal;
+    this.schedule(a.start + def.windupMs, a.token, () => {
+      if (!u.alive) return;
+      if (heal > 0) this.troopHeal(u, heal);
+      if (pureHeal) return;
+      const t = this.unit(target.id);
+      if (!t || !t.alive) return;
+      if (def.melee && this.dist(u, t) > this.reach(u) * 1.7) return;
+      const victims = def.aoeRadius
+        ? this.foes(u).filter((o) => o === t || Math.hypot(o.x - t.x, o.y - t.y) <= def.aoeRadius!)
+        : [t];
+      for (const v of victims) this.dealDamage(u, v, 1, 'enemy');
+      if (def.aoeRadius) {
+        for (const g of [...this.troops]) if (Math.hypot(g.x - t.x, g.y - t.y) <= def.aoeRadius) this.hurtTroop(g, u.atk);
+      }
+    });
   }
 
   private enemyPunch(u: Unit, target: Unit): void {

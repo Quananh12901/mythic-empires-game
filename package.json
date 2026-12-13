@@ -12,6 +12,7 @@
     "sprites": "python tools/extract_sprites.py",
     "buildings": "python tools/extract_building_tiers.py",
     "kael": "python tools/extract_kael.py",
+    "kael-dragon": "python tools/extract_kael_dragon_icons.py",
     "wukong": "python tools/extract_wukong.py",
     "army": "python tools/extract_army.py && python tools/army_icons.py && python tools/extract_scenery.py",
     "scenery": "python tools/extract_scenery.py",

@@ -3,6 +3,7 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
+import { VANLONG_TUNING } from '../config/vanlong';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { BASIC_DURATION, COMBO, type Hand, type HitKind } from '../heroes/combo';
 import { cloudFlight, cloudPlan, type CloudPlan } from '../heroes/wukongArt';
@@ -54,6 +55,10 @@ export type ActionKind =
   | 'diephamStomp'
   | 'diephamFists'
   | 'diephamRevert'
+  | 'vanlongBasic'
+  | 'vanlongSkill1'
+  | 'vanlongSkill2'
+  | 'vanlongSkill3'
   | 'dragonRampage'
   | 'dragonGodFist';
 /** Loại đòn của Ngộ Không. */
@@ -78,7 +83,11 @@ export type SheetHeroHitKind =
   | 'diephamSkill3'
   | 'diephamSplash'
   | 'diephamStomp'
-  | 'diephamFist';
+  | 'diephamFist'
+  | 'vanlongBasic'
+  | 'vanlongVortex'
+  | 'vanlongBolt'
+  | 'vanlongStorm';
 /** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
 export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
 export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
@@ -183,6 +192,10 @@ export interface Unit {
   stunnedUntil: number;
   /** Đang bị thiêu đốt tới lúc này (Bá Vương Trảm). */
   burnUntil: number;
+  /** Đang ướt tới lúc này (Thần Long Chi Uy của Vân Long): sét đánh trúng mạnh hơn. */
+  wetUntil: number;
+  /** Vân Long: số tầng sấm trong ngọc rồng (Long Châu Lôi Kích). */
+  pearl: number;
   /** Đang bị làm chậm tới lúc này (Trảm Cành Đa). */
   slowedUntil: number;
   /** Tăng tốc độ di chuyển tới lúc này (Nguyệt Ảnh Lướt). */
@@ -507,7 +520,12 @@ export class BattleSim {
 
   /** Tướng dùng bộ 3 kỹ năng bấm chủ động (Lữ Bố, Chú Cuội). */
   get isTriSkillHero(): boolean {
-    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham';
+    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham' || this.heroId === 'vanlong';
+  }
+
+  /** Vân Long: số tầng sấm đang có trong ngọc rồng. */
+  pearlStacks(): number {
+    return this.hero.pearl;
   }
 
   /** Diệp Phàm đang ở dạng Hoang Cổ Thánh Thể Hiển Hóa. */
@@ -518,6 +536,7 @@ export class BattleSim {
   /** Mã 3 kỹ năng bấm của tướng dùng bộ 3 chiêu. */
   private triSkillIds(): [string, string, string] {
     if (this.heroId === 'lubu') return ['xichtho', 'bavuong', 'mathan'];
+    if (this.heroId === 'vanlong') return ['thuylongquyen', 'longchau', 'cuuthienloivu'];
     // Dạng Thánh Thể dùng chung mốc mở khoá của chiêu 3 (đã biến hình được thì dùng được cả bộ chiêu Thánh Thể).
     if (this.heroId === 'diepham') return this.isSaint() ? ['hienhoa', 'hienhoa', 'hienhoa'] : ['hanhtubi', 'lucdao', 'hienhoa'];
     return ['nguyetanh', 'tramcanhda', 'caydalentrang'];
@@ -547,7 +566,10 @@ export class BattleSim {
       k === 'diephamSkill3' ||
       k === 'diephamStomp' ||
       k === 'diephamFists' ||
-      k === 'diephamRevert'
+      k === 'diephamRevert' ||
+      k === 'vanlongSkill1' ||
+      k === 'vanlongSkill2' ||
+      k === 'vanlongSkill3'
     );
   }
 
@@ -585,7 +607,7 @@ export class BattleSim {
     const cost = this.skill3Cost();
     if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     const k = h.action?.kind;
-    if (k === 'lubuSkill3' || k === 'chucuoiSkill3' || k === 'diephamSkill3' || k === 'diephamRevert' || this.time < h.stunnedUntil) {
+    if (k === 'lubuSkill3' || k === 'chucuoiSkill3' || k === 'diephamSkill3' || k === 'diephamRevert' || k === 'vanlongSkill3' || this.time < h.stunnedUntil) {
       return { ok: false, reason: 'Đang thi triển' };
     }
     // Diệp Phàm: phím 3 là công tắc, đang tung chiêu Thánh Thể thì chờ chiêu xong mới trở về.
@@ -599,6 +621,7 @@ export class BattleSim {
   /** Năng lượng cần cho chiêu 3 (Diệp Phàm không trừ một lần mà tốn dần mỗi giây khi biến hình). */
   skill3Cost(): number {
     if (this.heroId === 'lubu') return LUBU_TUNING.mathan.cost;
+    if (this.heroId === 'vanlong') return VANLONG_TUNING.cuuthienloivu.cost;
     if (this.heroId === 'diepham') return 0;
     return CHUCUOI_TUNING.caydalentrang.cost;
   }
@@ -728,6 +751,8 @@ export class BattleSim {
       rootedUntil: 0,
       stunnedUntil: 0,
       burnUntil: 0,
+      wetUntil: 0,
+      pearl: 0,
       slowedUntil: 0,
       hasteUntil: 0,
       basicSwings: 0,
@@ -1015,6 +1040,7 @@ export class BattleSim {
         this.pending.skill3 = false;
         if (this.canSkill3().ok) {
           if (this.heroId === 'lubu') this.startLubuSkill3();
+          else if (this.heroId === 'vanlong') this.startVanlongSkill3();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill3();
           else if (this.heroId === 'diepham') {
             if (this.isSaint(h)) this.startDiephamRevert();
@@ -1026,6 +1052,7 @@ export class BattleSim {
         this.pending.skill2 = false;
         if (this.canSkill2().ok) {
           if (this.heroId === 'lubu') this.startLubuSkill2();
+          else if (this.heroId === 'vanlong') this.startVanlongSkill2();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill2();
           else if (this.heroId === 'diepham') {
             if (this.isSaint(h)) this.startDiephamFists();
@@ -1037,6 +1064,7 @@ export class BattleSim {
         this.pending.skill1 = false;
         if (this.canSkill1().ok) {
           if (this.heroId === 'lubu') this.startLubuSkill1();
+          else if (this.heroId === 'vanlong') this.startVanlongSkill1();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill1();
           else if (this.heroId === 'diepham') {
             if (this.isSaint(h)) this.startDiephamStomp();
@@ -1057,6 +1085,7 @@ export class BattleSim {
         if (this.canUltimate().ok) {
           if (this.isWukong) this.startPhanThan();
           else if (this.heroId === 'lubu') this.startLubuSkill3();
+          else if (this.heroId === 'vanlong') this.startVanlongSkill3();
           else if (this.heroId === 'chucuoi') this.startChucuoiSkill3();
           else if (this.heroId === 'diepham') {
             if (this.isSaint(h)) this.startDiephamRevert();
@@ -1272,6 +1301,10 @@ export class BattleSim {
     }
     if (this.heroId === 'lubu') {
       if (this.time >= h.nextAttack) this.startLubuBasic(h, target);
+      return;
+    }
+    if (this.heroId === 'vanlong') {
+      if (this.time >= h.nextAttack) this.startVanlongBasic(h, target);
       return;
     }
     if (this.heroId === 'chucuoi') {
@@ -1569,6 +1602,17 @@ export class BattleSim {
       h.shield = 0;
       this.emit({ type: 'shield', t: this.time, unit: h.id, amount: 0, on: false });
     }
+    if (this.heroId === 'vanlong') {
+      // Vân Long Hộ Thể: máu dưới ngưỡng thì cuộn mây che thân.
+      if (!this.can(h.level, 'vanlonghothe')) return;
+      const vt = VANLONG_TUNING.vanlonghothe;
+      if (this.time < h.cooldowns.shield || h.hp / h.maxHp >= vt.hpThreshold) return;
+      h.shield = Math.round(h.maxHp * vt.shieldPct);
+      h.shieldUntil = this.time + vt.duration;
+      h.cooldowns.shield = this.time + vt.cooldown;
+      this.emit({ type: 'shield', t: this.time, unit: h.id, amount: h.shield, on: true });
+      return;
+    }
     if (this.heroId === 'lubu') {
       if (!this.can(h.level, 'chienthan')) return;
       const ct = LUBU_TUNING.chienthan;
@@ -1623,6 +1667,129 @@ export class BattleSim {
       if (tgt) this.dealDamage(h, tgt, t.mult, 'lubuBasic');
       else this.emit({ type: 'whiff', t: this.time, attacker: h.id, kind: 'jab' });
     });
+  }
+
+  // ------------------------------------------------------------ Vân Long
+
+  /** Đánh thường Thủy Tức: phun tia nước, trúng ở hitAt (tầm xa nên không lướt tới). */
+  private startVanlongBasic(h: Unit, target: Unit): void {
+    const t = VANLONG_TUNING.basic;
+    const a = this.beginAction(h, 'vanlongBasic', t.duration, target.id);
+    h.nextAttack = this.time + h.attackInterval / this.attackSpeed(h);
+    this.schedule(a.start + t.hitAt, a.token, () => {
+      const tgt = this.resolveTarget(h, a);
+      if (tgt) this.dealDamage(h, tgt, t.mult, 'vanlongBasic');
+      else this.emit({ type: 'whiff', t: this.time, attacker: h.id, kind: 'jab' });
+    });
+  }
+
+  /** Chiêu 1 Vân Long: Thủy Long Quyển. Vòi nước xoáy trước mặt, mỗi nhịp gây sát thương và kéo đối thủ về phía rồng. */
+  private startVanlongSkill1(): void {
+    const h = this.hero;
+    const c = VANLONG_TUNING.thuylongquyen;
+    const target = this.nearest(h);
+    if (target) this.face(h, target.x - h.x, 1);
+    // Tâm xoáy luôn cách rồng ít nhất một bán kính để vòi nước không đè lên chính rồng khi đối thủ đứng sát;
+    // vùng trúng đòn vẫn phủ từ trước mặt rồng tới tâm xoáy nên đối thủ đứng sát vẫn bị cuốn.
+    const gap = target && Math.abs(target.x - h.x) <= c.reach + c.radius ? Math.max(c.radius, Math.abs(target.x - h.x)) : c.reach;
+    const cx = Math.min(ARENA.width - 40, Math.max(40, h.x + h.facing * gap));
+    const cy = target ? Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, target.y)) : h.y;
+
+    h.cooldowns.skill1 = this.time + c.cooldown;
+    const a = this.beginAction(h, 'vanlongSkill1', c.duration, target?.id);
+    h.nextAttack = a.end + 80;
+    this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'vanlong', slot: 1, x: h.x, y: h.y, toX: cx, toY: cy, facing: h.facing });
+
+    let hitAny = false;
+    // Giữ hướng lúc thi triển: rồng có quay người giữa chừng thì vòi nước vẫn ở chỗ cũ.
+    const dir = h.facing;
+    for (let k = 0; k < c.ticks; k++) {
+      this.schedule(a.start + c.firstTickAt + k * c.tickEvery, a.token, () => {
+        for (const e of this.foes(h)) {
+          // Vòi nước quét cả vùng trước mặt rồng (tới tâm xoáy + bán kính), nên đối thủ bị kéo lại gần vẫn còn trong xoáy.
+          const fwd = (e.x - h.x) * dir;
+          if (fwd < -20 || fwd > Math.abs(cx - h.x) + c.radius || Math.abs(e.y - cy) > c.radius * 0.6) continue;
+          hitAny = true;
+          this.dealDamage(h, e, c.multPerTick, 'vanlongVortex');
+          if (!e.alive) continue;
+          // Kéo về phía rồng nhưng không kéo qua rồng và không gần hơn minGap.
+          const side = Math.sign(e.x - h.x) || dir;
+          const gap = Math.abs(e.x - h.x);
+          const pulled = Math.max(c.minGap, gap - c.pullPx);
+          if (pulled < gap) e.x = Math.min(ARENA.width - this.edge(e), Math.max(this.edge(e), h.x + side * pulled));
+        }
+        if (k === c.ticks - 1 && hitAny) h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + c.energyGain);
+      });
+    }
+  }
+
+  /** Sát thương một tia Long Châu Lôi Kích với `pearl` tầng sấm (0 tầng vẫn bắn được, mạnh thấp nhất). */
+  static longchauMult(pearl: number): number {
+    const c = VANLONG_TUNING.longchau;
+    const p = Math.max(0, Math.min(c.maxPearl, Math.floor(pearl) || 0));
+    return c.baseMult + c.perPearl * p;
+  }
+
+  /** Chiêu 2 Vân Long: Long Châu Lôi Kích. Ngọc phóng sét nhảy qua các đối thủ gần nhau, mạnh theo số tầng đã nạp. */
+  private startVanlongSkill2(): void {
+    const h = this.hero;
+    const c = VANLONG_TUNING.longchau;
+    const target = this.nearest(h);
+    if (target) this.face(h, target.x - h.x, 1);
+
+    h.cooldowns.skill2 = this.time + c.cooldown;
+    const a = this.beginAction(h, 'vanlongSkill2', c.duration, target?.id);
+    h.nextAttack = a.end + 80;
+    const toX = target ? target.x : h.x + h.facing * c.range;
+    const toY = target ? target.y : h.y;
+    this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'vanlong', slot: 2, x: h.x, y: h.y, toX, toY, facing: h.facing });
+
+    this.schedule(a.start + c.hitAt, a.token, () => {
+      let mult = BattleSim.longchauMult(h.pearl);
+      h.pearl = 0;
+      let from: Unit = h;
+      const struck = new Set<number>();
+      for (let i = 0; i < c.chainTargets; i++) {
+        let next: Unit | null = null;
+        let bd = Infinity;
+        for (const e of this.foes(h)) {
+          if (struck.has(e.id)) continue;
+          const d = this.dist(from, e);
+          if (d <= (i === 0 ? c.range : c.chainRadius) && d < bd) {
+            bd = d;
+            next = e;
+          }
+        }
+        if (!next) break;
+        struck.add(next.id);
+        this.dealDamage(h, next, mult, 'vanlongBolt');
+        mult *= c.chainFalloff;
+        from = next;
+      }
+      if (struck.size) h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + c.energyGain);
+    });
+  }
+
+  /** Chiêu 3 (Tuyệt kỹ) Vân Long: Cửu Thiên Lôi Vũ. Mưa sấm trút từng đợt xuống mọi đối thủ trên chiến trường. */
+  private startVanlongSkill3(): void {
+    const h = this.hero;
+    const c = VANLONG_TUNING.cuuthienloivu;
+    const target = this.nearest(h);
+    if (target) this.face(h, target.x - h.x, 1);
+
+    h.energy = Math.max(0, h.energy - c.cost);
+    h.cooldowns.ultimate = this.time + c.cooldown;
+    const a = this.beginAction(h, 'vanlongSkill3', c.duration, target?.id);
+    h.nextAttack = a.end + 100;
+    this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'vanlong', slot: 3, x: h.x, y: h.y, toX: ARENA.width / 2, toY: h.y, facing: h.facing });
+
+    for (let k = 0; k < c.strikes; k++) {
+      // Hẹn giờ không gắn token: mây sấm đã gọi thì vẫn trút xuống dù rồng bị ngắt động tác.
+      this.schedule(a.start + c.firstStrikeAt + k * c.strikeEvery, 0, () => {
+        if (this.ended || !h.alive) return;
+        for (const e of this.foes(h)) this.dealDamage(h, e, c.multPerStrike, 'vanlongStorm');
+      });
+    }
   }
 
   /** Chiêu 1 Lữ Bố: Xích Thố Đột Kích — lao nhanh đâm xuyên Phương Thiên Họa Kích + đẩy lùi nhẹ. */
@@ -2511,6 +2678,11 @@ export class BattleSim {
         armorFactor = 1 - LUBU_TUNING.vosong.armorIgnore;
         if (tgt.burnUntil > this.time || tgt.stunnedUntil > this.time) raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
       }
+      if (this.heroId === 'vanlong' && this.can(att.level, 'thanlongchiuy')) {
+        // Thần Long Chi Uy: sét đánh trúng đối thủ đang ướt mạnh hơn.
+        const shock = kind === 'vanlongBolt' || kind === 'vanlongStorm';
+        if (shock && tgt.wetUntil > this.time) raw *= 1 + VANLONG_TUNING.thanlongchiuy.shockBonus;
+      }
       if (this.heroId === 'chucuoi' && this.can(att.level, 'quanghan')) {
         if (tgt.slowedUntil > this.time || this.isMoonDomainActive()) raw *= 1 + CHUCUOI_TUNING.quanghan.moonBonus;
       }
@@ -2542,7 +2714,18 @@ export class BattleSim {
       att.dealt += actual;
       if (!isDot) {
         att.hitsLanded++;
-        if (!att.saint) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
+        // Mưa sấm của tuyệt kỹ đánh trúng cả sân nhiều lần: không cho nó hoàn năng lượng hay nạp ngọc,
+        // nếu không tuyệt kỹ tự trả giá của chính nó khi đánh đông đối thủ.
+        const ultStorm = kind === 'vanlongStorm';
+        if (!att.saint && !ultStorm) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
+        if (this.heroId === 'vanlong') {
+          // Long Châu: mỗi đòn trúng (trừ tia sét và mưa sấm) nạp một tầng sấm vào ngọc.
+          if (kind !== 'vanlongBolt' && !ultStorm && this.can(att.level, 'longchau')) att.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, att.pearl + 1);
+          // Thần Long Chi Uy: đòn nước làm đối thủ ướt.
+          if ((kind === 'vanlongBasic' || kind === 'vanlongVortex') && this.can(att.level, 'thanlongchiuy')) {
+            tgt.wetUntil = Math.max(tgt.wetUntil, this.time + VANLONG_TUNING.thanlongchiuy.wetMs);
+          }
+        }
         if (this.can(att.level, 'huyetmach') && att.passiveStacks < tune.huyetmach.maxStacks) {
           att.passiveStacks += 1;
           if (att.passiveStacks === tune.huyetmach.maxStacks) this.emit({ type: 'bloodline', t: this.time, unit: att.id });

@@ -1,6 +1,7 @@
 import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import { VANLONG_TUNING } from '../config/vanlong';
 import { heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
@@ -297,7 +298,9 @@ export class DefenseSim {
               ? CHUCUOI_TUNING.basic.hitAt
               : heroId === 'diepham'
                 ? DIEPHAM_TUNING.basic.hitAt
-                : SKILL_TUNING.basic.jabHitAt,
+                : heroId === 'vanlong'
+                  ? VANLONG_TUNING.basic.hitAt
+                  : SKILL_TUNING.basic.jabHitAt,
       actionMs: Math.min(COMMANDER.actionMs, st.attackInterval),
       aoeRadius: 0,
       weakenMs: 0,

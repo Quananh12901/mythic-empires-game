@@ -15,6 +15,7 @@ import { civTroops, TROOP_DEFS } from '../config/army';
 import { textureFor } from '../config/buildings';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { CIVS } from '../config/civilizations';
 import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD, type EnemyType } from '../config/defense';
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
@@ -638,6 +639,8 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   private leaderColor(): number {
+    // Vân Long đánh bằng nước: vòng sáng màu ngọc thay cho màu nền văn minh
+    if (this.leader?.heroId === 'vanlong') return 0x3fd0c9;
     const civ = this.leader ? HEROES[this.leader.heroId].civ : 'longtoc';
     return parseInt(CIVS[civ].color.slice(1), 16);
   }
@@ -694,7 +697,14 @@ export class DefenseScene extends Phaser.Scene {
       if (this.cmdState.state !== anim || (acting && this.cmdState.since !== c.actionStart)) {
         this.cmdState = { state: anim, since: acting ? c.actionStart : t };
       }
-      const sc = lead.heroId === 'lubu' ? LUBU_TUNING.scale.defense : lead.heroId === 'diepham' ? DIEPHAM_TUNING.scale.defense : CHUCUOI_TUNING.scale.defense;
+      const sc =
+        lead.heroId === 'lubu'
+          ? LUBU_TUNING.scale.defense
+          : lead.heroId === 'diepham'
+            ? DIEPHAM_TUNING.scale.defense
+            : lead.heroId === 'vanlong'
+              ? VANLONG_TUNING.scale.defense * vanlongGrow(heroTierOf(lead.level, HEROES.vanlong))
+              : CHUCUOI_TUNING.scale.defense;
       this.shRig.update({
         tier: heroTierOf(lead.level, HEROES[lead.heroId]),
         anim,

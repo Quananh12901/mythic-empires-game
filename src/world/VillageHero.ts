@@ -3,6 +3,7 @@ import { isSheetHero, pickSheetHeroFrame, type SheetHeroId } from '../battle/Her
 import { getDef } from '../config/buildings';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
@@ -216,7 +217,14 @@ export class VillageHero {
     this.scene.textures.get(picked.texKey).setFilter(Phaser.Textures.FilterMode.LINEAR);
     if (this.im.texture.key !== picked.texKey) this.im.setTexture(picked.texKey, picked.frame);
     else if (String(this.im.frame.name) !== String(picked.frame)) this.im.setFrame(picked.frame);
-    const s = id === 'lubu' ? LUBU_TUNING.scale.village : id === 'diepham' ? DIEPHAM_TUNING.scale.village : CHUCUOI_TUNING.scale.village;
+    const s =
+      id === 'lubu'
+        ? LUBU_TUNING.scale.village
+        : id === 'diepham'
+          ? DIEPHAM_TUNING.scale.village
+          : id === 'vanlong'
+            ? VANLONG_TUNING.scale.village * vanlongGrow(tier)
+            : CHUCUOI_TUNING.scale.village;
     this.im.setOrigin(picked.meta.anchorX / picked.meta.fw, picked.meta.anchorY / picked.meta.fh);
     this.im.setPosition(this.x, this.y);
     this.im.setScale(s * this.facing, s);

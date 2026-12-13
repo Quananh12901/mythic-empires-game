@@ -10,12 +10,21 @@
  *   - Hàng 2 (8..11) = Cửu Thiên Lôi Vũ (gọi mây sấm, mưa sấm cả chiến trường)
  */
 
+/** Hệ số lớn lên theo bậc (1..5) của Vân Long; bậc ngoài khoảng thì kẹp lại. */
+export function vanlongGrow(tier: number): number {
+  const g = VANLONG_TUNING.growByTier;
+  const i = Math.min(g.length - 1, Math.max(0, Math.round(Number.isFinite(tier) ? tier : 3) - 1));
+  return g[i];
+}
+
 export const VANLONG_TUNING = {
   scale: {
     arena: 0.46,
     defense: 0.42,
     village: 0.17,
   },
+  /** Rồng lớn dần theo bậc: tranh mọi bậc vẽ cùng cỡ, nên nhân thêm hệ số này (bậc 3 là chuẩn). */
+  growByTier: [0.7, 0.84, 1, 1.1, 1.2] as const,
   /** Đánh thường Thủy Tức: tia nước tầm xa. */
   basic: {
     duration: 600,

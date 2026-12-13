@@ -17,6 +17,7 @@ import { WukongPerformer, wukongCues, type WkPerformCtx } from '../battle/Wukong
 import { WukongRig } from '../battle/WukongRig';
 import { CHUCUOI_TUNING, chucuoiAscendLift } from '../config/chucuoi';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from '../config/diepham';
+import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING, lubuLeapLift } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
@@ -985,6 +986,7 @@ export class ArenaScene extends Phaser.Scene {
   private sheetScale(): number {
     if (this.heroId === 'lubu') return LUBU_TUNING.scale.arena;
     if (this.heroId === 'diepham') return DIEPHAM_TUNING.scale.arena;
+    if (this.heroId === 'vanlong') return VANLONG_TUNING.scale.arena * vanlongGrow(heroTierOf(this.level, HEROES.vanlong));
     return CHUCUOI_TUNING.scale.arena;
   }
 
@@ -1065,10 +1067,10 @@ export class ArenaScene extends Phaser.Scene {
     let duration = 540;
 
     if (a && h.alive && this.vis < a.end + (sim.ended ? 0 : 1)) {
-      if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic' || a.kind === 'diephamBasic') anim = 'basic';
-      else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1' || a.kind === 'diephamSkill1') anim = 'skill1';
-      else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2' || a.kind === 'diephamSkill2') anim = 'skill2';
-      else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3' || a.kind === 'diephamSkill3') anim = 'skill3';
+      if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic' || a.kind === 'diephamBasic' || a.kind === 'vanlongBasic') anim = 'basic';
+      else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1' || a.kind === 'diephamSkill1' || a.kind === 'vanlongSkill1') anim = 'skill1';
+      else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2' || a.kind === 'diephamSkill2' || a.kind === 'vanlongSkill2') anim = 'skill2';
+      else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3' || a.kind === 'diephamSkill3' || a.kind === 'vanlongSkill3') anim = 'skill3';
       else if (a.kind === 'diephamStomp') anim = 'saint1';
       else if (a.kind === 'diephamFists') anim = 'saint2';
       else if (a.kind === 'diephamRevert') anim = 'saint3';
@@ -1286,6 +1288,8 @@ export class ArenaScene extends Phaser.Scene {
             const isMoon = this.heroId === 'chucuoi';
             if (this.heroId === 'diepham') {
               this.diephamHitFx(sim, att, tgt, k, e.damage, top, e.hand);
+            } else if (this.heroId === 'vanlong') {
+              this.vanlongHitFx(tgt, k, e.damage, top);
             } else if (k === 'moonDot') {
               // Cột sáng ánh trăng giáng xuống kẻ địch mỗi giây trong Lãnh Địa Mặt Trăng
               this.fx.sheetBurst(HERO_VFX_KEYS.chucuoiPillar, 15, 22, tgt.x, tgt.y + 8, 220, { ground: true });
@@ -1612,6 +1616,26 @@ export class ArenaScene extends Phaser.Scene {
     else sfx.punch(hand ?? 'R', k === 'diephamBasic' ? 'jab' : 'cross');
   }
 
+  /** Hiệu ứng trúng đòn của Vân Long: nước bắn tung, sét giáng xuống, mưa sấm. */
+  private vanlongHitFx(tgt: Unit, k: string, damage: number, top: number): void {
+    const reduced = this.fx.reduced;
+    if (k === 'vanlongBolt') {
+      // Sét Long Châu nhảy từ mục tiêu này sang mục tiêu khác
+      this.fx.sheetBurst(HERO_VFX_KEYS.vanlongLightning, 16, 32, tgt.x, tgt.y + 6, 240, { ground: true });
+      this.knockAt.set(tgt.id, this.vis);
+      sfx.boom();
+    } else if (k === 'vanlongStorm') {
+      this.fx.sheetBurst(HERO_VFX_KEYS.vanlongStorm, 16, 30, tgt.x, tgt.y + 8, 260, { ground: true });
+      this.knockAt.set(tgt.id, this.vis);
+    } else if (k === 'vanlongBasic') {
+      this.fx.spark(tgt.x, tgt.y - 90 * BASE, 'L', 0.8, 1);
+      if (!reduced) this.fx.groundRing(tgt.x, tgt.y + 2, 0.7, 0x3fd0c9, 0, 0.6);
+      sfx.punch('L', 'jab');
+    }
+    const big = k === 'vanlongBolt' || k === 'vanlongStorm';
+    this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, formatNumber(damage), big ? 'big' : 'normal');
+  }
+
   /** Hiệu ứng bộ chiêu dạng Thánh Thể của Diệp Phàm. */
   private playSaintFx(e: Extract<BattleEvent, { type: 'saintFx' }>): void {
     const reduced = this.fx.reduced;
@@ -1669,6 +1693,26 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private playHeroSkillFx(e: Extract<BattleEvent, { type: 'heroSkill' }>): void {
+    if (e.heroId === 'vanlong') {
+      if (e.slot === 1) {
+        // Thủy Long Quyển: vòi rồng nước dựng lên tại tâm xoáy rồi cuốn đối thủ về phía rồng
+        const c = VANLONG_TUNING.thuylongquyen;
+        sfx.whoosh();
+        this.fx.groundRing(e.toX, e.toY + 2, 1.4, 0x3fd0c9, 0, 0.8);
+        this.fx.sheetBurst(HERO_VFX_KEYS.vanlongVortex, 16, (16 / c.duration) * 1000, e.toX, e.toY + 10, c.radius * 2.6, { ground: true });
+      } else if (e.slot === 2) {
+        // Long Châu Lôi Kích: ngọc rồng loé sáng trước khi phóng sét
+        sfx.whoosh();
+        this.fx.groundRing(e.x, e.y + 2, 1.1, 0xb69cff, 0, 0.85);
+      } else {
+        // Cửu Thiên Lôi Vũ: rồng gầm, trời tối lại, sấm trút xuống cả chiến trường
+        sfx.roar();
+        this.fx.banner(e.x, e.y - 260 * BASE, 'Cửu Thiên Lôi Vũ', 'Sấm trút khắp chiến trường');
+        this.cameras.main.flash(260, 120, 110, 220);
+        shakeScreen(this, SHAKE_PX.medium, 300);
+      }
+      return;
+    }
     if (e.heroId === 'diepham') {
       if (e.slot === 1) {
         // Hành Tự Bí: chớp người lướt xuyên hàng địch, để lại vệt sáng vàng

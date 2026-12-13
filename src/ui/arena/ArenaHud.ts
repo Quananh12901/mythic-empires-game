@@ -2,6 +2,7 @@ import type { BattleResult, BattleSim } from '../../battle/BattleSim';
 import { fightSettings, setFightSetting } from '../../battle/fightSettings';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
+import { VANLONG_TUNING } from '../../config/vanlong';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
 import { towerFloorLabel, towerLevel } from '../../config/tower';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
@@ -131,13 +132,16 @@ export class ArenaHud {
   }
 
   private isTriSkill(): boolean {
-    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham';
+    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham' || this.heroId === 'vanlong';
   }
 
   /** Mã kỹ năng, hồi chiêu, năng lượng và nhãn lúc thi triển của 3 phím bấm. */
   private triSpec(): { ids: [string, string, string]; cds: [number, number, number]; cost3: number; casting: [string, string] } {
     if (this.heroId === 'lubu') {
       return { ids: ['xichtho', 'bavuong', 'mathan'], cds: [LUBU_TUNING.xichtho.cooldown, LUBU_TUNING.bavuong.cooldown, LUBU_TUNING.mathan.cooldown], cost3: LUBU_TUNING.mathan.cost, casting: ['Đang lướt', 'Đang chém'] };
+    }
+    if (this.heroId === 'vanlong') {
+      return { ids: ['thuylongquyen', 'longchau', 'cuuthienloivu'], cds: [VANLONG_TUNING.thuylongquyen.cooldown, VANLONG_TUNING.longchau.cooldown, VANLONG_TUNING.cuuthienloivu.cooldown], cost3: VANLONG_TUNING.cuuthienloivu.cost, casting: ['Đang cuốn nước', 'Đang phóng sét'] };
     }
     if (this.heroId === 'diepham') {
       if (this.saintShown) {
@@ -399,7 +403,7 @@ export class ArenaHud {
     const cost3 = spec.cost3;
     if (this.els.sk1 && this.has(this.heroId, hero.level, id1)) {
       const c = sim.canSkill1();
-      const casting = act === 'lubuSkill1' || act === 'chucuoiSkill1' || act === 'diephamSkill1' || act === 'diephamStomp';
+      const casting = act === 'lubuSkill1' || act === 'chucuoiSkill1' || act === 'diephamSkill1' || act === 'diephamStomp' || act === 'vanlongSkill1';
       const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
       (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
       setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : 'Phím 1');
@@ -407,15 +411,16 @@ export class ArenaHud {
 
     if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
       const c = sim.canSkill2();
-      const casting = act === 'lubuSkill2' || act === 'chucuoiSkill2' || act === 'diephamSkill2' || act === 'diephamFists';
+      const casting = act === 'lubuSkill2' || act === 'chucuoiSkill2' || act === 'diephamSkill2' || act === 'diephamFists' || act === 'vanlongSkill2';
       const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
       (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : 'Phím 2');
+      const pearl = this.heroId === 'vanlong' ? sim.pearlStacks() : -1;
+      setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : pearl >= 0 ? `${pearl} ngọc · Phím 2` : 'Phím 2');
     }
 
     if (this.els.sk3 && this.has(this.heroId, hero.level, id3)) {
       const c = sim.canSkill3();
-      const casting = act === 'lubuSkill3' || act === 'chucuoiSkill3' || act === 'diephamSkill3' || act === 'diephamRevert';
+      const casting = act === 'lubuSkill3' || act === 'chucuoiSkill3' || act === 'diephamSkill3' || act === 'diephamRevert' || act === 'vanlongSkill3';
       const left = casting ? 0 : hero.cooldowns.ultimate - sim.time;
       (this.els.sk3 as HTMLButtonElement).disabled = !c.ok;
       const lbl = casting

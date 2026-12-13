@@ -4,7 +4,7 @@ import type { HeroId } from '../config/heroes';
 import sheetHeroMeta from '../config/sheetHeroes.json';
 
 /**
- * Bộ nạp và dựng hình riêng cho các tướng chuẩn lưới 4×3 (Lữ Bố, Chú Cuội, Diệp Phàm):
+ * Bộ nạp và dựng hình riêng cho các tướng chuẩn lưới 4×3 (Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long):
  * - 5 tấm theo bậc tiến hóa (`t1.webp`..`t5.webp`, 4 cột × 3 hàng, mỗi ô 300×300):
  *   - Hàng 0 (0..3): Đứng chờ (Idle)
  *   - Hàng 1 (4..7): Chạy (Run)
@@ -20,7 +20,7 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
 /** Hết pha lùi lấy đà của cú đấm thứ 3 (ms). */
 const DIEPHAM_BACK_END = DIEPHAM_TUNING.basic.backEnd;
 
-export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham';
+export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong';
 /** saint1..3: bộ chiêu dạng Thánh Thể của Diệp Phàm (tấm saint_skills). */
 export type SheetHeroAnim = 'idle' | 'run' | 'basic' | 'skill1' | 'skill2' | 'skill3' | 'saint1' | 'saint2' | 'saint3';
 
@@ -42,7 +42,7 @@ const META = sheetHeroMeta as Record<
 >;
 
 export function isSheetHero(id: HeroId): id is SheetHeroId {
-  return id === 'lubu' || id === 'chucuoi' || id === 'diepham';
+  return id === 'lubu' || id === 'chucuoi' || id === 'diepham' || id === 'vanlong';
 }
 
 export const heroTierSheetKey = (id: SheetHeroId, tier: number) => `sh-${id}-t${Math.min(5, Math.max(1, tier))}`;
@@ -61,6 +61,7 @@ const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
   lubu: { aura: 0xe63b2e, shield: 0xff6238 },
   chucuoi: { aura: 0x4fd1c5, shield: 0x7ef4e6 },
   diepham: { aura: 0xffc23a, shield: 0xffe08a },
+  vanlong: { aura: 0x3fd0c9, shield: 0xb69cff },
 };
 
 export const HERO_VFX_KEYS = {
@@ -75,6 +76,9 @@ export const HERO_VFX_KEYS = {
   diephamAwaken: 'vfx-diepham-awaken',
   diephamCrater: 'vfx-diepham-crater',
   diephamFist: 'vfx-diepham-fist',
+  vanlongVortex: 'vfx-vanlong-vortex',
+  vanlongLightning: 'vfx-vanlong-lightning',
+  vanlongStorm: 'vfx-vanlong-storm',
 } as const;
 
 /** Tải trước các tấm bậc tiến hóa, kỹ năng và VFX cần thiết cho cảnh. */
@@ -124,6 +128,15 @@ export function preloadSheetHero(
     if (META[id].transform && !scene.textures.exists(heroSaintSkillsSheetKey(id))) {
       scene.load.spritesheet(heroSaintSkillsSheetKey(id), `${dir}/saint_skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
     }
+    for (const [key, file] of sheets) {
+      if (!scene.textures.exists(key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
+    }
+  } else if (id === 'vanlong') {
+    const sheets: [string, string][] = [
+      [HERO_VFX_KEYS.vanlongVortex, 'vfx_vortex.webp'],
+      [HERO_VFX_KEYS.vanlongLightning, 'vfx_lightning.webp'],
+      [HERO_VFX_KEYS.vanlongStorm, 'vfx_storm.webp'],
+    ];
     for (const [key, file] of sheets) {
       if (!scene.textures.exists(key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
     }

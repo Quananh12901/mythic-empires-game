@@ -10,6 +10,7 @@
  * - `save/<tên viết thường>`: bản lưu trò chơi (JSON) và mốc `updatedAt`.
  */
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto';
+import { stripExclusiveHeroes } from '../src/config/exclusive.ts';
 
 export interface KV {
   get(key: string): Promise<string | null>;
@@ -185,6 +186,8 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
 
   if (path === '/save' && method === 'GET') {
     const s = await readJson<SaveRecord>(kv, `save/${auth.key}`);
+    // Gỡ cả ở đây: bản đã lưu trước khi có luật tướng độc quyền không được trả về nguyên vẹn.
+    if (s?.data) stripExclusiveHeroes(s.data, auth.key);
     return json(200, { save: s?.data ?? null, updatedAt: s?.updatedAt ?? 0 });
   }
 
@@ -194,6 +197,8 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     if (!data || typeof data !== 'object' || data.version !== 2 || !Array.isArray(data.buildings))
       return fail(400, 'Bản lưu không đúng định dạng');
     if (JSON.stringify(data).length > LIMITS.saveBytes) return fail(413, 'Bản lưu quá lớn');
+    // Tướng độc quyền (Kael) chỉ chủ tài khoản được giữ; bản lưu sửa tay ở trình duyệt cũng không lách được.
+    stripExclusiveHeroes(data, auth.key);
     const updatedAt = typeof data.updatedAt === 'number' && Number.isFinite(data.updatedAt) ? data.updatedAt : now;
     const old = await readJson<SaveRecord>(kv, `save/${auth.key}`);
     // Bản cũ hơn bản đang có (ví dụ một thẻ trình duyệt mở từ lâu) không được ghi đè tiến trình mới hơn.

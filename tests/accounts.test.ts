@@ -103,4 +103,32 @@ describe('Máy chủ tài khoản', () => {
     const gotB = (await (await call(kv, 'GET', '/save', undefined, b.token)).json()) as { save: unknown };
     expect(gotB.save).toBeNull();
   });
+
+  it('Kael chỉ thuộc tài khoản Quananh12901: tài khoản khác gửi lên hay tải về đều bị gỡ', async () => {
+    const kael = (updatedAt: number) => ({
+      ...save(updatedAt),
+      civ: 'longtoc',
+      heroes: { roster: { kael: { level: 90, xp: 0 }, vanlong: { level: 5, xp: 0 } }, team: ['kael', 'vanlong', null, null, null] },
+    });
+    type Got = { save: { heroes: { roster: Record<string, unknown>; team: (string | null)[] } } };
+    const kv = new MemoryKV();
+    const other = await register(kv, 'NguoiKhac');
+    expect((await call(kv, 'PUT', '/save', { save: kael(10) }, other.data.token)).status).toBe(200);
+    const got = (await (await call(kv, 'GET', '/save', undefined, other.data.token)).json()) as Got;
+    expect(got.save.heroes.roster.kael).toBeUndefined();
+    expect(got.save.heroes.team).toEqual([null, 'vanlong', null, null, null]);
+
+    // Bản đã nằm sẵn trong kho từ trước khi có luật này cũng bị gỡ lúc tải về.
+    kv.map.set('save/nguoikhac', JSON.stringify({ updatedAt: 20, data: kael(20) }));
+    const old = (await (await call(kv, 'GET', '/save', undefined, other.data.token)).json()) as Got;
+    expect(old.save.heroes.roster.kael).toBeUndefined();
+    expect(old.save.heroes.team).toEqual([null, 'vanlong', null, null, null]);
+
+    const owner = await register(kv, 'Quananh12901');
+    await call(kv, 'PUT', '/save', { save: kael(30) }, owner.data.token);
+    const mine = (await (await call(kv, 'GET', '/save', undefined, owner.data.token)).json()) as Got;
+    expect(mine.save.heroes.roster.kael).toEqual({ level: 90, xp: 0 });
+    expect(mine.save.heroes.team[0]).toBe('kael');
+  });
 });
+

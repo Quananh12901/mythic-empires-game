@@ -1,6 +1,7 @@
 import { civTroops, TROOP_MAX_LEVEL, type TroopDef } from '../../config/army';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
-import { HEROES, heroesOfCiv } from '../../config/heroes';
+import { HEROES } from '../../config/heroes';
+import { heroesFor } from '../../systems/SaveManager';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { formatNumber } from '../../utils/format';
@@ -12,10 +13,13 @@ import { toast } from '../Toast';
 
 const RES_NAME = { wood: 'gỗ', stone: 'đá' } as const;
 
-/** Mỗi nền văn minh một nhóm lính. Ghi chú nêu tướng dẫn quân và tài nguyên nâng cấp. */
-const GROUPS = CIV_ORDER.map((civ) => {
+/**
+ * Mỗi nền văn minh một nhóm lính. Ghi chú nêu tướng dẫn quân và tài nguyên nâng cấp.
+ * Tính lúc mở bảng (sau khi đăng nhập) để không nêu tướng độc quyền của người khác.
+ */
+const civGroups = () => CIV_ORDER.map((civ) => {
   const c = CIVS[civ];
-  const leaders = heroesOfCiv(civ).map((id) => HEROES[id].name).join(', ');
+  const leaders = heroesFor(civ).map((id) => HEROES[id].name).join(', ');
   return {
     civ,
     color: c.color,
@@ -109,7 +113,7 @@ export function openArmy(): void {
       }),
     );
     // Tài khoản đã chọn nền văn minh thì chỉ thấy lính của phe mình.
-    const groups = GROUPS.filter((g) => !ctx.data.civ || g.civ === ctx.data.civ).map((g) =>
+    const groups = civGroups().filter((g) => !ctx.data.civ || g.civ === ctx.data.civ).map((g) =>
       h(
         'section.army-group',
         { 'data-civ': g.civ, style: `--civ:${g.color}` },

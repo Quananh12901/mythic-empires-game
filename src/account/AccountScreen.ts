@@ -4,9 +4,9 @@
  */
 import { civTroops } from '../config/army';
 import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
-import { HEROES, heroesOfCiv } from '../config/heroes';
+import { HEROES } from '../config/heroes';
 import type { SaveData } from '../core/types';
-import { sessionStore, type StoredSession } from '../systems/SaveManager';
+import { heroesFor, sessionStore, type StoredSession } from '../systems/SaveManager';
 import { troopIcon } from '../ui/army/SummonMenu';
 import { button } from '../ui/common';
 import { h } from '../ui/dom';
@@ -170,7 +170,8 @@ export function pickCiv(username: string, deviceSave: SaveData | null): Promise<
 
     for (const id of CIV_ORDER) {
       const c = CIVS[id];
-      const lead = HEROES[heroesOfCiv(id)[0]];
+      // Tướng dẫn đầu mà tài khoản này được dùng (Long Tộc của người khác là Vân Long, không phải Kael).
+      const lead = HEROES[heroesFor(id)[0]];
       const card = h(
         'button.civ-card',
         { type: 'button', style: `--civ:${c.color}`, 'aria-pressed': 'false' },

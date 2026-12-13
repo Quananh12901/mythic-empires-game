@@ -2,6 +2,7 @@ import { TROOP_IDS, TROOP_MAX_LEVEL } from '../config/army';
 import { BUILDINGS, LEGACY_TYPE_ORDER } from '../config/buildings';
 import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
 import { CIVS, type CivId } from '../config/civilizations';
+import { heroUsable } from '../config/exclusive';
 import { HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
 import { STARTING_RESOURCES } from '../config/resources';
 import { buildTerritoryMap, type FactionId } from '../config/territory';
@@ -65,9 +66,9 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
   };
 }
 
-/** Tướng của nền văn minh, hoặc mọi tướng khi chưa chọn nền văn minh. */
-function heroesFor(civ: CivId | null): HeroId[] {
-  return civ ? heroesOfCiv(civ) : (Object.keys(HEROES) as HeroId[]);
+/** Tướng của nền văn minh (hoặc mọi tướng khi chưa chọn) mà người đang chơi được dùng. Tướng độc quyền xem `config/exclusive.ts`. */
+export function heroesFor(civ: CivId | null): HeroId[] {
+  return (civ ? heroesOfCiv(civ) : (Object.keys(HEROES) as HeroId[])).filter(heroUsable);
 }
 
 /**
@@ -91,7 +92,7 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null): HeroesSa
   if (o.roster && typeof o.roster === 'object') {
     for (const [id, p] of Object.entries(o.roster)) {
       const def = HEROES[id as keyof typeof HEROES];
-      if (!def || !p || typeof p !== 'object' || (civ && def.civ !== civ)) continue;
+      if (!def || !p || typeof p !== 'object' || (civ && def.civ !== civ) || !heroUsable(id)) continue;
       out.roster[id] = {
         level: Math.min(def.maxLevel, Math.max(1, int((p as { level?: unknown }).level, 1))),
         xp: Math.max(0, int((p as { xp?: unknown }).xp, 0)),

@@ -14,6 +14,7 @@ import { pickCiv, showFatal, signIn } from './account/AccountScreen';
 import { CloudSync } from './account/CloudSync';
 import { setAccount } from './account/session';
 import { DEV_SAVE_KEY, SAVE_KEY } from './config/constants';
+import { setHeroViewer } from './config/exclusive';
 import { bus } from './core/EventBus';
 import { GameContext, setGame } from './core/GameContext';
 import type { TerritoryEvent } from './systems/TerritoryManager';
@@ -60,6 +61,8 @@ interface OpenedSave {
  */
 async function openAccountSave(): Promise<OpenedSave> {
   const session = await signIn();
+  // Đặt trước khi đọc bản lưu: tướng độc quyền của tài khoản khác bị gỡ ngay khi nạp.
+  setHeroViewer(session.username);
   const saves = new SaveManager(undefined, { key: accountSaveKey(session.username), migrateLegacy: false });
   let remote: RemoteSave = { save: null, updatedAt: 0 };
   if (!session.offline) {
@@ -96,6 +99,8 @@ async function openAccountSave(): Promise<OpenedSave> {
 
 async function openSave(): Promise<OpenedSave> {
   if (!NEED_ACCOUNT) {
+    // ?dev không đăng nhập: bản lưu chỉ nằm trên máy, không gửi lên máy chủ, nên xem được mọi tướng.
+    setHeroViewer('all');
     const saves = new SaveManager(undefined, { key: DEV_SAVE_KEY, seedFrom: SAVE_KEY, migrateLegacy: false });
     return { saves, loaded: saves.load() };
   }

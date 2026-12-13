@@ -124,6 +124,16 @@ npx netlify-cli deploy --prod
 
 Chạy trong thư mục `Mythic-Empires/`. Lệnh tự build theo `netlify.toml` và đăng cả hàm `/api`.
 
+
+### Tướng độc quyền
+
+Kael chỉ thuộc tài khoản `Quananh12901`. Danh sách nằm ở `src/config/exclusive.ts` (`HERO_OWNERS`, tên viết thường).
+
+- **Máy chủ** (`server/accounts.ts`) là chỗ chặn thật. Bản lưu của tài khoản khác bị gỡ Kael cả khi gửi lên (`PUT /save`) lẫn khi tải về (`GET /save`). Vì vậy sửa bản lưu trong trình duyệt cũng không giữ được Kael.
+- **Trò chơi** chỉ lọc để giao diện khớp với máy chủ. `setHeroViewer(tên)` được gọi ngay sau khi đăng nhập. Người chơi Long Tộc khác bắt đầu với Vân Long dẫn đầu.
+- `?dev` không đăng nhập vẫn xem đủ tướng, vì bản lưu đó chỉ nằm trên máy.
+- Luật phía máy chủ chỉ có hiệu lực sau khi đăng lại trang lên Netlify.
+
 ## Chế độ nhà phát triển
 
 Mở http://localhost:5173/?dev. Chế độ này không cần đăng nhập và có đủ tướng của mọi phe. Một thanh cam ghi Chế độ nhà phát triển hiện ở phía trên màn hình máy tính, hoặc ở góc dưới bên phải trên điện thoại. Bấm vào thanh để mở bảng công cụ.

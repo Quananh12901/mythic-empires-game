@@ -125,6 +125,48 @@
    ],
    "answer": 2,
    "explain": "Tiền rút ra làm dự trữ ngân hàng giảm, ngân hàng cho vay ít đi, số nhân tiền giảm, nên tổng cung tiền giảm."
+  },
+  {
+   "src": "5.1 Biến động kinh tế",
+   "level": 2,
+   "id": "vmx5q1",
+   "q": "Trong suy thoái, thành phần chi tiêu nào thường giảm mạnh nhất so với tỷ trọng của nó trong GDP?",
+   "options": [
+    "Tiêu dùng",
+    "Đầu tư",
+    "Mua sắm của chính phủ",
+    "Chi chuyển nhượng"
+   ],
+   "answer": 1,
+   "explain": "Đầu tư chỉ chiếm khoảng một phần bảy GDP nhưng chiếm khoảng hai phần ba mức sụt giảm của GDP trong suy thoái."
+  },
+  {
+   "src": "5.1 Biến động kinh tế",
+   "level": 2,
+   "id": "vmx5q2",
+   "q": "Câu nào mô tả đúng biến động kinh tế ngắn hạn?",
+   "options": [
+    "Suy thoái xảy ra đều đặn, cách nhau đúng 5 năm",
+    "Biến động bất thường và gần như không dự báo chính xác được",
+    "Khi GDP thực giảm thì thất nghiệp cũng giảm",
+    "Các đại lượng vĩ mô biến động ngược chiều nhau"
+   ],
+   "answer": 1,
+   "explain": "Chu kỳ kinh tế không đều đặn. Các đại lượng vĩ mô cùng biến động, và sản lượng giảm thì thất nghiệp tăng."
+  },
+  {
+   "src": "5.1 Tính trung lập của tiền",
+   "level": 2,
+   "id": "vmx5q3",
+   "q": "Theo phần lớn nhà kinh tế, tính trung lập của tiền đúng trong khoảng thời gian nào?",
+   "options": [
+    "Cả ngắn hạn và dài hạn",
+    "Chỉ trong ngắn hạn",
+    "Chỉ trong dài hạn",
+    "Không bao giờ đúng"
+   ],
+   "answer": 2,
+   "explain": "Trong dài hạn tiền chỉ ảnh hưởng tới biến danh nghĩa. Trong ngắn hạn biến thực và biến danh nghĩa gắn bó, nên tiền có thể ảnh hưởng tới sản lượng."
   }
  ]
 }

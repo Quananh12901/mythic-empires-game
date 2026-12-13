@@ -539,7 +539,69 @@
    "id": 5,
    "key": "vm5",
    "title": "Tổng cầu và tổng cung (AD–AS)",
-   "lessons": []
+   "lessons": [
+    {
+     "id": "vm5.1",
+     "title": "Ba sự thật về biến động kinh tế và cách nhìn ngắn hạn",
+     "file": "vimo/ch5/vm5.1.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [],
+     "extraChecks": [
+      "vmx5q1",
+      "vmx5q2",
+      "vmx5q3"
+     ]
+    },
+    {
+     "id": "vm5.2",
+     "title": "Đường tổng cầu: vì sao dốc xuống và vì sao dịch chuyển",
+     "file": "vimo/ch5/vm5.2.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm5q1",
+      "vm5q2",
+      "vm5q3",
+      "vm5q10",
+      "vm5tf1",
+      "vm5tf5"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm5.3",
+     "title": "Đường tổng cung dài hạn và ngắn hạn",
+     "file": "vimo/ch5/vm5.3.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm5q4",
+      "vm5q5",
+      "vm5q9",
+      "vm5tf2",
+      "vm5tf6",
+      "vm5tf7"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm5.4",
+     "title": "Hai nguyên nhân của biến động kinh tế: cú sốc tổng cầu và cú sốc tổng cung",
+     "file": "vimo/ch5/vm5.4.md",
+     "minutes": 7,
+     "srcs": [],
+     "ids": [
+      "vm5q6",
+      "vm5q7",
+      "vm5q8",
+      "vm5tf3",
+      "vm5tf4",
+      "vm5tf8"
+     ],
+     "extraChecks": []
+    }
+   ]
   },
   {
    "id": 6,

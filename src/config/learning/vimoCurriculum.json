@@ -270,7 +270,8 @@
       "vm2lms99",
       "vm2lms102",
       "vm2lms104",
-      "vm2tf5"
+      "vm2tf5",
+      "vm3lms32"
      ],
      "extraChecks": []
     },
@@ -306,7 +307,18 @@
       "vm2lms100",
       "vm2tf6",
       "vm2tf9",
-      "vm2tf10"
+      "vm2tf10",
+      "vm3lms4",
+      "vm3lms6",
+      "vm3lms14",
+      "vm3lms20",
+      "vm3lms26",
+      "vm3lms33",
+      "vm3lms53",
+      "vm3lms58",
+      "vm3lms61",
+      "vm3lms65",
+      "vm3lms70"
      ],
      "extraChecks": []
     },
@@ -321,7 +333,10 @@
       "vm2q14",
       "vm2lms28",
       "vm2lms58",
-      "vm2tf11"
+      "vm2tf11",
+      "vm3lms18",
+      "vm3lms43",
+      "vm3lms59"
      ],
      "extraChecks": [
       "vmx2q1",
@@ -336,7 +351,126 @@
    "id": 3,
    "key": "vm3",
    "title": "Sản xuất và tăng trưởng",
-   "lessons": []
+   "lessons": [
+    {
+     "id": "vm3.1",
+     "title": "Tăng trưởng kinh tế trên thế giới và vai trò của năng suất",
+     "file": "vimo/ch3/vm3.1.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm3q1",
+      "vm3q2",
+      "vm3lms1",
+      "vm3lms2",
+      "vm3lms7",
+      "vm3lms10",
+      "vm3lms21",
+      "vm3lms22",
+      "vm3lms24",
+      "vm3lms31",
+      "vm3lms34",
+      "vm3lms36",
+      "vm3lms37",
+      "vm3lms38",
+      "vm3lms42",
+      "vm3lms44",
+      "vm3lms45",
+      "vm3lms46",
+      "vm3lms47",
+      "vm3lms49",
+      "vm3lms54",
+      "vm3lms56",
+      "vm3lms57",
+      "vm3lms60",
+      "vm3lms67",
+      "vm3lms68",
+      "vm3lms69",
+      "vm3tf7"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm3.2",
+     "title": "Bốn yếu tố quyết định năng suất và hàm sản xuất",
+     "file": "vimo/ch3/vm3.2.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "vm3q3",
+      "vm3q7",
+      "vm3q8",
+      "vm3lms8",
+      "vm3lms12",
+      "vm3lms13",
+      "vm3lms15",
+      "vm3lms16",
+      "vm3lms17",
+      "vm3lms19",
+      "vm3lms25",
+      "vm3lms39",
+      "vm3lms52",
+      "vm3lms62",
+      "vm3lms71",
+      "vm3lms75",
+      "vm3tf1",
+      "vm3tf2",
+      "vm3tf4"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm3.3",
+     "title": "Tiết kiệm và đầu tư, lợi suất giảm dần, hiệu ứng đuổi kịp và vốn nước ngoài",
+     "file": "vimo/ch3/vm3.3.md",
+     "minutes": 8,
+     "srcs": [],
+     "ids": [
+      "vm3q4",
+      "vm3q5",
+      "vm3q6",
+      "vm3lms5",
+      "vm3lms9",
+      "vm3lms27",
+      "vm3lms28",
+      "vm3lms29",
+      "vm3lms30",
+      "vm3lms35",
+      "vm3lms40",
+      "vm3lms50",
+      "vm3lms55",
+      "vm3lms72",
+      "vm3lms73",
+      "vm3tf3",
+      "vm3tf8"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "vm3.4",
+     "title": "Giáo dục, sức khỏe, thể chế, thương mại, nghiên cứu và dân số",
+     "file": "vimo/ch3/vm3.4.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "vm3q9",
+      "vm3q10",
+      "vm3lms3",
+      "vm3lms11",
+      "vm3lms23",
+      "vm3lms41",
+      "vm3lms48",
+      "vm3lms51",
+      "vm3lms63",
+      "vm3lms64",
+      "vm3lms66",
+      "vm3lms74",
+      "vm3tf5",
+      "vm3tf6"
+     ],
+     "extraChecks": []
+    }
+   ]
   },
   {
    "id": 4,

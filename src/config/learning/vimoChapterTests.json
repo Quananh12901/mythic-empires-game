@@ -429,6 +429,221 @@
      "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 7% − 4% = 3%, chính là mức tăng sức mua."
     }
    ]
+  },
+  {
+   "chapter": 3,
+   "questions": [
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q1",
+     "q": "Theo Mankiw, điều gì giải thích phần lớn sự khác biệt về mức sống giữa các quốc gia?",
+     "options": [
+      "Diện tích lãnh thổ",
+      "Năng suất lao động",
+      "Lượng tiền ngân hàng trung ương in ra",
+      "Số dân"
+     ],
+     "answer": 1,
+     "explain": "Mức sống phụ thuộc vào khả năng sản xuất hàng hóa dịch vụ, tức năng suất: sản lượng trên mỗi giờ lao động."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q2",
+     "q": "GDP thực bình quân đầu người của một nước tăng 3,5% mỗi năm. Theo quy tắc 70, nó gấp đôi sau khoảng:",
+     "options": [
+      "10 năm",
+      "20 năm",
+      "35 năm",
+      "70 năm"
+     ],
+     "answer": 1,
+     "explain": "Quy tắc 70: thời gian gấp đôi ≈ 70 ÷ 3,5 = 20 năm."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q3",
+     "q": "Một xưởng có 4 thợ, mỗi người làm 8 giờ một ngày, cả xưởng làm được 96 sản phẩm mỗi ngày. Năng suất là:",
+     "options": [
+      "24 sản phẩm mỗi giờ",
+      "12 sản phẩm mỗi giờ",
+      "3 sản phẩm mỗi giờ",
+      "8 sản phẩm mỗi giờ"
+     ],
+     "answer": 2,
+     "explain": "Tổng số giờ lao động = 4 × 8 = 32 giờ. Năng suất = 96 ÷ 32 = 3 sản phẩm mỗi giờ."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q4",
+     "q": "Chứng chỉ tiếng Anh và kỹ năng kế toán mà một nhân viên tích lũy được là ví dụ của:",
+     "options": [
+      "Vốn vật chất",
+      "Vốn nhân lực",
+      "Tài nguyên thiên nhiên",
+      "Tri thức công nghệ"
+     ],
+     "answer": 1,
+     "explain": "Vốn nhân lực là kiến thức và kỹ năng người lao động có được qua giáo dục, đào tạo và kinh nghiệm."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q5",
+     "q": "Điểm giống nhau giữa vốn vật chất và vốn nhân lực là:",
+     "options": [
+      "Đều do thiên nhiên cung cấp",
+      "Đều là yếu tố sản xuất được sản xuất ra và cần đầu tư",
+      "Đều không bao giờ hao mòn",
+      "Đều là hàng hóa công cộng"
+     ],
+     "answer": 1,
+     "explain": "Cả máy móc lẫn kỹ năng đều phải được tạo ra bằng nguồn lực, tức phải đầu tư, và đều làm tăng khả năng sản xuất."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q6",
+     "q": "Câu nào đúng về tài nguyên thiên nhiên?",
+     "options": [
+      "Rừng là tài nguyên không tái tạo được",
+      "Một nước phải giàu tài nguyên mới có thể giàu",
+      "Dầu mỏ là tài nguyên không tái tạo được",
+      "Giá tài nguyên đã điều chỉnh lạm phát tăng mạnh liên tục"
+     ],
+     "answer": 2,
+     "explain": "Dầu mỏ hình thành rất chậm nên không tái tạo được. Rừng tái tạo được, Nhật Bản giàu dù ít tài nguyên, và giá thực của tài nguyên phần lớn ổn định hoặc giảm."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q7",
+     "q": "Hàm sản xuất có lợi suất không đổi theo quy mô. Nếu mọi đầu vào tăng 50% thì:",
+     "options": [
+      "Sản lượng tăng 50% và năng suất không đổi",
+      "Sản lượng tăng 100%",
+      "Sản lượng không đổi",
+      "Năng suất tăng 50%"
+     ],
+     "answer": 0,
+     "explain": "Lợi suất không đổi theo quy mô: đầu vào tăng bao nhiêu phần trăm thì sản lượng tăng bấy nhiêu. Mỗi lao động có lượng đầu vào như cũ nên năng suất không đổi."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q8",
+     "q": "Vì sao tăng trưởng nhờ tích lũy vốn không phải là bữa trưa miễn phí?",
+     "options": [
+      "Vì phải trả lãi cho ngân hàng trung ương",
+      "Vì phải hy sinh tiêu dùng hiện tại để tiết kiệm và đầu tư",
+      "Vì vốn luôn phải nhập khẩu",
+      "Vì chính phủ đánh thuế vào máy móc"
+     ],
+     "answer": 1,
+     "explain": "Muốn làm ra nhiều hàng tư bản hơn, xã hội phải dành bớt nguồn lực sản xuất hàng tiêu dùng: đây là đánh đổi giữa hiện tại và tương lai."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q9",
+     "q": "Một nước tăng mạnh tỷ lệ tiết kiệm. Theo lý thuyết lợi suất giảm dần, trong dài hạn:",
+     "options": [
+      "Tốc độ tăng trưởng cao hơn mãi mãi",
+      "Mức năng suất cao hơn nhưng tốc độ tăng trưởng chỉ cao hơn tạm thời",
+      "Năng suất không thay đổi",
+      "Tốc độ tăng trưởng giảm ngay lập tức"
+     ],
+     "answer": 1,
+     "explain": "Vốn tăng làm năng suất cao hơn, nhưng mỗi đơn vị vốn thêm đem lại ít sản lượng hơn, nên tốc độ tăng trưởng dần trở lại như cũ."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q10",
+     "q": "Hiệu ứng đuổi kịp cho rằng, với cùng tỷ lệ đầu tư:",
+     "options": [
+      "Nước giàu tăng trưởng nhanh hơn nước nghèo",
+      "Nước nghèo dễ tăng trưởng nhanh hơn nước giàu",
+      "Mọi nước tăng trưởng như nhau",
+      "Nước đông dân luôn tăng trưởng nhanh nhất"
+     ],
+     "answer": 1,
+     "explain": "Ở nước nghèo công nhân có ít vốn, nên thêm một ít vốn làm năng suất tăng mạnh hơn so với ở nước giàu."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q11",
+     "q": "Một quỹ đầu tư Singapore mua 5% cổ phần của một công ty Việt Nam niêm yết, không tham gia điều hành. Đây là:",
+     "options": [
+      "Đầu tư trực tiếp nước ngoài",
+      "Đầu tư gián tiếp nước ngoài",
+      "Viện trợ phát triển",
+      "Xuất khẩu"
+     ],
+     "answer": 1,
+     "explain": "Góp vốn qua mua cổ phiếu mà không sở hữu và vận hành doanh nghiệp là đầu tư gián tiếp. FDI là khi nhà đầu tư nước ngoài sở hữu và điều hành cơ sở sản xuất."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q12",
+     "q": "Vì sao chính phủ thường trợ cấp cho giáo dục?",
+     "options": [
+      "Vì giáo dục không có chi phí cơ hội",
+      "Vì giáo dục tạo ngoại tác tích cực: ý tưởng của người có học trở thành kiến thức chung",
+      "Vì giáo dục làm giảm tiết kiệm",
+      "Vì giáo dục làm dân số tăng nhanh"
+     ],
+     "answer": 1,
+     "explain": "Người có học có thể tạo ra ý tưởng mới mà cả xã hội dùng được, một ngoại tác tích cực. Thị trường tự do sẽ đầu tư quá ít vào giáo dục nếu không có hỗ trợ."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q13",
+     "q": "Ở một nước, tòa án yếu, hợp đồng khó thực thi và đảo chính xảy ra thường xuyên. Điều gì nhiều khả năng xảy ra?",
+     "options": [
+      "Đầu tư tăng mạnh vì tài sản rẻ",
+      "Đầu tư thấp và mức sống thấp vì quyền sở hữu không được bảo đảm",
+      "Năng suất tăng nhanh nhờ hiệu ứng đuổi kịp",
+      "Không ảnh hưởng tới tăng trưởng"
+     ],
+     "answer": 1,
+     "explain": "Khi quyền sở hữu và ổn định chính trị không được bảo đảm, người dân và nhà đầu tư nước ngoài ngần ngại bỏ vốn, nên mức sống thấp."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q14",
+     "q": "Một nước đánh thuế nhập khẩu rất cao để bảo vệ ngành ô tô non trẻ trong nước. Đây là:",
+     "options": [
+      "Chính sách hướng ngoại, thường giúp tăng trưởng tốt hơn",
+      "Chính sách hướng nội, mà hầu hết nhà kinh tế cho là kém hiệu quả cho tăng trưởng",
+      "Đầu tư trực tiếp nước ngoài",
+      "Chính sách khuyến khích R&D"
+     ],
+     "answer": 1,
+     "explain": "Hạn chế thương mại để bảo vệ ngành trong nước là chính sách hướng nội. Hầu hết nhà kinh tế cho rằng hội nhập thương mại giúp tăng trưởng tốt hơn."
+    },
+    {
+     "src": "Kiểm tra chương",
+     "level": 2,
+     "id": "vmt3q15",
+     "q": "Dân số tăng nhanh có thể làm giảm năng suất vì:",
+     "options": [
+      "Thúc đẩy tiến bộ công nghệ",
+      "Pha loãng vốn vật chất và vốn nhân lực trên mỗi lao động",
+      "Làm tăng tỷ lệ tiết kiệm",
+      "Làm giảm giá tài nguyên"
+     ],
+     "answer": 1,
+     "explain": "Vốn phải chia cho nhiều người hơn, mỗi lao động có ít máy móc và ít nguồn lực giáo dục hơn. Tuy vậy dân số đông cũng có thể thúc đẩy phát minh, nên tác động tổng thể không chắc chắn."
+    }
+   ]
   }
  ]
 }

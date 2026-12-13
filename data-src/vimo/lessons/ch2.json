@@ -1,75 +1,417 @@
 {
  "lessons": [
-  { "id": "vm2.1", "title": "GDP là gì: thu nhập bằng chi tiêu và định nghĩa từng chữ",
-    "ids": ["vm2q1", "vm2q5", "vm2q6", "vm2lms1", "vm2lms5", "vm2lms9", "vm2lms12", "vm2lms16", "vm2lms18", "vm2lms20", "vm2lms23", "vm2lms24", "vm2lms27", "vm2lms30", "vm2lms33", "vm2lms38", "vm2lms40", "vm2lms43", "vm2lms45", "vm2lms46", "vm2lms54", "vm2lms56", "vm2lms59", "vm2lms65", "vm2lms67", "vm2lms70", "vm2lms72", "vm2lms73", "vm2lms74", "vm2lms75", "vm2lms77", "vm2lms80", "vm2lms88", "vm2lms94", "vm2lms95", "vm2lms97", "vm2lms101", "vm2lms103", "vm2tf4", "vm2tf7", "vm2tf8"] },
-  { "id": "vm2.2", "title": "Các thành phần của GDP: C, I, G, NX và các thước đo thu nhập khác",
-    "ids": ["vm2q2", "vm2q3", "vm2q4", "vm2q7", "vm2q10", "vm2lms4", "vm2lms7", "vm2lms8", "vm2lms19", "vm2lms21", "vm2lms31", "vm2lms41", "vm2lms47", "vm2lms48", "vm2lms50", "vm2lms52", "vm2lms55", "vm2lms57", "vm2lms61", "vm2lms62", "vm2lms63", "vm2lms64", "vm2lms66", "vm2lms71", "vm2lms82", "vm2lms84", "vm2lms96", "vm2tf1", "vm2tf2", "vm2tf3"] },
-  { "id": "vm2.3", "title": "GDP thực, GDP danh nghĩa và chỉ số giảm phát; GDP có đo được phúc lợi?",
-    "ids": ["vm2q8", "vm2q9", "vm2q17", "vm2lms3", "vm2lms10", "vm2lms15", "vm2lms17", "vm2lms22", "vm2lms25", "vm2lms26", "vm2lms29", "vm2lms36", "vm2lms42", "vm2lms49", "vm2lms53", "vm2lms68", "vm2lms69", "vm2lms76", "vm2lms78", "vm2lms81", "vm2lms83", "vm2lms85", "vm2lms86", "vm2lms87", "vm2lms93", "vm2lms98", "vm2lms99", "vm2lms102", "vm2lms104", "vm2tf5"] },
-  { "id": "vm2.4", "title": "Chỉ số giá tiêu dùng (CPI): cách tính, sai lệch và so sánh với chỉ số giảm phát",
-    "ids": ["vm2q11", "vm2q12", "vm2q15", "vm2q16", "vm2lms2", "vm2lms6", "vm2lms11", "vm2lms13", "vm2lms14", "vm2lms32", "vm2lms34", "vm2lms35", "vm2lms37", "vm2lms39", "vm2lms44", "vm2lms51", "vm2lms60", "vm2lms79", "vm2lms89", "vm2lms90", "vm2lms91", "vm2lms92", "vm2lms100", "vm2tf6", "vm2tf9", "vm2tf10"] },
-  { "id": "vm2.5", "title": "Điều chỉnh theo lạm phát: quy đổi tiền giữa các năm, chỉ số hóa và lãi suất thực",
-    "ids": ["vm2q13", "vm2q14", "vm2lms28", "vm2lms58", "vm2tf11"],
-    "extra": [
-     { "id": "vmx2q1", "src": "2.5 Chỉ số hóa", "q": "Hợp đồng lao động có điều khoản tự động tăng lương theo CPI. Đây là ví dụ của:",
-       "options": ["Chỉ số hóa", "Thiên vị thay thế", "Chi chuyển nhượng", "Giảm phát"], "answer": 0,
-       "explain": "Một khoản tiền được tự động điều chỉnh theo lạm phát bằng luật hay hợp đồng gọi là chỉ số hóa, ví dụ điều khoản COLA trong hợp đồng lao động." },
-     { "id": "vmx2q2", "src": "2.5 Lãi suất thực", "q": "Lạm phát thực tế cao hơn nhiều so với mức mọi người dự kiến khi ký hợp đồng vay. Ai được lợi?",
-       "options": ["Người cho vay", "Người đi vay", "Người gửi tiết kiệm", "Không ai được lợi"], "answer": 1,
-       "explain": "Lạm phát cao bất ngờ làm lãi suất thực thấp đi. Người đi vay trả lại những đồng tiền đã mất giá nên được lợi, người cho vay bị thiệt." },
-     { "id": "vmx2q3", "src": "2.5 Quy đổi tiền", "q": "Một khóa học giá 2 triệu đồng năm 2015 khi CPI là 80. Năm nay CPI là 120. Theo giá năm nay khóa học tương đương:",
-       "options": ["1,33 triệu đồng", "2 triệu đồng", "3 triệu đồng", "2,4 triệu đồng"], "answer": 2,
-       "explain": "Số tiền theo giá hôm nay = 2 triệu × 120 ÷ 80 = 3 triệu đồng." },
-     { "id": "vmx2q4", "src": "2.5 Lãi suất thực", "q": "Lãi suất danh nghĩa 4% trong khi nền kinh tế giảm phát 2%. Lãi suất thực xấp xỉ:",
-       "options": ["2%", "4%", "6%", "−2%"], "answer": 2,
-       "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 4% − (−2%) = 6%. Giảm phát làm sức mua của tiền gửi tăng nhiều hơn lãi suất." }
-    ] }
+  {
+   "id": "vm2.1",
+   "title": "GDP là gì: thu nhập bằng chi tiêu và định nghĩa từng chữ",
+   "ids": [
+    "vm2q1",
+    "vm2q5",
+    "vm2q6",
+    "vm2lms1",
+    "vm2lms5",
+    "vm2lms9",
+    "vm2lms12",
+    "vm2lms16",
+    "vm2lms18",
+    "vm2lms20",
+    "vm2lms23",
+    "vm2lms24",
+    "vm2lms27",
+    "vm2lms30",
+    "vm2lms33",
+    "vm2lms38",
+    "vm2lms40",
+    "vm2lms43",
+    "vm2lms45",
+    "vm2lms46",
+    "vm2lms54",
+    "vm2lms56",
+    "vm2lms59",
+    "vm2lms65",
+    "vm2lms67",
+    "vm2lms70",
+    "vm2lms72",
+    "vm2lms73",
+    "vm2lms74",
+    "vm2lms75",
+    "vm2lms77",
+    "vm2lms80",
+    "vm2lms88",
+    "vm2lms94",
+    "vm2lms95",
+    "vm2lms97",
+    "vm2lms101",
+    "vm2lms103",
+    "vm2tf4",
+    "vm2tf7",
+    "vm2tf8"
+   ]
+  },
+  {
+   "id": "vm2.2",
+   "title": "Các thành phần của GDP: C, I, G, NX và các thước đo thu nhập khác",
+   "ids": [
+    "vm2q2",
+    "vm2q3",
+    "vm2q4",
+    "vm2q7",
+    "vm2q10",
+    "vm2lms4",
+    "vm2lms7",
+    "vm2lms8",
+    "vm2lms19",
+    "vm2lms21",
+    "vm2lms31",
+    "vm2lms41",
+    "vm2lms47",
+    "vm2lms48",
+    "vm2lms50",
+    "vm2lms52",
+    "vm2lms55",
+    "vm2lms57",
+    "vm2lms61",
+    "vm2lms62",
+    "vm2lms63",
+    "vm2lms64",
+    "vm2lms66",
+    "vm2lms71",
+    "vm2lms82",
+    "vm2lms84",
+    "vm2lms96",
+    "vm2tf1",
+    "vm2tf2",
+    "vm2tf3"
+   ]
+  },
+  {
+   "id": "vm2.3",
+   "title": "GDP thực, GDP danh nghĩa và chỉ số giảm phát; GDP có đo được phúc lợi?",
+   "ids": [
+    "vm2q8",
+    "vm2q9",
+    "vm2q17",
+    "vm2lms3",
+    "vm2lms10",
+    "vm2lms15",
+    "vm2lms17",
+    "vm2lms22",
+    "vm2lms25",
+    "vm2lms26",
+    "vm2lms29",
+    "vm2lms36",
+    "vm2lms42",
+    "vm2lms49",
+    "vm2lms53",
+    "vm2lms68",
+    "vm2lms69",
+    "vm2lms76",
+    "vm2lms78",
+    "vm2lms81",
+    "vm2lms83",
+    "vm2lms85",
+    "vm2lms86",
+    "vm2lms87",
+    "vm2lms93",
+    "vm2lms98",
+    "vm2lms99",
+    "vm2lms102",
+    "vm2lms104",
+    "vm2tf5",
+    "vm3lms32"
+   ]
+  },
+  {
+   "id": "vm2.4",
+   "title": "Chỉ số giá tiêu dùng (CPI): cách tính, sai lệch và so sánh với chỉ số giảm phát",
+   "ids": [
+    "vm2q11",
+    "vm2q12",
+    "vm2q15",
+    "vm2q16",
+    "vm2lms2",
+    "vm2lms6",
+    "vm2lms11",
+    "vm2lms13",
+    "vm2lms14",
+    "vm2lms32",
+    "vm2lms34",
+    "vm2lms35",
+    "vm2lms37",
+    "vm2lms39",
+    "vm2lms44",
+    "vm2lms51",
+    "vm2lms60",
+    "vm2lms79",
+    "vm2lms89",
+    "vm2lms90",
+    "vm2lms91",
+    "vm2lms92",
+    "vm2lms100",
+    "vm2tf6",
+    "vm2tf9",
+    "vm2tf10",
+    "vm3lms4",
+    "vm3lms6",
+    "vm3lms14",
+    "vm3lms20",
+    "vm3lms26",
+    "vm3lms33",
+    "vm3lms53",
+    "vm3lms58",
+    "vm3lms61",
+    "vm3lms65",
+    "vm3lms70"
+   ]
+  },
+  {
+   "id": "vm2.5",
+   "title": "Điều chỉnh theo lạm phát: quy đổi tiền giữa các năm, chỉ số hóa và lãi suất thực",
+   "ids": [
+    "vm2q13",
+    "vm2q14",
+    "vm2lms28",
+    "vm2lms58",
+    "vm2tf11",
+    "vm3lms18",
+    "vm3lms43",
+    "vm3lms59"
+   ],
+   "extra": [
+    {
+     "id": "vmx2q1",
+     "src": "2.5 Chỉ số hóa",
+     "q": "Hợp đồng lao động có điều khoản tự động tăng lương theo CPI. Đây là ví dụ của:",
+     "options": [
+      "Chỉ số hóa",
+      "Thiên vị thay thế",
+      "Chi chuyển nhượng",
+      "Giảm phát"
+     ],
+     "answer": 0,
+     "explain": "Một khoản tiền được tự động điều chỉnh theo lạm phát bằng luật hay hợp đồng gọi là chỉ số hóa, ví dụ điều khoản COLA trong hợp đồng lao động."
+    },
+    {
+     "id": "vmx2q2",
+     "src": "2.5 Lãi suất thực",
+     "q": "Lạm phát thực tế cao hơn nhiều so với mức mọi người dự kiến khi ký hợp đồng vay. Ai được lợi?",
+     "options": [
+      "Người cho vay",
+      "Người đi vay",
+      "Người gửi tiết kiệm",
+      "Không ai được lợi"
+     ],
+     "answer": 1,
+     "explain": "Lạm phát cao bất ngờ làm lãi suất thực thấp đi. Người đi vay trả lại những đồng tiền đã mất giá nên được lợi, người cho vay bị thiệt."
+    },
+    {
+     "id": "vmx2q3",
+     "src": "2.5 Quy đổi tiền",
+     "q": "Một khóa học giá 2 triệu đồng năm 2015 khi CPI là 80. Năm nay CPI là 120. Theo giá năm nay khóa học tương đương:",
+     "options": [
+      "1,33 triệu đồng",
+      "2 triệu đồng",
+      "3 triệu đồng",
+      "2,4 triệu đồng"
+     ],
+     "answer": 2,
+     "explain": "Số tiền theo giá hôm nay = 2 triệu × 120 ÷ 80 = 3 triệu đồng."
+    },
+    {
+     "id": "vmx2q4",
+     "src": "2.5 Lãi suất thực",
+     "q": "Lãi suất danh nghĩa 4% trong khi nền kinh tế giảm phát 2%. Lãi suất thực xấp xỉ:",
+     "options": [
+      "2%",
+      "4%",
+      "6%",
+      "−2%"
+     ],
+     "answer": 2,
+     "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 4% − (−2%) = 6%. Giảm phát làm sức mua của tiền gửi tăng nhiều hơn lãi suất."
+    }
+   ]
+  }
  ],
  "tests": [
-  { "id": "vmt2q1", "q": "Vì sao với toàn bộ nền kinh tế, tổng thu nhập luôn bằng tổng chi tiêu?",
-    "options": ["Vì chính phủ điều chỉnh cho hai số bằng nhau", "Vì mỗi giao dịch có một người mua và một người bán", "Vì hộ gia đình tiêu hết thu nhập", "Vì không có thương mại quốc tế"], "answer": 1,
-    "explain": "Mỗi đồng người mua chi ra là một đồng thu nhập của người bán, nên cộng cả nền kinh tế, chi tiêu luôn bằng thu nhập." },
-  { "id": "vmt2q2", "q": "Khoản nào được tính vào GDP Việt Nam năm nay?",
-    "options": ["Bạn mua lại chiếc xe máy cũ của hàng xóm", "Bạn mua 100 cổ phiếu của một ngân hàng", "Một quán phở làm và bán bát phở cho khách", "Mẹ bạn tự nấu cơm cho cả nhà"], "answer": 2,
-    "explain": "Bát phở là dịch vụ cuối cùng mới sản xuất, bán trên thị trường. Xe cũ đã tính năm trước, cổ phiếu là tài sản tài chính, nấu cơm ở nhà không qua thị trường." },
-  { "id": "vmt2q3", "q": "Nhà máy làm 500 thùng sữa năm nay nhưng chỉ bán 400 thùng, 100 thùng còn lại vào kho. GDP năm nay tính:",
-    "options": ["Chỉ 400 thùng đã bán", "Cả 500 thùng, trong đó 100 thùng là đầu tư tồn kho", "Chỉ 100 thùng tồn kho", "Không tính thùng nào cho tới khi bán hết"], "answer": 1,
-    "explain": "Hàng làm ra chưa bán được tính là đầu tư vào hàng tồn kho trong năm sản xuất, nên GDP năm nay gồm cả 500 thùng." },
-  { "id": "vmt2q4", "q": "Xưởng gỗ bán gỗ 30 triệu cho xưởng mộc; xưởng mộc làm bàn ghế bán cho hộ gia đình 80 triệu. GDP tăng thêm:",
-    "options": ["30 triệu", "50 triệu", "80 triệu", "110 triệu"], "answer": 2,
-    "explain": "Chỉ tính giá trị hàng cuối cùng là bàn ghế 80 triệu. Cộng thêm gỗ 30 triệu là tính trùng; tổng giá trị gia tăng 30 + 50 cũng bằng 80 triệu." },
-  { "id": "vmt2q5", "q": "Lương của một kỹ sư Việt Nam làm việc hai năm ở Nhật Bản được tính vào:",
-    "options": ["GDP Việt Nam và GNP Nhật Bản", "GDP Nhật Bản và GNP Việt Nam", "GDP và GNP của Việt Nam", "GDP và GNP của Nhật Bản"], "answer": 1,
-    "explain": "GDP tính theo lãnh thổ nên lương làm ở Nhật vào GDP Nhật Bản. GNP tính theo công dân nên vào GNP Việt Nam." },
-  { "id": "vmt2q6", "q": "Một hộ gia đình mua căn hộ mới xây xong năm nay. Khoản này thuộc thành phần nào của GDP?",
-    "options": ["Tiêu dùng", "Đầu tư", "Mua sắm của chính phủ", "Không được tính"], "answer": 1,
-    "explain": "Theo quy ước, mua nhà ở mới của hộ gia đình được xếp vào đầu tư chứ không phải tiêu dùng." },
-  { "id": "vmt2q7", "q": "Khoản chi nào của chính phủ KHÔNG nằm trong thành phần G?",
-    "options": ["Lương giáo viên trường công", "Xây cầu vượt", "Trợ cấp thất nghiệp", "Mua máy soi chiếu ở sân bay"], "answer": 2,
-    "explain": "Trợ cấp thất nghiệp là chi chuyển nhượng, không đổi lấy hàng hóa dịch vụ được sản xuất, nên không tính vào G." },
-  { "id": "vmt2q8", "q": "C = 4.000; I = 800; G = 1.200; xuất khẩu 600; nhập khẩu 900. GDP bằng:",
-    "options": ["6.000", "5.700", "6.300", "7.500"], "answer": 1,
-    "explain": "NX = 600 − 900 = −300, nên Y = 4.000 + 800 + 1.200 − 300 = 5.700." },
-  { "id": "vmt2q9", "q": "Năm 2023 so với 2022, GDP danh nghĩa tăng 10% và chỉ số giảm phát GDP tăng 10%. Điều nào đúng?",
-    "options": ["GDP thực tăng 10%", "GDP thực xấp xỉ không đổi", "GDP thực giảm 10%", "GDP thực tăng 20%"], "answer": 1,
-    "explain": "GDP thực = GDP danh nghĩa ÷ chỉ số giảm phát. Cả hai cùng tăng 10% thì GDP thực gần như không đổi: toàn bộ tăng là do giá." },
-  { "id": "vmt2q10", "q": "GDP danh nghĩa là 900 tỷ, GDP thực là 750 tỷ. Chỉ số giảm phát GDP là:",
-    "options": ["83,3", "120", "150", "1,2"], "answer": 1,
-    "explain": "Chỉ số giảm phát = 900 ÷ 750 × 100 = 120, tức mức giá cao hơn năm cơ sở 20%." },
-  { "id": "vmt2q11", "q": "Vì sao GDP chưa phải thước đo hoàn hảo của phúc lợi?",
-    "options": ["Vì GDP tính cả hàng trung gian", "Vì GDP không tính thời gian nghỉ ngơi, chất lượng môi trường và phân phối thu nhập", "Vì GDP chỉ tính hàng hóa, không tính dịch vụ", "Vì GDP tính theo giá năm cơ sở"], "answer": 1,
-    "explain": "GDP bỏ sót nghỉ ngơi, việc làm tại nhà, môi trường và cách phân phối thu nhập, nên chỉ là thước đo tốt cho hầu hết chứ không phải mọi mục đích." },
-  { "id": "vmt2q12", "q": "Giỏ hàng CPI có chi phí 200 nghìn ở năm gốc và 230 nghìn năm nay. CPI năm nay là:",
-    "options": ["30", "115", "130", "87"], "answer": 1,
-    "explain": "CPI = chi phí giỏ hàng năm nay ÷ chi phí năm gốc × 100 = 230 ÷ 200 × 100 = 115." },
-  { "id": "vmt2q13", "q": "Giá thịt bò tăng mạnh nên người tiêu dùng chuyển sang ăn thịt gà nhiều hơn. Vì giỏ hàng cố định, CPI sẽ:",
-    "options": ["Phản ánh đúng chi phí sinh hoạt", "Phóng đại mức tăng chi phí sinh hoạt", "Đánh giá thấp mức tăng chi phí sinh hoạt", "Không thay đổi"], "answer": 1,
-    "explain": "Đây là thiên vị thay thế: CPI giả định người dân vẫn mua thịt bò như cũ, bỏ qua việc họ chuyển sang hàng rẻ tương đối, nên tính dư mức tăng chi phí sinh hoạt." },
-  { "id": "vmt2q14", "q": "Giá iPhone nhập khẩu từ Trung Quốc tăng. Điều này thể hiện ở:",
-    "options": ["Chỉ số giảm phát GDP Việt Nam, không ở CPI", "CPI Việt Nam, không ở chỉ số giảm phát GDP", "Cả hai chỉ số", "Không chỉ số nào"], "answer": 1,
-    "explain": "CPI tính hàng người tiêu dùng mua, kể cả hàng nhập khẩu. Chỉ số giảm phát GDP chỉ tính hàng sản xuất trong nước." },
-  { "id": "vmt2q15", "q": "Gửi tiết kiệm lãi suất 7% một năm, trong năm lạm phát là 4%. Sức mua của khoản tiền gửi tăng xấp xỉ:",
-    "options": ["7%", "11%", "3%", "−3%"], "answer": 2,
-    "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 7% − 4% = 3%, chính là mức tăng sức mua." }
+  {
+   "id": "vmt2q1",
+   "q": "Vì sao với toàn bộ nền kinh tế, tổng thu nhập luôn bằng tổng chi tiêu?",
+   "options": [
+    "Vì chính phủ điều chỉnh cho hai số bằng nhau",
+    "Vì mỗi giao dịch có một người mua và một người bán",
+    "Vì hộ gia đình tiêu hết thu nhập",
+    "Vì không có thương mại quốc tế"
+   ],
+   "answer": 1,
+   "explain": "Mỗi đồng người mua chi ra là một đồng thu nhập của người bán, nên cộng cả nền kinh tế, chi tiêu luôn bằng thu nhập."
+  },
+  {
+   "id": "vmt2q2",
+   "q": "Khoản nào được tính vào GDP Việt Nam năm nay?",
+   "options": [
+    "Bạn mua lại chiếc xe máy cũ của hàng xóm",
+    "Bạn mua 100 cổ phiếu của một ngân hàng",
+    "Một quán phở làm và bán bát phở cho khách",
+    "Mẹ bạn tự nấu cơm cho cả nhà"
+   ],
+   "answer": 2,
+   "explain": "Bát phở là dịch vụ cuối cùng mới sản xuất, bán trên thị trường. Xe cũ đã tính năm trước, cổ phiếu là tài sản tài chính, nấu cơm ở nhà không qua thị trường."
+  },
+  {
+   "id": "vmt2q3",
+   "q": "Nhà máy làm 500 thùng sữa năm nay nhưng chỉ bán 400 thùng, 100 thùng còn lại vào kho. GDP năm nay tính:",
+   "options": [
+    "Chỉ 400 thùng đã bán",
+    "Cả 500 thùng, trong đó 100 thùng là đầu tư tồn kho",
+    "Chỉ 100 thùng tồn kho",
+    "Không tính thùng nào cho tới khi bán hết"
+   ],
+   "answer": 1,
+   "explain": "Hàng làm ra chưa bán được tính là đầu tư vào hàng tồn kho trong năm sản xuất, nên GDP năm nay gồm cả 500 thùng."
+  },
+  {
+   "id": "vmt2q4",
+   "q": "Xưởng gỗ bán gỗ 30 triệu cho xưởng mộc; xưởng mộc làm bàn ghế bán cho hộ gia đình 80 triệu. GDP tăng thêm:",
+   "options": [
+    "30 triệu",
+    "50 triệu",
+    "80 triệu",
+    "110 triệu"
+   ],
+   "answer": 2,
+   "explain": "Chỉ tính giá trị hàng cuối cùng là bàn ghế 80 triệu. Cộng thêm gỗ 30 triệu là tính trùng; tổng giá trị gia tăng 30 + 50 cũng bằng 80 triệu."
+  },
+  {
+   "id": "vmt2q5",
+   "q": "Lương của một kỹ sư Việt Nam làm việc hai năm ở Nhật Bản được tính vào:",
+   "options": [
+    "GDP Việt Nam và GNP Nhật Bản",
+    "GDP Nhật Bản và GNP Việt Nam",
+    "GDP và GNP của Việt Nam",
+    "GDP và GNP của Nhật Bản"
+   ],
+   "answer": 1,
+   "explain": "GDP tính theo lãnh thổ nên lương làm ở Nhật vào GDP Nhật Bản. GNP tính theo công dân nên vào GNP Việt Nam."
+  },
+  {
+   "id": "vmt2q6",
+   "q": "Một hộ gia đình mua căn hộ mới xây xong năm nay. Khoản này thuộc thành phần nào của GDP?",
+   "options": [
+    "Tiêu dùng",
+    "Đầu tư",
+    "Mua sắm của chính phủ",
+    "Không được tính"
+   ],
+   "answer": 1,
+   "explain": "Theo quy ước, mua nhà ở mới của hộ gia đình được xếp vào đầu tư chứ không phải tiêu dùng."
+  },
+  {
+   "id": "vmt2q7",
+   "q": "Khoản chi nào của chính phủ KHÔNG nằm trong thành phần G?",
+   "options": [
+    "Lương giáo viên trường công",
+    "Xây cầu vượt",
+    "Trợ cấp thất nghiệp",
+    "Mua máy soi chiếu ở sân bay"
+   ],
+   "answer": 2,
+   "explain": "Trợ cấp thất nghiệp là chi chuyển nhượng, không đổi lấy hàng hóa dịch vụ được sản xuất, nên không tính vào G."
+  },
+  {
+   "id": "vmt2q8",
+   "q": "C = 4.000; I = 800; G = 1.200; xuất khẩu 600; nhập khẩu 900. GDP bằng:",
+   "options": [
+    "6.000",
+    "5.700",
+    "6.300",
+    "7.500"
+   ],
+   "answer": 1,
+   "explain": "NX = 600 − 900 = −300, nên Y = 4.000 + 800 + 1.200 − 300 = 5.700."
+  },
+  {
+   "id": "vmt2q9",
+   "q": "Năm 2023 so với 2022, GDP danh nghĩa tăng 10% và chỉ số giảm phát GDP tăng 10%. Điều nào đúng?",
+   "options": [
+    "GDP thực tăng 10%",
+    "GDP thực xấp xỉ không đổi",
+    "GDP thực giảm 10%",
+    "GDP thực tăng 20%"
+   ],
+   "answer": 1,
+   "explain": "GDP thực = GDP danh nghĩa ÷ chỉ số giảm phát. Cả hai cùng tăng 10% thì GDP thực gần như không đổi: toàn bộ tăng là do giá."
+  },
+  {
+   "id": "vmt2q10",
+   "q": "GDP danh nghĩa là 900 tỷ, GDP thực là 750 tỷ. Chỉ số giảm phát GDP là:",
+   "options": [
+    "83,3",
+    "120",
+    "150",
+    "1,2"
+   ],
+   "answer": 1,
+   "explain": "Chỉ số giảm phát = 900 ÷ 750 × 100 = 120, tức mức giá cao hơn năm cơ sở 20%."
+  },
+  {
+   "id": "vmt2q11",
+   "q": "Vì sao GDP chưa phải thước đo hoàn hảo của phúc lợi?",
+   "options": [
+    "Vì GDP tính cả hàng trung gian",
+    "Vì GDP không tính thời gian nghỉ ngơi, chất lượng môi trường và phân phối thu nhập",
+    "Vì GDP chỉ tính hàng hóa, không tính dịch vụ",
+    "Vì GDP tính theo giá năm cơ sở"
+   ],
+   "answer": 1,
+   "explain": "GDP bỏ sót nghỉ ngơi, việc làm tại nhà, môi trường và cách phân phối thu nhập, nên chỉ là thước đo tốt cho hầu hết chứ không phải mọi mục đích."
+  },
+  {
+   "id": "vmt2q12",
+   "q": "Giỏ hàng CPI có chi phí 200 nghìn ở năm gốc và 230 nghìn năm nay. CPI năm nay là:",
+   "options": [
+    "30",
+    "115",
+    "130",
+    "87"
+   ],
+   "answer": 1,
+   "explain": "CPI = chi phí giỏ hàng năm nay ÷ chi phí năm gốc × 100 = 230 ÷ 200 × 100 = 115."
+  },
+  {
+   "id": "vmt2q13",
+   "q": "Giá thịt bò tăng mạnh nên người tiêu dùng chuyển sang ăn thịt gà nhiều hơn. Vì giỏ hàng cố định, CPI sẽ:",
+   "options": [
+    "Phản ánh đúng chi phí sinh hoạt",
+    "Phóng đại mức tăng chi phí sinh hoạt",
+    "Đánh giá thấp mức tăng chi phí sinh hoạt",
+    "Không thay đổi"
+   ],
+   "answer": 1,
+   "explain": "Đây là thiên vị thay thế: CPI giả định người dân vẫn mua thịt bò như cũ, bỏ qua việc họ chuyển sang hàng rẻ tương đối, nên tính dư mức tăng chi phí sinh hoạt."
+  },
+  {
+   "id": "vmt2q14",
+   "q": "Giá iPhone nhập khẩu từ Trung Quốc tăng. Điều này thể hiện ở:",
+   "options": [
+    "Chỉ số giảm phát GDP Việt Nam, không ở CPI",
+    "CPI Việt Nam, không ở chỉ số giảm phát GDP",
+    "Cả hai chỉ số",
+    "Không chỉ số nào"
+   ],
+   "answer": 1,
+   "explain": "CPI tính hàng người tiêu dùng mua, kể cả hàng nhập khẩu. Chỉ số giảm phát GDP chỉ tính hàng sản xuất trong nước."
+  },
+  {
+   "id": "vmt2q15",
+   "q": "Gửi tiết kiệm lãi suất 7% một năm, trong năm lạm phát là 4%. Sức mua của khoản tiền gửi tăng xấp xỉ:",
+   "options": [
+    "7%",
+    "11%",
+    "3%",
+    "−3%"
+   ],
+   "answer": 2,
+   "explain": "Lãi suất thực ≈ lãi suất danh nghĩa − lạm phát = 7% − 4% = 3%, chính là mức tăng sức mua."
+  }
  ]
 }

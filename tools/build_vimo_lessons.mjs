@@ -14,6 +14,7 @@ const known = new Set(bank.chapters.flatMap((c) => c.questions.map((q) => q.id))
 const words = (md) => md.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
 
 const chapters = [];
+const seen = new Map();
 const extra = [];
 const tests = [];
 for (const ch of bank.chapters) {
@@ -26,19 +27,19 @@ for (const ch of bank.chapters) {
     for (const q of l.extra ?? []) extra.push({ src: 'Bổ sung', level: 2, ...q });
     return { id: l.id, title: l.title, file: `vimo/ch${ch.id}/${l.id}.md`, minutes, srcs: [], ids: l.ids, extraChecks: (l.extra ?? []).map((q) => q.id) };
   });
-  // một câu chỉ thuộc một bài
-  const seen = new Map();
+  // một câu chỉ thuộc một bài (tính trên cả môn; bài có thể dùng câu của chương khác)
   for (const l of lessons) for (const id of l.ids) {
     if (seen.has(id)) throw new Error(`${id} thuộc cả ${seen.get(id)} và ${l.id}`);
     seen.set(id, l.id);
   }
-  // chương đã có bài thì mọi câu ngân hàng phải thuộc một bài
-  if (lessons.length) {
-    const miss = ch.questions.map((q) => q.id).filter((id) => !seen.has(id));
-    if (miss.length) throw new Error(`chương ${ch.id} chưa gán: ${miss.join(', ')}`);
-  }
   chapters.push({ id: ch.id, key: `vm${ch.id}`, title: ch.title, lessons });
   if (spec.tests?.length) tests.push({ chapter: ch.id, questions: spec.tests.map((q) => ({ src: 'Kiểm tra chương', level: 2, ...q })) });
+}
+// chương đã có bài thì mọi câu ngân hàng của nó phải thuộc một bài nào đó
+for (const ch of bank.chapters) {
+  if (!chapters.find((c) => c.id === ch.id)?.lessons.length) continue;
+  const miss = ch.questions.map((q) => q.id).filter((id) => !seen.has(id));
+  if (miss.length) throw new Error(`chương ${ch.id} chưa gán: ${miss.join(', ')}`);
 }
 write('src/config/learning/vimoCurriculum.json', { chapters });
 write('src/config/learning/vimoExtra.json', { questions: extra });

@@ -23,7 +23,7 @@ import { WUKONG_TUNING } from '../config/wukong';
 import { allWukongFrames, cloudFlight, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
 import { bus } from '../core/EventBus';
 import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../heroes/actions';
-import { restPose, type HitKind } from '../heroes/combo';
+import { handFrame, restPose, type HitKind } from '../heroes/combo';
 import { allFrames, frameMeta, poseFrame, preloadKaelFrames, texKey, type FormKey } from '../heroes/kaelArt';
 import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
@@ -69,8 +69,10 @@ const CINE_SPIRIT_DEPTH = 4750;
 const CINE_HERO_DEPTH = 4760;
 /** Độ cao địch bị đấm móc hất lên (px ở cỡ gốc). */
 const UPPER_LIFT = 70;
-/** Long Bộ Tá Lực: thời gian một nhịp gạt đòn của thân rồng (ngả ra, lách nửa bước, rồi về thế). */
-const PARRY_MS = 260;
+/** Long Bộ Tá Lực: nhịp lách (khung lách trái hoặc phải), đấm phản, rồi về thế (khung dodge2). */
+const PARRY_SLIP_MS = 150;
+const PARRY_MS = 420;
+const COUNTER_SHOW_MS = 150;
 
 /** Bề ngang sàn nhìn thấy trên màn hẹp. */
 /** Trộn hai màu #rrggbb theo tỉ lệ k (0: màu a, 1: màu b). */
@@ -129,6 +131,11 @@ export class ArenaScene extends Phaser.Scene {
   private liftAt = new Map<number, number>();
   /** Long Bộ Tá Lực: mốc hiển thị của lần gạt đòn gần nhất. */
   private parryAt = -1e9;
+  /** Lần gạt này lách sang trái (0, ngả ra sau) hay phải (1, khom người lách sang); luân phiên. */
+  private parrySide = 1;
+  /** Mốc cú đấm phản vừa trúng, và tay đấm. */
+  private counterAt = -1e9;
+  private counterHand: 'L' | 'R' = 'R';
   private deadAt = new Map<number, number>();
   /** Lớp tối khi dừng hình (Long Thần Nhất Quyền) và độ tối đang hướng tới. */
   private cineDim!: Phaser.GameObjects.Rectangle;
@@ -574,6 +581,7 @@ export class ArenaScene extends Phaser.Scene {
     this.knockAt.clear();
     this.liftAt.clear();
     this.parryAt = -1e9;
+    this.counterAt = -1e9;
     this.cineDimTarget = 0;
     this.cineDim?.setAlpha(0).setVisible(false);
     this.deadAt.clear();
@@ -771,14 +779,29 @@ export class ArenaScene extends Phaser.Scene {
       t = this.vis - a.start;
     }
     let pose = kind === 'idle' || kind === 'run' ? restPose() : actionPose(kind, t, a?.hand);
-    // Long Bộ Tá Lực: mỗi lần gạt, thân rồng ngả ra sau và lách nửa bước rồi về thế.
-    // Đang đứng hoặc chạy thì đưa thế thủ lên; đang đấm thì giữ khung đấm, chỉ cộng thêm nhịp lách.
+    // Long Bộ Tá Lực: lách trái (ngả ra sau, cẳng tay gạt) hoặc lách phải (khom người, xoè tay quét), luân phiên,
+    // rồi đấm phản bằng tay đối diện, rồi qua khung nửa đường về thế thủ. Đang Loạn Vũ thì chỉ cộng nhịp lách.
+    let heroFrame: string | undefined;
     const parryAge = this.vis - this.parryAt;
-    if (h.dragon && h.alive && parryAge >= 0 && parryAge < PARRY_MS && kind !== 'godfist' && kind !== 'transform') {
-      const u = parryAge / PARRY_MS;
-      const k = u < 0.3 ? Math.sin((u / 0.3) * (Math.PI / 2)) : 1 - Math.pow((u - 0.3) / 0.7, 2);
-      if (kind === 'idle' || kind === 'run') pose = { ...restPose(), phase: 'basic', a: 'jabL', b: 'idle', blend: 0.3 };
-      pose = { ...pose, lunge: pose.lunge - 30 * k, lean: pose.lean - 0.18 * k, sy: pose.sy * (1 - 0.04 * k) };
+    const counterAge = this.vis - this.counterAt;
+    if (h.dragon && h.alive && kind !== 'godfist' && kind !== 'transform') {
+      const own = kind !== 'rampage';
+      if (counterAge >= 0 && counterAge < COUNTER_SHOW_MS && own) {
+        heroFrame = this.counterHand === 'L' ? 'dragon_punch1' : 'dragon_crossRm';
+        const k = Math.sin((counterAge / COUNTER_SHOW_MS) * Math.PI);
+        pose = { ...restPose(), phase: 'basic', a: handFrame(this.counterHand), b: handFrame(this.counterHand), ext: 1, lunge: 22 * k };
+      } else if (parryAge >= 0 && parryAge < PARRY_MS) {
+        const left = this.parrySide === 0;
+        if (parryAge < PARRY_SLIP_MS) {
+          const k = Math.sin((parryAge / PARRY_SLIP_MS) * (Math.PI / 2));
+          if (own) heroFrame = left ? 'dragon_dodge0' : 'dragon_dodge1';
+          pose = own ? { ...restPose(), phase: 'basic', lunge: (left ? -34 : 10) * k } : { ...pose, lunge: pose.lunge + (left ? -24 : 8) * k };
+        } else {
+          const k = 1 - (parryAge - PARRY_SLIP_MS) / (PARRY_MS - PARRY_SLIP_MS);
+          if (own) heroFrame = 'dragon_dodge2';
+          pose = own ? { ...restPose(), phase: 'basic', lunge: (left ? -34 : 10) * k } : { ...pose, lunge: pose.lunge + (left ? -24 : 8) * k };
+        }
+      }
     }
     const hurtAge = this.vis - h.hurtAt;
     // Đang ra đòn: vẽ tướng trên các đối thủ đứng sát, để tay đấm luôn rõ.
@@ -791,6 +814,7 @@ export class ArenaScene extends Phaser.Scene {
       depthY,
       form: look.form,
       pose,
+      frame: heroFrame,
       x: h.x,
       y: h.y,
       facing: h.facing,
@@ -1306,6 +1330,8 @@ export class ArenaScene extends Phaser.Scene {
                 if (fist && sh) this.fx.trail(sh.x, sh.y, fist.x, fist.y, e.hand ?? 'R', local.size / 0.62);
               }
             } else if (k === 'dragonCounter') {
+              this.counterAt = this.vis;
+              this.counterHand = this.parrySide === 0 ? 'R' : 'L';
               this.perf.hit(local, e.hand ?? 'R', 'cross', 0);
               this.knockAt.set(tgt.id, this.vis);
             } else if (k === 'dragonGodFist' || k === 'dragonGodWave') {
@@ -1423,7 +1449,8 @@ export class ArenaScene extends Phaser.Scene {
             // Long Bộ Tá Lực: gạt đòn ra trước mặt.
             this.fx.parryFlash(u.x + u.facing * 60 * BASE * u.scale, u.y - 95 * BASE * u.scale, u.facing, u.scale * 0.9);
             // tàn ảnh xanh ở chỗ cũ, thân thật lách ra sau (xem PARRY_MS trong drawHero)
-            if (this.vis - this.parryAt > PARRY_MS * 0.5) {
+            this.parrySide = this.parrySide === 0 ? 1 : 0;
+            if (this.vis - this.parryAt > PARRY_SLIP_MS) {
               const frame = 'dragon_punch3';
               const m = frameMeta(frame);
               const size = BASE * u.scale;

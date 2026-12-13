@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Pose } from '../heroes/combo';
-import { frameMeta, hasMotion, poseFrame, selectCombatFrame, shoulderOf, texKey, type FormKey } from '../heroes/kaelArt';
+import { frameMeta, hasFrame, hasMotion, poseFrame, selectCombatFrame, shoulderOf, texKey, type FormKey } from '../heroes/kaelArt';
 
 export interface RigState {
   form: FormKey;
@@ -26,6 +26,8 @@ export interface RigState {
   tint?: number;
   /** Độ sâu vẽ thay cho y, để khi ra đòn tay tướng không bị đối thủ đứng sát che. */
   depthY?: number;
+  /** Ép dùng một khung cụ thể thay cho khung chọn theo tư thế (lách né và đấm phản của Long Bộ Tá Lực). */
+  frame?: string;
 }
 
 /**
@@ -99,7 +101,7 @@ export class KaelRig {
 
     // Chọn khung đơn dứt khoát theo nhịp tụ tay -> đấm thẳng từng tay -> rút về thế thủ (không trộn mờ hai thân).
     const chosenPose = p.a === p.b ? p.a : p.blend >= 0.5 ? p.b : p.a;
-    const activeFrame = selectCombatFrame(s.form, p, t, s.moving);
+    const activeFrame = s.frame && hasFrame(s.frame) ? s.frame : selectCombatFrame(s.form, p, t, s.moving);
 
     // Bù nhẹ tầm với khi tay gần (crossRm) ngắn hơn tay xa vài pixel ở góc nhìn 3/4 để hai nắm đấm chạm cùng mặt phẳng mục tiêu.
     let reachAlign = 0;

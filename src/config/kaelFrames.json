@@ -745,6 +745,24 @@
    "w": 183,
    "h": 173
   },
+  "dragon_dodge0": {
+   "anchorX": 90.7,
+   "anchorY": 162.8,
+   "w": 159,
+   "h": 164
+  },
+  "dragon_dodge1": {
+   "anchorX": 87.9,
+   "anchorY": 151.4,
+   "w": 160,
+   "h": 152
+  },
+  "dragon_dodge2": {
+   "anchorX": 89.7,
+   "anchorY": 167.6,
+   "w": 156,
+   "h": 169
+  },
   "t1_stand": {
    "anchorX": 41.2,
    "anchorY": 170.9,

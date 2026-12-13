@@ -53,10 +53,11 @@ export const LIMITS = {
 };
 
 /**
- * Số vòng PBKDF2-SHA256. Tạm thời: chưa đo trên Cloudflare (Task 1), nên chọn mức thấp để không vượt giới hạn CPU.
- * Đo xong thì chỉnh lại; bản ghi cũ vẫn xác thực được vì mỗi bản ghi lưu số vòng riêng.
+ * Số vòng PBKDF2-SHA256. Đo trên Cloudflare Workers ngày 13/12/2026: 10.000 vòng tốn 2–5 ms CPU,
+ * 20.000 vòng có lần lên 9 ms, sát giới hạn 10 ms của gói miễn phí. Mỗi bản ghi lưu số vòng riêng,
+ * nên đổi số này không làm hỏng mật khẩu đã đặt.
  */
-export const PBKDF2_ITER = 20000;
+export const PBKDF2_ITER = 10000;
 
 /** Bảng chữ của mã nhận tài khoản: bỏ I, O, 0, 1 cho dễ đọc. */
 export const CLAIM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

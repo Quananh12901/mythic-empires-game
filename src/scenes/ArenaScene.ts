@@ -1458,7 +1458,7 @@ export class ArenaScene extends Phaser.Scene {
     return u.look === 'shadowBoss' || (!!fid && !!FOREST_UNITS[fid].boss);
   }
 
-  /** Các nhịp hiển thị chiêu dạng rồng: năm nhịp Long Thần Nhất Quyền, Tá Lực, Cuồng Bạo. */
+  /** Các nhịp hiển thị chiêu dạng rồng: năm nhịp Long Thần Nhất Quyền, Cuồng Bạo. */
   private playDragonFx(sim: BattleSim, e: Extract<BattleEvent, { type: 'dragonFx' }>): void {
     const u = sim.unit(e.unit);
     if (!u) return;
@@ -1526,12 +1526,6 @@ export class ArenaScene extends Phaser.Scene {
         sfx.roar();
         this.fx.groundRing(u.x, u.y + 2, 2.8 * u.scale * 0.6, 0xff4a3a, 0, 0.9);
         if (!this.fx.reduced) this.cameras.main.flash(160, 255, 90, 60);
-        break;
-      }
-      case 'parryOn': {
-        this.fx.groundRing(u.x, u.y + 2, 2 * u.scale * 0.6, 0x9fe3ff, 0, 0.85);
-        this.fx.banner(u.x, u.y + 70, 'Long Bộ Tá Lực');
-        sfx.shield(true);
         break;
       }
       case 'frenzyOn': {

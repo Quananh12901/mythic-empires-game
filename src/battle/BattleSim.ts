@@ -83,7 +83,7 @@ export type SheetHeroHitKind =
 export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
 export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
 /** Các nhịp hiển thị của chiêu dạng rồng. */
-export type DragonFxKind = 'godStill' | 'godEyes' | 'godDash' | 'godFreeze' | 'godBurst' | 'godKill' | 'parryOn' | 'frenzyOn' | 'frenzyOff';
+export type DragonFxKind = 'godStill' | 'godEyes' | 'godDash' | 'godFreeze' | 'godBurst' | 'godKill' | 'frenzyOn' | 'frenzyOff';
 
 export interface CloudMove {
   plan: CloudPlan;
@@ -197,8 +197,6 @@ export interface Unit {
   /** Kỹ năng boss: mốc dùng lại được của từng kỹ năng, và mốc sớm nhất cho kỹ năng kế tiếp. */
   skillReady: Record<string, number>;
   nextSkill: number;
-  /** Long Bộ Tá Lực còn hiệu lực tới lúc này (chỉ khi đang là rồng). */
-  parryUntil: number;
   /** Dã Long Huyết: đang Cuồng Bạo (rồng, máu dưới ngưỡng). */
   frenzy: boolean;
 }
@@ -736,7 +734,6 @@ export class BattleSim {
       saint: false,
       reviveUsed: false,
       skillReady: {},
-      parryUntil: 0,
       frenzy: false,
       nextSkill: 0,
     };
@@ -1582,16 +1579,8 @@ export class BattleSim {
       this.emit({ type: 'shield', t: this.time, unit: h.id, amount: h.shield, on: true });
       return;
     }
-    if (h.dragon) {
-      // Long Bộ Tá Lực thay Long Lân Hộ Thể: không có khiên, né và phản đòn.
-      const tl = SKILL_TUNING.taluc;
-      if (!this.can(h.level, 'longlan')) return;
-      if (this.time < h.cooldowns.shield || h.hp / h.maxHp >= tl.hpThreshold) return;
-      h.parryUntil = this.time + tl.duration;
-      h.cooldowns.shield = this.time + tl.cooldown;
-      this.emit({ type: 'dragonFx', t: this.time, unit: h.id, fx: 'parryOn', x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });
-      return;
-    }
+    // Dạng rồng không có khiên: Long Bộ Tá Lực thay Long Lân Hộ Thể và luôn bật (xem parryActive).
+    if (h.dragon) return;
     const tune = SKILL_TUNING.longlan;
     if (!this.can(h.level, 'longlan')) return;
     if (this.time < h.cooldowns.shield || h.hp / h.maxHp >= tune.hpThreshold) return;
@@ -2464,6 +2453,11 @@ export class BattleSim {
 
   // ------------------------------------------------------------ sát thương
 
+  /** Long Bộ Tá Lực: luôn bật suốt thời gian Kael ở dạng rồng, không hồi chiêu, không cần máu thấp. */
+  parryActive(u: Unit): boolean {
+    return u === this.hero && u.dragon && this.can(u.level, 'longlan');
+  }
+
   /** Sát thương được tính đúng lúc sự kiện trúng chạy, theo trạng thái hiện tại (đã Long Hóa hay chưa). */
   private dealDamage(att: Unit, tgt: Unit, mult: number, kind: AnyHitKind, hand?: Hand, index?: number): void {
     if (!tgt.alive || !att.alive) return;
@@ -2471,7 +2465,7 @@ export class BattleSim {
       this.emit({ type: 'dodge', t: this.time, unit: tgt.id, attacker: att.id });
       return;
     }
-    if (tgt === this.hero && tgt.dragon && att.team === 'enemy' && this.time < tgt.parryUntil && this.rand() < SKILL_TUNING.taluc.chance) {
+    if (att.team === 'enemy' && this.parryActive(tgt) && this.rand() < SKILL_TUNING.taluc.chance) {
       // Long Bộ Tá Lực: gạt đòn, rồi phản một cú vào kẻ vừa đánh nếu nó còn trong tầm.
       this.emit({ type: 'dodge', t: this.time, unit: tgt.id, attacker: att.id, parry: true });
       this.schedule(this.time + SKILL_TUNING.taluc.counterDelay, 0, () => {

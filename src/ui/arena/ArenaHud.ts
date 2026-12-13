@@ -323,8 +323,7 @@ export class ArenaHud {
       chips.push(h(full ? 'span.chip.stack.full' : 'span.chip.stack', {}, full ? 'Huyết mạch thức tỉnh' : `Huyết mạch ${hero.passiveStacks}/${SKILL_TUNING.huyetmach.maxStacks}`));
     }
     if (hero.dragon) chips.push(h('span.chip.dragon', {}, 'Long Hóa đang bật'));
-    const parryLeft = hero.dragon ? hero.parryUntil - sim.time : 0;
-    if (parryLeft > 0) chips.push(h('span.chip.shield', {}, `Tá Lực ${Math.ceil(parryLeft / 1000)} giây`));
+    if (sim.parryActive(hero)) chips.push(h('span.chip.shield', {}, 'Tá Lực'));
     if (hero.frenzy) chips.push(h('span.chip.stack.full', {}, 'Cuồng Bạo'));
     this.els.status.replaceChildren(...chips);
     if (hero.dragon !== this.dragonShown) this.swapKaelSkills(hero.dragon);

@@ -61,18 +61,20 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     expect(r3[0].damage).toBeGreaterThan(r1[0].damage * 1.2);
   });
 
-  it('Long Bộ Tá Lực thay khiên: máu dưới 70% thì gạt đòn và phản đòn, không tạo khiên', () => {
+  it('Long Bộ Tá Lực luôn bật khi là rồng: đầy máu vẫn gạt đòn và phản đòn, không tạo khiên', () => {
     // Né theo xác suất nên gộp vài trận cho chắc.
     let parries = 0;
     let taken = 0;
     let counters = 0;
     for (let seed = 1; seed <= 6; seed++) {
       const sim = dragonBattle(dummies(3, 0.6, 100_000), 0, seed);
-      sim.hero.hp = sim.hero.maxHp * 0.6;
       const from = sim.time;
-      sim.run(SKILL_TUNING.taluc.duration);
-      expect(dragonFx(sim, 'parryOn')).toHaveLength(1);
+      // chạy lâu hơn hẳn 2,5 giây hiệu lực cũ: nửa sau trận vẫn gạt đều
+      sim.run(16_000);
+      expect(sim.hero.dragon).toBe(true);
+      expect(sim.parryActive(sim.hero)).toBe(true);
       expect(sim.log.some((e) => e.type === 'shield' && e.on)).toBe(false);
+      expect(sim.log.some((e) => e.type === 'dodge' && e.parry && e.t > from + 8_000)).toBe(true);
       parries += sim.log.filter((e) => e.type === 'dodge' && e.parry).length;
       taken += sim.log.filter((e) => e.type === 'hit' && e.target === sim.hero.id && e.t > from).length;
       counters += heroHits(sim, 'dragonCounter').length;
@@ -89,7 +91,8 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     sim.hero.hp = sim.hero.maxHp * 0.6;
     sim.run(100);
     expect(sim.log.some((e) => e.type === 'shield' && e.on)).toBe(true);
-    expect(dragonFx(sim, 'parryOn')).toHaveLength(0);
+    expect(sim.parryActive(sim.hero)).toBe(false);
+    expect(sim.log.some((e) => e.type === 'dodge' && e.parry)).toBe(false);
   });
 
   it('Dã Long Huyết: dưới 30% máu thì Cuồng Bạo, gỡ trói chân; trở về người thì tắt', () => {
@@ -143,7 +146,9 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
       { name: 'Võ sinh', look: 'shadow', hpMult: 100_000, atkMult: 1, x: 820, y: 450 },
     ];
     const sim = dragonBattle(enemies, 100);
-    sim.hero.hp = sim.hero.maxHp * 10;
+    // máu cao để chắc sống; không vượt máu tối đa vì phản đòn Tá Lực hút máu sẽ kéo về mức tối đa
+    sim.hero.maxHp *= 10;
+    sim.hero.hp = sim.hero.maxHp * 0.6;
     sim.requestUltimate();
     sim.run(20);
     const start = sim.hero.action!.start;
@@ -156,7 +161,8 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
       expect(e.x).toBeCloseTo(before[i].x, 0);
       expect(e.y).toBeCloseTo(before[i].y, 0);
     });
-    expect(sim.hero.hp).toBe(hpBefore);
+    // không mất máu (có thể tăng nhẹ nếu một cú phản đòn Tá Lực từ trước đó vừa trúng)
+    expect(sim.hero.hp).toBeGreaterThanOrEqual(hpBefore);
     expect(sim.log.some((e) => e.type === 'hit' && e.target === sim.hero.id && e.t > start)).toBe(false);
     // đã lướt tới sát đích (giáo đầu, máu nhiều nhất)
     const boss = sim.enemies()[1];
@@ -177,7 +183,8 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     // hết chiêu thì trận chạy tiếp bình thường
     sim.run(g.recover + g.stunMs + 500);
     expect(sim.hero.action?.kind).not.toBe('dragonGodFist');
-    expect(sim.log.some((e) => e.type === 'hit' && e.target === sim.hero.id && e.t > burstAt)).toBe(true);
+    // địch đánh lại Kael (trúng hoặc bị Tá Lực gạt)
+    expect(sim.log.some((e) => e.t > burstAt && ((e.type === 'hit' && e.target === sim.hero.id) || (e.type === 'dodge' && e.parry)))).toBe(true);
   });
 
   it('Long Thần Nhất Quyền hạ gục đích thì dừng thêm một nhịp', () => {

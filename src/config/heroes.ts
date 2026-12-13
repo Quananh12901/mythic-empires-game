@@ -425,8 +425,8 @@ export const SKILL_TUNING = {
   // Cuồng Long Loạn Vũ: thay Bách Liệt Quyền, cùng hồi chiêu. Mỗi nhịp đánh mọi địch quanh thân;
   // mỗi địch đứng quanh thêm 15% sát thương (tính tối đa 5 địch).
   cuonglong: { cooldown: 5000, duration: 2500, hits: 10, firstAt: 160, gap: 230, mult: 0.5, crowdBonus: 0.15, crowdMax: 5, radius: 1.35 },
-  // Long Bộ Tá Lực: thay Long Lân Hộ Thể, cùng điều kiện máu dưới 70%. Né theo xác suất, mỗi lần né phản một cú.
-  taluc: { cooldown: 14000, hpThreshold: 0.7, duration: 2500, chance: 0.6, counterMult: 0.9, counterDelay: 120 },
+  // Long Bộ Tá Lực: thay Long Lân Hộ Thể, luôn bật suốt dạng rồng. Né theo xác suất, mỗi lần né phản một cú.
+  taluc: { chance: 0.6, counterMult: 0.9, counterDelay: 120 },
   // Dã Long Huyết: theo phần máu đã mất, tối đa +40% tốc đánh và +15% hút máu. Dưới 30% máu: Cuồng Bạo, không bị khống chế.
   dalong: { aspdMax: 0.4, lifestealMax: 0.15, frenzyHp: 0.3 },
   // Long Thần Nhất Quyền: thay Thiên Long Phá Giới. Năm nhịp (ms): Tĩnh, Mở mắt, Lướt, Ngưng, Bùng.
@@ -474,7 +474,7 @@ export const KAEL_DRAGON_SKILLS = [
     replaces: 'longlan',
     name: 'Long Bộ Tá Lực',
     icon: `${KAEL_DIR}/skill_taluc.webp`,
-    description: 'Khi máu dưới 70%: trong 2,5 giây gạt đòn với 60% cơ hội né, mỗi lần né phản ngay một cú đấm.',
+    description: 'Luôn bật khi ở dạng rồng: mỗi đòn đánh tới có 60% cơ hội bị gạt đi, mỗi lần gạt phản ngay một cú đấm.',
   },
   {
     id: 'dalong',

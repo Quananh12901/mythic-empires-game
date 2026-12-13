@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["server", "functions", "netlify/functions", "tests/accounts.test.ts", "tests/d1kv.test.ts"]
+  "include": ["server", "functions", "netlify/functions", "tests/accounts.test.ts", "tests/d1kv.test.ts", "tests/migrateToD1.test.ts", "tools/migrate_to_d1.ts"]
 }

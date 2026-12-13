@@ -27,6 +27,7 @@
   ],
   "exclude": [
     "tests/accounts.test.ts",
-    "tests/d1kv.test.ts"
+    "tests/d1kv.test.ts",
+    "tests/migrateToD1.test.ts"
   ]
 }

@@ -1,6 +1,7 @@
 import { getDef } from '../config/buildings';
 import { HeroManager } from '../heroes/HeroManager';
 import { BuildingManager } from '../systems/BuildingManager';
+import { ExamService } from '../systems/learning/ExamService';
 import { LearningService } from '../systems/learning/LearningService';
 import ttnhBank from '../config/learning/ttnh.json';
 import curriculumJson from '../config/learning/curriculum.json';
@@ -37,6 +38,7 @@ export class GameContext {
   readonly startupTerritoryEvents: TerritoryEvent[];
   readonly learning: LearningService;
   readonly lessons: LessonService;
+  readonly exams: ExamService;
 
   constructor(
     readonly saves: SaveManager,
@@ -77,6 +79,8 @@ export class GameContext {
       this.buildings,
       (sourceId, correct) => this.lessons.recordAnswer(sourceId, correct),
     );
+
+    this.exams = new ExamService(this.data, SUBJECTS, this.rewards, (id, ok) => this.lessons.recordAnswer(id, ok));
 
     // XP khi hoàn thành xây dựng / nâng cấp.
     bus.on('building:taskComplete', ({ building }) => {

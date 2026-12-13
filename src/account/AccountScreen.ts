@@ -89,7 +89,7 @@ function authForm(): Promise<StoredSession> {
     const submit = h('button.btn.btn-gold.auth-submit', { type: 'submit' }, 'Đăng nhập');
     const tabLogin = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Đăng nhập');
     const tabRegister = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Đăng ký');
-    const tabClaim = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Nhận tài khoản cũ');
+    const tabClaim = h('button.auth-tab', { type: 'button', role: 'tab' }, 'Tài khoản cũ');
     const switchHint = h('p.auth-switch');
 
     const setMode = (m: typeof mode) => {

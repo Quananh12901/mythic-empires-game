@@ -7,3 +7,4 @@ dist
 
 # Trạng thái cục bộ của Wrangler (D1 local)
 .wrangler
+.superpowers/

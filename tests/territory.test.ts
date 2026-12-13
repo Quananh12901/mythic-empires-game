@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CIV_ORDER } from '../src/config/civilizations';
+import { civTroops } from '../src/config/army';
+import { CIV_ORDER, type CivId } from '../src/config/civilizations';
+import { HEROES, heroesOfCiv } from '../src/config/heroes';
 import {
   buildTerritoryMap,
   CAPITAL_REGION_BONUS,
@@ -7,7 +9,9 @@ import {
   RAID_COOLDOWN_AFTER_LOSS_MS,
   RAID_MIN_HELD,
   RAID_WINDOW_MS,
+  tileArmy,
   tileEnemies,
+  tileEnemyLabel,
   tileReward,
   tileRewardId,
   TILE_CAPACITY_HOURS,
@@ -365,5 +369,48 @@ describe('lưu trữ', () => {
     expect(t.nextRaidAt).toBe(0);
     expect(t.raidSeq).toBe(0);
     expect(t.lastLoss).toBeNull();
+  });
+});
+
+describe('đội tướng và lính của nền văn minh khác', () => {
+  const map = buildTerritoryMap('longtoc');
+  const tiles = Object.values(map.tiles);
+
+  it('ô của phe văn minh: tướng và lính đúng phe, cấp tướng bằng cấp ô, số lính theo loại ô', () => {
+    const civTiles = tiles.filter((t) => t.faction !== 'wild');
+    expect(civTiles.length).toBeGreaterThan(0);
+    for (const t of civTiles) {
+      const army = tileArmy(t)!;
+      expect(army).not.toBeNull();
+      expect(heroesOfCiv(t.faction as CivId)).toContain(army.hero.heroId);
+      expect(army.hero.level).toBe(t.level);
+      const kinds = civTroops(t.faction as CivId).map((d) => d.kind);
+      for (const tr of army.troops) {
+        expect(kinds).toContain(tr.kind);
+        expect(tr.level).toBeGreaterThanOrEqual(1);
+        expect(tr.level).toBeLessThanOrEqual(30);
+      }
+      expect(army.troops.length).toBe(t.kind === 'normal' ? 2 : t.kind === 'elite' ? 3 : 4);
+      expect(army.troops.every((tr) => tr.x > 700 && tr.y >= 330 && tr.y <= 600)).toBe(true);
+      expect(tileArmy(t)).toEqual(army);
+    }
+  });
+
+  it('vùng quái hoang không có tướng', () => {
+    for (const t of tiles.filter((x) => x.faction === 'wild')) expect(tileArmy(t)).toBeNull();
+  });
+
+  it('phe có hai tướng thì các ô chia cả hai', () => {
+    const longtoc = buildTerritoryMap('tamquoc');
+    const ids = new Set(Object.values(longtoc.tiles).filter((t) => t.faction === 'longtoc').map((t) => tileArmy(t)!.hero.heroId));
+    expect(ids.size).toBe(heroesOfCiv('longtoc').length);
+  });
+
+  it('nhãn đối thủ nêu tên tướng và lính', () => {
+    const t = tiles.find((x) => x.faction !== 'wild')!;
+    const army = tileArmy(t)!;
+    const label = tileEnemyLabel(t);
+    expect(label).toContain(HEROES[army.hero.heroId].name);
+    expect(label).toContain(`cấp ${t.level}`);
   });
 });

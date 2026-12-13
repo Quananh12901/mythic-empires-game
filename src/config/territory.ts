@@ -1,4 +1,6 @@
+import { civTroops, TROOP_DEFS, TROOP_MAX_LEVEL } from './army';
 import { CIVS, CIV_ORDER, type CivId } from './civilizations';
+import { HEROES, heroesOfCiv, type HeroId } from './heroes';
 import { FOREST_UNITS, type ForestUnitId } from './forest';
 import { isBossFloor, TOWER_MAX_FLOOR, towerEnemies, type TowerEnemy } from './tower';
 import type { ResourceType, Resources } from '../core/types';
@@ -28,7 +30,7 @@ export interface TileDef {
   terrain: TileTerrain;
   /** Cấp đề xuất: quái cố định theo cấp này (BattleConfig.enemyLevel). */
   level: number;
-  /** Phe giữ ô. Bước sau sẽ thay đội quái bằng quân của phe này. */
+  /** Phe giữ ô. Ô của nền văn minh do tướng và lính phe đó giữ (`tileArmy`), vùng hoang do quái giữ. */
   faction: FactionId;
   /** Ô sát thành, đánh được ngay không cần ô kề. */
   entry: boolean;
@@ -279,8 +281,8 @@ export function floorOfLevel(level: number): number {
 }
 
 /**
- * Đội quái của ô. Tạm dùng quái có sẵn (Tháp thử thách) cho mọi phe; ô của phe khác ghi rõ `tile.faction`
- * để bước sau thay bằng tướng và lính của phe đó (BattleSim phía địch). Thủ phủ vùng hoang gặp boss của vùng.
+ * Đội quái của ô (Tháp thử thách). Ô của nền văn minh khác đánh bằng `tileArmy`; hàm này vẫn trả đội quái
+ * cho mọi ô (màn giữ ô và nhãn cũ dùng). Thủ phủ vùng hoang gặp boss của vùng.
  */
 export function tileEnemies(tile: TileDef): { enemies: TowerEnemy[]; floor: number } {
   let floor = floorOfLevel(tile.level);
@@ -296,8 +298,65 @@ export function tileEnemies(tile: TileDef): { enemies: TowerEnemy[]; floor: numb
   return { enemies: towerEnemies(floor), floor };
 }
 
-/** Tên quái trong ô, gộp trùng ("2 Sói Hoang"). */
+/* ---------- Quân của nền văn minh khác ---------- */
+
+export interface TileArmy {
+  hero: { heroId: HeroId; level: number; x: number; y: number; hpMult: number; atkMult: number };
+  troops: { kind: number; level: number; x: number; y: number }[];
+}
+
+/** Vị trí đứng của tướng và lính địch trong đấu trường (bên phải, tướng đứng trước). */
+const ARMY_HERO_POS = { x: 860, y: 470 };
+const ARMY_TROOP_POS = [
+  { x: 960, y: 400 },
+  { x: 990, y: 540 },
+  { x: 1080, y: 450 },
+  { x: 1100, y: 560 },
+];
+
+/** Hệ số máu và sức đánh của tướng địch so với tướng người chơi cùng cấp. */
+export const ARMY_POWER = { base: 0.62, perLevel: 0.0024 };
+
+/** Băm ổn định mã ô, để cùng ô luôn ra cùng tướng. */
+function tileHash(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return h >>> 0;
+}
+
+/**
+ * Quân giữ ô của một nền văn minh: một tướng phe đó (cấp bằng cấp ô) dẫn lính phe đó.
+ * Ô thường 2 lính (cận chiến, đánh xa), tinh anh thêm lính đỡ đòn, thủ phủ thêm lính hỗ trợ.
+ * Vùng quái hoang trả về null.
+ */
+export function tileArmy(tile: TileDef): TileArmy | null {
+  if (tile.faction === 'wild') return null;
+  const civ = tile.faction;
+  const heroes = heroesOfCiv(civ);
+  const heroId = heroes[tileHash(tile.id) % heroes.length];
+  // Bốn loại lính mỗi phe theo thứ tự: đỡ đòn, cận chiến, đánh xa, hỗ trợ.
+  const kinds = civTroops(civ).map((d) => d.kind);
+  const picks = tile.kind === 'normal' ? [kinds[1], kinds[2]] : tile.kind === 'elite' ? [kinds[0], kinds[1], kinds[2]] : kinds;
+  const troopLevel = Math.max(1, Math.min(TROOP_MAX_LEVEL, Math.round(tile.level / 6)));
+  // Tướng địch yếu hơn tướng người chơi cùng cấp, vì còn dẫn lính và có chiêu bậc cao ở ô cấp cao.
+  const power = Math.round((ARMY_POWER.base - ARMY_POWER.perLevel * tile.level) * 1000) / 1000;
+  return {
+    hero: { heroId, level: tile.level, ...ARMY_HERO_POS, hpMult: power, atkMult: power },
+    troops: picks.map((kind, i) => ({ kind, level: troopLevel, ...ARMY_TROOP_POS[i] })),
+  };
+}
+
+/** Tên đối thủ trong ô, gộp trùng ("2 Sói Hoang"). Ô của nền văn minh: tướng và cấp, rồi lính. */
 export function tileEnemyLabel(tile: TileDef): string {
+  const army = tileArmy(tile);
+  if (army) {
+    const names = army.troops.map((t) => TROOP_DEFS[t.kind].name);
+    const troops = [...new Set(names)].map((n) => {
+      const c = names.filter((x) => x === n).length;
+      return c > 1 ? `${c} ${n}` : n;
+    });
+    return [`${HEROES[army.hero.heroId].name} (cấp ${army.hero.level})`, ...troops].join(', ');
+  }
   const { enemies } = tileEnemies(tile);
   const names = [...new Set(enemies.map((e) => e.name))];
   return names.map((n) => {

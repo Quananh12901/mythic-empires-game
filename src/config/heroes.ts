@@ -10,7 +10,7 @@
 
 import type { CivId } from './civilizations';
 
-export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi' | 'diepham';
+export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi' | 'diepham' | 'vanlong';
 export type SkillKind = 'basic' | 'auto' | 'mobility' | 'shield' | 'passive' | 'active' | 'ultimate' | 'transform';
 
 export interface SkillDef {
@@ -71,6 +71,7 @@ const WUKONG_DIR = 'assets/heroes/wukong';
 const LUBU_DIR = 'assets/heroes/lubu';
 const CHUCUOI_DIR = 'assets/heroes/chucuoi';
 const DIEPHAM_DIR = 'assets/heroes/diepham';
+const VANLONG_DIR = 'assets/heroes/vanlong';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   kael: {
@@ -403,6 +404,74 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'transform',
         icon: `${DIEPHAM_DIR}/skill_hienhoa.webp`,
         description: 'Phím 3 biến hình, bấm lại để trở về. Da hiện vân vàng, bóng thánh nhân khổng lồ hiện sau lưng. Khi biến hình: to gấp 1,4 lần, thêm 60% sát thương, thêm 40% phòng thủ, tốn 1 năng lượng mỗi giây (không hồi năng lượng trong lúc này, hết năng lượng thì tự trở về), và đổi sang bộ chiêu Thánh Thể: mỗi cú đấm phóng sóng vàng, phím 1 Thánh Hư Đạp Bộ, phím 2 Lục Đạo Thánh Quyền Lâm.',
+      },
+    ],
+  },
+  vanlong: {
+    id: 'vanlong',
+    name: 'Vân Long',
+    title: 'Cửu Thiên Thần Long',
+    epithet: 'Rồng Mây Gọi Sấm',
+    rarity: 'Thần Thoại',
+    role: 'Pháp sư tầm xa',
+    civ: 'longtoc',
+    personality: 'Hiền hoà như nước, nổi giận như sấm',
+    tierNames: ['Ấu Long', 'Tiểu Long', 'Thủy Long', 'Lôi Long', 'Thần Long'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Tầm xa nên máu và phòng thủ thấp hơn các tướng cận chiến, nhịp đánh chậm hơn một chút.
+    base: { hp: 1050, atk: 78, def: 26, attackInterval: 800, moveSpeed: 160, range: 300 },
+    portrait: (tier) => `${VANLONG_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    artTiers: [1, 2, 3, 4, 5],
+    lore: 'Rồng phương Đông nở ra từ một viên ngọc trong mây. Lúc nhỏ chỉ phun được tia nước, lớn lên thân dài cuộn quanh mây sấm và gọi được mưa giông từ chín tầng trời.',
+    skills: [
+      {
+        id: 'thuytuc',
+        name: 'Thủy Tức',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${VANLONG_DIR}/skill_thuytuc.webp`,
+        description: 'Đánh thường. Phun tia nước về đối thủ ở xa.',
+      },
+      {
+        id: 'thuylongquyen',
+        name: 'Thủy Long Quyển',
+        unlockLevel: 10,
+        kind: 'mobility',
+        icon: `${VANLONG_DIR}/skill_thuylongquyen.webp`,
+        description: 'Chiêu 1 chủ động. Gọi vòi nước xoáy trước mặt, gây sát thương 4 lần và kéo đối thủ lại gần. Hồi chiêu 6 giây.',
+      },
+      {
+        id: 'longchau',
+        name: 'Long Châu Lôi Kích',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${VANLONG_DIR}/skill_longchau.webp`,
+        description: 'Chiêu 2 chủ động. Mỗi đòn trúng nạp một tầng sấm vào ngọc rồng, tối đa 10 tầng. Bấm để ngọc phóng sét nhảy qua tối đa 4 đối thủ; ngọc càng đầy sét càng mạnh. Hồi chiêu 7 giây.',
+      },
+      {
+        id: 'vanlonghothe',
+        name: 'Vân Long Hộ Thể',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${VANLONG_DIR}/skill_vanlonghothe.webp`,
+        description: 'Khi máu dưới 60%, rồng cuộn mây che thân, chặn sát thương bằng 20% máu tối đa trong 6 giây.',
+      },
+      {
+        id: 'cuuthienloivu',
+        name: 'Cửu Thiên Lôi Vũ',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${VANLONG_DIR}/skill_cuuthienloivu.webp`,
+        description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Gọi mây giông, mưa sấm trút 5 đợt xuống mọi đối thủ trên chiến trường.',
+      },
+      {
+        id: 'thanlongchiuy',
+        name: 'Thần Long Chi Uy',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${VANLONG_DIR}/skill_thanlongchiuy.webp`,
+        description: 'Nội tại. Đòn nước làm đối thủ ướt 4 giây. Sét đánh trúng đối thủ đang ướt gây thêm 30% sát thương.',
       },
     ],
   },

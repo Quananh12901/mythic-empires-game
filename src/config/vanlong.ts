@@ -1,0 +1,81 @@
+/**
+ * Thông số kỹ năng và nhịp khung hình của Vân Long (rồng phương Đông, nền văn minh Long Tộc).
+ * Đánh từ xa bằng nước, càng lớn càng gọi sấm. Không áp sát như Kael.
+ *
+ * Bố cục sprite sheet:
+ * - t1..t5 (4×3): Hàng 0 = bay chờ (0..3), Hàng 1 = lướt tới (4..7), Hàng 2 = phun tia nước (8 lấy đà, 9 phun, 10 trúng, 11 thu)
+ * - skills (4×3):
+ *   - Hàng 0 (0..3) = Thủy Long Quyển (vòi nước xoáy trước mặt, kéo đối thủ lại gần)
+ *   - Hàng 1 (4..7) = Long Châu Lôi Kích (ngọc rồng phóng sét lan)
+ *   - Hàng 2 (8..11) = Cửu Thiên Lôi Vũ (gọi mây sấm, mưa sấm cả chiến trường)
+ */
+
+export const VANLONG_TUNING = {
+  scale: {
+    arena: 0.46,
+    defense: 0.42,
+    village: 0.17,
+  },
+  /** Đánh thường Thủy Tức: tia nước tầm xa. */
+  basic: {
+    duration: 600,
+    hitAt: 330,
+    mult: 1.0,
+    /** Tốc bay của tia nước (px mỗi ms) để vẽ, sát thương tính tại hitAt. */
+    jetSpeed: 1.6,
+  },
+  /** Chiêu 1: Thủy Long Quyển (phím 1). Vòi nước xoáy trước mặt, sát thương nhiều nhịp, kéo đối thủ về phía rồng. */
+  thuylongquyen: {
+    cooldown: 6000,
+    duration: 900,
+    /** Tâm vòi nước cách rồng bao xa. */
+    reach: 230,
+    radius: 120,
+    ticks: 4,
+    firstTickAt: 260,
+    tickEvery: 160,
+    multPerTick: 0.55,
+    /** Mỗi nhịp kéo đối thủ về phía rồng bao nhiêu px, không kéo gần hơn minGap. */
+    pullPx: 34,
+    minGap: 90,
+    energyGain: 10,
+  },
+  /** Chiêu 2: Long Châu Lôi Kích (phím 2). Mỗi đòn trúng nạp 1 tầng sấm vào ngọc, bấm để phóng sét lan. */
+  longchau: {
+    cooldown: 7000,
+    duration: 700,
+    hitAt: 380,
+    maxPearl: 10,
+    /** Sát thương = atk × (baseMult + perPearl × tầng). */
+    baseMult: 1.4,
+    perPearl: 0.22,
+    /** Sét nhảy tối đa bao nhiêu đối thủ, trong bán kính chainRadius tính từ đối thủ trước. */
+    chainTargets: 4,
+    chainRadius: 260,
+    chainFalloff: 0.8,
+    range: 520,
+    energyGain: 12,
+  },
+  /** Khiên cấp 41: Vân Long Hộ Thể. Máu dưới ngưỡng thì cuộn mây che thân. */
+  vanlonghothe: {
+    hpThreshold: 0.6,
+    shieldPct: 0.2,
+    duration: 6000,
+    cooldown: 15000,
+  },
+  /** Chiêu 3 (Tuyệt kỹ): Cửu Thiên Lôi Vũ (phím 3, tốn năng lượng). Mưa sấm trút xuống mọi đối thủ. */
+  cuuthienloivu: {
+    cost: 50,
+    cooldown: 12000,
+    duration: 1300,
+    strikes: 5,
+    firstStrikeAt: 420,
+    strikeEvery: 160,
+    multPerStrike: 0.9,
+  },
+  /** Nội tại cấp 81: Thần Long Chi Uy. Đòn nước làm ướt, sét lên đối thủ ướt mạnh hơn. */
+  thanlongchiuy: {
+    wetMs: 4000,
+    shockBonus: 0.3,
+  },
+} as const;

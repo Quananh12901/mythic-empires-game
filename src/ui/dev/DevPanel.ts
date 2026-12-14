@@ -198,12 +198,13 @@ export function setupDevPanel(parent: HTMLElement): void {
           onClick: () => {
             learning.correct += 10;
             learning.answered += 10;
+            for (let i = 0; i < 10; i++) learning.correctIds.push(`dev-${learning.correctIds.length}`);
             bus.emit('learning:changed');
             render();
           },
         }),
       ),
-      h('p.dev-meta', {}, `Người chơi cấp ${ctx.player.level} · ${learning.correct} câu đúng · tối đa cấp ${MAX_LEVEL}`),
+      h('p.dev-meta', {}, `Người chơi cấp ${ctx.player.level} · ${learning.correctIds.length} câu đúng khác nhau · tối đa cấp ${MAX_LEVEL}`),
       h('div.dev-sep', {}, 'Tướng Kael'),
       ...(ctx.heroes.get('kael')
         ? [

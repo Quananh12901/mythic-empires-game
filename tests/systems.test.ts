@@ -199,6 +199,27 @@ describe('học tập và phần thưởng', () => {
     expect(ctx.data.learning.streak).toBe(0);
   });
 
+  it('làm lại câu cũ vẫn tính chuỗi đúng nhưng mốc Nhà chính chỉ đếm câu khác nhau', async () => {
+    const ctx = setup();
+    const player = new PlayerManager(ctx.data);
+    const rewards = new RewardService(ctx.data, ctx.resources, player);
+    let n = 0;
+    // Nguồn giả: luôn hỏi lại câu gốc "cau-1", đáp án đúng là 0.
+    const provider = {
+      id: 'fake',
+      label: 'Giả',
+      next: async () => ({ id: `q${n++}`, subject: 'x', topic: 'x', prompt: '?', choices: ['a', 'b', 'c', 'd'], difficulty: 1 as const, sourceId: 'cau-1' }),
+      submit: async (_id: string, choice: number) => ({ correct: choice === 0, correctIndex: 0 }),
+    };
+    const learning = new LearningService(ctx.data, provider, rewards, ctx.buildings);
+    for (let i = 0; i < 3; i++) await learning.answer(await learning.next(), 0);
+    expect(ctx.data.learning.correct).toBe(3);
+    expect(ctx.data.learning.correctIds).toEqual(['cau-1']);
+    const req = ctx.buildings.checkRequirement({ kind: 'learningCorrect', count: 2 });
+    expect(req.current).toBe(1);
+    expect(req.met).toBe(false);
+  });
+
   it('cấp người chơi tính theo XP', () => {
     expect(levelFromXp(0)).toBe(1);
     expect(levelFromXp(99)).toBe(1);

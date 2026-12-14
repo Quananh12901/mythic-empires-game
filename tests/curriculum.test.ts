@@ -17,6 +17,7 @@ function stats(lessons: string[] = []): LearningStats {
   return {
     answered: 0,
     correct: 0,
+    correctIds: [],
     streak: 0,
     bestStreak: 0,
     lessons: Object.fromEntries(lessons.map((id) => [id, { at: 1, score: 1 }])),

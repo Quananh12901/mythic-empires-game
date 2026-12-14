@@ -3,6 +3,7 @@ import { CIVS } from '../../config/civilizations';
 import {
   DAILY_SPIN_CAP,
   FREE_SPIN_CORRECT,
+  LEGENDARY_PITY,
   MARKET_OFFERS,
   RARITY_LABEL,
   SHARDS_TO_UNLOCK,
@@ -29,7 +30,7 @@ const RARITY_NOTE: Record<WishRarity, string> = {
   common: '200–500 vàng, hoặc 100–200 gỗ/đá loại kia',
   rare: '3–8 tri thức, hoặc 100–300 XP cho đội hình',
   epic: '5–10 mảnh tướng, hoặc 2.000 vàng',
-  legendary: `Trọn một tướng (${SHARDS_TO_UNLOCK} mảnh)`,
+  legendary: `Trọn một tướng (${SHARDS_TO_UNLOCK} mảnh), chắc chắn ra sau ${LEGENDARY_PITY} lượt`,
 };
 
 const percent = (r: WishRarity) => `${rarityPercent(r).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
@@ -149,6 +150,7 @@ export function openWish(): void {
       {},
       h('span', {}, `Hôm nay còn `, h('strong', {}, `${ctx.gacha.spinsLeft()}/${DAILY_SPIN_CAP}`), ' lượt'),
       h('span', { class: ctx.gacha.freeAvailable() ? 'wish-free on' : 'wish-free' }, freeText),
+      h('span', {}, 'Chắc chắn ra Huyền thoại sau ', h('strong', {}, `${ctx.gacha.pityLeft()}`), ' lượt nữa'),
     );
 
     const results = lastResults.length

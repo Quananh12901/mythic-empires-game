@@ -44,7 +44,10 @@ export interface PlayerProfile {
 
 export interface LearningStats {
   answered: number;
+  /** Mọi lần trả lời đúng, kể cả câu lặp lại (dùng cho nhiệm vụ hằng ngày). */
   correct: number;
+  /** Mã câu gốc đã từng trả lời đúng ở Học tập, mỗi câu một lần. Mốc Nhà chính đếm theo danh sách này. */
+  correctIds: string[];
   streak: number;
   bestStreak: number;
   /** Bài đã học xong (khoá là mã bài, ví dụ "1.3.1"). score là tỉ lệ đúng 0..1 tốt nhất. */
@@ -160,6 +163,8 @@ export interface GachaSave {
   spinsToday: number;
   /** Tổng số lượt đã quay. */
   total: number;
+  /** Số lượt đã quay kể từ lần ra Huyền thoại gần nhất (bảo hiểm). */
+  sinceLegendary: number;
 }
 
 export interface SaveData {

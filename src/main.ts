@@ -48,6 +48,12 @@ async function waitForFonts(): Promise<void> {
 const DEV_MODE = new URLSearchParams(location.search).has('dev');
 /** Phải đăng nhập, trừ chế độ nhà phát triển. `?dev&auth` để thử đăng nhập khi đang phát triển. */
 const NEED_ACCOUNT = !DEV_MODE || new URLSearchParams(location.search).has('auth');
+/**
+ * Công cụ sửa số liệu (`__mythic` trên console, bảng nhà phát triển) chỉ bật khi chạy máy chủ phát triển,
+ * hoặc ở `?dev` không đăng nhập (bản lưu chỉ nằm trên máy). Trang thật đã đăng nhập thì không có,
+ * để không ai tự cộng tài nguyên rồi đồng bộ lên máy chủ.
+ */
+const CHEATS_ALLOWED = import.meta.env.DEV || !NEED_ACCOUNT;
 
 interface OpenedSave {
   saves: SaveManager;
@@ -119,7 +125,7 @@ async function boot(): Promise<void> {
   const ctx = new GameContext(saves, loaded);
   setGame(ctx);
   // Mở trên console để kiểm tra: __mythic.data, __mythic.resources.add({ gold: 1000 })
-  (window as unknown as { __mythic: GameContext }).__mythic = ctx;
+  if (CHEATS_ALLOWED) (window as unknown as { __mythic: GameContext }).__mythic = ctx;
 
   // Chân dung tướng tải song song với phông chữ và bản đồ; màn hình tải chờ xong mới tắt.
   const heroArt = Promise.race([preloadHeroArt(), new Promise<void>((r) => setTimeout(r, 6000))]);
@@ -128,7 +134,7 @@ async function boot(): Promise<void> {
   initDailyQuests();
   new Hud();
   setupEvolutionBanner(document.getElementById('hud')!);
-  if (DEV_MODE) setupDevPanel(document.getElementById('hud')!);
+  if (DEV_MODE && CHEATS_ALLOWED) setupDevPanel(document.getElementById('hud')!);
   initHeroAwakening();
   bus.on('ui:openHeroes', () => openHeroes());
 
@@ -181,7 +187,7 @@ async function boot(): Promise<void> {
       .map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
     const data: ArenaData = {
       level: ctx.heroes.level(lead) || 1,
-      dev: DEV_MODE,
+      dev: DEV_MODE && CHEATS_ALLOWED,
       heroId: lead,
       allies,
       roster: opts?.roster,

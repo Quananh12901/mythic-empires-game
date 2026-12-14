@@ -19,6 +19,7 @@ import {
   type TerritorySave,
   type Resources,
   type SaveData,
+  type SubjectId,
 } from '../core/types';
 import { makeId } from '../utils/id';
 
@@ -221,10 +222,13 @@ export function sanitizeLearning(raw: unknown): LearningStats {
     lessons,
     tests,
     qbox,
-    subject: o.subject === 'vimo' ? 'vimo' : 'ttnh',
+    subject: isSubject(o.subject) ? o.subject : 'ttnh',
     exams: sanitizeExams(o.exams),
   };
 }
+
+const SUBJECT_KEYS: readonly SubjectId[] = ['ttnh', 'vimo', 'lhp'];
+const isSubject = (v: unknown): v is SubjectId => SUBJECT_KEYS.includes(v as SubjectId);
 
 /** Số lần thi thử giữ lại trong bản lưu. */
 export const EXAM_HISTORY_LIMIT = 30;
@@ -233,7 +237,7 @@ function sanitizeExams(raw: unknown): ExamRecord[] {
   if (!Array.isArray(raw)) return [];
   const out: ExamRecord[] = [];
   for (const r of raw) {
-    if (!isObj(r) || (r.subject !== 'ttnh' && r.subject !== 'vimo')) continue;
+    if (!isObj(r) || !isSubject(r.subject)) continue;
     const scope = r.scope === 'full' ? 'full' : int(r.scope, 0);
     const total = int(r.total, 0);
     if ((scope !== 'full' && scope < 1) || total < 1) continue;

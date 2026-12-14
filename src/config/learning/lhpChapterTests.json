@@ -1,0 +1,2155 @@
+{
+ "chapters": [
+  {
+   "chapter": 1,
+   "questions": [
+    {
+     "id": "hpt1q1",
+     "q": "Phương pháp điều chỉnh nào không được áp dụng trong luật hiến pháp?",
+     "options": [
+      "Mệnh lệnh, quyền uy",
+      "Định hướng bằng các nguyên tắc",
+      "Thỏa thuận",
+      "Quy định quyền và nghĩa vụ cho chủ thể"
+     ],
+     "answer": 2,
+     "explain": "Câu hỏi ôn tập Chương 1 của slide. Thỏa thuận là phương pháp của luật dân sự.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q2",
+     "q": "Bối cảnh xây dựng Hiến pháp 2013 có đặc điểm:",
+     "options": [
+      "Nhu cầu nội luật hóa các cam kết quốc tế",
+      "Tiếp tục đổi mới đất nước trên nhiều lĩnh vực",
+      "Đường lối đổi mới kinh tế của Hiến pháp 1992 có kết quả tốt",
+      "Cả ba ý trên"
+     ],
+     "answer": 3,
+     "explain": "Câu hỏi ôn tập của slide; cả ba yếu tố đều là bối cảnh của Hiến pháp 2013.",
+     "level": 2,
+     "src": "Kiểm tra chương",
+     "fixedOrder": true
+    },
+    {
+     "id": "hpt1q3",
+     "q": "Nguồn của luật hiến pháp gồm:",
+     "options": [
+      "Hiến pháp, các đạo luật, các pháp lệnh",
+      "Hiến pháp, các đạo luật về tổ chức quyền lực nhà nước, pháp lệnh của UBTVQH, nghị quyết của Quốc hội, nghị định của Chính phủ về tổ chức nhà nước",
+      "Hiến pháp và mọi văn bản do Quốc hội ban hành",
+      "Nghị quyết của Đảng, Hiến pháp, các đạo luật"
+     ],
+     "answer": 1,
+     "explain": "Chỉ những văn bản chứa quy phạm về tổ chức quyền lực nhà nước mới là nguồn.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q4",
+     "q": "Bản chất xã hội của hiến pháp thể hiện ở chỗ:",
+     "options": [
+      "Bảo vệ địa vị của giai cấp thống trị",
+      "Thể hiện ý chí của giai cấp thống trị",
+      "Thể hiện ý chí và bảo vệ lợi ích chung của đa số trong xã hội",
+      "Bảo vệ quyền lợi của giai cấp thống trị"
+     ],
+     "answer": 2,
+     "explain": "Ba phương án còn lại mô tả bản chất giai cấp.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q5",
+     "q": "Nhận định nào KHÔNG đúng về hiến pháp?",
+     "options": [
+      "Hiến pháp là phương tiện bảo vệ quyền con người, quyền công dân",
+      "Hiến pháp là thước đo một nền dân chủ",
+      "Hiến pháp là công cụ vạn năng để nhà nước điều hành xã hội",
+      "Hiến pháp là đạo luật cơ bản"
+     ],
+     "answer": 2,
+     "explain": "Hiến pháp chỉ quy định những vấn đề cơ bản ở mức nguyên tắc, không phải công cụ vạn năng.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q6",
+     "q": "Đạo luật nào quy định một cách cơ bản về chế độ chính trị, kinh tế, văn hóa, xã hội, bộ máy nhà nước và quyền, nghĩa vụ cơ bản của công dân?",
+     "options": [
+      "Luật Tổ chức Quốc hội",
+      "Luật Tổ chức Chính phủ",
+      "Luật Tổ chức chính quyền địa phương",
+      "Hiến pháp"
+     ],
+     "answer": 3,
+     "explain": "Chỉ Hiến pháp có phạm vi điều chỉnh rộng như vậy.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q7",
+     "q": "Theo Hiến pháp 2013, dự thảo Hiến pháp được thông qua khi có ít nhất:",
+     "options": [
+      "1/3 tổng số đại biểu Quốc hội tán thành",
+      "2/3 tổng số đại biểu Quốc hội tán thành",
+      "1/2 tổng số đại biểu Quốc hội tán thành",
+      "Toàn bộ đại biểu Quốc hội tán thành"
+     ],
+     "answer": 1,
+     "explain": "Điều 120: ít nhất 2/3 tổng số đại biểu tán thành; trưng cầu ý dân về Hiến pháp do Quốc hội quyết định.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q8",
+     "q": "Theo Điều 120 Hiến pháp 2013, chủ thể nào KHÔNG có quyền đề nghị làm Hiến pháp, sửa đổi Hiến pháp?",
+     "options": [
+      "Chủ tịch nước",
+      "Chính phủ",
+      "Tòa án nhân dân tối cao",
+      "Ít nhất 1/3 tổng số đại biểu Quốc hội"
+     ],
+     "answer": 2,
+     "explain": "Chủ thể đề nghị gồm Chủ tịch nước, UBTVQH, Chính phủ, ít nhất 1/3 tổng số đại biểu Quốc hội.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q9",
+     "q": "Hiệu lực pháp lý cao nhất của Hiến pháp được ghi lần đầu trong:",
+     "options": [
+      "Hiến pháp 1946",
+      "Hiến pháp 1959",
+      "Điều 146 Hiến pháp 1980",
+      "Điều 119 Hiến pháp 2013"
+     ],
+     "answer": 2,
+     "explain": "Hiến pháp 1946 và 1959 chưa quy định trực tiếp; Điều 146 Hiến pháp 1980 là lần đầu.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q10",
+     "q": "Điểm mới của Điều 119 Hiến pháp 2013 so với Hiến pháp 1992 là:",
+     "options": [
+      "Mọi văn bản pháp luật khác phải phù hợp với Hiến pháp",
+      "Mọi hành vi vi phạm Hiến pháp đều bị xử lý",
+      "Hiến pháp do Quốc hội thông qua",
+      "Hiến pháp có 147 điều"
+     ],
+     "answer": 1,
+     "explain": "Thêm câu này khẳng định hiệu lực tối cao của Hiến pháp cả trong đời sống xã hội.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q11",
+     "q": "Hiến pháp không thành văn là hiến pháp của nước nào?",
+     "options": [
+      "Hoa Kỳ",
+      "Anh",
+      "Pháp",
+      "Nhật Bản"
+     ],
+     "answer": 1,
+     "explain": "Anh có hiến pháp không thành văn gồm luật, án lệ, tập quán; Mỹ, Pháp, Nhật có hiến pháp thành văn.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q12",
+     "q": "Hiến pháp xã hội chủ nghĩa đầu tiên trên thế giới là:",
+     "options": [
+      "Hiến pháp Liên Xô 1924",
+      "Hiến pháp Nga Xô viết (RSFSR) 1918",
+      "Hiến pháp Việt Nam 1946",
+      "Hiến pháp Liên Xô 1936"
+     ],
+     "answer": 1,
+     "explain": "Sau Cách mạng tháng Mười 1917, Hiến pháp RSFSR 1918 là bản hiến pháp XHCN đầu tiên.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q13",
+     "q": "Theo Hiến pháp 1946, muốn sửa đổi Hiến pháp cần:",
+     "options": [
+      "2/3 tổng số đại biểu Quốc hội tán thành là đủ",
+      "2/3 tổng số nghị viên yêu cầu và toàn dân phúc quyết",
+      "Chủ tịch nước quyết định",
+      "Ban thường vụ Nghị viện quyết định"
+     ],
+     "answer": 1,
+     "explain": "Điều 70 Hiến pháp 1946: thủ tục chặt nhất trong lịch sử lập hiến Việt Nam.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q14",
+     "q": "Hiến pháp nào lần đầu hiến định vai trò lãnh đạo của Đảng Cộng sản Việt Nam tại Điều 4?",
+     "options": [
+      "Hiến pháp 1946",
+      "Hiến pháp 1959",
+      "Hiến pháp 1980",
+      "Hiến pháp 2013"
+     ],
+     "answer": 2,
+     "explain": "Điều 4 Hiến pháp 1980; Hiến pháp 1992 và 2013 tiếp tục ghi nhận.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt1q15",
+     "q": "Hiến pháp 2013 có cơ cấu:",
+     "options": [
+      "7 chương, 70 điều",
+      "10 chương, 112 điều",
+      "12 chương, 147 điều",
+      "11 chương, 120 điều"
+     ],
+     "answer": 3,
+     "explain": "Hiến pháp 2013 gồm 11 chương, 120 điều; sửa năm 2025 chỉ 5 điều nên cơ cấu giữ nguyên.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 2,
+   "questions": [
+    {
+     "id": "hpt2q1",
+     "q": "Việc Nhà nước tổ chức trưng cầu ý dân là biểu hiện của:",
+     "options": [
+      "Dân chủ trực tiếp",
+      "Dân chủ đại diện",
+      "Dân chủ gián tiếp",
+      "Dân chủ ủy quyền"
+     ],
+     "answer": 0,
+     "explain": "Cử tri trực tiếp bỏ phiếu quyết định vấn đề, đó là dân chủ trực tiếp (câu ôn tập slide).",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q2",
+     "q": "Cơ chế tổ chức và hoạt động của hệ thống chính trị Việt Nam là:",
+     "options": [
+      "Đảng lãnh đạo, Nhà nước quản lý, Nhân dân làm chủ",
+      "Đảng quản lý, Nhà nước lãnh đạo, Nhân dân làm chủ",
+      "Đảng lãnh đạo, Nhà nước làm chủ, Nhân dân tham gia quản lý",
+      "Đảng làm chủ, Nhà nước lãnh đạo, Nhân dân tham gia quản lý"
+     ],
+     "answer": 0,
+     "explain": "Đảng lãnh đạo, Nhà nước quản lý, Nhân dân làm chủ.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q3",
+     "q": "Trong hệ thống chính trị, Mặt trận Tổ quốc Việt Nam và các tổ chức thành viên giữ vị trí:",
+     "options": [
+      "Trung tâm của hệ thống chính trị",
+      "Cơ sở chính trị của chính quyền nhân dân",
+      "Lực lượng lãnh đạo Nhà nước",
+      "Cơ quan quyền lực nhà nước"
+     ],
+     "answer": 1,
+     "explain": "Nhà nước mới là trung tâm; Mặt trận là cơ sở chính trị của chính quyền nhân dân.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q4",
+     "q": "Vai trò của Nhà nước trong hệ thống chính trị là:",
+     "options": [
+      "Lãnh đạo Đảng và xã hội toàn diện",
+      "Lãnh đạo hệ thống chính trị bằng đường lối, chủ trương",
+      "Quản lý xã hội bằng chính sách và pháp luật dưới sự lãnh đạo của Đảng",
+      "Cùng Đảng tham gia quản lý xã hội"
+     ],
+     "answer": 2,
+     "explain": "Nhà nước quản lý bằng pháp luật, chính sách; Đảng lãnh đạo bằng đường lối.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q5",
+     "q": "Hệ thống chính trị Việt Nam gồm:",
+     "options": [
+      "Đảng Cộng sản, Đoàn Thanh niên, Mặt trận Tổ quốc",
+      "Đảng Cộng sản, Nhà nước, Mặt trận Tổ quốc và các tổ chức thành viên",
+      "Đảng Cộng sản và các đoàn thể",
+      "Nhà nước và các tổ chức xã hội"
+     ],
+     "answer": 1,
+     "explain": "Ba bộ phận cấu thành hệ thống chính trị.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q6",
+     "q": "Tổ chức nào sau đây là tổ chức chính trị - xã hội?",
+     "options": [
+      "Hội Liên hiệp Phụ nữ Việt Nam",
+      "Liên hiệp các Hội Khoa học và Kỹ thuật Việt Nam",
+      "Đảng Cộng sản Việt Nam",
+      "Nhà nước Việt Nam"
+     ],
+     "answer": 0,
+     "explain": "Hội LHPN là một trong năm tổ chức chính trị - xã hội trực thuộc Mặt trận.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q7",
+     "q": "Bản chất Nhà nước Việt Nam theo Hiến pháp hiện hành là:",
+     "options": [
+      "Nhà nước pháp quyền xã hội chủ nghĩa",
+      "Nhà nước của Nhân dân, do Nhân dân, vì Nhân dân",
+      "Nhà nước pháp quyền xã hội chủ nghĩa của Nhân dân, do Nhân dân, vì Nhân dân",
+      "Nhà nước chuyên chính vô sản"
+     ],
+     "answer": 2,
+     "explain": "Khoản 1 Điều 2 Hiến pháp 2013 nêu đầy đủ cả hai vế.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q8",
+     "q": "Nhận định nào SAI về phương pháp lãnh đạo của Đảng?",
+     "options": [
+      "Đảng đề ra chủ trương, đường lối, chính sách",
+      "Đảng ban hành pháp luật để quản lý xã hội",
+      "Đảng lãnh đạo bằng sự gương mẫu của đảng viên",
+      "Đảng lãnh đạo bằng tuyên truyền, giáo dục, thuyết phục"
+     ],
+     "answer": 1,
+     "explain": "Ban hành pháp luật là việc của Nhà nước.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q9",
+     "q": "Các tổ chức chính trị - xã hội trực thuộc Mặt trận Tổ quốc gồm:",
+     "options": [
+      "Công đoàn, Hội Nông dân, Đoàn TNCS Hồ Chí Minh, Hội LHPN, Hội Cựu chiến binh",
+      "Hội Thanh niên, Hội LHPN, Công đoàn, Hội Chữ thập đỏ",
+      "Đoàn TNCS Hồ Chí Minh, Hội LHPN, Hội Phật giáo, Phòng Thương mại và Công nghiệp",
+      "Hội Luật gia, Hội Nhà báo, Hội Nhà văn"
+     ],
+     "answer": 0,
+     "explain": "Khoản 2 Điều 9 Hiến pháp sửa năm 2025.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q10",
+     "q": "Bảo vệ Tổ quốc Việt Nam xã hội chủ nghĩa là sự nghiệp của:",
+     "options": [
+      "Quân đội",
+      "Lực lượng vũ trang",
+      "Toàn dân",
+      "Đảng và Nhà nước"
+     ],
+     "answer": 2,
+     "explain": "Điều 64; lực lượng vũ trang chỉ là nòng cốt.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q11",
+     "q": "Theo Hiến pháp 2013, nước Cộng hòa xã hội chủ nghĩa Việt Nam do ai làm chủ?",
+     "options": [
+      "Nhân dân",
+      "Dân tộc Việt Nam",
+      "Nhà nước",
+      "Quốc hội"
+     ],
+     "answer": 0,
+     "explain": "Khoản 2 Điều 2: nước CHXHCN Việt Nam do Nhân dân làm chủ.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q12",
+     "q": "Tổ chức nào trong hệ thống chính trị được Hiến pháp giao chức năng giám sát, phản biện xã hội?",
+     "options": [
+      "Đảng Cộng sản",
+      "Chính phủ",
+      "Mặt trận Tổ quốc Việt Nam",
+      "Hội Luật gia Việt Nam"
+     ],
+     "answer": 2,
+     "explain": "Điều 9 Hiến pháp giao Mặt trận giám sát, phản biện xã hội.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q13",
+     "q": "Nền kinh tế Việt Nam là kinh tế thị trường định hướng XHCN với:",
+     "options": [
+      "Nhiều hình thức sở hữu, nhiều thành phần kinh tế; kinh tế nhà nước giữ vai trò chủ đạo",
+      "Sở hữu toàn dân và tập thể; kinh tế nhà nước chủ đạo",
+      "Sở hữu toàn dân; kinh tế nhà nước và tư nhân cùng chủ đạo",
+      "Một hình thức sở hữu duy nhất"
+     ],
+     "answer": 0,
+     "explain": "Khoản 1 Điều 51 Hiến pháp 2013.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q14",
+     "q": "Quốc khánh nước Cộng hòa xã hội chủ nghĩa Việt Nam là ngày:",
+     "options": [
+      "19/8/1945",
+      "2/9/1945",
+      "6/1/1946",
+      "30/4/1975"
+     ],
+     "answer": 1,
+     "explain": "Điều 13: Quốc khánh là ngày Tuyên ngôn độc lập 2/9/1945.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt2q15",
+     "q": "Theo Hiến pháp, tài sản hợp pháp của nhà đầu tư:",
+     "options": [
+      "Có thể bị quốc hữu hóa khi cần",
+      "Được pháp luật bảo hộ và không bị quốc hữu hóa",
+      "Chỉ được bảo hộ nếu là doanh nghiệp nhà nước",
+      "Thuộc sở hữu toàn dân"
+     ],
+     "answer": 1,
+     "explain": "Khoản 3 Điều 51: tài sản hợp pháp của cá nhân, tổ chức được bảo hộ và không bị quốc hữu hóa.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 3,
+   "questions": [
+    {
+     "id": "hpt3q1",
+     "q": "Quyền con người được Hiến pháp Việt Nam quy định chính thức, đầy đủ lần đầu trong:",
+     "options": [
+      "Hiến pháp 1946",
+      "Hiến pháp 1980",
+      "Hiến pháp 1992",
+      "Hiến pháp 2013"
+     ],
+     "answer": 3,
+     "explain": "Hiến pháp 1992 mới nhắc cụm từ ở Điều 50; Hiến pháp 2013 quy định chính thức và đặt thành Chương II.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q2",
+     "q": "Câu nào trong Hiến pháp là quy định về quyền con người (không chỉ của công dân)?",
+     "options": [
+      "Công dân có quyền tự do đi lại và cư trú ở trong nước",
+      "Mọi người có quyền tự do tín ngưỡng, tôn giáo",
+      "Công dân đủ 21 tuổi có quyền ứng cử",
+      "Công dân có nghĩa vụ trung thành với Tổ quốc"
+     ],
+     "answer": 1,
+     "explain": "Chủ ngữ \"mọi người\" chỉ quyền con người.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q3",
+     "q": "Nguyên tắc \"quyền công dân không tách rời nghĩa vụ công dân\" được quy định tại:",
+     "options": [
+      "Điều 14",
+      "Điều 15",
+      "Điều 16",
+      "Điều 17"
+     ],
+     "answer": 1,
+     "explain": "Điều 15 Hiến pháp 2013.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q4",
+     "q": "Nhận định nào đúng về việc hạn chế quyền con người theo Hiến pháp 2013?",
+     "options": [
+      "Mọi cơ quan nhà nước đều có thể hạn chế",
+      "Chỉ bị hạn chế theo luật, khi cần thiết vì những lý do Hiến pháp liệt kê",
+      "Không bao giờ được hạn chế",
+      "Chính phủ được hạn chế bằng nghị định khi cần"
+     ],
+     "answer": 1,
+     "explain": "Khoản 2 Điều 14: chỉ bằng luật, vì quốc phòng, an ninh, trật tự, đạo đức xã hội, sức khỏe cộng đồng.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q5",
+     "q": "Người nước ngoài cư trú hợp pháp tại Việt Nam KHÔNG có quyền nào sau đây?",
+     "options": [
+      "Quyền sống",
+      "Quyền bất khả xâm phạm về thân thể",
+      "Quyền bầu cử đại biểu Hội đồng nhân dân",
+      "Quyền khiếu nại, tố cáo"
+     ],
+     "answer": 2,
+     "explain": "Bầu cử là quyền của công dân; các quyền còn lại là của mọi người.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q6",
+     "q": "\"Không ai bị coi là có tội và phải chịu hình phạt khi chưa có bản án kết tội của Tòa án đã có hiệu lực pháp luật\" thể hiện:",
+     "options": [
+      "Nguyên tắc suy đoán vô tội",
+      "Quyền khiếu nại",
+      "Quyền bất khả xâm phạm về chỗ ở",
+      "Nguyên tắc tập trung dân chủ"
+     ],
+     "answer": 0,
+     "explain": "Khoản 1 Điều 31 Hiến pháp 2013.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q7",
+     "q": "Theo Hiến pháp 2013, bảo vệ Tổ quốc là:",
+     "options": [
+      "Nghĩa vụ của quân đội",
+      "Nghĩa vụ thiêng liêng và quyền cao quý của công dân",
+      "Quyền của mọi người",
+      "Nghĩa vụ của người đủ 21 tuổi"
+     ],
+     "answer": 1,
+     "explain": "Khoản 1 Điều 45 Hiến pháp 2013: bảo vệ Tổ quốc là nghĩa vụ thiêng liêng và quyền cao quý của công dân.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q8",
+     "q": "Quyền \"được sống trong môi trường trong lành\" đi kèm với:",
+     "options": [
+      "Nghĩa vụ nộp thuế môi trường",
+      "Nghĩa vụ bảo vệ môi trường",
+      "Quyền khiếu nại",
+      "Không có nghĩa vụ nào"
+     ],
+     "answer": 1,
+     "explain": "Điều 43: mọi người có quyền được sống trong môi trường trong lành và có nghĩa vụ bảo vệ môi trường.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q9",
+     "q": "Công dân Việt Nam là:",
+     "options": [
+      "Người sinh ra tại Việt Nam",
+      "Người có quốc tịch Việt Nam",
+      "Người cư trú tại Việt Nam trên 5 năm",
+      "Người có cha mẹ là người Việt Nam"
+     ],
+     "answer": 1,
+     "explain": "Khoản 1 Điều 17 Hiến pháp.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q10",
+     "q": "Hai nhóm quyền con người cơ bản theo cách phân chia của Liên hợp quốc là:",
+     "options": [
+      "Quyền tự nhiên và quyền pháp định",
+      "Quyền dân sự, chính trị và quyền kinh tế, xã hội, văn hóa",
+      "Quyền cá nhân và quyền tập thể",
+      "Quyền công dân và quyền người nước ngoài"
+     ],
+     "answer": 1,
+     "explain": "Tương ứng với hai Công ước quốc tế năm 1966.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q11",
+     "q": "Điều 14 Hiến pháp 2013 khác Điều 50 Hiến pháp 1992 ở điểm:",
+     "options": [
+      "Bỏ quyền con người",
+      "Quyền con người được công nhận, tôn trọng, bảo vệ, bảo đảm, tách với quyền công dân",
+      "Chỉ quy định quyền công dân",
+      "Không quy định quyền kinh tế"
+     ],
+     "answer": 1,
+     "explain": "Hiến pháp 1992 coi quyền con người \"thể hiện ở các quyền công dân\".",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q12",
+     "q": "Theo Điều 22 Hiến pháp, nhận định nào đúng?",
+     "options": [
+      "Cơ quan nhà nước được tự ý vào chỗ ở của người dân",
+      "Mọi người có quyền bất khả xâm phạm về chỗ ở",
+      "Chỉ công dân mới có quyền bất khả xâm phạm về chỗ ở",
+      "Chỗ ở chỉ được bảo vệ nếu có sổ đỏ"
+     ],
+     "answer": 1,
+     "explain": "Không ai được tự ý vào chỗ ở của người khác nếu không được đồng ý, trừ trường hợp luật cho phép.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q13",
+     "q": "Quyền tự do kinh doanh theo Hiến pháp 2013 thuộc về:",
+     "options": [
+      "Công dân",
+      "Mọi người",
+      "Doanh nghiệp nhà nước",
+      "Người đủ 21 tuổi"
+     ],
+     "answer": 1,
+     "explain": "Điều 33: Mọi người có quyền tự do kinh doanh trong ngành nghề luật không cấm.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q14",
+     "q": "Phản bội Tổ quốc theo Hiến pháp 2013 là:",
+     "options": [
+      "Vi phạm hành chính",
+      "Tội nặng nhất",
+      "Vi phạm đạo đức",
+      "Hành vi bị khiển trách"
+     ],
+     "answer": 1,
+     "explain": "Điều 44: phản bội Tổ quốc là tội nặng nhất.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt3q15",
+     "q": "Hiến pháp 2013 giao cơ quan nào nhiệm vụ bảo vệ công lý, bảo vệ quyền con người, quyền công dân?",
+     "options": [
+      "Quốc hội",
+      "Chính phủ",
+      "Tòa án nhân dân",
+      "Mặt trận Tổ quốc"
+     ],
+     "answer": 2,
+     "explain": "Khoản 3 Điều 102 Hiến pháp 2013.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 4,
+   "questions": [
+    {
+     "id": "hpt4q1",
+     "q": "Bộ máy nhà nước là:",
+     "options": [
+      "Toàn bộ các tổ chức trong hệ thống chính trị",
+      "Hệ thống các cơ quan nhà nước từ trung ương đến địa phương, tổ chức và hoạt động theo nguyên tắc chung, thống nhất",
+      "Chính phủ và các bộ",
+      "Quốc hội và Hội đồng nhân dân"
+     ],
+     "answer": 1,
+     "explain": "Bộ máy nhà nước chỉ gồm cơ quan nhà nước, không gồm Đảng, Mặt trận.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q2",
+     "q": "Cơ quan nào thực hiện quyền tư pháp theo Hiến pháp 2013?",
+     "options": [
+      "Viện kiểm sát nhân dân",
+      "Tòa án nhân dân",
+      "Bộ Tư pháp",
+      "Bộ Công an"
+     ],
+     "answer": 1,
+     "explain": "Điều 102: Tòa án nhân dân là cơ quan xét xử, thực hiện quyền tư pháp.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q3",
+     "q": "Cơ quan nào KHÔNG phải cơ quan nhà nước?",
+     "options": [
+      "Hội đồng nhân dân xã",
+      "Kiểm toán nhà nước",
+      "Công đoàn Việt Nam",
+      "Viện kiểm sát nhân dân tối cao"
+     ],
+     "answer": 2,
+     "explain": "Công đoàn là tổ chức chính trị - xã hội.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q4",
+     "q": "Cơ quan quyền lực nhà nước ở địa phương là:",
+     "options": [
+      "Ủy ban nhân dân",
+      "Hội đồng nhân dân",
+      "Tòa án nhân dân khu vực",
+      "Sở Nội vụ"
+     ],
+     "answer": 1,
+     "explain": "HĐND là cơ quan quyền lực nhà nước ở địa phương, do Nhân dân địa phương bầu.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q5",
+     "q": "Theo Điều 69 Hiến pháp 2013, Quốc hội thực hiện:",
+     "options": [
+      "Quyền lập hiến, quyền lập pháp",
+      "Quyền hành pháp",
+      "Quyền tư pháp",
+      "Quyền công tố"
+     ],
+     "answer": 0,
+     "explain": "Quốc hội thực hiện quyền lập hiến, lập pháp, quyết định vấn đề quan trọng và giám sát tối cao.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q6",
+     "q": "Nguyên tắc \"phân công, phối hợp\" giữa các cơ quan nhà nước được ghi nhận lần đầu bằng:",
+     "options": [
+      "Hiến pháp 1959",
+      "Hiến pháp 1980",
+      "Nghị quyết 51/2001/QH10 sửa Hiến pháp 1992",
+      "Hiến pháp 2013"
+     ],
+     "answer": 2,
+     "explain": "Video giải thích thuật ngữ này xuất hiện lần đầu năm 2001.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q7",
+     "q": "Ý nghĩa chính của việc thêm \"kiểm soát\" vào nguyên tắc tổ chức quyền lực năm 2013 là:",
+     "options": [
+      "Chuyển sang tam quyền phân lập",
+      "Hạn chế, ngăn ngừa lạm quyền, độc đoán, tham nhũng",
+      "Tăng quyền của Chính phủ",
+      "Bỏ vai trò của Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Kiểm soát giữa các cơ quan để chống lạm quyền và lợi ích nhóm.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q8",
+     "q": "Biểu hiện của nguyên tắc tập trung dân chủ trong hoạt động của Chính phủ là:",
+     "options": [
+      "Thủ tướng quyết định mọi việc một mình",
+      "Kết hợp chế độ làm việc tập thể với trách nhiệm cá nhân của Thủ tướng",
+      "Bộ trưởng không chịu sự chỉ đạo của Thủ tướng",
+      "Chính phủ không họp"
+     ],
+     "answer": 1,
+     "explain": "Chính phủ làm việc theo chế độ tập thể, quyết định theo đa số, kết hợp với trách nhiệm cá nhân của Thủ tướng.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q9",
+     "q": "Nguyên tắc Đảng lãnh đạo Nhà nước được quy định tại điều nào của Hiến pháp 2013?",
+     "options": [
+      "Điều 2",
+      "Điều 4",
+      "Điều 6",
+      "Điều 9"
+     ],
+     "answer": 1,
+     "explain": "Điều 4 Hiến pháp 2013.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q10",
+     "q": "Nguyên tắc bình đẳng, đoàn kết dân tộc thể hiện trong tổ chức Quốc hội qua:",
+     "options": [
+      "Ủy ban Pháp luật",
+      "Hội đồng dân tộc",
+      "Văn phòng Quốc hội",
+      "Tổng thư ký Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Hội đồng dân tộc nghiên cứu, kiến nghị về công tác dân tộc.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q11",
+     "q": "Chủ tịch nước thuộc nhóm nào trong bộ máy nhà nước?",
+     "options": [
+      "Cơ quan quyền lực",
+      "Nguyên thủ quốc gia",
+      "Cơ quan hành chính",
+      "Cơ quan xét xử"
+     ],
+     "answer": 1,
+     "explain": "Điều 86: Chủ tịch nước là người đứng đầu Nhà nước, thay mặt nước CHXHCN Việt Nam về đối nội và đối ngoại.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q12",
+     "q": "Hiến pháp nào có Hội đồng Nhà nước làm Chủ tịch tập thể?",
+     "options": [
+      "1946",
+      "1959",
+      "1980",
+      "1992"
+     ],
+     "answer": 2,
+     "explain": "Hiến pháp 1980; Hiến pháp 1992 khôi phục Chủ tịch nước cá nhân.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q13",
+     "q": "Yêu cầu nào thuộc nguyên tắc pháp chế trong hoạt động của bộ máy nhà nước?",
+     "options": [
+      "Cơ quan được làm mọi việc không bị cấm",
+      "Cơ quan chỉ làm đúng thẩm quyền, trình tự pháp luật quy định",
+      "Cấp dưới tự ban hành văn bản trái cấp trên khi cần",
+      "Cán bộ vi phạm không bị xử lý"
+     ],
+     "answer": 1,
+     "explain": "Cơ quan nhà nước chỉ được làm những gì pháp luật cho phép.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q14",
+     "q": "Hình thức nào thể hiện Nhân dân giám sát bộ máy nhà nước?",
+     "options": [
+      "Khiếu nại, tố cáo và giám sát qua Mặt trận Tổ quốc",
+      "Nộp thuế",
+      "Thực hiện nghĩa vụ quân sự",
+      "Đăng ký kinh doanh"
+     ],
+     "answer": 0,
+     "explain": "Điều 8 yêu cầu cơ quan, cán bộ chịu sự giám sát của Nhân dân.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt4q15",
+     "q": "Từ năm 2025, cấp tòa án thay cho Tòa án nhân dân cấp huyện là:",
+     "options": [
+      "Tòa án nhân dân cấp cao",
+      "Tòa án nhân dân khu vực",
+      "Tòa án nhân dân cấp xã",
+      "Không còn tòa án cấp dưới tỉnh"
+     ],
+     "answer": 1,
+     "explain": "Cùng với chính quyền địa phương hai cấp, Tòa án và Viện kiểm sát cấp huyện được thay bằng cấp khu vực.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 5,
+   "questions": [
+    {
+     "id": "hpt5q1",
+     "q": "Nhân dân trực tiếp bầu ra những cơ quan nào?",
+     "options": [
+      "Quốc hội và Chính phủ",
+      "Quốc hội và Hội đồng nhân dân",
+      "Hội đồng nhân dân và Ủy ban nhân dân",
+      "Quốc hội và Chủ tịch nước"
+     ],
+     "answer": 1,
+     "explain": "Chỉ Quốc hội và Hội đồng nhân dân do cử tri bầu trực tiếp; các chức danh khác do cơ quan đại diện bầu.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q2",
+     "q": "Công dân đủ bao nhiêu tuổi thì có quyền bầu cử?",
+     "options": [
+      "16 tuổi",
+      "18 tuổi",
+      "20 tuổi",
+      "21 tuổi"
+     ],
+     "answer": 1,
+     "explain": "Điều 27 Hiến pháp 2013: đủ 18 tuổi có quyền bầu cử, tuổi tính đến ngày bầu cử.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q3",
+     "q": "Nguyên tắc nào trả lời câu hỏi \"dân chủ cho ai\" trong bầu cử?",
+     "options": [
+      "Phổ thông",
+      "Bình đẳng",
+      "Trực tiếp",
+      "Bỏ phiếu kín"
+     ],
+     "answer": 0,
+     "explain": "Phổ thông bảo đảm mọi công dân đủ tuổi đều có quyền bầu cử, trừ trường hợp bị pháp luật hạn chế.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q4",
+     "q": "Cử tri ốm nặng không thể đến phòng bỏ phiếu thì:",
+     "options": [
+      "Mất quyền bầu cử lần này",
+      "Nhờ người nhà bỏ phiếu thay",
+      "Tổ bầu cử mang hòm phiếu phụ đến nơi ở",
+      "Gửi phiếu bầu qua bưu điện"
+     ],
+     "answer": 2,
+     "explain": "Tổ bầu cử mang hòm phiếu phụ đến để cử tri tự bầu, giữ nguyên tắc trực tiếp và bỏ phiếu kín.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q5",
+     "q": "Người đang bị khởi tố bị can thì:",
+     "options": [
+      "Không được bầu cử và không được ứng cử",
+      "Được bầu cử nhưng không được ứng cử",
+      "Được ứng cử nhưng không được bầu cử",
+      "Được cả bầu cử và ứng cử"
+     ],
+     "answer": 1,
+     "explain": "Bị can chưa bị kết án nên vẫn có tên trong danh sách cử tri, nhưng luật cấm người đang bị khởi tố ứng cử.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q6",
+     "q": "Đại biểu Quốc hội không còn xứng đáng với sự tín nhiệm của Nhân dân thì có thể bị:",
+     "options": [
+      "Cử tri hoặc Quốc hội bãi nhiệm",
+      "Chính phủ cách chức",
+      "Tòa án tuyên mất tư cách",
+      "Hội đồng bầu cử quốc gia thu hồi giấy chứng nhận"
+     ],
+     "answer": 0,
+     "explain": "Khoản 2 Điều 7 Hiến pháp: cử tri hoặc Quốc hội, Hội đồng nhân dân bãi nhiệm đại biểu.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q7",
+     "q": "Hội đồng bầu cử quốc gia do cơ quan nào thành lập?",
+     "options": [
+      "Chủ tịch nước",
+      "Chính phủ",
+      "Quốc hội",
+      "Ủy ban trung ương Mặt trận Tổ quốc"
+     ],
+     "answer": 2,
+     "explain": "Điều 117 Hiến pháp 2013: Hội đồng bầu cử quốc gia do Quốc hội thành lập; Chủ tịch do Quốc hội bầu.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q8",
+     "q": "Sau 1/7/2025, tổ chức phụ trách bầu cử nào KHÔNG còn?",
+     "options": [
+      "Ủy ban bầu cử ở tỉnh",
+      "Ủy ban bầu cử ở huyện",
+      "Ban bầu cử đại biểu Quốc hội",
+      "Tổ bầu cử"
+     ],
+     "answer": 1,
+     "explain": "Cấp huyện bị bỏ nên luật sửa đổi 2025 bỏ mọi tổ chức bầu cử cấp huyện.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q9",
+     "q": "Đơn vị bầu cử khác khu vực bỏ phiếu ở chỗ:",
+     "options": [
+      "Đơn vị bầu cử gắn với số đại biểu được bầu, khu vực bỏ phiếu là nơi đặt hòm phiếu",
+      "Đơn vị bầu cử nhỏ hơn khu vực bỏ phiếu",
+      "Khu vực bỏ phiếu chỉ có ở bầu cử Hội đồng nhân dân",
+      "Hai khái niệm là một"
+     ],
+     "answer": 0,
+     "explain": "Một đơn vị bầu cử thường gồm nhiều khu vực bỏ phiếu; mỗi khu vực có một Tổ bầu cử.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q10",
+     "q": "Cơ quan lập danh sách cử tri là:",
+     "options": [
+      "Tổ bầu cử",
+      "Ủy ban nhân dân cấp xã",
+      "Công an cấp xã",
+      "Ủy ban Mặt trận Tổ quốc cấp xã"
+     ],
+     "answer": 1,
+     "explain": "Ủy ban nhân dân cấp xã lập danh sách cử tri theo khu vực bỏ phiếu và niêm yết công khai.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q11",
+     "q": "Hội nghị hiệp thương lần thứ ba có nhiệm vụ:",
+     "options": [
+      "Thỏa thuận cơ cấu, thành phần, số lượng người được giới thiệu",
+      "Lập danh sách sơ bộ",
+      "Lập danh sách chính thức những người đủ tiêu chuẩn ứng cử",
+      "Công bố kết quả bầu cử"
+     ],
+     "answer": 2,
+     "explain": "Lần một thỏa thuận cơ cấu, lần hai lập danh sách sơ bộ, lần ba lập danh sách chính thức.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q12",
+     "q": "Theo luật sửa đổi 2025, hình thức nào được phép khi tiếp xúc cử tri?",
+     "options": [
+      "Chỉ trực tiếp",
+      "Chỉ qua báo chí",
+      "Trực tiếp, trực tuyến hoặc kết hợp cả hai nếu bảo đảm an ninh mạng",
+      "Gửi thư riêng cho từng cử tri"
+     ],
+     "answer": 2,
+     "explain": "Khoản 20 Điều 1 luật sửa đổi cho phép hội nghị tiếp xúc cử tri trực tuyến hoặc kết hợp.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q13",
+     "q": "Giờ bỏ phiếu thông thường trong ngày bầu cử là:",
+     "options": [
+      "5 giờ đến 17 giờ",
+      "7 giờ đến 19 giờ",
+      "8 giờ đến 20 giờ",
+      "7 giờ đến 21 giờ"
+     ],
+     "answer": 1,
+     "explain": "Bỏ phiếu từ 7 giờ đến 19 giờ; có thể sớm hơn nhưng không trước 5 giờ, muộn hơn nhưng không quá 21 giờ.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q14",
+     "q": "Người ứng cử được coi là trúng cử khi:",
+     "options": [
+      "Được nhiều phiếu nhất, bất kể bao nhiêu",
+      "Được quá một nửa tổng số phiếu hợp lệ",
+      "Được hai phần ba số phiếu",
+      "Được quá một nửa số cử tri trong danh sách"
+     ],
+     "answer": 1,
+     "explain": "Phải được quá một nửa tổng số phiếu hợp lệ; nhiều người cùng đạt thì lấy người nhiều phiếu hơn.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt5q15",
+     "q": "Ở đơn vị bầu cử có số cử tri đi bầu chưa được quá một nửa thì phải:",
+     "options": [
+      "Tổ chức bầu cử thêm",
+      "Tổ chức bầu cử lại",
+      "Hủy kết quả, không bầu nữa",
+      "Kéo dài giờ bỏ phiếu sang ngày hôm sau"
+     ],
+     "answer": 1,
+     "explain": "Bầu cử lại khi cử tri đi bầu chưa quá nửa; bầu cử thêm khi số người trúng cử chưa đủ.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 6,
+   "questions": [
+    {
+     "id": "hpt6q1",
+     "q": "Ba chức năng của Quốc hội theo Điều 69 là:",
+     "options": [
+      "Lập pháp, hành pháp, tư pháp",
+      "Lập hiến, lập pháp; quyết định vấn đề quan trọng; giám sát tối cao",
+      "Lập pháp, xét xử, kiểm sát",
+      "Ban hành pháp lệnh, giải thích luật, giám sát"
+     ],
+     "answer": 1,
+     "explain": "Điều 69: lập hiến, lập pháp; quyết định các vấn đề quan trọng của đất nước; giám sát tối cao hoạt động của Nhà nước.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q2",
+     "q": "Luật được thông qua khi:",
+     "options": [
+      "Ít nhất 2/3 tổng số đại biểu tán thành",
+      "Quá nửa tổng số đại biểu Quốc hội tán thành",
+      "Quá nửa số đại biểu có mặt tán thành",
+      "Ủy ban thường vụ Quốc hội đồng ý"
+     ],
+     "answer": 1,
+     "explain": "Điều 85: luật được thông qua khi quá nửa tổng số đại biểu Quốc hội biểu quyết tán thành.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q3",
+     "q": "Đại biểu Quốc hội có quyền gì liên quan đến làm luật?",
+     "options": [
+      "Chỉ được góp ý dự thảo",
+      "Trình kiến nghị về luật và dự án luật",
+      "Ban hành pháp lệnh",
+      "Công bố luật"
+     ],
+     "answer": 1,
+     "explain": "Khoản 2 Điều 84: đại biểu Quốc hội có quyền trình kiến nghị về luật, pháp lệnh và dự án luật, pháp lệnh.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q4",
+     "q": "Theo Hiến pháp sửa đổi năm 2025, chủ thể nào được thêm hoặc làm rõ quyền trình dự án luật?",
+     "options": [
+      "Bộ Tư pháp",
+      "Cơ quan trung ương của tổ chức chính trị - xã hội",
+      "Hội đồng nhân dân cấp tỉnh",
+      "Tổng Thư ký Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Khoản 1 Điều 84 sửa đổi ghi Ủy ban trung ương Mặt trận và cơ quan trung ương của tổ chức chính trị - xã hội có quyền trình dự án luật.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q5",
+     "q": "Theo Hiến pháp 2013, về kinh tế Quốc hội quyết định:",
+     "options": [
+      "Kế hoạch phát triển kinh tế - xã hội chi tiết hằng năm",
+      "Mục tiêu, chỉ tiêu, chính sách, nhiệm vụ cơ bản phát triển kinh tế - xã hội",
+      "Giá cả hàng hóa thiết yếu",
+      "Lãi suất cơ bản"
+     ],
+     "answer": 1,
+     "explain": "Điểm mới năm 2013: Quốc hội quyết định mục tiêu, chỉ tiêu, chính sách, nhiệm vụ cơ bản, không còn quyết định kế hoạch như năm 1992.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q6",
+     "q": "Quốc hội có quyền bãi bỏ văn bản trái Hiến pháp của cơ quan nào sau đây?",
+     "options": [
+      "Chính phủ",
+      "Một doanh nghiệp nhà nước",
+      "Đảng Cộng sản Việt Nam",
+      "Một hội nghề nghiệp"
+     ],
+     "answer": 0,
+     "explain": "Quốc hội bãi bỏ văn bản của Chủ tịch nước, Ủy ban thường vụ, Chính phủ, Thủ tướng, Tòa án, Viện kiểm sát tối cao trái Hiến pháp, luật.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q7",
+     "q": "Lấy phiếu tín nhiệm khác bỏ phiếu tín nhiệm ở chỗ:",
+     "options": [
+      "Lấy phiếu tín nhiệm chỉ áp dụng với Thủ tướng",
+      "Lấy phiếu tín nhiệm để đánh giá; bỏ phiếu tín nhiệm có thể dẫn tới miễn nhiệm, cách chức",
+      "Bỏ phiếu tín nhiệm làm định kỳ hằng năm",
+      "Hai việc là một"
+     ],
+     "answer": 1,
+     "explain": "Lấy phiếu chỉ đánh giá mức tín nhiệm; người bị quá nửa đại biểu bỏ phiếu không tín nhiệm thì bị trình miễn nhiệm hoặc cách chức.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q8",
+     "q": "Cơ quan nào ban hành pháp lệnh?",
+     "options": [
+      "Quốc hội",
+      "Ủy ban thường vụ Quốc hội",
+      "Chủ tịch nước",
+      "Chính phủ"
+     ],
+     "answer": 1,
+     "explain": "Ủy ban thường vụ Quốc hội ra pháp lệnh về vấn đề được Quốc hội giao.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q9",
+     "q": "Ủy ban thường vụ Quốc hội có quyền giải tán:",
+     "options": [
+      "Hội đồng nhân dân cấp tỉnh",
+      "Chính phủ",
+      "Hội đồng Dân tộc",
+      "Quốc hội"
+     ],
+     "answer": 0,
+     "explain": "Điều 74: giải tán Hội đồng nhân dân cấp tỉnh khi làm thiệt hại nghiêm trọng đến lợi ích Nhân dân.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q10",
+     "q": "Thành viên Ủy ban thường vụ Quốc hội phải là:",
+     "options": [
+      "Đại biểu Quốc hội hoạt động chuyên trách",
+      "Đại biểu Quốc hội kiêm nhiệm",
+      "Thành viên Chính phủ",
+      "Thẩm phán"
+     ],
+     "answer": 0,
+     "explain": "Thành viên Ủy ban thường vụ làm việc chuyên trách để lo việc khi Quốc hội không họp.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q11",
+     "q": "Hội đồng Dân tộc và các Ủy ban của Quốc hội có nhiệm vụ chung là:",
+     "options": [
+      "Xét xử vụ án",
+      "Thẩm tra dự án luật, giám sát, kiến nghị trong lĩnh vực phụ trách",
+      "Ban hành nghị định",
+      "Quản lý ngân sách địa phương"
+     ],
+     "answer": 1,
+     "explain": "Đây là cơ quan chuyên môn của Quốc hội: thẩm tra, giám sát, kiến nghị.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q12",
+     "q": "Theo luật sửa đổi năm 2025, tên và số lượng các Ủy ban của Quốc hội được xác định thế nào?",
+     "options": [
+      "Ghi cứng trong Hiến pháp",
+      "Ghi cứng trong Luật Tổ chức Quốc hội",
+      "Do Quốc hội quyết định thành lập theo đề nghị của Ủy ban thường vụ Quốc hội",
+      "Do Chính phủ quyết định"
+     ],
+     "answer": 2,
+     "explain": "Luật số 62/2025/QH15 bỏ việc ghi cứng tên Ủy ban, để thuận lợi khi sắp xếp, tinh gọn bộ máy.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q13",
+     "q": "Mỗi năm Quốc hội họp bao nhiêu kỳ thường lệ?",
+     "options": [
+      "1",
+      "2",
+      "3",
+      "4"
+     ],
+     "answer": 1,
+     "explain": "Điều 83: Quốc hội họp mỗi năm hai kỳ; có thể họp bất thường khi có yêu cầu.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q14",
+     "q": "Muốn rút ngắn nhiệm kỳ Quốc hội cần:",
+     "options": [
+      "Quá nửa tổng số đại biểu tán thành",
+      "Ít nhất 2/3 tổng số đại biểu tán thành",
+      "Chủ tịch nước đề nghị",
+      "Trưng cầu ý dân"
+     ],
+     "answer": 1,
+     "explain": "Khoản 2 Điều 71: rút ngắn hoặc kéo dài nhiệm kỳ khi ít nhất 2/3 tổng số đại biểu tán thành.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt6q15",
+     "q": "Tổng số đại biểu Quốc hội không quá:",
+     "options": [
+      "300 người",
+      "450 người",
+      "500 người",
+      "600 người"
+     ],
+     "answer": 2,
+     "explain": "Luật Tổ chức Quốc hội quy định tổng số đại biểu Quốc hội không quá 500 người.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 7,
+   "questions": [
+    {
+     "id": "hpt7q1",
+     "q": "Chủ tịch nước chịu trách nhiệm và báo cáo công tác trước:",
+     "options": [
+      "Nhân dân cả nước",
+      "Quốc hội",
+      "Chính phủ",
+      "Ủy ban thường vụ Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Điều 87: Chủ tịch nước chịu trách nhiệm và báo cáo công tác trước Quốc hội.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q2",
+     "q": "Nhiệm kỳ của Chủ tịch nước:",
+     "options": [
+      "4 năm",
+      "Theo nhiệm kỳ của Quốc hội",
+      "7 năm",
+      "Không giới hạn"
+     ],
+     "answer": 1,
+     "explain": "Nhiệm kỳ theo Quốc hội; hết nhiệm kỳ vẫn làm việc đến khi Quốc hội khóa mới bầu Chủ tịch nước.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q3",
+     "q": "Hiến pháp nào khôi phục chế định Chủ tịch nước cá nhân sau giai đoạn Hội đồng Nhà nước?",
+     "options": [
+      "Hiến pháp 1959",
+      "Hiến pháp 1980",
+      "Hiến pháp 1992",
+      "Hiến pháp 2013"
+     ],
+     "answer": 2,
+     "explain": "Hiến pháp 1992 thay Hội đồng Nhà nước bằng Chủ tịch nước cá nhân; Hiến pháp 2013 kế thừa.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q4",
+     "q": "Nếu Ủy ban thường vụ Quốc hội vẫn giữ pháp lệnh mà Chủ tịch nước không nhất trí thì:",
+     "options": [
+      "Pháp lệnh tự mất hiệu lực",
+      "Chủ tịch nước trình Quốc hội quyết định tại kỳ họp gần nhất",
+      "Chủ tịch nước có quyền hủy pháp lệnh",
+      "Chính phủ quyết định"
+     ],
+     "answer": 1,
+     "explain": "Điều 88: Chủ tịch nước trình Quốc hội quyết định; Chủ tịch nước không tự hủy pháp lệnh.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q5",
+     "q": "Chủ tịch nước có quyền đề nghị Quốc hội bầu chức danh nào?",
+     "options": [
+      "Chủ tịch Quốc hội",
+      "Thủ tướng Chính phủ",
+      "Bộ trưởng",
+      "Tổng Kiểm toán nhà nước"
+     ],
+     "answer": 1,
+     "explain": "Chủ tịch nước đề nghị bầu Phó Chủ tịch nước, Thủ tướng, Chánh án, Viện trưởng tối cao.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q6",
+     "q": "Bộ trưởng được bổ nhiệm theo trình tự nào?",
+     "options": [
+      "Thủ tướng tự bổ nhiệm",
+      "Quốc hội bầu trực tiếp",
+      "Thủ tướng đề nghị, Quốc hội phê chuẩn, Chủ tịch nước bổ nhiệm",
+      "Chủ tịch nước tự bổ nhiệm"
+     ],
+     "answer": 2,
+     "explain": "Căn cứ nghị quyết phê chuẩn của Quốc hội, Chủ tịch nước bổ nhiệm Bộ trưởng.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q7",
+     "q": "Đặc xá thuộc thẩm quyền của:",
+     "options": [
+      "Quốc hội",
+      "Chủ tịch nước",
+      "Chánh án Tòa án nhân dân tối cao",
+      "Bộ trưởng Bộ Công an"
+     ],
+     "answer": 1,
+     "explain": "Chủ tịch nước quyết định đặc xá; đại xá do Quốc hội quyết định.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q8",
+     "q": "Đối với đại xá, Chủ tịch nước có vai trò:",
+     "options": [
+      "Quyết định đại xá",
+      "Công bố quyết định đại xá của Quốc hội",
+      "Đề nghị Tòa án đại xá",
+      "Không có vai trò gì"
+     ],
+     "answer": 1,
+     "explain": "Căn cứ nghị quyết của Quốc hội, Chủ tịch nước công bố quyết định đại xá.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q9",
+     "q": "Ai giữ chức Chủ tịch Hội đồng quốc phòng và an ninh?",
+     "options": [
+      "Bộ trưởng Bộ Quốc phòng",
+      "Thủ tướng",
+      "Chủ tịch nước",
+      "Chủ tịch Quốc hội"
+     ],
+     "answer": 2,
+     "explain": "Chủ tịch nước thống lĩnh lực lượng vũ trang và giữ chức Chủ tịch Hội đồng quốc phòng và an ninh.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q10",
+     "q": "Quyết định phong quân hàm cấp tướng thuộc thẩm quyền của:",
+     "options": [
+      "Bộ trưởng Bộ Quốc phòng",
+      "Chủ tịch nước",
+      "Thủ tướng",
+      "Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Điều 88: Chủ tịch nước quyết định phong, thăng, giáng, tước quân hàm cấp tướng, chuẩn đô đốc, phó đô đốc, đô đốc.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q11",
+     "q": "Chủ tịch nước tự ban bố tình trạng khẩn cấp khi nào?",
+     "options": [
+      "Bất cứ khi nào thấy cần",
+      "Khi Ủy ban thường vụ Quốc hội không thể họp được",
+      "Khi Thủ tướng đề nghị",
+      "Khi được quá nửa đại biểu Quốc hội đồng ý"
+     ],
+     "answer": 1,
+     "explain": "Bình thường Chủ tịch nước ban bố căn cứ nghị quyết của Ủy ban thường vụ; chỉ khi Ủy ban không thể họp mới tự ban bố.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q12",
+     "q": "Chủ tịch nước có quyền tham dự phiên họp của:",
+     "options": [
+      "Ủy ban thường vụ Quốc hội và Chính phủ",
+      "Hội đồng thẩm phán Tòa án nhân dân tối cao",
+      "Hội đồng nhân dân các cấp",
+      "Ban Chấp hành Trung ương Đoàn"
+     ],
+     "answer": 0,
+     "explain": "Điều 90: Chủ tịch nước có quyền tham dự phiên họp của Ủy ban thường vụ Quốc hội và của Chính phủ.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q13",
+     "q": "Cho người nước ngoài nhập quốc tịch Việt Nam do ai quyết định?",
+     "options": [
+      "Bộ trưởng Bộ Tư pháp",
+      "Chủ tịch nước",
+      "Thủ tướng",
+      "Chủ tịch Ủy ban nhân dân tỉnh"
+     ],
+     "answer": 1,
+     "explain": "Chủ tịch nước quyết định cho nhập, thôi, trở lại hoặc tước quốc tịch Việt Nam.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q14",
+     "q": "Việc cử, triệu hồi đại sứ đặc mệnh toàn quyền của Việt Nam được Chủ tịch nước thực hiện căn cứ:",
+     "options": [
+      "Đề nghị của Bộ Ngoại giao",
+      "Nghị quyết của Ủy ban thường vụ Quốc hội",
+      "Quyết định của Chính phủ",
+      "Điều ước quốc tế"
+     ],
+     "answer": 1,
+     "explain": "Điều 88: căn cứ nghị quyết của Ủy ban thường vụ Quốc hội, Chủ tịch nước cử, triệu hồi đại sứ.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt7q15",
+     "q": "Nhận định nào đúng về Chủ tịch nước Việt Nam?",
+     "options": [
+      "Là người đứng đầu hành pháp như tổng thống Mỹ",
+      "Do dân bầu trực tiếp",
+      "Do Quốc hội bầu, là cầu nối giữa lập pháp, hành pháp và tư pháp",
+      "Chỉ có vai trò nghi lễ"
+     ],
+     "answer": 2,
+     "explain": "Chủ tịch nước có quyền thực chất ở cả ba lĩnh vực nhưng không nắm trọn nhánh nào và chịu trách nhiệm trước Quốc hội.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 8,
+   "questions": [
+    {
+     "id": "hpt8q1",
+     "q": "Cụm từ \"thực hiện quyền hành pháp\" khi nói về Chính phủ xuất hiện lần đầu trong:",
+     "options": [
+      "Hiến pháp 1959",
+      "Hiến pháp 1980",
+      "Hiến pháp 1992",
+      "Hiến pháp 2013"
+     ],
+     "answer": 3,
+     "explain": "Hiến pháp 2013 lần đầu xác định Chính phủ thực hiện quyền hành pháp, đi cùng Điều 2 về lập pháp, hành pháp, tư pháp.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q2",
+     "q": "Chính phủ chịu trách nhiệm trước:",
+     "options": [
+      "Chủ tịch nước",
+      "Quốc hội",
+      "Ủy ban thường vụ Quốc hội",
+      "Nhân dân trực tiếp"
+     ],
+     "answer": 1,
+     "explain": "Điều 94: Chính phủ chịu trách nhiệm trước Quốc hội, báo cáo công tác trước Quốc hội, Ủy ban thường vụ, Chủ tịch nước.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q3",
+     "q": "Thủ tướng do ai đề nghị Quốc hội bầu?",
+     "options": [
+      "Ủy ban thường vụ Quốc hội",
+      "Chủ tịch nước",
+      "Chủ tịch Quốc hội",
+      "Ủy ban trung ương Mặt trận Tổ quốc"
+     ],
+     "answer": 1,
+     "explain": "Chủ tịch nước đề nghị Quốc hội bầu, miễn nhiệm, bãi nhiệm Thủ tướng.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q4",
+     "q": "Ai quyết định thành lập, bãi bỏ bộ, cơ quan ngang bộ?",
+     "options": [
+      "Thủ tướng",
+      "Chính phủ",
+      "Quốc hội, theo đề nghị của Thủ tướng",
+      "Chủ tịch nước"
+     ],
+     "answer": 2,
+     "explain": "Khoản 4 Điều 70: Quốc hội quyết định thành lập, bãi bỏ bộ, cơ quan ngang bộ.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q5",
+     "q": "Thành viên Chính phủ gồm:",
+     "options": [
+      "Thủ tướng, Phó Thủ tướng, Bộ trưởng, Thủ trưởng cơ quan ngang bộ",
+      "Thủ tướng, Bộ trưởng và Thứ trưởng",
+      "Thủ tướng và Chủ tịch Ủy ban nhân dân cấp tỉnh",
+      "Thủ tướng và người đứng đầu cơ quan thuộc Chính phủ"
+     ],
+     "answer": 0,
+     "explain": "Điều 95; Thứ trưởng, Chủ tịch tỉnh và người đứng đầu cơ quan thuộc Chính phủ không là thành viên Chính phủ.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q6",
+     "q": "Theo Hiến pháp 2013, quyền điều chỉnh địa giới đơn vị hành chính dưới tỉnh thuộc về:",
+     "options": [
+      "Chính phủ",
+      "Ủy ban thường vụ Quốc hội",
+      "Hội đồng nhân dân cấp tỉnh",
+      "Thủ tướng"
+     ],
+     "answer": 1,
+     "explain": "Hiến pháp 1992 giao Chính phủ; Hiến pháp 2013 chuyển sang Ủy ban thường vụ Quốc hội, Chính phủ chỉ trình.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q7",
+     "q": "Chính phủ họp thường kỳ:",
+     "options": [
+      "Mỗi tuần một phiên",
+      "Mỗi tháng một phiên",
+      "Mỗi quý một phiên",
+      "Mỗi năm hai phiên"
+     ],
+     "answer": 1,
+     "explain": "Theo Luật Tổ chức Chính phủ, Chính phủ họp thường kỳ mỗi tháng một phiên, ngoài ra có họp chuyên đề.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q8",
+     "q": "Khi Quốc hội hết nhiệm kỳ, Chính phủ:",
+     "options": [
+      "Tự giải tán ngay",
+      "Tiếp tục làm việc cho đến khi Quốc hội khóa mới thành lập Chính phủ",
+      "Chuyển quyền cho Chủ tịch nước",
+      "Chuyển quyền cho Ủy ban thường vụ"
+     ],
+     "answer": 1,
+     "explain": "Điều 97: nhiệm kỳ Chính phủ theo Quốc hội; Chính phủ làm việc cho đến khi Quốc hội khóa mới lập Chính phủ.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q9",
+     "q": "Văn bản của Bộ trưởng trái luật: Thủ tướng có quyền:",
+     "options": [
+      "Chỉ kiến nghị",
+      "Đình chỉ thi hành hoặc bãi bỏ",
+      "Chỉ đình chỉ",
+      "Không có quyền"
+     ],
+     "answer": 1,
+     "explain": "Bộ trưởng là cấp dưới trong hệ thống hành chính nên Thủ tướng được đình chỉ hoặc bãi bỏ văn bản trái luật.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q10",
+     "q": "Bộ trưởng ban hành loại văn bản quy phạm pháp luật nào?",
+     "options": [
+      "Nghị định",
+      "Quyết định",
+      "Thông tư",
+      "Nghị quyết"
+     ],
+     "answer": 2,
+     "explain": "Bộ trưởng, Thủ trưởng cơ quan ngang bộ ban hành thông tư.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q11",
+     "q": "Trình tự bổ nhiệm Bộ trưởng là:",
+     "options": [
+      "Quốc hội bầu trực tiếp",
+      "Thủ tướng đề nghị, Quốc hội phê chuẩn, Chủ tịch nước bổ nhiệm",
+      "Chủ tịch nước đề nghị, Quốc hội bầu",
+      "Thủ tướng tự bổ nhiệm"
+     ],
+     "answer": 1,
+     "explain": "Ba bước: đề nghị, phê chuẩn, bổ nhiệm.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q12",
+     "q": "Bộ trưởng có hai tư cách là:",
+     "options": [
+      "Đại biểu Quốc hội và thành viên Chính phủ",
+      "Thành viên Chính phủ và người đứng đầu bộ",
+      "Người đứng đầu bộ và thành viên Ủy ban thường vụ",
+      "Thẩm phán và thành viên Chính phủ"
+     ],
+     "answer": 1,
+     "explain": "Bộ trưởng cùng quyết định tập thể việc của Chính phủ và tự chịu trách nhiệm về ngành mình quản lý.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q13",
+     "q": "Cơ quan thuộc Chính phủ khác bộ ở điểm nào?",
+     "options": [
+      "Do Quốc hội thành lập",
+      "Người đứng đầu là thành viên Chính phủ",
+      "Do Chính phủ thành lập, người đứng đầu không là thành viên Chính phủ",
+      "Quản lý nhà nước một ngành trên cả nước"
+     ],
+     "answer": 2,
+     "explain": "Cơ quan thuộc Chính phủ do Chính phủ lập, chủ yếu làm dịch vụ công hoặc nhiệm vụ đặc thù.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q14",
+     "q": "Ủy ban Dân tộc (cơ quan ngang bộ cũ) được tổ chức lại năm 2025 thành:",
+     "options": [
+      "Bộ Nội vụ",
+      "Bộ Dân tộc và Tôn giáo",
+      "Một cơ quan thuộc Quốc hội",
+      "Hội đồng Dân tộc"
+     ],
+     "answer": 1,
+     "explain": "Năm 2025 Ủy ban Dân tộc được tổ chức lại thành Bộ Dân tộc và Tôn giáo.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt8q15",
+     "q": "Người phê chuẩn việc bầu Chủ tịch Ủy ban nhân dân cấp tỉnh là:",
+     "options": [
+      "Chủ tịch nước",
+      "Thủ tướng",
+      "Bộ trưởng Bộ Nội vụ",
+      "Ủy ban thường vụ Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Điều 98: Thủ tướng phê chuẩn việc bầu, miễn nhiệm Chủ tịch, Phó Chủ tịch Ủy ban nhân dân cấp tỉnh.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 9,
+   "questions": [
+    {
+     "id": "hpt9q1",
+     "q": "Cấp huyện kết thúc hoạt động từ ngày:",
+     "options": [
+      "1/1/2025",
+      "1/3/2025",
+      "1/7/2025",
+      "1/1/2026"
+     ],
+     "answer": 2,
+     "explain": "Từ 1/7/2025, mô hình chính quyền địa phương hai cấp chính thức vận hành.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q2",
+     "q": "Theo Điều 110 Hiến pháp sửa đổi 2025, đơn vị hành chính - kinh tế đặc biệt do ai thành lập?",
+     "options": [
+      "Chính phủ",
+      "Quốc hội",
+      "Ủy ban thường vụ Quốc hội",
+      "Hội đồng nhân dân cấp tỉnh"
+     ],
+     "answer": 1,
+     "explain": "Điều 110 sửa đổi: đơn vị hành chính - kinh tế đặc biệt do Quốc hội thành lập.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q3",
+     "q": "Đặc khu (như Phú Quốc, Côn Đảo) theo luật hiện hành là đơn vị hành chính:",
+     "options": [
+      "Cấp tỉnh",
+      "Cấp xã",
+      "Cấp huyện",
+      "Hành chính - kinh tế đặc biệt"
+     ],
+     "answer": 1,
+     "explain": "Đặc khu là một loại đơn vị cấp xã trực thuộc tỉnh, khác đơn vị hành chính - kinh tế đặc biệt do Quốc hội lập.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q4",
+     "q": "Khi thành lập, nhập, chia đơn vị hành chính, Hiến pháp sửa đổi 2025 yêu cầu:",
+     "options": [
+      "Trưng cầu ý dân toàn quốc",
+      "Lấy ý kiến Nhân dân địa phương",
+      "Được Chủ tịch nước đồng ý",
+      "Không cần thủ tục gì"
+     ],
+     "answer": 1,
+     "explain": "Khoản 2 Điều 110 sửa đổi: phải lấy ý kiến Nhân dân địa phương và theo trình tự luật định.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q5",
+     "q": "Từ 1/7/2025, các phường ở Hà Nội, Thành phố Hồ Chí Minh, Đà Nẵng:",
+     "options": [
+      "Vẫn chỉ có Ủy ban nhân dân",
+      "Có đủ Hội đồng nhân dân và Ủy ban nhân dân",
+      "Chỉ có Hội đồng nhân dân",
+      "Bị xóa bỏ"
+     ],
+     "answer": 1,
+     "explain": "Mô hình chính quyền đô thị thí điểm (phường không có Hội đồng nhân dân) kết thúc; phường có đủ hai cơ quan.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q6",
+     "q": "Đặc khu nào KHÔNG tổ chức cấp chính quyền địa phương đủ Hội đồng nhân dân và Ủy ban nhân dân?",
+     "options": [
+      "Đặc khu có diện tích dưới 100 km²",
+      "Đặc khu có dân số thường trú dưới 1.000 người",
+      "Đặc khu ở biên giới",
+      "Mọi đặc khu"
+     ],
+     "answer": 1,
+     "explain": "Luật 2025: trừ đặc khu dưới 1.000 dân, các đơn vị hành chính đều là cấp chính quyền đủ hai cơ quan.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q7",
+     "q": "Nguyên tắc nổi bật của Luật Tổ chức chính quyền địa phương 2025 là:",
+     "options": [
+      "Trung ương quyết, địa phương làm",
+      "Địa phương quyết, địa phương làm, địa phương chịu trách nhiệm",
+      "Mọi việc xin ý kiến Thủ tướng",
+      "Tỉnh quyết thay xã"
+     ],
+     "answer": 1,
+     "explain": "Luật 2025 thể hiện triệt để nguyên tắc địa phương quyết, địa phương làm, địa phương chịu trách nhiệm.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q8",
+     "q": "Hội đồng nhân dân là:",
+     "options": [
+      "Cơ quan hành chính nhà nước ở địa phương",
+      "Cơ quan quyền lực nhà nước ở địa phương, đại diện ý chí, nguyện vọng của Nhân dân",
+      "Cơ quan của Mặt trận Tổ quốc",
+      "Cơ quan giúp việc Ủy ban nhân dân"
+     ],
+     "answer": 1,
+     "explain": "Điều 113 Hiến pháp xác định vị trí, tính chất của Hội đồng nhân dân.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q9",
+     "q": "Ủy ban nhân dân do ai bầu ra?",
+     "options": [
+      "Nhân dân địa phương",
+      "Hội đồng nhân dân cùng cấp",
+      "Ủy ban nhân dân cấp trên",
+      "Chính phủ"
+     ],
+     "answer": 1,
+     "explain": "Điều 114: Ủy ban nhân dân do Hội đồng nhân dân cùng cấp bầu.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q10",
+     "q": "Tính \"hai chiều phụ thuộc\" của Ủy ban nhân dân nghĩa là:",
+     "options": [
+      "Phụ thuộc Đảng và Mặt trận",
+      "Chịu trách nhiệm trước Hội đồng nhân dân cùng cấp và cơ quan hành chính cấp trên",
+      "Phụ thuộc Tòa án và Viện kiểm sát",
+      "Phụ thuộc Quốc hội và Chủ tịch nước"
+     ],
+     "answer": 1,
+     "explain": "Chiều ngang với Hội đồng nhân dân cùng cấp, chiều dọc với hệ thống hành chính do Chính phủ đứng đầu.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q11",
+     "q": "Kết quả bầu Chủ tịch Ủy ban nhân dân cấp tỉnh phải được ai phê chuẩn?",
+     "options": [
+      "Chủ tịch nước",
+      "Thủ tướng Chính phủ",
+      "Ủy ban thường vụ Quốc hội",
+      "Bộ trưởng Bộ Nội vụ"
+     ],
+     "answer": 1,
+     "explain": "Thủ tướng phê chuẩn việc bầu, miễn nhiệm Chủ tịch, Phó Chủ tịch Ủy ban nhân dân cấp tỉnh.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q12",
+     "q": "Khi Thủ tướng cách chức Chủ tịch Ủy ban nhân dân tỉnh theo Luật 2025, Hội đồng nhân dân tỉnh:",
+     "options": [
+      "Phải họp bãi nhiệm trước",
+      "Không phải làm thủ tục miễn nhiệm, bãi nhiệm; Thường trực báo cáo tại kỳ họp gần nhất",
+      "Có quyền bác quyết định",
+      "Phải trưng cầu ý kiến cử tri"
+     ],
+     "answer": 1,
+     "explain": "Khoản 4 Điều 41 Luật 2025: Hội đồng nhân dân không làm thủ tục miễn nhiệm, bãi nhiệm trong trường hợp này.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q13",
+     "q": "Thành viên Thường trực Hội đồng nhân dân KHÔNG được đồng thời là:",
+     "options": [
+      "Đại biểu Hội đồng nhân dân",
+      "Thành viên Ủy ban nhân dân cùng cấp",
+      "Đảng viên",
+      "Đại biểu Quốc hội"
+     ],
+     "answer": 1,
+     "explain": "Để Hội đồng nhân dân giám sát Ủy ban nhân dân khách quan, hai vị trí này tách nhau.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q14",
+     "q": "Cơ quan nào có quyền giải tán Hội đồng nhân dân cấp tỉnh?",
+     "options": [
+      "Chính phủ",
+      "Thủ tướng",
+      "Ủy ban thường vụ Quốc hội",
+      "Chủ tịch nước"
+     ],
+     "answer": 2,
+     "explain": "Điều 74 Hiến pháp: Ủy ban thường vụ Quốc hội giải tán Hội đồng nhân dân cấp tỉnh khi làm thiệt hại nghiêm trọng đến lợi ích Nhân dân.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt9q15",
+     "q": "Đại biểu Hội đồng nhân dân có quyền chất vấn ai?",
+     "options": [
+      "Chủ tịch Ủy ban nhân dân, Chánh án Tòa án, Viện trưởng Viện kiểm sát cùng cấp",
+      "Thủ tướng",
+      "Chủ tịch nước",
+      "Bí thư Tỉnh ủy"
+     ],
+     "answer": 0,
+     "explain": "Điều 115: đại biểu chất vấn Chủ tịch, thành viên Ủy ban nhân dân, Chánh án, Viện trưởng cùng cấp.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  },
+  {
+   "chapter": 10,
+   "questions": [
+    {
+     "id": "hpt10q1",
+     "q": "Cụm từ \"thực hiện quyền tư pháp\" dành cho Tòa án là điểm mới của:",
+     "options": [
+      "Hiến pháp 1959",
+      "Hiến pháp 1980",
+      "Hiến pháp 1992",
+      "Hiến pháp 2013"
+     ],
+     "answer": 3,
+     "explain": "Hiến pháp 2013 lần đầu xác định Tòa án thực hiện quyền tư pháp, cụ thể hóa khoản 3 Điều 2.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q2",
+     "q": "Nhiệm vụ được Hiến pháp 2013 đặt lên đầu của Tòa án là:",
+     "options": [
+      "Bảo vệ chế độ xã hội chủ nghĩa",
+      "Bảo vệ công lý, quyền con người, quyền công dân",
+      "Bảo vệ tài sản nhà nước",
+      "Giáo dục ý thức pháp luật"
+     ],
+     "answer": 1,
+     "explain": "Khoản 3 Điều 102: Tòa án có nhiệm vụ bảo vệ công lý, bảo vệ quyền con người, quyền công dân, rồi mới đến chế độ và lợi ích Nhà nước.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q3",
+     "q": "Bản án sơ thẩm có hiệu lực pháp luật khi:",
+     "options": [
+      "Ngay khi tuyên",
+      "Hết thời hạn kháng cáo, kháng nghị mà không bị kháng cáo, kháng nghị",
+      "Sau khi Chánh án ký",
+      "Sau khi giám đốc thẩm"
+     ],
+     "answer": 1,
+     "explain": "Bản án sơ thẩm chưa có hiệu lực ngay; hết hạn kháng cáo, kháng nghị mà không ai kháng mới có hiệu lực.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q4",
+     "q": "Giám đốc thẩm và tái thẩm là:",
+     "options": [
+      "Hai cấp xét xử",
+      "Thủ tục đặc biệt xem lại bản án đã có hiệu lực",
+      "Thủ tục xét xử lần đầu",
+      "Thủ tục của Viện kiểm sát"
+     ],
+     "answer": 1,
+     "explain": "Giám đốc thẩm khi có vi phạm pháp luật nghiêm trọng, tái thẩm khi có tình tiết mới; không phải cấp xét xử.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q5",
+     "q": "Hệ thống Tòa án nhân dân từ 1/7/2025 gồm:",
+     "options": [
+      "Tối cao, cấp cao, cấp tỉnh, cấp huyện",
+      "Tối cao, cấp tỉnh, khu vực (và Tòa án quân sự)",
+      "Tối cao và cấp tỉnh",
+      "Tối cao, cấp cao, khu vực"
+     ],
+     "answer": 1,
+     "explain": "Luật sửa đổi 2025 chuyển từ bốn cấp sang ba cấp, vẫn giữ hệ thống Tòa án quân sự.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q6",
+     "q": "Tòa án nhân dân khu vực chủ yếu xét xử theo thủ tục:",
+     "options": [
+      "Sơ thẩm",
+      "Phúc thẩm",
+      "Giám đốc thẩm",
+      "Tái thẩm"
+     ],
+     "answer": 0,
+     "explain": "Tòa án khu vực thay Tòa án cấp huyện, xét xử sơ thẩm hầu hết vụ án; Tòa cấp tỉnh chủ yếu phúc thẩm.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q7",
+     "q": "Hội thẩm khi xét xử có quyền:",
+     "options": [
+      "Thấp hơn Thẩm phán",
+      "Ngang quyền với Thẩm phán",
+      "Chỉ tư vấn",
+      "Cao hơn Thẩm phán"
+     ],
+     "answer": 1,
+     "explain": "Hội thẩm ngang quyền với Thẩm phán khi xét xử, thể hiện Nhân dân tham gia xét xử.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q8",
+     "q": "Hội thẩm nhân dân do ai bầu?",
+     "options": [
+      "Tòa án cấp trên",
+      "Hội đồng nhân dân",
+      "Mặt trận Tổ quốc",
+      "Cử tri bầu trực tiếp"
+     ],
+     "answer": 1,
+     "explain": "Hội thẩm nhân dân do Hội đồng nhân dân bầu; Hội thẩm quân nhân do quân đội cử.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q9",
+     "q": "Chánh án Tòa án nhân dân tối cao chịu trách nhiệm và báo cáo công tác trước:",
+     "options": [
+      "Chính phủ",
+      "Quốc hội; khi Quốc hội không họp thì trước Ủy ban thường vụ Quốc hội và Chủ tịch nước",
+      "Bộ Tư pháp",
+      "Hội đồng thẩm phán"
+     ],
+     "answer": 1,
+     "explain": "Điều 105 Hiến pháp 2013.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q10",
+     "q": "Quyền công tố của Viện kiểm sát chỉ có trong lĩnh vực:",
+     "options": [
+      "Tố tụng dân sự",
+      "Tố tụng hình sự",
+      "Tố tụng hành chính",
+      "Mọi lĩnh vực"
+     ],
+     "answer": 1,
+     "explain": "Công tố là nhân danh Nhà nước buộc tội người phạm tội, nên chỉ có trong tố tụng hình sự.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q11",
+     "q": "Hoạt động nào thuộc thực hành quyền công tố?",
+     "options": [
+      "Kiểm sát việc tạm giam",
+      "Ra bản cáo trạng truy tố bị can",
+      "Kiểm sát việc thi hành án dân sự",
+      "Giải quyết khiếu nại hành chính"
+     ],
+     "answer": 1,
+     "explain": "Truy tố bằng cáo trạng là buộc tội; kiểm sát tạm giam, thi hành án là kiểm sát hoạt động tư pháp.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q12",
+     "q": "Nhận định \"Viện kiểm sát có chức năng thực hành quyền công tố và kiểm sát chung\" là:",
+     "options": [
+      "Đúng theo Hiến pháp hiện hành",
+      "Sai, vì kiểm sát chung đã bị bỏ",
+      "Đúng theo Luật năm 2025",
+      "Đúng, vì Viện kiểm sát bảo vệ pháp luật"
+     ],
+     "answer": 1,
+     "explain": "Hiến pháp hiện hành chỉ giao công tố và kiểm sát hoạt động tư pháp.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q13",
+     "q": "Từ 1/7/2025, hệ thống Viện kiểm sát nhân dân gồm:",
+     "options": [
+      "Tối cao, cấp cao, cấp tỉnh, cấp huyện",
+      "Tối cao, cấp tỉnh, khu vực (và Viện kiểm sát quân sự)",
+      "Tối cao và khu vực",
+      "Tối cao, cấp tỉnh, cấp xã"
+     ],
+     "answer": 1,
+     "explain": "Tương ứng với Tòa án, Viện kiểm sát cũng còn ba cấp: tối cao, cấp tỉnh, khu vực.",
+     "level": 1,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q14",
+     "q": "Điểm khác cơ bản giữa nguyên tắc hoạt động của Tòa án và Viện kiểm sát là:",
+     "options": [
+      "Tòa án tập trung thống nhất, Viện kiểm sát độc lập",
+      "Thẩm phán xét xử độc lập; Viện kiểm sát tập trung thống nhất từ trên xuống",
+      "Hai cơ quan cùng xét xử độc lập",
+      "Hai cơ quan cùng do Chính phủ chỉ đạo"
+     ],
+     "answer": 1,
+     "explain": "Tòa cấp trên không chỉ đạo xét xử vụ cụ thể của Tòa dưới; Viện trưởng cấp trên lãnh đạo Viện cấp dưới.",
+     "level": 3,
+     "src": "Kiểm tra chương"
+    },
+    {
+     "id": "hpt10q15",
+     "q": "Phó Viện trưởng, Kiểm sát viên Viện kiểm sát nhân dân tối cao do ai bổ nhiệm?",
+     "options": [
+      "Viện trưởng Viện kiểm sát nhân dân tối cao",
+      "Chủ tịch nước",
+      "Quốc hội",
+      "Thủ tướng"
+     ],
+     "answer": 1,
+     "explain": "Điều 88: Chủ tịch nước bổ nhiệm Phó Viện trưởng, Kiểm sát viên Viện kiểm sát nhân dân tối cao.",
+     "level": 2,
+     "src": "Kiểm tra chương"
+    }
+   ]
+  }
+ ]
+}

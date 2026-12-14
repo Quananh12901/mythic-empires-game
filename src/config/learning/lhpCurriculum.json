@@ -1,0 +1,450 @@
+{
+ "chapters": [
+  {
+   "id": 1,
+   "key": "hp1",
+   "title": "Khái quát về luật hiến pháp và Hiến pháp Việt Nam",
+   "lessons": [
+    {
+     "id": "hp1.1",
+     "title": "Ngành luật hiến pháp: khái niệm, đối tượng và phương pháp điều chỉnh",
+     "file": "lhp/ch1/hp1.1.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp1q1",
+      "hp1q2",
+      "hp1q3",
+      "hp1q4",
+      "hp1q5",
+      "hp1q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp1.2",
+     "title": "Quy phạm, quan hệ pháp luật, nguồn và vị trí của luật hiến pháp",
+     "file": "lhp/ch1/hp1.2.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp1q7",
+      "hp1q8",
+      "hp1q9",
+      "hp1q10",
+      "hp1q11",
+      "hp1q12"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp1.3",
+     "title": "Hiến pháp: ra đời, đặc trưng, hiệu lực và phân loại",
+     "file": "lhp/ch1/hp1.3.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp1q13",
+      "hp1q14",
+      "hp1q15",
+      "hp1q16",
+      "hp1q17",
+      "hp1q18"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp1.4",
+     "title": "Lịch sử lập hiến Việt Nam: từ 1946 đến lần sửa đổi 2025",
+     "file": "lhp/ch1/hp1.4.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp1q19",
+      "hp1q20",
+      "hp1q21",
+      "hp1q22",
+      "hp1q23",
+      "hp1q24",
+      "hp1q25"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "key": "hp2",
+   "title": "Chế độ chính trị",
+   "lessons": [
+    {
+     "id": "hp2.1",
+     "title": "Chế độ chính trị: chủ quyền, bản chất nhà nước và cách Nhân dân thực hiện quyền lực",
+     "file": "lhp/ch2/hp2.1.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp2q1",
+      "hp2q2",
+      "hp2q3",
+      "hp2q4",
+      "hp2q5",
+      "hp2q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp2.2",
+     "title": "Hệ thống chính trị: Đảng, Nhà nước, Mặt trận Tổ quốc và các tổ chức chính trị - xã hội",
+     "file": "lhp/ch2/hp2.2.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp2q7",
+      "hp2q8",
+      "hp2q9",
+      "hp2q10",
+      "hp2q11",
+      "hp2q12",
+      "hp2q13"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp2.3",
+     "title": "Dân tộc, đối ngoại, biểu tượng quốc gia; kinh tế, xã hội và bảo vệ Tổ quốc",
+     "file": "lhp/ch2/hp2.3.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp2q14",
+      "hp2q15",
+      "hp2q16",
+      "hp2q17",
+      "hp2q18",
+      "hp2q19"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "key": "hp3",
+   "title": "Quyền con người, quyền và nghĩa vụ cơ bản của công dân",
+   "lessons": [
+    {
+     "id": "hp3.1",
+     "title": "Quyền con người và quyền công dân: khái niệm, đặc điểm, quan điểm của Việt Nam",
+     "file": "lhp/ch3/hp3.1.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp3q1",
+      "hp3q2",
+      "hp3q3",
+      "hp3q4",
+      "hp3q5",
+      "hp3q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp3.2",
+     "title": "Các nguyên tắc hiến định về quyền con người, quyền công dân",
+     "file": "lhp/ch3/hp3.2.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp3q7",
+      "hp3q8",
+      "hp3q9",
+      "hp3q10",
+      "hp3q11",
+      "hp3q12"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp3.3",
+     "title": "Các quyền và nghĩa vụ cơ bản cụ thể trong Hiến pháp 2013",
+     "file": "lhp/ch3/hp3.3.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp3q13",
+      "hp3q14",
+      "hp3q15",
+      "hp3q16",
+      "hp3q17",
+      "hp3q18",
+      "hp3q19"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "key": "hp4",
+   "title": "Khái quát về bộ máy nhà nước",
+   "lessons": [
+    {
+     "id": "hp4.1",
+     "title": "Bộ máy nhà nước và hệ thống cơ quan nhà nước",
+     "file": "lhp/ch4/hp4.1.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp4q1",
+      "hp4q2",
+      "hp4q3",
+      "hp4q4",
+      "hp4q5",
+      "hp4q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp4.2",
+     "title": "Các nguyên tắc tổ chức và hoạt động của bộ máy nhà nước",
+     "file": "lhp/ch4/hp4.2.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp4q7",
+      "hp4q8",
+      "hp4q9",
+      "hp4q10",
+      "hp4q11",
+      "hp4q12"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "key": "hp5",
+   "title": "Chế độ bầu cử",
+   "lessons": [
+    {
+     "id": "hp5.1",
+     "title": "Chế độ bầu cử, quyền bầu cử, ứng cử và các nguyên tắc bầu cử",
+     "file": "lhp/ch5/hp5.1.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp5q1",
+      "hp5q2",
+      "hp5q3",
+      "hp5q4",
+      "hp5q5",
+      "hp5q6",
+      "hp5q7"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp5.2",
+     "title": "Tổ chức cuộc bầu cử: từ ấn định ngày bầu đến xác định kết quả",
+     "file": "lhp/ch5/hp5.2.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp5q8",
+      "hp5q9",
+      "hp5q10",
+      "hp5q11",
+      "hp5q12",
+      "hp5q13",
+      "hp5q14",
+      "hp5q15"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "key": "hp6",
+   "title": "Quốc hội",
+   "lessons": [
+    {
+     "id": "hp6.1",
+     "title": "Vị trí, chức năng và nhiệm vụ, quyền hạn của Quốc hội",
+     "file": "lhp/ch6/hp6.1.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp6q1",
+      "hp6q2",
+      "hp6q3",
+      "hp6q4",
+      "hp6q5",
+      "hp6q6",
+      "hp6q7"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp6.2",
+     "title": "Cơ cấu tổ chức, kỳ họp và đại biểu Quốc hội",
+     "file": "lhp/ch6/hp6.2.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp6q8",
+      "hp6q9",
+      "hp6q10",
+      "hp6q11",
+      "hp6q12",
+      "hp6q13"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "key": "hp7",
+   "title": "Chủ tịch nước",
+   "lessons": [
+    {
+     "id": "hp7.1",
+     "title": "Chủ tịch nước: vị trí, cách thành lập và nhiệm vụ, quyền hạn",
+     "file": "lhp/ch7/hp7.1.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp7q1",
+      "hp7q2",
+      "hp7q3",
+      "hp7q4",
+      "hp7q5",
+      "hp7q6",
+      "hp7q7",
+      "hp7q8"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "key": "hp8",
+   "title": "Chính phủ",
+   "lessons": [
+    {
+     "id": "hp8.1",
+     "title": "Chính phủ: vị trí, tính chất, nhiệm vụ, quyền hạn và chế độ làm việc",
+     "file": "lhp/ch8/hp8.1.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp8q1",
+      "hp8q2",
+      "hp8q3",
+      "hp8q4",
+      "hp8q5",
+      "hp8q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp8.2",
+     "title": "Thủ tướng, Bộ trưởng và các bộ, cơ quan ngang bộ",
+     "file": "lhp/ch8/hp8.2.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp8q7",
+      "hp8q8",
+      "hp8q9",
+      "hp8q10",
+      "hp8q11",
+      "hp8q12"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "key": "hp9",
+   "title": "Chính quyền địa phương",
+   "lessons": [
+    {
+     "id": "hp9.1",
+     "title": "Đơn vị hành chính và mô hình chính quyền địa phương hai cấp",
+     "file": "lhp/ch9/hp9.1.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp9q1",
+      "hp9q2",
+      "hp9q3",
+      "hp9q4",
+      "hp9q5",
+      "hp9q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp9.2",
+     "title": "Hội đồng nhân dân và Ủy ban nhân dân",
+     "file": "lhp/ch9/hp9.2.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp9q7",
+      "hp9q8",
+      "hp9q9",
+      "hp9q10",
+      "hp9q11"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "key": "hp10",
+   "title": "Tòa án nhân dân và Viện kiểm sát nhân dân",
+   "lessons": [
+    {
+     "id": "hp10.1",
+     "title": "Tòa án nhân dân",
+     "file": "lhp/ch10/hp10.1.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "hp10q1",
+      "hp10q2",
+      "hp10q3",
+      "hp10q4",
+      "hp10q5",
+      "hp10q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "hp10.2",
+     "title": "Viện kiểm sát nhân dân",
+     "file": "lhp/ch10/hp10.2.md",
+     "minutes": 9,
+     "srcs": [],
+     "ids": [
+      "hp10q7",
+      "hp10q8",
+      "hp10q9",
+      "hp10q10",
+      "hp10q11",
+      "hp10q12"
+     ],
+     "extraChecks": []
+    }
+   ]
+  }
+ ]
+}

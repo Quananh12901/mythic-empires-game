@@ -51,7 +51,7 @@ export interface LearningStats {
   lessons: Record<string, LessonRecord>;
   /** Kiểm tra cuối chương, khoá là số chương. */
   tests: Record<string, ChapterTestRecord>;
-  /** Mức thuộc từng câu: mã câu gốc → hộp 0..4 (0 là hay sai). Mã câu hai môn không trùng nhau. */
+  /** Mức thuộc từng câu: mã câu gốc → hộp 0..4 (0 là hay sai). Mã câu các môn không trùng nhau. */
   qbox: Record<string, number>;
   /** Môn đang học. Bản lưu cũ không có trường này là 'ttnh'. */
   subject: SubjectId;
@@ -59,8 +59,8 @@ export interface LearningStats {
   exams: ExamRecord[];
 }
 
-/** Môn học: Tiền tệ, Ngân hàng và Fintech; Kinh tế vĩ mô. */
-export type SubjectId = 'ttnh' | 'vimo';
+/** Môn học: Tiền tệ, Ngân hàng và Fintech; Kinh tế vĩ mô; Luật Hiến pháp Việt Nam. */
+export type SubjectId = 'ttnh' | 'vimo' | 'lhp';
 
 /** Một lần nộp bài thi thử. `scope` là 'full' (cả môn) hoặc số chương. */
 export interface ExamRecord {

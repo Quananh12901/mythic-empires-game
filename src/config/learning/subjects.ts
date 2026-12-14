@@ -4,6 +4,9 @@ import type { BankChapter, BankQuestion, QuestionBank } from '../../systems/lear
 import chapterTestsJson from './chapterTests.json';
 import curriculumJson from './curriculum.json';
 import extraJson from './extraQuestions.json';
+import lhpBank from './lhp.json';
+import lhpChapterTestsJson from './lhpChapterTests.json';
+import lhpCurriculumJson from './lhpCurriculum.json';
 import ttnhBank from './ttnh.json';
 import vimoBank from './vimo.json';
 import vimoChapterTestsJson from './vimoChapterTests.json';
@@ -37,6 +40,8 @@ const EXAM = { full: { count: 40, minutes: 60 }, chapter: { count: 10, minutes: 
 
 const ttnh = ttnhBank as QuestionBank;
 const vimo = vimoBank as QuestionBank;
+const lhp = lhpBank as QuestionBank;
+const lhpTests = (lhpChapterTestsJson as { chapters: ChapterTestDef[] }).chapters;
 const extra = (extraJson as { questions: BankQuestion[] }).questions;
 const chapterTests = (chapterTestsJson as { chapters: ChapterTestDef[] }).chapters;
 
@@ -80,6 +85,27 @@ export const SUBJECTS: Record<SubjectId, SubjectDef> = {
     examBank: vimo.chapters.map((c) => ({ ...c, questions: c.questions.filter((q) => q.options.length >= 4) })),
     exam: EXAM,
   },
+  lhp: {
+    id: 'lhp',
+    name: lhp.source,
+    short: 'Hiến pháp',
+    bank: lhp,
+    hasLessons: true,
+    lessons: {
+      curriculum: lhpCurriculumJson as CurriculumDef,
+      extra: [],
+      tests: lhpTests,
+    },
+    // Đề thi lấy cả ngân hàng lẫn câu kiểm tra cuối chương: ngân hàng mỗi chương còn mỏng.
+    examBank: lhp.chapters.map((c) => ({
+      ...c,
+      questions: [
+        ...c.questions,
+        ...(lhpTests.find((t) => t.chapter === c.id)?.questions ?? []),
+      ].filter((q) => q.options.length >= 4),
+    })),
+    exam: EXAM,
+  },
 };
 
-export const SUBJECT_IDS: SubjectId[] = ['ttnh', 'vimo'];
+export const SUBJECT_IDS: SubjectId[] = ['ttnh', 'vimo', 'lhp'];

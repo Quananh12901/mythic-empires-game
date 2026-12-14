@@ -11,6 +11,9 @@ describe('bản lưu tiến độ học', () => {
   it('làm sạch môn và lịch sử thi', () => {
     expect(sanitizeLearning({ subject: 'vimo' }).subject).toBe('vimo');
     expect(sanitizeLearning({ subject: 'hoa' }).subject).toBe('ttnh');
+    expect(sanitizeLearning({ subject: 'lhp' }).subject).toBe('lhp');
+    expect(sanitizeLearning({ exams: [{ subject: 'lhp', scope: 3, correct: 12, total: 15, at: 1 }] }).exams)
+      .toEqual([{ subject: 'lhp', scope: 3, correct: 12, total: 15, at: 1 }]);
     const s = sanitizeLearning({
       exams: [
         { subject: 'vimo', scope: 'full', correct: 30, total: 40, at: 5 },

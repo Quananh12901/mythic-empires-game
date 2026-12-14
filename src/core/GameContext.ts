@@ -65,7 +65,7 @@ export class GameContext {
     this.lessonsBySubject = Object.fromEntries(
       SUBJECT_IDS.map((id) => [id, new LessonService(this.data, curricula[id], this.rewards, this.buildings)]),
     ) as Record<SubjectId, LessonService>;
-    // mức thuộc (qbox) dùng chung hai môn vì mã câu không trùng
+    // mức thuộc (qbox) dùng chung các môn vì mã câu không trùng
     const record = (sourceId: string, correct: boolean) => this.lessonsBySubject.ttnh.recordAnswer(sourceId, correct);
     // câu hay sai (hộp thấp) ra nhiều hơn: hộp 0 gấp 5 lần hộp 4
     const weight = (id: string) => 5 - (this.data.learning.qbox[id] ?? 0);
@@ -78,7 +78,7 @@ export class GameContext {
       });
     this.learning = new LearningService(
       this.data,
-      { ttnh: provider('ttnh'), vimo: provider('vimo') },
+      { ttnh: provider('ttnh'), vimo: provider('vimo'), lhp: provider('lhp') },
       this.rewards,
       this.buildings,
       record,

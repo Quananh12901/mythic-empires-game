@@ -7,10 +7,10 @@ import type { BankQuestion } from '../src/systems/learning/QuestionBankProvider'
 const FILES = import.meta.glob('../src/content/learning/**/*.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const ALL = Object.entries(FILES).map(([k, md]) => ({ file: k.replace('../src/content/learning/', ''), md }));
 
-/** Bài Vĩ mô nằm trong vimo/, bài Tiền tệ nằm thẳng trong ch<N>/. */
-const DIR = { ttnh: '', vimo: 'vimo/' } as const;
+/** Bài Vĩ mô nằm trong vimo/, Hiến pháp trong lhp/, bài Tiền tệ nằm thẳng trong ch<N>/. */
+const DIR = { ttnh: '', vimo: 'vimo/', lhp: 'lhp/' } as const;
 /** Tiền tố mã câu kiểm tra cuối chương. */
-const TEST_PREFIX = { ttnh: 't', vimo: 'vmt' } as const;
+const TEST_PREFIX = { ttnh: 't', vimo: 'vmt', lhp: 'hpt' } as const;
 
 function validQuestion(q: BankQuestion) {
   expect(q.options.length, q.id).toBe(4);

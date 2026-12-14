@@ -167,8 +167,9 @@ export function openArmy(): void {
         }),
       ),
     );
-    // Tài khoản đã chọn nền văn minh thì chỉ thấy lính của phe mình.
-    const groups = civGroups().filter((g) => !ctx.data.civ || g.civ === ctx.data.civ).map((g) =>
+    // Tài khoản đã chọn nền văn minh thì chỉ thấy lính của phe mình và phe của tướng mở từ Giếng Ước.
+    const heroCivs = new Set(ctx.heroes.owned().map((id) => HEROES[id].civ));
+    const groups = civGroups().filter((g) => !ctx.data.civ || g.civ === ctx.data.civ || heroCivs.has(g.civ)).map((g) =>
       h(
         'section.army-group',
         { 'data-civ': g.civ, style: `--civ:${g.color}` },

@@ -1,0 +1,85 @@
+/**
+ * Giếng Ước: quay thưởng bằng gỗ hoặc đá, và Chợ đổi tài nguyên.
+ * Chỉ có số liệu, logic nằm ở `src/systems/GachaManager.ts`.
+ */
+import type { Resources } from '../core/types';
+
+export type WishBoxId = 'wood' | 'stone';
+export type WishRarity = 'common' | 'rare' | 'epic' | 'legendary';
+
+export interface WishBoxDef {
+  id: WishBoxId;
+  name: string;
+  /** Giá một lượt. Mười lượt giảm 10%. */
+  cost: Partial<Resources>;
+  /** Tài nguyên còn lại (thưởng đổi chéo ở mức Thường). */
+  other: 'wood' | 'stone';
+  note: string;
+}
+
+export const WISH_BOXES: Record<WishBoxId, WishBoxDef> = {
+  wood: {
+    id: 'wood',
+    name: 'Rương Gỗ',
+    cost: { wood: 300 },
+    other: 'stone',
+    note: 'Mảnh tướng hay ra tướng Hoa Quả Sơn và Nguyệt Tộc.',
+  },
+  stone: {
+    id: 'stone',
+    name: 'Rương Đá',
+    cost: { stone: 300 },
+    other: 'wood',
+    note: 'Mảnh tướng hay ra tướng Long Tộc, Tam Quốc và Hoang Cổ.',
+  },
+};
+
+/** Mười lượt trả 9 lần giá một lượt. */
+export const TEN_PULL_PRICE_MULT = 9;
+
+/** Trọng số trên tổng 10.000: Huyền thoại 1/10.000 = 0,01%. */
+export const RARITY_WEIGHTS: Record<WishRarity, number> = {
+  common: 6199,
+  rare: 2800,
+  epic: 1000,
+  legendary: 1,
+};
+export const RARITY_TOTAL = 10000;
+
+export const RARITY_LABEL: Record<WishRarity, string> = {
+  common: 'Thường',
+  rare: 'Khá',
+  epic: 'Hiếm',
+  legendary: 'Huyền thoại',
+};
+
+/** Đủ chừng này mảnh thì mở tướng. */
+export const SHARDS_TO_UNLOCK = 50;
+/** Mảnh của tướng đã có đổi ngay thành XP cho tướng đó. */
+export const XP_PER_SHARD = 20;
+/** Mảnh tướng rơi ra thuộc phe hợp với rương này với xác suất này, còn lại chia đều mọi tướng. */
+export const BOX_CIV_BIAS = 0.7;
+
+/** Lượt quay tối đa mỗi ngày (mười lượt tính 10). */
+export const DAILY_SPIN_CAP = 30;
+/** Số câu trả lời đúng trong ngày để nhận một lượt miễn phí. */
+export const FREE_SPIN_CORRECT = 5;
+
+// ---------- Chợ đổi ----------
+
+export interface MarketOfferDef {
+  id: string;
+  give: Partial<Resources>;
+  get: Partial<Resources>;
+}
+
+/** Một lần đổi. Tỷ giá bất lợi để gỗ đá vẫn có giá trị khi xây. */
+export const MARKET_OFFERS: MarketOfferDef[] = [
+  { id: 'wood_gold', give: { wood: 300 }, get: { gold: 100 } },
+  { id: 'stone_gold', give: { stone: 300 }, get: { gold: 100 } },
+  { id: 'wood_stone', give: { wood: 300 }, get: { stone: 150 } },
+  { id: 'stone_wood', give: { stone: 300 }, get: { wood: 150 } },
+];
+
+/** Các mức số lần đổi trên giao diện. */
+export const MARKET_TIMES = [1, 10] as const;

@@ -147,6 +147,21 @@ export interface DailyQuestsSave {
   win: number;
 }
 
+/** Giếng Ước: mảnh tướng chưa đủ để mở, tướng mở từ giếng (giữ được dù khác phe), lượt quay trong ngày. */
+export interface GachaSave {
+  /** Mảnh của tướng chưa sở hữu. Tướng đã có thì mảnh đổi ngay thành XP. */
+  shards: Record<string, number>;
+  /** Tướng mở bằng mảnh. Các tướng này được giữ dù khác nền văn minh của tài khoản. */
+  unlocked: string[];
+  /** Ngày (YYYY-MM-DD) đã dùng lượt miễn phí. */
+  freeDate: string;
+  /** Ngày của bộ đếm `spinsToday`. */
+  spinDate: string;
+  spinsToday: number;
+  /** Tổng số lượt đã quay. */
+  total: number;
+}
+
 export interface SaveData {
   version: 2;
   createdAt: number;
@@ -164,6 +179,8 @@ export interface SaveData {
   territory: TerritorySave;
   /** Tiến độ nhiệm vụ hằng ngày (đồng bộ qua D1). */
   dailyQuests?: DailyQuestsSave;
+  /** Giếng Ước. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
+  gacha?: GachaSave;
   /**
    * Nền văn minh tài khoản đã chọn, cố định từ lúc chọn. Chỉ có tướng và lính của phe này.
    * null: chưa chọn (bản lưu cũ, chế độ nhà phát triển); khi đó có đủ tướng của mọi phe.

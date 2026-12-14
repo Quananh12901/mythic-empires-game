@@ -166,6 +166,23 @@ export class HeroManager {
     if (toTier > fromTier) bus.emit('hero:awakened', { id, fromTier, toTier });
   }
 
+  /** Cộng XP cho đúng một tướng đang có (mảnh tướng thừa từ Giếng Ước). */
+  addXpTo(id: HeroId, amount: number): void {
+    const p = this.data.heroes.roster[id];
+    const xp = Math.max(0, Math.floor(amount));
+    if (!p || !xp) return;
+    p.xp += xp;
+    bus.emit('hero:changed', { id });
+  }
+
+  /** Mở tướng bằng mảnh Giếng Ước: thêm vào bản lưu ở cấp 1. */
+  unlock(id: HeroId): boolean {
+    if (this.data.heroes.roster[id] || !(id in HEROES)) return false;
+    this.data.heroes.roster[id] = { level: 1, xp: 0 };
+    bus.emit('hero:changed', { id });
+    return true;
+  }
+
   /** Chỉ dùng trong chế độ nhà phát triển: thêm tướng chưa có vào bản lưu thử, cấp 1. */
   devGrant(id: HeroId): void {
     if (this.data.heroes.roster[id] || !(id in HEROES)) return;

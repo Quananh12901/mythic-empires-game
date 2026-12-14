@@ -39,6 +39,8 @@ export interface GameEvents {
   'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
+  /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
+  'gacha:changed': void;
   /** Mở trình xem chuyển động Kael (chỉ ?dev). */
   'ui:openAnimLab': void;
   /** Trình xem chuyển động Tôn Ngộ Không (chỉ ?dev). */

@@ -24,6 +24,7 @@ import {
 } from '../core/types';
 import { makeId } from '../utils/id';
 import { trimRewardLog } from './learning/RewardService';
+import { defaultGacha, sanitizeGacha } from './GachaManager';
 
 export type LoadSource = 'v2' | 'migrated-v1' | 'new' | 'recovered';
 
@@ -66,6 +67,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
     army: defaultArmy(),
     territory: defaultTerritory(),
     dailyQuests: defaultDailyQuests(),
+    gacha: defaultGacha(),
     civ,
     origin: 'new',
   };
@@ -89,15 +91,18 @@ export function defaultHeroes(civ: CivId | null = null): HeroesSave {
   };
 }
 
-/** Sửa dữ liệu tướng: bỏ tướng không tồn tại hoặc khác phe, giới hạn cấp, đội hình không trùng. */
-export function sanitizeHeroes(raw: unknown, civ: CivId | null = null): HeroesSave {
+/**
+ * Sửa dữ liệu tướng: bỏ tướng không tồn tại hoặc khác phe, giới hạn cấp, đội hình không trùng.
+ * `gachaUnlocked`: tướng mở từ Giếng Ước, được giữ dù khác phe.
+ */
+export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlocked: readonly string[] = []): HeroesSave {
   const out = defaultHeroes(civ);
   if (!raw || typeof raw !== 'object') return out;
   const o = raw as Partial<HeroesSave>;
   if (o.roster && typeof o.roster === 'object') {
     for (const [id, p] of Object.entries(o.roster)) {
       const def = HEROES[id as keyof typeof HEROES];
-      if (!def || !p || typeof p !== 'object' || (civ && def.civ !== civ) || !heroUsable(id)) continue;
+      if (!def || !p || typeof p !== 'object' || (civ && def.civ !== civ && !gachaUnlocked.includes(id)) || !heroUsable(id)) continue;
       out.roster[id] = {
         level: Math.min(def.maxLevel, Math.max(1, int((p as { level?: unknown }).level, 1))),
         xp: Math.max(0, int((p as { xp?: unknown }).xp, 0)),
@@ -129,7 +134,7 @@ export function sanitizeCiv(v: unknown): CivId | null {
  */
 export function applyCiv(save: SaveData, civ: CivId): SaveData {
   save.civ = civ;
-  save.heroes = sanitizeHeroes(save.heroes, civ);
+  save.heroes = sanitizeHeroes(save.heroes, civ, save.gacha?.unlocked);
   return save;
 }
 
@@ -334,6 +339,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     });
   }
   const learning = o.learning ?? base.learning;
+  const gacha = sanitizeGacha(o.gacha);
   return {
     version: 2,
     createdAt: num(o.createdAt, now),
@@ -346,10 +352,11 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     },
     learning: sanitizeLearning(learning),
     rewardLog: Array.isArray(o.rewardLog) ? trimRewardLog(o.rewardLog) : [],
-    heroes: sanitizeHeroes(o.heroes, sanitizeCiv(o.civ)),
+    heroes: sanitizeHeroes(o.heroes, sanitizeCiv(o.civ), gacha.unlocked),
     army: sanitizeArmy(o.army),
     territory: sanitizeTerritory(o.territory, sanitizeCiv(o.civ), now),
     dailyQuests: sanitizeDailyQuests(o.dailyQuests),
+    gacha,
     civ: sanitizeCiv(o.civ),
     origin: typeof o.origin === 'string' ? o.origin : 'v2',
   };

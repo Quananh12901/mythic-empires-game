@@ -565,6 +565,26 @@ Tab "Lãnh thổ" trong bảng Viễn chinh vẽ bản đồ bằng SVG (`src/ui
 
 Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng một cái. Tăng máu, sát thương và lượng hồi máu của lính trong Đấu trường, Viễn chinh, Tháp và Bảo vệ thành: thêm 3% mỗi cấp và 5% mỗi lần lên bậc (cấp 25 là 95%). Thủ không đổi. Tranh 5 bậc ở `assets-src/buildings/forge_tiers.png`, cắt bằng `npm run buildings`.
 
+## Giếng Ước và Chợ đổi
+
+Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. Số liệu ở `src/config/gacha.ts`, logic ở `src/systems/GachaManager.ts`, giao diện ở `src/ui/panels/WishPanel.ts`, kiểm thử ở `tests/gacha.test.ts`.
+
+**Quay thưởng.** Rương Gỗ tốn 300 gỗ một lượt, Rương Đá tốn 300 đá. Mười lượt trả giá 9 lượt và chắc chắn có ít nhất một món Hiếm.
+
+| Độ hiếm | Tỷ lệ | Phần thưởng |
+| --- | --- | --- |
+| Thường | 61,99% | 200–500 vàng, hoặc 100–200 gỗ/đá loại kia |
+| Khá | 28% | 3–8 tri thức, hoặc 100–300 XP cho đội hình |
+| Hiếm | 10% | 5–10 mảnh tướng, hoặc 2.000 vàng |
+| Huyền thoại | 0,01% | Trọn một tướng (50 mảnh) |
+
+- Mảnh tướng rơi từ tướng của mọi nền văn minh, trừ tướng độc quyền (Kael). Rương Gỗ ra mảnh tướng Hoa Quả Sơn và Nguyệt Tộc với xác suất 70%, Rương Đá ra mảnh tướng Long Tộc, Tam Quốc và Hoang Cổ với xác suất 70%.
+- Đủ 50 mảnh thì mở tướng ở cấp 1. Mảnh của tướng đã có đổi ngay thành XP cho tướng đó (1 mảnh = 20 XP).
+- Tướng mở từ giếng được giữ dù khác nền văn minh của tài khoản. Bảng Quân đoàn hiện thêm lính của phe tướng đó để nâng cấp.
+- Mỗi ngày quay tối đa 30 lượt. Trả lời đúng 5 câu trong ngày thì được một lượt miễn phí (không tính vào 30 lượt).
+
+**Chợ đổi.** Tỷ giá cố định: 300 gỗ hoặc 300 đá đổi 100 vàng; 300 gỗ đổi 150 đá và ngược lại. Mỗi mục có nút đổi 1 lần, 10 lần và tối đa.
+
 ## Cấu trúc mã nguồn
 
 ```
@@ -670,6 +690,8 @@ Giai đoạn 3 thêm trường `heroes` (cấp, XP từng tướng và đội h�
 Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như `chienhau`, `hoalong`) và `bestStage`, màn bảo vệ thành cao nhất đã qua. Bản lưu cũ không có trường này nhận mọi lính cấp 1 và `bestStage` 0. Cấp hỏng bị kẹp trong 1 đến 30, khoá lạ bị bỏ.
 
 Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
+
+Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí và số lượt quay trong ngày. Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`.
 
 Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythicEmpires.save.v2.u.<tên>` và trên máy chủ (xem phần Tài khoản). Khoá `mythicEmpires.save.v2` không còn được ghi, chỉ được đọc một lần khi tài khoản đầu tiên trên máy mang vương quốc cũ theo.
 
@@ -781,6 +803,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Trung bình | Bản gốc 1024 × 1536 của tấm Ngộ Không bậc II, IV, V | Bản 750 × 1125 phóng lên | Đặt vào `assets-src/heroes/wukong_tier2.png` (4, 5) rồi chạy `npm run wukong` |
 | Trung bình | Ảnh đại diện và 6 biểu tượng kỹ năng Ngộ Không | Cắt từ tấm chuyển động của từng bậc | PNG vuông 256×256 |
 | Trung bình | Ngộ Không: khung tuyệt kỹ không bị mép ô cắt | `ultimate1`, `ultimate2` cắt cụt mây | Để mỗi khung cách mép ô ít nhất 10 px |
+| Thấp | Giếng Ước: tranh giếng cho nút bên phải và hai rương (gỗ, đá) | Hai biểu tượng gỗ và đá xếp chồng; rương là biểu tượng tài nguyên phóng to | PNG vuông nền trong suốt, phong cách giống biểu tượng tài nguyên |
 | Thấp | Âm thanh trận | Tiếng đấm, gầm, nổ tổng hợp bằng WebAudio | MP3 hoặc OGG |
 | Thấp | Khung giao diện, nút, ruy băng tiêu đề vẽ tay | Khung vàng làm bằng CSS | PNG có thể co giãn 9 phần |
 | Thấp | Âm thanh: nhạc nền, tiếng xây, tiếng thu hoạch, trả lời đúng, sai | Chưa có | MP3 hoặc OGG |

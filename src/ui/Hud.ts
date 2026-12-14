@@ -16,6 +16,7 @@ import { openHeroes } from './panels/HeroPanel';
 import { openLearning } from './panels/LearningPanel';
 import { openSettings } from './panels/SettingsPanel';
 import { openShop } from './panels/ShopPanel';
+import { openWish } from './panels/WishPanel';
 import { toast } from './Toast';
 
 /** Giao diện cố định trên bản đồ: hồ sơ, tài nguyên, nút chức năng, thanh đặt công trình. */
@@ -56,7 +57,22 @@ export class Hud {
       h('div.avatar', {}, h('img', { src: 'assets/icons/avatar.png', alt: '', draggable: 'false' }), this.playerLevel),
       h('div.player-info', {}, this.playerName, h('div.xp-bar', {}, this.xpFill), this.thLevel),
     );
-    return h('div.hud-top-left', {}, card);
+    this.collectBadge = h('span.side-count-badge', {}, '0');
+    this.collectAllBtn = h(
+      'button.side-btn.frame.side-collect-all.collect-under-card',
+      {
+        type: 'button',
+        hidden: true,
+        title: 'Thu hoạch toàn bộ mỏ tài nguyên trong làng và các ô lãnh thổ đang giữ (Phím C)',
+        'aria-label': 'Thu hoạch tất cả',
+        onclick: () => this.harvestEverything(),
+      },
+      h('div.side-art', {}, h('img', { src: RESOURCE_INFO.gold.icon, alt: '', draggable: 'false' })),
+      h('span.side-label', {}, 'Thu tất cả'),
+      this.collectBadge,
+    ) as HTMLButtonElement;
+    // Thu tất cả nằm dưới thẻ người chơi để cột nút bên phải không quá cao, che thanh tài nguyên.
+    return h('div.hud-top-left', {}, card, this.collectAllBtn);
   }
 
   private buildResources(): HTMLElement {
@@ -77,25 +93,9 @@ export class Hud {
   }
 
   private buildSide(): HTMLElement {
-    this.collectBadge = h('span.side-count-badge', {}, '0');
-    this.collectAllBtn = h(
-      'button.side-btn.frame.side-collect-all',
-      {
-        type: 'button',
-        hidden: true,
-        title: 'Thu hoạch toàn bộ mỏ tài nguyên trong làng và các ô lãnh thổ đang giữ (Phím C)',
-        'aria-label': 'Thu hoạch tất cả',
-        onclick: () => this.harvestEverything(),
-      },
-      h('div.side-art', {}, h('img', { src: RESOURCE_INFO.gold.icon, alt: '', draggable: 'false' })),
-      h('span.side-label', {}, 'Thu tất cả'),
-      this.collectBadge,
-    ) as HTMLButtonElement;
-
     this.sideButtons = h(
       'div.hud-side',
       {},
-      this.collectAllBtn,
       h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openShop(), 'aria-label': 'Xây dựng' },
@@ -120,6 +120,12 @@ export class Hud {
         { type: 'button', onclick: () => openArmy(), 'aria-label': 'Quân đoàn' },
         h('div.side-art', {}, h('img', { src: 'assets/army/icon_4.webp', alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Quân đoàn'),
+      ),
+      h(
+        'button.side-btn.frame',
+        { type: 'button', onclick: () => openWish(), 'aria-label': 'Giếng Ước', title: 'Giếng Ước: quay thưởng và chợ đổi (Phím G)' },
+        h('div.side-art.wish-side-art', {}, h('img', { src: RESOURCE_INFO.wood.icon, alt: '', draggable: 'false' }), h('img', { src: RESOURCE_INFO.stone.icon, alt: '', draggable: 'false' })),
+        h('span.side-label', {}, 'Giếng Ước'),
       ),
       h('button.icon-btn.frame', { type: 'button', onclick: () => openSettings(), 'aria-label': 'Hồ sơ và cài đặt', title: 'Hồ sơ và cài đặt' }, icon('gear')),
     );
@@ -160,6 +166,7 @@ export class Hud {
       if (e.key === 'b' || e.key === 'B') openShop();
       if (e.key === 'h' || e.key === 'H') openLearning();
       if (e.key === 'v' || e.key === 'V') openCampaign();
+      if (e.key === 'g' || e.key === 'G') openWish();
       if (e.key === 'c' || e.key === 'C') this.harvestEverything();
     });
     const syncDot = () => {

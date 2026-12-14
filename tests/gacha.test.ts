@@ -1,0 +1,153 @@
+import { describe, expect, it } from 'vitest';
+import { DAILY_SPIN_CAP, FREE_SPIN_CORRECT, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, XP_PER_SHARD } from '../src/config/gacha';
+import type { SaveData } from '../src/core/types';
+import { HeroManager } from '../src/heroes/HeroManager';
+import { BuildingManager } from '../src/systems/BuildingManager';
+import { GachaManager, dayKey, rarityPercent, rollRarity, sanitizeGacha, wishHeroPool } from '../src/systems/GachaManager';
+import { ResourceManager } from '../src/systems/ResourceManager';
+import { applyCiv, createDefaultSave, migrateV1, sanitizeV2 } from '../src/systems/SaveManager';
+
+const NOW = new Date(2026, 11, 14, 10).getTime();
+
+/** Bộ số giả ngẫu nhiên lặp lại được. */
+function seeded(seed = 1): () => number {
+  let s = seed >>> 0;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 2 ** 32;
+  };
+}
+
+function setup(data: SaveData = createDefaultSave(NOW, 'hoaquason'), rng: () => number = seeded()) {
+  const resources = new ResourceManager(data);
+  const buildings = new BuildingManager(data, resources, () => NOW);
+  const heroes = new HeroManager(data, resources, buildings);
+  const gacha = new GachaManager(data, resources, heroes, rng, () => NOW);
+  return { data, resources, heroes, gacha };
+}
+
+describe('Giếng Ước', () => {
+  it('Huyền thoại 0,01%, tổng trọng số đủ 100%', () => {
+    expect(Object.values(RARITY_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(RARITY_TOTAL);
+    expect(rarityPercent('legendary')).toBeCloseTo(0.01);
+    expect(rollRarity(() => 0)).toBe('legendary');
+    expect(rollRarity(() => 0.00009)).toBe('legendary');
+    expect(rollRarity(() => 0.0001)).toBe('epic');
+    expect(rollRarity(() => 0.9999)).toBe('common');
+  });
+
+  it('không bao giờ rơi mảnh tướng độc quyền', () => {
+    expect(wishHeroPool()).not.toContain('kael');
+    expect(wishHeroPool().length).toBeGreaterThan(3);
+  });
+
+  it('quay một lượt trừ 300 gỗ, mười lượt trừ 2.700 và luôn có món Hiếm', () => {
+    const { resources, gacha } = setup(undefined, () => 0.99);
+    resources.add({ wood: 5000 });
+    const wood = resources.get('wood');
+    expect(gacha.spin('wood', 1)).toHaveLength(1);
+    expect(resources.get('wood')).toBeLessThanOrEqual(wood - 300);
+    const ten = gacha.spin('wood', 10)!;
+    expect(ten).toHaveLength(10);
+    expect(ten.some((r) => r.rarity === 'epic' || r.rarity === 'legendary')).toBe(true);
+  });
+
+  it('thiếu tài nguyên thì không quay và không trừ gì', () => {
+    const { resources, gacha } = setup();
+    resources.spend({ stone: resources.get('stone') });
+    expect(gacha.check('stone', 1).ok).toBe(false);
+    expect(gacha.spin('stone', 1)).toBeNull();
+    expect(resources.get('stone')).toBe(0);
+  });
+
+  it('giới hạn lượt quay mỗi ngày', () => {
+    const { resources, gacha } = setup();
+    resources.add({ wood: 1e7 });
+    for (let i = 0; i < DAILY_SPIN_CAP / 10; i++) expect(gacha.spin('wood', 10)).not.toBeNull();
+    expect(gacha.spinsLeft()).toBe(0);
+    expect(gacha.spin('wood', 1)).toBeNull();
+  });
+
+  it('Huyền thoại mở tướng phe khác, bản lưu giữ tướng đó dù khác phe', () => {
+    // rng = 0: luôn Huyền thoại, luôn tướng đầu của nhóm hợp rương.
+    const { data, heroes, gacha } = setup(createDefaultSave(NOW, 'hoaquason'), () => 0);
+    data.resources.stone = 1000;
+    const [r] = gacha.spin('stone', 1)!;
+    expect(r.rarity).toBe('legendary');
+    expect(r.reward.kind).toBe('shards');
+    if (r.reward.kind !== 'shards') return;
+    expect(r.reward.amount).toBe(SHARDS_TO_UNLOCK);
+    expect(r.reward.unlocked).toBe(true);
+    const hero = r.reward.hero;
+    expect(heroes.get(hero)).toBeDefined();
+    expect(data.gacha!.unlocked).toContain(hero);
+
+    const back = sanitizeV2(JSON.parse(JSON.stringify(data)), NOW)!;
+    expect(back.heroes.roster[hero]).toBeDefined();
+    expect(applyCiv(back, 'hoaquason').heroes.roster[hero]).toBeDefined();
+  });
+
+  it('mảnh của tướng đã có đổi thành XP', () => {
+    const { data, heroes, gacha } = setup(createDefaultSave(NOW, 'hoaquason'), () => 0);
+    data.resources.stone = 1000;
+    const [first] = gacha.spin('stone', 1)!;
+    if (first.reward.kind !== 'shards') throw new Error('cần mảnh tướng');
+    const hero = first.reward.hero;
+    const xp = heroes.get(hero)!.xp;
+    const [again] = gacha.spin('stone', 1)!;
+    if (again.reward.kind !== 'shards') throw new Error('cần mảnh tướng');
+    expect(again.reward.hero).toBe(hero);
+    expect(again.reward.xp).toBe(SHARDS_TO_UNLOCK * XP_PER_SHARD);
+    expect(heroes.get(hero)!.xp).toBe(xp + SHARDS_TO_UNLOCK * XP_PER_SHARD);
+  });
+
+  it('lượt miễn phí cần đủ câu đúng trong ngày và chỉ một lần', () => {
+    const { data, gacha } = setup();
+    expect(gacha.freeAvailable()).toBe(false);
+    data.dailyQuests = { date: dayKey(NOW), learn: FREE_SPIN_CORRECT, build: 0, win: 0 };
+    expect(gacha.freeAvailable()).toBe(true);
+    const wood = data.resources.wood;
+    expect(gacha.spinFree('wood')).toHaveLength(1);
+    expect(data.resources.wood).toBeGreaterThanOrEqual(wood);
+    expect(gacha.freeAvailable()).toBe(false);
+    expect(gacha.spinFree('wood')).toBeNull();
+  });
+
+  it('sanitizeGacha bỏ tướng lạ, tướng độc quyền và số âm', () => {
+    const g = sanitizeGacha({ shards: { wukong: 12, kael: 30, ghost: 5, lubu: -3 }, unlocked: ['lubu', 'kael', 'x', 'lubu'], spinsToday: 999, total: -1 });
+    expect(g.shards).toEqual({ wukong: 12 });
+    expect(g.unlocked).toEqual(['lubu']);
+    expect(g.spinsToday).toBe(DAILY_SPIN_CAP);
+    expect(g.total).toBe(0);
+  });
+
+  it('bản lưu cũ không có Giếng Ước vẫn mở được', () => {
+    const old = createDefaultSave(NOW) as Partial<SaveData>;
+    delete old.gacha;
+    expect(sanitizeV2(JSON.parse(JSON.stringify(old)), NOW)!.gacha).toEqual(sanitizeGacha(undefined));
+    const v1 = migrateV1({ r: [100, 100, 100, 1], b: [] }, NOW);
+    expect(v1?.gacha?.unlocked).toEqual([]);
+  });
+});
+
+describe('Chợ đổi', () => {
+  it('đổi 300 gỗ lấy 100 vàng, đổi nhiều lần', () => {
+    const { resources, gacha } = setup();
+    resources.add({ wood: 3000 });
+    const gold = resources.get('gold');
+    const wood = resources.get('wood');
+    expect(gacha.trade('wood_gold', 10)).toBe(true);
+    expect(resources.get('wood')).toBe(wood - 3000);
+    expect(resources.get('gold')).toBe(gold + 1000);
+  });
+
+  it('thiếu tài nguyên thì không đổi', () => {
+    const { resources, gacha } = setup();
+    resources.spend({ stone: resources.get('stone') });
+    resources.add({ stone: 299 });
+    expect(gacha.maxTrades('stone_wood')).toBe(0);
+    expect(gacha.trade('stone_wood')).toBe(false);
+    expect(resources.get('stone')).toBe(299);
+    expect(gacha.trade('nope')).toBe(false);
+  });
+});

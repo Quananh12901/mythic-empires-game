@@ -23,6 +23,21 @@ import { clipMs, FOREST_UNITS, forestIdOf, forestLook, impactMs, type ForestSkil
  *   Thất Thập Nhị Biến, phân thân). Phân thân là đơn vị cùng phe, không bị nhắm tới, tự biến mất khi hết giờ.
  */
 
+/** Bộ chiêu của một tướng dùng 3 kỹ năng bấm. */
+interface TriSkillKit {
+  /** Mã 3 kỹ năng bấm, theo thứ tự phím 1, 2, 3. */
+  ids: [string, string, string];
+  /** Năng lượng chiêu 3 trừ một lần. */
+  skill3Cost: number;
+  basic(h: Unit, target: Unit): void;
+  skill1(): void;
+  skill2(): void;
+  skill3(): void;
+}
+
+/** Mã kỹ năng dùng khi tướng không thuộc nhóm 3 chiêu (giữ như trước: bộ của Chú Cuội). */
+const TRI_FALLBACK = { ids: ['nguyetanh', 'tramcanhda', 'caydalentrang'] as [string, string, string] };
+
 export const STEP_MS = 10;
 export const MAX_FRAME_MS = 250;
 export const ARENA = { width: 1200, height: 640, floorTop: 330, floorBottom: 600, dropMaxX: 480 };
@@ -751,9 +766,61 @@ export class BattleSim {
     return this.heroId === 'wukong';
   }
 
-  /** Tướng dùng bộ 3 kỹ năng bấm chủ động (Lữ Bố, Chú Cuội). */
+  /** Tướng dùng bộ 3 kỹ năng bấm chủ động (Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long). */
   get isTriSkillHero(): boolean {
-    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham' || this.heroId === 'vanlong';
+    return this.triKit() !== null;
+  }
+
+  /**
+   * Bộ chiêu của tướng dùng 3 kỹ năng bấm, gom một chỗ cho mỗi tướng.
+   * Thêm tướng mới loại này: thêm một nhánh ở đây thay vì sửa từng chỗ gọi chiêu.
+   * Trả về null với Kael và Ngộ Không (hai tướng này có bộ chiêu riêng).
+   */
+  private triKit(): TriSkillKit | null {
+    switch (this.heroId) {
+      case 'lubu':
+        return {
+          ids: ['xichtho', 'bavuong', 'mathan'],
+          skill3Cost: LUBU_TUNING.mathan.cost,
+          basic: (h, t) => this.startLubuBasic(h, t),
+          skill1: () => this.startLubuSkill1(),
+          skill2: () => this.startLubuSkill2(),
+          skill3: () => this.startLubuSkill3(),
+        };
+      case 'vanlong':
+        return {
+          ids: ['thuylongquyen', 'longchau', 'cuuthienloivu'],
+          skill3Cost: VANLONG_TUNING.cuuthienloivu.cost,
+          basic: (h, t) => this.startVanlongBasic(h, t),
+          skill1: () => this.startVanlongSkill1(),
+          skill2: () => this.startVanlongSkill2(),
+          skill3: () => this.startVanlongSkill3(),
+        };
+      case 'chucuoi':
+        return {
+          ids: ['nguyetanh', 'tramcanhda', 'caydalentrang'],
+          skill3Cost: CHUCUOI_TUNING.caydalentrang.cost,
+          basic: (h, t) => this.startChucuoiBasic(h, t),
+          skill1: () => this.startChucuoiSkill1(),
+          skill2: () => this.startChucuoiSkill2(),
+          skill3: () => this.startChucuoiSkill3(),
+        };
+      case 'diepham': {
+        // Dạng Thánh Thể dùng chung mốc mở khoá của chiêu 3 (đã biến hình được thì dùng được cả bộ chiêu Thánh Thể).
+        // Diệp Phàm không trừ năng lượng một lần mà tốn dần mỗi giây khi biến hình.
+        const saint = this.isSaint();
+        return {
+          ids: saint ? ['hienhoa', 'hienhoa', 'hienhoa'] : ['hanhtubi', 'lucdao', 'hienhoa'],
+          skill3Cost: 0,
+          basic: (h, t) => this.startDiephamBasic(h, t),
+          skill1: () => (saint ? this.startDiephamStomp() : this.startDiephamSkill1()),
+          skill2: () => (saint ? this.startDiephamFists() : this.startDiephamSkill2()),
+          skill3: () => (saint ? this.startDiephamRevert() : this.startDiephamSkill3()),
+        };
+      }
+      default:
+        return null;
+    }
   }
 
   /** Vân Long: số tầng sấm đang có trong ngọc rồng. */
@@ -768,11 +835,7 @@ export class BattleSim {
 
   /** Mã 3 kỹ năng bấm của tướng dùng bộ 3 chiêu. */
   private triSkillIds(): [string, string, string] {
-    if (this.heroId === 'lubu') return ['xichtho', 'bavuong', 'mathan'];
-    if (this.heroId === 'vanlong') return ['thuylongquyen', 'longchau', 'cuuthienloivu'];
-    // Dạng Thánh Thể dùng chung mốc mở khoá của chiêu 3 (đã biến hình được thì dùng được cả bộ chiêu Thánh Thể).
-    if (this.heroId === 'diepham') return this.isSaint() ? ['hienhoa', 'hienhoa', 'hienhoa'] : ['hanhtubi', 'lucdao', 'hienhoa'];
-    return ['nguyetanh', 'tramcanhda', 'caydalentrang'];
+    return (this.triKit() ?? TRI_FALLBACK).ids;
   }
 
   private unlockText(skillId: string): string {
@@ -853,10 +916,7 @@ export class BattleSim {
 
   /** Năng lượng cần cho chiêu 3 (Diệp Phàm không trừ một lần mà tốn dần mỗi giây khi biến hình). */
   skill3Cost(): number {
-    if (this.heroId === 'lubu') return LUBU_TUNING.mathan.cost;
-    if (this.heroId === 'vanlong') return VANLONG_TUNING.cuuthienloivu.cost;
-    if (this.heroId === 'diepham') return 0;
-    return CHUCUOI_TUNING.caydalentrang.cost;
+    return this.triKit()?.skill3Cost ?? CHUCUOI_TUNING.caydalentrang.cost;
   }
 
   requestSkill1(): boolean {
@@ -1494,39 +1554,15 @@ export class BattleSim {
       this.autoShield();
       if (this.pending.skill3) {
         this.pending.skill3 = false;
-        if (this.canSkill3().ok) {
-          if (this.heroId === 'lubu') this.startLubuSkill3();
-          else if (this.heroId === 'vanlong') this.startVanlongSkill3();
-          else if (this.heroId === 'chucuoi') this.startChucuoiSkill3();
-          else if (this.heroId === 'diepham') {
-            if (this.isSaint(h)) this.startDiephamRevert();
-            else this.startDiephamSkill3();
-          }
-        }
+        if (this.canSkill3().ok) this.triKit()?.skill3();
       }
       if (this.pending.skill2) {
         this.pending.skill2 = false;
-        if (this.canSkill2().ok) {
-          if (this.heroId === 'lubu') this.startLubuSkill2();
-          else if (this.heroId === 'vanlong') this.startVanlongSkill2();
-          else if (this.heroId === 'chucuoi') this.startChucuoiSkill2();
-          else if (this.heroId === 'diepham') {
-            if (this.isSaint(h)) this.startDiephamFists();
-            else this.startDiephamSkill2();
-          }
-        }
+        if (this.canSkill2().ok) this.triKit()?.skill2();
       }
       if (this.pending.skill1) {
         this.pending.skill1 = false;
-        if (this.canSkill1().ok) {
-          if (this.heroId === 'lubu') this.startLubuSkill1();
-          else if (this.heroId === 'vanlong') this.startVanlongSkill1();
-          else if (this.heroId === 'chucuoi') this.startChucuoiSkill1();
-          else if (this.heroId === 'diepham') {
-            if (this.isSaint(h)) this.startDiephamStomp();
-            else this.startDiephamSkill1();
-          }
-        }
+        if (this.canSkill1().ok) this.triKit()?.skill1();
       }
       if (this.pending.transform) {
         this.pending.transform = false;
@@ -1539,14 +1575,9 @@ export class BattleSim {
       if (this.pending.ultimate) {
         this.pending.ultimate = false;
         if (this.canUltimate().ok) {
+          const kit = this.triKit();
           if (this.isWukong) this.startPhanThan();
-          else if (this.heroId === 'lubu') this.startLubuSkill3();
-          else if (this.heroId === 'vanlong') this.startVanlongSkill3();
-          else if (this.heroId === 'chucuoi') this.startChucuoiSkill3();
-          else if (this.heroId === 'diepham') {
-            if (this.isSaint(h)) this.startDiephamRevert();
-            else this.startDiephamSkill3();
-          }
+          else if (kit) kit.skill3();
           else if (h.dragon) this.startGodFist();
           else this.startUltimate();
         }
@@ -1853,20 +1884,9 @@ export class BattleSim {
       else if (this.time >= h.nextAttack) this.startStaff(h, target);
       return;
     }
-    if (this.heroId === 'lubu') {
-      if (this.time >= h.nextAttack) this.startLubuBasic(h, target);
-      return;
-    }
-    if (this.heroId === 'vanlong') {
-      if (this.time >= h.nextAttack) this.startVanlongBasic(h, target);
-      return;
-    }
-    if (this.heroId === 'chucuoi') {
-      if (this.time >= h.nextAttack) this.startChucuoiBasic(h, target);
-      return;
-    }
-    if (this.heroId === 'diepham') {
-      if (this.time >= h.nextAttack) this.startDiephamBasic(h, target);
+    const kit = this.triKit();
+    if (kit) {
+      if (this.time >= h.nextAttack) kit.basic(h, target);
       return;
     }
     if (this.can(h.level, 'bachliet') && this.time >= h.cooldowns.combo) {

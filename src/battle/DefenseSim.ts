@@ -2,6 +2,7 @@ import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/arm
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { ASSIST_SKILL_INFO, computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { VANLONG_TUNING } from '../config/vanlong';
@@ -417,8 +418,7 @@ export class DefenseSim {
   }
 
   isTriSkillCommander(): boolean {
-    const id = this.cmdState?.heroId;
-    return id === 'lubu' || id === 'chucuoi' || id === 'diepham' || id === 'vanlong';
+    return !!triSkillHero(this.cmdState?.heroId);
   }
 
   isMoonDomainActive(): boolean {
@@ -446,7 +446,7 @@ export class DefenseSim {
   canSkill1(): { ok: boolean; reason?: string } {
     const st = this.cmdState;
     if (!st || !this.isTriSkillCommander()) return { ok: false };
-    const id = st.heroId === 'lubu' ? 'xichtho' : st.heroId === 'chucuoi' ? 'nguyetanh' : st.heroId === 'diepham' ? 'hanhtubi' : 'thuylongquyen';
+    const id = triSkillHero(st.heroId)!.ids[0];
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.skill1) return { ok: false, reason: 'Đang hồi chiêu' };
@@ -456,7 +456,7 @@ export class DefenseSim {
   canSkill2(): { ok: boolean; reason?: string } {
     const st = this.cmdState;
     if (!st || !this.isTriSkillCommander()) return { ok: false };
-    const id = st.heroId === 'lubu' ? 'bavuong' : st.heroId === 'chucuoi' ? 'tramcanhda' : st.heroId === 'diepham' ? 'lucdao' : 'longchau';
+    const id = triSkillHero(st.heroId)!.ids[1];
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.skill2) return { ok: false, reason: 'Đang hồi chiêu' };
@@ -466,7 +466,8 @@ export class DefenseSim {
   canSkill3(): { ok: boolean; reason?: string } {
     const st = this.cmdState;
     if (!st || !this.isTriSkillCommander()) return { ok: false };
-    const id = st.heroId === 'lubu' ? 'mathan' : st.heroId === 'chucuoi' ? 'caydalentrang' : st.heroId === 'diepham' ? 'hienhoa' : 'cuuthienloivu';
+    const def = triSkillHero(st.heroId)!;
+    const id = def.ids[2];
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
@@ -474,8 +475,7 @@ export class DefenseSim {
       if (!st.saint && st.energy < DIEPHAM_TUNING.hienhoa.minEnergy) return { ok: false, reason: 'Chưa đủ năng lượng' };
       return { ok: true };
     }
-    const cost = st.heroId === 'lubu' ? LUBU_TUNING.mathan.cost : st.heroId === 'chucuoi' ? CHUCUOI_TUNING.caydalentrang.cost : VANLONG_TUNING.cuuthienloivu.cost;
-    if (st.energy < cost) return { ok: false, reason: 'Chưa đủ năng lượng' };
+    if (st.energy < def.skill3Cost) return { ok: false, reason: 'Chưa đủ năng lượng' };
     return { ok: true };
   }
 
@@ -607,18 +607,7 @@ export class DefenseSim {
       speed: st.moveSpeed * COMMANDER.speedMult,
       range: st.range,
       cooldownMs: st.attackInterval,
-      windupMs:
-        heroId === 'wukong'
-          ? WUKONG_TUNING.basic.hitAt
-          : heroId === 'lubu'
-            ? LUBU_TUNING.basic.hitAt
-            : heroId === 'chucuoi'
-              ? CHUCUOI_TUNING.basic.hitAt
-              : heroId === 'diepham'
-                ? DIEPHAM_TUNING.basic.hitAt
-                : heroId === 'vanlong'
-                  ? VANLONG_TUNING.basic.hitAt
-                  : SKILL_TUNING.basic.jabHitAt,
+      windupMs: basicHitAt(heroId),
       actionMs: Math.min(COMMANDER.actionMs, st.attackInterval),
       aoeRadius: 0,
       weakenMs: 0,
@@ -1381,11 +1370,13 @@ export class DefenseSim {
   // ---- Tướng 3 chiêu chủ động (Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long) ----
 
   private castTriSkill(slot: 1 | 2 | 3): void {
-    const st = this.cmdState!;
-    if (st.heroId === 'lubu') this.castLubuSkill(slot);
-    else if (st.heroId === 'chucuoi') this.castChucuoiSkill(slot);
-    else if (st.heroId === 'diepham') this.castDiephamSkill(slot);
-    else if (st.heroId === 'vanlong') this.castVanlongSkill(slot);
+    const cast: Partial<Record<HeroId, (slot: 1 | 2 | 3) => void>> = {
+      lubu: (s) => this.castLubuSkill(s),
+      chucuoi: (s) => this.castChucuoiSkill(s),
+      diepham: (s) => this.castDiephamSkill(s),
+      vanlong: (s) => this.castVanlongSkill(s),
+    };
+    cast[this.cmdState!.heroId]?.(slot);
   }
 
   private castLubuSkill(slot: 1 | 2 | 3): void {

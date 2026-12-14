@@ -61,7 +61,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
       lastCollect: now,
     })),
     player: { name: 'Lãnh chúa', xp: 0 },
-    learning: { answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] },
+    learning: { answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] },
     rewardLog: [],
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
@@ -240,6 +240,10 @@ export function sanitizeLearning(raw: unknown): LearningStats {
   return {
     answered: Math.max(0, int(o.answered, 0)),
     correct: Math.max(0, int(o.correct, 0)),
+    // Bản lưu cũ chưa có danh sách: ước lượng bằng các câu đang ở hộp thuộc 1 trở lên.
+    correctIds: Array.isArray(o.correctIds)
+      ? [...new Set(o.correctIds.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64))]
+      : Object.keys(qbox).filter((id) => qbox[id] > 0),
     streak: Math.max(0, int(o.streak, 0)),
     bestStreak: Math.max(0, int(o.bestStreak, 0)),
     lessons,

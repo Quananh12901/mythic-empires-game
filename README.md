@@ -66,7 +66,7 @@ Mỗi lần nâng cấp tăng chỉ số: sản lượng, sức chứa, phần t
 Điều kiện nâng cấp:
 
 - Công trình khác không vượt cấp Nhà chính.
-- Nhà chính lên bậc mới cần cấp người chơi và số câu trả lời đúng: bậc II cần cấp 2 và 10 câu, bậc III cần cấp 4 và 30 câu, bậc IV cần cấp 7 và 80 câu, bậc V cần cấp 10 và 150 câu.
+- Nhà chính lên bậc mới cần cấp người chơi và số câu trả lời đúng khác nhau (làm lại câu cũ không cộng thêm, danh sách ở `learning.correctIds`): bậc II cần cấp 2 và 10 câu, bậc III cần cấp 4 và 30 câu, bậc IV cần cấp 7 và 80 câu, bậc V cần cấp 10 và 150 câu.
 
 Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc sau, ảnh xem trước bậc sau, bảng so sánh chỉ số trước và sau, danh sách điều kiện. Nút Xem tiến hóa mở toàn bộ các bậc. Khi tiến hóa xong, công trình sáng lên, có cột sáng màu bậc mới, vòng sáng trên mặt đất, camera rung nhẹ và băng rôn Tiến hóa thành công.
 
@@ -433,7 +433,7 @@ Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành có cổng đ�
 - Tài nguyên đã dùng để gọi lính không được hoàn lại khi thua hoặc rời trận.
 - Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính, vẽ bằng đúng tranh bậc hiện tại. Máu bằng 60% và tấn công bằng 40% chỉ số đấu trường của tướng ở cấp hiện tại. Lính đứng trong bán kính 240 quanh tướng đánh mạnh thêm 15%. Cứ 4 đòn thường thì đòn thứ 5 là đòn thống lĩnh, gấp 2,4 lần và đánh lan bán kính 120. Tướng gục thì về thành, 12 giây sau trở lại ở cổng với đầy máu. Tướng chỉ đuổi quái trong vòng 560 px tính từ cổng, hoặc tới 220 px trước lính đi đầu nếu lính đã tiến xa hơn. Lúc rảnh, tướng đứng ngay sau lính đi đầu. Camera luôn giữ tướng trong khung nhìn. Tướng không chiếm chỗ trong giới hạn 10 lính. Chưa xếp tướng vào đội hình thì trận chỉ có lính. Số liệu ở `COMMANDER` trong `src/config/defense.ts`, kiểm thử ở `tests/defenseCommander.test.ts`.
 - Mô phỏng thuần nằm ở `src/battle/DefenseSim.ts` (bước 10 ms, có kiểm thử trong `tests/defense.test.ts`). Số liệu màn chơi ở `src/config/defense.ts`. Cảnh Phaser là `src/scenes/DefenseScene.ts`, giao diện là `src/ui/defense/DefenseHud.ts`.
-- Thử nhanh trên console ở `?dev`: `__mythic.troops.devSetLevel(1, 20)` đặt Chiến Hầu cấp 20, `__bus.emit('ui:enterDefense', { stage: 1 })` vào màn 1.
+- Thử nhanh trên console ở `?dev` (`__mythic` chỉ có khi chạy `npm run dev` hoặc `?dev` không đăng nhập): `__mythic.troops.devSetLevel(1, 20)` đặt Chiến Hầu cấp 20, `__bus.emit('ui:enterDefense', { stage: 1 })` vào màn 1.
 
 Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 1): cấp 1 thua màn 1, cấp 10 qua màn 1, cấp 20 thua màn 3, cấp 40 qua màn 3. Cân bằng thử bằng mô phỏng (Thành chính cấp 3, gọi lính đều tay, trước khi có tướng thống lĩnh): màn 1 thắng với lính cấp 1 sau khoảng 15 lần gọi. Màn 3 cần lính khoảng cấp 5. Màn 5 cần lính khoảng cấp 10. Đây là số liệu giả định, chỉnh trong `src/config/defense.ts`.
 
@@ -578,6 +578,8 @@ Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. S�
 | Hiếm | 10% | 5–10 mảnh tướng, hoặc 2.000 vàng |
 | Huyền thoại | 0,01% | Trọn một tướng (50 mảnh) |
 
+- Bảo hiểm: quay đủ 300 lượt (`LEGENDARY_PITY`, tính cả lượt miễn phí) kể từ lần Huyền thoại trước mà chưa ra thì lượt đó chắc chắn ra Huyền thoại, rồi đếm lại từ đầu. Bảng hiện số lượt còn lại. Bản lưu cũ bắt đầu đếm từ 0.
+
 - Mảnh tướng rơi từ tướng của mọi nền văn minh, trừ tướng độc quyền (Kael). Rương Gỗ ra mảnh tướng Hoa Quả Sơn và Nguyệt Tộc với xác suất 70%, Rương Đá ra mảnh tướng Long Tộc, Tam Quốc và Hoang Cổ với xác suất 70%.
 - Đủ 50 mảnh thì mở tướng ở cấp 1. Mảnh của tướng đã có đổi ngay thành XP cho tướng đó (1 mảnh = 20 XP).
 - Tướng mở từ giếng được giữ dù khác nền văn minh của tài khoản. Bảng Quân đoàn hiện thêm lính của phe tướng đó để nâng cấp.
@@ -691,7 +693,7 @@ Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như
 
 Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
 
-Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí và số lượt quay trong ngày. Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`.
+Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí, số lượt quay trong ngày và số lượt kể từ lần Huyền thoại gần nhất (`sinceLegendary`). Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`.
 
 Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythicEmpires.save.v2.u.<tên>` và trên máy chủ (xem phần Tài khoản). Khoá `mythicEmpires.save.v2` không còn được ghi, chỉ được đọc một lần khi tài khoản đầu tiên trên máy mang vương quốc cũ theo.
 

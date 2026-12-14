@@ -146,8 +146,9 @@ export class BuildingManager {
         return { req, current, target: req.level, met: current >= req.level, label: `Người chơi cấp ${req.level}`, reason: `Cần đạt cấp người chơi ${req.level}` };
       }
       case 'learningCorrect': {
-        const current = this.data.learning.correct;
-        return { req, current, target: req.count, met: current >= req.count, label: `Trả lời đúng ${req.count} câu`, reason: `Cần trả lời đúng ${req.count} câu, hiện có ${current}` };
+        // Mỗi câu chỉ tính một lần, làm lại câu cũ không cộng thêm.
+        const current = this.data.learning.correctIds.length;
+        return { req, current, target: req.count, met: current >= req.count, label: `Trả lời đúng ${req.count} câu khác nhau`, reason: `Cần trả lời đúng ${req.count} câu khác nhau, hiện có ${current}` };
       }
     }
   }

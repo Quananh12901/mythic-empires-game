@@ -1,3 +1,4 @@
+import { triSheetScale } from '../config/triSkillHeroes';
 import { formatNumber } from '../utils/format';
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
@@ -27,7 +28,7 @@ import { WukongPerformer, wukongCues, type WkPerformCtx } from '../battle/Wukong
 import { WukongRig } from '../battle/WukongRig';
 import { CHUCUOI_TUNING, chucuoiAscendLift } from '../config/chucuoi';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from '../config/diepham';
-import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
+import { VANLONG_TUNING } from '../config/vanlong';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING, lubuLeapLift } from '../config/lubu';
 import { WUKONG_TUNING } from '../config/wukong';
@@ -1224,10 +1225,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Tỉ lệ vẽ tướng chuẩn lưới 4×3 trên sân đấu. */
   private sheetScale(): number {
-    if (this.heroId === 'lubu') return LUBU_TUNING.scale.arena;
-    if (this.heroId === 'diepham') return DIEPHAM_TUNING.scale.arena;
-    if (this.heroId === 'vanlong') return VANLONG_TUNING.scale.arena * vanlongGrow(heroTierOf(this.level, HEROES.vanlong));
-    return CHUCUOI_TUNING.scale.arena;
+    return triSheetScale(this.heroId, 'arena', this.level);
   }
 
   private resetMoonDomainImmediate(): void {

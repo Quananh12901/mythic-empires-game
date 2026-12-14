@@ -13,6 +13,7 @@ import {
   type BuildingInstance,
   type BuildingTypeId,
   type ChapterTestRecord,
+  type DailyQuestsSave,
   type ExamRecord,
   type HeroesSave,
   type LearningStats,
@@ -22,6 +23,7 @@ import {
   type SubjectId,
 } from '../core/types';
 import { makeId } from '../utils/id';
+import { trimRewardLog } from './learning/RewardService';
 
 export type LoadSource = 'v2' | 'migrated-v1' | 'new' | 'recovered';
 
@@ -63,6 +65,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
     territory: defaultTerritory(),
+    dailyQuests: defaultDailyQuests(),
     civ,
     origin: 'new',
   };
@@ -147,6 +150,21 @@ export function sanitizeArmy(raw: unknown): ArmySave {
   }
   out.bestStage = Math.max(0, int(o.bestStage, 0));
   return out;
+}
+
+/** Chưa có tiến độ nhiệm vụ trong ngày. */
+export function defaultDailyQuests(): DailyQuestsSave {
+  return { date: '', learn: 0, build: 0, win: 0 };
+}
+
+export function sanitizeDailyQuests(raw: unknown): DailyQuestsSave {
+  if (!isObj(raw)) return defaultDailyQuests();
+  return {
+    date: typeof raw.date === 'string' ? raw.date.slice(0, 16) : '',
+    learn: Math.max(0, int(raw.learn, 0)),
+    build: Math.max(0, int(raw.build, 0)),
+    win: Math.max(0, int(raw.win, 0)),
+  };
 }
 
 /** Chưa chiếm ô nào. */
@@ -327,10 +345,11 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
       xp: Math.max(0, int(o.player?.xp, 0)),
     },
     learning: sanitizeLearning(learning),
-    rewardLog: Array.isArray(o.rewardLog) ? o.rewardLog.slice(-200) : [],
+    rewardLog: Array.isArray(o.rewardLog) ? trimRewardLog(o.rewardLog) : [],
     heroes: sanitizeHeroes(o.heroes, sanitizeCiv(o.civ)),
     army: sanitizeArmy(o.army),
     territory: sanitizeTerritory(o.territory, sanitizeCiv(o.civ), now),
+    dailyQuests: sanitizeDailyQuests(o.dailyQuests),
     civ: sanitizeCiv(o.civ),
     origin: typeof o.origin === 'string' ? o.origin : 'v2',
   };

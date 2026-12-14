@@ -9,6 +9,7 @@ import {
 } from '../config/army';
 import { bus } from '../core/EventBus';
 import type { Resources, SaveData } from '../core/types';
+import type { BuildingManager } from './BuildingManager';
 import type { ResourceManager } from './ResourceManager';
 
 export interface TroopUpgradeCheck {
@@ -28,7 +29,12 @@ export class TroopManager {
   constructor(
     private data: SaveData,
     private resources: ResourceManager,
+    private buildings?: Pick<BuildingManager, 'bonusTotal'>,
   ) {}
+
+  private forgePower(): number {
+    return this.buildings ? this.buildings.bonusTotal('forge', 'troopPower') : 0;
+  }
 
   level(kind: number): number {
     return this.data.army.levels[troopDef(kind).id] ?? 1;
@@ -40,7 +46,7 @@ export class TroopManager {
   }
 
   stats(kind: number): TroopStats {
-    return troopStats(kind, this.level(kind));
+    return troopStats(kind, this.level(kind), this.forgePower());
   }
 
   summonCost(kind: number): Partial<Resources> {
@@ -60,7 +66,7 @@ export class TroopManager {
     const lv = this.level(kind);
     const cost = troopUpgradeCost(kind, lv);
     const maxed = lv >= TROOP_MAX_LEVEL || !cost;
-    const next = maxed ? null : troopStats(kind, lv + 1);
+    const next = maxed ? null : troopStats(kind, lv + 1, this.forgePower());
     if (maxed) return { ok: false, reason: `Đã đạt cấp tối đa ${TROOP_MAX_LEVEL}`, maxed, cost: null, next };
     if (!this.resources.canAfford(cost)) return { ok: false, reason: 'Không đủ tài nguyên', maxed, cost, next };
     return { ok: true, maxed, cost, next };

@@ -335,6 +335,41 @@ export class BuildingManager {
     return this.pending(b) >= Math.max(1, Math.floor(prod.capacity(b.level) / 6));
   }
 
+  /** Số công trình sản xuất đã đủ ngưỡng hiện bong bóng thu hoạch. */
+  readyCount(): number {
+    let n = 0;
+    for (const b of this.data.buildings) if (this.readyToCollect(b)) n++;
+    return n;
+  }
+
+  /** Tổng tài nguyên đang chờ thu hoạch ở mọi công trình sản xuất trong làng. */
+  pendingTotals(): Partial<Resources> {
+    const out: Partial<Resources> = {};
+    for (const b of this.data.buildings) {
+      const prod = getDef(b.type).production;
+      if (!prod || b.level < 1 || b.task) continue;
+      const amt = this.pending(b);
+      if (amt > 0) out[prod.resource] = (out[prod.resource] ?? 0) + amt;
+    }
+    return out;
+  }
+
+  /** Thu hoạch toàn bộ công trình có sản lượng chờ thu trong làng. */
+  collectAll(): { count: number; gained: Partial<Resources> } {
+    let count = 0;
+    const gained: Partial<Resources> = {};
+    for (const b of this.data.buildings) {
+      const prod = getDef(b.type).production;
+      if (!prod || b.level < 1 || b.task) continue;
+      const got = this.collect(b.id);
+      if (got > 0) {
+        count++;
+        gained[prod.resource] = (gained[prod.resource] ?? 0) + got;
+      }
+    }
+    return { count, gained };
+  }
+
   collect(id: string): number {
     const b = this.get(id);
     if (!b) return 0;

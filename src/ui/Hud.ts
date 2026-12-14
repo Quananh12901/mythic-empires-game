@@ -1,3 +1,4 @@
+import { sfx } from '../audio/Sfx';
 import { getDef } from '../config/buildings';
 import { RESOURCE_INFO } from '../config/resources';
 import { bus, type PlacementState } from '../core/EventBus';
@@ -15,6 +16,7 @@ import { openHeroes } from './panels/HeroPanel';
 import { openLearning } from './panels/LearningPanel';
 import { openSettings } from './panels/SettingsPanel';
 import { openShop } from './panels/ShopPanel';
+import { toast } from './Toast';
 
 /** Giao diện cố định trên bản đồ: hồ sơ, tài nguyên, nút chức năng, thanh đặt công trình. */
 export class Hud {
@@ -27,6 +29,8 @@ export class Hud {
   private learnBtn!: HTMLElement;
   private sideButtons!: HTMLElement;
   private questDot!: HTMLElement;
+  private collectAllBtn!: HTMLButtonElement;
+  private collectBadge!: HTMLElement;
   private placementBar!: HTMLElement;
   private info: BuildingInfoPanel;
 
@@ -73,9 +77,25 @@ export class Hud {
   }
 
   private buildSide(): HTMLElement {
+    this.collectBadge = h('span.side-count-badge', {}, '0');
+    this.collectAllBtn = h(
+      'button.side-btn.frame.side-collect-all',
+      {
+        type: 'button',
+        hidden: true,
+        title: 'Thu hoạch toàn bộ mỏ tài nguyên trong làng và các ô lãnh thổ đang giữ (Phím C)',
+        'aria-label': 'Thu hoạch tất cả',
+        onclick: () => this.harvestEverything(),
+      },
+      h('div.side-art', {}, h('img', { src: RESOURCE_INFO.gold.icon, alt: '', draggable: 'false' })),
+      h('span.side-label', {}, 'Thu tất cả'),
+      this.collectBadge,
+    ) as HTMLButtonElement;
+
     this.sideButtons = h(
       'div.hud-side',
       {},
+      this.collectAllBtn,
       h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openShop(), 'aria-label': 'Xây dựng' },
@@ -140,12 +160,53 @@ export class Hud {
       if (e.key === 'b' || e.key === 'B') openShop();
       if (e.key === 'h' || e.key === 'H') openLearning();
       if (e.key === 'v' || e.key === 'V') openCampaign();
+      if (e.key === 'c' || e.key === 'C') this.harvestEverything();
     });
     const syncDot = () => {
       if (this.questDot) this.questDot.hidden = unclaimedQuestCount() === 0;
     };
     bus.on('quest:changed', syncDot);
     bus.on('learning:changed', syncDot);
+
+    const syncCollect = () => this.refreshCollectBtn();
+    bus.on('building:collected', syncCollect);
+    bus.on('building:updated', syncCollect);
+    bus.on('building:taskComplete', syncCollect);
+    bus.on('territory:changed', syncCollect);
+    window.setInterval(syncCollect, 2500);
+    this.refreshCollectBtn();
+  }
+
+  private refreshCollectBtn(): void {
+    if (!this.collectAllBtn) return;
+    const ctx = game();
+    const readyBuildings = ctx.buildings.readyCount();
+    const terrPend = Object.values(ctx.territory.pendingTotals()).some((v) => (v ?? 0) > 0) ? 1 : 0;
+    const totalReady = readyBuildings + terrPend;
+    this.collectAllBtn.hidden = totalReady === 0;
+    this.collectBadge.textContent = String(totalReady);
+  }
+
+  private harvestEverything(): void {
+    const ctx = game();
+    const village = ctx.buildings.collectAll();
+    const terr = ctx.territory.collectAll();
+    const hasTerr = Object.values(terr).some((v) => (v ?? 0) > 0);
+    if (village.count > 0 || hasTerr) {
+      sfx.unlock();
+      sfx.ui();
+      toast(
+        hasTerr && village.count > 0
+          ? `Đã thu hoạch ${village.count} công trình & toàn bộ ô Lãnh thổ!`
+          : hasTerr
+            ? 'Đã thu hoạch toàn bộ tài nguyên Lãnh thổ!'
+            : `Đã thu hoạch nhanh ${village.count} công trình!`,
+        'success',
+      );
+    } else {
+      toast('Hiện chưa có tài nguyên chờ thu hoạch', 'info');
+    }
+    this.refreshCollectBtn();
   }
 
   private refreshPlayer(): void {

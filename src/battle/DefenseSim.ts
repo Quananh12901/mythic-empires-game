@@ -1,10 +1,15 @@
 import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
-import { VANLONG_TUNING } from '../config/vanlong';
-import { heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { WUKONG_TUNING } from '../config/wukong';
+import { ASSIST_SKILL_INFO, computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
+import { VANLONG_TUNING } from '../config/vanlong';
+import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
+import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
+import { COMBO } from '../heroes/combo';
+import { godFistBeats } from '../heroes/dragonMoves';
+import { cloudFlight, cloudPlan, type CloudPlan } from '../heroes/wukongArt';
 import {
   castleStats,
   COMMANDER,
@@ -25,16 +30,15 @@ import {
 } from '../config/defense';
 
 /**
- * Mô phỏng màn bảo vệ thành, không phụ thuộc Phaser và không đọc hay ghi bản lưu.
- * Đồng hồ tiến theo bước cố định như BattleSim nên kết quả chỉ phụ thuộc hạt giống và các lần gọi lính.
+ * Mô phỏng màn bảo vệ thành (Quân đoàn), không phụ thuộc Phaser và không đọc hay ghi bản lưu.
+ * Đồng hồ tiến theo bước cố định như BattleSim nên kết quả chỉ phụ thuộc hạt giống và thao tác người chơi.
  *
  * - Quái xuất hiện bên phải theo đợt, đi sang trái. Gặp lính trong tầm để ý thì đánh lính (ưu tiên lính đỡ đòn),
  *   không thì đi thẳng tới cổng và đánh thành.
  * - Lính ra từ cổng thành, đánh quái gần nhất; hết quái thì về điểm tập kết trước cổng.
- * - Linh Hầu hồi máu lính có tỉ lệ máu thấp nhất; Long Pháp Sư làm yếu quái; Hỏa Long đánh lan.
  * - Tháp tên trên thành tự bắn quái gần nhất trong tầm.
- * - Tướng thống lĩnh (nếu có) ra trận từ đầu: đánh quái, tăng công cho lính quanh mình, gục thì hồi sinh ở cổng.
- * - Thắng khi qua hết các đợt; thua khi thành hết máu.
+ * - Tướng thống lĩnh (nếu có) ra trận từ đầu cùng bộ kỹ năng, nội tại, năng lượng, biến hình và phân thân theo cấp mở khoá
+ *   (có thể bấm tay Q/W/E hoặc bật Tự động kỹ năng).
  */
 
 export const DEF_STEP_MS = 10;
@@ -46,10 +50,101 @@ export const CASTLE_TARGET = 0;
 
 export type DefenseSide = 'ally' | 'enemy';
 
+export type CommanderSkillKind =
+  | 'combo'
+  | 'ultimate'
+  | 'transform'
+  | 'upper'
+  | 'rampage'
+  | 'godfist'
+  | 'cloud'
+  | 'spin'
+  | 'clone'
+  | 'havoc'
+  | 'skill1'
+  | 'skill2'
+  | 'skill3'
+  | 'saint1'
+  | 'saint2'
+  | 'saint3';
+
+export interface CommanderSkillCast {
+  kind: CommanderSkillKind;
+  start: number;
+  end: number;
+  token: number;
+  fromX: number;
+  fromY: number;
+  toX: number;
+  toY: number;
+  dashStart?: number;
+  dashEnd?: number;
+  cloud?: CloudPlan;
+}
+
+export interface DefenseClone {
+  id: number;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  atk: number;
+  range: number;
+  speed: number;
+  cooldownMs: number;
+  windupMs: number;
+  actionMs: number;
+  born: number;
+  expireAt: number;
+  next: number;
+  impact: number;
+  actionStart: number;
+  actionEnd: number;
+  target: number;
+  moving: boolean;
+}
+
+export interface CommanderState {
+  heroId: HeroId;
+  level: number;
+  unlockAll: boolean;
+  energy: number;
+  shield: number;
+  shieldUntil: number;
+  dragon: boolean;
+  saint: boolean;
+  reviveUsed: boolean;
+  invulnUntil: number;
+  dodgeUntil: number;
+  hasteUntil: number;
+  passiveStacks: number;
+  pearl: number;
+  frenzy: boolean;
+  moonDomainUntil: number;
+  moonTickAt: number;
+  cooldowns: {
+    combo: number;
+    shield: number;
+    skill1: number;
+    skill2: number;
+    ultimate: number;
+    transform: number;
+    cloud: number;
+    spin: number;
+  };
+  cast: CommanderSkillCast | null;
+  pending: {
+    skill1: boolean;
+    skill2: boolean;
+    skill3: boolean;
+    ultimate: boolean;
+    transform: boolean;
+  };
+}
+
 export interface DefenseUnit {
   id: number;
   side: DefenseSide;
-  /** Loại lính (0..7) với phe ta, -1 với quái, COMMANDER_KIND với tướng thống lĩnh. */
+  /** Loại lính (0..19) với phe ta, -1 với quái, COMMANDER_KIND với tướng thống lĩnh. */
   kind: number;
   /** Tướng thống lĩnh: mã tướng; lính và quái là null. */
   hero: HeroId | null;
@@ -85,9 +180,16 @@ export interface DefenseUnit {
   alive: boolean;
   deadAt: number;
   weakenUntil: number;
+  /** Hiệu ứng khống chế / nguyên tố do kỹ năng tướng gây ra. */
+  stunnedUntil: number;
+  burnUntil: number;
+  burnTickAt: number;
+  burnDmg: number;
+  slowedUntil: number;
+  wetUntil: number;
   /** Tướng thống lĩnh đang gục: lúc hồi sinh. */
   reviveAt: number;
-  /** Số đòn đã ra, để đếm tới đòn thống lĩnh. */
+  /** Số đòn đã ra, để đếm tới đòn thống lĩnh / chuỗi 3 đấm. */
   swings: number;
   /** Đòn đang ra là đòn thống lĩnh. */
   strike: boolean;
@@ -107,31 +209,56 @@ export interface DefenseResult {
   defeated: number;
 }
 
+export type DefenseHeroFxKind =
+  | 'shield'
+  | 'heal'
+  | 'dodge'
+  | 'parry'
+  | 'transform'
+  | 'saint'
+  | 'revive'
+  | 'moonDomain'
+  | 'bloodline'
+  | 'bolt'
+  | 'storm'
+  | 'crater'
+  | 'fist'
+  | 'wave'
+  | 'waterJet'
+  | 'dragonWave'
+  | 'havocSlam';
+
 export type DefenseEvent =
   | { type: 'summon'; t: number; unit: number; kind: number; x: number; y: number }
   | { type: 'spawn'; t: number; unit: number; enemyType: EnemyType; x: number; y: number }
-  | { type: 'hit'; t: number; attacker: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number; kind: number; hits: { x: number; y: number }[]; strike?: boolean }
+  | { type: 'hit'; t: number; attacker: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number; kind: number; hits: { x: number; y: number }[]; strike?: boolean; crit?: boolean }
   | { type: 'heal'; t: number; unit: number; target: number; amount: number; fromX: number; fromY: number; x: number; y: number }
   | { type: 'arrow'; t: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number }
   | { type: 'castle'; t: number; attacker: number; damage: number; hp: number }
   | { type: 'death'; t: number; unit: number; side: DefenseSide; x: number; y: number }
   | { type: 'wave'; t: number; wave: number }
   | { type: 'commander'; t: number; unit: number; state: 'enter' | 'down' | 'revive'; x: number; y: number }
+  | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; kind: CommanderSkillKind; slot?: 1 | 2 | 3; x: number; y: number; toX: number; toY: number; facing: 1 | -1 }
+  | { type: 'heroFx'; t: number; fx: DefenseHeroFxKind; x: number; y: number; toX?: number; toY?: number; amount?: number; on?: boolean; facing?: 1 | -1; delay?: number }
   | { type: 'end'; t: number; result: DefenseResult };
 
 export interface DefenseConfig {
   stage: number;
   /** Cấp Thành chính, quyết định máu thành và tháp tên. */
   castleLevel: number;
-  /** Cấp 8 loại lính theo mã kind. */
+  /** Cấp các loại lính theo mã kind. */
   troopLevels?: readonly number[];
   /** Phần trăm sức mạnh lính cộng thêm từ Lò rèn. */
   troopPower?: number;
   /** Tướng thống lĩnh theo đội hình. Bỏ trống thì chỉ có lính. */
-  commander?: { heroId: HeroId; level: number };
+  commander?: { heroId: HeroId; level: number; unlockAllSkills?: boolean; startEnergy?: number };
   seed?: number;
   /** Số đợt quái. Mặc định DEFENSE_WAVES (5); trận giữ ô bị phản công rút gọn còn 3. */
   waves?: number;
+  /** Tự động tung kỹ năng chủ động của tướng thống lĩnh. */
+  autoSkill?: boolean;
+  /** Các Phó tướng (ô 2–5 đội hình) xuất chiến trợ chiến và cộng hưởng đội hình. */
+  allies?: readonly TeamMemberSpec[];
 }
 
 function mulberry32(seed: number) {
@@ -152,9 +279,14 @@ export class DefenseSim {
   /** Tổng số đợt của trận. */
   readonly totalWaves: number;
   readonly units: DefenseUnit[] = [];
+  readonly clones: DefenseClone[] = [];
+  readonly allyHeroes: (AllyHeroUnit & { reviveAt: number })[] = [];
+  readonly synergy: TeamSynergySummary;
+  private allyQueue: AllyVisualEvent[] = [];
   readonly castle: { hp: number; maxHp: number; def: number; hurtAt: number; nextArrow: number };
   time = 0;
   speed = 1;
+  autoSkill = false;
   ended = false;
   result: DefenseResult | null = null;
   /** Đợt đang diễn ra (0 là chưa bắt đầu). */
@@ -164,11 +296,17 @@ export class DefenseSim {
   defeated = 0;
   /** Tướng thống lĩnh, null nếu trận không có tướng. */
   readonly commander: DefenseUnit | null = null;
+  /** Trạng thái kỹ năng, năng lượng và biến hình của tướng thống lĩnh. */
+  readonly cmdState: CommanderState | null = null;
 
   private rand: () => number;
+  /** Bộ ngẫu nhiên riêng cho đòn chí mạng/gạt đòn của tướng để không đổi vị trí sinh quái/gọi lính. */
+  private heroRand: () => number;
   private seq = 0;
+  private tokenSeq = 0;
   private acc = 0;
   private events: DefenseEvent[] = [];
+  private scheduled: { t: number; token: number; fn: () => void }[] = [];
   private spawnQueue: { t: number; type: EnemyType; wave: number }[] = [];
   private nextWaveAt = FIRST_WAVE_AT_MS;
   private waveCleared = 0;
@@ -177,10 +315,58 @@ export class DefenseSim {
   constructor(readonly cfg: DefenseConfig) {
     this.stage = Math.max(1, Math.floor(cfg.stage));
     this.totalWaves = Math.max(1, Math.floor(cfg.waves ?? DEFENSE_WAVES));
-    this.rand = mulberry32(cfg.seed ?? 11);
+    const seed = cfg.seed ?? 11;
+    this.rand = mulberry32(seed);
+    this.heroRand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
+    this.autoSkill = !!cfg.autoSkill;
     this.arrow = castleStats(cfg.castleLevel);
     this.castle = { hp: this.arrow.hp, maxHp: this.arrow.hp, def: this.arrow.def, hurtAt: -1e9, nextArrow: FIRST_WAVE_AT_MS };
-    if (cfg.commander) this.commander = this.addCommander(cfg.commander.heroId, cfg.commander.level);
+    const syn = cfg.commander
+      ? computeTeamSynergy([{ heroId: cfg.commander.heroId, level: cfg.commander.level }, ...(cfg.allies ?? [])])
+      : computeTeamSynergy([]);
+    this.synergy = syn;
+    if (cfg.commander) {
+      this.commander = this.addCommander(cfg.commander.heroId, cfg.commander.level, syn);
+      this.cmdState = {
+        heroId: cfg.commander.heroId,
+        level: Math.max(1, Math.floor(cfg.commander.level)),
+        unlockAll: !!cfg.commander.unlockAllSkills,
+        energy: Math.max(0, Math.min(SKILL_TUNING.energy.max, (cfg.commander.startEnergy ?? 0) + syn.startEnergyBonus)),
+        shield: 0,
+        shieldUntil: 0,
+        dragon: false,
+        saint: false,
+        reviveUsed: false,
+        invulnUntil: 0,
+        dodgeUntil: 0,
+        hasteUntil: 0,
+        passiveStacks: 0,
+        pearl: 0,
+        frenzy: false,
+        moonDomainUntil: 0,
+        moonTickAt: 0,
+        cooldowns: {
+          combo: SKILL_TUNING.bachliet.firstAt,
+          shield: 0,
+          skill1: 0,
+          skill2: 0,
+          ultimate: 0,
+          transform: 0,
+          cloud: 0,
+          spin: WUKONG_TUNING.bienhoa.firstAt,
+        },
+        cast: null,
+        pending: { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false },
+      };
+      this.spawnSubCommanders(cfg.allies ?? [], syn);
+    }
+  }
+
+  consumeAllyEvents(): AllyVisualEvent[] {
+    if (!this.allyQueue.length) return [];
+    const out = this.allyQueue;
+    this.allyQueue = [];
+    return out;
   }
 
   /** Lấy và xoá hàng đợi sự kiện hiển thị. */
@@ -215,7 +401,140 @@ export class DefenseSim {
   }
 
   setSpeed(s: number): void {
-    this.speed = s === 2 ? 2 : 1;
+    this.speed = s === 3 ? 3 : s === 2 ? 2 : 1;
+  }
+
+  setAutoSkill(on: boolean): void {
+    this.autoSkill = on;
+  }
+
+  // ------------------------------------------------------------ truy vấn & kích hoạt kỹ năng tướng
+
+  hasCommanderSkill(skillId: string): boolean {
+    const st = this.cmdState;
+    if (!st) return false;
+    return st.unlockAll || hasSkill(st.heroId, st.level, skillId);
+  }
+
+  isTriSkillCommander(): boolean {
+    const id = this.cmdState?.heroId;
+    return id === 'lubu' || id === 'chucuoi' || id === 'diepham' || id === 'vanlong';
+  }
+
+  isMoonDomainActive(): boolean {
+    return !!this.cmdState && this.time < this.cmdState.moonDomainUntil;
+  }
+
+  isSaint(): boolean {
+    return !!this.cmdState?.saint;
+  }
+
+  pearlStacks(): number {
+    return this.cmdState?.pearl ?? 0;
+  }
+
+  activeClones(): readonly DefenseClone[] {
+    return this.clones;
+  }
+
+  private cmdReady(): boolean {
+    const c = this.commander;
+    const st = this.cmdState;
+    return !!c && !!st && !this.ended && c.alive && !st.cast && this.time >= c.stunnedUntil;
+  }
+
+  canSkill1(): { ok: boolean; reason?: string } {
+    const st = this.cmdState;
+    if (!st || !this.isTriSkillCommander()) return { ok: false };
+    const id = st.heroId === 'lubu' ? 'xichtho' : st.heroId === 'chucuoi' ? 'nguyetanh' : st.heroId === 'diepham' ? 'hanhtubi' : 'thuylongquyen';
+    if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
+    if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
+    if (this.time < st.cooldowns.skill1) return { ok: false, reason: 'Đang hồi chiêu' };
+    return { ok: true };
+  }
+
+  canSkill2(): { ok: boolean; reason?: string } {
+    const st = this.cmdState;
+    if (!st || !this.isTriSkillCommander()) return { ok: false };
+    const id = st.heroId === 'lubu' ? 'bavuong' : st.heroId === 'chucuoi' ? 'tramcanhda' : st.heroId === 'diepham' ? 'lucdao' : 'longchau';
+    if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
+    if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
+    if (this.time < st.cooldowns.skill2) return { ok: false, reason: 'Đang hồi chiêu' };
+    return { ok: true };
+  }
+
+  canSkill3(): { ok: boolean; reason?: string } {
+    const st = this.cmdState;
+    if (!st || !this.isTriSkillCommander()) return { ok: false };
+    const id = st.heroId === 'lubu' ? 'mathan' : st.heroId === 'chucuoi' ? 'caydalentrang' : st.heroId === 'diepham' ? 'hienhoa' : 'cuuthienloivu';
+    if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
+    if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
+    if (this.time < st.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
+    if (st.heroId === 'diepham') {
+      if (!st.saint && st.energy < DIEPHAM_TUNING.hienhoa.minEnergy) return { ok: false, reason: 'Chưa đủ năng lượng' };
+      return { ok: true };
+    }
+    const cost = st.heroId === 'lubu' ? LUBU_TUNING.mathan.cost : st.heroId === 'chucuoi' ? CHUCUOI_TUNING.caydalentrang.cost : VANLONG_TUNING.cuuthienloivu.cost;
+    if (st.energy < cost) return { ok: false, reason: 'Chưa đủ năng lượng' };
+    return { ok: true };
+  }
+
+  canUltimate(): { ok: boolean; reason?: string } {
+    const st = this.cmdState;
+    if (!st) return { ok: false };
+    if (this.isTriSkillCommander()) return this.canSkill3();
+    const id = st.heroId === 'wukong' ? 'phanthan' : 'thienlong';
+    if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
+    if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
+    if (this.time < st.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
+    const cost = st.heroId === 'wukong' ? WUKONG_TUNING.phanthan.cost : st.dragon ? SKILL_TUNING.longthan.cost : SKILL_TUNING.thienlong.cost;
+    if (st.energy < cost) return { ok: false, reason: 'Chưa đủ năng lượng' };
+    return { ok: true };
+  }
+
+  canTransform(): { ok: boolean; reason?: string } {
+    const st = this.cmdState;
+    if (!st || this.isTriSkillCommander()) return { ok: false };
+    const id = st.heroId === 'wukong' ? 'dainao' : 'longhoa';
+    if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
+    if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
+    if (st.heroId === 'wukong') {
+      if (st.energy < WUKONG_TUNING.dainao.cost) return { ok: false, reason: 'Cần 100 năng lượng' };
+      return { ok: true };
+    }
+    if (this.time < st.cooldowns.transform) return { ok: false, reason: 'Đang hồi chiêu' };
+    return { ok: true };
+  }
+
+  requestSkill1(): boolean {
+    if (!this.cmdState) return false;
+    this.cmdState.pending.skill1 = true;
+    return true;
+  }
+
+  requestSkill2(): boolean {
+    if (!this.cmdState) return false;
+    this.cmdState.pending.skill2 = true;
+    return true;
+  }
+
+  requestSkill3(): boolean {
+    if (!this.cmdState) return false;
+    this.cmdState.pending.skill3 = true;
+    return true;
+  }
+
+  requestUltimate(): boolean {
+    if (!this.cmdState) return false;
+    if (this.isTriSkillCommander()) this.cmdState.pending.skill3 = true;
+    else this.cmdState.pending.ultimate = true;
+    return true;
+  }
+
+  requestTransform(): boolean {
+    if (!this.cmdState) return false;
+    this.cmdState.pending.transform = true;
+    return true;
   }
 
   // ------------------------------------------------------------ gọi lính
@@ -269,7 +588,7 @@ export class DefenseSim {
   }
 
   /** Tướng thống lĩnh đứng trước cổng ngay từ đầu trận. */
-  private addCommander(heroId: HeroId, level: number): DefenseUnit {
+  private addCommander(heroId: HeroId, level: number, syn: TeamSynergySummary): DefenseUnit {
     const st = heroStats(heroId, level);
     const u = this.add({
       side: 'ally',
@@ -280,15 +599,14 @@ export class DefenseSim {
       name: '',
       x: FIELD.gateX + 120,
       y: LANE_MID,
-      hp: Math.round(st.hp * COMMANDER.hpMult),
-      atk: Math.round(st.atk * COMMANDER.atkMult),
-      def: st.def,
+      hp: Math.round(st.hp * COMMANDER.hpMult * (1 + syn.hpBonusPct / 100)),
+      atk: Math.round(st.atk * COMMANDER.atkMult * (1 + syn.atkBonusPct / 100)),
+      def: Math.round(st.def * (1 + syn.defBonusPct / 100)),
       heal: 0,
       level: Math.max(1, Math.floor(level)),
       speed: st.moveSpeed * COMMANDER.speedMult,
       range: st.range,
       cooldownMs: st.attackInterval,
-      // trúng đòn đúng lúc vũ khí chạm đích trong hoạt ảnh đánh thường của từng tướng
       windupMs:
         heroId === 'wukong'
           ? WUKONG_TUNING.basic.hitAt
@@ -328,7 +646,34 @@ export class DefenseSim {
     return !!c && c.alive && u !== c && u.side === 'ally' && Math.hypot(u.x - c.x, u.y - c.y) <= COMMANDER.auraRadius;
   }
 
-  private add(p: Omit<DefenseUnit, 'id' | 'maxHp' | 'born' | 'next' | 'impact' | 'actionStart' | 'actionEnd' | 'target' | 'moving' | 'facing' | 'hurtAt' | 'alive' | 'deadAt' | 'weakenUntil' | 'reviveAt' | 'swings' | 'strike'>): DefenseUnit {
+  private add(
+    p: Omit<
+      DefenseUnit,
+      | 'id'
+      | 'maxHp'
+      | 'born'
+      | 'next'
+      | 'impact'
+      | 'actionStart'
+      | 'actionEnd'
+      | 'target'
+      | 'moving'
+      | 'facing'
+      | 'hurtAt'
+      | 'alive'
+      | 'deadAt'
+      | 'weakenUntil'
+      | 'stunnedUntil'
+      | 'burnUntil'
+      | 'burnTickAt'
+      | 'burnDmg'
+      | 'slowedUntil'
+      | 'wetUntil'
+      | 'reviveAt'
+      | 'swings'
+      | 'strike'
+    >,
+  ): DefenseUnit {
     const u: DefenseUnit = {
       ...p,
       id: ++this.seq,
@@ -345,6 +690,12 @@ export class DefenseSim {
       alive: true,
       deadAt: 0,
       weakenUntil: 0,
+      stunnedUntil: 0,
+      burnUntil: 0,
+      burnTickAt: 0,
+      burnDmg: 0,
+      slowedUntil: 0,
+      wetUntil: 0,
       reviveAt: 0,
       swings: 0,
       strike: false,
@@ -405,11 +756,35 @@ export class DefenseSim {
     if (!this.ended) this.finish('aborted');
   }
 
+  private schedule(delayMs: number, token: number, fn: () => void): void {
+    this.scheduled.push({ t: this.time + Math.max(0, delayMs), token, fn });
+  }
+
+  private cancelToken(token: number): void {
+    for (let i = this.scheduled.length - 1; i >= 0; i--) {
+      if (this.scheduled[i].token === token) this.scheduled.splice(i, 1);
+    }
+  }
+
+  private runScheduled(): void {
+    if (!this.scheduled.length) return;
+    this.scheduled.sort((a, b) => a.t - b.t);
+    while (this.scheduled.length && this.scheduled[0].t <= this.time && !this.ended) {
+      const item = this.scheduled.shift()!;
+      item.fn();
+    }
+  }
+
   private tick(dt: number): void {
     this.time += dt;
     this.waves();
     this.towers();
     this.reviveCommander();
+    this.commanderTick(dt);
+    this.runScheduled();
+    this.tickStatuses(dt);
+    this.tickClones(dt);
+    this.tickSubCommanders(dt);
     for (const u of this.units) if (u.alive) this.act(u, dt);
     // dọn thân đã mờ hết (tướng thống lĩnh ở lại để hồi sinh)
     for (let i = this.units.length - 1; i >= 0; i--) {
@@ -441,6 +816,7 @@ export class DefenseSim {
 
   private reviveCommander(): void {
     const c = this.commander;
+    const st = this.cmdState;
     if (!c || c.alive || this.time < c.reviveAt) return;
     c.alive = true;
     c.hp = c.maxHp;
@@ -451,7 +827,1209 @@ export class DefenseSim {
     c.target = -1;
     c.next = this.time + 300;
     c.facing = 1;
+    if (st) {
+      st.cast = null;
+      st.shield = 0;
+    }
     this.events.push({ type: 'commander', t: this.time, unit: c.id, state: 'revive', x: c.x, y: c.y });
+  }
+
+  // ------------------------------------------------------------ kỹ năng, nội tại & AI tướng thống lĩnh
+
+  private commanderAtk(): number {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st) return 0;
+    let atk = c.atk;
+    if (st.dragon) atk *= 1 + SKILL_TUNING.longhoa.dmg;
+    if (st.saint) atk *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
+    if (st.heroId === 'kael' && !st.dragon && st.passiveStacks > 0) {
+      atk *= 1 + st.passiveStacks * SKILL_TUNING.huyetmach.perStack;
+    }
+    return atk;
+  }
+
+  private commanderDef(): number {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st) return 0;
+    let d = c.def;
+    if (st.dragon) d *= 1 + SKILL_TUNING.longhoa.def;
+    if (st.saint) d *= 1 + DIEPHAM_TUNING.hienhoa.def;
+    return d;
+  }
+
+  private commanderAspd(): number {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st) return 1;
+    let aspd = 1;
+    if (st.dragon) {
+      const missing = Math.max(0, 1 - c.hp / c.maxHp);
+      aspd += SKILL_TUNING.longhoa.aspd + (this.hasCommanderSkill('huyetmach') ? SKILL_TUNING.dalong.aspdMax * missing : 0);
+    }
+    if (this.isMoonDomainActive()) aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
+    return aspd;
+  }
+
+  private gainEnergy(amount: number): void {
+    const st = this.cmdState;
+    if (!st || st.saint || amount <= 0) return;
+    st.energy = Math.min(SKILL_TUNING.energy.max, st.energy + amount);
+  }
+
+  private healCommander(amount: number): void {
+    const c = this.commander;
+    if (!c || !c.alive || amount <= 0) return;
+    const real = Math.min(c.maxHp - c.hp, Math.round(amount));
+    if (real <= 0) return;
+    c.hp += real;
+    this.events.push({ type: 'heroFx', t: this.time, fx: 'heal', x: c.x, y: c.y, amount: real });
+  }
+
+  private applyHeroLifesteal(dealt: number): void {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st || dealt <= 0) return;
+    let steal = 0;
+    if (st.dragon) {
+      const missing = Math.max(0, 1 - c.hp / c.maxHp);
+      steal += SKILL_TUNING.longhoa.lifesteal + (this.hasCommanderSkill('huyetmach') ? SKILL_TUNING.dalong.lifestealMax * missing : 0);
+    }
+    if (st.heroId === 'diepham' && this.hasCommanderSkill('khihuyet') && c.hp / c.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold) {
+      steal += DIEPHAM_TUNING.khihuyet.lifesteal;
+    }
+    if (steal > 0) this.healCommander(dealt * steal);
+  }
+
+  /** Tính sát thương từ tướng thống lĩnh lên quái (kèm chí mạng, xuyên giáp, cộng thưởng nguyên tố). */
+  private dealHeroDamage(foe: DefenseUnit, rawMult: number, opts: { forceCrit?: boolean; isLightning?: boolean; isWater?: boolean; gainPearl?: boolean } = {}): number {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st || !foe.alive) return 0;
+    let raw = this.commanderAtk() * rawMult;
+    let crit = !!opts.forceCrit;
+
+    if (st.heroId === 'wukong' && this.hasCommanderSkill('hoanhan')) {
+      // Mọi quái Bảo vệ thành đều là quái Bóng tối -> cộng sát thương Hỏa Nhãn Kim Tinh.
+      raw *= 1 + WUKONG_TUNING.hoanhan.illusionBonus;
+      if (!crit && this.heroRand() < WUKONG_TUNING.hoanhan.critChance) {
+        crit = true;
+        raw *= WUKONG_TUNING.hoanhan.critMult;
+      }
+    } else if (crit) {
+      raw *= 1.5;
+    }
+
+    let effDef = foe.def;
+    if (st.heroId === 'lubu' && this.hasCommanderSkill('vosong')) {
+      effDef *= 1 - LUBU_TUNING.vosong.armorIgnore;
+      if (this.time < foe.burnUntil || this.time < foe.stunnedUntil) raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
+    }
+    if (st.heroId === 'chucuoi' && this.hasCommanderSkill('quanghan')) {
+      if (this.time < foe.slowedUntil || this.isMoonDomainActive()) raw *= 1 + CHUCUOI_TUNING.quanghan.moonBonus;
+    }
+    if (st.heroId === 'vanlong') {
+      if (opts.isWater && this.hasCommanderSkill('thanlongchiuy')) foe.wetUntil = this.time + VANLONG_TUNING.thanlongchiuy.wetMs;
+      if (opts.isLightning && this.time < foe.wetUntil && this.hasCommanderSkill('thanlongchiuy')) {
+        raw *= 1 + VANLONG_TUNING.thanlongchiuy.shockBonus;
+      }
+      if (opts.gainPearl && this.hasCommanderSkill('longchau')) {
+        st.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, st.pearl + 1);
+      }
+    }
+
+    const dealt = this.damage(foe, raw, effDef);
+    this.applyHeroLifesteal(dealt);
+    this.events.push({
+      type: 'hit',
+      t: this.time,
+      attacker: c.id,
+      target: foe.id,
+      damage: dealt,
+      fromX: c.x,
+      fromY: c.y,
+      x: foe.x,
+      y: foe.y,
+      kind: COMMANDER_KIND,
+      hits: [{ x: foe.x, y: foe.y }],
+      strike: rawMult >= 1.8 || crit,
+      crit,
+    });
+    return dealt;
+  }
+
+  private commanderTick(dt: number): void {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st) return;
+
+    if (st.shield > 0 && this.time >= st.shieldUntil) {
+      st.shield = 0;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'shield', x: c.x, y: c.y, on: false });
+    }
+
+    if (!c.alive) return;
+
+    // Năng lượng mỗi giây
+    if (st.saint) {
+      st.energy = Math.max(0, st.energy - (DIEPHAM_TUNING.hienhoa.energyPerSec * dt) / 1000);
+      if (st.energy <= 0 && st.cast?.kind !== 'saint3') {
+        st.saint = false;
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'saint', x: c.x, y: c.y, on: false });
+      }
+    } else {
+      st.energy = Math.min(SKILL_TUNING.energy.max, st.energy + (SKILL_TUNING.energy.perSecond * dt) / 1000);
+    }
+
+    st.frenzy = st.dragon && this.hasCommanderSkill('huyetmach') && c.hp / c.maxHp <= SKILL_TUNING.dalong.frenzyHp;
+
+    // Khiên tự động theo ngưỡng máu
+    this.checkAutoShield();
+
+    // Cập nhật vị trí nếu đang trong chiêu lướt / nhảy / Cân Đẩu Vân
+    if (st.cast) {
+      const cast = st.cast;
+      if (this.time >= cast.end) {
+        c.x = Math.max(FIELD.gateX + 10, Math.min(FIELD.width - 20, cast.toX));
+        c.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cast.toY));
+        st.cast = null;
+        c.next = Math.max(c.next, this.time + 120);
+      } else if (cast.cloud) {
+        const fl = cloudFlight(cast.cloud, this.time - cast.start);
+        c.x = cast.fromX + (cast.toX - cast.fromX) * fl.u;
+        c.y = cast.fromY + (cast.toY - cast.fromY) * fl.u;
+      } else if (cast.dashStart !== undefined && cast.dashEnd !== undefined) {
+        const el = this.time - cast.start;
+        const u = el <= cast.dashStart ? 0 : el >= cast.dashEnd ? 1 : (el - cast.dashStart) / Math.max(1, cast.dashEnd - cast.dashStart);
+        c.x = cast.fromX + (cast.toX - cast.fromX) * u;
+        c.y = cast.fromY + (cast.toY - cast.fromY) * u;
+      }
+    }
+
+    // AI tự động dùng chiêu chủ động nếu bật autoSkill
+    if (this.autoSkill && !st.cast) this.commanderAutoThink();
+
+    // Xử lý yêu cầu chiêu chủ động
+    if (st.pending.skill3) {
+      st.pending.skill3 = false;
+      if (this.canSkill3().ok) this.castTriSkill(3);
+    }
+    if (st.pending.skill2) {
+      st.pending.skill2 = false;
+      if (this.canSkill2().ok) this.castTriSkill(2);
+    }
+    if (st.pending.skill1) {
+      st.pending.skill1 = false;
+      if (this.canSkill1().ok) this.castTriSkill(1);
+    }
+    if (st.pending.transform) {
+      st.pending.transform = false;
+      if (this.canTransform().ok) {
+        if (st.heroId === 'wukong') this.castWukongHavoc();
+        else this.castKaelTransform();
+      }
+    }
+    if (st.pending.ultimate) {
+      st.pending.ultimate = false;
+      if (this.canUltimate().ok) {
+        if (st.heroId === 'wukong') this.castWukongClone();
+        else if (st.dragon) this.castKaelGodFist();
+        else this.castKaelUltimate();
+      }
+    }
+  }
+
+  private commanderAutoThink(): void {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st || !this.cmdReady()) return;
+    const foes = this.enemies().filter((e) => e.x <= this.commanderLeashX() + 260);
+    if (!foes.length) return;
+    const near = this.nearest(c, foes);
+    if (!near) return;
+    const dist = Math.hypot(near.x - c.x, (near.y - c.y) * 1.4);
+
+    if (this.isTriSkillCommander()) {
+      if (st.heroId === 'diepham') {
+        if (!st.saint && st.energy >= 35 && this.canSkill3().ok) this.requestSkill3();
+        else if (dist <= 380 && this.canSkill2().ok) this.requestSkill2();
+        else if (dist <= 340 && this.canSkill1().ok) this.requestSkill1();
+        return;
+      }
+      if (st.heroId === 'vanlong') {
+        if (this.canSkill3().ok) this.requestSkill3();
+        else if (dist <= VANLONG_TUNING.longchau.range && (st.pearl >= 2 || foes.length >= 2) && this.canSkill2().ok) this.requestSkill2();
+        else if (dist <= VANLONG_TUNING.thuylongquyen.reach + 130 && this.canSkill1().ok) this.requestSkill1();
+        return;
+      }
+      if ((st.heroId === 'chucuoi' || dist <= 360) && this.canSkill3().ok) this.requestSkill3();
+      else if (dist <= 380 && this.canSkill2().ok) this.requestSkill2();
+      else if (dist <= 300 && this.canSkill1().ok) this.requestSkill1();
+      return;
+    }
+
+    if (st.heroId === 'wukong') {
+      if (this.canTransform().ok) this.requestTransform();
+      else if ((!this.hasCommanderSkill('dainao') || st.energy < 78) && !this.clones.length && this.canUltimate().ok) {
+        this.requestUltimate();
+      }
+      return;
+    }
+
+    // Kael: tự bật Long Hóa ngay khi mở khoá, dùng tuyệt kỹ khi có quái trong tầm sóng quyền.
+    if (!st.dragon && this.canTransform().ok) this.requestTransform();
+    else if (dist <= 520 && this.canUltimate().ok) this.requestUltimate();
+  }
+
+  private checkAutoShield(): void {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st || !c.alive || this.time < st.cooldowns.shield) return;
+    const ratio = c.hp / c.maxHp;
+    if (st.heroId === 'kael' && !st.dragon && this.hasCommanderSkill('longlan') && ratio <= SKILL_TUNING.longlan.hpThreshold) {
+      st.shield = Math.round(c.maxHp * SKILL_TUNING.longlan.shieldPct);
+      st.shieldUntil = this.time + SKILL_TUNING.longlan.duration;
+      st.cooldowns.shield = this.time + SKILL_TUNING.longlan.cooldown;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'shield', x: c.x, y: c.y, amount: st.shield, on: true });
+    } else if (st.heroId === 'lubu' && this.hasCommanderSkill('chienthan') && ratio <= LUBU_TUNING.chienthan.hpThreshold) {
+      st.shield = Math.round(c.maxHp * LUBU_TUNING.chienthan.shieldPct);
+      st.shieldUntil = this.time + LUBU_TUNING.chienthan.duration;
+      st.cooldowns.shield = this.time + LUBU_TUNING.chienthan.cooldown;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'shield', x: c.x, y: c.y, amount: st.shield, on: true });
+    } else if (st.heroId === 'vanlong' && this.hasCommanderSkill('vanlonghothe') && ratio <= VANLONG_TUNING.vanlonghothe.hpThreshold) {
+      st.shield = Math.round(c.maxHp * VANLONG_TUNING.vanlonghothe.shieldPct);
+      st.shieldUntil = this.time + VANLONG_TUNING.vanlonghothe.duration;
+      st.cooldowns.shield = this.time + VANLONG_TUNING.vanlonghothe.cooldown;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'shield', x: c.x, y: c.y, amount: st.shield, on: true });
+    }
+  }
+
+  private beginCast(
+    kind: CommanderSkillKind,
+    duration: number,
+    toX?: number,
+    toY?: number,
+    extra: Partial<Pick<CommanderSkillCast, 'dashStart' | 'dashEnd' | 'cloud'>> = {},
+    slot?: 1 | 2 | 3,
+  ): CommanderSkillCast {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    c.impact = 0;
+    c.moving = false;
+    const tx = toX ?? c.x;
+    const ty = toY ?? c.y;
+    if (Math.abs(tx - c.x) > 4) c.facing = tx >= c.x ? 1 : -1;
+    const token = ++this.tokenSeq;
+    const cast: CommanderSkillCast = {
+      kind,
+      start: this.time,
+      end: this.time + duration,
+      token,
+      fromX: c.x,
+      fromY: c.y,
+      toX: tx,
+      toY: ty,
+      ...extra,
+    };
+    st.cast = cast;
+    c.actionStart = this.time;
+    c.actionEnd = this.time + duration;
+    this.events.push({
+      type: 'heroSkill',
+      t: this.time,
+      unit: c.id,
+      heroId: st.heroId,
+      kind,
+      slot,
+      x: c.x,
+      y: c.y,
+      toX: tx,
+      toY: ty,
+      facing: c.facing,
+    });
+    return cast;
+  }
+
+  // ---- Kael ----
+
+  private castKaelCombo(target: DefenseUnit): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    c.facing = target.x >= c.x ? 1 : -1;
+    if (st.dragon) {
+      const cfg = SKILL_TUNING.cuonglong;
+      st.cooldowns.combo = this.time + cfg.cooldown;
+      const cast = this.beginCast('rampage', cfg.duration, c.x, c.y);
+      for (let i = 0; i < cfg.hits; i++) {
+        this.schedule(cfg.firstAt + i * cfg.gap, cast.token, () => {
+          const around = this.enemies().filter((e) => Math.hypot(e.x - c.x, (e.y - c.y) * 1.3) <= c.range * 1.75);
+          const bonus = 1 + Math.min(cfg.crowdMax, around.length) * cfg.crowdBonus;
+          for (const foe of around) this.dealHeroDamage(foe, cfg.mult * bonus);
+          this.gainEnergy(2);
+        });
+      }
+      return;
+    }
+    st.cooldowns.combo = this.time + SKILL_TUNING.bachliet.cooldown;
+    const cast = this.beginCast('combo', COMBO.duration, c.x, c.y);
+    for (const h of COMBO.hits) {
+      this.schedule(h.at, cast.token, () => {
+        const foes = this.enemies().filter((e) => Math.abs(e.x - c.x) <= c.range + 65 && Math.abs(e.y - c.y) <= 75);
+        const primary = this.nearest(c, foes);
+        if (!primary) return;
+        const fullBlood = h.kind === 'finisher' && this.hasCommanderSkill('huyetmach') && st.passiveStacks >= SKILL_TUNING.huyetmach.maxStacks;
+        if (h.kind === 'finisher') {
+          for (const f of foes) this.dealHeroDamage(f, h.mult, { forceCrit: fullBlood });
+        } else {
+          this.dealHeroDamage(primary, h.mult);
+        }
+        this.gainKaelStack();
+        this.gainEnergy(1.5);
+      });
+    }
+  }
+
+  private gainKaelStack(): void {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (!c || !st || st.dragon || !this.hasCommanderSkill('huyetmach')) return;
+    const prev = st.passiveStacks;
+    st.passiveStacks = Math.min(SKILL_TUNING.huyetmach.maxStacks, st.passiveStacks + 1);
+    if (prev < SKILL_TUNING.huyetmach.maxStacks && st.passiveStacks >= SKILL_TUNING.huyetmach.maxStacks) {
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'bloodline', x: c.x, y: c.y });
+    }
+  }
+
+  private castKaelUltimate(): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const cfg = SKILL_TUNING.thienlong;
+    st.energy = Math.max(0, st.energy - cfg.cost);
+    st.cooldowns.ultimate = this.time + cfg.cooldown;
+    const foe = this.nearest(c, this.enemies());
+    if (foe) c.facing = foe.x >= c.x ? 1 : -1;
+    const cast = this.beginCast('ultimate', cfg.castTime, c.x, c.y);
+    this.schedule(cfg.hitAt, cast.token, () => {
+      const endX = c.x + c.facing * cfg.length;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'dragonWave', x: c.x, y: c.y, toX: endX, toY: c.y, facing: c.facing });
+      for (const e of this.enemies()) {
+        const forward = (e.x - c.x) * c.facing;
+        if (forward >= -30 && forward <= cfg.length && Math.abs(e.y - c.y) <= cfg.width * 0.75) {
+          this.dealHeroDamage(e, cfg.mult);
+        }
+      }
+    });
+  }
+
+  private castKaelGodFist(): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const cfg = SKILL_TUNING.longthan;
+    const beats = godFistBeats();
+    st.energy = Math.max(0, st.energy - cfg.cost);
+    st.cooldowns.ultimate = this.time + cfg.cooldown;
+    st.dodgeUntil = this.time + beats.end;
+    const limit = this.commanderLeashX() + 180;
+    const pool = this.enemies().filter((e) => e.x <= limit);
+    const tgt = (pool.length ? pool : this.enemies()).sort((a, b) => b.hp - a.hp)[0];
+    const toX = tgt ? Math.max(FIELD.gateX + 40, Math.min(limit, tgt.x - 68)) : c.x;
+    const toY = tgt ? tgt.y : c.y;
+    const cast = this.beginCast('godfist', beats.end, toX, toY, { dashStart: beats.dash, dashEnd: beats.contact });
+    this.schedule(beats.burst, cast.token, () => {
+      this.events.push({
+        type: 'heroFx',
+        t: this.time,
+        fx: 'dragonWave',
+        x: c.x,
+        y: c.y,
+        toX: c.x + c.facing * cfg.waveLength,
+        toY: c.y,
+        facing: c.facing,
+      });
+      if (tgt && tgt.alive) {
+        this.dealHeroDamage(tgt, cfg.mult, { forceCrit: true });
+        tgt.stunnedUntil = Math.max(tgt.stunnedUntil, this.time + cfg.stunMs);
+      }
+      for (const e of this.enemies()) {
+        if (e === tgt) continue;
+        const forward = (e.x - c.x) * c.facing;
+        if (forward >= -30 && forward <= cfg.waveLength && Math.abs(e.y - c.y) <= cfg.waveWidth * 0.8) {
+          this.dealHeroDamage(e, cfg.waveMult);
+          e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
+        }
+      }
+    });
+  }
+
+  private castKaelTransform(): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const cfg = SKILL_TUNING.longhoa;
+    st.cooldowns.transform = this.time + cfg.toggleCooldown;
+    if (st.dragon) {
+      st.dragon = false;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'transform', x: c.x, y: c.y, on: false });
+      return;
+    }
+    const cast = this.beginCast('transform', cfg.castTime, c.x, c.y);
+    this.schedule(Math.round(cfg.castTime * 0.5), cast.token, () => {
+      st.dragon = true;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'transform', x: c.x, y: c.y, on: true });
+    });
+  }
+
+  // ---- Tôn Ngộ Không ----
+
+  private castWukongCloud(target: DefenseUnit): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const cfg = WUKONG_TUNING.candau;
+    st.cooldowns.cloud = this.time + cfg.cooldown;
+    const toX = Math.max(FIELD.gateX + 30, Math.min(this.commanderLeashX() + 90, target.x - 64));
+    const toY = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, target.y));
+    const plan = cloudPlan(Math.hypot(toX - c.x, toY - c.y));
+    const cast = this.beginCast('cloud', plan.total, toX, toY, { cloud: plan });
+    this.schedule(plan.takeoff + plan.ride + cfg.landHitAt, cast.token, () => {
+      const hitFoe = target.alive ? target : this.nearest(c, this.enemies());
+      if (hitFoe && Math.hypot(hitFoe.x - c.x, (hitFoe.y - c.y) * 1.4) <= c.range + 85) {
+        this.dealHeroDamage(hitFoe, cfg.landMult);
+        this.gainEnergy(6);
+      }
+    });
+  }
+
+  private castWukongSpin(): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const cfg = WUKONG_TUNING.bienhoa;
+    const dur = animDuration(WUKONG_ANIMS.spin);
+    st.cooldowns.spin = this.time + cfg.cooldown;
+    st.dodgeUntil = Math.max(st.dodgeUntil, this.time + cfg.dodgeTo);
+    const cast = this.beginCast('spin', dur, c.x, c.y);
+    for (const at of cfg.spinHits) {
+      this.schedule(at, cast.token, () => {
+        for (const e of this.enemies()) {
+          if (Math.hypot(e.x - c.x, (e.y - c.y) * 1.3) <= cfg.radius) this.dealHeroDamage(e, cfg.spinMult);
+        }
+      });
+    }
+    this.schedule(cfg.slamAt, cast.token, () => {
+      for (const e of this.enemies()) {
+        if (Math.hypot(e.x - c.x, (e.y - c.y) * 1.3) <= cfg.slamRadius) this.dealHeroDamage(e, cfg.slamMult);
+      }
+      this.gainEnergy(8);
+    });
+  }
+
+  private spawnWukongClones(count: number, lifeMs: number): void {
+    const c = this.commander!;
+    const cl = WUKONG_TUNING.clone;
+    for (let i = 0; i < count; i++) {
+      const offY = (i - (count - 1) / 2) * 38;
+      this.clones.push({
+        id: ++this.seq,
+        x: Math.max(FIELD.gateX + 20, c.x - 24 + (i % 2) * 32),
+        y: Math.max(FIELD.laneTop + 8, Math.min(FIELD.laneBottom - 8, c.y + offY)),
+        facing: c.facing,
+        atk: Math.max(1, Math.round(this.commanderAtk() * cl.atkPct)),
+        range: cl.range,
+        speed: cl.moveSpeed * COMMANDER.speedMult,
+        cooldownMs: cl.attackInterval,
+        windupMs: WUKONG_TUNING.basic.hitAt,
+        actionMs: Math.min(540, cl.attackInterval),
+        born: this.time,
+        expireAt: this.time + lifeMs,
+        next: this.time + 150 + i * 90,
+        impact: 0,
+        actionStart: -1e9,
+        actionEnd: 0,
+        target: -1,
+        moving: false,
+      });
+    }
+  }
+
+  private castWukongClone(): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const cfg = WUKONG_TUNING.phanthan;
+    st.energy = Math.max(0, st.energy - cfg.cost);
+    st.cooldowns.ultimate = this.time + cfg.cooldown;
+    const cast = this.beginCast('clone', animDuration(WUKONG_ANIMS.clone), c.x, c.y);
+    this.schedule(cfg.spawnAt, cast.token, () => this.spawnWukongClones(cfg.count, cfg.life));
+  }
+
+  private castWukongHavoc(): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const cfg = WUKONG_TUNING.dainao;
+    const dur = animDuration(WUKONG_ANIMS.havoc);
+    st.energy = Math.max(0, st.energy - cfg.cost);
+    st.dodgeUntil = Math.max(st.dodgeUntil, this.time + dur);
+    const cast = this.beginCast('havoc', dur, c.x, c.y);
+    this.schedule(cfg.spawnAt, cast.token, () => this.spawnWukongClones(cfg.count, cfg.life));
+    this.schedule(cfg.hitAt, cast.token, () => {
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'havocSlam', x: c.x + c.facing * 260, y: LANE_MID, facing: c.facing });
+      for (const e of this.enemies()) {
+        this.dealHeroDamage(e, cfg.mult);
+        e.stunnedUntil = Math.max(e.stunnedUntil, this.time + 1200);
+      }
+    });
+  }
+
+  // ---- Tướng 3 chiêu chủ động (Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long) ----
+
+  private castTriSkill(slot: 1 | 2 | 3): void {
+    const st = this.cmdState!;
+    if (st.heroId === 'lubu') this.castLubuSkill(slot);
+    else if (st.heroId === 'chucuoi') this.castChucuoiSkill(slot);
+    else if (st.heroId === 'diepham') this.castDiephamSkill(slot);
+    else if (st.heroId === 'vanlong') this.castVanlongSkill(slot);
+  }
+
+  private castLubuSkill(slot: 1 | 2 | 3): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const foe = this.nearest(c, this.enemies());
+    if (foe) c.facing = foe.x >= c.x ? 1 : -1;
+    const limit = this.commanderLeashX() + 140;
+
+    if (slot === 1) {
+      const cfg = LUBU_TUNING.xichtho;
+      st.cooldowns.skill1 = this.time + cfg.cooldown;
+      const toX = Math.max(FIELD.gateX + 20, Math.min(limit, c.x + c.facing * cfg.dashDist));
+      const cast = this.beginCast('skill1', cfg.duration, toX, c.y, { dashStart: cfg.dashStart, dashEnd: cfg.dashEnd }, 1);
+      this.schedule(cfg.hitAt, cast.token, () => {
+        const minX = Math.min(cast.fromX, cast.toX) - 36;
+        const maxX = Math.max(cast.fromX, cast.toX) + 56;
+        let hitAny = false;
+        for (const e of this.enemies()) {
+          if (e.x >= minX && e.x <= maxX && Math.abs(e.y - c.y) <= cfg.corridorHalfY + 24) {
+            this.dealHeroDamage(e, cfg.mult);
+            e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.knockbackPx);
+            hitAny = true;
+          }
+        }
+        if (hitAny) this.gainEnergy(cfg.energyGain);
+      });
+    } else if (slot === 2) {
+      const cfg = LUBU_TUNING.bavuong;
+      st.cooldowns.skill2 = this.time + cfg.cooldown;
+      const endX = c.x + c.facing * cfg.waveRange;
+      const cast = this.beginCast('skill2', cfg.duration, endX, c.y, {}, 2);
+      // Giữ Lữ Bố đứng trụ tại chỗ khi vung kích
+      cast.toX = c.x;
+      this.schedule(cfg.hitAt, cast.token, () => {
+        let hitAny = false;
+        for (const e of this.enemies()) {
+          const forward = (e.x - c.x) * c.facing;
+          if (forward >= -24 && forward <= cfg.waveRange && Math.abs(e.y - c.y) <= cfg.waveHalfY + 24) {
+            this.dealHeroDamage(e, cfg.mult);
+            e.burnUntil = this.time + cfg.burnDuration;
+            e.burnTickAt = this.time + cfg.burnTickMs;
+            e.burnDmg = Math.max(1, Math.round(this.commanderAtk() * cfg.burnMultPerTick));
+            hitAny = true;
+          }
+        }
+        if (hitAny) this.gainEnergy(cfg.energyGain);
+      });
+    } else {
+      const cfg = LUBU_TUNING.mathan;
+      st.energy = Math.max(0, st.energy - cfg.cost);
+      st.cooldowns.ultimate = this.time + cfg.cooldown;
+      st.dodgeUntil = Math.max(st.dodgeUntil, this.time + cfg.slamAt + 80);
+      const tgt = foe ?? this.enemies()[0];
+      const toX = tgt ? Math.max(FIELD.gateX + 30, Math.min(limit, c.x + Math.sign(tgt.x - c.x) * Math.min(cfg.maxLeapDist, Math.abs(tgt.x - c.x)))) : c.x;
+      const toY = tgt ? Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, tgt.y)) : c.y;
+      const cast = this.beginCast('skill3', cfg.duration, toX, toY, { dashStart: cfg.chargeEnd, dashEnd: cfg.slamAt }, 3);
+      this.schedule(cfg.slamAt, cast.token, () => {
+        for (const e of this.enemies()) {
+          if (Math.hypot(e.x - toX, (e.y - toY) * 1.25) <= cfg.radius) {
+            this.dealHeroDamage(e, cfg.mult);
+            e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
+          }
+        }
+      });
+    }
+  }
+
+  private castChucuoiSkill(slot: 1 | 2 | 3): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const foe = this.nearest(c, this.enemies());
+    if (foe) c.facing = foe.x >= c.x ? 1 : -1;
+    const limit = this.commanderLeashX() + 140;
+
+    if (slot === 1) {
+      const cfg = CHUCUOI_TUNING.nguyetanh;
+      st.cooldowns.skill1 = this.time + cfg.cooldown;
+      st.hasteUntil = this.time + cfg.hasteMs;
+      const toX = Math.max(FIELD.gateX + 20, Math.min(limit, c.x + c.facing * cfg.dashDist));
+      const cast = this.beginCast('skill1', cfg.duration, toX, c.y, { dashStart: cfg.dashStart, dashEnd: cfg.dashEnd }, 1);
+      this.schedule(cfg.hitAt, cast.token, () => {
+        const minX = Math.min(cast.fromX, cast.toX) - 36;
+        const maxX = Math.max(cast.fromX, cast.toX) + 54;
+        let hitAny = false;
+        for (const e of this.enemies()) {
+          if (e.x >= minX && e.x <= maxX && Math.abs(e.y - c.y) <= cfg.corridorHalfY + 24) {
+            this.dealHeroDamage(e, cfg.mult);
+            hitAny = true;
+          }
+        }
+        if (hitAny) this.gainEnergy(cfg.energyGain);
+      });
+    } else if (slot === 2) {
+      const cfg = CHUCUOI_TUNING.tramcanhda;
+      st.cooldowns.skill2 = this.time + cfg.cooldown;
+      const cast = this.beginCast('skill2', cfg.duration, c.x + c.facing * cfg.fanRange, c.y, {}, 2);
+      cast.toX = c.x;
+      this.schedule(cfg.hitAt, cast.token, () => {
+        let hitAny = false;
+        for (const e of this.enemies()) {
+          const forward = (e.x - c.x) * c.facing;
+          if (forward < -20 || forward > cfg.fanRange) continue;
+          const u = Math.max(0, forward / cfg.fanRange);
+          const halfY = cfg.fanNearHalfY + (cfg.fanFarHalfY - cfg.fanNearHalfY) * u + 20;
+          if (Math.abs(e.y - c.y) <= halfY) {
+            this.dealHeroDamage(e, cfg.mult);
+            e.slowedUntil = Math.max(e.slowedUntil, this.time + cfg.slowMs);
+            hitAny = true;
+          }
+        }
+        if (hitAny) this.gainEnergy(cfg.energyGain);
+      });
+    } else {
+      const cfg = CHUCUOI_TUNING.caydalentrang;
+      st.energy = Math.max(0, st.energy - cfg.cost);
+      st.cooldowns.ultimate = this.time + cfg.cooldown;
+      st.dodgeUntil = Math.max(st.dodgeUntil, this.time + cfg.castDuration);
+      const cast = this.beginCast('skill3', cfg.castDuration, c.x, c.y, {}, 3);
+      this.schedule(cfg.ascendStartAt, cast.token, () => {
+        st.moonDomainUntil = this.time + cfg.domainDuration;
+        st.moonTickAt = this.time + cfg.tickEveryMs;
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'moonDomain', x: c.x, y: c.y, on: true });
+        for (const e of this.enemies()) {
+          if (Math.abs(e.x - c.x) <= 520) {
+            this.dealHeroDamage(e, cfg.openBurstMult);
+            e.slowedUntil = Math.max(e.slowedUntil, this.time + cfg.domainDuration);
+          }
+        }
+      });
+    }
+  }
+
+  private castDiephamSkill(slot: 1 | 2 | 3): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const foe = this.nearest(c, this.enemies());
+    if (foe) c.facing = foe.x >= c.x ? 1 : -1;
+    const limit = this.commanderLeashX() + 150;
+
+    if (slot === 3) {
+      const cfg = DIEPHAM_TUNING.hienhoa;
+      st.cooldowns.ultimate = this.time + cfg.cooldown;
+      if (st.saint) {
+        const cast = this.beginCast('saint3', cfg.revertDuration, c.x, c.y, {}, 3);
+        this.schedule(cfg.revertDuration - 40, cast.token, () => {
+          st.saint = false;
+          this.events.push({ type: 'heroFx', t: this.time, fx: 'saint', x: c.x, y: c.y, on: false });
+        });
+        return;
+      }
+      st.dodgeUntil = Math.max(st.dodgeUntil, this.time + cfg.castDuration);
+      const cast = this.beginCast('skill3', cfg.castDuration, c.x, c.y, {}, 3);
+      this.schedule(cfg.burstAt, cast.token, () => {
+        st.saint = true;
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'saint', x: c.x, y: c.y, on: true });
+        for (const e of this.enemies()) {
+          if (Math.hypot(e.x - c.x, (e.y - c.y) * 1.3) <= cfg.burstRadius) {
+            this.dealHeroDamage(e, cfg.burstMult);
+            e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.knockbackPx);
+          }
+        }
+      });
+      return;
+    }
+
+    if (st.saint && slot === 1) {
+      const cfg = DIEPHAM_TUNING.thanhhu;
+      st.cooldowns.skill1 = this.time + cfg.cooldown;
+      st.dodgeUntil = Math.max(st.dodgeUntil, this.time + cfg.landAt + 60);
+      // Tìm cụm đông quái nhất trong tầm nhảy
+      const candidates = this.enemies().filter((e) => Math.abs(e.x - c.x) <= cfg.reach && e.x <= limit);
+      let best = foe;
+      let bestScore = -1;
+      for (const cand of candidates) {
+        const cnt = candidates.filter((o) => Math.hypot(o.x - cand.x, o.y - cand.y) <= cfg.clusterRadius).length;
+        if (cnt > bestScore) {
+          bestScore = cnt;
+          best = cand;
+        }
+      }
+      const toX = best ? Math.max(FIELD.gateX + 30, Math.min(limit, best.x)) : c.x;
+      const toY = best ? Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, best.y)) : c.y;
+      const cast = this.beginCast('saint1', cfg.duration, toX, toY, { dashStart: cfg.jumpAt, dashEnd: cfg.landAt }, 1);
+      this.schedule(cfg.landAt, cast.token, () => {
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'crater', x: toX, y: toY, facing: c.facing });
+        for (const e of this.enemies()) {
+          if (Math.hypot(e.x - toX, (e.y - toY) * 1.25) <= cfg.radius) {
+            this.dealHeroDamage(e, cfg.mult);
+            e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
+          }
+        }
+      });
+      return;
+    }
+
+    if (st.saint && slot === 2) {
+      const cfg = DIEPHAM_TUNING.quyenlam;
+      st.cooldowns.skill2 = this.time + cfg.cooldown;
+      const totalDur = cfg.firstImpact + (cfg.fists - 1) * cfg.interval + 180;
+      const cast = this.beginCast('saint2', totalDur, c.x, c.y, {}, 2);
+      for (let i = 0; i < cfg.fists; i++) {
+        const impactAt = cfg.firstImpact + i * cfg.interval;
+        const launchAt = Math.max(0, impactAt - cfg.flyMs);
+        this.schedule(launchAt, cast.token, () => {
+          const pool = this.enemies().filter((e) => Math.abs(e.x - c.x) <= cfg.range + 120);
+          const pick = pool.length ? pool[i % pool.length] : null;
+          const tx = pick ? pick.x : c.x + c.facing * (180 + (i % 3) * 80);
+          const ty = pick ? pick.y : LANE_MID + ((i % 3) - 1) * 40;
+          this.events.push({ type: 'heroFx', t: this.time, fx: 'fist', x: tx, y: ty, toX: c.x, toY: c.y, facing: c.facing, delay: 0 });
+          this.schedule(cfg.flyMs, cast.token, () => {
+            for (const e of this.enemies()) {
+              if (Math.hypot(e.x - tx, (e.y - ty) * 1.25) <= cfg.radius) this.dealHeroDamage(e, cfg.mult);
+            }
+          });
+        });
+      }
+      return;
+    }
+
+    if (slot === 1) {
+      const cfg = DIEPHAM_TUNING.hanhtubi;
+      st.cooldowns.skill1 = this.time + cfg.cooldown;
+      const toX = Math.max(FIELD.gateX + 20, Math.min(limit, c.x + c.facing * cfg.dashDist));
+      const cast = this.beginCast('skill1', cfg.duration, toX, c.y, { dashStart: cfg.dashStart, dashEnd: cfg.dashEnd }, 1);
+      this.schedule(cfg.hitAt, cast.token, () => {
+        const minX = Math.min(cast.fromX, cast.toX) - 34;
+        const maxX = Math.max(cast.fromX, cast.toX) + 52;
+        let hitAny = false;
+        for (const e of this.enemies()) {
+          if (e.x >= minX && e.x <= maxX && Math.abs(e.y - c.y) <= cfg.corridorHalfY + 24) {
+            this.dealHeroDamage(e, cfg.mult);
+            hitAny = true;
+          }
+        }
+        if (hitAny) this.gainEnergy(cfg.energyGain);
+      });
+    } else {
+      const cfg = DIEPHAM_TUNING.lucdao;
+      st.cooldowns.skill2 = this.time + cfg.cooldown;
+      const endX = c.x + c.facing * cfg.range;
+      const cast = this.beginCast('skill2', cfg.duration, endX, c.y, {}, 2);
+      cast.toX = c.x;
+      cfg.punchTimes.forEach((at, idx) => {
+        const isLast = idx === cfg.punchTimes.length - 1;
+        this.schedule(at, cast.token, () => {
+          let hitAny = false;
+          for (const e of this.enemies()) {
+            const forward = (e.x - c.x) * c.facing;
+            if (forward >= -20 && forward <= cfg.range && Math.abs(e.y - c.y) <= (isLast ? cfg.finalRadius : cfg.halfY + 24)) {
+              this.dealHeroDamage(e, isLast ? cfg.finalMult : cfg.smallMult);
+              if (isLast) {
+                e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
+                e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.launchPx);
+              }
+              hitAny = true;
+            }
+          }
+          if (isLast && hitAny) this.gainEnergy(cfg.energyGain);
+        });
+      });
+    }
+  }
+
+  private castVanlongSkill(slot: 1 | 2 | 3): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const foe = this.nearest(c, this.enemies());
+    if (foe) c.facing = foe.x >= c.x ? 1 : -1;
+
+    if (slot === 1) {
+      const cfg = VANLONG_TUNING.thuylongquyen;
+      st.cooldowns.skill1 = this.time + cfg.cooldown;
+      const centerX = foe ? Math.min(c.x + c.facing * cfg.reach, foe.x) : c.x + c.facing * cfg.reach;
+      const centerY = foe ? foe.y : c.y;
+      const cast = this.beginCast('skill1', cfg.duration, centerX, centerY, {}, 1);
+      cast.toX = c.x;
+      cast.toY = c.y;
+      for (let i = 0; i < cfg.ticks; i++) {
+        this.schedule(cfg.firstTickAt + i * cfg.tickEvery, cast.token, () => {
+          let hitAny = false;
+          for (const e of this.enemies()) {
+            if (Math.hypot(e.x - centerX, (e.y - centerY) * 1.25) <= cfg.radius + 24) {
+              this.dealHeroDamage(e, cfg.multPerTick, { isWater: true, gainPearl: i === 0 });
+              const dx = centerX - e.x;
+              if (Math.abs(dx) > 10) e.x += Math.sign(dx) * Math.min(cfg.pullPx, Math.abs(dx));
+              hitAny = true;
+            }
+          }
+          if (i === 0 && hitAny) this.gainEnergy(cfg.energyGain);
+        });
+      }
+    } else if (slot === 2) {
+      const cfg = VANLONG_TUNING.longchau;
+      st.cooldowns.skill2 = this.time + cfg.cooldown;
+      const stacks = st.pearl;
+      st.pearl = 0;
+      const cast = this.beginCast('skill2', cfg.duration, c.x, c.y, {}, 2);
+      this.schedule(cfg.hitAt, cast.token, () => {
+        const pool = this.enemies().filter((e) => Math.hypot(e.x - c.x, e.y - c.y) <= cfg.range + 60);
+        if (!pool.length) return;
+        let cur = this.nearest(c, pool)!;
+        const hitIds = new Set<number>();
+        let mult = cfg.baseMult + cfg.perPearl * stacks;
+        for (let k = 0; k < cfg.chainTargets && cur; k++) {
+          hitIds.add(cur.id);
+          this.events.push({ type: 'heroFx', t: this.time, fx: 'bolt', x: cur.x, y: cur.y });
+          this.dealHeroDamage(cur, mult, { isLightning: true });
+          mult *= cfg.chainFalloff;
+          const next = this.enemies()
+            .filter((e) => !hitIds.has(e.id) && Math.hypot(e.x - cur.x, e.y - cur.y) <= cfg.chainRadius)
+            .sort((a, b) => Math.hypot(a.x - cur.x, a.y - cur.y) - Math.hypot(b.x - cur.x, b.y - cur.y))[0];
+          cur = next!;
+        }
+        this.gainEnergy(cfg.energyGain);
+      });
+    } else {
+      const cfg = VANLONG_TUNING.cuuthienloivu;
+      st.energy = Math.max(0, st.energy - cfg.cost);
+      st.cooldowns.ultimate = this.time + cfg.cooldown;
+      const cast = this.beginCast('skill3', cfg.duration, c.x, c.y, {}, 3);
+      for (let i = 0; i < cfg.strikes; i++) {
+        this.schedule(cfg.firstStrikeAt + i * cfg.strikeEvery, cast.token, () => {
+          for (const e of this.enemies()) {
+            this.events.push({ type: 'heroFx', t: this.time, fx: 'storm', x: e.x, y: e.y });
+            this.dealHeroDamage(e, cfg.multPerStrike, { isLightning: true });
+          }
+        });
+      }
+    }
+  }
+
+  private tickStatuses(_dt: number): void {
+    // Đốt theo giây (Bá Vương Trảm của Lữ Bố)
+    for (const e of this.enemies()) {
+      if (e.burnUntil > this.time && e.burnTickAt > 0 && this.time >= e.burnTickAt) {
+        e.burnTickAt += LUBU_TUNING.bavuong.burnTickMs;
+        const dealt = this.damage(e, e.burnDmg);
+        if (this.commander) {
+          this.events.push({
+            type: 'hit',
+            t: this.time,
+            attacker: this.commander.id,
+            target: e.id,
+            damage: dealt,
+            fromX: e.x,
+            fromY: e.y,
+            x: e.x,
+            y: e.y,
+            kind: COMMANDER_KIND,
+            hits: [{ x: e.x, y: e.y }],
+          });
+        }
+      }
+    }
+
+    // Lãnh Địa Mặt Trăng của Chú Cuội: hồi máu lính & tướng, gây sát thương ánh trăng mỗi giây
+    const st = this.cmdState;
+    const c = this.commander;
+    if (st && c && this.isMoonDomainActive() && this.time >= st.moonTickAt) {
+      const cfg = CHUCUOI_TUNING.caydalentrang;
+      st.moonTickAt += cfg.tickEveryMs;
+      if (c.alive) this.healCommander(c.maxHp * cfg.heroHealPctPerSec);
+      for (const tr of this.troops()) {
+        if (tr.hp < tr.maxHp) {
+          const amt = Math.min(tr.maxHp - tr.hp, Math.max(1, Math.round(tr.maxHp * cfg.troopHealPctPerSec)));
+          tr.hp += amt;
+          this.events.push({ type: 'heal', t: this.time, unit: c.id, target: tr.id, amount: amt, fromX: c.x, fromY: c.y, x: tr.x, y: tr.y });
+        }
+      }
+      for (const e of this.enemies()) {
+        this.dealHeroDamage(e, cfg.moonDotMult);
+      }
+    }
+  }
+
+  private tickClones(dt: number): void {
+    for (let i = this.clones.length - 1; i >= 0; i--) {
+      const cl = this.clones[i];
+      if (this.time >= cl.expireAt) {
+        this.clones.splice(i, 1);
+        continue;
+      }
+      cl.moving = false;
+      if (cl.impact && this.time >= cl.impact) {
+        cl.impact = 0;
+        const tgt = this.unit(cl.target);
+        if (tgt && tgt.alive) {
+          const dealt = this.damage(tgt, cl.atk);
+          this.events.push({
+            type: 'hit',
+            t: this.time,
+            attacker: this.commander?.id ?? cl.id,
+            target: tgt.id,
+            damage: dealt,
+            fromX: cl.x,
+            fromY: cl.y,
+            x: tgt.x,
+            y: tgt.y,
+            kind: COMMANDER_KIND,
+            hits: [{ x: tgt.x, y: tgt.y }],
+          });
+        }
+        continue;
+      }
+      if (this.time < cl.actionEnd) continue;
+      const limit = this.commanderLeashX() + 180;
+      const foes = this.enemies().filter((e) => e.x <= limit);
+      const tgt = foes.sort((a, b) => Math.hypot(a.x - cl.x, a.y - cl.y) - Math.hypot(b.x - cl.x, b.y - cl.y))[0];
+      if (!tgt) continue;
+      const d = Math.hypot(tgt.x - cl.x, (tgt.y - cl.y) * 1.4);
+      if (Math.abs(tgt.x - cl.x) > 2) cl.facing = tgt.x >= cl.x ? 1 : -1;
+      if (d <= cl.range) {
+        if (this.time >= cl.next) {
+          cl.target = tgt.id;
+          cl.actionStart = this.time;
+          cl.impact = this.time + cl.windupMs;
+          cl.actionEnd = this.time + cl.actionMs;
+          cl.next = this.time + cl.cooldownMs;
+        }
+      } else {
+        const goalX = tgt.x - Math.min(cl.range * 0.8, cl.range - 8);
+        const dx = goalX - cl.x;
+        const dy = tgt.y - cl.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist > 6) {
+          const r = Math.min(1, (cl.speed * dt) / dist);
+          cl.x = Math.max(FIELD.gateX, Math.min(FIELD.width - 15, cl.x + dx * r));
+          cl.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cl.y + dy * r));
+          cl.moving = true;
+        }
+      }
+    }
+  }
+
+  private spawnSubCommanders(list: readonly TeamMemberSpec[], syn: TeamSynergySummary): void {
+    const offsetsY = [-44, 46, -24, 28];
+    list.slice(0, 4).forEach((m, idx) => {
+      const st = heroStats(m.heroId, m.level);
+      const hp = Math.round(st.hp * COMMANDER.hpMult * 0.8 * (1 + syn.hpBonusPct / 100));
+      this.allyHeroes.push({
+        id: 2000 + idx,
+        heroId: m.heroId,
+        level: Math.max(1, Math.floor(m.level)),
+        x: FIELD.gateX + 86 - (idx >= 2 ? 28 : 0),
+        y: Math.max(FIELD.laneTop + 12, Math.min(FIELD.laneBottom - 12, LANE_MID + (offsetsY[idx] ?? 0))),
+        facing: 1,
+        hp,
+        maxHp: hp,
+        atk: Math.round(st.atk * COMMANDER.atkMult * 0.78 * (1 + syn.atkBonusPct / 100)),
+        def: Math.round(st.def * (1 + syn.defBonusPct / 100)),
+        range: st.range,
+        moveSpeed: st.moveSpeed * COMMANDER.speedMult,
+        attackInterval: st.attackInterval,
+        alive: true,
+        moving: false,
+        actionKind: null,
+        actionStart: -1e9,
+        actionEnd: 0,
+        impact: 0,
+        nextAttack: 400 + idx * 160,
+        nextAssist: 2400 + idx * 900,
+        targetId: -1,
+        hurtAt: -1e9,
+        deadAt: 0,
+        swings: 0,
+        reviveAt: 0,
+      });
+    });
+  }
+
+  private tickSubCommanders(dt: number): void {
+    if (!this.allyHeroes.length || this.ended) return;
+    const limit = this.commanderLeashX();
+    const moonBuff = this.isMoonDomainActive();
+
+    for (let idx = 0; idx < this.allyHeroes.length; idx++) {
+      const a = this.allyHeroes[idx];
+      if (!a.alive) {
+        if (this.time >= a.reviveAt) {
+          a.alive = true;
+          a.hp = a.maxHp;
+          a.x = FIELD.gateX + 40;
+          a.y = LANE_MID + (idx % 2 === 0 ? -32 : 32);
+          a.actionKind = null;
+          a.impact = 0;
+        }
+        continue;
+      }
+
+      if (moonBuff && a.hp < a.maxHp && this.time % 1000 < dt) {
+        a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.05)));
+      }
+      a.moving = false;
+
+      if (a.impact && this.time >= a.impact) {
+        a.impact = 0;
+        const curFoes = this.enemies();
+        if (a.actionKind === 'assist') {
+          this.resolveSubCommanderAssist(a, curFoes);
+        } else {
+          const victim = this.unit(a.targetId) ?? curFoes[0];
+          if (victim?.alive) {
+            const dealt = this.damage(victim, a.atk * (this.commander?.alive ? 1 + COMMANDER.auraAtk : 1));
+            this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: victim.x, y: victim.y, damage: dealt });
+          }
+        }
+      }
+
+      if (this.time < a.actionEnd) continue;
+      a.actionKind = null;
+
+      const foes = this.enemies().filter((e) => e.x <= limit + 80);
+      if (!foes.length) {
+        const idleX = Math.max(FIELD.gateX + 190, this.commanderIdleX() - 42);
+        const idleY = LANE_MID + (idx % 2 === 0 ? -34 : 34);
+        const dx = idleX - a.x;
+        const dy = idleY - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 8) {
+          const r = Math.min(1, (a.moveSpeed * dt) / d);
+          a.x += dx * r;
+          a.y += dy * r;
+          a.moving = true;
+          a.facing = dx >= 0 ? 1 : -1;
+        } else {
+          a.facing = 1;
+        }
+        continue;
+      }
+
+      const target = foes.sort((p, q) => Math.hypot(p.x - a.x, (p.y - a.y) * 1.4) - Math.hypot(q.x - a.x, (q.y - a.y) * 1.4))[0];
+      const dist = Math.hypot(target.x - a.x, (target.y - a.y) * 1.4);
+      if (Math.abs(target.x - a.x) > 3) a.facing = target.x >= a.x ? 1 : -1;
+
+      const assistRange = a.heroId === 'vanlong' ? 480 : 350;
+      if (this.time >= a.nextAssist && dist <= assistRange) {
+        a.targetId = target.id;
+        a.actionKind = 'assist';
+        a.actionStart = this.time;
+        a.impact = this.time + 320;
+        a.actionEnd = this.time + 760;
+        a.nextAssist = this.time + ASSIST_SKILL_INFO[a.heroId].cooldownMs;
+        continue;
+      }
+
+      if (dist <= a.range + 14) {
+        if (this.time >= a.nextAttack) {
+          const cdMult = moonBuff ? 1 / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus) : 1;
+          a.targetId = target.id;
+          a.actionKind = 'basic';
+          a.actionStart = this.time;
+          a.impact = this.time + 260;
+          a.actionEnd = this.time + 520;
+          a.nextAttack = this.time + Math.round(a.attackInterval * cdMult);
+          a.swings++;
+        }
+      } else {
+        const goalX = Math.max(FIELD.gateX + 20, Math.min(limit, target.x - Math.min(a.range * 0.8, a.range - 8)));
+        const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + (idx % 2 === 0 ? -20 : 20)));
+        const dx = goalX - a.x;
+        const dy = goalY - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 6) {
+          const r = Math.min(1, (a.moveSpeed * dt) / d);
+          a.x += dx * r;
+          a.y += dy * r;
+          a.moving = true;
+        }
+      }
+    }
+  }
+
+  private resolveSubCommanderAssist(a: AllyHeroUnit, foes: DefenseUnit[]): void {
+    if (!foes.length) return;
+    const primary = (this.unit(a.targetId)?.alive ? this.unit(a.targetId) : undefined) ?? foes[0];
+    a.facing = primary.x >= a.x ? 1 : -1;
+    const hitTargets: { x: number; y: number }[] = [];
+    const hitFoe = (e: DefenseUnit, mult: number) => {
+      if (!e.alive) return;
+      const dealt = this.damage(e, a.atk * mult);
+      hitTargets.push({ x: e.x, y: e.y });
+      this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist: true });
+    };
+
+    if (a.heroId === 'vanlong') {
+      const chain = [...foes].sort((p, q) => Math.hypot(p.x - primary.x, p.y - primary.y) - Math.hypot(q.x - primary.x, q.y - primary.y)).slice(0, 3);
+      for (const e of chain) {
+        e.wetUntil = Math.max(e.wetUntil, this.time + VANLONG_TUNING.thanlongchiuy.wetMs);
+        hitFoe(e, 1.9);
+      }
+    } else if (a.heroId === 'lubu') {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 410 && Math.abs(e.y - a.y) <= 110) {
+          e.burnUntil = this.time + 3000;
+          e.burnTickAt = this.time + 1000;
+          e.burnDmg = Math.max(1, Math.round(a.atk * 0.35));
+          hitFoe(e, 2.0);
+        }
+      }
+    } else if (a.heroId === 'chucuoi') {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 390 && Math.abs(e.y - a.y) <= 115) {
+          e.slowedUntil = Math.max(e.slowedUntil, this.time + 3000);
+          hitFoe(e, 1.8);
+        }
+      }
+      if (this.commander?.alive) this.healCommander(this.commander.maxHp * 0.06);
+      for (const tr of this.troops()) {
+        if (tr.hp < tr.maxHp) tr.hp = Math.min(tr.maxHp, tr.hp + Math.max(1, Math.round(tr.maxHp * 0.06)));
+      }
+    } else if (a.heroId === 'diepham') {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 340 && Math.abs(e.y - a.y) <= 105) {
+          e.stunnedUntil = Math.max(e.stunnedUntil, this.time + 1000);
+          hitFoe(e, 1.95);
+        }
+      }
+    } else if (a.heroId === 'wukong') {
+      for (const e of foes) {
+        if (Math.hypot(e.x - a.x, (e.y - a.y) * 1.3) <= 190) hitFoe(e, 1.95);
+      }
+    } else {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 460 && Math.abs(e.y - a.y) <= 100) hitFoe(e, 2.05);
+      }
+    }
+
+    this.allyQueue.push({
+      type: 'assist',
+      t: this.time,
+      allyId: a.id,
+      heroId: a.heroId,
+      x: a.x,
+      y: a.y,
+      toX: primary.x,
+      toY: primary.y,
+      facing: a.facing,
+      targets: hitTargets.length ? hitTargets : [{ x: primary.x, y: primary.y }],
+    });
   }
 
   private towers(): void {
@@ -503,6 +2081,15 @@ export class DefenseSim {
 
   private act(u: DefenseUnit, dt: number): void {
     u.moving = false;
+
+    if (this.time < u.stunnedUntil && !(u.hero && this.cmdState?.frenzy)) {
+      u.impact = 0;
+      return;
+    }
+
+    // Tướng thống lĩnh đang thi triển kỹ năng: vị trí và sát thương do commanderTick/scheduled điều khiển.
+    if (u.hero && this.cmdState?.cast) return;
+
     if (u.impact) {
       if (this.time >= u.impact) {
         u.impact = 0;
@@ -513,15 +2100,34 @@ export class DefenseSim {
     if (this.time < u.actionEnd) return;
 
     const target = this.pickTarget(u);
+
+    // Kỹ năng tự động vốn có của Kael (Bách Liệt Quyền / Cuồng Long) & Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến)
+    if (u.hero && target && this.cmdState) {
+      const st = this.cmdState;
+      const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
+      if (st.heroId === 'wukong' && this.hasCommanderSkill('candau') && d > WUKONG_TUNING.candau.minDistance && this.time >= st.cooldowns.cloud) {
+        this.castWukongCloud(target);
+        return;
+      }
+      if (st.heroId === 'wukong' && this.hasCommanderSkill('bienhoa') && d <= WUKONG_TUNING.bienhoa.radius && this.time >= st.cooldowns.spin) {
+        this.castWukongSpin();
+        return;
+      }
+      if (st.heroId === 'kael' && this.hasCommanderSkill('bachliet') && d <= u.range * (st.dragon ? 1.55 : 1.15) && this.time >= st.cooldowns.combo) {
+        this.castKaelCombo(target);
+        return;
+      }
+    }
+
     let goalX: number;
     let goalY: number;
     let inRange: boolean;
+    const effRange = u.hero && this.cmdState ? u.range * (this.cmdState.dragon ? 1.35 : this.cmdState.saint ? 1.2 : 1) : u.range;
     if (target) {
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
-      inRange = d <= u.range;
-      // đứng lệch về phía mình của mục tiêu, cách một khoảng gần bằng tầm đánh
+      inRange = d <= effRange;
       const side = u.side === 'ally' ? -1 : 1;
-      goalX = target.x + side * Math.min(u.range * 0.8, u.range - 8);
+      goalX = target.x + side * Math.min(effRange * 0.8, effRange - 8);
       goalY = target.y;
       if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
     } else if (u.side === 'enemy') {
@@ -530,8 +2136,6 @@ export class DefenseSim {
       inRange = u.x <= FIELD.gateX + u.range;
       u.facing = -1;
     } else {
-      // không có việc: lính đánh về điểm tập kết, lính hồi máu theo sau tuyến đầu
-      // tướng thống lĩnh đứng giữa, trước hàng lính một chút
       const pureHealer = u.heal > 0 && u.atk === 0;
       const front = this.allies().filter((a) => !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
       goalX = u.hero ? this.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : FIELD.gateX + 150 + (u.id % 4) * 34;
@@ -543,21 +2147,48 @@ export class DefenseSim {
       if (this.time >= u.next) {
         u.target = target ? target.id : CASTLE_TARGET;
         u.actionStart = this.time;
-        u.impact = this.time + u.windupMs;
-        u.actionEnd = this.time + u.actionMs;
-        u.next = this.time + u.cooldownMs;
+        let cd = u.cooldownMs;
         if (u.hero) {
+          const aspd = this.commanderAspd();
+          cd = Math.max(240, Math.round(u.cooldownMs / aspd));
           u.swings++;
+          if (this.cmdState?.dragon && u.swings % SKILL_TUNING.balongtrao.every === 0) {
+            // Bá Long Trảo Quyền: cú thứ 4 là đấm móc hất tung quái
+            const cast = this.beginCast('upper', SKILL_TUNING.balongtrao.duration, u.x, u.y);
+            this.schedule(SKILL_TUNING.balongtrao.hitAt, cast.token, () => {
+              if (target && target.alive) {
+                this.dealHeroDamage(target, SKILL_TUNING.balongtrao.mult);
+                target.stunnedUntil = Math.max(target.stunnedUntil, this.time + SKILL_TUNING.balongtrao.airMs);
+              }
+            });
+            u.next = this.time + cd;
+            return;
+          }
           u.strike = u.swings % (COMMANDER.strikeEvery + 1) === 0;
+        } else if (u.side === 'ally' && this.isMoonDomainActive()) {
+          cd = Math.round(u.cooldownMs / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus));
+        } else if (u.side === 'enemy' && this.isMoonDomainActive()) {
+          cd = Math.round(u.cooldownMs / CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult);
         }
+        u.impact = this.time + u.windupMs;
+        u.actionEnd = this.time + Math.min(u.actionMs, cd);
+        u.next = this.time + cd;
       }
       return;
     }
+
+    let sp = u.speed;
+    if (u.hero && this.cmdState && this.time < this.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
+    if (u.side === 'enemy') {
+      if (this.time < u.slowedUntil) sp *= CHUCUOI_TUNING.tramcanhda.slowFactor;
+      if (this.isMoonDomainActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
+    }
+
     const dx = goalX - u.x;
     const dy = goalY - u.y;
     const dist = Math.hypot(dx, dy);
     if (dist > 6) {
-      const r = Math.min(1, (u.speed * dt) / dist);
+      const r = Math.min(1, (sp * dt) / dist);
       u.x = Math.max(FIELD.gateX - 20, Math.min(FIELD.width - 10, u.x + dx * r));
       u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + dy * r));
       u.moving = true;
@@ -577,6 +2208,52 @@ export class DefenseSim {
     }
     const tgt = this.unit(u.target);
     if (!tgt || !tgt.alive) return;
+
+    // Đòn đánh thường của Tướng thống lĩnh: áp dụng nội tại, năng lượng, sóng Thánh Thể, ngọc Vân Long
+    if (u.hero && this.cmdState) {
+      const st = this.cmdState;
+      this.gainEnergy(SKILL_TUNING.energy.perHit);
+      let mult = 1;
+      if (st.heroId === 'kael') {
+        mult = u.swings % 2 === 1 ? SKILL_TUNING.basic.jabMult : SKILL_TUNING.basic.crossMult;
+        this.gainKaelStack();
+      } else if (st.heroId === 'lubu') mult = LUBU_TUNING.basic.mult;
+      else if (st.heroId === 'chucuoi') {
+        mult = CHUCUOI_TUNING.basic.mult;
+        if (this.hasCommanderSkill('hoithocayda') && u.swings % CHUCUOI_TUNING.hoithocayda.everyHits === 0) {
+          this.healCommander(u.maxHp * CHUCUOI_TUNING.hoithocayda.healPct);
+        }
+      } else if (st.heroId === 'diepham') {
+        const step = (u.swings - 1) % 3;
+        mult = DIEPHAM_TUNING.basic.mults[step];
+        if (step === 2) tgt.x = Math.min(FIELD.width - 10, tgt.x + u.facing * DIEPHAM_TUNING.basic.knockbackPx);
+      } else if (st.heroId === 'vanlong') {
+        mult = VANLONG_TUNING.basic.mult;
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'waterJet', x: u.x, y: u.y, toX: tgt.x, toY: tgt.y, facing: u.facing });
+      }
+
+      if (u.strike) mult *= 1.45;
+      this.dealHeroDamage(tgt, mult, { isWater: st.heroId === 'vanlong', gainPearl: st.heroId === 'vanlong' });
+
+      // Đòn thống lĩnh lan hoặc sóng quyền Thánh Thể của Diệp Phàm
+      if (st.heroId === 'diepham' && st.saint) {
+        const w = DIEPHAM_TUNING.bangthien;
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'wave', x: u.x, y: u.y, toX: u.x + u.facing * w.waveRange, facing: u.facing });
+        for (const o of this.enemies()) {
+          if (o !== tgt && (o.x - u.x) * u.facing > 0 && Math.abs(o.x - u.x) <= w.waveRange && Math.abs(o.y - u.y) <= w.waveHalfY + 24) {
+            this.dealHeroDamage(o, w.waveMult);
+          }
+        }
+      } else if (u.strike) {
+        for (const o of this.enemies()) {
+          if (o !== tgt && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= COMMANDER.strikeRadius) {
+            this.dealHeroDamage(o, 0.85);
+          }
+        }
+      }
+      return;
+    }
+
     if (u.heal && u.atk === 0) {
       const amount = Math.min(tgt.maxHp - tgt.hp, u.heal);
       tgt.hp += amount;
@@ -584,7 +2261,6 @@ export class DefenseSim {
       return;
     }
     if (u.heal > 0 && u.atk > 0) {
-      // Tiên Nữ Quảng Hàn: vừa tấn công tầm xa vừa hồi máu nhẹ cho đồng minh yếu nhất
       const ally = this.weakestAlly();
       if (ally) {
         const amount = Math.min(ally.maxHp - ally.hp, u.heal);
@@ -597,25 +2273,84 @@ export class DefenseSim {
     let raw = u.atk;
     if (u.side === 'enemy' && u.weakenUntil > this.time) raw *= WEAKEN_ATK_MULT;
     if (this.inAura(u)) raw *= 1 + COMMANDER.auraAtk;
-    const strike = !!u.hero && u.strike;
-    if (strike) raw *= COMMANDER.strikeMult;
-    const radius = strike ? COMMANDER.strikeRadius : u.aoeRadius;
+    const radius = u.aoeRadius;
     const victims = radius
       ? this.units.filter((o) => o.alive && o.side === tgt.side && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= radius)
       : [tgt];
     let total = 0;
     const hits: { x: number; y: number }[] = [];
     for (const v of victims) {
-      total += this.damage(v, raw);
+      total += this.damage(v, raw, undefined, u);
       hits.push({ x: v.x, y: v.y });
       if (u.weakenMs && v.side === 'enemy') v.weakenUntil = this.time + u.weakenMs;
     }
-    this.events.push({ type: 'hit', t: this.time, attacker: u.id, target: tgt.id, damage: total, fromX: u.x, fromY: u.y, x: tgt.x, y: tgt.y, kind: u.kind, hits, ...(strike ? { strike: true } : {}) });
+    if (total > 0) {
+      this.events.push({ type: 'hit', t: this.time, attacker: u.id, target: tgt.id, damage: total, fromX: u.x, fromY: u.y, x: tgt.x, y: tgt.y, kind: u.kind, hits });
+    }
   }
 
-  /** Trừ máu theo phòng thủ của mục tiêu, gục thì phát sự kiện. Trả về sát thương thật. */
-  private damage(v: DefenseUnit, raw: number): number {
-    const dmg = Math.min(v.hp, Math.max(1, Math.round((raw * 100) / (100 + v.def))));
+  /** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. */
+  private damage(v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit): number {
+    if (!v.alive) return 0;
+
+    // Phòng vệ đặc biệt của Tướng thống lĩnh
+    if (v.hero && this.cmdState) {
+      const st = this.cmdState;
+      if (this.time < st.invulnUntil || this.time < st.dodgeUntil) {
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'dodge', x: v.x, y: v.y });
+        return 0;
+      }
+      // Long Bộ Tá Lực: Kael dạng rồng có 60% gạt đòn và phản quyền ngay lập tức
+      if (st.dragon && this.hasCommanderSkill('longlan') && this.heroRand() < SKILL_TUNING.taluc.chance) {
+        this.events.push({ type: 'heroFx', t: this.time, fx: 'parry', x: v.x, y: v.y, facing: v.facing });
+        if (attacker && attacker.alive) {
+          this.dealHeroDamage(attacker, SKILL_TUNING.taluc.counterMult);
+        }
+        return 0;
+      }
+      if (st.heroId === 'chucuoi' && this.hasCommanderSkill('hoithocayda')) {
+        raw *= 1 - CHUCUOI_TUNING.hoithocayda.dmgReduce;
+      }
+      this.gainEnergy(SKILL_TUNING.energy.perHurt);
+      const effDef = overrideDef ?? this.commanderDef();
+      let dmg = Math.max(1, Math.round((raw * 100) / (100 + effDef)));
+      if (st.shield > 0) {
+        const absorbed = Math.min(st.shield, dmg);
+        st.shield -= absorbed;
+        dmg -= absorbed;
+        if (st.shield <= 0) this.events.push({ type: 'heroFx', t: this.time, fx: 'shield', x: v.x, y: v.y, on: false });
+        if (dmg <= 0) return 0;
+      }
+      dmg = Math.min(v.hp, dmg);
+      v.hp -= dmg;
+      v.hurtAt = this.time;
+      if (v.hp <= 0) {
+        // Kim Huyết Bất Diệt của Diệp Phàm: hồi sinh ngay tại chỗ 1 lần mỗi trận với 30% máu
+        if (st.heroId === 'diepham' && !st.reviveUsed && this.hasCommanderSkill('kimhuyet')) {
+          st.reviveUsed = true;
+          v.hp = Math.max(1, Math.round(v.maxHp * DIEPHAM_TUNING.kimhuyet.reviveHpPct));
+          st.invulnUntil = this.time + DIEPHAM_TUNING.kimhuyet.invulnMs;
+          this.events.push({ type: 'heroFx', t: this.time, fx: 'revive', x: v.x, y: v.y, amount: v.hp });
+          return dmg;
+        }
+        if (st.cast) {
+          this.cancelToken(st.cast.token);
+          st.cast = null;
+        }
+        st.dragon = false;
+        st.saint = false;
+        v.alive = false;
+        v.deadAt = this.time;
+        v.impact = 0;
+        v.reviveAt = this.time + COMMANDER.reviveMs;
+        this.events.push({ type: 'death', t: this.time, unit: v.id, side: v.side, x: v.x, y: v.y });
+        this.events.push({ type: 'commander', t: this.time, unit: v.id, state: 'down', x: v.x, y: v.y });
+      }
+      return dmg;
+    }
+
+    const def = overrideDef ?? v.def;
+    const dmg = Math.min(v.hp, Math.max(1, Math.round((raw * 100) / (100 + def))));
     v.hp -= dmg;
     v.hurtAt = this.time;
     if (v.hp <= 0) {
@@ -624,10 +2359,6 @@ export class DefenseSim {
       v.impact = 0;
       if (v.side === 'enemy') this.defeated++;
       this.events.push({ type: 'death', t: this.time, unit: v.id, side: v.side, x: v.x, y: v.y });
-      if (v.hero) {
-        v.reviveAt = this.time + COMMANDER.reviveMs;
-        this.events.push({ type: 'commander', t: this.time, unit: v.id, state: 'down', x: v.x, y: v.y });
-      }
     }
     return dmg;
   }
@@ -635,6 +2366,8 @@ export class DefenseSim {
   private finish(outcome: DefenseResult['outcome']): void {
     this.ended = true;
     this.spawnQueue = [];
+    this.scheduled = [];
+    this.clones.length = 0;
     this.result = {
       outcome,
       stage: this.stage,

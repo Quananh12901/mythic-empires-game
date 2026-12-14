@@ -33,10 +33,10 @@ export interface GameEvents {
   'ui:playEvolution': { id: string };
   /** Mở Đại sảnh tướng. */
   'ui:openHeroes': void;
-  /** Vào đấu trường PvE. */
-  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string } | void;
-  /** Chiến thắng một trận Viễn chinh hoặc Bảo vệ thành. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory'; roster?: string; stage?: number };
+  /** Vào đấu trường PvE (Vượt ải, Tháp thử thách, Lãnh thổ, hoặc Luyện tập). */
+  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string; campaign?: number } | void;
+  /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ hoặc Bảo vệ thành. */
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mở trình xem chuyển động Kael (chỉ ?dev). */

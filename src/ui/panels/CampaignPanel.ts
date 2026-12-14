@@ -1,17 +1,24 @@
 import { sfx } from '../../audio/Sfx';
-import { isBossFloor, towerEnemies, towerFloorLabel, towerLevel, towerReward, TOWER_MAX_FLOOR } from '../../config/tower';
+import { setFightSetting } from '../../battle/fightSettings';
+import {
+  ADVENTURE_CHAPTERS,
+  ADVENTURE_MAX_STAGE,
+  adventureRepeatReward,
+  adventureStagesOfChapter,
+  type AdventureStageDef,
+} from '../../config/campaign';
+import { defenseReward } from '../../config/defense';
+import { isBossFloor, TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerReward } from '../../config/tower';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import {
-  CAMPAIGN_CHAPTERS,
+  adventureBest,
+  adventureNextStage,
   claimDailyQuest,
   getDailyQuestStatuses,
-  isCampaignCleared,
-  stagesOfChapter,
   towerBest,
   towerNextFloor,
   unclaimedQuestCount,
-  type CampaignStageDef,
 } from '../../systems/DailyQuestManager';
 import { button, rewardRow } from '../common';
 import { h, icon } from '../dom';
@@ -19,95 +26,136 @@ import { openModal } from '../Modal';
 import { territoryView, type TerritoryViewHandle } from '../territory/TerritoryView';
 import { toast } from '../Toast';
 
-type CampaignTab = 'map' | 'train' | 'tower' | 'quests';
-let activeTab: CampaignTab = 'map';
+type CampaignTab = 'stages' | 'tower' | 'defense' | 'map' | 'quests';
+let activeTab: CampaignTab = 'stages';
 
-/** Bảng Viễn chinh: Lãnh thổ (bản đồ chiếm ô), Tháp thử thách, Luyện tập (6 trận cũ), Bảo vệ thành và Nhiệm vụ hằng ngày. */
-export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
-  if (initialTab === 'campaign') activeTab = 'map';
+/** Bảng Viễn chinh: Vượt ải (20 ải), Tháp thử thách (60 tầng), Bảo vệ thành (Quân đoàn), Bản đồ Lãnh thổ và Nhiệm vụ hằng ngày. */
+export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): void {
+  if (initialTab === 'campaign' || initialTab === 'train') activeTab = 'stages';
   else if (initialTab) activeTab = initialTab;
   else if (unclaimedQuestCount() > 0) activeTab = 'quests';
 
   const ctx = game();
   const root = h('div.campaign-modal');
   const offs: (() => void)[] = [];
+  let pickedTowerFloor: number | null = null;
+  let pickedDefenseStage: number | null = null;
 
-  const tabBtn = (id: CampaignTab, label: string, locked = false) =>
+  const tabBtn = (id: CampaignTab, label: string) =>
     h(
       'button.tab',
       {
         type: 'button',
         role: 'tab',
-        class: [activeTab === id ? 'active' : '', locked ? 'locked' : ''].join(' ').trim() || undefined,
+        class: activeTab === id ? 'active' : undefined,
         'aria-selected': String(activeTab === id),
-        title: locked ? 'Hạ boss Chương 1 để mở' : undefined,
         onclick: () => {
           activeTab = id;
           render();
         },
       },
-      locked ? icon('lock') : null,
       label,
     );
 
-  const stageCard = (st: CampaignStageDef) => {
-    const cleared = isCampaignCleared(st.roster);
+  const launchAutoArena = (opts: { campaign?: number; tower?: number; tile?: string }) => {
+    setFightSetting('autoSkill', true);
+    setFightSetting('autoAdvance', true);
+    bus.emit('ui:enterArena', { ...opts, trial: false });
+  };
+
+  const launchAutoDefense = (stage: number) => {
+    setFightSetting('autoSkill', true);
+    setFightSetting('autoSummon', true);
+    setFightSetting('autoAdvance', true);
+    bus.emit('ui:enterDefense', { stage });
+  };
+
+  const stageCard = (st: AdventureStageDef, best: number, next: number, heroLv: number) => {
+    const cleared = st.id <= best;
+    const unlocked = st.id <= next;
+    const rep = adventureRepeatReward(st.id);
+    const low = unlocked && heroLv < st.recommendedLevel;
     return h(
       'article.campaign-stage',
-      { 'data-tier': st.tierClass },
+      { 'data-tier': st.tierClass, class: unlocked ? undefined : 'locked' },
       h(
         'div.campaign-stage-head',
         {},
-        h('span.campaign-badge', { class: `tier-${st.tierClass}` }, `Ải ${st.stageNo} · ${st.tierLabel}`),
-        h('span.campaign-rec', {}, `Quy theo tướng của bạn, không thưởng`),
-        cleared ? h('span.campaign-cleared', {}, icon('check'), ' Đã nhận thưởng lần đầu (bản lưu cũ)') : null,
+        h('span.campaign-badge', { class: `tier-${st.tierClass}` }, `Ải ${st.id} · ${st.tierLabel}`),
+        h('span.campaign-rec', { class: low ? 'warn' : undefined }, `Đề xuất Cấp ${st.recommendedLevel}+`),
+        cleared
+          ? h('span.campaign-cleared', {}, icon('check'), ' Đã vượt')
+          : unlocked
+            ? h('span.campaign-open-tag', {}, 'Đang mở')
+            : h('span.muted', {}, icon('lock'), ` Vượt Ải ${st.id - 1} để mở`),
       ),
       h('h3.campaign-title', {}, st.title),
       h('p.campaign-lore', {}, st.lore),
       h(
         'div.campaign-foot',
         {},
-        h('span.muted', {}, 'Luyện tập trong Đấu trường'),
+        h(
+          'div.campaign-reward',
+          {},
+          h('span.muted', {}, cleared ? `Cày lại (+${rep.heroXp} XP tướng):` : 'Thưởng lần đầu:'),
+          rewardRow(cleared ? { gold: rep.gold } : st.reward.resources),
+        ),
         h(
           'div.campaign-actions',
           {},
-          button('Thử kỹ năng', {
-            variant: 'ghost',
-            title: 'Vào đấu trường chế độ dùng thử toàn bộ kỹ năng (không tốn tài nguyên)',
-            onClick: () => bus.emit('ui:enterArena', { roster: st.roster, trial: true }),
-          }),
-          button('Luyện tập', {
-            variant: st.tierClass === 'boss' ? 'red' : 'gold',
-            onClick: () => bus.emit('ui:enterArena', { roster: st.roster, trial: false }),
+          button(cleared ? 'Đánh lại' : `Vượt ải ${st.id}`, {
+            variant: !unlocked ? 'ghost' : st.tierClass === 'boss' ? 'red' : 'gold',
+            disabled: !unlocked,
+            onClick: () => {
+              setFightSetting('autoAdvance', false);
+              bus.emit('ui:enterArena', { campaign: st.id, trial: false });
+            },
           }),
         ),
       ),
     );
   };
 
-  const trainView = () => {
-    const defense = h(
-      'article.campaign-stage.campaign-defense-card',
-      {},
-      h('div.campaign-stage-head', {}, h('span.campaign-badge.tier-common', {}, 'Phòng thủ vương quốc')),
-      h('h3.campaign-title', {}, `Bảo vệ thành · Màn ${ctx.troops.maxPlayableStage}`),
-      h('p.campaign-lore', {}, 'Chặn 5 đợt quái bóng tối tiến vào cổng thành cùng tướng thống lĩnh và quân đoàn của bạn.'),
-      h(
-        'div.campaign-foot',
-        {},
-        h('span.muted', {}, ctx.troops.bestStage ? `Kỷ lục hiện tại: qua màn ${ctx.troops.bestStage}` : 'Chưa vượt màn nào'),
-        button(`Vào màn ${ctx.troops.maxPlayableStage}`, {
-          variant: 'blue',
-          onClick: () => bus.emit('ui:enterDefense', { stage: ctx.troops.maxPlayableStage }),
-        }),
-      ),
-    );
+  const stagesView = () => {
+    const best = adventureBest();
+    const next = adventureNextStage();
+    const done = best >= ADVENTURE_MAX_STAGE;
+    const heroLv = ctx.heroes.level(ctx.heroes.leader());
+
     return h(
       'div.campaign-list',
       {},
-      h('p.campaign-intro', {}, 'Sáu trận cũ của hai chương rừng và hang nham thạch là Luyện tập: chọn đối thủ tự do, quái quy theo sức tướng của bạn nên luôn vừa sức, không có thưởng mới.'),
-      ...CAMPAIGN_CHAPTERS.flatMap((ch) => [h('h4.campaign-chapter', {}, `Chương ${ch.no} · ${ch.title}`), ...stagesOfChapter(ch.no).map(stageCard)]),
-      defense,
+      h(
+        'div.tower-progress',
+        {},
+        h(
+          'div.tower-best',
+          {},
+          h('span.muted', {}, 'Tiến độ Chiến dịch Vượt ải'),
+          h('strong', {}, `${best}/${ADVENTURE_MAX_STAGE} ải`),
+        ),
+        h(
+          'div.campaign-actions',
+          {},
+          button('Phòng thử chiêu', {
+            variant: 'ghost',
+            title: 'Vào sân tập thử toàn bộ kỹ năng & gọi lính miễn phí',
+            onClick: () => {
+              setFightSetting('autoAdvance', false);
+              bus.emit('ui:enterArena', { roster: 'wolves', trial: true });
+            },
+          }),
+          button(done ? `Tự cày Ải ${ADVENTURE_MAX_STAGE}` : `⚡ Tự động vượt ải (từ Ải ${next})`, {
+            variant: 'gold',
+            title: 'Tự bật Tự chiêu + Tự qua ải liên tiếp cho đến khi gặp ải chưa đủ sức',
+            onClick: () => launchAutoArena({ campaign: next }),
+          }),
+        ),
+      ),
+      ...ADVENTURE_CHAPTERS.flatMap((ch) => [
+        h('div.campaign-chap-block', {}, h('h4.campaign-chapter', {}, `Chương ${ch.no} · ${ch.title}`), h('p.campaign-intro', {}, ch.intro)),
+        ...adventureStagesOfChapter(ch.no).map((st) => stageCard(st, best, next, heroLv)),
+      ]),
     );
   };
 
@@ -115,54 +163,198 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
     const best = towerBest();
     const next = towerNextFloor();
     const done = best >= TOWER_MAX_FLOOR;
-    const enemies = towerEnemies(next);
+    const targetFloor = Math.min(next, Math.max(1, pickedTowerFloor ?? next));
+    const enemies = towerEnemies(targetFloor);
     const names = [...new Set(enemies.map((e) => e.name))];
     const count = (n: string) => enemies.filter((e) => e.name === n).length;
-    const rw = towerReward(next);
-    // Ba tầng sắp tới: tầng boss đánh dấu riêng.
+    const rw = towerReward(targetFloor);
+    const alreadyCleared = targetFloor <= best;
     const upcoming = [next, next + 1, next + 2].filter((f) => f <= TOWER_MAX_FLOOR);
+    const heroLv = ctx.heroes.level(ctx.heroes.leader());
+
+    const floorPicker =
+      next > 1
+        ? h(
+            'label.stage-pick-row',
+            {},
+            h('span.muted', {}, 'Chọn tầng đánh:'),
+            (() => {
+              const sel = h(
+                'select',
+                { 'aria-label': 'Chọn tầng tháp' },
+                ...Array.from({ length: next }, (_, i) => {
+                  const f = i + 1;
+                  return h('option', { value: String(f), selected: f === targetFloor }, `${towerFloorLabel(f)}${f <= best ? ' (Đã qua)' : ' (Mới)'}`);
+                }),
+              ) as HTMLSelectElement;
+              sel.addEventListener('change', () => {
+                pickedTowerFloor = Number(sel.value);
+                render();
+              });
+              return sel;
+            })(),
+          )
+        : null;
+
     return h(
       'div.campaign-list',
       {},
       h(
         'p.campaign-intro',
         {},
-        'Mỗi tầng có cấp đề xuất riêng, quái cố định theo cấp đó: tướng cấp cao hơn thì thắng dễ hơn, thấp hơn thì rất khó. Tầng 5, 10, 15 và cứ thế tiếp là tầng boss. Mỗi tầng chỉ thưởng lần đầu qua. Thua thì đánh lại tầng đó.',
+        'Tháp thử thách gồm 60 tầng với cấp quái cố định tăng dần từ cấp 1 đến 100. Tầng 5, 10, 15... là tầng Đại Boss. Bật Tự động leo tháp để tướng tự tung kỹ năng và leo liên tục tới tầng cao nhất có thể!',
       ),
       h(
         'div.tower-progress',
         {},
-        h('div.tower-best', {}, h('span.muted', {}, 'Tầng cao nhất đã qua'), h('strong', {}, best ? String(best) : 'Chưa có')),
+        h('div.tower-best', {}, h('span.muted', {}, 'Tầng cao nhất đã qua'), h('strong', {}, best ? `${best}/${TOWER_MAX_FLOOR}` : 'Chưa có')),
         h(
           'div.tower-steps',
           { 'aria-label': 'Các tầng sắp tới' },
           ...upcoming.map((f) => h('span.tower-step', { class: [f === next ? 'current' : '', isBossFloor(f) ? 'boss' : ''].join(' ').trim() || undefined }, String(f))),
         ),
+        !done
+          ? button(`⚡ Tự động leo tháp (Tầng ${next})`, {
+              variant: 'gold',
+              title: 'Tự động bật Tự chiêu và leo liên tiếp từng tầng cho tới khi thua hoặc phá đảo 60 tầng',
+              onClick: () => launchAutoArena({ tower: next }),
+            })
+          : null,
       ),
+      floorPicker,
       done
-        ? h('article.campaign-stage', {}, h('h3.campaign-title', {}, `Đã chinh phục cả ${TOWER_MAX_FLOOR} tầng`), h('p.campaign-lore', {}, 'Bạn vẫn có thể đánh lại tầng cao nhất để luyện tay.'))
+        ? h('article.campaign-stage', {}, h('h3.campaign-title', {}, `Đã chinh phục trọn vẹn ${TOWER_MAX_FLOOR} tầng!`), h('p.campaign-lore', {}, 'Bạn có thể chọn bất kỳ tầng nào ở trên để đánh lại thử sức.'))
         : null,
       h(
         'article.campaign-stage',
-        { 'data-tier': isBossFloor(next) ? 'boss' : 'common' },
+        { 'data-tier': isBossFloor(targetFloor) ? 'boss' : 'common' },
         h(
           'div.campaign-stage-head',
           {},
-          h('span.campaign-badge', { class: isBossFloor(next) ? 'tier-boss' : 'tier-common' }, isBossFloor(next) ? 'Tầng boss' : 'Tầng thường'),
-          h('span.campaign-rec', {}, `Đề xuất Tướng cấp ${towerLevel(next)}+ (hiện cấp ${ctx.heroes.level(ctx.heroes.leader())})`),
+          h('span.campaign-badge', { class: isBossFloor(targetFloor) ? 'tier-boss' : 'tier-common' }, isBossFloor(targetFloor) ? 'Tầng boss' : 'Tầng thường'),
+          h('span.campaign-rec', {}, `Đề xuất Tướng cấp ${towerLevel(targetFloor)}+ (hiện cấp ${heroLv})`),
+          alreadyCleared ? h('span.campaign-cleared', {}, icon('check'), ' Đã nhận thưởng') : null,
         ),
-        h('h3.campaign-title', {}, towerFloorLabel(next)),
+        h('h3.campaign-title', {}, towerFloorLabel(targetFloor)),
         h('p.campaign-lore', {}, `Đối thủ: ${names.map((n) => (count(n) > 1 ? `${count(n)} ${n}` : n)).join(', ')}.`),
         h(
           'div.campaign-foot',
           {},
-          h('div.campaign-reward', {}, h('span.muted', {}, done ? 'Đã nhận hết thưởng' : 'Thưởng lần đầu:'), done ? null : rewardRow(rw.resources)),
+          h(
+            'div.campaign-reward',
+            {},
+            h('span.muted', {}, alreadyCleared ? 'Tầng này đã nhận thưởng lần đầu' : `Thưởng lần đầu (+${rw.heroXp} XP tướng):`),
+            alreadyCleared ? null : rewardRow(rw.resources),
+          ),
           h(
             'div.campaign-actions',
             {},
-            button(`Leo tầng ${next}`, {
-              variant: isBossFloor(next) ? 'red' : 'gold',
-              onClick: () => bus.emit('ui:enterArena', { tower: next, trial: false }),
+            button(`Vào tầng ${targetFloor}`, {
+              variant: isBossFloor(targetFloor) ? 'red' : 'blue',
+              onClick: () => {
+                setFightSetting('autoAdvance', false);
+                bus.emit('ui:enterArena', { tower: targetFloor, trial: false });
+              },
+            }),
+            !done
+              ? button(`⚡ Tự leo từ tầng ${targetFloor}`, {
+                  variant: 'gold',
+                  onClick: () => launchAutoArena({ tower: targetFloor }),
+                })
+              : null,
+          ),
+        ),
+      ),
+    );
+  };
+
+  const defenseView = () => {
+    const best = ctx.troops.bestStage;
+    const maxStage = ctx.troops.maxPlayableStage;
+    const targetStage = Math.min(maxStage, Math.max(1, pickedDefenseStage ?? maxStage));
+    const rw = defenseReward(targetStage);
+    const cleared = targetStage <= best;
+    const lead = ctx.heroes.leader();
+
+    return h(
+      'div.campaign-list',
+      {},
+      h(
+        'p.campaign-intro',
+        {},
+        'Chế độ Quân đoàn (Bảo vệ thành): Tướng thống lĩnh mang đầy đủ bộ kỹ năng & biến hình ra trận cùng 4 binh chủng quân đoàn để chặn 5 đợt quái bóng tối.',
+      ),
+      h(
+        'div.tower-progress',
+        {},
+        h('div.tower-best', {}, h('span.muted', {}, 'Kỷ lục Bảo vệ thành'), h('strong', {}, best ? `Đã qua màn ${best}` : 'Chưa qua màn nào')),
+        h(
+          'div.campaign-actions',
+          {},
+          button('Quản lý Quân đoàn', { variant: 'ghost', onClick: () => bus.emit('ui:openArmy') }),
+          button(`⚡ Tự động vượt màn ${maxStage}`, {
+            variant: 'gold',
+            title: 'Tự bật Tự chiêu + Tự gọi lính + Tự qua màn liên tiếp',
+            onClick: () => launchAutoDefense(maxStage),
+          }),
+        ),
+      ),
+      maxStage > 1
+        ? h(
+            'label.stage-pick-row',
+            {},
+            h('span.muted', {}, 'Chọn màn chơi:'),
+            (() => {
+              const sel = h(
+                'select',
+                { 'aria-label': 'Chọn màn bảo vệ thành' },
+                ...Array.from({ length: maxStage }, (_, idx) => {
+                  const s = idx + 1;
+                  return h('option', { value: String(s), selected: s === targetStage }, s <= best ? `Màn ${s} (Đã qua)` : `Màn ${s} (Mới)`);
+                }),
+              ) as HTMLSelectElement;
+              sel.addEventListener('change', () => {
+                pickedDefenseStage = Number(sel.value);
+                render();
+              });
+              return sel;
+            })(),
+          )
+        : null,
+      h(
+        'article.campaign-stage.campaign-defense-card',
+        {},
+        h(
+          'div.campaign-stage-head',
+          {},
+          h('span.campaign-badge.tier-elite', {}, 'Chiến dịch Quân đoàn'),
+          h('span.campaign-rec', {}, `Tướng thống lĩnh: Cấp ${ctx.heroes.level(lead)} · Thành chính: Cấp ${ctx.buildings.highestLevel('townhall')}`),
+          cleared ? h('span.campaign-cleared', {}, icon('check'), ' Đã qua') : null,
+        ),
+        h('h3.campaign-title', {}, `Bảo vệ thành · Màn ${targetStage}`),
+        h('p.campaign-lore', {}, '5 đợt quái Bóng lính, Bóng tốc và Bóng khổng lồ. Tướng thống lĩnh dùng kỹ năng phím Q/W/E (hoặc Tự chiêu), gọi quân phím 1–4 (hoặc Tự lính).'),
+        h(
+          'div.campaign-foot',
+          {},
+          h(
+            'div.campaign-reward',
+            {},
+            h('span.muted', {}, cleared ? 'Đã nhận thưởng lần đầu' : `Thưởng lần đầu (+${rw.xp} XP, +${rw.heroXp} XP tướng):`),
+            cleared ? null : rewardRow(rw.resources),
+          ),
+          h(
+            'div.campaign-actions',
+            {},
+            button(`Vào màn ${targetStage}`, {
+              variant: 'blue',
+              onClick: () => {
+                setFightSetting('autoAdvance', false);
+                bus.emit('ui:enterDefense', { stage: targetStage });
+              },
+            }),
+            button(`⚡ Tự vượt từ màn ${targetStage}`, {
+              variant: 'gold',
+              onClick: () => launchAutoDefense(targetStage),
             }),
           ),
         ),
@@ -212,19 +404,29 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
     const tabs = h(
       'nav.tabs.campaign-tabs',
       { role: 'tablist' },
+      tabBtn('stages', `Vượt ải (${adventureBest()}/${ADVENTURE_MAX_STAGE})`),
+      tabBtn('tower', `Tháp (${towerBest()}/${TOWER_MAX_FLOOR})`),
+      tabBtn('defense', `Quân đoàn (Màn ${ctx.troops.maxPlayableStage})`),
       tabBtn('map', ctx.territory.raid ? 'Lãnh thổ (!)' : 'Lãnh thổ'),
-      tabBtn('tower', 'Tháp thử thách'),
-      tabBtn('train', 'Luyện tập'),
       tabBtn('quests', readyQuests > 0 ? `Nhiệm vụ (${readyQuests})` : 'Nhiệm vụ'),
     );
     if (activeTab === 'map') mapHandle = territoryView();
-    const body = activeTab === 'map' ? mapHandle!.el : activeTab === 'train' ? trainView() : activeTab === 'tower' ? towerView() : questsView();
+    const body =
+      activeTab === 'map'
+        ? mapHandle!.el
+        : activeTab === 'stages'
+          ? stagesView()
+          : activeTab === 'tower'
+            ? towerView()
+            : activeTab === 'defense'
+              ? defenseView()
+              : questsView();
     root.replaceChildren(tabs, body);
   };
 
   openModal({
-    title: 'Viễn chinh & Nhiệm vụ',
-    subtitle: 'Chiếm lãnh thổ, Tháp thử thách, Luyện tập và nhiệm vụ hằng ngày',
+    title: 'Viễn chinh & Thử thách',
+    subtitle: 'Vượt ải, Tháp thử thách, Bảo vệ thành Quân đoàn, Lãnh thổ và Nhiệm vụ hằng ngày',
     className: 'modal-campaign',
     onClose: () => {
       mapHandle?.dispose();
@@ -233,5 +435,5 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign'): void {
     content: () => root,
   });
   render();
-  offs.push(bus.on('quest:changed', render), bus.on('learning:changed', render));
+  offs.push(bus.on('quest:changed', render), bus.on('learning:changed', render), bus.on('army:changed', render));
 }

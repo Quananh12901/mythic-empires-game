@@ -174,15 +174,21 @@ async function boot(): Promise<void> {
     phaserGame.scene.start(key, data);
   };
   bus.on('ui:enterArena', (opts) => {
-    const lead = ctx.heroes.leader();
+    const team = ctx.heroes.activeTeam();
+    const lead = team[0] ?? ctx.heroes.leader();
+    const allies = team
+      .filter((id) => id !== lead)
+      .map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
     const data: ArenaData = {
       level: ctx.heroes.level(lead) || 1,
       dev: DEV_MODE,
       heroId: lead,
+      allies,
       roster: opts?.roster,
       trial: opts?.trial,
       tower: opts?.tower,
       tile: opts?.tile,
+      campaign: opts?.campaign,
     };
     leaveTo('Arena', data);
   });

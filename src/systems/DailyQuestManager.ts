@@ -1,3 +1,10 @@
+import {
+  ADVENTURE_MAX_STAGE,
+  adventureRepeatReward,
+  adventureRewardId,
+  adventureStage,
+  highestAdventureStage,
+} from '../config/campaign';
 import type { ArenaRosterId } from '../config/forest';
 import { highestTowerFloor, towerReward, towerRewardId, TOWER_MAX_FLOOR } from '../config/tower';
 import { bus } from '../core/EventBus';
@@ -154,78 +161,45 @@ function todayKey(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function storageKey(): string {
-  const civ = game().data.civ ?? 'default';
-  return `mythic_daily_quests_v1_${civ}`;
-}
-
-function loadState(): DailyState {
+/** Đọc và chuẩn hoá tiến độ nhiệm vụ hằng ngày trực tiếp từ `SaveData` (đồng bộ qua SaveManager & Cloudflare D1). */
+function ensureDailyState(): DailyState {
+  const data = game().data;
   const today = todayKey();
-  try {
-    const raw = localStorage.getItem(storageKey());
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<DailyState>;
-      if (parsed.date === today) {
-        return {
-          date: today,
-          learn: Number(parsed.learn) || 0,
-          build: Number(parsed.build) || 0,
-          win: Number(parsed.win) || 0,
-        };
-      }
-    }
-  } catch {
-    // ignore storage errors
+  if (!data.dailyQuests || data.dailyQuests.date !== today) {
+    data.dailyQuests = { date: today, learn: 0, build: 0, win: 0 };
   }
-  return { date: today, learn: 0, build: 0, win: 0 };
-}
-
-function saveState(st: DailyState): void {
-  try {
-    localStorage.setItem(storageKey(), JSON.stringify(st));
-  } catch {
-    // ignore storage errors
-  }
+  return data.dailyQuests;
 }
 
 let initialized = false;
 let lastCorrectCount = 0;
 
 export function initDailyQuests(): void {
+  lastCorrectCount = game().data.learning.correct;
+  ensureDailyState();
   if (initialized) return;
   initialized = true;
-  lastCorrectCount = game().data.learning.correct;
 
   bus.on('learning:changed', () => {
     const cur = game().data.learning.correct;
     const diff = cur - lastCorrectCount;
     lastCorrectCount = cur;
     if (diff > 0) {
-      const st = loadState();
+      const st = ensureDailyState();
       st.learn += diff;
-      saveState(st);
       bus.emit('quest:changed');
     }
   });
 
-  bus.on('building:added', () => {
-    const st = loadState();
-    st.build += 1;
-    saveState(st);
-    bus.emit('quest:changed');
-  });
-
   bus.on('building:taskComplete', () => {
-    const st = loadState();
+    const st = ensureDailyState();
     st.build += 1;
-    saveState(st);
     bus.emit('quest:changed');
   });
 
   bus.on('battle:victory', () => {
-    const st = loadState();
+    const st = ensureDailyState();
     st.win += 1;
-    saveState(st);
     bus.emit('quest:changed');
   });
 }
@@ -243,6 +217,44 @@ export function campaignRewardId(roster: Exclude<ArenaRosterId, 'training'>): st
 /** Phần thưởng lần đầu của 6 trận cũ nhận từ bản lưu trước đó (nay các trận này là Luyện tập, không còn thưởng mới). */
 export function isCampaignCleared(roster: Exclude<ArenaRosterId, 'training'>): boolean {
   return game().rewards.hasClaimed(campaignRewardId(roster));
+}
+
+/** Ải cao nhất của chế độ Vượt ải đã chinh phục. */
+export function adventureBest(): number {
+  const rewards = game().rewards;
+  return highestAdventureStage((id) => rewards.hasClaimed(id));
+}
+
+/** Ải đang mở kế tiếp để vượt (1..ADVENTURE_MAX_STAGE). */
+export function adventureNextStage(): number {
+  return Math.min(ADVENTURE_MAX_STAGE, adventureBest() + 1);
+}
+
+/**
+ * Thưởng vượt ải:
+ * - Lần đầu vượt ải đang mở: nhận thưởng lớn qua RewardService (`firstClear: true`).
+ * - Đánh lại ải đã qua: nhận thưởng cày lại nhẹ (vàng + XP tướng, `firstClear: false`).
+ */
+export function grantAdventureStage(stageId: number): { firstClear: boolean; repeatReward: { gold: number; heroXp: number } | null } {
+  const id = Math.floor(stageId);
+  if (id < 1 || id > adventureNextStage()) return { firstClear: false, repeatReward: null };
+  const ctx = game();
+  const st = adventureStage(id);
+  const res = ctx.rewards.grant({
+    id: adventureRewardId(id),
+    source: 'campaign',
+    resources: st.reward.resources,
+    xp: st.reward.xp,
+    heroXp: st.reward.heroXp,
+  });
+  if (res.granted) {
+    bus.emit('quest:changed');
+    return { firstClear: true, repeatReward: null };
+  }
+  const rep = adventureRepeatReward(id);
+  ctx.resources.add({ gold: rep.gold });
+  ctx.heroes.addXp(rep.heroXp);
+  return { firstClear: false, repeatReward: rep };
 }
 
 /** Tầng cao nhất của Tháp thử thách đã qua. */
@@ -279,7 +291,7 @@ export interface DailyQuestStatus {
 }
 
 export function getDailyQuestStatuses(): DailyQuestStatus[] {
-  const st = loadState();
+  const st = ensureDailyState();
   const ctx = game();
   return DAILY_QUESTS.map((def) => {
     const raw = def.id === 'learn_5' ? st.learn : def.id === 'build_1' ? st.build : st.win;

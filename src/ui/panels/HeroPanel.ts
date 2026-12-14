@@ -14,6 +14,7 @@ import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
+import { ASSIST_SKILL_INFO, computeTeamSynergy } from '../../config/teamSynergy';
 import { formatNumber } from '../../utils/format';
 import { buildingThumb, button, costRow } from '../common';
 import { h, icon } from '../dom';
@@ -139,7 +140,9 @@ export function openHeroes(focus?: HeroId): void {
       if (check.awakening)
         up.append(h('p.hall-note', {}, `Cần Đại sảnh anh hùng bậc ${check.hallTierNeed}. Đang có bậc ${ctx.heroes.hallTier()}.`));
       if (!check.ok && check.reason) up.append(h('div.warn', {}, check.reason));
-      up.append(
+      const upBtns = h(
+        'div.hall-up-btns',
+        {},
         button(h('span', {}, icon('arrowUp'), check.awakening ? ' Thức tỉnh' : ' Nâng cấp'), {
           variant: 'gold',
           cls: check.awakening ? 'btn-evolve' : undefined,
@@ -149,7 +152,28 @@ export function openHeroes(focus?: HeroId): void {
             if (!ctx.heroes.levelUp(selected)) toast(ctx.heroes.check(selected).reason ?? 'Chưa nâng cấp được', 'error');
           },
         }),
+        button('+5 cấp', {
+          variant: 'blue',
+          disabled: !check.ok,
+          title: 'Nâng liên tiếp tối đa 5 cấp theo XP và tài nguyên hiện có',
+          onClick: () => {
+            const gained = ctx.heroes.levelUpMany(selected, 5);
+            if (gained > 0) toast(`${def.name} đã tăng +${gained} cấp (lên cấp ${ctx.heroes.level(selected)})`, 'success');
+            else toast(ctx.heroes.check(selected).reason ?? 'Chưa nâng cấp được', 'error');
+          },
+        }),
+        button('Tối đa', {
+          variant: 'ghost',
+          disabled: !check.ok,
+          title: 'Nâng tối đa số cấp có thể với lượng XP và tài nguyên đang có',
+          onClick: () => {
+            const gained = ctx.heroes.levelUpMany(selected, 100);
+            if (gained > 0) toast(`${def.name} đã tăng +${gained} cấp (lên cấp ${ctx.heroes.level(selected)})`, 'success');
+            else toast(ctx.heroes.check(selected).reason ?? 'Chưa nâng cấp được', 'error');
+          },
+        }),
       );
+      up.append(upBtns);
     }
 
     // Kỹ năng
@@ -277,7 +301,38 @@ export function openHeroes(focus?: HeroId): void {
           );
         }),
       ),
-      h('p.hall-note', {}, 'Mỗi tướng chỉ đứng một ô. Đưa vào ô mới thì tướng rời ô cũ. Tướng trong đội nhận XP học tập.'),
+      h('p.hall-note', {}, 'Ô 1 là Chủ tướng điều khiển chính. Các tướng ở ô 2–5 sẽ trực tiếp xuất chiến làm Phó tướng trợ chiến trong cả Đấu trường lẫn Quân đoàn, đồng thời nhận chung XP học tập!'),
+      (() => {
+        const activeMembers = ctx.heroes.activeTeam().map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
+        const syn = computeTeamSynergy(activeMembers);
+        if (!syn.subHeroes.length) {
+          return h('div.team-synergy.empty', {}, 'Xếp thêm tướng vào ô 2–5 để kích hoạt Phó tướng xuất chiến cùng Chủ tướng và nhận Hào quang Cộng hưởng Đội hình.');
+        }
+        return h(
+          'div.team-synergy',
+          {},
+          h(
+            'div.team-syn-head',
+            {},
+            h('strong', {}, `Trợ chiến đội hình (${syn.subHeroes.length} Phó tướng xuất chiến)`),
+            h('span.team-syn-stats', {}, `+${syn.atkBonusPct}% Công · +${syn.hpBonusPct}% Máu · +${syn.defBonusPct}% Thủ · +${syn.startEnergyBonus} NL đầu trận`),
+          ),
+          syn.sameCivResonance
+            ? h('div.team-syn-tag', {}, `★ Cộng hưởng Đồng Tộc (${CIVS[syn.sameCivResonance].name}): +10% Công & +10% Máu`)
+            : null,
+          syn.multiCivAlliance
+            ? h('div.team-syn-tag', {}, '★ Liên Minh Đa Tộc (3+ nền văn minh): +12% Công & +12 NL đầu trận')
+            : null,
+          ...syn.subHeroes.map((m) =>
+            h(
+              'div.team-syn-sub',
+              {},
+              h('strong', {}, `${HEROES[m.heroId].name} (Cấp ${m.level}): `),
+              h('span', {}, `${ASSIST_SKILL_INFO[m.heroId].name} — ${ASSIST_SKILL_INFO[m.heroId].desc}`),
+            ),
+          ),
+        );
+      })(),
     );
 
     // Hành động

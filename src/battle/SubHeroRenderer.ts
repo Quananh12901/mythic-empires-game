@@ -1,0 +1,239 @@
+import Phaser from 'phaser';
+import { sfx } from '../audio/Sfx';
+import { CHUCUOI_TUNING } from '../config/chucuoi';
+import { DIEPHAM_TUNING } from '../config/diepham';
+import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
+import { LUBU_TUNING } from '../config/lubu';
+import { ASSIST_SKILL_INFO, type TeamMemberSpec } from '../config/teamSynergy';
+import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
+import { WUKONG_TUNING } from '../config/wukong';
+import { actionPose } from '../heroes/actions';
+import { restPose } from '../heroes/combo';
+import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
+import { allWukongFrames, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
+import { formatNumber } from '../utils/format';
+import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
+import type { FightFx } from './FightFx';
+import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim } from './HeroSheetRig';
+import { KaelRig } from './KaelRig';
+import { WukongRig } from './WukongRig';
+
+/** Tải trước bộ khung hình & VFX cho các Phó tướng xuất chiến. */
+export function preloadSubHeroes(scene: Phaser.Scene, allies: readonly TeamMemberSpec[]): void {
+  if (!allies.length) return;
+  for (const m of allies) {
+    const tier = heroTierOf(m.level, HEROES[m.heroId]);
+    if (m.heroId === 'kael') {
+      const form = formKey(tier);
+      preloadKaelFrames(scene, allFrames().filter((f) => f.startsWith(`${form}_`)));
+    } else if (m.heroId === 'wukong') {
+      preloadWukongFrames(scene, allWukongFrames(), [tier]);
+    } else if (isSheetHero(m.heroId)) {
+      preloadSheetHero(scene, m.heroId, [...new Set([tier, 3])], true);
+    }
+  }
+}
+
+interface SubRigEntry {
+  heroId: HeroId;
+  kael?: KaelRig;
+  wk?: WukongRig;
+  sh?: HeroSheetRig;
+  state: string;
+  since: number;
+}
+
+/**
+ * Bộ dựng hình và hiệu ứng dùng chung cho các Phó tướng (ô 2–5 đội hình)
+ * trong cả Đấu trường (ArenaScene) lẫn Quân đoàn (DefenseScene).
+ */
+export class SubHeroRenderer {
+  private rigs = new Map<number, SubRigEntry>();
+
+  constructor(
+    private scene: Phaser.Scene,
+    private fx: FightFx,
+    private mode: 'arena' | 'defense',
+  ) {}
+
+  reset(): void {
+    for (const r of this.rigs.values()) {
+      r.kael?.destroy();
+      r.wk?.destroy();
+      r.sh?.destroy();
+    }
+    this.rigs.clear();
+  }
+
+  destroy(): void {
+    this.reset();
+  }
+
+  update(units: readonly AllyHeroUnit[], events: readonly AllyVisualEvent[], bars: Phaser.GameObjects.Graphics | null, t: number, showBars = true): void {
+    for (const ev of events) this.playEvent(ev);
+
+    const seen = new Set<number>();
+    const kaelBase = this.mode === 'arena' ? 0.56 : 0.52;
+    const wkScale = WUKONG_TUNING.scale.arena * (this.mode === 'arena' ? 0.94 : 0.88);
+
+    for (const u of units) {
+      seen.add(u.id);
+      let entry = this.rigs.get(u.id);
+      if (!entry) {
+        entry = {
+          heroId: u.heroId,
+          kael: u.heroId === 'kael' ? new KaelRig(this.scene, kaelBase) : undefined,
+          wk: u.heroId === 'wukong' ? new WukongRig(this.scene) : undefined,
+          sh: isSheetHero(u.heroId) ? new HeroSheetRig(this.scene, u.heroId) : undefined,
+          state: 'idle',
+          since: 0,
+        };
+        this.rigs.set(u.id, entry);
+      }
+
+      const fade = u.alive ? 1 : Math.max(0, 1 - (t - u.deadAt) / 650);
+      const acting = u.alive && u.actionKind !== null && t >= u.actionStart && t < u.actionEnd;
+      const hurtAge = t - u.hurtAt;
+      const tier = heroTierOf(u.level, HEROES[u.heroId]);
+      let top = 100;
+
+      if (entry.kael) {
+        const hand = u.swings % 2 ? 'L' : 'R';
+        const kind = acting && u.actionKind === 'assist' ? 'ultimate' : 'basic';
+        const pose = acting ? actionPose(kind, t - u.actionStart, hand) : restPose();
+        entry.kael.update({
+          depthY: u.y,
+          form: formKey(tier),
+          pose,
+          x: u.x,
+          y: u.y,
+          facing: u.facing,
+          scale: 1,
+          time: t,
+          moving: u.moving && !acting,
+          hurt: hurtAge < 120 ? 0.4 * (1 - hurtAge / 120) : 0,
+          alpha: fade,
+        });
+        entry.kael.setVisible(fade > 0.01);
+        top = entry.kael.height(1);
+      } else if (entry.wk) {
+        const st: WukongState = acting ? (u.actionKind === 'assist' ? 'spin' : 'staff') : u.moving ? 'run' : 'idle';
+        const ref = acting ? u.actionStart : t;
+        if (entry.state !== st || (acting && entry.since !== ref)) {
+          entry.state = st;
+          entry.since = ref;
+        }
+        entry.wk.update({
+          frame: wukongFrameFor(st, t - entry.since),
+          tier,
+          x: u.x,
+          y: u.y,
+          facing: u.facing,
+          scale: wkScale,
+          alpha: fade,
+          hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
+          time: t,
+          depthY: u.y,
+        });
+        entry.wk.setVisible(fade > 0.01);
+        top = entry.wk.height(wkScale);
+      } else if (entry.sh) {
+        const anim: SheetHeroAnim = acting ? (u.actionKind === 'assist' ? 'skill2' : 'basic') : u.moving ? 'run' : 'idle';
+        const ref = acting ? u.actionStart : t;
+        if (entry.state !== anim || (acting && entry.since !== ref)) {
+          entry.state = anim;
+          entry.since = ref;
+        }
+        const scaleCfg = this.mode === 'arena' ? 'arena' : 'defense';
+        const sc =
+          (u.heroId === 'lubu'
+            ? LUBU_TUNING.scale[scaleCfg]
+            : u.heroId === 'diepham'
+              ? DIEPHAM_TUNING.scale[scaleCfg]
+              : u.heroId === 'vanlong'
+                ? VANLONG_TUNING.scale[scaleCfg] * vanlongGrow(tier)
+                : CHUCUOI_TUNING.scale[scaleCfg]) * 0.94;
+        entry.sh.update({
+          tier,
+          anim,
+          elapsedMs: t - entry.since,
+          durationMs: Math.max(300, u.actionEnd - u.actionStart),
+          x: u.x,
+          y: u.y,
+          facing: u.facing,
+          scale: sc,
+          alpha: fade,
+          hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
+          comboStep: u.swings % 3,
+          time: t,
+          depthY: u.y,
+        });
+        entry.sh.setVisible(fade > 0.01);
+        top = entry.sh.height(sc);
+      }
+
+      if (bars && showBars && u.alive) {
+        const bw = 54;
+        const bx = u.x - bw / 2;
+        const by = u.y - top - 14;
+        bars.fillStyle(0x0b0806, 0.78).fillRoundedRect(bx - 1.5, by - 1.5, bw + 3, 7, 2);
+        bars.fillStyle(0x52e5c9, 1).fillRoundedRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 4, 1.5);
+      }
+    }
+
+    for (const [id, r] of this.rigs) {
+      if (!seen.has(id)) {
+        r.kael?.destroy();
+        r.wk?.destroy();
+        r.sh?.destroy();
+        this.rigs.delete(id);
+      }
+    }
+  }
+
+  private playEvent(ev: AllyVisualEvent): void {
+    if (ev.type === 'heal') {
+      this.fx.groundRing(ev.x, ev.y + 2, 1.0, 0x4fd1c5, 0, 0.8);
+      this.fx.number(ev.x, ev.y - 115, `+${formatNumber(ev.amount)}`, 'heal');
+      return;
+    }
+    if (ev.type === 'hit') {
+      this.fx.number(ev.x, ev.y - 88, formatNumber(ev.damage), ev.isAssist ? 'big' : 'normal', ev.isAssist ? '#7ff5e6' : undefined);
+      this.fx.spark(ev.x, ev.y - 52, ev.fromX <= ev.x ? 'L' : 'R', ev.isAssist ? 1.15 : 0.75, ev.fromX <= ev.x ? 1 : -1);
+      if (ev.heroId === 'vanlong' && !ev.isAssist) {
+        this.fx.groundRing(ev.x, ev.y + 2, 0.65, 0x3fd0c9, 0, 0.55);
+      }
+      return;
+    }
+
+    // Tuyệt kỹ trợ chiến
+    this.fx.number(ev.x, ev.y - 125, ASSIST_SKILL_INFO[ev.heroId].name, 'shield');
+    if (ev.heroId === 'vanlong') {
+      sfx.boom();
+      for (const p of ev.targets) {
+        this.fx.sheetBurst(HERO_VFX_KEYS.vanlongLightning, 16, 32, p.x, p.y + 6, 210, { ground: true });
+      }
+    } else if (ev.heroId === 'lubu') {
+      sfx.whoosh();
+      this.fx.travelingSheetWave(HERO_VFX_KEYS.lubuCrescent, 15, 22, ev.x + ev.facing * 48, ev.y - 68, ev.x + ev.facing * 380, 220, ev.facing, {
+        blend: Phaser.BlendModes.SCREEN,
+      });
+    } else if (ev.heroId === 'chucuoi') {
+      sfx.whoosh();
+      this.fx.travelingSheetWave(HERO_VFX_KEYS.chucuoiCrescent, 15, 22, ev.x + ev.facing * 46, ev.y - 66, ev.x + ev.facing * 370, 225, ev.facing, {
+        blend: Phaser.BlendModes.SCREEN,
+      });
+    } else if (ev.heroId === 'diepham') {
+      sfx.boom();
+      const cx = ev.x + ev.facing * 175;
+      this.fx.sheetBurst(HERO_VFX_KEYS.diephamWheel, 16, 22, cx, ev.y - 38, 250, { blend: Phaser.BlendModes.SCREEN });
+      this.fx.groundRing(cx, ev.y + 2, 1.8, 0xffc23a, 0, 0.85);
+    } else if (ev.heroId === 'wukong') {
+      sfx.whoosh();
+      this.fx.whirl(ev.x, ev.y + 2, 1.25);
+    } else {
+      sfx.ultimate();
+      this.fx.fistWave(ev.x, ev.y - 64, ev.facing, 420, ev.y, 0.95);
+    }
+  }
+}

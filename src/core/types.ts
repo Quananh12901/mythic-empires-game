@@ -139,6 +139,14 @@ export interface TerritorySave {
   lastLoss: { tileId: string; at: number } | null;
 }
 
+/** Tiến độ nhiệm vụ hằng ngày trong bản lưu để đồng bộ đám mây giữa các thiết bị. */
+export interface DailyQuestsSave {
+  date: string;
+  learn: number;
+  build: number;
+  win: number;
+}
+
 export interface SaveData {
   version: 2;
   createdAt: number;
@@ -154,6 +162,8 @@ export interface SaveData {
   army: ArmySave;
   /** Viễn chinh lãnh thổ. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
   territory: TerritorySave;
+  /** Tiến độ nhiệm vụ hằng ngày (đồng bộ qua D1). */
+  dailyQuests?: DailyQuestsSave;
   /**
    * Nền văn minh tài khoản đã chọn, cố định từ lúc chọn. Chỉ có tướng và lính của phe này.
    * null: chưa chọn (bản lưu cũ, chế độ nhà phát triển); khi đó có đủ tướng của mọi phe.

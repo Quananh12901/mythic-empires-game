@@ -112,7 +112,7 @@ export function castleStats(castleLevel: number): { hp: number; def: number; arr
 }
 
 /** Phần thưởng lần đầu qua màn (đi qua RewardService với mã riêng). */
-export function defenseReward(stage: number): { resources: Resources; xp: number } {
+export function defenseReward(stage: number): { resources: Resources; xp: number; heroXp: number } {
   const s = Math.max(1, Math.floor(stage));
-  return { resources: { gold: 300 * s, wood: 150 * s, stone: 120 * s, knowledge: 3 + s }, xp: 25 * s };
+  return { resources: { gold: 300 * s, wood: 150 * s, stone: 120 * s, knowledge: 3 + s }, xp: 25 * s, heroXp: 35 * s };
 }

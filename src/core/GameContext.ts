@@ -51,7 +51,7 @@ export class GameContext {
     this.buildings = new BuildingManager(this.data, this.resources);
     this.player = new PlayerManager(this.data);
     this.heroes = new HeroManager(this.data, this.resources, this.buildings);
-    this.troops = new TroopManager(this.data, this.resources);
+    this.troops = new TroopManager(this.data, this.resources, this.buildings);
     this.rewards = new RewardService(this.data, this.resources, this.player, this.heroes);
     this.territory = new TerritoryManager(this.data, this.resources, this.rewards);
     const curricula = Object.fromEntries(
@@ -103,6 +103,7 @@ export class GameContext {
     bus.on('hero:changed', persist);
     bus.on('army:changed', persist);
     bus.on('territory:changed', persist);
+    bus.on('quest:changed', persist);
 
     // Hoàn tất các việc đã xong khi trang đóng.
     this.buildings.tick();

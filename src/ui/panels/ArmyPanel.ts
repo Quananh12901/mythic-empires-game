@@ -1,3 +1,4 @@
+import { setFightSetting } from '../../battle/fightSettings';
 import { civTroops, TROOP_MAX_LEVEL, type TroopDef } from '../../config/army';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
 import { HEROES } from '../../config/heroes';
@@ -65,6 +66,20 @@ export function openArmy(): void {
         else toast(ctx.troops.check(def.kind).reason ?? 'Chưa nâng được', 'error');
       },
     });
+    const up5 =
+      !check.maxed && lv + 1 < TROOP_MAX_LEVEL
+        ? button('+5 cấp', {
+            variant: 'ghost',
+            disabled: !check.ok,
+            title: 'Nâng nhanh tối đa 5 cấp liên tiếp theo tài nguyên hiện có',
+            onClick: () => {
+              let count = 0;
+              for (let i = 0; i < 5 && ctx.troops.upgrade(def.kind); i++) count++;
+              if (count > 0) toast(`${def.name} tăng +${count} cấp (lên cấp ${ctx.troops.level(def.kind)})`, 'success');
+              else toast(ctx.troops.check(def.kind).reason ?? 'Chưa nâng được', 'error');
+            },
+          })
+        : null;
     return h(
       'article.troop-card',
       { 'data-kind': String(def.kind) },
@@ -85,32 +100,72 @@ export function openArmy(): void {
       check.cost
         ? h('div.troop-row', {}, h('span.troop-label', {}, 'Nâng cấp'), costRow(check.cost, ctx.resources.all, true))
         : null,
-      up,
+      h('div.troop-up-row', {}, up, up5),
     );
   };
 
+  let pickedStage: number | null = null;
   const render = () => {
     const best = ctx.troops.bestStage;
+    const maxStage = ctx.troops.maxPlayableStage;
+    const targetStage = Math.min(maxStage, Math.max(1, pickedStage ?? maxStage));
+    const stageSelect =
+      maxStage > 1
+        ? (() => {
+            const sel = h(
+              'select.army-stage-sel',
+              { 'aria-label': 'Chọn màn bảo vệ thành' },
+              ...Array.from({ length: maxStage }, (_, idx) => {
+                const s = idx + 1;
+                return h('option', { value: String(s), selected: s === targetStage }, s <= best ? `Màn ${s} (Đã qua)` : `Màn ${s} (Mới)`);
+              }),
+            ) as HTMLSelectElement;
+            sel.addEventListener('change', () => {
+              pickedStage = Number(sel.value);
+              render();
+            });
+            return sel;
+          })()
+        : null;
     const defense = h(
       'section.army-defense',
       {},
       h(
         'div',
         {},
-        h('h3', {}, 'Bảo vệ thành'),
+        h('h3', {}, 'Bảo vệ thành (Chế độ Quân đoàn)'),
         h(
           'p',
           {},
           best
-            ? `Đã qua màn ${best}. Quái kéo tới theo 5 đợt, gọi lính từ cổng thành để chặn chúng.`
-            : 'Quái kéo tới theo 5 đợt, gọi lính từ cổng thành để chặn chúng. Mỗi lính tốn tài nguyên.',
+            ? `Đã qua màn ${best}. Tướng thống lĩnh mang đủ bộ kỹ năng (phím Q/W/E hoặc Tự chiêu) sát cánh cùng quân đoàn chặn 5 đợt quái.`
+            : 'Tướng thống lĩnh mang đủ bộ kỹ năng sát cánh cùng quân đoàn chặn 5 đợt quái từ cổng thành.',
         ),
       ),
-      button(`Vào màn ${ctx.troops.maxPlayableStage}`, {
-        variant: 'blue',
-        cls: 'army-defense-go',
-        onClick: () => bus.emit('ui:enterDefense', { stage: ctx.troops.maxPlayableStage }),
-      }),
+      h(
+        'div.campaign-actions',
+        {},
+        stageSelect,
+        button(`Vào màn ${targetStage}`, {
+          variant: 'blue',
+          cls: 'army-defense-go',
+          onClick: () => {
+            setFightSetting('autoAdvance', false);
+            bus.emit('ui:enterDefense', { stage: targetStage });
+          },
+        }),
+        button(`⚡ Tự vượt màn ${targetStage}`, {
+          variant: 'gold',
+          cls: 'army-defense-go',
+          title: 'Tự bật Tự chiêu + Tự gọi lính + Tự qua màn liên tiếp',
+          onClick: () => {
+            setFightSetting('autoSkill', true);
+            setFightSetting('autoSummon', true);
+            setFightSetting('autoAdvance', true);
+            bus.emit('ui:enterDefense', { stage: targetStage });
+          },
+        }),
+      ),
     );
     // Tài khoản đã chọn nền văn minh thì chỉ thấy lính của phe mình.
     const groups = civGroups().filter((g) => !ctx.data.civ || g.civ === ctx.data.civ).map((g) =>

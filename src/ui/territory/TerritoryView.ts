@@ -1,3 +1,4 @@
+import { setFightSetting } from '../../battle/fightSettings';
 import { CIVS } from '../../config/civilizations';
 import { RESOURCE_INFO } from '../../config/resources';
 import {
@@ -81,10 +82,13 @@ export function territoryView(): TerritoryViewHandle {
     return h('span.terr-rec', { class: mine < lv ? 'warn' : undefined }, `Cấp đề xuất ${lv}${mine < lv ? ` (tướng cấp ${mine})` : ''}`);
   };
 
-  // ---------- Tóm tắt, thu hoạch, phản công ----------
+  // ---------- Tóm tắt, thu hoạch, tự động chinh phạt, phản công ----------
   const summary = () => {
     const pend = terr.pendingTotals();
     const hasPend = Object.keys(pend).length > 0;
+    const easiestAttackable = Object.values(map.tiles)
+      .filter((t) => terr.canAttack(t.id).ok)
+      .sort((a, b) => a.level - b.level)[0];
     return h(
       'div.terr-summary',
       {},
@@ -109,6 +113,17 @@ export function territoryView(): TerritoryViewHandle {
             }
           },
         }),
+        easiestAttackable
+          ? button(`⚡ Tự chinh phạt (${easiestAttackable.name})`, {
+              variant: 'gold',
+              title: 'Tự động bật Tự chiêu và đánh liên tiếp các ô kề có cấp đề xuất thấp nhất đang mở',
+              onClick: () => {
+                setFightSetting('autoSkill', true);
+                setFightSetting('autoAdvance', true);
+                bus.emit('ui:enterArena', { tile: easiestAttackable.id });
+              },
+            })
+          : null,
       ),
     );
   };

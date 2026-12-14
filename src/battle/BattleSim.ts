@@ -3,6 +3,7 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
+import { ASSIST_SKILL_INFO, computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { VANLONG_TUNING } from '../config/vanlong';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { BASIC_DURATION, COMBO, type Hand, type HitKind } from '../heroes/combo';
@@ -286,6 +287,40 @@ export type TroopVisualEvent =
   | { type: 'block'; t: number; troopId: number; kind: number; x: number; y: number; blocked: number; died: boolean }
   | { type: 'dissolve'; t: number; troopId: number; kind: number; x: number; y: number; facing: 1 | -1 };
 
+/** Phó tướng (ô 2–5 đội hình) trực tiếp xuất chiến cùng Chủ tướng trong Đấu trường. */
+export interface AllyHeroUnit {
+  id: number;
+  heroId: HeroId;
+  level: number;
+  x: number;
+  y: number;
+  facing: 1 | -1;
+  hp: number;
+  maxHp: number;
+  atk: number;
+  def: number;
+  range: number;
+  moveSpeed: number;
+  attackInterval: number;
+  alive: boolean;
+  moving: boolean;
+  actionKind: 'basic' | 'assist' | null;
+  actionStart: number;
+  actionEnd: number;
+  impact: number;
+  nextAttack: number;
+  nextAssist: number;
+  targetId: number;
+  hurtAt: number;
+  deadAt: number;
+  swings: number;
+}
+
+export type AllyVisualEvent =
+  | { type: 'assist'; t: number; allyId: number; heroId: HeroId; x: number; y: number; toX: number; toY: number; facing: 1 | -1; targets: { x: number; y: number }[] }
+  | { type: 'hit'; t: number; allyId: number; heroId: HeroId; fromX: number; fromY: number; x: number; y: number; damage: number; isAssist?: boolean }
+  | { type: 'heal'; t: number; x: number; y: number; amount: number };
+
 export interface EnemySpec {
   name: string;
   look: string;
@@ -321,6 +356,10 @@ export interface BattleConfig {
   enemyTroops?: { kind: number; level: number; x: number; y: number }[];
   /** Tướng của phe địch (Viễn chinh lãnh thổ): dùng đủ kỹ năng, AI tự tung chiêu. */
   enemyHero?: { heroId: HeroId; level: number; x: number; y: number; hpMult?: number; atkMult?: number };
+  /** Tự động tung kỹ năng chủ động và biến hình cho tướng người chơi. */
+  autoSkill?: boolean;
+  /** Các Phó tướng (ô 2–5 trong đội hình) xuất chiến trợ chiến và kích hoạt cộng hưởng đội hình. */
+  allies?: readonly TeamMemberSpec[];
 }
 
 type PendingSkills = { ultimate: boolean; transform: boolean; skill1: boolean; skill2: boolean; skill3: boolean };
@@ -389,8 +428,12 @@ export const TAUNT_RADIUS = 230;
 
 export class BattleSim {
   time = 0;
-  speed: 1 | 2 = 1;
+  speed: 1 | 2 | 3 = 1;
+  autoSkill = false;
   readonly units: Unit[] = [];
+  readonly allyHeroes: AllyHeroUnit[] = [];
+  readonly synergy: TeamSynergySummary;
+  private allyQueue: AllyVisualEvent[] = [];
   /** Tướng người chơi. */
   readonly player: HeroCtx;
   /** Tướng địch (nếu có). */
@@ -513,7 +556,10 @@ export class BattleSim {
   constructor(readonly cfg: BattleConfig) {
     this.rand = mulberry32(cfg.seed ?? 7);
     this.timeLimit = cfg.timeLimit ?? 90_000;
+    this.autoSkill = !!cfg.autoSkill;
     const s = heroStats(cfg.heroId, cfg.level);
+    const syn = computeTeamSynergy([{ heroId: cfg.heroId, level: cfg.level }, ...(cfg.allies ?? [])]);
+    this.synergy = syn;
     const drop = clampDrop(cfg.drop);
     const playerHero = this.addUnit({
       team: 'hero',
@@ -521,9 +567,9 @@ export class BattleSim {
       look: cfg.heroId,
       x: drop.x,
       y: drop.y,
-      hp: s.hp,
-      atk: s.atk,
-      def: s.def,
+      hp: Math.round(s.hp * (1 + syn.hpBonusPct / 100)),
+      atk: Math.round(s.atk * (1 + syn.atkBonusPct / 100)),
+      def: Math.round(s.def * (1 + syn.defBonusPct / 100)),
       range: s.range,
       moveSpeed: s.moveSpeed,
       attackInterval: s.attackInterval,
@@ -539,7 +585,8 @@ export class BattleSim {
       moonDomainUntil: 0,
     };
     this.cur = this.player;
-    this.hero.energy = Math.min(SKILL_TUNING.energy.max, cfg.startEnergy ?? 0);
+    this.hero.energy = Math.min(SKILL_TUNING.energy.max, (cfg.startEnergy ?? 0) + syn.startEnergyBonus);
+    this.spawnAllyHeroes(drop, cfg.allies ?? []);
     this.hero.cooldowns.combo = SKILL_TUNING.bachliet.firstAt;
     this.hero.cooldowns.spin = WUKONG_TUNING.bienhoa.firstAt;
     // Đòn của đối thủ quy về cùng tỉ lệ máu dù tướng cấp nào (bù phòng thủ tăng theo cấp).
@@ -626,14 +673,19 @@ export class BattleSim {
     return () => this.listeners.delete(fn);
   }
 
-  setSpeed(speed: 1 | 2): void {
-    this.speed = speed;
+  setSpeed(speed: 1 | 2 | 3): void {
+    this.speed = speed === 3 ? 3 : speed === 2 ? 2 : 1;
+  }
+
+  setAutoSkill(on: boolean): void {
+    this.autoSkill = on;
   }
 
   /** Gọi mỗi khung hình với thời gian thực đã trôi (ms). */
   advance(realMs: number): void {
     if (this.ended) return;
-    this.acc += Math.min(Math.max(0, realMs), MAX_FRAME_MS) * (this.speed === 2 ? 2 : X1_TEMPO);
+    const tempo = this.speed === 3 ? 3 : this.speed === 2 ? 2 : X1_TEMPO;
+    this.acc += Math.min(Math.max(0, realMs), MAX_FRAME_MS) * tempo;
     while (this.acc >= STEP_MS && !this.ended) {
       this.acc -= STEP_MS;
       this.stepTo(this.time + STEP_MS);
@@ -1031,6 +1083,233 @@ export class BattleSim {
   private troopQueue: TroopVisualEvent[] = [];
   summonAt = 0;
 
+  /** Lấy và xoá hàng đợi sự kiện hiển thị của Phó tướng trợ chiến. */
+  consumeAllyEvents(): AllyVisualEvent[] {
+    if (!this.allyQueue.length) return [];
+    const out = this.allyQueue;
+    this.allyQueue = [];
+    return out;
+  }
+
+  private spawnAllyHeroes(drop: { x: number; y: number }, list: readonly TeamMemberSpec[]): void {
+    const offsets = [
+      { dx: -48, dy: -46 },
+      { dx: -48, dy: 48 },
+      { dx: -86, dy: -24 },
+      { dx: -86, dy: 28 },
+    ];
+    list.slice(0, 4).forEach((m, idx) => {
+      const st = heroStats(m.heroId, m.level);
+      const off = offsets[idx] ?? { dx: -54, dy: 0 };
+      const hp = Math.round(st.hp * 0.72 * (1 + this.synergy.hpBonusPct / 100));
+      this.allyHeroes.push({
+        id: 1000 + idx,
+        heroId: m.heroId,
+        level: Math.max(1, Math.floor(m.level)),
+        x: Math.max(46, Math.min(ARENA.dropMaxX, drop.x + off.dx)),
+        y: Math.max(ARENA.floorTop + 12, Math.min(ARENA.floorBottom - 12, drop.y + off.dy)),
+        facing: 1,
+        hp,
+        maxHp: hp,
+        atk: Math.round(st.atk * 0.56 * (1 + this.synergy.atkBonusPct / 100)),
+        def: Math.round(st.def * (1 + this.synergy.defBonusPct / 100)),
+        range: st.range,
+        moveSpeed: st.moveSpeed,
+        attackInterval: st.attackInterval,
+        alive: true,
+        moving: false,
+        actionKind: null,
+        actionStart: -1e9,
+        actionEnd: 0,
+        impact: 0,
+        nextAttack: 300 + idx * 140,
+        nextAssist: 2000 + idx * 950,
+        targetId: -1,
+        hurtAt: -1e9,
+        deadAt: 0,
+        swings: 0,
+      });
+    });
+  }
+
+  private hurtAllyHero(a: AllyHeroUnit, incoming: number): number {
+    if (!a.alive || incoming <= 0) return 0;
+    const dmg = Math.min(a.hp, Math.max(1, Math.round((incoming * 100) / (100 + a.def))));
+    a.hp -= dmg;
+    a.hurtAt = this.time;
+    if (a.hp <= 0) {
+      a.alive = false;
+      a.deadAt = this.time;
+      a.impact = 0;
+      a.actionKind = null;
+    }
+    return incoming;
+  }
+
+  private marchAllyHeroes(dt: number): void {
+    if (!this.allyHeroes.length || this.ended) return;
+    const foes = this.enemies().filter((e) => e.alive);
+    if (!foes.length) {
+      for (const a of this.allyHeroes) a.moving = false;
+      return;
+    }
+    const h = this.player.hero;
+    const moonBuff = this.isMoonDomainActive();
+
+    for (let idx = 0; idx < this.allyHeroes.length; idx++) {
+      const a = this.allyHeroes[idx];
+      if (!a.alive) continue;
+      if (moonBuff && a.hp < a.maxHp && this.time % 1000 < dt) {
+        a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.05)));
+      }
+      a.moving = false;
+
+      if (a.impact && this.time >= a.impact) {
+        a.impact = 0;
+        const curFoes = this.enemies().filter((e) => e.alive);
+        if (a.actionKind === 'assist') {
+          this.resolveAllyAssist(a, curFoes);
+        } else {
+          const victim = this.unit(a.targetId) ?? curFoes[0];
+          if (victim?.alive) {
+            const dmg = Math.min(victim.hp, Math.max(1, Math.round((a.atk * 100) / (100 + victim.def))));
+            victim.hp -= dmg;
+            h.dealt += dmg;
+            victim.hurtAt = this.time;
+            this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: victim.x, y: victim.y, damage: dmg });
+            if (victim.hp <= 0) this.kill(victim);
+          }
+        }
+      }
+
+      if (this.time < a.actionEnd) continue;
+      a.actionKind = null;
+
+      const liveFoes = this.enemies().filter((e) => e.alive);
+      if (!liveFoes.length) continue;
+      const target = liveFoes.sort((p, q) => Math.hypot(p.x - a.x, (p.y - a.y) * 1.4) - Math.hypot(q.x - a.x, (q.y - a.y) * 1.4))[0];
+      const dist = Math.hypot(target.x - a.x, (target.y - a.y) * 1.4);
+      if (Math.abs(target.x - a.x) > 3) a.facing = target.x >= a.x ? 1 : -1;
+
+      // Tuyệt kỹ trợ chiến mỗi 6,5 giây
+      const assistRange = a.heroId === 'vanlong' ? 480 : 340;
+      if (this.time >= a.nextAssist && dist <= assistRange) {
+        a.targetId = target.id;
+        a.actionKind = 'assist';
+        a.actionStart = this.time;
+        a.impact = this.time + 320;
+        a.actionEnd = this.time + 760;
+        a.nextAssist = this.time + ASSIST_SKILL_INFO[a.heroId].cooldownMs;
+        continue;
+      }
+
+      if (dist <= a.range + 16) {
+        if (this.time >= a.nextAttack) {
+          const cdMult = moonBuff ? 1 / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus) : 1;
+          a.targetId = target.id;
+          a.actionKind = 'basic';
+          a.actionStart = this.time;
+          a.impact = this.time + 260;
+          a.actionEnd = this.time + 520;
+          a.nextAttack = this.time + Math.round(a.attackInterval * cdMult);
+          a.swings++;
+        }
+      } else {
+        const side = a.x <= target.x ? -1 : 1;
+        const goalX = target.x + side * Math.max(54, a.range - 12);
+        const goalY = Math.max(ARENA.floorTop + 10, Math.min(ARENA.floorBottom - 10, target.y + ((idx % 2 === 0 ? -1 : 1) * (22 + idx * 8))));
+        const dx = goalX - a.x;
+        const dy = goalY - a.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 8) {
+          const step = (a.moveSpeed * dt) / 1000;
+          const r = Math.min(1, step / d);
+          a.x = Math.max(30, Math.min(ARENA.width - 30, a.x + dx * r));
+          a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + dy * r));
+          a.moving = true;
+        }
+      }
+    }
+  }
+
+  private resolveAllyAssist(a: AllyHeroUnit, foes: Unit[]): void {
+    if (!foes.length) return;
+    const h = this.player.hero;
+    const primary = this.unit(a.targetId) && this.unit(a.targetId)!.alive ? this.unit(a.targetId)! : foes[0];
+    a.facing = primary.x >= a.x ? 1 : -1;
+    const hitTargets: { x: number; y: number }[] = [];
+
+    const hitFoe = (e: Unit, mult: number) => {
+      if (!e.alive) return;
+      const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * mult * 100) / (100 + e.def))));
+      e.hp -= dmg;
+      h.dealt += dmg;
+      e.hurtAt = this.time;
+      hitTargets.push({ x: e.x, y: e.y });
+      this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist: true });
+      if (e.hp <= 0) this.kill(e);
+    };
+
+    if (a.heroId === 'vanlong') {
+      const chain = [...foes].sort((p, q) => Math.hypot(p.x - primary.x, p.y - primary.y) - Math.hypot(q.x - primary.x, q.y - primary.y)).slice(0, 3);
+      for (const e of chain) {
+        e.wetUntil = Math.max(e.wetUntil, this.time + VANLONG_TUNING.thanlongchiuy.wetMs);
+        hitFoe(e, 1.85);
+      }
+    } else if (a.heroId === 'lubu') {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 410 && Math.abs(e.y - a.y) <= 105) {
+          e.burnUntil = Math.max(e.burnUntil, this.time + 3000);
+          hitFoe(e, 2.0);
+        }
+      }
+    } else if (a.heroId === 'chucuoi') {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 390 && Math.abs(e.y - a.y) <= 115) {
+          e.slowedUntil = Math.max(e.slowedUntil, this.time + 3000);
+          hitFoe(e, 1.75);
+        }
+      }
+      if (h.alive && h.hp < h.maxHp) {
+        const gain = Math.min(h.maxHp - h.hp, Math.max(1, Math.round(h.maxHp * 0.06)));
+        h.hp += gain;
+        this.allyQueue.push({ type: 'heal', t: this.time, x: h.x, y: h.y, amount: gain });
+      }
+    } else if (a.heroId === 'diepham') {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 340 && Math.abs(e.y - a.y) <= 100) {
+          e.stunnedUntil = Math.max(e.stunnedUntil, this.time + 1000);
+          hitFoe(e, 1.95);
+        }
+      }
+    } else if (a.heroId === 'wukong') {
+      for (const e of foes) {
+        if (Math.hypot(e.x - a.x, (e.y - a.y) * 1.3) <= 190) hitFoe(e, 1.95);
+      }
+    } else {
+      for (const e of foes) {
+        const fwd = (e.x - a.x) * a.facing;
+        if (fwd >= -25 && fwd <= 460 && Math.abs(e.y - a.y) <= 95) hitFoe(e, 2.05);
+      }
+    }
+
+    this.allyQueue.push({
+      type: 'assist',
+      t: this.time,
+      allyId: a.id,
+      heroId: a.heroId,
+      x: a.x,
+      y: a.y,
+      toX: primary.x,
+      toY: primary.y,
+      facing: a.facing,
+      targets: hitTargets.length ? hitTargets : [{ x: primary.x, y: primary.y }],
+    });
+  }
+
   /** Lấy và xoá hàng đợi sự kiện hiển thị của quân đoàn (không ảnh hưởng nhật ký tất định của tướng). */
   consumeTroopEvents(): TroopVisualEvent[] {
     if (!this.troopQueue.length) return [];
@@ -1277,9 +1556,13 @@ export class BattleSim {
 
   private tick(dt: number): void {
     const frozen = this.time < this.cinematicUntil;
-    // Dừng hình của Long Thần Nhất Quyền: lính hai phe cũng đứng yên.
-    if (!frozen) this.march(dt);
+    // Dừng hình của Long Thần Nhất Quyền: lính hai phe và Phó tướng cũng đứng yên.
+    if (!frozen) {
+      this.march(dt);
+      this.marchAllyHeroes(dt);
+    }
     if (this.ended) return;
+    if (this.autoSkill && (!frozen || this.cinematicBy === this.hero.id)) this.playerAutoThink();
     this.heroTick(dt);
     if (this.foe && !this.ended) {
       const foe = this.foe;
@@ -1394,6 +1677,46 @@ export class BattleSim {
     // Kael: hóa rồng khi máu xuống thấp, tuyệt kỹ khi đủ năng lượng.
     if (!h.dragon && h.hp / h.maxHp < FOE_DRAGON_HP && this.canTransform().ok) this.requestTransform();
     else if (near && this.canUltimate().ok) this.requestUltimate();
+  }
+
+  /**
+   * AI tự động tung chiêu cho tướng người chơi khi bật "Tự chiêu":
+   * không gọi `rand`, tối ưu theo tầm đánh từng tướng và giữ nguyên trạng thái hóa rồng / Thánh Thể.
+   */
+  private playerAutoThink(): void {
+    const h = this.hero;
+    if (!h.alive || h.action) return;
+    const target = this.nearest(h);
+    if (!target) return;
+    const d = this.dist(h, target);
+    if (this.isTriSkillHero) {
+      if (this.heroId === 'diepham') {
+        if (!this.isSaint(h) && h.energy >= 35 && this.canSkill3().ok) this.requestSkill3();
+        else if (d <= 360 && this.canSkill2().ok) this.requestSkill2();
+        else if (d <= 320 && this.canSkill1().ok) this.requestSkill1();
+        return;
+      }
+      if (this.heroId === 'vanlong') {
+        if (this.canSkill3().ok) this.requestSkill3();
+        else if (d <= VANLONG_TUNING.longchau.range && (this.pearlStacks() >= 2 || d <= 320) && this.canSkill2().ok) this.requestSkill2();
+        else if (d <= VANLONG_TUNING.thuylongquyen.reach + 130 && this.canSkill1().ok) this.requestSkill1();
+        return;
+      }
+      if ((this.heroId === 'chucuoi' || d <= 350) && this.canSkill3().ok) this.requestSkill3();
+      else if (d <= 380 && this.canSkill2().ok) this.requestSkill2();
+      else if (d <= 290 && this.canSkill1().ok) this.requestSkill1();
+      return;
+    }
+    if (this.isWukong) {
+      if (this.canTransform().ok) this.requestTransform();
+      else if ((!this.can(h.level, 'dainao') || h.energy < 78) && !this.units.some((o) => o.alive && o.ownerId === h.id) && this.canUltimate().ok) {
+        this.requestUltimate();
+      }
+      return;
+    }
+    // Kael: bật Long Hóa ngay khi mở khoá (không tự tắt), tung tuyệt kỹ khi địch trong tầm.
+    if (!h.dragon && this.canTransform().ok) this.requestTransform();
+    else if (d <= 480 && this.canUltimate().ok) this.requestUltimate();
   }
 
   private setMoving(u: Unit, moving: boolean): void {
@@ -2982,6 +3305,12 @@ export class BattleSim {
       if (guard) {
         // Lính đỡ một phần đòn đánh tướng; phần đỡ được giảm theo phòng thủ riêng của lính.
         raw -= this.hurtTroop(guard, Math.floor(raw * troopDef(guard.kind).guardShare));
+      } else if (tc === this.player) {
+        const allyGuard = this.allyHeroes.find((a) => a.alive);
+        if (allyGuard && raw > 4) {
+          const share = Math.floor(raw * 0.22);
+          raw -= this.hurtAllyHero(allyGuard, share);
+        }
       }
     }
     let crit = false;

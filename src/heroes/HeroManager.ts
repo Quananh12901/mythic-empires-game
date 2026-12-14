@@ -145,6 +145,16 @@ export class HeroManager {
     return true;
   }
 
+  /** Nâng liên tiếp tối đa `maxSteps` cấp (kể cả qua mốc thức tỉnh nếu đủ điều kiện). Trả về số cấp đã tăng. */
+  levelUpMany(id: HeroId, maxSteps: number): number {
+    const limit = Math.max(1, Math.floor(maxSteps));
+    let gained = 0;
+    while (gained < limit && this.levelUp(id)) {
+      gained++;
+    }
+    return gained;
+  }
+
   /** Chỉ dùng trong chế độ nhà phát triển (bản lưu riêng). */
   devSetLevel(id: HeroId, level: number): void {
     const p = this.data.heroes.roster[id];

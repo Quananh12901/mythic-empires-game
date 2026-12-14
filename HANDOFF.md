@@ -1,3 +1,5 @@
+> Nhật ký cũ (05–10/12/2026), số liệu ở đây đã lỗi thời. Trạng thái hiện tại xem `CLAUDE.md`.
+
 # Mythic-Empires · Quân đoàn (Ngộ Không & Kael)
 
 ## 1. Lệnh chạy & kiểm tra

@@ -4,6 +4,7 @@ import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { ASSIST_SKILL_INFO, computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
+import { triSkillHero } from '../config/triSkillHeroes';
 import { VANLONG_TUNING } from '../config/vanlong';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { BASIC_DURATION, COMBO, type Hand, type HitKind } from '../heroes/combo';
@@ -777,11 +778,13 @@ export class BattleSim {
    * Trả về null với Kael và Ngộ Không (hai tướng này có bộ chiêu riêng).
    */
   private triKit(): TriSkillKit | null {
+    const def = triSkillHero(this.heroId);
+    if (!def) return null;
     switch (this.heroId) {
       case 'lubu':
         return {
-          ids: ['xichtho', 'bavuong', 'mathan'],
-          skill3Cost: LUBU_TUNING.mathan.cost,
+          ids: def.ids,
+          skill3Cost: def.skill3Cost,
           basic: (h, t) => this.startLubuBasic(h, t),
           skill1: () => this.startLubuSkill1(),
           skill2: () => this.startLubuSkill2(),
@@ -789,8 +792,8 @@ export class BattleSim {
         };
       case 'vanlong':
         return {
-          ids: ['thuylongquyen', 'longchau', 'cuuthienloivu'],
-          skill3Cost: VANLONG_TUNING.cuuthienloivu.cost,
+          ids: def.ids,
+          skill3Cost: def.skill3Cost,
           basic: (h, t) => this.startVanlongBasic(h, t),
           skill1: () => this.startVanlongSkill1(),
           skill2: () => this.startVanlongSkill2(),
@@ -798,20 +801,19 @@ export class BattleSim {
         };
       case 'chucuoi':
         return {
-          ids: ['nguyetanh', 'tramcanhda', 'caydalentrang'],
-          skill3Cost: CHUCUOI_TUNING.caydalentrang.cost,
+          ids: def.ids,
+          skill3Cost: def.skill3Cost,
           basic: (h, t) => this.startChucuoiBasic(h, t),
           skill1: () => this.startChucuoiSkill1(),
           skill2: () => this.startChucuoiSkill2(),
           skill3: () => this.startChucuoiSkill3(),
         };
       case 'diepham': {
-        // Dạng Thánh Thể dùng chung mốc mở khoá của chiêu 3 (đã biến hình được thì dùng được cả bộ chiêu Thánh Thể).
         // Diệp Phàm không trừ năng lượng một lần mà tốn dần mỗi giây khi biến hình.
         const saint = this.isSaint();
         return {
-          ids: saint ? ['hienhoa', 'hienhoa', 'hienhoa'] : ['hanhtubi', 'lucdao', 'hienhoa'],
-          skill3Cost: 0,
+          ids: saint && def.saintIds ? def.saintIds : def.ids,
+          skill3Cost: def.skill3Cost,
           basic: (h, t) => this.startDiephamBasic(h, t),
           skill1: () => (saint ? this.startDiephamStomp() : this.startDiephamSkill1()),
           skill2: () => (saint ? this.startDiephamFists() : this.startDiephamSkill2()),

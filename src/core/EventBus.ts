@@ -51,7 +51,7 @@ export interface GameEvents {
   'ui:openArmy': void;
   /** Vào màn Bảo vệ thành, Tử thủ vô tận (`mode: 'endless'`) hoặc Công thành chiến (`mode: 'siege'`). */
   /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). */
-  'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId; laneTile?: string };
+  'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId };
   /** Rời đấu trường về làng. */
   'ui:leaveArena': void;
 

@@ -444,6 +444,13 @@ Vào từ tab **Công thành** trong bảng Viễn chinh. Hàng nút trên cùng
 - **Hắc Ám**: 15 Pháo Đài Hắc Ám, quân thủ thành là quái rừng (Bóng tộc, Hỏa Tích Xà, Người Đá), boss Cổ Thụ Ma Thần và Viêm Ma Vương.
 - **Các nền văn minh khác** (trừ nền của người chơi): mỗi nền 5 pháo đài. Quân thủ thành là lính của phe đó, vẽ bằng tấm lính sẵn có, thanh máu đỏ. Khi thành địch còn 65% máu, tướng của phe ra trấn cổng (Ngộ Không, Kael, Lữ Bố, Chú Cuội, Diệp Phàm); còn 30% thì đội cấm vệ xông ra. Thành địch là Nhà chính bậc V của phe đó. Pháo đài k có độ khó bằng Pháo Đài Hắc Ám số 3, 6, 9, 12, 15. Thưởng lần đầu đi qua RewardService với mã `siege:<civ>:<k>`, tiến độ lưu ở `army.civSiege`.
 
+Trận không giới hạn thời gian: thắng khi phá được thành địch, thua khi Thành chính của ta sập. Vàng đào trong trận (giống trận đường thẳng trong `src/config/lane.ts`):
+
+- Phe ta có mỏ vàng gần cổng. Thợ mỏ (100 vàng, tối đa 6) đi đào rồi mang vàng về; mỗi giây còn tự có thêm 2 vàng. Gọi lính tốn vàng trong trận (`laneTroopCost`), không trừ kho. Thành địch vẫn tự xuất quân thủ thành theo đợt.
+- Ba lệnh chung: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C, mặc định). Phím M thuê thợ mỏ. Ba Quân lệnh R/T/Y giữ nguyên.
+- Dẫn tướng: giữ A/D/W/S hoặc mũi tên (hay bàn phím ảo ở góc trái). Nút "Tướng theo quân" bật thì tướng tự áp sát Trụ Hộ Thành như cũ; tắt thì tướng đứng ở chỗ bạn dẫn tới.
+- Kiểm thử ở `tests/siegeGold.test.ts`.
+
 Số liệu ở `src/config/defense.ts` (phần Công Thành Chiến) và `src/config/siegeCivs.ts`, kiểm thử ở `tests/siege_and_endless.test.ts` và `tests/siege_civs.test.ts`. Tranh Trụ Hộ Thành và Xe Công Thành vẽ bằng Gemini (`assets-src/siege/`), cắt bằng `npm run siege`. Thử nhanh ở `?dev`: `__bus.emit('ui:enterDefense', { stage: 1, mode: 'siege', foeCiv: 'tamquoc' })`.
 
 ### Lính trong đấu trường
@@ -569,17 +576,6 @@ Tab "Lãnh thổ" trong bảng Viễn chinh vẽ bản đồ bằng SVG (`src/ui
   - Tướng địch cùng cấp với ô. Máu và sức đánh nhân `ARMY_POWER` (0,62 ở cấp 0, giảm 0,0024 mỗi cấp). Lính địch cấp bằng cấp ô chia 6.
 - Tướng địch dùng đủ kỹ năng đã mở theo cấp. `BattleSim` giữ trạng thái riêng của mỗi tướng trong một `HeroCtx`, nên mã kỹ năng chạy chung cho cả hai bên. AI ở `foeThink` bấm cùng các nút như người chơi.
 - `ArenaScene` vẽ tướng địch bằng chính các hàm vẽ tướng của người chơi, đổi trạng thái qua `withFoeView`. Lính địch dùng thêm một `ArmyRenderer`, thanh máu màu đỏ.
-
-### Đánh chiếm: công thành đường thẳng
-
-Nút **Đánh chiếm** và **Tự chinh phạt** trên bản đồ lãnh thổ mở trận công thành trong `DefenseScene` (truyền `siegeTile`), không còn dùng đấu trường 90 giây. Luật nằm trong `DefenseSim` (cấu hình `siege`) và `src/config/siege.ts`:
-
-- Không giới hạn thời gian. Bên nào phá được nhà chính bên kia thì thắng.
-- Mỗi bên có mỏ vàng gần cổng. Thợ mỏ (100 vàng, tối đa 6) đi đào rồi mang vàng về; mỗi giây còn tự có thêm 2 vàng. Vàng trong trận dùng để mua lính (giá quy từ giá gọi lính, không trừ kho).
-- Ba lệnh chung cho quân: Phòng thủ (phím Z), Giữ vị trí (X), Tấn công (C). Phím M thuê thợ mỏ.
-- Tướng thống lĩnh: giữ A/D hoặc mũi tên (hay bàn phím ảo ở góc trái) để dẫn tướng, thả ra là đứng lại. Nút "Tướng theo quân" cho tướng tự đi cùng quân.
-- Phe địch do AI điều khiển (`siegeFoeAi`): mua thợ mỏ, mua quân theo `siegeFoeOfTile` và tự ra lệnh. Cấp ô quyết định cấp lính địch, máu nhà chính địch và tốc độ kiếm vàng.
-- Tranh ở `assets-src/siege/` (vẽ bằng Gemini), cắt bằng `python3 tools/extract_siege.py` ra `public/assets/siege/` và `src/config/siegeArt.json`.
 
 ### Dẫn tướng ở Vượt ải và Tháp
 

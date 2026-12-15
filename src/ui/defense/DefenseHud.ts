@@ -257,7 +257,7 @@ export class DefenseHud {
 
     const deployIntro =
       mode === 'siege'
-        ? `${this.foeCiv ? `${civFrontTitle(this.foeCiv)} · ` : ''}${this.fortress(stage).name} (đề xuất cấp ${this.fortress(stage).recommendedLevel}+). ${this.fortress(stage).lore} Phá Trụ Hộ Thành giữa sân để gỡ khiên giảm 65% sát thương của thành địch, rồi đánh sập cổng. Quân lệnh: Xe Công Thành (R), Mưa Hỏa Tiễn (T), Trống Trận (Y).`
+        ? `${this.foeCiv ? `${civFrontTitle(this.foeCiv)} · ` : ''}${this.fortress(stage).name} (đề xuất cấp ${this.fortress(stage).recommendedLevel}+). ${this.fortress(stage).lore} Phá Trụ Hộ Thành giữa sân để gỡ khiên giảm 65% sát thương của thành địch, rồi đánh sập cổng. Trận không giới hạn thời gian: thợ mỏ đào vàng để mua lính, ra lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) và tự dẫn tướng. Quân lệnh: Xe Công Thành (R), Mưa Hỏa Tiễn (T), Trống Trận (Y).`
         : mode === 'endless'
           ? `Huyết Chiến Tử Thủ (Vô Tận) · Kỷ lục hiện tại: ${bestRecord} đợt. Quái khởi đầu ngay từ ngưỡng Endgame, kèm Đột biến mỗi đợt và Đại Ma Thần công thành mỗi 5 đợt! Dùng Gia Cố Thành (R), Mưa Hỏa Tiễn (T) và Trống Trận (Y) để trụ vững lâu nhất.`
           : `${hold ? `Địch đang tấn công ${hold.tileName}. Chặn đủ ${this.waves} đợt để giữ ô; thua hoặc rút lui là mất ô. ` : ''}Màn ${stage}. Quái kéo tới theo ${this.waves} đợt từ bên phải. Gọi lính phím 1–4, kỹ năng tướng phím Q/W/E, Quân lệnh phím R/T/Y.`;
@@ -440,7 +440,7 @@ export class DefenseHud {
     if (this.mode === 'siege') {
       const ec = sim.enemyCastle;
       const b = sim.bastion;
-      this.els.wave.querySelector('.t')!.textContent = `Công thành · Hạn ${fmtTime(sim.siegeTimeLeftMs())}`;
+      this.els.wave.querySelector('.t')!.textContent = `Công thành · ${fmtTime(sim.time)}`;
       this.els.wave.querySelector('.e')!.textContent = `Địch trên sân: ${sim.enemies().length} · Xe công thành: ${sim.rams().length}`;
       if (ec && this.els.enemyHp) {
         (this.els.enemyHp.firstChild as HTMLElement).style.width = `${Math.max(0, (ec.hp / ec.maxHp) * 100)}%`;
@@ -655,10 +655,8 @@ export class DefenseHud {
       note = win
         ? `Đại quân của bạn đã san phẳng Trụ Hộ Thành và đạp đổ ${fName}!`
         : r.outcome === 'aborted'
-          ? 'Đã thu quân về thành. Tài nguyên gọi lính trong trận không hoàn lại.'
-          : r.castleHp <= 0
-            ? `Quân phản kích của ${fName} đã phá vỡ Thành Chính của bạn. Hãy gọi Xe Công Thành kèm lính đỡ đòn và canh Mưa Hỏa Tiễn!`
-            : `Hết thời gian công thành mà ${fName} vẫn còn đứng vững. Hãy gọi Xe Công Thành (phím R) và Trống Trận (phím Y) để đục thành nhanh hơn!`;
+          ? 'Đã thu quân về thành.'
+          : `Quân phản kích của ${fName} đã phá vỡ Thành Chính của bạn. Hãy thuê thêm thợ mỏ, giữ lính ở Phòng thủ tới khi đủ quân rồi mới Tấn công!`;
     } else if (this.mode === 'endless') {
       title = r.outcome === 'aborted' ? 'Kết thúc Tử Thủ' : `Tử Thủ Anh Dũng · ${r.wavesCleared} Đợt!`;
       note =

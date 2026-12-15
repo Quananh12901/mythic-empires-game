@@ -45,7 +45,7 @@ import { LUBU_TUNING } from '../config/lubu';
 import type { TeamMemberSpec } from '../config/teamSynergy';
 import { MINER_KIND, LANE, LANE_FIELD, laneSide, laneTroopCost, type LaneFoe } from '../config/lane';
 import LANE_ART from '../config/laneArt.json';
-import { factionName, raidStage, RAID_WAVES, laneFoeOfTile, type TileDef } from '../config/territory';
+import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { VANLONG_TUNING } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
 import { bus } from '../core/EventBus';
@@ -77,8 +77,6 @@ export interface DefenseData {
   mode?: DefenseMode;
   /** Công thành vào nền văn minh này (stage là pháo đài 1..5 của mặt trận đó). Bỏ trống là Pháo Đài Hắc Ám. */
   foeCiv?: CivId;
-  /** Công thành: mã ô đất đang đánh chiếm (thay cho trận đấu trường cũ). */
-  laneTile?: string;
 }
 
 const ENEMY_BASE = 0.55;
@@ -242,10 +240,12 @@ export class DefenseScene extends Phaser.Scene {
   private dragFrom: { x: number; camX: number } | null = null;
   private manualCamUntil = 0;
   private offBus: (() => void)[] = [];
-  /** Công thành: ô đang đánh chiếm và phe địch. */
-  private laneTile: TileDef | null = null;
+  /** Trận đường thẳng hai nhà chính (chưa có lối vào; giữ cho mô phỏng và bài kiểm tra). */
   private laneFoe: LaneFoe | null = null;
-  private laneResolved = false;
+  /** Trận có vàng đào trong trận, thợ mỏ, lệnh chung và dẫn tướng: trận đường thẳng và Công Thành Chiến. */
+  private get goldWar(): boolean {
+    return !!this.laneFoe || this.mode === 'siege';
+  }
   private lanePanel: LanePanel | null = null;
   private foeAdapter = new ArmyAdapter('enemy');
   private foeCastleImg: Phaser.GameObjects.Image | null = null;
@@ -257,10 +257,7 @@ export class DefenseScene extends Phaser.Scene {
 
   init(data: DefenseData): void {
     const t = game().troops;
-    const laneTile = data?.laneTile ? game().territory.tile(data.laneTile) : undefined;
-    this.laneTile = laneTile && game().territory.canAttack(laneTile.id).ok ? laneTile : null;
-    this.laneFoe = this.laneTile ? laneFoeOfTile(this.laneTile) : null;
-    this.laneResolved = false;
+    this.laneFoe = null;
     const tile = data?.tile ? game().territory.tile(data.tile) : undefined;
     const raided = !this.laneFoe && !!tile && game().territory.isRaided(tile.id);
     this.tile = raided ? tile! : null;
@@ -286,6 +283,12 @@ export class DefenseScene extends Phaser.Scene {
     preloadArmyAssets(this);
     if (!this.textures.exists(DEFENSE_BG)) this.load.image(DEFENSE_BG, 'assets/backgrounds/bg_defense.webp');
     if (!this.textures.exists(CASTLE_GATE)) this.load.image(CASTLE_GATE, 'assets/backgrounds/castle_gate.webp');
+    if (this.goldWar) {
+      if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
+      if (!this.textures.exists(LANE_MINER)) {
+        this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
+      }
+    }
     if (this.mode === 'siege') {
       if (!this.textures.exists(SIEGE_BASTION)) this.load.image(SIEGE_BASTION, 'assets/siege/bastion.webp');
       if (!this.textures.exists(SIEGE_RAM)) this.load.image(SIEGE_RAM, 'assets/siege/ram.webp');
@@ -294,10 +297,6 @@ export class DefenseScene extends Phaser.Scene {
       if (!this.textures.exists(LANE_BG)) this.load.image(LANE_BG, 'assets/lane/bg_lane.webp');
       if (!this.textures.exists(LANE_CASTLE_ALLY)) this.load.image(LANE_CASTLE_ALLY, 'assets/lane/castle_ally.webp');
       if (!this.textures.exists(LANE_CASTLE_FOE)) this.load.image(LANE_CASTLE_FOE, 'assets/lane/castle_foe.webp');
-      if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
-      if (!this.textures.exists(LANE_MINER)) {
-        this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
-      }
     }
     preloadKaelFrames(
       this,
@@ -397,10 +396,10 @@ export class DefenseScene extends Phaser.Scene {
       firstKey: 1,
       collapsible: false,
       cap: this.laneFoe ? LANE.maxArmy : DEFENSE_MAX_TROOPS,
-      gold: this.laneFoe ? { cost: laneTroopCost, have: () => this.sim?.gold ?? 0 } : undefined,
+      gold: this.goldWar ? { cost: laneTroopCost, have: () => this.sim?.gold ?? 0 } : undefined,
       onSummon: (kind) => this.trySummonKind(kind),
     });
-    if (this.laneFoe) {
+    if (this.goldWar) {
       this.lanePanel = new LanePanel(
         this.hud.root,
         {
@@ -456,7 +455,7 @@ export class DefenseScene extends Phaser.Scene {
   private trySummonKind(kind: number): boolean {
     const sim = this.sim;
     if (this.phase !== 'fight' || !sim || !sim.canSummon(kind)) return false;
-    if (!this.laneFoe && !game().troops.paySummon(kind)) return false;
+    if (!this.goldWar && !game().troops.paySummon(kind)) return false;
     const ok = sim.summon(kind);
     if (ok) this.menu.refreshCosts();
     return ok;
@@ -547,7 +546,6 @@ export class DefenseScene extends Phaser.Scene {
 
   private leave(): void {
     this.autoStartTimer?.remove(false);
-    if (this.laneTile && this.sim?.ended) this.resolveLane(this.sim.result?.outcome === 'victory');
     if (this.tile && !this.holdResolved && this.sim) {
       if (this.sim.ended) this.resolveHold(this.sim.result?.outcome === 'victory');
       else if (this.phase === 'fight') this.resolveHold(false);
@@ -620,9 +618,8 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   private laneInfo(): LaneHudInfo | null {
-    const t = this.laneTile;
-    if (!t || !this.laneFoe) return null;
-    return { name: t.name, foe: factionName(t.faction), level: t.level };
+    if (!this.laneFoe) return null;
+    return { name: 'Thành địch', foe: 'Quân Hắc Ám', level: this.laneFoe.level };
   }
 
   /** Sân công thành: nền dài, hai thành ở hai đầu, mỗi bên một mỏ vàng. */
@@ -699,6 +696,10 @@ export class DefenseScene extends Phaser.Scene {
         .setScale(DEFENSE_BG_SCALE)
         .setFlipX(true)
         .setDepth(-20);
+    }
+    if (this.mode === 'siege' && this.textures.exists(LANE_MINE)) {
+      const img = this.add.image(laneSide('ally').mineX, FIELD.laneTop + 34, LANE_MINE).setOrigin(0.5, 1 - LANE_ART.mine.groundFromBottom / LANE_ART.mine.h);
+      img.setScale(LANE_MINE_H / img.height).setDepth(FIELD.laneTop - 30);
     }
   }
 
@@ -858,7 +859,7 @@ export class DefenseScene extends Phaser.Scene {
       siegeLevel: this.foeCiv ? civSiegeLevel(this.stage) : undefined,
       lane: this.laneFoe ?? undefined,
     });
-    if (this.laneFoe) this.sim.setCommanderAuto(true);
+    if (this.goldWar) this.sim.setCommanderAuto(true);
     this.sim.setSpeed(fs.speed);
     this.phase = 'deploy';
     this.hud.setPhase('deploy');
@@ -884,21 +885,6 @@ export class DefenseScene extends Phaser.Scene {
 
   private onEnd(sim: DefenseSim): void {
     const r = sim.result!;
-    if (this.laneTile) {
-      sfx.result(r.outcome === 'victory');
-      this.resolveLane(r.outcome === 'victory');
-      this.hud.showResult(r, null, game().troops.maxPlayableStage);
-      this.phase = 'result';
-      // Tự chinh phạt: thắng thì sang ô kề có cấp thấp nhất đang đánh được
-      const next = r.outcome === 'victory' && fightSettings().autoAdvance ? this.nextLaneTile() : null;
-      if (next) {
-        toast(`Tự chinh phạt: sang ${next.name} (cấp ${next.level})`, 'info');
-        this.time.delayedCall(2200, () => {
-          if (this.sys.isActive() && this.phase === 'result' && fightSettings().autoAdvance) this.scene.restart({ stage: 1, laneTile: next.id });
-        });
-      }
-      return;
-    }
     const ctx = game();
     if (this.tile) {
       this.resolveHold(r.outcome === 'victory');
@@ -1046,27 +1032,6 @@ export class DefenseScene extends Phaser.Scene {
     this.phase = 'result';
   }
 
-  /** Thắng công thành thì chiếm ô (thưởng lần đầu như trận đấu trường cũ). Chỉ chạy một lần mỗi trận. */
-  private resolveLane(victory: boolean): void {
-    const tile = this.laneTile;
-    if (!tile || this.laneResolved) return;
-    this.laneResolved = true;
-    if (!victory) return;
-    const cq = game().territory.conquer(tile.id);
-    if (cq) {
-      bus.emit('battle:victory', { source: 'territory' });
-      toast(cq.firstTime ? `Đã chiếm ${tile.name}! Đã cộng thưởng lần đầu vào kho` : `Đã chiếm lại ${tile.name}`, 'success');
-    }
-  }
-
-  private nextLaneTile(): TileDef | null {
-    const terr = game().territory;
-    const list = Object.values(terr.map.tiles)
-      .filter((t) => terr.canAttack(t.id).ok)
-      .sort((a, b) => a.level - b.level);
-    return list[0] ?? null;
-  }
-
   /**
    * Tự lính trong công thành: giữ 4 thợ mỏ, mua loại lính đang ít nhất mà đủ vàng,
    * đủ 8 lính thì ra lệnh Tấn công, còn 2 lính thì lui về Phòng thủ.
@@ -1098,7 +1063,7 @@ export class DefenseScene extends Phaser.Scene {
       if (sim.troops().length >= 3 && sim.canOrder(3)) this.tryWarOrder(3, true);
     }
 
-    if (this.laneFoe) {
+    if (this.goldWar) {
       this.tickLaneAutoSummon(sim);
       return;
     }
@@ -1146,7 +1111,7 @@ export class DefenseScene extends Phaser.Scene {
     this.drawEnemies(sim);
     this.drawSiegeStructures(sim);
     this.drawRams(sim);
-    if (this.laneFoe) this.drawMiners(sim);
+    if (this.goldWar) this.drawMiners(sim);
     this.drawCommander(sim);
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
     this.drawClones(sim);

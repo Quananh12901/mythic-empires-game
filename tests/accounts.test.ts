@@ -68,6 +68,36 @@ describe('Máy chủ tài khoản', () => {
     expect(later.status).toBe(200);
   });
 
+  it('người khác gõ sai mật khẩu chỉ khoá chính họ, chủ tài khoản vẫn đăng nhập được', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    const t0 = 2_000_000;
+    const from = (ip: string, password: string, t = t0) =>
+      handle(
+        new Request(BASE + '/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+          body: JSON.stringify({ username: 'ngokhong', password }),
+        }),
+        kv,
+        t,
+      );
+    for (let i = 0; i < LIMITS.maxFails; i++) expect((await from('203.0.113.9', 'doan-mo')).status).toBe(401);
+    expect((await from('203.0.113.9', 'matkhau123', t0 + 1000)).status).toBe(429);
+    expect((await from('198.51.100.7', 'matkhau123', t0 + 1000)).status).toBe(200);
+    // Không lưu địa chỉ IP gốc.
+    expect([...kv.map.keys(), ...kv.map.values()].join('\n')).not.toContain('203.0.113.9');
+  });
+
+  it('đăng nhập đúng thì xoá số lần sai trước đó', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    for (let i = 0; i < LIMITS.maxFails - 1; i++) await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'sai-sai' });
+    expect((await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' })).status).toBe(200);
+    expect((await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'sai-sai' })).status).toBe(401);
+    expect((await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' })).status).toBe(200);
+  });
+
   it('phiên: /me, đăng xuất, hết hạn', async () => {
     const kv = new MemoryKV();
     const { data } = await register(kv, 'Kael', 'rongvang1');

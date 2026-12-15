@@ -6,7 +6,7 @@ import { castleStats, type EnemyType } from './defense';
  * Không giới hạn thời gian: trận chỉ kết thúc khi một nhà chính bị phá.
  * Toạ độ là đơn vị sân như màn bảo vệ thành (FIELD), nhưng sân dài hơn. Phe ta ở bên trái.
  */
-export const SIEGE_FIELD = {
+export const LANE_FIELD = {
   width: 2600,
   /** Tâm và cổng nhà chính phe ta (giống màn bảo vệ thành để dùng lại ảnh thành). */
   castleX: 140,
@@ -16,12 +16,12 @@ export const SIEGE_FIELD = {
 };
 
 /** Toạ độ cổng, tâm nhà chính và mỏ vàng của một bên. */
-export function siegeSide(side: 'ally' | 'enemy', width = SIEGE_FIELD.width): { castleX: number; gateX: number; mineX: number; dir: 1 | -1 } {
-  if (side === 'ally') return { castleX: SIEGE_FIELD.castleX, gateX: SIEGE_FIELD.gateX, mineX: SIEGE_FIELD.mineFromEdge, dir: 1 };
-  return { castleX: width - SIEGE_FIELD.castleX, gateX: width - SIEGE_FIELD.gateX, mineX: width - SIEGE_FIELD.mineFromEdge, dir: -1 };
+export function laneSide(side: 'ally' | 'enemy', width = LANE_FIELD.width): { castleX: number; gateX: number; mineX: number; dir: 1 | -1 } {
+  if (side === 'ally') return { castleX: LANE_FIELD.castleX, gateX: LANE_FIELD.gateX, mineX: LANE_FIELD.mineFromEdge, dir: 1 };
+  return { castleX: width - LANE_FIELD.castleX, gateX: width - LANE_FIELD.gateX, mineX: width - LANE_FIELD.mineFromEdge, dir: -1 };
 }
 
-export const SIEGE = {
+export const LANE = {
   startGold: 250,
   /** Vàng tự có mỗi giây (thuế), để bên mất hết thợ mỏ vẫn gượng dậy được. */
   passiveGoldPerSec: 2,
@@ -53,52 +53,52 @@ export const SIEGE = {
 };
 
 /** Lệnh chung cho cả quân (không tính thợ mỏ và tướng). */
-export type SiegeOrder = 'defend' | 'hold' | 'attack';
-export const SIEGE_ORDER_LABEL: Record<SiegeOrder, string> = { defend: 'Phòng thủ', hold: 'Giữ vị trí', attack: 'Tấn công' };
+export type LaneOrder = 'defend' | 'hold' | 'attack';
+export const LANE_ORDER_LABEL: Record<LaneOrder, string> = { defend: 'Phòng thủ', hold: 'Giữ vị trí', attack: 'Tấn công' };
 
 /** Giá mua một lính trong trận, chỉ tính bằng vàng (gỗ, đá quy nửa giá, tri thức 30 vàng). Không đổi theo cấp lính. */
-export function siegeTroopCost(kind: number): number {
+export function laneTroopCost(kind: number): number {
   const s = troopDef(kind).summon;
   const raw = (s.gold ?? 0) + 0.5 * ((s.wood ?? 0) + (s.stone ?? 0)) + 30 * (s.knowledge ?? 0);
   return Math.round(raw / 5) * 5;
 }
 
 /** Giá quái Bóng khi phe địch là quái hoang. */
-export const SIEGE_SHADOW_COST: Record<EnemyType, number> = { grunt: 70, runner: 60, brute: 220 };
+export const LANE_SHADOW_COST: Record<EnemyType, number> = { grunt: 70, runner: 60, brute: 220 };
 
 /** Một loại quân phe địch có thể mua: lính theo mã kind hoặc quái Bóng. */
-export type SiegeFoeUnit = { troop: number } | { shadow: EnemyType };
+export type LaneFoeUnit = { troop: number } | { shadow: EnemyType };
 
-export interface SiegeFoe {
+export interface LaneFoe {
   /** Cấp ô đất (1..100): quyết định cấp lính địch, máu nhà chính địch và tốc độ kiếm vàng của AI. */
   level: number;
   /** Các loại quân AI được mua. */
-  roster: SiegeFoeUnit[];
+  roster: LaneFoeUnit[];
 }
 
 /** Cấp lính địch theo cấp ô (1..30). */
-export function siegeFoeTroopLevel(level: number): number {
+export function laneFoeTroopLevel(level: number): number {
   return Math.max(1, Math.min(TROOP_MAX_LEVEL, Math.round(1 + (Math.max(1, level) - 1) * 0.3)));
 }
 
 /** Nhà chính phe địch: máu, phòng thủ và tháp tên tính như Thành chính ở cấp tương ứng với ô. */
-export function siegeFoeCastle(level: number): ReturnType<typeof castleStats> {
+export function laneFoeCastle(level: number): ReturnType<typeof castleStats> {
   return castleStats(Math.max(1, Math.min(25, Math.round(1 + (Math.max(1, level) - 1) / 4))));
 }
 
 /** AI phe địch: số thợ mỏ tối đa, hệ số vàng, cỡ quân trước khi kéo đi đánh. */
-export function siegeFoeAi(level: number): { maxMiners: number; goldMult: number; attackAt: number } {
+export function laneFoeAi(level: number): { maxMiners: number; goldMult: number; attackAt: number } {
   const L = Math.max(1, Math.min(100, level));
   return {
-    maxMiners: Math.min(SIEGE.maxMiners, 2 + Math.floor(L / 25)),
+    maxMiners: Math.min(LANE.maxMiners, 2 + Math.floor(L / 25)),
     goldMult: 0.8 + L / 200,
     attackAt: Math.min(10, 4 + Math.floor(L / 20)),
   };
 }
 
-export function siegeFoeUnitCost(u: SiegeFoeUnit): number {
-  return 'troop' in u ? siegeTroopCost(u.troop) : SIEGE_SHADOW_COST[u.shadow];
+export function laneFoeUnitCost(u: LaneFoeUnit): number {
+  return 'troop' in u ? laneTroopCost(u.troop) : LANE_SHADOW_COST[u.shadow];
 }
 
 /** Mã kind của thợ mỏ trong DefenseSim (lính 0..19, quái -1, tướng thống lĩnh -2). */
-export const MINER_KIND = -3;
+export const MINER_KIND = -4;

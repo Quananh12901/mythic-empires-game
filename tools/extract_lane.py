@@ -1,13 +1,13 @@
 """
 Ghép tranh chế độ công thành (vẽ bằng Gemini) vào game:
-- assets-src/siege/bg_siege.png     -> public/assets/siege/bg_siege.webp (nền sân dài, bỏ dấu ngôi sao)
-- assets-src/siege/castle_ally.png  -> public/assets/siege/castle_ally.webp (thành ta, cổng quay phải)
-- assets-src/siege/castle_foe.png   -> public/assets/siege/castle_foe.webp (thành địch, cổng quay trái)
-- assets-src/siege/miner_sheet.png  -> public/assets/siege/miner.webp (4×4: đứng, đi, đào, vác vàng; chân cố định)
-- assets-src/siege/gold_mine.png    -> public/assets/siege/gold_mine.webp (mỏ vàng, dải đất mờ dần hai bên)
-- assets-src/siege/order_icons.png  -> public/assets/siege/icon_{defend,hold,attack,miner}.webp
+- assets-src/lane/bg_lane.png     -> public/assets/lane/bg_lane.webp (nền sân dài, bỏ dấu ngôi sao)
+- assets-src/lane/castle_ally.png  -> public/assets/lane/castle_ally.webp (thành ta, cổng quay phải)
+- assets-src/lane/castle_foe.png   -> public/assets/lane/castle_foe.webp (thành địch, cổng quay trái)
+- assets-src/lane/miner_sheet.png  -> public/assets/lane/miner.webp (4×4: đứng, đi, đào, vác vàng; chân cố định)
+- assets-src/lane/gold_mine.png    -> public/assets/lane/gold_mine.webp (mỏ vàng, dải đất mờ dần hai bên)
+- assets-src/lane/order_icons.png  -> public/assets/lane/icon_{defend,hold,attack,miner}.webp
 
-Chạy: python tools/extract_siege.py
+Chạy: python tools/extract_lane.py
 """
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ from extract_civ_packs import label_cc  # noqa: E402
 from extract_scenery import key_white_sheet, largest_only, remove_star  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets-src" / "siege"
-OUT = ROOT / "public" / "assets" / "siege"
-META = ROOT / "src" / "config" / "siegeArt.json"
+SRC = ROOT / "assets-src" / "lane"
+OUT = ROOT / "public" / "assets" / "lane"
+META = ROOT / "src" / "config" / "laneArt.json"
 WEBP = dict(quality=88, method=4)
 
 # Dấu ngôi sao của công cụ vẽ ở góc phải dưới nền.
@@ -67,8 +67,8 @@ def save_rgba(rgba: np.ndarray, name: str) -> None:
 
 
 def save_background() -> None:
-    im = remove_star(Image.open(SRC / "bg_siege.png").convert("RGB"), BG_STAR)
-    path = OUT / "bg_siege.webp"
+    im = remove_star(Image.open(SRC / "bg_lane.png").convert("RGB"), BG_STAR)
+    path = OUT / "bg_lane.webp"
     im.save(path, "WEBP", **WEBP)
     print(f"  {path.relative_to(ROOT)} {im.size}")
 

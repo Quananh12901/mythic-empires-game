@@ -2357,7 +2357,7 @@ button.team-slot { cursor: pointer; }
 .s-intro { text-align: left; font-size: 13.5px; line-height: 1.45; }
 .s-intro p { margin: 0 0 6px; }
 .s-intro ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
-.siege-panel {
+.lane-panel {
   position: absolute;
   right: calc(10px + var(--safe-right));
   bottom: calc(230px + var(--safe-bottom));
@@ -2399,7 +2399,7 @@ button.team-slot { cursor: pointer; }
 .s-pad-btn.on { background: rgba(255, 216, 107, 0.4); border-color: #ffd86b; }
 .s-pad.down { opacity: 0.4; }
 @media (max-width: 760px) {
-  .siege-panel { width: 150px; padding: 6px; gap: 4px; bottom: calc(190px + var(--safe-bottom)); }
+  .lane-panel { width: 150px; padding: 6px; gap: 4px; bottom: calc(190px + var(--safe-bottom)); }
   .s-btn img { width: 26px; height: 26px; }
   .s-btn kbd { display: none; }
   .s-btn-txt b { font-size: 11.5px; }

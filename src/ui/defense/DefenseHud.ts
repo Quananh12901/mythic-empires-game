@@ -14,7 +14,7 @@ import { rewardRow } from '../common';
 import { h, icon } from '../dom';
 
 /** Thông tin trận công thành cho giao diện. */
-export interface SiegeHudInfo {
+export interface LaneHudInfo {
   /** Tên trận, ví dụ tên ô đất. */
   name: string;
   /** Tên phe địch. */
@@ -69,7 +69,7 @@ export class DefenseHud {
     /** Trận giữ ô bị phản công: tên ô, số đợt. Thua hoặc rút lui là mất ô. */
     private hold: { tileName: string; waves: number } | null = null,
     /** Công thành: không có đợt quái, thắng khi phá được nhà chính địch ở bên phải. */
-    private siege: SiegeHudInfo | null = null,
+    private lane: LaneHudInfo | null = null,
   ) {
     this.waves = hold?.waves ?? DEFENSE_WAVES;
     this.root = h('div.arena-ui.defense-ui');
@@ -79,12 +79,12 @@ export class DefenseHud {
     const card = h(
       'div.d-castle.frame',
       {},
-      h('div.d-castle-name', {}, h('strong', {}, 'Thành chính'), h('span', {}, siege ? `Cấp ${castleLevel}` : hold ? `Giữ ô · Màn ${stage}` : `Cấp ${castleLevel} · Màn ${stage}`)),
+      h('div.d-castle-name', {}, h('strong', {}, 'Thành chính'), h('span', {}, lane ? `Cấp ${castleLevel}` : hold ? `Giữ ô · Màn ${stage}` : `Cấp ${castleLevel} · Màn ${stage}`)),
       hp,
     );
     const foeHp = h('div.a-bar.hp.d-foe-hp', {}, h('div.fill'), h('span.txt'));
-    const foeCard = siege
-      ? h('div.d-castle.d-foe.frame', {}, h('div.d-castle-name', {}, h('strong', {}, 'Thành địch'), h('span', {}, `${siege.foe} · Cấp ${siege.level}`)), foeHp)
+    const foeCard = lane
+      ? h('div.d-castle.d-foe.frame', {}, h('div.d-castle-name', {}, h('strong', {}, 'Thành địch'), h('span', {}, `${lane.foe} · Cấp ${lane.level}`)), foeHp)
       : null;
     const wave = h('div.a-timer.frame.d-wave', {}, h('span.t', {}, `Đợt 0/${this.waves}`), h('span.e', {}, ''));
 
@@ -108,7 +108,7 @@ export class DefenseHud {
       setFightSetting('autoSummon', on);
       this.cb.onAutoSummon(on);
     });
-    const autoAdvBtn = hold || siege
+    const autoAdvBtn = hold || lane
       ? null
       : mkAutoBtn('Tự qua màn', 'Tự động bắt đầu và tự chuyển sang màn kế tiếp khi thắng', this.autoAdvance, (on) => {
           this.autoAdvance = on;
@@ -128,8 +128,8 @@ export class DefenseHud {
 
     const leave = h(
       'button.a-btn.leave',
-      { type: 'button', title: hold ? 'Rút lui giữa trận coi như thua, ô sẽ mất' : siege ? 'Rút lui giữa trận coi như thua' : undefined },
-      hold || siege ? 'Rút lui' : 'Rời trận',
+      { type: 'button', title: hold ? 'Rút lui giữa trận coi như thua, ô sẽ mất' : lane ? 'Rút lui giữa trận coi như thua' : undefined },
+      hold || lane ? 'Rút lui' : 'Rời trận',
     );
     leave.addEventListener('click', () => {
       this.cancelCountdown();
@@ -170,7 +170,7 @@ export class DefenseHud {
     }
 
     const stagePicker =
-      !hold && !siege && maxStage > 1
+      !hold && !lane && maxStage > 1
         ? h(
             'label.a-roster',
             {},
@@ -193,11 +193,11 @@ export class DefenseHud {
     const deploy = h(
       'div.a-deploy.frame',
       {},
-      siege
+      lane
         ? h(
             'div.s-intro',
             {},
-            h('p', {}, h('strong', {}, `Công thành ${siege.name}. `), `Phá nhà chính của ${siege.foe} ở cuối đường bên phải để thắng. Mất Thành chính là thua. Trận không giới hạn thời gian.`),
+            h('p', {}, h('strong', {}, `Công thành ${lane.name}. `), `Phá nhà chính của ${lane.foe} ở cuối đường bên phải để thắng. Mất Thành chính là thua. Trận không giới hạn thời gian.`),
             h(
               'ul',
               {},
@@ -335,7 +335,7 @@ export class DefenseHud {
     const st = sim.cmdState;
     (this.els.hp.firstChild as HTMLElement).style.width = `${Math.max(0, (c.hp / c.maxHp) * 100)}%`;
     this.els.hp.querySelector('.txt')!.textContent = `${formatNumber(c.hp)}/${formatNumber(c.maxHp)}`;
-    if (this.siege && sim.foeCastle) {
+    if (this.lane && sim.foeCastle) {
       const f = sim.foeCastle;
       (this.els.foeHp.firstChild as HTMLElement).style.width = `${Math.max(0, (f.hp / f.maxHp) * 100)}%`;
       this.els.foeHp.querySelector('.txt')!.textContent = `${formatNumber(Math.max(0, f.hp))}/${formatNumber(f.maxHp)}`;
@@ -499,8 +499,8 @@ export class DefenseHud {
     this.cancelCountdown();
     this.maxStage = maxStage;
     const win = r.outcome === 'victory';
-    if (this.siege) {
-      this.showSiegeResult(r);
+    if (this.lane) {
+      this.showLaneResult(r);
       return;
     }
     const holdName = this.hold?.tileName;
@@ -588,8 +588,8 @@ export class DefenseHud {
     }
   }
 
-  private showSiegeResult(r: DefenseResult): void {
-    const sg = this.siege!;
+  private showLaneResult(r: DefenseResult): void {
+    const sg = this.lane!;
     const win = r.outcome === 'victory';
     const title = win ? `Đã chiếm ${sg.name}` : r.outcome === 'aborted' ? 'Đã rút lui' : 'Thành đã thất thủ';
     const note = win

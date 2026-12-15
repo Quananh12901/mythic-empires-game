@@ -196,6 +196,8 @@ export const SIEGE_FIELD = {
   bastionX: 1110,
   enemyGateX: 1710,
   enemyCastleX: 1825,
+  /** Thời gian tối đa cho một trận Công Thành (6 phút mô phỏng). */
+  timeLimitMs: 360_000,
   /** Khi Trụ Hộ Thành chưa bị phá, Pháo Đài Địch được giảm 65% sát thương nhận vào. */
   bastionShieldReduce: 0.65,
 };

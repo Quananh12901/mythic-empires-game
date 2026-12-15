@@ -28,7 +28,7 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 - Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Cloudflare (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
   - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
-- Chế độ chơi: Công Thành Chiến (DefenseSim `mode: 'siege'`: không giới hạn thời gian, đào vàng mua lính, lệnh quân, dẫn tướng), Đấu trường PvE (Vượt ải và Tháp cho người chơi dẫn tướng bằng MovePad), Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
+- Chế độ chơi: Đánh chiếm lãnh thổ là trận công thành đường thẳng (DefenseSim có `siege`, đào vàng, lệnh quân, phá nhà chính địch), Đấu trường PvE (Vượt ải và Tháp cho người chơi dẫn tướng bằng MovePad), Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
 
 ### Việc còn dở / chưa kiểm chứng
 

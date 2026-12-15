@@ -392,7 +392,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
           h('span.campaign-rec', {}, `Công Thành ${ctx.troops.bestSiegeStage}/${SIEGE_MAX_STAGE} · Tử Thủ kỷ lục ${ctx.troops.bestEndlessWave} đợt`),
         ),
         h('h3.campaign-title', {}, 'Đã phá đảo màn thường? Thử sức Công Thành Chiến & Huyết Chiến Tử Thủ!'),
-        h('p.campaign-lore', {}, 'Đạp đổ 15 Pháo Đài Hắc Ám có Trụ Hộ Thành, Đại Pháo & Xe Công Thành (không giới hạn thời gian, đào vàng mua lính trong trận), hoặc bước vào Tử Thủ Vô Tận đối đầu Đại Ma Thần mỗi 5 đợt.'),
+        h('p.campaign-lore', {}, 'Đạp đổ 15 Pháo Đài Hắc Ám có Trụ Hộ Thành, Đại Pháo & Xe Công Thành, hoặc bước vào Tử Thủ Vô Tận đối đầu Đại Ma Thần mỗi 5 đợt.'),
         h(
           'div.campaign-actions',
           {},
@@ -611,7 +611,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
             h(
               'p',
               {},
-              'Hai thành đối đầu! Phá Trụ Hộ Thành giữa sân để gỡ Khiên -65%, né Đại Pháo Hắc Hỏa, gọi Thiết Giáp Công Thành Xa (phím R), Mưa Hỏa Tiễn (T) và Trống Trận (Y) đánh sập Pháo Đài Địch. Không giới hạn thời gian: thợ mỏ đào vàng để mua lính.',
+              'Hai thành đối đầu! Phá Trụ Hộ Thành giữa sân để gỡ Khiên -65%, né Đại Pháo Hắc Hỏa, gọi Thiết Giáp Công Thành Xa (phím R), Mưa Hỏa Tiễn (T) và Trống Trận (Y) đánh sập Pháo Đài Địch.',
             ),
           ),
           h(

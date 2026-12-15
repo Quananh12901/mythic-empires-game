@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import { civTroops, TROOP_DEFS } from '../src/config/army';
 import { FIELD } from '../src/config/defense';
-import { LANE, LANE_FIELD, laneFoeAi, laneTroopCost, type LaneFoeUnit } from '../src/config/lane';
+import { LANE, LANE_FIELD, laneFoeAi, laneFoeOfSiege, laneTroopCost, type LaneFoeUnit } from '../src/config/lane';
 
 const SHADOWS: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
 const MONKEYS = civTroops('hoaquason').map((d) => d.kind);
@@ -169,5 +169,26 @@ describe('công thành: trận', () => {
     expect(s.foeCastle).toBeNull();
     expect(s.fieldWidth).toBe(FIELD.width);
     expect(s.canHireMiner()).toBe(false);
+  });
+});
+
+describe('Công Thành Chiến dùng trận đường thẳng', () => {
+  it('pháo đài Hắc Ám dùng quái Bóng, càng về sau càng nhiều loại', () => {
+    const a = laneFoeOfSiege(55, 1, null);
+    const b = laneFoeOfSiege(100, 15, null);
+    expect(a.level).toBe(55);
+    expect(a.roster.every((u) => 'shadow' in u)).toBe(true);
+    expect(b.roster.length).toBeGreaterThan(a.roster.length);
+  });
+
+  it('mặt trận văn minh dùng lính của nền đó và chạy được tới khi một nhà chính sập', () => {
+    const foe = laneFoeOfSiege(70, 9, 'tamquoc');
+    const kinds = new Set(civTroops('tamquoc').map((d) => d.kind));
+    expect(foe.roster.length).toBe(4);
+    expect(foe.roster.every((u) => 'troop' in u && kinds.has(u.troop))).toBe(true);
+    const sim = new DefenseSim({ mode: 'defense', stage: 1, castleLevel: 15, troopLevels: Array(20).fill(25), lane: foe, seed: 3 });
+    expect(sim.foeCastle).not.toBeNull();
+    sim.run(30_000);
+    expect(sim.army('enemy').length + sim.miners('enemy').length).toBeGreaterThan(0);
   });
 });

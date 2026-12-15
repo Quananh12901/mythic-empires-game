@@ -74,14 +74,6 @@ import {
 
 export const DEF_STEP_MS = 10;
 export const DEF_MAX_FRAME_MS = 250;
-
-/** Đích của tướng khi người chơi dẫn: kẻ địch để đánh, công trình để đánh (mã đích) hoặc chỗ để đi tới. */
-interface CommanderGoal {
-  target: DefenseUnit | null;
-  hit: number | null;
-  goalX: number;
-  goalY: number;
-}
 /** Thân quái/lính đã gục được giữ lại để hiển thị mờ dần. */
 const DEAD_KEEP_MS = 900;
 /** Mã mục tiêu đặc biệt: thành ta, trụ hộ thành địch và pháo đài chính của địch. */
@@ -461,11 +453,6 @@ export class DefenseSim {
   /** Tướng tự đi theo quân (không cần bấm). Bấm di chuyển thì vẫn điều khiển tay. */
   commanderAuto = false;
 
-  /** Trận có vàng đào trong trận (mua lính, thuê thợ mỏ, ra lệnh chung): trận đường thẳng và Công Thành Chiến. */
-  get goldWar(): boolean {
-    return !!this.lane || this.mode === 'siege';
-  }
-
   constructor(readonly cfg: DefenseConfig) {
     this.mode = cfg.mode ?? 'defense';
     this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : cfg.lane ? LANE_FIELD.width : FIELD.width;
@@ -571,12 +558,6 @@ export class DefenseSim {
         this.addMiner('ally');
         this.addMiner('enemy');
       }
-    } else if (this.mode === 'siege') {
-      // Công Thành Chiến: chỉ phe ta đào vàng để mua lính; thành địch vẫn tự xuất quân thủ thành theo đợt.
-      this.gold = LANE.startGold;
-      this.order = 'attack';
-      this.holdX = FIELD.gateX + LANE.defendRallyPx;
-      for (let i = 0; i < LANE.startMiners; i++) this.addMiner('ally');
     }
   }
 
@@ -626,6 +607,9 @@ export class DefenseSim {
   }
 
   /** Thời gian còn lại của trận Công Thành (ms); 0 ở chế độ khác. */
+  siegeTimeLeftMs(): number {
+    return this.mode === 'siege' ? Math.max(0, SIEGE_FIELD.timeLimitMs - this.time) : 0;
+  }
 
   orderLeftMs(slot: WarOrderSlot): number {
     return Math.max(0, this.orderCooldowns[slot - 1] - this.time);
@@ -916,8 +900,7 @@ export class DefenseSim {
       kind >= 0 &&
       kind < TROOP_DEFS.length &&
       this.time >= this.summonAt &&
-      this.troops().length < DEFENSE_MAX_TROOPS &&
-      (!this.goldWar || this.gold >= laneTroopCost(kind))
+      this.troops().length < DEFENSE_MAX_TROOPS
     );
   }
 
@@ -953,7 +936,7 @@ export class DefenseSim {
     });
     u.next = this.time + 300;
     this.summonAt = this.time + (this.lane ? LANE.summonCooldownMs : DEFENSE_SUMMON_COOLDOWN_MS);
-    if (this.goldWar) this.gold -= laneTroopCost(kind);
+    if (this.lane) this.gold -= laneTroopCost(kind);
     this.summoned++;
     this.events.push({ type: 'summon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
     return true;
@@ -962,7 +945,7 @@ export class DefenseSim {
   // ------------------------------------------------------------ công thành: thợ mỏ, lệnh, điều khiển tướng
 
   canHireMiner(): boolean {
-    return this.goldWar && !this.ended && this.miners('ally').length < LANE.maxMiners && this.gold >= LANE.minerCost;
+    return !!this.lane && !this.ended && this.miners('ally').length < LANE.maxMiners && this.gold >= LANE.minerCost;
   }
 
   /** Mua một thợ mỏ cho phe ta. */
@@ -975,7 +958,7 @@ export class DefenseSim {
 
   /** Lệnh chung cho quân phe ta. Giữ vị trí thì đứng ở hàng đầu hiện tại. */
   setOrder(order: LaneOrder): void {
-    if (!this.goldWar || this.ended) return;
+    if (!this.lane || this.ended) return;
     if (order === 'hold') this.holdX = this.holdLine('ally');
     this.order = order;
     this.events.push({ type: 'order', t: this.time, side: 'ally', order });
@@ -1188,7 +1171,7 @@ export class DefenseSim {
       return;
     }
     // về tới cổng: nộp vàng
-    const amount = u.side === 'ally' || !this.lane ? job.carry : Math.round(job.carry * laneFoeAi(this.lane.level).goldMult);
+    const amount = u.side === 'ally' ? job.carry : Math.round(job.carry * laneFoeAi(this.lane!.level).goldMult);
     if (u.side === 'ally') {
       this.gold += amount;
       this.goldMined += amount;
@@ -1296,9 +1279,9 @@ export class DefenseSim {
 
   /** Mép phải đi được: cuối sân (bảo vệ thành) hoặc trước cổng nhà chính địch (công thành). */
   /** Tướng thống lĩnh trong trận công thành: đi theo phím bấm, thả tay thì đánh kẻ địch sát bên hoặc nhà chính địch. */
-  private laneCommanderGoal(u: DefenseUnit, effRange: number): CommanderGoal {
+  private laneCommanderGoal(u: DefenseUnit, effRange: number): { target: DefenseUnit | null; castle: boolean; goalX: number; goalY: number } {
     if (this.commanderMoving) {
-      return { target: null, hit: null, goalX: u.x + this.moveX * 200, goalY: u.y + this.moveY * 200 };
+      return { target: null, castle: false, goalX: u.x + this.moveX * 200, goalY: u.y + this.moveY * 200 };
     }
     if (this.commanderAuto) {
       // Đi theo quân: ngay sau lính đi đầu, theo lệnh Tấn công thì tiến tới nhà chính địch.
@@ -1310,38 +1293,10 @@ export class DefenseSim {
     const reach = effRange + (this.commanderAuto ? LANE.attackAggroPx : LANE.commanderEngagePx);
     const target =
       this.nearest(u, this.enemies().filter((e) => Math.hypot(e.x - this.anchorX, (e.y - this.anchorY) * 1.4) <= reach)) ?? null;
-    if (target) return { target, hit: null, goalX: u.x, goalY: u.y };
+    if (target) return { target, castle: false, goalX: u.x, goalY: u.y };
     const gate = this.fieldWidth - FIELD.gateX;
-    if (gate - u.x <= effRange + 10) return { target: null, hit: FOE_CASTLE_TARGET, goalX: u.x, goalY: u.y };
-    return { target: null, hit: null, goalX: this.anchorX, goalY: this.anchorY };
-  }
-
-  /**
-   * Tướng ở Công Thành Chiến khi người chơi dẫn tay (bấm di chuyển, hoặc tắt Tướng theo quân):
-   * đi theo hướng bấm; thả tay thì đứng giữ chỗ, đánh quân địch sát bên hoặc Trụ Hộ Thành / cổng thành địch nếu trong tầm.
-   */
-  private siegeCommanderGoal(u: DefenseUnit, effRange: number): CommanderGoal {
-    if (this.commanderMoving) {
-      return { target: null, hit: null, goalX: u.x + this.moveX * 200, goalY: u.y + this.moveY * 200 };
-    }
-    const reach = effRange + LANE.commanderEngagePx;
-    const wall = this.siegeWallX();
-    const target =
-      this.nearest(u, this.enemies().filter((e) => e.x <= wall + u.range && Math.hypot(e.x - this.anchorX, (e.y - this.anchorY) * 1.4) <= reach)) ?? null;
-    if (target) return { target, hit: null, goalX: u.x, goalY: u.y };
-    if (this.bastion?.alive) {
-      if (this.bastion.x - u.x <= effRange + 14) return { target: null, hit: BASTION_TARGET, goalX: u.x, goalY: u.y };
-    } else if (this.enemyCastle && this.enemyCastle.hp > 0 && this.enemyCastle.gateX - u.x <= effRange + 14) {
-      return { target: null, hit: ENEMY_CASTLE_TARGET, goalX: u.x, goalY: u.y };
-    }
-    return { target: null, hit: null, goalX: this.anchorX, goalY: this.anchorY };
-  }
-
-  /** Chỗ lính phe ta được phép đánh theo lệnh chung ở Công Thành Chiến (Tấn công thì không giới hạn). */
-  private siegeOrderReach(): number {
-    if (this.order === 'defend') return FIELD.gateX + LANE.defendZonePx;
-    if (this.order === 'hold') return this.holdX + LANE.holdAggroPx;
-    return Infinity;
+    if (gate - u.x <= effRange + 10) return { target: null, castle: true, goalX: u.x, goalY: u.y };
+    return { target: null, castle: false, goalX: this.anchorX, goalY: this.anchorY };
   }
 
   /** Tướng thống lĩnh đứng trước cổng ngay từ đầu trận. */
@@ -1570,10 +1525,7 @@ export class DefenseSim {
 
   private tick(dt: number): void {
     this.time += dt;
-    if (this.mode === 'siege') {
-      this.siegeTick();
-      this.gold += (LANE.passiveGoldPerSec * dt) / 1000;
-    }
+    if (this.mode === 'siege') this.siegeTick();
     if (this.lane) this.laneEconomy(dt);
     else this.waves();
     this.towers();
@@ -1595,6 +1547,7 @@ export class DefenseSim {
       this.finish('defeat');
     } else if (this.mode === 'siege') {
       if (this.enemyCastle && this.enemyCastle.hp <= 0) this.finish('victory');
+      else if (this.time >= SIEGE_FIELD.timeLimitMs) this.finish('defeat');
     } else if (this.foeCastle && this.foeCastle.hp <= 0) {
       this.finish('victory');
     } else if (this.mode === 'defense' && !this.lane && this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
@@ -3220,7 +3173,7 @@ export class DefenseSim {
       }
       return;
     }
-    if (u.kind === MINER_KIND) {
+    if (this.lane && u.kind === MINER_KIND) {
       this.minerAct(u, dt);
       return;
     }
@@ -3231,16 +3184,8 @@ export class DefenseSim {
     }
 
     const effRangeS = u.hero && this.cmdState ? u.range * (this.cmdState.dragon ? 1.35 : this.cmdState.saint ? 1.2 : 1) : u.range;
-    const sc =
-      u.hero && this.lane
-        ? this.laneCommanderGoal(u, effRangeS)
-        : u.hero && this.mode === 'siege' && (this.commanderMoving || !this.commanderAuto)
-          ? this.siegeCommanderGoal(u, effRangeS)
-          : null;
-    // Lệnh chung ở Công Thành Chiến: Phòng thủ / Giữ vị trí thì lính không đuổi quá vùng của lệnh.
-    const ordered = this.mode === 'siege' && u.side === 'ally' && !u.hero && u.kind >= 0 && !(u.heal > 0 && u.atk === 0) && this.order !== 'attack';
-    let target = sc ? sc.target : this.pickTarget(u);
-    if (ordered && target && target.x > this.siegeOrderReach()) target = null;
+    const sc = this.lane && u.hero ? this.laneCommanderGoal(u, effRangeS) : null;
+    const target = sc ? sc.target : this.pickTarget(u);
 
     // Kỹ năng tự động vốn có của Kael (Bách Liệt Quyền / Cuồng Long) & Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến)
     if (u.hero && target && this.cmdState) {
@@ -3268,8 +3213,8 @@ export class DefenseSim {
     if (sc && !target) {
       goalX = sc.goalX;
       goalY = sc.goalY;
-      inRange = sc.hit !== null;
-      if (sc.hit !== null) u.facing = 1;
+      inRange = sc.castle;
+      if (sc.castle) u.facing = 1;
     } else if (target) {
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
       inRange = d <= effRange;
@@ -3284,11 +3229,7 @@ export class DefenseSim {
       u.facing = -1;
     } else {
       const pureHealer = u.heal > 0 && u.atk === 0;
-      if (ordered) {
-        goalX = this.order === 'hold' ? this.holdX - (u.id % 4) * 26 : FIELD.gateX + LANE.defendRallyPx + (u.id % 4) * 34;
-        goalY = LANE_MID + ((u.id % 5) - 2) * 26;
-        inRange = false;
-      } else if (this.mode === 'siege' && !pureHealer) {
+      if (this.mode === 'siege' && !pureHealer) {
         structureTarget = this.bastion?.alive ? BASTION_TARGET : ENEMY_CASTLE_TARGET;
         const structX = this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX;
         goalX = structX - Math.min(effRange * 0.82, effRange - 8);
@@ -3305,7 +3246,7 @@ export class DefenseSim {
 
     if (inRange) {
       if (this.time >= u.next) {
-        u.target = target ? target.id : sc?.hit != null ? sc.hit : structureTarget !== null ? structureTarget : CASTLE_TARGET;
+        u.target = target ? target.id : sc ? FOE_CASTLE_TARGET : structureTarget !== null ? structureTarget : CASTLE_TARGET;
         u.actionStart = this.time;
         let cd = u.cooldownMs;
         if (u.hero) {

@@ -1,4 +1,5 @@
-import { TROOP_MAX_LEVEL, troopDef } from './army';
+import { civTroops, TROOP_MAX_LEVEL, troopDef } from './army';
+import type { CivId } from './civilizations';
 import { castleStats, type EnemyType } from './defense';
 
 /**
@@ -105,3 +106,21 @@ export function laneFoeUnitCost(u: LaneFoeUnit): number {
 
 /** Mã kind của thợ mỏ trong DefenseSim (lính 0..19, quái -1, tướng thống lĩnh -2). */
 export const MINER_KIND = -4;
+
+/**
+ * Phe địch của một pháo đài Công Thành Chiến.
+ * `level` là cấp đề xuất của pháo đài (55..100), `power` là bậc khó (pháo đài Hắc Ám 1..15) quyết định số loại quân.
+ * `civ` bỏ trống là Quân Hắc Ám (quái Bóng); có thì dùng lính của nền văn minh đó.
+ */
+export function laneFoeOfSiege(level: number, power: number, civ: CivId | null): LaneFoe {
+  const n = power <= 3 ? 2 : power <= 8 ? 3 : 4;
+  const lv = Math.max(1, Math.min(100, Math.round(level)));
+  if (!civ) {
+    const shadows: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
+    return { level: lv, roster: shadows.slice(0, Math.min(3, n)) };
+  }
+  // Bốn loại lính mỗi phe theo thứ tự: đỡ đòn, cận chiến, đánh xa, hỗ trợ.
+  const kinds = civTroops(civ).map((d) => d.kind);
+  const picks = n === 2 ? [kinds[1], kinds[2]] : n === 3 ? [kinds[0], kinds[1], kinds[2]] : kinds;
+  return { level: lv, roster: picks.filter((k) => k !== undefined).map((troop) => ({ troop })) };
+}

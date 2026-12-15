@@ -2352,51 +2352,527 @@ button.team-slot { cursor: pointer; }
 }
 
 
-/* ---------- Công Thành Chiến, Huyết Chiến Tử Thủ & 3 Quân Lệnh Chiến Thuật ---------- */
+/* ---------- Công Thành Chiến, Dock Chiến Trường, Đổi Tướng 5 Người & Menu Gọn ---------- */
+
+/* 1. Bố cục 3 vùng đối xứng trên đầu màn hình (Phe Ta — Chiến Tuyến — Phe Địch & Công Cụ) */
+.defense-ui .d-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.d-top-left,
+.a-left-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.d-ally-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: nowrap;
+  max-width: 100%;
+}
+.d-top-center {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+.d-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  min-width: 0;
+}
+.defense-ui[data-phase='deploy'] .d-top-center {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Thẻ Thành chính & Tướng đang điều khiển gọn gàng, không nở chiều cao */
+.defense-ui .d-castle {
+  min-width: 185px;
+  max-width: 245px;
+  padding: 6px 10px;
+  gap: 5px;
+}
+.defense-ui .d-cmd {
+  min-width: 196px;
+  max-width: 255px;
+  padding: 5px 9px 5px 5px;
+  gap: 7px;
+}
+.d-cmd-avatar,
+.a-portrait-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+.d-pilot-tag {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  font-size: 10.5px;
+  line-height: 1;
+  padding: 2px 3px;
+  border-radius: 6px;
+  background: rgba(12, 20, 42, 0.94);
+  border: 1px solid var(--gold-300);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+.defense-ui .d-cmd-name {
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.defense-ui .d-cmd-body { gap: 3px; }
+.defense-ui .d-cmd-status {
+  flex-wrap: nowrap;
+  overflow: hidden;
+  gap: 3px;
+}
+.defense-ui .d-cmd-status .chip {
+  font-size: 10px;
+  padding: 1px 5px;
+  white-space: nowrap;
+}
+
+/* 2. Dải đổi nhanh 5 tướng trong trận (ấn chân dung hoặc phím Tab) */
+.squad-strip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border-radius: 12px;
+  background: rgba(8, 14, 28, 0.8);
+  border: 1px solid rgba(247, 207, 106, 0.32);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+}
+.squad-slot {
+  position: relative;
+  width: 38px;
+  height: 42px;
+  padding: 0;
+  border-radius: 9px;
+  border: 2px solid rgba(255, 255, 255, 0.2);
+  background: #0c1326;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.12s ease, border-color 0.15s, box-shadow 0.15s;
+}
+.squad-slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 14%;
+  display: block;
+}
+.squad-slot:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--civ, var(--gold-300));
+}
+.squad-slot.active {
+  border-color: #ffd76a;
+  box-shadow: 0 0 0 2px rgba(255, 215, 106, 0.36), 0 0 12px rgba(255, 201, 74, 0.65);
+}
+.squad-slot.down { cursor: not-allowed; }
+.squad-slot.down img { filter: grayscale(1) brightness(0.45); }
+.sq-bars {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  pointer-events: none;
+}
+.sq-bar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.78);
+  overflow: hidden;
+}
+.sq-hp-fill { display: block; height: 100%; background: #5bf088; }
+.sq-en-fill { display: block; height: 100%; background: #ffd25a; }
+.sq-revive {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 10, 22, 0.72);
+  color: #ffd7a6;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+.sq-tab-hint {
+  font: 700 10px/1 ui-monospace, Consolas, monospace;
+  padding: 3px 5px;
+  border-radius: 5px;
+  color: var(--gold-200);
+  background: rgba(255, 215, 106, 0.12);
+  border: 1px solid rgba(255, 215, 106, 0.3);
+}
+
+/* 3. Hộp Đồng hồ & La bàn chiến tuyến Công Thành ở chính giữa */
+.d-siege-center {
+  min-width: 265px;
+  padding: 6px 12px 7px;
+  gap: 5px;
+}
+.d-siege-head {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.d-stage-pill {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 110, 98, 0.22);
+  border: 1px solid rgba(255, 128, 116, 0.55);
+  color: #ffd6cf;
+}
+.d-siege-time {
+  font: 700 18px var(--font-title);
+  color: var(--gold-100);
+  font-variant-numeric: tabular-nums;
+}
+.d-siege-time.urgent {
+  color: #ff7b7b;
+  animation: skill-pulse 0.8s infinite alternate;
+}
+.d-siege-counts {
+  font-size: 12px;
+  font-weight: 700;
+  color: #dcd5c3;
+  font-variant-numeric: tabular-nums;
+}
+.d-gate-alert {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(215, 34, 56, 0.9);
+  color: #fff;
+  animation: skill-pulse 0.6s infinite alternate;
+}
+.siege-minimap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 5px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  cursor: pointer;
+  user-select: none;
+}
+.siege-minimap.danger {
+  border-color: #ff4d6a;
+  box-shadow: 0 0 10px rgba(255, 64, 96, 0.55);
+}
+.mm-end { font-size: 12px; line-height: 1; }
+.mm-track {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: visible;
+}
+.mm-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(84, 224, 140, 0.55), rgba(110, 232, 255, 0.78));
+  transition: width 0.15s linear;
+}
+.mm-mark.bastion {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px #000);
+}
+.mm-mark.bastion.broken { opacity: 0.3; filter: grayscale(1); }
+.mm-dot {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid #091020;
+}
+.mm-dot.hero { width: 10px; height: 10px; background: #ffe066; box-shadow: 0 0 7px #ffd76a; z-index: 3; }
+.mm-dot.ram { background: #ff9f38; z-index: 2; }
+.mm-dot.foe { background: #ff4769; z-index: 1; }
+
+/* 4. Cụm nút Tự động gom gọn & Thẻ Pháo Đài Địch bên phải */
+.d-tools-compact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+.d-tools-compact > .a-btn {
+  min-height: 38px;
+  min-width: 40px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+.auto-btn-group {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+}
+.a-btn.auto-main {
+  min-height: 38px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-color: rgba(247, 207, 106, 0.48);
+  color: #ece3cc;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.a-btn.auto-caret {
+  min-width: 28px;
+  min-height: 38px;
+  padding: 5px 6px;
+  font-size: 12px;
+  border-left: 1px solid rgba(247, 207, 106, 0.35);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-color: rgba(247, 207, 106, 0.48);
+  color: #ece3cc;
+}
+.a-btn.auto-main.on,
+.a-btn.auto-caret.on {
+  background: linear-gradient(180deg, #ffe39a, #d89b32);
+  color: #2d1a04;
+  border-color: #fff1c2;
+  box-shadow: 0 0 10px rgba(255, 204, 92, 0.45);
+}
+.auto-count-dot {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.22);
+}
+.auto-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 45;
+  min-width: 235px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.auto-pop-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+.auto-pop-row input {
+  margin-top: 3px;
+  accent-color: #f2c14e;
+}
+.auto-pop-txt {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.auto-pop-txt strong { font-size: 12.5px; color: var(--gold-100); }
+.auto-pop-txt small { font-size: 11px; color: var(--muted); }
+
 .d-enemy-castle {
   border-color: rgba(255, 92, 122, 0.72);
   background: linear-gradient(180deg, rgba(64, 16, 30, 0.9), rgba(26, 10, 22, 0.94));
-  min-width: 235px;
+  min-width: 240px;
+  max-width: 315px;
+  width: 100%;
 }
-.d-enemy-castle .d-castle-name strong { color: #ffb8c9; }
-.d-enemy-hp .fill { background: linear-gradient(90deg, #c9244b, #ff5e7e); }
-.d-bastion-tag {
-  font-size: 11.5px;
+.d-enemy-castle .d-castle-name {
+  justify-content: space-between;
+}
+.d-enemy-castle .d-castle-name strong {
+  color: #ffb8c9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.d-rec-pill {
+  flex-shrink: 0;
+  font-size: 11px;
   font-weight: 700;
-  color: #9ce6ff;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: #ffd6e0;
   white-space: nowrap;
 }
-.d-bastion-tag.broken { color: #ffd175; }
+.d-enemy-hp .fill { background: linear-gradient(90deg, #c9244b, #ff5e7e); }
+.d-bastion-bar {
+  height: 15px;
+  background: rgba(6, 16, 30, 0.75);
+  border-color: rgba(110, 224, 255, 0.48);
+}
+.d-bastion-bar .fill { background: linear-gradient(90deg, #1a88b0, #52d8ff); }
+.d-bastion-bar .txt { font-size: 10.5px; color: #dff8ff; white-space: nowrap; }
+.d-bastion-bar.broken {
+  border-color: rgba(255, 209, 117, 0.48);
+  background: rgba(42, 26, 12, 0.68);
+}
+.d-bastion-bar.broken .txt { color: #ffd98a; }
 
-.defense-ui .d-action-cluster {
+/* 5. Dải Dock Đáy Chiến Trường 1 Tầng (Kỹ năng Q/W/E — Gọi Lính 1..4 — Quân Lệnh R/T/Y) + Thanh Tài Nguyên */
+.d-bottom-dock {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  bottom: calc(134px + var(--safe-bottom));
+  bottom: calc(8px + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100vw - 16px);
+  z-index: 8;
+  pointer-events: none;
+}
+.d-bottom-dock > * { pointer-events: auto; }
+.battle-res-strip {
   display: flex;
   align-items: center;
-  gap: 10px;
-  max-width: calc(100vw - 16px);
-  z-index: 6;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.defense-ui .d-action-cluster .d-skills {
+.b-res-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+.b-res-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.b-res-item img { width: 15px; height: 15px; object-fit: contain; }
+.b-res-item strong { color: #fff3cf; font-size: 12px; }
+.b-ctrl-hint,
+.a-ctrl-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: #dfd7c2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(8, 14, 28, 0.76);
+  border: 1px solid rgba(247, 207, 106, 0.25);
+  white-space: nowrap;
+}
+.a-ctrl-pill {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(130px + var(--safe-bottom));
+  pointer-events: none;
+}
+
+.d-dock-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  max-width: 100%;
+}
+.defense-ui .d-dock-row .d-skills {
   position: static;
   transform: none;
   bottom: auto;
+  padding: 5px 9px;
+  gap: 7px;
+  border-radius: 15px;
+  align-items: center;
 }
-.d-orders {
+.defense-ui .d-dock-row .d-skills .a-skill { width: 58px; height: 58px; border-radius: 13px; }
+.defense-ui .d-dock-row .d-skills .a-skill:first-child { width: 52px; height: 52px; border-radius: 11px; }
+
+.d-summon-slot { display: flex; align-items: stretch; min-width: 0; }
+.d-summon-slot .army-bar {
+  position: static;
+  transform: none;
+  bottom: auto;
+  max-width: none;
   display: flex;
   align-items: center;
   gap: 7px;
+  padding: 5px 8px;
+  border-radius: 15px;
+}
+.d-summon-slot .army-bar-status {
+  position: static;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 7px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(247, 207, 106, 0.24);
+  line-height: 1.15;
+  min-width: 52px;
+}
+.d-summon-slot .army-bar-status strong { font-size: 13px; color: var(--gold-200); font-variant-numeric: tabular-nums; }
+.d-summon-slot .army-bar-status small { font-size: 10px; color: var(--muted); white-space: nowrap; }
+.d-summon-slot .army-bar .army-btn { min-width: 84px; padding: 4px 6px; gap: 2px; }
+.d-summon-slot .army-bar .army-btn .army-icon { width: 34px; height: 34px; }
+
+.d-orders {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: 15px;
+  background: linear-gradient(180deg, rgba(10, 16, 30, 0.56), rgba(6, 10, 20, 0.85));
+  border: 1px solid rgba(247, 207, 106, 0.28);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
 }
 .d-order-btn {
   position: relative;
   display: flex;
+  flex-direction: column;
+  justify-content: center;
   align-items: center;
-  gap: 6px;
-  min-height: 54px;
-  padding: 5px 10px;
-  border-radius: 14px;
+  gap: 2px;
+  min-width: 74px;
+  min-height: 58px;
+  padding: 4px 7px;
+  border-radius: 11px;
   cursor: pointer;
   color: var(--text);
   border-color: rgba(247, 207, 106, 0.42);
@@ -2404,23 +2880,125 @@ button.team-slot { cursor: pointer; }
   transition: transform 0.12s ease, filter 0.15s;
 }
 .d-order-btn.ready:hover { filter: brightness(1.12); transform: translateY(-2px); }
-.d-order-btn:disabled { opacity: 0.62; cursor: default; }
-.d-ord-ico { font-size: 20px; line-height: 1; }
-.d-ord-txt { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; white-space: nowrap; }
-.d-ord-txt strong { font-size: 12px; color: var(--gold-100); }
-.d-ord-txt small { font-size: 10.5px; color: #b8d8ff; font-weight: 700; }
+.d-order-btn:disabled { opacity: 0.58; cursor: default; }
+.d-ord-key {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  font: 700 9.5px/1 ui-monospace, Consolas, monospace;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.42);
+  color: var(--gold-300);
+  border: 1px solid rgba(247, 207, 106, 0.25);
+}
+.d-ord-ico { font-size: 19px; line-height: 1; }
+.d-ord-txt { display: flex; flex-direction: column; align-items: center; line-height: 1.12; white-space: nowrap; }
+.d-ord-txt strong { font-size: 11px; color: var(--gold-100); }
+.d-ord-txt small { font-size: 10px; color: #b8d8ff; font-weight: 700; }
+.d-order-btn.poor .d-ord-txt small { color: #ff8a7a; }
 .d-ord-cd {
   position: absolute;
   inset: 0;
-  border-radius: 13px;
+  border-radius: 10px;
   background: rgba(6, 10, 22, 0.78);
   display: grid;
   place-items: center;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 900;
   color: #ffe39a;
 }
 
+/* 6. Thẻ chuẩn bị trận (Deploy) trực quan & Chọn tướng xuất trận */
+.d-deploy-card {
+  width: min(520px, calc(100vw - 24px));
+  padding: 14px 18px;
+  gap: 8px;
+}
+.deploy-head-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.deploy-rec {
+  font-size: 12px;
+  font-weight: 700;
+  color: #dcd5c0;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.deploy-rec.warn {
+  color: #ffb49e;
+  background: rgba(210, 56, 38, 0.25);
+  border: 1px solid rgba(255, 130, 100, 0.48);
+}
+.deploy-title {
+  margin: 0;
+  font: 700 22px var(--font-title);
+  color: var(--gold-100);
+}
+.deploy-lore {
+  margin: 0;
+  font-size: 12.5px;
+  color: #d8d1be;
+  line-height: 1.4;
+}
+.deploy-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.deploy-chip {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: rgba(16, 30, 60, 0.78);
+  border: 1px solid rgba(247, 207, 106, 0.28);
+  color: #ffeab6;
+}
+.deploy-squad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(6, 12, 26, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.deploy-squad-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.deploy-squad-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.deploy-hero-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 4px;
+  border-radius: 9px;
+  background: rgba(14, 26, 52, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: #efe7d0;
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.deploy-hero-pick img { width: 30px; height: 30px; border-radius: 7px; object-fit: cover; object-position: 50% 15%; }
+.deploy-hero-pick span { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.deploy-hero-pick strong { font-size: 12px; }
+.deploy-hero-pick small { font-size: 10.5px; color: var(--muted); }
+.deploy-hero-pick:hover { border-color: var(--civ, var(--gold-300)); }
+.deploy-hero-pick.active {
+  border-color: #ffd76a;
+  background: rgba(255, 210, 96, 0.18);
+  box-shadow: 0 0 10px rgba(255, 201, 74, 0.35);
+}
+
+/* 7. Menu Viễn Chinh (Công Thành / Tử Thủ tách bạch, Chương đóng/mở gọn) & Lối tắt Bảng Quân Đoàn */
 .war-mode-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2442,21 +3020,8 @@ button.team-slot { cursor: pointer; }
 }
 .war-mode-card h3 { margin: 2px 0 4px; font-family: var(--font-title); font-size: 19px; color: #ffe7b3; }
 .war-mode-card p { margin: 0; font-size: 13px; color: #dad3c1; line-height: 1.45; }
+.siege-spot-body { display: flex; flex-direction: column; gap: 5px; }
 
-@media (max-width: 760px) {
-  .war-mode-grid { grid-template-columns: 1fr; }
-  .defense-ui .d-action-cluster {
-    bottom: calc(112px + var(--safe-bottom));
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 6px;
-  }
-  .d-order-btn { min-height: 44px; padding: 4px 8px; }
-  .d-ord-txt strong { font-size: 11px; }
-  .d-ord-ico { font-size: 17px; }
-}
-
-/* Chọn mặt trận Công thành: Pháo Đài Hắc Ám hoặc một nền văn minh đối địch */
 .siege-fronts {
   display: flex;
   flex-wrap: wrap;
@@ -2485,37 +3050,191 @@ button.team-slot { cursor: pointer; }
   border-color: color-mix(in srgb, var(--front) 70%, transparent);
   background: linear-gradient(180deg, color-mix(in srgb, var(--front) 22%, rgba(16, 16, 36, 0.9)), rgba(14, 14, 32, 0.94));
 }
+
+.siege-chap-acc {
+  border-radius: 12px;
+  border: 1px solid rgba(247, 207, 106, 0.28);
+  background: rgba(8, 16, 34, 0.56);
+  overflow: hidden;
+}
+.siege-chap-sum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--gold-200);
+  font-size: 14.5px;
+}
+.siege-chap-sum:hover { background: rgba(255, 255, 255, 0.04); }
+.siege-chap-prog {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #dfd8c4;
+}
+.siege-chap-prog.done {
+  background: rgba(82, 214, 130, 0.22);
+  color: #a7ffbe;
+  border: 1px solid rgba(110, 240, 150, 0.45);
+}
+.siege-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.siege-chap-acc .siege-grid { padding: 2px 12px 12px; }
+
+.army-modes-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.army-mode-mini {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 7px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(12, 24, 50, 0.76);
+  border: 1px solid rgba(247, 207, 106, 0.32);
+  min-width: 0;
+}
+.army-mode-mini.siege {
+  border-color: rgba(255, 112, 98, 0.52);
+  background: linear-gradient(180deg, rgba(58, 20, 34, 0.72), rgba(14, 18, 38, 0.88));
+}
+.army-mode-mini.endless {
+  border-color: rgba(186, 132, 255, 0.52);
+  background: linear-gradient(180deg, rgba(42, 22, 70, 0.72), rgba(14, 18, 38, 0.88));
+}
+.am-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.am-head strong { font-size: 14px; color: var(--gold-100); }
+.am-prog { font-size: 11.5px; font-weight: 700; color: #ffd78a; }
+.army-mode-mini p {
+  margin: 0;
+  font-size: 12px;
+  color: #d6cfbc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.am-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.am-actions .army-stage-sel {
+  flex: 1 1 100%;
+  min-height: 32px;
+  padding: 3px 8px;
+  font-size: 12.5px;
+}
+.am-actions .btn {
+  flex: 1 1 auto;
+  min-height: 34px;
+  padding: 5px 9px;
+  font-size: 12.5px;
+}
+
+/* 8. Co giãn trên màn Laptop vừa (761–1200px) & Điện thoại (<=760px) */
+@media (min-width: 761px) and (max-width: 1200px) {
+  .defense-ui .d-top { gap: 6px; }
+  .d-ally-row { gap: 6px; }
+  .defense-ui .d-castle { min-width: 155px; padding: 5px 8px; }
+  .defense-ui .d-cmd { min-width: 168px; padding: 4px 7px 4px 4px; }
+  .defense-ui .d-cmd img { width: 38px; height: 38px; }
+  .d-siege-center { min-width: 220px; padding: 5px 9px 6px; }
+  .d-siege-time { font-size: 16px; }
+  .d-enemy-castle { min-width: 205px; }
+  .b-ctrl-hint { display: none; }
+  .d-dock-row { gap: 6px; }
+  .defense-ui .d-dock-row .d-skills .a-skill { width: 52px; height: 52px; }
+  .defense-ui .d-dock-row .d-skills .a-skill:first-child { width: 46px; height: 46px; }
+  .d-summon-slot .army-bar .army-btn { min-width: 74px; padding: 4px 5px; }
+  .d-order-btn { min-width: 66px; min-height: 52px; padding: 4px 5px; }
+}
+
+@media (max-width: 860px) {
+  .army-modes-strip { grid-template-columns: 1fr; }
+  .siege-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 760px) {
+  .war-mode-grid { grid-template-columns: 1fr; }
   .siege-front { flex: 1 1 calc(50% - 6px); text-align: center; }
-}
+  .b-ctrl-hint,
+  .a-ctrl-pill,
+  .sq-tab-hint { display: none; }
 
-/* Công thành có thêm thẻ thành địch: trên màn vừa (761–1180px) cho các thẻ co lại để cụm nút góc phải không tràn ra ngoài. */
-.d-bastion-tag { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-@media (min-width: 761px) and (max-width: 1180px) {
-  .defense-ui[data-mode='siege'] .a-top { gap: 6px; }
-  .defense-ui[data-mode='siege'] .a-top > .frame { min-width: 0; flex: 0 1 auto; }
-  .defense-ui[data-mode='siege'] .a-hero { min-width: 200px; }
-  .defense-ui[data-mode='siege'] .d-castle { padding: 6px 10px; }
-  .defense-ui[data-mode='siege'] .d-wave .t { font-size: 17px; }
-  .defense-ui[data-mode='siege'] .a-tools { flex: 0 0 auto; margin-left: auto; }
-}
+  .defense-ui .d-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 5px;
+  }
+  .d-top-left { grid-column: 1; width: 100%; gap: 4px; }
+  .d-ally-row { flex-direction: column; width: 100%; gap: 4px; }
+  .defense-ui .d-castle,
+  .defense-ui .d-cmd,
+  .d-enemy-castle { min-width: 0; max-width: none; width: 100%; padding: 4px 7px; }
+  .defense-ui .d-cmd img { width: 32px; height: 32px; }
+  .d-top-right { grid-column: 2; width: 100%; gap: 4px; }
+  .d-tools-compact { width: 100%; justify-content: flex-end; gap: 4px; }
+  .d-tools-compact > .a-btn,
+  .a-btn.auto-main,
+  .a-btn.auto-caret { min-height: 32px; padding: 3px 7px; font-size: 11.5px; }
+  .d-top-center { grid-column: 1 / -1; width: 100%; }
+  .d-siege-center { width: 100%; min-width: 0; padding: 4px 8px 5px; }
+  .d-siege-time { font-size: 15px; }
+  .squad-strip { padding: 3px 5px; gap: 4px; }
+  .squad-slot { width: 32px; height: 36px; }
 
-/* Điện thoại: hàng Quân lệnh nằm trên thanh gọi lính (thanh cao ~121px) và co vừa bề ngang;
-   Công thành xếp thẻ thành ta và thành địch cạnh nhau để HUD trên không che nửa màn hình. */
-@media (max-width: 760px) {
-  .defense-ui .d-action-cluster { bottom: calc(138px + var(--safe-bottom)); left: 8px; right: 8px; transform: none; }
-  .defense-ui .d-orders { display: flex; gap: 6px; width: 100%; }
-  .defense-ui .d-order-btn { flex: 1 1 0; min-width: 0; }
-  .defense-ui .d-ord-txt { min-width: 0; overflow: hidden; }
-  .defense-ui .d-ord-txt strong, .defense-ui .d-ord-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .d-bottom-dock {
+    left: 6px;
+    right: 6px;
+    bottom: calc(6px + var(--safe-bottom));
+    transform: none;
+    max-width: none;
+    gap: 4px;
+  }
+  .b-res-pill { padding: 2px 9px; gap: 8px; font-size: 11px; }
+  .d-dock-row {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 4px;
+  }
+  .d-skills-slot { order: 1; }
+  .d-orders {
+    order: 2;
+    flex: 1 1 auto;
+    justify-content: space-around;
+    padding: 4px 5px;
+    gap: 4px;
+  }
+  .defense-ui .d-dock-row .d-skills { padding: 4px 6px; gap: 5px; }
+  .defense-ui .d-dock-row .d-skills .a-skill { width: 44px; height: 44px; border-radius: 10px; }
+  .defense-ui .d-dock-row .d-skills .a-skill:first-child { width: 40px; height: 40px; border-radius: 9px; }
+  .d-order-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 3px 4px; }
+  .d-ord-ico { font-size: 15px; }
+  .d-ord-txt strong { font-size: 10px; }
+  .d-ord-txt small { font-size: 9.5px; }
+  .d-ord-key { display: none; }
 
-  .defense-ui[data-mode='siege'] .d-castle { flex: 1 1 calc(50% - 3px); min-width: 0; order: -2; }
-  .defense-ui[data-mode='siege'] .d-enemy-castle { order: -1; }
-  .defense-ui[data-mode='siege'] .d-castle-name { flex-wrap: wrap; row-gap: 0; }
-  .defense-ui[data-mode='siege'] .d-castle-name strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .defense-ui[data-mode='siege'] .d-castle-name span { font-size: 11px; }
-  .defense-ui[data-mode='siege'] .d-bastion-tag { font-size: 10.5px; }
-  .defense-ui[data-mode='siege'] .d-cmd { order: 1; }
-  .defense-ui[data-mode='siege'] .d-wave { order: 2; }
-  .defense-ui[data-mode='siege'] .a-tools { order: 3; }
+  .d-summon-slot { order: 3; width: 100%; }
+  .d-summon-slot .army-bar { width: 100%; justify-content: space-between; padding: 4px 6px; gap: 5px; }
+  .d-summon-slot .army-bar-status { min-width: 44px; padding: 3px 5px; }
+  .d-summon-slot .army-bar .army-list { flex: 1; justify-content: space-between; gap: 4px; }
+  .d-summon-slot .army-bar .army-btn { flex: 1 1 0; min-width: 0; padding: 4px 3px; }
+  .d-summon-slot .army-bar .army-btn .army-icon { width: 28px; height: 28px; }
 }

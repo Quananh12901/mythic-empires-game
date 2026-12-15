@@ -310,6 +310,19 @@ const LANE_MID = (FIELD.laneTop + FIELD.laneBottom) / 2;
 /** Khoảng quân ta phải dừng trước Trụ Hộ Thành / cổng thành địch khi công trình còn đứng. */
 const SIEGE_WALL_GAP = 40;
 
+export interface SquadRosterSlot {
+  heroId: HeroId;
+  level: number;
+  hp: number;
+  maxHp: number;
+  energy: number;
+  alive: boolean;
+  reviveLeftMs: number;
+  active: boolean;
+  x: number;
+  y: number;
+}
+
 export class DefenseSim {
   readonly mode: DefenseMode;
   readonly fieldWidth: number;
@@ -323,8 +336,15 @@ export class DefenseSim {
   readonly units: DefenseUnit[] = [];
   readonly clones: DefenseClone[] = [];
   readonly allyHeroes: (AllyHeroUnit & { reviveAt: number })[] = [];
+  readonly squadOrder: TeamMemberSpec[] = [];
   readonly synergy: TeamSynergySummary;
   private allyQueue: AllyVisualEvent[] = [];
+  private heroBank = new Map<HeroId, { state: CommanderState; savedAt: number }>();
+  /** Điều khiển trực tiếp tướng đang cầm lái: vector phím/joystick, điểm chạm đất, giữ vị trí né đòn và mục tiêu khóa. */
+  private moveVec = { x: 0, y: 0 };
+  private moveOrder: { x: number; y: number } | null = null;
+  private holdUntil = 0;
+  private focusTargetId: number | null = null;
   readonly castle: { hp: number; maxHp: number; def: number; hurtAt: number; nextArrow: number };
   /** Trụ Hộ Thành Ngoại Vi (chỉ có trong Công Thành Chiến). Khi còn đứng vững, Pháo Đài Địch giảm 65% sát thương nhận vào. */
   readonly bastion: { hp: number; maxHp: number; def: number; arrowDmg: number; x: number; hurtAt: number; nextArrow: number; alive: boolean } | null = null;
@@ -365,10 +385,10 @@ export class DefenseSim {
   summonAt = 0;
   summoned = 0;
   defeated = 0;
-  /** Tướng thống lĩnh, null nếu trận không có tướng. */
+  /** Tướng thống lĩnh đang điều khiển trực tiếp, null nếu trận không có tướng. */
   readonly commander: DefenseUnit | null = null;
-  /** Trạng thái kỹ năng, năng lượng và biến hình của tướng thống lĩnh. */
-  readonly cmdState: CommanderState | null = null;
+  /** Trạng thái kỹ năng, năng lượng và biến hình của tướng đang điều khiển. */
+  cmdState: CommanderState | null = null;
 
   private rand: () => number;
   /** Bộ ngẫu nhiên riêng cho đòn chí mạng/gạt đòn của tướng để không đổi vị trí sinh quái/gọi lính. */
@@ -439,38 +459,20 @@ export class DefenseSim {
       : computeTeamSynergy([]);
     this.synergy = syn;
     if (cfg.commander) {
+      this.squadOrder = [
+        { heroId: cfg.commander.heroId, level: Math.max(1, Math.floor(cfg.commander.level)) },
+        ...(cfg.allies ?? []).slice(0, 4).map((m) => ({ heroId: m.heroId, level: Math.max(1, Math.floor(m.level)) })),
+      ];
+      const initEnergy = Math.max(0, Math.min(SKILL_TUNING.energy.max, (cfg.commander.startEnergy ?? 0) + syn.startEnergyBonus));
+      const unlockAll = !!cfg.commander.unlockAllSkills;
       this.commander = this.addCommander(cfg.commander.heroId, cfg.commander.level, syn);
-      this.cmdState = {
-        heroId: cfg.commander.heroId,
-        level: Math.max(1, Math.floor(cfg.commander.level)),
-        unlockAll: !!cfg.commander.unlockAllSkills,
-        energy: Math.max(0, Math.min(SKILL_TUNING.energy.max, (cfg.commander.startEnergy ?? 0) + syn.startEnergyBonus)),
-        shield: 0,
-        shieldUntil: 0,
-        dragon: false,
-        saint: false,
-        reviveUsed: false,
-        invulnUntil: 0,
-        dodgeUntil: 0,
-        hasteUntil: 0,
-        passiveStacks: 0,
-        pearl: 0,
-        frenzy: false,
-        moonDomainUntil: 0,
-        moonTickAt: 0,
-        cooldowns: {
-          combo: SKILL_TUNING.bachliet.firstAt,
-          shield: 0,
-          skill1: 0,
-          skill2: 0,
-          ultimate: 0,
-          transform: 0,
-          cloud: 0,
-          spin: WUKONG_TUNING.bienhoa.firstAt,
-        },
-        cast: null,
-        pending: { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false },
-      };
+      this.cmdState = this.makeCommanderState(cfg.commander.heroId, cfg.commander.level, initEnergy, unlockAll);
+      this.heroBank.set(cfg.commander.heroId, { state: this.cmdState, savedAt: 0 });
+      for (const m of this.squadOrder.slice(1)) {
+        if (!this.heroBank.has(m.heroId)) {
+          this.heroBank.set(m.heroId, { state: this.makeCommanderState(m.heroId, m.level, initEnergy, unlockAll), savedAt: 0 });
+        }
+      }
       this.spawnSubCommanders(cfg.allies ?? [], syn);
     }
   }
@@ -834,6 +836,277 @@ export class DefenseSim {
     return true;
   }
 
+  private heroWindupMs(heroId: HeroId): number {
+    return heroId === 'wukong'
+      ? WUKONG_TUNING.basic.hitAt
+      : heroId === 'lubu'
+        ? LUBU_TUNING.basic.hitAt
+        : heroId === 'chucuoi'
+          ? CHUCUOI_TUNING.basic.hitAt
+          : heroId === 'diepham'
+            ? DIEPHAM_TUNING.basic.hitAt
+            : heroId === 'vanlong'
+              ? VANLONG_TUNING.basic.hitAt
+              : SKILL_TUNING.basic.jabHitAt;
+  }
+
+  private makeCommanderState(heroId: HeroId, level: number, energy: number, unlockAll: boolean): CommanderState {
+    return {
+      heroId,
+      level: Math.max(1, Math.floor(level)),
+      unlockAll,
+      energy,
+      shield: 0,
+      shieldUntil: 0,
+      dragon: false,
+      saint: false,
+      reviveUsed: false,
+      invulnUntil: 0,
+      dodgeUntil: 0,
+      hasteUntil: 0,
+      passiveStacks: 0,
+      pearl: 0,
+      frenzy: false,
+      moonDomainUntil: 0,
+      moonTickAt: 0,
+      cooldowns: {
+        combo: SKILL_TUNING.bachliet.firstAt,
+        shield: 0,
+        skill1: 0,
+        skill2: 0,
+        ultimate: 0,
+        transform: 0,
+        cloud: 0,
+        spin: WUKONG_TUNING.bienhoa.firstAt,
+      },
+      cast: null,
+      pending: { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false },
+    };
+  }
+
+  /** Danh sách tối đa 5 tướng trong đội hình để hiển thị thanh chọn tướng nhanh & click trên sân. */
+  squadRoster(): SquadRosterSlot[] {
+    const out: SquadRosterSlot[] = [];
+    for (const spec of this.squadOrder) {
+      if (this.commander && this.cmdState?.heroId === spec.heroId) {
+        out.push({
+          heroId: spec.heroId,
+          level: this.cmdState.level,
+          hp: Math.max(0, this.commander.hp),
+          maxHp: this.commander.maxHp,
+          energy: this.cmdState.energy,
+          alive: this.commander.alive,
+          reviveLeftMs: this.commander.alive ? 0 : Math.max(0, this.commander.reviveAt - this.time),
+          active: true,
+          x: this.commander.x,
+          y: this.commander.y,
+        });
+      } else {
+        const sub = this.allyHeroes.find((a) => a.heroId === spec.heroId);
+        if (!sub) continue;
+        const bank = this.heroBank.get(spec.heroId);
+        const awayMs = bank ? Math.max(0, this.time - bank.savedAt) : 0;
+        const energy = bank
+          ? bank.state.saint
+            ? Math.max(0, bank.state.energy - (DIEPHAM_TUNING.hienhoa.energyPerSec * awayMs) / 1000)
+            : Math.min(SKILL_TUNING.energy.max, bank.state.energy + (SKILL_TUNING.energy.perSecond * 0.75 * awayMs) / 1000)
+          : 0;
+        out.push({
+          heroId: spec.heroId,
+          level: sub.level,
+          hp: Math.max(0, sub.hp),
+          maxHp: sub.maxHp,
+          energy,
+          alive: sub.alive,
+          reviveLeftMs: sub.alive ? 0 : Math.max(0, sub.reviveAt - this.time),
+          active: false,
+          x: sub.x,
+          y: sub.y,
+        });
+      }
+    }
+    return out;
+  }
+
+  /** Chuyển quyền điều khiển trực tiếp (cả di chuyển lẫn toàn bộ kỹ năng Q/W/E) sang một tướng khác trong đội hình. */
+  selectHero(targetId: HeroId): boolean {
+    const c = this.commander;
+    const outSt = this.cmdState;
+    if (!c || !outSt || this.ended) return false;
+    if (outSt.heroId === targetId) return c.alive;
+    const subIdx = this.allyHeroes.findIndex((a) => a.heroId === targetId && a.alive);
+    if (subIdx < 0) return false;
+
+    const outId = outSt.heroId;
+    if (outSt.cast) {
+      this.cancelToken(outSt.cast.token);
+      outSt.cast = null;
+    }
+    outSt.pending = { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false };
+    if (outId === 'wukong') this.clones.length = 0;
+    this.heroBank.set(outId, { state: outSt, savedAt: this.time });
+
+    const outAlive = c.alive;
+    const outRatio = outAlive ? Math.max(0.02, Math.min(1, c.hp / Math.max(1, c.maxHp))) : 0;
+    const outX = c.x;
+    const outY = c.y;
+    const outFacing = c.facing;
+    const outReviveAt = c.reviveAt;
+    const outDeadAt = c.deadAt;
+
+    const sub = this.allyHeroes[subIdx];
+    const inRatio = Math.max(0.02, Math.min(1, sub.hp / Math.max(1, sub.maxHp)));
+    const inX = sub.x;
+    const inY = sub.y;
+    const inFacing = sub.facing;
+    const inLv = sub.level;
+
+    const outBase = heroStats(outId, outSt.level);
+    const subMaxHp = Math.round(outBase.hp * COMMANDER.hpMult * 0.8 * (1 + this.synergy.hpBonusPct / 100));
+    this.allyHeroes[subIdx] = {
+      id: sub.id,
+      heroId: outId,
+      level: outSt.level,
+      x: outX,
+      y: outY,
+      facing: outFacing,
+      hp: outAlive ? Math.max(1, Math.round(subMaxHp * outRatio)) : 0,
+      maxHp: subMaxHp,
+      atk: Math.round(outBase.atk * COMMANDER.atkMult * 0.78 * (1 + this.synergy.atkBonusPct / 100)),
+      def: Math.round(outBase.def * (1 + this.synergy.defBonusPct / 100)),
+      range: outBase.range,
+      moveSpeed: outBase.moveSpeed * COMMANDER.speedMult,
+      attackInterval: outBase.attackInterval,
+      alive: outAlive,
+      moving: false,
+      actionKind: null,
+      actionStart: -1e9,
+      actionEnd: 0,
+      impact: 0,
+      nextAttack: this.time + 240,
+      nextAssist: this.time + 2200,
+      targetId: -1,
+      hurtAt: -1e9,
+      deadAt: outAlive ? 0 : outDeadAt,
+      swings: 0,
+      reviveAt: outAlive ? 0 : outReviveAt,
+    };
+
+    const inBase = heroStats(targetId, inLv);
+    const cmdMaxHp = Math.round(inBase.hp * COMMANDER.hpMult * (1 + this.synergy.hpBonusPct / 100));
+    c.hero = targetId;
+    c.level = inLv;
+    c.x = inX;
+    c.y = inY;
+    c.facing = inFacing;
+    c.maxHp = cmdMaxHp;
+    c.hp = Math.max(1, Math.round(cmdMaxHp * inRatio));
+    c.atk = Math.round(inBase.atk * COMMANDER.atkMult * (1 + this.synergy.atkBonusPct / 100));
+    c.def = Math.round(inBase.def * (1 + this.synergy.defBonusPct / 100));
+    c.speed = inBase.moveSpeed * COMMANDER.speedMult;
+    c.range = inBase.range;
+    c.cooldownMs = inBase.attackInterval;
+    c.windupMs = this.heroWindupMs(targetId);
+    c.actionMs = Math.min(COMMANDER.actionMs, inBase.attackInterval);
+    c.alive = true;
+    c.reviveAt = 0;
+    c.impact = 0;
+    c.actionStart = -1e9;
+    c.actionEnd = 0;
+    c.target = -1;
+    c.moving = false;
+    c.swings = 0;
+    c.strike = false;
+    c.stunnedUntil = 0;
+
+    const saved = this.heroBank.get(targetId);
+    const nextSt = saved ? saved.state : this.makeCommanderState(targetId, inLv, this.synergy.startEnergyBonus, outSt.unlockAll);
+    if (saved) {
+      const awayMs = Math.max(0, this.time - saved.savedAt);
+      if (nextSt.saint) {
+        nextSt.energy = Math.max(0, nextSt.energy - (DIEPHAM_TUNING.hienhoa.energyPerSec * awayMs) / 1000);
+        if (nextSt.energy <= 0) nextSt.saint = false;
+      } else {
+        nextSt.energy = Math.min(SKILL_TUNING.energy.max, nextSt.energy + (SKILL_TUNING.energy.perSecond * 0.75 * awayMs) / 1000);
+      }
+    }
+    nextSt.cast = null;
+    this.cmdState = nextSt;
+    this.heroBank.set(targetId, { state: nextSt, savedAt: this.time });
+
+    this.moveOrder = null;
+    this.focusTargetId = null;
+    this.holdUntil = this.time + 500;
+    this.events.push({ type: 'commander', t: this.time, unit: c.id, state: 'enter', x: c.x, y: c.y });
+    return true;
+  }
+
+  /** Tìm và chọn tướng đồng minh gần tọa độ click `(x, y)` trên sân. */
+  selectHeroAt(x: number, y: number, radius = 66): HeroId | null {
+    let bestId: HeroId | null = null;
+    let bestDist = radius;
+    for (const slot of this.squadRoster()) {
+      if (!slot.alive) continue;
+      const dTorso = Math.hypot(slot.x - x, (slot.y - 48 - y) * 1.1);
+      const dFeet = Math.hypot(slot.x - x, (slot.y - y) * 1.2);
+      const d = Math.min(dTorso, dFeet);
+      if (d <= bestDist) {
+        bestDist = d;
+        bestId = slot.heroId;
+      }
+    }
+    if (bestId) this.selectHero(bestId);
+    return bestId;
+  }
+
+  /** Đổi vòng tròn sang tướng còn sống kế tiếp trong đội hình (phím Tab). */
+  cycleHero(): HeroId | null {
+    const roster = this.squadRoster().filter((s) => s.alive);
+    if (roster.length <= 1) return roster[0]?.heroId ?? null;
+    const curIdx = roster.findIndex((s) => s.active);
+    const next = roster[(curIdx + 1) % roster.length];
+    return this.selectHero(next.heroId) ? next.heroId : null;
+  }
+
+  /** Gán vector di chuyển liên tục (phím mũi tên / joystick ảo). */
+  setMoveVector(dx: number, dy: number): void {
+    this.moveVec.x = Math.abs(dx) < 0.05 ? 0 : dx;
+    this.moveVec.y = Math.abs(dy) < 0.05 ? 0 : dy;
+    if (this.moveVec.x !== 0 || this.moveVec.y !== 0) {
+      this.moveOrder = null;
+    }
+  }
+
+  /** Ra lệnh cho tướng đang điều khiển chạy tới điểm `(x, y)` trên sân. */
+  commandMoveTo(x: number, y: number): void {
+    const maxX = Math.min(this.maxUnitX(), this.siegeWallX());
+    this.moveOrder = {
+      x: Math.max(FIELD.gateX - 30, Math.min(maxX, x)),
+      y: Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, y)),
+    };
+    this.focusTargetId = null;
+    this.holdUntil = this.time + 1600;
+  }
+
+  /** Ra lệnh cho tướng đang điều khiển ưu tiên truy kích một mục tiêu (quái, Trụ Hộ Thành hoặc Pháo Đài Địch). */
+  commandFocusTarget(targetId: number | null): void {
+    this.focusTargetId = targetId;
+    this.moveOrder = null;
+    this.holdUntil = 0;
+  }
+
+  manualMoveTarget(): { x: number; y: number } | null {
+    return this.moveOrder;
+  }
+
+  focusedTargetId(): number | null {
+    if (this.focusTargetId === null) return null;
+    if (this.focusTargetId === BASTION_TARGET) return this.bastion?.alive ? BASTION_TARGET : null;
+    if (this.focusTargetId === ENEMY_CASTLE_TARGET) return this.enemyCastle && this.enemyCastle.hp > 0 ? ENEMY_CASTLE_TARGET : null;
+    const f = this.unit(this.focusTargetId);
+    return f && f.alive && f.side === 'enemy' ? f.id : null;
+  }
+
   /** Tướng thống lĩnh đứng trước cổng ngay từ đầu trận. */
   private addCommander(heroId: HeroId, level: number, syn: TeamSynergySummary): DefenseUnit {
     const st = heroStats(heroId, level);
@@ -854,18 +1127,7 @@ export class DefenseSim {
       speed: st.moveSpeed * COMMANDER.speedMult,
       range: st.range,
       cooldownMs: st.attackInterval,
-      windupMs:
-        heroId === 'wukong'
-          ? WUKONG_TUNING.basic.hitAt
-          : heroId === 'lubu'
-            ? LUBU_TUNING.basic.hitAt
-            : heroId === 'chucuoi'
-              ? CHUCUOI_TUNING.basic.hitAt
-              : heroId === 'diepham'
-                ? DIEPHAM_TUNING.basic.hitAt
-                : heroId === 'vanlong'
-                  ? VANLONG_TUNING.basic.hitAt
-                  : SKILL_TUNING.basic.jabHitAt,
+      windupMs: this.heroWindupMs(heroId),
       actionMs: Math.min(COMMANDER.actionMs, st.attackInterval),
       aoeRadius: 0,
       weakenMs: 0,
@@ -2652,13 +2914,21 @@ export class DefenseSim {
       return this.nearest(u, taunts.length ? taunts : near) ?? null;
     }
     if (u.heal && u.atk === 0) return this.weakestAlly() ?? null;
+    if (u.hero) {
+      const fId = this.focusedTargetId();
+      if (fId === BASTION_TARGET || fId === ENEMY_CASTLE_TARGET) return null;
+      if (fId !== null) {
+        const focused = this.unit(fId);
+        if (focused && focused.alive && focused.x <= this.siegeWallX() + u.range) return focused;
+      }
+    }
     if (this.mode === 'siege') {
       // Chỉ nhắm quân địch với tới được từ phía trước bức tường.
       const reach = Math.min(u.x + 480, this.siegeWallX() + u.range);
       return this.nearest(u, this.enemies().filter((e) => e.x <= reach)) ?? null;
     }
     if (u.hero) {
-      const limit = this.commanderLeashX();
+      const limit = Math.max(this.commanderLeashX(), u.x + 260);
       return this.nearest(u, this.enemies().filter((e) => e.x <= limit)) ?? null;
     }
     return this.nearest(u, this.enemies()) ?? null;
@@ -2676,6 +2946,51 @@ export class DefenseSim {
     // Tướng thống lĩnh đang thi triển kỹ năng: vị trí và sát thương do commanderTick/scheduled điều khiển.
     if (u.hero && this.cmdState?.cast) return;
 
+    // Điều khiển di chuyển trực tiếp (phím mũi tên / joystick / chạm đất) của người chơi: ngắt đòn đánh thường đang vung để lách né ngay.
+    if (u.hero) {
+      const hasVec = Math.hypot(this.moveVec.x, this.moveVec.y) > 0.05;
+      if (hasVec || this.moveOrder) {
+        let sp = u.speed * 1.12;
+        if (this.cmdState && this.time < this.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
+        if (this.isWarDrumActive()) sp *= 1 + WAR_ORDER_TUNING.drum.moveBonus;
+        const maxX = Math.min(this.maxUnitX(), this.siegeWallX());
+        if (hasVec) {
+          u.impact = 0;
+          u.actionEnd = 0;
+          this.moveOrder = null;
+          const len = Math.hypot(this.moveVec.x, this.moveVec.y) || 1;
+          u.x = Math.max(FIELD.gateX - 30, Math.min(maxX, u.x + (this.moveVec.x / len) * sp * dt));
+          u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + (this.moveVec.y / len) * sp * dt));
+          u.moving = true;
+          if (Math.abs(this.moveVec.x) > 0.08) u.facing = this.moveVec.x >= 0 ? 1 : -1;
+          this.holdUntil = this.time + 1600;
+          return;
+        }
+        if (this.moveOrder) {
+          const gx = Math.max(FIELD.gateX - 30, Math.min(maxX, this.moveOrder.x));
+          const gy = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, this.moveOrder.y));
+          const dx = gx - u.x;
+          const dy = gy - u.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 8) {
+            u.impact = 0;
+            u.actionEnd = 0;
+            const r = Math.min(1, (sp * dt) / dist);
+            u.x += dx * r;
+            u.y += dy * r;
+            u.moving = true;
+            if (Math.abs(dx) > 1.5) u.facing = dx >= 0 ? 1 : -1;
+            this.holdUntil = this.time + 1600;
+            return;
+          }
+          u.x = gx;
+          u.y = gy;
+          this.moveOrder = null;
+          this.holdUntil = this.time + 1600;
+        }
+      }
+    }
+
     if (u.impact) {
       if (this.time >= u.impact) {
         u.impact = 0;
@@ -2686,9 +3001,10 @@ export class DefenseSim {
     if (this.time < u.actionEnd) return;
 
     const target = this.pickTarget(u);
+    const holdingManualPos = u.hero && this.time < this.holdUntil && this.focusedTargetId() === null;
 
     // Kỹ năng tự động vốn có của Kael (Bách Liệt Quyền / Cuồng Long) & Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến)
-    if (u.hero && target && this.cmdState) {
+    if (u.hero && target && this.cmdState && !holdingManualPos) {
       const st = this.cmdState;
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
       if (st.heroId === 'wukong' && this.hasCommanderSkill('candau') && d > WUKONG_TUNING.candau.minDistance && this.time >= st.cooldowns.cloud) {
@@ -2775,6 +3091,8 @@ export class DefenseSim {
       }
       return;
     }
+
+    if (holdingManualPos) return;
 
     let sp = u.speed;
     if (u.hero && this.cmdState && this.time < this.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;

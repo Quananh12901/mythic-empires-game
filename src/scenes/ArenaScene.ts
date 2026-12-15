@@ -209,6 +209,15 @@ export class ArenaScene extends Phaser.Scene {
   private deployTime = 0;
   private heroId: HeroId = 'kael';
   private allies: TeamMemberSpec[] = [];
+  private squadOrder: TeamMemberSpec[] = [];
+  private playerSheetRigs = new Map<SheetHeroId, HeroSheetRig>();
+  private cursors: Phaser.Types.Input.Keyboard.CursorKeys | null = null;
+  private wasd: {
+    W: Phaser.Input.Keyboard.Key;
+    A: Phaser.Input.Keyboard.Key;
+    S: Phaser.Input.Keyboard.Key;
+    D: Phaser.Input.Keyboard.Key;
+  } | null = null;
   private subHeroes!: SubHeroRenderer;
   private wkPerf!: WukongPerformer;
   /** Ngộ Không và phân thân, theo mã đơn vị. */
@@ -253,6 +262,10 @@ export class ArenaScene extends Phaser.Scene {
     this.dev = data.dev;
     this.heroId = data.heroId ?? 'kael';
     this.allies = data.allies ?? [];
+    this.squadOrder = [
+      { heroId: this.heroId, level: this.level },
+      ...this.allies.map((m) => ({ heroId: m.heroId, level: m.level })),
+    ];
     this.roster = data.roster ?? 'training';
     this.trial = !!data.trial;
     this.tower = data.tower ?? null;
@@ -288,8 +301,10 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.textures.exists(LAVA_BG)) this.load.image(LAVA_BG, 'assets/backgrounds/bg_lava.webp');
     // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
     preloadKaelFrames(this, allFrames());
-    if (this.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
-    if (isSheetHero(this.heroId)) preloadSheetHero(this, this.heroId, [1, 2, 3, 4, 5], true);
+    for (const m of this.squadOrder) {
+      if (m.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
+      if (isSheetHero(m.heroId)) preloadSheetHero(this, m.heroId, [1, 2, 3, 4, 5], true);
+    }
     preloadSubHeroes(this, this.allies);
     const foe = this.tileForce?.hero.heroId;
     if (foe === 'wukong' && this.heroId !== 'wukong') preloadWukongFrames(this, allWukongFrames());
@@ -311,7 +326,9 @@ export class ArenaScene extends Phaser.Scene {
     if (this.heroId !== 'kael') this.heroRig.setVisible(false);
     this.wkPerf = new WukongPerformer(this);
     if (isSheetHero(this.heroId)) {
-      this.sheetHeroRig = new HeroSheetRig(this, this.heroId);
+      const srig = new HeroSheetRig(this, this.heroId);
+      this.playerSheetRigs.set(this.heroId, srig);
+      this.sheetHeroRig = srig;
     } else {
       this.sheetHeroRig = null;
     }
@@ -331,6 +348,7 @@ export class ArenaScene extends Phaser.Scene {
         onAutoAdvance: (on) => {
           if (on && this.phase === 'deploy') this.scheduleAutoStart();
         },
+        onSelectHero: (heroId) => this.selectControlledHero(heroId),
         onLeave: () => this.leave(),
         onReplay: () => this.resetDeploy(),
         onTestLevel: (lv) => {
@@ -384,6 +402,7 @@ export class ArenaScene extends Phaser.Scene {
       this.level,
       this.dev,
       this.heroId,
+      this.squadOrder,
     );
     this.army = new ArmyRenderer(this, this.fx);
     this.subHeroes = new SubHeroRenderer(this, this.fx, 'arena');
@@ -418,16 +437,33 @@ export class ArenaScene extends Phaser.Scene {
     });
     const refresh = () => this.summonMenu.refreshCosts();
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p));
-    this.input.on('pointermove', (p: Phaser.Input.Pointer) => p.isDown && this.onPointer(p));
-    if (triSkill) {
-      this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestSkill1());
-      this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestSkill2());
-      this.input.keyboard?.on('keydown-THREE', () => this.sim?.requestSkill3());
-    } else {
-      this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
-      this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
-    }
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p, true));
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => p.isDown && this.phase === 'deploy' && this.onPointer(p, false));
+    this.input.keyboard?.on('keydown-ONE', () => {
+      if (this.phase !== 'fight' || !this.sim) return;
+      if (this.sim.isTriSkillHero) this.sim.requestSkill1();
+      else this.sim.requestUltimate();
+    });
+    this.input.keyboard?.on('keydown-TWO', () => {
+      if (this.phase !== 'fight' || !this.sim) return;
+      if (this.sim.isTriSkillHero) this.sim.requestSkill2();
+      else this.sim.requestTransform();
+    });
+    this.input.keyboard?.on('keydown-THREE', () => {
+      if (this.phase !== 'fight' || !this.sim) return;
+      if (this.sim.isTriSkillHero) this.sim.requestSkill3();
+    });
+    this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
+      ev.preventDefault();
+      this.cycleControlledHero();
+    });
+    this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
+    this.wasd = (this.input.keyboard?.addKeys('W,A,S,D') as {
+      W: Phaser.Input.Keyboard.Key;
+      A: Phaser.Input.Keyboard.Key;
+      S: Phaser.Input.Keyboard.Key;
+      D: Phaser.Input.Keyboard.Key;
+    }) ?? null;
     this.hud.setTile(this.tile ? { name: this.tile.name, level: this.tile.level } : null);
     this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
     this.loadEnemyArt();
@@ -497,7 +533,8 @@ export class ArenaScene extends Phaser.Scene {
     this.sheetRigs.clear();
     this.wkRigs.forEach((r) => r.destroy());
     this.wkRigs.clear();
-    this.sheetHeroRig?.destroy();
+    this.playerSheetRigs.forEach((r) => r.destroy());
+    this.playerSheetRigs.clear();
     this.sheetHeroRig = null;
     if (this.foeView) {
       this.foeView.sheetHeroRig?.destroy();
@@ -824,17 +861,155 @@ export class ArenaScene extends Phaser.Scene {
     return sim;
   }
 
-  private onPointer(p: Phaser.Input.Pointer): void {
-    if (this.phase !== 'deploy') return;
+  private syncActiveHeroVisuals(nextHeroId: HeroId, nextLevel: number): void {
+    if (this.heroId === nextHeroId && this.level === nextLevel) return;
+    const prevHero = this.heroId;
+    this.heroId = nextHeroId;
+    this.level = nextLevel;
+    this.realLevel = nextLevel;
+    this.allies = this.squadOrder.filter((m) => m.heroId !== nextHeroId);
+
+    this.heroRig.setVisible(nextHeroId === 'kael');
+    if (prevHero === 'wukong' && nextHeroId !== 'wukong') {
+      const foeId = this.sim?.foeHero?.id ?? -999;
+      for (const [uid, rig] of this.wkRigs) {
+        const u = this.sim?.unit(uid);
+        if (uid === foeId || u?.ownerId === foeId) continue;
+        rig.destroy();
+        this.wkRigs.delete(uid);
+        this.wkState.delete(uid);
+        this.wkGone.delete(uid);
+      }
+    }
+    this.playerSheetRigs.forEach((r) => r.setVisible(false));
+    if (isSheetHero(nextHeroId)) {
+      let srig = this.playerSheetRigs.get(nextHeroId);
+      if (!srig) {
+        srig = new HeroSheetRig(this, nextHeroId);
+        this.playerSheetRigs.set(nextHeroId, srig);
+      }
+      srig.setVisible(true);
+      this.sheetHeroRig = srig;
+    } else {
+      this.sheetHeroRig = null;
+    }
+
+    this.actionToken = -1;
+    this.lastCueT = -1;
+    this.saintSince = -1;
+    this.shAnimState = { anim: 'idle', since: this.vis };
+
+    this.availableKinds = factionTroops(nextHeroId).map((d) => d.kind);
+    this.summonMenu.setKinds(this.availableKinds, isSheetHero(nextHeroId) ? 4 : 3);
+    this.hud.syncControlledHero(nextHeroId, nextLevel);
+  }
+
+  private selectControlledHero(heroId: HeroId): void {
+    const sim = this.sim;
+    if (!sim || sim.ended) return;
+    if (this.phase === 'deploy') {
+      const spec = this.squadOrder.find((m) => m.heroId === heroId);
+      if (!spec || spec.heroId === this.heroId) return;
+      this.syncActiveHeroVisuals(spec.heroId, spec.level);
+      this.resetDeploy();
+      sfx.unlock();
+      sfx.ui();
+      return;
+    }
+    const prev = sim.heroId;
+    if (!sim.selectHero(heroId)) return;
+    this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
+    this.hud.update(sim);
+    sfx.unlock();
+    sfx.ui();
+    if (prev !== sim.heroId) {
+      this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.5, 0xffd76a, 0, 0.9);
+    }
+  }
+
+  private cycleControlledHero(): void {
+    const sim = this.sim;
+    if (!sim || sim.ended) return;
+    if (this.phase === 'deploy') {
+      if (this.squadOrder.length <= 1) return;
+      const idx = this.squadOrder.findIndex((m) => m.heroId === this.heroId);
+      const next = this.squadOrder[(idx + 1) % this.squadOrder.length];
+      this.selectControlledHero(next.heroId);
+      return;
+    }
+    const next = sim.cycleHero();
+    if (!next) return;
+    this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
+    this.hud.update(sim);
+    sfx.unlock();
+    sfx.ui();
+    this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.5, 0xffd76a, 0, 0.9);
+  }
+
+  private onPointer(p: Phaser.Input.Pointer, isDown = false): void {
     sfx.unlock();
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
-    if (w.x > ARENA.dropMaxX + 80 || w.y < ARENA.floorTop - 60) return;
-    this.drop = clampDrop({ x: w.x, y: w.y });
-    if (this.sim) {
-      this.sim.hero.x = this.drop.x;
-      this.sim.hero.y = this.drop.y;
+    const sim = this.sim;
+
+    if (this.phase === 'deploy') {
+      if (isDown && sim) {
+        const picked = sim.selectHeroAt(w.x, w.y, 62);
+        if (picked && picked !== this.heroId) {
+          this.selectControlledHero(picked);
+          return;
+        }
+      }
+      if (w.x > ARENA.dropMaxX + 80 || w.y < ARENA.floorTop - 60) return;
+      this.drop = clampDrop({ x: w.x, y: w.y });
+      if (sim) {
+        sim.hero.x = this.drop.x;
+        sim.hero.y = this.drop.y;
+      }
+      if (isDown) sfx.ui();
+      return;
     }
-    sfx.ui();
+
+    if (this.phase !== 'fight' || !isDown || !sim || sim.ended) return;
+
+    // 1. Ấn vào nhân vật đồng minh trên sân -> đổi sang điều khiển trực tiếp nhân vật đó
+    const prevHero = sim.heroId;
+    const pickedHero = sim.selectHeroAt(w.x, w.y, 68);
+    if (pickedHero && pickedHero !== prevHero) {
+      this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
+      this.hud.update(sim);
+      sfx.ui();
+      this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.55, 0xffd76a, 0, 0.92);
+      return;
+    }
+
+    if (!sim.hero.alive) return;
+
+    // 2. Ấn vào kẻ địch -> khóa mục tiêu tấn công
+    let bestFoe: Unit | null = null;
+    let bestDist = 64;
+    for (const e of sim.enemies()) {
+      if (!e.alive || e.untargetable) continue;
+      const d = Math.min(Math.hypot(e.x - w.x, (e.y - 52 - w.y) * 1.1), Math.hypot(e.x - w.x, (e.y - w.y) * 1.2));
+      if (d <= bestDist) {
+        bestDist = d;
+        bestFoe = e;
+      }
+    }
+    if (bestFoe) {
+      sim.commandFocusTarget(bestFoe.id);
+      sfx.ui();
+      this.fx.groundRing(bestFoe.x, bestFoe.y + 2, 1.15, 0xff4769, 0, 0.85);
+      return;
+    }
+
+    // 3. Ấn xuống sàn đấu -> điều khiển tướng di chuyển tới điểm đó
+    if (w.y >= ARENA.floorTop - 75 && w.y <= ARENA.floorBottom + 75) {
+      sim.commandMoveTo(w.x, w.y);
+      const dest = sim.manualMoveTarget();
+      if (dest) {
+        this.fx.groundRing(dest.x, dest.y + 2, 0.95, 0x5ee7ff, 0, 0.85);
+      }
+    }
   }
 
   private startFight(): void {
@@ -886,6 +1061,11 @@ export class ArenaScene extends Phaser.Scene {
     const dt = Math.min(250, delta);
     this.followCamera(sim, dt);
     if (this.phase === 'fight') {
+      const right = (this.cursors?.right.isDown || this.wasd?.D.isDown) ? 1 : 0;
+      const left = (this.cursors?.left.isDown || this.wasd?.A.isDown) ? 1 : 0;
+      const down = (this.cursors?.down.isDown || this.wasd?.S.isDown) ? 1 : 0;
+      const up = (this.cursors?.up.isDown || this.wasd?.W.isDown) ? 1 : 0;
+      sim.setMoveVector(right - left, down - up);
       this.tickAutoSummon(sim);
       sim.advance(dt);
       this.vis = sim.time;
@@ -935,11 +1115,16 @@ export class ArenaScene extends Phaser.Scene {
         }
       }
     } else if (this.phase === 'result') {
+      sim.setMoveVector(0, 0);
       this.endedAt += dt * sim.speed;
       this.vis = sim.time + this.endedAt;
     } else {
+      sim.setMoveVector(0, 0);
       this.deployTime += dt;
       this.vis = this.deployTime;
+    }
+    if (sim.heroId !== this.heroId) {
+      this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
     }
 
     this.fx.update(this.vis);
@@ -2220,12 +2405,48 @@ export class ArenaScene extends Phaser.Scene {
     const z = this.zone;
     z.clear();
     this.dropMarker.setVisible(this.phase === 'deploy');
-    if (this.phase !== 'deploy') return;
-    const pulse = 0.5 + 0.5 * Math.sin(this.deployTime / 320);
-    z.fillStyle(0x7fe0ff, 0.06 + 0.04 * pulse);
-    z.fillRect(60 - 30, ARENA.floorTop - 20, ARENA.dropMaxX - 60 + 60, ARENA.floorBottom - ARENA.floorTop + 40);
-    z.lineStyle(2, 0x7fe0ff, 0.45 + 0.3 * pulse);
-    z.strokeRect(60 - 30, ARENA.floorTop - 20, ARENA.dropMaxX - 60 + 60, ARENA.floorBottom - ARENA.floorTop + 40);
-    this.dropMarker.setPosition(this.drop.x, this.drop.y + 2).setAlpha(0.6 + 0.4 * pulse);
+    if (this.phase === 'deploy') {
+      const pulse = 0.5 + 0.5 * Math.sin(this.deployTime / 320);
+      z.fillStyle(0x7fe0ff, 0.06 + 0.04 * pulse);
+      z.fillRect(60 - 30, ARENA.floorTop - 20, ARENA.dropMaxX - 60 + 60, ARENA.floorBottom - ARENA.floorTop + 40);
+      z.lineStyle(2, 0x7fe0ff, 0.45 + 0.3 * pulse);
+      z.strokeRect(60 - 30, ARENA.floorTop - 20, ARENA.dropMaxX - 60 + 60, ARENA.floorBottom - ARENA.floorTop + 40);
+      this.dropMarker.setPosition(this.drop.x, this.drop.y + 2).setAlpha(0.6 + 0.4 * pulse);
+      if (this.sim) {
+        for (const sub of this.sim.allyHeroes) {
+          z.lineStyle(1.6, 0x7ef4e6, 0.35 + 0.2 * pulse).strokeEllipse(sub.x, sub.y + 3, 52, 16);
+        }
+      }
+      return;
+    }
+
+    if (this.phase !== 'fight' || !this.sim) return;
+    const sim = this.sim;
+    const pulse = 0.5 + 0.5 * Math.sin(this.vis / 220);
+
+    for (const sub of sim.allyHeroes) {
+      if (!sub.alive) continue;
+      z.lineStyle(1.6, 0x7ef4e6, 0.28 + 0.15 * pulse).strokeEllipse(sub.x, sub.y + 4, 52, 16);
+    }
+
+    if (sim.hero.alive) {
+      z.fillStyle(0xffd76a, 0.1 + 0.05 * pulse).fillEllipse(sim.hero.x, sim.hero.y + 4, 68, 22);
+      z.lineStyle(2.5, 0xffe38a, 0.78 + 0.2 * pulse).strokeEllipse(sim.hero.x, sim.hero.y + 4, 68, 22);
+
+      const dest = sim.manualMoveTarget();
+      if (dest) {
+        z.lineStyle(1.8, 0x6ce8ff, 0.45).lineBetween(sim.hero.x, sim.hero.y + 3, dest.x, dest.y + 3);
+        z.lineStyle(2.4, 0x6ce8ff, 0.85).strokeEllipse(dest.x, dest.y + 3, 40 + 8 * pulse, 13 + 3 * pulse);
+        z.fillStyle(0xbff6ff, 0.8).fillCircle(dest.x, dest.y + 3, 3.5);
+      }
+    }
+
+    const focusId = sim.focusedTargetId();
+    if (focusId !== null) {
+      const foe = sim.unit(focusId);
+      if (foe?.alive) {
+        z.lineStyle(2.5, 0xff4769, 0.75 + 0.22 * pulse).strokeEllipse(foe.x, foe.y + 4, 62 + 6 * pulse, 20 + 2 * pulse);
+      }
+    }
   }
 }

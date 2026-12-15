@@ -3,7 +3,14 @@ import { sfx } from '../audio/Sfx';
 import { ArmyRenderer, preloadArmyAssets, type ArmySource, type TroopView } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
 import type { AllyHeroUnit, TroopVisualEvent } from '../battle/BattleSim';
-import { DefenseSim, type CommanderSkillKind, type DefenseEvent, type DefenseUnit } from '../battle/DefenseSim';
+import {
+  BASTION_TARGET,
+  DefenseSim,
+  ENEMY_CASTLE_TARGET,
+  type CommanderSkillKind,
+  type DefenseEvent,
+  type DefenseUnit,
+} from '../battle/DefenseSim';
 import { EnemyRig } from '../battle/EnemyRig';
 import { FightFx } from '../battle/FightFx';
 import { fightSettings } from '../battle/fightSettings';
@@ -182,6 +189,10 @@ export class DefenseScene extends Phaser.Scene {
   private cloneRigs = new Map<number, WukongRig>();
   private cloneStates = new Map<number, { state: WukongState; since: number }>();
   private shRig: HeroSheetRig | null = null;
+  private shRigs = new Map<HeroId, HeroSheetRig>();
+  private activeRigHero: HeroId | null = null;
+  private ctrlGfx!: Phaser.GameObjects.Graphics;
+  private cursors: Phaser.Types.Input.Keyboard.CursorKeys | null = null;
   private auraRing!: Phaser.GameObjects.Image;
   private moonOverlay!: Phaser.GameObjects.Graphics;
   private cmdState: { state: string; since: number } = { state: 'idle', since: 0 };
@@ -213,7 +224,7 @@ export class DefenseScene extends Phaser.Scene {
   private narrow = false;
   private camX = 0;
   private camY = 0;
-  private dragFrom: { x: number; camX: number } | null = null;
+  private dragFrom: { x: number; y: number; camX: number; moved: boolean; downAt: number } | null = null;
   private manualCamUntil = 0;
   private offBus: (() => void)[] = [];
 
@@ -256,16 +267,18 @@ export class DefenseScene extends Phaser.Scene {
       this,
       allFrames().filter((f) => f.startsWith('t5_') || f.startsWith('dragon_')),
     );
-    const lead = this.leader;
-    if (lead?.heroId === 'kael') {
-      const form = formKey(heroTierOf(lead.level));
-      preloadKaelFrames(this, allFrames().filter((f) => f.startsWith(`${form}_`) || f.startsWith('dragon_')));
-    } else if (lead?.heroId === 'wukong') {
-      preloadWukongFrames(this, allWukongFrames(), [heroTierOf(lead.level, HEROES.wukong)]);
-    } else if (lead && isSheetHero(lead.heroId)) {
-      const tier = heroTierOf(lead.level, HEROES[lead.heroId]);
-      const tiers = lead.heroId === 'diepham' ? [...new Set([tier, 3, 5])] : [...new Set([tier, 3])];
-      preloadSheetHero(this, lead.heroId, tiers, true);
+    const squad = [...(this.leader ? [this.leader] : []), ...this.allies];
+    for (const m of squad) {
+      if (m.heroId === 'kael') {
+        const form = formKey(heroTierOf(m.level));
+        preloadKaelFrames(this, allFrames().filter((f) => f.startsWith(`${form}_`) || f.startsWith('dragon_')));
+      } else if (m.heroId === 'wukong') {
+        preloadWukongFrames(this, allWukongFrames(), [heroTierOf(m.level, HEROES.wukong)]);
+      } else if (isSheetHero(m.heroId)) {
+        const tier = heroTierOf(m.level, HEROES[m.heroId]);
+        const tiers = m.heroId === 'diepham' ? [...new Set([tier, 3, 5])] : [...new Set([tier, 3])];
+        preloadSheetHero(this, m.heroId, tiers, true);
+      }
     }
     preloadSubHeroes(this, this.allies);
     if (this.foeCiv) preloadSubHeroes(this, [this.foeHeroSpec()]);
@@ -295,9 +308,9 @@ export class DefenseScene extends Phaser.Scene {
       this.foeHeroes = new SubHeroRenderer(this, this.fx, 'defense');
     }
     this.auraRing = this.add.image(0, 0, 'fx-shock').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(3);
-    if (this.leader?.heroId === 'kael') this.kaelRig = new KaelRig(this, KAEL_BASE);
-    else if (this.leader?.heroId === 'wukong') this.wkRig = new WukongRig(this);
-    else if (this.leader && isSheetHero(this.leader.heroId)) this.shRig = new HeroSheetRig(this, this.leader.heroId);
+    this.ctrlGfx = this.add.graphics().setDepth(4);
+    this.activeRigHero = null;
+    if (this.leader) this.ensureCommanderRig(this.leader.heroId);
 
     const troops = game().troops;
     const civ = this.foeCiv;
@@ -311,6 +324,7 @@ export class DefenseScene extends Phaser.Scene {
         : this.mode === 'endless'
           ? troops.bestEndlessWave
           : troops.bestStage;
+    const squadSpecs = [...(this.leader ? [this.leader] : []), ...this.allies];
     this.hud = new DefenseHud(
       document.body,
       {
@@ -320,6 +334,12 @@ export class DefenseScene extends Phaser.Scene {
         onAutoSummon: () => {},
         onAutoAdvance: (on) => {
           if (on && this.phase === 'deploy') this.scheduleAutoStart();
+        },
+        onSelectHero: (heroId) => this.selectControlledHero(heroId),
+        onJumpCameraRatio: (r) => {
+          const targetX = FIELD.gateX + r * (SIEGE_FIELD.enemyGateX - FIELD.gateX);
+          this.camX = this.clampCam(targetX);
+          this.manualCamUntil = this.time.now + 3800;
         },
         onSkill1: () => this.sim?.requestSkill1(),
         onSkill2: () => this.sim?.requestSkill2(),
@@ -339,11 +359,12 @@ export class DefenseScene extends Phaser.Scene {
       this.mode,
       bestRec,
       this.foeCiv,
+      squadSpecs,
     );
 
     const activeCiv = activeKingdomCiv();
     this.availableKinds = (activeCiv ? civTroops(activeCiv) : TROOP_DEFS).map((d) => d.kind);
-    this.menu = new SummonMenu(this.hud.root, {
+    this.menu = new SummonMenu(this.hud.summonSlot, {
       kinds: this.availableKinds,
       firstKey: 1,
       collapsible: false,
@@ -353,37 +374,194 @@ export class DefenseScene extends Phaser.Scene {
     const refresh = () => this.menu.refreshCosts();
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
 
-    // Phím Q/W/E cho kỹ năng tướng thống lĩnh (phím 1..4 giữ nguyên cho triệu hồi lính)
-    const triSkill = !!this.leader && isSheetHero(this.leader.heroId);
-    if (triSkill) {
-      this.input.keyboard?.on('keydown-Q', () => this.phase === 'fight' && this.sim?.requestSkill1());
-      this.input.keyboard?.on('keydown-W', () => this.phase === 'fight' && this.sim?.requestSkill2());
-      this.input.keyboard?.on('keydown-E', () => this.phase === 'fight' && this.sim?.requestSkill3());
-    } else if (this.leader) {
-      this.input.keyboard?.on('keydown-Q', () => this.phase === 'fight' && this.sim?.requestUltimate());
-      this.input.keyboard?.on('keydown-W', () => this.phase === 'fight' && this.sim?.requestTransform());
-    }
+    // Phím Q/W/E động theo tướng đang điều khiển (hỗ trợ đổi tướng giữa trận!)
+    this.input.keyboard?.on('keydown-Q', () => {
+      if (this.phase !== 'fight' || !this.sim) return;
+      if (this.sim.isTriSkillCommander()) this.sim.requestSkill1();
+      else this.sim.requestUltimate();
+    });
+    this.input.keyboard?.on('keydown-W', () => {
+      if (this.phase !== 'fight' || !this.sim) return;
+      if (this.sim.isTriSkillCommander()) this.sim.requestSkill2();
+      else this.sim.requestTransform();
+    });
+    this.input.keyboard?.on('keydown-E', () => {
+      if (this.phase !== 'fight' || !this.sim) return;
+      if (this.sim.isTriSkillCommander()) this.sim.requestSkill3();
+    });
+    this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
+      ev.preventDefault();
+      this.cycleControlledHero();
+    });
+    this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
+
     // Phím R / T / Y cho 3 Quân Lệnh Chiến Thuật
     this.input.keyboard?.on('keydown-R', () => this.tryWarOrder(1, false));
     this.input.keyboard?.on('keydown-T', () => this.tryWarOrder(2, false));
     this.input.keyboard?.on('keydown-Y', () => this.tryWarOrder(3, false));
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.dragFrom = { x: p.x, camX: this.camX };
+      this.dragFrom = { x: p.x, y: p.y, camX: this.camX, moved: false, downAt: this.time.now };
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.dragFrom || !p.isDown) return;
+      if (!this.dragFrom.moved && Math.hypot(p.x - this.dragFrom.x, p.y - this.dragFrom.y) > 9) {
+        this.dragFrom.moved = true;
+      }
+      if (!this.dragFrom.moved) return;
       const zoom = this.cameras.main.zoom;
       this.camX = this.clampCam(this.dragFrom.camX - (p.x - this.dragFrom.x) / zoom);
       this.manualCamUntil = this.time.now + 4000;
     });
-    this.input.on('pointerup', () => (this.dragFrom = null));
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const drag = this.dragFrom;
+      this.dragFrom = null;
+      if (drag && !drag.moved && this.time.now - drag.downAt < 450) {
+        const w = this.cameras.main.getWorldPoint(p.x, p.y);
+        this.handleFieldTap(w.x, w.y);
+      }
+    });
 
     ensureForestSheets(this, DEFENSE_UNITS, () => {});
     this.fit();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', () => this.cleanup());
     this.resetDeploy();
+  }
+
+  private ensureCommanderRig(heroId: HeroId): void {
+    if (this.activeRigHero === heroId) return;
+    this.kaelRig?.setVisible(false);
+    this.wkRig?.setVisible(false);
+    this.shRig?.setVisible(false);
+    if (this.activeRigHero === 'wukong' && heroId !== 'wukong') {
+      this.cloneRigs.forEach((r) => r.destroy());
+      this.cloneRigs.clear();
+      this.cloneStates.clear();
+    }
+    if (heroId === 'kael') {
+      if (!this.kaelRig) this.kaelRig = new KaelRig(this, KAEL_BASE);
+    } else if (heroId === 'wukong') {
+      if (!this.wkRig) this.wkRig = new WukongRig(this);
+    } else if (isSheetHero(heroId)) {
+      let rig = this.shRigs.get(heroId);
+      if (!rig) {
+        rig = new HeroSheetRig(this, heroId);
+        this.shRigs.set(heroId, rig);
+      }
+      this.shRig = rig;
+    }
+    this.activeRigHero = heroId;
+    this.cmdState = { state: 'idle', since: this.sim?.time ?? 0 };
+  }
+
+  private selectControlledHero(heroId: HeroId): void {
+    const sim = this.sim;
+    if (!sim || sim.ended) return;
+    const prev = sim.cmdState?.heroId;
+    if (!sim.selectHero(heroId)) return;
+    const st = sim.cmdState;
+    if (!st) return;
+    this.leader = { heroId: st.heroId, level: st.level };
+    this.ensureCommanderRig(st.heroId);
+    this.hud.syncControlledHero(st.heroId, st.level);
+    this.hud.update(sim);
+    sfx.unlock();
+    sfx.ui();
+    if (prev !== st.heroId && sim.commander) {
+      this.fx.groundRing(sim.commander.x, sim.commander.y + 3, 1.5, this.leaderColor(), 0, 0.9);
+      this.manualCamUntil = 0;
+    }
+  }
+
+  private cycleControlledHero(): void {
+    const sim = this.sim;
+    if (!sim || sim.ended) return;
+    const next = sim.cycleHero();
+    if (!next || !sim.cmdState) return;
+    this.leader = { heroId: sim.cmdState.heroId, level: sim.cmdState.level };
+    this.ensureCommanderRig(sim.cmdState.heroId);
+    this.hud.syncControlledHero(sim.cmdState.heroId, sim.cmdState.level);
+    this.hud.update(sim);
+    sfx.unlock();
+    sfx.ui();
+    if (sim.commander) {
+      this.fx.groundRing(sim.commander.x, sim.commander.y + 3, 1.5, this.leaderColor(), 0, 0.9);
+      this.manualCamUntil = 0;
+    }
+  }
+
+  /** Xử lý chạm trực tiếp lên chiến trường: ấn vào Tướng ta để đổi tướng cầm lái, ấn địch/trụ để khóa mục tiêu, ấn đất để di chuyển. */
+  private handleFieldTap(wx: number, wy: number): void {
+    const sim = this.sim;
+    if (!sim || sim.ended) return;
+
+    // 1. Ưu tiên kiểm tra ấn vào bất kỳ tướng đồng minh nào trên sân
+    const prevHero = sim.cmdState?.heroId;
+    const pickedHero = sim.selectHeroAt(wx, wy, 68);
+    if (pickedHero && (pickedHero !== prevHero || this.phase === 'deploy')) {
+      if (sim.cmdState) {
+        this.leader = { heroId: sim.cmdState.heroId, level: sim.cmdState.level };
+        this.ensureCommanderRig(sim.cmdState.heroId);
+        this.hud.syncControlledHero(sim.cmdState.heroId, sim.cmdState.level);
+        this.hud.update(sim);
+      }
+      sfx.unlock();
+      sfx.ui();
+      if (sim.commander) {
+        this.fx.groundRing(sim.commander.x, sim.commander.y + 3, 1.55, this.leaderColor(), 0, 0.92);
+        this.manualCamUntil = 0;
+      }
+      return;
+    }
+
+    if (this.phase !== 'fight' || !sim.commander?.alive) return;
+
+    // 2. Ấn vào quân địch để khóa mục tiêu tấn công
+    let bestFoe: DefenseUnit | null = null;
+    let bestDist = 62;
+    for (const e of sim.enemies()) {
+      const d = Math.min(Math.hypot(e.x - wx, (e.y - 46 - wy) * 1.1), Math.hypot(e.x - wx, (e.y - wy) * 1.2));
+      if (d <= bestDist) {
+        bestDist = d;
+        bestFoe = e;
+      }
+    }
+    if (bestFoe) {
+      sim.commandFocusTarget(bestFoe.id);
+      sfx.unlock();
+      sfx.ui();
+      this.fx.groundRing(bestFoe.x, bestFoe.y + 2, 1.15, 0xff4769, 0, 0.85);
+      return;
+    }
+
+    // 3. Ở Công Thành: ấn vào Trụ Hộ Thành hoặc Cổng Pháo Đài Địch để tập trung phá công trình
+    if (this.mode === 'siege') {
+      if (sim.bastion?.alive && Math.abs(wx - sim.bastion.x) <= 72 && wy >= FIELD.laneTop - 220 && wy <= FIELD.laneBottom + 36) {
+        sim.commandFocusTarget(BASTION_TARGET);
+        sfx.unlock();
+        sfx.ui();
+        this.fx.groundRing(sim.bastion.x, this.bastionBaseY() + 2, 1.6, 0xff4769, 0, 0.88);
+        return;
+      }
+      if (sim.enemyCastle && sim.enemyCastle.hp > 0 && Math.abs(wx - sim.enemyCastle.gateX) <= 130 && wy >= FIELD.laneTop - 250 && wy <= FIELD.laneBottom + 36) {
+        sim.commandFocusTarget(ENEMY_CASTLE_TARGET);
+        sfx.unlock();
+        sfx.ui();
+        this.fx.groundRing(sim.enemyCastle.gateX, (FIELD.laneTop + FIELD.laneBottom) / 2, 1.8, 0xff4769, 0, 0.88);
+        return;
+      }
+    }
+
+    // 4. Ấn xuống mặt đất trong làn đường để ra lệnh cho tướng đang điều khiển di chuyển tới đó
+    if (wy >= FIELD.laneTop - 85 && wy <= FIELD.laneBottom + 85) {
+      sim.commandMoveTo(wx, wy);
+      const dest = sim.manualMoveTarget();
+      if (dest) {
+        sfx.unlock();
+        this.fx.groundRing(dest.x, dest.y + 2, 0.95, 0x5ee7ff, 0, 0.85);
+      }
+    }
   }
 
   private trySummonKind(kind: number): boolean {
@@ -454,10 +632,12 @@ export class DefenseScene extends Phaser.Scene {
     this.cloneStates.clear();
     this.kaelRig?.destroy();
     this.wkRig?.destroy();
-    this.shRig?.destroy();
+    this.shRigs.forEach((r) => r.destroy());
+    this.shRigs.clear();
     this.kaelRig = null;
     this.wkRig = null;
     this.shRig = null;
+    this.activeRigHero = null;
     this.enemyCastleImg = null;
     this.enemyGateRing = null;
     this.bastionImg = null;
@@ -701,10 +881,20 @@ export class DefenseScene extends Phaser.Scene {
     this.arrowsGfx.clear();
     this.siegeGfx.clear();
     this.ramGfx.clear();
+    this.ctrlGfx?.clear();
     this.bars.clear();
     this.statusGfx.clear();
     this.moonOverlay.setAlpha(0);
     this.endedAt = -1;
+    const heroes = game().heroes;
+    const active = heroes.activeTeam();
+    const lead = active[0];
+    this.leader = lead ? { heroId: lead, level: heroes.level(lead) } : null;
+    this.allies = active.slice(1).map((id) => ({ heroId: id, level: heroes.level(id) || 1 }));
+    if (this.leader) {
+      this.ensureCommanderRig(this.leader.heroId);
+      this.hud.syncControlledHero(this.leader.heroId, this.leader.level);
+    }
     const fs = fightSettings();
     this.sim = new DefenseSim({
       mode: this.mode,
@@ -923,10 +1113,19 @@ export class DefenseScene extends Phaser.Scene {
     if (!sim) return;
     const dt = Math.min(250, delta);
     if (this.phase === 'fight') {
+      const dx = (this.cursors?.right.isDown ? 1 : 0) - (this.cursors?.left.isDown ? 1 : 0);
+      const dy = (this.cursors?.down.isDown ? 1 : 0) - (this.cursors?.up.isDown ? 1 : 0);
+      sim.setMoveVector(dx, dy);
+      if (dx !== 0 || dy !== 0) this.manualCamUntil = 0;
       this.tickAutoSummon(sim);
       sim.advance(dt);
       if (sim.ended && this.endedAt < 0) this.endedAt = this.time.now;
       if (this.endedAt >= 0 && this.time.now - this.endedAt > POST_END_MS) this.onEnd(sim);
+    } else {
+      sim.setMoveVector(0, 0);
+    }
+    if (sim.cmdState && sim.cmdState.heroId !== this.activeRigHero) {
+      this.ensureCommanderRig(sim.cmdState.heroId);
     }
 
     // Lãnh Địa Mặt Trăng phủ ánh trăng xanh dịu trên sân
@@ -944,6 +1143,7 @@ export class DefenseScene extends Phaser.Scene {
     this.drawSiegeStructures(sim);
     this.drawRams(sim);
     this.drawCommander(sim);
+    this.drawControlIndicators(sim);
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
     this.drawClones(sim);
     this.drawProjectiles(sim);
@@ -1028,29 +1228,29 @@ export class DefenseScene extends Phaser.Scene {
           }
           break;
         case 'bastionFall':
-          this.fx.banner(ev.x, FIELD.laneTop - 135, 'Trụ Hộ Thành Sụp Đổ!');
+          this.fx.banner(ev.x, FIELD.laneTop - 95, 'Trụ Hộ Thành Sụp Đổ!');
           this.fx.groundRing(ev.x, ev.y + 4, 3.0, 0xff5a36, 0, 0.95);
           this.fx.goldSmoke(ev.x, ev.y, 1.35);
           sfx.rumble();
           shakeScreen(this, SHAKE_PX.heavy, 260);
           break;
         case 'bossAlert':
-          this.fx.banner(ev.x - 80, FIELD.laneTop - 120, `⚠️ ${ev.name} Xuất Kích!`);
+          this.fx.banner(ev.x - 80, FIELD.laneTop - 92, `⚠️ ${ev.name} Xuất Kích!`);
           this.fx.groundRing(ev.x, ev.y + 4, 2.6, 0xff3b5c, 0, 0.95);
           sfx.roar();
           shakeScreen(this, SHAKE_PX.medium, 200);
           break;
         case 'warOrder':
           if (ev.kind === 'ram') {
-            this.fx.banner(ev.x + 80, ev.y - 140, '🔨 Xe Công Thành Xuất Kích!');
+            this.fx.banner(ev.x + 80, ev.y - 110, '🔨 Xe Công Thành Xuất Kích!');
             this.fx.groundRing(ev.x, ev.y + 4, 1.9, 0xffc94a, 0, 0.9);
             sfx.rumble();
           } else if (ev.kind === 'fortify') {
-            this.fx.banner(FIELD.gateX + 60, FIELD.laneTop - 135, '🛡️ Gia Cố Thành Trì!');
+            this.fx.banner(FIELD.gateX + 60, FIELD.laneTop - 95, '🛡️ Gia Cố Thành Trì!');
             this.fx.groundRing(FIELD.gateX, ev.y + 4, 2.5, 0x6ce0ff, 0, 0.92);
             sfx.shield(true);
           } else if (ev.kind === 'volley') {
-            this.fx.banner(ev.x, FIELD.laneTop - 130, '🏹 Mưa Hỏa Tiễn!');
+            this.fx.banner(ev.x, FIELD.laneTop - 95, '🏹 Mưa Hỏa Tiễn!');
             sfx.whoosh();
             const rad = ev.radius ?? 220;
             for (let i = 0; i < 14; i++) {
@@ -1415,7 +1615,14 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   private drawClones(sim: DefenseSim): void {
-    if (!this.leader || this.leader.heroId !== 'wukong') return;
+    if (!this.leader || this.leader.heroId !== 'wukong') {
+      if (this.cloneRigs.size) {
+        this.cloneRigs.forEach((r) => r.destroy());
+        this.cloneRigs.clear();
+        this.cloneStates.clear();
+      }
+      return;
+    }
     const t = sim.time;
     const tier = heroTierOf(this.leader.level, HEROES.wukong);
     const seen = new Set<number>();
@@ -1497,7 +1704,7 @@ export class DefenseScene extends Phaser.Scene {
     if (acting) for (const e of sim.enemies()) if (Math.abs(e.x - c.x) < 160) depthY = Math.max(depthY, e.y + 0.5);
     let top: number;
 
-    if (this.kaelRig) {
+    if (this.kaelRig && lead.heroId === 'kael') {
       const hand = c.swings % 2 ? 'L' : 'R';
       const actionKind = cast ? this.mapKaelKind(cast.kind) : 'basic';
       const elapsed = cast ? t - cast.start : t - c.actionStart;
@@ -1518,7 +1725,7 @@ export class DefenseScene extends Phaser.Scene {
       });
       this.kaelRig.setVisible(fadeOut > 0);
       top = this.kaelRig.height(dragonScale);
-    } else if (this.wkRig) {
+    } else if (this.wkRig && lead.heroId === 'wukong') {
       const state = this.mapWukongState(cast?.kind, acting, c.moving);
       const startRef = cast ? cast.start : acting ? c.actionStart : t;
       if (this.cmdState.state !== state || (acting && this.cmdState.since !== startRef)) {
@@ -1540,7 +1747,7 @@ export class DefenseScene extends Phaser.Scene {
       });
       this.wkRig.setVisible(fadeOut > 0);
       top = this.wkRig.height(WUKONG_SCALE) + lift;
-    } else if (this.shRig) {
+    } else if (this.shRig && isSheetHero(lead.heroId)) {
       const anim = this.mapSheetAnim(cast?.kind, acting, c.moving);
       const startRef = cast ? cast.start : acting ? c.actionStart : t;
       if (this.cmdState.state !== anim || (acting && this.cmdState.since !== startRef)) {
@@ -1599,6 +1806,60 @@ export class DefenseScene extends Phaser.Scene {
       this.bars.fillStyle(0x4be37a, 1).fillRoundedRect(bx, by, bw * Math.max(0, c.hp / c.maxHp), 5, 2);
       if (st.shield > 0) this.bars.fillStyle(0x7fd8ff, 0.95).fillRect(bx, by - 2, Math.min(bw, (bw * st.shield) / c.maxHp), 2);
       this.bars.fillStyle(0xffc94a, 1).fillRect(bx, by + 6, (bw * st.energy) / SKILL_TUNING.energy.max, 2);
+    }
+  }
+
+  /** Vòng sáng dưới chân tướng đang điều khiển, vòng gợi ý tướng đồng minh có thể ấn chọn, điểm đến di chuyển & tâm khóa mục tiêu. */
+  private drawControlIndicators(sim: DefenseSim): void {
+    const g = this.ctrlGfx;
+    g.clear();
+    const pulse = 0.5 + 0.5 * Math.sin(this.time.now / 220);
+
+    // Vòng mảnh dưới chân các Phó tướng còn sống báo hiệu có thể ấn chọn
+    for (const sub of sim.allyHeroes) {
+      if (!sub.alive) continue;
+      g.lineStyle(1.6, 0x7ef4e6, 0.28 + 0.14 * pulse);
+      g.strokeEllipse(sub.x, sub.y + 4, 52, 16);
+    }
+
+    // Vòng vàng nổi bật dưới chân tướng đang trực tiếp cầm lái
+    const c = sim.commander;
+    if (c?.alive) {
+      const col = this.leaderColor();
+      g.fillStyle(col, 0.12 + 0.06 * pulse).fillEllipse(c.x, c.y + 4, 68, 22);
+      g.lineStyle(2.6, 0xffe38a, 0.78 + 0.2 * pulse).strokeEllipse(c.x, c.y + 4, 68, 22);
+
+      const dest = sim.manualMoveTarget();
+      if (dest && this.phase === 'fight') {
+        g.lineStyle(1.8, 0x6ce8ff, 0.48).lineBetween(c.x, c.y + 3, dest.x, dest.y + 3);
+        g.lineStyle(2.4, 0x6ce8ff, 0.85).strokeEllipse(dest.x, dest.y + 3, 40 + 8 * pulse, 13 + 3 * pulse);
+        g.fillStyle(0xbff6ff, 0.8).fillCircle(dest.x, dest.y + 3, 3.5);
+      }
+    }
+
+    const focusId = sim.focusedTargetId();
+    if (focusId !== null && this.phase === 'fight') {
+      let fx = 0;
+      let fy = 0;
+      let rw = 62;
+      if (focusId === BASTION_TARGET && sim.bastion?.alive) {
+        fx = sim.bastion.x;
+        fy = this.bastionBaseY() + 4;
+        rw = 96;
+      } else if (focusId === ENEMY_CASTLE_TARGET && sim.enemyCastle) {
+        fx = sim.enemyCastle.gateX;
+        fy = (FIELD.laneTop + FIELD.laneBottom) / 2 + 8;
+        rw = 110;
+      } else {
+        const foe = sim.unit(focusId);
+        if (foe?.alive) {
+          fx = foe.x;
+          fy = foe.y + 4;
+        }
+      }
+      if (fx > 0) {
+        g.lineStyle(2.5, 0xff4769, 0.75 + 0.22 * pulse).strokeEllipse(fx, fy, rw + 6 * pulse, (rw * 0.32) + 2 * pulse);
+      }
     }
   }
 

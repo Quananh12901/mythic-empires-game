@@ -1,7 +1,8 @@
-import type { BattleResult, BattleSim } from '../../battle/BattleSim';
+import type { ArenaSquadSlot, BattleResult, BattleSim } from '../../battle/BattleSim';
 import { fightSettings, setFightSetting, type FightSpeed } from '../../battle/fightSettings';
 import { adventureStage, adventureStageLabel } from '../../config/campaign';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
+import { CIVS } from '../../config/civilizations';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
@@ -25,6 +26,7 @@ export interface ArenaHudCallbacks {
   onAutoSkill?: (on: boolean) => void;
   onAutoSummon?: (on: boolean) => void;
   onAutoAdvance?: (on: boolean) => void;
+  onSelectHero?: (heroId: HeroId) => void;
   onLeave: () => void;
   onReplay: () => void;
   /** Chỉ có trong ?dev: chọn cấp thử (không lưu). */
@@ -63,6 +65,9 @@ export class ArenaHud {
   private tile: { name: string; level: number } | null = null;
   private own: HTMLElement[] = [];
   private autoTimer: number | null = null;
+  private closePopoverHandler: ((e: MouseEvent) => void) | null = null;
+  private curPhase: 'deploy' | 'fight' | 'result' = 'deploy';
+  private squadSlots = new Map<HeroId, { btn: HTMLButtonElement; hpFill: HTMLElement; enFill: HTMLElement }>();
 
   constructor(
     parent: HTMLElement,
@@ -70,12 +75,23 @@ export class ArenaHud {
     level: number,
     private dev: boolean,
     private heroId: HeroId = 'kael',
+    private squadSpecs: readonly { heroId: HeroId; level: number }[] = [{ heroId, level }],
   ) {
     this.level = level;
     this.realLevel = level;
     this.root = h('div.arena-ui');
     parent.append(this.root);
     this.build();
+  }
+
+  /** Đồng bộ tướng đang điều khiển trực tiếp khi người chơi ấn đổi tướng trên sân hoặc thanh đội hình. */
+  syncControlledHero(heroId: HeroId, level: number): void {
+    if (this.heroId === heroId && this.level === level) return;
+    this.heroId = heroId;
+    this.level = level;
+    const keepPhase = this.curPhase;
+    this.build();
+    this.setPhase(keepPhase);
   }
 
   setLevel(level: number, testing = false): void {
@@ -177,11 +193,16 @@ export class ArenaHud {
 
   private build(): void {
     this.cancelCountdown();
+    if (this.closePopoverHandler) {
+      document.removeEventListener('click', this.closePopoverHandler);
+      this.closePopoverHandler = null;
+    }
     this.saintShown = false;
     this.dragonShown = false;
     const fs = fightSettings();
     this.speed = fs.speed;
     const def = HEROES[this.heroId];
+    const civ = CIVS[def.civ];
     const tier = heroTierOf(this.level, def);
     const wk = this.heroId === 'wukong';
     const tri = this.isTriSkill();
@@ -191,28 +212,106 @@ export class ArenaHud {
     const status = h('div.a-status');
     const card = h(
       'div.a-hero.frame',
-      {},
-      h('img.a-portrait', { src: def.portrait(tier), alt: def.name, draggable: 'false' }),
+      { style: `--civ:${civ.color}` },
+      h('div.a-portrait-wrap', {}, h('img.a-portrait', { src: def.portrait(tier), alt: def.name, draggable: 'false' }), h('span.d-pilot-tag', {}, '🎮')),
       h('div.a-hero-main', {}, h('div.a-hero-name', {}, h('strong', {}, def.name), h('span', {}, `Cấp ${this.level} · ${def.tierNames[tier - 1]}`)), hp, en, status),
     );
+
+    this.squadSlots.clear();
+    const squadStrip = h('div.squad-strip', {
+      hidden: this.squadSpecs.length <= 1,
+      title: 'Ấn vào chân dung hoặc nhân vật trên sân (hoặc phím Tab) để đổi tướng điều khiển & dùng đủ bộ kỹ năng',
+    });
+    if (this.squadSpecs.length > 1) {
+      for (const sp of this.squadSpecs) {
+        const sd = HEROES[sp.heroId];
+        const sciv = CIVS[sd.civ];
+        const hpFill = h('i.sq-hp-fill', { style: 'width:100%' });
+        const enFill = h('i.sq-en-fill', { style: 'width:0%' });
+        const btn = h(
+          'button.squad-slot',
+          {
+            type: 'button',
+            class: sp.heroId === this.heroId ? 'active' : undefined,
+            style: `--civ:${sciv.color}`,
+            title: `Điều khiển ${sd.name} (Cấp ${sp.level})`,
+            onclick: () => this.cb.onSelectHero?.(sp.heroId),
+          },
+          h('img', { src: sd.portrait(heroTierOf(sp.level, sd)), alt: sd.name, draggable: 'false' }),
+          h('span.sq-bars', {}, h('span.sq-bar', {}, hpFill), h('span.sq-bar.en', {}, enFill)),
+        ) as HTMLButtonElement;
+        this.squadSlots.set(sp.heroId, { btn, hpFill, enFill });
+        squadStrip.append(btn);
+      }
+      squadStrip.append(h('kbd.sq-tab-hint', { title: 'Phím Tab đổi tướng · WASD / Mũi tên / Chạm đất để di chuyển' }, 'Tab'));
+    }
+    const leftHeroCol = h('div.a-left-col', {}, card, squadStrip);
+
     const timer = h('div.a-timer.frame', {}, h('span.t', {}, '1:30'), h('span.e', {}, ''));
 
-    const mkAutoChip = (label: string, key: 'autoSkill' | 'autoSummon' | 'autoAdvance', title: string, onChange?: (on: boolean) => void) => {
-      const btn = h('button.a-btn.auto-chip', { type: 'button', class: fs[key] ? 'on' : undefined, title }, label);
-      btn.addEventListener('click', () => {
-        const next = !btn.classList.contains('on');
-        btn.classList.toggle('on', next);
-        setFightSetting(key, next);
-        if (key === 'autoAdvance' && !next) this.cancelCountdown();
-        onChange?.(next);
+    const advLabel = this.tower ? 'Tự leo tháp' : this.campaign ? 'Tự vượt ải' : this.tile ? 'Tự chinh phạt' : 'Tự đánh tiếp';
+    const autoBadge = h('span.auto-count-dot');
+    const autoMainBtn = h(
+      'button.a-btn.auto-main',
+      { type: 'button', title: 'Bật / tắt nhanh Tự động chiến đấu (Tự tung chiêu + Tự gọi lính)' },
+      '⚡ Tự động',
+      autoBadge,
+    );
+    const autoCaretBtn = h('button.a-btn.auto-caret', { type: 'button', title: 'Mở tùy chọn bật/tắt lẻ Tự động', 'aria-label': 'Tùy chọn tự động' }, '▾');
+    const autoPopover = h('div.auto-popover.frame');
+    autoPopover.hidden = true;
+
+    const mkAutoRow = (label: string, desc: string, key: 'autoSkill' | 'autoSummon' | 'autoAdvance', onChange?: (on: boolean) => void) => {
+      const box = h('input', { type: 'checkbox', checked: fightSettings()[key] }) as HTMLInputElement;
+      box.addEventListener('change', () => {
+        setFightSetting(key, box.checked);
+        if (key === 'autoAdvance' && !box.checked) this.cancelCountdown();
+        onChange?.(box.checked);
+        syncAutoUi();
       });
-      return btn;
+      const row = h('label.auto-pop-row', {}, box, h('span.auto-pop-txt', {}, h('strong', {}, label), h('small', {}, desc)));
+      return { row, sync: () => (box.checked = fightSettings()[key]) };
     };
 
-    const advLabel = this.tower ? 'Tự leo tháp' : this.campaign ? 'Tự vượt ải' : this.tile ? 'Tự chinh phạt' : 'Tự đánh tiếp';
-    const autoSkillBtn = mkAutoChip('Tự chiêu', 'autoSkill', 'Tự động cho tướng tung kỹ năng chủ động & biến hình', (on) => this.cb.onAutoSkill?.(on));
-    const autoSummonBtn = mkAutoChip('Tự lính', 'autoSummon', 'Tự động triệu hồi lính theo đội hình cân bằng (giữ lại Vàng & Tri thức dự phòng)', (on) => this.cb.onAutoSummon?.(on));
-    const autoAdvBtn = mkAutoChip(advLabel, 'autoAdvance', 'Tự động bắt đầu trận và tự tiến sang ải / tầng / ô kế tiếp khi chiến thắng', (on) => this.cb.onAutoAdvance?.(on));
+    const rSkill = mkAutoRow('Tự chiêu tướng', 'Tự tung kỹ năng & biến hình', 'autoSkill', (on) => this.cb.onAutoSkill?.(on));
+    const rSummon = mkAutoRow('Tự gọi lính', 'Tự triệu hồi đội hình quân đoàn', 'autoSummon', (on) => this.cb.onAutoSummon?.(on));
+    const rAdv = mkAutoRow(advLabel, 'Thắng tự qua ải / tầng kế', 'autoAdvance', (on) => this.cb.onAutoAdvance?.(on));
+    autoPopover.append(rSkill.row, rSummon.row, rAdv.row);
+
+    const syncAutoUi = () => {
+      const curFs = fightSettings();
+      rSkill.sync();
+      rSummon.sync();
+      rAdv.sync();
+      const cnt = (curFs.autoSkill ? 1 : 0) + (curFs.autoSummon ? 1 : 0) + (curFs.autoAdvance ? 1 : 0);
+      autoMainBtn.classList.toggle('on', cnt > 0);
+      autoCaretBtn.classList.toggle('on', cnt > 0);
+      autoBadge.textContent = cnt > 0 ? `${cnt}/3` : '';
+      autoBadge.hidden = cnt === 0;
+    };
+    syncAutoUi();
+
+    autoMainBtn.addEventListener('click', () => {
+      const curFs = fightSettings();
+      const next = !(curFs.autoSkill && curFs.autoSummon);
+      setFightSetting('autoSkill', next);
+      setFightSetting('autoSummon', next);
+      this.cb.onAutoSkill?.(next);
+      this.cb.onAutoSummon?.(next);
+      syncAutoUi();
+    });
+    autoCaretBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      autoPopover.hidden = !autoPopover.hidden;
+    });
+    this.closePopoverHandler = (e: MouseEvent) => {
+      if (!autoPopover.hidden && !autoPopover.contains(e.target as Node) && !autoCaretBtn.contains(e.target as Node)) {
+        autoPopover.hidden = true;
+      }
+    };
+    document.addEventListener('click', this.closePopoverHandler);
+    const autoGroup = h('div.auto-btn-group', {}, autoMainBtn, autoCaretBtn, autoPopover);
+    const autoAdvBtn = Object.assign(h('span', { hidden: true }), { syncAutoUi });
 
     const speedBtn = h('button.a-btn.speed', { type: 'button', title: 'Đổi tốc độ trận (x1 / x2 / x3)', 'aria-label': 'Đổi tốc độ trận' }, `x${this.speed}`);
     speedBtn.classList.toggle('on', this.speed > 1);
@@ -233,12 +332,12 @@ export class ArenaHud {
     };
     opts.append(toggle('Âm thanh', 'sound'), toggle('Rung màn hình', 'shake'), toggle('Giảm hiệu ứng', 'reducedFx'));
     optBtn.addEventListener('click', () => (opts.hidden = !opts.hidden));
-    const leave = h('button.a-btn.leave', { type: 'button' }, 'Rời trận');
+    const leave = h('button.a-btn.leave', { type: 'button' }, 'Rời');
     leave.addEventListener('click', () => {
       this.cancelCountdown();
       this.cb.onLeave();
     });
-    const tools = h('div.a-tools', {}, autoSkillBtn, autoSummonBtn, autoAdvBtn, speedBtn, optBtn, leave, opts);
+    const tools = h('div.a-tools.d-tools-compact', {}, autoGroup, speedBtn, optBtn, leave, opts);
 
     const skill = (id: string, label: string, onClick?: () => void) => {
       const s = def.skills.find((k) => k.id === id)!;
@@ -304,8 +403,38 @@ export class ArenaHud {
     const deploy = h(
       'div.a-deploy.frame',
       {},
-      h('p', {}, `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu (hoặc bật ${advLabel}).`),
+      h(
+        'p',
+        {},
+        `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận: WASD / Mũi tên hoặc chạm sân để di chuyển, ấn vào tướng (hoặc Tab) để đổi tướng & dùng đủ chiêu!`,
+      ),
       setup,
+      this.squadSpecs.length > 1
+        ? h(
+            'div.deploy-squad',
+            {},
+            h('span.deploy-squad-lbl', {}, 'Chọn tướng cầm lái đầu trận:'),
+            h(
+              'div.deploy-squad-list',
+              {},
+              ...this.squadSpecs.map((sp) => {
+                const sd = HEROES[sp.heroId];
+                const sciv = CIVS[sd.civ];
+                return h(
+                  'button.deploy-hero-pick',
+                  {
+                    type: 'button',
+                    class: sp.heroId === this.heroId ? 'active' : undefined,
+                    style: `--civ:${sciv.color}`,
+                    onclick: () => this.cb.onSelectHero?.(sp.heroId),
+                  },
+                  h('img', { src: sd.portrait(heroTierOf(sp.level, sd)), alt: sd.name, draggable: 'false' }),
+                  h('span', {}, h('strong', {}, sd.name), h('small', {}, `Cấp ${sp.level}`)),
+                );
+              }),
+            ),
+          )
+        : null,
       this.trial ? h('p.a-trial-note', {}, 'Dùng thử: đầy năng lượng, hồi nhanh, gọi lính miễn phí. Trận không lưu gì.') : null,
       this.dev
         ? h(
@@ -320,25 +449,52 @@ export class ArenaHud {
             })(),
           )
         : null,
-      h('div.a-deploy-actions', {}, h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'), h('button.btn.btn-gold', { type: 'button', onclick: () => this.cb.onStart() }, 'Bắt đầu')),
+      h('div.a-deploy-actions', {}, h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'), h('button.btn.btn-gold', { type: 'button', onclick: () => this.cb.onStart() }, '⚔️ Bắt đầu')),
     );
     const result = h('div.a-result');
     result.hidden = true;
 
+    const ctrlHint = h(
+      'div.a-ctrl-pill',
+      {},
+      this.squadSpecs.length > 1
+        ? '🎮 Click tướng / Tab: đổi tướng · WASD / Mũi tên / Chạm đất: di chuyển'
+        : '🎮 WASD / Mũi tên / Chạm đất: di chuyển · Chạm địch: khóa mục tiêu',
+    );
+
     this.own.forEach((el) => el.remove());
-    this.own = [h('div.a-top', {}, card, timer, tools), skills, deploy, result];
+    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), ctrlHint, skills, deploy, result];
     this.root.prepend(...this.own);
-    this.els = { hp, en, status, timer, deploy, result, skills, tools, card, autoAdvBtn, ...extraEls };
-    this.setPhase('deploy');
+    this.els = { hp, en, status, timer, deploy, result, skills, ctrlHint, tools, card, autoAdvBtn, ...extraEls };
+    this.setPhase(this.curPhase);
   }
 
   setPhase(phase: 'deploy' | 'fight' | 'result'): void {
+    this.curPhase = phase;
     this.root.dataset.phase = phase;
     this.els.deploy.hidden = phase !== 'deploy';
     this.els.result.hidden = phase !== 'result';
+    if (this.els.ctrlHint) this.els.ctrlHint.hidden = phase !== 'fight';
+  }
+
+  private updateSquadStrip(roster: readonly ArenaSquadSlot[]): void {
+    if (roster.length <= 1) return;
+    for (const slot of roster) {
+      const refs = this.squadSlots.get(slot.heroId);
+      if (!refs) continue;
+      refs.btn.classList.toggle('active', slot.active);
+      refs.btn.classList.toggle('down', !slot.alive);
+      refs.btn.disabled = !slot.alive;
+      refs.hpFill.style.width = slot.alive ? `${Math.max(0, Math.min(100, (slot.hp / Math.max(1, slot.maxHp)) * 100))}%` : '0%';
+      refs.enFill.style.width = slot.alive ? `${Math.max(0, Math.min(100, (slot.energy / SKILL_TUNING.energy.max) * 100))}%` : '0%';
+    }
   }
 
   update(sim: BattleSim): void {
+    if (sim.heroId !== this.heroId) {
+      this.syncControlledHero(sim.heroId, sim.hero.level);
+    }
+    this.updateSquadStrip(sim.squadRoster());
     const hero = sim.hero;
     const pct = (v: number, m: number) => `${Math.max(0, Math.min(100, (v / m) * 100))}%`;
     (this.els.hp.querySelector('.fill') as HTMLElement).style.width = pct(hero.hp, hero.maxHp);
@@ -561,7 +717,7 @@ export class ArenaHud {
     // Thua trận thì tự tắt chuỗi Tự vượt ải / Tự leo tháp để không đâm đầu lặp lại khi chưa đủ sức.
     if (!win && fightSettings().autoAdvance) {
       setFightSetting('autoAdvance', false);
-      this.els.autoAdvBtn?.classList.remove('on');
+      (this.els.autoAdvBtn as unknown as { syncAutoUi?: () => void })?.syncAutoUi?.();
     }
 
     let nextAction: (() => void) | null = null;
@@ -647,7 +803,7 @@ export class ArenaHud {
           onclick: () => {
             this.cancelCountdown();
             setFightSetting('autoAdvance', false);
-            this.els.autoAdvBtn?.classList.remove('on');
+            (this.els.autoAdvBtn as unknown as { syncAutoUi?: () => void })?.syncAutoUi?.();
             autoBanner.remove();
           },
         },
@@ -668,6 +824,10 @@ export class ArenaHud {
 
   destroy(): void {
     this.cancelCountdown();
+    if (this.closePopoverHandler) {
+      document.removeEventListener('click', this.closePopoverHandler);
+      this.closePopoverHandler = null;
+    }
     this.root.remove();
   }
 }

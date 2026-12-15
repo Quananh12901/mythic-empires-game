@@ -162,7 +162,7 @@ export class Hud {
     bus.on('world:placementState', (st) => this.renderPlacement(st));
 
     document.addEventListener('keydown', (e) => {
-      if (anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (document.body.classList.contains('in-arena') || anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.key === 'b' || e.key === 'B') openShop();
       if (e.key === 'h' || e.key === 'H') openLearning();
       if (e.key === 'v' || e.key === 'V') openCampaign();

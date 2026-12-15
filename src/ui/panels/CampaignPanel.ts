@@ -9,9 +9,11 @@ import {
 } from '../../config/campaign';
 import {
   defenseReward,
+  endlessWaveAffix,
   endlessWaveMilestoneReward,
   SIEGE_FORTRESSES,
   SIEGE_MAX_STAGE,
+  siegeFortress,
   siegeRepeatReward,
   siegeReward,
   type DefenseMode,
@@ -47,7 +49,7 @@ import { openModal } from '../Modal';
 import { territoryView, type TerritoryViewHandle } from '../territory/TerritoryView';
 import { toast } from '../Toast';
 
-type CampaignTab = 'stages' | 'tower' | 'defense' | 'siege' | 'map' | 'quests';
+type CampaignTab = 'stages' | 'tower' | 'defense' | 'siege' | 'endless' | 'map' | 'quests';
 let activeTab: CampaignTab = 'stages';
 /** Mặt trận đang xem trong tab Công thành: Pháo Đài Hắc Ám hoặc một nền văn minh. */
 let siegeFront: SiegeFront = 'shadow';
@@ -86,11 +88,11 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
     bus.emit('ui:enterArena', { ...opts, trial: false });
   };
 
-  const launchAutoDefense = (stage: number, mode: DefenseMode = 'defense') => {
+  const launchAutoDefense = (stage: number, mode: DefenseMode = 'defense', foeCiv?: CivId) => {
     setFightSetting('autoSkill', true);
     setFightSetting('autoSummon', true);
     setFightSetting('autoAdvance', mode !== 'endless');
-    bus.emit('ui:enterDefense', { stage, mode });
+    bus.emit('ui:enterDefense', { stage, mode, foeCiv });
   };
 
   const stageCard = (st: AdventureStageDef, best: number, next: number, heroLv: number) => {
@@ -396,10 +398,17 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
         h(
           'div.campaign-actions',
           {},
-          button('Mở Công thành & Tử thủ', {
+          button('🔥 Công Thành Chiến', {
             variant: 'red',
             onClick: () => {
               activeTab = 'siege';
+              render();
+            },
+          }),
+          button('💀 Tử Thủ Vô Tận', {
+            variant: 'blue',
+            onClick: () => {
+              activeTab = 'endless';
               render();
             },
           }),
@@ -542,35 +551,57 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
 
   const civFrontView = (civ: CivId, heroLv: number) => {
     const next = ctx.troops.maxPlayableCivSiege(civ);
+    const best = ctx.troops.bestCivSiege(civ);
     const nextF = civSiegeFortress(civ, next);
+    const nextCleared = next <= best;
+    const nextRw = nextCleared ? civSiegeRepeatReward(next) : civSiegeReward(next);
     return [
       h(
-        'article.war-mode-card.civ-front',
+        'article.war-mode-card.civ-front.siege-spotlight',
         { style: `--front:${CIVS[civ].color}` },
         h(
-          'div',
+          'div.siege-spot-body',
           {},
-          h('span.campaign-badge.tier-boss', {}, `${civFrontTitle(civ)} · ${ctx.troops.bestCivSiege(civ)}/${CIV_SIEGE_FORTS}`),
-          h('h3', {}, `Công thành ${CIVS[civ].name}`),
+          h(
+            'div.campaign-stage-head',
+            {},
+            h('span.campaign-badge.tier-boss', {}, `${civFrontTitle(civ)} · ${best}/${CIV_SIEGE_FORTS}`),
+            h('span.campaign-rec', { class: heroLv < nextF.recommendedLevel ? 'warn' : undefined }, `Mục tiêu: ${nextF.name} (Cấp ${nextF.recommendedLevel}+)`),
+          ),
+          h('h3', {}, `Công thành ${CIVS[civ].name} · Tướng giữ cổng: ${HEROES[CIV_SIEGE_HERO[civ]].name}`),
           h(
             'p',
             {},
-            `Quân thủ thành là ${CIVS[civ].troopName.toLowerCase()} của ${CIVS[civ].name}. Khi thành địch còn 65% máu, ${HEROES[CIV_SIEGE_HERO[civ]].name} ra trấn cổng; còn 30% máu thì đội cấm vệ xông ra.`,
+            `Quân thủ thành là ${CIVS[civ].troopName.toLowerCase()} của ${CIVS[civ].name}. Còn 65% máu thành, ${HEROES[CIV_SIEGE_HERO[civ]].name} xuất kích; còn 30% máu, đội cấm vệ xông ra.`,
           ),
         ),
         h(
-          'div.campaign-actions',
+          'div.campaign-foot',
           {},
-          button(`Công ${nextF.name}`, {
-            variant: 'red',
-            onClick: () => {
-              setFightSetting('autoAdvance', false);
-              bus.emit('ui:enterDefense', { stage: next, mode: 'siege', foeCiv: civ });
-            },
-          }),
+          h(
+            'div.campaign-reward',
+            {},
+            h('span.muted', {}, nextCleared ? `Chinh phạt lại (+${nextRw.heroXp} XP tướng):` : `Thưởng chiếm thành (+${(nextRw as ReturnType<typeof civSiegeReward>).xp} XP, +${nextRw.heroXp} XP tướng):`),
+            rewardRow(nextRw.resources),
+          ),
+          h(
+            'div.campaign-actions',
+            {},
+            button(`⚔️ Công ${nextF.name}`, {
+              variant: 'red',
+              onClick: () => {
+                setFightSetting('autoAdvance', false);
+                bus.emit('ui:enterDefense', { stage: next, mode: 'siege', foeCiv: civ });
+              },
+            }),
+            button(`⚡ Tự công`, {
+              variant: 'gold',
+              onClick: () => launchAutoDefense(next, 'siege', civ),
+            }),
+          ),
         ),
       ),
-      ...Array.from({ length: CIV_SIEGE_FORTS }, (_, i) => civFortCard(civ, i + 1, heroLv)),
+      h('div.siege-grid', {}, ...Array.from({ length: CIV_SIEGE_FORTS }, (_, i) => civFortCard(civ, i + 1, heroLv))),
     ];
   };
 
@@ -578,19 +609,21 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
     const ownCiv = ctx.data.civ ?? HEROES[ctx.heroes.leader()]?.civ ?? 'longtoc';
     const rivals = rivalCivs(ownCiv);
     if (siegeFront !== 'shadow' && !rivals.includes(siegeFront)) siegeFront = 'shadow';
+    const heroLv = ctx.heroes.level(ctx.heroes.leader());
     if (siegeFront !== 'shadow') {
       return h(
         'div.campaign-list',
         {},
         frontPicker(rivals),
-        ...civFrontView(siegeFront, ctx.heroes.level(ctx.heroes.leader())),
+        ...civFrontView(siegeFront, heroLv),
       );
     }
     const bestSiege = ctx.troops.bestSiegeStage;
     const nextSiege = ctx.troops.maxPlayableSiegeStage;
-    const bestEndless = ctx.troops.bestEndlessWave;
-    const nextEndlessMilestone = endlessWaveMilestoneReward(bestEndless + 1);
-    const heroLv = ctx.heroes.level(ctx.heroes.leader());
+    const curFort = siegeFortress(nextSiege);
+    const curCleared = nextSiege <= bestSiege;
+    const curRw = curCleared ? siegeRepeatReward(nextSiege) : siegeReward(nextSiege);
+    const activeChapter = curFort.chapter;
     const chapters: (1 | 2 | 3)[] = [1, 2, 3];
 
     return h(
@@ -598,63 +631,111 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
       {},
       frontPicker(rivals),
       h(
-        'div.war-mode-grid',
+        'article.war-mode-card.siege-spotlight',
         {},
         h(
-          'article.war-mode-card',
+          'div.siege-spot-body',
           {},
           h(
-            'div',
+            'div.campaign-stage-head',
             {},
-            h('span.campaign-badge.tier-boss', {}, `Công Thành Chiến · ${bestSiege}/${SIEGE_MAX_STAGE}`),
-            h('h3', {}, 'Đạp Đổ 15 Pháo Đài Hắc Ám'),
-            h(
-              'p',
-              {},
-              'Hai thành đối đầu! Phá Trụ Hộ Thành giữa sân để gỡ Khiên -65%, né Đại Pháo Hắc Hỏa, gọi Thiết Giáp Công Thành Xa (phím R), Mưa Hỏa Tiễn (T) và Trống Trận (Y) đánh sập Pháo Đài Địch.',
-            ),
+            h('span.campaign-badge.tier-boss', {}, `Tiến độ Hắc Ám · ${bestSiege}/${SIEGE_MAX_STAGE}`),
+            h('span.campaign-rec', { class: heroLv < curFort.recommendedLevel ? 'warn' : undefined }, `Đề xuất Tướng Cấp ${curFort.recommendedLevel}+`),
+          ),
+          h('h3', {}, `Mục tiêu tiếp theo: PĐ ${nextSiege} · ${curFort.name}`),
+          h(
+            'p',
+            {},
+            `${curFort.lore} Phá Trụ Hộ Thành gỡ khiên -65%, né vòng đỏ Đại Pháo và gọi Xe Công Thành [R] · Mưa Hỏa Tiễn [T] · Trống Trận [Y].`,
+          ),
+        ),
+        h(
+          'div.campaign-foot',
+          {},
+          h(
+            'div.campaign-reward',
+            {},
+            h('span.muted', {}, curCleared ? `Chinh phạt lại (+${curRw.heroXp} XP tướng):` : `Thưởng phá đảo (+${(curRw as ReturnType<typeof siegeReward>).xp} XP, +${curRw.heroXp} XP tướng):`),
+            rewardRow(curRw.resources),
           ),
           h(
             'div.campaign-actions',
             {},
-            button(`Công Pháo Đài ${nextSiege}`, {
+            button(`⚔️ Công Pháo Đài ${nextSiege}`, {
               variant: 'red',
               onClick: () => {
                 setFightSetting('autoAdvance', false);
                 bus.emit('ui:enterDefense', { stage: nextSiege, mode: 'siege' });
               },
             }),
-            button(`⚡ Tự công thành (PĐ ${nextSiege})`, {
+            button(`⚡ Tự công (PĐ ${nextSiege})`, {
               variant: 'gold',
               title: 'Tự bật Tự chiêu + Tự lính + Tự Quân lệnh + Tự tiến đánh pháo đài kế tiếp',
               onClick: () => launchAutoDefense(nextSiege, 'siege'),
             }),
           ),
         ),
+      ),
+      ...chapters.map((ch) => {
+        const list = SIEGE_FORTRESSES.filter((f) => f.chapter === ch);
+        const clearedInChap = list.filter((f) => f.stage <= bestSiege).length;
+        const det = h(
+          'details.siege-chap-acc',
+          { open: ch === activeChapter ? '' : undefined },
+          h(
+            'summary.siege-chap-sum',
+            {},
+            h('strong', {}, list[0].chapterTitle),
+            h('span.siege-chap-prog', { class: clearedInChap === list.length ? 'done' : undefined }, `${clearedInChap}/${list.length} Pháo Đài`),
+          ),
+          h('div.siege-grid', {}, ...list.map((f) => siegeCard(f, bestSiege, nextSiege, heroLv))),
+        );
+        return det;
+      }),
+    );
+  };
+
+  const endlessView = () => {
+    const bestEndless = ctx.troops.bestEndlessWave;
+    const nextWave = bestEndless + 1;
+    const nextMilestone = endlessWaveMilestoneReward(nextWave);
+    const affixes = [1, 2, 3, 5].map((w) => endlessWaveAffix(w));
+
+    return h(
+      'div.campaign-list',
+      {},
+      h(
+        'article.war-mode-card.endless.siege-spotlight',
+        {},
         h(
-          'article.war-mode-card.endless',
+          'div.siege-spot-body',
           {},
           h(
-            'div',
+            'div.campaign-stage-head',
             {},
-            h('span.campaign-badge.tier-elite', {}, `Kỷ lục Tử Thủ: ${bestEndless} đợt`),
-            h('h3', {}, 'Huyết Chiến Tử Thủ (Vô Tận)'),
-            h(
-              'p',
-              {},
-              'Quái khởi đầu ngay ở ngưỡng Endgame và mạnh lên không giới hạn! Mỗi đợt mang Đột biến riêng, mỗi 5 đợt xuất kích Đại Ma Thần. Dùng Gia Cố Thành (R) để giữ cổng lâu nhất!',
-            ),
+            h('span.campaign-badge.tier-elite', {}, `Kỷ lục hiện tại · ${bestEndless} đợt`),
+            h('span.campaign-rec', {}, 'Ngưỡng sức mạnh Endgame · Không giới hạn đợt'),
           ),
+          h('h3', {}, 'Huyết Chiến Tử Thủ (Vô Tận)'),
+          h(
+            'p',
+            {},
+            'Quái khởi đầu ngay từ ngưỡng Endgame và tăng tiến sức mạnh mỗi đợt. Điều khiển trực tiếp đội hình 5 tướng kết hợp Gia Cố Thành [R], Mưa Hỏa Tiễn [T] và Trống Trận [Y] để giữ cổng lâu nhất!',
+          ),
+        ),
+        h(
+          'div.campaign-foot',
+          {},
           h(
             'div.campaign-reward',
             {},
-            h('span.muted', {}, `Mốc kỷ lục Đợt ${bestEndless + 1} (+${nextEndlessMilestone.heroXp} XP tướng):`),
-            rewardRow(nextEndlessMilestone.resources),
+            h('span.muted', {}, `Thưởng mốc kỷ lục Đợt ${nextWave} (+${nextMilestone.xp} XP, +${nextMilestone.heroXp} XP tướng):`),
+            rewardRow(nextMilestone.resources),
           ),
           h(
             'div.campaign-actions',
             {},
-            button('Vào Tử Thủ Vô Tận', {
+            button('⚔️ Vào Tử Thủ Vô Tận', {
               variant: 'blue',
               onClick: () => {
                 setFightSetting('autoAdvance', false);
@@ -669,13 +750,23 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
           ),
         ),
       ),
-      ...chapters.flatMap((ch) => {
-        const list = SIEGE_FORTRESSES.filter((f) => f.chapter === ch);
-        return [
-          h('div.campaign-chap-block', {}, h('h4.campaign-chapter', {}, list[0].chapterTitle)),
-          ...list.map((f) => siegeCard(f, bestSiege, nextSiege, heroLv)),
-        ];
-      }),
+      h(
+        'div.siege-grid',
+        {},
+        ...affixes.map((af) =>
+          h(
+            'article.campaign-stage',
+            { 'data-tier': af.id === 'bloodmoon' ? 'boss' : 'elite' },
+            h(
+              'div.campaign-stage-head',
+              {},
+              h('span.campaign-badge', { class: af.id === 'bloodmoon' ? 'tier-boss' : 'tier-elite' }, af.id === 'bloodmoon' ? 'Mỗi 5 đợt' : 'Đột biến luân phiên'),
+            ),
+            h('h3.campaign-title', {}, af.label),
+            h('p.campaign-lore', {}, af.desc),
+          ),
+        ),
+      ),
     );
   };
 
@@ -723,8 +814,9 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
       { role: 'tablist' },
       tabBtn('stages', `Vượt ải (${adventureBest()}/${ADVENTURE_MAX_STAGE})`),
       tabBtn('tower', `Tháp (${towerBest()}/${TOWER_MAX_FLOOR})`),
-      tabBtn('defense', `Quân đoàn (Màn ${ctx.troops.maxPlayableStage})`),
+      tabBtn('defense', `Thủ thành (Màn ${ctx.troops.maxPlayableStage})`),
       tabBtn('siege', `Công thành (${ctx.troops.bestSiegeStage}/${SIEGE_MAX_STAGE})`),
+      tabBtn('endless', `Tử thủ (${ctx.troops.bestEndlessWave} đợt)`),
       tabBtn('map', ctx.territory.raid ? 'Lãnh thổ (!)' : 'Lãnh thổ'),
       tabBtn('quests', readyQuests > 0 ? `Nhiệm vụ (${readyQuests})` : 'Nhiệm vụ'),
     );
@@ -740,7 +832,9 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
               ? defenseView()
               : activeTab === 'siege'
                 ? siegeView()
-                : questsView();
+                : activeTab === 'endless'
+                  ? endlessView()
+                  : questsView();
     root.replaceChildren(tabs, body);
   };
 

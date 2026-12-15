@@ -35,13 +35,14 @@ export interface SummonMenuState {
  */
 export class SummonMenu {
   readonly el: HTMLElement;
+  private listEl: HTMLElement;
   private summary: HTMLElement | null = null;
   private buttons = new Map<number, { btn: HTMLButtonElement; cost: HTMLElement; level: HTMLElement }>();
   private last = '';
   private onKey = (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement | null;
-    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
     const idx = Number(e.key) - this.opts.firstKey;
     const kind = this.opts.kinds[idx];
     if (kind === undefined || this.el.hidden) return;
@@ -52,35 +53,54 @@ export class SummonMenu {
     parent: HTMLElement,
     private opts: SummonMenuOptions,
   ) {
-    const list = h('div.army-list');
-    opts.kinds.forEach((kind, i) => {
-      const def = troopDef(kind);
-      const level = h('span.army-lv');
-      const cost = h('span.army-cost');
-      const btn = h(
-        'button.army-btn',
-        { type: 'button', title: `${def.name} (${def.role}) · Phím ${opts.firstKey + i}`, 'data-kind': String(kind) },
-        troopIcon(kind, 'army-icon'),
-        h('span.army-btn-txt', {}, h('strong', {}, def.name, level), cost),
-        h('kbd', {}, String(opts.firstKey + i)),
-      );
-      btn.addEventListener('click', () => this.tryKind(kind));
-      this.buttons.set(kind, { btn, cost, level });
-      list.append(btn);
-    });
+    this.listEl = h('div.army-list');
+    this.rebuildButtons();
     if (opts.collapsible) {
       const d = h('details.army-menu.frame');
       this.summary = h('summary.army-summary', {}, 'Triệu hồi');
-      d.append(this.summary, list);
+      d.append(this.summary, this.listEl);
       this.el = d;
     } else {
-      this.summary = h('div.army-bar-status', {}, 'Lính');
-      this.el = h('div.army-bar.frame', {}, this.summary, list);
+      this.summary = h('div.army-bar-status', {}, '0/10');
+      this.el = h('div.army-bar.frame', {}, this.summary, this.listEl);
     }
     this.el.hidden = true;
     this.refreshCosts();
     parent.append(this.el);
     document.addEventListener('keydown', this.onKey);
+  }
+
+  private rebuildButtons(): void {
+    this.buttons.clear();
+    this.listEl.replaceChildren();
+    this.opts.kinds.forEach((kind, i) => {
+      const def = troopDef(kind);
+      const level = h('span.army-lv');
+      const cost = h('span.army-cost');
+      const btn = h(
+        'button.army-btn',
+        { type: 'button', title: `${def.name} (${def.role}) · Phím ${this.opts.firstKey + i}`, 'data-kind': String(kind) },
+        troopIcon(kind, 'army-icon'),
+        h('span.army-btn-txt', {}, h('strong', {}, def.name, level), cost),
+        h('kbd', {}, String(this.opts.firstKey + i)),
+      );
+      btn.addEventListener('click', () => this.tryKind(kind));
+      this.buttons.set(kind, { btn, cost, level });
+      this.listEl.append(btn);
+    });
+  }
+
+  /** Cập nhật danh sách lính và phím tắt khi người chơi đổi sang điều khiển tướng thuộc nền văn minh khác. */
+  setKinds(kinds: number[], firstKey = this.opts.firstKey): void {
+    const same =
+      firstKey === this.opts.firstKey &&
+      kinds.length === this.opts.kinds.length &&
+      kinds.every((k, i) => k === this.opts.kinds[i]);
+    if (same) return;
+    this.opts.kinds = [...kinds];
+    this.opts.firstKey = firstKey;
+    this.rebuildButtons();
+    this.refreshCosts();
   }
 
   private tryKind(kind: number): void {
@@ -114,9 +134,13 @@ export class SummonMenu {
     this.last = key;
     this.el.hidden = !st.visible;
     if (this.summary) {
-      const label = this.opts.collapsible ? 'Triệu hồi' : 'Lính trên sân';
-      const note = st.count >= this.opts.cap ? ' · đủ quân' : wait > 0 ? ` · ${wait}s` : '';
-      this.summary.textContent = `${label} ${st.count}/${this.opts.cap}${note}`;
+      if (this.opts.collapsible) {
+        const note = st.count >= this.opts.cap ? ' · đủ quân' : wait > 0 ? ` · ${wait}s` : '';
+        this.summary.textContent = `Triệu hồi ${st.count}/${this.opts.cap}${note}`;
+      } else {
+        const sub = st.count >= this.opts.cap ? 'Đủ quân' : wait > 0 ? `Hồi ${wait}s` : 'Gọi 1–4';
+        this.summary.replaceChildren(h('strong', {}, `${st.count}/${this.opts.cap}`), h('small', {}, sub));
+      }
     }
     const full = st.count >= this.opts.cap;
     this.opts.kinds.forEach((kind, i) => {

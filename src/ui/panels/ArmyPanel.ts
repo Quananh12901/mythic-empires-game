@@ -133,47 +133,6 @@ export function openArmy(): void {
             return sel;
           })()
         : null;
-    const defense = h(
-      'section.army-defense',
-      {},
-      h(
-        'div',
-        {},
-        h('h3', {}, 'Bảo vệ thành (Chế độ Quân đoàn)'),
-        h(
-          'p',
-          {},
-          best
-            ? `Đã qua màn ${best}. Tướng thống lĩnh mang đủ bộ kỹ năng (phím Q/W/E hoặc Tự chiêu) sát cánh cùng quân đoàn chặn 5 đợt quái.`
-            : 'Tướng thống lĩnh mang đủ bộ kỹ năng sát cánh cùng quân đoàn chặn 5 đợt quái từ cổng thành.',
-        ),
-      ),
-      h(
-        'div.campaign-actions',
-        {},
-        stageSelect,
-        button(`Vào màn ${targetStage}`, {
-          variant: 'blue',
-          cls: 'army-defense-go',
-          onClick: () => {
-            setFightSetting('autoAdvance', false);
-            bus.emit('ui:enterDefense', { stage: targetStage });
-          },
-        }),
-        button(`⚡ Tự vượt màn ${targetStage}`, {
-          variant: 'gold',
-          cls: 'army-defense-go',
-          title: 'Tự bật Tự chiêu + Tự gọi lính + Tự qua màn liên tiếp',
-          onClick: () => {
-            setFightSetting('autoSkill', true);
-            setFightSetting('autoSummon', true);
-            setFightSetting('autoAdvance', true);
-            bus.emit('ui:enterDefense', { stage: targetStage, mode: 'defense' });
-          },
-        }),
-      ),
-    );
-
     const siegeSelect =
       maxSiege > 1
         ? (() => {
@@ -185,7 +144,7 @@ export function openArmy(): void {
                 return h(
                   'option',
                   { value: String(s), selected: s === targetSiege },
-                  `PĐ ${s}: ${siegeFortress(s).name}${s <= bestSiege ? ' (Đã phá)' : ' (Mới)'}`,
+                  `PĐ ${s}: ${siegeFortress(s).name}${s <= bestSiege ? ' ✓' : ''}`,
                 );
               }),
             ) as HTMLSelectElement;
@@ -197,24 +156,54 @@ export function openArmy(): void {
           })()
         : null;
 
-    const endgameModes = h(
-      'div.war-mode-grid',
+    const modesStrip = h(
+      'div.army-modes-strip',
       {},
       h(
-        'section.war-mode-card',
+        'section.army-mode-mini.defense',
         {},
         h(
-          'div',
+          'div.am-head',
           {},
-          h('h3', {}, `🔥 Công Thành Chiến (${bestSiege}/${SIEGE_MAX_STAGE} Pháo Đài)`),
-          h(
-            'p',
-            {},
-            `Đạp đổ ${siegeFortress(targetSiege).name} (Đề xuất Cấp ${siegeFortress(targetSiege).recommendedLevel}+): phá Trụ Hộ Thành, né Đại Pháo Hắc Hỏa & gọi Xe Công Thành [R]!`,
-          ),
+          h('strong', {}, '🛡️ Bảo Vệ Thành'),
+          h('span.am-prog', {}, best ? `Đã qua Màn ${best}` : 'Màn 1'),
         ),
+        h('p', {}, '5 đợt quái tấn công cổng thành.'),
         h(
-          'div.campaign-actions',
+          'div.am-actions',
+          {},
+          stageSelect,
+          button(`Màn ${targetStage}`, {
+            variant: 'blue',
+            onClick: () => {
+              setFightSetting('autoAdvance', false);
+              bus.emit('ui:enterDefense', { stage: targetStage });
+            },
+          }),
+          button('⚡ Tự vượt', {
+            variant: 'gold',
+            title: 'Tự bật Tự chiêu + Tự gọi lính + Tự qua màn',
+            onClick: () => {
+              setFightSetting('autoSkill', true);
+              setFightSetting('autoSummon', true);
+              setFightSetting('autoAdvance', true);
+              bus.emit('ui:enterDefense', { stage: targetStage, mode: 'defense' });
+            },
+          }),
+        ),
+      ),
+      h(
+        'section.army-mode-mini.siege',
+        {},
+        h(
+          'div.am-head',
+          {},
+          h('strong', {}, '🔥 Công Thành Chiến'),
+          h('span.am-prog', {}, `${bestSiege}/${SIEGE_MAX_STAGE} PĐ`),
+        ),
+        h('p', {}, `${siegeFortress(targetSiege).name} (Cấp ${siegeFortress(targetSiege).recommendedLevel}+)`),
+        h(
+          'div.am-actions',
           {},
           siegeSelect,
           button(`Công PĐ ${targetSiege}`, {
@@ -224,7 +213,7 @@ export function openArmy(): void {
               bus.emit('ui:enterDefense', { stage: targetSiege, mode: 'siege' });
             },
           }),
-          button(`⚡ Tự công PĐ ${targetSiege}`, {
+          button('⚡ Tự công', {
             variant: 'gold',
             onClick: () => {
               setFightSetting('autoSkill', true);
@@ -236,29 +225,26 @@ export function openArmy(): void {
         ),
       ),
       h(
-        'section.war-mode-card.endless',
+        'section.army-mode-mini.endless',
         {},
         h(
-          'div',
+          'div.am-head',
           {},
-          h('h3', {}, `🛡️ Huyết Chiến Tử Thủ (Kỷ lục: ${bestEndless} Đợt)`),
-          h(
-            'p',
-            {},
-            'Thủ thành sinh tồn vô hạn đợt ở ngưỡng sức mạnh Endgame: Đột biến mỗi đợt, Đại Ma Thần mỗi 5 đợt, dùng Gia Cố Thành [R] · Mưa Hỏa Tiễn [T] · Trống Trận [Y]!',
-          ),
+          h('strong', {}, '💀 Tử Thủ Vô Tận'),
+          h('span.am-prog', {}, `Kỷ lục ${bestEndless} đợt`),
         ),
+        h('p', {}, 'Đột biến mỗi đợt · Đại Boss mỗi 5 đợt.'),
         h(
-          'div.campaign-actions',
+          'div.am-actions',
           {},
-          button('Tử Thủ Vô Tận', {
+          button('Vào Tử Thủ', {
             variant: 'blue',
             onClick: () => {
               setFightSetting('autoAdvance', false);
               bus.emit('ui:enterDefense', { stage: 1, mode: 'endless' });
             },
           }),
-          button('⚡ Tự động Tử Thủ', {
+          button('⚡ Tự đánh', {
             variant: 'gold',
             onClick: () => {
               setFightSetting('autoSkill', true);
@@ -280,7 +266,7 @@ export function openArmy(): void {
         h('div.troop-grid', {}, ...civTroops(g.civ).map(card)),
       ),
     );
-    root.replaceChildren(defense, endgameModes, ...groups);
+    root.replaceChildren(modesStrip, ...groups);
   };
 
   openModal({

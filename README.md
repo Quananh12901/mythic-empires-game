@@ -66,7 +66,7 @@ Mỗi lần nâng cấp tăng chỉ số: sản lượng, sức chứa, phần t
 Điều kiện nâng cấp:
 
 - Công trình khác không vượt cấp Nhà chính.
-- Nhà chính lên bậc mới cần cấp người chơi và số câu trả lời đúng: bậc II cần cấp 2 và 10 câu, bậc III cần cấp 4 và 30 câu, bậc IV cần cấp 7 và 80 câu, bậc V cần cấp 10 và 150 câu.
+- Nhà chính lên bậc mới cần cấp người chơi và số câu trả lời đúng khác nhau (làm lại câu cũ không cộng thêm, danh sách ở `learning.correctIds`): bậc II cần cấp 2 và 10 câu, bậc III cần cấp 4 và 30 câu, bậc IV cần cấp 7 và 80 câu, bậc V cần cấp 10 và 150 câu.
 
 Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc sau, ảnh xem trước bậc sau, bảng so sánh chỉ số trước và sau, danh sách điều kiện. Nút Xem tiến hóa mở toàn bộ các bậc. Khi tiến hóa xong, công trình sáng lên, có cột sáng màu bậc mới, vòng sáng trên mặt đất, camera rung nhẹ và băng rôn Tiến hóa thành công.
 
@@ -85,14 +85,14 @@ Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc s
 Vào game phải đăng nhập. Lần đầu bấm Đăng ký để tạo tài khoản, sau đó chọn một nền văn minh. Tiến trình lưu theo tài khoản, đăng nhập ở máy khác vẫn chơi tiếp được.
 
 - Tên đăng nhập dài 3 đến 20 ký tự, gồm chữ không dấu, số, dấu chấm hoặc gạch dưới, không phân biệt hoa thường. Mật khẩu từ 6 ký tự.
-- Sai mật khẩu 8 lần liền thì tài khoản bị khoá đăng nhập 10 phút.
+- Sai mật khẩu 8 lần liền từ cùng một địa chỉ mạng thì địa chỉ đó bị khoá đăng nhập tài khoản này 10 phút. Người ở địa chỉ khác vẫn đăng nhập bình thường.
 - Phiên đăng nhập giữ 30 ngày trên trình duyệt. Nút Đăng xuất nằm trong Hồ sơ.
 - Chọn nền văn minh một lần, gắn với tài khoản và không đổi được. Chỉ có tướng và lính của phe đã chọn. Bắt đầu lại vẫn giữ phe cũ.
 - Máy đã có vương quốc chơi từ trước khi có tài khoản thì màn chọn phe hỏi có mang theo không. Chỉ tài khoản đầu tiên trên máy được mang theo. Tướng phe kia không theo sang, công trình, tài nguyên và cấp lính giữ nguyên.
 
 ### Máy chủ
 
-Máy chủ là một Cloudflare Pages Function: `functions/api/[[path]].ts` nhận mọi đường dẫn `/api/*` và lưu vào kho D1 tên `mythic-db` (id `45135da2-c04b-452f-a300-4dc91de257a3`). Kho có một bảng `kv(key, value)`, lược đồ ở `migrations/0001_kv.sql`. Các khoá là `user/<tên>`, `session/<sha256>` và `save/<tên>`. Phần xử lý nằm trong `server/accounts.ts`, viết không phụ thuộc nền tảng để kiểm thử được (`tests/accounts.test.ts`, `tests/d1kv.test.ts`).
+Máy chủ là một Cloudflare Pages Function: `functions/api/[[path]].ts` nhận mọi đường dẫn `/api/*` và lưu vào kho D1 tên `mythic-db` (id `45135da2-c04b-452f-a300-4dc91de257a3`). Kho có một bảng `kv(key, value)`, lược đồ ở `migrations/0001_kv.sql`. Các khoá là `user/<tên>`, `session/<sha256>`, `save/<tên>` và `fail/<tên>/<băm địa chỉ mạng>` (đếm lần sai mật khẩu, không lưu địa chỉ gốc). Phần xử lý nằm trong `server/accounts.ts`, viết không phụ thuộc nền tảng để kiểm thử được (`tests/accounts.test.ts`, `tests/d1kv.test.ts`).
 
 Trang thật: https://mythic-empires.pages.dev (dự án Pages `mythic-empires`, nhánh production `main`).
 
@@ -104,9 +104,9 @@ Trang thật: https://mythic-empires.pages.dev (dự án Pages `mythic-empires`,
 | `GET /api/me` | Kiểm tra phiên còn hạn |
 | `GET /api/save`, `PUT /api/save` | Đọc, ghi bản lưu của tài khoản |
 
-Mật khẩu băm bằng PBKDF2-SHA256, 10.000 vòng (`PBKDF2_ITER` trong `server/accounts.ts`), kèm muối riêng. Mỗi tài khoản lưu số vòng của chính nó (`iter`). Đo trên Workers ngày 13/12/2026 cho 2 đến 5 ms CPU, dưới trần 10 ms của gói miễn phí. Kho chỉ giữ mã băm sha256 của mã phiên, mã gốc chỉ trình duyệt giữ. Bản lưu cũ hơn bản trên máy chủ bị từ chối (409) để một thẻ trình duyệt mở từ lâu không ghi đè tiến trình mới.
+Mật khẩu băm bằng PBKDF2-SHA256, 10.000 vòng (`PBKDF2_ITER` trong `server/accounts.ts`), kèm muối riêng. Mỗi tài khoản lưu số vòng của chính nó (`iter`). Đo trên Workers ngày 13/12/2026 cho 2 đến 5 ms CPU, dưới trần 10 ms của gói miễn phí. Kho chỉ giữ mã băm sha256 của mã phiên, mã gốc chỉ trình duyệt giữ. Mỗi lần ghi, trình duyệt gửi kèm `base` là thời điểm của bản nó đã tải từ máy chủ. Nếu bản trên máy chủ đã khác mốc đó (thiết bị khác vừa lưu), lần ghi bị từ chối (409) để một thẻ trình duyệt mở từ lâu không ghi đè tiến trình mới. Bản gửi không kèm `base` thì so theo giờ như trước.
 
-Trình duyệt giữ một bản sao ở khoá `mythicEmpires.save.v2.u.<tên>` để vào nhanh và chơi tiếp khi mất mạng. Khi đăng nhập, bản nào mới hơn (trên máy hay trên máy chủ) thì được dùng. Thay đổi được gửi lên sau khoảng 4 giây, và gửi ngay khi rời trang.
+Trình duyệt giữ một bản sao ở khoá `mythicEmpires.save.v2.u.<tên>` để vào nhanh và chơi tiếp khi mất mạng. Khi đăng nhập, nếu bản trên máy chủ vẫn là bản máy này đã đồng bộ thì dùng bản trên máy; nếu thiết bị khác đã lưu sau đó thì dùng bản trên máy chủ, phần chơi chưa gửi trên máy này giữ ở khoá `<khoá lưu>.bak`. Lần đầu chưa có mốc thì bản nào mới hơn được dùng. Thay đổi được gửi lên sau khoảng 4 giây, và gửi ngay khi rời trang.
 
 ### Tài khoản chuyển từ Netlify
 
@@ -433,7 +433,7 @@ Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành có cổng đ�
 - Tài nguyên đã dùng để gọi lính không được hoàn lại khi thua hoặc rời trận.
 - Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính, vẽ bằng đúng tranh bậc hiện tại. Máu bằng 60% và tấn công bằng 40% chỉ số đấu trường của tướng ở cấp hiện tại. Lính đứng trong bán kính 240 quanh tướng đánh mạnh thêm 15%. Cứ 4 đòn thường thì đòn thứ 5 là đòn thống lĩnh, gấp 2,4 lần và đánh lan bán kính 120. Tướng gục thì về thành, 12 giây sau trở lại ở cổng với đầy máu. Tướng chỉ đuổi quái trong vòng 560 px tính từ cổng, hoặc tới 220 px trước lính đi đầu nếu lính đã tiến xa hơn. Lúc rảnh, tướng đứng ngay sau lính đi đầu. Camera luôn giữ tướng trong khung nhìn. Tướng không chiếm chỗ trong giới hạn 10 lính. Chưa xếp tướng vào đội hình thì trận chỉ có lính. Số liệu ở `COMMANDER` trong `src/config/defense.ts`, kiểm thử ở `tests/defenseCommander.test.ts`.
 - Mô phỏng thuần nằm ở `src/battle/DefenseSim.ts` (bước 10 ms, có kiểm thử trong `tests/defense.test.ts`). Số liệu màn chơi ở `src/config/defense.ts`. Cảnh Phaser là `src/scenes/DefenseScene.ts`, giao diện là `src/ui/defense/DefenseHud.ts`.
-- Thử nhanh trên console ở `?dev`: `__mythic.troops.devSetLevel(1, 20)` đặt Chiến Hầu cấp 20, `__bus.emit('ui:enterDefense', { stage: 1 })` vào màn 1.
+- Thử nhanh trên console ở `?dev` (`__mythic` chỉ có khi chạy `npm run dev` hoặc `?dev` không đăng nhập): `__mythic.troops.devSetLevel(1, 20)` đặt Chiến Hầu cấp 20, `__bus.emit('ui:enterDefense', { stage: 1 })` vào màn 1.
 
 Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 1): cấp 1 thua màn 1, cấp 10 qua màn 1, cấp 20 thua màn 3, cấp 40 qua màn 3. Cân bằng thử bằng mô phỏng (Thành chính cấp 3, gọi lính đều tay, trước khi có tướng thống lĩnh): màn 1 thắng với lính cấp 1 sau khoảng 15 lần gọi. Màn 3 cần lính khoảng cấp 5. Màn 5 cần lính khoảng cấp 10. Đây là số liệu giả định, chỉnh trong `src/config/defense.ts`.
 
@@ -587,6 +587,8 @@ Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. S�
 | Hiếm | 10% | 5–10 mảnh tướng, hoặc 2.000 vàng |
 | Huyền thoại | 0,01% | Trọn một tướng (50 mảnh) |
 
+- Bảo hiểm: quay đủ 300 lượt (`LEGENDARY_PITY`, tính cả lượt miễn phí) kể từ lần Huyền thoại trước mà chưa ra thì lượt đó chắc chắn ra Huyền thoại, rồi đếm lại từ đầu. Bảng hiện số lượt còn lại. Bản lưu cũ bắt đầu đếm từ 0.
+
 - Mảnh tướng rơi từ tướng của mọi nền văn minh, trừ tướng độc quyền (Kael). Rương Gỗ ra mảnh tướng Hoa Quả Sơn và Nguyệt Tộc với xác suất 70%, Rương Đá ra mảnh tướng Long Tộc, Tam Quốc và Hoang Cổ với xác suất 70%.
 - Đủ 50 mảnh thì mở tướng ở cấp 1. Mảnh của tướng đã có đổi ngay thành XP cho tướng đó (1 mảnh = 20 XP).
 - Tướng mở từ giếng được giữ dù khác nền văn minh của tài khoản. Bảng Quân đoàn hiện thêm lính của phe tướng đó để nâng cấp.
@@ -700,7 +702,7 @@ Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như
 
 Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
 
-Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí và số lượt quay trong ngày. Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`.
+Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí, số lượt quay trong ngày và số lượt kể từ lần Huyền thoại gần nhất (`sinceLegendary`). Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`.
 
 Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythicEmpires.save.v2.u.<tên>` và trên máy chủ (xem phần Tài khoản). Khoá `mythicEmpires.save.v2` không còn được ghi, chỉ được đọc một lần khi tài khoản đầu tiên trên máy mang vương quốc cũ theo.
 

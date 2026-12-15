@@ -179,6 +179,7 @@ describe('điều kiện tiến hóa', () => {
 
     ctx.data.player.xp = xpForLevel(2);
     ctx.data.learning.correct = 10;
+    ctx.data.learning.correctIds = Array.from({ length: 10 }, (_, i) => `q${i}`);
     info = ctx.buildings.upgradeInfo(th);
     expect(info.ok).toBe(true);
 

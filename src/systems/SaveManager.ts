@@ -61,7 +61,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
       lastCollect: now,
     })),
     player: { name: 'Lãnh chúa', xp: 0 },
-    learning: { answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] },
+    learning: { answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] },
     rewardLog: [],
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
@@ -248,6 +248,10 @@ export function sanitizeLearning(raw: unknown): LearningStats {
   return {
     answered: Math.max(0, int(o.answered, 0)),
     correct: Math.max(0, int(o.correct, 0)),
+    // Bản lưu cũ chưa có danh sách: ước lượng bằng các câu đang ở hộp thuộc 1 trở lên.
+    correctIds: Array.isArray(o.correctIds)
+      ? [...new Set(o.correctIds.filter((id): id is string => typeof id === 'string' && id.length > 0 && id.length <= 64))]
+      : Object.keys(qbox).filter((id) => qbox[id] > 0),
     streak: Math.max(0, int(o.streak, 0)),
     bestStreak: Math.max(0, int(o.bestStreak, 0)),
     lessons,
@@ -424,6 +428,11 @@ export interface StoredSession {
   username: string;
 }
 
+/** Nội dung bản lưu không kể mốc giờ ghi. */
+function bodyOf(data: SaveData): string {
+  return JSON.stringify({ ...data, updatedAt: 0 });
+}
+
 export const sessionStore = {
   read(): StoredSession | null {
     try {
@@ -469,6 +478,8 @@ export class SaveManager {
   private storage: StorageLike;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private data: SaveData | null = null;
+  /** Nội dung lần ghi gần nhất (không tính mốc `updatedAt`), để không đóng dấu giờ mới khi chẳng có gì thay đổi. */
+  private lastBody: string | null = null;
   readonly key: string;
   private seedFrom?: string;
   private migrateLegacy: boolean;
@@ -538,22 +549,61 @@ export class SaveManager {
   /** Lưu sau một khoảng ngắn, gộp nhiều thay đổi liên tiếp thành một lần ghi. */
   schedule(delayMs = 400): void {
     if (this.timer) clearTimeout(this.timer);
-    this.timer = setTimeout(() => this.saveNow(), delayMs);
+    this.timer = setTimeout(() => this.saveIfChanged(), delayMs);
   }
 
-  saveNow(): void {
+  /**
+   * Ghi khi nội dung khác lần ghi trước. Dùng cho tự lưu và lúc rời trang: một thẻ để mở mà không chơi
+   * thì không đóng dấu giờ mới, nên không trông như "mới hơn" bản ở thiết bị khác.
+   */
+  saveIfChanged(): void {
+    this.saveNow(false);
+  }
+
+  /** Ghi ngay. Mặc định ghi cả khi nội dung không đổi (lưu chủ động, trước khi đăng xuất). */
+  saveNow(force = true): void {
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
     }
     if (!this.data) return;
+    const body = bodyOf(this.data);
+    if (!force && body === this.lastBody) return;
     this.data.updatedAt = Date.now();
     try {
       this.storage.setItem(this.key, JSON.stringify(this.data));
+      this.lastBody = body;
       bus.emit('save:written', { at: this.data.updatedAt });
     } catch (err) {
       console.error('[SaveManager] không ghi được dữ liệu', err);
     }
+  }
+
+  /**
+   * Mốc `updatedAt` của bản trên máy chủ mà bản trên máy này dựa vào (lần tải về hoặc gửi lên thành công gần nhất).
+   * null khi chưa từng ghi (bản game cũ hơn).
+   */
+  syncedBase(): number | null {
+    const v = Number(this.storage.getItem(`${this.key}.synced`));
+    return this.storage.getItem(`${this.key}.synced`) !== null && Number.isFinite(v) ? v : null;
+  }
+
+  setSyncedBase(updatedAt: number): void {
+    try {
+      this.storage.setItem(`${this.key}.synced`, String(updatedAt));
+    } catch {
+      // Không ghi được thì lần sau so theo giờ như cũ.
+    }
+  }
+
+  /** Chép bản đang nằm ở khoá lưu sang khoá sao lưu (trước khi thay bằng bản từ thiết bị khác). */
+  backupStored(): void {
+    const current = this.storage.getItem(this.key);
+    if (current) this.storage.setItem(this.backupKey(), current);
+  }
+
+  private backupKey(): string {
+    return this.key === SAVE_KEY ? SAVE_BACKUP_KEY : `${this.key}.bak`;
   }
 
   /** Ngừng lưu (trước khi xoá khoá và tải lại trang). */
@@ -565,8 +615,7 @@ export class SaveManager {
 
   /** Tạo vương quốc mới. Bản hiện tại được chép sang khoá sao lưu trước khi ghi đè. */
   reset(keepCiv = false): SaveData {
-    const current = this.storage.getItem(this.key);
-    if (current) this.storage.setItem(this.key === SAVE_KEY ? SAVE_BACKUP_KEY : `${this.key}.bak`, current);
+    this.backupStored();
     // Cho phép chọn lại nền văn minh khi người chơi bấm Bắt đầu lại.
     const fresh = createDefaultSave(Date.now(), keepCiv ? (this.data?.civ ?? null) : null);
     this.data = fresh;
@@ -576,6 +625,7 @@ export class SaveManager {
 
   private bind(result: LoadResult): LoadResult {
     this.data = result.data;
+    this.lastBody = bodyOf(result.data);
     return result;
   }
 

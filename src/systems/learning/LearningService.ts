@@ -128,6 +128,7 @@ export class LearningService {
     let leveledUp = false;
     if (result.correct) {
       s.correct++;
+      if (question.sourceId && !s.correctIds.includes(question.sourceId)) s.correctIds.push(question.sourceId);
       s.streak++;
       s.bestStreak = Math.max(s.bestStreak, s.streak);
       if (result.reward) {

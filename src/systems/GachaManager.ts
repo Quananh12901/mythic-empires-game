@@ -4,6 +4,7 @@ import {
   BOX_CIV_BIAS,
   DAILY_SPIN_CAP,
   FREE_SPIN_CORRECT,
+  LEGENDARY_PITY,
   MARKET_OFFERS,
   RARITY_TOTAL,
   RARITY_WEIGHTS,
@@ -46,7 +47,7 @@ export interface SpinCheck {
 }
 
 export function defaultGacha(): GachaSave {
-  return { shards: {}, unlocked: [], freeDate: '', spinDate: '', spinsToday: 0, total: 0 };
+  return { shards: {}, unlocked: [], freeDate: '', spinDate: '', spinsToday: 0, total: 0, sinceLegendary: 0 };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -69,6 +70,7 @@ export function sanitizeGacha(raw: unknown): GachaSave {
   out.spinDate = typeof raw.spinDate === 'string' ? raw.spinDate.slice(0, 16) : '';
   out.spinsToday = Math.min(DAILY_SPIN_CAP, nonNeg(raw.spinsToday));
   out.total = nonNeg(raw.total);
+  out.sinceLegendary = Math.min(LEGENDARY_PITY - 1, nonNeg(raw.sinceLegendary));
   return out;
 }
 
@@ -128,6 +130,11 @@ export class GachaManager {
     return this.state.shards[id] ?? 0;
   }
 
+  /** Số lượt quay nữa thì chắc chắn ra Huyền thoại (1 là lượt kế tiếp). */
+  pityLeft(): number {
+    return LEGENDARY_PITY - Math.min(LEGENDARY_PITY - 1, this.state.sinceLegendary ?? 0);
+  }
+
   spinsLeft(): number {
     return Math.max(0, DAILY_SPIN_CAP - this.state.spinsToday);
   }
@@ -176,10 +183,17 @@ export class GachaManager {
   }
 
   private roll(box: WishBoxId, count: number, countsToCap = true): WishResult[] {
-    const rarities = Array.from({ length: count }, () => rollRarity(this.rng));
+    const g = this.state;
+    // Bảo hiểm: đủ LEGENDARY_PITY lượt chưa ra Huyền thoại thì lượt đó chắc chắn ra.
+    let since = g.sinceLegendary ?? 0;
+    const rarities = Array.from({ length: count }, () => {
+      const r: WishRarity = since + 1 >= LEGENDARY_PITY ? 'legendary' : rollRarity(this.rng);
+      since = r === 'legendary' ? 0 : since + 1;
+      return r;
+    });
+    g.sinceLegendary = since;
     if (count >= 10 && !rarities.some((r) => r === 'epic' || r === 'legendary')) rarities[count - 1] = 'epic';
     const results = rarities.map((rarity) => ({ rarity, reward: this.grant(this.rewardFor(box, rarity)) }));
-    const g = this.state;
     if (countsToCap) g.spinsToday += count;
     g.total += count;
     bus.emit('gacha:changed');

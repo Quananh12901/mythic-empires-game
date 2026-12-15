@@ -38,7 +38,7 @@ describe('bản lưu tiến độ học', () => {
     const old = createDefaultSave(0) as unknown as Record<string, unknown>;
     old.learning = { answered: 3, correct: 2, streak: 1, bestStreak: 2 };
     const fixed = sanitizeV2(old)!;
-    expect(fixed.learning).toEqual({ answered: 3, correct: 2, streak: 1, bestStreak: 2, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
+    expect(fixed.learning).toEqual({ answered: 3, correct: 2, correctIds: [], streak: 1, bestStreak: 2, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
   });
 
   it('bản mới và bản chuyển từ v1 có ba trường rỗng', () => {
@@ -61,7 +61,21 @@ describe('bản lưu tiến độ học', () => {
   });
 
   it('dữ liệu không phải object thì về mặc định', () => {
-    expect(sanitizeLearning(null)).toEqual({ answered: 0, correct: 0, streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
+    expect(sanitizeLearning(null)).toEqual({ answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
     expect(sanitizeLearning({ lessons: [1], qbox: 'x', tests: 5 }).lessons).toEqual({});
+  });
+});
+
+describe('câu đúng khác nhau cho mốc Nhà chính', () => {
+  it('bản lưu cũ chưa có danh sách thì lấy các câu ở hộp thuộc 1 trở lên', () => {
+    const old = createDefaultSave(0) as unknown as Record<string, unknown>;
+    old.learning = { answered: 9, correct: 7, streak: 0, bestStreak: 3, qbox: { a: 2, b: 0, c: 1 } };
+    expect(sanitizeV2(old)!.learning.correctIds.sort()).toEqual(['a', 'c']);
+  });
+
+  it('bỏ mã trùng và mã không phải chuỗi', () => {
+    const old = createDefaultSave(0) as unknown as Record<string, unknown>;
+    old.learning = { answered: 3, correct: 3, correctIds: ['x', 'x', 5, '', 'y'] };
+    expect(sanitizeV2(old)!.learning.correctIds).toEqual(['x', 'y']);
   });
 });

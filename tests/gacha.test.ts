@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAILY_SPIN_CAP, FREE_SPIN_CORRECT, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, XP_PER_SHARD } from '../src/config/gacha';
+import { DAILY_SPIN_CAP, FREE_SPIN_CORRECT, LEGENDARY_PITY, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, XP_PER_SHARD } from '../src/config/gacha';
 import type { SaveData } from '../src/core/types';
 import { HeroManager } from '../src/heroes/HeroManager';
 import { BuildingManager } from '../src/systems/BuildingManager';
@@ -149,5 +149,27 @@ describe('Chợ đổi', () => {
     expect(gacha.trade('stone_wood')).toBe(false);
     expect(resources.get('stone')).toBe(299);
     expect(gacha.trade('nope')).toBe(false);
+  });
+
+  it('bảo hiểm: lượt thứ LEGENDARY_PITY chưa ra Huyền thoại thì chắc chắn ra, rồi đếm lại', () => {
+    const { data, resources, gacha } = setup(undefined, () => 0.99);
+    data.gacha!.sinceLegendary = LEGENDARY_PITY - 3;
+    expect(gacha.pityLeft()).toBe(3);
+    resources.add({ wood: 5000 });
+    const ten = gacha.spin('wood', 10)!;
+    expect(ten.map((r) => r.rarity).indexOf('legendary')).toBe(2);
+    expect(ten.filter((r) => r.rarity === 'legendary')).toHaveLength(1);
+    expect(data.gacha!.sinceLegendary).toBe(7);
+    expect(gacha.pityLeft()).toBe(LEGENDARY_PITY - 7);
+  });
+
+  it('ra Huyền thoại may mắn cũng đặt lại bảo hiểm; bản lưu cũ bắt đầu từ 0', () => {
+    const { data, resources, gacha } = setup(undefined, () => 0);
+    data.gacha!.sinceLegendary = 120;
+    resources.add({ wood: 1000 });
+    expect(gacha.spin('wood', 1)![0].rarity).toBe('legendary');
+    expect(data.gacha!.sinceLegendary).toBe(0);
+    expect(sanitizeGacha({ total: 50 }).sinceLegendary).toBe(0);
+    expect(sanitizeGacha({ sinceLegendary: 99999 }).sinceLegendary).toBe(LEGENDARY_PITY - 1);
   });
 });

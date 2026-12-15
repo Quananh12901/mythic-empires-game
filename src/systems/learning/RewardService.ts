@@ -5,29 +5,44 @@ import type { PlayerManager } from '../PlayerManager';
 import type { ResourceManager } from '../ResourceManager';
 import type { RewardGrant } from './types';
 
+/** Số bản ghi thưởng câu hỏi (`learn:`) giữ lại. Mỗi câu có mã riêng nên cắt bớt không mở lại thưởng nào. */
 const EPHEMERAL_LOG_LIMIT = 200;
+/**
+ * Số bản ghi thưởng theo ngày (`daily:`, `exam:`) giữ lại. Một ngày chỉ có vài bản ghi loại này, nên 100 bản ghi
+ * gần nhất luôn còn đủ các thưởng của hôm nay. Nếu cắt chung với `learn:`, trả lời 200 câu là nhận lại được thưởng ngày.
+ */
+const DATED_LOG_LIMIT = 100;
 
-/** Bản ghi thưởng một lần gắn với tiến trình (tháp, vượt ải, lãnh thổ, phòng thủ, bài học) cần giữ lâu dài. */
+/** Bản ghi thưởng lặp lại (theo câu hỏi, theo ngày), được phép cắt bớt. */
 export function isEphemeralRewardId(id: string): boolean {
-  return id.startsWith('learn:') || id.startsWith('daily:') || id.startsWith('exam:');
+  return isLearnRewardId(id) || isDatedRewardId(id);
 }
 
-/** Cắt gọn các bản ghi lặp hằng ngày/câu hỏi, luôn giữ toàn bộ mốc tiến trình một lần. */
-export function trimRewardLog(log: RewardRecord[], limit = EPHEMERAL_LOG_LIMIT): RewardRecord[] {
-  let ephemeralCount = 0;
-  for (const r of log) {
-    if (r && typeof r.id === 'string' && isEphemeralRewardId(r.id)) ephemeralCount++;
-  }
-  if (ephemeralCount <= limit) return log;
-  let drop = ephemeralCount - limit;
+const isLearnRewardId = (id: string) => id.startsWith('learn:');
+const isDatedRewardId = (id: string) => id.startsWith('daily:') || id.startsWith('exam:');
+
+/** Bỏ những bản ghi cũ nhất thoả `match` cho tới khi chỉ còn `limit` bản ghi loại đó. */
+function dropOldest(log: RewardRecord[], match: (id: string) => boolean, limit: number): RewardRecord[] {
+  let count = 0;
+  for (const r of log) if (r && typeof r.id === 'string' && match(r.id)) count++;
+  if (count <= limit) return log;
+  let drop = count - limit;
   return log.filter((r) => {
-    if (!r || typeof r.id !== 'string') return false;
-    if (drop > 0 && isEphemeralRewardId(r.id)) {
+    if (drop > 0 && match(r.id)) {
       drop--;
       return false;
     }
     return true;
   });
+}
+
+/**
+ * Cắt gọn các bản ghi lặp, luôn giữ toàn bộ mốc tiến trình một lần (tháp, vượt ải, lãnh thổ, phòng thủ, bài học).
+ * Thưởng câu hỏi và thưởng theo ngày có hạn mức riêng, để câu hỏi không đẩy mất bản ghi thưởng hôm nay.
+ */
+export function trimRewardLog(log: RewardRecord[], limit = EPHEMERAL_LOG_LIMIT, datedLimit = DATED_LOG_LIMIT): RewardRecord[] {
+  const clean = log.some((r) => !r || typeof r.id !== 'string') ? log.filter((r) => r && typeof r.id === 'string') : log;
+  return dropOldest(dropOldest(clean, isLearnRewardId, limit), isDatedRewardId, datedLimit);
 }
 
 /**
@@ -54,7 +69,7 @@ export class RewardService {
     const record: RewardRecord = { id: reward.id, source: reward.source, at: Date.now(), resources: reward.resources };
     if (reward.heroXp) record.heroXp = reward.heroXp;
     this.data.rewardLog.push(record);
-    const trimmed = trimRewardLog(this.data.rewardLog, EPHEMERAL_LOG_LIMIT);
+    const trimmed = trimRewardLog(this.data.rewardLog);
     if (trimmed !== this.data.rewardLog) {
       this.data.rewardLog.splice(0, this.data.rewardLog.length, ...trimmed);
     }

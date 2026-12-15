@@ -8,6 +8,7 @@
  * - `user/<tên viết thường>`: tên hiển thị, muối, mật khẩu đã băm (PBKDF2-SHA256), mã nhận tài khoản nếu có, số lần đăng nhập sai.
  * - `session/<sha256 của mã phiên>`: tên tài khoản và hạn phiên. Mã phiên gốc chỉ trình duyệt giữ.
  * - `save/<tên viết thường>`: bản lưu trò chơi (JSON) và mốc `updatedAt`.
+ * - `fail/<tên viết thường>/<băm địa chỉ IP>`: số lần nhập sai mật khẩu hoặc mã nhận từ một địa chỉ, và hạn khoá.
  */
 import { stripExclusiveHeroes } from '../src/config/exclusive.ts';
 
@@ -26,6 +27,12 @@ interface UserRecord {
   /** Có khi tài khoản vừa chuyển từ máy chủ cũ: phải nhận bằng mã trước khi đăng nhập. */
   reset?: { codeHash: string; exp: number };
   createdAt: number;
+  /** Trường cũ, không còn dùng: khoá đăng nhập nay tính theo từng địa chỉ (`fail/...`). */
+  fails: number;
+  lockUntil: number;
+}
+
+interface FailRecord {
   fails: number;
   lockUntil: number;
 }
@@ -46,7 +53,10 @@ export const LIMITS = {
   passwordMin: 6,
   passwordMax: 72,
   sessionMs: 30 * 24 * 3600 * 1000,
-  /** Sai mật khẩu chừng này lần liền thì khoá đăng nhập một lúc. */
+  /**
+   * Sai mật khẩu chừng này lần liền thì khoá đăng nhập một lúc. Khoá theo cặp tài khoản và địa chỉ IP,
+   * nên người khác gõ sai mật khẩu của bạn chỉ khoá chính họ, không khoá bạn.
+   */
   maxFails: 8,
   lockMs: 10 * 60 * 1000,
   saveBytes: 512 * 1024,
@@ -171,6 +181,28 @@ async function newSession(kv: KV, user: string, now: number): Promise<string> {
   return token;
 }
 
+/** Khoá ghi số lần nhập sai của một tài khoản từ địa chỉ gửi yêu cầu. Chỉ lưu băm của địa chỉ. */
+async function failKey(req: Request, user: string): Promise<string> {
+  const ip = req.headers.get('cf-connecting-ip') ?? '';
+  return `fail/${user}/${(await sha256(`ip:${ip}`)).slice(0, 24)}`;
+}
+
+/** Số phút còn bị khoá (0 nếu không bị khoá). */
+async function lockedMinutes(kv: KV, key: string, now: number): Promise<number> {
+  const f = await readJson<FailRecord>(kv, key);
+  return f && f.lockUntil > now ? Math.ceil((f.lockUntil - now) / 60000) : 0;
+}
+
+async function noteFail(kv: KV, key: string, now: number): Promise<void> {
+  const f = (await readJson<FailRecord>(kv, key)) ?? { fails: 0, lockUntil: 0 };
+  f.fails += 1;
+  if (f.fails >= LIMITS.maxFails) {
+    f.fails = 0;
+    f.lockUntil = now + LIMITS.lockMs;
+  }
+  await kv.set(key, JSON.stringify(f));
+}
+
 /** Tài khoản của yêu cầu (theo mã phiên trong tiêu đề Authorization), hoặc null. */
 async function authUser(req: Request, kv: KV, now: number): Promise<{ key: string; token: string } | null> {
   const m = /^Bearer\s+([A-Za-z0-9_-]{20,})$/.exec(req.headers.get('authorization') ?? '');
@@ -204,19 +236,14 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     if (!rec) return fail(401, wrong);
     if (rec.reset)
       return json(403, { error: 'Tài khoản này vừa chuyển sang máy chủ mới. Nhập mã nhận tài khoản.', claim: true });
-    if (rec.lockUntil > now) {
-      const min = Math.ceil((rec.lockUntil - now) / 60000);
-      return fail(429, `Đăng nhập sai nhiều lần. Thử lại sau ${min} phút`);
-    }
+    const fk = await failKey(req, key);
+    const min = await lockedMinutes(kv, fk, now);
+    if (min) return fail(429, `Đăng nhập sai nhiều lần. Thử lại sau ${min} phút`);
     if (!(await verifyPassword(c.password, rec))) {
-      rec.fails += 1;
-      if (rec.fails >= LIMITS.maxFails) {
-        rec.fails = 0;
-        rec.lockUntil = now + LIMITS.lockMs;
-      }
-      await kv.set(`user/${key}`, JSON.stringify(rec));
+      await noteFail(kv, fk, now);
       return fail(401, wrong);
     }
+    await kv.delete(fk);
     if (rec.fails || rec.lockUntil) {
       rec.fails = 0;
       rec.lockUntil = 0;
@@ -232,21 +259,16 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     const key = c.username.toLowerCase();
     const rec = await readJson<UserRecord>(kv, `user/${key}`);
     if (!rec?.reset) return fail(400, 'Tài khoản này không cần nhận bằng mã');
-    if (rec.lockUntil > now) {
-      const min = Math.ceil((rec.lockUntil - now) / 60000);
-      return fail(429, `Nhập sai nhiều lần. Thử lại sau ${min} phút`);
-    }
+    const fk = await failKey(req, key);
+    const min = await lockedMinutes(kv, fk, now);
+    if (min) return fail(429, `Nhập sai nhiều lần. Thử lại sau ${min} phút`);
     if (rec.reset.exp < now) return fail(410, 'Mã nhận tài khoản đã hết hạn');
     const code = typeof b?.code === 'string' ? b.code : '';
     if ((await hashClaimCode(code)) !== rec.reset.codeHash) {
-      rec.fails += 1;
-      if (rec.fails >= LIMITS.maxFails) {
-        rec.fails = 0;
-        rec.lockUntil = now + LIMITS.lockMs;
-      }
-      await kv.set(`user/${key}`, JSON.stringify(rec));
+      await noteFail(kv, fk, now);
       return fail(401, 'Mã nhận tài khoản không đúng');
     }
+    await kv.delete(fk);
     const next: UserRecord = { name: rec.name, ...(await hashPassword(c.password)), createdAt: rec.createdAt, fails: 0, lockUntil: 0 };
     await kv.set(`user/${key}`, JSON.stringify(next));
     return json(200, { token: await newSession(kv, key, now), username: rec.name });
@@ -283,8 +305,12 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     stripExclusiveHeroes(data, auth.key);
     const updatedAt = typeof data.updatedAt === 'number' && Number.isFinite(data.updatedAt) ? data.updatedAt : now;
     const old = await readJson<SaveRecord>(kv, `save/${auth.key}`);
-    // Bản cũ hơn bản đang có (ví dụ một thẻ trình duyệt mở từ lâu) không được ghi đè tiến trình mới hơn.
-    if (old && old.updatedAt > updatedAt && b?.force !== true)
+    // `base`: mốc của bản trên máy chủ mà máy gửi đã tải về hoặc ghi lên lần cuối. Khác mốc hiện có nghĩa là
+    // thiết bị khác đã lưu trong lúc đó, nên không được ghi đè, dù giờ trên máy gửi mới hơn (thẻ mở từ lâu, giờ máy lệch).
+    // Máy chưa gửi `base` (bản game cũ) thì so theo giờ như trước.
+    const base = typeof b?.base === 'number' && Number.isFinite(b.base) ? b.base : null;
+    const conflict = old && (base !== null ? old.updatedAt !== base : old.updatedAt > updatedAt);
+    if (conflict && b?.force !== true)
       return json(409, { error: 'Có tiến trình mới hơn trên thiết bị khác', updatedAt: old.updatedAt });
     await kv.set(`save/${auth.key}`, JSON.stringify({ updatedAt, data } satisfies SaveRecord));
     return json(200, { ok: true, updatedAt });

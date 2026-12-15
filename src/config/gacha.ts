@@ -46,6 +46,9 @@ export const RARITY_WEIGHTS: Record<WishRarity, number> = {
 };
 export const RARITY_TOTAL = 10000;
 
+/** Bảo hiểm: lượt thứ chừng này kể từ lần Huyền thoại trước chắc chắn ra Huyền thoại (cả lượt miễn phí). */
+export const LEGENDARY_PITY = 300;
+
 export const RARITY_LABEL: Record<WishRarity, string> = {
   common: 'Thường',
   rare: 'Khá',

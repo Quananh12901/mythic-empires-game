@@ -1,3 +1,4 @@
+import { triSheetScale, triSkillHero } from '../config/triSkillHeroes';
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { ArmyRenderer, preloadArmyAssets, type ArmySource, type TroopView } from '../battle/ArmyRenderer';
@@ -23,7 +24,6 @@ import { preloadSubHeroes, SubHeroRenderer } from '../battle/SubHeroRenderer';
 import { WukongRig } from '../battle/WukongRig';
 import { civTroops, TROOP_DEFS } from '../config/army';
 import { textureFor } from '../config/buildings';
-import { CHUCUOI_TUNING, chucuoiAscendLift } from '../config/chucuoi';
 import { CIVS, type CivId } from '../config/civilizations';
 import { civSiegeFortress, civSiegeLevel, civSiegeRepeatReward, civSiegeReward, civSiegeRewardId, parseCivLook } from '../config/siegeCivs';
 import {
@@ -45,13 +45,13 @@ import {
   type EnemyType,
   type WarOrderSlot,
 } from '../config/defense';
-import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from '../config/diepham';
+import { DIEPHAM_TUNING } from '../config/diepham';
 import type { ForestUnitId } from '../config/forest';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
-import { LUBU_TUNING, lubuLeapLift } from '../config/lubu';
+import { LUBU_TUNING } from '../config/lubu';
 import type { TeamMemberSpec } from '../config/teamSynergy';
 import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
-import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
+import { VANLONG_TUNING } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
@@ -1755,19 +1755,8 @@ export class DefenseScene extends Phaser.Scene {
       }
       const elapsed = t - this.cmdState.since;
       const dur = cast ? cast.end - cast.start : Math.max(240, c.actionEnd - c.actionStart);
-      let sc =
-        lead.heroId === 'lubu'
-          ? LUBU_TUNING.scale.defense
-          : lead.heroId === 'diepham'
-            ? DIEPHAM_TUNING.scale.defense * (st.saint ? DIEPHAM_TUNING.hienhoa.sizeMult * 0.92 : 1)
-            : lead.heroId === 'vanlong'
-              ? VANLONG_TUNING.scale.defense * vanlongGrow(heroTierOf(lead.level, HEROES.vanlong))
-              : CHUCUOI_TUNING.scale.defense;
-      let lift = 0;
-      if (lead.heroId === 'lubu' && anim === 'skill3') lift = lubuLeapLift(elapsed);
-      else if (lead.heroId === 'chucuoi' && anim === 'skill3') lift = chucuoiAscendLift(elapsed);
-      else if (lead.heroId === 'diepham' && anim === 'saint1') lift = diephamStompLift(elapsed);
-      else if (lead.heroId === 'diepham' && anim === 'basic' && (c.swings - 1) % 3 === 2) lift = diephamLeapLift(elapsed);
+      const sc = triSheetScale(lead.heroId, 'defense', lead.level, st.saint);
+      const lift = triSkillHero(lead.heroId)?.lift?.(anim, elapsed, c.swings) ?? 0;
 
       this.shRig.update({
         tier: heroTierOf(lead.level, HEROES[lead.heroId]),

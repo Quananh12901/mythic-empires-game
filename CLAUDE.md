@@ -16,10 +16,15 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 5. Thử cả máy chủ tài khoản: `npm run cf:dev` (cổng 8788, cấu hình `mythic-empires-cf`). Lần đầu chạy `npx wrangler d1 migrations apply mythic-db --local`.
 6. Đăng bản thật lên Cloudflare Pages: `npm run cf:deploy -- --project-name mythic-empires --branch main` (cần `npx wrangler login` trên máy này trước). Trang thật: https://mythic-empires.pages.dev.
 
-## Trạng thái lúc bàn giao (08/12/2026)
+## Trạng thái lúc bàn giao (15/12/2026)
 
-- Commit mới nhất trên `main`: `a8fc248` (07/12) "Sửa scale Lữ Bố, Chú Cuội, đủ 5 bậc kỹ năng và lỗi UI".
-- `npm run typecheck` sạch, `npm test` 171/171 qua (16 bộ).
+- `main` ở `ac344c8` (14/12): đã gộp bảo hiểm Huyền thoại 300 lượt, mốc Nhà chính đếm câu đúng khác nhau, tắt `__mythic` trên trang thật đã đăng nhập, `src/config/triSkillHeroes.ts`. Trang thật chưa đăng lại sau lần gộp này.
+- Nhánh `sua-dong-bo-va-thuong-lap` (chưa gộp vào `main`), sửa 3 lỗi tìm thấy ngày 15/12:
+  - Bản lưu gửi kèm mốc `base` (thời điểm của bản đã tải từ máy chủ). Máy chủ từ chối (409) khi mốc khác bản đang giữ, nên thẻ hoặc máy cũ không đè được tiến trình mới. Rời trang mà không có gì đổi thì không ghi, không gửi. Khi mở game, bản trên máy chủ khác mốc thì dùng bản máy chủ và giữ bản trên máy ở khoá `.bak`. `src/account/startPlan.ts`, `tests/cloudSync.test.ts`.
+  - Nhật ký thưởng: mã `daily:` và `exam:` giữ riêng 100 bản ghi, không bị mã `learn:` đẩy ra sau 200 câu (`trimRewardLog`, `tests/rewardLog.test.ts`).
+  - Sai mật khẩu khoá theo tài khoản và địa chỉ mạng (khoá `fail/<tên>/<băm IP>`), người khác không khoá được tài khoản của mình.
+- `npm run typecheck` sạch, 643/643 kiểm thử qua (39 bộ) trên nhánh đó. Hai lỗi chưa sửa vì người dùng chưa chọn: gian lận bằng chỉnh giờ máy, phiên hết hạn không bị xoá khỏi kho.
+- Các mục dưới đây ghi từ 08/12; từ đó đã thêm Diệp Phàm (Hoang Cổ), Vân Long (Long Tộc), 3 môn học (Tiền tệ Ngân hàng, Kinh tế vĩ mô, Luật Hiến pháp) và Giếng Ước.
 - Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Cloudflare (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
   - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
@@ -64,4 +69,5 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
   - `?dev` ghi vào khoá riêng `mythicEmpires.save.v2.dev`; `?dev&auth` để thử đăng nhập.
 - **Tài khoản:** `server/accounts.ts` (code thuần, nhận kho `KV`) và `functions/api/[[path]].ts` (Cloudflare Pages Function, kho D1 `mythic-db`, bảng `kv`, đường dẫn `/api/*`). `tsconfig.server.json` kiểm tra phần máy chủ; `tests/accounts.test.ts` thuộc cấu hình đó. Mật khẩu PBKDF2-SHA256 10.000 vòng, giữ dưới trần 10 ms CPU của gói miễn phí; mỗi tài khoản lưu `iter` riêng. Hai tài khoản cũ (`Quananh12901`, `mint`) được chép từ Netlify bằng `tools/migrate_to_d1.ts` và nhận bằng mã dùng một lần. Không chạy lại script này trên kho thật.
 - **Phần thưởng học tập:** mỗi lần thưởng có `id` riêng và `RewardService` bỏ qua `id` đã nhận. Nguồn câu hỏi đi qua `LearningProvider` (hiện là `LocalQuizProvider`).
-- **Console trình duyệt:** `__mythic` (GameContext, ví dụ `__mythic.resources.add({ gold: 1000 })`). Khi chạy dev có thêm `__phaser` và `__bus`.
+- **Console trình duyệt:** `__mythic` (GameContext, ví dụ `__mythic.resources.add({ gold: 1000 })`) chỉ có khi chạy `npm run dev` hoặc mở `?dev` không đăng nhập (`CHEATS_ALLOWED` trong `main.ts`); trang thật đã đăng nhập không có, kể cả `?dev&auth`. Khi chạy dev có thêm `__phaser` và `__bus`.
+- **Tướng 3 kỹ năng:** Lữ Bố, Vân Long, Chú Cuội, Diệp Phàm khai báo mã kỹ năng, năng lượng chiêu 3, mốc ra đòn đánh thường, tỉ lệ vẽ và độ nhấc khi nhảy ở `src/config/triSkillHeroes.ts`. Cả hai trận (`BattleSim`, `DefenseSim`) và hai cảnh (`ArenaScene`, `DefenseScene`) đọc từ đó. Cách ra chiêu vẫn viết riêng từng tướng: `triKit()` trong `BattleSim.ts`, `cast…Skill` trong `DefenseSim.ts`. Thêm tướng loại này thì thêm một mục trong file config và một nhánh ở hai chỗ đó. Hiệu ứng hình ảnh theo từng tướng trong hai cảnh vẫn để riêng.

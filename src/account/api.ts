@@ -69,6 +69,7 @@ export const accountApi = {
   me: (token: string) => request<{ username: string }>('me', { token }),
   logout: (token: string) => request<{ ok: boolean }>('logout', { method: 'POST', token }),
   getSave: (token: string) => request<RemoteSave>('save', { token }),
-  putSave: (token: string, save: SaveData, keepalive = false) =>
-    request<{ updatedAt: number }>('save', { method: 'PUT', token, body: { save }, keepalive }),
+  /** `base`: mốc của bản trên máy chủ mà máy này đang dựa vào. Máy chủ trả 409 nếu thiết bị khác đã lưu sau mốc đó. null: so theo giờ như bản cũ. */
+  putSave: (token: string, save: SaveData, base: number | null, keepalive = false) =>
+    request<{ updatedAt: number }>('save', { method: 'PUT', token, body: { save, base }, keepalive }),
 };

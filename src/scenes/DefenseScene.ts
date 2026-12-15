@@ -111,8 +111,12 @@ const LANE_CASTLE_ALLY = 'lane-castle-ally';
 const LANE_CASTLE_FOE = 'lane-castle-foe';
 const LANE_MINE = 'lane-mine';
 const LANE_MINER = 'lane-miner';
-/** Nền công thành 2048×768: dải đất ở khoảng hàng 600 khớp với giữa đường đi. */
-const LANE_BG_GROUND_Y = 610;
+/** Nền công thành 2048×768: dải đường đất nằm ở khoảng hàng 560–715, giữa đường ở hàng 637. */
+const LANE_BG_ROAD_MID_Y = 637;
+/** Tỉ lệ tranh nền: đường đất trong tranh vừa khít dải lính đi, núi và trời vẫn hiện đủ cho thoáng. */
+const LANE_BG_SCALE = 1.2;
+/** Chiều cao khung nhìn (đơn vị sân) ở trận đường thẳng: thấy cả núi phía xa lẫn hết mặt đường. */
+const LANE_VIEW_H = 780;
 /** Cổng trong ảnh thành (tỉ lệ theo chiều ngang ảnh). */
 const LANE_GATE_ALLY = 0.8;
 const LANE_GATE_FOE = 0.25;
@@ -580,11 +584,18 @@ export class DefenseScene extends Phaser.Scene {
     const narrow = window.innerWidth < 760;
     this.narrow = narrow;
     const viewW = (this.viewW = narrow ? NARROW_VIEW_W : WIDE_VIEW_W);
-    const viewH = FIELD.laneBottom - FIELD.laneTop + (narrow ? 560 : 460);
+    const viewH = this.laneFoe ? LANE_VIEW_H + (narrow ? 100 : 0) : FIELD.laneBottom - FIELD.laneTop + (narrow ? 560 : 460);
     const zoom = Math.min(W / viewW, H / viewH);
     cam.setZoom(zoom);
     const visibleH = H / zoom;
-    this.camY = (FIELD.laneTop + FIELD.laneBottom) / 2 - visibleH * (narrow ? 0.14 : 0.08);
+    if (this.laneFoe) {
+      // Đáy khung nhìn sát mép dưới tranh nền để phần còn lại dành cho núi và trời.
+      const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
+      const groundBottom = laneMid + (768 - LANE_BG_ROAD_MID_Y) * LANE_BG_SCALE + (narrow ? 100 : 6);
+      this.camY = groundBottom - visibleH / 2;
+    } else {
+      this.camY = (FIELD.laneTop + FIELD.laneBottom) / 2 - visibleH * (narrow ? 0.14 : 0.08);
+    }
     this.camX = this.clampCam(0);
     cam.centerOn(this.camX, this.camY);
   }
@@ -630,11 +641,23 @@ export class DefenseScene extends Phaser.Scene {
       const tex = this.textures.get(LANE_BG);
       tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
       const src = tex.getSourceImage() as { width: number; height: number };
-      const span = W + 900;
-      const scale = span / src.width;
-      this.add.image(W / 2, laneMid + 40, LANE_BG).setOrigin(0.5, LANE_BG_GROUND_Y / src.height).setScale(scale).setDepth(-20);
-      const bottom = laneMid + 40 + (src.height - LANE_BG_GROUND_Y) * scale;
-      this.add.graphics().setDepth(-19).fillStyle(0x2a2116, 1).fillRect(-1200, bottom - 2, W + 2400, 1600);
+      const originY = LANE_BG_ROAD_MID_Y / src.height;
+      const tileW = src.width * LANE_BG_SCALE;
+      // Tranh gốc ở giữa sân, hai bên nối thêm bản lật gương (mép trái là rừng, mép phải là đất hoang nên nối liền).
+      this.add.image(W / 2, laneMid, LANE_BG).setOrigin(0.5, originY).setScale(LANE_BG_SCALE).setDepth(-20);
+      for (const dir of [-1, 1]) {
+        this.add
+          .image(W / 2 + dir * tileW, laneMid, LANE_BG)
+          .setOrigin(0.5, originY)
+          .setScale(LANE_BG_SCALE)
+          .setFlipX(true)
+          .setDepth(-20);
+      }
+      const top = laneMid - LANE_BG_ROAD_MID_Y * LANE_BG_SCALE;
+      const bottom = laneMid + (src.height - LANE_BG_ROAD_MID_Y) * LANE_BG_SCALE;
+      const g = this.add.graphics().setDepth(-19);
+      g.fillStyle(0x524729, 1).fillRect(-3000, bottom - 2, W + 6000, 1600);
+      g.fillStyle(0x816281, 1).fillRect(-3000, top - 1600, W + 6000, 1602);
     } else {
       this.drawFieldFallback();
     }

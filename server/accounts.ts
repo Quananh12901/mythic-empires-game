@@ -305,8 +305,12 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
     stripExclusiveHeroes(data, auth.key);
     const updatedAt = typeof data.updatedAt === 'number' && Number.isFinite(data.updatedAt) ? data.updatedAt : now;
     const old = await readJson<SaveRecord>(kv, `save/${auth.key}`);
-    // Bản cũ hơn bản đang có (ví dụ một thẻ trình duyệt mở từ lâu) không được ghi đè tiến trình mới hơn.
-    if (old && old.updatedAt > updatedAt && b?.force !== true)
+    // `base`: mốc của bản trên máy chủ mà máy gửi đã tải về hoặc ghi lên lần cuối. Khác mốc hiện có nghĩa là
+    // thiết bị khác đã lưu trong lúc đó, nên không được ghi đè, dù giờ trên máy gửi mới hơn (thẻ mở từ lâu, giờ máy lệch).
+    // Máy chưa gửi `base` (bản game cũ) thì so theo giờ như trước.
+    const base = typeof b?.base === 'number' && Number.isFinite(b.base) ? b.base : null;
+    const conflict = old && (base !== null ? old.updatedAt !== base : old.updatedAt > updatedAt);
+    if (conflict && b?.force !== true)
       return json(409, { error: 'Có tiến trình mới hơn trên thiết bị khác', updatedAt: old.updatedAt });
     await kv.set(`save/${auth.key}`, JSON.stringify({ updatedAt, data } satisfies SaveRecord));
     return json(200, { ok: true, updatedAt });

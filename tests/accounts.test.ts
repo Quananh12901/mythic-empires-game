@@ -98,6 +98,24 @@ describe('Máy chủ tài khoản', () => {
     expect((await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' })).status).toBe(200);
   });
 
+  it('bản lưu gửi kèm mốc đã tải: thẻ mở từ lâu không đè được tiến trình của thiết bị khác', async () => {
+    const kv = new MemoryKV();
+    const { data } = await register(kv);
+    const put = (body: unknown) => call(kv, 'PUT', '/save', body, data.token);
+    // Chưa có bản nào trên máy chủ: mốc 0.
+    expect((await put({ save: save(100), base: 0 })).status).toBe(200);
+    // Máy tính tải bản 100 rồi lưu bản 200.
+    expect((await put({ save: save(200), base: 100 })).status).toBe(200);
+    // Điện thoại vẫn đang giữ bản 100, giờ máy mới hơn (900) nhưng mốc đã tải là 100: bị từ chối.
+    const stale = await put({ save: save(900), base: 100 });
+    expect(stale.status).toBe(409);
+    expect(((await stale.json()) as { updatedAt: number }).updatedAt).toBe(200);
+    // Máy tính lưu tiếp được, kể cả khi giờ máy lùi lại.
+    expect((await put({ save: save(150), base: 200 })).status).toBe(200);
+    const got = (await (await call(kv, 'GET', '/save', undefined, data.token)).json()) as { updatedAt: number };
+    expect(got.updatedAt).toBe(150);
+  });
+
   it('phiên: /me, đăng xuất, hết hạn', async () => {
     const kv = new MemoryKV();
     const { data } = await register(kv, 'Kael', 'rongvang1');

@@ -85,14 +85,14 @@ Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc s
 Vào game phải đăng nhập. Lần đầu bấm Đăng ký để tạo tài khoản, sau đó chọn một nền văn minh. Tiến trình lưu theo tài khoản, đăng nhập ở máy khác vẫn chơi tiếp được.
 
 - Tên đăng nhập dài 3 đến 20 ký tự, gồm chữ không dấu, số, dấu chấm hoặc gạch dưới, không phân biệt hoa thường. Mật khẩu từ 6 ký tự.
-- Sai mật khẩu 8 lần liền thì tài khoản bị khoá đăng nhập 10 phút.
+- Sai mật khẩu 8 lần liền từ cùng một địa chỉ mạng thì địa chỉ đó bị khoá đăng nhập tài khoản này 10 phút. Người ở địa chỉ khác vẫn đăng nhập bình thường.
 - Phiên đăng nhập giữ 30 ngày trên trình duyệt. Nút Đăng xuất nằm trong Hồ sơ.
 - Chọn nền văn minh một lần, gắn với tài khoản và không đổi được. Chỉ có tướng và lính của phe đã chọn. Bắt đầu lại vẫn giữ phe cũ.
 - Máy đã có vương quốc chơi từ trước khi có tài khoản thì màn chọn phe hỏi có mang theo không. Chỉ tài khoản đầu tiên trên máy được mang theo. Tướng phe kia không theo sang, công trình, tài nguyên và cấp lính giữ nguyên.
 
 ### Máy chủ
 
-Máy chủ là một Cloudflare Pages Function: `functions/api/[[path]].ts` nhận mọi đường dẫn `/api/*` và lưu vào kho D1 tên `mythic-db` (id `45135da2-c04b-452f-a300-4dc91de257a3`). Kho có một bảng `kv(key, value)`, lược đồ ở `migrations/0001_kv.sql`. Các khoá là `user/<tên>`, `session/<sha256>` và `save/<tên>`. Phần xử lý nằm trong `server/accounts.ts`, viết không phụ thuộc nền tảng để kiểm thử được (`tests/accounts.test.ts`, `tests/d1kv.test.ts`).
+Máy chủ là một Cloudflare Pages Function: `functions/api/[[path]].ts` nhận mọi đường dẫn `/api/*` và lưu vào kho D1 tên `mythic-db` (id `45135da2-c04b-452f-a300-4dc91de257a3`). Kho có một bảng `kv(key, value)`, lược đồ ở `migrations/0001_kv.sql`. Các khoá là `user/<tên>`, `session/<sha256>`, `save/<tên>` và `fail/<tên>/<băm địa chỉ mạng>` (đếm lần sai mật khẩu, không lưu địa chỉ gốc). Phần xử lý nằm trong `server/accounts.ts`, viết không phụ thuộc nền tảng để kiểm thử được (`tests/accounts.test.ts`, `tests/d1kv.test.ts`).
 
 Trang thật: https://mythic-empires.pages.dev (dự án Pages `mythic-empires`, nhánh production `main`).
 
@@ -104,9 +104,9 @@ Trang thật: https://mythic-empires.pages.dev (dự án Pages `mythic-empires`,
 | `GET /api/me` | Kiểm tra phiên còn hạn |
 | `GET /api/save`, `PUT /api/save` | Đọc, ghi bản lưu của tài khoản |
 
-Mật khẩu băm bằng PBKDF2-SHA256, 10.000 vòng (`PBKDF2_ITER` trong `server/accounts.ts`), kèm muối riêng. Mỗi tài khoản lưu số vòng của chính nó (`iter`). Đo trên Workers ngày 13/12/2026 cho 2 đến 5 ms CPU, dưới trần 10 ms của gói miễn phí. Kho chỉ giữ mã băm sha256 của mã phiên, mã gốc chỉ trình duyệt giữ. Bản lưu cũ hơn bản trên máy chủ bị từ chối (409) để một thẻ trình duyệt mở từ lâu không ghi đè tiến trình mới.
+Mật khẩu băm bằng PBKDF2-SHA256, 10.000 vòng (`PBKDF2_ITER` trong `server/accounts.ts`), kèm muối riêng. Mỗi tài khoản lưu số vòng của chính nó (`iter`). Đo trên Workers ngày 13/12/2026 cho 2 đến 5 ms CPU, dưới trần 10 ms của gói miễn phí. Kho chỉ giữ mã băm sha256 của mã phiên, mã gốc chỉ trình duyệt giữ. Mỗi lần ghi, trình duyệt gửi kèm `base` là thời điểm của bản nó đã tải từ máy chủ. Nếu bản trên máy chủ đã khác mốc đó (thiết bị khác vừa lưu), lần ghi bị từ chối (409) để một thẻ trình duyệt mở từ lâu không ghi đè tiến trình mới. Bản gửi không kèm `base` thì so theo giờ như trước.
 
-Trình duyệt giữ một bản sao ở khoá `mythicEmpires.save.v2.u.<tên>` để vào nhanh và chơi tiếp khi mất mạng. Khi đăng nhập, bản nào mới hơn (trên máy hay trên máy chủ) thì được dùng. Thay đổi được gửi lên sau khoảng 4 giây, và gửi ngay khi rời trang.
+Trình duyệt giữ một bản sao ở khoá `mythicEmpires.save.v2.u.<tên>` để vào nhanh và chơi tiếp khi mất mạng. Khi đăng nhập, nếu bản trên máy chủ vẫn là bản máy này đã đồng bộ thì dùng bản trên máy; nếu thiết bị khác đã lưu sau đó thì dùng bản trên máy chủ, phần chơi chưa gửi trên máy này giữ ở khoá `<khoá lưu>.bak`. Lần đầu chưa có mốc thì bản nào mới hơn được dùng. Thay đổi được gửi lên sau khoảng 4 giây, và gửi ngay khi rời trang.
 
 ### Tài khoản chuyển từ Netlify
 

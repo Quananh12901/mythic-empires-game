@@ -16,11 +16,14 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 5. Thử cả máy chủ tài khoản: `npm run cf:dev` (cổng 8788, cấu hình `mythic-empires-cf`). Lần đầu chạy `npx wrangler d1 migrations apply mythic-db --local`.
 6. Đăng bản thật lên Cloudflare Pages: `npm run cf:deploy -- --project-name mythic-empires --branch main` (cần `npx wrangler login` trên máy này trước). Trang thật: https://mythic-empires.pages.dev.
 
-## Trạng thái lúc bàn giao (14/12/2026)
+## Trạng thái lúc bàn giao (15/12/2026)
 
-- Commit mới nhất trên `main`: `4ae61d7` (14/12) Giếng Ước và Chợ đổi.
-- Nhánh `sua-loi-choi-giengouoc-caudung` (chưa gộp vào `main`): bảo hiểm Huyền thoại 300 lượt, mốc Nhà chính đếm câu đúng khác nhau, tắt `__mythic` và bảng nhà phát triển trên trang thật đã đăng nhập, gom thông tin tướng 3 kỹ năng vào `src/config/triSkillHeroes.ts` và `triKit()` trong `BattleSim.ts`.
-- `npm run typecheck` sạch, `npm test` 631/631 qua (37 bộ) trên nhánh đó.
+- `main` ở `ac344c8` (14/12): đã gộp bảo hiểm Huyền thoại 300 lượt, mốc Nhà chính đếm câu đúng khác nhau, tắt `__mythic` trên trang thật đã đăng nhập, `src/config/triSkillHeroes.ts`. Trang thật chưa đăng lại sau lần gộp này.
+- Nhánh `sua-dong-bo-va-thuong-lap` (chưa gộp vào `main`), sửa 3 lỗi tìm thấy ngày 15/12:
+  - Bản lưu gửi kèm mốc `base` (thời điểm của bản đã tải từ máy chủ). Máy chủ từ chối (409) khi mốc khác bản đang giữ, nên thẻ hoặc máy cũ không đè được tiến trình mới. Rời trang mà không có gì đổi thì không ghi, không gửi. Khi mở game, bản trên máy chủ khác mốc thì dùng bản máy chủ và giữ bản trên máy ở khoá `.bak`. `src/account/startPlan.ts`, `tests/cloudSync.test.ts`.
+  - Nhật ký thưởng: mã `daily:` và `exam:` giữ riêng 100 bản ghi, không bị mã `learn:` đẩy ra sau 200 câu (`trimRewardLog`, `tests/rewardLog.test.ts`).
+  - Sai mật khẩu khoá theo tài khoản và địa chỉ mạng (khoá `fail/<tên>/<băm IP>`), người khác không khoá được tài khoản của mình.
+- `npm run typecheck` sạch, 643/643 kiểm thử qua (39 bộ) trên nhánh đó. Hai lỗi chưa sửa vì người dùng chưa chọn: gian lận bằng chỉnh giờ máy, phiên hết hạn không bị xoá khỏi kho.
 - Các mục dưới đây ghi từ 08/12; từ đó đã thêm Diệp Phàm (Hoang Cổ), Vân Long (Long Tộc), 3 môn học (Tiền tệ Ngân hàng, Kinh tế vĩ mô, Luật Hiến pháp) và Giếng Ước.
 - Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Cloudflare (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)

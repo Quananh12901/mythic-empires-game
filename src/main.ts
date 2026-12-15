@@ -11,6 +11,7 @@ import './styles/account.css';
 import Phaser from 'phaser';
 import { accountApi, ApiError, type RemoteSave } from './account/api';
 import { pickCiv, showFatal, signIn } from './account/AccountScreen';
+import { planStartSave } from './account/startPlan';
 import { CloudSync } from './account/CloudSync';
 import { setAccount } from './account/session';
 import { DEV_SAVE_KEY, SAVE_KEY } from './config/constants';
@@ -59,6 +60,8 @@ interface OpenedSave {
   saves: SaveManager;
   loaded: LoadResult;
   sync?: CloudSync;
+  /** Thông báo về đồng bộ khi mở game, hiện sau khi tải xong. */
+  notice?: string;
 }
 
 /**
@@ -79,8 +82,25 @@ async function openAccountSave(): Promise<OpenedSave> {
       session.offline = true;
     }
   }
-  const hadLocal = saves.storedUpdatedAt() > 0;
-  if (remote.save && remote.updatedAt > saves.storedUpdatedAt()) saves.seed(remote.save);
+  const localAt = saves.storedUpdatedAt();
+  const hadLocal = localAt > 0;
+  // Mốc bản trên máy chủ mà bản trên máy này dựa vào; xem `planStartSave`.
+  const syncedBase = saves.syncedBase();
+  let base = syncedBase;
+  let notice: string | undefined;
+  if (!session.offline) {
+    const plan = planStartSave({ localAt, syncedBase, remoteAt: remote.updatedAt, hasRemote: !!remote.save });
+    if (plan.useRemote && remote.save) {
+      // Máy này có chơi thêm mà chưa gửi được: giữ lại ở khoá sao lưu thay vì xoá mất.
+      if (plan.backupLocal && hadLocal) {
+        saves.backupStored();
+        notice = 'Đã tải tiến trình mới hơn từ thiết bị khác. Phần chơi chưa lưu trên máy này được giữ ở bản sao lưu';
+      }
+      saves.seed(remote.save);
+    }
+    base = remote.updatedAt;
+    saves.setSyncedBase(base);
+  }
   let loaded = saves.load();
   if (!loaded.data.civ) {
     // Tài khoản mới: chưa có bản lưu nào thì hỏi có mang theo tiến trình đang chơi trên máy này không.
@@ -96,11 +116,11 @@ async function openAccountSave(): Promise<OpenedSave> {
     }
     saves.saveNow();
   }
-  const sync = new CloudSync(session.token, saves);
+  const sync = new CloudSync(session.token, saves, base);
   setAccount({ username: session.username, token: session.token, sync, saves });
   // Bản trên máy mới hơn (chơi lúc mất mạng, vừa chọn phe, vừa bắt đầu lại): gửi lên ngay.
   if (loaded.data.updatedAt > remote.updatedAt) sync.schedule(0);
-  return { saves, loaded, sync };
+  return { saves, loaded, sync, notice };
 }
 
 async function openSave(): Promise<OpenedSave> {
@@ -121,7 +141,7 @@ async function openSave(): Promise<OpenedSave> {
 }
 
 async function boot(): Promise<void> {
-  const { saves, loaded, sync } = await openSave();
+  const { saves, loaded, sync, notice } = await openSave();
   const ctx = new GameContext(saves, loaded);
   setGame(ctx);
   // Mở trên console để kiểm tra: __mythic.data, __mythic.resources.add({ gold: 1000 })
@@ -230,13 +250,15 @@ async function boot(): Promise<void> {
     if (loaded.source === 'migrated-v1') toast('Đã chuyển dữ liệu từ bản cũ. Tài nguyên và công trình được giữ nguyên', 'success');
     if (loaded.source === 'recovered') toast('Bản lưu bị hỏng nên đã tạo vương quốc mới. Bản hỏng vẫn được giữ lại', 'error');
     if (loaded.warning) toast(loaded.warning, 'error');
+    if (notice) toast(notice, 'success');
     announce(ctx.startupTerritoryEvents);
     if (DEV_MODE && new URLSearchParams(location.search).has('lab')) bus.emit('ui:openAnimLab');
   });
 
   // Lưu ngay khi rời trang hoặc chuyển ứng dụng trên điện thoại.
   const flush = () => {
-    saves.saveNow();
+    // Chỉ ghi khi có thay đổi: thẻ để mở mà không chơi thì không đóng dấu giờ mới.
+    saves.saveIfChanged();
     sync?.flushOnLeave();
   };
   window.addEventListener('pagehide', flush);

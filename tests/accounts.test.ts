@@ -68,6 +68,54 @@ describe('Máy chủ tài khoản', () => {
     expect(later.status).toBe(200);
   });
 
+  it('người khác gõ sai mật khẩu chỉ khoá chính họ, chủ tài khoản vẫn đăng nhập được', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    const t0 = 2_000_000;
+    const from = (ip: string, password: string, t = t0) =>
+      handle(
+        new Request(BASE + '/login', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip },
+          body: JSON.stringify({ username: 'ngokhong', password }),
+        }),
+        kv,
+        t,
+      );
+    for (let i = 0; i < LIMITS.maxFails; i++) expect((await from('203.0.113.9', 'doan-mo')).status).toBe(401);
+    expect((await from('203.0.113.9', 'matkhau123', t0 + 1000)).status).toBe(429);
+    expect((await from('198.51.100.7', 'matkhau123', t0 + 1000)).status).toBe(200);
+    // Không lưu địa chỉ IP gốc.
+    expect([...kv.map.keys(), ...kv.map.values()].join('\n')).not.toContain('203.0.113.9');
+  });
+
+  it('đăng nhập đúng thì xoá số lần sai trước đó', async () => {
+    const kv = new MemoryKV();
+    await register(kv);
+    for (let i = 0; i < LIMITS.maxFails - 1; i++) await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'sai-sai' });
+    expect((await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' })).status).toBe(200);
+    expect((await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'sai-sai' })).status).toBe(401);
+    expect((await call(kv, 'POST', '/login', { username: 'ngokhong', password: 'matkhau123' })).status).toBe(200);
+  });
+
+  it('bản lưu gửi kèm mốc đã tải: thẻ mở từ lâu không đè được tiến trình của thiết bị khác', async () => {
+    const kv = new MemoryKV();
+    const { data } = await register(kv);
+    const put = (body: unknown) => call(kv, 'PUT', '/save', body, data.token);
+    // Chưa có bản nào trên máy chủ: mốc 0.
+    expect((await put({ save: save(100), base: 0 })).status).toBe(200);
+    // Máy tính tải bản 100 rồi lưu bản 200.
+    expect((await put({ save: save(200), base: 100 })).status).toBe(200);
+    // Điện thoại vẫn đang giữ bản 100, giờ máy mới hơn (900) nhưng mốc đã tải là 100: bị từ chối.
+    const stale = await put({ save: save(900), base: 100 });
+    expect(stale.status).toBe(409);
+    expect(((await stale.json()) as { updatedAt: number }).updatedAt).toBe(200);
+    // Máy tính lưu tiếp được, kể cả khi giờ máy lùi lại.
+    expect((await put({ save: save(150), base: 200 })).status).toBe(200);
+    const got = (await (await call(kv, 'GET', '/save', undefined, data.token)).json()) as { updatedAt: number };
+    expect(got.updatedAt).toBe(150);
+  });
+
   it('phiên: /me, đăng xuất, hết hạn', async () => {
     const kv = new MemoryKV();
     const { data } = await register(kv, 'Kael', 'rongvang1');

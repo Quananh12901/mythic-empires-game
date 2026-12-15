@@ -1,3 +1,4 @@
+import { hasOrQueued } from './loadGuard';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import type Phaser from 'phaser';
 import type { HeroId } from '../config/heroes';
@@ -93,7 +94,7 @@ export function preloadSheetHero(
     const t = Math.min(5, Math.max(1, rawTier));
     const key = heroTierSheetKey(id, t);
     const m = META[id].tiers[String(t)];
-    if (!scene.textures.exists(key)) {
+    if (!hasOrQueued(scene, key)) {
       scene.load.spritesheet(key, `${dir}/t${t}.webp`, { frameWidth: m.fw, frameHeight: m.fh });
     }
   }
@@ -108,12 +109,12 @@ export function preloadSheetHero(
     const t = Math.min(5, Math.max(1, rawTier));
     const skKey = heroSkillsSheetKey(id, t);
     const skFile = t === 3 ? `${dir}/skills.webp` : `${dir}/skills_t${t}.webp`;
-    if (!scene.textures.exists(skKey)) {
+    if (!hasOrQueued(scene, skKey)) {
       scene.load.spritesheet(skKey, skFile, { frameWidth: sm.fw, frameHeight: sm.fh });
     }
   }
   const fallbackSkKey = heroSkillsSheetKey(id, 3);
-  if (!scene.textures.exists(fallbackSkKey)) {
+  if (!hasOrQueued(scene, fallbackSkKey)) {
     scene.load.spritesheet(fallbackSkKey, `${dir}/skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
   }
 
@@ -129,7 +130,7 @@ export function preloadSheetHero(
       scene.load.spritesheet(heroSaintSkillsSheetKey(id), `${dir}/saint_skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
     }
     for (const [key, file] of sheets) {
-      if (!scene.textures.exists(key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
+      if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
     }
   } else if (id === 'vanlong') {
     const sheets: [string, string][] = [
@@ -138,26 +139,26 @@ export function preloadSheetHero(
       [HERO_VFX_KEYS.vanlongStorm, 'vfx_storm.webp'],
     ];
     for (const [key, file] of sheets) {
-      if (!scene.textures.exists(key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
+      if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
     }
   } else if (id === 'lubu') {
-    if (!scene.textures.exists(HERO_VFX_KEYS.lubuCrescent)) {
+    if (!hasOrQueued(scene, HERO_VFX_KEYS.lubuCrescent)) {
       scene.load.spritesheet(HERO_VFX_KEYS.lubuCrescent, `${dir}/vfx_crescent.webp`, { frameWidth: 256, frameHeight: 256 });
     }
-    if (!scene.textures.exists(HERO_VFX_KEYS.lubuUltimate)) {
+    if (!hasOrQueued(scene, HERO_VFX_KEYS.lubuUltimate)) {
       scene.load.spritesheet(HERO_VFX_KEYS.lubuUltimate, `${dir}/vfx_ultimate.webp`, { frameWidth: 256, frameHeight: 256 });
     }
   } else {
-    if (!scene.textures.exists(HERO_VFX_KEYS.chucuoiCrescent)) {
+    if (!hasOrQueued(scene, HERO_VFX_KEYS.chucuoiCrescent)) {
       scene.load.spritesheet(HERO_VFX_KEYS.chucuoiCrescent, `${dir}/vfx_crescent.webp`, { frameWidth: 256, frameHeight: 256 });
     }
-    if (!scene.textures.exists(HERO_VFX_KEYS.chucuoiAscension)) {
+    if (!hasOrQueued(scene, HERO_VFX_KEYS.chucuoiAscension)) {
       scene.load.spritesheet(HERO_VFX_KEYS.chucuoiAscension, `${dir}/vfx_ascension.webp`, { frameWidth: 256, frameHeight: 256 });
     }
-    if (!scene.textures.exists(HERO_VFX_KEYS.chucuoiPillar)) {
+    if (!hasOrQueued(scene, HERO_VFX_KEYS.chucuoiPillar)) {
       scene.load.spritesheet(HERO_VFX_KEYS.chucuoiPillar, `${dir}/vfx_pillar.webp`, { frameWidth: 256, frameHeight: 256 });
     }
-    if (!scene.textures.exists(HERO_VFX_KEYS.moonDomainBg)) {
+    if (!hasOrQueued(scene, HERO_VFX_KEYS.moonDomainBg)) {
       scene.load.image(HERO_VFX_KEYS.moonDomainBg, 'assets/backgrounds/bg_moon_domain.webp');
     }
   }

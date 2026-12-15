@@ -1,6 +1,7 @@
 import { setFightSetting } from '../../battle/fightSettings';
 import { civTroops, TROOP_MAX_LEVEL, type TroopDef } from '../../config/army';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
+import { SIEGE_MAX_STAGE, siegeFortress } from '../../config/defense';
 import { HEROES } from '../../config/heroes';
 import { heroesFor } from '../../systems/SaveManager';
 import { bus } from '../../core/EventBus';
@@ -105,10 +106,15 @@ export function openArmy(): void {
   };
 
   let pickedStage: number | null = null;
+  let pickedSiege: number | null = null;
   const render = () => {
     const best = ctx.troops.bestStage;
     const maxStage = ctx.troops.maxPlayableStage;
     const targetStage = Math.min(maxStage, Math.max(1, pickedStage ?? maxStage));
+    const bestSiege = ctx.troops.bestSiegeStage;
+    const maxSiege = ctx.troops.maxPlayableSiegeStage;
+    const targetSiege = Math.min(maxSiege, Math.max(1, pickedSiege ?? maxSiege));
+    const bestEndless = ctx.troops.bestEndlessWave;
     const stageSelect =
       maxStage > 1
         ? (() => {
@@ -162,9 +168,106 @@ export function openArmy(): void {
             setFightSetting('autoSkill', true);
             setFightSetting('autoSummon', true);
             setFightSetting('autoAdvance', true);
-            bus.emit('ui:enterDefense', { stage: targetStage });
+            bus.emit('ui:enterDefense', { stage: targetStage, mode: 'defense' });
           },
         }),
+      ),
+    );
+
+    const siegeSelect =
+      maxSiege > 1
+        ? (() => {
+            const sel = h(
+              'select.army-stage-sel',
+              { 'aria-label': 'Chọn pháo đài công thành' },
+              ...Array.from({ length: maxSiege }, (_, idx) => {
+                const s = idx + 1;
+                return h(
+                  'option',
+                  { value: String(s), selected: s === targetSiege },
+                  `PĐ ${s}: ${siegeFortress(s).name}${s <= bestSiege ? ' (Đã phá)' : ' (Mới)'}`,
+                );
+              }),
+            ) as HTMLSelectElement;
+            sel.addEventListener('change', () => {
+              pickedSiege = Number(sel.value);
+              render();
+            });
+            return sel;
+          })()
+        : null;
+
+    const endgameModes = h(
+      'div.war-mode-grid',
+      {},
+      h(
+        'section.war-mode-card',
+        {},
+        h(
+          'div',
+          {},
+          h('h3', {}, `🔥 Công Thành Chiến (${bestSiege}/${SIEGE_MAX_STAGE} Pháo Đài)`),
+          h(
+            'p',
+            {},
+            `Đạp đổ ${siegeFortress(targetSiege).name} (Đề xuất Cấp ${siegeFortress(targetSiege).recommendedLevel}+): phá Trụ Hộ Thành, né Đại Pháo Hắc Hỏa & gọi Xe Công Thành [R]!`,
+          ),
+        ),
+        h(
+          'div.campaign-actions',
+          {},
+          siegeSelect,
+          button(`Công PĐ ${targetSiege}`, {
+            variant: 'red',
+            onClick: () => {
+              setFightSetting('autoAdvance', false);
+              bus.emit('ui:enterDefense', { stage: targetSiege, mode: 'siege' });
+            },
+          }),
+          button(`⚡ Tự công PĐ ${targetSiege}`, {
+            variant: 'gold',
+            onClick: () => {
+              setFightSetting('autoSkill', true);
+              setFightSetting('autoSummon', true);
+              setFightSetting('autoAdvance', true);
+              bus.emit('ui:enterDefense', { stage: targetSiege, mode: 'siege' });
+            },
+          }),
+        ),
+      ),
+      h(
+        'section.war-mode-card.endless',
+        {},
+        h(
+          'div',
+          {},
+          h('h3', {}, `🛡️ Huyết Chiến Tử Thủ (Kỷ lục: ${bestEndless} Đợt)`),
+          h(
+            'p',
+            {},
+            'Thủ thành sinh tồn vô hạn đợt ở ngưỡng sức mạnh Endgame: Đột biến mỗi đợt, Đại Ma Thần mỗi 5 đợt, dùng Gia Cố Thành [R] · Mưa Hỏa Tiễn [T] · Trống Trận [Y]!',
+          ),
+        ),
+        h(
+          'div.campaign-actions',
+          {},
+          button('Tử Thủ Vô Tận', {
+            variant: 'blue',
+            onClick: () => {
+              setFightSetting('autoAdvance', false);
+              bus.emit('ui:enterDefense', { stage: 1, mode: 'endless' });
+            },
+          }),
+          button('⚡ Tự động Tử Thủ', {
+            variant: 'gold',
+            onClick: () => {
+              setFightSetting('autoSkill', true);
+              setFightSetting('autoSummon', true);
+              setFightSetting('autoAdvance', false);
+              bus.emit('ui:enterDefense', { stage: 1, mode: 'endless' });
+            },
+          }),
+        ),
       ),
     );
     // Tài khoản đã chọn nền văn minh thì chỉ thấy lính của phe mình và phe của tướng mở từ Giếng Ước.
@@ -177,7 +280,7 @@ export function openArmy(): void {
         h('div.troop-grid', {}, ...civTroops(g.civ).map(card)),
       ),
     );
-    root.replaceChildren(defense, ...groups);
+    root.replaceChildren(defense, endgameModes, ...groups);
   };
 
   openModal({

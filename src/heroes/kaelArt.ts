@@ -1,3 +1,4 @@
+import { hasOrQueued } from '../battle/loadGuard';
 import type Phaser from 'phaser';
 import frames from '../config/kaelFrames.json';
 import type { Pose, PoseFrame } from './combo';
@@ -63,7 +64,7 @@ export function allFrames(): string[] {
 export function preloadKaelFrames(scene: Phaser.Scene, list: string[]): void {
   for (const f of list) {
     const key = texKey(f);
-    if (!scene.textures.exists(key)) scene.load.image(key, `${DIR}/${f}.webp`);
+    if (!hasOrQueued(scene, key)) scene.load.image(key, `${DIR}/${f}.webp`);
   }
 }
 

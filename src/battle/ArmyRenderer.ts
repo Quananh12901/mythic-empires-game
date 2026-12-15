@@ -1,3 +1,4 @@
+import { hasOrQueued } from './loadGuard';
 import Phaser from 'phaser';
 import { pickTroopFrame, TROOP_DEFS, troopDef } from '../config/army';
 import armyMetaJson from '../config/armyFrames.json';
@@ -44,15 +45,15 @@ interface TroopSlot {
 
 export function preloadArmyAssets(scene: Phaser.Scene): void {
   for (let i = 0; i < TROOP_DEFS.length; i++) {
-    if (!scene.textures.exists(`troop-sheet-${i}`)) {
+    if (!hasOrQueued(scene, `troop-sheet-${i}`)) {
       scene.load.spritesheet(`troop-sheet-${i}`, `assets/army/troop_${i}.webp`, {
         frameWidth: META.cellW,
         frameHeight: META.cellH,
       });
     }
   }
-  if (!scene.textures.exists('army-peach')) scene.load.image('army-peach', 'assets/army/peach.webp');
-  if (!scene.textures.exists('army-fire')) scene.load.image('army-fire', 'assets/army/fire.webp');
+  if (!hasOrQueued(scene, 'army-peach')) scene.load.image('army-peach', 'assets/army/peach.webp');
+  if (!hasOrQueued(scene, 'army-fire')) scene.load.image('army-fire', 'assets/army/fire.webp');
 }
 
 function civTintOfKind(kind: number): { flash: number; bar: number; ring: number } {

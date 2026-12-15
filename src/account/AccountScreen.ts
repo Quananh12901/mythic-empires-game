@@ -41,6 +41,7 @@ export async function signIn(): Promise<StoredSession & { offline?: boolean }> {
     setLabel('Đang kiểm tra tài khoản');
     try {
       const me = await accountApi.me(stored.token);
+      if (!me?.username) throw new ApiError('Phiên đăng nhập không hợp lệ', 401);
       const s = { token: stored.token, username: me.username };
       sessionStore.write(s);
       setLabel('Đang dựng vương quốc');
@@ -182,6 +183,17 @@ function authForm(): Promise<StoredSession> {
       }
     });
 
+    const isLocalHost =
+      location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.startsWith('192.168.');
+    const devEntry = isLocalHost
+      ? button('⚡ Vào chế độ thử nghiệm trên máy (?dev, không cần đăng nhập)', {
+          variant: 'ghost',
+          onClick: () => {
+            location.search = '?dev';
+          },
+        })
+      : null;
+
     const card = h(
       'div.account-card',
       {},
@@ -189,6 +201,7 @@ function authForm(): Promise<StoredSession> {
       h('h1', {}, 'Mythic Empires'),
       h('div.auth-tabs', { role: 'tablist' }, tabLogin, tabRegister, tabClaim),
       form,
+      devEntry,
     );
     const unmount = mount(card);
     setMode('login');
@@ -269,12 +282,22 @@ export function pickCiv(username: string, deviceSave: SaveData | null): Promise<
 
 /** Báo lỗi không vào được (ví dụ máy chủ lỗi khi tải bản lưu), có nút thử lại. */
 export function showFatal(message: string, retry: () => void): void {
+  const isLocalHost =
+    location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.startsWith('192.168.');
   const card = h(
     'div.account-card',
     {},
     h('h2', {}, 'Chưa vào được trò chơi'),
     h('p.auth-error', { role: 'alert' }, message),
     button('Thử lại', { variant: 'gold', onClick: () => (unmount(), retry()) }),
+    isLocalHost
+      ? button('⚡ Vào chế độ thử nghiệm (?dev)', {
+          variant: 'ghost',
+          onClick: () => {
+            location.search = '?dev';
+          },
+        })
+      : null,
   );
   const unmount = mount(card);
 }

@@ -1,3 +1,4 @@
+import { hasOrQueued } from './loadGuard';
 import Phaser from 'phaser';
 import { clipMs, FOREST_UNITS, SHEET_EXTS, type ClipDef, type ForestSkillId, type ForestUnitDef, type ForestUnitId } from '../config/forest';
 import { hasBlackBackdrop, keyOutBlack, sheetAnchor } from '../systems/sprites/sheetPixels';
@@ -112,7 +113,7 @@ export function prepareForestSheets(scene: Phaser.Scene, units: ForestUnitId[]):
       const key = sheetKey(u, name);
       if (info.has(key)) continue;
       const raw = rawKey(key);
-      if (!scene.textures.exists(raw)) continue;
+      if (!hasOrQueued(scene, raw)) continue;
       try {
         cutSheet(scene, key, raw, sh.cols, sh.rows, isVfx(name));
       } catch (err) {

@@ -7,6 +7,9 @@ import {
   troopUpgradeCost,
   type TroopStats,
 } from '../config/army';
+import type { CivId } from '../config/civilizations';
+import { SIEGE_MAX_STAGE } from '../config/defense';
+import { CIV_SIEGE_FORTS } from '../config/siegeCivs';
 import { bus } from '../core/EventBus';
 import type { Resources, SaveData } from '../core/types';
 import type { BuildingManager } from './BuildingManager';
@@ -99,6 +102,57 @@ export class TroopManager {
     if (s <= this.data.army.bestStage || s > this.maxPlayableStage) return false;
     this.data.army.bestStage = s;
     bus.emit('army:changed', { id: 'defense' });
+    return true;
+  }
+
+  // ---------------------------------------------------------- tử thủ vô tận & công thành chiến
+
+  get bestEndlessWave(): number {
+    return this.data.army.bestEndlessWave ?? 0;
+  }
+
+  /** Ghi nhận kỷ lục đợt cao nhất trong Huyết Chiến Tử Thủ. Trả về mức kỷ lục cũ nếu vừa lập kỷ lục mới, ngược lại trả null. */
+  recordEndlessWave(wavesCleared: number): { prevBest: number; newBest: number } | null {
+    const w = Math.max(0, Math.floor(wavesCleared));
+    const prev = this.bestEndlessWave;
+    if (w <= prev) return null;
+    this.data.army.bestEndlessWave = w;
+    bus.emit('army:changed', { id: 'endless' });
+    return { prevBest: prev, newBest: w };
+  }
+
+  get bestSiegeStage(): number {
+    return Math.min(SIEGE_MAX_STAGE, this.data.army.bestSiegeStage ?? 0);
+  }
+
+  get maxPlayableSiegeStage(): number {
+    return Math.min(SIEGE_MAX_STAGE, this.bestSiegeStage + 1);
+  }
+
+  /** Ghi nhận đạp đổ Pháo Đài Công Thành `stage` (1..SIEGE_MAX_STAGE). Trả true nếu phá lần đầu. */
+  recordSiegeClear(stage: number): boolean {
+    const s = Math.floor(stage);
+    if (s < 1 || s > SIEGE_MAX_STAGE || s <= this.bestSiegeStage || s > this.maxPlayableSiegeStage) return false;
+    this.data.army.bestSiegeStage = s;
+    bus.emit('army:changed', { id: 'siege' });
+    return true;
+  }
+
+  /** Pháo đài cao nhất đã đạp đổ ở mặt trận văn minh `civ` (0..5). */
+  bestCivSiege(civ: CivId): number {
+    return Math.min(CIV_SIEGE_FORTS, this.data.army.civSiege?.[civ] ?? 0);
+  }
+
+  maxPlayableCivSiege(civ: CivId): number {
+    return Math.min(CIV_SIEGE_FORTS, this.bestCivSiege(civ) + 1);
+  }
+
+  /** Ghi nhận đạp đổ pháo đài `k` của mặt trận `civ`. Trả true nếu phá lần đầu. */
+  recordCivSiegeClear(civ: CivId, k: number): boolean {
+    const s = Math.floor(k);
+    if (s < 1 || s > CIV_SIEGE_FORTS || s <= this.bestCivSiege(civ) || s > this.maxPlayableCivSiege(civ)) return false;
+    this.data.army.civSiege = { ...(this.data.army.civSiege ?? {}), [civ]: s };
+    bus.emit('army:changed', { id: 'siege' });
     return true;
   }
 

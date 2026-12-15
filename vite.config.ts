@@ -2,7 +2,16 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   base: './',
-  server: { host: true, port: 5173 },
+  server: {
+    host: true,
+    port: 5173,
+    proxy: {
+      '/api': {
+        target: 'https://mythic-empires.pages.dev',
+        changeOrigin: true,
+      },
+    },
+  },
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 2000,

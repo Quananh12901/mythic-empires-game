@@ -1,3 +1,4 @@
+import { hasOrQueued } from '../battle/loadGuard';
 import type Phaser from 'phaser';
 import frames from '../config/wukongFrames.json';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING, type AnimDef, type WukongRow } from '../config/wukong';
@@ -71,7 +72,7 @@ export function preloadWukongFrames(scene: Phaser.Scene, list: string[], tiers: 
   for (const t of art) {
     for (const f of list) {
       const key = wukongTexKey(f, t);
-      if (!scene.textures.exists(key)) scene.load.image(key, `${DIR}/t${t}/${f}.webp`);
+      if (!hasOrQueued(scene, key)) scene.load.image(key, `${DIR}/t${t}/${f}.webp`);
     }
   }
 }

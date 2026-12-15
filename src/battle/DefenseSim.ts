@@ -2,6 +2,8 @@ import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/arm
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
+import type { CivId } from '../config/civilizations';
+import { civLook, civSkinFor } from '../config/siegeCivs';
 import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { ASSIST_SKILL_INFO, computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
@@ -18,16 +20,30 @@ import {
   DEFENSE_MAX_TROOPS,
   DEFENSE_SUMMON_COOLDOWN_MS,
   DEFENSE_WAVES,
+  ENDLESS_UNLIMITED,
+  endlessWaveAffix,
+  endlessWaveEnemies,
+  endlessWaveMult,
   ENEMY_TYPES,
+  enemyFortressStats,
   FIELD,
   FIRST_WAVE_AT_MS,
+  SIEGE_FIELD,
+  SIEGE_RAM_KIND,
+  siegeFortress,
+  siegeGarrisonWave,
+  siegeMult,
   SPAWN_INTERVAL_MS,
   stageMult,
   TROOP_FIELD,
+  WAR_ORDER_TUNING,
   WAVE_GAP_MS,
   WAVE_MAX_MS,
   waveEnemies,
+  type DefenseMode,
+  type EndlessAffixDef,
   type EnemyType,
+  type WarOrderSlot,
 } from '../config/defense';
 
 /**
@@ -46,8 +62,10 @@ export const DEF_STEP_MS = 10;
 export const DEF_MAX_FRAME_MS = 250;
 /** Thân quái/lính đã gục được giữ lại để hiển thị mờ dần. */
 const DEAD_KEEP_MS = 900;
-/** Mã mục tiêu đặc biệt: thành. */
+/** Mã mục tiêu đặc biệt: thành ta, trụ hộ thành địch và pháo đài chính của địch. */
 export const CASTLE_TARGET = 0;
+export const BASTION_TARGET = -10;
+export const ENEMY_CASTLE_TARGET = -11;
 
 export type DefenseSide = 'ally' | 'enemy';
 
@@ -198,14 +216,18 @@ export interface DefenseUnit {
 
 export interface DefenseResult {
   outcome: 'victory' | 'defeat' | 'aborted';
+  mode?: DefenseMode;
   stage: number;
-  /** Tổng số đợt của trận. */
+  /** Tổng số đợt của trận (0 nếu Vô Tận hoặc Công Thành). */
   totalWaves: number;
   /** Đợt đã dọn sạch. */
   wavesCleared: number;
   time: number;
   castleHp: number;
   castleMaxHp: number;
+  enemyCastleHp?: number;
+  enemyCastleMaxHp?: number;
+  bastionDestroyed?: boolean;
   summoned: number;
   defeated: number;
 }
@@ -241,9 +263,17 @@ export type DefenseEvent =
   | { type: 'commander'; t: number; unit: number; state: 'enter' | 'down' | 'revive'; x: number; y: number }
   | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; kind: CommanderSkillKind; slot?: 1 | 2 | 3; x: number; y: number; toX: number; toY: number; facing: 1 | -1 }
   | { type: 'heroFx'; t: number; fx: DefenseHeroFxKind; x: number; y: number; toX?: number; toY?: number; amount?: number; on?: boolean; facing?: 1 | -1; delay?: number }
+  | { type: 'enemyArrow'; t: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number }
+  | { type: 'cannon'; t: number; phase: 'fire' | 'boom'; fromX: number; fromY: number; x: number; y: number; radius: number; flightMs: number; damage?: number }
+  | { type: 'enemyStructure'; t: number; target: 'bastion' | 'castle'; damage: number; hp: number; maxHp: number; x: number; y: number; shielded?: boolean; ram?: boolean }
+  | { type: 'bastionFall'; t: number; x: number; y: number }
+  | { type: 'bossAlert'; t: number; enemyType: EnemyType; name: string; x: number; y: number }
+  | { type: 'warOrder'; t: number; slot: WarOrderSlot; kind: 'ram' | 'fortify' | 'volley' | 'drum'; x: number; y: number; radius?: number }
   | { type: 'end'; t: number; result: DefenseResult };
 
 export interface DefenseConfig {
+  /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'endless' (Tử thủ vô tận), 'siege' (Công thành chiến 2 thành). */
+  mode?: DefenseMode;
   stage: number;
   /** Cấp Thành chính, quyết định máu thành và tháp tên. */
   castleLevel: number;
@@ -260,6 +290,10 @@ export interface DefenseConfig {
   autoSkill?: boolean;
   /** Các Phó tướng (ô 2–5 đội hình) xuất chiến trợ chiến và cộng hưởng đội hình. */
   allies?: readonly TeamMemberSpec[];
+  /** Công Thành Chiến vào nền văn minh này: quân thủ thành là lính và tướng của phe đó. */
+  foeCiv?: CivId;
+  /** Độ khó công thành theo thang Pháo Đài Hắc Ám (mặc định bằng `stage`). */
+  siegeLevel?: number;
 }
 
 function mulberry32(seed: number) {
@@ -274,10 +308,18 @@ function mulberry32(seed: number) {
 }
 
 const LANE_MID = (FIELD.laneTop + FIELD.laneBottom) / 2;
+/** Khoảng quân ta phải dừng trước Trụ Hộ Thành / cổng thành địch khi công trình còn đứng. */
+const SIEGE_WALL_GAP = 40;
 
 export class DefenseSim {
+  readonly mode: DefenseMode;
+  readonly fieldWidth: number;
   readonly stage: number;
-  /** Tổng số đợt của trận. */
+  /** Độ khó dùng cho chỉ số Công Thành (bằng `stage`, trừ mặt trận văn minh). */
+  readonly power: number;
+  readonly foeCiv: CivId | null;
+  private skinSeq = 0;
+  /** Tổng số đợt của trận (Infinity ở chế độ Tử Thủ Vô Tận). */
   readonly totalWaves: number;
   readonly units: DefenseUnit[] = [];
   readonly clones: DefenseClone[] = [];
@@ -285,6 +327,35 @@ export class DefenseSim {
   readonly synergy: TeamSynergySummary;
   private allyQueue: AllyVisualEvent[] = [];
   readonly castle: { hp: number; maxHp: number; def: number; hurtAt: number; nextArrow: number };
+  /** Trụ Hộ Thành Ngoại Vi (chỉ có trong Công Thành Chiến). Khi còn đứng vững, Pháo Đài Địch giảm 65% sát thương nhận vào. */
+  readonly bastion: { hp: number; maxHp: number; def: number; arrowDmg: number; x: number; hurtAt: number; nextArrow: number; alive: boolean } | null = null;
+  /** Pháo Đài Chính của địch (chỉ có trong Công Thành Chiến). */
+  readonly enemyCastle: {
+    hp: number;
+    maxHp: number;
+    def: number;
+    gateX: number;
+    castleX: number;
+    arrowDmg: number;
+    arrowEveryMs: number;
+    cannonDmg: number;
+    cannonEveryMs: number;
+    cannonRadius: number;
+    garrisonEveryMs: number;
+    hurtAt: number;
+    nextArrow: number;
+    nextCannon: number;
+    nextGarrison: number;
+    garrisonWave: number;
+    boss65Spawned: boolean;
+    boss30Spawned: boolean;
+  } | null = null;
+  /** Đột biến đợt hiện tại trong chế độ Tử Thủ Vô Tận. */
+  currentAffix: EndlessAffixDef | null = null;
+  /** Hồi chiêu 3 Quân Lệnh Chiến Thuật (R / T / Y) và thời hạn hiệu lực Gia Cố Thành / Trống Trận. */
+  readonly orderCooldowns: [number, number, number] = [0, 0, 0];
+  fortifyUntil = 0;
+  warDrumUntil = 0;
   time = 0;
   speed = 1;
   autoSkill = false;
@@ -308,20 +379,62 @@ export class DefenseSim {
   private acc = 0;
   private events: DefenseEvent[] = [];
   private scheduled: { t: number; token: number; fn: () => void }[] = [];
-  private spawnQueue: { t: number; type: EnemyType; wave: number }[] = [];
+  private spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number }[] = [];
   private nextWaveAt = FIRST_WAVE_AT_MS;
   private waveCleared = 0;
   private arrow: ReturnType<typeof castleStats>;
 
   constructor(readonly cfg: DefenseConfig) {
+    this.mode = cfg.mode ?? 'defense';
+    this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : FIELD.width;
     this.stage = Math.max(1, Math.floor(cfg.stage));
-    this.totalWaves = Math.max(1, Math.floor(cfg.waves ?? DEFENSE_WAVES));
+    this.foeCiv = this.mode === 'siege' ? (cfg.foeCiv ?? null) : null;
+    this.power = this.mode === 'siege' ? Math.max(1, Math.floor(cfg.siegeLevel ?? this.stage)) : this.stage;
+    this.totalWaves =
+      this.mode === 'endless'
+        ? ENDLESS_UNLIMITED
+        : this.mode === 'siege'
+          ? 0
+          : Math.max(1, Math.floor(cfg.waves ?? DEFENSE_WAVES));
     const seed = cfg.seed ?? 11;
     this.rand = mulberry32(seed);
     this.heroRand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
     this.autoSkill = !!cfg.autoSkill;
     this.arrow = castleStats(cfg.castleLevel);
     this.castle = { hp: this.arrow.hp, maxHp: this.arrow.hp, def: this.arrow.def, hurtAt: -1e9, nextArrow: FIRST_WAVE_AT_MS };
+    if (this.mode === 'siege') {
+      const ef = enemyFortressStats(this.power);
+      this.bastion = {
+        hp: ef.bastionHp,
+        maxHp: ef.bastionHp,
+        def: ef.bastionDef,
+        arrowDmg: ef.bastionArrowDmg,
+        x: SIEGE_FIELD.bastionX,
+        hurtAt: -1e9,
+        nextArrow: 2200,
+        alive: true,
+      };
+      this.enemyCastle = {
+        hp: ef.castleHp,
+        maxHp: ef.castleHp,
+        def: ef.castleDef,
+        gateX: SIEGE_FIELD.enemyGateX,
+        castleX: SIEGE_FIELD.enemyCastleX,
+        arrowDmg: ef.arrowDmg,
+        arrowEveryMs: ef.arrowEveryMs,
+        cannonDmg: ef.cannonDmg,
+        cannonEveryMs: ef.cannonEveryMs,
+        cannonRadius: ef.cannonRadius,
+        garrisonEveryMs: ef.garrisonEveryMs,
+        hurtAt: -1e9,
+        nextArrow: 2400,
+        nextCannon: 4800,
+        nextGarrison: 1800,
+        garrisonWave: 0,
+        boss65Spawned: false,
+        boss30Spawned: false,
+      };
+    }
     const syn = cfg.commander
       ? computeTeamSynergy([{ heroId: cfg.commander.heroId, level: cfg.commander.level }, ...(cfg.allies ?? [])])
       : computeTeamSynergy([]);
@@ -383,9 +496,143 @@ export class DefenseSim {
     return this.units.filter((u) => u.side === 'ally' && u.alive);
   }
 
-  /** Lính còn sống (không tính tướng thống lĩnh). Giới hạn số lính và hình lính dùng danh sách này. */
+  /** Lính thường còn sống (không tính tướng thống lĩnh và Xe Công Thành). Giới hạn số lính và hình lính dùng danh sách này. */
   troops(): DefenseUnit[] {
-    return this.units.filter((u) => u.side === 'ally' && u.alive && !u.hero);
+    return this.units.filter((u) => u.side === 'ally' && u.alive && !u.hero && u.kind >= 0);
+  }
+
+  /** Các Thiết Giáp Công Thành Xa đang hoạt động trên sân. */
+  rams(): DefenseUnit[] {
+    return this.units.filter((u) => u.side === 'ally' && u.alive && u.kind === SIEGE_RAM_KIND);
+  }
+
+  private maxUnitX(): number {
+    return this.mode === 'siege' ? SIEGE_FIELD.enemyGateX - 18 : FIELD.width - 10;
+  }
+
+  // ------------------------------------------------------------ 3 Quân Lệnh Chiến Thuật (R / T / Y)
+
+  isFortified(): boolean {
+    return !this.ended && this.time < this.fortifyUntil;
+  }
+
+  isWarDrumActive(): boolean {
+    return !this.ended && this.time < this.warDrumUntil;
+  }
+
+  /** Thời gian còn lại của trận Công Thành (ms); 0 ở chế độ khác. */
+  siegeTimeLeftMs(): number {
+    return this.mode === 'siege' ? Math.max(0, SIEGE_FIELD.timeLimitMs - this.time) : 0;
+  }
+
+  orderLeftMs(slot: WarOrderSlot): number {
+    return Math.max(0, this.orderCooldowns[slot - 1] - this.time);
+  }
+
+  canOrder(slot: WarOrderSlot): boolean {
+    if (this.ended || this.time < this.orderCooldowns[slot - 1]) return false;
+    if (slot === 1 && this.mode === 'siege' && this.rams().length >= 2) return false;
+    if (slot === 2 && !this.enemies().length && this.mode !== 'siege') return false;
+    return true;
+  }
+
+  triggerOrder(slot: WarOrderSlot): boolean {
+    if (!this.canOrder(slot)) return false;
+    const L = Math.max(1, Math.floor(this.cfg.castleLevel));
+
+    if (slot === 1) {
+      if (this.mode === 'siege') {
+        const cfg = WAR_ORDER_TUNING.ram;
+        this.orderCooldowns[0] = this.time + cfg.orderCooldownMs;
+        const hp = cfg.baseHp + cfg.hpPerCastleLv * (L - 1);
+        const atk = cfg.baseAtk + cfg.atkPerCastleLv * (L - 1);
+        const ram = this.add({
+          side: 'ally',
+          kind: SIEGE_RAM_KIND,
+          hero: null,
+          enemyType: null,
+          look: 'siegeRam',
+          name: 'Xe Công Thành',
+          x: FIELD.gateX + 24,
+          y: LANE_MID + (this.rams().length ? 26 : -10),
+          hp,
+          atk,
+          def: cfg.def,
+          heal: 0,
+          level: L,
+          speed: cfg.speed,
+          range: cfg.range,
+          cooldownMs: cfg.cooldownMs,
+          windupMs: 420,
+          actionMs: 760,
+          aoeRadius: 0,
+          weakenMs: 0,
+          taunt: true,
+        });
+        ram.next = this.time + 250;
+        this.events.push({ type: 'warOrder', t: this.time, slot: 1, kind: 'ram', x: ram.x, y: ram.y });
+        return true;
+      }
+      const cfg = WAR_ORDER_TUNING.fortify;
+      this.orderCooldowns[0] = this.time + cfg.orderCooldownMs;
+      this.fortifyUntil = this.time + cfg.durationMs;
+      const heal = Math.round(this.castle.maxHp * cfg.healPct);
+      this.castle.hp = Math.min(this.castle.maxHp, this.castle.hp + heal);
+      this.events.push({ type: 'warOrder', t: this.time, slot: 1, kind: 'fortify', x: FIELD.gateX, y: LANE_MID });
+      return true;
+    }
+
+    if (slot === 2) {
+      const cfg = WAR_ORDER_TUNING.volley;
+      this.orderCooldowns[1] = this.time + cfg.orderCooldownMs;
+      const foes = this.enemies();
+      let bestX = this.mode === 'siege' ? (this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX) : FIELD.gateX + 420;
+      if (foes.length) {
+        let bestCnt = -1;
+        for (const f of foes) {
+          const cnt = foes.filter((o) => Math.abs(o.x - f.x) <= cfg.radius).length;
+          if (cnt > bestCnt) {
+            bestCnt = cnt;
+            bestX = f.x;
+          }
+        }
+      }
+      const dmg = cfg.baseDmg + cfg.dmgPerCastleLv * (L - 1);
+      this.events.push({ type: 'warOrder', t: this.time, slot: 2, kind: 'volley', x: bestX, y: LANE_MID, radius: cfg.radius });
+      this.schedule(360, ++this.tokenSeq, () => {
+        for (const e of this.enemies()) {
+          if (Math.abs(e.x - bestX) <= cfg.radius) {
+            this.damage(e, dmg);
+            e.burnUntil = Math.max(e.burnUntil, this.time + cfg.burnMs);
+            e.burnTickAt = this.time + 1000;
+            e.burnDmg = Math.max(1, Math.round(dmg * 0.2));
+          }
+        }
+        if (this.mode === 'siege') {
+          if (this.bastion?.alive && Math.abs(this.bastion.x - bestX) <= cfg.radius + 30) {
+            this.damageEnemyStructure(BASTION_TARGET, dmg * 0.75);
+          } else if (this.enemyCastle && Math.abs(this.enemyCastle.gateX - bestX) <= cfg.radius + 45) {
+            this.damageEnemyStructure(ENEMY_CASTLE_TARGET, dmg * 0.75);
+          }
+        }
+      });
+      return true;
+    }
+
+    const cfg = WAR_ORDER_TUNING.drum;
+    this.orderCooldowns[2] = this.time + cfg.orderCooldownMs;
+    this.warDrumUntil = this.time + cfg.durationMs;
+    for (const a of this.allies()) {
+      if (a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * cfg.healPct)));
+    }
+    for (const sub of this.allyHeroes) {
+      if (sub.alive && sub.hp < sub.maxHp) {
+        sub.hp = Math.min(sub.maxHp, sub.hp + Math.max(1, Math.round(sub.maxHp * cfg.healPct)));
+      }
+    }
+    const cx = this.commander?.alive ? this.commander.x : FIELD.gateX + 120;
+    this.events.push({ type: 'warOrder', t: this.time, slot: 3, kind: 'drum', x: cx, y: LANE_MID });
+    return true;
   }
 
   enemies(): DefenseUnit[] {
@@ -617,14 +864,38 @@ export class DefenseSim {
     return u;
   }
 
-  /** Mốc xa nhất tướng thống lĩnh được đuổi quái tới: gần cổng, hoặc ngay trước lính đi đầu. */
+  /** Mốc xa nhất tướng thống lĩnh được đuổi quái tới: ở Công Thành Chiến được mở toàn chiến trường tới cổng thành địch. */
   commanderLeashX(): number {
+    if (this.mode === 'siege') return Math.min(SIEGE_FIELD.enemyGateX + 40, this.siegeWallX());
     const front = Math.max(-Infinity, ...this.troops().map((t) => t.x));
     return Math.max(FIELD.gateX + COMMANDER.leash, front + COMMANDER.aheadOfTroops);
   }
 
-  /** Chỗ tướng đứng khi rảnh: ngay sau lính đi đầu để hào quang phủ lính, chưa có lính thì trước cổng. */
+  /**
+   * Bức tường chắn quân ta ở Công Thành: Trụ Hộ Thành còn đứng thì không ai đi qua trụ,
+   * trụ sập thì dừng trước cổng thành địch. Ngoài Công Thành không có tường (Infinity).
+   */
+  siegeWallX(): number {
+    if (this.mode !== 'siege') return Infinity;
+    if (this.bastion?.alive) return this.bastion.x - SIEGE_WALL_GAP;
+    if (this.enemyCastle && this.enemyCastle.hp > 0) return this.enemyCastle.gateX - SIEGE_WALL_GAP;
+    return Infinity;
+  }
+
+  /** Đẩy mọi quân ta (tướng, phó tướng, lính, xe, phân thân) về trước bức tường, kể cả khi đang lướt bằng kỹ năng. */
+  private clampToSiegeWall(): void {
+    const wall = this.siegeWallX();
+    if (wall === Infinity) return;
+    for (const u of this.units) if (u.side === 'ally' && u.x > wall) u.x = wall;
+    for (const a of this.allyHeroes) if (a.x > wall) a.x = wall;
+    for (const c of this.clones) if (c.x > wall) c.x = wall;
+  }
+
+  /** Chỗ tướng đứng khi rảnh: ở Công Thành tự động dẫn quân áp sát Trụ Hộ Thành hoặc Cổng Thành Địch. */
   commanderIdleX(): number {
+    if (this.mode === 'siege') {
+      return this.bastion?.alive ? SIEGE_FIELD.bastionX - 74 : SIEGE_FIELD.enemyGateX - 76;
+    }
     const front = Math.max(-Infinity, ...this.troops().filter((t) => !t.heal).map((t) => t.x));
     return Math.max(FIELD.gateX + 240, front - 60);
   }
@@ -693,34 +964,51 @@ export class DefenseSim {
     return u;
   }
 
-  private spawnEnemy(type: EnemyType): void {
+  private spawnEnemy(type: EnemyType, spawnXOverride?: number): DefenseUnit {
     const d = ENEMY_TYPES[type];
-    const m = stageMult(this.stage);
-    const y = FIELD.laneTop + 10 + this.rand() * (FIELD.laneBottom - FIELD.laneTop - 20);
+    const affix = this.mode === 'endless' ? this.currentAffix : null;
+    const baseMult =
+      this.mode === 'endless'
+        ? endlessWaveMult(Math.max(1, this.wave))
+        : this.mode === 'siege'
+          ? siegeMult(this.power)
+          : stageMult(this.stage);
+    const hpMult = baseMult * (affix ? affix.hpMult : 1);
+    const spdMult = affix ? affix.speedMult : 1;
+    const defBonus = affix ? affix.defBonus : 0;
+    const y = d.boss
+      ? LANE_MID + (this.rand() - 0.5) * 36
+      : FIELD.laneTop + 10 + this.rand() * (FIELD.laneBottom - FIELD.laneTop - 20);
+    const sx = spawnXOverride ?? (this.mode === 'siege' ? SIEGE_FIELD.enemyGateX - 20 : FIELD.spawnX);
+    const skin = this.foeCiv ? civSkinFor(this.foeCiv, type, this.skinSeq++) : null;
     const u = this.add({
       side: 'enemy',
       kind: -1,
       hero: null,
       enemyType: type,
-      look: d.look,
-      name: d.name,
-      x: FIELD.spawnX,
+      look: skin ? civLook(skin) : d.look,
+      name: skin ? skin.name : d.name,
+      x: sx,
       y,
-      hp: Math.round(d.hp * m),
-      atk: Math.round(d.atk * m),
-      def: d.def,
+      hp: Math.round(d.hp * hpMult),
+      atk: Math.round(d.atk * baseMult),
+      def: d.def + defBonus + (this.mode === 'siege' ? this.power * 4 : 0),
       heal: 0,
-      level: this.stage,
-      speed: d.speed,
+      level: this.mode === 'endless' ? this.wave : this.power,
+      speed: d.speed * spdMult,
       range: d.range,
       cooldownMs: d.cooldownMs,
       windupMs: d.windupMs,
       actionMs: d.actionMs,
-      aoeRadius: 0,
+      aoeRadius: d.aoeRadius ?? 0,
       weakenMs: 0,
-      taunt: false,
+      taunt: !!d.boss,
     });
     this.events.push({ type: 'spawn', t: this.time, unit: u.id, enemyType: type, x: u.x, y: u.y });
+    if (d.boss) {
+      this.events.push({ type: 'bossAlert', t: this.time, enemyType: type, name: u.name, x: u.x, y: u.y });
+    }
+    return u;
   }
 
   // ------------------------------------------------------------ vòng lặp
@@ -766,7 +1054,8 @@ export class DefenseSim {
 
   private tick(dt: number): void {
     this.time += dt;
-    this.waves();
+    if (this.mode === 'siege') this.siegeTick();
+    else this.waves();
     this.towers();
     this.reviveCommander();
     this.commanderTick(dt);
@@ -775,31 +1064,245 @@ export class DefenseSim {
     this.tickClones(dt);
     this.tickSubCommanders(dt);
     for (const u of this.units) if (u.alive) this.act(u, dt);
+    this.clampToSiegeWall();
     // dọn thân đã mờ hết (tướng thống lĩnh ở lại để hồi sinh)
     for (let i = this.units.length - 1; i >= 0; i--) {
       const u = this.units[i];
       if (!u.alive && !u.hero && this.time - u.deadAt > DEAD_KEEP_MS) this.units.splice(i, 1);
     }
     if (this.ended) return;
-    if (this.castle.hp <= 0) this.finish('defeat');
-    else if (this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
+    if (this.castle.hp <= 0) {
+      this.finish('defeat');
+    } else if (this.mode === 'siege') {
+      if (this.enemyCastle && this.enemyCastle.hp <= 0) this.finish('victory');
+      else if (this.time >= SIEGE_FIELD.timeLimitMs) this.finish('defeat');
+    } else if (this.mode === 'defense' && this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
       this.waveCleared = this.totalWaves;
       this.finish('victory');
     }
   }
 
   private waves(): void {
-    while (this.spawnQueue.length && this.spawnQueue[0].t <= this.time) this.spawnEnemy(this.spawnQueue.shift()!.type);
+    while (this.spawnQueue.length && this.spawnQueue[0].t <= this.time) {
+      const item = this.spawnQueue.shift()!;
+      this.spawnEnemy(item.type, item.spawnX);
+    }
     if (this.wave > 0 && !this.spawnQueue.length && !this.enemies().length && this.waveCleared < this.wave) {
       this.waveCleared = this.wave;
       this.nextWaveAt = Math.min(this.nextWaveAt, this.time + WAVE_GAP_MS);
     }
     if (this.wave < this.totalWaves && this.time >= this.nextWaveAt) {
       this.wave++;
-      const list = waveEnemies(this.stage, this.wave, this.totalWaves);
-      list.forEach((type, i) => this.spawnQueue.push({ t: this.time + i * SPAWN_INTERVAL_MS, type, wave: this.wave }));
-      this.nextWaveAt = this.time + WAVE_MAX_MS;
-      this.events.push({ type: 'wave', t: this.time, wave: this.wave });
+      if (this.mode === 'endless') {
+        this.currentAffix = endlessWaveAffix(this.wave);
+        const list = endlessWaveEnemies(this.wave);
+        const gap = Math.max(620, SPAWN_INTERVAL_MS - this.wave * 18);
+        list.forEach((type, i) => this.spawnQueue.push({ t: this.time + i * gap, type, wave: this.wave }));
+        this.nextWaveAt = this.time + WAVE_MAX_MS;
+        this.events.push({ type: 'wave', t: this.time, wave: this.wave });
+      } else {
+        const list = waveEnemies(this.stage, this.wave, this.totalWaves);
+        list.forEach((type, i) => this.spawnQueue.push({ t: this.time + i * SPAWN_INTERVAL_MS, type, wave: this.wave }));
+        this.nextWaveAt = this.time + WAVE_MAX_MS;
+        this.events.push({ type: 'wave', t: this.time, wave: this.wave });
+      }
+    }
+  }
+
+  /** Nhịp hoạt động của Pháo Đài Địch & Trụ Hộ Thành trong chế độ Công Thành Chiến. */
+  private siegeTick(): void {
+    while (this.spawnQueue.length && this.spawnQueue[0].t <= this.time) {
+      const item = this.spawnQueue.shift()!;
+      this.spawnEnemy(item.type, item.spawnX);
+    }
+    const ec = this.enemyCastle;
+    if (!ec) return;
+
+    // 1. Đợt viện binh thủ thành định kỳ xuất phát từ Pháo Đài Địch (đợt 1 có lính gác ngay trước Trụ Hộ Thành)
+    if (this.time >= ec.nextGarrison && this.enemies().length < 18) {
+      ec.garrisonWave++;
+      this.wave = ec.garrisonWave;
+      const list = siegeGarrisonWave(this.power, ec.garrisonWave);
+      const originX = ec.garrisonWave === 1 && this.bastion?.alive ? this.bastion.x - 30 : ec.gateX - 18;
+      list.forEach((type, i) => this.spawnQueue.push({ t: this.time + i * 760, type, wave: ec.garrisonWave, spawnX: originX }));
+      ec.nextGarrison = this.time + ec.garrisonEveryMs;
+      this.events.push({ type: 'wave', t: this.time, wave: ec.garrisonWave });
+    }
+
+    const allies = this.allies();
+    if (!allies.length) return;
+
+    // 2. Trụ Hộ Thành Ngoại Vi bắn tiễn hắc ám vào quân tiên phong
+    const b = this.bastion;
+    if (b?.alive && this.time >= b.nextArrow) {
+      const victim = allies
+        .filter((a) => Math.abs(a.x - b.x) <= 470)
+        .sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x))[0];
+      if (victim) {
+        b.nextArrow = this.time + 1150;
+        const dealt = this.damage(victim, b.arrowDmg);
+        this.events.push({ type: 'enemyArrow', t: this.time, target: victim.id, damage: dealt, fromX: b.x, fromY: FIELD.laneTop - 115, x: victim.x, y: victim.y });
+      }
+    }
+
+    // 3. Tháp tiễn trên Pháo Đài Địch
+    if (this.time >= ec.nextArrow) {
+      const victim = allies
+        .filter((a) => ec.gateX - a.x <= 560)
+        .sort((p, q) => q.x - p.x)[0];
+      if (victim) {
+        ec.nextArrow = this.time + ec.arrowEveryMs;
+        const dealt = this.damage(victim, ec.arrowDmg);
+        this.events.push({ type: 'enemyArrow', t: this.time, target: victim.id, damage: dealt, fromX: ec.castleX - 24, fromY: FIELD.laneTop - 155, x: victim.x, y: victim.y });
+      }
+    }
+
+    // 4. Đại Pháo Hắc Hỏa nã đạn cầu vồng diện rộng xuống cụm quân công thành
+    if (this.time >= ec.nextCannon) {
+      const inRange = allies.filter((a) => ec.castleX - a.x <= 1120);
+      if (inRange.length) {
+        ec.nextCannon = this.time + ec.cannonEveryMs;
+        let pick = inRange[0];
+        let bestCnt = -1;
+        for (const cand of inRange) {
+          const cnt = inRange.filter((o) => Math.hypot(o.x - cand.x, o.y - cand.y) <= ec.cannonRadius).length;
+          if (cnt > bestCnt || (cnt === bestCnt && cand.x > pick.x)) {
+            bestCnt = cnt;
+            pick = cand;
+          }
+        }
+        const tx = pick.x;
+        const ty = pick.y;
+        const flightMs = 620;
+        const fromX = ec.castleX - 28;
+        const fromY = FIELD.laneTop - 170;
+        this.events.push({ type: 'cannon', t: this.time, phase: 'fire', fromX, fromY, x: tx, y: ty, radius: ec.cannonRadius, flightMs });
+        this.schedule(flightMs, ++this.tokenSeq, () => {
+          if (this.ended) return;
+          this.events.push({ type: 'cannon', t: this.time, phase: 'boom', fromX, fromY, x: tx, y: ty, radius: ec.cannonRadius, flightMs, damage: ec.cannonDmg });
+          for (const a of this.allies()) {
+            if (Math.hypot(a.x - tx, (a.y - ty) * 1.25) <= ec.cannonRadius) {
+              this.damage(a, ec.cannonDmg);
+              if (a.kind !== SIEGE_RAM_KIND && !a.hero) {
+                a.burnUntil = Math.max(a.burnUntil, this.time + 2200);
+                a.burnTickAt = this.time + 1000;
+                a.burnDmg = Math.max(1, Math.round(ec.cannonDmg * 0.18));
+              }
+            }
+          }
+          for (const sub of this.allyHeroes) {
+            if (sub.alive && Math.hypot(sub.x - tx, (sub.y - ty) * 1.25) <= ec.cannonRadius) {
+              const loss = Math.min(sub.hp, Math.max(1, Math.round((ec.cannonDmg * 100) / (100 + sub.def))));
+              sub.hp -= loss;
+              sub.hurtAt = this.time;
+              if (sub.hp <= 0) {
+                sub.alive = false;
+                sub.deadAt = this.time;
+                sub.reviveAt = this.time + 14_000;
+              }
+            }
+          }
+        });
+      }
+    }
+  }
+
+  private spawnSiegeBoss(phase: 1 | 2): void {
+    const ec0 = this.enemyCastle!;
+    if (this.foeCiv && phase === 2) {
+      // Mặt trận văn minh chỉ có một tướng trấn thủ; lần hai là đội cấm vệ tinh nhuệ.
+      const gx = ec0.gateX - 18;
+      this.spawnQueue.push(
+        { t: this.time, type: 'golem', wave: this.wave, spawnX: gx },
+        { t: this.time + 300, type: 'grunt', wave: this.wave, spawnX: gx },
+        { t: this.time + 600, type: 'salamander', wave: this.wave, spawnX: gx },
+        { t: this.time + 900, type: 'grunt', wave: this.wave, spawnX: gx },
+      );
+      this.spawnQueue.sort((a, b) => a.t - b.t);
+      return;
+    }
+    const def = siegeFortress(this.power);
+    const bossType: EnemyType =
+      def.bossGuard === 'dual'
+        ? phase === 1
+          ? 'treantBoss'
+          : 'infernoBoss'
+        : def.bossGuard;
+    const ec = this.enemyCastle!;
+    this.spawnEnemy(bossType, ec.gateX - 24);
+    // Cận vệ tinh anh hộ tống Đại Boss
+    this.spawnQueue.push(
+      { t: this.time + 350, type: 'golem', wave: this.wave, spawnX: ec.gateX - 18 },
+      { t: this.time + 700, type: 'salamander', wave: this.wave, spawnX: ec.gateX - 18 },
+    );
+  }
+
+  /** Trừ máu Trụ Hộ Thành hoặc Pháo Đài Chính của địch trong Công Thành Chiến. */
+  private damageEnemyStructure(targetId: number, raw: number, attacker?: DefenseUnit): number {
+    if (this.mode !== 'siege' || this.ended || raw <= 0) return 0;
+    const isRam = attacker?.kind === SIEGE_RAM_KIND;
+    if (isRam) raw *= WAR_ORDER_TUNING.ram.buildingMult;
+
+    if (targetId === BASTION_TARGET && this.bastion?.alive) {
+      const b = this.bastion;
+      const dmg = Math.min(b.hp, Math.max(1, Math.round((raw * 100) / (100 + b.def))));
+      b.hp -= dmg;
+      b.hurtAt = this.time;
+      this.events.push({ type: 'enemyStructure', t: this.time, target: 'bastion', damage: dmg, hp: b.hp, maxHp: b.maxHp, x: b.x, y: LANE_MID, ram: isRam });
+      if (b.hp <= 0) {
+        b.alive = false;
+        this.waveCleared = Math.max(this.waveCleared, 1);
+        this.events.push({ type: 'bastionFall', t: this.time, x: b.x, y: LANE_MID });
+      }
+      return dmg;
+    }
+
+    if (targetId === ENEMY_CASTLE_TARGET && this.enemyCastle && this.enemyCastle.hp > 0) {
+      const ec = this.enemyCastle;
+      const shielded = !!this.bastion?.alive;
+      if (shielded) raw *= 1 - SIEGE_FIELD.bastionShieldReduce;
+      const dmg = Math.min(ec.hp, Math.max(1, Math.round((raw * 100) / (100 + ec.def))));
+      ec.hp -= dmg;
+      ec.hurtAt = this.time;
+      this.events.push({
+        type: 'enemyStructure',
+        t: this.time,
+        target: 'castle',
+        damage: dmg,
+        hp: ec.hp,
+        maxHp: ec.maxHp,
+        x: ec.gateX,
+        y: LANE_MID,
+        shielded,
+        ram: isRam,
+      });
+      const ratio = ec.hp / ec.maxHp;
+      if (!ec.boss65Spawned && ratio <= 0.65 && ec.hp > 0) {
+        ec.boss65Spawned = true;
+        this.spawnSiegeBoss(1);
+      }
+      if (!ec.boss30Spawned && ratio <= 0.3 && ec.hp > 0) {
+        ec.boss30Spawned = true;
+        this.spawnSiegeBoss(2);
+      }
+      if (ec.hp <= 0) {
+        this.waveCleared = Math.max(this.waveCleared, 2);
+        this.finish('victory');
+      }
+      return dmg;
+    }
+    return 0;
+  }
+
+  /** Kỹ năng diện rộng của Tướng thống lĩnh nếu nổ trùm lên Trụ Hộ Thành hoặc Cổng Thành Địch cũng gây sát thương phá thành. */
+  private splashEnemyStructures(minX: number, maxX: number, rawMult: number): void {
+    if (this.mode !== 'siege' || !this.commander) return;
+    const raw = this.commanderAtk() * rawMult;
+    if (this.bastion?.alive && this.bastion.x >= minX && this.bastion.x <= maxX) {
+      this.damageEnemyStructure(BASTION_TARGET, raw, this.commander);
+    }
+    if (this.enemyCastle && this.enemyCastle.hp > 0 && this.enemyCastle.gateX >= minX && this.enemyCastle.gateX <= maxX) {
+      this.damageEnemyStructure(ENEMY_CASTLE_TARGET, raw, this.commander);
     }
   }
 
@@ -858,6 +1361,7 @@ export class DefenseSim {
       aspd += SKILL_TUNING.longhoa.aspd + (this.hasCommanderSkill('huyetmach') ? SKILL_TUNING.dalong.aspdMax * missing : 0);
     }
     if (this.isMoonDomainActive()) aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
+    if (this.isWarDrumActive()) aspd += WAR_ORDER_TUNING.drum.aspdBonus;
     return aspd;
   }
 
@@ -980,7 +1484,7 @@ export class DefenseSim {
     if (st.cast) {
       const cast = st.cast;
       if (this.time >= cast.end) {
-        c.x = Math.max(FIELD.gateX + 10, Math.min(FIELD.width - 20, cast.toX));
+        c.x = Math.max(FIELD.gateX + 10, Math.min(this.maxUnitX(), cast.toX));
         c.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cast.toY));
         st.cast = null;
         c.next = Math.max(c.next, this.time + 120);
@@ -1034,10 +1538,10 @@ export class DefenseSim {
     const st = this.cmdState;
     if (!c || !st || !this.cmdReady()) return;
     const foes = this.enemies().filter((e) => e.x <= this.commanderLeashX() + 260);
-    if (!foes.length) return;
+    const structX = this.mode === 'siege' ? (this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX) : null;
     const near = this.nearest(c, foes);
-    if (!near) return;
-    const dist = Math.hypot(near.x - c.x, (near.y - c.y) * 1.4);
+    const dist = near ? Math.hypot(near.x - c.x, (near.y - c.y) * 1.4) : structX !== null ? Math.abs(structX - c.x) : Infinity;
+    if (!near && (structX === null || dist > 280)) return;
 
     if (this.isTriSkillCommander()) {
       if (st.heroId === 'diepham') {
@@ -1208,6 +1712,7 @@ export class DefenseSim {
           this.dealHeroDamage(e, cfg.mult);
         }
       }
+      this.splashEnemyStructures(Math.min(c.x, endX) - 20, Math.max(c.x, endX) + 20, cfg.mult);
     });
   }
 
@@ -1248,6 +1753,7 @@ export class DefenseSim {
           e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
         }
       }
+      this.splashEnemyStructures(c.x - 30, c.x + c.facing * cfg.waveLength + 40, cfg.mult);
     });
   }
 
@@ -1364,6 +1870,7 @@ export class DefenseSim {
         this.dealHeroDamage(e, cfg.mult);
         e.stunnedUntil = Math.max(e.stunnedUntil, this.time + 1200);
       }
+      this.splashEnemyStructures(c.x - 160, c.x + 420, cfg.mult);
     });
   }
 
@@ -1398,7 +1905,7 @@ export class DefenseSim {
         for (const e of this.enemies()) {
           if (e.x >= minX && e.x <= maxX && Math.abs(e.y - c.y) <= cfg.corridorHalfY + 24) {
             this.dealHeroDamage(e, cfg.mult);
-            e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.knockbackPx);
+            e.x = Math.min(this.maxUnitX(), e.x + c.facing * cfg.knockbackPx);
             hitAny = true;
           }
         }
@@ -1441,6 +1948,7 @@ export class DefenseSim {
             e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
           }
         }
+        this.splashEnemyStructures(toX - cfg.radius, toX + cfg.radius, cfg.mult);
       });
     }
   }
@@ -1536,7 +2044,7 @@ export class DefenseSim {
         for (const e of this.enemies()) {
           if (Math.hypot(e.x - c.x, (e.y - c.y) * 1.3) <= cfg.burstRadius) {
             this.dealHeroDamage(e, cfg.burstMult);
-            e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.knockbackPx);
+            e.x = Math.min(this.maxUnitX(), e.x + c.facing * cfg.knockbackPx);
           }
         }
       });
@@ -1630,7 +2138,7 @@ export class DefenseSim {
               this.dealHeroDamage(e, isLast ? cfg.finalMult : cfg.smallMult);
               if (isLast) {
                 e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
-                e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.launchPx);
+                e.x = Math.min(this.maxUnitX(), e.x + c.facing * cfg.launchPx);
               }
               hitAny = true;
             }
@@ -1704,32 +2212,32 @@ export class DefenseSim {
             this.events.push({ type: 'heroFx', t: this.time, fx: 'storm', x: e.x, y: e.y });
             this.dealHeroDamage(e, cfg.multPerStrike, { isLightning: true });
           }
+          this.splashEnemyStructures(0, SIEGE_FIELD.width, cfg.multPerStrike * 0.65);
         });
       }
     }
   }
 
   private tickStatuses(_dt: number): void {
-    // Đốt theo giây (Bá Vương Trảm của Lữ Bố)
-    for (const e of this.enemies()) {
-      if (e.burnUntil > this.time && e.burnTickAt > 0 && this.time >= e.burnTickAt) {
-        e.burnTickAt += LUBU_TUNING.bavuong.burnTickMs;
-        const dealt = this.damage(e, e.burnDmg);
-        if (this.commander) {
-          this.events.push({
-            type: 'hit',
-            t: this.time,
-            attacker: this.commander.id,
-            target: e.id,
-            damage: dealt,
-            fromX: e.x,
-            fromY: e.y,
-            x: e.x,
-            y: e.y,
-            kind: COMMANDER_KIND,
-            hits: [{ x: e.x, y: e.y }],
-          });
-        }
+    // Thiêu đốt theo giây (áp dụng cho cả quái trúng lửa lẫn quân ta trúng Hỏa Tích Xà / Đại Pháo Hắc Hỏa)
+    for (const u of this.units) {
+      if (!u.alive || u.burnUntil <= this.time || u.burnTickAt <= 0 || this.time < u.burnTickAt) continue;
+      u.burnTickAt += 1000;
+      const dealt = this.damage(u, u.burnDmg);
+      if (u.side === 'enemy' && this.commander) {
+        this.events.push({
+          type: 'hit',
+          t: this.time,
+          attacker: this.commander.id,
+          target: u.id,
+          damage: dealt,
+          fromX: u.x,
+          fromY: u.y,
+          x: u.x,
+          y: u.y,
+          kind: COMMANDER_KIND,
+          hits: [{ x: u.x, y: u.y }],
+        });
       }
     }
 
@@ -1763,6 +2271,10 @@ export class DefenseSim {
       cl.moving = false;
       if (cl.impact && this.time >= cl.impact) {
         cl.impact = 0;
+        if (cl.target === BASTION_TARGET || cl.target === ENEMY_CASTLE_TARGET) {
+          this.damageEnemyStructure(cl.target, cl.atk);
+          continue;
+        }
         const tgt = this.unit(cl.target);
         if (tgt && tgt.alive) {
           const dealt = this.damage(tgt, cl.atk);
@@ -1786,7 +2298,33 @@ export class DefenseSim {
       const limit = this.commanderLeashX() + 180;
       const foes = this.enemies().filter((e) => e.x <= limit);
       const tgt = foes.sort((a, b) => Math.hypot(a.x - cl.x, a.y - cl.y) - Math.hypot(b.x - cl.x, b.y - cl.y))[0];
-      if (!tgt) continue;
+      if (!tgt) {
+        if (this.mode === 'siege') {
+          const sId = this.bastion?.alive ? BASTION_TARGET : ENEMY_CASTLE_TARGET;
+          const sX = this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX;
+          cl.facing = 1;
+          if (sX - cl.x <= cl.range + 14) {
+            if (this.time >= cl.next) {
+              cl.target = sId;
+              cl.actionStart = this.time;
+              cl.impact = this.time + cl.windupMs;
+              cl.actionEnd = this.time + cl.actionMs;
+              cl.next = this.time + cl.cooldownMs;
+            }
+          } else {
+            const dx = sX - cl.range * 0.8 - cl.x;
+            const dy = LANE_MID - cl.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist > 6) {
+              const r = Math.min(1, (cl.speed * dt) / dist);
+              cl.x = Math.max(FIELD.gateX, Math.min(this.maxUnitX(), cl.x + dx * r));
+              cl.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cl.y + dy * r));
+              cl.moving = true;
+            }
+          }
+        }
+        continue;
+      }
       const d = Math.hypot(tgt.x - cl.x, (tgt.y - cl.y) * 1.4);
       if (Math.abs(tgt.x - cl.x) > 2) cl.facing = tgt.x >= cl.x ? 1 : -1;
       if (d <= cl.range) {
@@ -1804,7 +2342,7 @@ export class DefenseSim {
         const dist = Math.hypot(dx, dy);
         if (dist > 6) {
           const r = Math.min(1, (cl.speed * dt) / dist);
-          cl.x = Math.max(FIELD.gateX, Math.min(FIELD.width - 15, cl.x + dx * r));
+          cl.x = Math.max(FIELD.gateX, Math.min(this.maxUnitX(), cl.x + dx * r));
           cl.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cl.y + dy * r));
           cl.moving = true;
         }
@@ -1874,14 +2412,22 @@ export class DefenseSim {
 
       if (a.impact && this.time >= a.impact) {
         a.impact = 0;
-        const curFoes = this.enemies();
-        if (a.actionKind === 'assist') {
-          this.resolveSubCommanderAssist(a, curFoes);
+        if (a.targetId === BASTION_TARGET || a.targetId === ENEMY_CASTLE_TARGET) {
+          const sX = a.targetId === BASTION_TARGET && this.bastion ? this.bastion.x : SIEGE_FIELD.enemyGateX;
+          const dealt = this.damageEnemyStructure(a.targetId, a.atk * (this.commander?.alive ? 1 + COMMANDER.auraAtk : 1));
+          if (dealt > 0) {
+            this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: sX, y: LANE_MID, damage: dealt });
+          }
         } else {
-          const victim = this.unit(a.targetId) ?? curFoes[0];
-          if (victim?.alive) {
-            const dealt = this.damage(victim, a.atk * (this.commander?.alive ? 1 + COMMANDER.auraAtk : 1));
-            this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: victim.x, y: victim.y, damage: dealt });
+          const curFoes = this.enemies();
+          if (a.actionKind === 'assist') {
+            this.resolveSubCommanderAssist(a, curFoes);
+          } else {
+            const victim = this.unit(a.targetId) ?? curFoes[0];
+            if (victim?.alive) {
+              const dealt = this.damage(victim, a.atk * (this.commander?.alive ? 1 + COMMANDER.auraAtk : 1));
+              this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: victim.x, y: victim.y, damage: dealt });
+            }
           }
         }
       }
@@ -1889,15 +2435,48 @@ export class DefenseSim {
       if (this.time < a.actionEnd) continue;
       a.actionKind = null;
 
-      const foes = this.enemies().filter((e) => e.x <= limit + 80);
+      const drumOn = this.isWarDrumActive();
+      const moveSpd = a.moveSpeed * (drumOn ? 1 + WAR_ORDER_TUNING.drum.moveBonus : 1);
+      const aspdBonus = (moonBuff ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0) + (drumOn ? WAR_ORDER_TUNING.drum.aspdBonus : 0);
+
+      const foes = this.enemies().filter((e) => e.x <= (this.mode === 'siege' ? Math.min(a.x + 480, this.siegeWallX() + a.range) : limit + 80));
       if (!foes.length) {
+        if (this.mode === 'siege') {
+          const sId = this.bastion?.alive ? BASTION_TARGET : ENEMY_CASTLE_TARGET;
+          const sX = this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX;
+          a.facing = 1;
+          if (sX - a.x <= a.range + 16) {
+            if (this.time >= a.nextAttack) {
+              a.targetId = sId;
+              a.actionKind = 'basic';
+              a.actionStart = this.time;
+              a.impact = this.time + 260;
+              a.actionEnd = this.time + 520;
+              a.nextAttack = this.time + Math.round(a.attackInterval / (1 + aspdBonus));
+              a.swings++;
+            }
+          } else {
+            const goalX = Math.min(this.maxUnitX(), sX - Math.min(a.range * 0.8, a.range - 8));
+            const goalY = LANE_MID + (idx % 2 === 0 ? -28 : 28);
+            const dx = goalX - a.x;
+            const dy = goalY - a.y;
+            const d = Math.hypot(dx, dy);
+            if (d > 6) {
+              const r = Math.min(1, (moveSpd * dt) / d);
+              a.x += dx * r;
+              a.y += dy * r;
+              a.moving = true;
+            }
+          }
+          continue;
+        }
         const idleX = Math.max(FIELD.gateX + 190, this.commanderIdleX() - 42);
         const idleY = LANE_MID + (idx % 2 === 0 ? -34 : 34);
         const dx = idleX - a.x;
         const dy = idleY - a.y;
         const d = Math.hypot(dx, dy);
         if (d > 8) {
-          const r = Math.min(1, (a.moveSpeed * dt) / d);
+          const r = Math.min(1, (moveSpd * dt) / d);
           a.x += dx * r;
           a.y += dy * r;
           a.moving = true;
@@ -1925,23 +2504,22 @@ export class DefenseSim {
 
       if (dist <= a.range + 14) {
         if (this.time >= a.nextAttack) {
-          const cdMult = moonBuff ? 1 / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus) : 1;
           a.targetId = target.id;
           a.actionKind = 'basic';
           a.actionStart = this.time;
           a.impact = this.time + 260;
           a.actionEnd = this.time + 520;
-          a.nextAttack = this.time + Math.round(a.attackInterval * cdMult);
+          a.nextAttack = this.time + Math.round(a.attackInterval / (1 + aspdBonus));
           a.swings++;
         }
       } else {
-        const goalX = Math.max(FIELD.gateX + 20, Math.min(limit, target.x - Math.min(a.range * 0.8, a.range - 8)));
+        const goalX = Math.max(FIELD.gateX + 20, Math.min(this.maxUnitX(), Math.min(limit, target.x - Math.min(a.range * 0.8, a.range - 8))));
         const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + (idx % 2 === 0 ? -20 : 20)));
         const dx = goalX - a.x;
         const dy = goalY - a.y;
         const d = Math.hypot(dx, dy);
         if (d > 6) {
-          const r = Math.min(1, (a.moveSpeed * dt) / d);
+          const r = Math.min(1, (moveSpd * dt) / d);
           a.x += dx * r;
           a.y += dy * r;
           a.moving = true;
@@ -2031,7 +2609,8 @@ export class DefenseSim {
       .filter((e) => e.x - FIELD.castleX <= this.arrow.arrowRange)
       .sort((a, b) => a.x - b.x)[0];
     if (!foe) return;
-    this.castle.nextArrow = this.time + this.arrow.arrowEveryMs;
+    const every = this.isFortified() ? Math.round(this.arrow.arrowEveryMs / WAR_ORDER_TUNING.fortify.arrowSpeedMult) : this.arrow.arrowEveryMs;
+    this.castle.nextArrow = this.time + every;
     const damage = this.damage(foe, this.arrow.arrowDmg);
     this.events.push({ type: 'arrow', t: this.time, target: foe.id, damage, fromX, fromY, x: foe.x, y: foe.y });
   }
@@ -2055,14 +2634,20 @@ export class DefenseSim {
     return best;
   }
 
-  /** Chọn mục tiêu: trả về đơn vị, hoặc null nếu quái đi đánh thành / lính không có việc. */
+  /** Chọn mục tiêu: trả về đơn vị, hoặc null nếu quái đi đánh thành / quân ta tiến đánh Trụ & Thành Địch. */
   private pickTarget(u: DefenseUnit): DefenseUnit | null {
+    if (u.kind === SIEGE_RAM_KIND) return null;
     if (u.side === 'enemy') {
-      const near = this.allies().filter((a) => Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 230 : 150));
+      const near = this.allies().filter((a) => Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : 165));
       const taunts = near.filter((a) => a.taunt);
       return this.nearest(u, taunts.length ? taunts : near) ?? null;
     }
     if (u.heal && u.atk === 0) return this.weakestAlly() ?? null;
+    if (this.mode === 'siege') {
+      // Chỉ nhắm quân địch với tới được từ phía trước bức tường.
+      const reach = Math.min(u.x + 480, this.siegeWallX() + u.range);
+      return this.nearest(u, this.enemies().filter((e) => e.x <= reach)) ?? null;
+    }
     if (u.hero) {
       const limit = this.commanderLeashX();
       return this.nearest(u, this.enemies().filter((e) => e.x <= limit)) ?? null;
@@ -2072,8 +2657,9 @@ export class DefenseSim {
 
   private act(u: DefenseUnit, dt: number): void {
     u.moving = false;
+    const isRam = u.kind === SIEGE_RAM_KIND;
 
-    if (this.time < u.stunnedUntil && !(u.hero && this.cmdState?.frenzy)) {
+    if (!isRam && this.time < u.stunnedUntil && !(u.hero && this.cmdState?.frenzy)) {
       u.impact = 0;
       return;
     }
@@ -2113,6 +2699,7 @@ export class DefenseSim {
     let goalX: number;
     let goalY: number;
     let inRange: boolean;
+    let structureTarget: number | null = null;
     const effRange = u.hero && this.cmdState ? u.range * (this.cmdState.dragon ? 1.35 : this.cmdState.saint ? 1.2 : 1) : u.range;
     if (target) {
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
@@ -2128,22 +2715,31 @@ export class DefenseSim {
       u.facing = -1;
     } else {
       const pureHealer = u.heal > 0 && u.atk === 0;
-      const front = this.allies().filter((a) => !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
-      goalX = u.hero ? this.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : FIELD.gateX + 150 + (u.id % 4) * 34;
-      goalY = u.hero ? LANE_MID : pureHealer && front ? front.y : LANE_MID + ((u.id % 5) - 2) * 30;
-      inRange = false;
+      if (this.mode === 'siege' && !pureHealer) {
+        structureTarget = this.bastion?.alive ? BASTION_TARGET : ENEMY_CASTLE_TARGET;
+        const structX = this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX;
+        goalX = structX - Math.min(effRange * 0.82, effRange - 8);
+        goalY = u.hero || isRam ? LANE_MID : LANE_MID + ((u.id % 5) - 2) * 26;
+        inRange = structX - u.x <= effRange + 14;
+        u.facing = 1;
+      } else {
+        const front = this.allies().filter((a) => !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
+        goalX = u.hero ? this.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : FIELD.gateX + 150 + (u.id % 4) * 34;
+        goalY = u.hero ? LANE_MID : pureHealer && front ? front.y : LANE_MID + ((u.id % 5) - 2) * 30;
+        inRange = false;
+      }
     }
 
     if (inRange) {
       if (this.time >= u.next) {
-        u.target = target ? target.id : CASTLE_TARGET;
+        u.target = target ? target.id : structureTarget !== null ? structureTarget : CASTLE_TARGET;
         u.actionStart = this.time;
         let cd = u.cooldownMs;
         if (u.hero) {
           const aspd = this.commanderAspd();
           cd = Math.max(240, Math.round(u.cooldownMs / aspd));
           u.swings++;
-          if (this.cmdState?.dragon && u.swings % SKILL_TUNING.balongtrao.every === 0) {
+          if (target && this.cmdState?.dragon && u.swings % SKILL_TUNING.balongtrao.every === 0) {
             // Bá Long Trảo Quyền: cú thứ 4 là đấm móc hất tung quái
             const cast = this.beginCast('upper', SKILL_TUNING.balongtrao.duration, u.x, u.y);
             this.schedule(SKILL_TUNING.balongtrao.hitAt, cast.token, () => {
@@ -2156,8 +2752,11 @@ export class DefenseSim {
             return;
           }
           u.strike = u.swings % (COMMANDER.strikeEvery + 1) === 0;
-        } else if (u.side === 'ally' && this.isMoonDomainActive()) {
-          cd = Math.round(u.cooldownMs / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus));
+        } else if (u.side === 'ally') {
+          let allyAspd = 1;
+          if (this.isMoonDomainActive()) allyAspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
+          if (this.isWarDrumActive()) allyAspd += WAR_ORDER_TUNING.drum.aspdBonus;
+          if (allyAspd > 1) cd = Math.max(220, Math.round(u.cooldownMs / allyAspd));
         } else if (u.side === 'enemy' && this.isMoonDomainActive()) {
           cd = Math.round(u.cooldownMs / CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult);
         }
@@ -2170,6 +2769,7 @@ export class DefenseSim {
 
     let sp = u.speed;
     if (u.hero && this.cmdState && this.time < this.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
+    if (u.side === 'ally' && this.isWarDrumActive()) sp *= 1 + WAR_ORDER_TUNING.drum.moveBonus;
     if (u.side === 'enemy') {
       if (this.time < u.slowedUntil) sp *= CHUCUOI_TUNING.tramcanhda.slowFactor;
       if (this.isMoonDomainActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
@@ -2180,7 +2780,7 @@ export class DefenseSim {
     const dist = Math.hypot(dx, dy);
     if (dist > 6) {
       const r = Math.min(1, (sp * dt) / dist);
-      u.x = Math.max(FIELD.gateX - 20, Math.min(FIELD.width - 10, u.x + dx * r));
+      u.x = Math.max(FIELD.gateX - 20, Math.min(this.maxUnitX(), u.x + dx * r));
       u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + dy * r));
       u.moving = true;
       if (Math.abs(dx) > 1.5) u.facing = dx >= 0 ? 1 : -1;
@@ -2191,10 +2791,42 @@ export class DefenseSim {
     if (u.side === 'enemy' && u.target === CASTLE_TARGET) {
       let raw = u.atk;
       if (u.weakenUntil > this.time) raw *= WEAKEN_ATK_MULT;
+      if (this.isFortified()) raw *= 1 - WAR_ORDER_TUNING.fortify.dmgReduce;
       const dmg = Math.min(this.castle.hp, Math.max(1, Math.round((raw * 100) / (100 + this.castle.def))));
       this.castle.hp -= dmg;
       this.castle.hurtAt = this.time;
       this.events.push({ type: 'castle', t: this.time, attacker: u.id, damage: dmg, hp: this.castle.hp });
+      return;
+    }
+    if (u.side === 'ally' && (u.target === BASTION_TARGET || u.target === ENEMY_CASTLE_TARGET)) {
+      const sX = u.target === BASTION_TARGET && this.bastion ? this.bastion.x : SIEGE_FIELD.enemyGateX;
+      let raw = u.atk;
+      if (u.hero && this.cmdState) {
+        this.gainEnergy(SKILL_TUNING.energy.perHit);
+        this.gainKaelStack();
+        raw = this.commanderAtk() * (u.strike ? 1.45 : 1);
+        if (this.cmdState.heroId === 'vanlong') {
+          this.events.push({ type: 'heroFx', t: this.time, fx: 'waterJet', x: u.x, y: u.y, toX: sX, toY: LANE_MID, facing: 1 });
+        }
+      } else if (this.inAura(u)) {
+        raw *= 1 + COMMANDER.auraAtk;
+      }
+      const dealt = this.damageEnemyStructure(u.target, raw, u);
+      if (dealt > 0 && u.kind >= 0) {
+        this.events.push({
+          type: 'hit',
+          t: this.time,
+          attacker: u.id,
+          target: u.target,
+          damage: dealt,
+          fromX: u.x,
+          fromY: u.y,
+          x: sX,
+          y: LANE_MID,
+          kind: u.kind,
+          hits: [{ x: sX, y: LANE_MID }],
+        });
+      }
       return;
     }
     const tgt = this.unit(u.target);
@@ -2217,7 +2849,7 @@ export class DefenseSim {
       } else if (st.heroId === 'diepham') {
         const step = (u.swings - 1) % 3;
         mult = DIEPHAM_TUNING.basic.mults[step];
-        if (step === 2) tgt.x = Math.min(FIELD.width - 10, tgt.x + u.facing * DIEPHAM_TUNING.basic.knockbackPx);
+        if (step === 2) tgt.x = Math.min(this.maxUnitX(), tgt.x + u.facing * DIEPHAM_TUNING.basic.knockbackPx);
       } else if (st.heroId === 'vanlong') {
         mult = VANLONG_TUNING.basic.mult;
         this.events.push({ type: 'heroFx', t: this.time, fx: 'waterJet', x: u.x, y: u.y, toX: tgt.x, toY: tgt.y, facing: u.facing });
@@ -2270,10 +2902,19 @@ export class DefenseSim {
       : [tgt];
     let total = 0;
     const hits: { x: number; y: number }[] = [];
+    const ed = u.enemyType ? ENEMY_TYPES[u.enemyType] : null;
     for (const v of victims) {
       total += this.damage(v, raw, undefined, u);
       hits.push({ x: v.x, y: v.y });
       if (u.weakenMs && v.side === 'enemy') v.weakenUntil = this.time + u.weakenMs;
+      if (ed && v.alive && v.kind !== SIEGE_RAM_KIND) {
+        if (ed.stunMs) v.stunnedUntil = Math.max(v.stunnedUntil, this.time + ed.stunMs);
+        if (ed.burnMs) {
+          v.burnUntil = Math.max(v.burnUntil, this.time + ed.burnMs);
+          v.burnTickAt = this.time + 1000;
+          v.burnDmg = Math.max(1, Math.round(raw * 0.22));
+        }
+      }
     }
     if (total > 0) {
       this.events.push({ type: 'hit', t: this.time, attacker: u.id, target: tgt.id, damage: total, fromX: u.x, fromY: u.y, x: tgt.x, y: tgt.y, kind: u.kind, hits });
@@ -2359,10 +3000,10 @@ export class DefenseSim {
     this.spawnQueue = [];
     this.scheduled = [];
     this.clones.length = 0;
-    this.result = {
+    const base: DefenseResult = {
       outcome,
       stage: this.stage,
-      totalWaves: this.totalWaves,
+      totalWaves: this.mode === 'endless' ? this.wave : this.totalWaves,
       wavesCleared: this.waveCleared,
       time: this.time,
       castleHp: Math.max(0, this.castle.hp),
@@ -2370,6 +3011,15 @@ export class DefenseSim {
       summoned: this.summoned,
       defeated: this.defeated,
     };
+    if (this.mode !== 'defense') {
+      base.mode = this.mode;
+      if (this.enemyCastle) {
+        base.enemyCastleHp = Math.max(0, this.enemyCastle.hp);
+        base.enemyCastleMaxHp = this.enemyCastle.maxHp;
+        base.bastionDestroyed = !this.bastion?.alive;
+      }
+    }
+    this.result = base;
     this.events.push({ type: 'end', t: this.time, result: this.result });
   }
 }

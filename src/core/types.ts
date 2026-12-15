@@ -108,11 +108,17 @@ export interface HeroesSave {
   team: (string | null)[];
 }
 
-/** Quân đoàn: cấp từng loại lính (khoá là TroopId) và màn bảo vệ thành cao nhất đã qua. */
+/** Quân đoàn: cấp từng loại lính (khoá là TroopId) và kỷ lục Bảo vệ thành / Tử thủ vô tận / Công thành chiến. */
 export interface ArmySave {
   levels: Record<string, number>;
-  /** 0 nghĩa là chưa qua màn nào. */
+  /** 0 nghĩa là chưa qua màn Bảo vệ thành nào. */
   bestStage: number;
+  /** Đợt cao nhất đã vượt qua trong Huyết Chiến Tử Thủ (Thủ Thành Vô Tận). */
+  bestEndlessWave?: number;
+  /** Pháo đài Công Thành Chiến cao nhất đã đạp đổ (0..15). */
+  bestSiegeStage?: number;
+  /** Pháo đài cao nhất đã đạp đổ ở mặt trận từng nền văn minh (0..5), khoá là CivId. */
+  civSiege?: Record<string, number>;
 }
 
 /** Ô đất đang giữ. Mốc thời gian tuyệt đối (ms) để sản xuất chạy cả khi đóng trang. */

@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
 import { ArmyRenderer, preloadArmyAssets, type ArmySource, type TroopView } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
-import type { TroopVisualEvent } from '../battle/BattleSim';
+import type { AllyHeroUnit, TroopVisualEvent } from '../battle/BattleSim';
 import { DefenseSim, type CommanderSkillKind, type DefenseEvent, type DefenseUnit } from '../battle/DefenseSim';
 import { EnemyRig } from '../battle/EnemyRig';
 import { FightFx } from '../battle/FightFx';
@@ -17,8 +17,27 @@ import { preloadSubHeroes, SubHeroRenderer } from '../battle/SubHeroRenderer';
 import { WukongRig } from '../battle/WukongRig';
 import { civTroops, TROOP_DEFS } from '../config/army';
 import { textureFor } from '../config/buildings';
-import { CIVS } from '../config/civilizations';
-import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, defenseReward, FIELD, type EnemyType } from '../config/defense';
+import { CIVS, type CivId } from '../config/civilizations';
+import { civSiegeFortress, civSiegeLevel, civSiegeRepeatReward, civSiegeReward, civSiegeRewardId, parseCivLook } from '../config/siegeCivs';
+import {
+  COMMANDER,
+  COMMANDER_KIND,
+  DEFENSE_MAX_TROOPS,
+  defenseReward,
+  endlessBattleLoot,
+  endlessWaveMilestoneReward,
+  endlessWaveRewardId,
+  FIELD,
+  SIEGE_FIELD,
+  SIEGE_MAX_STAGE,
+  siegeRepeatReward,
+  siegeReward,
+  siegeRewardId,
+  warOrdersForMode,
+  type DefenseMode,
+  type EnemyType,
+  type WarOrderSlot,
+} from '../config/defense';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import type { ForestUnitId } from '../config/forest';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
@@ -34,7 +53,9 @@ import { restPose } from '../heroes/combo';
 import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
 import { allWukongFrames, cloudFlight, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
 import { SummonMenu } from '../ui/army/SummonMenu';
-import { DefenseHud } from '../ui/defense/DefenseHud';
+import { DefenseHud, type DefenseRewardSummary } from '../ui/defense/DefenseHud';
+import type { Resources } from '../core/types';
+import { RESOURCE_TYPES } from '../core/types';
 import { toast } from '../ui/Toast';
 import { formatNumber } from '../utils/format';
 import { activeKingdomCiv } from '../world/BuildingArt';
@@ -49,14 +70,22 @@ export interface DefenseData {
   stage: number;
   /** Mã ô đang bị phản công: trận giữ ô 3 đợt, thắng thì giữ ô, thua hoặc rút lui thì mất ô. */
   tile?: string;
+  /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'endless' (Tử thủ vô tận), 'siege' (Công thành chiến 2 thành). */
+  mode?: DefenseMode;
+  /** Công thành vào nền văn minh này (stage là pháo đài 1..5 của mặt trận đó). Bỏ trống là Pháo Đài Hắc Ám. */
+  foeCiv?: CivId;
 }
 
 const ENEMY_BASE = 0.55;
-const DEFENSE_UNITS: ForestUnitId[] = ['shadowSoldier', 'shadowRunner', 'shadowBrute'];
+const DEFENSE_UNITS: ForestUnitId[] = ['shadowSoldier', 'shadowRunner', 'shadowBrute', 'salamander', 'lavaGolem', 'treantBoss', 'infernoLord'];
 const ENEMY_SHEET: Record<EnemyType, { id: ForestUnitId; heightPx: number }> = {
   grunt: { id: 'shadowSoldier', heightPx: 118 },
   runner: { id: 'shadowRunner', heightPx: 106 },
   brute: { id: 'shadowBrute', heightPx: 175 },
+  salamander: { id: 'salamander', heightPx: 112 },
+  golem: { id: 'lavaGolem', heightPx: 186 },
+  treantBoss: { id: 'treantBoss', heightPx: 235 },
+  infernoBoss: { id: 'infernoLord', heightPx: 245 },
 };
 const POST_END_MS = 1400;
 const NARROW_VIEW_W = 580;
@@ -66,6 +95,13 @@ const WATER_BOLT_MS = 240;
 const DEFENSE_BG = 'bg-defense';
 const DEFENSE_BG_SCALE = 1.66;
 const CASTLE_GATE = 'castle-gate';
+const SIEGE_BASTION = 'siege-bastion';
+const SIEGE_RAM = 'siege-ram';
+/** Chiều cao hiển thị Trụ Hộ Thành và vị trí viên pha lê trên tranh (tỉ lệ theo khung ảnh). */
+const BASTION_H = 300;
+const BASTION_CRYSTAL = { x: 0.58, y: 0.51 };
+/** Bề ngang hiển thị Xe Công Thành. */
+const RAM_W = 160;
 const KAEL_BASE = 0.55;
 const WUKONG_SCALE = WUKONG_TUNING.scale.arena * 0.92;
 
@@ -121,7 +157,7 @@ class ArmyAdapter implements ArmySource {
       } else if (ev.type === 'heal') this.evs.push({ type: 'heal', t: ev.t, troopId: ev.unit, fromX: ev.fromX, fromY: ev.fromY, x: ev.x, y: ev.y, amount: ev.amount });
       else if (ev.type === 'death' && ev.side === 'ally') {
         const u = sim.unit(ev.unit);
-        if (u && !u.hero) this.evs.push({ type: 'dissolve', t: ev.t, troopId: u.id, kind: u.kind, x: ev.x, y: ev.y, facing: u.facing });
+        if (u && !u.hero && u.kind >= 0) this.evs.push({ type: 'dissolve', t: ev.t, troopId: u.id, kind: u.kind, x: ev.x, y: ev.y, facing: u.facing });
       }
     }
   }
@@ -129,6 +165,11 @@ class ArmyAdapter implements ArmySource {
 
 export class DefenseScene extends Phaser.Scene {
   private sim: DefenseSim | null = null;
+  private mode: DefenseMode = 'defense';
+  private foeCiv: CivId | null = null;
+  private foeArmy: ArmyRenderer | null = null;
+  private foeHeroes: SubHeroRenderer | null = null;
+  private foeGone = new Set<number>();
   private stage = 1;
   private tile: TileDef | null = null;
   private holdResolved = false;
@@ -156,10 +197,17 @@ export class DefenseScene extends Phaser.Scene {
   private bars!: Phaser.GameObjects.Graphics;
   private statusGfx!: Phaser.GameObjects.Graphics;
   private arrowsGfx!: Phaser.GameObjects.Graphics;
-  private arrows: { t: number; fromX: number; fromY: number; x: number; y: number }[] = [];
+  private siegeGfx!: Phaser.GameObjects.Graphics;
+  private ramGfx!: Phaser.GameObjects.Graphics;
+  private arrows: { t: number; fromX: number; fromY: number; x: number; y: number; enemy?: boolean; fire?: boolean }[] = [];
+  private cannonBalls: { t: number; fromX: number; fromY: number; x: number; y: number; radius: number; flightMs: number }[] = [];
   private waterBolts: { t: number; fromX: number; fromY: number; x: number; y: number }[] = [];
   private castleImg!: Phaser.GameObjects.Image;
   private gateRing!: Phaser.GameObjects.Image;
+  private enemyCastleImg: Phaser.GameObjects.Image | null = null;
+  private bastionImg: Phaser.GameObjects.Image | null = null;
+  private ramImgs = new Map<number, Phaser.GameObjects.Image>();
+  private enemyGateRing: Phaser.GameObjects.Image | null = null;
   private endedAt = -1;
   private autoStartTimer: Phaser.Time.TimerEvent | null = null;
   private narrow = false;
@@ -179,7 +227,15 @@ export class DefenseScene extends Phaser.Scene {
     const raided = !!tile && game().territory.isRaided(tile.id);
     this.tile = raided ? tile! : null;
     this.holdResolved = false;
-    this.stage = this.tile ? raidStage(this.tile.level) : Math.min(t.maxPlayableStage, Math.max(1, Math.floor(data?.stage ?? 1)));
+    this.mode = this.tile ? 'defense' : (data?.mode ?? 'defense');
+    this.foeCiv = this.mode === 'siege' && data?.foeCiv && CIVS[data.foeCiv] ? data.foeCiv : null;
+    const maxPlayable =
+      this.mode === 'siege' ? (this.foeCiv ? t.maxPlayableCivSiege(this.foeCiv) : t.maxPlayableSiegeStage) : t.maxPlayableStage;
+    this.stage = this.tile
+      ? raidStage(this.tile.level)
+      : this.mode === 'endless'
+        ? 1
+        : Math.min(maxPlayable, Math.max(1, Math.floor(data?.stage ?? 1)));
     this.castleLevel = Math.max(1, game().buildings.highestLevel('townhall'));
     const heroes = game().heroes;
     const active = heroes.activeTeam();
@@ -192,6 +248,10 @@ export class DefenseScene extends Phaser.Scene {
     preloadArmyAssets(this);
     if (!this.textures.exists(DEFENSE_BG)) this.load.image(DEFENSE_BG, 'assets/backgrounds/bg_defense.webp');
     if (!this.textures.exists(CASTLE_GATE)) this.load.image(CASTLE_GATE, 'assets/backgrounds/castle_gate.webp');
+    if (this.mode === 'siege') {
+      if (!this.textures.exists(SIEGE_BASTION)) this.load.image(SIEGE_BASTION, 'assets/siege/bastion.webp');
+      if (!this.textures.exists(SIEGE_RAM)) this.load.image(SIEGE_RAM, 'assets/siege/ram.webp');
+    }
     preloadKaelFrames(
       this,
       allFrames().filter((f) => f.startsWith('t5_') || f.startsWith('dragon_')),
@@ -208,6 +268,13 @@ export class DefenseScene extends Phaser.Scene {
       preloadSheetHero(this, lead.heroId, tiers, true);
     }
     preloadSubHeroes(this, this.allies);
+    if (this.foeCiv) preloadSubHeroes(this, [this.foeHeroSpec()]);
+  }
+
+  /** Tướng trấn thủ của mặt trận văn minh; cấp theo cấp đề xuất của pháo đài. */
+  private foeHeroSpec(): { heroId: HeroId; level: number } {
+    const f = civSiegeFortress(this.foeCiv!, this.stage);
+    return { heroId: f.heroId, level: f.recommendedLevel };
   }
 
   create(): void {
@@ -217,15 +284,33 @@ export class DefenseScene extends Phaser.Scene {
     this.bars = this.add.graphics().setDepth(4800);
     this.statusGfx = this.add.graphics().setDepth(4785);
     this.arrowsGfx = this.add.graphics().setDepth(4700);
+    this.siegeGfx = this.add.graphics().setDepth(FIELD.laneTop - 8);
+    this.ramGfx = this.add.graphics().setDepth(FIELD.laneBottom + 4);
     this.moonOverlay = this.add.graphics().setDepth(-5).setAlpha(0);
-    this.moonOverlay.fillStyle(0x0b223d, 0.42).fillRect(-1000, -800, FIELD.width + 2000, 2200);
+    this.moonOverlay.fillStyle(0x0b223d, 0.42).fillRect(-1000, -800, this.fieldMaxX() + 2000, 2200);
     this.army = new ArmyRenderer(this, this.fx);
     this.subHeroes = new SubHeroRenderer(this, this.fx, 'defense');
+    if (this.foeCiv) {
+      this.foeArmy = new ArmyRenderer(this, this.fx, 0xe0525a);
+      this.foeHeroes = new SubHeroRenderer(this, this.fx, 'defense');
+    }
     this.auraRing = this.add.image(0, 0, 'fx-shock').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(3);
     if (this.leader?.heroId === 'kael') this.kaelRig = new KaelRig(this, KAEL_BASE);
     else if (this.leader?.heroId === 'wukong') this.wkRig = new WukongRig(this);
     else if (this.leader && isSheetHero(this.leader.heroId)) this.shRig = new HeroSheetRig(this, this.leader.heroId);
 
+    const troops = game().troops;
+    const civ = this.foeCiv;
+    const maxStageForHud =
+      this.mode === 'siege' ? (civ ? troops.maxPlayableCivSiege(civ) : troops.maxPlayableSiegeStage) : troops.maxPlayableStage;
+    const bestRec =
+      this.mode === 'siege'
+        ? civ
+          ? troops.bestCivSiege(civ)
+          : troops.bestSiegeStage
+        : this.mode === 'endless'
+          ? troops.bestEndlessWave
+          : troops.bestStage;
     this.hud = new DefenseHud(
       document.body,
       {
@@ -241,15 +326,19 @@ export class DefenseScene extends Phaser.Scene {
         onSkill3: () => this.sim?.requestSkill3(),
         onUltimate: () => this.sim?.requestUltimate(),
         onTransform: () => this.sim?.requestTransform(),
+        onWarOrder: (slot) => this.tryWarOrder(slot, false),
         onLeave: () => this.leave(),
         onReplay: () => this.resetDeploy(),
-        onStage: (s) => this.scene.restart({ stage: s }),
+        onStage: (s) => this.scene.restart({ stage: s, mode: this.mode, foeCiv: this.foeCiv ?? undefined }),
       },
       this.stage,
-      game().troops.maxPlayableStage,
+      maxStageForHud,
       this.castleLevel,
       this.leader,
       this.tile ? { tileName: this.tile.name, waves: RAID_WAVES } : null,
+      this.mode,
+      bestRec,
+      this.foeCiv,
     );
 
     const activeCiv = activeKingdomCiv();
@@ -274,6 +363,10 @@ export class DefenseScene extends Phaser.Scene {
       this.input.keyboard?.on('keydown-Q', () => this.phase === 'fight' && this.sim?.requestUltimate());
       this.input.keyboard?.on('keydown-W', () => this.phase === 'fight' && this.sim?.requestTransform());
     }
+    // Phím R / T / Y cho 3 Quân Lệnh Chiến Thuật
+    this.input.keyboard?.on('keydown-R', () => this.tryWarOrder(1, false));
+    this.input.keyboard?.on('keydown-T', () => this.tryWarOrder(2, false));
+    this.input.keyboard?.on('keydown-Y', () => this.tryWarOrder(3, false));
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.dragFrom = { x: p.x, camX: this.camX };
@@ -302,6 +395,26 @@ export class DefenseScene extends Phaser.Scene {
     return ok;
   }
 
+  private tryWarOrder(slot: WarOrderSlot, fromAuto: boolean): boolean {
+    const sim = this.sim;
+    if (this.phase !== 'fight' || !sim || !sim.canOrder(slot)) return false;
+    const spec = warOrdersForMode(this.mode)[slot - 1];
+    const res = game().resources;
+    if (fromAuto) {
+      // Giữ quỹ dự phòng an toàn khi máy tự phát Quân lệnh
+      const cur = res.all;
+      if (cur.gold - (spec.cost.gold ?? 0) < 900) return false;
+      if (cur.wood - (spec.cost.wood ?? 0) < 350) return false;
+      if (cur.stone - (spec.cost.stone ?? 0) < 350) return false;
+    }
+    if (!res.canAfford(spec.cost)) {
+      if (!fromAuto) toast('Không đủ tài nguyên phát Quân lệnh', 'error');
+      return false;
+    }
+    if (!res.spend(spec.cost)) return false;
+    return sim.triggerOrder(slot);
+  }
+
   private scheduleAutoStart(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
@@ -324,6 +437,11 @@ export class DefenseScene extends Phaser.Scene {
     this.offBus = [];
     this.army?.destroy();
     this.subHeroes?.destroy();
+    this.foeArmy?.destroy();
+    this.foeHeroes?.destroy();
+    this.foeArmy = null;
+    this.foeHeroes = null;
+    this.foeGone.clear();
     this.menu?.destroy();
     this.hud?.destroy();
     this.fx?.clear();
@@ -340,6 +458,11 @@ export class DefenseScene extends Phaser.Scene {
     this.kaelRig = null;
     this.wkRig = null;
     this.shRig = null;
+    this.enemyCastleImg = null;
+    this.enemyGateRing = null;
+    this.bastionImg = null;
+    this.ramImgs.forEach((r) => r.destroy());
+    this.ramImgs.clear();
   }
 
   private resolveHold(victory: boolean): void {
@@ -364,9 +487,13 @@ export class DefenseScene extends Phaser.Scene {
 
   private viewW = WIDE_VIEW_W;
 
+  private fieldMaxX(): number {
+    return this.mode === 'siege' ? SIEGE_FIELD.width : FIELD.width;
+  }
+
   private clampCam(x: number): number {
     const half = this.viewW / 2;
-    return Math.min(FIELD.width + 100 - half, Math.max(half - 40, x));
+    return Math.min(this.fieldMaxX() + 100 - half, Math.max(half - 40, x));
   }
 
   private fit(): void {
@@ -389,9 +516,17 @@ export class DefenseScene extends Phaser.Scene {
     if (this.time.now > this.manualCamUntil) {
       const foes = sim.enemies();
       const allies = sim.allies();
-      const enemyFront = foes.length ? Math.min(...foes.map((e) => e.x)) : FIELD.gateX + 400;
-      const allyFront = allies.length ? Math.max(...allies.map((a) => a.x)) : FIELD.gateX;
-      let target = Math.min(enemyFront, allyFront + 200) - this.viewW * (this.narrow ? 0.2 : 0.15);
+      let target: number;
+      if (this.mode === 'siege') {
+        const allyFront = allies.length ? Math.max(...allies.map((a) => a.x)) : FIELD.gateX + 120;
+        const focusObj = sim.bastion?.alive ? sim.bastion.x : SIEGE_FIELD.enemyGateX;
+        const enemyFront = foes.length ? Math.min(...foes.map((e) => e.x)) : focusObj;
+        target = (allyFront + Math.min(focusObj, enemyFront + 180)) * 0.5;
+      } else {
+        const enemyFront = foes.length ? Math.min(...foes.map((e) => e.x)) : FIELD.gateX + 400;
+        const allyFront = allies.length ? Math.max(...allies.map((a) => a.x)) : FIELD.gateX;
+        target = Math.min(enemyFront, allyFront + 200) - this.viewW * (this.narrow ? 0.2 : 0.15);
+      }
       const c = sim.commander;
       if (c?.alive) {
         const margin = this.viewW / 2 - (this.narrow ? 70 : 110);
@@ -419,8 +554,19 @@ export class DefenseScene extends Phaser.Scene {
     const bottom = laneMid + (bg.height - 545) * DEFENSE_BG_SCALE;
     const under = this.add.graphics().setDepth(-19);
     under.fillGradientStyle(0x1b2414, 0x1b2414, 0x1b2414, 0x1b2414, 0, 0, 0.9, 0.9);
-    under.fillRect(-1200, FIELD.laneBottom + 30, FIELD.width + 2400, bottom - FIELD.laneBottom - 28);
-    under.fillStyle(0x1b2414, 1).fillRect(-1200, bottom, FIELD.width + 2400, 1400);
+    under.fillRect(-1200, FIELD.laneBottom + 30, this.fieldMaxX() + 2400, bottom - FIELD.laneBottom - 28);
+    under.fillStyle(0x1b2414, 1).fillRect(-1200, bottom, this.fieldMaxX() + 2400, 1400);
+
+    // Công Thành Chiến dài hơn tranh nền: đặt thêm bản lật gương nối liền ở mép phải (mép tranh là rừng tối nên khớp liền mạch).
+    if (this.mode === 'siege') {
+      const rightEdge = bg.x + bg.displayWidth * (1 - bg.originX);
+      this.add
+        .image(rightEdge, laneMid, DEFENSE_BG)
+        .setOrigin(0, 545 / 672)
+        .setScale(DEFENSE_BG_SCALE)
+        .setFlipX(true)
+        .setDepth(-20);
+    }
   }
 
   private drawFieldFallback(): void {
@@ -481,6 +627,53 @@ export class DefenseScene extends Phaser.Scene {
       .setAlpha(0.18)
       .setScale(0.9, 0.32)
       .setDepth(2);
+
+    if (this.mode === 'siege') {
+      if (this.foeCiv) {
+        // Thành địch là Nhà chính bậc cao nhất của nền văn minh đó (cầu thang quay về phía quân ta).
+        const key = textureFor('townhall', 25, this.foeCiv);
+        const texKey = this.textures.exists(key) ? key : 'townhall';
+        this.enemyCastleImg = this.add.image(SIEGE_FIELD.enemyCastleX - 10, FIELD.laneBottom - 20, texKey).setOrigin(0.5, 1);
+        if (this.enemyCastleImg.height > 0) this.enemyCastleImg.setScale(360 / this.enemyCastleImg.height);
+      } else if (this.textures.exists(CASTLE_GATE)) {
+        this.enemyCastleImg = this.add
+          .image(SIEGE_FIELD.enemyGateX + 44, FIELD.laneBottom - 34, CASTLE_GATE)
+          .setOrigin(0.33, 1)
+          .setFlipX(true);
+        this.enemyCastleImg.setScale(375 / this.enemyCastleImg.height);
+      } else {
+        const key = textureFor('townhall', 25, 'longtoc');
+        const texKey = this.textures.exists(key) ? key : 'townhall';
+        this.enemyCastleImg = this.add
+          .image(SIEGE_FIELD.enemyCastleX, FIELD.laneBottom - 40, texKey)
+          .setOrigin(0.5, 1)
+          .setFlipX(true);
+        if (this.enemyCastleImg.height > 0) this.enemyCastleImg.setScale(345 / this.enemyCastleImg.height);
+      }
+      this.enemyCastleImg.setDepth(FIELD.laneTop - 20);
+      if (this.textures.exists(SIEGE_BASTION)) {
+        // Trụ Hộ Thành đứng giữa đường: quân phía sau (y nhỏ hơn) bị trụ che, quân phía trước đè lên trụ.
+        this.bastionImg = this.add.image(SIEGE_FIELD.bastionX, this.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
+        this.bastionImg.setScale(BASTION_H / this.bastionImg.height).setDepth(this.bastionBaseY() - 40);
+      }
+      this.tintEnemyCastle(false);
+      this.enemyGateRing = this.add
+        .image(SIEGE_FIELD.enemyGateX - 10, (FIELD.laneTop + FIELD.laneBottom) / 2, 'fx-shock')
+        .setBlendMode(Phaser.BlendModes.ADD)
+        .setTint(0xff3b5c)
+        .setAlpha(0.24)
+        .setScale(1.0, 0.35)
+        .setDepth(2);
+    }
+  }
+
+  /** Pháo Đài Hắc Ám nhuộm đá tối; thành của nền văn minh giữ màu gốc. Trúng đòn thì loé đỏ. */
+  private tintEnemyCastle(hurt: boolean): void {
+    const img = this.enemyCastleImg;
+    if (!img) return;
+    if (hurt) img.setTint(0xffb3c1);
+    else if (this.foeCiv) img.clearTint();
+    else img.setTint(0x8a7c9c);
   }
 
   // ------------------------------------------------------------ luồng trận
@@ -490,6 +683,11 @@ export class DefenseScene extends Phaser.Scene {
     this.fx.clear();
     this.army.reset();
     this.subHeroes.reset();
+    this.foeArmy?.reset();
+    this.foeHeroes?.reset();
+    this.foeGone.clear();
+    this.ramImgs.forEach((r) => r.destroy());
+    this.ramImgs.clear();
     this.enemyRigs.forEach((r) => r.destroy());
     this.enemyRigs.clear();
     this.sheetRigs.forEach((r) => r.destroy());
@@ -498,14 +696,18 @@ export class DefenseScene extends Phaser.Scene {
     this.cloneRigs.clear();
     this.cloneStates.clear();
     this.arrows = [];
+    this.cannonBalls = [];
     this.waterBolts = [];
     this.arrowsGfx.clear();
+    this.siegeGfx.clear();
+    this.ramGfx.clear();
     this.bars.clear();
     this.statusGfx.clear();
     this.moonOverlay.setAlpha(0);
     this.endedAt = -1;
     const fs = fightSettings();
     this.sim = new DefenseSim({
+      mode: this.mode,
       stage: this.stage,
       castleLevel: this.castleLevel,
       troopLevels: game().troops.levels(),
@@ -515,12 +717,15 @@ export class DefenseScene extends Phaser.Scene {
       seed: (Math.random() * 1e9) | 0,
       waves: this.tile ? RAID_WAVES : undefined,
       autoSkill: fs.autoSkill,
+      foeCiv: this.foeCiv ?? undefined,
+      siegeLevel: this.foeCiv ? civSiegeLevel(this.stage) : undefined,
     });
     this.sim.setSpeed(fs.speed);
     this.phase = 'deploy';
     this.hud.setPhase('deploy');
     this.hud.update(this.sim);
     this.castleImg.clearTint();
+    this.tintEnemyCastle(false);
     this.scheduleAutoStart();
   }
 
@@ -540,30 +745,167 @@ export class DefenseScene extends Phaser.Scene {
 
   private onEnd(sim: DefenseSim): void {
     const r = sim.result!;
-    let reward: ReturnType<typeof defenseReward> | null = null;
+    const ctx = game();
     if (this.tile) {
       this.resolveHold(r.outcome === 'victory');
-      this.hud.showResult(r, null, game().troops.maxPlayableStage);
+      this.hud.showResult(r, null, ctx.troops.maxPlayableStage);
       this.phase = 'result';
       return;
     }
+
+    if (this.mode === 'siege' && this.foeCiv) {
+      const civ = this.foeCiv;
+      let summary: DefenseRewardSummary | null = null;
+      if (r.outcome === 'victory') {
+        bus.emit('battle:victory', { source: 'siege', stage: civSiegeLevel(r.stage) });
+        if (ctx.troops.recordCivSiegeClear(civ, r.stage)) {
+          const rw = civSiegeReward(r.stage);
+          const g = ctx.rewards.grant({ id: civSiegeRewardId(civ, r.stage), source: 'siege', resources: rw.resources, xp: rw.xp, heroXp: rw.heroXp });
+          if (g.granted) {
+            summary = {
+              label: `Thưởng lần đầu chiếm ${civSiegeFortress(civ, r.stage).name}: +${rw.xp} XP, +${rw.heroXp} XP tướng`,
+              resources: rw.resources,
+              xp: rw.xp,
+              heroXp: rw.heroXp,
+            };
+          }
+        } else {
+          const rep = civSiegeRepeatReward(r.stage);
+          ctx.resources.add(rep.resources);
+          ctx.heroes.addXp(rep.heroXp);
+          summary = { label: `Chiến lợi phẩm chinh phạt lại: +${rep.heroXp} XP tướng`, resources: rep.resources, heroXp: rep.heroXp };
+        }
+      }
+      this.hud.showResult(r, summary, ctx.troops.maxPlayableCivSiege(civ));
+      this.phase = 'result';
+      return;
+    }
+
+    if (this.mode === 'siege') {
+      let summary: DefenseRewardSummary | null = null;
+      if (r.outcome === 'victory') {
+        bus.emit('battle:victory', { source: 'siege', stage: r.stage });
+        if (ctx.troops.recordSiegeClear(r.stage)) {
+          const rw = siegeReward(r.stage);
+          const g = ctx.rewards.grant({
+            id: siegeRewardId(r.stage),
+            source: 'siege',
+            resources: rw.resources,
+            xp: rw.xp,
+            heroXp: rw.heroXp,
+          });
+          if (g.granted) {
+            summary = {
+              label: `Thưởng phá đảo Pháo Đài ${r.stage}: +${rw.xp} XP, +${rw.heroXp} XP tướng`,
+              resources: rw.resources,
+              xp: rw.xp,
+              heroXp: rw.heroXp,
+            };
+          }
+        } else {
+          const rep = siegeRepeatReward(r.stage);
+          ctx.resources.add(rep.resources);
+          ctx.heroes.addXp(rep.heroXp);
+          summary = {
+            label: `Chiến lợi phẩm chinh phạt lại: +${rep.heroXp} XP tướng`,
+            resources: rep.resources,
+            heroXp: rep.heroXp,
+          };
+        }
+      }
+      this.hud.showResult(r, summary, Math.min(SIEGE_MAX_STAGE, ctx.troops.maxPlayableSiegeStage));
+      this.phase = 'result';
+      return;
+    }
+
+    if (this.mode === 'endless') {
+      let summary: DefenseRewardSummary | null = null;
+      let newBest: number | undefined;
+      if (r.wavesCleared > 0) {
+        bus.emit('battle:victory', { source: 'endless', stage: r.wavesCleared });
+        const totalRes: Partial<Resources> = {};
+        let totalXp = 0;
+        let totalHeroXp = 0;
+        const addRes = (src: Partial<Resources>) => {
+          for (const k of RESOURCE_TYPES) {
+            const v = src[k];
+            if (v) totalRes[k] = (totalRes[k] ?? 0) + v;
+          }
+        };
+        const rec = ctx.troops.recordEndlessWave(r.wavesCleared);
+        if (rec) {
+          newBest = rec.newBest;
+          for (let w = rec.prevBest + 1; w <= rec.newBest; w++) {
+            const mr = endlessWaveMilestoneReward(w);
+            const g = ctx.rewards.grant({
+              id: endlessWaveRewardId(w),
+              source: 'endless',
+              resources: mr.resources,
+              xp: mr.xp,
+              heroXp: mr.heroXp,
+            });
+            if (g.granted) {
+              addRes(mr.resources);
+              totalXp += mr.xp;
+              totalHeroXp += mr.heroXp;
+            }
+          }
+        }
+        const loot = endlessBattleLoot(r.wavesCleared);
+        if (loot) {
+          ctx.resources.add(loot.resources);
+          ctx.heroes.addXp(loot.heroXp);
+          addRes(loot.resources);
+          totalHeroXp += loot.heroXp;
+        }
+        summary = {
+          label: newBest
+            ? `Thưởng Kỷ Lục Mới (${newBest} đợt) + Chiến lợi phẩm: +${totalXp} XP, +${totalHeroXp} XP tướng`
+            : `Chiến lợi phẩm Tử Thủ ${r.wavesCleared} đợt: +${totalHeroXp} XP tướng`,
+          resources: totalRes,
+          xp: totalXp,
+          heroXp: totalHeroXp,
+        };
+      }
+      this.hud.showResult(r, summary, ctx.troops.maxPlayableStage, newBest);
+      this.phase = 'result';
+      return;
+    }
+
+    let summary: DefenseRewardSummary | null = null;
     if (r.outcome === 'victory') {
       bus.emit('battle:victory', { source: 'defense', stage: r.stage });
-      const ctx = game();
       if (ctx.troops.recordClear(r.stage)) {
         const rw = defenseReward(r.stage);
         const g = ctx.rewards.grant({ id: `defense:stage:${r.stage}`, source: 'defense', resources: rw.resources, xp: rw.xp, heroXp: rw.heroXp });
-        if (g.granted) reward = rw;
+        if (g.granted) {
+          summary = {
+            label: `Thưởng lần đầu qua màn ${r.stage}: +${rw.xp} XP, +${rw.heroXp} XP tướng`,
+            resources: rw.resources,
+            xp: rw.xp,
+            heroXp: rw.heroXp,
+          };
+        }
       }
     }
-    this.hud.showResult(r, reward, game().troops.maxPlayableStage);
+    this.hud.showResult(r, summary, ctx.troops.maxPlayableStage);
     this.phase = 'result';
   }
 
   private tickAutoSummon(sim: DefenseSim): void {
-    if (!fightSettings().autoSummon || this.phase !== 'fight' || sim.ended) return;
+    const fs = fightSettings();
+    if (!fs.autoSummon || this.phase !== 'fight' || sim.ended) return;
+
+    // Khi bật cả Tự chiêu & Tự lính, máy hỗ trợ phát Quân lệnh chiến thuật thông minh (vẫn giữ quỹ dự phòng)
+    if (fs.autoSkill && sim.time > 2500) {
+      if (this.mode === 'siege' && sim.canOrder(1)) this.tryWarOrder(1, true);
+      else if (this.mode !== 'siege' && sim.castle.hp < sim.castle.maxHp * 0.68 && sim.canOrder(1)) this.tryWarOrder(1, true);
+      if ((sim.enemies().length >= 4 || (this.mode === 'siege' && sim.allies().length >= 3)) && sim.canOrder(2)) this.tryWarOrder(2, true);
+      if (sim.troops().length >= 3 && sim.canOrder(3)) this.tryWarOrder(3, true);
+    }
+
     if (sim.time < sim.summonAt || sim.troops().length >= DEFENSE_MAX_TROOPS) return;
-    if (!sim.enemies().length && !sim.pendingSpawns && sim.wave === 0 && sim.time < 1200) return;
+    if (this.mode !== 'siege' && !sim.enemies().length && !sim.pendingSpawns && sim.wave === 0 && sim.time < 1200) return;
     const ctx = game();
     const pick = pickAutoSummonKind({
       availableKinds: this.availableKinds,
@@ -599,6 +941,8 @@ export class DefenseScene extends Phaser.Scene {
     this.adapter.sync(sim, events);
     this.army.update(this.adapter, sim.time);
     this.drawEnemies(sim);
+    this.drawSiegeStructures(sim);
+    this.drawRams(sim);
     this.drawCommander(sim);
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
     this.drawClones(sim);
@@ -653,6 +997,78 @@ export class DefenseScene extends Phaser.Scene {
           break;
         case 'arrow':
           this.arrows.push({ t: ev.t, fromX: ev.fromX, fromY: ev.fromY, x: ev.x, y: ev.y - 50 });
+          break;
+        case 'enemyArrow':
+          this.arrows.push({ t: ev.t, fromX: ev.fromX, fromY: ev.fromY, x: ev.x, y: ev.y - 52, enemy: true });
+          break;
+        case 'cannon':
+          if (ev.phase === 'fire') {
+            this.cannonBalls.push({ t: ev.t, fromX: ev.fromX, fromY: ev.fromY, x: ev.x, y: ev.y, radius: ev.radius, flightMs: ev.flightMs });
+            sfx.whoosh();
+          } else {
+            this.fx.groundRing(ev.x, ev.y + 2, 2.2, 0xff3b5c, 0, 0.95);
+            this.fx.spark(ev.x, ev.y - 24, 'enemy', 1.6, -1);
+            if (ev.damage) this.fx.number(ev.x, ev.y - 105, `-${formatNumber(ev.damage)}`, 'enemy');
+            sfx.boom();
+            shakeScreen(this, SHAKE_PX.medium, 170);
+          }
+          break;
+        case 'enemyStructure':
+          this.fx.number(
+            ev.x,
+            FIELD.laneTop - (ev.target === 'bastion' ? 120 : 175),
+            ev.shielded ? `${formatNumber(ev.damage)} (Khiên)` : ev.ram ? `💥 ${formatNumber(ev.damage)}!` : formatNumber(ev.damage),
+            ev.ram ? 'big' : 'normal',
+            ev.ram ? '#ffd76a' : ev.shielded ? '#9ad8ff' : '#ff9a8a',
+          );
+          this.fx.spark(ev.x - 16, ev.y - 55, 'R', ev.ram ? 1.55 : 0.9, 1);
+          if (ev.ram) {
+            sfx.boom();
+            shakeScreen(this, SHAKE_PX.medium, 140);
+          }
+          break;
+        case 'bastionFall':
+          this.fx.banner(ev.x, FIELD.laneTop - 135, 'Trụ Hộ Thành Sụp Đổ!');
+          this.fx.groundRing(ev.x, ev.y + 4, 3.0, 0xff5a36, 0, 0.95);
+          this.fx.goldSmoke(ev.x, ev.y, 1.35);
+          sfx.rumble();
+          shakeScreen(this, SHAKE_PX.heavy, 260);
+          break;
+        case 'bossAlert':
+          this.fx.banner(ev.x - 80, FIELD.laneTop - 120, `⚠️ ${ev.name} Xuất Kích!`);
+          this.fx.groundRing(ev.x, ev.y + 4, 2.6, 0xff3b5c, 0, 0.95);
+          sfx.roar();
+          shakeScreen(this, SHAKE_PX.medium, 200);
+          break;
+        case 'warOrder':
+          if (ev.kind === 'ram') {
+            this.fx.banner(ev.x + 80, ev.y - 140, '🔨 Xe Công Thành Xuất Kích!');
+            this.fx.groundRing(ev.x, ev.y + 4, 1.9, 0xffc94a, 0, 0.9);
+            sfx.rumble();
+          } else if (ev.kind === 'fortify') {
+            this.fx.banner(FIELD.gateX + 60, FIELD.laneTop - 135, '🛡️ Gia Cố Thành Trì!');
+            this.fx.groundRing(FIELD.gateX, ev.y + 4, 2.5, 0x6ce0ff, 0, 0.92);
+            sfx.shield(true);
+          } else if (ev.kind === 'volley') {
+            this.fx.banner(ev.x, FIELD.laneTop - 130, '🏹 Mưa Hỏa Tiễn!');
+            sfx.whoosh();
+            const rad = ev.radius ?? 220;
+            for (let i = 0; i < 14; i++) {
+              const ox = ev.x + ((i / 13) - 0.5) * rad * 1.75;
+              const oy = FIELD.laneTop + 18 + ((i * 47) % (FIELD.laneBottom - FIELD.laneTop - 32));
+              this.arrows.push({ t: ev.t + (i % 4) * 28, fromX: FIELD.castleX + 30, fromY: FIELD.laneTop - 170, x: ox, y: oy, fire: true });
+            }
+            this.time.delayedCall(360, () => {
+              if (!this.sys.isActive()) return;
+              this.fx.groundRing(ev.x, ev.y + 4, 2.8, 0xff6a2b, 0, 0.92);
+              sfx.boom();
+              shakeScreen(this, SHAKE_PX.light, 150);
+            });
+          } else if (ev.kind === 'drum') {
+            this.fx.banner(ev.x, ev.y - 155, '🎺 Trống Trận Tổng Công!');
+            this.fx.groundRing(ev.x, ev.y + 4, 3.0, 0xffd76a, 0, 0.95);
+            sfx.roar();
+          }
           break;
         case 'castle':
           this.fx.number(FIELD.castleX + 40, FIELD.laneTop - 170, formatNumber(ev.damage), 'enemy');
@@ -927,6 +1343,12 @@ export class DefenseScene extends Phaser.Scene {
     this.statusGfx.clear();
     for (const u of sim.units) {
       if (u.side !== 'enemy') continue;
+      const civLook = parseCivLook(u.look);
+      if (civLook) {
+        // Lính đã có thanh máu đỏ của bộ vẽ quân đoàn; tướng trấn thủ cần thanh máu riêng dưới chân.
+        this.drawEnemyStatus(u, t, 'heroId' in civLook ? 72 : 0);
+        continue;
+      }
       seen.add(u.id);
       const acting = t >= u.actionStart && t < u.actionEnd && t >= u.stunnedUntil;
       const spec = u.enemyType ? ENEMY_SHEET[u.enemyType] : null;
@@ -975,23 +1397,9 @@ export class DefenseScene extends Phaser.Scene {
           deadT: u.alive ? 0 : t - u.deadAt,
         });
       }
-      if (u.alive) {
-        const bw = u.enemyType === 'brute' ? 60 : 40;
-        const bx = u.x - bw / 2;
-        const by = u.y + 6;
-        this.bars.fillStyle(0x100d18, 0.82).fillRoundedRect(bx - 1, by - 1, bw + 2, 6, 2);
-        this.bars.fillStyle(0xe0566a, 1).fillRoundedRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 4, 1.5);
-
-        if (t < u.stunnedUntil) {
-          this.statusGfx.lineStyle(2, 0xffe066, 0.85).strokeEllipse(u.x, u.y - (u.enemyType === 'brute' ? 140 : 95), 34, 11);
-        }
-        if (t < u.burnUntil) {
-          this.statusGfx.lineStyle(2, 0xff5a28, 0.75).strokeEllipse(u.x, u.y + 2, 42, 14);
-        } else if (t < u.slowedUntil) {
-          this.statusGfx.lineStyle(2, 0x4fd1c5, 0.7).strokeEllipse(u.x, u.y + 2, 42, 14);
-        }
-      }
+      this.drawEnemyStatus(u, t, u.enemyType === 'brute' ? 60 : 40);
     }
+    this.drawFoeCiv(sim);
     for (const [id, rig] of this.enemyRigs) {
       if (!seen.has(id)) {
         rig.destroy();
@@ -1183,19 +1591,303 @@ export class DefenseScene extends Phaser.Scene {
     }
   }
 
+  /** Thanh máu dưới chân và vòng trạng thái (choáng, cháy, chậm) của quân địch. */
+  private drawEnemyStatus(u: DefenseUnit, t: number, bw: number): void {
+    if (!u.alive) return;
+    if (bw > 0) {
+      const bx = u.x - bw / 2;
+      const by = u.y + 6;
+      this.bars.fillStyle(0x100d18, 0.82).fillRoundedRect(bx - 1, by - 1, bw + 2, 6, 2);
+      this.bars.fillStyle(0xe0566a, 1).fillRoundedRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 4, 1.5);
+    }
+    if (t < u.stunnedUntil) {
+      this.statusGfx.lineStyle(2, 0xffe066, 0.85).strokeEllipse(u.x, u.y - (u.enemyType === 'brute' ? 140 : 95), 34, 11);
+    }
+    if (t < u.burnUntil) {
+      this.statusGfx.lineStyle(2, 0xff5a28, 0.75).strokeEllipse(u.x, u.y + 2, 42, 14);
+    } else if (t < u.slowedUntil) {
+      this.statusGfx.lineStyle(2, 0x4fd1c5, 0.7).strokeEllipse(u.x, u.y + 2, 42, 14);
+    }
+  }
+
+  /** Lính và tướng trấn thủ của nền văn minh bị công thành: vẽ bằng sprite lính và bộ dựng tướng sẵn có. */
+  private drawFoeCiv(sim: DefenseSim): void {
+    if (!this.foeArmy || !this.foeHeroes) return;
+    const t = sim.time;
+    const troops: TroopView[] = [];
+    const events: TroopVisualEvent[] = [];
+    const heroes: AllyHeroUnit[] = [];
+    const heroSpec = this.foeHeroSpec();
+    for (const u of sim.units) {
+      if (u.side !== 'enemy') continue;
+      const look = parseCivLook(u.look);
+      if (!look) continue;
+      const acting = t >= u.actionStart && t < u.actionEnd && t >= u.stunnedUntil;
+      const target = u.target ? sim.unit(u.target) : undefined;
+      if ('heroId' in look) {
+        if (!u.alive && t - u.deadAt > 700) continue;
+        heroes.push({
+          id: u.id,
+          heroId: look.heroId,
+          level: heroSpec.level,
+          x: u.x,
+          y: u.y,
+          facing: u.facing,
+          hp: u.hp,
+          maxHp: u.maxHp,
+          atk: u.atk,
+          def: u.def,
+          range: u.range,
+          moveSpeed: u.speed,
+          attackInterval: u.cooldownMs,
+          alive: u.alive,
+          moving: u.moving,
+          actionKind: acting ? (u.swings % 3 === 2 ? 'assist' : 'basic') : null,
+          actionStart: u.actionStart,
+          actionEnd: u.actionEnd,
+          impact: u.impact,
+          nextAttack: u.next,
+          nextAssist: 0,
+          targetId: u.target,
+          hurtAt: u.hurtAt,
+          deadAt: u.deadAt,
+          swings: u.swings,
+        });
+        continue;
+      }
+      if (!u.alive) {
+        if (!this.foeGone.has(u.id)) {
+          this.foeGone.add(u.id);
+          events.push({ type: 'dissolve', t, troopId: u.id, kind: look.troopKind, x: u.x, y: u.y, facing: u.facing });
+        }
+        continue;
+      }
+      troops.push({
+        id: u.id,
+        kind: look.troopKind,
+        x: u.x,
+        y: u.y,
+        hp: u.hp,
+        maxHp: u.maxHp,
+        born: u.born,
+        impact: acting ? u.impact : 0,
+        actionStart: acting ? u.actionStart : -1e9,
+        actionEnd: acting ? u.actionEnd : 0,
+        aimX: target?.x ?? u.x + u.facing * 120,
+        aimY: target?.y ?? u.y,
+        moving: u.moving,
+        facing: u.facing,
+        hurtAt: u.hurtAt,
+        blockAt: -1e9,
+      });
+    }
+    this.foeArmy.update(
+      {
+        time: t,
+        troops,
+        enemies: () => sim.allies(),
+        weakened: new Map(),
+        consumeTroopEvents: () => events,
+      },
+      t,
+    );
+    this.foeHeroes.update(heroes, [], null, t, false);
+  }
+
+  /** Xe Công Thành bằng tranh: nhún khi lăn bánh, giật tới khi húc, loé đỏ khi trúng đòn. */
+  private drawRamSprites(rams: readonly DefenseUnit[], t: number): void {
+    const seen = new Set<number>();
+    for (const r of rams) {
+      seen.add(r.id);
+      let img = this.ramImgs.get(r.id);
+      if (!img) {
+        img = this.add.image(r.x, r.y, SIEGE_RAM).setOrigin(0.5, 0.9);
+        img.setScale(RAM_W / img.width);
+        this.ramImgs.set(r.id, img);
+      }
+      const acting = t >= r.actionStart && t < r.actionEnd;
+      const swing = acting ? Math.sin(((t - r.actionStart) / Math.max(1, r.actionEnd - r.actionStart)) * Math.PI) : 0;
+      const bob = r.moving ? Math.abs(Math.sin(t / 110)) * 3 : 0;
+      img
+        .setPosition(r.x + swing * 16, r.y - bob)
+        .setDepth(r.y)
+        .setTint(t - r.hurtAt < 140 ? 0xff9a8a : 0xffffff);
+      const bw = 78;
+      const bx = r.x - bw / 2;
+      const by = r.y - img.displayHeight * 0.9 - 12;
+      this.bars.fillStyle(0x0d0a08, 0.86).fillRoundedRect(bx - 1.5, by - 1.5, bw + 3, 8, 2);
+      this.bars.fillStyle(0xffb84a, 1).fillRoundedRect(bx, by, bw * Math.max(0, r.hp / r.maxHp), 5, 1.5);
+    }
+    for (const [id, img] of this.ramImgs) {
+      if (!seen.has(id)) {
+        img.destroy();
+        this.ramImgs.delete(id);
+      }
+    }
+  }
+
+  private bastionBaseY(): number {
+    return (FIELD.laneTop + FIELD.laneBottom) / 2 + 40;
+  }
+
+  private drawSiegeStructures(sim: DefenseSim): void {
+    const g = this.siegeGfx;
+    g.clear();
+    if (this.mode !== 'siege') return;
+    const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
+    const b = sim.bastion;
+    const ec = sim.enemyCastle;
+
+    const img = this.bastionImg;
+    if (b && img) {
+      const hurt = sim.time - b.hurtAt < 140;
+      if (b.alive) {
+        img.setCrop().setTint(hurt ? 0xff9a9a : 0xffffff).setAlpha(1);
+        const cx = img.x + (BASTION_CRYSTAL.x - img.originX) * img.displayWidth;
+        const cy = img.y + (BASTION_CRYSTAL.y - img.originY) * img.displayHeight;
+        const pulse = 0.5 + 0.3 * Math.sin(sim.time / 210);
+        g.fillStyle(0xff355e, pulse * 0.45).fillCircle(cx, cy, 22);
+        if (ec) {
+          g.lineStyle(5, 0xff3b6b, 0.3 + 0.14 * Math.sin(sim.time / 180));
+          g.lineBetween(cx, cy, ec.gateX + 10, FIELD.laneTop - 60);
+        }
+        const bw = 96;
+        const hpx = img.x - bw / 2;
+        const hpy = img.y - img.displayHeight * img.originY - 14;
+        this.bars.fillStyle(0x0f0a14, 0.88).fillRoundedRect(hpx - 1.5, hpy - 1.5, bw + 3, 9, 3);
+        this.bars.fillStyle(0xff4769, 1).fillRoundedRect(hpx, hpy, bw * Math.max(0, b.hp / b.maxHp), 6, 2);
+      } else {
+        // Trụ sập: chỉ còn chân tháp phủ tối.
+        const keep = img.height * 0.3;
+        img.setCrop(0, img.height - keep, img.width, keep).setTint(0x5e5466);
+      }
+      return;
+    }
+
+    if (b) {
+      const bx = b.x;
+      const baseY = FIELD.laneBottom - 16;
+      if (b.alive) {
+        const hurt = sim.time - b.hurtAt < 140;
+        // Đế đá & thân Trụ Hộ Thành Hắc Thạch
+        g.fillStyle(0x0b070e, 0.55).fillEllipse(bx, baseY + 6, 118, 34);
+        g.fillStyle(hurt ? 0xa3495d : 0x2c1f33, 1).fillRoundedRect(bx - 38, baseY - 168, 76, 168, 8);
+        g.lineStyle(3, 0x6b3a52, 0.95).strokeRoundedRect(bx - 38, baseY - 168, 76, 168, 8);
+        // Mái tháp gai & lõi tinh thể huyết nguyệt
+        g.fillStyle(0x1a1121, 1).fillTriangle(bx - 48, baseY - 164, bx + 48, baseY - 164, bx, baseY - 222);
+        const pulse = 0.72 + 0.25 * Math.sin(sim.time / 210);
+        g.fillStyle(0xff355e, pulse).fillCircle(bx, baseY - 122, 16);
+        g.fillStyle(0xffb8c9, 0.95).fillCircle(bx, baseY - 122, 7);
+
+        // Tia Khiên Hộ Thành nối từ Trụ về Pháo Đài Chính
+        if (ec) {
+          g.lineStyle(5, 0xff3b6b, 0.36 + 0.16 * Math.sin(sim.time / 180));
+          g.lineBetween(bx + 18, baseY - 122, ec.gateX + 10, baseY - 165);
+          g.lineStyle(3, 0xff85a3, 0.45);
+          g.strokeEllipse(ec.gateX + 16, laneMid - 20, 120, 220);
+        }
+
+        // Thanh máu trên đỉnh Trụ Hộ Thành
+        const bw = 96;
+        const hpx = bx - bw / 2;
+        const hpy = baseY - 238;
+        this.bars.fillStyle(0x0f0a14, 0.88).fillRoundedRect(hpx - 1.5, hpy - 1.5, bw + 3, 9, 3);
+        this.bars.fillStyle(0xff4769, 1).fillRoundedRect(hpx, hpy, bw * Math.max(0, b.hp / b.maxHp), 6, 2);
+      } else {
+        // Phế tích Trụ Hộ Thành đã sập
+        g.fillStyle(0x140d18, 0.6).fillEllipse(bx, baseY + 4, 108, 28);
+        g.fillStyle(0x2a1f2d, 1).fillRoundedRect(bx - 36, baseY - 34, 72, 34, 6);
+        g.fillStyle(0x3a2a3d, 1).fillTriangle(bx - 28, baseY - 34, bx + 12, baseY - 34, bx - 8, baseY - 56);
+      }
+    }
+  }
+
+  /** Vẽ Thiết Giáp Công Thành Xa (Xe Công Thành) đang lăn bánh tiến đánh Trụ & Pháo Đài Địch. */
+  private drawRams(sim: DefenseSim): void {
+    const g = this.ramGfx;
+    g.clear();
+    const rams = sim.rams();
+    const t = sim.time;
+    if (this.textures.exists(SIEGE_RAM)) {
+      this.drawRamSprites(rams, t);
+      return;
+    }
+    if (!rams.length) return;
+
+    for (const r of rams) {
+      const acting = t >= r.actionStart && t < r.actionEnd;
+      const swingP = acting ? Math.sin(((t - r.actionStart) / Math.max(1, r.actionEnd - r.actionStart)) * Math.PI) : 0;
+      const thrust = swingP * 22;
+      const hurt = t - r.hurtAt < 140;
+      const x = r.x;
+      const y = r.y;
+
+      // Bóng đổ dưới gầm xe
+      g.fillStyle(0x090806, 0.52).fillEllipse(x, y + 6, 134, 34);
+
+      // Trục đồng & đầu trùy công thành húc về phía trước
+      g.fillStyle(0x52361e, 1).fillRect(x - 48 + thrust * 0.5, y - 40, 102, 14);
+      g.fillStyle(0xf0b84a, 1).fillRoundedRect(x + 42 + thrust, y - 45, 28, 24, 5);
+      g.fillStyle(0xfff0b8, 0.95).fillTriangle(x + 68 + thrust, y - 44, x + 68 + thrust, y - 22, x + 86 + thrust, y - 33);
+
+      // Khung gỗ bọc giáp sắt nghiêng chống tên
+      g.fillStyle(hurt ? 0xb55d4c : 0x4a2e18, 1).fillRoundedRect(x - 54, y - 68, 102, 46, 8);
+      g.fillStyle(hurt ? 0xd98068 : 0x2d3545, 1).fillTriangle(x - 58, y - 64, x + 52, y - 64, x - 3, y - 96);
+      g.lineStyle(3, 0xd8a248, 0.95).strokeRoundedRect(x - 54, y - 68, 102, 46, 8);
+      g.lineStyle(2.5, 0xd8a248, 0.9).strokeTriangle(x - 58, y - 64, x + 52, y - 64, x - 3, y - 96);
+
+      // 2 bánh xe bọc sắt phía trước nhìn ngang
+      const ang = (x * 0.045) % (Math.PI * 2);
+      for (const wx of [x - 32, x + 26]) {
+        const wy = y - 8;
+        g.fillStyle(0x2a1b10, 1).fillCircle(wx, wy, 15);
+        g.lineStyle(3, 0xc49545, 1).strokeCircle(wx, wy, 15);
+        g.lineStyle(2, 0x9c7230, 0.9);
+        g.lineBetween(wx - Math.cos(ang) * 13, wy - Math.sin(ang) * 13, wx + Math.cos(ang) * 13, wy + Math.sin(ang) * 13);
+        g.lineBetween(wx + Math.sin(ang) * 13, wy - Math.cos(ang) * 13, wx - Math.sin(ang) * 13, wy + Math.cos(ang) * 13);
+      }
+
+      // Thanh máu cam-vàng của Xe Công Thành
+      const bw = 78;
+      const bx = x - bw / 2;
+      const by = y - 110;
+      this.bars.fillStyle(0x0d0a08, 0.86).fillRoundedRect(bx - 1.5, by - 1.5, bw + 3, 8, 2);
+      this.bars.fillStyle(0xffb84a, 1).fillRoundedRect(bx, by, bw * Math.max(0, r.hp / r.maxHp), 5, 1.5);
+    }
+  }
+
   private drawProjectiles(sim: DefenseSim): void {
     const g = this.arrowsGfx;
     g.clear();
     const t = sim.time;
-    this.arrows = this.arrows.filter((a) => t - a.t < ARROW_FLIGHT_MS);
+    this.arrows = this.arrows.filter((a) => t - a.t < (a.fire ? 360 : ARROW_FLIGHT_MS));
     for (const a of this.arrows) {
-      const p = Math.max(0, (t - a.t) / ARROW_FLIGHT_MS);
+      if (t < a.t) continue;
+      const dur = a.fire ? 360 : ARROW_FLIGHT_MS;
+      const arc = a.fire ? 135 : 60;
+      const p = Math.max(0, Math.min(1, (t - a.t) / dur));
       const x = a.fromX + (a.x - a.fromX) * p;
-      const y = a.fromY + (a.y - a.fromY) * p - Math.sin(p * Math.PI) * 60;
-      const ang = Math.atan2(a.y - a.fromY - Math.cos(p * Math.PI) * 60 * Math.PI, a.x - a.fromX);
-      g.lineStyle(3, 0xfff1c4, 0.95);
-      g.lineBetween(x - Math.cos(ang) * 16, y - Math.sin(ang) * 16, x, y);
-      g.fillStyle(0xffd86b, 1).fillCircle(x, y, 2.5);
+      const y = a.fromY + (a.y - a.fromY) * p - Math.sin(p * Math.PI) * arc;
+      const ang = Math.atan2(a.y - a.fromY - Math.cos(p * Math.PI) * arc * Math.PI, a.x - a.fromX);
+      const col = a.enemy ? 0xff4d79 : a.fire ? 0xff7b29 : 0xfff1c4;
+      const tipCol = a.enemy ? 0xffa3be : a.fire ? 0xffe47a : 0xffd86b;
+      g.lineStyle(a.fire ? 3.5 : 3, col, 0.95);
+      g.lineBetween(x - Math.cos(ang) * 17, y - Math.sin(ang) * 17, x, y);
+      g.fillStyle(tipCol, 1).fillCircle(x, y, a.fire ? 3.8 : 2.6);
+    }
+
+    // Đạn Đại Pháo Hắc Hỏa bay cầu vồng từ Pháo Đài Địch kèm vòng cảnh báo vùng nổ trên mặt đất
+    this.cannonBalls = this.cannonBalls.filter((c) => t - c.t < c.flightMs);
+    for (const c of this.cannonBalls) {
+      const p = Math.max(0, Math.min(1, (t - c.t) / c.flightMs));
+      // Vòng đỏ cảnh báo điểm rơi
+      g.lineStyle(2.5, 0xff355e, 0.3 + 0.5 * p).strokeEllipse(c.x, c.y + 4, c.radius * 1.5, c.radius * 0.55);
+      const x = c.fromX + (c.x - c.fromX) * p;
+      const y = c.fromY + (c.y - c.fromY) * p - Math.sin(p * Math.PI) * 155;
+      g.fillStyle(0xff2e5f, 0.45).fillCircle(x + 8, y - 4, 15);
+      g.fillStyle(0x28091a, 1).fillCircle(x, y, 10.5);
+      g.lineStyle(2.5, 0xff6b8b, 0.95).strokeCircle(x, y, 10.5);
+      g.fillStyle(0xffc266, 0.95).fillCircle(x - 2, y - 2, 4);
     }
 
     // Đạn thủy tức tầm xa của Vân Long
@@ -1214,8 +1906,17 @@ export class DefenseScene extends Phaser.Scene {
   private drawCastle(sim: DefenseSim): void {
     const age = sim.time - sim.castle.hurtAt;
     if (age >= 0 && age < 160) this.castleImg.setTint(0xff9a8a);
+    else if (sim.isFortified()) this.castleImg.setTint(0xb5f0ff);
     else this.castleImg.clearTint();
     const pulse = 0.14 + 0.06 * Math.sin(sim.time / 300);
-    this.gateRing.setAlpha(this.phase === 'fight' ? pulse : 0.1);
+    this.gateRing
+      .setTint(sim.isFortified() ? 0x5ee7ff : sim.isWarDrumActive() ? 0xff9d3b : 0xffd86b)
+      .setAlpha(this.phase === 'fight' ? (sim.isFortified() || sim.isWarDrumActive() ? pulse + 0.16 : pulse) : 0.1);
+
+    if (this.enemyCastleImg && sim.enemyCastle) {
+      const eAge = sim.time - sim.enemyCastle.hurtAt;
+      this.tintEnemyCastle(eAge >= 0 && eAge < 150);
+      this.enemyGateRing?.setAlpha(this.phase === 'fight' ? 0.22 + 0.08 * Math.sin(sim.time / 240) : 0.12);
+    }
   }
 }

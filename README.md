@@ -437,6 +437,15 @@ Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành có cổng đ�
 
 Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 1): cấp 1 thua màn 1, cấp 10 qua màn 1, cấp 20 thua màn 3, cấp 40 qua màn 3. Cân bằng thử bằng mô phỏng (Thành chính cấp 3, gọi lính đều tay, trước khi có tướng thống lĩnh): màn 1 thắng với lính cấp 1 sau khoảng 15 lần gọi. Màn 3 cần lính khoảng cấp 5. Màn 5 cần lính khoảng cấp 10. Đây là số liệu giả định, chỉnh trong `src/config/defense.ts`.
 
+### Công thành chiến
+
+Vào từ tab **Công thành** trong bảng Viễn chinh. Hàng nút trên cùng chọn mặt trận:
+
+- **Hắc Ám**: 15 Pháo Đài Hắc Ám, quân thủ thành là quái rừng (Bóng tộc, Hỏa Tích Xà, Người Đá), boss Cổ Thụ Ma Thần và Viêm Ma Vương.
+- **Các nền văn minh khác** (trừ nền của người chơi): mỗi nền 5 pháo đài. Quân thủ thành là lính của phe đó, vẽ bằng tấm lính sẵn có, thanh máu đỏ. Khi thành địch còn 65% máu, tướng của phe ra trấn cổng (Ngộ Không, Kael, Lữ Bố, Chú Cuội, Diệp Phàm); còn 30% thì đội cấm vệ xông ra. Thành địch là Nhà chính bậc V của phe đó. Pháo đài k có độ khó bằng Pháo Đài Hắc Ám số 3, 6, 9, 12, 15. Thưởng lần đầu đi qua RewardService với mã `siege:<civ>:<k>`, tiến độ lưu ở `army.civSiege`.
+
+Số liệu ở `src/config/defense.ts` (phần Công Thành Chiến) và `src/config/siegeCivs.ts`, kiểm thử ở `tests/siege_and_endless.test.ts` và `tests/siege_civs.test.ts`. Tranh Trụ Hộ Thành và Xe Công Thành vẽ bằng Gemini (`assets-src/siege/`), cắt bằng `npm run siege`. Thử nhanh ở `?dev`: `__bus.emit('ui:enterDefense', { stage: 1, mode: 'siege', foeCiv: 'tamquoc' })`.
+
 ### Lính trong đấu trường
 
 Đấu trường vẫn giữ lính trong lúc chờ. Tướng chỉ gọi được lính cùng nền văn minh (Ngộ Không gọi Hầu binh, Kael gọi Long binh), bằng bảng **Triệu hồi** bên trái hoặc phím `3` đến `6`. Lính dùng chỉ số theo cấp riêng và tốn tài nguyên như ở màn bảo vệ thành. Tối đa 6 lính, hồi 2 giây. Lính đỡ đòn gánh 50% sát thương tướng nhận, phần gánh được giảm theo phòng thủ của lính. Quái thường đứng trong 230 px quanh Khiên Hầu hoặc Long Vệ, và ở gần lính đó hơn tướng, sẽ quay sang đánh thẳng vào lính. Boss vẫn nhắm tướng.

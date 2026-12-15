@@ -33,12 +33,19 @@ async function request<T>(path: string, init: { method?: string; body?: unknown;
   } catch {
     throw new ApiError('Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại', 0);
   }
+  const isJson = (res.headers.get('content-type') ?? '').includes('application/json');
   let data: Record<string, unknown> = {};
+  if (!isJson) {
+    // Máy chủ trả trang HTML thay vì JSON (ví dụ Vite SPA fallback 200 hoặc 404 khi chưa bật máy chủ tài khoản).
+    throw new ApiError(
+      'Máy chủ tài khoản chưa kết nối được. Bạn có thể bấm "Vào chế độ thử nghiệm (?dev)" bên dưới hoặc kiểm tra lại mạng.',
+      0,
+    );
+  }
   try {
     data = await res.json();
   } catch {
-    // Máy chủ trả trang lỗi thay vì JSON (ví dụ chạy `npm run dev` không có máy chủ tài khoản).
-    if (!res.ok) throw new ApiError('Máy chủ tài khoản chưa chạy. Mở trò chơi qua `npm run cf:dev` hoặc trang thật để đăng nhập', res.status);
+    throw new ApiError('Phản hồi từ máy chủ không hợp lệ. Hãy thử lại hoặc vào chế độ ?dev.', 0);
   }
   if (!res.ok) throw new ApiError(typeof data.error === 'string' ? data.error : `Lỗi máy chủ (${res.status})`, res.status, data);
   return data as T;

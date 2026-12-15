@@ -1,7 +1,7 @@
 import { TROOP_IDS, TROOP_MAX_LEVEL } from '../config/army';
 import { BUILDINGS, LEGACY_TYPE_ORDER } from '../config/buildings';
 import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
-import { CIVS, type CivId } from '../config/civilizations';
+import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
 import { heroUsable } from '../config/exclusive';
 import { HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
 import { STARTING_RESOURCES } from '../config/resources';
@@ -140,7 +140,7 @@ export function applyCiv(save: SaveData, civ: CivId): SaveData {
 
 /** Mọi loại lính khởi đầu ở cấp 1, chưa qua màn bảo vệ thành nào. Bản lưu cũ đi qua sanitizeArmy nên tự có mục này. */
 export function defaultArmy(): ArmySave {
-  return { levels: Object.fromEntries(TROOP_IDS.map((id) => [id, 1])), bestStage: 0 };
+  return { levels: Object.fromEntries(TROOP_IDS.map((id) => [id, 1])), bestStage: 0, bestEndlessWave: 0, bestSiegeStage: 0, civSiege: {} };
 }
 
 export function sanitizeArmy(raw: unknown): ArmySave {
@@ -154,6 +154,14 @@ export function sanitizeArmy(raw: unknown): ArmySave {
     }
   }
   out.bestStage = Math.max(0, int(o.bestStage, 0));
+  out.bestEndlessWave = Math.max(0, int(o.bestEndlessWave, 0));
+  out.bestSiegeStage = Math.max(0, int(o.bestSiegeStage, 0));
+  out.civSiege = {};
+  if (o.civSiege && typeof o.civSiege === 'object') {
+    for (const [civ, v] of Object.entries(o.civSiege as Record<string, unknown>)) {
+      if ((CIV_ORDER as string[]).includes(civ)) out.civSiege[civ] = Math.max(0, Math.min(5, int(v, 0)));
+    }
+  }
   return out;
 }
 

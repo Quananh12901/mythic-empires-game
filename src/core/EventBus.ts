@@ -1,3 +1,5 @@
+import type { DefenseMode } from '../config/defense';
+import type { CivId } from '../config/civilizations';
 import type { ArenaRosterId } from '../config/forest';
 import type { BuildingInstance, BuildingTypeId, Resources } from './types';
 
@@ -35,8 +37,8 @@ export interface GameEvents {
   'ui:openHeroes': void;
   /** Vào đấu trường PvE (Vượt ải, Tháp thử thách, Lãnh thổ, hoặc Luyện tập). */
   'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string; campaign?: number } | void;
-  /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ hoặc Bảo vệ thành. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign'; roster?: string; stage?: number };
+  /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành hoặc Công thành. */
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
@@ -47,9 +49,9 @@ export interface GameEvents {
   'ui:openWukongLab': void;
   /** Mở bảng Quân đoàn. */
   'ui:openArmy': void;
-  /** Vào màn bảo vệ thành ở màn chơi cho trước. */
+  /** Vào màn Bảo vệ thành, Tử thủ vô tận (`mode: 'endless'`) hoặc Công thành chiến (`mode: 'siege'`). */
   /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). */
-  'ui:enterDefense': { stage: number; tile?: string };
+  'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId };
   /** Rời đấu trường về làng. */
   'ui:leaveArena': void;
 

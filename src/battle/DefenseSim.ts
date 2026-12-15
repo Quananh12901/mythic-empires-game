@@ -29,6 +29,20 @@ import {
   waveEnemies,
   type EnemyType,
 } from '../config/defense';
+import {
+  MINER_KIND,
+  SIEGE,
+  SIEGE_FIELD,
+  siegeFoeAi,
+  siegeFoeCastle,
+  siegeFoeTroopLevel,
+  siegeFoeUnitCost,
+  siegeSide,
+  siegeTroopCost,
+  type SiegeFoe,
+  type SiegeFoeUnit,
+  type SiegeOrder,
+} from '../config/siege';
 
 /**
  * Mô phỏng màn bảo vệ thành (Quân đoàn), không phụ thuộc Phaser và không đọc hay ghi bản lưu.
@@ -48,6 +62,15 @@ export const DEF_MAX_FRAME_MS = 250;
 const DEAD_KEEP_MS = 900;
 /** Mã mục tiêu đặc biệt: thành. */
 export const CASTLE_TARGET = 0;
+/** Mã mục tiêu đặc biệt: nhà chính phe địch (chế độ công thành). */
+export const FOE_CASTLE_TARGET = -5;
+
+/** Việc của thợ mỏ: đi tới mỏ, đào, mang vàng về cổng. */
+export interface MinerJob {
+  state: 'toMine' | 'mining' | 'toBase';
+  until: number;
+  carry: number;
+}
 
 export type DefenseSide = 'ally' | 'enemy';
 
@@ -194,6 +217,8 @@ export interface DefenseUnit {
   swings: number;
   /** Đòn đang ra là đòn thống lĩnh. */
   strike: boolean;
+  /** Thợ mỏ (chế độ công thành). */
+  job?: MinerJob;
 }
 
 export interface DefenseResult {
@@ -208,6 +233,10 @@ export interface DefenseResult {
   castleMaxHp: number;
   summoned: number;
   defeated: number;
+  /** Chế độ công thành: máu nhà chính địch và tổng vàng phe ta đào được. */
+  foeCastleHp?: number;
+  foeCastleMaxHp?: number;
+  goldMined?: number;
 }
 
 export type DefenseHeroFxKind =
@@ -241,6 +270,11 @@ export type DefenseEvent =
   | { type: 'commander'; t: number; unit: number; state: 'enter' | 'down' | 'revive'; x: number; y: number }
   | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; kind: CommanderSkillKind; slot?: 1 | 2 | 3; x: number; y: number; toX: number; toY: number; facing: 1 | -1 }
   | { type: 'heroFx'; t: number; fx: DefenseHeroFxKind; x: number; y: number; toX?: number; toY?: number; amount?: number; on?: boolean; facing?: 1 | -1; delay?: number }
+  | { type: 'foeSummon'; t: number; unit: number; kind: number; x: number; y: number }
+  | { type: 'miner'; t: number; unit: number; side: DefenseSide; x: number; y: number }
+  | { type: 'gold'; t: number; side: DefenseSide; amount: number; x: number; y: number }
+  | { type: 'foeCastle'; t: number; attacker: number; damage: number; hp: number }
+  | { type: 'order'; t: number; side: DefenseSide; order: SiegeOrder }
   | { type: 'end'; t: number; result: DefenseResult };
 
 export interface DefenseConfig {
@@ -260,6 +294,11 @@ export interface DefenseConfig {
   autoSkill?: boolean;
   /** Các Phó tướng (ô 2–5 đội hình) xuất chiến trợ chiến và cộng hưởng đội hình. */
   allies?: readonly TeamMemberSpec[];
+  /**
+   * Chế độ công thành: không có đợt quái; phe địch có nhà chính bên phải, thợ mỏ và tự mua quân.
+   * Hai bên đào vàng trong trận để mua lính, trận chỉ kết thúc khi một nhà chính bị phá.
+   */
+  siege?: SiegeFoe;
 }
 
 function mulberry32(seed: number) {
@@ -274,6 +313,8 @@ function mulberry32(seed: number) {
 }
 
 const LANE_MID = (FIELD.laneTop + FIELD.laneBottom) / 2;
+/** Công thành: lính đỡ đòn trong bán kính này kéo đòn của phe kia về mình. */
+const TAUNT_PULL = 230;
 
 export class DefenseSim {
   readonly stage: number;
@@ -312,6 +353,35 @@ export class DefenseSim {
   private nextWaveAt = FIRST_WAVE_AT_MS;
   private waveCleared = 0;
   private arrow: ReturnType<typeof castleStats>;
+
+  // ---- chế độ công thành ----
+  /** Cấu hình phe địch khi là trận công thành, null với màn bảo vệ thành. */
+  readonly siege: SiegeFoe | null;
+  /** Bề ngang sân (công thành dài hơn bảo vệ thành). */
+  readonly fieldW: number;
+  /** Vàng trong trận của phe ta và phe địch. */
+  gold = 0;
+  foeGold = 0;
+  goldMined = 0;
+  order: SiegeOrder = 'defend';
+  foeOrder: SiegeOrder = 'defend';
+  /** Mốc đứng khi Giữ vị trí. */
+  holdX = 0;
+  foeHoldX = 0;
+  /** Nhà chính phe địch (null với màn bảo vệ thành). */
+  readonly foeCastle: { hp: number; maxHp: number; def: number; hurtAt: number; nextArrow: number } | null = null;
+  private foeArrow: ReturnType<typeof castleStats> | null = null;
+  private foeThinkAt = 0;
+  private foeSummonAt = 0;
+  private foeSaveFor: SiegeFoeUnit | null = null;
+  /** Hướng bấm di chuyển tướng thống lĩnh (-1..1 mỗi trục); 0,0 là đứng tại chỗ và tự đánh kẻ địch sát bên. */
+  private moveX = 0;
+  private moveY = 0;
+  /** Chỗ tướng đứng giữ khi thả tay: đánh kẻ địch quanh đây rồi quay về. */
+  private anchorX = FIELD.gateX + 120;
+  private anchorY = LANE_MID;
+  /** Tướng tự đi theo quân (không cần bấm). Bấm di chuyển thì vẫn điều khiển tay. */
+  commanderAuto = false;
 
   constructor(readonly cfg: DefenseConfig) {
     this.stage = Math.max(1, Math.floor(cfg.stage));
@@ -361,6 +431,23 @@ export class DefenseSim {
       };
       this.spawnSubCommanders(cfg.allies ?? [], syn);
     }
+    this.siege = cfg.siege ?? null;
+    this.fieldW = this.siege ? SIEGE_FIELD.width : FIELD.width;
+    if (this.siege) {
+      this.nextWaveAt = Infinity;
+      this.castle.nextArrow = 0;
+      this.foeArrow = siegeFoeCastle(this.siege.level);
+      this.foeCastle = { hp: this.foeArrow.hp, maxHp: this.foeArrow.hp, def: this.foeArrow.def, hurtAt: -1e9, nextArrow: 0 };
+      this.gold = SIEGE.startGold;
+      this.foeGold = SIEGE.startGold;
+      this.holdX = FIELD.gateX + SIEGE.defendRallyPx;
+      this.foeHoldX = this.fieldW - FIELD.gateX - SIEGE.defendRallyPx;
+      this.foeThinkAt = SIEGE.foeThinkMs;
+      for (let i = 0; i < SIEGE.startMiners; i++) {
+        this.addMiner('ally');
+        this.addMiner('enemy');
+      }
+    }
   }
 
   consumeAllyEvents(): AllyVisualEvent[] {
@@ -385,7 +472,17 @@ export class DefenseSim {
 
   /** Lính còn sống (không tính tướng thống lĩnh). Giới hạn số lính và hình lính dùng danh sách này. */
   troops(): DefenseUnit[] {
-    return this.units.filter((u) => u.side === 'ally' && u.alive && !u.hero);
+    return this.units.filter((u) => u.side === 'ally' && u.alive && !u.hero && u.kind >= 0);
+  }
+
+  /** Thợ mỏ còn sống của một phe. */
+  miners(side: DefenseSide): DefenseUnit[] {
+    return this.units.filter((u) => u.side === side && u.alive && u.kind === MINER_KIND);
+  }
+
+  /** Quân chiến của một phe (không tính tướng thống lĩnh và thợ mỏ). */
+  army(side: DefenseSide): DefenseUnit[] {
+    return this.units.filter((u) => u.side === side && u.alive && !u.hero && u.kind !== MINER_KIND);
   }
 
   enemies(): DefenseUnit[] {
@@ -540,6 +637,17 @@ export class DefenseSim {
   // ------------------------------------------------------------ gọi lính
 
   canSummon(kind: number): boolean {
+    if (this.siege) {
+      return (
+        !this.ended &&
+        Number.isInteger(kind) &&
+        kind >= 0 &&
+        kind < TROOP_DEFS.length &&
+        this.time >= this.summonAt &&
+        this.army('ally').length < SIEGE.maxArmy &&
+        this.gold >= siegeTroopCost(kind)
+      );
+    }
     return (
       !this.ended &&
       Number.isInteger(kind) &&
@@ -581,10 +689,372 @@ export class DefenseSim {
       taunt: !!def.taunt,
     });
     u.next = this.time + 300;
-    this.summonAt = this.time + DEFENSE_SUMMON_COOLDOWN_MS;
+    this.summonAt = this.time + (this.siege ? SIEGE.summonCooldownMs : DEFENSE_SUMMON_COOLDOWN_MS);
+    if (this.siege) this.gold -= siegeTroopCost(kind);
     this.summoned++;
     this.events.push({ type: 'summon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
     return true;
+  }
+
+  // ------------------------------------------------------------ công thành: thợ mỏ, lệnh, điều khiển tướng
+
+  canHireMiner(): boolean {
+    return !!this.siege && !this.ended && this.miners('ally').length < SIEGE.maxMiners && this.gold >= SIEGE.minerCost;
+  }
+
+  /** Mua một thợ mỏ cho phe ta. */
+  hireMiner(): boolean {
+    if (!this.canHireMiner()) return false;
+    this.gold -= SIEGE.minerCost;
+    this.addMiner('ally');
+    return true;
+  }
+
+  /** Lệnh chung cho quân phe ta. Giữ vị trí thì đứng ở hàng đầu hiện tại. */
+  setOrder(order: SiegeOrder): void {
+    if (!this.siege || this.ended) return;
+    if (order === 'hold') this.holdX = this.holdLine('ally');
+    this.order = order;
+    this.events.push({ type: 'order', t: this.time, side: 'ally', order });
+  }
+
+  /**
+   * Bấm di chuyển tướng thống lĩnh (chỉ chế độ công thành). x, y trong khoảng -1..1; (0, 0) là thả tay:
+   * tướng đứng tại chỗ và tự đánh kẻ địch ở sát bên hoặc nhà chính địch nếu trong tầm.
+   */
+  setCommanderMove(x: number, y: number): void {
+    const wasMoving = this.commanderMoving;
+    this.moveX = Math.max(-1, Math.min(1, x || 0));
+    this.moveY = Math.max(-1, Math.min(1, y || 0));
+    const c = this.commander;
+    if (wasMoving && !this.commanderMoving && c) {
+      this.anchorX = c.x;
+      this.anchorY = c.y;
+    }
+  }
+
+  setCommanderAuto(on: boolean): void {
+    this.commanderAuto = on;
+    const c = this.commander;
+    if (!on && c) {
+      this.anchorX = c.x;
+      this.anchorY = c.y;
+    }
+  }
+
+  get commanderMoving(): boolean {
+    return this.moveX !== 0 || this.moveY !== 0;
+  }
+
+  /** Mốc đứng khi Giữ vị trí: lính đi đầu (theo hướng tiến của phe), chưa có lính thì trước cổng. */
+  private holdLine(side: DefenseSide): number {
+    const me = siegeSide(side, this.fieldW);
+    const fighters = this.army(side).filter((u) => !(u.heal > 0 && u.atk === 0));
+    const front = fighters.length ? (me.dir === 1 ? Math.max(...fighters.map((u) => u.x)) : Math.min(...fighters.map((u) => u.x))) : me.gateX + me.dir * SIEGE.defendRallyPx;
+    return Math.max(FIELD.gateX + 60, Math.min(this.fieldW - FIELD.gateX - 60, front));
+  }
+
+  private addMiner(side: DefenseSide): DefenseUnit {
+    const me = siegeSide(side, this.fieldW);
+    const u = this.add({
+      side,
+      kind: MINER_KIND,
+      hero: null,
+      enemyType: null,
+      look: 'miner',
+      name: 'Thợ mỏ',
+      x: me.gateX + me.dir * 10,
+      y: FIELD.laneTop + 8 + (this.seq % 3) * 10,
+      hp: SIEGE.minerHp,
+      atk: 0,
+      def: SIEGE.minerDef,
+      heal: 0,
+      level: 1,
+      speed: SIEGE.minerSpeed,
+      range: 0,
+      cooldownMs: 1000,
+      windupMs: 0,
+      actionMs: 0,
+      aoeRadius: 0,
+      weakenMs: 0,
+      taunt: false,
+    });
+    u.job = { state: 'toMine', until: 0, carry: 0 };
+    this.events.push({ type: 'miner', t: this.time, unit: u.id, side, x: u.x, y: u.y });
+    return u;
+  }
+
+  /** Quân phe địch ra từ cổng nhà chính địch. */
+  private foeSummon(pick: SiegeFoeUnit): void {
+    const siege = this.siege!;
+    const me = siegeSide('enemy', this.fieldW);
+    const y = LANE_MID + (this.rand() - 0.5) * (FIELD.laneBottom - FIELD.laneTop) * 0.8;
+    if ('shadow' in pick) {
+      const d = ENEMY_TYPES[pick.shadow];
+      const m = stageMult(1 + Math.floor((siege.level - 1) / 5));
+      const u = this.add({
+        side: 'enemy',
+        kind: -1,
+        hero: null,
+        enemyType: pick.shadow,
+        look: d.look,
+        name: d.name,
+        x: me.gateX - 10,
+        y,
+        hp: Math.round(d.hp * m),
+        atk: Math.round(d.atk * m),
+        def: d.def,
+        heal: 0,
+        level: siege.level,
+        speed: d.speed,
+        range: d.range,
+        cooldownMs: d.cooldownMs,
+        windupMs: d.windupMs,
+        actionMs: d.actionMs,
+        aoeRadius: 0,
+        weakenMs: 0,
+        taunt: false,
+      });
+      u.next = this.time + 300;
+      this.events.push({ type: 'spawn', t: this.time, unit: u.id, enemyType: pick.shadow, x: u.x, y: u.y });
+      return;
+    }
+    const kind = pick.troop;
+    const def = troopDef(kind);
+    const st = troopStats(kind, siegeFoeTroopLevel(siege.level));
+    const pureHeal = def.base.heal > 0 && def.base.atk === 0;
+    const range = pureHeal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;
+    const u = this.add({
+      side: 'enemy',
+      kind,
+      hero: null,
+      enemyType: null,
+      look: `troop:${kind}`,
+      name: def.name,
+      x: me.gateX - 10,
+      y,
+      hp: st.hp,
+      atk: st.atk,
+      def: st.def,
+      heal: st.heal,
+      level: st.level,
+      speed: TROOP_FIELD.speed,
+      range,
+      cooldownMs: def.cooldownMs,
+      windupMs: def.windupMs,
+      actionMs: def.actionMs,
+      aoeRadius: def.aoeRadius ?? 0,
+      weakenMs: def.weakenMs ?? 0,
+      taunt: !!def.taunt,
+    });
+    u.next = this.time + 300;
+    this.events.push({ type: 'foeSummon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
+  }
+
+  /** Thu nhập đều, AI phe địch mua thợ mỏ, mua quân và ra lệnh. */
+  private siegeEconomy(dt: number): void {
+    const siege = this.siege!;
+    const ai = siegeFoeAi(siege.level);
+    this.gold += (SIEGE.passiveGoldPerSec * dt) / 1000;
+    this.foeGold += (SIEGE.passiveGoldPerSec * ai.goldMult * dt) / 1000;
+    if (this.time < this.foeThinkAt) return;
+    this.foeThinkAt = this.time + SIEGE.foeThinkMs;
+    const me = siegeSide('enemy', this.fieldW);
+    const army = this.army('enemy');
+    const fighters = army.filter((u) => !(u.heal > 0 && u.atk === 0));
+    // Kẻ địch (phe ta) đã vào sát nhà chính: dồn hết về phòng thủ.
+    const threat = this.allies().some((a) => (a.x - me.gateX) * me.dir <= SIEGE.defendZonePx);
+    const miners = this.miners('enemy').length;
+    const roster = siege.roster.length ? siege.roster : [{ shadow: 'grunt' as const }];
+
+    // Mua: thợ mỏ trước khi đủ (trừ lúc bị dồn), rồi quân. Có lúc để dành mua loại đắt.
+    if (!threat && miners < ai.maxMiners && army.length >= miners - 1 && this.foeGold >= SIEGE.minerCost) {
+      this.foeGold -= SIEGE.minerCost;
+      this.addMiner('enemy');
+    } else if (this.time >= this.foeSummonAt && army.length < SIEGE.maxArmy) {
+      if (!this.foeSaveFor) this.foeSaveFor = roster[Math.floor(this.rand() * roster.length)];
+      const cost = siegeFoeUnitCost(this.foeSaveFor);
+      if (this.foeGold >= cost) {
+        this.foeGold -= cost;
+        this.foeSummon(this.foeSaveFor);
+        this.foeSaveFor = null;
+        this.foeSummonAt = this.time + SIEGE.summonCooldownMs;
+      }
+    }
+
+    let next: SiegeOrder = this.foeOrder;
+    if (threat || fighters.length <= 1) next = 'defend';
+    else if (fighters.length >= ai.attackAt) next = 'attack';
+    if (next !== this.foeOrder) {
+      this.foeOrder = next;
+      this.events.push({ type: 'order', t: this.time, side: 'enemy', order: next });
+    }
+  }
+
+  /** Thợ mỏ: đi tới mỏ của phe mình, đào, mang vàng về cổng. Không đánh ai. */
+  private minerAct(u: DefenseUnit, dt: number): void {
+    const job = u.job!;
+    const me = siegeSide(u.side, this.fieldW);
+    const lane = FIELD.laneTop + 8 + (u.id % 3) * 10;
+    const mineX = me.mineX + ((u.id % 4) - 1.5) * 22;
+    if (job.state === 'mining') {
+      if (this.time >= job.until) {
+        job.state = 'toBase';
+        job.carry = SIEGE.minerLoad;
+      }
+      return;
+    }
+    const goalX = job.state === 'toMine' ? mineX : me.gateX + me.dir * 6;
+    const dx = goalX - u.x;
+    const dy = lane - u.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 4) {
+      const r = Math.min(1, (u.speed * dt) / dist);
+      u.x += dx * r;
+      u.y += dy * r;
+      u.moving = true;
+      if (Math.abs(dx) > 1) u.facing = dx >= 0 ? 1 : -1;
+      return;
+    }
+    if (job.state === 'toMine') {
+      job.state = 'mining';
+      job.until = this.time + SIEGE.mineMs;
+      u.actionStart = this.time;
+      u.actionEnd = job.until;
+      u.facing = me.dir;
+      return;
+    }
+    // về tới cổng: nộp vàng
+    const amount = u.side === 'ally' ? job.carry : Math.round(job.carry * siegeFoeAi(this.siege!.level).goldMult);
+    if (u.side === 'ally') {
+      this.gold += amount;
+      this.goldMined += amount;
+    } else this.foeGold += amount;
+    this.events.push({ type: 'gold', t: this.time, side: u.side, amount, x: u.x, y: u.y });
+    job.carry = 0;
+    job.state = 'toMine';
+  }
+
+  /** Lính và quái trong trận công thành (cả hai phe), theo lệnh chung của phe mình. */
+  private siegeAct(u: DefenseUnit, dt: number): void {
+    const foeSide: DefenseSide = u.side === 'ally' ? 'enemy' : 'ally';
+    const me = siegeSide(u.side, this.fieldW);
+    const them = siegeSide(foeSide, this.fieldW);
+    const order = u.side === 'ally' ? this.order : this.foeOrder;
+    const holdX = u.side === 'ally' ? this.holdX : this.foeHoldX;
+    const opp = this.units.filter((o) => o.side === foeSide && o.alive);
+    const pureHealer = u.heal > 0 && u.atk === 0;
+    const near = (o: DefenseUnit) => Math.hypot(o.x - u.x, (o.y - u.y) * 1.4);
+
+    let target: DefenseUnit | null = null;
+    let castle = false;
+    if (pureHealer) {
+      target =
+        this.units
+          .filter((o) => o.side === u.side && o.alive && o !== u && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0) && near(o) <= u.range * 1.6)
+          .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
+    } else {
+      let pool: DefenseUnit[];
+      if (order === 'defend') pool = opp.filter((o) => (o.x - me.gateX) * me.dir <= SIEGE.defendZonePx);
+      else pool = opp.filter((o) => near(o) <= (order === 'hold' ? SIEGE.holdAggroPx : SIEGE.attackAggroPx) + u.range);
+      const taunts = pool.filter((o) => o.taunt && near(o) <= TAUNT_PULL);
+      target = this.nearest(u, taunts.length ? taunts : pool) ?? null;
+      if (!target && order === 'attack') castle = (them.gateX - u.x) * me.dir <= u.range;
+    }
+
+    let goalX: number;
+    let goalY: number;
+    let inRange = false;
+    if (target) {
+      const d = near(target);
+      inRange = d <= u.range;
+      const s = Math.sign(u.x - target.x) || -me.dir;
+      goalX = target.x + s * Math.min(u.range * 0.8, u.range - 8);
+      goalY = target.y;
+      if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
+    } else if (castle) {
+      inRange = true;
+      goalX = u.x;
+      goalY = u.y;
+      u.facing = me.dir;
+    } else {
+      const slot = (u.id % 4) * 34;
+      const fighters = this.army(u.side).filter((o) => !(o.heal > 0 && o.atk === 0));
+      const front = fighters.sort((a, b) => (b.x - a.x) * me.dir)[0];
+      if (pureHealer && front) {
+        goalX = front.x - me.dir * 140;
+        goalY = front.y;
+      } else if (order === 'attack') {
+        goalX = them.gateX - me.dir * u.range * 0.5;
+        goalY = u.y;
+      } else {
+        const base = order === 'hold' ? holdX : me.gateX + me.dir * SIEGE.defendRallyPx;
+        goalX = base - me.dir * slot;
+        goalY = LANE_MID + ((u.id % 5) - 2) * 30;
+      }
+    }
+
+    if (inRange) {
+      if (this.time >= u.next) {
+        u.target = target ? target.id : u.side === 'ally' ? FOE_CASTLE_TARGET : CASTLE_TARGET;
+        u.actionStart = this.time;
+        let cd = u.cooldownMs;
+        if (this.isMoonDomainActive()) {
+          cd = u.side === 'ally' ? Math.round(u.cooldownMs / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus)) : Math.round(u.cooldownMs / CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult);
+        }
+        u.impact = this.time + u.windupMs;
+        u.actionEnd = this.time + Math.min(u.actionMs, cd);
+        u.next = this.time + cd;
+      }
+      return;
+    }
+
+    let sp = u.speed;
+    if (u.side === 'enemy') {
+      if (this.time < u.slowedUntil) sp *= CHUCUOI_TUNING.tramcanhda.slowFactor;
+      if (this.isMoonDomainActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
+    }
+    this.stepToward(u, goalX, goalY, sp, dt);
+  }
+
+  /** Đi về phía (goalX, goalY), giữ trong sân giữa hai cổng. */
+  private stepToward(u: DefenseUnit, goalX: number, goalY: number, sp: number, dt: number): void {
+    const dx = goalX - u.x;
+    const dy = goalY - u.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 6) {
+      const r = Math.min(1, (sp * dt) / dist);
+      u.x = Math.max(FIELD.gateX - 20, Math.min(this.maxX(), u.x + dx * r));
+      u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + dy * r));
+      u.moving = true;
+      if (Math.abs(dx) > 1.5) u.facing = dx >= 0 ? 1 : -1;
+    }
+  }
+
+  /** Mép phải đi được: cuối sân (bảo vệ thành) hoặc trước cổng nhà chính địch (công thành). */
+  private maxX(): number {
+    return this.siege ? this.fieldW - FIELD.gateX + 20 : FIELD.width - 10;
+  }
+
+  /** Tướng thống lĩnh trong trận công thành: đi theo phím bấm, thả tay thì đánh kẻ địch sát bên hoặc nhà chính địch. */
+  private siegeCommanderGoal(u: DefenseUnit, effRange: number): { target: DefenseUnit | null; castle: boolean; goalX: number; goalY: number } {
+    if (this.commanderMoving) {
+      return { target: null, castle: false, goalX: u.x + this.moveX * 200, goalY: u.y + this.moveY * 200 };
+    }
+    if (this.commanderAuto) {
+      // Đi theo quân: ngay sau lính đi đầu, theo lệnh Tấn công thì tiến tới nhà chính địch.
+      const front = Math.max(-Infinity, ...this.troops().filter((t) => !(t.heal > 0 && t.atk === 0)).map((t) => t.x));
+      const gate = this.fieldW - FIELD.gateX;
+      this.anchorX = this.order === 'attack' ? gate - effRange * 0.6 : Number.isFinite(front) ? Math.max(FIELD.gateX + 120, front - 60) : FIELD.gateX + 240;
+      this.anchorY = LANE_MID;
+    }
+    const reach = effRange + (this.commanderAuto ? SIEGE.attackAggroPx : SIEGE.commanderEngagePx);
+    const target =
+      this.nearest(u, this.enemies().filter((e) => Math.hypot(e.x - this.anchorX, (e.y - this.anchorY) * 1.4) <= reach)) ?? null;
+    if (target) return { target, castle: false, goalX: u.x, goalY: u.y };
+    const gate = this.fieldW - FIELD.gateX;
+    if (gate - u.x <= effRange + 10) return { target: null, castle: true, goalX: u.x, goalY: u.y };
+    return { target: null, castle: false, goalX: this.anchorX, goalY: this.anchorY };
   }
 
   /** Tướng thống lĩnh đứng trước cổng ngay từ đầu trận. */
@@ -619,12 +1089,18 @@ export class DefenseSim {
 
   /** Mốc xa nhất tướng thống lĩnh được đuổi quái tới: gần cổng, hoặc ngay trước lính đi đầu. */
   commanderLeashX(): number {
+    if (this.siege) {
+      const c = this.commander;
+      const front = Math.max(c?.alive ? c.x : FIELD.gateX, ...this.troops().map((t) => t.x));
+      return Math.min(this.fieldW - 20, front + COMMANDER.aheadOfTroops);
+    }
     const front = Math.max(-Infinity, ...this.troops().map((t) => t.x));
     return Math.max(FIELD.gateX + COMMANDER.leash, front + COMMANDER.aheadOfTroops);
   }
 
   /** Chỗ tướng đứng khi rảnh: ngay sau lính đi đầu để hào quang phủ lính, chưa có lính thì trước cổng. */
   commanderIdleX(): number {
+    if (this.siege && this.commander?.alive) return this.commander.x;
     const front = Math.max(-Infinity, ...this.troops().filter((t) => !t.heal).map((t) => t.x));
     return Math.max(FIELD.gateX + 240, front - 60);
   }
@@ -766,7 +1242,8 @@ export class DefenseSim {
 
   private tick(dt: number): void {
     this.time += dt;
-    this.waves();
+    if (this.siege) this.siegeEconomy(dt);
+    else this.waves();
     this.towers();
     this.reviveCommander();
     this.commanderTick(dt);
@@ -782,7 +1259,8 @@ export class DefenseSim {
     }
     if (this.ended) return;
     if (this.castle.hp <= 0) this.finish('defeat');
-    else if (this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
+    else if (this.foeCastle && this.foeCastle.hp <= 0) this.finish('victory');
+    else if (!this.siege && this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
       this.waveCleared = this.totalWaves;
       this.finish('victory');
     }
@@ -811,6 +1289,8 @@ export class DefenseSim {
     c.hp = c.maxHp;
     c.x = FIELD.gateX + 10;
     c.y = LANE_MID;
+    this.anchorX = FIELD.gateX + 120;
+    this.anchorY = LANE_MID;
     c.impact = 0;
     c.actionEnd = 0;
     c.target = -1;
@@ -980,7 +1460,7 @@ export class DefenseSim {
     if (st.cast) {
       const cast = st.cast;
       if (this.time >= cast.end) {
-        c.x = Math.max(FIELD.gateX + 10, Math.min(FIELD.width - 20, cast.toX));
+        c.x = Math.max(FIELD.gateX + 10, Math.min(this.maxX() - 10, cast.toX));
         c.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cast.toY));
         st.cast = null;
         c.next = Math.max(c.next, this.time + 120);
@@ -1398,7 +1878,7 @@ export class DefenseSim {
         for (const e of this.enemies()) {
           if (e.x >= minX && e.x <= maxX && Math.abs(e.y - c.y) <= cfg.corridorHalfY + 24) {
             this.dealHeroDamage(e, cfg.mult);
-            e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.knockbackPx);
+            e.x = Math.min(this.maxX(), e.x + c.facing * cfg.knockbackPx);
             hitAny = true;
           }
         }
@@ -1536,7 +2016,7 @@ export class DefenseSim {
         for (const e of this.enemies()) {
           if (Math.hypot(e.x - c.x, (e.y - c.y) * 1.3) <= cfg.burstRadius) {
             this.dealHeroDamage(e, cfg.burstMult);
-            e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.knockbackPx);
+            e.x = Math.min(this.maxX(), e.x + c.facing * cfg.knockbackPx);
           }
         }
       });
@@ -1630,7 +2110,7 @@ export class DefenseSim {
               this.dealHeroDamage(e, isLast ? cfg.finalMult : cfg.smallMult);
               if (isLast) {
                 e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.stunMs);
-                e.x = Math.min(FIELD.width - 10, e.x + c.facing * cfg.launchPx);
+                e.x = Math.min(this.maxX(), e.x + c.facing * cfg.launchPx);
               }
               hitAny = true;
             }
@@ -1804,7 +2284,7 @@ export class DefenseSim {
         const dist = Math.hypot(dx, dy);
         if (dist > 6) {
           const r = Math.min(1, (cl.speed * dt) / dist);
-          cl.x = Math.max(FIELD.gateX, Math.min(FIELD.width - 15, cl.x + dx * r));
+          cl.x = Math.max(FIELD.gateX, Math.min(this.maxX() - 5, cl.x + dx * r));
           cl.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cl.y + dy * r));
           cl.moving = true;
         }
@@ -2024,6 +2504,7 @@ export class DefenseSim {
   }
 
   private towers(): void {
+    this.foeTower();
     if (this.time < this.castle.nextArrow) return;
     const fromX = FIELD.castleX + 20;
     const fromY = FIELD.laneTop - 150;
@@ -2034,6 +2515,28 @@ export class DefenseSim {
     this.castle.nextArrow = this.time + this.arrow.arrowEveryMs;
     const damage = this.damage(foe, this.arrow.arrowDmg);
     this.events.push({ type: 'arrow', t: this.time, target: foe.id, damage, fromX, fromY, x: foe.x, y: foe.y });
+  }
+
+  /** Tháp tên trên nhà chính địch bắn phe ta (kể cả tướng và thợ mỏ) đứng gần. */
+  private foeTower(): void {
+    const fc = this.foeCastle;
+    const arrow = this.foeArrow;
+    if (!fc || !arrow || this.time < fc.nextArrow) return;
+    const castleX = this.fieldW - FIELD.castleX;
+    const tgt = this.allies()
+      .filter((a) => castleX - a.x <= arrow.arrowRange)
+      .sort((a, b) => b.x - a.x)[0];
+    if (!tgt) return;
+    fc.nextArrow = this.time + arrow.arrowEveryMs;
+    const damage = this.damage(tgt, arrow.arrowDmg);
+    this.events.push({ type: 'arrow', t: this.time, target: tgt.id, damage, fromX: castleX - 20, fromY: FIELD.laneTop - 150, x: tgt.x, y: tgt.y });
+  }
+
+  /** Đơn vị bị thương nặng nhất của một phe (trừ người chỉ biết hồi máu). */
+  private weakestOf(side: DefenseSide): DefenseUnit | undefined {
+    return this.units
+      .filter((a) => a.side === side && a.alive && a.hp < a.maxHp && !(a.heal > 0 && a.atk === 0))
+      .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
   }
 
   private weakestAlly(): DefenseUnit | undefined {
@@ -2088,9 +2591,19 @@ export class DefenseSim {
       }
       return;
     }
+    if (this.siege && u.kind === MINER_KIND) {
+      this.minerAct(u, dt);
+      return;
+    }
     if (this.time < u.actionEnd) return;
+    if (this.siege && !u.hero) {
+      this.siegeAct(u, dt);
+      return;
+    }
 
-    const target = this.pickTarget(u);
+    const effRangeS = u.hero && this.cmdState ? u.range * (this.cmdState.dragon ? 1.35 : this.cmdState.saint ? 1.2 : 1) : u.range;
+    const sc = this.siege && u.hero ? this.siegeCommanderGoal(u, effRangeS) : null;
+    const target = sc ? sc.target : this.pickTarget(u);
 
     // Kỹ năng tự động vốn có của Kael (Bách Liệt Quyền / Cuồng Long) & Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến)
     if (u.hero && target && this.cmdState) {
@@ -2114,10 +2627,15 @@ export class DefenseSim {
     let goalY: number;
     let inRange: boolean;
     const effRange = u.hero && this.cmdState ? u.range * (this.cmdState.dragon ? 1.35 : this.cmdState.saint ? 1.2 : 1) : u.range;
-    if (target) {
+    if (sc && !target) {
+      goalX = sc.goalX;
+      goalY = sc.goalY;
+      inRange = sc.castle;
+      if (sc.castle) u.facing = 1;
+    } else if (target) {
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
       inRange = d <= effRange;
-      const side = u.side === 'ally' ? -1 : 1;
+      const side = sc ? Math.sign(u.x - target.x) || -1 : u.side === 'ally' ? -1 : 1;
       goalX = target.x + side * Math.min(effRange * 0.8, effRange - 8);
       goalY = target.y;
       if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
@@ -2136,7 +2654,7 @@ export class DefenseSim {
 
     if (inRange) {
       if (this.time >= u.next) {
-        u.target = target ? target.id : CASTLE_TARGET;
+        u.target = target ? target.id : sc ? FOE_CASTLE_TARGET : CASTLE_TARGET;
         u.actionStart = this.time;
         let cd = u.cooldownMs;
         if (u.hero) {
@@ -2147,6 +2665,7 @@ export class DefenseSim {
             // Bá Long Trảo Quyền: cú thứ 4 là đấm móc hất tung quái
             const cast = this.beginCast('upper', SKILL_TUNING.balongtrao.duration, u.x, u.y);
             this.schedule(SKILL_TUNING.balongtrao.hitAt, cast.token, () => {
+              if (!target) this.hitFoeCastle(u, u.atk * SKILL_TUNING.balongtrao.mult);
               if (target && target.alive) {
                 this.dealHeroDamage(target, SKILL_TUNING.balongtrao.mult);
                 target.stunnedUntil = Math.max(target.stunnedUntil, this.time + SKILL_TUNING.balongtrao.airMs);
@@ -2175,19 +2694,32 @@ export class DefenseSim {
       if (this.isMoonDomainActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
     }
 
-    const dx = goalX - u.x;
-    const dy = goalY - u.y;
-    const dist = Math.hypot(dx, dy);
-    if (dist > 6) {
-      const r = Math.min(1, (sp * dt) / dist);
-      u.x = Math.max(FIELD.gateX - 20, Math.min(FIELD.width - 10, u.x + dx * r));
-      u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + dy * r));
-      u.moving = true;
-      if (Math.abs(dx) > 1.5) u.facing = dx >= 0 ? 1 : -1;
-    }
+    this.stepToward(u, goalX, goalY, sp, dt);
+  }
+
+  /** Đòn trúng nhà chính phe địch (chế độ công thành). */
+  private hitFoeCastle(u: DefenseUnit, raw: number): void {
+    const fc = this.foeCastle;
+    if (!fc || fc.hp <= 0) return;
+    const dmg = Math.min(fc.hp, Math.max(1, Math.round((raw * 100) / (100 + fc.def))));
+    fc.hp -= dmg;
+    fc.hurtAt = this.time;
+    this.events.push({ type: 'foeCastle', t: this.time, attacker: u.id, damage: dmg, hp: fc.hp });
   }
 
   private resolve(u: DefenseUnit): void {
+    if (u.target === FOE_CASTLE_TARGET) {
+      let raw = u.atk;
+      if (u.hero) {
+        raw = this.commanderAtk() * (u.strike ? 1.45 : 1);
+        this.gainEnergy(SKILL_TUNING.energy.perHit);
+      } else {
+        if (u.weakenUntil > this.time) raw *= WEAKEN_ATK_MULT;
+        if (this.inAura(u)) raw *= 1 + COMMANDER.auraAtk;
+      }
+      if (raw > 0) this.hitFoeCastle(u, raw);
+      return;
+    }
     if (u.side === 'enemy' && u.target === CASTLE_TARGET) {
       let raw = u.atk;
       if (u.weakenUntil > this.time) raw *= WEAKEN_ATK_MULT;
@@ -2217,7 +2749,7 @@ export class DefenseSim {
       } else if (st.heroId === 'diepham') {
         const step = (u.swings - 1) % 3;
         mult = DIEPHAM_TUNING.basic.mults[step];
-        if (step === 2) tgt.x = Math.min(FIELD.width - 10, tgt.x + u.facing * DIEPHAM_TUNING.basic.knockbackPx);
+        if (step === 2) tgt.x = Math.min(this.maxX(), tgt.x + u.facing * DIEPHAM_TUNING.basic.knockbackPx);
       } else if (st.heroId === 'vanlong') {
         mult = VANLONG_TUNING.basic.mult;
         this.events.push({ type: 'heroFx', t: this.time, fx: 'waterJet', x: u.x, y: u.y, toX: tgt.x, toY: tgt.y, facing: u.facing });
@@ -2252,7 +2784,7 @@ export class DefenseSim {
       return;
     }
     if (u.heal > 0 && u.atk > 0) {
-      const ally = this.weakestAlly();
+      const ally = u.side === 'ally' ? this.weakestAlly() : this.weakestOf(u.side);
       if (ally) {
         const amount = Math.min(ally.maxHp - ally.hp, u.heal);
         ally.hp += amount;
@@ -2262,7 +2794,7 @@ export class DefenseSim {
       }
     }
     let raw = u.atk;
-    if (u.side === 'enemy' && u.weakenUntil > this.time) raw *= WEAKEN_ATK_MULT;
+    if ((u.side === 'enemy' || this.siege) && u.weakenUntil > this.time) raw *= WEAKEN_ATK_MULT;
     if (this.inAura(u)) raw *= 1 + COMMANDER.auraAtk;
     const radius = u.aoeRadius;
     const victims = radius
@@ -2273,7 +2805,7 @@ export class DefenseSim {
     for (const v of victims) {
       total += this.damage(v, raw, undefined, u);
       hits.push({ x: v.x, y: v.y });
-      if (u.weakenMs && v.side === 'enemy') v.weakenUntil = this.time + u.weakenMs;
+      if (u.weakenMs && v.side !== u.side) v.weakenUntil = this.time + u.weakenMs;
     }
     if (total > 0) {
       this.events.push({ type: 'hit', t: this.time, attacker: u.id, target: tgt.id, damage: total, fromX: u.x, fromY: u.y, x: tgt.x, y: tgt.y, kind: u.kind, hits });
@@ -2369,6 +2901,7 @@ export class DefenseSim {
       castleMaxHp: this.castle.maxHp,
       summoned: this.summoned,
       defeated: this.defeated,
+      ...(this.foeCastle ? { foeCastleHp: Math.max(0, this.foeCastle.hp), foeCastleMaxHp: this.foeCastle.maxHp, goldMined: this.goldMined } : {}),
     };
     this.events.push({ type: 'end', t: this.time, result: this.result });
   }

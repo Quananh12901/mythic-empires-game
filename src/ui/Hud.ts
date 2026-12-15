@@ -163,6 +163,8 @@ export class Hud {
 
     document.addEventListener('keydown', (e) => {
       if (anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      // Đang trong trận: phím tắt của làng (C, V, …) không chạy, để không đụng phím điều khiển trận.
+      if (document.body.classList.contains('in-arena')) return;
       if (e.key === 'b' || e.key === 'B') openShop();
       if (e.key === 'h' || e.key === 'H') openLearning();
       if (e.key === 'v' || e.key === 'V') openCampaign();

@@ -2408,3 +2408,10 @@ button.team-slot { cursor: pointer; }
   .s-pad-btn.up, .s-pad-btn.down { width: 36px; height: 36px; }
   .s-pad-mid { gap: 36px; }
 }
+
+/* Đấu trường (Vượt ải, Tháp): nút dẫn tướng ở góc trái, trên thanh gọi lính */
+.arena-ui .s-pad.arena-pad { bottom: calc(170px + var(--safe-bottom)); }
+.s-pad .s-follow { margin-top: 4px; width: auto; padding: 0 12px; }
+@media (max-width: 760px) {
+  .arena-ui .s-pad.arena-pad { bottom: calc(160px + var(--safe-bottom)); }
+}

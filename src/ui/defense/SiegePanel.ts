@@ -3,6 +3,7 @@ import type { DefenseSim } from '../../battle/DefenseSim';
 import { SIEGE, SIEGE_ORDER_LABEL, type SiegeOrder } from '../../config/siege';
 import { formatNumber } from '../../utils/format';
 import { h } from '../dom';
+import { MovePad } from '../MovePad';
 
 export interface SiegePanelCallbacks {
   onOrder: (order: SiegeOrder) => void;
@@ -30,17 +31,9 @@ export class SiegePanel {
   private minerTxt: HTMLElement;
   private orderBtns = new Map<SiegeOrder, HTMLButtonElement>();
   private followBtn: HTMLButtonElement | null = null;
-  private pad: HTMLElement | null = null;
+  private pad: MovePad | null = null;
   private last = '';
-  private held = { x: 0, y: 0 };
-  private keys = new Set<string>();
-  private onKeyDown = (e: KeyboardEvent) => this.key(e, true);
-  private onKeyUp = (e: KeyboardEvent) => this.key(e, false);
-  private onBlur = () => {
-    this.keys.clear();
-    this.held = { x: 0, y: 0 };
-    this.cb.onMove(0, 0);
-  };
+  private onKeyDown = (e: KeyboardEvent) => this.key(e);
 
   constructor(
     parent: HTMLElement,
@@ -95,77 +88,23 @@ export class SiegePanel {
         this.cb.onAutoFollow(next);
       });
       this.el.append(this.followBtn);
-      this.pad = this.buildPad();
-      parent.append(this.pad);
+      // Phím W đã dùng cho chiêu tướng nên chỉ đi lên/xuống bằng mũi tên.
+      this.pad = new MovePad(parent, { onMove: (x, y) => this.cb.onMove(x, y) }, false);
     }
     this.el.hidden = true;
     parent.append(this.el);
     document.addEventListener('keydown', this.onKeyDown);
-    document.addEventListener('keyup', this.onKeyUp);
-    window.addEventListener('blur', this.onBlur);
   }
 
-  /** Bàn phím ảo cho điện thoại: giữ nút để tướng đi, thả ra thì đứng lại. */
-  private buildPad(): HTMLElement {
-    const mk = (cls: string, label: string, dx: number, dy: number, tip: string) => {
-      const b = h(`button.s-pad-btn.${cls}`, { type: 'button', title: tip, 'aria-label': tip }, label) as HTMLButtonElement;
-      const down = (e: PointerEvent) => {
-        e.preventDefault();
-        b.setPointerCapture?.(e.pointerId);
-        b.classList.add('on');
-        if (dx) this.held.x = dx;
-        if (dy) this.held.y = dy;
-        this.push();
-      };
-      const up = () => {
-        b.classList.remove('on');
-        if (dx) this.held.x = 0;
-        if (dy) this.held.y = 0;
-        this.push();
-      };
-      b.addEventListener('pointerdown', down);
-      b.addEventListener('pointerup', up);
-      b.addEventListener('pointercancel', up);
-      b.addEventListener('lostpointercapture', up);
-      b.addEventListener('contextmenu', (e) => e.preventDefault());
-      return b;
-    };
-    const pad = h(
-      'div.s-pad',
-      {},
-      mk('up', '▲', 0, -1, 'Tướng đi lên (phím mũi tên lên)'),
-      h('div.s-pad-mid', {}, mk('left', '◀', -1, 0, 'Tướng đi trái (phím A hoặc mũi tên trái)'), mk('right', '▶', 1, 0, 'Tướng đi phải (phím D hoặc mũi tên phải)')),
-      mk('down', '▼', 0, 1, 'Tướng đi xuống (phím mũi tên xuống)'),
-    );
-    pad.hidden = true;
-    return pad;
-  }
-
-  private key(e: KeyboardEvent, down: boolean): void {
-    if (this.el.hidden) return;
+  private key(e: KeyboardEvent): void {
+    if (this.el.hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
-    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-    if (down && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (k === 'z') this.cb.onOrder('defend');
-      else if (k === 'x') this.cb.onOrder('hold');
-      else if (k === 'c') this.cb.onOrder('attack');
-      else if (k === 'm') this.cb.onHireMiner();
-    }
-    if (!this.pad) return;
-    const moveKeys = ['a', 'd', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-    if (!moveKeys.includes(k)) return;
-    e.preventDefault();
-    if (down) this.keys.add(k);
-    else this.keys.delete(k);
-    const has = (...ks: string[]) => ks.some((q) => this.keys.has(q));
-    const x = (has('d', 'ArrowRight') ? 1 : 0) - (has('a', 'ArrowLeft') ? 1 : 0);
-    const y = (has('ArrowDown') ? 1 : 0) - (has('ArrowUp') ? 1 : 0);
-    this.cb.onMove(x || this.held.x, y || this.held.y);
-  }
-
-  private push(): void {
-    this.cb.onMove(this.held.x, this.held.y);
+    const k = e.key.toLowerCase();
+    if (k === 'z') this.cb.onOrder('defend');
+    else if (k === 'x') this.cb.onOrder('hold');
+    else if (k === 'c') this.cb.onOrder('attack');
+    else if (k === 'm') this.cb.onHireMiner();
   }
 
   /** Gọi mỗi khung; chỉ chạm DOM khi số liệu đổi. */
@@ -176,20 +115,18 @@ export class SiegePanel {
     if (key === this.last) return;
     this.last = key;
     this.el.hidden = !visible;
-    if (this.pad) this.pad.hidden = !visible;
+    this.pad?.setActive(visible);
     this.gold.textContent = formatNumber(Math.floor(sim.gold));
     this.minerTxt.textContent = `${miners}/${SIEGE.maxMiners} · ${SIEGE.minerCost} vàng`;
     this.minerBtn.disabled = !canHire;
     for (const [o, b] of this.orderBtns) b.classList.toggle('on', sim.order === o);
     this.followBtn?.classList.toggle('on', sim.commanderAuto);
-    this.pad?.classList.toggle('down', !sim.commander?.alive);
+    this.pad?.setDown(!sim.commander?.alive);
   }
 
   destroy(): void {
     document.removeEventListener('keydown', this.onKeyDown);
-    document.removeEventListener('keyup', this.onKeyUp);
-    window.removeEventListener('blur', this.onBlur);
-    this.pad?.remove();
+    this.pad?.destroy();
     this.el.remove();
   }
 }

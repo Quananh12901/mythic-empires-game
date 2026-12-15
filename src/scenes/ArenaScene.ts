@@ -37,6 +37,7 @@ import { bus } from '../core/EventBus';
 import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../heroes/actions';
 import { restPose, type HitKind } from '../heroes/combo';
 import { allFrames, frameMeta, poseFrame, preloadKaelFrames, texKey, type FormKey } from '../heroes/kaelArt';
+import { MovePad } from '../ui/MovePad';
 import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { factionTroops, MAX_TROOPS, troopDef } from '../config/army';
@@ -157,6 +158,8 @@ const VIEW_KEYS = [
 export class ArenaScene extends Phaser.Scene {
   private sim: BattleSim | null = null;
   private hud!: ArenaHud;
+  /** Nút và phím dẫn tướng, chỉ hiện ở Vượt ải và Tháp. */
+  private movePad: MovePad | null = null;
   private fx!: FightFx;
   private perf!: HeroPerformer;
   private heroRig!: KaelRig;
@@ -429,6 +432,16 @@ export class ArenaScene extends Phaser.Scene {
       this.input.keyboard?.on('keydown-ONE', () => this.sim?.requestUltimate());
       this.input.keyboard?.on('keydown-TWO', () => this.sim?.requestTransform());
     }
+    this.movePad = new MovePad(this.hud.root, {
+      onMove: (x, y) => this.phase === 'fight' && this.sim?.setHeroMove(x, y),
+      toggle: {
+        label: 'Tướng tự đánh',
+        title: 'Bật: tướng tự đi đánh. Tắt: tướng đứng ở chỗ bạn dẫn tới và chỉ đánh kẻ địch đến gần. Bấm nút hướng là tự tắt.',
+        on: true,
+        onChange: (on) => this.sim?.setHeroAuto(on),
+      },
+      className: 'arena-pad',
+    });
     this.hud.setTile(this.tile ? { name: this.tile.name, level: this.tile.level } : null);
     this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
     this.loadEnemyArt();
@@ -488,6 +501,8 @@ export class ArenaScene extends Phaser.Scene {
     this.army?.destroy();
     this.subHeroes?.destroy();
     this.summonMenu?.destroy();
+    this.movePad?.destroy();
+    this.movePad = null;
     this.offBus.forEach((off) => off());
     this.offBus = [];
     this.hud.destroy();
@@ -886,6 +901,12 @@ export class ArenaScene extends Phaser.Scene {
     if (!sim) return;
     const dt = Math.min(250, delta);
     this.followCamera(sim, dt);
+    if (this.movePad) {
+      // Vượt ải và Tháp: hiện nút dẫn tướng trong lúc đánh.
+      this.movePad.setActive(this.phase === 'fight' && !sim.ended && !!(this.campaign || this.tower));
+      this.movePad.setToggle(sim.heroAuto);
+      this.movePad.setDown(!sim.hero.alive);
+    }
     if (this.phase === 'fight') {
       this.tickAutoSummon(sim);
       sim.advance(dt);

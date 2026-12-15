@@ -13,6 +13,15 @@ import { formatNumber } from '../../utils/format';
 import { rewardRow } from '../common';
 import { h, icon } from '../dom';
 
+/** Thông tin trận công thành cho giao diện. */
+export interface SiegeHudInfo {
+  /** Tên trận, ví dụ tên ô đất. */
+  name: string;
+  /** Tên phe địch. */
+  foe: string;
+  level: number;
+}
+
 export interface DefenseHudCallbacks {
   onStart: () => void;
   onSpeed: (s: FightSpeed) => void;
@@ -59,6 +68,8 @@ export class DefenseHud {
     private leader: { heroId: HeroId; level: number } | null = null,
     /** Trận giữ ô bị phản công: tên ô, số đợt. Thua hoặc rút lui là mất ô. */
     private hold: { tileName: string; waves: number } | null = null,
+    /** Công thành: không có đợt quái, thắng khi phá được nhà chính địch ở bên phải. */
+    private siege: SiegeHudInfo | null = null,
   ) {
     this.waves = hold?.waves ?? DEFENSE_WAVES;
     this.root = h('div.arena-ui.defense-ui');
@@ -68,9 +79,13 @@ export class DefenseHud {
     const card = h(
       'div.d-castle.frame',
       {},
-      h('div.d-castle-name', {}, h('strong', {}, 'Thành chính'), h('span', {}, hold ? `Giữ ô · Màn ${stage}` : `Cấp ${castleLevel} · Màn ${stage}`)),
+      h('div.d-castle-name', {}, h('strong', {}, 'Thành chính'), h('span', {}, siege ? `Cấp ${castleLevel}` : hold ? `Giữ ô · Màn ${stage}` : `Cấp ${castleLevel} · Màn ${stage}`)),
       hp,
     );
+    const foeHp = h('div.a-bar.hp.d-foe-hp', {}, h('div.fill'), h('span.txt'));
+    const foeCard = siege
+      ? h('div.d-castle.d-foe.frame', {}, h('div.d-castle-name', {}, h('strong', {}, 'Thành địch'), h('span', {}, `${siege.foe} · Cấp ${siege.level}`)), foeHp)
+      : null;
     const wave = h('div.a-timer.frame.d-wave', {}, h('span.t', {}, `Đợt 0/${this.waves}`), h('span.e', {}, ''));
 
     const mkAutoBtn = (label: string, title: string, active: boolean, onToggle: (next: boolean) => void) => {
@@ -93,7 +108,7 @@ export class DefenseHud {
       setFightSetting('autoSummon', on);
       this.cb.onAutoSummon(on);
     });
-    const autoAdvBtn = hold
+    const autoAdvBtn = hold || siege
       ? null
       : mkAutoBtn('Tự qua màn', 'Tự động bắt đầu và tự chuyển sang màn kế tiếp khi thắng', this.autoAdvance, (on) => {
           this.autoAdvance = on;
@@ -111,7 +126,11 @@ export class DefenseHud {
       this.cb.onSpeed(this.speed);
     });
 
-    const leave = h('button.a-btn.leave', { type: 'button', title: hold ? 'Rút lui giữa trận coi như thua, ô sẽ mất' : undefined }, hold ? 'Rút lui' : 'Rời trận');
+    const leave = h(
+      'button.a-btn.leave',
+      { type: 'button', title: hold ? 'Rút lui giữa trận coi như thua, ô sẽ mất' : siege ? 'Rút lui giữa trận coi như thua' : undefined },
+      hold || siege ? 'Rút lui' : 'Rời trận',
+    );
     leave.addEventListener('click', () => {
       this.cancelCountdown();
       this.cb.onLeave();
@@ -151,7 +170,7 @@ export class DefenseHud {
     }
 
     const stagePicker =
-      !hold && maxStage > 1
+      !hold && !siege && maxStage > 1
         ? h(
             'label.a-roster',
             {},
@@ -174,12 +193,26 @@ export class DefenseHud {
     const deploy = h(
       'div.a-deploy.frame',
       {},
-      h(
-        'p',
-        {},
-        hold ? `Địch đang tấn công ${hold.tileName}. Chặn đủ ${this.waves} đợt để giữ ô; thua hoặc rút lui là mất ô. ` : '',
-        `Màn ${stage}. Quái kéo tới theo ${this.waves} đợt từ bên phải. Gọi lính phím 1–4, kỹ năng tướng phím Q/W/E (hoặc bật Tự chiêu & Tự lính).`,
-      ),
+      siege
+        ? h(
+            'div.s-intro',
+            {},
+            h('p', {}, h('strong', {}, `Công thành ${siege.name}. `), `Phá nhà chính của ${siege.foe} ở cuối đường bên phải để thắng. Mất Thành chính là thua. Trận không giới hạn thời gian.`),
+            h(
+              'ul',
+              {},
+              h('li', {}, 'Thợ mỏ tự đào vàng. Thuê thêm thợ (phím M) để có nhiều vàng hơn.'),
+              h('li', {}, 'Dùng vàng mua lính (phím 1–4).'),
+              h('li', {}, 'Ra lệnh cho cả quân: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'),
+              h('li', {}, 'Tự dẫn tướng bằng phím A/D, mũi tên hoặc nút ◀ ▶. Kỹ năng tướng phím Q/W/E.'),
+            ),
+          )
+        : h(
+            'p',
+            {},
+            hold ? `Địch đang tấn công ${hold.tileName}. Chặn đủ ${this.waves} đợt để giữ ô; thua hoặc rút lui là mất ô. ` : '',
+            `Màn ${stage}. Quái kéo tới theo ${this.waves} đợt từ bên phải. Gọi lính phím 1–4, kỹ năng tướng phím Q/W/E (hoặc bật Tự chiêu & Tự lính).`,
+          ),
       stagePicker,
       leader
         ? h('p.a-trial-note', {}, `${HEROES[leader.heroId].name} mang toàn bộ kỹ năng đã mở ra trận cùng quân đoàn, tăng ${Math.round(COMMANDER.auraAtk * 100)}% công cho lính xung quanh.`)
@@ -193,8 +226,8 @@ export class DefenseHud {
     );
     const result = h('div.a-result');
     result.hidden = true;
-    this.root.replaceChildren(h('div.a-top', {}, card, cmd, wave, tools), ...(skillsBar ? [skillsBar] : []), deploy, result);
-    this.els = { hp, wave, deploy, result, ...(autoAdvBtn ? { autoAdvBtn } : {}), ...(skillsBar ? { skillsBar } : {}), ...extraEls };
+    this.root.replaceChildren(h('div.a-top', {}, card, cmd, wave, foeCard, tools), ...(skillsBar ? [skillsBar] : []), deploy, result);
+    this.els = { hp, foeHp, wave, deploy, result, ...(autoAdvBtn ? { autoAdvBtn } : {}), ...(skillsBar ? { skillsBar } : {}), ...extraEls };
     this.setPhase('deploy');
   }
 
@@ -302,8 +335,16 @@ export class DefenseHud {
     const st = sim.cmdState;
     (this.els.hp.firstChild as HTMLElement).style.width = `${Math.max(0, (c.hp / c.maxHp) * 100)}%`;
     this.els.hp.querySelector('.txt')!.textContent = `${formatNumber(c.hp)}/${formatNumber(c.maxHp)}`;
-    this.els.wave.querySelector('.t')!.textContent = `Đợt ${sim.wave}/${this.waves}`;
-    this.els.wave.querySelector('.e')!.textContent = sim.wave ? `Còn ${left} quái · ${fmtTime(sim.time)}` : 'Chuẩn bị';
+    if (this.siege && sim.foeCastle) {
+      const f = sim.foeCastle;
+      (this.els.foeHp.firstChild as HTMLElement).style.width = `${Math.max(0, (f.hp / f.maxHp) * 100)}%`;
+      this.els.foeHp.querySelector('.txt')!.textContent = `${formatNumber(Math.max(0, f.hp))}/${formatNumber(f.maxHp)}`;
+      this.els.wave.querySelector('.t')!.textContent = fmtTime(sim.time);
+      this.els.wave.querySelector('.e')!.textContent = `Quân ta ${sim.army('ally').length} · địch ${sim.army('enemy').length}`;
+    } else {
+      this.els.wave.querySelector('.t')!.textContent = `Đợt ${sim.wave}/${this.waves}`;
+      this.els.wave.querySelector('.e')!.textContent = sim.wave ? `Còn ${left} quái · ${fmtTime(sim.time)}` : 'Chuẩn bị';
+    }
 
     const card = this.els.cmd;
     if (!card || !cm || !st || !this.leader) return;
@@ -458,6 +499,10 @@ export class DefenseHud {
     this.cancelCountdown();
     this.maxStage = maxStage;
     const win = r.outcome === 'victory';
+    if (this.siege) {
+      this.showSiegeResult(r);
+      return;
+    }
     const holdName = this.hold?.tileName;
     const title = holdName ? (win ? 'Giữ được ô' : 'Đã mất ô') : win ? 'Giữ được thành' : r.outcome === 'aborted' ? 'Đã rời trận' : 'Thành đã thất thủ';
     const note = holdName
@@ -541,6 +586,43 @@ export class DefenseHud {
         }
       }, 200);
     }
+  }
+
+  private showSiegeResult(r: DefenseResult): void {
+    const sg = this.siege!;
+    const win = r.outcome === 'victory';
+    const title = win ? `Đã chiếm ${sg.name}` : r.outcome === 'aborted' ? 'Đã rút lui' : 'Thành đã thất thủ';
+    const note = win
+      ? `Nhà chính của ${sg.foe} đã sụp đổ.`
+      : r.outcome === 'aborted'
+        ? 'Trận dừng giữa chừng, ô vẫn thuộc về địch.'
+        : 'Thêm thợ mỏ sớm để có vàng, gom đủ quân rồi mới ra lệnh Tấn công.';
+    const stat = (k: string, v: string) => h('div.r-stat', {}, h('span', {}, k), h('strong', {}, v));
+    this.els.result.replaceChildren(
+      h(
+        'div.a-result-card.frame',
+        { class: win ? 'victory' : 'defeat' },
+        h('h2', {}, title),
+        h('p', {}, note),
+        h(
+          'div.r-stats',
+          {},
+          stat('Thời gian', fmtTime(r.time)),
+          stat('Vàng đã đào', formatNumber(r.goldMined ?? 0)),
+          stat('Máu thành còn', `${formatNumber(r.castleHp)}/${formatNumber(r.castleMaxHp)}`),
+          stat('Thành địch còn', `${formatNumber(Math.max(0, r.foeCastleHp ?? 0))}/${formatNumber(r.foeCastleMaxHp ?? 0)}`),
+          stat('Lính đã gọi', String(r.summoned)),
+          stat('Địch bị hạ', String(r.defeated)),
+        ),
+        h(
+          'div.r-actions',
+          {},
+          h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về bản đồ'),
+          win ? null : h('button.btn.btn-blue', { type: 'button', onclick: () => this.cb.onReplay() }, 'Đánh lại'),
+        ),
+      ),
+    );
+    this.setPhase('result');
   }
 
   destroy(): void {

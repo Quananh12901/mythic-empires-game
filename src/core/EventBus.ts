@@ -49,7 +49,7 @@ export interface GameEvents {
   'ui:openArmy': void;
   /** Vào màn bảo vệ thành ở màn chơi cho trước. */
   /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). */
-  'ui:enterDefense': { stage: number; tile?: string };
+  'ui:enterDefense': { stage: number; tile?: string; siegeTile?: string };
   /** Rời đấu trường về làng. */
   'ui:leaveArena': void;
 

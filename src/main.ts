@@ -218,8 +218,8 @@ async function boot(): Promise<void> {
     };
     leaveTo('Arena', data);
   });
-  bus.on('ui:enterDefense', ({ stage, tile }) => {
-    const data: DefenseData = { stage, tile };
+  bus.on('ui:enterDefense', ({ stage, tile, siegeTile }) => {
+    const data: DefenseData = { stage, tile, siegeTile };
     leaveTo('Defense', data);
   });
   bus.on('ui:openAnimLab', () => DEV_MODE && leaveTo('AnimLab'));

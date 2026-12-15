@@ -1,0 +1,21 @@
+{
+  "ally": {
+    "w": 822,
+    "h": 720
+  },
+  "foe": {
+    "w": 628,
+    "h": 720
+  },
+  "mine": {
+    "w": 375,
+    "h": 320,
+    "groundFromBottom": 55
+  },
+  "miner": {
+    "cellW": 150,
+    "cellH": 140,
+    "anchorX": 75,
+    "anchorY": 128
+  }
+}

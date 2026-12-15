@@ -2518,6 +2518,8 @@ button.team-slot { cursor: pointer; }
   .defense-ui[data-mode='siege'] .d-cmd { order: 1; }
   .defense-ui[data-mode='siege'] .d-wave { order: 2; }
   .defense-ui[data-mode='siege'] .a-tools { order: 3; }
+}
+
 /* ---------- Công thành: vàng, thợ mỏ, lệnh quân, nút dẫn tướng ---------- */
 .d-foe .d-castle-name strong { color: #e6c8ff; }
 .d-foe-hp .fill { background: linear-gradient(90deg, #8b4fd8, #d39bff); }

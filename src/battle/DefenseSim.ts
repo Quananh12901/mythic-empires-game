@@ -549,6 +549,19 @@ export class DefenseSim {
       this.castle.nextArrow = 0;
       this.foeArrow = laneFoeCastle(this.lane.level);
       this.foeCastle = { hp: this.foeArrow.hp, maxHp: this.foeArrow.hp, def: this.foeArrow.def, hurtAt: -1e9, nextArrow: 0 };
+      if (this.lane.tower) {
+        const hp = Math.round(this.foeArrow.hp * LANE.towerHpRatio);
+        this.bastion = {
+          hp,
+          maxHp: hp,
+          def: this.foeArrow.def,
+          arrowDmg: this.foeArrow.arrowDmg,
+          x: this.fieldWidth - LANE.towerFromEdge,
+          hurtAt: -1e9,
+          nextArrow: 2200,
+          alive: true,
+        };
+      }
       this.gold = LANE.startGold;
       this.foeGold = LANE.startGold;
       this.holdX = FIELD.gateX + LANE.defendRallyPx;
@@ -1098,6 +1111,25 @@ export class DefenseSim {
   }
 
   /** Thu nhập đều, AI phe địch mua thợ mỏ, mua quân và ra lệnh. */
+  /** Trụ Hộ Thành của phe địch bắn tên vào quân ta gần nhất trong tầm. */
+  private laneTower(): void {
+    const b = this.bastion;
+    if (!b?.alive || this.time < b.nextArrow) return;
+    const victim = this.allies()
+      .filter((a) => Math.abs(a.x - b.x) <= LANE.towerRange)
+      .sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x))[0];
+    if (!victim) return;
+    b.nextArrow = this.time + LANE.towerArrowMs;
+    const dealt = this.damage(victim, b.arrowDmg);
+    this.events.push({ type: 'enemyArrow', t: this.time, target: victim.id, damage: dealt, fromX: b.x, fromY: FIELD.laneTop - 115, x: victim.x, y: victim.y });
+  }
+
+  /** Quân ta (lính hoặc tướng) đứng đủ gần để đánh Trụ Hộ Thành của phe địch. */
+  private towerInReach(u: DefenseUnit, range: number): boolean {
+    const b = this.bastion;
+    return !!this.lane && !!b?.alive && Math.abs(b.x - u.x) <= range + 14;
+  }
+
   private laneEconomy(dt: number): void {
     const lane = this.lane!;
     const ai = laneFoeAi(lane.level);
@@ -1194,6 +1226,7 @@ export class DefenseSim {
 
     let target: DefenseUnit | null = null;
     let castle = false;
+    let tower = false;
     if (pureHealer) {
       target =
         this.units
@@ -1205,7 +1238,8 @@ export class DefenseSim {
       else pool = opp.filter((o) => near(o) <= (order === 'hold' ? LANE.holdAggroPx : LANE.attackAggroPx) + u.range);
       const taunts = pool.filter((o) => o.taunt && near(o) <= TAUNT_PULL);
       target = this.nearest(u, taunts.length ? taunts : pool) ?? null;
-      if (!target && order === 'attack') castle = (them.gateX - u.x) * me.dir <= u.range;
+      if (!target && u.side === 'ally' && order === 'attack' && this.towerInReach(u, u.range)) tower = true;
+      else if (!target && order === 'attack') castle = (them.gateX - u.x) * me.dir <= u.range;
     }
 
     let goalX: number;
@@ -1218,11 +1252,11 @@ export class DefenseSim {
       goalX = target.x + s * Math.min(u.range * 0.8, u.range - 8);
       goalY = target.y;
       if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
-    } else if (castle) {
+    } else if (castle || tower) {
       inRange = true;
       goalX = u.x;
       goalY = u.y;
-      u.facing = me.dir;
+      u.facing = tower ? (this.bastion!.x >= u.x ? 1 : -1) : me.dir;
     } else {
       const slot = (u.id % 4) * 34;
       const fighters = this.army(u.side).filter((o) => !(o.heal > 0 && o.atk === 0));
@@ -1231,7 +1265,8 @@ export class DefenseSim {
         goalX = front.x - me.dir * 140;
         goalY = front.y;
       } else if (order === 'attack') {
-        goalX = them.gateX - me.dir * u.range * 0.5;
+        const b = this.bastion;
+        goalX = u.side === 'ally' && this.lane && b?.alive ? b.x - u.range * 0.6 : them.gateX - me.dir * u.range * 0.5;
         goalY = u.y;
       } else {
         const base = order === 'hold' ? holdX : me.gateX + me.dir * LANE.defendRallyPx;
@@ -1242,7 +1277,7 @@ export class DefenseSim {
 
     if (inRange) {
       if (this.time >= u.next) {
-        u.target = target ? target.id : u.side === 'ally' ? FOE_CASTLE_TARGET : CASTLE_TARGET;
+        u.target = target ? target.id : tower ? BASTION_TARGET : u.side === 'ally' ? FOE_CASTLE_TARGET : CASTLE_TARGET;
         u.actionStart = this.time;
         let cd = u.cooldownMs;
         if (this.isMoonDomainActive()) {
@@ -1279,7 +1314,7 @@ export class DefenseSim {
 
   /** Mép phải đi được: cuối sân (bảo vệ thành) hoặc trước cổng nhà chính địch (công thành). */
   /** Tướng thống lĩnh trong trận công thành: đi theo phím bấm, thả tay thì đánh kẻ địch sát bên hoặc nhà chính địch. */
-  private laneCommanderGoal(u: DefenseUnit, effRange: number): { target: DefenseUnit | null; castle: boolean; goalX: number; goalY: number } {
+  private laneCommanderGoal(u: DefenseUnit, effRange: number): { target: DefenseUnit | null; castle: boolean; tower?: boolean; goalX: number; goalY: number } {
     if (this.commanderMoving) {
       return { target: null, castle: false, goalX: u.x + this.moveX * 200, goalY: u.y + this.moveY * 200 };
     }
@@ -1287,13 +1322,15 @@ export class DefenseSim {
       // Đi theo quân: ngay sau lính đi đầu, theo lệnh Tấn công thì tiến tới nhà chính địch.
       const front = Math.max(-Infinity, ...this.troops().filter((t) => !(t.heal > 0 && t.atk === 0)).map((t) => t.x));
       const gate = this.fieldWidth - FIELD.gateX;
-      this.anchorX = this.order === 'attack' ? gate - effRange * 0.6 : Number.isFinite(front) ? Math.max(FIELD.gateX + 120, front - 60) : FIELD.gateX + 240;
+      const stopAt = this.bastion?.alive ? this.bastion.x : gate;
+      this.anchorX = this.order === 'attack' ? stopAt - effRange * 0.6 : Number.isFinite(front) ? Math.max(FIELD.gateX + 120, front - 60) : FIELD.gateX + 240;
       this.anchorY = LANE_MID;
     }
     const reach = effRange + (this.commanderAuto ? LANE.attackAggroPx : LANE.commanderEngagePx);
     const target =
       this.nearest(u, this.enemies().filter((e) => Math.hypot(e.x - this.anchorX, (e.y - this.anchorY) * 1.4) <= reach)) ?? null;
     if (target) return { target, castle: false, goalX: u.x, goalY: u.y };
+    if (this.towerInReach(u, effRange)) return { target: null, castle: true, tower: true, goalX: u.x, goalY: u.y };
     const gate = this.fieldWidth - FIELD.gateX;
     if (gate - u.x <= effRange + 10) return { target: null, castle: true, goalX: u.x, goalY: u.y };
     return { target: null, castle: false, goalX: this.anchorX, goalY: this.anchorY };
@@ -1526,7 +1563,10 @@ export class DefenseSim {
   private tick(dt: number): void {
     this.time += dt;
     if (this.mode === 'siege') this.siegeTick();
-    if (this.lane) this.laneEconomy(dt);
+    if (this.lane) {
+      this.laneEconomy(dt);
+      this.laneTower();
+    }
     else this.waves();
     this.towers();
     this.reviveCommander();
@@ -1713,7 +1753,7 @@ export class DefenseSim {
 
   /** Trừ máu Trụ Hộ Thành hoặc Pháo Đài Chính của địch trong Công Thành Chiến. */
   private damageEnemyStructure(targetId: number, raw: number, attacker?: DefenseUnit): number {
-    if (this.mode !== 'siege' || this.ended || raw <= 0) return 0;
+    if ((this.mode !== 'siege' && !this.lane) || this.ended || raw <= 0) return 0;
     const isRam = attacker?.kind === SIEGE_RAM_KIND;
     if (isRam) raw *= WAR_ORDER_TUNING.ram.buildingMult;
 
@@ -3214,7 +3254,7 @@ export class DefenseSim {
       goalX = sc.goalX;
       goalY = sc.goalY;
       inRange = sc.castle;
-      if (sc.castle) u.facing = 1;
+      if (sc.castle) u.facing = sc.tower && this.bastion ? (this.bastion.x >= u.x ? 1 : -1) : 1;
     } else if (target) {
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
       inRange = d <= effRange;
@@ -3246,7 +3286,7 @@ export class DefenseSim {
 
     if (inRange) {
       if (this.time >= u.next) {
-        u.target = target ? target.id : sc ? FOE_CASTLE_TARGET : structureTarget !== null ? structureTarget : CASTLE_TARGET;
+        u.target = target ? target.id : sc ? (sc.tower ? BASTION_TARGET : FOE_CASTLE_TARGET) : structureTarget !== null ? structureTarget : CASTLE_TARGET;
         u.actionStart = this.time;
         let cd = u.cooldownMs;
         if (u.hero) {
@@ -3297,6 +3337,7 @@ export class DefenseSim {
   private hitFoeCastle(u: DefenseUnit, raw: number): void {
     const fc = this.foeCastle;
     if (!fc || fc.hp <= 0) return;
+    if (this.bastion?.alive) raw *= LANE.towerShieldTake;
     const dmg = Math.min(fc.hp, Math.max(1, Math.round((raw * 100) / (100 + fc.def))));
     fc.hp -= dmg;
     fc.hurtAt = this.time;

@@ -51,6 +51,15 @@ export const LANE = {
   commanderEngagePx: 140,
   /** AI phe địch suy nghĩ mỗi chừng này ms. */
   foeThinkMs: 1000,
+  /** Trụ Hộ Thành của phe địch (Công Thành Chiến): cách mép phải sân chừng này. */
+  towerFromEdge: 900,
+  /** Máu trụ so với máu nhà chính địch. */
+  towerHpRatio: 0.55,
+  /** Tầm bắn và nhịp bắn tên của trụ. */
+  towerRange: 470,
+  towerArrowMs: 1150,
+  /** Trụ còn đứng thì nhà chính địch chỉ nhận chừng này phần sát thương. */
+  towerShieldTake: 0.35,
 };
 
 /** Lệnh chung cho cả quân (không tính thợ mỏ và tướng). */
@@ -78,6 +87,8 @@ export interface LaneFoe {
   level: number;
   /** Các loại quân AI được mua. */
   roster: LaneFoeUnit[];
+  /** Có Trụ Hộ Thành giữa đường: bắn tên vào quân ta và che chắn nhà chính địch tới khi bị phá. */
+  tower?: boolean;
 }
 
 /** Cấp lính địch theo cấp ô (1..30). */
@@ -117,10 +128,10 @@ export function laneFoeOfSiege(level: number, power: number, civ: CivId | null):
   const lv = Math.max(1, Math.min(100, Math.round(level)));
   if (!civ) {
     const shadows: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
-    return { level: lv, roster: shadows.slice(0, Math.min(3, n)) };
+    return { level: lv, roster: shadows.slice(0, Math.min(3, n)), tower: true };
   }
   // Bốn loại lính mỗi phe theo thứ tự: đỡ đòn, cận chiến, đánh xa, hỗ trợ.
   const kinds = civTroops(civ).map((d) => d.kind);
   const picks = n === 2 ? [kinds[1], kinds[2]] : n === 3 ? [kinds[0], kinds[1], kinds[2]] : kinds;
-  return { level: lv, roster: picks.filter((k) => k !== undefined).map((troop) => ({ troop })) };
+  return { level: lv, roster: picks.filter((k) => k !== undefined).map((troop) => ({ troop })), tower: true };
 }

@@ -271,6 +271,7 @@ export class DefenseHud {
             h(
               'ul',
               {},
+              h('li', {}, 'Trụ Hộ Thành giữa đường bắn tên vào quân ta. Trụ còn đứng thì nhà chính địch chỉ nhận 35% sát thương, nên phá trụ trước.'),
               h('li', {}, 'Thợ mỏ tự đào vàng. Thuê thêm thợ (phím M) để có nhiều vàng hơn.'),
               h('li', {}, 'Dùng vàng mua lính (phím 1–4).'),
               h('li', {}, 'Ra lệnh cho cả quân: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'),
@@ -440,7 +441,9 @@ export class DefenseHud {
       (this.els.foeHp.firstChild as HTMLElement).style.width = `${Math.max(0, (f.hp / f.maxHp) * 100)}%`;
       this.els.foeHp.querySelector('.txt')!.textContent = `${formatNumber(Math.max(0, f.hp))}/${formatNumber(f.maxHp)}`;
       this.els.wave.querySelector('.t')!.textContent = `Công thành · ${fmtTime(sim.time)}`;
-      this.els.wave.querySelector('.e')!.textContent = `Quân ta ${sim.army('ally').length} · địch ${sim.army('enemy').length}`;
+      const b = sim.bastion;
+      const tower = b ? (b.alive ? ` · Trụ ${formatNumber(b.hp)}/${formatNumber(b.maxHp)} (che 65%)` : ' · Trụ đã sập') : '';
+      this.els.wave.querySelector('.e')!.textContent = `Quân ta ${sim.army('ally').length} · địch ${sim.army('enemy').length}${tower}`;
     } else if (this.mode === 'siege') {
       const ec = sim.enemyCastle;
       const b = sim.bastion;

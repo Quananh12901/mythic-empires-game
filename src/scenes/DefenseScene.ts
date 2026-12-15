@@ -656,6 +656,11 @@ export class DefenseScene extends Phaser.Scene {
       this.foeCastleImg = this.add.image(foeX, FIELD.laneBottom - 30, allyKey).setOrigin(LANE_GATE_ALLY, 1).setFlipX(true).setTint(0x9a7ab8);
     }
     this.foeCastleImg.setScale(LANE_CASTLE_H / this.foeCastleImg.height).setDepth(FIELD.laneTop - 20);
+    if (this.laneFoe?.tower && this.textures.exists(SIEGE_BASTION)) {
+      // Trụ Hộ Thành của phe địch giữa đường, cùng tranh với Công Thành Chiến cũ.
+      this.bastionImg = this.add.image(W - LANE.towerFromEdge, this.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
+      this.bastionImg.setScale(BASTION_H / this.bastionImg.height).setDepth(this.bastionBaseY() - 40);
+    }
     this.gateRing = this.add
       .image(FIELD.gateX + 10, laneMid, 'fx-shock')
       .setBlendMode(Phaser.BlendModes.ADD)
@@ -1908,10 +1913,12 @@ export class DefenseScene extends Phaser.Scene {
   private drawSiegeStructures(sim: DefenseSim): void {
     const g = this.siegeGfx;
     g.clear();
-    if (this.mode !== 'siege' || this.laneFoe) return;
+    if (this.mode !== 'siege') return;
     const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
     const b = sim.bastion;
     const ec = sim.enemyCastle;
+    // Tia khiên nối từ trụ về cổng thành địch (Pháo Đài cũ hoặc nhà chính cuối đường).
+    const shieldX = ec ? ec.gateX : this.laneFoe ? this.fieldW - FIELD.gateX : null;
 
     const img = this.bastionImg;
     if (b && img) {
@@ -1922,9 +1929,9 @@ export class DefenseScene extends Phaser.Scene {
         const cy = img.y + (BASTION_CRYSTAL.y - img.originY) * img.displayHeight;
         const pulse = 0.5 + 0.3 * Math.sin(sim.time / 210);
         g.fillStyle(0xff355e, pulse * 0.45).fillCircle(cx, cy, 22);
-        if (ec) {
+        if (shieldX !== null) {
           g.lineStyle(5, 0xff3b6b, 0.3 + 0.14 * Math.sin(sim.time / 180));
-          g.lineBetween(cx, cy, ec.gateX + 10, FIELD.laneTop - 60);
+          g.lineBetween(cx, cy, shieldX + 10, FIELD.laneTop - 60);
         }
         const bw = 96;
         const hpx = img.x - bw / 2;

@@ -192,3 +192,45 @@ describe('Công Thành Chiến dùng trận đường thẳng', () => {
     expect(sim.army('enemy').length + sim.miners('enemy').length).toBeGreaterThan(0);
   });
 });
+
+describe('Trụ Hộ Thành của phe địch trong Công Thành Chiến', () => {
+  const mk = () =>
+    new DefenseSim({ mode: 'defense', stage: 1, castleLevel: 15, troopLevels: Array(20).fill(25), lane: laneFoeOfSiege(60, 2, null), seed: 7 });
+
+  it('có trụ giữa đường, bắn tên vào quân ta trong tầm', () => {
+    const sim = mk();
+    const b = sim.bastion!;
+    expect(b.alive).toBe(true);
+    expect(b.x).toBe(sim.fieldWidth - LANE.towerFromEdge);
+    sim.gold = 9999;
+    sim.summon(0);
+    const u = sim.troops()[0];
+    u.x = b.x - 200;
+    const hp = u.hp;
+    sim.run(3000);
+    expect(u.hp).toBeLessThan(hp);
+  });
+
+  it('trụ còn đứng thì nhà chính địch nhận ít sát thương hơn; lính Tấn công đánh trụ trước', () => {
+    const shielded = mk();
+    const open = mk();
+    open.bastion!.alive = false;
+    for (const s of [shielded, open]) {
+      s.foeCastle!.hp = s.foeCastle!.maxHp;
+      (s as unknown as { hitFoeCastle(u: unknown, raw: number): void }).hitFoeCastle(s.commander ?? { id: 0 }, 1000);
+    }
+    const lostShielded = shielded.foeCastle!.maxHp - shielded.foeCastle!.hp;
+    const lostOpen = open.foeCastle!.maxHp - open.foeCastle!.hp;
+    expect(lostShielded).toBeLessThan(lostOpen * 0.5);
+
+    const sim = mk();
+    sim.gold = 99_999;
+    sim.setOrder('attack');
+    const towerHp = sim.bastion!.hp;
+    for (let t = 0; t < 60_000 && !sim.ended; t += 500) {
+      for (let k = 0; k < 4; k++) sim.summon(0);
+      sim.run(500);
+    }
+    expect(sim.bastion!.hp).toBeLessThan(towerHp);
+  });
+});

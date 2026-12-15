@@ -570,6 +570,21 @@ Tab "Lãnh thổ" trong bảng Viễn chinh vẽ bản đồ bằng SVG (`src/ui
 - Tướng địch dùng đủ kỹ năng đã mở theo cấp. `BattleSim` giữ trạng thái riêng của mỗi tướng trong một `HeroCtx`, nên mã kỹ năng chạy chung cho cả hai bên. AI ở `foeThink` bấm cùng các nút như người chơi.
 - `ArenaScene` vẽ tướng địch bằng chính các hàm vẽ tướng của người chơi, đổi trạng thái qua `withFoeView`. Lính địch dùng thêm một `ArmyRenderer`, thanh máu màu đỏ.
 
+### Đánh chiếm: công thành đường thẳng
+
+Nút **Đánh chiếm** và **Tự chinh phạt** trên bản đồ lãnh thổ mở trận công thành trong `DefenseScene` (truyền `siegeTile`), không còn dùng đấu trường 90 giây. Luật nằm trong `DefenseSim` (cấu hình `siege`) và `src/config/siege.ts`:
+
+- Không giới hạn thời gian. Bên nào phá được nhà chính bên kia thì thắng.
+- Mỗi bên có mỏ vàng gần cổng. Thợ mỏ (100 vàng, tối đa 6) đi đào rồi mang vàng về; mỗi giây còn tự có thêm 2 vàng. Vàng trong trận dùng để mua lính (giá quy từ giá gọi lính, không trừ kho).
+- Ba lệnh chung cho quân: Phòng thủ (phím Z), Giữ vị trí (X), Tấn công (C). Phím M thuê thợ mỏ.
+- Tướng thống lĩnh: giữ A/D hoặc mũi tên (hay bàn phím ảo ở góc trái) để dẫn tướng, thả ra là đứng lại. Nút "Tướng theo quân" cho tướng tự đi cùng quân.
+- Phe địch do AI điều khiển (`siegeFoeAi`): mua thợ mỏ, mua quân theo `siegeFoeOfTile` và tự ra lệnh. Cấp ô quyết định cấp lính địch, máu nhà chính địch và tốc độ kiếm vàng.
+- Tranh ở `assets-src/siege/` (vẽ bằng Gemini), cắt bằng `python3 tools/extract_siege.py` ra `public/assets/siege/` và `src/config/siegeArt.json`.
+
+### Dẫn tướng ở Vượt ải và Tháp
+
+Trong trận Vượt ải và Tháp, giữ A/D/W/S hoặc mũi tên (hay bàn phím ảo `MovePad` ở góc trái) để dẫn tướng. Bấm hướng là tắt tự đi; thả tay thì tướng đứng yên và chỉ đánh kẻ địch đến gần. Nút "Tướng tự đánh" cho tướng tự đi đánh lại như cũ. Logic ở `BattleSim.setHeroMove` và `setHeroAuto`.
+
 ## Lò rèn
 
 Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng một cái. Tăng máu, sát thương và lượng hồi máu của lính trong Đấu trường, Viễn chinh, Tháp và Bảo vệ thành: thêm 3% mỗi cấp và 5% mỗi lần lên bậc (cấp 25 là 95%). Thủ không đổi. Tranh 5 bậc ở `assets-src/buildings/forge_tiers.png`, cắt bằng `npm run buildings`.

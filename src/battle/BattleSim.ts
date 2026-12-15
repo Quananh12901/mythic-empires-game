@@ -429,6 +429,8 @@ const TRIAL_ENERGY_MULT = 6;
 const SLOT_DY = 24;
 /** Đối thủ được đánh khi lệch chiều sâu không quá chừng này (px). */
 const ATTACK_DY = 34;
+/** Tướng do người chơi dẫn, đang đứng yên: tự đánh kẻ địch cách xa hơn tầm với chừng này (px). */
+const HERO_ENGAGE_PX = 90;
 /** Tầm đánh của lính địch cận chiến và đánh xa (px sàn). */
 const TROOP_MELEE_RANGE = 70;
 const TROOP_RANGED_RANGE = 300;
@@ -446,6 +448,10 @@ export class BattleSim {
   time = 0;
   speed: 1 | 2 | 3 = 1;
   autoSkill = false;
+  /** Tướng của người chơi tự đi đánh (true) hay đứng ở chỗ người chơi dẫn tới (false). */
+  heroAuto = true;
+  /** Hướng người chơi đang bấm để dẫn tướng, mỗi trục -1..1. */
+  private heroInput = { x: 0, y: 0 };
   readonly units: Unit[] = [];
   readonly allyHeroes: AllyHeroUnit[] = [];
   readonly synergy: TeamSynergySummary;
@@ -695,6 +701,27 @@ export class BattleSim {
 
   setAutoSkill(on: boolean): void {
     this.autoSkill = on;
+  }
+
+  /**
+   * Người chơi dẫn tướng: mỗi trục -1..1, (0, 0) là thả tay. Bấm hướng nào thì tắt tự đi,
+   * thả tay thì tướng đứng yên và chỉ đánh kẻ địch đến gần (bật lại bằng setHeroAuto).
+   */
+  setHeroMove(x: number, y: number): void {
+    const cx = Math.max(-1, Math.min(1, Math.round(x)));
+    const cy = Math.max(-1, Math.min(1, Math.round(y)));
+    this.heroInput = { x: cx, y: cy };
+    if (cx || cy) this.heroAuto = false;
+  }
+
+  setHeroAuto(on: boolean): void {
+    this.heroAuto = on;
+    if (on) this.heroInput = { x: 0, y: 0 };
+  }
+
+  /** Người chơi đang giữ phím/nút dẫn tướng. */
+  get heroSteering(): boolean {
+    return !!(this.heroInput.x || this.heroInput.y);
   }
 
   /** Gọi mỗi khung hình với thời gian thực đã trôi (ms). */
@@ -1641,6 +1668,17 @@ export class BattleSim {
       const d = this.dist(u, target);
       const uc = this.ctxOf(u);
       const hc = this.heroCtx(u);
+      // Người chơi dẫn tướng: đi theo phím; thả tay thì đứng, chỉ đánh kẻ địch trong tầm với cộng thêm một chút.
+      if (u === this.player.hero && !this.heroAuto) {
+        if (this.heroSteering) {
+          this.steerHero(u, dt);
+          continue;
+        }
+        if (d > this.reachTo(u, target) + HERO_ENGAGE_PX) {
+          this.setMoving(u, false);
+          continue;
+        }
+      }
       if (hc && hc.heroId === 'wukong' && d > WUKONG_TUNING.candau.minDistance && this.withCtx(hc, () => this.canCloud())) {
         this.withCtx(hc, () => this.startCloud(u, target));
         continue;
@@ -1800,6 +1838,23 @@ export class BattleSim {
     const fid = forestIdOf(u.look);
     // Boss cầm vũ khí dài (búa, gậy) nên phần tranh rộng hơn thân nhiều: 130 vẫn để lộ búa ra ngoài mép phải.
     return 40 + (fid && FOREST_UNITS[fid].boss && FOREST_UNITS[fid].skills.length ? 150 : 0);
+  }
+
+  /** Tướng đi theo hướng người chơi bấm, nhanh như khi tự đi. */
+  private steerHero(u: Unit, dt: number): void {
+    const { x, y } = this.heroInput;
+    const len = Math.hypot(x, y) || 1;
+    const step = (this.effectiveMoveSpeed(u) * dt) / 1000;
+    if (this.time < u.rootedUntil && !u.frenzy) {
+      this.setMoving(u, false);
+      return;
+    }
+    u.x += (x / len) * step;
+    u.y += (y / len) * step * 0.7;
+    u.y = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, u.y));
+    u.x = Math.min(ARENA.width - this.edge(u), Math.max(this.edge(u), u.x));
+    if (x) this.face(u, x, 0);
+    this.setMoving(u, true);
   }
 
   private moveTo(u: Unit, gx: number, gy: number, target: { x: number }, dt: number): void {

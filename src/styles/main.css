@@ -2518,4 +2518,67 @@ button.team-slot { cursor: pointer; }
   .defense-ui[data-mode='siege'] .d-cmd { order: 1; }
   .defense-ui[data-mode='siege'] .d-wave { order: 2; }
   .defense-ui[data-mode='siege'] .a-tools { order: 3; }
+/* ---------- Công thành: vàng, thợ mỏ, lệnh quân, nút dẫn tướng ---------- */
+.d-foe .d-castle-name strong { color: #e6c8ff; }
+.d-foe-hp .fill { background: linear-gradient(90deg, #8b4fd8, #d39bff); }
+.s-intro { text-align: left; font-size: 13.5px; line-height: 1.45; }
+.s-intro p { margin: 0 0 6px; }
+.s-intro ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 3px; }
+.lane-panel {
+  position: absolute;
+  right: calc(10px + var(--safe-right));
+  bottom: calc(230px + var(--safe-bottom));
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 8px; border-radius: 14px; width: 188px;
+  pointer-events: auto; color: #ffe8ad;
+}
+.s-row { display: flex; gap: 6px; align-items: stretch; }
+.s-gold { display: flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 10px; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(255, 216, 107, 0.4); min-width: 62px; }
+.s-coin { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b0, #f0b429 55%, #a86d12); box-shadow: 0 0 6px rgba(255, 200, 80, 0.6); flex-shrink: 0; }
+.s-gold-v { font-size: 16px; color: #ffe08a; font-variant-numeric: tabular-nums; }
+.s-orders { display: flex; flex-direction: column; gap: 5px; }
+.s-btn {
+  position: relative; display: flex; align-items: center; gap: 6px; flex: 1;
+  padding: 4px 8px 4px 4px; border-radius: 11px; cursor: pointer; text-align: left; color: #fff1d0;
+  border: 2px solid rgba(247, 207, 106, 0.45); background: linear-gradient(180deg, var(--navy-700), var(--navy-900));
+}
+.s-btn img { width: 34px; height: 34px; flex-shrink: 0; }
+.s-btn-txt { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.s-btn-txt b { font-size: 12.5px; }
+.s-btn-sub { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.s-btn kbd { position: absolute; top: 2px; right: 3px; padding: 1px 4px; font-size: 9px; }
+.s-btn:disabled { opacity: 0.5; cursor: default; }
+.s-btn.on { border-color: #ffd86b; background: linear-gradient(180deg, #6a4a12, #3a2708); box-shadow: 0 0 10px rgba(255, 216, 107, 0.45); }
+.s-order[data-order='attack'].on { border-color: #ff7a5a; background: linear-gradient(180deg, #6e2416, #3a1008); box-shadow: 0 0 10px rgba(255, 110, 80, 0.5); }
+.s-follow { width: 100%; min-height: 34px; font-size: 12px; }
+.s-pad {
+  position: absolute; left: calc(12px + var(--safe-left)); bottom: calc(150px + var(--safe-bottom));
+  display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: auto;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+.s-pad-mid { display: flex; gap: 46px; }
+.s-pad-btn {
+  width: 52px; height: 52px; border-radius: 50%; font-size: 20px; color: #fff1d0; cursor: pointer;
+  border: 2px solid rgba(247, 207, 106, 0.55); background: rgba(10, 16, 30, 0.72);
+  touch-action: none;
+}
+.s-pad-btn.up, .s-pad-btn.down { width: 42px; height: 42px; font-size: 15px; }
+.s-pad-btn.on { background: rgba(255, 216, 107, 0.4); border-color: #ffd86b; }
+.s-pad.down { opacity: 0.4; }
+@media (max-width: 760px) {
+  .lane-panel { width: 150px; padding: 6px; gap: 4px; bottom: calc(190px + var(--safe-bottom)); }
+  .s-btn img { width: 26px; height: 26px; }
+  .s-btn kbd { display: none; }
+  .s-btn-txt b { font-size: 11.5px; }
+  .s-pad { bottom: calc(190px + var(--safe-bottom)); }
+  .s-pad-btn { width: 46px; height: 46px; }
+  .s-pad-btn.up, .s-pad-btn.down { width: 36px; height: 36px; }
+  .s-pad-mid { gap: 36px; }
+}
+
+/* Đấu trường (Vượt ải, Tháp): nút dẫn tướng ở góc trái, trên thanh gọi lính */
+.arena-ui .s-pad.arena-pad { bottom: calc(170px + var(--safe-bottom)); }
+.s-pad .s-follow { margin-top: 4px; width: auto; padding: 0 12px; }
+@media (max-width: 760px) {
+  .arena-ui .s-pad.arena-pad { bottom: calc(160px + var(--safe-bottom)); }
 }

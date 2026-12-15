@@ -4,6 +4,7 @@ import { HEROES, heroesOfCiv, type HeroId } from './heroes';
 import { FOREST_UNITS, type ForestUnitId } from './forest';
 import { isBossFloor, TOWER_MAX_FLOOR, towerEnemies, type TowerEnemy } from './tower';
 import type { ResourceType, Resources } from '../core/types';
+import type { LaneFoe, LaneFoeUnit } from './lane';
 
 /**
  * Viễn chinh lãnh thổ: bản đồ thế giới gồm vùng nhà ở giữa, sáu vùng bao quanh (bốn nền văn minh khác, hai vùng hoang).
@@ -372,4 +373,23 @@ export function tileUnits(tile: TileDef): ForestUnitId[] {
 /** Tên phe hiện trên giao diện. */
 export function factionName(f: FactionId): string {
   return f === 'wild' ? 'Quái hoang dã' : CIVS[f].name;
+}
+
+/* ---------- Công thành (Đánh chiếm) ---------- */
+
+/**
+ * Phe địch khi đánh chiếm ô theo kiểu công thành: lính của nền văn minh giữ ô, hoặc quái Bóng ở vùng hoang.
+ * Ô thường mua 2 loại quân, ô tinh nhuệ 3 loại, thủ phủ đủ 4 loại và mạnh hơn 10 cấp.
+ */
+export function laneFoeOfTile(tile: TileDef): LaneFoe {
+  const n = tile.kind === 'normal' ? 2 : tile.kind === 'elite' ? 3 : 4;
+  const level = Math.min(100, tile.level + (tile.kind === 'capital' ? 10 : 0));
+  if (tile.faction === 'wild') {
+    const shadows: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
+    return { level, roster: shadows.slice(0, Math.min(3, n)) };
+  }
+  // Bốn loại lính mỗi phe theo thứ tự: đỡ đòn, cận chiến, đánh xa, hỗ trợ.
+  const kinds = civTroops(tile.faction).map((d) => d.kind);
+  const picks = n === 2 ? [kinds[1], kinds[2]] : n === 3 ? [kinds[0], kinds[1], kinds[2]] : kinds;
+  return { level, roster: picks.map((troop) => ({ troop })) };
 }

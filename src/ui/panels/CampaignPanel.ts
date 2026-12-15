@@ -394,7 +394,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
           h('span.campaign-rec', {}, `Công Thành ${ctx.troops.bestSiegeStage}/${SIEGE_MAX_STAGE} · Tử Thủ kỷ lục ${ctx.troops.bestEndlessWave} đợt`),
         ),
         h('h3.campaign-title', {}, 'Đã phá đảo màn thường? Thử sức Công Thành Chiến & Huyết Chiến Tử Thủ!'),
-        h('p.campaign-lore', {}, 'Đạp đổ 15 Pháo Đài Hắc Ám có Trụ Hộ Thành, Đại Pháo & Xe Công Thành, hoặc bước vào Tử Thủ Vô Tận đối đầu Đại Ma Thần mỗi 5 đợt.'),
+        h('p.campaign-lore', {}, 'Đạp đổ 15 Pháo Đài Hắc Ám: hai bên cùng đào vàng mua quân, phá Trụ Hộ Thành rồi phá nhà chính địch, không giới hạn thời gian. Hoặc bước vào Tử Thủ Vô Tận đối đầu Đại Ma Thần mỗi 5 đợt.'),
         h(
           'div.campaign-actions',
           {},
@@ -646,7 +646,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
           h(
             'p',
             {},
-            `${curFort.lore} Phá Trụ Hộ Thành gỡ khiên -65%, né vòng đỏ Đại Pháo và gọi Xe Công Thành [R] · Mưa Hỏa Tiễn [T] · Trống Trận [Y].`,
+            `${curFort.lore} Hai nhà chính ở hai đầu đường, không giới hạn thời gian. Thợ mỏ đào vàng để mua lính, ra lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) và tự dẫn tướng. Phá Trụ Hộ Thành giữa đường để gỡ khiên rồi đánh sập nhà chính địch.`,
           ),
         ),
         h(

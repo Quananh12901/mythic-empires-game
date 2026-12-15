@@ -16,6 +16,8 @@ export interface SummonMenuOptions {
   /** Bảng thu gọn được (đấu trường) hay thanh cố định (bảo vệ thành). */
   collapsible: boolean;
   cap: number;
+  /** Công thành: giá mua lính bằng vàng kiếm trong trận thay cho tài nguyên trong kho. */
+  gold?: { cost: (kind: number) => number; have: () => number };
   /** Thử triệu hồi. Bên gọi tự kiểm tra trận và trừ tài nguyên; trả true nếu lính đã ra. */
   onSummon: (kind: number) => boolean;
 }
@@ -117,9 +119,11 @@ export class SummonMenu {
   /** Vẽ lại cấp và giá (gọi khi tài nguyên hoặc cấp lính đổi). */
   refreshCosts(): void {
     const ctx = game();
+    const gold = this.opts.gold;
+    const have = gold ? { ...ctx.resources.all, gold: Math.floor(gold.have()) } : ctx.resources.all;
     for (const [kind, b] of this.buttons) {
       b.level.textContent = ` Cấp ${ctx.troops.level(kind)}`;
-      b.cost.replaceChildren(costRow(ctx.troops.summonCost(kind), ctx.resources.all, true));
+      b.cost.replaceChildren(costRow(gold ? { gold: gold.cost(kind) } : ctx.troops.summonCost(kind), have, true));
     }
     this.last = '';
   }
@@ -128,9 +132,11 @@ export class SummonMenu {
   update(st: SummonMenuState): void {
     const ctx = game();
     const wait = Math.ceil(st.waitMs / 1000);
-    const afford = this.opts.kinds.map((k) => (ctx.troops.canAffordSummon(k) ? 1 : 0)).join('');
+    const gold = this.opts.gold;
+    const afford = this.opts.kinds.map((k) => ((gold ? gold.have() >= gold.cost(k) : ctx.troops.canAffordSummon(k)) ? 1 : 0)).join('');
     const key = `${st.visible}|${st.count}|${wait}|${st.blocked}|${afford}`;
     if (key === this.last) return;
+    if (gold) this.refreshCosts();
     this.last = key;
     this.el.hidden = !st.visible;
     if (this.summary) {

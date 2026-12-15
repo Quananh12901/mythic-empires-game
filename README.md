@@ -444,6 +444,18 @@ Vào từ tab **Công thành** trong bảng Viễn chinh. Hàng nút trên cùng
 - **Hắc Ám**: 15 Pháo Đài Hắc Ám, quân thủ thành là quái rừng (Bóng tộc, Hỏa Tích Xà, Người Đá), boss Cổ Thụ Ma Thần và Viêm Ma Vương.
 - **Các nền văn minh khác** (trừ nền của người chơi): mỗi nền 5 pháo đài. Quân thủ thành là lính của phe đó, vẽ bằng tấm lính sẵn có, thanh máu đỏ. Khi thành địch còn 65% máu, tướng của phe ra trấn cổng (Ngộ Không, Kael, Lữ Bố, Chú Cuội, Diệp Phàm); còn 30% thì đội cấm vệ xông ra. Thành địch là Nhà chính bậc V của phe đó. Pháo đài k có độ khó bằng Pháo Đài Hắc Ám số 3, 6, 9, 12, 15. Thưởng lần đầu đi qua RewardService với mã `siege:<civ>:<k>`, tiến độ lưu ở `army.civSiege`.
 
+Trận là đường thẳng hai nhà chính (`DefenseSim` với cấu hình `lane`, phe địch lấy từ `laneFoeOfSiege` trong `src/config/lane.ts`). Lãnh thổ vẫn dùng trận cũ.
+
+- Không giới hạn thời gian. Phá nhà chính địch ở cuối đường bên phải là thắng; Thành chính của ta sập là thua.
+- Mỗi bên có mỏ vàng gần cổng. Thợ mỏ (100 vàng, tối đa 6) đi đào rồi mang vàng về; mỗi giây còn tự có thêm 2 vàng. Vàng trong trận dùng để mua lính (không trừ kho).
+- Ba lệnh chung: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C). Phím M thuê thợ mỏ. Quân lệnh R/T/Y là Gia Cố, Mưa Hỏa Tiễn, Trống Trận.
+- Trụ Hộ Thành của địch đứng giữa đường (cách mép phải `LANE.towerFromEdge`): bắn tên vào quân ta, còn đứng thì nhà chính địch chỉ nhận 35% sát thương. Lính ở lệnh Tấn công đánh trụ trước.
+- Dẫn tướng bằng điều khiển chung của trận: mũi tên hoặc chạm sân, Tab đổi tướng trong đội 5 tướng (`setMoveVector`, `commandMoveTo`). Thả tay thì tướng giữ chỗ vừa dừng. Nút "Tướng theo quân" cho tướng tự đi cùng quân.
+- Phe địch do AI điều khiển: mua thợ mỏ, mua quân và tự ra lệnh. Pháo đài Hắc Ám dùng quái Bóng, mặt trận văn minh dùng lính của nền đó. Cấp đề xuất của pháo đài quyết định cấp lính địch, máu nhà chính địch và tốc độ kiếm vàng.
+- Tranh trận ở `assets-src/lane/` (vẽ bằng Gemini), cắt bằng `python3 tools/extract_lane.py`.
+
+Mã cũ của trận Công Thành (`mode: 'siege'` trong `DefenseSim`: Đại Pháo, Xe Công Thành, boss) vẫn còn nhưng màn chơi không dùng nữa.
+
 Số liệu ở `src/config/defense.ts` (phần Công Thành Chiến) và `src/config/siegeCivs.ts`, kiểm thử ở `tests/siege_and_endless.test.ts` và `tests/siege_civs.test.ts`. Tranh Trụ Hộ Thành và Xe Công Thành vẽ bằng Gemini (`assets-src/siege/`), cắt bằng `npm run siege`. Thử nhanh ở `?dev`: `__bus.emit('ui:enterDefense', { stage: 1, mode: 'siege', foeCiv: 'tamquoc' })`.
 
 ### Lính trong đấu trường

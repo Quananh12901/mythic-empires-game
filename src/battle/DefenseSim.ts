@@ -4162,7 +4162,10 @@ export class DefenseSim {
       return this.nearest(u, this.enemies().filter((e) => e.x <= reach)) ?? null;
     }
     if (u.hero) {
-      const limit = Math.max(this.commanderLeashX(), u.x + 260);
+      // Trận đường thẳng: tướng tiến theo mặt trận. Thủ thành / Tử Thủ: chỉ đánh quái với tới được từ giới hạn đuổi,
+      // không lấy chỗ mình đang đứng làm mốc, để tướng không nhích dần ra xa cổng.
+      const leash = this.commanderLeashX();
+      const limit = this.lane ? Math.max(leash, u.x + 260) : Math.max(leash, u.x) + u.range;
       return this.nearest(u, this.enemies().filter((e) => e.x <= limit)) ?? null;
     }
     if (this.ordersEnabled) return this.nearest(u, this.enemies().filter((e) => this.orderAllows(e, u.range))) ?? null;
@@ -4283,6 +4286,8 @@ export class DefenseSim {
       inRange = d <= effRange;
       const side = sc ? Math.sign(u.x - target.x) || -1 : u.side === 'ally' ? -1 : 1;
       goalX = target.x + side * Math.min(effRange * 0.8, effRange - 8);
+      // Tướng tự đi đánh thì không bước quá giới hạn đuổi (trừ khi người chơi vừa tự kéo tướng đi).
+      if (u.hero && !this.lane && this.mode !== 'siege' && !holdingManualPos) goalX = Math.min(goalX, Math.max(this.commanderLeashX(), FIELD.gateX));
       goalY = target.y;
       if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
     } else if (u.side === 'enemy') {

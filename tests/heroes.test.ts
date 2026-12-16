@@ -287,7 +287,7 @@ describe('trận đấu', () => {
 
   it('Huyết Mạch: đủ 15 tầng thì báo bùng phát một lần, sau đó Long Quyền luôn chí mạng', () => {
     const sim = battle(41);
-    sim.run(30_000);
+    runPressingCombo(sim, 30_000);
     const T = SKILL_TUNING.huyetmach;
     expect(sim.hero.passiveStacks).toBe(T.maxStacks);
     const burst = sim.log.filter((e) => e.type === 'bloodline');

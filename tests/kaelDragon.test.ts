@@ -18,6 +18,15 @@ function dragonBattle(enemies: EnemySpec[], startEnergy = 0, seed = 7): BattleSi
   return sim;
 }
 
+/** Chạy trận và bấm Cuồng Long Loạn Vũ (phím 1) liên tục, vì chiêu này giờ phải bấm mới dùng. */
+function runPressingCombo(sim: BattleSim, ms: number) {
+  const end = sim.time + ms;
+  while (sim.time < end && !sim.over) {
+    sim.requestCombo();
+    sim.run(Math.min(20, end - sim.time));
+  }
+}
+
 const heroHits = (sim: BattleSim, kind?: string): Hit[] =>
   sim.log.filter((e): e is Hit => e.type === 'hit' && e.attacker === sim.hero.id && (!kind || e.kind === kind));
 const dragonFx = (sim: BattleSim, fx: Fx['fx']): Fx[] => sim.log.filter((e): e is Fx => e.type === 'dragonFx' && e.fx === fx);
@@ -45,9 +54,9 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
 
   it('Cuồng Long Loạn Vũ thay Bách Liệt Quyền và đánh mọi địch quanh thân, đông địch thì nặng hơn', () => {
     const one = dragonBattle(dummies(1));
-    one.run(4000);
+    runPressingCombo(one, 4000);
     const three = dragonBattle(dummies(3));
-    three.run(4000);
+    runPressingCombo(three, 4000);
     for (const sim of [one, three]) {
       expect(sim.log.some((e) => e.type === 'action' && e.action === 'combo' && e.t > 700)).toBe(false);
       expect(sim.log.some((e) => e.type === 'action' && e.action === 'dragonRampage')).toBe(true);
@@ -183,7 +192,9 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     // hết chiêu thì trận chạy tiếp bình thường
     sim.run(g.recover + g.stunMs + 500);
     expect(sim.hero.action?.kind).not.toBe('dragonGodFist');
-    // địch đánh lại Kael (trúng hoặc bị Tá Lực gạt)
+    // địch đánh lại Kael (trúng hoặc bị Tá Lực gạt). Bách Liệt giờ phải bấm, Kael chỉ đánh thường nên
+    // cú đấm của địch hay bị đòn của Kael cắt ngang: chờ thêm một lúc cho địch kịp ra đòn.
+    sim.run(2000);
     expect(sim.log.some((e) => e.t > burstAt && ((e.type === 'hit' && e.target === sim.hero.id) || (e.type === 'dodge' && e.parry)))).toBe(true);
   });
 

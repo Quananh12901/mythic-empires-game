@@ -3,10 +3,12 @@ import { DefenseSim, type DefenseEvent } from '../src/battle/DefenseSim';
 import { COMMANDER, COMMANDER_KIND, DEFENSE_MAX_TROOPS, FIELD } from '../src/config/defense';
 import { heroStats } from '../src/config/heroes';
 
-const collect = (sim: DefenseSim, ms: number, step = 100): DefenseEvent[] => {
+/** Chạy trận; `pressCombo` thì bấm Bách Liệt Quyền của Kael (phím Q) mỗi nhịp như người chơi. */
+const collect = (sim: DefenseSim, ms: number, step = 100, pressCombo = false): DefenseEvent[] => {
   const out: DefenseEvent[] = [];
   const end = sim.time + ms;
   while (sim.time < end && !sim.ended) {
+    if (pressCombo) sim.requestCombo();
     sim.run(step);
     out.push(...sim.consumeEvents());
   }
@@ -45,7 +47,7 @@ describe('tướng thống lĩnh trong màn bảo vệ thành', () => {
 
   it('tướng tự đánh quái và cứ vài đòn có một đòn thống lĩnh đánh lan', () => {
     const s = new DefenseSim({ stage: 1, castleLevel: 1, seed: 3, commander: { heroId: 'kael', level: 60 } });
-    const evs = collect(s, 40_000);
+    const evs = collect(s, 40_000, 100, true);
     const hits = evs.filter((e): e is Extract<DefenseEvent, { type: 'hit' }> => e.type === 'hit' && e.attacker === s.commander!.id);
     expect(hits.length).toBeGreaterThan(COMMANDER.strikeEvery + 1);
     expect(hits.some((e) => e.strike)).toBe(true);
@@ -100,6 +102,7 @@ describe('tướng thống lĩnh trong màn bảo vệ thành', () => {
     const c = s.commander!;
     let maxX = 0;
     while (!s.ended && s.time < 200_000) {
+      s.requestCombo();
       s.run(50);
       if (c.alive) maxX = Math.max(maxX, c.x);
     }

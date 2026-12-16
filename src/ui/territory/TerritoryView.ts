@@ -7,6 +7,7 @@ import {
   raidStage,
   RAID_MIN_HELD,
   TERRAIN_LABEL,
+  TILE_WAVES,
   tileEnemyLabel,
   tileReward,
   tileRewardId,
@@ -289,6 +290,7 @@ export function territoryView(): TerritoryViewHandle {
       );
     } else {
       facts.push(h('div.r-stat', {}, h('span', {}, 'Đối thủ'), h('strong', {}, tileEnemyLabel(t))));
+      facts.push(h('div.r-stat', {}, h('span', {}, 'Số đợt quân'), h('strong', {}, `${TILE_WAVES[t.kind]} đợt`)));
       actions = h(
         'div.campaign-actions',
         {},

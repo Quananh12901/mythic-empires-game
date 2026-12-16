@@ -1,6 +1,8 @@
 import { civTroops, TROOP_MAX_LEVEL, troopDef } from './army';
 import type { CivId } from './civilizations';
 import { castleStats, type EnemyType } from './defense';
+import type { HeroId } from './heroes';
+import { CIV_SIEGE_HERO } from './siegeCivs';
 
 /**
  * Công thành: hai nhà chính ở hai đầu một đường ngang, mỗi bên đào vàng trong trận để mua quân.
@@ -93,6 +95,22 @@ export interface LaneFoe {
   roster: LaneFoeUnit[];
   /** Có Trụ Hộ Thành giữa đường: bắn tên vào quân ta và che chắn nhà chính địch tới khi bị phá. */
   tower?: boolean;
+  /** Tướng trấn thủ ra trận giữ nhà chính địch: đứng trước cổng, đánh quân ta tới gần, gục thì hồi sinh. */
+  guards?: { heroId: HeroId; level: number }[];
+}
+
+/** Thứ tự chọn thêm tướng trấn thủ sau tướng của phe. */
+const GUARD_POOL: HeroId[] = ['lubu', 'kael', 'chucuoi', 'wukong', 'diepham', 'vanlong'];
+
+/** Tướng trấn thủ của pháo đài: 1 tướng ở pháo đài nhỏ, 2 ở pháo đài vừa, 3 ở pháo đài lớn; tướng đầu là tướng của phe. */
+export function laneFoeGuards(level: number, power: number, civ: CivId | null): { heroId: HeroId; level: number }[] {
+  const n = power <= 3 ? 1 : power <= 8 ? 2 : 3;
+  const lv = Math.max(1, Math.min(120, Math.round(level)));
+  const first: HeroId = civ ? CIV_SIEGE_HERO[civ] : GUARD_POOL[Math.max(0, Math.round(level)) % GUARD_POOL.length];
+  const rest = GUARD_POOL.filter((h) => h !== first);
+  const start = Math.max(0, Math.round(power)) % rest.length;
+  const picks = [first, ...[...rest.slice(start), ...rest.slice(0, start)].slice(0, n - 1)];
+  return picks.map((heroId) => ({ heroId, level: lv }));
 }
 
 /** Cấp lính địch theo cấp ô (1..30). */
@@ -132,10 +150,10 @@ export function laneFoeOfSiege(level: number, power: number, civ: CivId | null):
   const lv = Math.max(1, Math.min(100, Math.round(level)));
   if (!civ) {
     const shadows: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
-    return { level: lv, roster: shadows.slice(0, Math.min(3, n)), tower: true };
+    return { level: lv, roster: shadows.slice(0, Math.min(3, n)), tower: true, guards: laneFoeGuards(level, power, civ) };
   }
   // Bốn loại lính mỗi phe theo thứ tự: đỡ đòn, cận chiến, đánh xa, hỗ trợ.
   const kinds = civTroops(civ).map((d) => d.kind);
   const picks = n === 2 ? [kinds[1], kinds[2]] : n === 3 ? [kinds[0], kinds[1], kinds[2]] : kinds;
-  return { level: lv, roster: picks.filter((k) => k !== undefined).map((troop) => ({ troop })), tower: true };
+  return { level: lv, roster: picks.filter((k) => k !== undefined).map((troop) => ({ troop })), tower: true, guards: laneFoeGuards(level, power, civ) };
 }

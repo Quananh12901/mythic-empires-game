@@ -1,7 +1,8 @@
 import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
+import { ENEMY_BUFF } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
-import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { hasSkill, HEROES, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import type { CivId } from '../config/civilizations';
 import { civLook, civSkinFor } from '../config/siegeCivs';
 import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
@@ -258,7 +259,28 @@ export interface DefenseUnit {
   strike: boolean;
   /** Thợ mỏ (chế độ công thành). */
   job?: MinerJob;
+  /** Tướng trấn thủ của địch ở Công thành: ra trận giữ cổng, dùng đủ bộ chiêu và hồi sinh khi thành còn đứng. */
+  guard?: GuardState;
 }
+
+export interface GuardState {
+  heroId: HeroId;
+  slot: number;
+  homeX: number;
+  homeY: number;
+  cd: number[];
+  cast: AllyKitSkill | null;
+  action: 'basic' | 'skill1' | 'skill2' | 'skill3' | null;
+  nextAssist: number;
+  reviveAt: number;
+  foe: GuardFoe | null;
+}
+
+type GuardFoe = DefenseUnit | (AllyHeroUnit & { reviveAt: number });
+
+/** Tướng trấn thủ: để ý kẻ địch trong chừng này quanh chỗ đứng, hồi sinh sau chừng này. */
+const GUARD_ZONE = 620;
+const GUARD_REVIVE_MS = 35_000;
 
 export interface DefenseResult {
   outcome: 'victory' | 'defeat' | 'aborted';
@@ -403,6 +425,7 @@ export class DefenseSim {
   readonly units: DefenseUnit[] = [];
   readonly clones: DefenseClone[] = [];
   readonly allyHeroes: (AllyHeroUnit & { reviveAt: number })[] = [];
+  private guardQueue: AllyVisualEvent[] = [];
   readonly squadOrder: TeamMemberSpec[] = [];
   readonly synergy: TeamSynergySummary;
   private allyQueue: AllyVisualEvent[] = [];
@@ -605,7 +628,54 @@ export class DefenseSim {
         this.addMiner('ally');
         this.addMiner('enemy');
       }
+      this.spawnGuards(this.lane.guards ?? []);
     }
+  }
+
+  /** Sự kiện hiển thị chiêu của tướng trấn thủ phe địch. */
+  consumeGuardEvents(): AllyVisualEvent[] {
+    if (!this.guardQueue.length) return [];
+    const out = this.guardQueue;
+    this.guardQueue = [];
+    return out;
+  }
+
+  /** Tướng trấn thủ phe địch, ở dạng bộ vẽ tướng dùng được (kể cả vừa gục để kịp diễn cảnh ngã). */
+  guardHeroes(): AllyHeroUnit[] {
+    const out: AllyHeroUnit[] = [];
+    for (const u of this.units) {
+      const g = u.guard;
+      if (!g) continue;
+      if (!u.alive && this.time - u.deadAt > 1200) continue;
+      out.push({
+        id: u.id,
+        heroId: g.heroId,
+        level: u.level,
+        x: u.x,
+        y: u.y,
+        facing: u.facing,
+        hp: u.hp,
+        maxHp: u.maxHp,
+        atk: u.atk,
+        def: u.def,
+        range: u.range,
+        moveSpeed: u.speed,
+        attackInterval: u.cooldownMs,
+        alive: u.alive,
+        moving: u.moving,
+        actionKind: this.time < u.actionEnd ? g.action : null,
+        actionStart: u.actionStart,
+        actionEnd: u.actionEnd,
+        impact: u.impact,
+        nextAttack: u.next,
+        nextAssist: g.nextAssist,
+        targetId: u.target,
+        hurtAt: u.hurtAt,
+        deadAt: u.deadAt,
+        swings: u.swings,
+      });
+    }
+    return out;
   }
 
   consumeAllyEvents(): AllyVisualEvent[] {
@@ -775,7 +845,7 @@ export class DefenseSim {
 
   /** Quân chiến của một phe (không tính tướng thống lĩnh và thợ mỏ). */
   army(side: DefenseSide): DefenseUnit[] {
-    return this.units.filter((u) => u.side === side && u.alive && !u.hero && u.kind !== MINER_KIND);
+    return this.units.filter((u) => u.side === side && u.alive && !u.hero && !u.guard && u.kind !== MINER_KIND);
   }
 
   enemies(): DefenseUnit[] {
@@ -1428,8 +1498,8 @@ export class DefenseSim {
         name: d.name,
         x: me.gateX - 10,
         y,
-        hp: Math.round(d.hp * m),
-        atk: Math.round(d.atk * m),
+        hp: Math.round(d.hp * m * ENEMY_BUFF.hpMult),
+        atk: Math.round(d.atk * m * ENEMY_BUFF.atkMult),
         def: d.def,
         heal: 0,
         level: lane.level,
@@ -1460,8 +1530,8 @@ export class DefenseSim {
       name: def.name,
       x: me.gateX - 10,
       y,
-      hp: st.hp,
-      atk: st.atk,
+      hp: Math.round(st.hp * ENEMY_BUFF.hpMult),
+      atk: Math.round(st.atk * ENEMY_BUFF.atkMult),
       def: st.def,
       heal: st.heal,
       level: st.level,
@@ -1905,8 +1975,8 @@ export class DefenseSim {
       name: skin ? skin.name : d.name,
       x: sx,
       y,
-      hp: Math.round(d.hp * hpMult),
-      atk: Math.round(d.atk * baseMult),
+      hp: Math.round(d.hp * hpMult * ENEMY_BUFF.hpMult),
+      atk: Math.round(d.atk * baseMult * ENEMY_BUFF.atkMult),
       def: d.def + defBonus + (this.mode === 'siege' ? this.power * 4 : 0),
       heal: 0,
       level: this.mode === 'endless' ? this.wave : this.power,
@@ -1997,6 +2067,7 @@ export class DefenseSim {
       this.tickStatuses(dt);
       this.tickClones(dt);
       this.tickSubCommanders(dt);
+      this.tickGuards(dt);
     }
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -2004,13 +2075,14 @@ export class DefenseSim {
         u.moving = false;
         continue;
       }
+      if (u.guard) continue;
       this.act(u, dt);
     }
     this.clampToSiegeWall();
     // dọn thân đã mờ hết (tướng thống lĩnh ở lại để hồi sinh)
     for (let i = this.units.length - 1; i >= 0; i--) {
       const u = this.units[i];
-      if (!u.alive && !u.hero && this.time - u.deadAt > DEAD_KEEP_MS) {
+      if (!u.alive && !u.hero && !u.guard && this.time - u.deadAt > DEAD_KEEP_MS) {
         this.units.splice(i, 1);
         this.enemyWaveOf.delete(u.id);
       }
@@ -3397,6 +3469,244 @@ export class DefenseSim {
         }
       }
     }
+  }
+
+  /** Công thành: tướng trấn thủ đứng sau cổng địch, ra đánh khi quân ta tới gần. */
+  private spawnGuards(list: readonly { heroId: HeroId; level: number }[]): void {
+    const me = laneSide('enemy', this.fieldWidth);
+    const dy = [0, -50, 50];
+    list.slice(0, 3).forEach((g, i) => {
+      const st = heroStats(g.heroId, g.level);
+      const homeX = me.gateX - 150 - i * 70;
+      const homeY = LANE_MID + (dy[i] ?? 0);
+      const u = this.add({
+        side: 'enemy',
+        kind: -1,
+        hero: null,
+        enemyType: null,
+        look: `hero:${g.heroId}`,
+        name: `${HEROES[g.heroId].name} trấn thủ`,
+        x: homeX,
+        y: homeY,
+        hp: Math.round(st.hp * COMMANDER.hpMult * 0.8 * ENEMY_BUFF.hpMult),
+        atk: Math.round(st.atk * COMMANDER.atkMult * 0.78 * ENEMY_BUFF.atkMult),
+        def: st.def,
+        heal: 0,
+        level: g.level,
+        speed: st.moveSpeed * COMMANDER.speedMult,
+        range: st.range,
+        cooldownMs: st.attackInterval,
+        windupMs: 260,
+        actionMs: 520,
+        aoeRadius: 0,
+        weakenMs: 0,
+        taunt: false,
+      });
+      u.guard = {
+        heroId: g.heroId,
+        slot: i,
+        homeX,
+        homeY,
+        cd: [0, 1600 + i * 500, 4200 + i * 700, 7000 + i * 900],
+        cast: null,
+        action: null,
+        nextAssist: 1800 + i * 500,
+        reviveAt: 0,
+        foe: null,
+      };
+    });
+  }
+
+  /** Mọi thứ của phe ta mà tướng trấn thủ đánh được: tướng thống lĩnh, lính, thợ mỏ và Phó tướng. */
+  private guardFoes(): GuardFoe[] {
+    const out: GuardFoe[] = this.allies();
+    for (const sub of this.allyHeroes) if (sub.alive) out.push(sub);
+    return out;
+  }
+
+  private hurtGuardFoe(f: GuardFoe, raw: number, by: DefenseUnit): number {
+    if ('kind' in f) return this.damage(f, raw, undefined, by);
+    if (!f.alive) return 0;
+    const loss = Math.min(f.hp, Math.max(1, Math.round((raw * 100) / (100 + f.def))));
+    f.hp -= loss;
+    f.hurtAt = this.time;
+    if (f.hp <= 0) {
+      f.alive = false;
+      f.deadAt = this.time;
+      f.reviveAt = this.time + 14_000;
+    }
+    return loss;
+  }
+
+  private tickGuards(dt: number): void {
+    if (!this.lane || this.ended) return;
+    const guards = this.units.filter((u) => u.guard);
+    if (!guards.length) return;
+    const before = guards.map((u) => ({ x: u.x, y: u.y }));
+    const castleUp = (this.foeCastle?.hp ?? 0) > 0;
+    const me = laneSide('enemy', this.fieldWidth);
+    for (const u of guards) {
+      const g = u.guard!;
+      if (!u.alive) {
+        if (!g.reviveAt) g.reviveAt = this.time + GUARD_REVIVE_MS;
+        if (castleUp && this.time >= g.reviveAt) {
+          u.alive = true;
+          u.hp = u.maxHp;
+          u.x = g.homeX;
+          u.y = g.homeY;
+          u.impact = 0;
+          u.actionEnd = 0;
+          u.born = this.time;
+          u.stunnedUntil = 0;
+          u.burnUntil = 0;
+          u.slowedUntil = 0;
+          u.wetUntil = 0;
+          u.weakenUntil = 0;
+          g.action = null;
+          g.cast = null;
+          g.foe = null;
+          g.reviveAt = 0;
+          g.nextAssist = this.time + 1200;
+        }
+        continue;
+      }
+      u.moving = false;
+      if (u.impact && this.time >= u.impact) {
+        u.impact = 0;
+        this.resolveGuardAction(u);
+      }
+      if (this.time < u.stunnedUntil) {
+        u.impact = 0;
+        u.actionEnd = 0;
+        continue;
+      }
+      if (this.time < u.actionEnd) continue;
+      g.action = null;
+      g.cast = null;
+
+      const foes = this.guardFoes().filter(
+        (f) => Math.hypot(f.x - g.homeX, (f.y - g.homeY) * 1.4) <= GUARD_ZONE || Math.hypot(f.x - u.x, (f.y - u.y) * 1.4) <= u.range + 60,
+      );
+      const spd = u.speed * (this.time < u.slowedUntil ? 0.55 : 1);
+      const moveTo = (gx: number, gy: number, stop: number) => {
+        const dx = gx - u.x;
+        const dy = gy - u.y;
+        const d = Math.hypot(dx, dy);
+        if (d <= stop) return;
+        const r = Math.min(1, (spd * dt) / d);
+        u.x += dx * r;
+        u.y += dy * r;
+        u.moving = true;
+        if (Math.abs(dx) > 3) u.facing = dx >= 0 ? 1 : -1;
+      };
+      if (!foes.length) {
+        moveTo(g.homeX, g.homeY, 8);
+        if (!u.moving) u.facing = -1;
+        continue;
+      }
+      const target = foes.sort((p, q) => Math.hypot(p.x - u.x, (p.y - u.y) * 1.4) - Math.hypot(q.x - u.x, (q.y - u.y) * 1.4))[0];
+      const dist = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
+      if (Math.abs(target.x - u.x) > 3) u.facing = target.x >= u.x ? 1 : -1;
+      g.foe = target;
+
+      if (this.time >= g.nextAssist) {
+        const sk = allyKitFor(g.heroId, u.level).find((k) => this.time >= (g.cd[k.slot] ?? 0) && dist <= k.range);
+        if (sk) {
+          g.cast = sk;
+          g.action = sk.slot === 1 ? 'skill1' : sk.slot === 2 ? 'skill2' : 'skill3';
+          u.actionStart = this.time;
+          u.impact = this.time + sk.impactMs;
+          u.actionEnd = this.time + sk.castMs;
+          g.cd[sk.slot] = this.time + sk.cooldownMs;
+          g.nextAssist = this.time + sk.castMs + ALLY_SKILL_GAP_MS;
+          if (sk.dash) {
+            const gap = Math.max(40, Math.abs(target.x - u.x) - sk.dash);
+            u.x = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x - u.facing * gap));
+            u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + (target.y - u.y) * 0.5));
+          }
+          continue;
+        }
+      }
+
+      if (dist <= u.range + 14) {
+        if (this.time >= u.next) {
+          g.action = 'basic';
+          u.actionStart = this.time;
+          u.impact = this.time + u.windupMs;
+          u.actionEnd = this.time + u.actionMs;
+          u.next = this.time + u.cooldownMs;
+          u.swings++;
+        }
+      } else {
+        const off = engageOffset(u.range, g.slot);
+        const side = u.x <= target.x ? -1 : 1;
+        const gx = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x + side * off.dx));
+        const gy = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + off.dy));
+        moveTo(gx, gy, 6);
+      }
+    }
+    spreadHeroes(null, guards, { minX: FIELD.gateX, maxX: me.gateX + 20, minY: FIELD.laneTop, maxY: FIELD.laneBottom });
+    settleMoving(guards, before, 0.012 * dt);
+  }
+
+  /** Đòn của tướng trấn thủ chạm mục tiêu: đánh thường hoặc một chiêu trong bộ chiêu. */
+  private resolveGuardAction(u: DefenseUnit): void {
+    const g = u.guard!;
+    const atk = u.atk * (u.weakenUntil > this.time ? WEAKEN_ATK_MULT : 1);
+    const foes = this.guardFoes();
+    const primary = g.foe?.alive ? g.foe : foes.sort((p, q) => Math.abs(p.x - u.x) - Math.abs(q.x - u.x))[0];
+    if (!primary) return;
+    const sk = g.cast;
+    if (!sk || g.action === 'basic') {
+      if (Math.hypot(primary.x - u.x, (primary.y - u.y) * 1.4) > u.range + 60) return;
+      const dealt = this.hurtGuardFoe(primary, atk, u);
+      this.guardQueue.push({ type: 'hit', t: this.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: primary.x, y: primary.y, damage: dealt });
+      return;
+    }
+    if (sk.shape !== 'field') u.facing = primary.x >= u.x ? 1 : -1;
+    const hitTargets: { x: number; y: number }[] = [];
+    for (const f of allyKitTargets(sk, u, primary, foes)) {
+      if (!f.alive) continue;
+      if ('kind' in f) {
+        if (sk.wetMs) f.wetUntil = Math.max(f.wetUntil, this.time + sk.wetMs);
+        if (sk.burnMs && !f.hero) {
+          f.burnUntil = this.time + sk.burnMs;
+          f.burnTickAt = this.time + 1000;
+          f.burnDmg = Math.max(1, Math.round(atk * 0.35));
+        }
+        if (sk.slowMs) f.slowedUntil = Math.max(f.slowedUntil, this.time + sk.slowMs);
+        // Không làm choáng tướng thống lĩnh của người chơi để tay điều khiển vẫn chạy.
+        if (sk.stunMs && !f.hero) f.stunnedUntil = Math.max(f.stunnedUntil, this.time + sk.stunMs);
+      }
+      const dealt = this.hurtGuardFoe(f, atk * sk.mult, u);
+      hitTargets.push({ x: f.x, y: f.y });
+      this.guardQueue.push({ type: 'hit', t: this.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: f.x, y: f.y, damage: dealt, isAssist: true });
+    }
+    const healPct = (sk.selfHealPct ?? 0) + (sk.teamHealPct ?? 0);
+    if (healPct > 0 && u.hp < u.maxHp) {
+      const gain = Math.min(u.maxHp - u.hp, Math.max(1, Math.round(u.maxHp * healPct)));
+      u.hp += gain;
+      this.guardQueue.push({ type: 'heal', t: this.time, x: u.x, y: u.y, amount: gain });
+    }
+    if (sk.teamHealPct) {
+      for (const e of this.army('enemy')) {
+        if (e.hp < e.maxHp) e.hp = Math.min(e.maxHp, e.hp + Math.max(1, Math.round(e.maxHp * sk.teamHealPct)));
+      }
+    }
+    this.guardQueue.push({
+      type: 'assist',
+      t: this.time,
+      allyId: u.id,
+      heroId: g.heroId,
+      x: u.x,
+      y: u.y,
+      toX: primary.x,
+      toY: primary.y,
+      facing: u.facing,
+      targets: hitTargets.length ? hitTargets : [{ x: primary.x, y: primary.y }],
+      skillId: sk.skillId,
+      slot: sk.slot,
+    });
   }
 
   private spawnSubCommanders(list: readonly TeamMemberSpec[], syn: TeamSynergySummary): void {

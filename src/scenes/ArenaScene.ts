@@ -42,7 +42,7 @@ import { SummonMenu } from '../ui/army/SummonMenu';
 import { factionTroops, MAX_TROOPS, troopDef } from '../config/army';
 import { game } from '../core/GameContext';
 import { adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
-import { tileArmy, tileEnemies, tileUnits, type TileArmy, type TileDef } from '../config/territory';
+import { TILE_WAVE_TIME_MS, tileArmy, tileEnemies, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
 import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
 
@@ -858,6 +858,9 @@ export class ArenaScene extends Phaser.Scene {
               const d = FOREST_UNITS[u.unit];
               return { name: d.name, look: u.unit, forest: u.unit, hpMult: d.hpMult, atkMult: d.atkMult, x: u.x, y: u.y };
             }),
+      // Lãnh thổ: quân giữ ô ra nhiều đợt, đợt sau ra khi đợt trước gục hết.
+      waves: this.tile ? tileWaves(this.tile) : undefined,
+      timeLimit: this.tile ? TILE_WAVE_TIME_MS * (tileWaves(this.tile).length + 1) : undefined,
       unlockAllSkills: this.trial,
       startEnergy: this.trial ? 100 : undefined,
       autoSkill: fs.autoSkill,
@@ -2015,6 +2018,11 @@ export class ArenaScene extends Phaser.Scene {
             this.fx.transformBurst(u.x, u.y, 120);
             sfx.shield(false);
           } else this.fx.groundRing(u.x, u.y, 3, 0xffc94a);
+          break;
+        }
+        case 'wave': {
+          const view = this.cameras.main.worldView;
+          this.fx.banner(view.centerX, view.top + 150, `Đợt ${e.wave}/${e.total}`, 'Quân tiếp viện kéo tới');
           break;
         }
         case 'end':

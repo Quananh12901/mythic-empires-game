@@ -366,7 +366,65 @@ export function tileEnemyLabel(tile: TileDef): string {
 }
 
 export function tileUnits(tile: TileDef): ForestUnitId[] {
-  return [...new Set(tileEnemies(tile).enemies.map((e) => e.unit))].filter((u) => u in FOREST_UNITS);
+  const waveUnits = tileWaves(tile).flatMap((w) => (w.enemies ?? []).map((e) => e.forest));
+  return [...new Set([...tileEnemies(tile).enemies.map((e) => e.unit), ...waveUnits])].filter((u) => u in FOREST_UNITS);
+}
+
+/* ---------- Nhiều đợt quân khi chiếm ô ---------- */
+
+/** Tổng số đợt quân giữ ô (kể cả đợt đầu) theo loại ô. */
+export const TILE_WAVES: Record<TileKind, number> = { normal: 3, elite: 4, capital: 5 };
+/** Mỗi đợt tiếp viện mạnh hơn đợt đầu chừng này (máu, sức đánh) nhân với số thứ tự đợt. */
+export const TILE_WAVE_GROWTH = { hp: 0.12, atk: 0.08 };
+/** Thời gian cho mỗi đợt; tổng thời gian trận là số đợt nhân với chừng này. */
+export const TILE_WAVE_TIME_MS = 75_000;
+
+export interface TileWave {
+  enemies?: { name: string; look: string; forest: ForestUnitId; hpMult: number; atkMult: number; x: number; y: number }[];
+  enemyTroops?: { kind: number; level: number; x: number; y: number }[];
+}
+
+/**
+ * Các đợt tiếp viện sau đợt đầu khi chiếm ô. Vùng hoang: đội quái thường của tầng tương ứng, mạnh dần.
+ * Ô của nền văn minh: lính phe đó, đông và cấp cao dần. Dùng lại quái và lính sẵn có nên không cần ảnh mới.
+ */
+export function tileWaves(tile: TileDef): TileWave[] {
+  const extra = TILE_WAVES[tile.kind] - 1;
+  const out: TileWave[] = [];
+  const army = tileArmy(tile);
+  if (army) {
+    const picks = army.troops.map((t) => t.kind);
+    const baseLevel = army.troops[0]?.level ?? 1;
+    for (let i = 1; i <= extra; i++) {
+      const count = Math.min(6, picks.length + i);
+      const level = Math.max(1, Math.min(TROOP_MAX_LEVEL, baseLevel + i));
+      out.push({
+        enemyTroops: Array.from({ length: count }, (_, k) => {
+          const spot = ARMY_TROOP_POS[k % ARMY_TROOP_POS.length];
+          return { kind: picks[k % picks.length], level, x: spot.x + Math.floor(k / ARMY_TROOP_POS.length) * 60, y: spot.y };
+        }),
+      });
+    }
+    return out;
+  }
+  // Đợt tiếp viện dùng tầng quái thường gần cấp ô (không lặp lại boss của thủ phủ).
+  let floor = Math.min(TOWER_MAX_FLOOR, floorOfLevel(tile.level) + (tile.kind === 'normal' ? 0 : 2));
+  if (isBossFloor(floor)) floor = floor + 1 <= TOWER_MAX_FLOOR ? floor + 1 : floor - 1;
+  const base = towerEnemies(floor);
+  for (let i = 1; i <= extra; i++) {
+    out.push({
+      enemies: base.map((e) => ({
+        name: e.name,
+        look: e.unit,
+        forest: e.unit,
+        hpMult: e.hpMult * (1 + TILE_WAVE_GROWTH.hp * i),
+        atkMult: e.atkMult * (1 + TILE_WAVE_GROWTH.atk * i),
+        x: e.x,
+        y: e.y,
+      })),
+    });
+  }
+  return out;
 }
 
 /** Tên phe hiện trên giao diện. */

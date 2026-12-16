@@ -218,6 +218,8 @@ export class DefenseScene extends Phaser.Scene {
   private leader: { heroId: HeroId; level: number } | null = null;
   private allies: TeamMemberSpec[] = [];
   private subHeroes!: SubHeroRenderer;
+  /** Tướng trấn thủ của địch ở Công thành. */
+  private guardHeroes: SubHeroRenderer | null = null;
   private kaelRig: KaelRig | null = null;
   private wkRig: WukongRig | null = null;
   private cloneRigs = new Map<number, WukongRig>();
@@ -339,6 +341,7 @@ export class DefenseScene extends Phaser.Scene {
       }
     }
     preloadSubHeroes(this, this.allies);
+    if (this.laneFoe?.guards?.length) preloadSubHeroes(this, this.laneFoe.guards);
   }
 
   /** Lớp tối của Long Thần Nhất Quyền: hiện khi thời gian ngưng, tan khi cú đấm bùng ra. */
@@ -436,6 +439,7 @@ export class DefenseScene extends Phaser.Scene {
     this.army = new ArmyRenderer(this, this.fx);
     if (this.laneFoe) this.foeArmy = new ArmyRenderer(this, this.fx, FOE_TINT);
     this.subHeroes = new SubHeroRenderer(this, this.fx, 'defense');
+    if (this.laneFoe?.guards?.length) this.guardHeroes = new SubHeroRenderer(this, this.fx, 'defense');
     this.auraRing = this.add.image(0, 0, 'fx-shock').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(3);
     this.ctrlGfx = this.add.graphics().setDepth(4);
     this.activeRigHero = null;
@@ -790,6 +794,8 @@ export class DefenseScene extends Phaser.Scene {
     this.subHeroes?.destroy();
     this.foeArmy?.destroy();
     this.foeHeroes?.destroy();
+    this.guardHeroes?.destroy();
+    this.guardHeroes = null;
     this.foeArmy = null;
     this.foeHeroes = null;
     this.foeGone.clear();
@@ -1126,6 +1132,7 @@ export class DefenseScene extends Phaser.Scene {
     this.subHeroes.reset();
     this.foeArmy?.reset();
     this.foeHeroes?.reset();
+    this.guardHeroes?.reset();
     this.foeGone.clear();
     this.ramImgs.forEach((r) => r.destroy());
     this.ramImgs.clear();
@@ -1442,6 +1449,7 @@ export class DefenseScene extends Phaser.Scene {
     this.drawCommander(sim);
     this.drawControlIndicators(sim);
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
+    this.guardHeroes?.update(sim.guardHeroes(), sim.consumeGuardEvents(), null, sim.time, false);
     this.drawClones(sim);
     this.drawProjectiles(sim);
     this.drawCastle(sim);

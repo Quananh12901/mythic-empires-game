@@ -25,14 +25,14 @@ export const LUBU_TUNING = {
   /** Chiêu 1: Xích Thố Đột Kích (skills hàng 0, khung 0..3). Bấm chủ động phím 1. */
   xichtho: {
     cost: 0,
-    cooldown: 5000,
+    cooldown: 4000,
     duration: 560,
     dashStart: 90,
     dashEnd: 410,
     hitAt: 330,
     dashDist: 230,
     corridorHalfY: 58,
-    mult: 2.15,
+    mult: 2.58,
     knockbackPx: 52,
     energyGain: 10,
   },
@@ -46,9 +46,9 @@ export const LUBU_TUNING = {
     waveRange: 430,
     waveHalfY: 96,
     mult: 2.55,
-    burnDuration: 4000,
+    burnDuration: 6000,
     burnTickMs: 1000,
-    burnMultPerTick: 0.36,
+    burnMultPerTick: 0.5,
     energyGain: 12,
   },
   /** Nội tại cấp 41: Chiến Thần Giáp — bật khiên hắc hỏa khi máu thấp. */
@@ -71,6 +71,12 @@ export const LUBU_TUNING = {
     radius: 215,
     mult: 4.35,
     stunMs: 2200,
+  },
+  /** Nội tại cấp 81: Sát Thần Chiến Ý — mỗi lần hạ một kẻ địch hồi năng lượng và tăng công, cộng dồn tới maxStacks. */
+  satthan: {
+    energyPerKill: 10,
+    atkPerStack: 0.05,
+    maxStacks: 5,
   },
   /** Nội tại cấp 100: Vô Song Bá Khí — xuyên phòng thủ và tăng sát thương lên mục tiêu cháy/choáng. */
   vosong: {

@@ -21,7 +21,7 @@ function dragonBattle(enemies: EnemySpec[], startEnergy = 0, seed = 7): BattleSi
 /** Chạy trận và bấm Cuồng Long Loạn Vũ (phím 1) liên tục, vì chiêu này giờ phải bấm mới dùng. */
 function runPressingCombo(sim: BattleSim, ms: number) {
   const end = sim.time + ms;
-  while (sim.time < end && !sim.over) {
+  while (sim.time < end && !sim.ended) {
     sim.requestCombo();
     sim.run(Math.min(20, end - sim.time));
   }

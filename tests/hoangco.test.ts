@@ -104,7 +104,7 @@ describe('Thánh Địa Hoang Cổ (Diệp Phàm)', () => {
     expect(foe.stunnedUntil).toBeGreaterThan(sim.time - 50);
   });
 
-  it('Hiển Hóa là công tắc: tốn 1 năng lượng mỗi giây, không hồi năng lượng, bấm lại thì trở về', () => {
+  it('Hiển Hóa là công tắc: tốn 2 năng lượng mỗi 3 giây, không hồi năng lượng, bấm lại thì trở về', () => {
     const sim = new BattleSim({ heroId: 'diepham', level: 100, drop: { x: 300, y: 460 }, startEnergy: 60, enemies: target(5000, 0) });
     expect(sim.requestSkill3()).toBe(true);
     sim.run(DIEPHAM_TUNING.hienhoa.castDuration + 50);
@@ -113,8 +113,8 @@ describe('Thánh Địa Hoang Cổ (Diệp Phàm)', () => {
     const e0 = sim.hero.energy;
     const hp0 = sim.hero.hp;
     sim.run(10000);
-    // Đánh trúng liên tục nhưng năng lượng vẫn chỉ giảm đều 1 mỗi giây; máu không bị đốt.
-    expect(sim.hero.energy).toBeCloseTo(e0 - 10, 0);
+    // Đánh trúng liên tục nhưng năng lượng vẫn chỉ giảm đều theo energyPerSec; máu không bị đốt.
+    expect(sim.hero.energy).toBeCloseTo(e0 - 10 * DIEPHAM_TUNING.hienhoa.energyPerSec, 0);
     expect(sim.hero.hp).toBeGreaterThan(hp0 - sim.hero.maxHp * 0.01);
     expect(sim.requestSkill3()).toBe(true);
     sim.run(DIEPHAM_TUNING.hienhoa.revertDuration + 50);
@@ -131,12 +131,12 @@ describe('Thánh Địa Hoang Cổ (Diệp Phàm)', () => {
     expect(sim.requestSkill3()).toBe(true);
     sim.run(DIEPHAM_TUNING.hienhoa.castDuration + 50);
     expect(sim.isSaint()).toBe(true);
-    // Năng lượng còn khoảng 5 (hồi thêm trong lúc tụ khí): hết sau ~5 giây rồi diễn cảnh trở về.
-    sim.run(8000);
+    // Năng lượng còn khoảng 5 (hồi thêm trong lúc tụ khí): hết sau ~7,5 giây rồi diễn cảnh trở về.
+    sim.run(10_000);
     expect(sim.isSaint()).toBe(false);
     // Trở về lúc năng lượng chạm 0 (sau đó ở hình người thì hồi lại bình thường).
     const off = sim.log.find((e) => e.type === 'saint' && !e.on);
-    expect(off && off.t).toBeLessThan(DIEPHAM_TUNING.hienhoa.castDuration + 7000);
+    expect(off && off.t).toBeLessThan(DIEPHAM_TUNING.hienhoa.castDuration + 9500);
     expect(sim.hero.scale).toBe(1);
   });
 

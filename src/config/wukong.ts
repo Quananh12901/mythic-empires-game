@@ -124,18 +124,18 @@ export const WUKONG_TUNING = {
     cooldown: 9000,
     firstAt: 2500,
     radius: 170,
-    /** Ba nhịp xoay trong khung lốc vàng, rồi cú nện. */
-    spinHits: [0, 160, 320].map((d) => stepStart(WUKONG_ANIMS.spin, 2) + 60 + d),
-    spinMult: 0.45,
+    /** Bốn nhịp xoay trong khung lốc vàng, rồi cú nện. */
+    spinHits: [0, 140, 280, 420].map((d) => stepStart(WUKONG_ANIMS.spin, 2) + 60 + d),
+    spinMult: 0.56,
     slamAt: stepStart(WUKONG_ANIMS.spin, 3) + 30,
-    slamMult: 1.15,
+    slamMult: 1.44,
     slamRadius: 200,
     /** Né đòn từ lúc bật nhảy tới khi nện xong. */
     dodgeFrom: 100,
     dodgeTo: stepStart(WUKONG_ANIMS.spin, 3) + 80,
   },
-  /** Phân Thân Thuật: tốn năng lượng, gọi một phân thân đánh cùng. */
-  phanthan: { cost: 50, cooldown: 14000, spawnAt: stepStart(WUKONG_ANIMS.clone, 1) + 120, count: 1, life: 8000 },
+  /** Phân Thân Thuật: tốn năng lượng, gọi năm phân thân đánh cùng. */
+  phanthan: { cost: 50, cooldown: 14000, spawnAt: stepStart(WUKONG_ANIMS.clone, 1) + 120, count: 5, life: 8000 },
   /** Đại Náo Thiên Cung, tuyệt kỹ cấp 100. */
   dainao: {
     cost: 100,

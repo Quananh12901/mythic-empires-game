@@ -181,20 +181,23 @@ describe('trận của Ngộ Không', () => {
     for (const d of dodges) expect(d.t).toBeGreaterThanOrEqual(spin.t + b.dodgeFrom);
   });
 
-  it('Phân Thân Thuật: tốn 50 năng lượng, một phân thân 8 giây, không bị nhắm tới', () => {
+  it('Phân Thân Thuật: tốn 50 năng lượng, 5 phân thân 8 giây, không bị nhắm tới', () => {
     const sim = wk(61, { startEnergy: 60 });
     sim.run(20);
     expect(sim.requestUltimate()).toBe(true);
     sim.run(2000);
     const on = sim.log.filter((e): e is Extract<BattleEvent, { type: 'clone' }> => e.type === 'clone' && e.on);
-    expect(on).toHaveLength(1);
-    expect(sim.activeClones()).toHaveLength(1);
+    expect(WUKONG_TUNING.phanthan.count).toBe(5);
+    expect(on).toHaveLength(5);
+    expect(sim.activeClones()).toHaveLength(5);
+    // mỗi phân thân đứng một chỗ riêng
+    expect(new Set(sim.activeClones().map((c) => `${Math.round(c.x)},${Math.round(c.y)}`)).size).toBeGreaterThanOrEqual(4);
     sim.run(WUKONG_TUNING.phanthan.life);
     expect(sim.activeClones()).toHaveLength(0);
-    expect(sim.log.filter((e) => e.type === 'clone' && !e.on)).toHaveLength(1);
-    const cloneId = on[0].unit;
-    expect(sim.log.some((e) => e.type === 'hit' && e.target === cloneId)).toBe(false);
-    expect(sim.log.some((e) => e.type === 'hit' && e.attacker === cloneId)).toBe(true);
+    expect(sim.log.filter((e) => e.type === 'clone' && !e.on)).toHaveLength(5);
+    const cloneIds = new Set(on.map((e) => e.unit));
+    expect(sim.log.some((e) => e.type === 'hit' && cloneIds.has(e.target))).toBe(false);
+    expect(sim.log.some((e) => e.type === 'hit' && cloneIds.has(e.attacker))).toBe(true);
   });
 
   it('Đại Náo Thiên Cung: cần đủ 100 năng lượng và cấp 100, gọi 3 phân thân 12 giây rồi biến mất', () => {

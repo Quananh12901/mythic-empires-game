@@ -178,6 +178,13 @@ export interface Unit {
   shield: number;
   shieldUntil: number;
   passiveStacks: number;
+  /** Lữ Bố, nội tại Sát Thần Chiến Ý: số tầng công cộng dồn từ lần hạ địch. */
+  killStacks: number;
+  /** Chú Cuội: đòn đánh thường đầu tiên trước mốc này (sau Nguyệt Ảnh Lướt) mạnh hơn. */
+  empoweredUntil: number;
+  /** Diệp Phàm: còn được lướt Hành Tự Bí lần hai trước mốc này; `dashCdEnd` là lúc hồi chiêu đầy đủ kết thúc. */
+  dashRecastUntil: number;
+  dashCdEnd: number;
   /** Long Hóa đang bật. Là công tắc nên không có hạn giờ, chỉ tắt khi bấm lại hoặc trận kết thúc. */
   dragon: boolean;
   nextHand: Hand;
@@ -470,6 +477,7 @@ interface SavedArenaHeroState {
   energy: number;
   cooldowns: Unit['cooldowns'];
   passiveStacks: number;
+  killStacks: number;
   pearl: number;
   dragon: boolean;
   saint: boolean;
@@ -669,6 +677,7 @@ export class BattleSim {
             skill2: 0,
           },
           passiveStacks: 0,
+          killStacks: 0,
           pearl: 0,
           dragon: false,
           saint: false,
@@ -1136,6 +1145,10 @@ export class BattleSim {
       shield: 0,
       shieldUntil: 0,
       passiveStacks: 0,
+      killStacks: 0,
+      empoweredUntil: 0,
+      dashRecastUntil: 0,
+      dashCdEnd: 0,
       dragon: false,
       nextHand: 'L',
       cooldowns: { combo: 0, shield: 0, ultimate: 0, cloud: 0, spin: 0, dragon: 0, skill1: 0, skill2: 0 },
@@ -1267,6 +1280,7 @@ export class BattleSim {
       energy: ph.energy,
       cooldowns: { ...ph.cooldowns },
       passiveStacks: ph.passiveStacks,
+      killStacks: ph.killStacks,
       pearl: ph.pearl,
       dragon: ph.dragon,
       saint: ph.saint,
@@ -1368,6 +1382,10 @@ export class BattleSim {
           skill2: 0,
         };
     ph.passiveStacks = saved?.passiveStacks ?? 0;
+    ph.killStacks = saved?.killStacks ?? 0;
+    ph.empoweredUntil = 0;
+    ph.dashRecastUntil = 0;
+    ph.dashCdEnd = 0;
     ph.pearl = saved?.pearl ?? 0;
     ph.dragon = saved?.dragon ?? false;
     ph.saint = nextSaint;
@@ -1914,6 +1932,11 @@ export class BattleSim {
       }
       this.autoShield();
       if (this.pending.combo && (this.time > this.pending.comboUntil || !this.can(h.level, 'bachliet'))) this.pending.combo = false;
+      // Hết lượt lướt Hành Tự Bí lần hai: tính hồi chiêu đầy đủ từ lần lướt đầu.
+      if (h.dashRecastUntil > 0 && this.time >= h.dashRecastUntil) {
+        h.dashRecastUntil = 0;
+        h.cooldowns.skill1 = Math.max(h.cooldowns.skill1, h.dashCdEnd);
+      }
       if (this.pending.skill3) {
         this.pending.skill3 = false;
         if (this.canSkill3().ok) this.triKit()?.skill3();
@@ -2784,7 +2807,12 @@ export class BattleSim {
       // Hẹn giờ không gắn token: mây sấm đã gọi thì vẫn trút xuống dù rồng bị ngắt động tác.
       this.schedule(a.start + c.firstStrikeAt + k * c.strikeEvery, 0, () => {
         if (this.ended || !h.alive) return;
-        for (const e of this.foes(h)) this.dealDamage(h, e, c.multPerStrike, 'vanlongStorm');
+        const last = k === c.strikes - 1;
+        for (const e of this.foes(h)) {
+          this.dealDamage(h, e, c.multPerStrike, 'vanlongStorm');
+          // Đợt sấm cuối làm choáng.
+          if (last && e.alive) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + c.lastStrikeStunMs);
+        }
       });
     }
   }
@@ -2960,7 +2988,16 @@ export class BattleSim {
     const toX = Math.min(ARENA.width - 44, Math.max(44, fromX + h.facing * c.dashDist));
     const toY = target ? Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, fromY + Math.max(-60, Math.min(60, target.y - fromY)))) : fromY;
 
-    h.cooldowns.skill1 = this.time + c.cooldown;
+    if (this.time < h.dashRecastUntil) {
+      // Lướt lần hai: hết lượt, chờ hồi chiêu tính từ lần lướt đầu.
+      h.dashRecastUntil = 0;
+      h.cooldowns.skill1 = Math.max(this.time + c.duration, h.dashCdEnd);
+    } else {
+      // Lướt lần đầu: được bấm lại trong recastMs sau khi lướt xong.
+      h.dashCdEnd = this.time + c.cooldown;
+      h.dashRecastUntil = this.time + c.duration + c.recastMs;
+      h.cooldowns.skill1 = this.time + c.duration;
+    }
     const a = this.beginAction(h, 'diephamSkill1', c.duration, target?.id);
     a.dash = { fromX, fromY, toX, toY, startOffset: c.dashStart, endOffset: c.dashEnd };
     h.dodgeFrom = a.start + c.dashStart;
@@ -3089,6 +3126,8 @@ export class BattleSim {
   private startDiephamStomp(): void {
     const h = this.hero;
     const c = DIEPHAM_TUNING.thanhhu;
+    // Thánh Hư Đạp Bộ dùng chung ô phím 1: bỏ lượt lướt Hành Tự Bí lần hai còn chờ.
+    h.dashRecastUntil = 0;
     // Chọn điểm đáp: kẻ địch có nhiều đồng đội đứng quanh nhất, trong tầm nhảy.
     const foes = this.foes(h).filter((e) => Math.hypot(e.x - h.x, e.y - h.y) <= c.reach);
     let best: Unit | null = null;
@@ -3187,7 +3226,10 @@ export class BattleSim {
       const tgt = this.resolveTarget(h, a);
       if (tgt) {
         h.basicSwings += 1;
-        this.dealDamage(h, tgt, t.mult, 'chucuoiBasic');
+        // Đòn đầu tiên sau Nguyệt Ảnh Lướt mạnh hơn.
+        const empowered = this.time <= h.empoweredUntil;
+        if (empowered) h.empoweredUntil = 0;
+        this.dealDamage(h, tgt, t.mult * (empowered ? 1 + CHUCUOI_TUNING.nguyetanh.empoweredBonus : 1), 'chucuoiBasic');
         if (h.alive && this.can(h.level, 'hoithocayda') && h.basicSwings % CHUCUOI_TUNING.hoithocayda.everyHits === 0) {
           const gain = Math.min(h.maxHp - h.hp, Math.max(1, Math.round(h.maxHp * CHUCUOI_TUNING.hoithocayda.healPct)));
           if (gain > 0) {
@@ -3214,6 +3256,7 @@ export class BattleSim {
 
     h.cooldowns.skill1 = this.time + c.cooldown;
     h.hasteUntil = Math.max(h.hasteUntil, this.time + c.hasteMs);
+    h.empoweredUntil = this.time + c.duration + c.empoweredMs;
     const a = this.beginAction(h, 'chucuoiSkill1', c.duration, target?.id);
     a.dash = { fromX, fromY, toX, toY, startOffset: c.dashStart, endOffset: c.dashEnd };
     h.nextAttack = a.end + 70;
@@ -3264,7 +3307,7 @@ export class BattleSim {
     });
   }
 
-  /** Chiêu 3 (Tuyệt kỹ) Chú Cuội: Cây Đa Lên Trăng — mở Lãnh Địa Mặt Trăng điện ảnh 6 giây. */
+  /** Chiêu 3 (Tuyệt kỹ) Chú Cuội: Cây Đa Lên Trăng — mở Lãnh Địa Mặt Trăng điện ảnh 15 giây. */
   private startChucuoiSkill3(): void {
     const h = this.hero;
     const c = CHUCUOI_TUNING.caydalentrang;
@@ -3281,7 +3324,7 @@ export class BattleSim {
     const centerY = (ARENA.floorTop + ARENA.floorBottom) * 0.5;
     this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'chucuoi', slot: 3, x: h.x, y: h.y, toX: centerX, toY: centerY, facing: h.facing });
 
-    // Mở Lãnh Địa Mặt Trăng kéo dài đủ 6 giây bất kể Chú Cuội đổi động tác sau khi đáp đất
+    // Mở Lãnh Địa Mặt Trăng kéo dài đủ thời gian bất kể Chú Cuội đổi động tác sau khi đáp đất
     const domainToken = ++this.tokenSeq;
     this.schedule(a.start + c.ascendStartAt, domainToken, () => {
       if (this.ended || !h.alive) return;
@@ -3297,7 +3340,8 @@ export class BattleSim {
 
       for (let k = 1; k <= c.ticks; k++) {
         this.schedule(this.time + k * c.tickEveryMs, 0, () => {
-          if (this.ended || !h.alive || this.time > endAt + 5) return;
+          // Lãnh địa dài hơn hồi chiêu: mở lãnh địa mới thì các nhịp của lãnh địa cũ dừng, không đánh hai lần.
+          if (this.ended || !h.alive || this.time > endAt + 5 || this.moonDomainUntil !== endAt) return;
           // 1) Kẻ địch chịu sát thương ánh trăng mỗi giây
           for (const foe of this.foes(h)) {
             this.dealDamage(h, foe, c.moonDotMult, 'moonDot');
@@ -3440,7 +3484,16 @@ export class BattleSim {
     const h = this.hero;
     if (!h.alive || this.ended) return;
     const c = WUKONG_TUNING.clone;
-    const slots = total === 1 ? [[-h.facing * 46, -34]] : [[-h.facing * 50, -46], [-h.facing * 50, 46], [h.facing * 34, -64]];
+    const slots =
+      total === 1
+        ? [[-h.facing * 46, -34]]
+        : [
+            [-h.facing * 50, -46],
+            [-h.facing * 50, 46],
+            [h.facing * 34, -64],
+            [h.facing * 34, 64],
+            [-h.facing * 96, 0],
+          ];
     const [ox, oy] = slots[i % slots.length];
     const u = this.addUnit({
       team: h.team,
@@ -3772,6 +3825,9 @@ export class BattleSim {
         crit = true;
       }
       if (this.isSaint(att)) raw *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
+      if (ac.heroId === 'lubu' && att.killStacks > 0 && this.canAt(ac, att.level, 'satthan')) {
+        raw *= 1 + att.killStacks * LUBU_TUNING.satthan.atkPerStack;
+      }
       if (ac.heroId === 'lubu' && this.canAt(ac, att.level, 'vosong')) {
         armorFactor = 1 - LUBU_TUNING.vosong.armorIgnore;
         if (tgt.burnUntil > this.time || tgt.stunnedUntil > this.time) raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
@@ -3826,7 +3882,20 @@ export class BattleSim {
         }
         if (this.canAt(ac, att.level, 'huyetmach') && att.passiveStacks < tune.huyetmach.maxStacks) {
           att.passiveStacks += 1;
-          if (att.passiveStacks === tune.huyetmach.maxStacks) this.emit({ type: 'bloodline', t: this.time, unit: att.id });
+          if (att.passiveStacks === tune.huyetmach.maxStacks) {
+            this.emit({ type: 'bloodline', t: this.time, unit: att.id });
+            // Long Mạch Tuần Hoàn: Huyết Mạch đầy tầng thì Bách Liệt Quyền hồi xong ngay.
+            if (this.canAt(ac, att.level, 'longmach')) att.cooldowns.combo = Math.min(att.cooldowns.combo, this.time);
+          }
+        }
+        if (ac.heroId === 'kael' && this.canAt(ac, att.level, 'longmach')) {
+          // Long Mạch Tuần Hoàn: đòn trúng ngoài chuỗi Bách Liệt / Cuồng Long rút ngắn hồi chiêu Bách Liệt và Thiên Long.
+          const ak = att.action?.kind;
+          if (ak !== 'combo' && ak !== 'dragonRampage') {
+            const cut = tune.longmach.cdCutMs;
+            att.cooldowns.combo = Math.max(Math.min(att.cooldowns.combo, this.time), att.cooldowns.combo - cut);
+            att.cooldowns.ultimate = Math.max(Math.min(att.cooldowns.ultimate, this.time), att.cooldowns.ultimate - cut);
+          }
         }
       }
       if (att.dragon && !isDot) {
@@ -3844,7 +3913,15 @@ export class BattleSim {
     if (tc && att.team !== tgt.team && !tgt.saint) tgt.energy = Math.min(tune.energy.max, tgt.energy + tune.energy.perHurt);
     const killed = tgt.hp <= 0;
     this.emit({ type: 'hit', t: this.time, attacker: att.id, target: tgt.id, damage: actual, absorbed, heal, kind, hand, index, killed, crit });
-    if (killed) this.kill(tgt);
+    if (killed) {
+      this.kill(tgt);
+      if (!tgt.alive && ac && !owner && ac.heroId === 'lubu' && att.alive && att.team !== tgt.team && this.canAt(ac, att.level, 'satthan')) {
+        // Sát Thần Chiến Ý: hạ một kẻ địch thì hồi năng lượng và cộng một tầng công.
+        const st = LUBU_TUNING.satthan;
+        att.energy = Math.min(tune.energy.max, att.energy + st.energyPerKill);
+        att.killStacks = Math.min(st.maxStacks, att.killStacks + 1);
+      }
+    }
   }
 
   private kill(u: Unit): void {

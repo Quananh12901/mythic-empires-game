@@ -87,7 +87,7 @@ describe('Tam Quốc (Lữ Bố) & Nguyệt Tộc (Chú Cuội)', () => {
     expect(sim.activeClones()).toHaveLength(0);
   });
 
-  it('Chú Cuội: Chiêu 1 tăng tốc chạy, Chiêu 2 làm chậm, Chiêu 3 mở Lãnh Địa Mặt Trăng đúng 6 giây rồi tắt sạch', () => {
+  it('Chú Cuội: Chiêu 1 tăng tốc chạy, Chiêu 2 làm chậm, Chiêu 3 mở Lãnh Địa Mặt Trăng đúng 15 giây rồi tắt sạch', () => {
     const sim = new BattleSim({
       heroId: 'chucuoi',
       level: 100,
@@ -109,7 +109,7 @@ describe('Tam Quốc (Lữ Bố) & Nguyệt Tộc (Chú Cuội)', () => {
     expect(foe.slowedUntil).toBeGreaterThan(sim.time);
     expect(sim.log.some((e) => e.type === 'hit' && e.kind === 'chucuoiSkill2')).toBe(true);
 
-    // 3. Cây Đa Lên Trăng: bay lơ lửng + mở Lãnh Địa Mặt Trăng 6 giây, sát thương trăng + hồi máu đồng minh
+    // 3. Cây Đa Lên Trăng: bay lơ lửng + mở Lãnh Địa Mặt Trăng 15 giây, sát thương trăng + hồi máu đồng minh
     expect(chucuoiAscendLift(580)).toBeGreaterThan(30);
     sim.hero.hp = Math.floor(sim.hero.maxHp * 0.6);
     const hpBefore = sim.hero.hp;
@@ -124,8 +124,11 @@ describe('Tam Quốc (Lữ Bố) & Nguyệt Tộc (Chú Cuội)', () => {
     expect(sim.log.filter((e) => e.type === 'hit' && e.kind === 'moonDot').length).toBeGreaterThanOrEqual(3);
     expect(sim.hero.hp).toBeGreaterThan(hpBefore);
 
-    // Chạy qua mốc 6 giây: Lãnh Địa Mặt Trăng tự tắt hoàn toàn, không kẹt state
-    sim.run(3200);
+    // Còn mở trước mốc 15 giây, chạy qua mốc thì Lãnh Địa Mặt Trăng tự tắt hoàn toàn, không kẹt state
+    sim.run(10_000);
+    expect(sim.isMoonDomainActive()).toBe(true);
+    expect(sim.log.some((e) => e.type === 'moonDomain' && e.on === false)).toBe(false);
+    sim.run(2400);
     expect(sim.isMoonDomainActive()).toBe(false);
     expect(sim.log.some((e) => e.type === 'moonDomain' && e.on === false)).toBe(true);
   });

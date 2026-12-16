@@ -234,7 +234,7 @@ export class ArenaScene extends Phaser.Scene {
   private shAnimState: { anim: SheetHeroAnim; since: number } = { anim: 'idle', since: 0 };
   /** Hiệu ứng vòng choáng / cháy / chậm trên đối thủ. */
   private statusGfx!: Phaser.GameObjects.Graphics;
-  /** Lớp chuyển cảnh Lãnh Địa Mặt Trăng 6 giây (tuyệt kỹ Chú Cuội). */
+  /** Lớp chuyển cảnh Lãnh Địa Mặt Trăng 15 giây (tuyệt kỹ Chú Cuội). */
   private arenaFloorImg!: Phaser.GameObjects.Image;
   private torchObjs: Phaser.GameObjects.Image[] = [];
   private moonBg!: Phaser.GameObjects.Image;
@@ -1427,7 +1427,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const t of this.torchObjs) t.setVisible(true);
   }
 
-  /** Cross-fade mượt nền đấu trường sang Lãnh Địa Mặt Trăng trong 6 giây kèm lá đa vàng rơi nhẹ. */
+  /** Cross-fade mượt nền đấu trường sang Lãnh Địa Mặt Trăng trong suốt thời gian lãnh địa kèm lá đa vàng rơi nhẹ. */
   private updateMoonDomain(sim: BattleSim, realDt: number, dtVis: number): void {
     const active = this.phase === 'fight' && (sim.isMoonDomainActive() || (!!sim.foe && sim.ctxRun('foe', () => sim.isMoonDomainActive())));
     const target = active ? 1 : 0;

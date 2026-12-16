@@ -40,9 +40,9 @@ export const VANLONG_TUNING = {
     /** Tâm vòi nước cách rồng bao xa. */
     reach: 230,
     radius: 120,
-    ticks: 4,
+    ticks: 6,
     firstTickAt: 260,
-    tickEvery: 160,
+    tickEvery: 110,
     multPerTick: 0.55,
     /** Mỗi nhịp kéo đối thủ về phía rồng bao nhiêu px, không kéo gần hơn minGap. */
     pullPx: 34,
@@ -59,7 +59,7 @@ export const VANLONG_TUNING = {
     baseMult: 1.4,
     perPearl: 0.22,
     /** Sét nhảy tối đa bao nhiêu đối thủ, trong bán kính chainRadius tính từ đối thủ trước. */
-    chainTargets: 4,
+    chainTargets: 6,
     chainRadius: 260,
     chainFalloff: 0.8,
     range: 520,
@@ -77,10 +77,12 @@ export const VANLONG_TUNING = {
     cost: 50,
     cooldown: 12000,
     duration: 1300,
-    strikes: 5,
+    strikes: 7,
     firstStrikeAt: 420,
-    strikeEvery: 160,
+    strikeEvery: 130,
     multPerStrike: 0.9,
+    /** Đợt sấm cuối làm choáng mọi đối thủ trúng đòn. */
+    lastStrikeStunMs: 1000,
   },
   /** Nội tại cấp 81: Thần Long Chi Uy. Đòn nước làm ướt, sét lên đối thủ ướt mạnh hơn. */
   thanlongchiuy: {

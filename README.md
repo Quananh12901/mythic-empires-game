@@ -206,6 +206,7 @@ Phím `[` và `]` giảm, tăng cấp công trình đang chọn.
 | 21 | Long Lân Hộ Thể | Tự bật khiên khi máu dưới 70% |
 | 41 | Huyết Mạch Long Đế | Nội tại, mỗi đòn trúng thêm 2% sát thương, tối đa 15 tầng (đầy sau khoảng 5 giây). Quầng huyết khí và số sát thương đỏ dần theo tầng. Đủ tầng thì Long Huyết bùng phát: sóng đỏ, chữ "Huyết Mạch Thức Tỉnh", từ đó cú Long Quyền kết combo luôn chí mạng ×1,5 |
 | 61 | Thiên Long Phá Giới | Bấm khi có 50 năng lượng, rồng vàng lao qua mọi đối thủ phía trước |
+| 81 | Long Mạch Tuần Hoàn | Nội tại. Mỗi đòn trúng ngoài chuỗi Bách Liệt Quyền / Cuồng Long giảm 0,2 giây hồi chiêu của Bách Liệt Quyền và Thiên Long Phá Giới (Long Thần Nhất Quyền khi là rồng). Huyết Mạch vừa đủ 15 tầng thì Bách Liệt Quyền hồi xong ngay (`SKILL_TUNING.longmach`) |
 | 100 | Nguyên Thủy Long Hóa | Công tắc, không tốn năng lượng: bấm để hóa rồng, bấm lại để trở về hình người. Giữa hai lần bấm chờ 1,5 giây. Khi là rồng: to gấp 1,8 lần, thêm 70% sát thương, 50% phòng thủ, 30% tốc đánh, hồi máu bằng 15% sát thương gây ra. Hết trận thì tự trở về. Long Hóa không phải bậc thứ sáu. Khi là rồng, Kael đổi sang bộ chiêu riêng (`KAEL_DRAGON_SKILLS`, tư thế trong `src/heroes/dragonMoves.ts`): Bá Long Trảo Quyền (cú thứ 4 đấm móc hất địch lên), Cuồng Long Loạn Vũ (thay Bách Liệt Quyền), Long Bộ Tá Lực (thay khiên, luôn bật khi là rồng: 60% gạt đòn và phản đòn), Dã Long Huyết (máu thấp đánh nhanh, hút máu nhiều; dưới 30% thì Cuồng Bạo) và Long Thần Nhất Quyền (thay Thiên Long Phá Giới: chiến trường dừng hình, một cú đấm chí mạng, sóng quyền làm choáng 2 giây). Biểu tượng cắt bằng `npm run kael-dragon` |
 
 Thông số cân bằng nằm trong `src/config/heroes.ts` (`SKILL_TUNING`, tăng trưởng chỉ số, chi phí cấp) và `src/heroes/combo.ts` (`COMBO_CONFIG`). Đây là giả định ban đầu, chưa cân bằng qua chơi thật.
@@ -283,8 +284,8 @@ Thông số nằm trong `src/config/wukong.ts` (`WUKONG_TUNING`). Mô tả và c
 | 1 | Thần Hầu | Đánh thường | Vụt gậy Như Ý, trúng ở khung thứ ba của hàng đánh |
 | 10 | Cân Đẩu Vân | Di chuyển, tự động | Đối thủ xa hơn 210 đơn vị thì cưỡi mây lao tới, đáp xuống đánh 1,3 lần. Hồi 6 giây |
 | 21 | Hỏa Nhãn Kim Tinh | Nội tại | Thêm 20% sát thương lên đối thủ bóng, 15% cơ hội chí mạng gấp 1,8 |
-| 41 | Thất Thập Nhị Biến | Tự động | Xoay gậy 3 nhịp quanh mình rồi nện đất. Né mọi đòn trong lúc xoay. Hồi 9 giây |
-| 61 | Phân Thân Thuật | Chủ động, 50 năng lượng | Gọi 1 phân thân đánh cùng trong 8 giây. Hồi 14 giây |
+| 41 | Thất Thập Nhị Biến | Tự động | Xoay gậy 4 nhịp quanh mình rồi nện đất. Né mọi đòn trong lúc xoay. Hồi 9 giây |
+| 61 | Phân Thân Thuật | Chủ động, 50 năng lượng | Gọi 5 phân thân đánh cùng trong 8 giây. Hồi 14 giây |
 | 100 | Đại Náo Thiên Cung | Tuyệt kỹ, 100 năng lượng | Mây vàng, chữ tuyệt kỹ, 3 phân thân trong 12 giây, gậy khổng lồ giáng lên mọi đối thủ (gấp 3 lần) |
 
 Phân thân không bị nhắm tới, đánh bằng 50% tấn công của Ngộ Không, có hào quang vàng và tan thành khói vàng khi hết giờ. Sát thương của phân thân tính cho Ngộ Không, nhưng không cộng năng lượng.
@@ -351,11 +352,11 @@ Tu sĩ luyện Hoang Cổ Thánh Thể, đánh tay không. Thiết kế gốc, k
 | Cấp | Kỹ năng | Phím | Tác dụng |
 | --- | --- | --- | --- |
 | 1 | Thánh Thể Quyền | đánh thường | Chuỗi 3 đòn: tay trái, tay phải, đòn thứ 3 lùi lấy đà, bật lên lao tới đấm mạnh và đẩy lùi |
-| 10 | Hành Tự Bí | 1 | Lướt xuyên hàng địch, đánh mọi kẻ trên đường đi |
+| 10 | Hành Tự Bí | 1 | Lướt xuyên hàng địch, đánh mọi kẻ trên đường đi. Bấm lại trong 2 giây sau khi lướt để lướt thêm lần nữa, rồi mới hồi chiêu 5 giây (tính từ lần lướt đầu) |
 | 21 | Khí Huyết Như Long | nội tại | Dưới 50% máu thì hút máu theo sát thương gây ra |
-| 41 | Lục Đạo Luân Hồi Quyền | 2 | 6 cú đấm kèm xoáy nhỏ, cú cuối thành luân bàn lớn hất tung và làm choáng 1 giây |
+| 41 | Lục Đạo Luân Hồi Quyền | 2 | 6 cú đấm kèm xoáy nhỏ, cú cuối thành luân bàn lớn hất tung và làm choáng 1,5 giây. Hồi 6,5 giây |
 | 61 | Kim Huyết Bất Diệt | nội tại | Mỗi trận hồi sinh một lần với 30% máu |
-| 81 | Hoang Cổ Thánh Thể Hiển Hóa | 3 (công tắc) | Đứng lặng khoảng 1 giây, bóng thánh nhân hiện ra, rồi biến hình: to ×1.4, +60% sát thương, +40% phòng thủ. Tốn 1 năng lượng mỗi giây; trong lúc biến hình không hồi năng lượng (cả tự hồi, đánh trúng, trúng đòn lẫn chiêu). Hết năng lượng thì tự trở về, dưới 1 năng lượng thì không bật được. Bấm phím 3 lần nữa để trở về (chờ 1,5 giây giữa hai lần bấm). Hết trận tự trở về |
+| 81 | Hoang Cổ Thánh Thể Hiển Hóa | 3 (công tắc) | Đứng lặng khoảng 1 giây, bóng thánh nhân hiện ra, rồi biến hình: to ×1.4, +60% sát thương, +40% phòng thủ. Tốn 2 năng lượng mỗi 3 giây; trong lúc biến hình không hồi năng lượng (cả tự hồi, đánh trúng, trúng đòn lẫn chiêu). Hết năng lượng thì tự trở về, dưới 1 năng lượng thì không bật được. Bấm phím 3 lần nữa để trở về (chờ 1,5 giây giữa hai lần bấm). Hết trận tự trở về |
 
 Khi đang ở dạng Thánh Thể, thanh kỹ năng đổi sang bộ chiêu riêng (tấm `saint_skills.webp`):
 
@@ -377,10 +378,10 @@ Rồng phương Đông thứ hai của Long Tộc, lớn dần qua 5 bậc: Ấu
 | Cấp mở | Chiêu | Loại | Tác dụng |
 | --- | --- | --- | --- |
 | 1 | Thủy Tức | Đánh thường | Phun tia nước tầm xa (tầm 300) |
-| 10 | Thủy Long Quyển | Phím 1 | Vòi rồng nước dựng trước mặt, 4 nhịp sát thương, kéo đối thủ về phía rồng nhưng không sát hơn 90 px |
-| 21 | Long Châu Lôi Kích | Phím 2 | Mỗi đòn trúng nạp một tầng ngọc (tối đa 10). Phóng sét nảy qua tối đa 4 đối thủ, mạnh theo số ngọc, bắn xong ngọc về 0 |
+| 10 | Thủy Long Quyển | Phím 1 | Vòi rồng nước dựng trước mặt, 6 nhịp sát thương, kéo đối thủ về phía rồng nhưng không sát hơn 90 px |
+| 21 | Long Châu Lôi Kích | Phím 2 | Mỗi đòn trúng nạp một tầng ngọc (tối đa 10). Phóng sét nảy qua tối đa 6 đối thủ, mạnh theo số ngọc, bắn xong ngọc về 0 |
 | 41 | Vân Long Hộ Thể | Tự động | Máu dưới 60% thì mây bọc thân thành khiên 20% máu tối đa |
-| 61 | Cửu Thiên Lôi Vũ | Phím 3, 50 năng lượng | 5 đợt sấm trút xuống mọi đối thủ trên sân |
+| 61 | Cửu Thiên Lôi Vũ | Phím 3, 50 năng lượng | 7 đợt sấm trút xuống mọi đối thủ trên sân, đợt cuối làm choáng 1 giây |
 | 81 | Thần Long Chi Uy | Nội tại | Đòn nước làm đối thủ ướt 4 giây; sét đánh vào đối thủ ướt mạnh thêm 30% |
 
 Tranh mọi bậc vẽ cùng cỡ, nên code nhân thêm hệ số lớn dần `VANLONG_TUNING.growByTier` (0,7 tới 1,2) ở đấu trường, làng và Bảo vệ thành. Trong Bảo vệ thành, Vân Long làm tướng thống lĩnh như các tướng khác và mở trận bằng tia nước từ xa.
@@ -394,7 +395,7 @@ Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh
 | Hoa Quả Sơn | Tôn Ngộ Không | Dùng chung | Hầu binh: Khiên Hầu, Chiến Hầu, Đào Hầu, Linh Hầu | Vàng và gỗ |
 | Long Tộc | Kael; Vân Long (rồng phương Đông, 5 bậc từ rồng con tới Thần Long, 3 chiêu chủ động, khiên và 1 nội tại) | Dùng chung | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
 | Tam Quốc (`#c8322b`) | Lữ Bố (5 bậc tiến hóa, 3 chiêu chủ động) | `tamquoc_townhall_t1..5` | Quân Tam Quốc: Thuẫn Binh, Trường Thương, Liên Nỏ Thủ, Quân Sư | Vàng và đá |
-| Nguyệt Tộc (`#4fd1c5`) | Chú Cuội (5 bậc tiến hóa, 3 chiêu chủ động + Lãnh Địa Mặt Trăng 6 giây) | `nguyettoc_townhall_t1..5` | Nguyệt binh: Cổ Đa Hộ Vệ, Thỏ Ngọc Kiếm Sĩ, Nguyệt Cung Thủ, Tiên Nữ Quảng Hàn | Vàng và gỗ |
+| Nguyệt Tộc (`#4fd1c5`) | Chú Cuội (5 bậc tiến hóa, 3 chiêu chủ động + Lãnh Địa Mặt Trăng 15 giây) | `nguyettoc_townhall_t1..5` | Nguyệt binh: Cổ Đa Hộ Vệ, Thỏ Ngọc Kiếm Sĩ, Nguyệt Cung Thủ, Tiên Nữ Quảng Hàn | Vàng và gỗ |
 | Thánh Địa Hoang Cổ (`#d4a62a`) | Diệp Phàm (5 bậc tiến hóa, 3 chiêu chủ động, 2 nội tại, biến hình Hiển Hóa bật tắt kèm bộ chiêu Thánh Thể) | `hoangco_townhall_t1..5` | Tu sĩ: Thể Tu Hộ Pháp, Kiếm Tu, Phù Sư, Đan Sư | Vàng và đá |
 
 - Đại sảnh anh hùng nhóm tướng theo nền văn minh, hồ sơ tướng có nhãn nền văn minh. Bảng Quân đoàn chia lính theo nền văn minh.
@@ -816,6 +817,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Thấp | Ô cuối không có dấu ngôi sao cho 14 tấm chương rừng | Ô cuối tấm nhân vật thay bằng khung đứng đầu, ô cuối tấm hiệu ứng tô đen | Xuất lại từ công cụ vẽ không kèm dấu, giữ nguyên lưới |
 | Cao | Lính: hoạt ảnh vẽ tay cho 7 loại còn lại của Hoa Quả Sơn và Long Tộc (đứng, chạy, đánh). Khiên Hầu đã có | 28 khung uốn từ một ảnh tĩnh mỗi loại, chạy gần giống đứng | Mỗi loại một tấm khung nhìn sang phải, nền trong suốt |
 | Cao | Chú Cuội theo tỉ lệ người thật: bậc IV, V, tấm kỹ năng, chân dung, 6 biểu tượng kỹ năng | Bậc IV, V và tấm kỹ năng là tranh chibi cũ, nên lúc thức tỉnh lên bậc IV và lúc tung chiêu tướng đổi dáng người. Chân dung và biểu tượng cắt từ tấm chuyển động | Gói hướng dẫn và câu lệnh: `Ve-tiep-Chu-Cuoi.zip` (10/12). Lưu tranh Gemini vào `assets-src/nguyettoc/gemini/` với tên `chucuoi_tier<N>_base_4x3`, `chucuoi_skills_4x3`, `chucuoi_portrait_1x1`, `chucuoi_skill_icons_3x2` (đuôi `.png` hoặc `.jpg`), rồi chạy `npm run apply-redrawn` |
+| Trung bình | Biểu tượng nội tại cấp 81 mới: Long Mạch Tuần Hoàn (Kael) và Sát Thần Chiến Ý (Lữ Bố) | Mượn biểu tượng Huyết Mạch Long Đế và Vô Song Bá Khí | Hai ô vuông 256×256 cùng phong cách biểu tượng kỹ năng sẵn có, lưu thành `skill_longmach.webp` và `skill_satthan.webp` |
 | Thấp | Lữ Bố: tấm kỹ năng riêng cho từng bậc | Một tấm kỹ năng (giáp đồng đen, lửa) dùng chung cho cả 5 bậc | Tấm 4×3 như `assets-src/tamquoc/gemini/lubu_skills_4x3.jpg`, đổi trang phục theo bậc. Cần sửa thêm `extract_civ_packs.py` để đọc tấm riêng từng bậc |
 | Trung bình | Huy hiệu nền văn minh Hoa Quả Sơn và Long Tộc | Chữ tên nền văn minh tô màu riêng | PNG vuông 256×256 nền trong suốt |
 | Trung bình | Tướng thứ hai cho mỗi nền văn minh | Mỗi nền văn minh mới có một tướng | Tấm chuyển động 5 bậc như của Ngộ Không, kèm ảnh đại diện và biểu tượng kỹ năng |

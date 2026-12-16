@@ -51,6 +51,8 @@ export const DIEPHAM_TUNING = {
     corridorHalfY: 62,
     mult: 2.1,
     energyGain: 10,
+    /** Lướt lần hai: bấm lại trong recastMs sau lần lướt đầu để lướt tiếp, rồi mới hồi chiêu. */
+    recastMs: 2000,
   },
   /** Nội tại cấp 21: Khí Huyết Như Long. */
   khihuyet: {
@@ -59,7 +61,7 @@ export const DIEPHAM_TUNING = {
   },
   /** Chiêu 2: Lục Đạo Luân Hồi Quyền (skills hàng 1). Phím 2. */
   lucdao: {
-    cooldown: 8000,
+    cooldown: 6500,
     duration: 1500,
     /** 6 cú đấm: 5 vòng xoáy nhỏ rồi luân bàn lớn. */
     punchTimes: [180, 330, 480, 630, 780, 1050],
@@ -68,7 +70,7 @@ export const DIEPHAM_TUNING = {
     smallMult: 0.55,
     finalMult: 2.4,
     finalRadius: 150,
-    stunMs: 1000,
+    stunMs: 1500,
     launchPx: 70,
     energyGain: 14,
   },
@@ -89,7 +91,7 @@ export const DIEPHAM_TUNING = {
     minEnergy: 1,
     /** Chờ giữa hai lần bấm phím 3. */
     cooldown: 1500,
-    energyPerSec: 1,
+    energyPerSec: 0.67,
     /** Trở về hình người: diễn hàng 2 tấm saint_skills rồi đổi lại tấm bậc. */
     revertDuration: 640,
     /** Khựng tụ khí, không bị đánh trúng. */

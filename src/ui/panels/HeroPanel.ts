@@ -227,7 +227,7 @@ export function openHeroes(focus?: HeroId): void {
               ? h('p.hall-note', {}, 'Trong đấu trường, Diệp Phàm bấm chủ động 3 kỹ năng (phím 1, 2, 3). Phím 3 bật dạng Hoang Cổ Thánh Thể (tốn 1 năng lượng mỗi giây, hết thì tự trở về, có bộ chiêu riêng), bấm lại để trở về hình người.')
               : selected === 'vanlong'
                 ? h('p.hall-note', {}, 'Vân Long đánh từ xa. Trong đấu trường bấm 3 kỹ năng (phím 1, 2, 3): Thủy Long Quyển kéo đối thủ lại gần, Long Châu Lôi Kích phóng sét theo số tầng ngọc đã nạp, Cửu Thiên Lôi Vũ trút mưa sấm lên mọi đối thủ.')
-                : h('p.hall-note', {}, 'Trong đấu trường, Chú Cuội bấm chủ động 3 kỹ năng (phím 1, 2, 3). Tuyệt kỹ Cây Đa Lên Trăng đưa cả chiến trường lên Lãnh Địa Mặt Trăng trong 6 giây.'),
+                : h('p.hall-note', {}, 'Trong đấu trường, Chú Cuội bấm chủ động 3 kỹ năng (phím 1, 2, 3). Tuyệt kỹ Cây Đa Lên Trăng đưa cả chiến trường lên Lãnh Địa Mặt Trăng trong 15 giây.'),
     );
 
     // Các bậc thức tỉnh

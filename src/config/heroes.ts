@@ -129,6 +129,15 @@ export const HEROES: Record<HeroId, HeroDef> = {
         description: 'Tuyệt kỹ. Gọi rồng vàng lao qua chiến trường, gây sát thương lớn lên mọi đối thủ phía trước.',
       },
       {
+        id: 'longmach',
+        name: 'Long Mạch Tuần Hoàn',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${KAEL_DIR}/skill_huyetmach.webp`,
+        description:
+          'Nội tại. Mỗi đòn trúng ngoài chuỗi Bách Liệt Quyền (Cuồng Long khi là rồng) giảm 0,2 giây hồi chiêu của Bách Liệt Quyền và Thiên Long Phá Giới (Long Thần Nhất Quyền khi là rồng). Khi Huyết Mạch đủ 15 tầng, Bách Liệt Quyền hồi xong ngay.',
+      },
+      {
         id: 'longhoa',
         name: 'Nguyên Thủy Long Hóa',
         unlockLevel: 100,
@@ -186,7 +195,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 41,
         kind: 'auto',
         icon: `${WUKONG_DIR}/skill_bienhoa.webp`,
-        description: 'Tự dùng khi hết hồi chiêu: hóa lốc vàng, né mọi đòn trong lúc xoay, đánh 3 nhịp quanh mình rồi nện xuống đất.',
+        description: 'Tự dùng khi hết hồi chiêu: hóa lốc vàng, né mọi đòn trong lúc xoay, đánh 4 nhịp quanh mình rồi nện xuống đất.',
       },
       {
         id: 'phanthan',
@@ -194,7 +203,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 61,
         kind: 'active',
         icon: `${WUKONG_DIR}/skill_phanthan.webp`,
-        description: 'Tiêu 50 năng lượng, nhổ lông gọi một phân thân đánh cùng trong 8 giây.',
+        description: 'Tiêu 50 năng lượng, nhổ lông gọi 5 phân thân đánh cùng trong 8 giây.',
       },
       {
         id: 'dainao',
@@ -237,7 +246,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 10,
         kind: 'mobility',
         icon: `${LUBU_DIR}/skill_xichtho.webp`,
-        description: 'Chiêu 1 chủ động. Lao nhanh về phía trước đâm xuyên Phương Thiên Họa Kích, gây sát thương lớn và đẩy lùi nhẹ kẻ địch. Hồi chiêu 5 giây.',
+        description: 'Chiêu 1 chủ động. Lao nhanh về phía trước đâm xuyên Phương Thiên Họa Kích, gây sát thương lớn và đẩy lùi nhẹ kẻ địch. Hồi chiêu 4 giây.',
       },
       {
         id: 'bavuong',
@@ -245,7 +254,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 21,
         kind: 'active',
         icon: `${LUBU_DIR}/skill_bavuong.webp`,
-        description: 'Chiêu 2 chủ động. Đứng trụ vung kích chém rộng phía trước, phóng sóng trăng khuyết lửa gây sát thương diện rộng và thiêu đốt kẻ địch trong 4 giây.',
+        description: 'Chiêu 2 chủ động. Đứng trụ vung kích chém rộng phía trước, phóng sóng trăng khuyết lửa gây sát thương diện rộng và thiêu đốt kẻ địch trong 6 giây.',
       },
       {
         id: 'chienthan',
@@ -262,6 +271,14 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'ultimate',
         icon: `${LUBU_DIR}/skill_mathan.webp`,
         description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Tụ hắc-huyết khí, nhảy cao lên không trung rồi nện thẳng xuống mục tiêu, kích nổ cột huyết hỏa diện rộng và làm choáng địch 2,2 giây.',
+      },
+      {
+        id: 'satthan',
+        name: 'Sát Thần Chiến Ý',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${LUBU_DIR}/skill_vosong.webp`,
+        description: 'Nội tại. Mỗi lần hạ một kẻ địch, Lữ Bố hồi 10 năng lượng và tăng 5% công, cộng dồn tối đa 5 lần trong trận.',
       },
       {
         id: 'vosong',
@@ -304,7 +321,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 10,
         kind: 'mobility',
         icon: `${CHUCUOI_DIR}/skill_nguyetanh.webp`,
-        description: 'Chiêu 1 chủ động. Lướt nhanh về phía trước chém Nguyệt Phủ gây sát thương xuyên tuyến và tăng 40% tốc độ di chuyển trong 3,5 giây.',
+        description: 'Chiêu 1 chủ động. Lướt nhanh về phía trước chém Nguyệt Phủ gây sát thương xuyên tuyến và tăng 40% tốc độ di chuyển trong 3,5 giây. Đòn đánh thường kế tiếp gây thêm 50% sát thương. Hồi chiêu 4 giây.',
       },
       {
         id: 'tramcanhda',
@@ -312,7 +329,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 21,
         kind: 'active',
         icon: `${CHUCUOI_DIR}/skill_tramcanhda.webp`,
-        description: 'Chiêu 2 chủ động. Vung rìu phóng sóng ánh trăng kèm lá đa vàng theo hình quạt, gây sát thương diện rộng và làm chậm 30% tốc độ của địch trong 3,5 giây.',
+        description: 'Chiêu 2 chủ động. Vung rìu phóng sóng ánh trăng kèm lá đa vàng theo hình quạt, gây sát thương diện rộng và làm chậm 40% tốc độ của địch trong 3,5 giây.',
       },
       {
         id: 'hoithocayda',
@@ -328,7 +345,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 61,
         kind: 'ultimate',
         icon: `${CHUCUOI_DIR}/skill_caydalentrang.webp`,
-        description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Bay lơ lửng mở Lãnh Địa Mặt Trăng trong 6 giây: kẻ địch giảm trọng lực (chậm 35% tốc chạy & tốc đánh, chịu sát thương ánh trăng mỗi giây), đồng minh hồi máu mỗi giây và tăng 25% tốc đánh.',
+        description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Bay lơ lửng mở Lãnh Địa Mặt Trăng trong 15 giây: kẻ địch giảm trọng lực (chậm 35% tốc chạy & tốc đánh, chịu sát thương ánh trăng mỗi giây), đồng minh hồi máu mỗi giây và tăng 25% tốc đánh.',
       },
       {
         id: 'quanghan',
@@ -371,7 +388,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 10,
         kind: 'mobility',
         icon: `${DIEPHAM_DIR}/skill_hanhtubi.webp`,
-        description: 'Chiêu 1 chủ động. Lướt chớp nhoáng xuyên qua hàng địch, gây sát thương cho mọi kẻ trên đường. Hồi chiêu 5 giây.',
+        description: 'Chiêu 1 chủ động. Lướt chớp nhoáng xuyên qua hàng địch, gây sát thương cho mọi kẻ trên đường. Bấm lại trong 2 giây sau khi lướt để lướt thêm lần nữa. Hồi chiêu 5 giây.',
       },
       {
         id: 'khihuyet',
@@ -387,7 +404,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 41,
         kind: 'active',
         icon: `${DIEPHAM_DIR}/skill_lucdao.webp`,
-        description: 'Chiêu 2 chủ động. Đứng tại chỗ tung 6 cú đấm liên tiếp, mỗi cú bắn vòng xoáy năng lượng về phía trước. Cú cuối gộp thành luân bàn lớn nổ tung, hất tung và làm choáng 1 giây. Hồi chiêu 8 giây.',
+        description: 'Chiêu 2 chủ động. Đứng tại chỗ tung 6 cú đấm liên tiếp, mỗi cú bắn vòng xoáy năng lượng về phía trước. Cú cuối gộp thành luân bàn lớn nổ tung, hất tung và làm choáng 1,5 giây. Hồi chiêu 6,5 giây.',
       },
       {
         id: 'kimhuyet',
@@ -403,7 +420,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 81,
         kind: 'transform',
         icon: `${DIEPHAM_DIR}/skill_hienhoa.webp`,
-        description: 'Phím 3 biến hình, bấm lại để trở về. Da hiện vân vàng, bóng thánh nhân khổng lồ hiện sau lưng. Khi biến hình: to gấp 1,4 lần, thêm 60% sát thương, thêm 40% phòng thủ, tốn 1 năng lượng mỗi giây (không hồi năng lượng trong lúc này, hết năng lượng thì tự trở về), và đổi sang bộ chiêu Thánh Thể: mỗi cú đấm phóng sóng vàng, phím 1 Thánh Hư Đạp Bộ, phím 2 Lục Đạo Thánh Quyền Lâm.',
+        description: 'Phím 3 biến hình, bấm lại để trở về. Da hiện vân vàng, bóng thánh nhân khổng lồ hiện sau lưng. Khi biến hình: to gấp 1,4 lần, thêm 60% sát thương, thêm 40% phòng thủ, tốn 2 năng lượng mỗi 3 giây (không hồi năng lượng trong lúc này, hết năng lượng thì tự trở về), và đổi sang bộ chiêu Thánh Thể: mỗi cú đấm phóng sóng vàng, phím 1 Thánh Hư Đạp Bộ, phím 2 Lục Đạo Thánh Quyền Lâm.',
       },
     ],
   },
@@ -439,7 +456,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 10,
         kind: 'mobility',
         icon: `${VANLONG_DIR}/skill_thuylongquyen.webp`,
-        description: 'Chiêu 1 chủ động. Gọi vòi nước xoáy trước mặt, gây sát thương 4 lần và kéo đối thủ lại gần. Hồi chiêu 6 giây.',
+        description: 'Chiêu 1 chủ động. Gọi vòi nước xoáy trước mặt, gây sát thương 6 lần và kéo đối thủ lại gần. Hồi chiêu 6 giây.',
       },
       {
         id: 'longchau',
@@ -447,7 +464,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 21,
         kind: 'active',
         icon: `${VANLONG_DIR}/skill_longchau.webp`,
-        description: 'Chiêu 2 chủ động. Mỗi đòn trúng nạp một tầng sấm vào ngọc rồng, tối đa 10 tầng. Bấm để ngọc phóng sét nhảy qua tối đa 4 đối thủ; ngọc càng đầy sét càng mạnh. Hồi chiêu 7 giây.',
+        description: 'Chiêu 2 chủ động. Mỗi đòn trúng nạp một tầng sấm vào ngọc rồng, tối đa 10 tầng. Bấm để ngọc phóng sét nhảy qua tối đa 6 đối thủ; ngọc càng đầy sét càng mạnh. Hồi chiêu 7 giây.',
       },
       {
         id: 'vanlonghothe',
@@ -463,7 +480,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 61,
         kind: 'ultimate',
         icon: `${VANLONG_DIR}/skill_cuuthienloivu.webp`,
-        description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Gọi mây giông, mưa sấm trút 5 đợt xuống mọi đối thủ trên chiến trường.',
+        description: 'Chiêu 3 tuyệt kỹ (50 năng lượng). Gọi mây giông, mưa sấm trút 7 đợt xuống mọi đối thủ trên chiến trường, đợt cuối làm choáng 1 giây.',
       },
       {
         id: 'thanlongchiuy',
@@ -486,6 +503,8 @@ export const SKILL_TUNING = {
   longlan: { cooldown: 14000, hpThreshold: 0.7, shieldPct: 0.18, duration: 6000 },
   // Vẫn tối đa +30% như trước (20 × 1,5%) nhưng đầy nhanh hơn. Đầy tầng: Long Quyền chí mạng ×1,5.
   huyetmach: { maxStacks: 15, perStack: 0.02, finisherCrit: 1.5 },
+  // Long Mạch Tuần Hoàn (cấp 81): mỗi đòn trúng ngoài chuỗi Bách Liệt / Cuồng Long giảm hồi chiêu Bách Liệt và Thiên Long.
+  longmach: { cdCutMs: 200 },
   thienlong: { cost: 50, cooldown: 12000, castTime: 1500, hitAt: 650, mult: 4.2, width: 150, length: 640 },
   // Long Hóa là công tắc: bấm để hóa rồng, bấm lại để trở về. Không tốn năng lượng, chỉ chờ một nhịp ngắn giữa hai lần bấm.
   longhoa: { toggleCooldown: 1500, castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.3, lifesteal: 0.15 },

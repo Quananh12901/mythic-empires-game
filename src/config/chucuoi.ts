@@ -1,13 +1,13 @@
 /**
  * Thông số kỹ năng và Lãnh Địa Mặt Trăng riêng cho Chú Cuội (nền văn minh Nguyệt Tộc).
- * Hoàn toàn độc lập: cơ chế tốc chạy, sóng trăng làm chậm và chuyển cảnh Lãnh Địa Mặt Trăng 6 giây.
+ * Hoàn toàn độc lập: cơ chế tốc chạy, sóng trăng làm chậm và chuyển cảnh Lãnh Địa Mặt Trăng 15 giây.
  *
  * Bố cục sprite sheet:
  * - t1..t5 (4×3): Hàng 0 = Idle (0..3), Hàng 1 = Run (4..7), Hàng 2 = Đánh thường (8..11)
  * - skills (4×3):
  *   - Hàng 0 (0..3) = Chiêu 1: Nguyệt Ảnh Lướt (lướt nhanh chém Nguyệt Phủ + tăng tốc chạy ngắn)
  *   - Hàng 1 (4..7) = Chiêu 2: Trảm Cành Đa (phóng sóng ánh trăng lá đa hình quạt + làm chậm địch)
- *   - Hàng 2 (8..11) = Chiêu 3 (Tuyệt kỹ): Cây Đa Lên Trăng (bay lơ lửng + mở Lãnh Địa Mặt Trăng 6 giây)
+ *   - Hàng 2 (8..11) = Chiêu 3 (Tuyệt kỹ): Cây Đa Lên Trăng (bay lơ lửng + mở Lãnh Địa Mặt Trăng 15 giây)
  */
 
 export const CHUCUOI_TUNING = {
@@ -25,7 +25,7 @@ export const CHUCUOI_TUNING = {
   /** Chiêu 1: Nguyệt Ảnh Lướt (skills hàng 0, khung 0..3). Bấm chủ động phím 1. */
   nguyetanh: {
     cost: 0,
-    cooldown: 5000,
+    cooldown: 4000,
     duration: 540,
     dashStart: 80,
     dashEnd: 380,
@@ -35,6 +35,9 @@ export const CHUCUOI_TUNING = {
     mult: 1.95,
     hasteMs: 3500,
     hasteMult: 1.4,
+    /** Đòn đánh thường đầu tiên trong empoweredMs sau khi lướt mạnh thêm empoweredBonus. */
+    empoweredMs: 3500,
+    empoweredBonus: 0.5,
     energyGain: 10,
   },
   /** Chiêu 2: Trảm Cành Đa (skills hàng 1, khung 4..7). Bấm chủ động phím 2. */
@@ -47,9 +50,9 @@ export const CHUCUOI_TUNING = {
     fanRange: 410,
     fanNearHalfY: 52,
     fanFarHalfY: 135,
-    mult: 2.4,
+    mult: 2.76,
     slowMs: 3500,
-    slowFactor: 0.7,
+    slowFactor: 0.6,
     energyGain: 12,
   },
   /** Nội tại cấp 41: Hơi Thở Cây Đa — giảm sát thương nhận và mỗi đòn đánh thứ 3 tự hồi máu nhẹ. */
@@ -59,7 +62,7 @@ export const CHUCUOI_TUNING = {
     healPct: 0.035,
   },
   /**
-   * Chiêu 3 (Tuyệt kỹ): Cây Đa Lên Trăng (skills hàng 2, khung 8..11) — Lãnh Địa Mặt Trăng 6 giây.
+   * Chiêu 3 (Tuyệt kỹ): Cây Đa Lên Trăng (skills hàng 2, khung 8..11) — Lãnh Địa Mặt Trăng 15 giây.
    * - Địch: giảm 35% tốc chạy & tốc đánh, lơ lửng nhẹ và chịu sát thương ánh trăng mỗi giây.
    * - Đồng minh (Chú Cuội + quân đoàn): hồi máu mỗi giây + tăng 25% tốc đánh.
    */
@@ -68,12 +71,12 @@ export const CHUCUOI_TUNING = {
     cooldown: 14000,
     castDuration: 1160,
     ascendStartAt: 420,
-    domainDuration: 6000,
+    domainDuration: 15000,
     fadeMs: 600,
     liftPx: 46,
     openBurstMult: 1.85,
     tickEveryMs: 1000,
-    ticks: 6,
+    ticks: 15,
     enemyMoveMult: 0.65,
     enemyAtkSpeedMult: 0.65,
     moonDotMult: 0.52,

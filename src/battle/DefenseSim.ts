@@ -159,6 +159,13 @@ export interface CommanderState {
   dodgeUntil: number;
   hasteUntil: number;
   passiveStacks: number;
+  /** Lữ Bố, nội tại Sát Thần Chiến Ý: số tầng công cộng dồn từ lần hạ quái. */
+  killStacks: number;
+  /** Chú Cuội: đòn đánh thường đầu tiên trước mốc này (sau Nguyệt Ảnh Lướt) mạnh hơn. */
+  empoweredUntil: number;
+  /** Diệp Phàm: còn được lướt Hành Tự Bí lần hai trước mốc này; `dashCdEnd` là lúc hồi chiêu đầy đủ kết thúc. */
+  dashRecastUntil: number;
+  dashCdEnd: number;
   pearl: number;
   frenzy: boolean;
   moonDomainUntil: number;
@@ -1011,6 +1018,10 @@ export class DefenseSim {
       dodgeUntil: 0,
       hasteUntil: 0,
       passiveStacks: 0,
+      killStacks: 0,
+      empoweredUntil: 0,
+      dashRecastUntil: 0,
+      dashCdEnd: 0,
       pearl: 0,
       frenzy: false,
       moonDomainUntil: 0,
@@ -2214,6 +2225,9 @@ export class DefenseSim {
     if (st.heroId === 'kael' && !st.dragon && st.passiveStacks > 0) {
       atk *= 1 + st.passiveStacks * SKILL_TUNING.huyetmach.perStack;
     }
+    if (st.heroId === 'lubu' && st.killStacks > 0 && this.hasCommanderSkill('satthan')) {
+      atk *= 1 + st.killStacks * LUBU_TUNING.satthan.atkPerStack;
+    }
     return atk;
   }
 
@@ -2310,6 +2324,12 @@ export class DefenseSim {
 
     const dealt = this.damage(foe, raw, effDef);
     this.applyHeroLifesteal(dealt);
+    if (!foe.alive && st.heroId === 'lubu' && this.hasCommanderSkill('satthan')) {
+      // Sát Thần Chiến Ý: hạ một quái thì hồi năng lượng và cộng một tầng công.
+      const cfg = LUBU_TUNING.satthan;
+      this.gainEnergy(cfg.energyPerKill);
+      st.killStacks = Math.min(cfg.maxStacks, st.killStacks + 1);
+    }
     this.events.push({
       type: 'hit',
       t: this.time,
@@ -2381,6 +2401,11 @@ export class DefenseSim {
 
     // Xử lý yêu cầu chiêu chủ động
     if (st.pending.combo && this.time > st.pending.comboUntil) st.pending.combo = false;
+    // Hết lượt lướt Hành Tự Bí lần hai: tính hồi chiêu đầy đủ từ lần lướt đầu.
+    if (st.dashRecastUntil > 0 && this.time >= st.dashRecastUntil) {
+      st.dashRecastUntil = 0;
+      st.cooldowns.skill1 = Math.max(st.cooldowns.skill1, st.dashCdEnd);
+    }
     if (st.pending.skill3) {
       st.pending.skill3 = false;
       if (this.canSkill3().ok) this.castTriSkill(3);
@@ -2570,7 +2595,18 @@ export class DefenseSim {
     st.passiveStacks = Math.min(SKILL_TUNING.huyetmach.maxStacks, st.passiveStacks + 1);
     if (prev < SKILL_TUNING.huyetmach.maxStacks && st.passiveStacks >= SKILL_TUNING.huyetmach.maxStacks) {
       this.events.push({ type: 'heroFx', t: this.time, fx: 'bloodline', x: c.x, y: c.y });
+      // Long Mạch Tuần Hoàn: Huyết Mạch đầy tầng thì Bách Liệt Quyền hồi xong ngay.
+      if (this.hasCommanderSkill('longmach')) st.cooldowns.combo = Math.min(st.cooldowns.combo, this.time);
     }
+  }
+
+  /** Long Mạch Tuần Hoàn (Kael cấp 81): đòn đánh thường trúng rút ngắn hồi chiêu Bách Liệt Quyền và Thiên Long. */
+  private kaelLongMachHit(): void {
+    const st = this.cmdState;
+    if (!st || st.heroId !== 'kael' || !this.hasCommanderSkill('longmach')) return;
+    const cut = SKILL_TUNING.longmach.cdCutMs;
+    st.cooldowns.combo = Math.max(Math.min(st.cooldowns.combo, this.time), st.cooldowns.combo - cut);
+    st.cooldowns.ultimate = Math.max(Math.min(st.cooldowns.ultimate, this.time), st.cooldowns.ultimate - cut);
   }
 
   private castKaelUltimate(): void {
@@ -2856,6 +2892,7 @@ export class DefenseSim {
       const cfg = CHUCUOI_TUNING.nguyetanh;
       st.cooldowns.skill1 = this.time + cfg.cooldown;
       st.hasteUntil = this.time + cfg.hasteMs;
+      st.empoweredUntil = this.time + cfg.duration + cfg.empoweredMs;
       const toX = Math.max(FIELD.gateX + 20, Math.min(limit, c.x + c.facing * cfg.dashDist));
       const cast = this.beginCast('skill1', cfg.duration, toX, c.y, { dashStart: cfg.dashStart, dashEnd: cfg.dashEnd }, 1);
       this.schedule(cfg.hitAt, cast.token, () => {
@@ -2946,6 +2983,7 @@ export class DefenseSim {
     if (st.saint && slot === 1) {
       const cfg = DIEPHAM_TUNING.thanhhu;
       st.cooldowns.skill1 = this.time + cfg.cooldown;
+      st.dashRecastUntil = 0;
       st.dodgeUntil = Math.max(st.dodgeUntil, this.time + cfg.landAt + 60);
       // Tìm cụm đông quái nhất trong tầm nhảy
       const candidates = this.enemies().filter((e) => Math.abs(e.x - c.x) <= cfg.reach && e.x <= limit);
@@ -2999,7 +3037,16 @@ export class DefenseSim {
 
     if (slot === 1) {
       const cfg = DIEPHAM_TUNING.hanhtubi;
-      st.cooldowns.skill1 = this.time + cfg.cooldown;
+      if (this.time < st.dashRecastUntil) {
+        // Lướt lần hai: hết lượt, chờ hồi chiêu tính từ lần lướt đầu.
+        st.dashRecastUntil = 0;
+        st.cooldowns.skill1 = Math.max(this.time + cfg.duration, st.dashCdEnd);
+      } else {
+        // Lướt lần đầu: được bấm lại trong recastMs sau khi lướt xong.
+        st.dashCdEnd = this.time + cfg.cooldown;
+        st.dashRecastUntil = this.time + cfg.duration + cfg.recastMs;
+        st.cooldowns.skill1 = this.time + cfg.duration;
+      }
       const toX = Math.max(FIELD.gateX + 20, Math.min(limit, c.x + c.facing * cfg.dashDist));
       const cast = this.beginCast('skill1', cfg.duration, toX, c.y, { dashStart: cfg.dashStart, dashEnd: cfg.dashEnd }, 1);
       this.schedule(cfg.hitAt, cast.token, () => {
@@ -3099,10 +3146,13 @@ export class DefenseSim {
       st.cooldowns.ultimate = this.time + cfg.cooldown;
       const cast = this.beginCast('skill3', cfg.duration, c.x, c.y, {}, 3);
       for (let i = 0; i < cfg.strikes; i++) {
+        const last = i === cfg.strikes - 1;
         this.schedule(cfg.firstStrikeAt + i * cfg.strikeEvery, cast.token, () => {
           for (const e of this.enemies()) {
             this.events.push({ type: 'heroFx', t: this.time, fx: 'storm', x: e.x, y: e.y });
             this.dealHeroDamage(e, cfg.multPerStrike, { isLightning: true });
+            // Đợt sấm cuối làm choáng.
+            if (last && e.alive) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + cfg.lastStrikeStunMs);
           }
           this.splashEnemyStructures(0, this.fieldWidth, cfg.multPerStrike * 0.65);
         });
@@ -3836,6 +3886,7 @@ export class DefenseSim {
       if (u.hero && this.cmdState) {
         this.gainEnergy(SKILL_TUNING.energy.perHit);
         this.gainKaelStack();
+        this.kaelLongMachHit();
         raw = this.commanderAtk() * (u.strike ? 1.45 : 1);
         if (this.cmdState.heroId === 'vanlong') {
           this.events.push({ type: 'heroFx', t: this.time, fx: 'waterJet', x: u.x, y: u.y, toX: sX, toY: LANE_MID, facing: 1 });
@@ -3872,9 +3923,15 @@ export class DefenseSim {
       if (st.heroId === 'kael') {
         mult = u.swings % 2 === 1 ? SKILL_TUNING.basic.jabMult : SKILL_TUNING.basic.crossMult;
         this.gainKaelStack();
+        this.kaelLongMachHit();
       } else if (st.heroId === 'lubu') mult = LUBU_TUNING.basic.mult;
       else if (st.heroId === 'chucuoi') {
         mult = CHUCUOI_TUNING.basic.mult;
+        // Đòn đầu tiên sau Nguyệt Ảnh Lướt mạnh hơn.
+        if (this.time <= st.empoweredUntil) {
+          mult *= 1 + CHUCUOI_TUNING.nguyetanh.empoweredBonus;
+          st.empoweredUntil = 0;
+        }
         if (this.hasCommanderSkill('hoithocayda') && u.swings % CHUCUOI_TUNING.hoithocayda.everyHits === 0) {
           this.healCommander(u.maxHp * CHUCUOI_TUNING.hoithocayda.healPct);
         }

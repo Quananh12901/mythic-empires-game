@@ -8,6 +8,8 @@ export interface FightSettings {
   sound: boolean;
   shake: boolean;
   reducedFx: boolean;
+  /** Ẩn số sát thương bật ra trong trận (đỡ giật máy khi đánh đông quân). */
+  hideDamage: boolean;
   /** Tốc độ trận (x1, x2, x3), giữ qua các trận Đấu trường và Bảo vệ thành. */
   speed: FightSpeed;
   /** Tự động tung kỹ năng chủ động & biến hình cho tướng người chơi. */
@@ -23,6 +25,7 @@ const DEFAULTS: FightSettings = {
   sound: true,
   shake: true,
   reducedFx: false,
+  hideDamage: false,
   speed: 1,
   autoSkill: false,
   autoSummon: false,
@@ -45,6 +48,7 @@ export function fightSettings(): FightSettings {
     sound: typeof stored.sound === 'boolean' ? stored.sound : DEFAULTS.sound,
     shake: typeof stored.shake === 'boolean' ? stored.shake : DEFAULTS.shake && !reduceMotion,
     reducedFx: typeof stored.reducedFx === 'boolean' ? stored.reducedFx : DEFAULTS.reducedFx || reduceMotion,
+    hideDamage: typeof stored.hideDamage === 'boolean' ? stored.hideDamage : DEFAULTS.hideDamage,
     speed: sp,
     autoSkill: typeof stored.autoSkill === 'boolean' ? stored.autoSkill : DEFAULTS.autoSkill,
     autoSummon: typeof stored.autoSummon === 'boolean' ? stored.autoSummon : DEFAULTS.autoSummon,

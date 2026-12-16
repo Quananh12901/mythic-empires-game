@@ -86,6 +86,7 @@ export class FightFx {
 
   /** Cập nhật bảng đếm combo đặt trên đầu mục tiêu. */
   comboCounter(x: number, y: number, hits: number, total: number, final = false): void {
+    if (fightSettings().hideDamage) return;
     if (!this.counter) {
       const style = (size: number, color: string) => ({
         fontFamily: '"Be Vietnam Pro", sans-serif',
@@ -705,6 +706,8 @@ export class FightFx {
   /** Số sát thương bay lên. */
   /** `tint`: màu thay cho màu mặc định của loại số (ví dụ số ngả đỏ theo tầng Huyết Mạch). */
   number(x: number, y: number, text: string, kind: 'normal' | 'big' | 'heal' | 'enemy' | 'shield', tint?: string): void {
+    // Cài đặt "Ẩn số sát thương": bỏ số sát thương, vẫn giữ số hồi máu và khiên.
+    if (fightSettings().hideDamage && kind !== 'heal' && kind !== 'shield') return;
     const color = tint ?? (kind === 'heal' ? '#7dff9a' : kind === 'enemy' ? '#ff8a8a' : kind === 'shield' ? '#9fe3ff' : kind === 'big' ? '#ffd76a' : '#ffffff');
     const size = kind === 'big' ? 34 : kind === 'normal' ? 20 : 18;
     const t = this.scene.add

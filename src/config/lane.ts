@@ -60,6 +60,10 @@ export const LANE = {
   towerArrowMs: 1150,
   /** Trụ còn đứng thì nhà chính địch chỉ nhận chừng này phần sát thương. */
   towerShieldTake: 0.35,
+  /** Nửa bề ngang thân trụ trên sân (px): đứng sát mép trụ là đánh tới, khỏi phải chui vào giữa trụ. */
+  towerHalfWidth: 100,
+  /** Sức đánh công trình của kỹ năng 1, 2, 3 ở tướng 3 chiêu (nhân với sức đánh tướng). */
+  skillStructMult: [1.5, 2, 3] as const,
 };
 
 /** Lệnh chung cho cả quân (không tính thợ mỏ và tướng). */

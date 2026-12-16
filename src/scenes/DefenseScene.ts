@@ -610,11 +610,21 @@ export class DefenseScene extends Phaser.Scene {
 
     // 3. Ở Công Thành: ấn vào Trụ Hộ Thành hoặc Cổng Pháo Đài Địch để tập trung phá công trình
     if (this.mode === 'siege') {
-      if (sim.bastion?.alive && Math.abs(wx - sim.bastion.x) <= 72 && wy >= FIELD.laneTop - 220 && wy <= FIELD.laneBottom + 36) {
+      const bastionHalf = this.laneFoe ? LANE.towerHalfWidth + 10 : 72;
+      if (sim.bastion?.alive && Math.abs(wx - sim.bastion.x) <= bastionHalf && wy >= FIELD.laneTop - 220 && wy <= FIELD.laneBottom + 36) {
         sim.commandFocusTarget(BASTION_TARGET);
         sfx.unlock();
         sfx.ui();
         this.fx.groundRing(sim.bastion.x, this.bastionBaseY() + 2, 1.6, 0xff4769, 0, 0.88);
+        return;
+      }
+      // Trận đường thẳng: ấn vào nhà chính địch ở cuối đường.
+      const foeGateX = this.fieldW - FIELD.gateX;
+      if (this.laneFoe && sim.foeCastle && sim.foeCastle.hp > 0 && wx >= foeGateX - 60 && wy >= FIELD.laneTop - 250 && wy <= FIELD.laneBottom + 36) {
+        sim.commandFocusTarget(ENEMY_CASTLE_TARGET);
+        sfx.unlock();
+        sfx.ui();
+        this.fx.groundRing(foeGateX, (FIELD.laneTop + FIELD.laneBottom) / 2, 1.8, 0xff4769, 0, 0.88);
         return;
       }
       if (sim.enemyCastle && sim.enemyCastle.hp > 0 && Math.abs(wx - sim.enemyCastle.gateX) <= 130 && wy >= FIELD.laneTop - 250 && wy <= FIELD.laneBottom + 36) {
@@ -2035,6 +2045,10 @@ export class DefenseScene extends Phaser.Scene {
         fx = sim.bastion.x;
         fy = this.bastionBaseY() + 4;
         rw = 96;
+      } else if (focusId === ENEMY_CASTLE_TARGET && this.laneFoe) {
+        fx = this.fieldW - FIELD.gateX;
+        fy = (FIELD.laneTop + FIELD.laneBottom) / 2 + 8;
+        rw = 120;
       } else if (focusId === ENEMY_CASTLE_TARGET && sim.enemyCastle) {
         fx = sim.enemyCastle.gateX;
         fy = (FIELD.laneTop + FIELD.laneBottom) / 2 + 8;

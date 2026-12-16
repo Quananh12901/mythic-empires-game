@@ -1222,7 +1222,10 @@ export class DefenseSim {
   focusedTargetId(): number | null {
     if (this.focusTargetId === null) return null;
     if (this.focusTargetId === BASTION_TARGET) return this.bastion?.alive ? BASTION_TARGET : null;
-    if (this.focusTargetId === ENEMY_CASTLE_TARGET) return this.enemyCastle && this.enemyCastle.hp > 0 ? ENEMY_CASTLE_TARGET : null;
+    if (this.focusTargetId === ENEMY_CASTLE_TARGET) {
+      if (this.lane) return this.foeCastle && this.foeCastle.hp > 0 ? ENEMY_CASTLE_TARGET : null;
+      return this.enemyCastle && this.enemyCastle.hp > 0 ? ENEMY_CASTLE_TARGET : null;
+    }
     const f = this.unit(this.focusTargetId);
     return f && f.alive && f.side === 'enemy' ? f.id : null;
   }
@@ -1396,10 +1399,26 @@ export class DefenseSim {
     this.events.push({ type: 'enemyArrow', t: this.time, target: victim.id, damage: dealt, fromX: b.x, fromY: FIELD.laneTop - 115, x: victim.x, y: victim.y });
   }
 
-  /** Quân ta (lính hoặc tướng) đứng đủ gần để đánh Trụ Hộ Thành của phe địch. */
-  private towerInReach(u: DefenseUnit, range: number): boolean {
+  /** Quân ta (lính hoặc tướng) đứng đủ gần để đánh Trụ Hộ Thành của phe địch (tính từ mép trụ, không phải tâm trụ). */
+  private towerInReach(u: { x: number }, range: number): boolean {
     const b = this.bastion;
-    return !!this.lane && !!b?.alive && Math.abs(b.x - u.x) <= range + 14;
+    return !!this.lane && !!b?.alive && Math.abs(b.x - u.x) <= range + LANE.towerHalfWidth;
+  }
+
+  /** Trận đường thẳng: công trình địch trước mặt quân ta (Trụ Hộ Thành còn đứng thì là trụ, rồi tới nhà chính địch). */
+  private laneStructure(): { id: number; x: number } | null {
+    if (!this.lane) return null;
+    if (this.bastion?.alive) return { id: BASTION_TARGET, x: this.bastion.x };
+    if (this.foeCastle && this.foeCastle.hp > 0) return { id: ENEMY_CASTLE_TARGET, x: this.fieldWidth - FIELD.gateX };
+    return null;
+  }
+
+  /** Trận đường thẳng: đứng ở `x` với tầm `range` thì với tới công trình địch trước mặt không. */
+  private laneStructureInReach(x: number, range: number): { id: number; x: number } | null {
+    const st = this.laneStructure();
+    if (!st) return null;
+    if (st.id === BASTION_TARGET) return this.towerInReach({ x }, range) ? st : null;
+    return st.x - x <= range + 10 ? st : null;
   }
 
   private laneEconomy(dt: number): void {
@@ -1590,11 +1609,35 @@ export class DefenseSim {
     if (this.commanderMoving) {
       return { target: null, castle: false, goalX: u.x + this.moveX * 200, goalY: u.y + this.moveY * 200 };
     }
+    // Người chơi chạm vào kẻ địch, Trụ Hộ Thành hoặc nhà chính địch: tướng đi tới đánh đúng mục tiêu đó.
+    const fId = this.focusedTargetId();
+    if (fId === BASTION_TARGET || fId === ENEMY_CASTLE_TARGET) {
+      const st = this.laneStructure();
+      const want = fId === BASTION_TARGET ? BASTION_TARGET : st?.id;
+      if (st && st.id === want) {
+        if (this.laneStructureInReach(u.x, effRange)) {
+          this.anchorX = u.x;
+          this.anchorY = u.y;
+          return { target: null, castle: true, tower: st.id === BASTION_TARGET, goalX: u.x, goalY: u.y };
+        }
+        const side = st.id === BASTION_TARGET && u.x > st.x ? 1 : -1;
+        const pad = st.id === BASTION_TARGET ? LANE.towerHalfWidth : 0;
+        const gx = st.x + side * (pad + effRange * 0.6);
+        return { target: null, castle: false, goalX: gx, goalY: LANE_MID };
+      }
+    } else if (fId !== null) {
+      const f = this.unit(fId);
+      if (f?.alive) {
+        this.anchorX = u.x;
+        this.anchorY = u.y;
+        return { target: f, castle: false, goalX: f.x, goalY: f.y };
+      }
+    }
     if (this.commanderAuto) {
       // Đi theo quân: ngay sau lính đi đầu, theo lệnh Tấn công thì tiến tới nhà chính địch.
       const front = Math.max(-Infinity, ...this.troops().filter((t) => !(t.heal > 0 && t.atk === 0)).map((t) => t.x));
       const gate = this.fieldWidth - FIELD.gateX;
-      const stopAt = this.bastion?.alive ? this.bastion.x : gate;
+      const stopAt = this.bastion?.alive ? this.bastion.x - LANE.towerHalfWidth : gate;
       this.anchorX = this.order === 'attack' ? stopAt - effRange * 0.6 : Number.isFinite(front) ? Math.max(FIELD.gateX + 120, front - 60) : FIELD.gateX + 240;
       this.anchorY = LANE_MID;
     }
@@ -1602,9 +1645,8 @@ export class DefenseSim {
     const target =
       this.nearest(u, this.enemies().filter((e) => Math.hypot(e.x - this.anchorX, (e.y - this.anchorY) * 1.4) <= reach)) ?? null;
     if (target) return { target, castle: false, goalX: u.x, goalY: u.y };
-    if (this.towerInReach(u, effRange)) return { target: null, castle: true, tower: true, goalX: u.x, goalY: u.y };
-    const gate = this.fieldWidth - FIELD.gateX;
-    if (gate - u.x <= effRange + 10) return { target: null, castle: true, goalX: u.x, goalY: u.y };
+    const inReach = this.laneStructureInReach(u.x, effRange);
+    if (inReach) return { target: null, castle: true, tower: inReach.id === BASTION_TARGET, goalX: u.x, goalY: u.y };
     return { target: null, castle: false, goalX: this.anchorX, goalY: this.anchorY };
   }
 
@@ -2043,6 +2085,8 @@ export class DefenseSim {
       return dmg;
     }
 
+    if (targetId === ENEMY_CASTLE_TARGET && this.lane) return this.hitFoeCastle(attacker ?? this.commander, raw);
+
     if (targetId === ENEMY_CASTLE_TARGET && this.enemyCastle && this.enemyCastle.hp > 0) {
       const ec = this.enemyCastle;
       const shielded = !!this.bastion?.alive;
@@ -2082,8 +2126,18 @@ export class DefenseSim {
 
   /** Kỹ năng diện rộng của Tướng thống lĩnh nếu nổ trùm lên Trụ Hộ Thành hoặc Cổng Thành Địch cũng gây sát thương phá thành. */
   private splashEnemyStructures(minX: number, maxX: number, rawMult: number): void {
-    if (this.mode !== 'siege' || !this.commander) return;
+    if ((this.mode !== 'siege' && !this.lane) || !this.commander) return;
     const raw = this.commanderAtk() * rawMult;
+    if (this.lane) {
+      // Trận đường thẳng: kỹ năng nổ trùm lên Trụ Hộ Thành (cả thân trụ) hoặc cổng nhà chính địch.
+      const b = this.bastion;
+      if (b?.alive && b.x + LANE.towerHalfWidth >= minX && b.x - LANE.towerHalfWidth <= maxX) {
+        this.damageEnemyStructure(BASTION_TARGET, raw, this.commander);
+      }
+      const gate = this.fieldWidth - FIELD.gateX;
+      if (gate >= minX - 10 && gate <= maxX + 60) this.hitFoeCastle(this.commander, raw);
+      return;
+    }
     if (this.bastion?.alive && this.bastion.x >= minX && this.bastion.x <= maxX) {
       this.damageEnemyStructure(BASTION_TARGET, raw, this.commander);
     }
@@ -2326,7 +2380,7 @@ export class DefenseSim {
     const st = this.cmdState;
     if (!c || !st || !this.cmdReady()) return;
     const foes = this.enemies().filter((e) => e.x <= this.commanderLeashX() + 260);
-    const structX = this.mode === 'siege' ? (this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX) : null;
+    const structX = this.mode === 'siege' ? (this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX) : (this.laneStructure()?.x ?? null);
     const near = this.nearest(c, foes);
     const dist = near ? Math.hypot(near.x - c.x, (near.y - c.y) * 1.4) : structX !== null ? Math.abs(structX - c.x) : Infinity;
     if (!near && (structX === null || dist > 280)) return;
@@ -2671,7 +2725,20 @@ export class DefenseSim {
       diepham: (s) => this.castDiephamSkill(s),
       vanlong: (s) => this.castVanlongSkill(s),
     };
-    cast[this.cmdState!.heroId]?.(slot);
+    const heroId = this.cmdState!.heroId;
+    const before = this.cmdState!.cast?.token;
+    cast[heroId]?.(slot);
+    // Trận đường thẳng: kỹ năng của tướng 3 chiêu trúng cả Trụ Hộ Thành và nhà chính địch nếu nổ gần đó
+    // (Cửu Thiên Lôi Vũ của Vân Long đã tự đánh công trình nên bỏ qua).
+    const now = this.cmdState?.cast;
+    if (!this.lane || !now || now.token === before || (heroId === 'vanlong' && slot === 3)) return;
+    const c = this.commander!;
+    const pad = Math.max(140, c.range + 20);
+    this.schedule(Math.round((now.end - now.start) * 0.45), now.token, () => {
+      const minX = Math.min(now.fromX, now.toX, c.x) - pad;
+      const maxX = Math.max(now.fromX, now.toX, c.x) + pad;
+      this.splashEnemyStructures(minX, maxX, LANE.skillStructMult[slot - 1]);
+    });
   }
 
   private castLubuSkill(slot: 1 | 2 | 3): void {
@@ -3000,7 +3067,7 @@ export class DefenseSim {
             this.events.push({ type: 'heroFx', t: this.time, fx: 'storm', x: e.x, y: e.y });
             this.dealHeroDamage(e, cfg.multPerStrike, { isLightning: true });
           }
-          this.splashEnemyStructures(0, SIEGE_FIELD.width, cfg.multPerStrike * 0.65);
+          this.splashEnemyStructures(0, this.fieldWidth, cfg.multPerStrike * 0.65);
         });
       }
     }
@@ -3087,6 +3154,19 @@ export class DefenseSim {
       const foes = this.enemies().filter((e) => e.x <= limit);
       const tgt = foes.sort((a, b) => Math.hypot(a.x - cl.x, a.y - cl.y) - Math.hypot(b.x - cl.x, b.y - cl.y))[0];
       if (!tgt) {
+        const laneSt = this.lane ? this.laneStructureInReach(cl.x, cl.range) : null;
+        if (laneSt) {
+          // Trận đường thẳng: phân thân đứng sát Trụ Hộ Thành hoặc cổng nhà chính địch thì đánh luôn.
+          cl.facing = laneSt.x >= cl.x ? 1 : -1;
+          if (this.time >= cl.next) {
+            cl.target = laneSt.id;
+            cl.actionStart = this.time;
+            cl.impact = this.time + cl.windupMs;
+            cl.actionEnd = this.time + cl.actionMs;
+            cl.next = this.time + cl.cooldownMs;
+          }
+          continue;
+        }
         if (this.mode === 'siege') {
           const sId = this.bastion?.alive ? BASTION_TARGET : ENEMY_CASTLE_TARGET;
           const sX = this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX;
@@ -3201,7 +3281,7 @@ export class DefenseSim {
       if (a.impact && this.time >= a.impact) {
         a.impact = 0;
         if (a.targetId === BASTION_TARGET || a.targetId === ENEMY_CASTLE_TARGET) {
-          const sX = a.targetId === BASTION_TARGET && this.bastion ? this.bastion.x : SIEGE_FIELD.enemyGateX;
+          const sX = a.targetId === BASTION_TARGET && this.bastion ? this.bastion.x : this.lane ? this.fieldWidth - FIELD.gateX : SIEGE_FIELD.enemyGateX;
           const dealt = this.damageEnemyStructure(a.targetId, a.atk * (this.commander?.alive ? 1 + COMMANDER.auraAtk : 1));
           if (dealt > 0) {
             this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: sX, y: LANE_MID, damage: dealt });
@@ -3229,6 +3309,21 @@ export class DefenseSim {
 
       const foes = this.enemies().filter((e) => e.x <= (this.mode === 'siege' ? Math.min(a.x + 480, this.siegeWallX() + a.range) : limit + 80));
       if (!foes.length) {
+        const laneSt = this.lane ? this.laneStructureInReach(a.x, a.range) : null;
+        if (laneSt) {
+          // Trận đường thẳng: tướng phụ đứng gần Trụ Hộ Thành hoặc cổng nhà chính địch thì đánh luôn.
+          a.facing = laneSt.x >= a.x ? 1 : -1;
+          if (this.time >= a.nextAttack) {
+            a.targetId = laneSt.id;
+            a.actionKind = 'basic';
+            a.actionStart = this.time;
+            a.impact = this.time + 260;
+            a.actionEnd = this.time + 520;
+            a.nextAttack = this.time + Math.round(a.attackInterval / (1 + aspdBonus));
+            a.swings++;
+          }
+          continue;
+        }
         if (this.mode === 'siege') {
           const sId = this.bastion?.alive ? BASTION_TARGET : ENEMY_CASTLE_TARGET;
           const sX = this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX;
@@ -3662,14 +3757,15 @@ export class DefenseSim {
   }
 
   /** Đòn trúng nhà chính phe địch (chế độ công thành). */
-  private hitFoeCastle(u: DefenseUnit, raw: number): void {
+  private hitFoeCastle(u: DefenseUnit | null, raw: number): number {
     const fc = this.foeCastle;
-    if (!fc || fc.hp <= 0) return;
+    if (!fc || fc.hp <= 0 || raw <= 0) return 0;
     if (this.bastion?.alive) raw *= LANE.towerShieldTake;
     const dmg = Math.min(fc.hp, Math.max(1, Math.round((raw * 100) / (100 + fc.def))));
     fc.hp -= dmg;
     fc.hurtAt = this.time;
-    this.events.push({ type: 'foeCastle', t: this.time, attacker: u.id, damage: dmg, hp: fc.hp });
+    this.events.push({ type: 'foeCastle', t: this.time, attacker: u?.id ?? -1, damage: dmg, hp: fc.hp });
+    return dmg;
   }
 
   private resolve(u: DefenseUnit): void {

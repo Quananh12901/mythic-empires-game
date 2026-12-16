@@ -325,12 +325,12 @@ export class ArenaHud {
     const optBtn = h('button.a-btn', { type: 'button', title: 'Tùy chọn hiển thị', 'aria-label': 'Tùy chọn hiển thị' }, icon('gear'));
     const opts = h('div.a-opts.frame');
     opts.hidden = true;
-    const toggle = (label: string, key: 'sound' | 'shake' | 'reducedFx') => {
+    const toggle = (label: string, key: 'sound' | 'shake' | 'reducedFx' | 'hideDamage') => {
       const input = h('input', { type: 'checkbox', checked: fightSettings()[key] }) as HTMLInputElement;
       input.addEventListener('change', () => setFightSetting(key, input.checked));
       return h('label.a-toggle', {}, input, h('span', {}, label));
     };
-    opts.append(toggle('Âm thanh', 'sound'), toggle('Rung màn hình', 'shake'), toggle('Giảm hiệu ứng', 'reducedFx'));
+    opts.append(toggle('Âm thanh', 'sound'), toggle('Rung màn hình', 'shake'), toggle('Giảm hiệu ứng', 'reducedFx'), toggle('Ẩn số sát thương', 'hideDamage'));
     optBtn.addEventListener('click', () => (opts.hidden = !opts.hidden));
     const leave = h('button.a-btn.leave', { type: 'button' }, 'Rời');
     leave.addEventListener('click', () => {

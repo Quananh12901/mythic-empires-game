@@ -234,3 +234,61 @@ describe('Trụ Hộ Thành của phe địch trong Công Thành Chiến', () =>
     expect(sim.bastion!.hp).toBeLessThan(towerHp);
   });
 });
+
+describe('công thành: tướng đánh Trụ Hộ Thành', () => {
+  const MID = (FIELD.laneTop + FIELD.laneBottom) / 2;
+  function withHero(heroId: 'kael' | 'lubu' | 'diepham') {
+    const s = new DefenseSim({
+      stage: 1,
+      castleLevel: 5,
+      seed: 3,
+      commander: { heroId, level: 60, unlockAllSkills: true },
+      lane: { level: 120, roster: SHADOWS, tower: true },
+    });
+    s.setCommanderAuto(false);
+    return s;
+  }
+
+  it('tướng đứng sát mép trụ (chưa tới tâm trụ) vẫn đánh trụ', () => {
+    const s = withHero('kael');
+    const c = s.commander!;
+    const b = s.bastion!;
+    c.x = b.x - LANE.towerHalfWidth - 10;
+    c.y = MID;
+    s.setCommanderMove(1, 0);
+    s.setCommanderMove(0, 0);
+    const hp0 = b.hp;
+    s.run(4000);
+    expect(b.hp).toBeLessThan(hp0);
+  });
+
+  it('chạm vào trụ từ xa thì tướng tự đi tới đánh trụ', () => {
+    const s = withHero('kael');
+    const c = s.commander!;
+    const b = s.bastion!;
+    c.x = b.x - 700;
+    c.y = MID;
+    s.commandFocusTarget(-10);
+    const hp0 = b.hp;
+    s.run(9000);
+    expect(b.hp).toBeLessThan(hp0);
+  });
+
+  it('kỹ năng tướng 3 chiêu trúng cả trụ', () => {
+    for (const heroId of ['lubu', 'diepham'] as const) {
+      const s = withHero(heroId);
+      const c = s.commander!;
+      const b = s.bastion!;
+      c.x = b.x - LANE.towerHalfWidth - 10;
+      c.y = MID;
+      // tách sát thương kỹ năng khỏi đòn thường: chỉ đếm đòn trúng trụ trong lúc tướng đang thi triển
+      let skillHits = 0;
+      for (let i = 0; i < 40; i++) {
+        s.requestSkill1();
+        s.run(100);
+        for (const ev of s.consumeEvents()) if (ev.type === 'enemyStructure' && s.cmdState?.cast) skillHits++;
+      }
+      expect(skillHits, heroId).toBeGreaterThan(0);
+    }
+  });
+});

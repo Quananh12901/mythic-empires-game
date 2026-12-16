@@ -340,6 +340,7 @@ export class ArenaScene extends Phaser.Scene {
         onStart: () => this.startFight(),
         onUltimate: () => this.sim?.requestUltimate(),
         onTransform: () => this.sim?.requestTransform(),
+        onCombo: () => this.sim?.requestCombo(),
         onSkill1: () => this.sim?.requestSkill1(),
         onSkill2: () => this.sim?.requestSkill2(),
         onSkill3: () => this.sim?.requestSkill3(),
@@ -443,16 +444,20 @@ export class ArenaScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ONE', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.isTriSkillHero) this.sim.requestSkill1();
+      else if (this.sim.heroId === 'kael') this.sim.requestCombo();
       else this.sim.requestUltimate();
     });
+    // Kael: 1 Bách Liệt Quyền, 2 Thiên Long Phá Giới, 3 Long Hóa. Ngộ Không: 1 Phân Thân, 2 Đại Náo.
     this.input.keyboard?.on('keydown-TWO', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.isTriSkillHero) this.sim.requestSkill2();
+      else if (this.sim.heroId === 'kael') this.sim.requestUltimate();
       else this.sim.requestTransform();
     });
     this.input.keyboard?.on('keydown-THREE', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.isTriSkillHero) this.sim.requestSkill3();
+      else if (this.sim.heroId === 'kael') this.sim.requestTransform();
     });
     this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
       ev.preventDefault();

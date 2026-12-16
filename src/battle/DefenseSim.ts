@@ -180,6 +180,9 @@ export interface CommanderState {
     skill3: boolean;
     ultimate: boolean;
     transform: boolean;
+    /** Kael đã bấm Bách Liệt Quyền (Cuồng Long khi là rồng): ra đòn khi áp sát, giữ lệnh tới `comboUntil`. */
+    combo: boolean;
+    comboUntil: number;
   };
 }
 
@@ -775,6 +778,11 @@ export class DefenseSim {
     return st.unlockAll || hasSkill(st.heroId, st.level, skillId);
   }
 
+  /** Tướng đang điều khiển là Kael (phím Q/W/E: Bách Liệt Quyền, Thiên Long, Long Hóa). */
+  isKaelCommander(): boolean {
+    return this.cmdState?.heroId === 'kael';
+  }
+
   isTriSkillCommander(): boolean {
     return !!triSkillHero(this.cmdState?.heroId);
   }
@@ -848,6 +856,32 @@ export class DefenseSim {
     const cost = st.heroId === 'wukong' ? WUKONG_TUNING.phanthan.cost : st.dragon ? SKILL_TUNING.longthan.cost : SKILL_TUNING.thienlong.cost;
     if (st.energy < cost) return { ok: false, reason: 'Chưa đủ năng lượng' };
     return { ok: true };
+  }
+
+  /**
+   * Bách Liệt Quyền của Kael (Cuồng Long Loạn Vũ khi là rồng). Phải bấm mới ra chiêu như các chiêu khác;
+   * bấm khi chưa áp sát thì giữ lệnh `SKILL_TUNING.bachliet.queueMs` để Kael chạy tới.
+   */
+  canCombo(): { ok: boolean; reason?: string } {
+    const st = this.cmdState;
+    if (!st || st.heroId !== 'kael') return { ok: false };
+    if (!this.hasCommanderSkill('bachliet')) return { ok: false, reason: 'Chưa mở khoá' };
+    if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
+    if (this.time < st.cooldowns.combo) return { ok: false, reason: 'Đang hồi chiêu' };
+    return { ok: true };
+  }
+
+  requestCombo(): boolean {
+    const st = this.cmdState;
+    if (!st || !this.canCombo().ok) return false;
+    st.pending.combo = true;
+    st.pending.comboUntil = this.time + SKILL_TUNING.bachliet.queueMs;
+    return true;
+  }
+
+  /** Đã bấm Bách Liệt Quyền và đang chờ áp sát quái. */
+  comboQueued(): boolean {
+    return !!this.cmdState?.pending.combo;
   }
 
   canTransform(): { ok: boolean; reason?: string } {
@@ -992,7 +1026,7 @@ export class DefenseSim {
         spin: WUKONG_TUNING.bienhoa.firstAt,
       },
       cast: null,
-      pending: { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false },
+      pending: { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false, combo: false, comboUntil: 0 },
     };
   }
 
@@ -1054,7 +1088,7 @@ export class DefenseSim {
       this.cancelToken(outSt.cast.token);
       outSt.cast = null;
     }
-    outSt.pending = { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false };
+    outSt.pending = { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false, combo: false, comboUntil: 0 };
     if (outId === 'wukong') this.clones.length = 0;
     this.heroBank.set(outId, { state: outSt, savedAt: this.time });
 
@@ -2346,6 +2380,7 @@ export class DefenseSim {
     if (this.autoSkill && !st.cast) this.commanderAutoThink();
 
     // Xử lý yêu cầu chiêu chủ động
+    if (st.pending.combo && this.time > st.pending.comboUntil) st.pending.combo = false;
     if (st.pending.skill3) {
       st.pending.skill3 = false;
       if (this.canSkill3().ok) this.castTriSkill(3);
@@ -2412,9 +2447,11 @@ export class DefenseSim {
       return;
     }
 
-    // Kael: tự bật Long Hóa ngay khi mở khoá, dùng tuyệt kỹ khi có quái trong tầm sóng quyền.
+    // Kael: tự bật Long Hóa ngay khi mở khoá, dùng tuyệt kỹ khi có quái trong tầm sóng quyền,
+    // bấm Bách Liệt Quyền khi quái ở gần.
     if (!st.dragon && this.canTransform().ok) this.requestTransform();
     else if (dist <= 520 && this.canUltimate().ok) this.requestUltimate();
+    else if (near && dist <= c.range * 2.5 && this.canCombo().ok) this.requestCombo();
   }
 
   private checkAutoShield(): void {
@@ -3648,7 +3685,8 @@ export class DefenseSim {
     const target = sc ? sc.target : this.pickTarget(u);
     const holdingManualPos = u.hero && this.time < this.holdUntil && this.focusedTargetId() === null;
 
-    // Kỹ năng tự động vốn có của Kael (Bách Liệt Quyền / Cuồng Long) & Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến)
+    // Kỹ năng tự động vốn có của Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến).
+    // Bách Liệt Quyền / Cuồng Long của Kael chỉ ra khi đã bấm (requestCombo), không tự dùng nữa.
     if (u.hero && target && this.cmdState && !holdingManualPos) {
       const st = this.cmdState;
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
@@ -3660,7 +3698,8 @@ export class DefenseSim {
         this.castWukongSpin();
         return;
       }
-      if (st.heroId === 'kael' && this.hasCommanderSkill('bachliet') && d <= u.range * (st.dragon ? 1.55 : 1.15) && this.time >= st.cooldowns.combo) {
+      if (st.heroId === 'kael' && st.pending.combo && this.hasCommanderSkill('bachliet') && d <= u.range * (st.dragon ? 1.55 : 1.15) && this.time >= st.cooldowns.combo) {
+        st.pending.combo = false;
         this.castKaelCombo(target);
         return;
       }

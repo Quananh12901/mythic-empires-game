@@ -19,6 +19,8 @@ export interface ArenaHudCallbacks {
   onStart: () => void;
   onUltimate: () => void;
   onTransform: () => void;
+  /** Bách Liệt Quyền của Kael (phím 1). */
+  onCombo?: () => void;
   onSkill1?: () => void;
   onSkill2?: () => void;
   onSkill3?: () => void;
@@ -367,11 +369,12 @@ export class ArenaHud {
       extraEls.sk3 = sk3;
     } else {
       const cloud = wk ? skill('candau', 'Tự động') : null;
-      const combo = skill(wk ? 'bienhoa' : 'bachliet', 'Tự động');
+      // Kael: Bách Liệt Quyền phải bấm (phím 1), Thiên Long phím 2, Long Hóa phím 3. Ngộ Không giữ nguyên.
+      const combo = wk ? skill('bienhoa', 'Tự động') : skill('bachliet', 'Phím 1', () => this.cb.onCombo?.());
       const ult = wk
         ? skill('phanthan', `${WUKONG_TUNING.phanthan.cost} năng lượng`, () => this.cb.onUltimate())
-        : skill('thienlong', `${SKILL_TUNING.thienlong.cost} năng lượng`, () => this.cb.onUltimate());
-      const tf = skill(wk ? 'dainao' : 'longhoa', wk ? 'Đầy 100' : 'Hóa rồng', () => this.cb.onTransform());
+        : skill('thienlong', `${SKILL_TUNING.thienlong.cost} NL · Phím 2`, () => this.cb.onUltimate());
+      const tf = skill(wk ? 'dainao' : 'longhoa', wk ? 'Đầy 100' : 'Hóa rồng · Phím 3', () => this.cb.onTransform());
       skills = h('div.a-skills', { 'data-hero': this.heroId }, cloud, combo, ult, tf);
       extraEls.combo = combo;
       extraEls.ult = ult;
@@ -542,21 +545,23 @@ export class ArenaHud {
     if (this.has('kael', hero.level, 'bachliet')) {
       const inCombo = hero.action?.kind === 'combo' || hero.action?.kind === 'dragonRampage';
       const left = inCombo ? 0 : hero.cooldowns.combo - sim.time;
-      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, !inCombo && left <= 0, inCombo ? 'Đang đánh' : 'Tự động');
+      const c = sim.canCombo();
+      (this.els.combo as HTMLButtonElement).disabled = !c.ok;
+      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : 'Phím 1');
     }
     if (this.has('kael', hero.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = hero.cooldowns.ultimate - sim.time;
       (this.els.ult as HTMLButtonElement).disabled = !c.ok;
       const ut = hero.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
-      setCd(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : `${ut.cost} năng lượng`);
+      setCd(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : `${ut.cost} NL · Phím 2`);
     }
     if (this.has('kael', hero.level, 'longhoa')) {
       const c = sim.canTransform();
       const changing = hero.action?.kind === 'transform';
       const left = changing ? 0 : hero.cooldowns.dragon - sim.time;
       (this.els.tf as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : hero.dragon ? 'Trở về người' : 'Hóa rồng');
+      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : hero.dragon ? 'Về người · Phím 3' : 'Hóa rồng · Phím 3');
       this.els.tf.classList.toggle('active', hero.dragon);
     }
   }

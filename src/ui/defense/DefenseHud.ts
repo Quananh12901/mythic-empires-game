@@ -44,6 +44,8 @@ export interface DefenseHudCallbacks {
   onAutoAdvance: (on: boolean) => void;
   onSelectHero?: (heroId: HeroId) => void;
   onJumpCameraRatio?: (ratio01: number) => void;
+  /** Bách Liệt Quyền của Kael (phím Q). */
+  onCombo?: () => void;
   onSkill1?: () => void;
   onSkill2?: () => void;
   onSkill3?: () => void;
@@ -749,11 +751,12 @@ export class DefenseHud {
 
     const wk = heroId === 'wukong';
     const cloud = wk ? mkSkill('candau', 'Tự động') : null;
-    const combo = mkSkill(wk ? 'bienhoa' : 'bachliet', 'Tự động');
+    // Kael: Bách Liệt Quyền phải bấm (Q), Thiên Long W, Long Hóa E. Ngộ Không giữ nguyên.
+    const combo = wk ? mkSkill('bienhoa', 'Tự động') : mkSkill('bachliet', 'Q', () => this.cb.onCombo?.());
     const ult = wk
       ? mkSkill('phanthan', `${WUKONG_TUNING.phanthan.cost}NL · Q`, () => this.cb.onUltimate?.())
-      : mkSkill('thienlong', `${SKILL_TUNING.thienlong.cost}NL · Q`, () => this.cb.onUltimate?.());
-    const tf = mkSkill(wk ? 'dainao' : 'longhoa', wk ? '100NL · W' : 'Rồng · W', () => this.cb.onTransform?.());
+      : mkSkill('thienlong', `${SKILL_TUNING.thienlong.cost}NL · W`, () => this.cb.onUltimate?.());
+    const tf = mkSkill(wk ? 'dainao' : 'longhoa', wk ? '100NL · W' : 'Rồng · E', () => this.cb.onTransform?.());
     extraEls.combo = combo;
     extraEls.ult = ult;
     extraEls.tf = tf;
@@ -1090,21 +1093,23 @@ export class DefenseHud {
     if (hasSkill('kael', st.level, 'bachliet')) {
       const inCombo = castKind === 'combo' || castKind === 'rampage';
       const left = inCombo ? 0 : st.cooldowns.combo - sim.time;
-      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, !inCombo && left <= 0, inCombo ? 'Đang đánh' : 'Tự động');
+      const c = sim.canCombo();
+      (this.els.combo as HTMLButtonElement).disabled = !c.ok;
+      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : 'Q');
     }
     if (hasSkill('kael', st.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = st.cooldowns.ultimate - sim.time;
       (this.els.ult as HTMLButtonElement).disabled = !c.ok;
       const ut = st.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
-      setCd(this.els.ult, left, ut.cooldown, c.ok, castKind === 'godfist' ? 'Thi triển' : `${ut.cost}NL · Q`);
+      setCd(this.els.ult, left, ut.cooldown, c.ok, castKind === 'godfist' ? 'Thi triển' : `${ut.cost}NL · W`);
     }
     if (hasSkill('kael', st.level, 'longhoa')) {
       const c = sim.canTransform();
       const changing = castKind === 'transform';
       const left = changing ? 0 : st.cooldowns.transform - sim.time;
       (this.els.tf as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Biến hình' : st.dragon ? 'Về người · W' : 'Rồng · W');
+      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Biến hình' : st.dragon ? 'Về người · E' : 'Rồng · E');
       this.els.tf?.classList.toggle('active', st.dragon);
     }
   }

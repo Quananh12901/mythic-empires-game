@@ -378,8 +378,20 @@ export interface BattleConfig {
   allies?: readonly TeamMemberSpec[];
 }
 
-type PendingSkills = { ultimate: boolean; transform: boolean; skill1: boolean; skill2: boolean; skill3: boolean };
-const noPending = (): PendingSkills => ({ ultimate: false, transform: false, skill1: false, skill2: false, skill3: false });
+/**
+ * Chiêu đang chờ. `combo` là Bách Liệt Quyền / Cuồng Long Loạn Vũ của Kael: bấm thì giữ lệnh tới `comboUntil`,
+ * ra đòn ngay khi Kael áp sát đối thủ (cần đứng trong tầm như đánh thường).
+ */
+type PendingSkills = {
+  ultimate: boolean;
+  transform: boolean;
+  skill1: boolean;
+  skill2: boolean;
+  skill3: boolean;
+  combo: boolean;
+  comboUntil: number;
+};
+const noPending = (): PendingSkills => ({ ultimate: false, transform: false, skill1: false, skill2: false, skill3: false, combo: false, comboUntil: 0 });
 
 /**
  * Trạng thái riêng của một tướng trong trận. Mã kỹ năng đọc `this.hero`, `this.heroId`… qua ngữ cảnh đang chạy,
@@ -1002,7 +1014,35 @@ export class BattleSim {
     return true;
   }
 
-  /** Nút kỹ năng thứ nhất: Thiên Long Phá Giới (Kael) hoặc Phân Thân Thuật (Ngộ Không). */
+  /**
+   * Bách Liệt Quyền (Kael), hoặc Cuồng Long Loạn Vũ khi đang là rồng. Phải bấm mới ra chiêu như các chiêu khác
+   * (trước đây tự dùng khi hết hồi chiêu). Bấm khi chưa áp sát thì giữ lệnh `SKILL_TUNING.bachliet.queueMs` để chạy tới.
+   */
+  canCombo(): { ok: boolean; reason?: string } {
+    if (this.isTriSkillHero || this.isWukong) return { ok: false };
+    const h = this.hero;
+    if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
+    if (!this.can(h.level, 'bachliet')) return { ok: false, reason: 'Mở ở cấp 10' };
+    const k = h.action?.kind;
+    if (k === 'combo' || k === 'dragonRampage') return { ok: false, reason: 'Đang đánh' };
+    if (k === 'ultimate' || k === 'transform' || k === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
+    if (this.time < h.cooldowns.combo) return { ok: false, reason: 'Đang hồi chiêu' };
+    return { ok: true };
+  }
+
+  requestCombo(): boolean {
+    if (!this.canCombo().ok) return false;
+    this.pending.combo = true;
+    this.pending.comboUntil = this.time + SKILL_TUNING.bachliet.queueMs;
+    return true;
+  }
+
+  /** Đã bấm Bách Liệt Quyền và đang chờ áp sát đối thủ. */
+  comboQueued(): boolean {
+    return this.pending.combo;
+  }
+
+  /** Nút Thiên Long Phá Giới (Kael) hoặc Phân Thân Thuật (Ngộ Không). */
   canUltimate(): { ok: boolean; reason?: string } {
     if (this.isTriSkillHero) return this.canSkill3();
     if (this.isWukong) return this.canPhanThan();
@@ -1873,6 +1913,7 @@ export class BattleSim {
         h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + (regen * dt) / 1000);
       }
       this.autoShield();
+      if (this.pending.combo && (this.time > this.pending.comboUntil || !this.can(h.level, 'bachliet'))) this.pending.combo = false;
       if (this.pending.skill3) {
         this.pending.skill3 = false;
         if (this.canSkill3().ok) this.triKit()?.skill3();
@@ -2080,9 +2121,10 @@ export class BattleSim {
       else if (!this.units.some((o) => o.alive && o.ownerId === h.id) && this.canUltimate().ok) this.requestUltimate();
       return;
     }
-    // Kael: hóa rồng khi máu xuống thấp, tuyệt kỹ khi đủ năng lượng.
+    // Kael: hóa rồng khi máu xuống thấp, tuyệt kỹ khi đủ năng lượng, Bách Liệt Quyền khi đối thủ ở gần.
     if (!h.dragon && h.hp / h.maxHp < FOE_DRAGON_HP && this.canTransform().ok) this.requestTransform();
     else if (near && this.canUltimate().ok) this.requestUltimate();
+    else if (near && this.canCombo().ok) this.requestCombo();
   }
 
   /**
@@ -2120,9 +2162,11 @@ export class BattleSim {
       }
       return;
     }
-    // Kael: bật Long Hóa ngay khi mở khoá (không tự tắt), tung tuyệt kỹ khi địch trong tầm.
+    // Kael: bật Long Hóa ngay khi mở khoá (không tự tắt), tung tuyệt kỹ khi địch trong tầm,
+    // bấm Bách Liệt Quyền khi đối thủ ở gần.
     if (!h.dragon && this.canTransform().ok) this.requestTransform();
     else if (d <= 480 && this.canUltimate().ok) this.requestUltimate();
+    else if (d <= this.reach(h) * 2 && this.canCombo().ok) this.requestCombo();
   }
 
   private setMoving(u: Unit, moving: boolean): void {
@@ -2264,7 +2308,9 @@ export class BattleSim {
       if (this.time >= h.nextAttack) kit.basic(h, target);
       return;
     }
-    if (this.can(h.level, 'bachliet') && this.time >= h.cooldowns.combo) {
+    // Bách Liệt Quyền chỉ ra khi người chơi (hoặc AI) đã bấm, không còn tự dùng khi hết hồi chiêu.
+    if (this.pending.combo && this.can(h.level, 'bachliet') && this.time >= h.cooldowns.combo) {
+      this.pending.combo = false;
       // Dạng rồng: Cuồng Long Loạn Vũ thay Bách Liệt Quyền, cùng hồi chiêu.
       if (h.dragon) this.startRampage(h, target);
       else this.startCombo(h, target);

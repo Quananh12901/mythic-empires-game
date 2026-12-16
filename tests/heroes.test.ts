@@ -45,6 +45,15 @@ function battle(level: number, extra: Partial<ConstructorParameters<typeof Battl
   return new BattleSim({ heroId: 'kael', level, drop: { x: 400, y: 450 }, enemies: DUMMY, ...extra });
 }
 
+/** Chạy trận và bấm Bách Liệt Quyền mỗi khi sẵn sàng (chiêu này phải bấm, không còn tự dùng). */
+function runPressingCombo(sim: BattleSim, ms: number) {
+  const end = sim.time + ms;
+  while (sim.time < end && !sim.ended) {
+    sim.requestCombo();
+    sim.run(Math.min(20, end - sim.time));
+  }
+}
+
 const comboHits = (log: BattleEvent[]) => log.filter((e): e is Extract<BattleEvent, { type: 'hit' }> => e.type === 'hit' && e.index !== undefined);
 
 describe('cấp và bậc tướng', () => {
@@ -181,7 +190,7 @@ describe('combo Bách Liệt Quyền', () => {
 
   it('trong trận: 13 sự kiện trúng riêng, đúng thứ tự, sát thương kết thúc chỉ một lần', () => {
     const sim = battle(10);
-    sim.run(6000);
+    runPressingCombo(sim, 6000);
     const start = sim.log.find((e) => e.type === 'action' && e.action === 'combo')!;
     expect(start).toBeTruthy();
     const hits = comboHits(sim.log).filter((e) => e.t >= start.t && e.t < start.t + COMBO.duration);
@@ -198,7 +207,8 @@ describe('combo Bách Liệt Quyền', () => {
       if (e.type === 'action' && e.action === 'combo' && comboStart < 0) comboStart = e.t;
       if (e.type === 'hit' && e.index === 5) sim.requestTransform();
     });
-    sim.run(5000);
+    runPressingCombo(sim, 1500);
+    sim.run(3500);
     const hits = comboHits(sim.log).filter((e) => e.t >= comboStart && e.t < comboStart + 2500);
     const idx = hits.map((e) => e.index);
     expect(new Set(idx).size).toBe(idx.length);
@@ -217,7 +227,7 @@ describe('trận đấu', () => {
         sim.abort();
       }
     });
-    sim.run(8000);
+    runPressingCombo(sim, 8000);
     expect(sim.ended).toBe(true);
     expect(sim.result!.outcome).toBe('aborted');
     expect(sim.pendingEvents()).toBe(0);
@@ -306,7 +316,7 @@ describe('trận đấu', () => {
     expect(SKILL_TUNING.bachliet.cooldown).toBe(5000);
     const sim = battle(10);
     sim.hero.hp = sim.hero.maxHp * 100;
-    sim.run(20_000);
+    runPressingCombo(sim, 20_000);
     const starts = sim.log.filter((e) => e.type === 'action' && e.action === 'combo').map((e) => e.t);
     expect(starts.length).toBeGreaterThanOrEqual(2);
     // 2,5 giây ra đòn cộng 5 giây hồi chiêu

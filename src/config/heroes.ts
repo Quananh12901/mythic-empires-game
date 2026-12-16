@@ -100,9 +100,9 @@ export const HEROES: Record<HeroId, HeroDef> = {
         id: 'bachliet',
         name: 'Bách Liệt Quyền',
         unlockLevel: 10,
-        kind: 'auto',
+        kind: 'active',
         icon: `${KAEL_DIR}/skill_bachliet.webp`,
-        description: 'Tự dùng khi hết hồi chiêu 5 giây: 13 đòn trong 2,5 giây, kết thúc bằng một cú Long Quyền.',
+        description: 'Bấm để dùng, hồi chiêu 5 giây: 13 đòn trong 2,5 giây, kết thúc bằng một cú Long Quyền.',
       },
       {
         id: 'longlan',
@@ -481,7 +481,8 @@ export const HEROES: Record<HeroId, HeroDef> = {
 export const SKILL_TUNING = {
   // Đòn thường nặng hơn 15% (trước 0,9 và 1,05) bù cho công gốc hạ 80 → 72; Bách Liệt Quyền không đổi.
   basic: { jabMult: 1.05, crossMult: 1.2, jabHitAt: 110, crossHitAt: 130, energy: 4 },
-  bachliet: { cooldown: 5000, firstAt: 1200 },
+  // Phải bấm mới ra chiêu (trước tự dùng). Bấm khi chưa áp sát thì giữ lệnh queueMs để kịp chạy tới đối thủ.
+  bachliet: { cooldown: 5000, firstAt: 1200, queueMs: 2500 },
   longlan: { cooldown: 14000, hpThreshold: 0.7, shieldPct: 0.18, duration: 6000 },
   // Vẫn tối đa +30% như trước (20 × 1,5%) nhưng đầy nhanh hơn. Đầy tầng: Long Quyền chí mạng ×1,5.
   huyetmach: { maxStacks: 15, perStack: 0.02, finisherCrit: 1.5 },
@@ -536,7 +537,7 @@ export const KAEL_DRAGON_SKILLS = [
     replaces: 'bachliet',
     name: 'Cuồng Long Loạn Vũ',
     icon: `${KAEL_DIR}/skill_cuonglong.webp`,
-    description: 'Tự dùng khi hết hồi chiêu 5 giây. Đánh loạn 2,5 giây vào mọi địch quanh thân; càng đông địch, mỗi đòn càng nặng.',
+    description: 'Bấm để dùng, hồi chiêu 5 giây. Đánh loạn 2,5 giây vào mọi địch quanh thân; càng đông địch, mỗi đòn càng nặng.',
   },
   {
     id: 'taluc',

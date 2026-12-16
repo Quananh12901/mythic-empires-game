@@ -195,14 +195,14 @@ Phím `[` và `]` giảm, tăng cấp công trình đang chọn.
 - Cấp tướng từ 1 đến 100, không liên quan cấp tối đa của công trình. Lên cấp tốn XP và vàng. Cấp 21, 41, 61, 81 là thức tỉnh: tốn thêm tri thức, cần Đại sảnh anh hùng đủ bậc, đổi chân dung và có hiệu ứng toàn màn hình. Năm bậc là Bán Long, Long Quyền, Long Vương, Long Thần, Thái Cổ Long Quyền.
 - Mỗi bậc Đại sảnh anh hùng mở một ô đội hình. Một tướng chỉ đứng một ô. Đưa vào ô mới thì tướng rời ô cũ.
 - Trong làng, tướng dẫn đầu đi dạo quanh Đại sảnh anh hùng (hoặc Nhà chính). Tướng đi vòng qua công trình, có bóng, vẽ trước hay sau công trình theo vị trí chân, không nhận chạm và không chiếm ô, nên không cản việc xây.
-- Vào đấu trường bằng nút Vào đấu trường. Chạm vào vùng sáng bên trái để chọn chỗ thả, bấm Bắt đầu. Kael tự chạy tới và tự đánh. Người chơi bấm Thiên Long Phá Giới (phím 1) và Nguyên Thủy Long Hóa (phím 2). Có thanh máu, năng lượng, hồi chiêu, x1 hoặc x2, bảng kết quả, Chơi lại và Về làng. Trận tập luyện không đổi dữ liệu vương quốc.
+- Vào đấu trường bằng nút Vào đấu trường. Chạm vào vùng sáng bên trái để chọn chỗ thả, bấm Bắt đầu. Kael tự chạy tới và tự đánh thường. Người chơi bấm Bách Liệt Quyền (phím 1), Thiên Long Phá Giới (phím 2) và Nguyên Thủy Long Hóa (phím 3). Ở Bảo vệ thành và Công Thành Chiến là Q, W, E. Có thanh máu, năng lượng, hồi chiêu, x1 hoặc x2, bảng kết quả, Chơi lại và Về làng. Trận tập luyện không đổi dữ liệu vương quốc.
 
 ### Kỹ năng
 
 | Cấp mở | Kỹ năng | Cách dùng |
 | --- | --- | --- |
 | 1 | Long Quyền | Đánh thường, thọc tay trái và đấm thẳng tay phải xen kẽ |
-| 10 | Bách Liệt Quyền | Tự dùng khi hết hồi chiêu 5 giây, 13 đòn trong 2,5 giây |
+| 10 | Bách Liệt Quyền | Bấm để dùng (phím 1 ở Đấu trường, Q ở Bảo vệ thành), hồi chiêu 5 giây, 13 đòn trong 2,5 giây |
 | 21 | Long Lân Hộ Thể | Tự bật khiên khi máu dưới 70% |
 | 41 | Huyết Mạch Long Đế | Nội tại, mỗi đòn trúng thêm 2% sát thương, tối đa 15 tầng (đầy sau khoảng 5 giây). Quầng huyết khí và số sát thương đỏ dần theo tầng. Đủ tầng thì Long Huyết bùng phát: sóng đỏ, chữ "Huyết Mạch Thức Tỉnh", từ đó cú Long Quyền kết combo luôn chí mạng ×1,5 |
 | 61 | Thiên Long Phá Giới | Bấm khi có 50 năng lượng, rồng vàng lao qua mọi đối thủ phía trước |

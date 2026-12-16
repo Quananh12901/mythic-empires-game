@@ -398,6 +398,7 @@ export class DefenseScene extends Phaser.Scene {
           this.camX = this.clampCam(targetX);
           this.manualCamUntil = this.time.now + 3800;
         },
+        onCombo: () => this.sim?.requestCombo(),
         onSkill1: () => this.sim?.requestSkill1(),
         onSkill2: () => this.sim?.requestSkill2(),
         onSkill3: () => this.sim?.requestSkill3(),
@@ -451,16 +452,20 @@ export class DefenseScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-Q', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.isTriSkillCommander()) this.sim.requestSkill1();
+      else if (this.sim.isKaelCommander()) this.sim.requestCombo();
       else this.sim.requestUltimate();
     });
+    // Kael: Q Bách Liệt Quyền, W Thiên Long Phá Giới, E Long Hóa. Ngộ Không: Q Phân Thân, W Đại Náo.
     this.input.keyboard?.on('keydown-W', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.isTriSkillCommander()) this.sim.requestSkill2();
+      else if (this.sim.isKaelCommander()) this.sim.requestUltimate();
       else this.sim.requestTransform();
     });
     this.input.keyboard?.on('keydown-E', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.isTriSkillCommander()) this.sim.requestSkill3();
+      else if (this.sim.isKaelCommander()) this.sim.requestTransform();
     });
     this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
       ev.preventDefault();

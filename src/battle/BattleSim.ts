@@ -3,7 +3,16 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { ALLY_SKILL_GAP_MS, ALLY_SLOT_OFFSETS, allyKitFor, allyKitTargets, spreadHeroes, type AllyKitSkill, type AllyKitSlot } from '../config/allyKit';
+import {
+  ALLY_SKILL_GAP_MS,
+  allyKitFor,
+  allyKitTargets,
+  engageOffset,
+  settleMoving,
+  spreadHeroes,
+  type AllyKitSkill,
+  type AllyKitSlot,
+} from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { triSkillHero } from '../config/triSkillHeroes';
 import { VANLONG_TUNING } from '../config/vanlong';
@@ -1334,7 +1343,7 @@ export class BattleSim {
       impact: 0,
       nextAttack: this.time + 240,
       nextAssist: this.time + 1500,
-      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 8000],
+      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 5000],
       castSkill: null,
       targetId: -1,
       hurtAt: -1e9,
@@ -1567,7 +1576,7 @@ export class BattleSim {
         impact: 0,
         nextAttack: 300 + idx * 140,
         nextAssist: 1200 + idx * 450,
-        skillCd: [0, 1200 + idx * 500, 3500 + idx * 700, 8000 + idx * 900],
+        skillCd: [0, 1200 + idx * 500, 3500 + idx * 700, 5000 + idx * 700],
         castSkill: null,
         targetId: -1,
         hurtAt: -1e9,
@@ -1600,6 +1609,7 @@ export class BattleSim {
     }
     const h = this.player.hero;
     const moonBuff = this.isMoonDomainActive();
+    const before = this.allyHeroes.map((a) => ({ x: a.x, y: a.y }));
 
     for (let idx = 0; idx < this.allyHeroes.length; idx++) {
       const a = this.allyHeroes[idx];
@@ -1655,9 +1665,9 @@ export class BattleSim {
         }
       } else {
         const side = a.x <= target.x ? -1 : 1;
-        const slot = ALLY_SLOT_OFFSETS[idx % ALLY_SLOT_OFFSETS.length];
-        const goalX = target.x + side * (Math.max(54, a.range - 12) + slot.back);
-        const goalY = Math.max(ARENA.floorTop + 10, Math.min(ARENA.floorBottom - 10, target.y + slot.dy));
+        const off = engageOffset(a.range, idx);
+        const goalX = target.x + side * off.dx;
+        const goalY = Math.max(ARENA.floorTop + 10, Math.min(ARENA.floorBottom - 10, target.y + off.dy));
         const dx = goalX - a.x;
         const dy = goalY - a.y;
         const d = Math.hypot(dx, dy);
@@ -1672,6 +1682,7 @@ export class BattleSim {
     }
     // Giữ khoảng cách giữa các tướng cùng phe để hình không đè lên nhau.
     spreadHeroes(h, this.allyHeroes, { minX: 30, maxX: ARENA.width - 30, minY: ARENA.floorTop, maxY: ARENA.floorBottom });
+    settleMoving(this.allyHeroes, before, 0.012 * dt);
   }
 
   /** Chọn và bắt đầu một chiêu trong bộ chiêu của Phó tướng. Trả true nếu đã ra chiêu. */
@@ -1700,6 +1711,10 @@ export class BattleSim {
 
   private resolveAllyKitSkill(a: AllyHeroUnit, sk: AllyKitSkill, foes: Unit[]): void {
     const h = this.player.hero;
+    // Chú Cuội đi cùng cũng đưa cả trận lên Lãnh Địa Mặt Trăng như khi tự điều khiển.
+    if (sk.skillId === 'caydalentrang') {
+      this.player.moonDomainUntil = Math.max(this.player.moonDomainUntil, this.time + CHUCUOI_TUNING.caydalentrang.domainDuration);
+    }
     const primary = this.unit(a.targetId)?.alive ? this.unit(a.targetId)! : foes[0];
     if (!primary) return;
     if (sk.shape !== 'field') a.facing = primary.x >= a.x ? 1 : -1;

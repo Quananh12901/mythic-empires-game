@@ -530,7 +530,7 @@ export class DefenseHud {
       this.mode === 'siege'
         ? f.lore
         : this.mode === 'endless'
-          ? 'Quái khởi đầu từ ngưỡng Endgame kèm Đột biến mỗi đợt và Đại Ma Thần mỗi 5 đợt.'
+          ? 'Quái khởi đầu từ ngưỡng Endgame kèm Đột biến mỗi đợt và Đại Ma Thần mỗi 5 đợt. Chỉ huy quân và tướng đi cùng: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'
           : `Chặn đứng ${this.waves} đợt quái kéo tới từ bên phải để bảo toàn Thành Chính.`;
 
     const chips =

@@ -6,7 +6,15 @@ import type { CivId } from '../config/civilizations';
 import { civLook, civSkinFor } from '../config/siegeCivs';
 import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { ALLY_SKILL_GAP_MS, ALLY_SLOT_OFFSETS, allyKitFor, allyKitTargets, spreadHeroes, type AllyKitSkill } from '../config/allyKit';
+import {
+  ALLY_SKILL_GAP_MS,
+  allyKitFor,
+  allyKitTargets,
+  engageOffset,
+  settleMoving,
+  spreadHeroes,
+  type AllyKitSkill,
+} from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { VANLONG_TUNING } from '../config/vanlong';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
@@ -76,6 +84,8 @@ import {
 export const DEF_STEP_MS = 10;
 export const DEF_MAX_FRAME_MS = 250;
 /** Thân quái/lính đã gục được giữ lại để hiển thị mờ dần. */
+/** Tử Thủ, lệnh Tấn công: tướng phụ đánh quái trong bán kính này quanh tướng chính. */
+const SUB_FOLLOW_AGGRO = 420;
 const DEAD_KEEP_MS = 900;
 /** Mã mục tiêu đặc biệt: thành ta, trụ hộ thành địch và pháo đài chính của địch. */
 export const CASTLE_TARGET = 0;
@@ -281,6 +291,10 @@ export type DefenseHeroFxKind =
   | 'saint'
   | 'revive'
   | 'moonDomain'
+  | 'godStill'
+  | 'godEyes'
+  | 'godDash'
+  | 'godFreeze'
   | 'bloodline'
   | 'bolt'
   | 'storm'
@@ -449,6 +463,8 @@ export class DefenseSim {
   private seq = 0;
   private tokenSeq = 0;
   private acc = 0;
+  /** Long Thần Nhất Quyền dừng thời gian: tới mốc này chỉ tướng thống lĩnh còn cử động (giống Đấu trường). */
+  cinematicUntil = 0;
   private events: DefenseEvent[] = [];
   private scheduled: { t: number; token: number; fn: () => void }[] = [];
   private spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number }[] = [];
@@ -488,6 +504,8 @@ export class DefenseSim {
 
   constructor(readonly cfg: DefenseConfig) {
     this.mode = cfg.mode ?? 'defense';
+    // Tử Thủ mở trận ở lệnh Tấn công: lính đánh mọi quái như trước, tướng phụ bám theo tướng chính.
+    if (this.mode === 'endless') this.order = 'attack';
     // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
     this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : cfg.lane || this.mode === 'endless' ? LANE_FIELD.width : FIELD.width;
     this.stage = Math.max(1, Math.floor(cfg.stage));
@@ -1146,7 +1164,7 @@ export class DefenseSim {
       impact: 0,
       nextAttack: this.time + 240,
       nextAssist: this.time + 1500,
-      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 8000],
+      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 5000],
       castSkill: null,
       targetId: -1,
       hurtAt: -1e9,
@@ -1295,9 +1313,33 @@ export class DefenseSim {
     return true;
   }
 
+  /** Tử Thủ Vô Tận cũng có ba lệnh chung Phòng thủ / Giữ vị trí / Tấn công như Công Thành. */
+  get ordersEnabled(): boolean {
+    return this.mode === 'endless';
+  }
+
+  /**
+   * Quân ta (lính và tướng phụ) có được đánh kẻ địch này theo lệnh hiện tại ở Tử Thủ không.
+   * Phòng thủ: chỉ quái đã vào gần cổng. Giữ vị trí: chỉ quái tới gần hàng đang giữ. Tấn công: mọi quái.
+   */
+  private orderAllows(e: DefenseUnit, range: number): boolean {
+    if (!this.ordersEnabled) return true;
+    if (this.order === 'defend') return e.x <= FIELD.gateX + LANE.defendZonePx;
+    if (this.order === 'hold') return Math.abs(e.x - this.holdX) <= LANE.holdAggroPx + range;
+    return true;
+  }
+
+  /** Chỗ đứng chờ của lính theo lệnh ở Tử Thủ (null: dùng chỗ chờ mặc định). */
+  private orderRestX(u: DefenseUnit): number | null {
+    if (!this.ordersEnabled) return null;
+    if (this.order === 'hold') return Math.max(FIELD.gateX + 40, this.holdX - (u.id % 4) * 30);
+    if (this.order === 'defend') return FIELD.gateX + 150 + (u.id % 4) * 34;
+    return null;
+  }
+
   /** Lệnh chung cho quân phe ta. Giữ vị trí thì đứng ở hàng đầu hiện tại. */
   setOrder(order: LaneOrder): void {
-    if (!this.lane || this.ended) return;
+    if ((!this.lane && !this.ordersEnabled) || this.ended) return;
     if (order === 'hold') this.holdX = this.holdLine('ally');
     this.order = order;
     this.events.push({ type: 'order', t: this.time, side: 'ally', order });
@@ -1927,20 +1969,43 @@ export class DefenseSim {
 
   private tick(dt: number): void {
     this.time += dt;
-    if (this.mode === 'siege') this.siegeTick();
-    if (this.lane) {
-      this.laneEconomy(dt);
-      this.laneTower();
+    const frozen = this.time < this.cinematicUntil;
+    if (frozen) {
+      // Thời gian ngưng lại: lùi các mốc ra quân/bắn tên để sau đó không dồn một lượt.
+      for (const q of this.spawnQueue) q.t += dt;
+      this.nextWaveAt += dt;
+      this.castle.nextArrow += dt;
+      if (this.foeCastle) this.foeCastle.nextArrow += dt;
+      if (this.bastion) this.bastion.nextArrow += dt;
+      if (this.enemyCastle) {
+        this.enemyCastle.nextArrow += dt;
+        this.enemyCastle.nextGarrison += dt;
+      }
+    } else {
+      if (this.mode === 'siege') this.siegeTick();
+      if (this.lane) {
+        this.laneEconomy(dt);
+        this.laneTower();
+      }
+      else this.waves();
+      this.towers();
     }
-    else this.waves();
-    this.towers();
     this.reviveCommander();
     this.commanderTick(dt);
     this.runScheduled();
-    this.tickStatuses(dt);
-    this.tickClones(dt);
-    this.tickSubCommanders(dt);
-    for (const u of this.units) if (u.alive) this.act(u, dt);
+    if (!frozen) {
+      this.tickStatuses(dt);
+      this.tickClones(dt);
+      this.tickSubCommanders(dt);
+    }
+    for (const u of this.units) {
+      if (!u.alive) continue;
+      if (frozen && u !== this.commander) {
+        u.moving = false;
+        continue;
+      }
+      this.act(u, dt);
+    }
     this.clampToSiegeWall();
     // dọn thân đã mờ hết (tướng thống lĩnh ở lại để hồi sinh)
     for (let i = this.units.length - 1; i >= 0; i--) {
@@ -2666,6 +2731,14 @@ export class DefenseSim {
     const toX = tgt ? Math.max(FIELD.gateX + 40, Math.min(limit, tgt.x - 68)) : c.x;
     const toY = tgt ? tgt.y : c.y;
     const cast = this.beginCast('godfist', beats.end, toX, toY, { dashStart: beats.dash, dashEnd: beats.contact });
+    // Dừng thời gian: cả chiến trường đứng yên, chỉ Kael tụ lực, lướt tới và đấm (như ở Đấu trường).
+    this.cinematicUntil = this.time + beats.burst;
+    const fx = (kind: DefenseHeroFxKind, x: number, y: number, tx: number, ty: number) =>
+      this.events.push({ type: 'heroFx', t: this.time, fx: kind, x, y, toX: tx, toY: ty, facing: c.facing });
+    fx('godStill', c.x, c.y, c.x, c.y);
+    this.schedule(beats.eyes, cast.token, () => fx('godEyes', c.x, c.y, c.x, c.y));
+    this.schedule(beats.dash, cast.token, () => fx('godDash', c.x, c.y, toX, toY));
+    this.schedule(beats.contact, cast.token, () => fx('godFreeze', c.x, c.y, tgt?.x ?? c.x, tgt?.y ?? c.y));
     this.schedule(beats.burst, cast.token, () => {
       this.events.push({
         type: 'heroFx',
@@ -3353,7 +3426,7 @@ export class DefenseSim {
         impact: 0,
         nextAttack: 400 + idx * 160,
         nextAssist: 1400 + idx * 450,
-        skillCd: [0, 1400 + idx * 500, 3800 + idx * 700, 8500 + idx * 900],
+        skillCd: [0, 1400 + idx * 500, 3800 + idx * 700, 5500 + idx * 700],
         castSkill: null,
         targetId: -1,
         hurtAt: -1e9,
@@ -3368,6 +3441,10 @@ export class DefenseSim {
     if (!this.allyHeroes.length || this.ended) return;
     const limit = this.commanderLeashX();
     const moonBuff = this.isMoonDomainActive();
+    const before = this.allyHeroes.map((a) => ({ x: a.x, y: a.y }));
+    // Tử Thủ, lệnh Tấn công: tướng phụ bám theo tướng chính người chơi đang dẫn và đánh quái quanh đó.
+    const lead = this.commander?.alive ? this.commander : null;
+    const follow = this.ordersEnabled && this.order === 'attack' && lead ? lead : null;
 
     for (let idx = 0; idx < this.allyHeroes.length; idx++) {
       const a = this.allyHeroes[idx];
@@ -3420,7 +3497,11 @@ export class DefenseSim {
       const moveSpd = a.moveSpeed * (drumOn ? 1 + WAR_ORDER_TUNING.drum.moveBonus : 1);
       const aspdBonus = (moonBuff ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0) + (drumOn ? WAR_ORDER_TUNING.drum.aspdBonus : 0);
 
-      const foes = this.enemies().filter((e) => e.x <= (this.mode === 'siege' ? Math.min(a.x + 480, this.siegeWallX() + a.range) : limit + 80));
+      const foes = this.enemies().filter((e) => {
+        if (follow) return Math.hypot(e.x - follow.x, (e.y - follow.y) * 1.4) <= SUB_FOLLOW_AGGRO || Math.hypot(e.x - a.x, (e.y - a.y) * 1.4) <= a.range + 40;
+        if (this.ordersEnabled) return this.orderAllows(e, a.range);
+        return e.x <= (this.mode === 'siege' ? Math.min(a.x + 480, this.siegeWallX() + a.range) : limit + 80);
+      });
       if (!foes.length) {
         const laneSt = this.lane ? this.laneStructureInReach(a.x, a.range) : null;
         if (laneSt) {
@@ -3466,8 +3547,20 @@ export class DefenseSim {
           }
           continue;
         }
-        const idleX = Math.max(FIELD.gateX + 190, this.commanderIdleX() - 42);
-        const idleY = LANE_MID + (idx % 2 === 0 ? -34 : 34);
+        const slotOff = engageOffset(120, idx);
+        let idleX = Math.max(FIELD.gateX + 190, this.commanderIdleX() - 42);
+        let idleY = LANE_MID + (idx % 2 === 0 ? -34 : 34);
+        if (follow) {
+          // Đứng thành hàng sau lưng tướng chính, lệch dọc theo ô.
+          idleX = follow.x - follow.facing * (70 + (idx >= 2 ? 50 : 0));
+          idleY = follow.y + slotOff.dy * 1.2;
+        } else if (this.ordersEnabled && this.order === 'defend') {
+          idleX = FIELD.gateX + 190 + (idx >= 2 ? 50 : 0);
+        } else if (this.ordersEnabled && this.order === 'hold') {
+          idleX = Math.max(FIELD.gateX + 60, this.holdX - 30 - (idx >= 2 ? 50 : 0));
+        }
+        idleX = Math.max(FIELD.gateX - 20, Math.min(this.maxUnitX(), idleX));
+        idleY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, idleY));
         const dx = idleX - a.x;
         const dy = idleY - a.y;
         const d = Math.hypot(dx, dy);
@@ -3501,9 +3594,12 @@ export class DefenseSim {
           a.swings++;
         }
       } else {
-        const slot = ALLY_SLOT_OFFSETS[idx % ALLY_SLOT_OFFSETS.length];
-        const goalX = Math.max(FIELD.gateX + 20, Math.min(this.maxUnitX(), Math.min(limit, target.x - Math.min(a.range * 0.8, a.range - 8) - slot.back)));
-        const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + slot.dy));
+        // Đứng trong tầm đánh của mục tiêu, phía đang đứng, lệch dọc theo ô để không chồng lên nhau.
+        const off = engageOffset(a.range, idx);
+        const side = a.x <= target.x ? -1 : 1;
+        const cap = follow || this.ordersEnabled ? this.maxUnitX() : Math.min(this.maxUnitX(), limit);
+        const goalX = Math.max(FIELD.gateX + 20, Math.min(cap, target.x + side * off.dx));
+        const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + off.dy));
         const dx = goalX - a.x;
         const dy = goalY - a.y;
         const d = Math.hypot(dx, dy);
@@ -3522,6 +3618,7 @@ export class DefenseSim {
       minY: FIELD.laneTop,
       maxY: FIELD.laneBottom,
     });
+    settleMoving(this.allyHeroes, before, 0.012 * dt);
   }
 
   /** Chọn và bắt đầu một chiêu trong bộ chiêu của tướng phụ. Trả true nếu đã ra chiêu. */
@@ -3550,6 +3647,14 @@ export class DefenseSim {
   }
 
   private resolveSubCommanderKitSkill(a: AllyHeroUnit, sk: AllyKitSkill, foes: DefenseUnit[]): void {
+    // Chú Cuội đi cùng cũng đưa cả trận lên Lãnh Địa Mặt Trăng như khi tự điều khiển.
+    const st = this.cmdState;
+    if (sk.skillId === 'caydalentrang' && st) {
+      const cfg = CHUCUOI_TUNING.caydalentrang;
+      if (!this.isMoonDomainActive()) st.moonTickAt = this.time + cfg.tickEveryMs;
+      st.moonDomainUntil = Math.max(st.moonDomainUntil, this.time + cfg.domainDuration);
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'moonDomain', x: a.x, y: a.y, on: true });
+    }
     const primary = (this.unit(a.targetId)?.alive ? this.unit(a.targetId) : undefined) ?? foes[0];
     if (!primary) return;
     if (sk.shape !== 'field') a.facing = primary.x >= a.x ? 1 : -1;
@@ -3750,6 +3855,7 @@ export class DefenseSim {
       const limit = Math.max(this.commanderLeashX(), u.x + 260);
       return this.nearest(u, this.enemies().filter((e) => e.x <= limit)) ?? null;
     }
+    if (this.ordersEnabled) return this.nearest(u, this.enemies().filter((e) => this.orderAllows(e, u.range))) ?? null;
     return this.nearest(u, this.enemies()) ?? null;
   }
 
@@ -3885,7 +3991,8 @@ export class DefenseSim {
         u.facing = 1;
       } else {
         const front = this.allies().filter((a) => !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
-        goalX = u.hero ? this.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : FIELD.gateX + 150 + (u.id % 4) * 34;
+        const restX = u.hero || pureHealer ? null : this.orderRestX(u);
+        goalX = u.hero ? this.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : (restX ?? FIELD.gateX + 150 + (u.id % 4) * 34);
         goalY = u.hero ? LANE_MID : pureHealer && front ? front.y : LANE_MID + ((u.id % 5) - 2) * 30;
         inRange = false;
       }

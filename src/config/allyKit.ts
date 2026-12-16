@@ -45,32 +45,32 @@ export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
   kael: [
     { slot: 1, skillId: 'bachliet', cooldownMs: 6000, range: 230, shape: 'line', reach: 260, width: 95, mult: 1.7, castMs: 760, impactMs: 360 },
     { slot: 2, skillId: 'longlan', cooldownMs: 12_000, range: 200, shape: 'circle', radius: 150, mult: 1.1, selfHealPct: 0.12, castMs: 620, impactMs: 280 },
-    { slot: 3, skillId: 'thienlong', cooldownMs: 16_000, range: 360, shape: 'line', reach: 470, width: 105, mult: 3.2, castMs: 980, impactMs: 480 },
+    { slot: 3, skillId: 'thienlong', cooldownMs: 12_000, range: 360, shape: 'line', reach: 470, width: 105, mult: 3.2, castMs: 980, impactMs: 480 },
   ],
   wukong: [
     { slot: 1, skillId: 'candau', cooldownMs: 6000, range: 360, shape: 'circle', radius: 125, atTarget: true, dash: 220, mult: 1.6, castMs: 700, impactMs: 380 },
     { slot: 2, skillId: 'bienhoa', cooldownMs: 7500, range: 190, shape: 'circle', radius: 195, mult: 2.0, castMs: 820, impactMs: 360 },
-    { slot: 3, skillId: 'dainao', cooldownMs: 18_000, range: 300, shape: 'circle', radius: 270, mult: 3.0, stunMs: 800, castMs: 1100, impactMs: 560 },
+    { slot: 3, skillId: 'dainao', cooldownMs: 12_000, range: 300, shape: 'circle', radius: 270, mult: 3.0, stunMs: 800, castMs: 1100, impactMs: 560 },
   ],
   lubu: [
     { slot: 1, skillId: 'xichtho', cooldownMs: 5000, range: 330, shape: 'line', reach: 250, width: 100, dash: 220, mult: 1.8, castMs: 680, impactMs: 360 },
     { slot: 2, skillId: 'bavuong', cooldownMs: 8000, range: 330, shape: 'line', reach: 410, width: 112, mult: 2.1, burnMs: 3000, castMs: 820, impactMs: 380 },
-    { slot: 3, skillId: 'mathan', cooldownMs: 16_000, range: 320, shape: 'circle', radius: 220, atTarget: true, mult: 3.0, stunMs: 1500, castMs: 1100, impactMs: 600 },
+    { slot: 3, skillId: 'mathan', cooldownMs: 12_000, range: 320, shape: 'circle', radius: 220, atTarget: true, mult: 3.0, stunMs: 1500, castMs: 1100, impactMs: 600 },
   ],
   chucuoi: [
     { slot: 1, skillId: 'nguyetanh', cooldownMs: 5000, range: 300, shape: 'line', reach: 210, width: 95, dash: 180, mult: 1.5, castMs: 640, impactMs: 330 },
     { slot: 2, skillId: 'tramcanhda', cooldownMs: 8000, range: 320, shape: 'line', reach: 390, width: 116, mult: 1.9, slowMs: 3000, castMs: 780, impactMs: 360 },
-    { slot: 3, skillId: 'caydalentrang', cooldownMs: 18_000, range: 380, shape: 'field', radius: 320, mult: 2.4, teamHealPct: 0.1, castMs: 1100, impactMs: 560 },
+    { slot: 3, skillId: 'caydalentrang', cooldownMs: 25_000, range: 380, shape: 'field', radius: 320, mult: 2.4, teamHealPct: 0.1, castMs: 1100, impactMs: 560 },
   ],
   diepham: [
     { slot: 1, skillId: 'hanhtubi', cooldownMs: 5000, range: 320, shape: 'line', reach: 210, width: 95, dash: 220, mult: 1.6, castMs: 620, impactMs: 320 },
     { slot: 2, skillId: 'lucdao', cooldownMs: 7500, range: 280, shape: 'line', reach: 340, width: 106, mult: 2.2, stunMs: 1000, castMs: 820, impactMs: 400 },
-    { slot: 3, skillId: 'kimhuyet', cooldownMs: 14_000, range: 220, shape: 'circle', radius: 160, mult: 1.3, selfHealPct: 0.15, castMs: 760, impactMs: 340 },
+    { slot: 3, skillId: 'kimhuyet', cooldownMs: 12_000, range: 220, shape: 'circle', radius: 160, mult: 1.3, selfHealPct: 0.15, castMs: 760, impactMs: 340 },
   ],
   vanlong: [
     { slot: 1, skillId: 'thuylongquyen', cooldownMs: 5500, range: 400, shape: 'line', reach: 400, width: 92, mult: 1.7, wetMs: 4000, castMs: 820, impactMs: 420 },
     { slot: 2, skillId: 'longchau', cooldownMs: 8000, range: 480, shape: 'chain', chain: 4, mult: 1.9, wetMs: 4000, castMs: 760, impactMs: 380 },
-    { slot: 3, skillId: 'cuuthienloivu', cooldownMs: 18_000, range: 560, shape: 'field', radius: 700, mult: 2.6, stunMs: 600, castMs: 1200, impactMs: 640 },
+    { slot: 3, skillId: 'cuuthienloivu', cooldownMs: 12_000, range: 560, shape: 'field', radius: 700, mult: 2.6, stunMs: 600, castMs: 1200, impactMs: 640 },
   ],
 };
 
@@ -96,6 +96,31 @@ export const ALLY_SLOT_OFFSETS: readonly { back: number; dy: number }[] = [
   { back: 54, dy: -18 },
   { back: 54, dy: 26 },
 ];
+
+/**
+ * Chỗ đứng đánh quanh mục tiêu cho ô thứ `slot`: luôn nằm trong tầm đánh (khoảng cách tính y nhân 1,4 như mô phỏng),
+ * lệch dọc theo ô để các Phó tướng không dồn một chỗ. Trả về độ lệch so với mục tiêu (dx luôn dương, đứng phía sau).
+ */
+export function engageOffset(range: number, slotIdx: number): { dx: number; dy: number } {
+  const slot = ALLY_SLOT_OFFSETS[slotIdx % ALLY_SLOT_OFFSETS.length];
+  const reach = Math.max(36, range - 12);
+  const maxDy = (reach * 0.6) / 1.4;
+  const dy = Math.max(-maxDy, Math.min(maxDy, slot.dy));
+  const dx = Math.sqrt(Math.max(0, reach * reach - (dy * 1.4) ** 2));
+  return { dx: Math.max(30, dx), dy };
+}
+
+/**
+ * Chỉ coi là đang chạy khi thật sự dời chỗ đủ xa trong khung này (sau khi đã giãn hàng),
+ * để tướng bị đẩy qua lại tại chỗ không giẫm chân chạy mà đứng yên.
+ */
+export function settleMoving(units: { x: number; y: number; moving: boolean; alive: boolean }[], before: { x: number; y: number }[], minStep: number): void {
+  units.forEach((u, i) => {
+    const b = before[i];
+    if (!u.alive || !b) return;
+    if (u.moving && Math.hypot(u.x - b.x, u.y - b.y) < minStep) u.moving = false;
+  });
+}
 
 /** Chọn các đối thủ trúng chiêu theo hình dạng vùng đánh (dùng chung cho Đấu trường và Quân đoàn). */
 export function allyKitTargets<T extends { x: number; y: number; alive: boolean }>(

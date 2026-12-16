@@ -18,6 +18,7 @@ import type { FightFx } from './FightFx';
 import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim } from './HeroSheetRig';
 import { KaelRig } from './KaelRig';
 import { WukongRig } from './WukongRig';
+import { SHAKE_PX, shakeScreen } from './screenShake';
 
 /** Tải trước bộ khung hình & VFX cho các Phó tướng xuất chiến. */
 export function preloadSubHeroes(scene: Phaser.Scene, allies: readonly TeamMemberSpec[]): void {
@@ -230,9 +231,13 @@ export class SubHeroRenderer {
       return;
     }
 
+    // Tuyệt chiêu của Phó tướng: tên chiêu to giữa sân, rung màn hình và hiệu ứng riêng của từng tướng.
+    if (ev.slot === 3 && ev.skillId) {
+      this.playUltimate(ev);
+      return;
+    }
     // Chiêu của Phó tướng (hoặc tuyệt kỹ trợ chiến của tướng địch)
     this.fx.number(ev.x, ev.y - 125, ev.skillId ? allyKitSkillName(ev.heroId, ev.skillId) : ASSIST_SKILL_INFO[ev.heroId].name, 'shield');
-    if (ev.slot === 3) this.fx.groundRing(ev.x, ev.y + 2, 1.5, 0xffd36b, 0, 0.7);
     if (ev.heroId === 'vanlong') {
       sfx.boom();
       for (const p of ev.targets) {
@@ -259,6 +264,43 @@ export class SubHeroRenderer {
     } else {
       sfx.ultimate();
       this.fx.fistWave(ev.x, ev.y - 64, ev.facing, 420, ev.y, 0.95);
+    }
+  }
+  private playUltimate(ev: Extract<AllyVisualEvent, { type: 'assist' }>): void {
+    const name = allyKitSkillName(ev.heroId, ev.skillId!);
+    const main = ev.targets[0] ?? { x: ev.x + ev.facing * 160, y: ev.y };
+    this.fx.banner(ev.x, ev.y - 170, name);
+    this.fx.groundRing(ev.x, ev.y + 2, 2.2, 0xffd36b, 0, 0.9);
+    shakeScreen(this.scene, SHAKE_PX.medium, 200);
+    switch (ev.heroId) {
+      case 'kael':
+        sfx.roar();
+        this.fx.fistWave(ev.x, ev.y - 70, ev.facing, 470, ev.y, 1.15);
+        break;
+      case 'wukong':
+        sfx.roar();
+        this.fx.goldSmoke(ev.x, ev.y, 1.2);
+        this.fx.whirl(ev.x, ev.y + 2, 1.8);
+        break;
+      case 'lubu':
+        sfx.boom();
+        this.fx.sheetBurst(HERO_VFX_KEYS.lubuUltimate, 15, 20, main.x, main.y + 12, 330, { blend: Phaser.BlendModes.SCREEN });
+        break;
+      case 'chucuoi':
+        sfx.shield(true);
+        this.fx.sheetBurst(HERO_VFX_KEYS.chucuoiAscension, 15, 14, ev.x, ev.y + 22, 380, { blend: Phaser.BlendModes.SCREEN });
+        break;
+      case 'diepham':
+        sfx.roar();
+        this.fx.sheetBurst(HERO_VFX_KEYS.diephamAwaken, 16, 15, ev.x, ev.y + 20, 400, { blend: Phaser.BlendModes.SCREEN });
+        break;
+      case 'vanlong':
+        sfx.boom();
+        this.fx.sheetBurst(HERO_VFX_KEYS.vanlongStorm, 16, 30, ev.x, ev.y + 8, 260, { ground: true });
+        for (const p of ev.targets.slice(0, 8)) this.fx.sheetBurst(HERO_VFX_KEYS.vanlongLightning, 16, 32, p.x, p.y + 6, 210, { ground: true });
+        break;
+      default:
+        sfx.ultimate();
     }
   }
 }

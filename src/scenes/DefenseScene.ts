@@ -46,6 +46,7 @@ import {
   type EnemyType,
   type WarOrderSlot,
 } from '../config/defense';
+import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import type { ForestUnitId } from '../config/forest';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
@@ -60,7 +61,7 @@ import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
 import { actionPose, type HeroActionKind } from '../heroes/actions';
 import { restPose } from '../heroes/combo';
-import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
+import { allFrames, frameMeta, poseFrame, preloadKaelFrames, texKey } from '../heroes/kaelArt';
 import { allWukongFrames, cloudFlight, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { DefenseHud, type DefenseRewardSummary, type LaneHudInfo } from '../ui/defense/DefenseHud';
@@ -132,6 +133,10 @@ const LANE_MINE_H = 150;
 const LANE_MINER_SCALE = 0.86;
 const FOE_TINT = 0xe0525a;
 const KAEL_BASE = 0.55;
+/** Lớp tối dừng thời gian của Long Thần Nhất Quyền: tối cả sân, bóng rồng và Kael vẽ trên nó. */
+const CINE_DIM_DEPTH = 4740;
+const CINE_SPIRIT_DEPTH = 4750;
+const CINE_HERO_DEPTH = 4760;
 const WUKONG_SCALE = WUKONG_TUNING.scale.arena * 0.92;
 
 /** Chuyển trạng thái DefenseSim sang dạng ArmyRenderer đọc được (dùng chung hình lính với đấu trường). */
@@ -224,6 +229,12 @@ export class DefenseScene extends Phaser.Scene {
   private cursors: Phaser.Types.Input.Keyboard.CursorKeys | null = null;
   private auraRing!: Phaser.GameObjects.Image;
   private moonOverlay!: Phaser.GameObjects.Graphics;
+  /** Nền Lãnh Địa Mặt Trăng phủ cả trận khi Chú Cuội mở lãnh địa (giống Đấu trường). */
+  private moonBg: Phaser.GameObjects.Image | null = null;
+  private moonAlpha = 0;
+  private cineDim!: Phaser.GameObjects.Rectangle;
+  private cineDimTarget = 0;
+  private leafTimer = 0;
   private cmdState: { state: string; since: number } = { state: 'idle', since: 0 };
   private phase: 'deploy' | 'fight' | 'result' = 'deploy';
   private hud!: DefenseHud;
@@ -330,6 +341,61 @@ export class DefenseScene extends Phaser.Scene {
     preloadSubHeroes(this, this.allies);
   }
 
+  /** Lớp tối của Long Thần Nhất Quyền: hiện khi thời gian ngưng, tan khi cú đấm bùng ra. */
+  private updateCineDim(sim: DefenseSim, dt: number): void {
+    const cast = sim.cmdState?.cast;
+    if (sim.time >= sim.cinematicUntil && cast?.kind !== 'godfist') this.cineDimTarget = 0;
+    const cur = this.cineDim.alpha;
+    const a = cur + (this.cineDimTarget - cur) * Math.min(1, dt / (this.cineDimTarget > cur ? 90 : 160));
+    const view = this.cameras.main.worldView;
+    this.cineDim
+      .setPosition(view.centerX, view.centerY)
+      .setSize(view.width * 1.1, view.height * 1.1)
+      .setOrigin(0.5)
+      .setAlpha(a < 0.01 && this.cineDimTarget === 0 ? 0 : a)
+      .setVisible(a > 0.01 || this.cineDimTarget > 0);
+  }
+
+  /** Tỉ lệ thân Kael hiện tại (Long Hóa to hơn). */
+  private kaelDragonScale(): number {
+    return this.sim?.cmdState?.dragon ? SKILL_TUNING.longhoa.scale * 0.85 : 1;
+  }
+
+  /** Cross-fade nền sân sang Lãnh Địa Mặt Trăng trong suốt thời gian lãnh địa, kèm lá đa vàng rơi. */
+  private updateMoonDomain(sim: DefenseSim, dt: number): void {
+    const target = sim.isMoonDomainActive() ? 1 : 0;
+    if (target === 0 && this.moonAlpha === 0) {
+      this.moonOverlay.setAlpha(0);
+      return;
+    }
+    const step = dt / CHUCUOI_TUNING.caydalentrang.fadeMs;
+    if (this.moonAlpha < target) this.moonAlpha = Math.min(target, this.moonAlpha + step);
+    else if (this.moonAlpha > target) this.moonAlpha = Math.max(target, this.moonAlpha - step);
+    if (this.moonAlpha <= 0.005) this.moonAlpha = 0;
+    this.moonOverlay.setAlpha(this.moonAlpha * (this.moonBg ? 0.35 : 1));
+    if (!this.moonBg && this.textures.exists(HERO_VFX_KEYS.moonDomainBg)) {
+      this.moonBg = this.add.image(0, 0, HERO_VFX_KEYS.moonDomainBg).setDepth(-9).setAlpha(0);
+    }
+    const bg = this.moonBg;
+    if (!bg) return;
+    if (this.moonAlpha === 0) {
+      bg.setAlpha(0).setVisible(false);
+      return;
+    }
+    const view = this.cameras.main.worldView;
+    const scale = Math.max((view.width * 1.08) / Math.max(1, bg.width), (view.height * 1.08) / Math.max(1, bg.height));
+    bg.setPosition(view.centerX, view.centerY - 10).setScale(scale).setAlpha(this.moonAlpha).setVisible(true);
+    if (this.moonAlpha > 0.25 && !this.fx.reduced) {
+      this.leafTimer += dt;
+      while (this.leafTimer >= 135) {
+        this.leafTimer -= 135;
+        const lx = view.x + Math.random() * view.width;
+        const ly = view.y + 30 + Math.random() * 90;
+        this.fx.banyanLeaf(lx, ly, -45 + Math.random() * 90, 210 + Math.random() * 120, 2100);
+      }
+    }
+  }
+
   /** Pháo đài đang đánh: tên, phe giữ thành, cấp đề xuất và bậc khó. */
   private siegeFort(): { name: string; foe: string; level: number; power: number } {
     const civ = this.foeCiv;
@@ -363,6 +429,10 @@ export class DefenseScene extends Phaser.Scene {
     this.ramGfx = this.add.graphics().setDepth(FIELD.laneBottom + 4);
     this.moonOverlay = this.add.graphics().setDepth(-5).setAlpha(0);
     this.moonOverlay.fillStyle(0x0b223d, 0.42).fillRect(-1000, -800, this.fieldMaxX() + 2000, 2200);
+    this.cineDim = this.add.rectangle(0, 0, 10, 10, 0x05030a).setOrigin(0.5).setDepth(CINE_DIM_DEPTH).setAlpha(0).setVisible(false);
+    this.moonBg = this.textures.exists(HERO_VFX_KEYS.moonDomainBg)
+      ? this.add.image(0, 0, HERO_VFX_KEYS.moonDomainBg).setDepth(-9).setAlpha(0).setVisible(false)
+      : null;
     this.army = new ArmyRenderer(this, this.fx);
     if (this.laneFoe) this.foeArmy = new ArmyRenderer(this, this.fx, FOE_TINT);
     this.subHeroes = new SubHeroRenderer(this, this.fx, 'defense');
@@ -444,6 +514,19 @@ export class DefenseScene extends Phaser.Scene {
           onAutoFollow: (on) => this.sim?.setCommanderAuto(on),
         },
         !!this.leader,
+        true,
+      );
+    } else if (this.mode === 'endless') {
+      // Tử Thủ: ba lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) như Công thành để chỉ huy tướng đi cùng và quân.
+      this.lanePanel = new LanePanel(
+        this.hud.root,
+        {
+          onOrder: (o) => this.phase === 'fight' && this.sim?.setOrder(o),
+          onHireMiner: () => {},
+          onAutoFollow: () => {},
+        },
+        !!this.leader,
+        false,
         true,
       );
     }
@@ -1067,6 +1150,10 @@ export class DefenseScene extends Phaser.Scene {
     this.bars.clear();
     this.statusGfx.clear();
     this.moonOverlay.setAlpha(0);
+    this.moonAlpha = 0;
+    this.moonBg?.setAlpha(0).setVisible(false);
+    this.cineDimTarget = 0;
+    this.cineDim.setAlpha(0).setVisible(false);
     this.endedAt = -1;
     const heroes = game().heroes;
     const active = heroes.activeTeam();
@@ -1333,9 +1420,9 @@ export class DefenseScene extends Phaser.Scene {
       this.ensureCommanderRig(sim.cmdState.heroId);
     }
 
-    // Lãnh Địa Mặt Trăng phủ ánh trăng xanh dịu trên sân
-    const targetMoon = sim.isMoonDomainActive() ? 1 : 0;
-    this.moonOverlay.setAlpha(this.moonOverlay.alpha + (targetMoon - this.moonOverlay.alpha) * Math.min(1, dt / 240));
+    // Lãnh Địa Mặt Trăng: cả trận được đưa lên cung trăng (nền trăng + lá đa rơi) như ở Đấu trường
+    this.updateMoonDomain(sim, dt);
+    this.updateCineDim(sim, dt);
 
     this.followCamera(sim, dt);
     this.fx.update(sim.time);
@@ -1516,8 +1603,7 @@ export class DefenseScene extends Phaser.Scene {
         this.fx.groundRing(e.x, e.y + 2, 2.2, 0xffc94a, 0, 0.9);
         sfx.roar();
       } else if (e.kind === 'godfist') {
-        this.fx.banner(e.x, e.y - 210, 'Long Thần Nhất Quyền');
-        this.fx.groundRing(e.x, e.y + 2, 2.6, 0xffc94a, 0, 0.95);
+        // Tên chiêu hiện ở nhịp Ngưng (godFreeze) cùng bóng rồng, như ở Đấu trường.
         sfx.rumble();
       } else if (e.kind === 'transform') {
         this.fx.banner(e.x, e.y - 175, 'Nguyên Thủy Long Hóa');
@@ -1706,6 +1792,57 @@ export class DefenseScene extends Phaser.Scene {
         this.fx.groundRing(e.x, e.y + 2, 2.4, 0xff3a3a, 0, 0.95);
         sfx.roar();
         break;
+      case 'godStill':
+        // Tĩnh: chiến trường tối lại và đứng yên, chỉ còn Kael sáng.
+        this.cineDimTarget = this.fx.reduced ? 0.45 : 0.7;
+        this.fx.groundRing(e.x, e.y + 2, 1.3, 0xffc94a, 0, 0.6);
+        break;
+      case 'godEyes': {
+        const size = KAEL_BASE * this.kaelDragonScale();
+        const height = this.kaelRig?.height(this.kaelDragonScale()) ?? 180;
+        this.fx.dragonEyes(e.x + (e.facing ?? 1) * 34 * size, e.y - height * 0.9, 16 * size, size / 0.62);
+        sfx.rumble();
+        shakeScreen(this, SHAKE_PX.medium, 160);
+        break;
+      }
+      case 'godDash': {
+        // Lướt: tàn ảnh dọc đường, mặt đất nứt theo.
+        const f = e.facing ?? 1;
+        const size = KAEL_BASE * this.kaelDragonScale();
+        const toX = e.toX ?? e.x;
+        const toY = e.toY ?? e.y;
+        this.fx.groundCrack(e.x, toX, e.y, toY, this.kaelDragonScale() * 0.6);
+        const frame = 'dragon_punch3';
+        if (this.textures.exists(texKey(frame))) {
+          const m = frameMeta(frame);
+          const ox = (m.anchorX ?? m.w / 2) / m.w;
+          const oy = (m.anchorY ?? m.h) / m.h;
+          const n = this.fx.reduced ? 2 : 4;
+          for (let i = 0; i < n; i++) {
+            const k = i / n;
+            this.fx.ghost(texKey(frame), e.x + (toX - e.x) * k, e.y + (toY - e.y) * k, size * f, size, ox, oy, 0xffc94a, 0.5 - 0.08 * i, 420, CINE_SPIRIT_DEPTH, 40 * i);
+          }
+        }
+        sfx.whoosh();
+        break;
+      }
+      case 'godFreeze': {
+        // Ngưng: nắm đấm chạm ngực, im lặng, tên chiêu, bóng rồng nguyên thủy khổng lồ sau lưng.
+        const f = e.facing ?? 1;
+        const size = KAEL_BASE * this.kaelDragonScale();
+        const frame = poseFrame('dragon', 'crossR', 0);
+        if (this.textures.exists(texKey(frame))) {
+          const m = frameMeta(frame);
+          const ox = (m.anchorX ?? m.w / 2) / m.w;
+          const oy = (m.anchorY ?? m.h) / m.h;
+          const big = size * 2.6;
+          this.fx.dragonSpirit(texKey(frame), e.x - f * 70 * size, e.y + 8, big * f, big, ox, oy, f, SKILL_TUNING.longthan.freeze, CINE_SPIRIT_DEPTH);
+        }
+        const fist = this.kaelRig?.fist();
+        if (fist) this.fx.spark(fist.x, fist.y, 'R', 1.2, f);
+        this.fx.banner(e.x, e.y + 70, 'Long Thần Nhất Quyền');
+        break;
+      }
       case 'moonDomain':
         sfx.shield(true);
         shakeScreen(this, SHAKE_PX.light, 140);
@@ -1745,6 +1882,9 @@ export class DefenseScene extends Phaser.Scene {
         this.waterBolts.push({ t: e.t, fromX: e.x + (e.facing ?? 1) * 34, fromY: e.y - 54, x: e.toX ?? e.x + 200, y: (e.toY ?? e.y) - 44 });
         break;
       case 'dragonWave':
+        // Bùng: lớp tối tan, sóng quyền xuyên qua hàng quái.
+        if (this.cineDimTarget > 0 && !this.fx.reduced) this.cameras.main.flash(200, 255, 250, 235);
+        this.cineDimTarget = 0;
         this.fx.fistWave(e.x, e.y - 68, e.facing ?? 1, Math.abs((e.toX ?? e.x + 520) - e.x), e.y, 1.15);
         sfx.ultimate();
         sfx.boom();
@@ -1930,6 +2070,7 @@ export class DefenseScene extends Phaser.Scene {
     const dragonLead = lead.heroId === 'kael' && !!st.dragon;
     const lift = dragonLead ? 170 * SKILL_TUNING.longhoa.scale * 0.85 : 160;
     if (acting || dragonLead) for (const e of sim.enemies()) if (Math.abs(e.x - c.x) < lift) depthY = Math.max(depthY, e.y + 0.5);
+    if (cast?.kind === 'godfist' && (this.cineDimTarget > 0 || this.cineDim.alpha > 0.02)) depthY = CINE_HERO_DEPTH;
     let top: number;
 
     if (this.kaelRig && lead.heroId === 'kael') {

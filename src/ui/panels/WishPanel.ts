@@ -1,7 +1,6 @@
 import { sfx } from '../../audio/Sfx';
 import { CIVS } from '../../config/civilizations';
 import {
-  DAILY_SPIN_CAP,
   FREE_SPIN_CORRECT,
   LEGENDARY_PITY,
   MARKET_OFFERS,
@@ -148,14 +147,14 @@ export function openWish(): void {
     const status = h(
       'div.wish-status',
       {},
-      h('span', {}, `Hôm nay còn `, h('strong', {}, `${ctx.gacha.spinsLeft()}/${DAILY_SPIN_CAP}`), ' lượt'),
+      h('span', {}, `Hôm nay đã quay `, h('strong', {}, `${ctx.gacha.spinsTodayCount()}`), ' lượt, không giới hạn'),
       h('span', { class: ctx.gacha.freeAvailable() ? 'wish-free on' : 'wish-free' }, freeText),
       h('span', {}, 'Chắc chắn ra Huyền thoại sau ', h('strong', {}, `${ctx.gacha.pityLeft()}`), ' lượt nữa'),
     );
 
     const results = lastResults.length
       ? h('section.wish-results', {}, ...lastResults.map(resultCard))
-      : h('p.wish-empty', {}, 'Chọn một rương để quay. Mười lượt giảm 10% và chắc chắn có ít nhất một món Hiếm.');
+      : h('p.wish-empty', {}, 'Chọn một rương để quay. Một lượt 1.000, mười lượt 10.000 và chắc chắn có ít nhất một món Hiếm.');
 
     const rates = h(
       'section.wish-rates',
@@ -200,7 +199,7 @@ export function openWish(): void {
   };
 
   const renderMarket = () => [
-    h('p.wish-empty', {}, 'Đổi gỗ và đá dư lấy vàng, hoặc đổi qua lại giữa gỗ và đá. Tỷ giá cố định.'),
+    h('p.wish-empty', {}, 'Đổi gỗ và đá dư lấy vàng, đổi vàng lấy gỗ và đá, hoặc đổi qua lại giữa gỗ và đá. Tỷ giá cố định.'),
     h(
       'div.market-list',
       {},

@@ -434,6 +434,8 @@ export class DefenseSim {
   private moveVec = { x: 0, y: 0 };
   private moveOrder: { x: number; y: number } | null = null;
   private holdUntil = 0;
+  /** Chỗ người chơi tự kéo tướng tới (Thủ thành, Tử Thủ): tướng ở lại đó, không tự chạy về cổng. */
+  private manualAnchorX: number | null = null;
   private focusTargetId: number | null = null;
   readonly castle: { hp: number; maxHp: number; def: number; hurtAt: number; nextArrow: number };
   /** Trụ Hộ Thành Ngoại Vi (chỉ có trong Công Thành Chiến). Khi còn đứng vững, Pháo Đài Địch giảm 65% sát thương nhận vào. */
@@ -1855,6 +1857,11 @@ export class DefenseSim {
     return Math.max(FIELD.gateX + COMMANDER.leash, front + COMMANDER.aheadOfTroops);
   }
 
+  /** Tướng tự đi đánh tới đâu: giới hạn đuổi, hoặc chỗ người chơi đã tự kéo tướng tới nếu xa hơn. */
+  commanderReachX(): number {
+    return Math.max(this.commanderLeashX(), this.manualAnchorX ?? -Infinity);
+  }
+
   /**
    * Bức tường chắn quân ta ở Công Thành: Trụ Hộ Thành còn đứng thì không ai đi qua trụ,
    * trụ sập thì dừng trước cổng thành địch. Ngoài Công Thành không có tường (Infinity).
@@ -1881,6 +1888,7 @@ export class DefenseSim {
       return this.bastion?.alive ? SIEGE_FIELD.bastionX - 74 : SIEGE_FIELD.enemyGateX - 76;
     }
     if (this.lane && this.commander?.alive) return this.commander.x;
+    if (this.manualAnchorX !== null) return this.manualAnchorX;
     const front = Math.max(-Infinity, ...this.troops().filter((t) => !t.heal).map((t) => t.x));
     return Math.max(FIELD.gateX + 240, front - 60);
   }
@@ -2357,6 +2365,7 @@ export class DefenseSim {
     c.hp = c.maxHp;
     c.x = FIELD.gateX + 10;
     c.y = LANE_MID;
+    this.manualAnchorX = null;
     this.anchorX = FIELD.gateX + 120;
     this.anchorY = LANE_MID;
     c.impact = 0;
@@ -2597,7 +2606,7 @@ export class DefenseSim {
     const c = this.commander;
     const st = this.cmdState;
     if (!c || !st || !this.cmdReady()) return;
-    const foes = this.enemies().filter((e) => e.x <= this.commanderLeashX() + 260);
+    const foes = this.enemies().filter((e) => e.x <= this.commanderReachX() + 260);
     const structX = this.mode === 'siege' ? (this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX) : (this.laneStructure()?.x ?? null);
     const near = this.nearest(c, foes);
     const dist = near ? Math.hypot(near.x - c.x, (near.y - c.y) * 1.4) : structX !== null ? Math.abs(structX - c.x) : Infinity;
@@ -2797,7 +2806,7 @@ export class DefenseSim {
     st.energy = Math.max(0, st.energy - cfg.cost);
     st.cooldowns.ultimate = this.time + cfg.cooldown;
     st.dodgeUntil = this.time + beats.end;
-    const limit = this.commanderLeashX() + 180;
+    const limit = this.commanderReachX() + 180;
     const pool = this.enemies().filter((e) => e.x <= limit);
     const tgt = (pool.length ? pool : this.enemies()).sort((a, b) => b.hp - a.hp)[0];
     const toX = tgt ? Math.max(FIELD.gateX + 40, Math.min(limit, tgt.x - 68)) : c.x;
@@ -2862,7 +2871,7 @@ export class DefenseSim {
     const st = this.cmdState!;
     const cfg = WUKONG_TUNING.candau;
     st.cooldowns.cloud = this.time + cfg.cooldown;
-    const toX = Math.max(FIELD.gateX + 30, Math.min(this.commanderLeashX() + 90, target.x - 64));
+    const toX = Math.max(FIELD.gateX + 30, Math.min(this.commanderReachX() + 90, target.x - 64));
     const toY = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, target.y));
     const plan = cloudPlan(Math.hypot(toX - c.x, toY - c.y));
     const cast = this.beginCast('cloud', plan.total, toX, toY, { cloud: plan });
@@ -2985,7 +2994,7 @@ export class DefenseSim {
     const st = this.cmdState!;
     const foe = this.nearest(c, this.enemies());
     if (foe) c.facing = foe.x >= c.x ? 1 : -1;
-    const limit = this.commanderLeashX() + 140;
+    const limit = this.commanderReachX() + 140;
 
     if (slot === 1) {
       const cfg = LUBU_TUNING.xichtho;
@@ -3052,7 +3061,7 @@ export class DefenseSim {
     const st = this.cmdState!;
     const foe = this.nearest(c, this.enemies());
     if (foe) c.facing = foe.x >= c.x ? 1 : -1;
-    const limit = this.commanderLeashX() + 140;
+    const limit = this.commanderReachX() + 140;
 
     if (slot === 1) {
       const cfg = CHUCUOI_TUNING.nguyetanh;
@@ -3118,7 +3127,7 @@ export class DefenseSim {
     const st = this.cmdState!;
     const foe = this.nearest(c, this.enemies());
     if (foe) c.facing = foe.x >= c.x ? 1 : -1;
-    const limit = this.commanderLeashX() + 150;
+    const limit = this.commanderReachX() + 150;
 
     if (slot === 3) {
       const cfg = DIEPHAM_TUNING.hienhoa;
@@ -3403,7 +3412,7 @@ export class DefenseSim {
         continue;
       }
       if (this.time < cl.actionEnd) continue;
-      const limit = this.commanderLeashX() + 180;
+      const limit = this.commanderReachX() + 180;
       const foes = this.enemies().filter((e) => e.x <= limit);
       const tgt = foes.sort((a, b) => Math.hypot(a.x - cl.x, a.y - cl.y) - Math.hypot(b.x - cl.x, b.y - cl.y))[0];
       if (!tgt) {
@@ -4164,8 +4173,7 @@ export class DefenseSim {
     if (u.hero) {
       // Trận đường thẳng: tướng tiến theo mặt trận. Thủ thành / Tử Thủ: chỉ đánh quái với tới được từ giới hạn đuổi,
       // không lấy chỗ mình đang đứng làm mốc, để tướng không nhích dần ra xa cổng.
-      const leash = this.commanderLeashX();
-      const limit = this.lane ? Math.max(leash, u.x + 260) : Math.max(leash, u.x) + u.range;
+      const limit = this.lane ? Math.max(this.commanderLeashX(), u.x + 260) : Math.max(this.commanderReachX(), u.x) + u.range;
       return this.nearest(u, this.enemies().filter((e) => e.x <= limit)) ?? null;
     }
     if (this.ordersEnabled) return this.nearest(u, this.enemies().filter((e) => this.orderAllows(e, u.range))) ?? null;
@@ -4202,6 +4210,7 @@ export class DefenseSim {
           u.moving = true;
           if (Math.abs(this.moveVec.x) > 0.08) u.facing = this.moveVec.x >= 0 ? 1 : -1;
           this.holdUntil = this.time + 1600;
+          this.manualAnchorX = u.x;
           return;
         }
         if (this.moveOrder) {
@@ -4219,12 +4228,14 @@ export class DefenseSim {
             u.moving = true;
             if (Math.abs(dx) > 1.5) u.facing = dx >= 0 ? 1 : -1;
             this.holdUntil = this.time + 1600;
+            this.manualAnchorX = u.x;
             return;
           }
           u.x = gx;
           u.y = gy;
           this.moveOrder = null;
           this.holdUntil = this.time + 1600;
+          this.manualAnchorX = u.x;
         }
       }
     }
@@ -4287,7 +4298,7 @@ export class DefenseSim {
       const side = sc ? Math.sign(u.x - target.x) || -1 : u.side === 'ally' ? -1 : 1;
       goalX = target.x + side * Math.min(effRange * 0.8, effRange - 8);
       // Tướng tự đi đánh thì không bước quá giới hạn đuổi (trừ khi người chơi vừa tự kéo tướng đi).
-      if (u.hero && !this.lane && this.mode !== 'siege' && !holdingManualPos) goalX = Math.min(goalX, Math.max(this.commanderLeashX(), FIELD.gateX));
+      if (u.hero && !this.lane && this.mode !== 'siege' && !holdingManualPos) goalX = Math.min(goalX, Math.max(this.commanderReachX(), FIELD.gateX));
       goalY = target.y;
       if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
     } else if (u.side === 'enemy') {

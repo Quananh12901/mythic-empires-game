@@ -21,21 +21,21 @@ export const WISH_BOXES: Record<WishBoxId, WishBoxDef> = {
   wood: {
     id: 'wood',
     name: 'Rương Gỗ',
-    cost: { wood: 300 },
+    cost: { wood: 1000 },
     other: 'stone',
     note: 'Mảnh tướng hay ra tướng Hoa Quả Sơn và Nguyệt Tộc.',
   },
   stone: {
     id: 'stone',
     name: 'Rương Đá',
-    cost: { stone: 300 },
+    cost: { stone: 1000 },
     other: 'wood',
     note: 'Mảnh tướng hay ra tướng Long Tộc, Tam Quốc và Hoang Cổ.',
   },
 };
 
-/** Mười lượt trả 9 lần giá một lượt. */
-export const TEN_PULL_PRICE_MULT = 9;
+/** Mười lượt trả đúng 10 lần giá một lượt (10.000 gỗ hoặc đá), không giảm giá. */
+export const TEN_PULL_PRICE_MULT = 10;
 
 /** Trọng số trên tổng 10.000: Huyền thoại 1/10.000 = 0,01%. */
 export const RARITY_WEIGHTS: Record<WishRarity, number> = {
@@ -63,8 +63,6 @@ export const XP_PER_SHARD = 20;
 /** Mảnh tướng rơi ra thuộc phe hợp với rương này với xác suất này, còn lại chia đều mọi tướng. */
 export const BOX_CIV_BIAS = 0.7;
 
-/** Lượt quay tối đa mỗi ngày (mười lượt tính 10). */
-export const DAILY_SPIN_CAP = 30;
 /** Số câu trả lời đúng trong ngày để nhận một lượt miễn phí. */
 export const FREE_SPIN_CORRECT = 5;
 
@@ -76,12 +74,14 @@ export interface MarketOfferDef {
   get: Partial<Resources>;
 }
 
-/** Một lần đổi. Tỷ giá bất lợi để gỗ đá vẫn có giá trị khi xây. */
+/** Một lần đổi. Gỗ, đá đổi ra vàng bất lợi để gỗ đá vẫn có giá trị khi xây; vàng đổi ra gỗ, đá 100 lấy 200. */
 export const MARKET_OFFERS: MarketOfferDef[] = [
   { id: 'wood_gold', give: { wood: 300 }, get: { gold: 100 } },
   { id: 'stone_gold', give: { stone: 300 }, get: { gold: 100 } },
   { id: 'wood_stone', give: { wood: 300 }, get: { stone: 150 } },
   { id: 'stone_wood', give: { stone: 300 }, get: { wood: 150 } },
+  { id: 'gold_wood', give: { gold: 100 }, get: { wood: 200 } },
+  { id: 'gold_stone', give: { gold: 100 }, get: { stone: 200 } },
 ];
 
 /** Các mức số lần đổi trên giao diện. */

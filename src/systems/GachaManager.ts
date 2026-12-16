@@ -2,7 +2,6 @@ import { CIVS } from '../config/civilizations';
 import { HERO_OWNERS } from '../config/exclusive';
 import {
   BOX_CIV_BIAS,
-  DAILY_SPIN_CAP,
   FREE_SPIN_CORRECT,
   LEGENDARY_PITY,
   MARKET_OFFERS,
@@ -68,7 +67,7 @@ export function sanitizeGacha(raw: unknown): GachaSave {
   }
   out.freeDate = typeof raw.freeDate === 'string' ? raw.freeDate.slice(0, 16) : '';
   out.spinDate = typeof raw.spinDate === 'string' ? raw.spinDate.slice(0, 16) : '';
-  out.spinsToday = Math.min(DAILY_SPIN_CAP, nonNeg(raw.spinsToday));
+  out.spinsToday = nonNeg(raw.spinsToday);
   out.total = nonNeg(raw.total);
   out.sinceLegendary = Math.min(LEGENDARY_PITY - 1, nonNeg(raw.sinceLegendary));
   return out;
@@ -135,8 +134,9 @@ export class GachaManager {
     return LEGENDARY_PITY - Math.min(LEGENDARY_PITY - 1, this.state.sinceLegendary ?? 0);
   }
 
-  spinsLeft(): number {
-    return Math.max(0, DAILY_SPIN_CAP - this.state.spinsToday);
+  /** Số lượt đã quay hôm nay (không còn giới hạn, chỉ để xem). */
+  spinsTodayCount(): number {
+    return this.state.spinsToday;
   }
 
   /** Câu đúng trong ngày (đếm ở nhiệm vụ hằng ngày). */
@@ -163,7 +163,6 @@ export class GachaManager {
 
   check(box: WishBoxId, count: 1 | 10): SpinCheck {
     const cost = this.costOf(box, count);
-    if (this.spinsLeft() < count) return { ok: false, cost, reason: `Hôm nay còn ${this.spinsLeft()} lượt quay` };
     if (!this.resources.canAfford(cost)) return { ok: false, cost, reason: `Không đủ ${box === 'wood' ? 'gỗ' : 'đá'}` };
     return { ok: true, cost };
   }

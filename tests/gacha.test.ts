@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAILY_SPIN_CAP, FREE_SPIN_CORRECT, LEGENDARY_PITY, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, XP_PER_SHARD } from '../src/config/gacha';
+import { FREE_SPIN_CORRECT, LEGENDARY_PITY, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, XP_PER_SHARD } from '../src/config/gacha';
 import type { SaveData } from '../src/core/types';
 import { HeroManager } from '../src/heroes/HeroManager';
 import { BuildingManager } from '../src/systems/BuildingManager';
@@ -41,12 +41,14 @@ describe('Giếng Ước', () => {
     expect(wishHeroPool().length).toBeGreaterThan(3);
   });
 
-  it('quay một lượt trừ 300 gỗ, mười lượt trừ 2.700 và luôn có món Hiếm', () => {
+  it('quay một lượt trừ 1.000 gỗ, mười lượt trừ 10.000 và luôn có món Hiếm', () => {
     const { resources, gacha } = setup(undefined, () => 0.99);
-    resources.add({ wood: 5000 });
+    resources.add({ wood: 20000 });
+    expect(gacha.costOf('wood', 1)).toEqual({ wood: 1000 });
+    expect(gacha.costOf('stone', 10)).toEqual({ stone: 10000 });
     const wood = resources.get('wood');
     expect(gacha.spin('wood', 1)).toHaveLength(1);
-    expect(resources.get('wood')).toBeLessThanOrEqual(wood - 300);
+    expect(resources.get('wood')).toBeLessThanOrEqual(wood - 1000);
     const ten = gacha.spin('wood', 10)!;
     expect(ten).toHaveLength(10);
     expect(ten.some((r) => r.rarity === 'epic' || r.rarity === 'legendary')).toBe(true);
@@ -60,12 +62,12 @@ describe('Giếng Ước', () => {
     expect(resources.get('stone')).toBe(0);
   });
 
-  it('giới hạn lượt quay mỗi ngày', () => {
+  it('không giới hạn lượt quay mỗi ngày, chỉ cần đủ tài nguyên', () => {
     const { resources, gacha } = setup();
     resources.add({ wood: 1e7 });
-    for (let i = 0; i < DAILY_SPIN_CAP / 10; i++) expect(gacha.spin('wood', 10)).not.toBeNull();
-    expect(gacha.spinsLeft()).toBe(0);
-    expect(gacha.spin('wood', 1)).toBeNull();
+    for (let i = 0; i < 10; i++) expect(gacha.spin('wood', 10)).not.toBeNull();
+    expect(gacha.spinsTodayCount()).toBe(100);
+    expect(gacha.spin('wood', 1)).not.toBeNull();
   });
 
   it('Huyền thoại mở tướng phe khác, bản lưu giữ tướng đó dù khác phe', () => {
@@ -89,7 +91,7 @@ describe('Giếng Ước', () => {
 
   it('mảnh của tướng đã có đổi thành XP', () => {
     const { data, heroes, gacha } = setup(createDefaultSave(NOW, 'hoaquason'), () => 0);
-    data.resources.stone = 1000;
+    data.resources.stone = 2000;
     const [first] = gacha.spin('stone', 1)!;
     if (first.reward.kind !== 'shards') throw new Error('cần mảnh tướng');
     const hero = first.reward.hero;
@@ -117,7 +119,7 @@ describe('Giếng Ước', () => {
     const g = sanitizeGacha({ shards: { wukong: 12, kael: 30, ghost: 5, lubu: -3 }, unlocked: ['lubu', 'kael', 'x', 'lubu'], spinsToday: 999, total: -1 });
     expect(g.shards).toEqual({ wukong: 12 });
     expect(g.unlocked).toEqual(['lubu']);
-    expect(g.spinsToday).toBe(DAILY_SPIN_CAP);
+    expect(g.spinsToday).toBe(999);
     expect(g.total).toBe(0);
   });
 
@@ -141,6 +143,19 @@ describe('Chợ đổi', () => {
     expect(resources.get('gold')).toBe(gold + 1000);
   });
 
+  it('đổi 100 vàng lấy 200 gỗ hoặc 200 đá', () => {
+    const { resources, gacha } = setup();
+    resources.add({ gold: 1000 });
+    const gold = resources.get('gold');
+    const wood = resources.get('wood');
+    const stone = resources.get('stone');
+    expect(gacha.trade('gold_wood', 3)).toBe(true);
+    expect(gacha.trade('gold_stone', 2)).toBe(true);
+    expect(resources.get('gold')).toBe(gold - 500);
+    expect(resources.get('wood')).toBe(wood + 600);
+    expect(resources.get('stone')).toBe(stone + 400);
+  });
+
   it('thiếu tài nguyên thì không đổi', () => {
     const { resources, gacha } = setup();
     resources.spend({ stone: resources.get('stone') });
@@ -155,7 +170,7 @@ describe('Chợ đổi', () => {
     const { data, resources, gacha } = setup(undefined, () => 0.99);
     data.gacha!.sinceLegendary = LEGENDARY_PITY - 3;
     expect(gacha.pityLeft()).toBe(3);
-    resources.add({ wood: 5000 });
+    resources.add({ wood: 10000 });
     const ten = gacha.spin('wood', 10)!;
     expect(ten.map((r) => r.rarity).indexOf('legendary')).toBe(2);
     expect(ten.filter((r) => r.rarity === 'legendary')).toHaveLength(1);

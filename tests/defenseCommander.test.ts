@@ -117,6 +117,21 @@ describe('tướng thống lĩnh trong màn bảo vệ thành', () => {
     expect(t.commanderIdleX()).toBe(1140);
   });
 
+  it('người chơi kéo tướng ra xa thì tướng ở lại đó đánh, không tự chạy về cổng', () => {
+    const s = new DefenseSim({ stage: 3, castleLevel: 3, seed: 2, commander: { heroId: 'kael', level: 100 } });
+    const c = s.commander!;
+    s.commandMoveTo(1500, c.y);
+    s.run(8000);
+    expect(c.x).toBeGreaterThan(1400);
+    const at = c.x;
+    let minX = Infinity;
+    for (let i = 0; i < 200 && !s.ended && c.alive; i++) {
+      s.run(50);
+      minX = Math.min(minX, c.x);
+    }
+    expect(minX).toBeGreaterThan(at - 300);
+  });
+
   it('tướng ở gần lính đi đầu, không bỏ lính để chạy về cổng', () => {
     const s = new DefenseSim({ stage: 2, castleLevel: 1, seed: 7, commander: { heroId: 'wukong', level: 100 } });
     const c = s.commander!;

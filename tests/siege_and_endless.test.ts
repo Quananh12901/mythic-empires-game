@@ -199,3 +199,42 @@ describe('Huyết Chiến Tử Thủ (mode: endless) & 3 Quân Lệnh Chiến Th
     expect(sanitized.rewardLog.some((r) => r.id === endlessWaveRewardId(7))).toBe(true);
   });
 });
+
+describe('Kỷ lục Tử Thủ Vô Tận', () => {
+  it('đợt sau kéo tới khi đợt trước còn sót quái thì kỷ lục vẫn tính các đợt đã dọn sạch, không kẹt ở đợt cũ', () => {
+    const sim = new DefenseSim({
+      mode: 'endless',
+      stage: 1,
+      castleLevel: 25,
+      troopLevels: Array(20).fill(30),
+      troopPower: 95,
+      commander: { heroId: 'kael', level: 100, startEnergy: 100 },
+      allies: [
+        { heroId: 'vanlong', level: 100 },
+        { heroId: 'diepham', level: 100 },
+      ],
+      autoSkill: true,
+      seed: 3,
+    });
+    const cycle = [12, 13, 14, 15];
+    let i = 0;
+    let overlapped = false;
+    const cleared = () => (sim as unknown as { waveCleared: number }).waveCleared;
+    while (!sim.ended && sim.wave < 14 && sim.time < 600_000) {
+      if (sim.canSummon(cycle[i % cycle.length])) {
+        sim.summon(cycle[i % cycle.length]);
+        i++;
+      }
+      sim.requestCombo();
+      sim.run(250);
+      sim.consumeEvents();
+      // Có lúc đợt mới tới khi đợt trước chưa bị dọn hết.
+      if (sim.wave >= 2 && cleared() < sim.wave - 1) overlapped = true;
+    }
+    expect(overlapped).toBe(true);
+    expect(sim.wave).toBeGreaterThanOrEqual(14);
+    // Trước khi sửa, kỷ lục kẹt ở đợt 9 vì sân chưa lúc nào trống hẳn sau khi các đợt sau kéo tới.
+    sim.abort();
+    expect(sim.result?.wavesCleared).toBeGreaterThanOrEqual(11);
+  });
+});

@@ -453,6 +453,8 @@ export class DefenseSim {
   private spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number }[] = [];
   private nextWaveAt = FIRST_WAVE_AT_MS;
   private waveCleared = 0;
+  /** Đợt sinh ra của từng con quái (mã đơn vị → đợt), để tính đợt nào đã bị dọn sạch dù các đợt sau đã kéo tới. */
+  private enemyWaveOf = new Map<number, number>();
   private arrow: ReturnType<typeof castleStats>;
 
   // ---- chế độ công thành ----
@@ -1939,7 +1941,10 @@ export class DefenseSim {
     // dọn thân đã mờ hết (tướng thống lĩnh ở lại để hồi sinh)
     for (let i = this.units.length - 1; i >= 0; i--) {
       const u = this.units[i];
-      if (!u.alive && !u.hero && this.time - u.deadAt > DEAD_KEEP_MS) this.units.splice(i, 1);
+      if (!u.alive && !u.hero && this.time - u.deadAt > DEAD_KEEP_MS) {
+        this.units.splice(i, 1);
+        this.enemyWaveOf.delete(u.id);
+      }
     }
     if (this.ended) return;
     if (this.castle.hp <= 0) {
@@ -1958,11 +1963,23 @@ export class DefenseSim {
   private waves(): void {
     while (this.spawnQueue.length && this.spawnQueue[0].t <= this.time) {
       const item = this.spawnQueue.shift()!;
-      this.spawnEnemy(item.type, item.spawnX);
+      const u = this.spawnEnemy(item.type, item.spawnX);
+      this.enemyWaveOf.set(u.id, item.wave);
     }
-    if (this.wave > 0 && !this.spawnQueue.length && !this.enemies().length && this.waveCleared < this.wave) {
-      this.waveCleared = this.wave;
-      this.nextWaveAt = Math.min(this.nextWaveAt, this.time + WAVE_GAP_MS);
+    if (this.wave > 0 && this.waveCleared < this.wave) {
+      // Đợt kế tiếp có thể kéo tới (sau WAVE_MAX_MS) khi đợt trước còn sót quái. Một đợt được tính là đã chặn
+      // khi nó và mọi đợt trước đều đã ra hết quái và không còn con nào sống, để kỷ lục Tử Thủ không kẹt lại.
+      const pendingWaves = new Set(this.spawnQueue.map((q) => q.wave));
+      const aliveWaves = new Set<number>();
+      for (const u of this.units) {
+        if (u.side === 'enemy' && u.alive) aliveWaves.add(this.enemyWaveOf.get(u.id) ?? this.wave);
+      }
+      let w = this.waveCleared;
+      while (w < this.wave && !pendingWaves.has(w + 1) && !aliveWaves.has(w + 1)) w++;
+      if (w > this.waveCleared) {
+        this.waveCleared = w;
+        if (w === this.wave) this.nextWaveAt = Math.min(this.nextWaveAt, this.time + WAVE_GAP_MS);
+      }
     }
     if (this.wave < this.totalWaves && this.time >= this.nextWaveAt) {
       this.wave++;

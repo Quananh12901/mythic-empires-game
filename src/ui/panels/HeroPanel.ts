@@ -14,7 +14,8 @@ import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
-import { ASSIST_SKILL_INFO, computeTeamSynergy } from '../../config/teamSynergy';
+import { allyKitFor, allyKitSkillName } from '../../config/allyKit';
+import { computeTeamSynergy } from '../../config/teamSynergy';
 import { formatNumber } from '../../utils/format';
 import { buildingThumb, button, costRow } from '../common';
 import { h, icon } from '../dom';
@@ -328,7 +329,16 @@ export function openHeroes(focus?: HeroId): void {
               'div.team-syn-sub',
               {},
               h('strong', {}, `${HEROES[m.heroId].name} (Cấp ${m.level}): `),
-              h('span', {}, `${ASSIST_SKILL_INFO[m.heroId].name} — ${ASSIST_SKILL_INFO[m.heroId].desc}`),
+              h(
+                'span',
+                {},
+                (() => {
+                  const kit = allyKitFor(m.heroId, m.level).sort((x, y) => x.slot - y.slot);
+                  return kit.length
+                    ? `Tự dùng chiêu khi đánh cùng: ${kit.map((k) => allyKitSkillName(m.heroId, k.skillId)).join(', ')}`
+                    : 'Chưa mở chiêu nào, chỉ đánh thường (mở chiêu đầu ở cấp 10)';
+                })(),
+              ),
             ),
           ),
         );

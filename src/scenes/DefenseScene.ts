@@ -299,9 +299,11 @@ export class DefenseScene extends Phaser.Scene {
       if (!this.textures.exists(SIEGE_BASTION)) this.load.image(SIEGE_BASTION, 'assets/siege/bastion.webp');
       if (!this.textures.exists(SIEGE_RAM)) this.load.image(SIEGE_RAM, 'assets/siege/ram.webp');
     }
-    if (this.laneFoe) {
+    if (this.wideField) {
       if (!this.textures.exists(LANE_BG)) this.load.image(LANE_BG, 'assets/lane/bg_lane.webp');
       if (!this.textures.exists(LANE_CASTLE_ALLY)) this.load.image(LANE_CASTLE_ALLY, 'assets/lane/castle_ally.webp');
+    }
+    if (this.laneFoe) {
       if (!this.textures.exists(LANE_CASTLE_FOE)) this.load.image(LANE_CASTLE_FOE, 'assets/lane/castle_foe.webp');
       if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
       if (!this.textures.exists(LANE_MINER)) {
@@ -759,14 +761,19 @@ export class DefenseScene extends Phaser.Scene {
 
   private viewW = WIDE_VIEW_W;
 
+  /** Sân dài kiểu Công Thành: trận Công Thành và Tử Thủ Vô Tận. */
+  private get wideField(): boolean {
+    return !!this.laneFoe || this.mode === 'endless';
+  }
+
   private fieldMaxX(): number {
-    return this.laneFoe ? LANE_FIELD.width : FIELD.width;
+    return this.wideField ? LANE_FIELD.width : FIELD.width;
   }
 
   private clampCam(x: number): number {
     const half = this.viewW / 2;
-    const left = this.laneFoe ? half - 260 : half - 40;
-    return Math.min(this.fieldMaxX() + (this.laneFoe ? 260 : 100) - half, Math.max(left, x));
+    const left = this.wideField ? half - 260 : half - 40;
+    return Math.min(this.fieldMaxX() + (this.wideField ? 260 : 100) - half, Math.max(left, x));
   }
 
   private fit(): void {
@@ -776,11 +783,11 @@ export class DefenseScene extends Phaser.Scene {
     const narrow = window.innerWidth < 760;
     this.narrow = narrow;
     const viewW = (this.viewW = narrow ? NARROW_VIEW_W : WIDE_VIEW_W);
-    const viewH = this.laneFoe ? LANE_VIEW_H + (narrow ? 100 : 0) : FIELD.laneBottom - FIELD.laneTop + (narrow ? 560 : 460);
+    const viewH = this.wideField ? LANE_VIEW_H + (narrow ? 100 : 0) : FIELD.laneBottom - FIELD.laneTop + (narrow ? 560 : 460);
     const zoom = Math.min(W / viewW, H / viewH);
     cam.setZoom(zoom);
     const visibleH = H / zoom;
-    if (this.laneFoe) {
+    if (this.wideField) {
       // Đáy khung nhìn sát mép dưới tranh nền để phần còn lại dành cho núi và trời.
       const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
       const groundBottom = laneMid + (768 - LANE_BG_ROAD_MID_Y) * LANE_BG_SCALE + (narrow ? 100 : 6);
@@ -853,7 +860,7 @@ export class DefenseScene extends Phaser.Scene {
     } else {
       this.drawFieldFallback();
     }
-    for (const side of ['ally', 'enemy'] as const) {
+    for (const side of this.laneFoe ? (['ally', 'enemy'] as const) : []) {
       const me = laneSide(side, W);
       if (this.textures.exists(LANE_MINE)) {
         const img = this.add.image(me.mineX, FIELD.laneTop + 34, LANE_MINE).setOrigin(0.5, 1 - LANE_ART.mine.groundFromBottom / LANE_ART.mine.h);
@@ -865,12 +872,14 @@ export class DefenseScene extends Phaser.Scene {
     this.castleImg = this.add.image(FIELD.gateX - 10, FIELD.laneBottom - 30, allyKey).setOrigin(allyKey === CASTLE_GATE ? 0.67 : LANE_GATE_ALLY, 1);
     this.castleImg.setScale(LANE_CASTLE_H / this.castleImg.height).setDepth(FIELD.laneTop - 20);
     const foeX = W - FIELD.gateX + 10;
-    if (this.textures.exists(LANE_CASTLE_FOE)) {
+    if (!this.laneFoe) {
+      // Tử Thủ Vô Tận: chỉ có thành ta, quái kéo đến từ cuối đường.
+    } else if (this.textures.exists(LANE_CASTLE_FOE)) {
       this.foeCastleImg = this.add.image(foeX, FIELD.laneBottom - 30, LANE_CASTLE_FOE).setOrigin(LANE_GATE_FOE, 1);
     } else {
       this.foeCastleImg = this.add.image(foeX, FIELD.laneBottom - 30, allyKey).setOrigin(LANE_GATE_ALLY, 1).setFlipX(true).setTint(0x9a7ab8);
     }
-    this.foeCastleImg.setScale(LANE_CASTLE_H / this.foeCastleImg.height).setDepth(FIELD.laneTop - 20);
+    if (this.foeCastleImg) this.foeCastleImg.setScale(LANE_CASTLE_H / this.foeCastleImg.height).setDepth(FIELD.laneTop - 20);
     if (this.laneFoe?.tower && this.textures.exists(SIEGE_BASTION)) {
       // Trụ Hộ Thành của phe địch giữa đường, cùng tranh với Công Thành Chiến cũ.
       this.bastionImg = this.add.image(W - LANE.towerFromEdge, this.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
@@ -886,7 +895,7 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   private drawField(): void {
-    if (this.laneFoe) {
+    if (this.wideField) {
       this.drawLaneField();
       return;
     }
@@ -1916,7 +1925,11 @@ export class DefenseScene extends Phaser.Scene {
     const fadeOut = c.alive ? 1 : Math.max(0, 1 - (t - c.deadAt) / 700);
     const hurtAge = t - c.hurtAt;
     let depthY = c.y;
-    if (acting) for (const e of sim.enemies()) if (Math.abs(e.x - c.x) < 160) depthY = Math.max(depthY, e.y + 0.5);
+    // Kael Long Hóa to gấp rưỡi: luôn vẽ trên quái đứng sát (cả lúc đứng yên) và tầm xét nở theo thân rồng,
+    // để rồng không lúc bị quái đè lúc đè quái như ở màn Vượt ải.
+    const dragonLead = lead.heroId === 'kael' && !!st.dragon;
+    const lift = dragonLead ? 170 * SKILL_TUNING.longhoa.scale * 0.85 : 160;
+    if (acting || dragonLead) for (const e of sim.enemies()) if (Math.abs(e.x - c.x) < lift) depthY = Math.max(depthY, e.y + 0.5);
     let top: number;
 
     if (this.kaelRig && lead.heroId === 'kael') {

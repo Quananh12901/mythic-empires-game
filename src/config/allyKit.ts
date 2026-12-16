@@ -1,0 +1,156 @@
+import { HEROES, hasSkill, type HeroId } from './heroes';
+
+/**
+ * Bộ chiêu của Phó tướng (ô 2–5 đội hình) khi tự đánh cùng Chủ tướng trong Đấu trường và Quân đoàn.
+ * Mỗi tướng dùng 3 chiêu của chính mình (chiêu 1, chiêu 2, tuyệt chiêu), mở theo cấp như khi tự điều khiển.
+ * Đây là bản rút gọn cho máy tự đánh: hình dạng vùng trúng, hệ số sát thương và hiệu ứng đi kèm.
+ */
+export type AllyKitSlot = 1 | 2 | 3;
+
+export interface AllyKitSkill {
+  slot: AllyKitSlot;
+  /** Mã chiêu trong HEROES, dùng để lấy tên và cấp mở khoá. */
+  skillId: string;
+  cooldownMs: number;
+  /** Khoảng cách tối đa tới mục tiêu để ra chiêu. */
+  range: number;
+  /**
+   * line: quét thẳng phía trước (reach × width). circle: vòng tròn quanh tâm. chain: nảy qua nhiều đối thủ gần nhau.
+   * field: mọi đối thủ trong bán kính lớn quanh Phó tướng.
+   */
+  shape: 'line' | 'circle' | 'chain' | 'field';
+  reach?: number;
+  width?: number;
+  radius?: number;
+  /** Tâm vòng tròn đặt tại mục tiêu thay vì tại Phó tướng. */
+  atTarget?: boolean;
+  chain?: number;
+  mult: number;
+  /** Lướt về phía mục tiêu trước khi ra đòn (px). */
+  dash?: number;
+  burnMs?: number;
+  slowMs?: number;
+  stunMs?: number;
+  wetMs?: number;
+  /** Hồi máu bản thân theo % máu tối đa. */
+  selfHealPct?: number;
+  /** Hồi máu Chủ tướng (và quân mình nếu chế độ có) theo % máu tối đa. */
+  teamHealPct?: number;
+  /** Thời gian ra đòn (ms) và mốc gây sát thương tính từ lúc bắt đầu. */
+  castMs: number;
+  impactMs: number;
+}
+
+export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
+  kael: [
+    { slot: 1, skillId: 'bachliet', cooldownMs: 6000, range: 230, shape: 'line', reach: 260, width: 95, mult: 1.7, castMs: 760, impactMs: 360 },
+    { slot: 2, skillId: 'longlan', cooldownMs: 12_000, range: 200, shape: 'circle', radius: 150, mult: 1.1, selfHealPct: 0.12, castMs: 620, impactMs: 280 },
+    { slot: 3, skillId: 'thienlong', cooldownMs: 16_000, range: 360, shape: 'line', reach: 470, width: 105, mult: 3.2, castMs: 980, impactMs: 480 },
+  ],
+  wukong: [
+    { slot: 1, skillId: 'candau', cooldownMs: 6000, range: 360, shape: 'circle', radius: 125, atTarget: true, dash: 220, mult: 1.6, castMs: 700, impactMs: 380 },
+    { slot: 2, skillId: 'bienhoa', cooldownMs: 7500, range: 190, shape: 'circle', radius: 195, mult: 2.0, castMs: 820, impactMs: 360 },
+    { slot: 3, skillId: 'dainao', cooldownMs: 18_000, range: 300, shape: 'circle', radius: 270, mult: 3.0, stunMs: 800, castMs: 1100, impactMs: 560 },
+  ],
+  lubu: [
+    { slot: 1, skillId: 'xichtho', cooldownMs: 5000, range: 330, shape: 'line', reach: 250, width: 100, dash: 220, mult: 1.8, castMs: 680, impactMs: 360 },
+    { slot: 2, skillId: 'bavuong', cooldownMs: 8000, range: 330, shape: 'line', reach: 410, width: 112, mult: 2.1, burnMs: 3000, castMs: 820, impactMs: 380 },
+    { slot: 3, skillId: 'mathan', cooldownMs: 16_000, range: 320, shape: 'circle', radius: 220, atTarget: true, mult: 3.0, stunMs: 1500, castMs: 1100, impactMs: 600 },
+  ],
+  chucuoi: [
+    { slot: 1, skillId: 'nguyetanh', cooldownMs: 5000, range: 300, shape: 'line', reach: 210, width: 95, dash: 180, mult: 1.5, castMs: 640, impactMs: 330 },
+    { slot: 2, skillId: 'tramcanhda', cooldownMs: 8000, range: 320, shape: 'line', reach: 390, width: 116, mult: 1.9, slowMs: 3000, castMs: 780, impactMs: 360 },
+    { slot: 3, skillId: 'caydalentrang', cooldownMs: 18_000, range: 380, shape: 'field', radius: 320, mult: 2.4, teamHealPct: 0.1, castMs: 1100, impactMs: 560 },
+  ],
+  diepham: [
+    { slot: 1, skillId: 'hanhtubi', cooldownMs: 5000, range: 320, shape: 'line', reach: 210, width: 95, dash: 220, mult: 1.6, castMs: 620, impactMs: 320 },
+    { slot: 2, skillId: 'lucdao', cooldownMs: 7500, range: 280, shape: 'line', reach: 340, width: 106, mult: 2.2, stunMs: 1000, castMs: 820, impactMs: 400 },
+    { slot: 3, skillId: 'kimhuyet', cooldownMs: 14_000, range: 220, shape: 'circle', radius: 160, mult: 1.3, selfHealPct: 0.15, castMs: 760, impactMs: 340 },
+  ],
+  vanlong: [
+    { slot: 1, skillId: 'thuylongquyen', cooldownMs: 5500, range: 400, shape: 'line', reach: 400, width: 92, mult: 1.7, wetMs: 4000, castMs: 820, impactMs: 420 },
+    { slot: 2, skillId: 'longchau', cooldownMs: 8000, range: 480, shape: 'chain', chain: 4, mult: 1.9, wetMs: 4000, castMs: 760, impactMs: 380 },
+    { slot: 3, skillId: 'cuuthienloivu', cooldownMs: 18_000, range: 560, shape: 'field', radius: 700, mult: 2.6, stunMs: 600, castMs: 1200, impactMs: 640 },
+  ],
+};
+
+/** Các chiêu Phó tướng đã mở ở cấp hiện tại, xếp tuyệt chiêu trước để máy ưu tiên. */
+export function allyKitFor(heroId: HeroId, level: number): AllyKitSkill[] {
+  return ALLY_KIT[heroId].filter((s) => hasSkill(heroId, level, s.skillId)).sort((a, b) => b.slot - a.slot);
+}
+
+export function allyKitSkillName(heroId: HeroId, skillId: string): string {
+  return HEROES[heroId].skills.find((s) => s.id === skillId)?.name ?? skillId;
+}
+
+/** Khoảng nghỉ tối thiểu giữa hai chiêu của cùng một Phó tướng, để không xả hết chiêu một lúc. */
+export const ALLY_SKILL_GAP_MS = 1400;
+
+/** Khoảng cách tối thiểu giữa các tướng cùng phe để hình không đè lên nhau. */
+export const HERO_SPACING = { x: 58, y: 34 } as const;
+
+/** Vị trí đứng lệch nhau của các Phó tướng quanh mục tiêu (theo chỉ số ô), để không dồn vào một chỗ. */
+export const ALLY_SLOT_OFFSETS: readonly { back: number; dy: number }[] = [
+  { back: 0, dy: -52 },
+  { back: 0, dy: 52 },
+  { back: 54, dy: -18 },
+  { back: 54, dy: 26 },
+];
+
+/** Chọn các đối thủ trúng chiêu theo hình dạng vùng đánh (dùng chung cho Đấu trường và Quân đoàn). */
+export function allyKitTargets<T extends { x: number; y: number; alive: boolean }>(
+  sk: AllyKitSkill,
+  a: { x: number; y: number; facing: 1 | -1 },
+  primary: T,
+  foes: readonly T[],
+): T[] {
+  const live = foes.filter((e) => e.alive);
+  if (sk.shape === 'chain') {
+    return [...live].sort((p, q) => Math.hypot(p.x - primary.x, p.y - primary.y) - Math.hypot(q.x - primary.x, q.y - primary.y)).slice(0, sk.chain ?? 3);
+  }
+  if (sk.shape === 'line') {
+    const reach = sk.reach ?? 300;
+    const width = sk.width ?? 100;
+    return live.filter((e) => {
+      const fwd = (e.x - a.x) * a.facing;
+      return fwd >= -25 && fwd <= reach && Math.abs(e.y - a.y) <= width;
+    });
+  }
+  const cx = sk.atTarget ? primary.x : a.x;
+  const cy = sk.atTarget ? primary.y : a.y;
+  const r = sk.radius ?? 180;
+  return live.filter((e) => Math.hypot(e.x - cx, (e.y - cy) * 1.3) <= r);
+}
+
+/** Đẩy các Phó tướng ra khỏi nhau và khỏi Chủ tướng khi đứng quá sát (Chủ tướng giữ nguyên vị trí). */
+export function spreadHeroes(
+  lead: { x: number; y: number; alive: boolean } | null,
+  allies: { x: number; y: number; alive: boolean }[],
+  bounds: { minX: number; maxX: number; minY: number; maxY: number },
+): void {
+  const sx = HERO_SPACING.x;
+  const sy = HERO_SPACING.y;
+  const push = (m: { x: number; y: number }, o: { x: number; y: number }, share: number, salt: number) => {
+    const dx = m.x - o.x;
+    const dy = m.y - o.y;
+    if (Math.abs(dx) >= sx || Math.abs(dy) >= sy) return;
+    // Tách theo trục y là chính (đứng thành hàng dọc), x phụ để không chắn nhau.
+    const dirY = dy !== 0 ? Math.sign(dy) : salt % 2 === 0 ? 1 : -1;
+    const dirX = dx !== 0 ? Math.sign(dx) : salt % 2 === 0 ? -1 : 1;
+    const needY = sy - Math.abs(dy);
+    const needX = sx - Math.abs(dx);
+    m.y += dirY * Math.min(needY, 6) * share;
+    m.x += dirX * Math.min(needX, 3) * share;
+    m.x = Math.max(bounds.minX, Math.min(bounds.maxX, m.x));
+    m.y = Math.max(bounds.minY, Math.min(bounds.maxY, m.y));
+  };
+  for (let i = 0; i < allies.length; i++) {
+    const m = allies[i];
+    if (!m.alive) continue;
+    if (lead?.alive) push(m, lead, 1, i);
+    for (let j = 0; j < allies.length; j++) {
+      if (i === j || !allies[j].alive) continue;
+      push(m, allies[j], 0.5, i + j);
+    }
+  }
+}

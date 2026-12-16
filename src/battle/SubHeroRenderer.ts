@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
+import { allyKitSkillName } from '../config/allyKit';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
@@ -99,7 +100,8 @@ export class SubHeroRenderer {
 
       if (entry.kael) {
         const hand = u.swings % 2 ? 'L' : 'R';
-        const kind = acting && u.actionKind === 'assist' ? 'ultimate' : 'basic';
+        const ak = u.actionKind;
+        const kind = !acting ? 'basic' : ak === 'assist' || ak === 'skill3' ? 'ultimate' : ak === 'skill1' ? 'combo' : ak === 'skill2' ? 'upper' : 'basic';
         const pose = acting ? actionPose(kind, t - u.actionStart, hand) : restPose();
         entry.kael.update({
           depthY: u.y,
@@ -117,7 +119,18 @@ export class SubHeroRenderer {
         entry.kael.setVisible(fade > 0.01);
         top = entry.kael.height(1);
       } else if (entry.wk) {
-        const st: WukongState = acting ? (u.actionKind === 'assist' ? 'spin' : 'staff') : u.moving ? 'run' : 'idle';
+        const ak = u.actionKind;
+        const st: WukongState = acting
+          ? ak === 'assist' || ak === 'skill2'
+            ? 'spin'
+            : ak === 'skill1'
+              ? 'cloud'
+              : ak === 'skill3'
+                ? 'havoc'
+                : 'staff'
+          : u.moving
+            ? 'run'
+            : 'idle';
         const ref = acting ? u.actionStart : t;
         if (entry.state !== st || (acting && entry.since !== ref)) {
           entry.state = st;
@@ -138,7 +151,18 @@ export class SubHeroRenderer {
         entry.wk.setVisible(fade > 0.01);
         top = entry.wk.height(wkScale);
       } else if (entry.sh) {
-        const anim: SheetHeroAnim = acting ? (u.actionKind === 'assist' ? 'skill2' : 'basic') : u.moving ? 'run' : 'idle';
+        const ak = u.actionKind;
+        const anim: SheetHeroAnim = acting
+          ? ak === 'assist' || ak === 'skill2'
+            ? 'skill2'
+            : ak === 'skill1'
+              ? 'skill1'
+              : ak === 'skill3'
+                ? 'skill3'
+                : 'basic'
+          : u.moving
+            ? 'run'
+            : 'idle';
         const ref = acting ? u.actionStart : t;
         if (entry.state !== anim || (acting && entry.since !== ref)) {
           entry.state = anim;
@@ -206,8 +230,9 @@ export class SubHeroRenderer {
       return;
     }
 
-    // Tuyệt kỹ trợ chiến
-    this.fx.number(ev.x, ev.y - 125, ASSIST_SKILL_INFO[ev.heroId].name, 'shield');
+    // Chiêu của Phó tướng (hoặc tuyệt kỹ trợ chiến của tướng địch)
+    this.fx.number(ev.x, ev.y - 125, ev.skillId ? allyKitSkillName(ev.heroId, ev.skillId) : ASSIST_SKILL_INFO[ev.heroId].name, 'shield');
+    if (ev.slot === 3) this.fx.groundRing(ev.x, ev.y + 2, 1.5, 0xffd36b, 0, 0.7);
     if (ev.heroId === 'vanlong') {
       sfx.boom();
       for (const p of ev.targets) {

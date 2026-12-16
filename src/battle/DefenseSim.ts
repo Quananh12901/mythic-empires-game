@@ -6,7 +6,8 @@ import type { CivId } from '../config/civilizations';
 import { civLook, civSkinFor } from '../config/siegeCivs';
 import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { ASSIST_SKILL_INFO, computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
+import { ALLY_SKILL_GAP_MS, ALLY_SLOT_OFFSETS, allyKitFor, allyKitTargets, spreadHeroes, type AllyKitSkill } from '../config/allyKit';
+import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { VANLONG_TUNING } from '../config/vanlong';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
@@ -487,7 +488,8 @@ export class DefenseSim {
 
   constructor(readonly cfg: DefenseConfig) {
     this.mode = cfg.mode ?? 'defense';
-    this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : cfg.lane ? LANE_FIELD.width : FIELD.width;
+    // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
+    this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : cfg.lane || this.mode === 'endless' ? LANE_FIELD.width : FIELD.width;
     this.stage = Math.max(1, Math.floor(cfg.stage));
     this.foeCiv = this.mode === 'siege' ? (cfg.foeCiv ?? null) : null;
     this.power = this.mode === 'siege' ? Math.max(1, Math.floor(cfg.siegeLevel ?? this.stage)) : this.stage;
@@ -620,7 +622,7 @@ export class DefenseSim {
 
   private maxUnitX(): number {
     if (this.lane) return this.fieldWidth - FIELD.gateX + 20;
-    return this.mode === 'siege' ? SIEGE_FIELD.enemyGateX - 18 : FIELD.width - 10;
+    return this.mode === 'siege' ? SIEGE_FIELD.enemyGateX - 18 : this.fieldWidth - 10;
   }
 
   // ------------------------------------------------------------ 3 Quân Lệnh Chiến Thuật (R / T / Y)
@@ -1143,7 +1145,9 @@ export class DefenseSim {
       actionEnd: 0,
       impact: 0,
       nextAttack: this.time + 240,
-      nextAssist: this.time + 2200,
+      nextAssist: this.time + 1500,
+      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 8000],
+      castSkill: null,
       targetId: -1,
       hurtAt: -1e9,
       deadAt: outAlive ? 0 : outDeadAt,
@@ -1848,7 +1852,7 @@ export class DefenseSim {
     const y = d.boss
       ? LANE_MID + (this.rand() - 0.5) * 36
       : FIELD.laneTop + 10 + this.rand() * (FIELD.laneBottom - FIELD.laneTop - 20);
-    const sx = spawnXOverride ?? (this.mode === 'siege' ? SIEGE_FIELD.enemyGateX - 20 : FIELD.spawnX);
+    const sx = spawnXOverride ?? (this.mode === 'siege' ? SIEGE_FIELD.enemyGateX - 20 : this.fieldWidth - (FIELD.width - FIELD.spawnX));
     const skin = this.foeCiv ? civSkinFor(this.foeCiv, type, this.skinSeq++) : null;
     const u = this.add({
       side: 'enemy',
@@ -3348,7 +3352,9 @@ export class DefenseSim {
         actionEnd: 0,
         impact: 0,
         nextAttack: 400 + idx * 160,
-        nextAssist: 2400 + idx * 900,
+        nextAssist: 1400 + idx * 450,
+        skillCd: [0, 1400 + idx * 500, 3800 + idx * 700, 8500 + idx * 900],
+        castSkill: null,
         targetId: -1,
         hurtAt: -1e9,
         deadAt: 0,
@@ -3394,6 +3400,8 @@ export class DefenseSim {
           const curFoes = this.enemies();
           if (a.actionKind === 'assist') {
             this.resolveSubCommanderAssist(a, curFoes);
+          } else if (a.castSkill && a.actionKind !== 'basic') {
+            this.resolveSubCommanderKitSkill(a, a.castSkill, curFoes);
           } else {
             const victim = this.unit(a.targetId) ?? curFoes[0];
             if (victim?.alive) {
@@ -3406,6 +3414,7 @@ export class DefenseSim {
 
       if (this.time < a.actionEnd) continue;
       a.actionKind = null;
+      a.castSkill = null;
 
       const drumOn = this.isWarDrumActive();
       const moveSpd = a.moveSpeed * (drumOn ? 1 + WAR_ORDER_TUNING.drum.moveBonus : 1);
@@ -3478,16 +3487,8 @@ export class DefenseSim {
       const dist = Math.hypot(target.x - a.x, (target.y - a.y) * 1.4);
       if (Math.abs(target.x - a.x) > 3) a.facing = target.x >= a.x ? 1 : -1;
 
-      const assistRange = a.heroId === 'vanlong' ? 480 : 350;
-      if (this.time >= a.nextAssist && dist <= assistRange) {
-        a.targetId = target.id;
-        a.actionKind = 'assist';
-        a.actionStart = this.time;
-        a.impact = this.time + 320;
-        a.actionEnd = this.time + 760;
-        a.nextAssist = this.time + ASSIST_SKILL_INFO[a.heroId].cooldownMs;
-        continue;
-      }
+      // Tướng phụ tự dùng đủ bộ chiêu của mình (tuyệt chiêu trước), cách nhau một khoảng nghỉ ngắn.
+      if (this.time >= a.nextAssist && this.startSubCommanderKitSkill(a, target, dist, limit)) continue;
 
       if (dist <= a.range + 14) {
         if (this.time >= a.nextAttack) {
@@ -3500,8 +3501,9 @@ export class DefenseSim {
           a.swings++;
         }
       } else {
-        const goalX = Math.max(FIELD.gateX + 20, Math.min(this.maxUnitX(), Math.min(limit, target.x - Math.min(a.range * 0.8, a.range - 8))));
-        const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + (idx % 2 === 0 ? -20 : 20)));
+        const slot = ALLY_SLOT_OFFSETS[idx % ALLY_SLOT_OFFSETS.length];
+        const goalX = Math.max(FIELD.gateX + 20, Math.min(this.maxUnitX(), Math.min(limit, target.x - Math.min(a.range * 0.8, a.range - 8) - slot.back)));
+        const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + slot.dy));
         const dx = goalX - a.x;
         const dy = goalY - a.y;
         const d = Math.hypot(dx, dy);
@@ -3513,6 +3515,84 @@ export class DefenseSim {
         }
       }
     }
+    // Giữ khoảng cách giữa các tướng cùng phe để hình không đè lên nhau.
+    spreadHeroes(this.commander ?? null, this.allyHeroes, {
+      minX: FIELD.gateX - 30,
+      maxX: Math.max(FIELD.gateX - 30, Math.min(this.maxUnitX(), this.mode === 'siege' ? this.siegeWallX() : this.maxUnitX())),
+      minY: FIELD.laneTop,
+      maxY: FIELD.laneBottom,
+    });
+  }
+
+  /** Chọn và bắt đầu một chiêu trong bộ chiêu của tướng phụ. Trả true nếu đã ra chiêu. */
+  private startSubCommanderKitSkill(a: AllyHeroUnit, target: DefenseUnit, dist: number, limit: number): boolean {
+    const cds = a.skillCd;
+    if (!cds) return false;
+    const sk = allyKitFor(a.heroId, a.level).find((k) => this.time >= (cds[k.slot] ?? 0) && dist <= k.range);
+    if (!sk) return false;
+    a.targetId = target.id;
+    a.castSkill = sk;
+    a.actionKind = sk.slot === 1 ? 'skill1' : sk.slot === 2 ? 'skill2' : 'skill3';
+    a.actionStart = this.time;
+    a.impact = this.time + sk.impactMs;
+    a.actionEnd = this.time + sk.castMs;
+    cds[sk.slot] = this.time + sk.cooldownMs;
+    a.nextAssist = this.time + sk.castMs + ALLY_SKILL_GAP_MS;
+    a.facing = target.x >= a.x ? 1 : -1;
+    if (sk.dash) {
+      // Lướt tới gần mục tiêu, chừa khoảng trống và không vượt quá giới hạn tiến quân.
+      const gap = Math.max(40, Math.abs(target.x - a.x) - sk.dash);
+      const maxX = Math.min(this.maxUnitX(), this.mode === 'siege' ? this.siegeWallX() : limit + 80);
+      a.x = Math.max(FIELD.gateX - 30, Math.min(maxX, target.x - a.facing * gap));
+      a.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, a.y + (target.y - a.y) * 0.5));
+    }
+    return true;
+  }
+
+  private resolveSubCommanderKitSkill(a: AllyHeroUnit, sk: AllyKitSkill, foes: DefenseUnit[]): void {
+    const primary = (this.unit(a.targetId)?.alive ? this.unit(a.targetId) : undefined) ?? foes[0];
+    if (!primary) return;
+    if (sk.shape !== 'field') a.facing = primary.x >= a.x ? 1 : -1;
+    const hitTargets: { x: number; y: number }[] = [];
+    for (const e of allyKitTargets(sk, a, primary, foes)) {
+      if (!e.alive) continue;
+      if (sk.wetMs) e.wetUntil = Math.max(e.wetUntil, this.time + sk.wetMs);
+      if (sk.burnMs) {
+        e.burnUntil = this.time + sk.burnMs;
+        e.burnTickAt = this.time + 1000;
+        e.burnDmg = Math.max(1, Math.round(a.atk * 0.35));
+      }
+      if (sk.slowMs) e.slowedUntil = Math.max(e.slowedUntil, this.time + sk.slowMs);
+      if (sk.stunMs) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + sk.stunMs);
+      const dealt = this.damage(e, a.atk * sk.mult);
+      hitTargets.push({ x: e.x, y: e.y });
+      this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist: true });
+    }
+    if (sk.selfHealPct && a.hp < a.maxHp) {
+      const gain = Math.min(a.maxHp - a.hp, Math.max(1, Math.round(a.maxHp * sk.selfHealPct)));
+      a.hp += gain;
+      this.allyQueue.push({ type: 'heal', t: this.time, x: a.x, y: a.y, amount: gain });
+    }
+    if (sk.teamHealPct) {
+      if (this.commander?.alive) this.healCommander(this.commander.maxHp * sk.teamHealPct);
+      for (const tr of this.troops()) {
+        if (tr.hp < tr.maxHp) tr.hp = Math.min(tr.maxHp, tr.hp + Math.max(1, Math.round(tr.maxHp * sk.teamHealPct)));
+      }
+    }
+    this.allyQueue.push({
+      type: 'assist',
+      t: this.time,
+      allyId: a.id,
+      heroId: a.heroId,
+      x: a.x,
+      y: a.y,
+      toX: primary.x,
+      toY: primary.y,
+      facing: a.facing,
+      targets: hitTargets.length ? hitTargets : [{ x: primary.x, y: primary.y }],
+      skillId: sk.skillId,
+      slot: sk.slot,
+    });
   }
 
   private resolveSubCommanderAssist(a: AllyHeroUnit, foes: DefenseUnit[]): void {

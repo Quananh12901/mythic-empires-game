@@ -3,7 +3,8 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { ASSIST_SKILL_INFO, computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
+import { ALLY_SKILL_GAP_MS, ALLY_SLOT_OFFSETS, allyKitFor, allyKitTargets, spreadHeroes, type AllyKitSkill, type AllyKitSlot } from '../config/allyKit';
+import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { triSkillHero } from '../config/triSkillHeroes';
 import { VANLONG_TUNING } from '../config/vanlong';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
@@ -327,12 +328,16 @@ export interface AllyHeroUnit {
   attackInterval: number;
   alive: boolean;
   moving: boolean;
-  actionKind: 'basic' | 'assist' | null;
+  actionKind: 'basic' | 'assist' | 'skill1' | 'skill2' | 'skill3' | null;
   actionStart: number;
   actionEnd: number;
   impact: number;
   nextAttack: number;
+  /** Mốc sớm nhất được ra chiêu kế tiếp (khoảng nghỉ giữa hai chiêu). */
   nextAssist: number;
+  /** Phó tướng tự đánh: hồi chiêu theo ô 1..3 và chiêu đang ra. Thiếu ở tướng địch chỉ để hiển thị. */
+  skillCd?: number[];
+  castSkill?: AllyKitSkill | null;
   targetId: number;
   hurtAt: number;
   deadAt: number;
@@ -340,7 +345,7 @@ export interface AllyHeroUnit {
 }
 
 export type AllyVisualEvent =
-  | { type: 'assist'; t: number; allyId: number; heroId: HeroId; x: number; y: number; toX: number; toY: number; facing: 1 | -1; targets: { x: number; y: number }[] }
+  | { type: 'assist'; t: number; allyId: number; heroId: HeroId; x: number; y: number; toX: number; toY: number; facing: 1 | -1; targets: { x: number; y: number }[]; skillId?: string; slot?: AllyKitSlot }
   | { type: 'hit'; t: number; allyId: number; heroId: HeroId; fromX: number; fromY: number; x: number; y: number; damage: number; isAssist?: boolean }
   | { type: 'heal'; t: number; x: number; y: number; amount: number };
 
@@ -1328,7 +1333,9 @@ export class BattleSim {
       actionEnd: 0,
       impact: 0,
       nextAttack: this.time + 240,
-      nextAssist: this.time + 2200,
+      nextAssist: this.time + 1500,
+      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 8000],
+      castSkill: null,
       targetId: -1,
       hurtAt: -1e9,
       deadAt: outAlive ? 0 : this.time,
@@ -1559,7 +1566,9 @@ export class BattleSim {
         actionEnd: 0,
         impact: 0,
         nextAttack: 300 + idx * 140,
-        nextAssist: 2000 + idx * 950,
+        nextAssist: 1200 + idx * 450,
+        skillCd: [0, 1200 + idx * 500, 3500 + idx * 700, 8000 + idx * 900],
+        castSkill: null,
         targetId: -1,
         hurtAt: -1e9,
         deadAt: 0,
@@ -1605,6 +1614,8 @@ export class BattleSim {
         const curFoes = this.enemies().filter((e) => e.alive);
         if (a.actionKind === 'assist') {
           this.resolveAllyAssist(a, curFoes);
+        } else if (a.castSkill && a.actionKind !== 'basic') {
+          this.resolveAllyKitSkill(a, a.castSkill, curFoes);
         } else {
           const victim = this.unit(a.targetId) ?? curFoes[0];
           if (victim?.alive) {
@@ -1620,6 +1631,7 @@ export class BattleSim {
 
       if (this.time < a.actionEnd) continue;
       a.actionKind = null;
+      a.castSkill = null;
 
       const liveFoes = this.enemies().filter((e) => e.alive);
       if (!liveFoes.length) continue;
@@ -1627,17 +1639,8 @@ export class BattleSim {
       const dist = Math.hypot(target.x - a.x, (target.y - a.y) * 1.4);
       if (Math.abs(target.x - a.x) > 3) a.facing = target.x >= a.x ? 1 : -1;
 
-      // Tuyệt kỹ trợ chiến mỗi 6,5 giây
-      const assistRange = a.heroId === 'vanlong' ? 480 : 340;
-      if (this.time >= a.nextAssist && dist <= assistRange) {
-        a.targetId = target.id;
-        a.actionKind = 'assist';
-        a.actionStart = this.time;
-        a.impact = this.time + 320;
-        a.actionEnd = this.time + 760;
-        a.nextAssist = this.time + ASSIST_SKILL_INFO[a.heroId].cooldownMs;
-        continue;
-      }
+      // Phó tướng tự dùng đủ bộ chiêu của mình (tuyệt chiêu trước), cách nhau một khoảng nghỉ ngắn.
+      if (this.time >= a.nextAssist && this.startAllyKitSkill(a, target, dist)) continue;
 
       if (dist <= a.range + 16) {
         if (this.time >= a.nextAttack) {
@@ -1652,8 +1655,9 @@ export class BattleSim {
         }
       } else {
         const side = a.x <= target.x ? -1 : 1;
-        const goalX = target.x + side * Math.max(54, a.range - 12);
-        const goalY = Math.max(ARENA.floorTop + 10, Math.min(ARENA.floorBottom - 10, target.y + ((idx % 2 === 0 ? -1 : 1) * (22 + idx * 8))));
+        const slot = ALLY_SLOT_OFFSETS[idx % ALLY_SLOT_OFFSETS.length];
+        const goalX = target.x + side * (Math.max(54, a.range - 12) + slot.back);
+        const goalY = Math.max(ARENA.floorTop + 10, Math.min(ARENA.floorBottom - 10, target.y + slot.dy));
         const dx = goalX - a.x;
         const dy = goalY - a.y;
         const d = Math.hypot(dx, dy);
@@ -1666,6 +1670,78 @@ export class BattleSim {
         }
       }
     }
+    // Giữ khoảng cách giữa các tướng cùng phe để hình không đè lên nhau.
+    spreadHeroes(h, this.allyHeroes, { minX: 30, maxX: ARENA.width - 30, minY: ARENA.floorTop, maxY: ARENA.floorBottom });
+  }
+
+  /** Chọn và bắt đầu một chiêu trong bộ chiêu của Phó tướng. Trả true nếu đã ra chiêu. */
+  private startAllyKitSkill(a: AllyHeroUnit, target: Unit, dist: number): boolean {
+    const cds = a.skillCd;
+    if (!cds) return false;
+    const sk = allyKitFor(a.heroId, a.level).find((k) => this.time >= (cds[k.slot] ?? 0) && dist <= k.range);
+    if (!sk) return false;
+    a.targetId = target.id;
+    a.castSkill = sk;
+    a.actionKind = sk.slot === 1 ? 'skill1' : sk.slot === 2 ? 'skill2' : 'skill3';
+    a.actionStart = this.time;
+    a.impact = this.time + sk.impactMs;
+    a.actionEnd = this.time + sk.castMs;
+    cds[sk.slot] = this.time + sk.cooldownMs;
+    a.nextAssist = this.time + sk.castMs + ALLY_SKILL_GAP_MS;
+    a.facing = target.x >= a.x ? 1 : -1;
+    if (sk.dash) {
+      // Lướt tới sát mục tiêu nhưng chừa một khoảng để không đứng chồng lên nó.
+      const gap = Math.max(40, Math.abs(target.x - a.x) - sk.dash);
+      a.x = Math.max(30, Math.min(ARENA.width - 30, target.x - a.facing * gap));
+      a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + (target.y - a.y) * 0.5));
+    }
+    return true;
+  }
+
+  private resolveAllyKitSkill(a: AllyHeroUnit, sk: AllyKitSkill, foes: Unit[]): void {
+    const h = this.player.hero;
+    const primary = this.unit(a.targetId)?.alive ? this.unit(a.targetId)! : foes[0];
+    if (!primary) return;
+    if (sk.shape !== 'field') a.facing = primary.x >= a.x ? 1 : -1;
+    const hitTargets: { x: number; y: number }[] = [];
+    for (const e of allyKitTargets(sk, a, primary, foes)) {
+      if (!e.alive) continue;
+      if (sk.wetMs) e.wetUntil = Math.max(e.wetUntil, this.time + sk.wetMs);
+      if (sk.burnMs) e.burnUntil = Math.max(e.burnUntil, this.time + sk.burnMs);
+      if (sk.slowMs) e.slowedUntil = Math.max(e.slowedUntil, this.time + sk.slowMs);
+      if (sk.stunMs) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + sk.stunMs);
+      const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * sk.mult * 100) / (100 + e.def))));
+      e.hp -= dmg;
+      h.dealt += dmg;
+      e.hurtAt = this.time;
+      hitTargets.push({ x: e.x, y: e.y });
+      this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist: true });
+      if (e.hp <= 0) this.kill(e);
+    }
+    if (sk.selfHealPct && a.hp < a.maxHp) {
+      const gain = Math.min(a.maxHp - a.hp, Math.max(1, Math.round(a.maxHp * sk.selfHealPct)));
+      a.hp += gain;
+      this.allyQueue.push({ type: 'heal', t: this.time, x: a.x, y: a.y, amount: gain });
+    }
+    if (sk.teamHealPct && h.alive && h.hp < h.maxHp) {
+      const gain = Math.min(h.maxHp - h.hp, Math.max(1, Math.round(h.maxHp * sk.teamHealPct)));
+      h.hp += gain;
+      this.allyQueue.push({ type: 'heal', t: this.time, x: h.x, y: h.y, amount: gain });
+    }
+    this.allyQueue.push({
+      type: 'assist',
+      t: this.time,
+      allyId: a.id,
+      heroId: a.heroId,
+      x: a.x,
+      y: a.y,
+      toX: primary.x,
+      toY: primary.y,
+      facing: a.facing,
+      targets: hitTargets.length ? hitTargets : [{ x: primary.x, y: primary.y }],
+      skillId: sk.skillId,
+      slot: sk.slot,
+    });
   }
 
   private resolveAllyAssist(a: AllyHeroUnit, foes: Unit[]): void {

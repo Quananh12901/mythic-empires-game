@@ -71,6 +71,7 @@ import {
   type LaneFoeUnit,
   type LaneOrder,
 } from '../config/lane';
+import { DEFENSE_ECONOMY, KILL_GOLD, WAR_ORDER_GOLD, type BattleEconomy } from '../config/battleGold';
 
 /**
  * Mô phỏng màn bảo vệ thành (Quân đoàn), không phụ thuộc Phaser và không đọc hay ghi bản lưu.
@@ -261,6 +262,10 @@ export interface DefenseUnit {
   strike: boolean;
   /** Thợ mỏ (chế độ công thành). */
   job?: MinerJob;
+  /** Thợ mỏ ở Bảo vệ thành / Tử Thủ: quái không nhắm và không gây sát thương được. */
+  immune?: boolean;
+  /** Quái tinh anh gộp từ nhiều con: hệ số máu/đánh (thưởng vàng nhân theo). */
+  eliteMult?: number;
   /** Tướng trấn thủ của địch ở Công thành: ra trận giữ cổng, dùng đủ bộ chiêu và hồi sinh khi thành còn đứng. */
   guard?: GuardState;
 }
@@ -382,6 +387,11 @@ export interface DefenseConfig {
    * Hai bên đào vàng trong trận để mua lính, trận chỉ kết thúc khi một nhà chính bị phá.
    */
   lane?: LaneFoe;
+  /**
+   * Bảo vệ thành và Tử Thủ có mỏ vàng: thợ mỏ đào vàng, quái gục thưởng vàng,
+   * lính và Quân lệnh chỉ mua bằng vàng trong trận. Công thành (lane) luôn có mỏ.
+   */
+  economy?: boolean;
 }
 
 function mulberry32(seed: number) {
@@ -510,6 +520,10 @@ export class DefenseSim {
   gold = 0;
   foeGold = 0;
   goldMined = 0;
+  /** Vàng nhận từ quái gục (Bảo vệ thành, Tử Thủ). */
+  goldFromKills = 0;
+  /** Mỏ vàng của Bảo vệ thành / Tử Thủ (null ở Công thành và khi trận không có mỏ). */
+  readonly economy: BattleEconomy | null = null;
   order: LaneOrder = 'defend';
   foeOrder: LaneOrder = 'defend';
   /** Mốc đứng khi Giữ vị trí. */
@@ -641,7 +655,33 @@ export class DefenseSim {
         this.addMiner('enemy');
       }
       this.spawnGuards(this.lane.guards ?? []);
+    } else if (cfg.economy && this.mode !== 'siege') {
+      this.economy = DEFENSE_ECONOMY[this.mode];
+      this.gold = this.economy.startGold;
+      for (let i = 0; i < this.economy.startMiners; i++) this.addMiner('ally');
     }
+  }
+
+  /** Trận có vàng trong trận (Công thành, hoặc Bảo vệ thành / Tử Thủ có mỏ). */
+  get hasGold(): boolean {
+    return !!this.lane || !!this.economy;
+  }
+
+  /** Số thợ mỏ tối đa của phe ta. */
+  get maxMiners(): number {
+    return this.economy ? this.economy.maxMiners : LANE.maxMiners;
+  }
+
+  /** Giá một thợ mỏ. */
+  get minerCost(): number {
+    return this.economy ? this.economy.minerCost : LANE.minerCost;
+  }
+
+  /** Giá Quân lệnh bằng vàng trong trận (0 khi trận không có vàng). */
+  orderGoldCost(slot: WarOrderSlot): number {
+    if (!this.hasGold) return 0;
+    if (slot === 1) return this.mode === 'siege' && !this.lane ? WAR_ORDER_GOLD.ram : WAR_ORDER_GOLD.fortify;
+    return slot === 2 ? WAR_ORDER_GOLD.volley : WAR_ORDER_GOLD.drum;
   }
 
   /** Sự kiện hiển thị chiêu của tướng trấn thủ phe địch. */
@@ -748,12 +788,14 @@ export class DefenseSim {
     if (this.ended || this.time < this.orderCooldowns[slot - 1]) return false;
     if (slot === 1 && this.mode === 'siege' && this.rams().length >= 2) return false;
     if (slot === 2 && !this.enemies().length && this.mode !== 'siege') return false;
+    if (this.gold < this.orderGoldCost(slot)) return false;
     return true;
   }
 
   triggerOrder(slot: WarOrderSlot): boolean {
     if (!this.canOrder(slot)) return false;
     const L = Math.max(1, Math.floor(this.cfg.castleLevel));
+    this.gold -= this.orderGoldCost(slot);
 
     if (slot === 1) {
       if (this.mode === 'siege') {
@@ -1060,7 +1102,8 @@ export class DefenseSim {
       kind >= 0 &&
       kind < TROOP_DEFS.length &&
       this.time >= this.summonAt &&
-      this.troops().length < DEFENSE_MAX_TROOPS
+      this.troops().length < DEFENSE_MAX_TROOPS &&
+      (!this.economy || this.gold >= laneTroopCost(kind))
     );
   }
 
@@ -1096,7 +1139,7 @@ export class DefenseSim {
     });
     u.next = this.time + 300;
     this.summonAt = this.time + (this.lane ? LANE.summonCooldownMs : DEFENSE_SUMMON_COOLDOWN_MS);
-    if (this.lane) this.gold -= laneTroopCost(kind);
+    if (this.hasGold) this.gold -= laneTroopCost(kind);
     this.summoned++;
     this.events.push({ type: 'summon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
     return true;
@@ -1384,13 +1427,13 @@ export class DefenseSim {
   // ------------------------------------------------------------ công thành: thợ mỏ, lệnh, điều khiển tướng
 
   canHireMiner(): boolean {
-    return !!this.lane && !this.ended && this.miners('ally').length < LANE.maxMiners && this.gold >= LANE.minerCost;
+    return this.hasGold && !this.ended && this.miners('ally').length < this.maxMiners && this.gold >= this.minerCost;
   }
 
   /** Mua một thợ mỏ cho phe ta. */
   hireMiner(): boolean {
     if (!this.canHireMiner()) return false;
-    this.gold -= LANE.minerCost;
+    this.gold -= this.minerCost;
     this.addMiner('ally');
     return true;
   }
@@ -1489,6 +1532,7 @@ export class DefenseSim {
       taunt: false,
     });
     u.job = { state: 'toMine', until: 0, carry: 0 };
+    if (!this.lane) u.immune = true;
     this.events.push({ type: 'miner', t: this.time, unit: u.id, side, x: u.x, y: u.y });
     return u;
   }
@@ -1669,7 +1713,7 @@ export class DefenseSim {
       return;
     }
     // về tới cổng: nộp vàng
-    const amount = u.side === 'ally' ? job.carry : Math.round(job.carry * laneFoeAi(this.lane!.level).goldMult);
+    const amount = u.side === 'ally' || !this.lane ? job.carry : Math.round(job.carry * laneFoeAi(this.lane.level).goldMult);
     if (u.side === 'ally') {
       this.gold += amount;
       this.goldMined += amount;
@@ -2014,6 +2058,7 @@ export class DefenseSim {
       weakenMs: 0,
       taunt: !!d.boss,
     });
+    if (power > 1) u.eliteMult = power;
     this.events.push({ type: 'spawn', t: this.time, unit: u.id, enemyType: type, x: u.x, y: u.y });
     if (d.boss) {
       this.events.push({ type: 'bossAlert', t: this.time, enemyType: type, name: u.name, x: u.x, y: u.y });
@@ -2083,6 +2128,7 @@ export class DefenseSim {
         this.laneTower();
       }
       else this.waves();
+      if (this.economy) this.gold += (this.economy.passiveGoldPerSec * dt) / 1000;
       this.towers();
     }
     this.reviveCommander();
@@ -4176,7 +4222,7 @@ export class DefenseSim {
   private pickTarget(u: DefenseUnit): DefenseUnit | null {
     if (u.kind === SIEGE_RAM_KIND) return null;
     if (u.side === 'enemy') {
-      const near = this.allies().filter((a) => Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : 165));
+      const near = this.allies().filter((a) => !a.immune && Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : 165));
       const taunts = near.filter((a) => a.taunt);
       return this.nearest(u, taunts.length ? taunts : near) ?? null;
     }
@@ -4271,7 +4317,7 @@ export class DefenseSim {
       }
       return;
     }
-    if (this.lane && u.kind === MINER_KIND) {
+    if (u.kind === MINER_KIND) {
       this.minerAct(u, dt);
       return;
     }
@@ -4566,7 +4612,7 @@ export class DefenseSim {
 
   /** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. */
   private damage(v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit): number {
-    if (!v.alive) return 0;
+    if (!v.alive || v.immune) return 0;
 
     // Phòng vệ đặc biệt của Tướng thống lĩnh
     if (v.hero && this.cmdState) {
@@ -4632,10 +4678,23 @@ export class DefenseSim {
       v.alive = false;
       v.deadAt = this.time;
       v.impact = 0;
-      if (v.side === 'enemy') this.defeated++;
+      if (v.side === 'enemy') {
+        this.defeated++;
+        this.killBounty(v);
+      }
       this.events.push({ type: 'death', t: this.time, unit: v.id, side: v.side, x: v.x, y: v.y });
     }
     return dmg;
+  }
+
+  /** Bảo vệ thành / Tử Thủ có mỏ: quái gục thưởng vàng (tinh anh gộp nhiều con thì nhân lên). */
+  private killBounty(v: DefenseUnit): void {
+    if (!this.economy || !v.enemyType) return;
+    const amount = Math.round(KILL_GOLD[v.enemyType] * (v.eliteMult ?? 1));
+    if (amount <= 0) return;
+    this.gold += amount;
+    this.goldFromKills += amount;
+    this.events.push({ type: 'gold', t: this.time, side: 'ally', amount, x: v.x, y: v.y });
   }
 
   private finish(outcome: DefenseResult['outcome']): void {

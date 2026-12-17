@@ -1,6 +1,5 @@
 import { sfx } from '../../audio/Sfx';
-import type { DefenseSim } from '../../battle/DefenseSim';
-import { LANE, LANE_ORDER_LABEL, type LaneOrder } from '../../config/lane';
+import { LANE_ORDER_LABEL, type LaneOrder } from '../../config/lane';
 import { formatNumber } from '../../utils/format';
 import { h, icon } from '../dom';
 
@@ -11,7 +10,7 @@ export interface LanePanelCallbacks {
 }
 
 const ORDER_KEYS: Record<LaneOrder, string> = { defend: 'Z', hold: 'X', attack: 'C' };
-/** Lời nhắc riêng cho Tử Thủ: không có vàng/thợ mỏ, "Tấn công" là cả đội đi theo tướng bạn điều khiển. */
+/** Lời nhắc riêng cho Tử Thủ: "Tấn công" là cả đội đi theo tướng bạn điều khiển. */
 const ENDLESS_TIPS: Record<LaneOrder, string> = {
   defend: 'Cả quân và tướng đi cùng lui về trước cổng thành, chỉ đánh quái đến gần',
   hold: 'Cả quân và tướng đi cùng đứng lại ở hàng đầu hiện tại',
@@ -23,8 +22,29 @@ const ORDER_TIPS: Record<LaneOrder, string> = {
   attack: 'Cả quân tiến lên đánh quân địch và phá nhà chính địch',
 };
 
+export interface LanePanelOptions {
+  /** Hiện vàng trong trận và nút thuê thợ mỏ (phím M). */
+  gold: boolean;
+  /** Ba lệnh chung Z / X / C: 'lane' (Công thành), 'endless' (Tử Thủ), null là không có. */
+  orders: 'lane' | 'endless' | null;
+  /** Nút tướng theo quân (Công thành). */
+  follow: boolean;
+  autoFollow?: boolean;
+}
+
+/** Số liệu bảng cần mỗi khung, lấy từ mô phỏng Thủ thành hoặc Đấu trường. */
+export interface LanePanelState {
+  gold: number;
+  miners: number;
+  maxMiners: number;
+  minerCost: number;
+  canHire: boolean;
+  order?: LaneOrder;
+  commanderAuto?: boolean;
+}
+
 /**
- * Bảng điều khiển chế độ công thành: vàng, thợ mỏ, ba lệnh chung cho quân và nút cho tướng theo quân.
+ * Bảng vàng trong trận: vàng, thợ mỏ, và tuỳ chế độ có ba lệnh chung cho quân và nút cho tướng theo quân.
  * Mọi nút chỉ có biểu tượng cho gọn, tên lệnh nằm ở chú thích khi rê chuột hoặc giữ tay.
  * Tướng được dẫn bằng điều khiển chung của trận (mũi tên, chạm sân).
  */
@@ -41,20 +61,13 @@ export class LanePanel {
   constructor(
     parent: HTMLElement,
     private cb: LanePanelCallbacks,
-    hasCommander: boolean,
-    autoFollow: boolean,
-    /** Chỉ hiện ba lệnh (Tử Thủ): ẩn vàng, thợ mỏ, phím M và nút tướng theo quân. */
-    private ordersOnly = false,
+    private opts: LanePanelOptions,
   ) {
     this.gold = h('strong.s-gold-v', {}, '0');
     this.minerTxt = h('span.s-badge');
     this.minerBtn = h(
       'button.s-btn.s-icon.s-miner',
-      {
-        type: 'button',
-        title: `Thuê thêm thợ mỏ (${LANE.minerCost} vàng, tối đa ${LANE.maxMiners}) · Phím M`,
-        'aria-label': 'Thuê thợ mỏ',
-      },
+      { type: 'button', 'aria-label': 'Thuê thợ mỏ' },
       h('img', { src: 'assets/lane/icon_miner.webp', alt: '', draggable: 'false' }),
       this.minerTxt,
       h('kbd', {}, 'M'),
@@ -65,36 +78,41 @@ export class LanePanel {
     });
 
     const orders = h('div.s-orders');
-    for (const o of ['defend', 'hold', 'attack'] as LaneOrder[]) {
-      const b = h(
-        'button.s-btn.s-icon.s-order',
-        {
-          type: 'button',
-          title: `${LANE_ORDER_LABEL[o]}: ${(ordersOnly ? ENDLESS_TIPS : ORDER_TIPS)[o]} · Phím ${ORDER_KEYS[o]}`,
-          'aria-label': LANE_ORDER_LABEL[o],
-          'data-order': o,
-        },
-        h('img', { src: `assets/lane/icon_${o}.webp`, alt: '', draggable: 'false' }),
-        h('kbd', {}, ORDER_KEYS[o]),
-      ) as HTMLButtonElement;
-      b.addEventListener('click', () => {
-        sfx.unlock();
-        sfx.ui();
-        this.cb.onOrder(o);
-      });
-      this.orderBtns.set(o, b);
-      orders.append(b);
+    if (opts.orders) {
+      const tips = opts.orders === 'endless' ? ENDLESS_TIPS : ORDER_TIPS;
+      for (const o of ['defend', 'hold', 'attack'] as LaneOrder[]) {
+        const b = h(
+          'button.s-btn.s-icon.s-order',
+          {
+            type: 'button',
+            title: `${LANE_ORDER_LABEL[o]}: ${tips[o]} · Phím ${ORDER_KEYS[o]}`,
+            'aria-label': LANE_ORDER_LABEL[o],
+            'data-order': o,
+          },
+          h('img', { src: `assets/lane/icon_${o}.webp`, alt: '', draggable: 'false' }),
+          h('kbd', {}, ORDER_KEYS[o]),
+        ) as HTMLButtonElement;
+        b.addEventListener('click', () => {
+          sfx.unlock();
+          sfx.ui();
+          this.cb.onOrder(o);
+        });
+        this.orderBtns.set(o, b);
+        orders.append(b);
+      }
     }
 
-    const goldChip = h('div.s-gold', { title: 'Vàng trong trận: thợ mỏ đào về và mỗi giây tự có thêm một ít' }, h('span.s-coin'), this.gold);
-    this.el = ordersOnly ? h('div.lane-panel.only-orders.frame', {}, orders) : h('div.lane-panel.frame', {}, goldChip, this.minerBtn);
+    const goldChip = h('div.s-gold', { title: 'Vàng trong trận: thợ mỏ đào về, hạ địch được thưởng, mỗi giây tự có thêm một ít. Dùng để gọi lính và Quân lệnh.' }, h('span.s-coin'), this.gold);
+    this.el = h('div.lane-panel.frame');
+    if (opts.gold) this.el.append(goldChip, this.minerBtn);
+    else this.el.classList.add('only-orders');
 
-    if (hasCommander && !ordersOnly) {
+    if (opts.follow) {
       this.followBtn = h(
         'button.s-btn.s-icon.s-follow',
         {
           type: 'button',
-          class: autoFollow ? 'on' : undefined,
+          class: opts.autoFollow ? 'on' : undefined,
           title: 'Tướng theo quân. Bật: tướng tự đi theo quân. Tắt: tướng đứng ở chỗ bạn dẫn tới.',
           'aria-label': 'Tướng theo quân',
         },
@@ -107,7 +125,7 @@ export class LanePanel {
       });
       this.el.append(this.followBtn);
     }
-    if (!ordersOnly) this.el.append(orders);
+    if (opts.orders) this.el.append(orders);
     this.el.hidden = true;
     parent.append(this.el);
     document.addEventListener('keydown', this.onKeyDown);
@@ -118,33 +136,26 @@ export class LanePanel {
     const target = e.target as HTMLElement | null;
     if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
     const k = e.key.toLowerCase();
-    if (k === 'z') this.cb.onOrder('defend');
-    else if (k === 'x') this.cb.onOrder('hold');
-    else if (k === 'c') this.cb.onOrder('attack');
-    else if (k === 'm' && !this.ordersOnly) this.cb.onHireMiner();
+    if (this.opts.orders) {
+      if (k === 'z') this.cb.onOrder('defend');
+      else if (k === 'x') this.cb.onOrder('hold');
+      else if (k === 'c') this.cb.onOrder('attack');
+    }
+    if (k === 'm' && this.opts.gold) this.cb.onHireMiner();
   }
 
   /** Gọi mỗi khung; chỉ chạm DOM khi số liệu đổi. */
-  update(sim: DefenseSim, visible: boolean): void {
-    if (this.ordersOnly) {
-      const key = `${visible}|${sim.order}`;
-      if (key === this.last) return;
-      this.last = key;
-      this.el.hidden = !visible;
-      for (const [o, b] of this.orderBtns) b.classList.toggle('on', sim.order === o);
-      return;
-    }
-    const miners = sim.miners('ally').length;
-    const canHire = sim.canHireMiner();
-    const key = `${visible}|${Math.floor(sim.gold)}|${miners}|${canHire}|${sim.order}|${sim.commanderAuto}|${sim.commander?.alive}`;
+  update(st: LanePanelState, visible: boolean): void {
+    const key = `${visible}|${Math.floor(st.gold)}|${st.miners}|${st.maxMiners}|${st.canHire}|${st.order}|${st.commanderAuto}`;
     if (key === this.last) return;
     this.last = key;
     this.el.hidden = !visible;
-    this.gold.textContent = formatNumber(Math.floor(sim.gold));
-    this.minerTxt.textContent = `${miners}/${LANE.maxMiners}`;
-    this.minerBtn.disabled = !canHire;
-    for (const [o, b] of this.orderBtns) b.classList.toggle('on', sim.order === o);
-    this.followBtn?.classList.toggle('on', sim.commanderAuto);
+    this.gold.textContent = formatNumber(Math.floor(st.gold));
+    this.minerTxt.textContent = `${st.miners}/${st.maxMiners}`;
+    this.minerBtn.disabled = !st.canHire;
+    this.minerBtn.title = `Thuê thêm thợ mỏ (${st.minerCost} vàng, tối đa ${st.maxMiners}) · Phím M`;
+    for (const [o, b] of this.orderBtns) b.classList.toggle('on', st.order === o);
+    this.followBtn?.classList.toggle('on', !!st.commanderAuto);
   }
 
   destroy(): void {

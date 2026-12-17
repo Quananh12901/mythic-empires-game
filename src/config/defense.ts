@@ -1,4 +1,5 @@
 import type { Resources } from '../core/types';
+import { WAR_ORDER_GOLD } from './battleGold';
 
 /**
  * Màn bảo vệ thành: thành bên trái, quái kéo tới từ bên phải theo đợt, lính được gọi ra từ cổng thành.
@@ -488,6 +489,8 @@ export interface WarOrderSpec {
   desc: string;
   cooldownMs: number;
   cost: Partial<Resources>;
+  /** Giá bằng vàng đào trong trận (khi trận có mỏ vàng thì chỉ trả bằng vàng này). */
+  goldCost: number;
 }
 
 export const WAR_ORDER_TUNING = {
@@ -544,6 +547,7 @@ export function warOrdersForMode(mode: DefenseMode): [WarOrderSpec, WarOrderSpec
           desc: 'Gọi Thiết Giáp Công Thành Xa miễn khống chế, lao thẳng húc Trụ & Thành Địch (×3,5 sát thương phá thành).',
           cooldownMs: WAR_ORDER_TUNING.ram.orderCooldownMs,
           cost: WAR_ORDER_TUNING.ram.cost,
+          goldCost: WAR_ORDER_GOLD.ram,
         }
       : {
           slot: 1,
@@ -552,6 +556,7 @@ export function warOrdersForMode(mode: DefenseMode): [WarOrderSpec, WarOrderSpec
           desc: 'Hồi ngay 15% Máu Thành, dựng Khiên Thành giảm 45% sát thương và tăng gấp đôi tốc bắn Tháp Tên trong 8 giây.',
           cooldownMs: WAR_ORDER_TUNING.fortify.orderCooldownMs,
           cost: WAR_ORDER_TUNING.fortify.cost,
+          goldCost: WAR_ORDER_GOLD.fortify,
         };
   return [
     first,
@@ -562,6 +567,7 @@ export function warOrdersForMode(mode: DefenseMode): [WarOrderSpec, WarOrderSpec
       desc: 'Bắn loạt mưa tên lửa cầu vồng xuống vùng giao tranh dày nhất, gây sát thương lớn và thiêu đốt 4 giây.',
       cooldownMs: WAR_ORDER_TUNING.volley.orderCooldownMs,
       cost: WAR_ORDER_TUNING.volley.cost,
+      goldCost: WAR_ORDER_GOLD.volley,
     },
     {
       slot: 3,
@@ -570,6 +576,7 @@ export function warOrdersForMode(mode: DefenseMode): [WarOrderSpec, WarOrderSpec
       desc: 'Thúc trống tổng công 8 giây: hồi ngay 10% Máu cho toàn quân, tăng +35% Tốc đánh và +25% Tốc chạy.',
       cooldownMs: WAR_ORDER_TUNING.drum.orderCooldownMs,
       cost: WAR_ORDER_TUNING.drum.cost,
+      goldCost: WAR_ORDER_GOLD.drum,
     },
   ];
 }

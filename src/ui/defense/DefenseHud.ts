@@ -18,11 +18,10 @@ import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { LANE, LANE_FIELD } from '../../config/lane';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
-import { RESOURCE_INFO } from '../../config/resources';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { game } from '../../core/GameContext';
-import { RESOURCE_TYPES, type ResourceType, type Resources } from '../../core/types';
+import type { Resources } from '../../core/types';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { rewardRow } from '../common';
 import { h, icon } from '../dom';
@@ -99,7 +98,6 @@ export class DefenseHud {
   private dockObserver: ResizeObserver | null = null;
   private squadSlots = new Map<HeroId, SquadSlotRefs>();
   private deployHeroBtns = new Map<HeroId, HTMLButtonElement>();
-  private resValues = new Map<ResourceType, { el: HTMLElement; last: number }>();
   private speed: FightSpeed = fightSettings().speed;
   private autoSkill = fightSettings().autoSkill;
   private autoSummon = fightSettings().autoSummon;
@@ -276,7 +274,8 @@ export class DefenseHud {
         type: 'button',
         title: 'Bật / tắt nhanh Tự động chiến đấu (Tự tung chiêu + Tự gọi lính)',
       },
-      '⚡ Tự động',
+      '⚡',
+      h('span.auto-lbl', {}, ' Tự động'),
       autoBadge,
     );
     const autoCaretBtn = h(
@@ -436,22 +435,8 @@ export class DefenseHud {
     requestAnimationFrame(apply);
   }
 
+  /** Dòng nhắc phím điều khiển (máy tính). Tài nguyên làng không hiện trong trận: lính và Quân lệnh mua bằng vàng trong trận. */
   private buildBattleResourceStrip(): HTMLElement {
-    const resItems: HTMLElement[] = [];
-    const cur = game().resources.all;
-    for (const t of RESOURCE_TYPES) {
-      const info = RESOURCE_INFO[t];
-      const valEl = h('strong', {}, formatCompact(cur[t]));
-      this.resValues.set(t, { el: valEl, last: cur[t] });
-      resItems.push(
-        h(
-          'span.b-res-item',
-          { title: `${info.name}: ${formatNumber(cur[t])}` },
-          h('img', { src: info.icon, alt: info.name, draggable: 'false' }),
-          valEl,
-        ),
-      );
-    }
     const hint = h(
       'span.b-ctrl-hint',
       {},
@@ -459,7 +444,7 @@ export class DefenseHud {
         ? '🎮 Click tướng / Tab: đổi tướng · Phím mũi tên / Chạm sân: di chuyển'
         : '🎮 Phím mũi tên / Chạm sân: di chuyển · Chạm địch: khóa mục tiêu',
     );
-    return h('div.battle-res-strip', {}, h('div.b-res-pill.frame', {}, ...resItems), hint);
+    return h('div.battle-res-strip', {}, hint);
   }
 
   private buildSquadStrip(container: HTMLElement): void {
@@ -697,21 +682,17 @@ export class DefenseHud {
     const specs = warOrdersForMode(this.lane ? 'defense' : this.mode);
     const icons = [this.mode === 'siege' && !this.lane ? '🔨' : '🛡️', '🏹', '🎺'];
     this.orderBtns = specs.map((sp, i) => {
-      const costParts: string[] = [];
-      if (sp.cost.gold) costParts.push(`${sp.cost.gold}V`);
-      if (sp.cost.wood) costParts.push(`${sp.cost.wood}G`);
-      if (sp.cost.stone) costParts.push(`${sp.cost.stone}Đ`);
       const shortName = SHORT_ORDER_NAMES[sp.name] ?? sp.name;
       const btn = h(
         'button.d-order-btn.frame',
         {
           type: 'button',
-          title: `${sp.name} (Phím ${sp.key}): ${sp.desc}`,
+          title: `${sp.name} (Phím ${sp.key}, ${sp.goldCost} vàng trong trận): ${sp.desc}`,
           onclick: () => this.cb.onWarOrder?.(sp.slot),
         },
         h('kbd.d-ord-key', {}, sp.key),
         h('span.d-ord-ico', {}, icons[i]),
-        h('span.d-ord-txt', {}, h('strong', {}, shortName), h('small', {}, costParts.join(' '))),
+        h('span.d-ord-txt', {}, h('strong', {}, shortName), h('small.d-ord-gold', {}, h('span.s-coin'), String(sp.goldCost))),
         h('span.d-ord-cd', { hidden: true }),
       );
       return btn;
@@ -825,17 +806,6 @@ export class DefenseHud {
     if (this.els.bottomDock) this.els.bottomDock.hidden = phase !== 'fight';
   }
 
-  private updateResourceStrip(): void {
-    const cur = game().resources.all;
-    for (const t of RESOURCE_TYPES) {
-      const entry = this.resValues.get(t);
-      if (!entry || entry.last === cur[t]) continue;
-      entry.last = cur[t];
-      entry.el.textContent = formatCompact(cur[t]);
-      entry.el.parentElement?.setAttribute('title', `${RESOURCE_INFO[t].name}: ${formatNumber(cur[t])}`);
-    }
-  }
-
   private updateSquadStrip(roster: readonly SquadRosterSlot[]): void {
     if (roster.length <= 1) return;
     for (const slot of roster) {
@@ -869,7 +839,6 @@ export class DefenseHud {
     (this.els.hp.firstChild as HTMLElement).style.width = `${Math.max(0, (c.hp / c.maxHp) * 100)}%`;
     this.els.hp.querySelector('.txt')!.textContent = `${formatNumber(c.hp)}/${formatNumber(c.maxHp)}${sim.isFortified() ? ' · 🛡️' : ''}`;
 
-    this.updateResourceStrip();
     this.updateSquadStrip(sim.squadRoster());
 
     if (this.lane && sim.foeCastle) {
@@ -983,7 +952,7 @@ export class DefenseHud {
     this.orderBtns.forEach((btn, i) => {
       const sp = specs[i];
       const leftMs = sim.orderLeftMs(sp.slot);
-      const afford = res.canAfford(sp.cost);
+      const afford = sim.hasGold ? sim.gold >= sim.orderGoldCost(sp.slot) : res.canAfford(sp.cost);
       const ready = sim.canOrder(sp.slot) && afford;
       (btn as HTMLButtonElement).disabled = !ready;
       btn.classList.toggle('ready', ready);

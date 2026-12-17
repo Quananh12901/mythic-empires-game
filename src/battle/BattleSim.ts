@@ -1,4 +1,7 @@
 import { MAX_TROOPS, SUMMON_COOLDOWN_MS, TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
+import { ARENA_ECONOMY } from '../config/battleGold';
+import { laneTroopCost } from '../config/lane';
+import { MineCrew } from './mineCrew';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
@@ -404,6 +407,8 @@ export interface BattleConfig {
   autoSkill?: boolean;
   /** Các Phó tướng (ô 2–5 trong đội hình) xuất chiến trợ chiến và kích hoạt cộng hưởng đội hình. */
   allies?: readonly TeamMemberSpec[];
+  /** Có mỏ vàng trong trận: thợ mỏ đào vàng, hạ địch được thưởng, lính chỉ mua bằng vàng này. */
+  goldEconomy?: boolean;
 }
 
 /**
@@ -649,7 +654,11 @@ export class BattleSim {
     return this.ctxs.some((c) => c.hero.team !== u.team && this.domainOn(c));
   }
 
+  /** Vàng và thợ mỏ trong trận (null khi trận không có mỏ, như chế độ dùng thử). */
+  readonly crew: MineCrew | null;
+
   constructor(readonly cfg: BattleConfig) {
+    this.crew = cfg.goldEconomy ? new MineCrew() : null;
     this.rand = mulberry32(cfg.seed ?? 7);
     this.timeLimit = cfg.timeLimit ?? 90_000;
     this.autoSkill = !!cfg.autoSkill;
@@ -1909,12 +1918,14 @@ export class BattleSim {
       kind >= TROOP_DEFS.length ||
       !allowedCiv ||
       this.time < this.summonAt ||
-      this.troops.length >= MAX_TROOPS
+      this.troops.length >= MAX_TROOPS ||
+      (!!this.crew && this.crew.gold < laneTroopCost(kind))
     );
   }
 
   summon(kind: number): boolean {
     if (!this.canSummon(kind)) return false;
+    this.crew?.spend(laneTroopCost(kind));
     const h = this.hero;
     const st = troopStats(kind, this.cfg.troopLevels?.[kind] ?? 1, this.cfg.troopPower ?? 0);
     const hp = st.hp;
@@ -2119,6 +2130,7 @@ export class BattleSim {
       this.marchAllyHeroes(dt);
     }
     if (this.ended) return;
+    if (this.crew && !frozen) this.crew.tick(dt, this.time);
     if (this.autoSkill && (!frozen || this.cinematicBy === this.hero.id)) this.playerAutoThink();
     this.heroTick(dt);
     if (this.foe && !this.ended) {
@@ -4087,6 +4099,9 @@ export class BattleSim {
     u.action = null;
     u.moving = false;
     this.emit({ type: 'death', t: this.time, unit: u.id });
+    if (this.crew && u.team === 'enemy' && u.ownerId === null) {
+      this.crew.bounty(this.foe?.hero === u ? ARENA_ECONOMY.heroKillGold : ARENA_ECONOMY.killGold, u.x, u.y);
+    }
     if (u === this.player.hero) {
       this.finish('defeat');
       return;

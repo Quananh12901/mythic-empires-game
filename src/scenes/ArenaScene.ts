@@ -39,6 +39,10 @@ import { restPose, type HitKind } from '../heroes/combo';
 import { allFrames, frameMeta, poseFrame, preloadKaelFrames, texKey, type FormKey } from '../heroes/kaelArt';
 import { ArenaHud } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
+import { LanePanel } from '../ui/defense/LanePanel';
+import { laneTroopCost } from '../config/lane';
+import { ARENA_ECONOMY } from '../config/battleGold';
+import LANE_ART from '../config/laneArt.json';
 import { factionTroops, MAX_TROOPS, troopDef } from '../config/army';
 import { game } from '../core/GameContext';
 import { adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
@@ -111,6 +115,11 @@ const NARROW_VIEW_W = 520;
 const NARROW_BOTTOM_UI = 170;
 /** Tranh nền đấu trường (gói tranh 06/12) và tỉ lệ phóng để sân đá trong tranh phủ vùng đứng của trận. */
 const ARENA_BG = 'bg-arena';
+/** Mỏ vàng và thợ mỏ dùng chung tranh với trận thủ thành. */
+const LANE_MINE = 'lane-mine';
+const LANE_MINER = 'lane-miner';
+const ARENA_MINE_H = 112;
+const ARENA_MINER_SCALE = 0.62;
 /** Nền Chương 2 · Hang Nham Thạch, cùng bố cục với nền đấu trường. */
 const LAVA_BG = 'bg-lava';
 /** Quái thuộc Chương 2: trận có chúng thì dùng nền hang nham thạch. */
@@ -251,6 +260,10 @@ export class ArenaScene extends Phaser.Scene {
   private foeArmy: ArmyRenderer | null = null;
   private foeArmyGone = new Set<number>();
   private summonMenu!: SummonMenu;
+  /** Vàng trong trận và nút thuê thợ mỏ (không có ở chế độ dùng thử). */
+  private goldPanel: LanePanel | null = null;
+  private mineImg: Phaser.GameObjects.Image | null = null;
+  private minerSprites = new Map<number, Phaser.GameObjects.Sprite>();
   private offBus: (() => void)[] = [];
 
   constructor() {
@@ -300,6 +313,10 @@ export class ArenaScene extends Phaser.Scene {
     preloadArmyAssets(this);
     if (!this.textures.exists(ARENA_BG)) this.load.image(ARENA_BG, 'assets/backgrounds/bg_arena.webp');
     if (!this.textures.exists(LAVA_BG)) this.load.image(LAVA_BG, 'assets/backgrounds/bg_lava.webp');
+    if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
+    if (!this.textures.exists(LANE_MINER)) {
+      this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
+    }
     // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
     preloadKaelFrames(this, allFrames());
     for (const m of this.squadOrder) {
@@ -435,8 +452,28 @@ export class ArenaScene extends Phaser.Scene {
       firstKey: triSkill ? 4 : 3,
       collapsible: true,
       cap: MAX_TROOPS,
+      // Lính mua bằng vàng đào trong trận; dùng thử thì miễn phí.
+      gold: { cost: laneTroopCost, have: () => (this.sim?.crew ? this.sim.crew.gold : this.trial ? Infinity : 0) },
       onSummon: (kind) => this.trySummonKind(kind),
     });
+    this.goldPanel = new LanePanel(
+      this.hud.root,
+      {
+        onOrder: () => {},
+        onHireMiner: () => {
+          if (this.phase === 'fight' && this.sim?.crew?.hire()) sfx.ui();
+        },
+        onAutoFollow: () => {},
+      },
+      { gold: true, orders: null, follow: false },
+    );
+    this.goldPanel.el.classList.add('arena-gold');
+    if (this.textures.exists(LANE_MINE)) {
+      this.mineImg = this.add
+        .image(ARENA_ECONOMY.mineX, ARENA.floorTop - 4, LANE_MINE)
+        .setOrigin(0.5, 1 - LANE_ART.mine.groundFromBottom / LANE_ART.mine.h);
+      this.mineImg.setScale(ARENA_MINE_H / this.mineImg.height).setDepth(ARENA.floorTop - 40).setVisible(false);
+    }
     const refresh = () => this.summonMenu.refreshCosts();
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p, true));
@@ -493,7 +530,7 @@ export class ArenaScene extends Phaser.Scene {
   private trySummonKind(kind: number): boolean {
     const sim = this.sim;
     if (this.phase !== 'fight' || !sim || !sim.canSummon(kind)) return false;
-    if (!this.trial && !game().troops.paySummon(kind)) return false;
+    if (!sim.crew && !this.trial && !game().troops.paySummon(kind)) return false;
     const ok = sim.summon(kind);
     if (ok) this.summonMenu.refreshCosts();
     return ok;
@@ -529,6 +566,11 @@ export class ArenaScene extends Phaser.Scene {
     this.army?.destroy();
     this.subHeroes?.destroy();
     this.summonMenu?.destroy();
+    this.goldPanel?.destroy();
+    this.goldPanel = null;
+    this.minerSprites.forEach((sp) => sp.destroy());
+    this.minerSprites.clear();
+    this.mineImg = null;
     this.offBus.forEach((off) => off());
     this.offBus = [];
     this.hud.destroy();
@@ -864,6 +906,7 @@ export class ArenaScene extends Phaser.Scene {
       unlockAllSkills: this.trial,
       startEnergy: this.trial ? 100 : undefined,
       autoSkill: fs.autoSkill,
+      goldEconomy: !this.trial,
     });
     sim.setSpeed(fs.speed);
     sim.on((e) => this.pending.push(e));
@@ -1041,6 +1084,12 @@ export class ArenaScene extends Phaser.Scene {
 
   private tickAutoSummon(sim: BattleSim): void {
     if (!fightSettings().autoSummon || this.phase !== 'fight' || sim.ended || !sim.hero.alive) return;
+    const crew = sim.crew;
+    // Có mỏ vàng: thuê thêm thợ mỏ khi đã có 2 lính, hoặc khi đủ quân mà vàng dư.
+    if (crew?.canHire() && ((crew.miners.length < 3 && sim.troops.length >= 2) || (sim.troops.length >= MAX_TROOPS && crew.gold >= crew.minerCost + 120))) {
+      crew.hire();
+      return;
+    }
     if (sim.time < sim.summonAt || sim.troops.length >= MAX_TROOPS) return;
     if (!sim.enemies().some((e) => e.alive)) return;
     const ctx = game();
@@ -1052,6 +1101,7 @@ export class ArenaScene extends Phaser.Scene {
       free: this.trial,
       reserveKnowledge: 20,
       reserveGold: 300,
+      battleGold: sim.crew ? sim.crew.gold : undefined,
     });
     if (pick !== null) this.trySummonKind(pick);
   }
@@ -1180,12 +1230,49 @@ export class ArenaScene extends Phaser.Scene {
     this.drawZone();
     this.hud.update(sim);
     this.army.update(sim, this.vis);
+    this.drawGold(sim);
     this.summonMenu.update({
       visible: this.phase === 'fight' && !sim.ended,
       count: sim.troops.length,
       waitMs: Math.max(0, sim.summonAt - sim.time),
       blocked: this.phase !== 'fight' || sim.ended || !sim.hero.alive,
     });
+  }
+
+  /** Mỏ vàng, thợ mỏ, số vàng bay lên và bảng vàng trong trận. */
+  private drawGold(sim: BattleSim): void {
+    const crew = sim.crew;
+    const fighting = this.phase === 'fight' && !sim.ended;
+    this.mineImg?.setVisible(!!crew);
+    const seen = new Set<number>();
+    if (crew && this.textures.exists(LANE_MINER)) {
+      for (const m of crew.miners) {
+        seen.add(m.id);
+        let sp = this.minerSprites.get(m.id);
+        if (!sp) {
+          sp = this.add.sprite(m.x, m.y, LANE_MINER, 0).setOrigin(LANE_ART.miner.anchorX / LANE_ART.miner.cellW, LANE_ART.miner.anchorY / LANE_ART.miner.cellH);
+          sp.setScale(ARENA_MINER_SCALE);
+          this.minerSprites.set(m.id, sp);
+        }
+        const row = m.state === 'mining' ? 2 : m.state === 'toBase' ? 3 : m.moving ? 1 : 0;
+        const fps = row === 2 ? 5 : row === 0 ? 4 : 8;
+        const frame = row * 4 + (Math.floor((this.vis + m.id * 211) / (1000 / fps)) % 4);
+        sp.setFrame(frame).setPosition(m.x, m.y).setFlipX(m.facing < 0).setDepth(m.y);
+      }
+    }
+    for (const [id, sp] of this.minerSprites) {
+      if (!seen.has(id)) {
+        sp.destroy();
+        this.minerSprites.delete(id);
+      }
+    }
+    if (crew) {
+      for (const d of crew.consumeDrops()) this.fx.number(d.x, d.y - 70, `+${Math.round(d.amount)}`, 'normal', '#ffd86b');
+      this.goldPanel?.update(
+        { gold: crew.gold, miners: crew.miners.length, maxMiners: crew.maxMiners, minerCost: crew.minerCost, canHire: crew.canHire() },
+        fighting,
+      );
+    } else this.goldPanel?.update({ gold: 0, miners: 0, maxMiners: 0, minerCost: 0, canHire: false }, false);
   }
 
   private heroLook(sim: BattleSim): { form: FormKey; scale: number; aura: boolean } {

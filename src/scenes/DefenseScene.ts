@@ -131,6 +131,8 @@ const LANE_GATE_FOE = 0.25;
 const LANE_CASTLE_H = 390;
 const LANE_MINE_H = 150;
 const LANE_MINER_SCALE = 0.86;
+/** Máy tự phát Quân lệnh thì vẫn chừa chừng này vàng trong trận để gọi lính. */
+const AUTO_ORDER_GOLD_RESERVE = 120;
 const FOE_TINT = 0xe0525a;
 const KAEL_BASE = 0.55;
 /** Lớp tối dừng thời gian của Long Thần Nhất Quyền: tối cả sân, bóng rồng và Kael vẽ trên nó. */
@@ -316,12 +318,11 @@ export class DefenseScene extends Phaser.Scene {
       if (!this.textures.exists(LANE_BG)) this.load.image(LANE_BG, 'assets/lane/bg_lane.webp');
       if (!this.textures.exists(LANE_CASTLE_ALLY)) this.load.image(LANE_CASTLE_ALLY, 'assets/lane/castle_ally.webp');
     }
-    if (this.laneFoe) {
-      if (!this.textures.exists(LANE_CASTLE_FOE)) this.load.image(LANE_CASTLE_FOE, 'assets/lane/castle_foe.webp');
-      if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
-      if (!this.textures.exists(LANE_MINER)) {
-        this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
-      }
+    if (this.laneFoe && !this.textures.exists(LANE_CASTLE_FOE)) this.load.image(LANE_CASTLE_FOE, 'assets/lane/castle_foe.webp');
+    // Mọi chế độ thủ thành đều có mỏ vàng và thợ mỏ.
+    if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
+    if (!this.textures.exists(LANE_MINER)) {
+      this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
     }
     preloadKaelFrames(
       this,
@@ -503,38 +504,29 @@ export class DefenseScene extends Phaser.Scene {
       kinds: this.availableKinds,
       firstKey: 1,
       collapsible: false,
-      hideable: !!this.laneFoe,
+      hideable: true,
       cap: this.laneFoe ? LANE.maxArmy : DEFENSE_MAX_TROOPS,
-      gold: this.laneFoe ? { cost: laneTroopCost, have: () => this.sim?.gold ?? 0 } : undefined,
+      gold: { cost: laneTroopCost, have: () => this.sim?.gold ?? 0 },
       onSummon: (kind) => this.trySummonKind(kind),
     });
-    if (this.laneFoe) {
-      this.lanePanel = new LanePanel(
-        this.hud.root,
-        {
-          onOrder: (o) => this.phase === 'fight' && this.sim?.setOrder(o),
-          onHireMiner: () => {
-            if (this.phase === 'fight' && this.sim?.hireMiner()) sfx.ui();
-          },
-          onAutoFollow: (on) => this.sim?.setCommanderAuto(on),
+    // Vàng trong trận và thợ mỏ ở mọi chế độ. Công thành thêm lệnh quân và nút tướng theo quân;
+    // Tử Thủ thêm ba lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) để chỉ huy tướng đi cùng và quân.
+    this.lanePanel = new LanePanel(
+      this.hud.root,
+      {
+        onOrder: (o) => this.phase === 'fight' && this.sim?.setOrder(o),
+        onHireMiner: () => {
+          if (this.phase === 'fight' && this.sim?.hireMiner()) sfx.ui();
         },
-        !!this.leader,
-        true,
-      );
-    } else if (this.mode === 'endless') {
-      // Tử Thủ: ba lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) như Công thành để chỉ huy tướng đi cùng và quân.
-      this.lanePanel = new LanePanel(
-        this.hud.root,
-        {
-          onOrder: (o) => this.phase === 'fight' && this.sim?.setOrder(o),
-          onHireMiner: () => {},
-          onAutoFollow: () => {},
-        },
-        !!this.leader,
-        false,
-        true,
-      );
-    }
+        onAutoFollow: (on) => this.sim?.setCommanderAuto(on),
+      },
+      {
+        gold: true,
+        orders: this.laneFoe ? 'lane' : this.mode === 'endless' ? 'endless' : null,
+        follow: !!this.laneFoe && !!this.leader,
+        autoFollow: true,
+      },
+    );
     const refresh = () => this.menu.refreshCosts();
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
 
@@ -745,7 +737,7 @@ export class DefenseScene extends Phaser.Scene {
   private trySummonKind(kind: number): boolean {
     const sim = this.sim;
     if (this.phase !== 'fight' || !sim || !sim.canSummon(kind)) return false;
-    if (!this.laneFoe && !game().troops.paySummon(kind)) return false;
+    if (!sim.hasGold && !game().troops.paySummon(kind)) return false;
     const ok = sim.summon(kind);
     if (ok) this.menu.refreshCosts();
     return ok;
@@ -755,6 +747,11 @@ export class DefenseScene extends Phaser.Scene {
     const sim = this.sim;
     if (this.phase !== 'fight' || !sim || !sim.canOrder(slot)) return false;
     const spec = warOrdersForMode(this.laneFoe ? 'defense' : this.mode)[slot - 1];
+    if (sim.hasGold) {
+      // Quân lệnh trả bằng vàng trong trận; máy tự phát thì chừa vàng gọi thêm một lính.
+      if (fromAuto && sim.gold - sim.orderGoldCost(slot) < AUTO_ORDER_GOLD_RESERVE) return false;
+      return sim.triggerOrder(slot);
+    }
     const res = game().resources;
     if (fromAuto) {
       // Giữ quỹ dự phòng an toàn khi máy tự phát Quân lệnh
@@ -950,14 +947,7 @@ export class DefenseScene extends Phaser.Scene {
     } else {
       this.drawFieldFallback();
     }
-    for (const side of this.laneFoe ? (['ally', 'enemy'] as const) : []) {
-      const me = laneSide(side, W);
-      if (this.textures.exists(LANE_MINE)) {
-        const img = this.add.image(me.mineX, FIELD.laneTop + 34, LANE_MINE).setOrigin(0.5, 1 - LANE_ART.mine.groundFromBottom / LANE_ART.mine.h);
-        img.setScale(LANE_MINE_H / img.height).setDepth(FIELD.laneTop - 30);
-        if (side === 'enemy') img.setFlipX(true).setTint(0xd8c4ff);
-      }
-    }
+    for (const side of this.laneFoe ? (['ally', 'enemy'] as const) : (['ally'] as const)) this.placeMine(side);
     const allyKey = this.textures.exists(LANE_CASTLE_ALLY) ? LANE_CASTLE_ALLY : CASTLE_GATE;
     this.castleImg = this.add.image(FIELD.gateX - 10, FIELD.laneBottom - 30, allyKey).setOrigin(allyKey === CASTLE_GATE ? 0.67 : LANE_GATE_ALLY, 1);
     this.castleImg.setScale(LANE_CASTLE_H / this.castleImg.height).setDepth(FIELD.laneTop - 20);
@@ -992,6 +982,16 @@ export class DefenseScene extends Phaser.Scene {
     if (this.textures.exists(DEFENSE_BG)) this.drawFieldPainting();
     else this.drawFieldFallback();
     this.placeCastle();
+    this.placeMine('ally');
+  }
+
+  /** Mỏ vàng của một bên, cách mép sân bên đó LANE_FIELD.mineFromEdge. */
+  private placeMine(side: 'ally' | 'enemy'): void {
+    if (!this.textures.exists(LANE_MINE)) return;
+    const me = laneSide(side, this.fieldW);
+    const img = this.add.image(me.mineX, FIELD.laneTop + 34, LANE_MINE).setOrigin(0.5, 1 - LANE_ART.mine.groundFromBottom / LANE_ART.mine.h);
+    img.setScale(LANE_MINE_H / img.height).setDepth(FIELD.laneTop - 30);
+    if (side === 'enemy') img.setFlipX(true).setTint(0xd8c4ff);
   }
 
   private drawFieldPainting(): void {
@@ -1185,6 +1185,7 @@ export class DefenseScene extends Phaser.Scene {
       waves: this.tile ? RAID_WAVES : undefined,
       autoSkill: fs.autoSkill,
       lane: this.laneFoe ?? undefined,
+      economy: true,
     });
     if (this.laneFoe) this.sim.setCommanderAuto(true);
     this.sim.setSpeed(fs.speed);
@@ -1394,6 +1395,15 @@ export class DefenseScene extends Phaser.Scene {
       return;
     }
 
+    // Có mỏ vàng: giữ 3 thợ mỏ trước khi đủ 4 lính, rồi mua tiếp thợ mỏ khi vàng dư.
+    if (sim.economy && sim.canHireMiner()) {
+      const miners = sim.miners('ally').length;
+      const troops = sim.troops().length;
+      if ((miners < 3 && troops >= 2) || (troops >= 6 && sim.gold >= sim.minerCost + 160)) {
+        sim.hireMiner();
+        return;
+      }
+    }
     if (sim.time < sim.summonAt || sim.troops().length >= DEFENSE_MAX_TROOPS) return;
     if (this.mode !== 'siege' && !sim.enemies().length && !sim.pendingSpawns && sim.wave === 0 && sim.time < 1200) return;
     const ctx = game();
@@ -1404,6 +1414,7 @@ export class DefenseScene extends Phaser.Scene {
       resources: ctx.resources.all,
       reserveKnowledge: 20,
       reserveGold: 0,
+      battleGold: sim.hasGold ? sim.gold : undefined,
     });
     if (pick !== null) this.trySummonKind(pick);
   }
@@ -1446,7 +1457,7 @@ export class DefenseScene extends Phaser.Scene {
     this.drawEnemies(sim);
     this.drawSiegeStructures(sim);
     this.drawRams(sim);
-    if (this.laneFoe) this.drawMiners(sim);
+    this.drawMiners(sim);
     this.drawCommander(sim);
     this.drawControlIndicators(sim);
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
@@ -1455,7 +1466,18 @@ export class DefenseScene extends Phaser.Scene {
     this.drawProjectiles(sim);
     this.drawCastle(sim);
     this.hud.update(sim);
-    this.lanePanel?.update(sim, this.phase === 'fight' && !sim.ended);
+    this.lanePanel?.update(
+      {
+        gold: sim.gold,
+        miners: sim.miners('ally').length,
+        maxMiners: sim.maxMiners,
+        minerCost: sim.minerCost,
+        canHire: sim.canHireMiner(),
+        order: sim.ordersEnabled || this.laneFoe ? sim.order : undefined,
+        commanderAuto: sim.commanderAuto,
+      },
+      this.phase === 'fight' && !sim.ended,
+    );
     this.menu.update({
       visible: this.phase === 'fight' && !sim.ended,
       count: sim.troops().length,

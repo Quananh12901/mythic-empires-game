@@ -1,4 +1,5 @@
 import { troopDef, troopSummonCost } from '../config/army';
+import { laneTroopCost } from '../config/lane';
 import type { Resources } from '../core/types';
 
 export interface AutoSummonInput {
@@ -16,6 +17,8 @@ export interface AutoSummonInput {
   reserveKnowledge?: number;
   /** Mức Vàng tối thiểu giữ lại khi đánh Đấu trường (Bảo vệ thành có thể đặt 0 vì bắt buộc gọi lính). */
   reserveGold?: number;
+  /** Vàng trong trận: có thì chỉ xét vàng này (giá như Công thành), bỏ qua tài nguyên làng. */
+  battleGold?: number;
 }
 
 /**
@@ -31,6 +34,7 @@ export function pickAutoSummonKind(inp: AutoSummonInput): number | null {
 
   const canPay = (kind: number): boolean => {
     if (inp.free) return true;
+    if (inp.battleGold !== undefined) return laneTroopCost(kind) <= inp.battleGold;
     const cost = troopSummonCost(kind, inp.levelOf(kind));
     if ((cost.gold ?? 0) > 0 && inp.resources.gold - (cost.gold ?? 0) < reserveG) return false;
     if ((cost.wood ?? 0) > inp.resources.wood) return false;

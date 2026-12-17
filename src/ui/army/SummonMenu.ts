@@ -2,7 +2,29 @@ import { sfx } from '../../audio/Sfx';
 import { troopDef } from '../../config/army';
 import { game } from '../../core/GameContext';
 import { costRow } from '../common';
-import { h } from '../dom';
+import { h, icon } from '../dom';
+
+const FOLD_KEY = 'mythic.summonFolded';
+
+/** Mặc định thu gọn trên điện thoại cho đỡ che sân, máy tính thì mở. */
+function loadFolded(): boolean {
+  try {
+    const v = localStorage.getItem(FOLD_KEY);
+    if (v === '1') return true;
+    if (v === '0') return false;
+  } catch {
+    /* không có bộ nhớ trình duyệt */
+  }
+  return typeof window !== 'undefined' && window.innerWidth <= 760;
+}
+
+function saveFolded(folded: boolean): void {
+  try {
+    localStorage.setItem(FOLD_KEY, folded ? '1' : '0');
+  } catch {
+    /* không có bộ nhớ trình duyệt */
+  }
+}
 
 export function troopIcon(kind: number, cls = 'troop-icon'): HTMLImageElement {
   return h('img', { class: cls, src: `assets/army/icon_${kind}.webp`, alt: troopDef(kind).name, draggable: 'false' });
@@ -16,6 +38,8 @@ export interface SummonMenuOptions {
   /** Bảng thu gọn được (đấu trường) hay thanh cố định (bảo vệ thành). */
   collapsible: boolean;
   cap: number;
+  /** Thanh cố định có nút thu gọn hàng lính (công thành). Lựa chọn được nhớ giữa các trận. */
+  hideable?: boolean;
   /** Công thành: giá mua lính bằng vàng kiếm trong trận thay cho tài nguyên trong kho. */
   gold?: { cost: (kind: number) => number; have: () => number };
   /** Thử triệu hồi. Bên gọi tự kiểm tra trận và trừ tài nguyên; trả true nếu lính đã ra. */
@@ -41,6 +65,7 @@ export class SummonMenu {
   private summary: HTMLElement | null = null;
   private buttons = new Map<number, { btn: HTMLButtonElement; cost: HTMLElement; level: HTMLElement }>();
   private last = '';
+  private toggleBtn: HTMLButtonElement | null = null;
   private onKey = (e: KeyboardEvent) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement | null;
@@ -65,11 +90,32 @@ export class SummonMenu {
     } else {
       this.summary = h('div.army-bar-status', {}, '0/10');
       this.el = h('div.army-bar.frame', {}, this.summary, this.listEl);
+      if (opts.hideable) {
+        this.toggleBtn = h('button.army-fold', { type: 'button' }) as HTMLButtonElement;
+        this.toggleBtn.addEventListener('click', () => {
+          sfx.unlock();
+          this.setFolded(!this.el.classList.contains('folded'));
+        });
+        this.el.append(this.toggleBtn);
+        this.setFolded(loadFolded());
+      }
     }
     this.el.hidden = true;
     this.refreshCosts();
     parent.append(this.el);
     document.addEventListener('keydown', this.onKey);
+  }
+
+  /** Thu gọn: chỉ còn ô số quân và nút mở lại; phím số vẫn gọi lính được. */
+  private setFolded(folded: boolean): void {
+    if (!this.toggleBtn) return;
+    this.el.classList.toggle('folded', folded);
+    this.toggleBtn.replaceChildren(icon(folded ? 'chevronUp' : 'chevronDown'));
+    const label = folded ? 'Hiện hàng gọi quân' : 'Ẩn hàng gọi quân';
+    this.toggleBtn.title = label;
+    this.toggleBtn.setAttribute('aria-label', label);
+    this.toggleBtn.setAttribute('aria-expanded', String(!folded));
+    saveFolded(folded);
   }
 
   private rebuildButtons(): void {

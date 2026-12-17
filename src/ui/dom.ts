@@ -50,6 +50,9 @@ export const ICONS = {
   gear: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zm8.2 4.7l1.6 1.2-1.8 3.2-1.9-.7a7.6 7.6 0 01-1.9 1.1l-.3 2H12.1l-.3-2a7.6 7.6 0 01-1.9-1.1l-1.9.7-1.8-3.2 1.6-1.2a7.4 7.4 0 010-2.3L6.2 9.6 8 6.4l1.9.7a7.6 7.6 0 011.9-1.1l.3-2h3.6l.3 2a7.6 7.6 0 011.9 1.1l1.9-.7 1.8 3.2-1.6 1.2a7.4 7.4 0 010 2.4z" fill="currentColor"/></svg>',
   trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   hammer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5l6 6-2.5 2.5-1.5-1.5-8.8 8.8a2 2 0 01-2.8-2.8l8.8-8.8L12 6z" fill="currentColor"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M7 4.5h11l-2.6 4 2.6 4H7z" fill="currentColor"/></svg>',
+  chevronDown: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  chevronUp: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 10.5V8a4 4 0 018 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>',
 };
 

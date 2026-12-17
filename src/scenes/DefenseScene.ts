@@ -503,6 +503,7 @@ export class DefenseScene extends Phaser.Scene {
       kinds: this.availableKinds,
       firstKey: 1,
       collapsible: false,
+      hideable: !!this.laneFoe,
       cap: this.laneFoe ? LANE.maxArmy : DEFENSE_MAX_TROOPS,
       gold: this.laneFoe ? { cost: laneTroopCost, have: () => this.sim?.gold ?? 0 } : undefined,
       onSummon: (kind) => this.trySummonKind(kind),

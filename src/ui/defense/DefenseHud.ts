@@ -96,6 +96,7 @@ export class DefenseHud {
   readonly summonSlot: HTMLElement;
   private els: Record<string, HTMLElement> = {};
   private orderBtns: HTMLElement[] = [];
+  private dockObserver: ResizeObserver | null = null;
   private squadSlots = new Map<HeroId, SquadSlotRefs>();
   private deployHeroBtns = new Map<HeroId, HTMLButtonElement>();
   private resValues = new Map<ResourceType, { el: HTMLElement; last: number }>();
@@ -248,6 +249,7 @@ export class DefenseHud {
     result.hidden = true;
 
     this.root.replaceChildren(h('div.a-top.d-top', {}, leftCol, centerCol, rightCol), bottomDock, deploy, result);
+    this.watchDock(bottomDock);
     this.els = {
       hp,
       wave,
@@ -416,6 +418,22 @@ export class DefenseHud {
     optBtn.addEventListener('click', () => (opts.hidden = !opts.hidden));
 
     return h('div.a-tools.d-tools-compact', {}, autoGroup, speedBtn, optBtn, leave, opts);
+  }
+
+  /** Ghi khoảng từ đáy màn tới mép trên dải dock vào biến CSS, để bảng lệnh công thành luôn nằm ngay trên dock dù dock cao thấp. */
+  private watchDock(dock: HTMLElement): void {
+    this.dockObserver?.disconnect();
+    const apply = () => {
+      const rootRect = this.root.getBoundingClientRect();
+      const top = dock.getBoundingClientRect().top;
+      if (!dock.offsetParent || rootRect.height === 0) return;
+      this.root.style.setProperty('--dock-top', `${Math.max(0, Math.round(rootRect.bottom - top))}px`);
+    };
+    if (typeof ResizeObserver === 'undefined') return;
+    this.dockObserver = new ResizeObserver(apply);
+    this.dockObserver.observe(dock);
+    this.dockObserver.observe(this.root);
+    requestAnimationFrame(apply);
   }
 
   private buildBattleResourceStrip(): HTMLElement {
@@ -1260,6 +1278,8 @@ export class DefenseHud {
 
   destroy(): void {
     this.cancelCountdown();
+    this.dockObserver?.disconnect();
+    this.dockObserver = null;
     if (this.closePopoverHandler) {
       document.removeEventListener('click', this.closePopoverHandler);
       this.closePopoverHandler = null;

@@ -2,7 +2,7 @@ import { sfx } from '../../audio/Sfx';
 import type { DefenseSim } from '../../battle/DefenseSim';
 import { LANE, LANE_ORDER_LABEL, type LaneOrder } from '../../config/lane';
 import { formatNumber } from '../../utils/format';
-import { h } from '../dom';
+import { h, icon } from '../dom';
 
 export interface LanePanelCallbacks {
   onOrder: (order: LaneOrder) => void;
@@ -25,6 +25,7 @@ const ORDER_TIPS: Record<LaneOrder, string> = {
 
 /**
  * Bảng điều khiển chế độ công thành: vàng, thợ mỏ, ba lệnh chung cho quân và nút cho tướng theo quân.
+ * Mọi nút chỉ có biểu tượng cho gọn, tên lệnh nằm ở chú thích khi rê chuột hoặc giữ tay.
  * Tướng được dẫn bằng điều khiển chung của trận (mũi tên, chạm sân).
  */
 export class LanePanel {
@@ -46,12 +47,16 @@ export class LanePanel {
     private ordersOnly = false,
   ) {
     this.gold = h('strong.s-gold-v', {}, '0');
-    this.minerTxt = h('span.s-btn-sub');
+    this.minerTxt = h('span.s-badge');
     this.minerBtn = h(
-      'button.s-btn.s-miner',
-      { type: 'button', title: `Thuê thêm thợ mỏ (${LANE.minerCost} vàng, tối đa ${LANE.maxMiners}) · Phím M` },
+      'button.s-btn.s-icon.s-miner',
+      {
+        type: 'button',
+        title: `Thuê thêm thợ mỏ (${LANE.minerCost} vàng, tối đa ${LANE.maxMiners}) · Phím M`,
+        'aria-label': 'Thuê thợ mỏ',
+      },
       h('img', { src: 'assets/lane/icon_miner.webp', alt: '', draggable: 'false' }),
-      h('span.s-btn-txt', {}, h('b', {}, 'Thợ mỏ'), this.minerTxt),
+      this.minerTxt,
       h('kbd', {}, 'M'),
     ) as HTMLButtonElement;
     this.minerBtn.addEventListener('click', () => {
@@ -62,10 +67,14 @@ export class LanePanel {
     const orders = h('div.s-orders');
     for (const o of ['defend', 'hold', 'attack'] as LaneOrder[]) {
       const b = h(
-        'button.s-btn.s-order',
-        { type: 'button', title: `${(ordersOnly ? ENDLESS_TIPS : ORDER_TIPS)[o]} · Phím ${ORDER_KEYS[o]}`, 'data-order': o },
+        'button.s-btn.s-icon.s-order',
+        {
+          type: 'button',
+          title: `${LANE_ORDER_LABEL[o]}: ${(ordersOnly ? ENDLESS_TIPS : ORDER_TIPS)[o]} · Phím ${ORDER_KEYS[o]}`,
+          'aria-label': LANE_ORDER_LABEL[o],
+          'data-order': o,
+        },
         h('img', { src: `assets/lane/icon_${o}.webp`, alt: '', draggable: 'false' }),
-        h('span.s-btn-txt', {}, h('b', {}, LANE_ORDER_LABEL[o])),
         h('kbd', {}, ORDER_KEYS[o]),
       ) as HTMLButtonElement;
       b.addEventListener('click', () => {
@@ -77,14 +86,19 @@ export class LanePanel {
       orders.append(b);
     }
 
-    const top = h('div.s-row', {}, h('div.s-gold', { title: 'Vàng trong trận: thợ mỏ đào về và mỗi giây tự có thêm một ít' }, h('span.s-coin'), this.gold), this.minerBtn);
-    this.el = ordersOnly ? h('div.lane-panel.frame', {}, orders) : h('div.lane-panel.frame', {}, top, orders);
+    const goldChip = h('div.s-gold', { title: 'Vàng trong trận: thợ mỏ đào về và mỗi giây tự có thêm một ít' }, h('span.s-coin'), this.gold);
+    this.el = ordersOnly ? h('div.lane-panel.only-orders.frame', {}, orders) : h('div.lane-panel.frame', {}, goldChip, this.minerBtn);
 
     if (hasCommander && !ordersOnly) {
       this.followBtn = h(
-        'button.a-btn.auto-chip.s-follow',
-        { type: 'button', class: autoFollow ? 'on' : undefined, title: 'Bật: tướng tự đi theo quân. Tắt: tướng đứng ở chỗ bạn dẫn tới.' },
-        'Tướng theo quân',
+        'button.s-btn.s-icon.s-follow',
+        {
+          type: 'button',
+          class: autoFollow ? 'on' : undefined,
+          title: 'Tướng theo quân. Bật: tướng tự đi theo quân. Tắt: tướng đứng ở chỗ bạn dẫn tới.',
+          'aria-label': 'Tướng theo quân',
+        },
+        icon('flag'),
       ) as HTMLButtonElement;
       this.followBtn.addEventListener('click', () => {
         const next = !this.followBtn!.classList.contains('on');
@@ -93,6 +107,7 @@ export class LanePanel {
       });
       this.el.append(this.followBtn);
     }
+    if (!ordersOnly) this.el.append(orders);
     this.el.hidden = true;
     parent.append(this.el);
     document.addEventListener('keydown', this.onKeyDown);
@@ -126,7 +141,7 @@ export class LanePanel {
     this.last = key;
     this.el.hidden = !visible;
     this.gold.textContent = formatNumber(Math.floor(sim.gold));
-    this.minerTxt.textContent = `${miners}/${LANE.maxMiners} · ${LANE.minerCost} vàng`;
+    this.minerTxt.textContent = `${miners}/${LANE.maxMiners}`;
     this.minerBtn.disabled = !canHire;
     for (const [o, b] of this.orderBtns) b.classList.toggle('on', sim.order === o);
     this.followBtn?.classList.toggle('on', sim.commanderAuto);

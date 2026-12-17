@@ -1,6 +1,6 @@
 import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
-import { ENEMY_BUFF } from '../config/enemyBuff';
+import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { hasSkill, HEROES, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import type { CivId } from '../config/civilizations';
@@ -33,6 +33,8 @@ import {
   ENDLESS_UNLIMITED,
   endlessWaveAffix,
   endlessWaveEnemies,
+  ENDLESS_FIELD_CAP,
+  packEndlessWave,
   endlessWaveMult,
   ENEMY_TYPES,
   enemyFortressStats,
@@ -492,7 +494,8 @@ export class DefenseSim {
   cinematicUntil = 0;
   private events: DefenseEvent[] = [];
   private scheduled: { t: number; token: number; fn: () => void }[] = [];
-  private spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number }[] = [];
+  /** power: quái tinh anh gộp từ nhiều con (Tử Thủ đợt đông), máu và đánh nhân lên. */
+  private spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number; power?: number }[] = [];
   private nextWaveAt = FIRST_WAVE_AT_MS;
   private waveCleared = 0;
   /** Đợt sinh ra của từng con quái (mã đơn vị → đợt), để tính đợt nào đã bị dọn sạch dù các đợt sau đã kéo tới. */
@@ -527,8 +530,15 @@ export class DefenseSim {
   /** Tướng tự đi theo quân (không cần bấm). Bấm di chuyển thì vẫn điều khiển tay. */
   commanderAuto = false;
 
+  /**
+   * Mức tăng sức quái của trận này. Thủ thành và Công thành theo cấp tướng thống lĩnh (người mới nhận ít hơn),
+   * Tử Thủ và Pháo Đài là chế độ cuối game nên nhận đủ.
+   */
+  private enemyBuff: EnemyBuff;
+
   constructor(readonly cfg: DefenseConfig) {
     this.mode = cfg.mode ?? 'defense';
+    this.enemyBuff = enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
     // Tử Thủ mở trận ở lệnh Tấn công: lính đánh mọi quái như trước, tướng phụ bám theo tướng chính.
     if (this.mode === 'endless') this.order = 'attack';
     // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
@@ -1500,8 +1510,8 @@ export class DefenseSim {
         name: d.name,
         x: me.gateX - 10,
         y,
-        hp: Math.round(d.hp * m * ENEMY_BUFF.hpMult),
-        atk: Math.round(d.atk * m * ENEMY_BUFF.atkMult),
+        hp: Math.round(d.hp * m * this.enemyBuff.hpMult),
+        atk: Math.round(d.atk * m * this.enemyBuff.atkMult),
         def: d.def,
         heal: 0,
         level: lane.level,
@@ -1532,8 +1542,8 @@ export class DefenseSim {
       name: def.name,
       x: me.gateX - 10,
       y,
-      hp: Math.round(st.hp * ENEMY_BUFF.hpMult),
-      atk: Math.round(st.atk * ENEMY_BUFF.atkMult),
+      hp: Math.round(st.hp * this.enemyBuff.hpMult),
+      atk: Math.round(st.atk * this.enemyBuff.atkMult),
       def: st.def,
       heal: st.heal,
       level: st.level,
@@ -1957,12 +1967,19 @@ export class DefenseSim {
     return u;
   }
 
-  private spawnEnemy(type: EnemyType, spawnXOverride?: number): DefenseUnit {
+  /** Số quái phe địch còn sống trên sân (không tính tướng trấn thủ). */
+  private livingEnemyCount(): number {
+    let n = 0;
+    for (const u of this.units) if (u.side === 'enemy' && u.alive && !u.guard) n++;
+    return n;
+  }
+
+  private spawnEnemy(type: EnemyType, spawnXOverride?: number, power = 1, fromWave = this.wave): DefenseUnit {
     const d = ENEMY_TYPES[type];
-    const affix = this.mode === 'endless' ? this.currentAffix : null;
+    const affix = this.mode === 'endless' ? (fromWave === this.wave ? this.currentAffix : endlessWaveAffix(fromWave)) : null;
     const baseMult =
       this.mode === 'endless'
-        ? endlessWaveMult(Math.max(1, this.wave))
+        ? endlessWaveMult(Math.max(1, fromWave))
         : this.mode === 'siege'
           ? siegeMult(this.power)
           : stageMult(this.stage);
@@ -1980,11 +1997,11 @@ export class DefenseSim {
       hero: null,
       enemyType: type,
       look: skin ? civLook(skin) : d.look,
-      name: skin ? skin.name : d.name,
+      name: `${skin ? skin.name : d.name}${power > 1 ? ' tinh anh' : ''}`,
       x: sx,
       y,
-      hp: Math.round(d.hp * hpMult * ENEMY_BUFF.hpMult),
-      atk: Math.round(d.atk * baseMult * ENEMY_BUFF.atkMult),
+      hp: Math.round(d.hp * hpMult * this.enemyBuff.hpMult * power),
+      atk: Math.round(d.atk * baseMult * this.enemyBuff.atkMult * power),
       def: d.def + defBonus + (this.mode === 'siege' ? this.power * 4 : 0),
       heal: 0,
       level: this.mode === 'endless' ? this.wave : this.power,
@@ -2110,10 +2127,17 @@ export class DefenseSim {
   }
 
   private waves(): void {
-    while (this.spawnQueue.length && this.spawnQueue[0].t <= this.time) {
+    // Tử Thủ: sân đã đủ ENDLESS_FIELD_CAP con thì quái chờ ra và đợt kế tiếp tạm hoãn tới khi sân thưa bớt.
+    let room = this.mode === 'endless' ? ENDLESS_FIELD_CAP - this.livingEnemyCount() : Infinity;
+    while (this.spawnQueue.length && this.spawnQueue[0].t <= this.time && room > 0) {
       const item = this.spawnQueue.shift()!;
-      const u = this.spawnEnemy(item.type, item.spawnX);
+      const u = this.spawnEnemy(item.type, item.spawnX, item.power ?? 1, item.wave);
       this.enemyWaveOf.set(u.id, item.wave);
+      room--;
+    }
+    if (room <= 0) {
+      for (const q of this.spawnQueue) if (q.t < this.time) q.t = this.time;
+      if (this.nextWaveAt <= this.time) this.nextWaveAt = this.time + 600;
     }
     if (this.wave > 0 && this.waveCleared < this.wave) {
       // Đợt kế tiếp có thể kéo tới (sau WAVE_MAX_MS) khi đợt trước còn sót quái. Một đợt được tính là đã chặn
@@ -2134,9 +2158,9 @@ export class DefenseSim {
       this.wave++;
       if (this.mode === 'endless') {
         this.currentAffix = endlessWaveAffix(this.wave);
-        const list = endlessWaveEnemies(this.wave);
+        const list = packEndlessWave(endlessWaveEnemies(this.wave));
         const gap = Math.max(620, SPAWN_INTERVAL_MS - this.wave * 18);
-        list.forEach((type, i) => this.spawnQueue.push({ t: this.time + i * gap, type, wave: this.wave }));
+        list.forEach((e, i) => this.spawnQueue.push({ t: this.time + i * gap, type: e.type, power: e.power, wave: this.wave }));
         this.nextWaveAt = this.time + WAVE_MAX_MS;
         this.events.push({ type: 'wave', t: this.time, wave: this.wave });
       } else {
@@ -3497,8 +3521,8 @@ export class DefenseSim {
         name: `${HEROES[g.heroId].name} trấn thủ`,
         x: homeX,
         y: homeY,
-        hp: Math.round(st.hp * COMMANDER.hpMult * 0.8 * ENEMY_BUFF.hpMult),
-        atk: Math.round(st.atk * COMMANDER.atkMult * 0.78 * ENEMY_BUFF.atkMult),
+        hp: Math.round(st.hp * COMMANDER.hpMult * 0.8 * this.enemyBuff.hpMult),
+        atk: Math.round(st.atk * COMMANDER.atkMult * 0.78 * this.enemyBuff.atkMult),
         def: st.def,
         heal: 0,
         level: g.level,

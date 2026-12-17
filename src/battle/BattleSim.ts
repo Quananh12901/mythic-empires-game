@@ -1,6 +1,6 @@
 import { MAX_TROOPS, SUMMON_COOLDOWN_MS, TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/army';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
-import { ENEMY_BUFF } from '../config/enemyBuff';
+import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
@@ -397,7 +397,7 @@ export interface BattleConfig {
   enemyHero?: { heroId: HeroId; level: number; x: number; y: number; hpMult?: number; atkMult?: number };
   /**
    * Các đợt quân tiếp viện (Lãnh thổ): đợt sau ra khi quân của đợt trước đã gục hết, thắng khi hết mọi đợt.
-   * Quái và lính địch ở đây cũng được tăng sức theo ENEMY_BUFF.
+   * Quái và lính địch ở đây cũng được tăng sức theo enemyBuffFor (config/enemyBuff).
    */
   waves?: { enemies?: EnemySpec[]; enemyTroops?: { kind: number; level: number; x: number; y: number }[] }[];
   /** Tự động tung kỹ năng chủ động và biến hình cho tướng người chơi. */
@@ -540,6 +540,8 @@ export class BattleSim {
   private waveLaunching = false;
   private enemyRef: { atk: number } = { atk: 0 };
   private enemyDefNorm = 1;
+  /** Mức tăng sức quái của trận này, theo cấp đề xuất của màn (hoặc cấp tướng khi màn không có cấp đề xuất). */
+  private enemyBuff: EnemyBuff = enemyBuffFor(null);
   private acc = 0;
   private listeners = new Set<(e: BattleEvent) => void>();
   private rand: () => number;
@@ -722,8 +724,9 @@ export class BattleSim {
     const hasArmy = !!cfg.enemyTroops?.length || !!cfg.enemyHero;
     this.enemyRef = ref;
     this.enemyDefNorm = defNorm;
-    // Quái và quân địch thật được tăng sức theo ENEMY_BUFF; bù nhìn luyện tập giữ nguyên.
-    this.spawnEnemySpecs(cfg.enemies ?? (hasArmy ? [] : TRAINING_ENEMIES), cfg.enemies ? ENEMY_BUFF : { hpMult: 1, atkMult: 1 });
+    this.enemyBuff = enemyBuffFor(cfg.enemyLevel ?? cfg.level);
+    // Quái và quân địch thật được tăng sức theo enemyBuffFor(cấp trận); bù nhìn luyện tập giữ nguyên.
+    this.spawnEnemySpecs(cfg.enemies ?? (hasArmy ? [] : TRAINING_ENEMIES), cfg.enemies ? this.enemyBuff : { hpMult: 1, atkMult: 1 });
     if (cfg.enemyHero) this.foe = this.addFoeHero(cfg.enemyHero);
     for (const t of cfg.enemyTroops ?? []) this.addEnemyTroop(t.kind, t.level, t.x, t.y);
     this.schedule(this.timeLimit, 0, () => this.finish('timeout'));
@@ -771,7 +774,7 @@ export class BattleSim {
       if (this.ended) return;
       this.waveIdx++;
       this.waveLaunching = false;
-      this.spawnEnemySpecs(w.enemies ?? [], ENEMY_BUFF);
+      this.spawnEnemySpecs(w.enemies ?? [], this.enemyBuff);
       for (const t of w.enemyTroops ?? []) this.addEnemyTroop(t.kind, t.level, t.x, t.y);
       this.emit({ type: 'wave', t: this.time, wave: this.waveIdx + 1, total: waves.length + 1 });
       if (!this.enemies().some((e) => e.alive && e.ownerId === null)) this.nextWaveOrWin();
@@ -791,8 +794,8 @@ export class BattleSim {
       look: e.heroId,
       x: Math.min(ARENA.width - 60, Math.max(60, e.x)),
       y: Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, e.y)),
-      hp: Math.round(st.hp * (e.hpMult ?? 1) * ENEMY_BUFF.hpMult),
-      atk: Math.round(st.atk * (e.atkMult ?? 1) * ENEMY_BUFF.atkMult * 10) / 10,
+      hp: Math.round(st.hp * (e.hpMult ?? 1) * this.enemyBuff.hpMult),
+      atk: Math.round(st.atk * (e.atkMult ?? 1) * this.enemyBuff.atkMult * 10) / 10,
       def: st.def,
       range: st.range,
       moveSpeed: st.moveSpeed,
@@ -814,8 +817,8 @@ export class BattleSim {
       look: `troop:${kind}`,
       x,
       y,
-      hp: Math.round(st.hp * ENEMY_BUFF.hpMult),
-      atk: Math.round(st.atk * ENEMY_BUFF.atkMult),
+      hp: Math.round(st.hp * this.enemyBuff.hpMult),
+      atk: Math.round(st.atk * this.enemyBuff.atkMult),
       def: st.def,
       range: def.melee ? TROOP_MELEE_RANGE : TROOP_RANGED_RANGE,
       moveSpeed: def.melee ? 112 : 100,

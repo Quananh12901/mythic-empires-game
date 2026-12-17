@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
-import { ENEMY_BUFF } from '../src/config/enemyBuff';
+import { enemyBuffFor } from '../src/config/enemyBuff';
 import { heroStats } from '../src/config/heroes';
 import { buildTerritoryMap, TILE_WAVES, tileArmy, tileEnemies, tileUnits, tileWaves } from '../src/config/territory';
 
@@ -45,12 +45,12 @@ describe('Lãnh thổ: quân giữ ô ra nhiều đợt', () => {
     expect(sim.result?.outcome).toBe('victory');
   });
 
-  it('quái của ô được tăng sức theo ENEMY_BUFF', () => {
+  it('quái của ô được tăng sức theo cấp ô (enemyBuffFor)', () => {
     const tile = tiles.find((t) => t.faction === 'wild')!;
     const e = tileEnemies(tile).enemies[0];
     const spec = { name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y };
     const sim = new BattleSim({ heroId: 'kael', level: 50, drop: { x: 320, y: 470 }, seed: 1, enemyLevel: tile.level, enemies: [spec] });
     const u = sim.enemies()[0];
-    expect(u.maxHp).toBe(Math.round(heroStats('kael', tile.level).atk * e.hpMult * ENEMY_BUFF.hpMult));
+    expect(u.maxHp).toBe(Math.round(heroStats('kael', tile.level).atk * e.hpMult * enemyBuffFor(tile.level).hpMult));
   });
 });

@@ -405,6 +405,43 @@ export function endlessWaveEnemies(wave: number): EnemyType[] {
   return out;
 }
 
+/**
+ * Tử Thủ: số quái còn sống tối đa trên sân. Đủ số này thì quái đang chờ ra và đợt kế tiếp tạm hoãn tới khi sân thưa bớt,
+ * để đợt cao không dồn thành đống làm máy yếu bị giật.
+ */
+export const ENDLESS_FIELD_CAP = 32;
+/** Tử Thủ: số con tối đa của một đợt. Đợt đông hơn thì gộp quái nhỏ thành quái tinh anh mạnh gấp đôi. */
+export const ENDLESS_WAVE_UNIT_CAP = 22;
+
+/** Quái nhỏ được gộp đôi khi đợt quá đông (quái nặng và boss giữ nguyên). */
+const PACKABLE: readonly EnemyType[] = ['grunt', 'runner', 'salamander'];
+
+/**
+ * Gộp đợt Tử Thủ cho gọn: khi đợt có hơn ENDLESS_WAVE_UNIT_CAP con, gộp từng đôi quái nhỏ cùng loại thành một con tinh anh
+ * có `power` 2 (máu và đánh gấp đôi, đợt rất đông thì gấp 4), nên tổng sức đợt không đổi mà số con trên sân ít đi. Giữ thứ tự xuất hiện.
+ */
+export function packEndlessWave(list: readonly EnemyType[], cap = ENDLESS_WAVE_UNIT_CAP): { type: EnemyType; power: number }[] {
+  const out = list.map((type) => ({ type, power: 1 }));
+  // Gộp đôi quái nhỏ cùng loại, cùng sức (ưu tiên sức nhỏ nhất) tới khi đủ gọn; tối đa gấp 4 mỗi con.
+  for (let power = 1; power <= 2 && out.length > cap; power *= 2) {
+    let changed = true;
+    while (out.length > cap && changed) {
+      changed = false;
+      for (const t of PACKABLE) {
+        if (out.length <= cap) break;
+        const a = out.findIndex((u) => u.type === t && u.power === power);
+        if (a < 0) continue;
+        const b = out.findIndex((u, i) => i > a && u.type === t && u.power === power);
+        if (b < 0) continue;
+        out[a].power = power * 2;
+        out.splice(b, 1);
+        changed = true;
+      }
+    }
+  }
+  return out;
+}
+
 export const endlessWaveRewardId = (wave: number) => `endless:wave:${Math.max(1, Math.floor(wave))}`;
 
 /** Phần thưởng một lần cho mỗi đợt kỷ lục mới đạt được trong Tử Thủ Vô Tận. */

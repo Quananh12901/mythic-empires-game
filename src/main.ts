@@ -31,7 +31,6 @@ import { setupDevPanel } from './ui/dev/DevPanel';
 import { setupEvolutionBanner } from './ui/EvolutionBanner';
 import { initDailyQuests } from './systems/DailyQuestManager';
 import { Hud } from './ui/Hud';
-import { RaidHud } from './ui/raid/RaidHud';
 import { closeAllModals } from './ui/Modal';
 import { initHeroAwakening, openHeroes } from './ui/panels/HeroPanel';
 import { preloadHeroArt } from './ui/preloadImages';
@@ -154,7 +153,6 @@ async function boot(): Promise<void> {
   setupToasts();
   initDailyQuests();
   new Hud();
-  new RaidHud();
   setupEvolutionBanner(document.getElementById('hud')!);
   if (DEV_MODE && CHEATS_ALLOWED) setupDevPanel(document.getElementById('hud')!);
   initHeroAwakening();

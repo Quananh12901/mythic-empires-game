@@ -22,8 +22,6 @@ export interface EnemyState {
   alive: boolean;
   /** ms kể từ lúc gục. */
   deadT: number;
-  /** Độ sâu vẽ cố định (bản đồ làng dùng thang độ sâu theo ô). Bỏ trống thì lấy theo y như sân đấu. */
-  depth?: number;
 }
 
 type Look = { form: 't5' | 'dragon'; tint: number; scale: number };
@@ -89,7 +87,7 @@ export class EnemyRig {
       im.setPosition(s.x + knock * S * 1.6, s.y + sink);
       im.setRotation(rot);
       // Thân đã gục lùi ra sau, không đè lên tướng trong lúc mờ dần.
-      im.setDepth((s.depth ?? (s.alive ? s.y : s.y - 40)) + (im === this.rim ? 0.01 : 0));
+      im.setDepth((s.alive ? s.y : s.y - 40) + (im === this.rim ? 0.01 : 0));
     }
     const br = s.punchT < 0 && !s.moving ? 1 + 0.01 * Math.sin((s.time / 1300) * Math.PI * 2) : 1;
     this.im.setScale(S * s.facing, S * br).setAlpha(alpha);
@@ -105,7 +103,7 @@ export class EnemyRig {
     } else {
       this.rim.setTint(0x6a3cff).setScale(S * s.facing * 1.02, S * br * 1.01).setAlpha(0.18 * alpha);
     }
-    this.shadow.setPosition(s.x + knock * S, s.y + 2).setScale(S * 1.1, S * 1.0).setDepth(s.depth != null ? s.depth - 0.5 : s.y - 1).setAlpha(0.5 * alpha);
+    this.shadow.setPosition(s.x + knock * S, s.y + 2).setScale(S * 1.1, S * 1.0).setDepth(s.y - 1).setAlpha(0.5 * alpha);
   }
 
   destroy(): void {

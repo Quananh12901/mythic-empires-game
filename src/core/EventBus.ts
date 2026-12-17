@@ -1,6 +1,4 @@
-import type { RaidResult } from '../battle/VillageRaidSim';
 import type { DefenseMode } from '../config/defense';
-import type { RaidController } from '../battle/RaidController';
 import type { CivId } from '../config/civilizations';
 import type { ArenaRosterId } from '../config/forest';
 import type { BuildingInstance, BuildingTypeId, Resources } from './types';
@@ -56,16 +54,6 @@ export interface GameEvents {
   'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId };
   /** Rời đấu trường về làng. */
   'ui:leaveArena': void;
-  /** Bắt đầu trận Tập kích làng: quái kéo vào làng, đội hình tướng ra thủ. */
-  'ui:startRaid': void;
-  /** Đóng màn kết quả Tập kích làng, làng trở lại như cũ. */
-  'ui:closeRaid': void;
-  /** Trận Tập kích làng đã dựng xong trên bản đồ. */
-  'raid:started': { ctl: RaidController };
-  /** Trận Tập kích làng vừa kết thúc (thắng, thua hoặc bỏ cuộc). */
-  'raid:ended': { result: RaidResult };
-  /** Bản đồ làng đã dọn xong trận Tập kích. */
-  'raid:closed': void;
 
   // Thế giới -> giao diện
   'world:selected': { id: string | null };

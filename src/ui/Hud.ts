@@ -18,8 +18,6 @@ import { openSettings } from './panels/SettingsPanel';
 import { openShop } from './panels/ShopPanel';
 import { openWish } from './panels/WishPanel';
 import { toast } from './Toast';
-import { RAID_DAILY_REWARDS } from '../config/villageRaid';
-import { raidRewardsLeft } from './raid/RaidHud';
 
 /** Giao diện cố định trên bản đồ: hồ sơ, tài nguyên, nút chức năng, thanh đặt công trình. */
 export class Hud {
@@ -32,7 +30,6 @@ export class Hud {
   private learnBtn!: HTMLElement;
   private sideButtons!: HTMLElement;
   private questDot!: HTMLElement;
-  private raidDot!: HTMLElement;
   private collectAllBtn!: HTMLButtonElement;
   private collectBadge!: HTMLElement;
   private placementBar!: HTMLElement;
@@ -119,18 +116,6 @@ export class Hud {
         (this.questDot = h('span.side-dot', { hidden: unclaimedQuestCount() === 0 })),
       ),
       h(
-        'button.side-btn.frame.side-raid',
-        {
-          type: 'button',
-          onclick: () => bus.emit('ui:startRaid'),
-          'aria-label': 'Thủ làng',
-          title: `Thủ làng: quái kéo vào làng, đội hình tướng ra chặn bằng chiêu của mình (Phím T). Thưởng ${RAID_DAILY_REWARDS} trận mỗi ngày.`,
-        },
-        h('div.side-art', {}, h('img', { src: buildingThumb('wall'), alt: '', draggable: 'false' })),
-        h('span.side-label', {}, 'Thủ làng'),
-        (this.raidDot = h('span.side-count-badge.raid-badge', { hidden: raidRewardsLeft() === 0 }, String(raidRewardsLeft()))),
-      ),
-      h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openArmy(), 'aria-label': 'Quân đoàn' },
         h('div.side-art', {}, h('img', { src: 'assets/army/icon_4.webp', alt: '', draggable: 'false' })),
@@ -177,9 +162,7 @@ export class Hud {
     bus.on('world:placementState', (st) => this.renderPlacement(st));
 
     document.addEventListener('keydown', (e) => {
-      const body = document.body.classList;
-      if (body.contains('in-arena') || body.contains('in-raid') || anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
-      if (e.key === 't' || e.key === 'T') bus.emit('ui:startRaid');
+      if (document.body.classList.contains('in-arena') || anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
       if (e.key === 'b' || e.key === 'B') openShop();
       if (e.key === 'h' || e.key === 'H') openLearning();
       if (e.key === 'v' || e.key === 'V') openCampaign();
@@ -190,13 +173,6 @@ export class Hud {
       if (this.questDot) this.questDot.hidden = unclaimedQuestCount() === 0;
     };
     bus.on('quest:changed', syncDot);
-    const syncRaid = () => {
-      const left = raidRewardsLeft();
-      this.raidDot.hidden = left === 0;
-      this.raidDot.textContent = String(left);
-    };
-    bus.on('raid:closed', syncRaid);
-    bus.on('learning:changed', syncRaid);
     bus.on('learning:changed', syncDot);
 
     const syncCollect = () => this.refreshCollectBtn();

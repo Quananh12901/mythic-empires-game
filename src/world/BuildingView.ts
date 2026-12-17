@@ -57,7 +57,6 @@ export class BuildingView {
   private evolving = false;
   private badgeTier = 0;
   private badgeRing?: Phaser.GameObjects.Graphics;
-  private raidDown = false;
 
   constructor(
     private scene: Phaser.Scene,
@@ -214,36 +213,6 @@ export class BuildingView {
         if (show) this.scene.tweens.add({ targets: this.bubble, alpha: { from: 0, to: 1 }, duration: 250 });
       }
     }
-  }
-
-  /**
-   * Dấu hiệu trong trận Tập kích làng: 'hit' nháy đỏ khi bị đánh, 'down' sập (tối và mờ), 'clear' trở lại như cũ
-   * khi trận kết thúc. Chỉ đổi hình, không đổi dữ liệu công trình.
-   */
-  raidMark(state: 'hit' | 'down' | 'clear'): void {
-    const imgs = this.images();
-    if (state === 'clear') {
-      this.raidDown = false;
-      for (const img of imgs) img.clearTint().setAlpha(1);
-      return;
-    }
-    if (state === 'down') {
-      this.raidDown = true;
-      for (const img of imgs) img.setTint(0x4d4440).setAlpha(0.55);
-      const c = this.center();
-      this.fx.dustAt(c.x, footprintBottom(this.x, this.y, this.size).y - 4, 8 + this.size * 2);
-      this.fx.burstAt(c.x, c.y - 6 * this.size, 8 + this.size * 2);
-      return;
-    }
-    if (this.raidDown) return;
-    for (const img of imgs) img.setTint(0xff9a8a);
-    this.scene.time.delayedCall(90, () => {
-      if (!this.raidDown) for (const img of imgs) img.clearTint();
-    });
-  }
-
-  get isRaidDown(): boolean {
-    return this.raidDown;
   }
 
   /** Hiệu ứng khi xây xong hoặc lên cấp. */

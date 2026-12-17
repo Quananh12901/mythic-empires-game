@@ -324,7 +324,7 @@ describe('trận đấu', () => {
     expect(starts[1] - starts[0]).toBeLessThan(8500);
   });
 
-  it('Long Hóa tăng sát thương 70% và hồi máu 5% sát thương gây ra', () => {
+  it('Long Hóa tăng sát thương 70%, máu dưới 30% thì hồi máu 15% sát thương gây ra', () => {
     const sim = battle(100, { startEnergy: 100 });
     sim.requestTransform();
     sim.run(1000);
@@ -332,11 +332,10 @@ describe('trận đấu', () => {
     sim.run(3000);
     const dragonHits = sim.log.filter((e): e is Extract<BattleEvent, { type: 'hit' }> => e.type === 'hit' && e.attacker === sim.hero.id && e.t > 1000);
     expect(dragonHits.length).toBeGreaterThan(3);
-    // Máu đang rất thấp nên không bị giới hạn bởi máu tối đa: hồi đúng 5% sát thương,
-    // Dã Long Huyết không cộng thêm hút máu nữa (17/12).
+    // Máu đang rất thấp (dưới 30%) nên Dã Long Huyết nâng hút máu lên đúng 15% sát thương (17/12).
     for (const h of dragonHits.slice(0, 3)) {
-      expect(h.heal).toBeGreaterThanOrEqual(Math.round(h.damage * 0.05) - 1);
-      expect(h.heal).toBeLessThanOrEqual(Math.round(h.damage * 0.05) + 1);
+      expect(h.heal).toBeGreaterThanOrEqual(Math.round(h.damage * 0.15) - 1);
+      expect(h.heal).toBeLessThanOrEqual(Math.round(h.damage * 0.15) + 1);
     }
     const normal = battle(100);
     normal.run(4000);

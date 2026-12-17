@@ -2513,8 +2513,8 @@ export class DefenseSim {
     if (!c || !st || dealt <= 0) return;
     let steal = 0;
     if (st.dragon) {
-      const missing = Math.max(0, 1 - c.hp / c.maxHp);
-      steal += SKILL_TUNING.longhoa.lifesteal + (this.hasCommanderSkill('huyetmach') ? SKILL_TUNING.dalong.lifestealMax * missing : 0);
+      const low = this.hasCommanderSkill('huyetmach') && c.hp / c.maxHp < SKILL_TUNING.dalong.frenzyHp;
+      steal += low ? SKILL_TUNING.dalong.lowHpLifesteal : SKILL_TUNING.longhoa.lifesteal;
     }
     if (st.heroId === 'diepham' && this.hasCommanderSkill('khihuyet') && c.hp / c.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold) {
       steal += DIEPHAM_TUNING.khihuyet.lifesteal;

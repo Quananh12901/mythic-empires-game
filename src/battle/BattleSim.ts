@@ -4053,7 +4053,8 @@ export class BattleSim {
         }
       }
       if (att.dragon && !isDot) {
-        const steal = tune.longhoa.lifesteal + (this.canAt(ac, att.level, 'huyetmach') ? tune.dalong.lifestealMax * this.missingHp(att) : 0);
+        const low = this.canAt(ac, att.level, 'huyetmach') && att.hp / att.maxHp < tune.dalong.frenzyHp;
+        const steal = low ? tune.dalong.lowHpLifesteal : tune.longhoa.lifesteal;
         heal = Math.min(att.maxHp - att.hp, Math.round(actual * steal));
         att.hp += heal;
       }

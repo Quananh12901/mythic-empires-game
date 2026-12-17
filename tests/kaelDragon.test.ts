@@ -121,16 +121,27 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     expect(dragonFx(sim, 'frenzyOff')).toHaveLength(1);
   });
 
-  it('hút máu dạng rồng luôn 5% sát thương, kể cả khi máu thấp', () => {
+  const stealRatios = (hpPct: number) => {
     const sim = dragonBattle(dummies(1));
-    sim.hero.hp = sim.hero.maxHp * 0.25;
+    sim.hero.hp = sim.hero.maxHp * hpPct;
     const from = sim.time;
     sim.run(1500);
     const hits = heroHits(sim).filter((h) => h.t > from && h.heal > 0 && h.damage >= 100);
     expect(hits.length).toBeGreaterThan(0);
-    for (const h of hits) {
-      expect(h.heal / h.damage).toBeGreaterThan(0.04);
-      expect(h.heal / h.damage).toBeLessThan(0.06);
+    return hits.map((h) => h.heal / h.damage);
+  };
+
+  it('hút máu dạng rồng 5% sát thương khi máu từ 30% trở lên', () => {
+    for (const r of stealRatios(0.6)) {
+      expect(r).toBeGreaterThan(0.04);
+      expect(r).toBeLessThan(0.06);
+    }
+  });
+
+  it('Dã Long Huyết: máu dưới 30% thì hút máu 15% sát thương', () => {
+    for (const r of stealRatios(0.2)) {
+      expect(r).toBeGreaterThan(0.14);
+      expect(r).toBeLessThan(0.16);
     }
   });
 

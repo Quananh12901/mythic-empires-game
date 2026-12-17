@@ -1580,6 +1580,7 @@ export class BattleSim {
 
   private effectiveMoveSpeed(u: Unit): number {
     let sp = u.moveSpeed;
+    if (u.dragon) sp *= SKILL_TUNING.longhoa.moveMult;
     if (this.time < u.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
     if (this.hostileDomain(u)) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
     if (this.time < u.slowedUntil) sp *= CHUCUOI_TUNING.tramcanhda.slowFactor;

@@ -245,7 +245,7 @@ export class ArenaHud {
         this.squadSlots.set(sp.heroId, { btn, hpFill, enFill });
         squadStrip.append(btn);
       }
-      squadStrip.append(h('kbd.sq-tab-hint', { title: 'Phím Tab đổi tướng · WASD / Mũi tên / Chạm đất để di chuyển' }, 'Tab'));
+      squadStrip.append(h('kbd.sq-tab-hint', { title: 'Phím Tab đổi tướng' }, 'Tab'));
     }
     const leftHeroCol = h('div.a-left-col', {}, card, squadStrip);
 
@@ -409,7 +409,7 @@ export class ArenaHud {
       h(
         'p',
         {},
-        `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận: WASD / Mũi tên hoặc chạm sân để di chuyển, ấn vào tướng (hoặc Tab) để đổi tướng & dùng đủ chiêu!`,
+        `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận: ấn vào khung chọn tướng (hoặc Tab) để đổi tướng & dùng đủ chiêu!`,
       ),
       setup,
       this.squadSpecs.length > 1
@@ -457,18 +457,10 @@ export class ArenaHud {
     const result = h('div.a-result');
     result.hidden = true;
 
-    const ctrlHint = h(
-      'div.a-ctrl-pill',
-      {},
-      this.squadSpecs.length > 1
-        ? '🎮 Click tướng / Tab: đổi tướng · WASD / Mũi tên / Chạm đất: di chuyển'
-        : '🎮 WASD / Mũi tên / Chạm đất: di chuyển · Chạm địch: khóa mục tiêu',
-    );
-
     this.own.forEach((el) => el.remove());
-    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), ctrlHint, skills, deploy, result];
+    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), skills, deploy, result];
     this.root.prepend(...this.own);
-    this.els = { hp, en, status, timer, deploy, result, skills, ctrlHint, tools, card, autoAdvBtn, ...extraEls };
+    this.els = { hp, en, status, timer, deploy, result, skills, tools, card, autoAdvBtn, ...extraEls };
     this.setPhase(this.curPhase);
   }
 
@@ -477,7 +469,6 @@ export class ArenaHud {
     this.root.dataset.phase = phase;
     this.els.deploy.hidden = phase !== 'deploy';
     this.els.result.hidden = phase !== 'result';
-    if (this.els.ctrlHint) this.els.ctrlHint.hidden = phase !== 'fight';
   }
 
   private updateSquadStrip(roster: readonly ArenaSquadSlot[]): void {

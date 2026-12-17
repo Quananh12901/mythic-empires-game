@@ -121,14 +121,43 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     expect(dragonFx(sim, 'frenzyOff')).toHaveLength(1);
   });
 
-  it('Dã Long Huyết: máu thấp thì hút máu nhiều hơn 15%', () => {
+  it('hút máu dạng rồng luôn 5% sát thương, kể cả khi máu thấp', () => {
     const sim = dragonBattle(dummies(1));
     sim.hero.hp = sim.hero.maxHp * 0.25;
     const from = sim.time;
     sim.run(1500);
-    const hits = heroHits(sim).filter((h) => h.t > from && h.heal > 0);
+    const hits = heroHits(sim).filter((h) => h.t > from && h.heal > 0 && h.damage >= 100);
     expect(hits.length).toBeGreaterThan(0);
-    for (const h of hits) expect(h.heal / h.damage).toBeGreaterThan(0.2);
+    for (const h of hits) {
+      expect(h.heal / h.damage).toBeGreaterThan(0.04);
+      expect(h.heal / h.damage).toBeLessThan(0.06);
+    }
+  });
+
+  it('dạng rồng chạy nhanh hơn dạng người', () => {
+    const far = (dragon: boolean) => {
+      const sim = new BattleSim({ heroId: 'kael', level: 100, drop: { x: 200, y: 450 }, enemies: dummies(1), seed: 3 });
+      if (dragon) {
+        sim.requestTransform();
+        sim.run(SKILL_TUNING.longhoa.castTime + 30);
+        expect(sim.hero.dragon).toBe(true);
+      } else {
+        sim.run(SKILL_TUNING.longhoa.castTime + 30);
+      }
+      const x0 = sim.hero.x;
+      sim.setMoveVector(0, 1);
+      sim.run(400);
+      return Math.hypot(sim.hero.x - x0, sim.hero.y - 450);
+    };
+    const human = far(false);
+    const dragon = far(true);
+    expect(human).toBeGreaterThan(10);
+    expect(dragon / human).toBeGreaterThan(1.15);
+  });
+
+  it('dạng rồng đánh nhanh hơn trước (+45% tốc đánh)', () => {
+    expect(SKILL_TUNING.longhoa.aspd).toBeCloseTo(0.45);
+    expect(SKILL_TUNING.longhoa.moveMult).toBeGreaterThan(1);
   });
 
   it('Long Thần Nhất Quyền thay Thiên Long Phá Giới khi là rồng', () => {
@@ -218,5 +247,27 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     sim.abort();
     expect(sim.hero.dragon).toBe(false);
     expect(sim.pendingEvents()).toBe(0);
+  });
+});
+
+describe('Kael dạng rồng trong màn bảo vệ thành', () => {
+  it('tướng thống lĩnh hóa rồng chạy nhanh hơn', async () => {
+    const { DefenseSim } = await import('../src/battle/DefenseSim');
+    const far = (dragon: boolean) => {
+      const sim = new DefenseSim({ stage: 1, castleLevel: 1, commander: { heroId: 'kael', level: 100 } });
+      if (dragon) expect(sim.requestTransform()).toBe(true);
+      sim.run(1000);
+      expect(!!sim.cmdState?.dragon).toBe(dragon);
+      const c = sim.commander!;
+      const x0 = c.x;
+      const y0 = c.y;
+      sim.setMoveVector(0, 1);
+      sim.run(300);
+      return Math.hypot(c.x - x0, c.y - y0);
+    };
+    const human = far(false);
+    const dragon = far(true);
+    expect(human).toBeGreaterThan(5);
+    expect(dragon / human).toBeGreaterThan(1.15);
   });
 });

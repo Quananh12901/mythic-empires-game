@@ -651,33 +651,14 @@ export class DefenseScene extends Phaser.Scene {
     }
   }
 
-  /** Xử lý chạm trực tiếp lên chiến trường: ấn vào Tướng ta để đổi tướng cầm lái, ấn địch/trụ để khóa mục tiêu, ấn đất để di chuyển. */
+  /** Xử lý chạm trực tiếp lên chiến trường: ấn địch/trụ để khóa mục tiêu, ấn đất để di chuyển. Đổi tướng chỉ qua khung chọn tướng (17/12). */
   private handleFieldTap(wx: number, wy: number): void {
     const sim = this.sim;
     if (!sim || sim.ended) return;
 
-    // 1. Ưu tiên kiểm tra ấn vào bất kỳ tướng đồng minh nào trên sân
-    const prevHero = sim.cmdState?.heroId;
-    const pickedHero = sim.selectHeroAt(wx, wy, 68);
-    if (pickedHero && (pickedHero !== prevHero || this.phase === 'deploy')) {
-      if (sim.cmdState) {
-        this.leader = { heroId: sim.cmdState.heroId, level: sim.cmdState.level };
-        this.ensureCommanderRig(sim.cmdState.heroId);
-        this.hud.syncControlledHero(sim.cmdState.heroId, sim.cmdState.level);
-        this.hud.update(sim);
-      }
-      sfx.unlock();
-      sfx.ui();
-      if (sim.commander) {
-        this.fx.groundRing(sim.commander.x, sim.commander.y + 3, 1.55, this.leaderColor(), 0, 0.92);
-        this.manualCamUntil = 0;
-      }
-      return;
-    }
-
     if (this.phase !== 'fight' || !sim.commander?.alive) return;
 
-    // 2. Ấn vào quân địch để khóa mục tiêu tấn công
+    // 1. Ấn vào quân địch để khóa mục tiêu tấn công
     let bestFoe: DefenseUnit | null = null;
     let bestDist = 62;
     for (const e of sim.enemies()) {
@@ -695,7 +676,7 @@ export class DefenseScene extends Phaser.Scene {
       return;
     }
 
-    // 3. Ở Công Thành: ấn vào Trụ Hộ Thành hoặc Cổng Pháo Đài Địch để tập trung phá công trình
+    // 2. Ở Công Thành: ấn vào Trụ Hộ Thành hoặc Cổng Pháo Đài Địch để tập trung phá công trình
     if (this.mode === 'siege') {
       const bastionHalf = this.laneFoe ? LANE.towerHalfWidth + 10 : 72;
       if (sim.bastion?.alive && Math.abs(wx - sim.bastion.x) <= bastionHalf && wy >= FIELD.laneTop - 220 && wy <= FIELD.laneBottom + 36) {
@@ -723,7 +704,7 @@ export class DefenseScene extends Phaser.Scene {
       }
     }
 
-    // 4. Ấn xuống mặt đất trong làn đường để ra lệnh cho tướng đang điều khiển di chuyển tới đó
+    // 3. Ấn xuống mặt đất trong làn đường để ra lệnh cho tướng đang điều khiển di chuyển tới đó
     if (wy >= FIELD.laneTop - 85 && wy <= FIELD.laneBottom + 85) {
       sim.commandMoveTo(wx, wy);
       const dest = sim.manualMoveTarget();

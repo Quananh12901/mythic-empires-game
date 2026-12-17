@@ -144,7 +144,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'transform',
         icon: `${KAEL_DIR}/skill_longhoa.webp`,
         description:
-          'Bấm để hóa rồng, bấm lại để trở về hình người. Khi là rồng: to gấp 1,8 lần, tăng 70% sát thương, 50% phòng thủ, 30% tốc đánh, hồi máu bằng 15% sát thương gây ra.',
+          'Bấm để hóa rồng, bấm lại để trở về hình người. Khi là rồng: to gấp 1,8 lần, tăng 70% sát thương, 50% phòng thủ, 45% tốc đánh, chạy nhanh hơn 25%, hồi máu bằng 5% sát thương gây ra.',
       },
     ],
   },
@@ -507,7 +507,8 @@ export const SKILL_TUNING = {
   longmach: { cdCutMs: 200 },
   thienlong: { cost: 50, cooldown: 12000, castTime: 1500, hitAt: 650, mult: 4.2, width: 150, length: 640 },
   // Long Hóa là công tắc: bấm để hóa rồng, bấm lại để trở về. Không tốn năng lượng, chỉ chờ một nhịp ngắn giữa hai lần bấm.
-  longhoa: { toggleCooldown: 1500, castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.3, lifesteal: 0.15 },
+  // 17/12: chạy nhanh hơn 25% (moveMult), tốc đánh +45% (trước +30%), hút máu 5% sát thương (trước 15%).
+  longhoa: { toggleCooldown: 1500, castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.45, moveMult: 1.25, lifesteal: 0.05 },
   // ---- Bộ chiêu dạng rồng: thay bộ chiêu hình người khi Long Hóa đang bật (xem KAEL_DRAGON_SKILLS).
   // Bá Long Trảo Quyền: cứ 4 cú đánh thường thì cú thứ 4 là đấm móc, hất địch thường lên không (không làm gì được).
   balongtrao: { every: 4, mult: 1.6, hitAt: 180, duration: 460, airMs: 550 },
@@ -516,8 +517,9 @@ export const SKILL_TUNING = {
   cuonglong: { cooldown: 5000, duration: 2500, hits: 10, firstAt: 160, gap: 230, mult: 0.5, crowdBonus: 0.15, crowdMax: 5, radius: 1.35 },
   // Long Bộ Tá Lực: thay Long Lân Hộ Thể, luôn bật suốt dạng rồng. Né theo xác suất, mỗi lần né phản một cú.
   taluc: { chance: 0.6, counterMult: 0.9, counterDelay: 120 },
-  // Dã Long Huyết: theo phần máu đã mất, tối đa +40% tốc đánh và +15% hút máu. Dưới 30% máu: Cuồng Bạo, không bị khống chế.
-  dalong: { aspdMax: 0.4, lifestealMax: 0.15, frenzyHp: 0.3 },
+  // Dã Long Huyết: theo phần máu đã mất, tối đa +40% tốc đánh. Dưới 30% máu: Cuồng Bạo, không bị khống chế.
+  // 17/12: bỏ phần hút máu thêm (trước tối đa +15%) để hút máu dạng rồng luôn đúng 5% sát thương.
+  dalong: { aspdMax: 0.4, lifestealMax: 0, frenzyHp: 0.3 },
   // Long Thần Nhất Quyền: thay Thiên Long Phá Giới. Năm nhịp (ms): Tĩnh, Mở mắt, Lướt, Ngưng, Bùng.
   // Từ đầu tới lúc Bùng, cả chiến trường đứng yên; Kael không bị đánh trúng suốt chiêu.
   longthan: {
@@ -570,7 +572,7 @@ export const KAEL_DRAGON_SKILLS = [
     replaces: 'huyetmach',
     name: 'Dã Long Huyết',
     icon: `${KAEL_DIR}/skill_dalong.webp`,
-    description: 'Nội tại dạng rồng. Máu càng thấp đánh càng nhanh, hút máu càng nhiều. Dưới 30% máu thì Cuồng Bạo: không bị khống chế.',
+    description: 'Nội tại dạng rồng. Máu càng thấp đánh càng nhanh. Dưới 30% máu thì Cuồng Bạo: không bị khống chế.',
   },
   {
     id: 'longthan',

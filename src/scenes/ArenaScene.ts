@@ -1004,13 +1004,6 @@ export class ArenaScene extends Phaser.Scene {
     const sim = this.sim;
 
     if (this.phase === 'deploy') {
-      if (isDown && sim) {
-        const picked = sim.selectHeroAt(w.x, w.y, 62);
-        if (picked && picked !== this.heroId) {
-          this.selectControlledHero(picked);
-          return;
-        }
-      }
       if (w.x > ARENA.dropMaxX + 80 || w.y < ARENA.floorTop - 60) return;
       this.drop = clampDrop({ x: w.x, y: w.y });
       if (sim) {
@@ -1023,20 +1016,10 @@ export class ArenaScene extends Phaser.Scene {
 
     if (this.phase !== 'fight' || !isDown || !sim || sim.ended) return;
 
-    // 1. Ấn vào nhân vật đồng minh trên sân -> đổi sang điều khiển trực tiếp nhân vật đó
-    const prevHero = sim.heroId;
-    const pickedHero = sim.selectHeroAt(w.x, w.y, 68);
-    if (pickedHero && pickedHero !== prevHero) {
-      this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
-      this.hud.update(sim);
-      sfx.ui();
-      this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.55, 0xffd76a, 0, 0.92);
-      return;
-    }
-
+    // Đổi tướng chỉ qua khung chọn tướng (hoặc phím Tab), không ấn vào tướng trên sân nữa (17/12).
     if (!sim.hero.alive) return;
 
-    // 2. Ấn vào kẻ địch -> khóa mục tiêu tấn công
+    // 1. Ấn vào kẻ địch -> khóa mục tiêu tấn công
     let bestFoe: Unit | null = null;
     let bestDist = 64;
     for (const e of sim.enemies()) {
@@ -1054,7 +1037,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
 
-    // 3. Ấn xuống sàn đấu -> điều khiển tướng di chuyển tới điểm đó
+    // 2. Ấn xuống sàn đấu -> điều khiển tướng di chuyển tới điểm đó
     if (w.y >= ARENA.floorTop - 75 && w.y <= ARENA.floorBottom + 75) {
       sim.commandMoveTo(w.x, w.y);
       const dest = sim.manualMoveTarget();

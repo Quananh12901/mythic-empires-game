@@ -4267,6 +4267,7 @@ export class DefenseSim {
       const hasVec = Math.hypot(this.moveVec.x, this.moveVec.y) > 0.05;
       if (hasVec || this.moveOrder) {
         let sp = u.speed * 1.12;
+        if (this.cmdState?.dragon) sp *= SKILL_TUNING.longhoa.moveMult;
         if (this.cmdState && this.time < this.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
         if (this.isWarDrumActive()) sp *= 1 + WAR_ORDER_TUNING.drum.moveBonus;
         const maxX = Math.min(this.maxUnitX(), this.siegeWallX());
@@ -4435,6 +4436,7 @@ export class DefenseSim {
     if (holdingManualPos) return;
 
     let sp = u.speed;
+    if (u.hero && this.cmdState?.dragon) sp *= SKILL_TUNING.longhoa.moveMult;
     if (u.hero && this.cmdState && this.time < this.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
     if (u.side === 'ally' && this.isWarDrumActive()) sp *= 1 + WAR_ORDER_TUNING.drum.moveBonus;
     if (u.side === 'enemy') {

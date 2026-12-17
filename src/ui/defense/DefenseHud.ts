@@ -233,13 +233,12 @@ export class DefenseHud {
     }
     const rightCol = h('div.d-top-right', {}, tools, enemyCard);
 
-    // 4. DẢI DOCK ĐÁY: Thanh tài nguyên chiến trường + [Kỹ năng tướng | Gọi lính | Quân lệnh]
-    const resStrip = this.buildBattleResourceStrip();
+    // 4. DẢI DOCK ĐÁY: [Kỹ năng tướng | Gọi lính | Quân lệnh]. Không còn dòng hướng dẫn di chuyển (17/12).
     const skillsSlot = h('div.d-skills-slot');
     this.summonSlot = h('div.d-summon-slot');
     const ordersBar = this.buildOrdersBar();
     const dockRow = h('div.d-dock-row', {}, skillsSlot, this.summonSlot, ordersBar);
-    const bottomDock = h('div.d-bottom-dock', {}, resStrip, dockRow);
+    const bottomDock = h('div.d-bottom-dock', {}, dockRow);
 
     // 5. BẢNG CHUẨN BỊ VÀO TRẬN & KẾT QUẢ
     const deploy = this.buildDeployCard();
@@ -435,18 +434,6 @@ export class DefenseHud {
     requestAnimationFrame(apply);
   }
 
-  /** Dòng nhắc phím điều khiển (máy tính). Tài nguyên làng không hiện trong trận: lính và Quân lệnh mua bằng vàng trong trận. */
-  private buildBattleResourceStrip(): HTMLElement {
-    const hint = h(
-      'span.b-ctrl-hint',
-      {},
-      this.squadSpecs.length > 1
-        ? '🎮 Click tướng / Tab: đổi tướng · Phím mũi tên / Chạm sân: di chuyển'
-        : '🎮 Phím mũi tên / Chạm sân: di chuyển · Chạm địch: khóa mục tiêu',
-    );
-    return h('div.battle-res-strip', {}, hint);
-  }
-
   private buildSquadStrip(container: HTMLElement): void {
     this.squadSlots.clear();
     container.replaceChildren();
@@ -558,7 +545,7 @@ export class DefenseHud {
       ? h(
           'div.deploy-squad',
           {},
-          h('span.deploy-squad-lbl', {}, this.squadSpecs.length > 1 ? 'Chọn tướng cầm lái đầu trận (trong trận ấn vào tướng để đổi):' : 'Tướng xuất trận:'),
+          h('span.deploy-squad-lbl', {}, this.squadSpecs.length > 1 ? 'Chọn tướng cầm lái đầu trận (trong trận ấn vào khung chọn tướng để đổi):' : 'Tướng xuất trận:'),
           h(
             'div.deploy-squad-list',
             {},

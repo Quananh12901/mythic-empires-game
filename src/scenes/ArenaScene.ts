@@ -189,6 +189,8 @@ export class ArenaScene extends Phaser.Scene {
   private pending: BattleEvent[] = [];
   private comboTally = { token: -1, hits: 0, total: 0 };
   private phase: 'deploy' | 'fight' | 'result' = 'deploy';
+  /** Người chơi đang trực tiếp điều khiển tướng. Tắt thì tướng tự đánh (tự chạy, tự dùng chiêu); ấn khung tướng để bật/tắt. */
+  private piloting = false;
   private narrow = false;
   private camX = NARROW_VIEW_W / 2 + 60;
   private camY = 0;
@@ -362,7 +364,9 @@ export class ArenaScene extends Phaser.Scene {
         onSkill2: () => this.sim?.requestSkill2(),
         onSkill3: () => this.sim?.requestSkill3(),
         onSpeed: (s) => this.sim?.setSpeed(s),
-        onAutoSkill: (on) => this.sim?.setAutoSkill(on),
+        onAutoSkill: (on) => {
+          if (this.piloting) this.sim?.setAutoSkill(on);
+        },
         onAutoSummon: () => {},
         onAutoAdvance: (on) => {
           if (on && this.phase === 'deploy') this.scheduleAutoStart();
@@ -969,14 +973,31 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const prev = sim.heroId;
+    // Ấn lại khung của tướng đang điều khiển: thoát chế độ điều khiển, tướng tự đánh.
+    if (this.piloting && heroId === prev) {
+      this.setPiloting(false);
+      sfx.unlock();
+      sfx.ui();
+      return;
+    }
     if (!sim.selectHero(heroId)) return;
     this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
+    this.setPiloting(true);
     this.hud.update(sim);
     sfx.unlock();
     sfx.ui();
-    if (prev !== sim.heroId) {
-      this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.5, 0xffd76a, 0, 0.9);
+    this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.5, 0xffd76a, 0, 0.9);
+  }
+
+  /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh di chuyển, tướng tự dùng chiêu. Bật: chiêu theo cài đặt Tự chiêu tướng. */
+  private setPiloting(on: boolean): void {
+    this.piloting = on;
+    const sim = this.sim;
+    if (sim) {
+      if (!on) sim.releaseControl();
+      sim.setAutoSkill(on ? fightSettings().autoSkill : true);
     }
+    this.hud.setPiloting(on);
   }
 
   private cycleControlledHero(): void {
@@ -992,6 +1013,7 @@ export class ArenaScene extends Phaser.Scene {
     const next = sim.cycleHero();
     if (!next) return;
     this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
+    this.setPiloting(true);
     this.hud.update(sim);
     sfx.unlock();
     sfx.ui();
@@ -1015,6 +1037,8 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     if (this.phase !== 'fight' || !isDown || !sim || sim.ended) return;
+    // Chưa ấn khung tướng thì tướng đang tự đánh: chạm sân không ra lệnh gì.
+    if (!this.piloting) return;
 
     // Đổi tướng chỉ qua khung chọn tướng (hoặc phím Tab), không ấn vào tướng trên sân nữa (17/12).
     if (!sim.hero.alive) return;
@@ -1063,6 +1087,8 @@ export class ArenaScene extends Phaser.Scene {
     this.phase = 'fight';
     this.vis = 0;
     this.hud.setPhase('fight');
+    // Vào trận tướng tự đánh; ấn vào khung tướng để bắt đầu điều khiển.
+    this.setPiloting(false);
   }
 
   private tickAutoSummon(sim: BattleSim): void {
@@ -1107,7 +1133,8 @@ export class ArenaScene extends Phaser.Scene {
       const left = (this.cursors?.left.isDown || this.wasd?.A.isDown) ? 1 : 0;
       const down = (this.cursors?.down.isDown || this.wasd?.S.isDown) ? 1 : 0;
       const up = (this.cursors?.up.isDown || this.wasd?.W.isDown) ? 1 : 0;
-      sim.setMoveVector(right - left, down - up);
+      if (this.piloting) sim.setMoveVector(right - left, down - up);
+      else sim.setMoveVector(0, 0);
       this.tickAutoSummon(sim);
       sim.advance(dt);
       this.vis = sim.time;

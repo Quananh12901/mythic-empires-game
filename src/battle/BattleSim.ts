@@ -1517,6 +1517,15 @@ export class BattleSim {
     }
   }
 
+  /** Người chơi thôi điều khiển (ấn lại khung tướng): bỏ mọi lệnh tay để tướng tự đánh. */
+  releaseControl(): void {
+    this.moveVec.x = 0;
+    this.moveVec.y = 0;
+    this.moveOrder = null;
+    this.focusTargetId = null;
+    this.holdUntil = 0;
+  }
+
   commandMoveTo(x: number, y: number): void {
     const edge = this.edge(this.player.hero);
     this.moveOrder = {

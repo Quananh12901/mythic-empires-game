@@ -241,6 +241,10 @@ export class DefenseScene extends Phaser.Scene {
   private leafTimer = 0;
   private cmdState: { state: string; since: number } = { state: 'idle', since: 0 };
   private phase: 'deploy' | 'fight' | 'result' = 'deploy';
+  /** Người chơi đang trực tiếp điều khiển tướng. Tắt thì tướng tự đánh; ấn khung tướng để bật/tắt. */
+  private piloting = false;
+  /** Nút "Tướng theo quân" của trận đường thẳng (người chơi tự bật/tắt), dùng lại khi điều khiển tay. */
+  private followAuto = true;
   private hud!: DefenseHud;
   private menu!: SummonMenu;
   private availableKinds: number[] = [];
@@ -464,7 +468,9 @@ export class DefenseScene extends Phaser.Scene {
       {
         onStart: () => this.startFight(),
         onSpeed: (s) => this.sim?.setSpeed(s),
-        onAutoSkill: (on) => this.sim?.setAutoSkill(on),
+        onAutoSkill: (on) => {
+          if (this.piloting) this.sim?.setAutoSkill(on);
+        },
         onAutoSummon: () => {},
         onAutoAdvance: (on) => {
           if (on && this.phase === 'deploy') this.scheduleAutoStart();
@@ -518,7 +524,10 @@ export class DefenseScene extends Phaser.Scene {
         onHireMiner: () => {
           if (this.phase === 'fight' && this.sim?.hireMiner()) sfx.ui();
         },
-        onAutoFollow: (on) => this.sim?.setCommanderAuto(on),
+        onAutoFollow: (on) => {
+          this.followAuto = on;
+          if (this.piloting) this.sim?.setCommanderAuto(on);
+        },
       },
       {
         gold: true,
@@ -619,7 +628,15 @@ export class DefenseScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim || sim.ended) return;
     const prev = sim.cmdState?.heroId;
+    // Ấn lại khung của tướng đang điều khiển: thoát chế độ điều khiển, tướng tự đánh.
+    if (this.phase === 'fight' && this.piloting && heroId === prev) {
+      this.setPiloting(false);
+      sfx.unlock();
+      sfx.ui();
+      return;
+    }
     if (!sim.selectHero(heroId)) return;
+    if (this.phase === 'fight') this.setPiloting(true);
     const st = sim.cmdState;
     if (!st) return;
     this.leader = { heroId: st.heroId, level: st.level };
@@ -634,11 +651,24 @@ export class DefenseScene extends Phaser.Scene {
     }
   }
 
+  /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh tay, tướng tự dùng chiêu và (trận đường thẳng) tự theo quân. */
+  private setPiloting(on: boolean): void {
+    this.piloting = on;
+    const sim = this.sim;
+    if (sim) {
+      if (!on) sim.releaseControl();
+      sim.setAutoSkill(on ? fightSettings().autoSkill : true);
+      if (sim.lane) sim.setCommanderAuto(on ? this.followAuto : true);
+    }
+    this.hud.setPiloting(on);
+  }
+
   private cycleControlledHero(): void {
     const sim = this.sim;
     if (!sim || sim.ended) return;
     const next = sim.cycleHero();
     if (!next || !sim.cmdState) return;
+    if (this.phase === 'fight') this.setPiloting(true);
     this.leader = { heroId: sim.cmdState.heroId, level: sim.cmdState.level };
     this.ensureCommanderRig(sim.cmdState.heroId);
     this.hud.syncControlledHero(sim.cmdState.heroId, sim.cmdState.level);
@@ -656,7 +686,8 @@ export class DefenseScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim || sim.ended) return;
 
-    if (this.phase !== 'fight' || !sim.commander?.alive) return;
+    // Chưa ấn khung tướng thì tướng đang tự đánh: chạm sân không ra lệnh gì.
+    if (this.phase !== 'fight' || !this.piloting || !sim.commander?.alive) return;
 
     // 1. Ấn vào quân địch để khóa mục tiêu tấn công
     let bestFoe: DefenseUnit | null = null;
@@ -1190,6 +1221,8 @@ export class DefenseScene extends Phaser.Scene {
     }
     this.phase = 'fight';
     this.hud.setPhase('fight');
+    // Vào trận tướng tự đánh; ấn vào khung tướng để bắt đầu điều khiển.
+    this.setPiloting(false);
   }
 
   private onEnd(sim: DefenseSim): void {
@@ -1407,8 +1440,12 @@ export class DefenseScene extends Phaser.Scene {
     if (this.phase === 'fight') {
       const dx = (this.cursors?.right.isDown ? 1 : 0) - (this.cursors?.left.isDown ? 1 : 0);
       const dy = (this.cursors?.down.isDown ? 1 : 0) - (this.cursors?.up.isDown ? 1 : 0);
-      sim.setMoveVector(dx, dy);
-      if (dx !== 0 || dy !== 0) this.manualCamUntil = 0;
+      if (this.piloting) {
+        sim.setMoveVector(dx, dy);
+        if (dx !== 0 || dy !== 0) this.manualCamUntil = 0;
+      } else {
+        sim.setMoveVector(0, 0);
+      }
       this.tickAutoSummon(sim);
       sim.advance(dt);
       if (sim.ended && this.endedAt < 0) this.endedAt = this.time.now;

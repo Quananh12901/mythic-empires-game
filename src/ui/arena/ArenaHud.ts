@@ -86,7 +86,13 @@ export class ArenaHud {
     this.build();
   }
 
-  /** Đồng bộ tướng đang điều khiển trực tiếp khi người chơi ấn đổi tướng trên sân hoặc thanh đội hình. */
+  /** Đang điều khiển tay (true) hay tướng tự đánh (false). Gắn lên gốc giao diện nên còn nguyên khi dựng lại HUD. */
+  setPiloting(on: boolean): void {
+    this.root.classList.toggle('piloting', on);
+    this.root.classList.toggle('self-fight', !on);
+  }
+
+  /** Đồng bộ tướng đang điều khiển trực tiếp khi người chơi ấn đổi tướng ở thanh đội hình. */
   syncControlledHero(heroId: HeroId, level: number): void {
     if (this.heroId === heroId && this.level === level) return;
     this.heroId = heroId;
@@ -213,8 +219,12 @@ export class ArenaHud {
     en.hidden = this.heroId === 'kael' && !this.has('kael', this.level, 'thienlong');
     const status = h('div.a-status');
     const card = h(
-      'div.a-hero.frame',
-      { style: `--civ:${civ.color}` },
+      'div.a-hero.frame.pilot-frame',
+      {
+        style: `--civ:${civ.color}`,
+        title: 'Ấn để điều khiển tướng này, ấn lần nữa để tướng tự đánh',
+        onclick: () => this.cb.onSelectHero?.(this.heroId),
+      },
       h('div.a-portrait-wrap', {}, h('img.a-portrait', { src: def.portrait(tier), alt: def.name, draggable: 'false' }), h('span.d-pilot-tag', {}, '🎮')),
       h('div.a-hero-main', {}, h('div.a-hero-name', {}, h('strong', {}, def.name), h('span', {}, `Cấp ${this.level} · ${def.tierNames[tier - 1]}`)), hp, en, status),
     );
@@ -222,7 +232,7 @@ export class ArenaHud {
     this.squadSlots.clear();
     const squadStrip = h('div.squad-strip', {
       hidden: this.squadSpecs.length <= 1,
-      title: 'Ấn vào chân dung hoặc nhân vật trên sân (hoặc phím Tab) để đổi tướng điều khiển & dùng đủ bộ kỹ năng',
+      title: 'Ấn vào khung tướng (hoặc phím Tab) để điều khiển tướng đó, ấn lần nữa để tướng tự đánh',
     });
     if (this.squadSpecs.length > 1) {
       for (const sp of this.squadSpecs) {

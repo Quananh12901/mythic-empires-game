@@ -1385,6 +1385,17 @@ export class DefenseSim {
     if (this.lane) this.setCommanderMove(this.moveVec.x, this.moveVec.y);
   }
 
+  /** Người chơi thôi điều khiển (ấn lại khung tướng): bỏ mọi lệnh tay để tướng tự đánh như trước khi bị kéo đi. */
+  releaseControl(): void {
+    this.moveVec.x = 0;
+    this.moveVec.y = 0;
+    this.moveOrder = null;
+    this.focusTargetId = null;
+    this.holdUntil = 0;
+    this.manualAnchorX = null;
+    if (this.lane) this.setCommanderMove(0, 0);
+  }
+
   /** Ra lệnh cho tướng đang điều khiển chạy tới điểm `(x, y)` trên sân. */
   commandMoveTo(x: number, y: number): void {
     const maxX = Math.min(this.maxUnitX(), this.siegeWallX());

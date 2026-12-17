@@ -148,7 +148,7 @@ export class DefenseHud {
     const cmdWrap = h('div.d-cmd-wrap');
     const squadStrip = h('div.squad-strip', {
       hidden: this.squadSpecs.length <= 1,
-      title: 'Ấn vào chân dung hoặc nhân vật trên sân (hoặc phím Tab) để trực tiếp điều khiển tướng đó',
+      title: 'Ấn vào khung tướng (hoặc phím Tab) để điều khiển tướng đó, ấn lần nữa để tướng tự đánh',
     });
     this.buildSquadStrip(squadStrip);
 
@@ -608,6 +608,12 @@ export class DefenseHud {
     );
   }
 
+  /** Đang điều khiển tay (true) hay tướng tự đánh (false). */
+  setPiloting(on: boolean): void {
+    this.root.classList.toggle('piloting', on);
+    this.root.classList.toggle('self-fight', !on);
+  }
+
   /** Dựng lại thẻ Tướng đang cầm lái và thanh Kỹ năng Q/W/E tương ứng khi người chơi đổi tướng. */
   syncControlledHero(heroId: HeroId, level: number): void {
     if (this.leader && this.leader.heroId === heroId && this.leader.level === level && this.els.cmd) return;
@@ -631,10 +637,11 @@ export class DefenseHud {
     cmdEn.hidden = heroId === 'kael' && !hasSkill('kael', level, 'thienlong');
     const cmdStatus = h('div.a-status.d-cmd-status');
     const cmd = h(
-      'div.d-cmd.frame',
+      'div.d-cmd.frame.pilot-frame',
       {
         style: `--civ:${civ.color}`,
-        title: `Đang điều khiển ${d.name} (Hào quang +${Math.round(COMMANDER.auraAtk * 100)}% công lính gần). Phím Q/W/E tung chiêu, Phím mũi tên hoặc chạm sân để di chuyển.`,
+        title: `${d.name} (Hào quang +${Math.round(COMMANDER.auraAtk * 100)}% công lính gần). Ấn để điều khiển, ấn lần nữa để tướng tự đánh.`,
+        onclick: () => this.cb.onSelectHero?.(heroId),
       },
       h('div.d-cmd-avatar', {}, h('img', { src: d.portrait(heroTierOf(level, d)), alt: d.name, draggable: 'false' }), h('span.d-pilot-tag', {}, '🎮')),
       h(

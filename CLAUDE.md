@@ -28,7 +28,7 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 - Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Cloudflare (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
   - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
-- Chế độ chơi: Công Thành Chiến là trận đường thẳng (DefenseSim có `lane`: hai bên đào vàng, lệnh quân, Trụ Hộ Thành địch, phá nhà chính địch, không giới hạn thời gian), Đấu trường PvE (Vượt ải và Tháp), Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
+- Chế độ chơi: Công Thành Chiến là trận đường thẳng (DefenseSim có `lane`: hai bên đào vàng, lệnh quân, Trụ Hộ Thành địch, phá nhà chính địch, không giới hạn thời gian), Đấu trường PvE (Vượt ải và Tháp), Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày, Thủ làng (quái tập kích ngay trên bản đồ làng, tướng trong đội đánh bằng chiêu ALLY_KIT, tường chặn đường; mô phỏng `src/battle/VillageRaidSim.ts`, số liệu `src/config/villageRaid.ts`, vẽ `src/world/RaidView.ts`, giao diện `src/ui/raid/RaidHud.ts`; công trình chỉ hỏng trong trận, thưởng 3 trận thắng mỗi ngày).
 
 ### Việc còn dở / chưa kiểm chứng
 
@@ -54,7 +54,7 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 - **Hệ toạ độ:** toạ độ thế giới là pixel của ảnh bản đồ (1672×941). Công thức lưới trong `src/systems/iso.ts` và hằng số `TILE_HALF_*`, `GRID_ORIGIN_*` giống hệt bản v1. Đổi chúng sẽ làm lệch vị trí công trình trong mọi bản lưu cũ.
 - **Ba tầng tách biệt:**
   - `src/systems/` là logic thuần, không import Phaser, có kiểm thử Vitest.
-  - `src/scenes/`, `src/world/`, `src/battle/` là phần hiển thị Phaser. Mô phỏng trận (`BattleSim.ts`, `DefenseSim.ts`) tách khỏi phần vẽ.
+  - `src/scenes/`, `src/world/`, `src/battle/` là phần hiển thị Phaser. Mô phỏng trận (`BattleSim.ts`, `DefenseSim.ts`, `VillageRaidSim.ts`) tách khỏi phần vẽ.
   - `src/ui/` là giao diện DOM phủ trên canvas, chọn DOM để chữ tiếng Việt sắc nét.
 
   Thế giới và giao diện không gọi thẳng nhau. Cả hai đọc trạng thái qua `game()` (`GameContext`) và báo thay đổi qua `bus`. Sự kiện mới khai báo trong `src/core/EventBus.ts` để có kiểm tra kiểu.

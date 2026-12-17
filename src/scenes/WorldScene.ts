@@ -14,6 +14,9 @@ import { Effects } from '../world/Effects';
 import { GridOverlay } from '../world/GridOverlay';
 import { PlacementController } from '../world/PlacementController';
 import { VillageHero } from '../world/VillageHero';
+import { RaidView, raidEnemyFrames } from '../world/RaidView';
+import { createFightTextures } from '../battle/fightTextures';
+import { preloadKaelFrames } from '../heroes/kaelArt';
 import type { HeroId } from '../config/heroes';
 
 type DragKind = 'pending' | 'pan' | 'moveBuilding' | 'moveGhost' | 'wallLine';
@@ -51,6 +54,9 @@ export class WorldScene extends Phaser.Scene {
   private unsubs: (() => void)[] = [];
   /** Tướng trong đội hình đi dạo trong làng, mỗi tướng một người. */
   private walkers = new Map<HeroId, VillageHero>();
+  /** Trận Tập kích làng đang diễn ra trên bản đồ (null khi làng yên). */
+  private raid: RaidView | null = null;
+  private raidLoading = false;
 
   constructor() {
     super('World');
@@ -99,7 +105,56 @@ export class WorldScene extends Phaser.Scene {
       const b = ctx.buildings.get(v.id);
       if (b) v.update(delta, now, ctx.buildings.readyToCollect(b));
     }
+    this.raid?.update(delta);
     for (const w of this.walkers.values()) w.update(delta);
+  }
+
+  // ---------- Tập kích làng ----------
+
+  private startRaid(): void {
+    if (this.raid || this.raidLoading) return;
+    this.select(null);
+    if (this.placement.active) bus.emit('ui:cancelPlacement');
+    this.raidLoading = true;
+    const begin = () => {
+      this.raidLoading = false;
+      if (this.raid) return;
+      createFightTextures(this);
+      const ctx = game();
+      const team = ctx.heroes.activeTeam();
+      const ids = team.length ? team : [ctx.heroes.leader()];
+      this.syncWalkers();
+      const heroes = ids.filter((id) => this.walkers.has(id)).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
+      const buildings = ctx.buildings
+        .list()
+        .filter((b) => b.level > 0)
+        .map((b) => ({ id: b.id, type: b.type, x: b.x, y: b.y, level: b.level }));
+      this.raid = new RaidView(
+        this,
+        {
+          views: this.views,
+          walkers: this.walkers,
+          fx: this.fx,
+          overlayScale: () => this.overlayScale(),
+          textScale: () => this.textScale(),
+        },
+        heroes,
+        buildings,
+      );
+      bus.emit('raid:started', { ctl: this.raid });
+    };
+    preloadKaelFrames(this, raidEnemyFrames());
+    if (this.load.list.size > 0 || this.load.isLoading()) {
+      this.load.once(Phaser.Loader.Events.COMPLETE, begin);
+      if (!this.load.isLoading()) this.load.start();
+    } else begin();
+  }
+
+  private closeRaid(): void {
+    if (!this.raid) return;
+    this.raid.destroy();
+    this.raid = null;
+    bus.emit('raid:closed');
   }
 
   /** Đội hình đổi: thêm người đi dạo cho tướng mới vào đội, bỏ tướng đã rời, cập nhật bậc. */
@@ -125,6 +180,8 @@ export class WorldScene extends Phaser.Scene {
     const ctx = game();
     const heroPath = () => this.walkers.forEach((w) => w.onBuildingsChanged());
     this.unsubs.push(
+      bus.on('ui:startRaid', () => this.startRaid()),
+      bus.on('ui:closeRaid', () => this.closeRaid()),
       bus.on('building:added', heroPath),
       bus.on('building:updated', heroPath),
       bus.on('building:removed', heroPath),
@@ -460,6 +517,13 @@ export class WorldScene extends Phaser.Scene {
 
   private onTap(wx: number, wy: number): void {
     const ctx = game();
+    if (this.raid) {
+      // Trong trận: chạm đất để đưa tướng đang chọn tới đó gác.
+      const g = worldToGrid(wx, wy);
+      this.raid.moveSelectedTo(g.x, g.y);
+      return;
+    }
+    if (this.raidLoading) return;
     if (this.placement.active) {
       // Chạm vào đất: chuyển bóng tới đó.
       const g = worldToGrid(wx, wy);

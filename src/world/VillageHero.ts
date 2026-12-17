@@ -20,6 +20,17 @@ const SCALE = 0.22;
 const WALK_SPEED = 26;
 const WANDER_RADIUS = 7;
 
+/** Trạng thái tướng do trận Tập kích làng điều khiển (toạ độ ô). */
+export interface HeroPuppet {
+  gx: number;
+  gy: number;
+  moving: boolean;
+  facing: 1 | -1;
+  attacking: boolean;
+  casting: boolean;
+  alive: boolean;
+}
+
 /**
  * Tướng trong đội hình đi dạo quanh Đại sảnh anh hùng (hoặc Nhà chính). Kael dùng khung theo bậc,
  * Tôn Ngộ Không dùng khung đứng chờ và chạy của bộ bậc III. Chỉ để trang trí: không nhận chạm, không
@@ -38,6 +49,9 @@ export class VillageHero {
   private moving = false;
   /** Mốc đổi giữa đứng và chạy, để chuỗi khung bắt đầu từ tư thế gốc. */
   private since = 0;
+  /** Trong trận Tập kích làng: vị trí và tư thế lấy từ mô phỏng thay vì đi dạo. */
+  private puppet: HeroPuppet | null = null;
+  private attackClock = 0;
 
   constructor(
     private scene: Phaser.Scene,
@@ -84,9 +98,46 @@ export class VillageHero {
     if (this.blocked(here.x, here.y) && !this.path.length) this.retarget();
   }
 
+  /** Giao tướng cho trận Tập kích làng (hoặc trả lại đi dạo khi `p` là null). */
+  setPuppet(p: HeroPuppet | null): void {
+    if (!p) {
+      if (!this.puppet) return;
+      this.puppet = null;
+      this.im.setAlpha(1).clearTint();
+      this.shadow.setAlpha(0.8);
+      this.path = [];
+      this.waitMs = 800;
+      this.draw();
+      return;
+    }
+    this.puppet = p;
+  }
+
+  get id(): HeroId {
+    return this.heroId;
+  }
+
+  /** Điểm chân tướng (toạ độ thế giới). */
+  feet(): { x: number; y: number } {
+    return { x: this.x, y: this.y };
+  }
+
+  /** Đỉnh đầu tướng (toạ độ thế giới), để đặt thanh máu. */
+  topY(): number {
+    return this.im.y - this.im.displayHeight * this.im.originY;
+  }
+
+  get drawDepth(): number {
+    return this.im.depth;
+  }
+
   update(delta: number): void {
     const dt = Math.min(delta, 100);
     this.clock += dt;
+    if (this.puppet) {
+      this.updatePuppet(dt, this.puppet);
+      return;
+    }
     const wasMoving = this.moving;
     this.moving = false;
     if (this.path.length) {
@@ -113,6 +164,28 @@ export class VillageHero {
       if (this.waitMs <= 0) this.retarget();
     }
     this.draw();
+  }
+
+  private updatePuppet(dt: number, p: HeroPuppet): void {
+    const wasMoving = this.moving;
+    const w = gridToWorld(p.gx, p.gy);
+    this.x = w.x;
+    this.y = w.y;
+    this.facing = p.facing;
+    this.moving = p.moving && p.alive;
+    if (this.moving !== wasMoving) this.since = this.clock;
+    this.attackClock = p.attacking || p.casting ? this.attackClock + dt : 0;
+    this.draw();
+    // Đòn đánh: nhún người lao tới theo hướng mặt. Ra chiêu: sáng ánh vàng.
+    if (this.attackClock > 0) {
+      const u = Math.sin(Math.min(1, this.attackClock / 260) * Math.PI);
+      this.im.x += this.facing * 3.2 * u;
+      this.im.y -= 1.2 * u;
+    }
+    if (p.casting) this.im.setTint(0xfff0b8);
+    else this.im.clearTint();
+    this.im.setAlpha(p.alive ? 1 : 0.28);
+    this.shadow.setAlpha(p.alive ? 0.8 : 0.25);
   }
 
   destroy(): void {

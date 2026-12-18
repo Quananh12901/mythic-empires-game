@@ -21,7 +21,7 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
 /** Hết pha lùi lấy đà của cú đấm thứ 3 (ms). */
 const DIEPHAM_BACK_END = DIEPHAM_TUNING.basic.backEnd;
 
-export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong';
+export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi';
 /** saint1..3: bộ chiêu dạng Thánh Thể của Diệp Phàm (tấm saint_skills). */
 export type SheetHeroAnim = 'idle' | 'run' | 'basic' | 'skill1' | 'skill2' | 'skill3' | 'saint1' | 'saint2' | 'saint3';
 
@@ -43,7 +43,7 @@ const META = sheetHeroMeta as Record<
 >;
 
 export function isSheetHero(id: HeroId): id is SheetHeroId {
-  return id === 'lubu' || id === 'chucuoi' || id === 'diepham' || id === 'vanlong';
+  return id === 'lubu' || id === 'chucuoi' || id === 'diepham' || id === 'vanlong' || id === 'megumi';
 }
 
 export const heroTierSheetKey = (id: SheetHeroId, tier: number) => `sh-${id}-t${Math.min(5, Math.max(1, tier))}`;
@@ -63,6 +63,7 @@ const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
   chucuoi: { aura: 0x4fd1c5, shield: 0x7ef4e6 },
   diepham: { aura: 0xffc23a, shield: 0xffe08a },
   vanlong: { aura: 0x3fd0c9, shield: 0xb69cff },
+  megumi: { aura: 0x7a5cff, shield: 0xa48cff },
 };
 
 export const HERO_VFX_KEYS = {
@@ -82,6 +83,12 @@ export const HERO_VFX_KEYS = {
   vanlongStorm: 'vfx-vanlong-storm',
 } as const;
 
+/** Tên tệp tấm bậc: Megumi chỉ có 2 bộ trang phục (t1 cho bậc 1–3, t2 cho bậc 4–5). */
+function tierFile(id: SheetHeroId, t: number): string {
+  if (id === 'megumi') return t >= 4 ? 't2' : 't1';
+  return `t${t}`;
+}
+
 /** Tải trước các tấm bậc tiến hóa, kỹ năng và VFX cần thiết cho cảnh. */
 export function preloadSheetHero(
   scene: Phaser.Scene,
@@ -95,7 +102,7 @@ export function preloadSheetHero(
     const key = heroTierSheetKey(id, t);
     const m = META[id].tiers[String(t)];
     if (!hasOrQueued(scene, key)) {
-      scene.load.spritesheet(key, `${dir}/t${t}.webp`, { frameWidth: m.fw, frameHeight: m.fh });
+      scene.load.spritesheet(key, `${dir}/${tierFile(id, t)}.webp`, { frameWidth: m.fw, frameHeight: m.fh });
     }
   }
   const tfm = META[id].transform;
@@ -108,7 +115,8 @@ export function preloadSheetHero(
   for (const rawTier of tiers) {
     const t = Math.min(5, Math.max(1, rawTier));
     const skKey = heroSkillsSheetKey(id, t);
-    const skFile = t === 3 ? `${dir}/skills.webp` : `${dir}/skills_t${t}.webp`;
+    // Megumi chỉ có một tấm kỹ năng dùng chung cho mọi bậc.
+    const skFile = t === 3 || id === 'megumi' ? `${dir}/skills.webp` : `${dir}/skills_t${t}.webp`;
     if (!hasOrQueued(scene, skKey)) {
       scene.load.spritesheet(skKey, skFile, { frameWidth: sm.fw, frameHeight: sm.fh });
     }
@@ -148,7 +156,7 @@ export function preloadSheetHero(
     if (!hasOrQueued(scene, HERO_VFX_KEYS.lubuUltimate)) {
       scene.load.spritesheet(HERO_VFX_KEYS.lubuUltimate, `${dir}/vfx_ultimate.webp`, { frameWidth: 256, frameHeight: 256 });
     }
-  } else {
+  } else if (id === 'chucuoi') {
     if (!hasOrQueued(scene, HERO_VFX_KEYS.chucuoiCrescent)) {
       scene.load.spritesheet(HERO_VFX_KEYS.chucuoiCrescent, `${dir}/vfx_crescent.webp`, { frameWidth: 256, frameHeight: 256 });
     }

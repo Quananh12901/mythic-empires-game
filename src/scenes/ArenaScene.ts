@@ -23,6 +23,8 @@ import { FightFx } from '../battle/FightFx';
 import { createFightTextures } from '../battle/fightTextures';
 import { HeroPerformer, type PerformCtx } from '../battle/HeroPerformer';
 import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim, type SheetHeroId } from '../battle/HeroSheetRig';
+import { preloadShikigami, shikiHeight, ShikigamiRenderer } from '../battle/ShikigamiRenderer';
+import { SHIKIGAMI, TAMING_BOSS, type ShikigamiId } from '../config/megumi';
 import { KaelRig } from '../battle/KaelRig';
 import { WukongPerformer, wukongCues, type WkPerformCtx } from '../battle/WukongPerformer';
 import { WukongRig } from '../battle/WukongRig';
@@ -72,6 +74,8 @@ export interface ArenaData {
   campaign?: number;
   /** Mã ô đất Viễn chinh lãnh thổ đang đánh chiếm; có giá trị thì bỏ qua `roster` và `tower`. */
   tile?: string;
+  /** Ải Thu Phục của Megumi: đấu một chọi một với thức thần này, thắng thì thu phục. */
+  taming?: ShikigamiId;
 }
 
 
@@ -122,6 +126,8 @@ const ARENA_MINE_H = 112;
 const ARENA_MINER_SCALE = 0.62;
 /** Nền Chương 2 · Hang Nham Thạch, cùng bố cục với nền đấu trường. */
 const LAVA_BG = 'bg-lava';
+/** Nền chung của mọi Ải Thu Phục. */
+const TAMING_BG = 'bg-taming';
 /** Quái thuộc Chương 2: trận có chúng thì dùng nền hang nham thạch. */
 const LAVA_UNITS: ReadonlySet<ForestUnitId> = new Set(['salamander', 'lavaGolem', 'infernoLord']);
 const ARENA_BG_SCALE = 1.9;
@@ -178,6 +184,8 @@ export class ArenaScene extends Phaser.Scene {
   /** Ải của Chiến dịch Vượt ải đang đánh (1..20), null nếu không phải trận vượt ải. */
   private campaign: number | null = null;
   private tile: TileDef | null = null;
+  private taming: ShikigamiId | null = null;
+  private shikiR: ShikigamiRenderer | null = null;
   private autoStartTimer: Phaser.Time.TimerEvent | null = null;
   private availableKinds: number[] = [];
   /** Dùng thử toàn bộ kỹ năng: không lưu, không tốn tài nguyên. */
@@ -297,6 +305,16 @@ export class ArenaScene extends Phaser.Scene {
       this.campaign = null;
       this.trial = false;
     }
+    this.taming = data.taming && this.heroId === 'megumi' ? data.taming : null;
+    if (this.taming) {
+      // Ải Thu Phục: Megumi một mình đối đầu thức thần.
+      this.tile = null;
+      this.tower = null;
+      this.campaign = null;
+      this.trial = false;
+      this.allies = [];
+      this.squadOrder = [{ heroId: this.heroId, level: this.level }];
+    }
     this.tileForce = this.tile ? tileArmy(this.tile) : null;
     this.foeView = null;
     this.foeCtx = null;
@@ -315,6 +333,8 @@ export class ArenaScene extends Phaser.Scene {
     preloadArmyAssets(this);
     if (!this.textures.exists(ARENA_BG)) this.load.image(ARENA_BG, 'assets/backgrounds/bg_arena.webp');
     if (!this.textures.exists(LAVA_BG)) this.load.image(LAVA_BG, 'assets/backgrounds/bg_lava.webp');
+    if (this.taming && !this.textures.exists(TAMING_BG)) this.load.image(TAMING_BG, 'assets/heroes/megumi/bg_taming_arena.webp');
+    if (this.squadOrder.some((m) => m.heroId === 'megumi') || this.tileForce?.hero.heroId === 'megumi' || this.taming) preloadShikigami(this);
     if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
     if (!this.textures.exists(LANE_MINER)) {
       this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
@@ -363,6 +383,9 @@ export class ArenaScene extends Phaser.Scene {
         onSkill1: () => this.sim?.requestSkill1(),
         onSkill2: () => this.sim?.requestSkill2(),
         onSkill3: () => this.sim?.requestSkill3(),
+        onShiki: (id) => {
+          if (this.phase === 'fight') this.sim?.requestShiki(id);
+        },
         onSpeed: (s) => this.sim?.setSpeed(s),
         onAutoSkill: (on) => {
           if (this.piloting) this.sim?.setAutoSkill(on);
@@ -429,6 +452,7 @@ export class ArenaScene extends Phaser.Scene {
     );
     this.army = new ArmyRenderer(this, this.fx);
     this.subHeroes = new SubHeroRenderer(this, this.fx, 'arena');
+    this.shikiR = new ShikigamiRenderer(this, this.fx);
     if (this.tileForce) {
       const f = this.tileForce.hero;
       this.foeView = {
@@ -512,6 +536,7 @@ export class ArenaScene extends Phaser.Scene {
       D: Phaser.Input.Keyboard.Key;
     }) ?? null;
     this.hud.setTile(this.tile ? { name: this.tile.name, level: this.tile.level } : null);
+    this.hud.setTaming(this.taming ? { name: SHIKIGAMI[this.taming].name, level: TAMING_BOSS[this.taming].level, hint: TAMING_BOSS[this.taming].hint } : null);
     this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
     this.loadEnemyArt();
     this.fit();
@@ -595,6 +620,8 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.foeArmy?.destroy();
     this.foeArmy = null;
+    this.shikiR?.destroy();
+    this.shikiR = null;
   }
 
   private fit(): void {
@@ -769,6 +796,7 @@ export class ArenaScene extends Phaser.Scene {
    */
   /** Nền hợp với trận: hang nham thạch nếu đa số quái thuộc Chương 2, còn lại là đấu trường. */
   private bgKey(): string {
+    if (this.taming && this.textures.exists(TAMING_BG)) return TAMING_BG;
     const units = this.neededUnits();
     const lava = units.filter((u) => LAVA_UNITS.has(u)).length;
     return lava > 0 && lava * 2 >= units.length && this.textures.exists(LAVA_BG) ? LAVA_BG : ARENA_BG;
@@ -910,7 +938,9 @@ export class ArenaScene extends Phaser.Scene {
       unlockAllSkills: this.trial,
       startEnergy: this.trial ? 100 : undefined,
       autoSkill: fs.autoSkill,
-      goldEconomy: !this.trial,
+      goldEconomy: !this.trial && !this.taming,
+      shikigami: game().heroes.shikigami(),
+      ...(this.taming ? { taming: this.taming, enemyLevel: TAMING_BOSS[this.taming].level, enemies: [] } : {}),
     });
     sim.setSpeed(fs.speed);
     sim.on((e) => this.pending.push(e));
@@ -1169,6 +1199,10 @@ export class ArenaScene extends Phaser.Scene {
           } else if (won && !this.trial && this.tower) {
             bus.emit('battle:victory', { source: 'tower', stage: this.tower });
             if (grantTowerFloor(this.tower)) toast(`Qua ${towerFloorLabel(this.tower)}! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
+          } else if (won && this.taming) {
+            const fresh = !game().heroes.shikigami()[this.taming];
+            game().heroes.unlockShikigami(this.taming);
+            toast(fresh ? `Đã thu phục ${SHIKIGAMI[this.taming].name}! Megumi có thể gọi thức thần này trong trận` : `Thắng lại ${SHIKIGAMI[this.taming].name}`, 'success');
           } else if (won && !this.trial) {
             bus.emit('battle:victory', { source: 'arena', roster: this.roster });
           }
@@ -1229,12 +1263,13 @@ export class ArenaScene extends Phaser.Scene {
     }
     for (const e of sim.enemies()) {
       // Tướng địch, phân thân và lính địch có bộ vẽ riêng.
-      if (sim.heroIdOf(e) || e.troopKind !== null) continue;
+      if (sim.heroIdOf(e) || e.troopKind !== null || e.shiki) continue;
       this.drawEnemy(e, heroView.frozen || cine);
     }
     if (this.foeArmy) this.foeArmy.update(this.foeArmySource(sim), this.vis);
     this.drawEnemyStatuses(sim, dtVis);
     this.handleEvents(sim, heroView.ctx);
+    this.shikiR?.update(sim, this.vis);
     this.drawBars(sim);
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, this.vis, this.phase !== 'deploy');
     this.drawZone();
@@ -1506,6 +1541,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private heroHeight(u: Unit): number {
+    if (u.shiki) return shikiHeight(u);
     if (this.heroId === 'wukong') return 205 * this.wkScale();
     if (this.sheetHeroRig) {
       return this.sheetHeroRig.height(this.sheetScale() * u.scale);
@@ -1595,10 +1631,10 @@ export class ArenaScene extends Phaser.Scene {
     let duration = 540;
 
     if (a && h.alive && this.vis < a.end + (sim.ended ? 0 : 1)) {
-      if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic' || a.kind === 'diephamBasic' || a.kind === 'vanlongBasic') anim = 'basic';
-      else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1' || a.kind === 'diephamSkill1' || a.kind === 'vanlongSkill1') anim = 'skill1';
-      else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2' || a.kind === 'diephamSkill2' || a.kind === 'vanlongSkill2') anim = 'skill2';
-      else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3' || a.kind === 'diephamSkill3' || a.kind === 'vanlongSkill3') anim = 'skill3';
+      if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic' || a.kind === 'diephamBasic' || a.kind === 'vanlongBasic' || a.kind === 'megumiBasic') anim = 'basic';
+      else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1' || a.kind === 'diephamSkill1' || a.kind === 'vanlongSkill1' || a.kind === 'megumiSkill1') anim = 'skill1';
+      else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2' || a.kind === 'diephamSkill2' || a.kind === 'vanlongSkill2' || a.kind === 'megumiSkill2') anim = 'skill2';
+      else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3' || a.kind === 'diephamSkill3' || a.kind === 'vanlongSkill3' || a.kind === 'megumiSkill3') anim = 'skill3';
       else if (a.kind === 'diephamStomp') anim = 'saint1';
       else if (a.kind === 'diephamFists') anim = 'saint2';
       else if (a.kind === 'diephamRevert') anim = 'saint3';
@@ -1697,6 +1733,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Chiều cao hiển thị của đối thủ (px thế giới), dùng cho thanh máu và số sát thương. */
   private enemyHeight(u: Unit): number {
+    if (u.shiki) return shikiHeight(u);
     const fid = forestIdOf(u.look);
     if (fid) return 185 * BASE * (SheetRig.available(fid) ? FOREST_UNITS[fid].height : FOREST_UNITS[fid].fallback.scale);
     return 185 * BASE * (u.look === 'shadowBoss' ? 1.12 : 1);
@@ -2096,8 +2133,16 @@ export class ArenaScene extends Phaser.Scene {
           if (e.on) this.fx.goldSmoke(u.x, u.y, 0.8);
           break;
         }
+        case 'shiki':
+        case 'shikiFx':
+        case 'orb':
+        case 'adapt':
+        case 'totality':
+          this.shikiR?.handleEvent(sim, e);
+          break;
         case 'death': {
           const u = sim.unit(e.unit)!;
+          if (u.shiki) this.shikiR?.markDead(u.id);
           this.deadAt.set(u.id, this.vis);
           this.fx.deathPoof(u.x, u.y);
           sfx.death();
@@ -2313,6 +2358,14 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   private playHeroSkillFx(e: Extract<BattleEvent, { type: 'heroSkill' }>): void {
+    if (e.heroId === 'megumi') {
+      // Kết ấn: vũng bóng tím loang dưới chân hoặc chỗ thức thần sắp hiện ra.
+      sfx.whoosh();
+      this.fx.groundRing(e.toX, e.toY + 2, e.slot === 3 ? 2.2 : 1.2, 0x2a1d55, 0, 0.95);
+      this.fx.groundRing(e.toX, e.toY + 2, e.slot === 3 ? 1.6 : 0.8, 0x7a5cff, 80, 0.8);
+      if (e.slot === 3) this.fx.banner(e.x, e.y - 260 * BASE, 'Đại Triệu Hồi', 'Thập Chủng Ảnh Pháp');
+      return;
+    }
     if (e.heroId === 'vanlong') {
       if (e.slot === 1) {
         // Thủy Long Quyển: vòi rồng nước dựng lên tại tâm xoáy rồi cuốn đối thủ về phía rồng

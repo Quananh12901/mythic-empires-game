@@ -314,5 +314,62 @@ def main() -> None:
     print("Xong.", flush=True)
 
 
+ICON = 128
+
+
+def make_icon(sheet_path: Path, frame: int, upper: float) -> Image.Image:
+    """Biểu tượng tạm: cắt một khung (phần trên `upper` của hình) đặt lên nền tròn tối viền tím."""
+    im = Image.open(sheet_path).convert("RGBA")
+    cols = im.width // CELL
+    cx, cy = (frame % cols) * CELL, (frame // cols) * CELL
+    cell = im.crop((cx, cy, cx + CELL, cy + CELL))
+    box = cell.getchannel("A").point(lambda a: 255 if a > 40 else 0).getbbox()
+    if box:
+        x0, y0, x1, y1 = box
+        y1 = y0 + max(20, int((y1 - y0) * upper))
+        side = max(x1 - x0, y1 - y0)
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        cell = cell.crop((int(mx - side / 2), int(my - side / 2), int(mx + side / 2), int(my + side / 2)))
+    art = cell.resize((ICON - 16, ICON - 16), Image.LANCZOS)
+    yy, xx = np.mgrid[0:ICON, 0:ICON]
+    r = np.hypot(xx - ICON / 2 + 0.5, yy - ICON / 2 + 0.5) / (ICON / 2)
+    bg = np.zeros((ICON, ICON, 4), np.uint8)
+    k = np.clip(1 - r, 0, 1)
+    bg[..., 0] = (18 + 40 * k).astype(np.uint8)
+    bg[..., 1] = (14 + 22 * k).astype(np.uint8)
+    bg[..., 2] = (34 + 70 * k).astype(np.uint8)
+    bg[..., 3] = np.where(r <= 1, 255, 0).astype(np.uint8)
+    rim = (r > 0.9) & (r <= 1)
+    bg[rim] = (155, 123, 255, 255)
+    out = Image.fromarray(bg, "RGBA")
+    out.alpha_composite(art, (8, 8))
+    mask = Image.fromarray(np.where(r <= 0.9, 255, 0).astype(np.uint8), "L")
+    inner = Image.fromarray(bg, "RGBA")
+    inner.paste(out, (0, 0), mask)
+    return inner
+
+
+def icons() -> None:
+    """Biểu tượng kỹ năng tạm (chưa có tranh biểu tượng riêng), cắt từ tấm đã xuất."""
+    plan = [
+        ("icon_basic.webp", OUT / "t1.webp", 10, 0.7),
+        ("icon_summon.webp", OUT / "skills.webp", 1, 0.7),
+        ("icon_command.webp", OUT / "skills.webp", 5, 0.7),
+        ("icon_grand.webp", OUT / "skills.webp", 9, 0.7),
+        ("icon_totality.webp", OUT / "shiki" / "dogs_base.webp", 0, 1.0),
+    ]
+    for name, src, frame, upper in plan:
+        if not src.exists():
+            continue
+        make_icon(src, frame, upper).save(OUT / name, "WEBP", quality=90, method=4)
+        print(f"  megumi/{name}", flush=True)
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--icons" in sys.argv:
+        icons()
+    else:
+        main()
+        icons()

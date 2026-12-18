@@ -7,6 +7,7 @@ import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
+import { MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
 import { towerFloorLabel, towerLevel } from '../../config/tower';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -43,6 +44,8 @@ export interface ArenaHudCallbacks {
   onNextStage?: () => void;
   /** Lãnh thổ: sang ô kế tiếp đang mở khi tự động chinh phạt. */
   onNextTile?: () => void;
+  /** Megumi: bấm nút một thức thần (gọi ra hoặc thu về). */
+  onShiki?: (id: ShikigamiId) => void;
 }
 
 const fmtTime = (ms: number) => {
@@ -65,6 +68,8 @@ export class ArenaHud {
   private tower: number | null = null;
   private campaign: number | null = null;
   private tile: { name: string; level: number } | null = null;
+  private taming: { name: string; level: number; hint: string } | null = null;
+  private shikiBtns = new Map<ShikigamiId, HTMLButtonElement>();
   private own: HTMLElement[] = [];
   private autoTimer: number | null = null;
   private closePopoverHandler: ((e: MouseEvent) => void) | null = null;
@@ -110,6 +115,11 @@ export class ArenaHud {
 
   setTile(tile: { name: string; level: number } | null): void {
     this.tile = tile;
+  }
+
+  /** Ải Thu Phục của Megumi (null: không phải ải). Gọi trước `setSetup` để bảng chuẩn bị dựng lại. */
+  setTaming(t: { name: string; level: number; hint: string } | null): void {
+    this.taming = t;
   }
 
   setSetup(trial: boolean, roster: ArenaRosterId, tower: number | null = null, campaign: number | null = null): void {
@@ -160,12 +170,16 @@ export class ArenaHud {
   }
 
   private isTriSkill(): boolean {
-    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham' || this.heroId === 'vanlong';
+    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham' || this.heroId === 'vanlong' || this.heroId === 'megumi';
   }
 
   private triSpec(): { ids: [string, string, string]; cds: [number, number, number]; cost3: number; casting: [string, string] } {
     if (this.heroId === 'lubu') {
       return { ids: ['xichtho', 'bavuong', 'mathan'], cds: [LUBU_TUNING.xichtho.cooldown, LUBU_TUNING.bavuong.cooldown, LUBU_TUNING.mathan.cooldown], cost3: LUBU_TUNING.mathan.cost, casting: ['Đang lướt', 'Đang chém'] };
+    }
+    if (this.heroId === 'megumi') {
+      const m = MEGUMI_SKILLS;
+      return { ids: ['trieuhoi', 'hieulenh', 'daitrieuhoi'], cds: [m.summon.cooldown, m.command.cooldown, m.grand.cooldown], cost3: m.grand.cost, casting: ['Đang kết ấn', 'Đang ra lệnh'] };
     }
     if (this.heroId === 'vanlong') {
       return { ids: ['thuylongquyen', 'longchau', 'cuuthienloivu'], cds: [VANLONG_TUNING.thuylongquyen.cooldown, VANLONG_TUNING.longchau.cooldown, VANLONG_TUNING.cuuthienloivu.cooldown], cost3: VANLONG_TUNING.cuuthienloivu.cost, casting: ['Đang cuốn', 'Phóng sét'] };
@@ -374,6 +388,25 @@ export class ArenaHud {
       const sk2 = skill(spec.ids[1], 'Phím 2', () => this.cb.onSkill2?.());
       const sk3 = skill(spec.ids[2], this.heroId === 'diepham' ? 'Biến hình · Phím 3' : `${spec.cost3} NL · Phím 3`, () => (this.cb.onSkill3 ? this.cb.onSkill3() : this.cb.onUltimate()));
       skills = h('div.a-skills', { 'data-hero': this.heroId }, sk1, sk2, sk3);
+      this.shikiBtns.clear();
+      if (this.heroId === 'megumi') {
+        // Thanh bóng: mỗi thức thần một nút, bấm để gọi đúng con đó, bấm lại để thu về bóng.
+        const bar = h('div.a-shiki-bar', { 'aria-label': 'Thức thần' });
+        for (const id of SHIKIGAMI_IDS) {
+          const d = SHIKIGAMI[id];
+          const b = h(
+            'button.a-shiki',
+            { type: 'button', title: `${d.name}: ${d.description}`, 'aria-label': d.name, onclick: () => this.cb.onShiki?.(id) },
+            h('span.pic', { style: `background-image:url(assets/heroes/megumi/shiki/${d.art}_base.webp)` }),
+            h('span.hpbar', {}, h('i')),
+            h('span.cd'),
+            h('span.nm', {}, d.name),
+          ) as HTMLButtonElement;
+          this.shikiBtns.set(id, b);
+          bar.append(b);
+        }
+        extraEls.shikiBar = bar;
+      }
       extraEls.sk1 = sk1;
       extraEls.sk2 = sk2;
       extraEls.sk3 = sk3;
@@ -400,11 +433,13 @@ export class ArenaHud {
     rosterSel.addEventListener('change', () => this.cb.onRoster?.(rosterSel.value as ArenaRosterId));
     const trialBox = h('input', { type: 'checkbox', checked: this.trial }) as HTMLInputElement;
     trialBox.addEventListener('change', () => this.cb.onTrial?.(trialBox.checked));
-    const isProgressionMode = !!(this.tile || this.tower || this.campaign);
+    const isProgressionMode = !!(this.tile || this.tower || this.campaign || this.taming);
     const setup = h(
       'div.a-setup',
       {},
-      this.tile
+      this.taming
+        ? h('div.a-roster.a-tower', { title: this.taming.hint }, h('span', {}, 'Ải Thu Phục'), h('strong', {}, this.taming.name), this.recTag(this.taming.level))
+        : this.tile
         ? h('div.a-roster.a-tower', {}, h('span', {}, 'Đánh chiếm'), h('strong', {}, this.tile.name), this.recTag(this.tile.level))
         : this.campaign
         ? h('div.a-roster.a-tower', {}, h('span', {}, 'Chiến dịch vượt ải'), h('strong', {}, adventureStageLabel(this.campaign)), this.recTag(adventureStage(this.campaign).recommendedLevel))
@@ -468,7 +503,7 @@ export class ArenaHud {
     result.hidden = true;
 
     this.own.forEach((el) => el.remove());
-    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), skills, deploy, result];
+    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), skills, ...(extraEls.shikiBar ? [extraEls.shikiBar] : []), deploy, result];
     this.root.prepend(...this.own);
     this.els = { hp, en, status, timer, deploy, result, skills, tools, card, autoAdvBtn, ...extraEls };
     this.setPhase(this.curPhase);
@@ -567,6 +602,23 @@ export class ArenaHud {
     }
   }
 
+  private updateShikiBar(sim: BattleSim): void {
+    if (!this.shikiBtns.size) return;
+    const panel = sim.shikiPanel();
+    if (!panel) return;
+    const fighting = this.curPhase === 'fight' && !sim.ended && sim.hero.alive;
+    for (const p of panel) {
+      const b = this.shikiBtns.get(p.id);
+      if (!b) continue;
+      const locked = p.status === 'locked';
+      b.hidden = locked && !this.dev;
+      b.dataset.status = p.status;
+      b.disabled = !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0);
+      (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
+      (b.querySelector('.cd') as HTMLElement).textContent = locked ? '🔒' : p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
+    }
+  }
+
   private updateTriSkill(sim: BattleSim): void {
     const hero = sim.hero;
     const chips: HTMLElement[] = [];
@@ -587,7 +639,13 @@ export class ArenaHud {
       const aliveSubs = sim.allyHeroes.filter((a) => a.alive).length;
       chips.push(h('span.chip.shield', {}, `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công`));
     }
+    const sh = sim.shikiInfo();
+    if (sh) {
+      chips.unshift(h('span.chip.shield', {}, `Thức thần ${sh.active}/${sh.maxActive}`));
+      if (sh.totality > 0) chips.unshift(h('span.chip.stack.full', {}, `Kế Thừa ${sh.totality} tầng · +${Math.round(sh.totality * 15)}%`));
+    }
     this.els.status.replaceChildren(...chips);
+    this.updateShikiBar(sim);
 
     (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
     (this.els.timer.querySelector('.e') as HTMLElement).textContent = `Còn ${foes.length} đối thủ`;
@@ -608,7 +666,7 @@ export class ArenaHud {
     const cost3 = spec.cost3;
     if (this.els.sk1 && this.has(this.heroId, hero.level, id1)) {
       const c = sim.canSkill1();
-      const casting = act === 'lubuSkill1' || act === 'chucuoiSkill1' || act === 'diephamSkill1' || act === 'diephamStomp' || act === 'vanlongSkill1';
+      const casting = act === 'lubuSkill1' || act === 'chucuoiSkill1' || act === 'diephamSkill1' || act === 'diephamStomp' || act === 'vanlongSkill1' || act === 'megumiSkill1';
       const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
       (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
       setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : 'Phím 1');
@@ -616,7 +674,7 @@ export class ArenaHud {
 
     if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
       const c = sim.canSkill2();
-      const casting = act === 'lubuSkill2' || act === 'chucuoiSkill2' || act === 'diephamSkill2' || act === 'diephamFists' || act === 'vanlongSkill2';
+      const casting = act === 'lubuSkill2' || act === 'chucuoiSkill2' || act === 'diephamSkill2' || act === 'diephamFists' || act === 'vanlongSkill2' || act === 'megumiSkill2';
       const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
       (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
       const pearl = this.heroId === 'vanlong' ? sim.pearlStacks() : -1;
@@ -625,7 +683,7 @@ export class ArenaHud {
 
     if (this.els.sk3 && this.has(this.heroId, hero.level, id3)) {
       const c = sim.canSkill3();
-      const casting = act === 'lubuSkill3' || act === 'chucuoiSkill3' || act === 'diephamSkill3' || act === 'diephamRevert' || act === 'vanlongSkill3';
+      const casting = act === 'lubuSkill3' || act === 'chucuoiSkill3' || act === 'diephamSkill3' || act === 'diephamRevert' || act === 'vanlongSkill3' || act === 'megumiSkill3';
       const left = casting ? 0 : hero.cooldowns.ultimate - sim.time;
       (this.els.sk3 as HTMLButtonElement).disabled = !c.ok;
       const lbl = casting
@@ -785,6 +843,10 @@ export class ArenaHud {
               ? win
                 ? `Đã qua tầng ${opts.tower}.`
                 : `Chưa qua tầng ${opts.tower}. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`
+              : this.taming
+              ? win
+                ? `Đã thu phục ${this.taming.name}. Megumi gọi được thức thần này trong mọi trận Đấu trường.`
+                : `Chưa thu phục được ${this.taming.name}. ${this.taming.hint}`
               : 'Trận tập luyện không đổi dữ liệu vương quốc.',
         ),
         autoBanner,

@@ -51,6 +51,20 @@ describe('Megumi trong Đấu trường', () => {
   });
 });
 
+describe('Megumi: phím 1 không đẩy thức thần về bóng', () => {
+  it('đủ ô thì phím 1 không gọi thêm; Đại Triệu Hồi gọi Mahoraga và giữ nó trên sân', () => {
+    const sim = new BattleSim({ heroId: 'megumi', level: 81, drop: { x: 320, y: 470 }, shikigami: ALL, startEnergy: 100, autoSkill: true, timeLimit: 60000 });
+    expect(sim.requestSkill3()).toBe(true);
+    run(sim, 1500);
+    const alive = () => sim.units.filter((u) => u.alive && u.shiki).map((u) => u.shiki);
+    expect(alive()).toContain('mahoraga');
+    expect(alive()).toHaveLength(3);
+    expect(sim.canSkill1().ok).toBe(false);
+    run(sim, 6000);
+    expect(alive()).toContain('mahoraga');
+  });
+});
+
 describe('Ải Thu Phục', () => {
   it('boss là thức thần không chủ; hạ được thì thắng', () => {
     const sim = new BattleSim({ heroId: 'megumi', level: 20, enemyLevel: 1, drop: { x: 320, y: 470 }, taming: 'divineDogs', autoSkill: true });

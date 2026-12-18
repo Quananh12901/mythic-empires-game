@@ -13,6 +13,7 @@ import {
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { WUKONG_TUNING } from '../../config/wukong';
+import { SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS } from '../../config/megumi';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
 import { allyKitFor, allyKitSkillName } from '../../config/allyKit';
 import { computeTeamSynergy } from '../../config/teamSynergy';
@@ -228,6 +229,8 @@ export function openHeroes(focus?: HeroId): void {
               ? h('p.hall-note', {}, 'Trong đấu trường, Diệp Phàm bấm chủ động 3 kỹ năng (phím 1, 2, 3). Phím 3 bật dạng Hoang Cổ Thánh Thể (tốn 1 năng lượng mỗi giây, hết thì tự trở về, có bộ chiêu riêng), bấm lại để trở về hình người.')
               : selected === 'vanlong'
                 ? h('p.hall-note', {}, 'Vân Long đánh từ xa. Trong đấu trường bấm 3 kỹ năng (phím 1, 2, 3): Thủy Long Quyển kéo đối thủ lại gần, Long Châu Lôi Kích phóng sét theo số tầng ngọc đã nạp, Cửu Thiên Lôi Vũ trút mưa sấm lên mọi đối thủ.')
+                : selected === 'megumi'
+                  ? h('p.hall-note', {}, 'Megumi tự đánh yếu, sức mạnh nằm ở thức thần. Trong đấu trường, bấm phím 1, 2, 3 hoặc bấm từng thức thần ở thanh bóng phía trên hàng kỹ năng. Ở Bảo vệ thành chưa có thức thần đứng trên sân: ba phím là đòn bóng đánh vùng.')
                 : h('p.hall-note', {}, 'Trong đấu trường, Chú Cuội bấm chủ động 3 kỹ năng (phím 1, 2, 3). Tuyệt kỹ Cây Đa Lên Trăng đưa cả chiến trường lên Lãnh Địa Mặt Trăng trong 15 giây.'),
     );
 
@@ -375,9 +378,49 @@ export function openHeroes(focus?: HeroId): void {
       }),
     );
 
+    // Ải Thu Phục: chỉ Megumi. Mỗi ải là một trận một chọi một với thức thần, thắng thì thu phục vĩnh viễn.
+    // Ải sau mở khi đã thu phục thức thần của ải trước.
+    let taming: HTMLElement | null = null;
+    if (selected === 'megumi') {
+      const got = ctx.heroes.shikigami();
+      taming = h(
+        'section.hall-taming',
+        {},
+        h('div.section-label', {}, 'Ải Thu Phục'),
+        h('p.hall-note', {}, 'Đấu một mình với thức thần trên nền bóng tối. Thắng thì Megumi gọi được thức thần đó trong mọi trận Đấu trường.'),
+        h(
+          'div.hall-taming-list',
+          {},
+          ...SHIKIGAMI_IDS.map((id, i) => {
+            const d = SHIKIGAMI[id];
+            const b = TAMING_BOSS[id];
+            const owned = !!got[id];
+            const prevOk = i === 0 || !!got[SHIKIGAMI_IDS[i - 1]];
+            return h(
+              'article.hall-taming-row',
+              { class: owned ? 'owned' : prevOk ? 'open' : 'locked' },
+              h('span.ht-pic', { style: `background-image:url(assets/heroes/megumi/shiki/${d.art}_base.webp)` }),
+              h(
+                'div.ht-text',
+                {},
+                h('div.hs-head', {}, h('strong', {}, `${i + 1}. ${d.name}`), h('span.hs-kind', {}, owned ? 'Đã thu phục' : `Cấp đề xuất ${b.level}`)),
+                h('p', {}, owned ? d.description : b.hint),
+              ),
+              button(owned ? 'Đấu lại' : 'Vào ải', {
+                variant: owned ? 'ghost' : 'gold',
+                disabled: !owned && !prevOk,
+                title: prevOk ? b.hint : `Thu phục ${SHIKIGAMI[SHIKIGAMI_IDS[i - 1]].name} trước`,
+                onClick: () => bus.emit('ui:enterArena', { taming: id }),
+              }),
+            );
+          }),
+        ),
+      );
+    }
+
     root.replaceChildren(
       roster,
-      h('div.hall-grid', {}, h('div.hall-col', {}, profile, up, teamEl), h('div.hall-col', {}, skills)),
+      h('div.hall-grid', {}, h('div.hall-col', {}, profile, up, teamEl), h('div.hall-col', {}, skills, taming)),
       tiers,
       actions,
     );

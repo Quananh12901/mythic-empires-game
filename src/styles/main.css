@@ -3492,3 +3492,33 @@ button.team-slot { cursor: pointer; }
 .arena-ui.piloting .pilot-frame {
   box-shadow: 0 0 0 2px var(--gold-300), 0 0 14px rgba(247, 207, 106, 0.45);
 }
+
+/* Thanh thức thần của Megumi: nằm trên hàng kỹ năng, mỗi nút là khung đứng đầu tiên của tranh thức thần. */
+.a-shiki-bar { position: absolute; left: 50%; bottom: calc(132px + var(--safe-bottom)); transform: translateX(-50%); display: flex; gap: 6px; padding: 4px 8px; border-radius: 16px; background: rgba(8, 10, 22, 0.6); border: 1px solid rgba(155, 123, 255, 0.35); max-width: calc(100vw - 16px); }
+.a-shiki { position: relative; width: 52px; height: 52px; padding: 0; border-radius: 12px; border: 2px solid #4b3c86; background: #0b0a16; overflow: hidden; cursor: pointer; }
+.a-shiki .pic { position: absolute; inset: -6px -6px 4px; background-size: 400% 300%; background-position: 0 0; background-repeat: no-repeat; }
+.a-shiki .hpbar { position: absolute; left: 4px; right: 4px; bottom: 3px; height: 4px; border-radius: 2px; background: rgba(0, 0, 0, 0.7); }
+.a-shiki .hpbar i { display: block; height: 100%; border-radius: 2px; background: #4be37a; }
+.a-shiki .cd { position: absolute; inset: 0; display: grid; place-items: center; font: 800 18px var(--font-body); color: #fff; text-shadow: 0 2px 4px #000; pointer-events: none; }
+.a-shiki .nm { position: absolute; left: 0; right: 0; top: 1px; font-size: 8.5px; font-weight: 800; text-align: center; color: #e8e2ff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.a-shiki[data-status='active'] { border-color: #b39bff; box-shadow: 0 0 12px rgba(155, 123, 255, 0.8); }
+.a-shiki[data-status='stored'] .pic { filter: brightness(0.75); }
+.a-shiki[data-status='cooldown'] .pic, .a-shiki[data-status='locked'] .pic { filter: grayscale(1) brightness(0.4); }
+.a-shiki:disabled { cursor: default; }
+.arena-ui[data-phase='deploy'] .a-shiki-bar { opacity: 0.4; pointer-events: none; }
+@media (max-width: 520px) {
+  .a-shiki-bar { bottom: calc(170px + var(--safe-bottom)); gap: 4px; padding: 3px 6px; }
+  .a-shiki { width: 44px; height: 44px; border-radius: 10px; }
+  .a-shiki .nm { font-size: 7.5px; }
+}
+
+/* Ải Thu Phục trong bảng tướng của Megumi. */
+.hall-taming { margin-top: 14px; }
+.hall-taming-list { display: flex; flex-direction: column; gap: 8px; }
+.hall-taming-row { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; background: rgba(20, 16, 40, 0.55); border: 1px solid rgba(155, 123, 255, 0.25); }
+.hall-taming-row.owned { border-color: rgba(155, 123, 255, 0.6); }
+.hall-taming-row.locked { opacity: 0.55; }
+.hall-taming-row .ht-pic { flex: none; width: 56px; height: 56px; border-radius: 10px; background-color: #0b0a16; background-size: 400% 300%; background-position: 0 0; background-repeat: no-repeat; }
+.hall-taming-row .ht-text { flex: 1; min-width: 0; }
+.hall-taming-row .ht-text p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; }
+.hall-taming-row .btn { flex: none; }

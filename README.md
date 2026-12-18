@@ -812,6 +812,11 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Cao | Tường thành: một trụ và hai đoạn nối (hướng xuống phải, hướng xuống trái), 5 bậc | Khối đá vẽ bằng code, 5 màu đá theo bậc | PNG nền trong suốt, góc nhìn giống tranh công trình, mỗi đoạn chiếm 1 ô. Tấm `assets-src/buildings/wall_tiers.png` (06/12) vẽ mỗi bậc thành một pháo đài vuông nên không ghép thành đường tường liền được; cần vẽ lại theo trụ và đoạn nối |
 | Thấp | Nền màn đăng nhập và chọn nền văn minh | Nền xanh đậm vẽ bằng CSS và biểu tượng Nhà chính | Tranh phong cảnh 1920×1080, chừa khoảng giữa cho khung đăng nhập |
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
+| Trung bình | Megumi: biểu tượng kỹ năng (Cầu Bóng, Triệu Hồi, Hiệu Lệnh Bóng, Đại Triệu Hồi, Kế Thừa) và biểu tượng 6 thức thần | Cắt từ tấm nhân vật và tấm thức thần (`npm run megumi` tự tạo, `tools/extract_megumi.py`) | Câu lệnh trong `docs/TRANH_MEGUMI.md` mục biểu tượng |
+| Trung bình | Megumi: ảnh chân dung 2 trang phục | Cắt từ khung đứng của tấm t1/t2 | Câu lệnh portraits trong `docs/TRANH_MEGUMI.md` |
+| Trung bình | Mahoraga: tấm 3 chiêu riêng (lao húc, dậm đất, đấm phán xét) | Dùng hàng chiêu riêng của tấm `mahoraga_extra` cho cả 3 chiêu | Câu lệnh `mahoraga_skills` trong `docs/TRANH_MEGUMI.md` |
+| Thấp | Hiệu ứng chiêu thức thần (sét Nue, nước Mãn Tượng, lưỡi Cóc, cầu bóng, nắm đấm và vết nứt của Mahoraga) | Vẽ bằng đường và vòng sáng trong code (`ShikigamiRenderer.ts`) | Các câu lệnh `fx_*` trong `docs/TRANH_MEGUMI.md` |
+| Thấp | Bản đồ chọn Ải Thu Phục (`bg_taming_map`) | Danh sách ải trong bảng tướng Megumi | Câu lệnh bản đồ trong `docs/TRANH_MEGUMI.md` |
 | Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |
 | Cao | Đối thủ trong đấu trường | Bóng của Kael bậc V và Long Hóa nhuộm tím | Ít nhất 2 loại đối thủ, mỗi loại đứng chờ, chạy, đánh, trúng đòn, gục |
 | Thấp | Ô cuối không có dấu ngôi sao cho 14 tấm chương rừng | Ô cuối tấm nhân vật thay bằng khung đứng đầu, ô cuối tấm hiệu ứng tô đen | Xuất lại từ công cụ vẽ không kèm dấu, giữ nguyên lưới |

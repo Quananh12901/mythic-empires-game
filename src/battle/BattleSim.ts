@@ -3998,9 +3998,11 @@ export class BattleSim {
 
   private canMegumiSkill(slot: 1 | 2): { ok: boolean; reason?: string } {
     const h = this.hero;
-    if (slot === 1 && !this.nextShiki(h)) {
+    if (slot === 1) {
       const r = this.rosterOf(h);
-      return { ok: false, reason: activeIds(r).length ? 'Không còn thức thần sẵn sàng' : 'Thức thần đang hồi' };
+      // Đủ ô thì phím 1 (và tự đánh) không gọi thêm, để không đẩy con đang đánh về bóng. Đổi con thì bấm ở thanh bóng.
+      if (activeIds(r).length >= r.maxActive) return { ok: false, reason: 'Đã đủ thức thần trên sân' };
+      if (!this.nextShiki(h)) return { ok: false, reason: activeIds(r).length ? 'Không còn thức thần sẵn sàng' : 'Thức thần đang hồi' };
     }
     if (slot === 2 && !this.units.some((u) => u.alive && u.ownerId === h.id && u.shiki)) return { ok: false, reason: 'Chưa có thức thần trên sân' };
     return { ok: true };

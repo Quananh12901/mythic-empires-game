@@ -1,3 +1,4 @@
+import { MEGUMI_TUNING } from '../config/megumi';
 import Phaser from 'phaser';
 import { isSheetHero, pickSheetHeroFrame, type SheetHeroId } from '../battle/HeroSheetRig';
 import { getDef } from '../config/buildings';
@@ -224,7 +225,9 @@ export class VillageHero {
           ? DIEPHAM_TUNING.scale.village
           : id === 'vanlong'
             ? VANLONG_TUNING.scale.village * vanlongGrow(tier)
-            : CHUCUOI_TUNING.scale.village;
+            : id === 'megumi'
+              ? MEGUMI_TUNING.scale.village
+              : CHUCUOI_TUNING.scale.village;
     this.im.setOrigin(picked.meta.anchorX / picked.meta.fw, picked.meta.anchorY / picked.meta.fh);
     this.im.setPosition(this.x, this.y);
     this.im.setScale(s * this.facing, s);

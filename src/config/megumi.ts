@@ -44,7 +44,10 @@ export interface ShikigamiDef {
   /** Chiêu riêng tự tung: hồi giữa hai lần (ms). */
   specialEveryMs: number;
   flying?: boolean;
-  /** Tỉ lệ vẽ trên sân đấu (tấm ô 300 px). */
+  /**
+   * Tỉ lệ vẽ trên sân đấu (tấm ô 300 px). Mỗi loại một cỡ, so với Megumi cao khoảng 115 px:
+   * Ngọc Khuyển, Cóc khoảng 80 px; Nue 95 px; Viên Lộc 120 px; Mãn Tượng 185 px; Mahoraga 210 px.
+   */
   scale: number;
   /** Màu chủ đạo cho hiệu ứng và vòng chọn. */
   color: number;
@@ -69,7 +72,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     attackMs: 520,
     cooldownMs: 6000,
     specialEveryMs: 9000,
-    scale: 0.55,
+    scale: 0.43,
     color: 0xdfe6f2,
     stage: 1,
   },
@@ -89,7 +92,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     attackMs: 620,
     cooldownMs: 9000,
     specialEveryMs: 11000,
-    scale: 0.5,
+    scale: 0.44,
     color: 0x5e8a54,
     stage: 2,
   },
@@ -110,7 +113,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     cooldownMs: 9000,
     specialEveryMs: 10000,
     flying: true,
-    scale: 0.55,
+    scale: 0.4,
     color: 0x8fc8ff,
     stage: 3,
   },
@@ -130,7 +133,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     attackMs: 820,
     cooldownMs: 14000,
     specialEveryMs: 12000,
-    scale: 0.78,
+    scale: 0.9,
     color: 0x5b8bd6,
     stage: 4,
   },
@@ -150,7 +153,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     attackMs: 640,
     cooldownMs: 12000,
     specialEveryMs: 12000,
-    scale: 0.5,
+    scale: 0.48,
     color: 0x9ff0c0,
     stage: 5,
   },
@@ -171,7 +174,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     attackMs: 560,
     cooldownMs: 45000,
     specialEveryMs: 9000,
-    scale: 0.8,
+    scale: 0.84,
     color: 0xffd36a,
     stage: 6,
   },
@@ -188,7 +191,8 @@ export const MEGUMI_SKILLS = {
 } as const;
 
 export const MEGUMI_TUNING = {
-  scale: { arena: 0.62, defense: 0.56, village: 0.21 },
+  // Cỡ ngang Chú Cuội, Lữ Bố (cao khoảng 115 px trên sân đấu); trước 0.62 to bằng Kael hóa rồng.
+  scale: { arena: 0.44, defense: 0.41, village: 0.165 },
   /** Đánh thường: cầu bóng bay xa, sát thương thấp. */
   basic: { duration: 560, hitAt: 330, mult: 0.55, range: 330, projectileSpeed: 900 },
   /** Số thức thần cùng lúc trên sân theo bậc tướng. */

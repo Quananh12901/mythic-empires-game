@@ -12,6 +12,7 @@ describe('bản lưu tiến độ học', () => {
     expect(sanitizeLearning({ subject: 'vimo' }).subject).toBe('vimo');
     expect(sanitizeLearning({ subject: 'hoa' }).subject).toBe('ttnh');
     expect(sanitizeLearning({ subject: 'lhp' }).subject).toBe('lhp');
+    expect(sanitizeLearning({ subject: 'triet' }).subject).toBe('triet');
     expect(sanitizeLearning({ exams: [{ subject: 'lhp', scope: 3, correct: 12, total: 15, at: 1 }] }).exams)
       .toEqual([{ subject: 'lhp', scope: 3, correct: 12, total: 15, at: 1 }]);
     const s = sanitizeLearning({

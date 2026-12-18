@@ -1,0 +1,833 @@
+{
+ "id": 2,
+ "title": "Chủ nghĩa duy vật biện chứng",
+ "lessons": [
+  {
+   "n": 1,
+   "title": "Phạm trù vật chất và định nghĩa của Lênin",
+   "minutes": 11
+  },
+  {
+   "n": 2,
+   "title": "Vận động, không gian, thời gian và tính thống nhất của thế giới",
+   "minutes": 11
+  },
+  {
+   "n": 3,
+   "title": "Ý thức: nguồn gốc, bản chất và kết cấu",
+   "minutes": 11
+  },
+  {
+   "n": 4,
+   "title": "Mối quan hệ giữa vật chất và ý thức",
+   "minutes": 10
+  },
+  {
+   "n": 5,
+   "title": "Hai nguyên lý của phép biện chứng duy vật",
+   "minutes": 12
+  },
+  {
+   "n": 6,
+   "title": "Sáu cặp phạm trù cơ bản",
+   "minutes": 12
+  },
+  {
+   "n": 7,
+   "title": "Quy luật lượng và chất",
+   "minutes": 12
+  },
+  {
+   "n": 8,
+   "title": "Quy luật mâu thuẫn và quy luật phủ định của phủ định",
+   "minutes": 11
+  },
+  {
+   "n": 9,
+   "title": "Lý luận nhận thức: thực tiễn, các giai đoạn nhận thức và chân lý",
+   "minutes": 12
+  }
+ ],
+ "bank": [
+  {
+   "lesson": 1,
+   "q": "Thuộc tính cơ bản nhất của mọi dạng vật chất theo Lênin là:",
+   "options": [
+    "Có khối lượng",
+    "Cấu tạo từ nguyên tử",
+    "Tồn tại khách quan",
+    "Vận động cơ học"
+   ],
+   "answer": 2,
+   "explain": "Đây là điểm phân biệt vật chất với ý thức.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Nhà triết học coi vật chất là nguyên tử:",
+   "options": [
+    "Talét",
+    "Hêraclít",
+    "Anaximen",
+    "Đêmôcrit"
+   ],
+   "answer": 3,
+   "explain": "Talét: nước; Anaximen: không khí; Hêraclít: lửa.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Lênin đưa ra định nghĩa vật chất trong bối cảnh nào?",
+   "options": [
+    "Cách mạng khoa học tự nhiên cuối thế kỷ XIX, đầu thế kỷ XX",
+    "Thời Phục hưng",
+    "Cách mạng công nghiệp lần thứ nhất",
+    "Sau Chiến tranh thế giới thứ hai"
+   ],
+   "answer": 0,
+   "explain": "Phát hiện tia X, phóng xạ, điện tử khiến nhiều người nghĩ \"vật chất tiêu tan\".",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Hạn chế chung của chủ nghĩa duy vật cổ đại trong quan niệm về vật chất là gì?",
+   "options": [
+    "Phủ nhận sự tồn tại của thế giới",
+    "Đồng nhất vật chất với một vật thể cụ thể",
+    "Coi ý thức có trước vật chất",
+    "Tách vật chất khỏi cảm giác"
+   ],
+   "answer": 1,
+   "explain": "Nước, lửa, không khí, nguyên tử đều là dạng cụ thể, không phải vật chất nói chung.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Theo Lênin, các phát minh vật lý cuối thế kỷ XIX cho thấy cái gì \"tiêu tan\"?",
+   "options": [
+    "Vật chất",
+    "Nguyên tử",
+    "Giới hạn hiểu biết của con người về vật chất",
+    "Khoa học tự nhiên"
+   ],
+   "answer": 2,
+   "explain": "Phát minh mới làm rõ hơn hiểu biết còn hạn chế của con người, không bác bỏ vật chất.",
+   "level": 2
+  },
+  {
+   "lesson": 1,
+   "q": "Lênin định nghĩa phạm trù vật chất bằng cách nào?",
+   "options": [
+    "Đưa nó vào một khái niệm rộng hơn",
+    "Liệt kê mọi dạng vật chất",
+    "Dùng công thức vật lý",
+    "Đối lập nó với phạm trù ý thức"
+   ],
+   "answer": 3,
+   "explain": "Vật chất là phạm trù rộng nhất nên không quy về khái niệm rộng hơn được.",
+   "level": 2
+  },
+  {
+   "lesson": 2,
+   "q": "Phương thức tồn tại của vật chất là:",
+   "options": [
+    "Không gian",
+    "Thời gian",
+    "Vận động",
+    "Đứng im"
+   ],
+   "answer": 2,
+   "explain": "Không gian, thời gian là hình thức tồn tại; vận động là phương thức tồn tại.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Nhận định nào đúng về đứng im?",
+   "options": [
+    "Đứng im là tuyệt đối",
+    "Đứng im là tương đối, tạm thời",
+    "Đứng im là phương thức tồn tại của vật chất",
+    "Đứng im là không có vận động"
+   ],
+   "answer": 1,
+   "explain": "Vận động là tuyệt đối, đứng im là tương đối.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Trong năm hình thức vận động, hình thức cao nhất là:",
+   "options": [
+    "Vận động xã hội",
+    "Vận động sinh học",
+    "Vận động hóa học",
+    "Vận động cơ học"
+   ],
+   "answer": 0,
+   "explain": "Thứ tự từ thấp đến cao: cơ học, vật lý, hóa học, sinh học, xã hội.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Không gian và thời gian là gì đối với vật chất?",
+   "options": [
+    "Phương thức tồn tại",
+    "Hình thức tồn tại",
+    "Nguồn gốc sinh ra",
+    "Sản phẩm của ý thức"
+   ],
+   "answer": 1,
+   "explain": "Vận động là phương thức tồn tại, không gian và thời gian là hình thức tồn tại.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Theo chủ nghĩa duy vật biện chứng, thế giới thống nhất ở điểm nào?",
+   "options": [
+    "Ở ý niệm tuyệt đối",
+    "Ở sự sắp đặt của thượng đế",
+    "Ở tính vật chất của nó",
+    "Ở cảm giác của con người"
+   ],
+   "answer": 2,
+   "explain": "Mọi tồn tại đều là dạng cụ thể của vật chất nên liên hệ và tác động lẫn nhau.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Hình thức phản ánh cao nhất là:",
+   "options": [
+    "Phản ánh vật lý, hóa học",
+    "Tính cảm ứng",
+    "Phản ánh tâm lý",
+    "Phản ánh ý thức"
+   ],
+   "answer": 3,
+   "explain": "Phản ánh ý thức chỉ có ở bộ óc người, thông qua ngôn ngữ.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Nguồn gốc xã hội của ý thức là:",
+   "options": [
+    "Bộ óc người và thế giới khách quan",
+    "Lao động và ngôn ngữ",
+    "Phản ánh và cảm giác",
+    "Giáo dục và văn hóa"
+   ],
+   "answer": 1,
+   "explain": "Bộ óc và thế giới khách quan là nguồn gốc tự nhiên.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "\"Ngôn ngữ là cái vỏ vật chất của tư duy\" là câu nói của:",
+   "options": [
+    "Hêghen",
+    "C.Mác",
+    "Platon",
+    "Phoiơbắc"
+   ],
+   "answer": 1,
+   "explain": "C.Mác gọi ngôn ngữ là cái vỏ vật chất của tư duy: nhờ ngôn ngữ mà ý nghĩ được ghi lại và trao đổi.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Con vẹt nói được tiếng người có phải là ý thức không?",
+   "options": [
+    "Có, vì nó dùng ngôn ngữ",
+    "Không, đó là phản xạ, phản ánh tâm lý",
+    "Có, vì nó có bộ óc",
+    "Không, vì nó là phản ánh vật lý"
+   ],
+   "answer": 1,
+   "explain": "Ý thức gắn với bộ óc người, lao động và ngôn ngữ như hệ thống tín hiệu thứ hai.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Nguồn gốc tự nhiên của ý thức gồm những gì?",
+   "options": [
+    "Bộ óc người và thế giới khách quan",
+    "Lao động và ngôn ngữ",
+    "Tri thức và tình cảm",
+    "Bản năng và phản xạ của động vật"
+   ],
+   "answer": 0,
+   "explain": "Bộ óc là cơ quan vật chất của ý thức, thế giới khách quan cung cấp nội dung. Lao động và ngôn ngữ là nguồn gốc xã hội.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Nguyên tắc phương pháp luận rút ra từ quan hệ vật chất và ý thức là:",
+   "options": [
+    "Chỉ cần tôn trọng khách quan",
+    "Chỉ cần phát huy ý chí",
+    "Tôn trọng khách quan, kết hợp phát huy năng động chủ quan",
+    "Tuyệt đối hóa vai trò ý thức"
+   ],
+   "answer": 2,
+   "explain": "Tránh cả chủ quan duy ý chí lẫn thụ động.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Ý thức tác động trở lại vật chất phải thông qua điều gì?",
+   "options": [
+    "Hoạt động thực tiễn của con người",
+    "Niềm tin mạnh mẽ",
+    "Ngôn ngữ và chữ viết",
+    "Sự phát triển của bộ óc"
+   ],
+   "answer": 0,
+   "explain": "Tự bản thân ý thức không làm biến đổi hiện thực, con người phải hành động.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Vật chất quyết định những mặt nào của ý thức?",
+   "options": [
+    "Chỉ nguồn gốc",
+    "Nguồn gốc, nội dung, bản chất và sự vận động, phát triển",
+    "Chỉ nội dung và hình thức",
+    "Chỉ tốc độ thay đổi"
+   ],
+   "answer": 1,
+   "explain": "Cần nhớ đủ bốn mặt: nguồn gốc, nội dung, bản chất, sự vận động và phát triển.",
+   "level": 2
+  },
+  {
+   "lesson": 4,
+   "q": "Tuyệt đối hóa vai trò của ý thức, hành động bất chấp quy luật khách quan là biểu hiện của bệnh gì?",
+   "options": [
+    "Bệnh thụ động, ỷ lại",
+    "Bệnh giáo điều",
+    "Bệnh chủ quan duy ý chí",
+    "Bệnh kinh nghiệm"
+   ],
+   "answer": 2,
+   "explain": "Đây là hậu quả thực tiễn của quan điểm duy tâm.",
+   "level": 2
+  },
+  {
+   "lesson": 4,
+   "q": "Nhận định nào đúng về tốc độ biến đổi của ý thức so với vật chất?",
+   "options": [
+    "Ý thức luôn biến đổi trước",
+    "Hai bên luôn biến đổi cùng lúc",
+    "Ý thức không bao giờ biến đổi",
+    "Ý thức thường biến đổi chậm hơn"
+   ],
+   "answer": 3,
+   "explain": "Đây là một biểu hiện của tính độc lập tương đối của ý thức.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Quan điểm toàn diện rút ra từ:",
+   "options": [
+    "Nguyên lý về mối liên hệ phổ biến",
+    "Nguyên lý về sự phát triển",
+    "Quy luật lượng - chất",
+    "Cặp phạm trù nguyên nhân - kết quả"
+   ],
+   "answer": 0,
+   "explain": "Xem xét sự vật trong mọi mối liên hệ, có trọng tâm.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Phép biện chứng duy vật gồm:",
+   "options": [
+    "2 nguyên lý, 6 cặp phạm trù, 3 quy luật",
+    "3 nguyên lý, 6 cặp phạm trù, 2 quy luật",
+    "2 nguyên lý, 3 cặp phạm trù, 6 quy luật",
+    "6 nguyên lý, 2 cặp phạm trù, 3 quy luật"
+   ],
+   "answer": 0,
+   "explain": "Nhớ theo thứ tự 2, 6, 3: nguyên lý, cặp phạm trù, quy luật.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Phát triển là quá trình vận động theo khuynh hướng nào?",
+   "options": [
+    "Đi xuống",
+    "Đi lên, từ kém hoàn thiện đến hoàn thiện hơn",
+    "Lặp lại y nguyên",
+    "Ngẫu nhiên, không có hướng"
+   ],
+   "answer": 1,
+   "explain": "Không phải vận động nào cũng là phát triển, chỉ vận động theo hướng đi lên mới là phát triển.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Gom mọi mối liên hệ lại ngang nhau, không chỉ ra cái nào chủ yếu là mắc lỗi gì?",
+   "options": [
+    "Phiến diện",
+    "Giáo điều",
+    "Chiết trung",
+    "Bảo thủ"
+   ],
+   "answer": 2,
+   "explain": "Quan điểm toàn diện đòi hỏi có trọng tâm, trọng điểm. Dàn đều là chiết trung.",
+   "level": 3
+  },
+  {
+   "lesson": 5,
+   "q": "Câu tục ngữ nào gần nhất với nguyên lý về mối liên hệ phổ biến?",
+   "options": [
+    "Có công mài sắt có ngày nên kim",
+    "Trăm hay không bằng tay quen",
+    "Trời sinh voi, trời sinh cỏ",
+    "Môi hở răng lạnh"
+   ],
+   "answer": 3,
+   "explain": "Câu này nói sự vật gắn bó, ảnh hưởng lẫn nhau. Câu \"mài sắt\" gần với quy luật lượng và chất.",
+   "level": 2
+  },
+  {
+   "lesson": 6,
+   "q": "Nhận định đúng về cái chung và cái riêng:",
+   "options": [
+    "Cái chung tồn tại độc lập, bên ngoài cái riêng",
+    "Cái chung chỉ tồn tại trong cái riêng, thông qua cái riêng",
+    "Cái riêng sâu sắc hơn cái chung",
+    "Cái đơn nhất không bao giờ thành cái chung"
+   ],
+   "answer": 1,
+   "explain": "Cái riêng phong phú hơn, cái chung sâu sắc hơn; đơn nhất và chung chuyển hóa cho nhau.",
+   "level": 1
+  },
+  {
+   "lesson": 6,
+   "q": "Điều kiện khác nguyên nhân ở chỗ:",
+   "options": [
+    "Điều kiện tự sinh ra kết quả",
+    "Điều kiện giúp nguyên nhân sinh ra kết quả nhưng tự nó không sinh ra kết quả",
+    "Điều kiện không liên quan tới kết quả",
+    "Điều kiện luôn xuất hiện sau kết quả"
+   ],
+   "answer": 1,
+   "explain": "Cái không có liên hệ bản chất với kết quả là nguyên cớ.",
+   "level": 1
+  },
+  {
+   "lesson": 6,
+   "q": "Trong quan hệ giữa nội dung và hình thức:",
+   "options": [
+    "Nội dung quyết định hình thức, hình thức tác động trở lại",
+    "Hình thức quyết định nội dung",
+    "Hai bên không liên quan tới nhau",
+    "Mỗi nội dung chỉ có đúng một hình thức"
+   ],
+   "answer": 0,
+   "explain": "Hình thức phù hợp thì thúc đẩy, không phù hợp thì kìm hãm nội dung.",
+   "level": 1
+  },
+  {
+   "lesson": 6,
+   "q": "Cái không có mối liên hệ bản chất với kết quả được gọi là gì?",
+   "options": [
+    "Nguyên nhân",
+    "Điều kiện",
+    "Nguyên cớ",
+    "Khả năng"
+   ],
+   "answer": 2,
+   "explain": "Nguyên cớ chỉ là lý do bề ngoài. Điều kiện thì giúp nguyên nhân sinh ra kết quả.",
+   "level": 2
+  },
+  {
+   "lesson": 6,
+   "q": "Nhận định nào đúng về tất nhiên và ngẫu nhiên?",
+   "options": [
+    "Chỉ tất nhiên là khách quan",
+    "Ngẫu nhiên do con người tưởng tượng ra",
+    "Hai cái không bao giờ chuyển hóa cho nhau",
+    "Tất nhiên vạch đường đi qua vô số ngẫu nhiên"
+   ],
+   "answer": 3,
+   "explain": "Cả hai đều khách quan. Ngẫu nhiên khác ở chỗ do hoàn cảnh bên ngoài quyết định.",
+   "level": 2
+  },
+  {
+   "lesson": 7,
+   "q": "Quy luật chỉ ra cách thức của sự phát triển là:",
+   "options": [
+    "Lượng - chất",
+    "Mâu thuẫn",
+    "Phủ định của phủ định",
+    "Nhân quả"
+   ],
+   "answer": 0,
+   "explain": "Lượng đổi tới điểm nút dẫn tới chất đổi.",
+   "level": 1
+  },
+  {
+   "lesson": 7,
+   "q": "Khoảng giới hạn trong đó lượng đổi mà chất chưa đổi gọi là:",
+   "options": [
+    "Điểm nút",
+    "Độ",
+    "Bước nhảy",
+    "Chất"
+   ],
+   "answer": 1,
+   "explain": "Điểm nút là giới hạn; bước nhảy là sự chuyển hóa về chất.",
+   "level": 1
+  },
+  {
+   "lesson": 7,
+   "q": "Sự chuyển hóa về chất do tích lũy về lượng trước đó gây ra gọi là:",
+   "options": [
+    "Bước nhảy",
+    "Độ",
+    "Điểm nút",
+    "Mâu thuẫn"
+   ],
+   "answer": 0,
+   "explain": "Bước nhảy diễn ra tại điểm nút, khi đó cái cũ mất đi và cái mới ra đời.",
+   "level": 1
+  },
+  {
+   "lesson": 7,
+   "q": "Học dồn vài đêm rồi mong đạt điểm cao là mắc sai lầm gì theo quy luật lượng và chất?",
+   "options": [
+    "Phủ định sạch trơn cái cũ",
+    "Nóng vội khi chưa tích lũy đủ lượng",
+    "Điều hòa mâu thuẫn",
+    "Ngại thực hiện bước nhảy"
+   ],
+   "answer": 1,
+   "explain": "Đó là tả khuynh, đốt cháy giai đoạn. Muốn chất đổi phải có đủ lượng.",
+   "level": 2
+  },
+  {
+   "lesson": 7,
+   "q": "\"Chất\" theo nghĩa triết học là gì?",
+   "options": [
+    "Phẩm chất tốt hay xấu",
+    "Chất liệu làm nên đồ vật",
+    "Sự thống nhất các thuộc tính làm cho sự vật là nó",
+    "Số lượng các yếu tố của sự vật"
+   ],
+   "answer": 2,
+   "explain": "Chất trả lời câu hỏi sự vật là gì và khác cái khác ở đâu.",
+   "level": 1
+  },
+  {
+   "lesson": 8,
+   "q": "Quy luật chỉ ra nguồn gốc và động lực của sự phát triển là:",
+   "options": [
+    "Lượng - chất",
+    "Thống nhất và đấu tranh của các mặt đối lập",
+    "Phủ định của phủ định",
+    "Phù hợp giữa lực lượng sản xuất và quan hệ sản xuất"
+   ],
+   "answer": 1,
+   "explain": "Còn được gọi là hạt nhân của phép biện chứng.",
+   "level": 1
+  },
+  {
+   "lesson": 8,
+   "q": "Quy luật chỉ ra khuynh hướng của sự phát triển là:",
+   "options": [
+    "Lượng - chất",
+    "Mâu thuẫn",
+    "Phủ định của phủ định",
+    "Cái chung - cái riêng"
+   ],
+   "answer": 2,
+   "explain": "Phát triển theo đường xoáy ốc.",
+   "level": 1
+  },
+  {
+   "lesson": 8,
+   "q": "Thống nhất và đấu tranh của các mặt đối lập: nhận định đúng là:",
+   "options": [
+    "Thống nhất tuyệt đối, đấu tranh tương đối",
+    "Thống nhất tương đối, đấu tranh tuyệt đối",
+    "Cả hai đều tuyệt đối",
+    "Cả hai đều tương đối"
+   ],
+   "answer": 1,
+   "explain": "Đấu tranh làm sự vật luôn vận động.",
+   "level": 1
+  },
+  {
+   "lesson": 8,
+   "q": "Đặc trưng nào phân biệt phủ định biện chứng với sự xóa bỏ giản đơn?",
+   "options": [
+    "Diễn ra rất nhanh",
+    "Do lực lượng bên ngoài gây ra",
+    "Có tính kế thừa",
+    "Chấm dứt mọi sự phát triển"
+   ],
+   "answer": 2,
+   "explain": "Phủ định biện chứng giữ lại có chọn lọc yếu tố còn thích hợp và mở đường cho phát triển.",
+   "level": 2
+  },
+  {
+   "lesson": 8,
+   "q": "Con đường phát triển theo quy luật phủ định của phủ định có hình dạng nào?",
+   "options": [
+    "Đường thẳng đi lên",
+    "Vòng tròn khép kín",
+    "Đường gấp khúc đi xuống",
+    "Đường xoáy ốc"
+   ],
+   "answer": 3,
+   "explain": "Sự vật dường như quay lại điểm xuất phát nhưng ở trình độ cao hơn.",
+   "level": 1
+  },
+  {
+   "lesson": 9,
+   "q": "Tiêu chuẩn để kiểm tra chân lý là:",
+   "options": [
+    "Ý kiến số đông",
+    "Sự rõ ràng, logic",
+    "Thực tiễn",
+    "Uy tín của người nói"
+   ],
+   "answer": 2,
+   "explain": "Ví dụ: thí nghiệm của Galilê bác bỏ quan niệm của Arixtốt về rơi tự do.",
+   "level": 1
+  },
+  {
+   "lesson": 9,
+   "q": "Hình thức cơ bản nhất của hoạt động thực tiễn là:",
+   "options": [
+    "Thực nghiệm khoa học",
+    "Chính trị - xã hội",
+    "Sản xuất vật chất",
+    "Hoạt động nghệ thuật"
+   ],
+   "answer": 2,
+   "explain": "Sản xuất vật chất quyết định các dạng khác.",
+   "level": 1
+  },
+  {
+   "lesson": 9,
+   "q": "Các hình thức của nhận thức lý tính là:",
+   "options": [
+    "Cảm giác, tri giác, biểu tượng",
+    "Khái niệm, phán đoán, suy lý",
+    "Tri thức, tình cảm, ý chí",
+    "Tự ý thức, tiềm thức, vô thức"
+   ],
+   "answer": 1,
+   "explain": "Cảm giác, tri giác, biểu tượng thuộc nhận thức cảm tính.",
+   "level": 1
+  },
+  {
+   "lesson": 9,
+   "q": "Biểu tượng thuộc giai đoạn nhận thức nào?",
+   "options": [
+    "Nhận thức lý tính",
+    "Nhận thức cảm tính",
+    "Thực tiễn",
+    "Vô thức"
+   ],
+   "answer": 1,
+   "explain": "Biểu tượng là hình ảnh sự vật được tái hiện nhờ trí nhớ, vẫn là hình ảnh cụ thể.",
+   "level": 2
+  },
+  {
+   "lesson": 9,
+   "q": "Chân lý là gì?",
+   "options": [
+    "Tri thức phù hợp với khách thể và được thực tiễn kiểm nghiệm",
+    "Điều được nhiều người tin",
+    "Lời của người có uy tín",
+    "Kết luận có lợi cho mình"
+   ],
+   "answer": 0,
+   "explain": "Chân lý có tính khách quan nên không phụ thuộc vào số đông hay uy tín.",
+   "level": 1
+  }
+ ],
+ "test": [
+  {
+   "q": "Theo định nghĩa của Lênin, vật chất \"tồn tại không lệ thuộc vào\" cái gì?",
+   "options": [
+    "Cảm giác",
+    "Không gian",
+    "Vận động",
+    "Thời gian"
+   ],
+   "answer": 0,
+   "explain": "Tồn tại khách quan nghĩa là không phụ thuộc vào cảm giác, ý thức của con người.",
+   "level": 1
+  },
+  {
+   "q": "Sóng điện từ không nhìn thấy được. Theo Lênin, nó có phải là vật chất không?",
+   "options": [
+    "Không, vì không nhìn thấy",
+    "Có, vì nó tồn tại khách quan",
+    "Không, vì không cầm nắm được",
+    "Có, vì con người tạo ra nó"
+   ],
+   "answer": 1,
+   "explain": "Tiêu chuẩn để xác định vật chất là tồn tại khách quan, không phải nhìn thấy được.",
+   "level": 2
+  },
+  {
+   "q": "Hình thức vận động đặc trưng cho con người là:",
+   "options": [
+    "Vận động cơ học",
+    "Vận động hóa học",
+    "Vận động xã hội",
+    "Vận động vật lý"
+   ],
+   "answer": 2,
+   "explain": "Sự vật được đặc trưng bởi hình thức vận động cao nhất của nó.",
+   "level": 2
+  },
+  {
+   "q": "Yếu tố nào quan trọng nhất trong kết cấu của ý thức?",
+   "options": [
+    "Tình cảm",
+    "Niềm tin",
+    "Ý chí",
+    "Tri thức"
+   ],
+   "answer": 3,
+   "explain": "Tri thức là kết quả của nhận thức và là cơ sở của các yếu tố khác.",
+   "level": 1
+  },
+  {
+   "q": "Nói ý thức là \"hình ảnh chủ quan của thế giới khách quan\" nghĩa là gì?",
+   "options": [
+    "Nội dung phản ánh là khách quan, hình thức phản ánh là chủ quan",
+    "Ý thức hoàn toàn do con người tự nghĩ ra",
+    "Ý thức sao chép y nguyên sự vật",
+    "Thế giới phụ thuộc vào ý thức"
+   ],
+   "answer": 0,
+   "explain": "Thế giới bên ngoài quy định nội dung, còn cách phản ánh phụ thuộc vào từng người.",
+   "level": 2
+  },
+  {
+   "q": "Trông chờ, ỷ lại vào hoàn cảnh là hậu quả của quan điểm nào?",
+   "options": [
+    "Chủ nghĩa duy tâm chủ quan",
+    "Chủ nghĩa duy vật siêu hình",
+    "Chủ nghĩa duy vật biện chứng",
+    "Chủ nghĩa duy tâm khách quan"
+   ],
+   "answer": 1,
+   "explain": "Tuyệt đối hóa vật chất và phủ nhận tính năng động của ý thức làm người ta quên vai trò chủ động của mình.",
+   "level": 3
+  },
+  {
+   "q": "Nguyên lý về sự phát triển là cơ sở của quan điểm nào?",
+   "options": [
+    "Quan điểm toàn diện",
+    "Quan điểm chiết trung",
+    "Quan điểm phát triển",
+    "Quan điểm siêu hình"
+   ],
+   "answer": 2,
+   "explain": "Quan điểm toàn diện rút ra từ nguyên lý về mối liên hệ phổ biến.",
+   "level": 1
+  },
+  {
+   "q": "Một chính sách thành công ở nước này có thể thất bại ở nước khác. Điều này nhắc ta nguyên tắc nào?",
+   "options": [
+    "Phủ định sạch trơn",
+    "Tuyệt đối hóa kinh nghiệm",
+    "Điều hòa mâu thuẫn",
+    "Lịch sử, cụ thể"
+   ],
+   "answer": 3,
+   "explain": "Phải xem xét sự vật trong đúng điều kiện không gian, thời gian của nó.",
+   "level": 2
+  },
+  {
+   "q": "Một sáng kiến của một xưởng được cả ngành áp dụng. Đây là sự chuyển hóa nào?",
+   "options": [
+    "Từ cái đơn nhất thành cái chung",
+    "Từ cái chung thành cái đơn nhất",
+    "Từ kết quả thành nguyên cớ",
+    "Từ hiện thực thành khả năng"
+   ],
+   "answer": 0,
+   "explain": "Cái mới lúc đầu là đơn nhất, sau được nhân rộng thành cái chung.",
+   "level": 2
+  },
+  {
+   "q": "Hiện tượng có khi xuyên tạc bản chất. Từ đó cần làm gì?",
+   "options": [
+    "Tin ngay vào hiện tượng đầu tiên",
+    "Xem xét nhiều hiện tượng để tìm ra bản chất",
+    "Bỏ qua mọi hiện tượng",
+    "Coi bản chất là không nhận thức được"
+   ],
+   "answer": 1,
+   "explain": "Bản chất bộc lộ qua hiện tượng, nhưng một hiện tượng riêng lẻ có thể đánh lừa.",
+   "level": 2
+  },
+  {
+   "q": "Ở áp suất thường, trong khoảng từ 0 đến 100 độ C nước vẫn ở thể lỏng. Khoảng này minh họa khái niệm nào?",
+   "options": [
+    "Điểm nút",
+    "Bước nhảy",
+    "Độ",
+    "Chất"
+   ],
+   "answer": 2,
+   "explain": "Độ là khoảng giới hạn lượng đổi mà chất chưa thay đổi căn bản. 0 và 100 độ C là điểm nút.",
+   "level": 1
+  },
+  {
+   "q": "Quy luật nào được gọi là hạt nhân của phép biện chứng?",
+   "options": [
+    "Quy luật lượng và chất",
+    "Quy luật phủ định của phủ định",
+    "Quy luật giá trị",
+    "Quy luật thống nhất và đấu tranh của các mặt đối lập"
+   ],
+   "answer": 3,
+   "explain": "Vì nó chỉ ra nguồn gốc, động lực bên trong của mọi sự phát triển.",
+   "level": 1
+  },
+  {
+   "q": "Vứt bỏ toàn bộ cái cũ, không giữ lại gì, là trái với đặc trưng nào của phủ định biện chứng?",
+   "options": [
+    "Tính kế thừa",
+    "Tính phổ biến",
+    "Tính đa dạng",
+    "Tính khách quan"
+   ],
+   "answer": 0,
+   "explain": "Phủ định biện chứng giữ lại có chọn lọc và cải tạo yếu tố còn thích hợp.",
+   "level": 2
+  },
+  {
+   "q": "Thực tiễn là:",
+   "options": [
+    "Mọi suy nghĩ của con người",
+    "Hoạt động vật chất, cảm tính, có mục đích, mang tính lịch sử, xã hội của con người",
+    "Hoạt động bản năng của sinh vật",
+    "Hoạt động sáng tạo của tinh thần"
+   ],
+   "answer": 1,
+   "explain": "Suy nghĩ chưa phải thực tiễn vì nó không phải hoạt động vật chất.",
+   "level": 1
+  },
+  {
+   "q": "\"Nước sôi ở 100 độ C\" chỉ đúng ở áp suất thường. Điều này nói lên tính chất nào của chân lý?",
+   "options": [
+    "Tính chủ quan",
+    "Tính tuyệt đối",
+    "Tính cụ thể",
+    "Tính ngẫu nhiên"
+   ],
+   "answer": 2,
+   "explain": "Chân lý luôn gắn với điều kiện, hoàn cảnh nhất định.",
+   "level": 2
+  }
+ ]
+}

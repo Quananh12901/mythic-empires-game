@@ -1,0 +1,1451 @@
+{
+ "source": "Triết học Mác - Lênin",
+ "chapters": [
+  {
+   "id": 1,
+   "title": "Triết học và vai trò của triết học trong đời sống xã hội",
+   "questions": [
+    {
+     "id": "th1q1",
+     "q": "Triết học ra đời vào khoảng thời gian nào?",
+     "options": [
+      "Thế kỷ VIII đến VI trước Công nguyên",
+      "Thế kỷ I sau Công nguyên",
+      "Thế kỷ XV",
+      "Thế kỷ XVII"
+     ],
+     "answer": 0,
+     "explain": "Triết học ra đời khoảng thế kỷ VIII đến VI TrCN ở Trung Quốc, Ấn Độ, Hy Lạp.",
+     "level": 1,
+     "src": "Bài 1.1"
+    },
+    {
+     "id": "th1q2",
+     "q": "Thuật ngữ \"darshana\" chỉ triết học ở nơi nào và có nghĩa gì?",
+     "options": [
+      "Ấn Độ, nghĩa là chiêm ngưỡng",
+      "Trung Quốc, nghĩa là trí",
+      "Hy Lạp, nghĩa là yêu mến sự thông thái",
+      "Ai Cập, nghĩa là phép màu"
+     ],
+     "answer": 0,
+     "explain": "Darshana là con đường suy ngẫm dẫn con người đến lẽ phải theo cách hiểu của Ấn Độ.",
+     "level": 1,
+     "src": "Bài 1.1"
+    },
+    {
+     "id": "th1q3",
+     "q": "Quan niệm \"triết học là khoa học của mọi khoa học\" đạt đỉnh cao ở ai?",
+     "options": [
+      "Talét",
+      "Hêghen",
+      "C.Mác",
+      "V.I.Lênin"
+     ],
+     "answer": 1,
+     "explain": "Quan niệm này đạt đỉnh cao ở Hêghen, trong triết học cổ điển Đức. Triết học Mác đã chấm dứt nó.",
+     "level": 2,
+     "src": "Bài 1.1"
+    },
+    {
+     "id": "th1q4",
+     "q": "Thời Trung cổ ở Tây Âu, triết học mang hình thức nào?",
+     "options": [
+      "Triết học tự nhiên",
+      "Triết học thực nghiệm",
+      "Triết học kinh viện, mang tính tôn giáo",
+      "Triết học duy vật biện chứng"
+     ],
+     "answer": 2,
+     "explain": "Triết học kinh viện thời Trung cổ phục vụ việc lý giải niềm tin tôn giáo.",
+     "level": 1,
+     "src": "Bài 1.1"
+    },
+    {
+     "id": "th1q5",
+     "q": "Theo quan điểm mácxít, triết học nghiên cứu những quy luật nào?",
+     "options": [
+      "Quy luật riêng của từng ngành khoa học",
+      "Quy luật của riêng xã hội loài người",
+      "Quy luật của riêng tư duy lôgíc",
+      "Quy luật chung nhất của tự nhiên, xã hội và tư duy"
+     ],
+     "answer": 3,
+     "explain": "Chữ \"chung nhất\" phân biệt triết học với các khoa học cụ thể, vốn nghiên cứu quy luật riêng của từng lĩnh vực.",
+     "level": 1,
+     "src": "Bài 1.1"
+    },
+    {
+     "id": "th1q6",
+     "q": "Loại thế giới quan nào là hạt nhân lý luận của thế giới quan?",
+     "options": [
+      "Thần thoại",
+      "Tôn giáo",
+      "Kinh nghiệm",
+      "Triết học"
+     ],
+     "answer": 3,
+     "explain": "Thế giới quan triết học chi phối và quy định các quan niệm khác.",
+     "level": 1,
+     "src": "Bài 1.2"
+    },
+    {
+     "id": "th1q7",
+     "q": "Thế giới quan là gì?",
+     "options": [
+      "Toàn bộ quan niệm của con người về thế giới, về bản thân và vị trí, vai trò của mình trong thế giới",
+      "Toàn bộ tri thức khoa học tự nhiên mà nhân loại đã tích lũy được cho đến nay",
+      "Quan điểm của một cá nhân về nghề nghiệp",
+      "Cảm giác của con người khi tiếp xúc với tự nhiên"
+     ],
+     "answer": 0,
+     "explain": "Thế giới quan gồm quan niệm về thế giới, về con người và về quan hệ giữa hai bên.",
+     "level": 1,
+     "src": "Bài 1.2"
+    },
+    {
+     "id": "th1q8",
+     "q": "Ba loại hình thế giới quan cơ bản là:",
+     "options": [
+      "Duy vật, duy tâm, nhị nguyên",
+      "Thần thoại, tôn giáo, triết học",
+      "Cổ đại, trung cổ, hiện đại",
+      "Cảm tính, lý tính, thực tiễn"
+     ],
+     "answer": 1,
+     "explain": "Ba loại hình cơ bản là thần thoại, tôn giáo và triết học. Thần thoại xuất hiện sớm nhất.",
+     "level": 1,
+     "src": "Bài 1.2"
+    },
+    {
+     "id": "th1q9",
+     "q": "Khác biệt căn bản giữa thế giới quan triết học và thế giới quan tôn giáo là gì?",
+     "options": [
+      "Triết học chỉ dành cho người có học",
+      "Tôn giáo xuất hiện sau triết học",
+      "Triết học dựa vào lý trí và đòi hỏi kiểm nghiệm, tôn giáo dựa vào niềm tin",
+      "Triết học không bàn về con người"
+     ],
+     "answer": 2,
+     "explain": "Tôn giáo hướng về tình cảm, đòi hỏi tin. Triết học hướng về lý trí, đòi hỏi kiểm nghiệm.",
+     "level": 2,
+     "src": "Bài 1.2"
+    },
+    {
+     "id": "th1q10",
+     "q": "Theo Lênin, sự bất lực của người dã man trong cuộc đấu tranh chống thiên nhiên đẻ ra điều gì?",
+     "options": [
+      "Khoa học thực nghiệm",
+      "Chế độ tư hữu",
+      "Nhà nước đầu tiên",
+      "Lòng tin vào thần thánh, ma quỷ và phép màu"
+     ],
+     "answer": 3,
+     "explain": "Đây là lời Lênin giải thích nguồn gốc của thế giới quan thần thoại.",
+     "level": 2,
+     "src": "Bài 1.2"
+    },
+    {
+     "id": "th1q11",
+     "q": "Vấn đề cơ bản của triết học là mối quan hệ giữa:",
+     "options": [
+      "Con người và tự nhiên",
+      "Vật chất và ý thức",
+      "Cá nhân và xã hội",
+      "Lý luận và thực tiễn"
+     ],
+     "answer": 1,
+     "explain": "Hai mặt của nó: bản thể luận và nhận thức luận.",
+     "level": 1,
+     "src": "Bài 1.3"
+    },
+    {
+     "id": "th1q12",
+     "q": "Mặt thứ hai của vấn đề cơ bản của triết học trả lời câu hỏi nào?",
+     "options": [
+      "Vật chất hay ý thức có trước",
+      "Thế giới có vận động không",
+      "Con người có nhận thức được thế giới không",
+      "Xã hội phát triển theo quy luật nào"
+     ],
+     "answer": 2,
+     "explain": "Mặt thứ hai là nhận thức luận: khả tri hay bất khả tri.",
+     "level": 1,
+     "src": "Bài 1.3"
+    },
+    {
+     "id": "th1q13",
+     "q": "Quan điểm \"tinh thần khách quan có trước và tồn tại độc lập với con người\" thuộc trường phái nào?",
+     "options": [
+      "Duy vật siêu hình",
+      "Duy tâm chủ quan",
+      "Duy tâm khách quan",
+      "Nhị nguyên luận"
+     ],
+     "answer": 2,
+     "explain": "Tinh thần ở ngoài con người là duy tâm khách quan. Đại biểu: Platon, Hêghen.",
+     "level": 1,
+     "src": "Bài 1.3"
+    },
+    {
+     "id": "th1q14",
+     "q": "G.Berkeley là đại biểu của:",
+     "options": [
+      "Duy tâm chủ quan",
+      "Duy tâm khách quan",
+      "Duy vật chất phác",
+      "Duy vật biện chứng"
+     ],
+     "answer": 0,
+     "explain": "Berkeley, Hume, Fichte thừa nhận tính thứ nhất của ý thức cá nhân.",
+     "level": 1,
+     "src": "Bài 1.3"
+    },
+    {
+     "id": "th1q15",
+     "q": "Hình thức cao nhất của chủ nghĩa duy vật là:",
+     "options": [
+      "Duy vật chất phác",
+      "Duy vật siêu hình",
+      "Duy vật biện chứng",
+      "Duy vật tầm thường"
+     ],
+     "answer": 2,
+     "explain": "Do Mác, Ăngghen sáng lập, Lênin phát triển.",
+     "level": 1,
+     "src": "Bài 1.3"
+    },
+    {
+     "id": "th1q16",
+     "q": "Câu \"Trời sinh voi, trời sinh cỏ\" thể hiện lập trường nào?",
+     "options": [
+      "Duy vật biện chứng",
+      "Duy tâm",
+      "Duy vật siêu hình",
+      "Khả tri luận"
+     ],
+     "answer": 1,
+     "explain": "Coi một lực lượng siêu nhiên (\"trời\") sinh ra và an bài mọi vật: duy tâm khách quan.",
+     "level": 1,
+     "src": "Bài 1.3"
+    },
+    {
+     "id": "th1q17",
+     "q": "Phép biện chứng của Hêghen thuộc hình thức nào?",
+     "options": [
+      "Biện chứng tự phát cổ đại",
+      "Biện chứng duy tâm",
+      "Biện chứng duy vật",
+      "Siêu hình"
+     ],
+     "answer": 1,
+     "explain": "Phương pháp biện chứng nhưng thế giới quan duy tâm: biện chứng của ý niệm.",
+     "level": 1,
+     "src": "Bài 1.4"
+    },
+    {
+     "id": "th1q18",
+     "q": "Phương pháp siêu hình xem xét sự vật như thế nào?",
+     "options": [
+      "Trong trạng thái cô lập, tách rời, tĩnh tại",
+      "Trong mối liên hệ phổ biến",
+      "Trong sự vận động và phát triển",
+      "Trong mâu thuẫn bên trong của nó"
+     ],
+     "answer": 0,
+     "explain": "Siêu hình tách sự vật khỏi các mối liên hệ và coi nó đứng yên.",
+     "level": 1,
+     "src": "Bài 1.4"
+    },
+    {
+     "id": "th1q19",
+     "q": "Phương pháp siêu hình cho rằng sự biến đổi của sự vật là gì?",
+     "options": [
+      "Sự ra đời của cái mới về chất",
+      "Sự tăng giảm đơn thuần về lượng, nguyên nhân ở bên ngoài",
+      "Kết quả của mâu thuẫn bên trong",
+      "Sự phủ định có kế thừa"
+     ],
+     "answer": 1,
+     "explain": "Siêu hình thừa nhận biến đổi, nhưng chỉ coi đó là tăng giảm về lượng do tác động bên ngoài.",
+     "level": 2,
+     "src": "Bài 1.4"
+    },
+    {
+     "id": "th1q20",
+     "q": "Phép biện chứng là học thuyết về:",
+     "options": [
+      "Các sự vật riêng lẻ",
+      "Sự đứng im của thế giới",
+      "Mối liên hệ phổ biến và sự phát triển",
+      "Các khái niệm thuần túy chủ quan"
+     ],
+     "answer": 2,
+     "explain": "Hai nội dung này cũng là hai nguyên lý của phép biện chứng duy vật.",
+     "level": 1,
+     "src": "Bài 1.4"
+    },
+    {
+     "id": "th1q21",
+     "q": "Đặc điểm của phép biện chứng cổ đại là:",
+     "options": [
+      "Dựa trên thí nghiệm khoa học chặt chẽ",
+      "Là biện chứng của ý niệm",
+      "Phủ nhận mọi vận động",
+      "Trực quan, tự phát"
+     ],
+     "answer": 3,
+     "explain": "Người xưa thấy vũ trụ vận động, biến hóa nhờ quan sát và suy đoán, chưa có khoa học chứng minh.",
+     "level": 1,
+     "src": "Bài 1.4"
+    },
+    {
+     "id": "th1q22",
+     "q": "Nguồn gốc lý luận trực tiếp của triết học Mác gồm:",
+     "options": [
+      "Triết học Hy Lạp, La Mã, Ấn Độ",
+      "Triết học cổ điển Đức, kinh tế chính trị Anh, chủ nghĩa xã hội không tưởng Pháp",
+      "Triết học Khai sáng Pháp và Phục hưng Ý",
+      "Nho giáo, Phật giáo, Đạo giáo"
+     ],
+     "answer": 1,
+     "explain": "Ba nguồn gốc lý luận trực tiếp.",
+     "level": 1,
+     "src": "Bài 1.5"
+    },
+    {
+     "id": "th1q23",
+     "q": "Ba phát minh khoa học tự nhiên làm tiền đề cho triết học Mác là:",
+     "options": [
+      "Thuyết tương đối, tia X, điện tử",
+      "Thuyết tiến hóa, định luật bảo toàn và chuyển hóa năng lượng, học thuyết tế bào",
+      "Thuyết nhật tâm, định luật vạn vật hấp dẫn, thuyết nguyên tử",
+      "Bảng tuần hoàn, phóng xạ, thuyết lượng tử"
+     ],
+     "answer": 1,
+     "explain": "Nhóm thuyết tương đối, tia X, điện tử thuộc cuối thế kỷ XIX, đầu thế kỷ XX, là bối cảnh của định nghĩa vật chất của Lênin.",
+     "level": 1,
+     "src": "Bài 1.5"
+    },
+    {
+     "id": "th1q24",
+     "q": "Tuyên ngôn của Đảng Cộng sản ra đời năm:",
+     "options": [
+      "1844",
+      "1848",
+      "1867",
+      "1895"
+     ],
+     "answer": 1,
+     "explain": "Thuộc giai đoạn 1844 đến 1848, đề xuất nguyên lý duy vật biện chứng và duy vật lịch sử.",
+     "level": 1,
+     "src": "Bài 1.5"
+    },
+    {
+     "id": "th1q25",
+     "q": "Cơ sở chủ yếu và trực tiếp cho sự ra đời của triết học Mác là gì?",
+     "options": [
+      "Thực tiễn cách mạng của giai cấp vô sản",
+      "Các phát kiến địa lý",
+      "Phong trào Phục hưng",
+      "Sự suy yếu của nhà thờ"
+     ],
+     "answer": 0,
+     "explain": "Giai cấp vô sản xuất hiện trên vũ đài lịch sử và cần một lý luận dẫn đường.",
+     "level": 2,
+     "src": "Bài 1.5"
+    },
+    {
+     "id": "th1q26",
+     "q": "Hai chức năng của triết học Mác - Lênin là:",
+     "options": [
+      "Dự báo và thống kê",
+      "Thế giới quan và phương pháp luận",
+      "Giáo dục và giải trí",
+      "Đối nội và đối ngoại"
+     ],
+     "answer": 1,
+     "explain": "Thế giới quan cho cách nhìn, phương pháp luận cho nguyên tắc tìm và chọn phương pháp hành động.",
+     "level": 1,
+     "src": "Bài 1.5"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "title": "Chủ nghĩa duy vật biện chứng",
+   "questions": [
+    {
+     "id": "th2q1",
+     "q": "Thuộc tính cơ bản nhất của mọi dạng vật chất theo Lênin là:",
+     "options": [
+      "Có khối lượng",
+      "Cấu tạo từ nguyên tử",
+      "Tồn tại khách quan",
+      "Vận động cơ học"
+     ],
+     "answer": 2,
+     "explain": "Đây là điểm phân biệt vật chất với ý thức.",
+     "level": 1,
+     "src": "Bài 2.1"
+    },
+    {
+     "id": "th2q2",
+     "q": "Nhà triết học coi vật chất là nguyên tử:",
+     "options": [
+      "Talét",
+      "Hêraclít",
+      "Anaximen",
+      "Đêmôcrit"
+     ],
+     "answer": 3,
+     "explain": "Talét: nước; Anaximen: không khí; Hêraclít: lửa.",
+     "level": 1,
+     "src": "Bài 2.1"
+    },
+    {
+     "id": "th2q3",
+     "q": "Lênin đưa ra định nghĩa vật chất trong bối cảnh nào?",
+     "options": [
+      "Cách mạng khoa học tự nhiên cuối thế kỷ XIX, đầu thế kỷ XX",
+      "Thời Phục hưng",
+      "Cách mạng công nghiệp lần thứ nhất",
+      "Sau Chiến tranh thế giới thứ hai"
+     ],
+     "answer": 0,
+     "explain": "Phát hiện tia X, phóng xạ, điện tử khiến nhiều người nghĩ \"vật chất tiêu tan\".",
+     "level": 1,
+     "src": "Bài 2.1"
+    },
+    {
+     "id": "th2q4",
+     "q": "Hạn chế chung của chủ nghĩa duy vật cổ đại trong quan niệm về vật chất là gì?",
+     "options": [
+      "Phủ nhận sự tồn tại của thế giới",
+      "Đồng nhất vật chất với một vật thể cụ thể",
+      "Coi ý thức có trước vật chất",
+      "Tách vật chất khỏi cảm giác"
+     ],
+     "answer": 1,
+     "explain": "Nước, lửa, không khí, nguyên tử đều là dạng cụ thể, không phải vật chất nói chung.",
+     "level": 1,
+     "src": "Bài 2.1"
+    },
+    {
+     "id": "th2q5",
+     "q": "Theo Lênin, các phát minh vật lý cuối thế kỷ XIX cho thấy cái gì \"tiêu tan\"?",
+     "options": [
+      "Vật chất",
+      "Nguyên tử",
+      "Giới hạn hiểu biết của con người về vật chất",
+      "Khoa học tự nhiên"
+     ],
+     "answer": 2,
+     "explain": "Phát minh mới làm rõ hơn hiểu biết còn hạn chế của con người, không bác bỏ vật chất.",
+     "level": 2,
+     "src": "Bài 2.1"
+    },
+    {
+     "id": "th2q6",
+     "q": "Lênin định nghĩa phạm trù vật chất bằng cách nào?",
+     "options": [
+      "Đưa nó vào một khái niệm rộng hơn",
+      "Liệt kê mọi dạng vật chất",
+      "Dùng công thức vật lý",
+      "Đối lập nó với phạm trù ý thức"
+     ],
+     "answer": 3,
+     "explain": "Vật chất là phạm trù rộng nhất nên không quy về khái niệm rộng hơn được.",
+     "level": 2,
+     "src": "Bài 2.1"
+    },
+    {
+     "id": "th2q7",
+     "q": "Phương thức tồn tại của vật chất là:",
+     "options": [
+      "Không gian",
+      "Thời gian",
+      "Vận động",
+      "Đứng im"
+     ],
+     "answer": 2,
+     "explain": "Không gian, thời gian là hình thức tồn tại; vận động là phương thức tồn tại.",
+     "level": 1,
+     "src": "Bài 2.2"
+    },
+    {
+     "id": "th2q8",
+     "q": "Nhận định nào đúng về đứng im?",
+     "options": [
+      "Đứng im là tuyệt đối",
+      "Đứng im là tương đối, tạm thời",
+      "Đứng im là phương thức tồn tại của vật chất",
+      "Đứng im là không có vận động"
+     ],
+     "answer": 1,
+     "explain": "Vận động là tuyệt đối, đứng im là tương đối.",
+     "level": 1,
+     "src": "Bài 2.2"
+    },
+    {
+     "id": "th2q9",
+     "q": "Trong năm hình thức vận động, hình thức cao nhất là:",
+     "options": [
+      "Vận động xã hội",
+      "Vận động sinh học",
+      "Vận động hóa học",
+      "Vận động cơ học"
+     ],
+     "answer": 0,
+     "explain": "Thứ tự từ thấp đến cao: cơ học, vật lý, hóa học, sinh học, xã hội.",
+     "level": 1,
+     "src": "Bài 2.2"
+    },
+    {
+     "id": "th2q10",
+     "q": "Không gian và thời gian là gì đối với vật chất?",
+     "options": [
+      "Phương thức tồn tại",
+      "Hình thức tồn tại",
+      "Nguồn gốc sinh ra",
+      "Sản phẩm của ý thức"
+     ],
+     "answer": 1,
+     "explain": "Vận động là phương thức tồn tại, không gian và thời gian là hình thức tồn tại.",
+     "level": 1,
+     "src": "Bài 2.2"
+    },
+    {
+     "id": "th2q11",
+     "q": "Theo chủ nghĩa duy vật biện chứng, thế giới thống nhất ở điểm nào?",
+     "options": [
+      "Ở ý niệm tuyệt đối",
+      "Ở sự sắp đặt của thượng đế",
+      "Ở tính vật chất của nó",
+      "Ở cảm giác của con người"
+     ],
+     "answer": 2,
+     "explain": "Mọi tồn tại đều là dạng cụ thể của vật chất nên liên hệ và tác động lẫn nhau.",
+     "level": 1,
+     "src": "Bài 2.2"
+    },
+    {
+     "id": "th2q12",
+     "q": "Hình thức phản ánh cao nhất là:",
+     "options": [
+      "Phản ánh vật lý, hóa học",
+      "Tính cảm ứng",
+      "Phản ánh tâm lý",
+      "Phản ánh ý thức"
+     ],
+     "answer": 3,
+     "explain": "Phản ánh ý thức chỉ có ở bộ óc người, thông qua ngôn ngữ.",
+     "level": 1,
+     "src": "Bài 2.3"
+    },
+    {
+     "id": "th2q13",
+     "q": "Nguồn gốc xã hội của ý thức là:",
+     "options": [
+      "Bộ óc người và thế giới khách quan",
+      "Lao động và ngôn ngữ",
+      "Phản ánh và cảm giác",
+      "Giáo dục và văn hóa"
+     ],
+     "answer": 1,
+     "explain": "Bộ óc và thế giới khách quan là nguồn gốc tự nhiên.",
+     "level": 1,
+     "src": "Bài 2.3"
+    },
+    {
+     "id": "th2q14",
+     "q": "\"Ngôn ngữ là cái vỏ vật chất của tư duy\" là câu nói của:",
+     "options": [
+      "Hêghen",
+      "C.Mác",
+      "Platon",
+      "Phoiơbắc"
+     ],
+     "answer": 1,
+     "explain": "C.Mác gọi ngôn ngữ là cái vỏ vật chất của tư duy: nhờ ngôn ngữ mà ý nghĩ được ghi lại và trao đổi.",
+     "level": 1,
+     "src": "Bài 2.3"
+    },
+    {
+     "id": "th2q15",
+     "q": "Con vẹt nói được tiếng người có phải là ý thức không?",
+     "options": [
+      "Có, vì nó dùng ngôn ngữ",
+      "Không, đó là phản xạ, phản ánh tâm lý",
+      "Có, vì nó có bộ óc",
+      "Không, vì nó là phản ánh vật lý"
+     ],
+     "answer": 1,
+     "explain": "Ý thức gắn với bộ óc người, lao động và ngôn ngữ như hệ thống tín hiệu thứ hai.",
+     "level": 1,
+     "src": "Bài 2.3"
+    },
+    {
+     "id": "th2q16",
+     "q": "Nguồn gốc tự nhiên của ý thức gồm những gì?",
+     "options": [
+      "Bộ óc người và thế giới khách quan",
+      "Lao động và ngôn ngữ",
+      "Tri thức và tình cảm",
+      "Bản năng và phản xạ của động vật"
+     ],
+     "answer": 0,
+     "explain": "Bộ óc là cơ quan vật chất của ý thức, thế giới khách quan cung cấp nội dung. Lao động và ngôn ngữ là nguồn gốc xã hội.",
+     "level": 1,
+     "src": "Bài 2.3"
+    },
+    {
+     "id": "th2q17",
+     "q": "Nguyên tắc phương pháp luận rút ra từ quan hệ vật chất và ý thức là:",
+     "options": [
+      "Chỉ cần tôn trọng khách quan",
+      "Chỉ cần phát huy ý chí",
+      "Tôn trọng khách quan, kết hợp phát huy năng động chủ quan",
+      "Tuyệt đối hóa vai trò ý thức"
+     ],
+     "answer": 2,
+     "explain": "Tránh cả chủ quan duy ý chí lẫn thụ động.",
+     "level": 1,
+     "src": "Bài 2.4"
+    },
+    {
+     "id": "th2q18",
+     "q": "Ý thức tác động trở lại vật chất phải thông qua điều gì?",
+     "options": [
+      "Hoạt động thực tiễn của con người",
+      "Niềm tin mạnh mẽ",
+      "Ngôn ngữ và chữ viết",
+      "Sự phát triển của bộ óc"
+     ],
+     "answer": 0,
+     "explain": "Tự bản thân ý thức không làm biến đổi hiện thực, con người phải hành động.",
+     "level": 1,
+     "src": "Bài 2.4"
+    },
+    {
+     "id": "th2q19",
+     "q": "Vật chất quyết định những mặt nào của ý thức?",
+     "options": [
+      "Chỉ nguồn gốc",
+      "Nguồn gốc, nội dung, bản chất và sự vận động, phát triển",
+      "Chỉ nội dung và hình thức",
+      "Chỉ tốc độ thay đổi"
+     ],
+     "answer": 1,
+     "explain": "Cần nhớ đủ bốn mặt: nguồn gốc, nội dung, bản chất, sự vận động và phát triển.",
+     "level": 2,
+     "src": "Bài 2.4"
+    },
+    {
+     "id": "th2q20",
+     "q": "Tuyệt đối hóa vai trò của ý thức, hành động bất chấp quy luật khách quan là biểu hiện của bệnh gì?",
+     "options": [
+      "Bệnh thụ động, ỷ lại",
+      "Bệnh giáo điều",
+      "Bệnh chủ quan duy ý chí",
+      "Bệnh kinh nghiệm"
+     ],
+     "answer": 2,
+     "explain": "Đây là hậu quả thực tiễn của quan điểm duy tâm.",
+     "level": 2,
+     "src": "Bài 2.4"
+    },
+    {
+     "id": "th2q21",
+     "q": "Nhận định nào đúng về tốc độ biến đổi của ý thức so với vật chất?",
+     "options": [
+      "Ý thức luôn biến đổi trước",
+      "Hai bên luôn biến đổi cùng lúc",
+      "Ý thức không bao giờ biến đổi",
+      "Ý thức thường biến đổi chậm hơn"
+     ],
+     "answer": 3,
+     "explain": "Đây là một biểu hiện của tính độc lập tương đối của ý thức.",
+     "level": 1,
+     "src": "Bài 2.4"
+    },
+    {
+     "id": "th2q22",
+     "q": "Quan điểm toàn diện rút ra từ:",
+     "options": [
+      "Nguyên lý về mối liên hệ phổ biến",
+      "Nguyên lý về sự phát triển",
+      "Quy luật lượng - chất",
+      "Cặp phạm trù nguyên nhân - kết quả"
+     ],
+     "answer": 0,
+     "explain": "Xem xét sự vật trong mọi mối liên hệ, có trọng tâm.",
+     "level": 1,
+     "src": "Bài 2.5"
+    },
+    {
+     "id": "th2q23",
+     "q": "Phép biện chứng duy vật gồm:",
+     "options": [
+      "2 nguyên lý, 6 cặp phạm trù, 3 quy luật",
+      "3 nguyên lý, 6 cặp phạm trù, 2 quy luật",
+      "2 nguyên lý, 3 cặp phạm trù, 6 quy luật",
+      "6 nguyên lý, 2 cặp phạm trù, 3 quy luật"
+     ],
+     "answer": 0,
+     "explain": "Nhớ theo thứ tự 2, 6, 3: nguyên lý, cặp phạm trù, quy luật.",
+     "level": 1,
+     "src": "Bài 2.5"
+    },
+    {
+     "id": "th2q24",
+     "q": "Phát triển là quá trình vận động theo khuynh hướng nào?",
+     "options": [
+      "Đi xuống",
+      "Đi lên, từ kém hoàn thiện đến hoàn thiện hơn",
+      "Lặp lại y nguyên",
+      "Ngẫu nhiên, không có hướng"
+     ],
+     "answer": 1,
+     "explain": "Không phải vận động nào cũng là phát triển, chỉ vận động theo hướng đi lên mới là phát triển.",
+     "level": 1,
+     "src": "Bài 2.5"
+    },
+    {
+     "id": "th2q25",
+     "q": "Gom mọi mối liên hệ lại ngang nhau, không chỉ ra cái nào chủ yếu là mắc lỗi gì?",
+     "options": [
+      "Phiến diện",
+      "Giáo điều",
+      "Chiết trung",
+      "Bảo thủ"
+     ],
+     "answer": 2,
+     "explain": "Quan điểm toàn diện đòi hỏi có trọng tâm, trọng điểm. Dàn đều là chiết trung.",
+     "level": 3,
+     "src": "Bài 2.5"
+    },
+    {
+     "id": "th2q26",
+     "q": "Câu tục ngữ nào gần nhất với nguyên lý về mối liên hệ phổ biến?",
+     "options": [
+      "Có công mài sắt có ngày nên kim",
+      "Trăm hay không bằng tay quen",
+      "Trời sinh voi, trời sinh cỏ",
+      "Môi hở răng lạnh"
+     ],
+     "answer": 3,
+     "explain": "Câu này nói sự vật gắn bó, ảnh hưởng lẫn nhau. Câu \"mài sắt\" gần với quy luật lượng và chất.",
+     "level": 2,
+     "src": "Bài 2.5"
+    },
+    {
+     "id": "th2q27",
+     "q": "Nhận định đúng về cái chung và cái riêng:",
+     "options": [
+      "Cái chung tồn tại độc lập, bên ngoài cái riêng",
+      "Cái chung chỉ tồn tại trong cái riêng, thông qua cái riêng",
+      "Cái riêng sâu sắc hơn cái chung",
+      "Cái đơn nhất không bao giờ thành cái chung"
+     ],
+     "answer": 1,
+     "explain": "Cái riêng phong phú hơn, cái chung sâu sắc hơn; đơn nhất và chung chuyển hóa cho nhau.",
+     "level": 1,
+     "src": "Bài 2.6"
+    },
+    {
+     "id": "th2q28",
+     "q": "Điều kiện khác nguyên nhân ở chỗ:",
+     "options": [
+      "Điều kiện tự sinh ra kết quả",
+      "Điều kiện giúp nguyên nhân sinh ra kết quả nhưng tự nó không sinh ra kết quả",
+      "Điều kiện không liên quan tới kết quả",
+      "Điều kiện luôn xuất hiện sau kết quả"
+     ],
+     "answer": 1,
+     "explain": "Cái không có liên hệ bản chất với kết quả là nguyên cớ.",
+     "level": 1,
+     "src": "Bài 2.6"
+    },
+    {
+     "id": "th2q29",
+     "q": "Trong quan hệ giữa nội dung và hình thức:",
+     "options": [
+      "Nội dung quyết định hình thức, hình thức tác động trở lại",
+      "Hình thức quyết định nội dung",
+      "Hai bên không liên quan tới nhau",
+      "Mỗi nội dung chỉ có đúng một hình thức"
+     ],
+     "answer": 0,
+     "explain": "Hình thức phù hợp thì thúc đẩy, không phù hợp thì kìm hãm nội dung.",
+     "level": 1,
+     "src": "Bài 2.6"
+    },
+    {
+     "id": "th2q30",
+     "q": "Cái không có mối liên hệ bản chất với kết quả được gọi là gì?",
+     "options": [
+      "Nguyên nhân",
+      "Điều kiện",
+      "Nguyên cớ",
+      "Khả năng"
+     ],
+     "answer": 2,
+     "explain": "Nguyên cớ chỉ là lý do bề ngoài. Điều kiện thì giúp nguyên nhân sinh ra kết quả.",
+     "level": 2,
+     "src": "Bài 2.6"
+    },
+    {
+     "id": "th2q31",
+     "q": "Nhận định nào đúng về tất nhiên và ngẫu nhiên?",
+     "options": [
+      "Chỉ tất nhiên là khách quan",
+      "Ngẫu nhiên do con người tưởng tượng ra",
+      "Hai cái không bao giờ chuyển hóa cho nhau",
+      "Tất nhiên vạch đường đi qua vô số ngẫu nhiên"
+     ],
+     "answer": 3,
+     "explain": "Cả hai đều khách quan. Ngẫu nhiên khác ở chỗ do hoàn cảnh bên ngoài quyết định.",
+     "level": 2,
+     "src": "Bài 2.6"
+    },
+    {
+     "id": "th2q32",
+     "q": "Quy luật chỉ ra cách thức của sự phát triển là:",
+     "options": [
+      "Lượng - chất",
+      "Mâu thuẫn",
+      "Phủ định của phủ định",
+      "Nhân quả"
+     ],
+     "answer": 0,
+     "explain": "Lượng đổi tới điểm nút dẫn tới chất đổi.",
+     "level": 1,
+     "src": "Bài 2.7"
+    },
+    {
+     "id": "th2q33",
+     "q": "Khoảng giới hạn trong đó lượng đổi mà chất chưa đổi gọi là:",
+     "options": [
+      "Điểm nút",
+      "Độ",
+      "Bước nhảy",
+      "Chất"
+     ],
+     "answer": 1,
+     "explain": "Điểm nút là giới hạn; bước nhảy là sự chuyển hóa về chất.",
+     "level": 1,
+     "src": "Bài 2.7"
+    },
+    {
+     "id": "th2q34",
+     "q": "Sự chuyển hóa về chất do tích lũy về lượng trước đó gây ra gọi là:",
+     "options": [
+      "Bước nhảy",
+      "Độ",
+      "Điểm nút",
+      "Mâu thuẫn"
+     ],
+     "answer": 0,
+     "explain": "Bước nhảy diễn ra tại điểm nút, khi đó cái cũ mất đi và cái mới ra đời.",
+     "level": 1,
+     "src": "Bài 2.7"
+    },
+    {
+     "id": "th2q35",
+     "q": "Học dồn vài đêm rồi mong đạt điểm cao là mắc sai lầm gì theo quy luật lượng và chất?",
+     "options": [
+      "Phủ định sạch trơn cái cũ",
+      "Nóng vội khi chưa tích lũy đủ lượng",
+      "Điều hòa mâu thuẫn",
+      "Ngại thực hiện bước nhảy"
+     ],
+     "answer": 1,
+     "explain": "Đó là tả khuynh, đốt cháy giai đoạn. Muốn chất đổi phải có đủ lượng.",
+     "level": 2,
+     "src": "Bài 2.7"
+    },
+    {
+     "id": "th2q36",
+     "q": "\"Chất\" theo nghĩa triết học là gì?",
+     "options": [
+      "Phẩm chất tốt hay xấu",
+      "Chất liệu làm nên đồ vật",
+      "Sự thống nhất các thuộc tính làm cho sự vật là nó",
+      "Số lượng các yếu tố của sự vật"
+     ],
+     "answer": 2,
+     "explain": "Chất trả lời câu hỏi sự vật là gì và khác cái khác ở đâu.",
+     "level": 1,
+     "src": "Bài 2.7"
+    },
+    {
+     "id": "th2q37",
+     "q": "Quy luật chỉ ra nguồn gốc và động lực của sự phát triển là:",
+     "options": [
+      "Lượng - chất",
+      "Thống nhất và đấu tranh của các mặt đối lập",
+      "Phủ định của phủ định",
+      "Phù hợp giữa lực lượng sản xuất và quan hệ sản xuất"
+     ],
+     "answer": 1,
+     "explain": "Còn được gọi là hạt nhân của phép biện chứng.",
+     "level": 1,
+     "src": "Bài 2.8"
+    },
+    {
+     "id": "th2q38",
+     "q": "Quy luật chỉ ra khuynh hướng của sự phát triển là:",
+     "options": [
+      "Lượng - chất",
+      "Mâu thuẫn",
+      "Phủ định của phủ định",
+      "Cái chung - cái riêng"
+     ],
+     "answer": 2,
+     "explain": "Phát triển theo đường xoáy ốc.",
+     "level": 1,
+     "src": "Bài 2.8"
+    },
+    {
+     "id": "th2q39",
+     "q": "Thống nhất và đấu tranh của các mặt đối lập: nhận định đúng là:",
+     "options": [
+      "Thống nhất tuyệt đối, đấu tranh tương đối",
+      "Thống nhất tương đối, đấu tranh tuyệt đối",
+      "Cả hai đều tuyệt đối",
+      "Cả hai đều tương đối"
+     ],
+     "answer": 1,
+     "explain": "Đấu tranh làm sự vật luôn vận động.",
+     "level": 1,
+     "src": "Bài 2.8"
+    },
+    {
+     "id": "th2q40",
+     "q": "Đặc trưng nào phân biệt phủ định biện chứng với sự xóa bỏ giản đơn?",
+     "options": [
+      "Diễn ra rất nhanh",
+      "Do lực lượng bên ngoài gây ra",
+      "Có tính kế thừa",
+      "Chấm dứt mọi sự phát triển"
+     ],
+     "answer": 2,
+     "explain": "Phủ định biện chứng giữ lại có chọn lọc yếu tố còn thích hợp và mở đường cho phát triển.",
+     "level": 2,
+     "src": "Bài 2.8"
+    },
+    {
+     "id": "th2q41",
+     "q": "Con đường phát triển theo quy luật phủ định của phủ định có hình dạng nào?",
+     "options": [
+      "Đường thẳng đi lên",
+      "Vòng tròn khép kín",
+      "Đường gấp khúc đi xuống",
+      "Đường xoáy ốc"
+     ],
+     "answer": 3,
+     "explain": "Sự vật dường như quay lại điểm xuất phát nhưng ở trình độ cao hơn.",
+     "level": 1,
+     "src": "Bài 2.8"
+    },
+    {
+     "id": "th2q42",
+     "q": "Tiêu chuẩn để kiểm tra chân lý là:",
+     "options": [
+      "Ý kiến số đông",
+      "Sự rõ ràng, logic",
+      "Thực tiễn",
+      "Uy tín của người nói"
+     ],
+     "answer": 2,
+     "explain": "Ví dụ: thí nghiệm của Galilê bác bỏ quan niệm của Arixtốt về rơi tự do.",
+     "level": 1,
+     "src": "Bài 2.9"
+    },
+    {
+     "id": "th2q43",
+     "q": "Hình thức cơ bản nhất của hoạt động thực tiễn là:",
+     "options": [
+      "Thực nghiệm khoa học",
+      "Chính trị - xã hội",
+      "Sản xuất vật chất",
+      "Hoạt động nghệ thuật"
+     ],
+     "answer": 2,
+     "explain": "Sản xuất vật chất quyết định các dạng khác.",
+     "level": 1,
+     "src": "Bài 2.9"
+    },
+    {
+     "id": "th2q44",
+     "q": "Các hình thức của nhận thức lý tính là:",
+     "options": [
+      "Cảm giác, tri giác, biểu tượng",
+      "Khái niệm, phán đoán, suy lý",
+      "Tri thức, tình cảm, ý chí",
+      "Tự ý thức, tiềm thức, vô thức"
+     ],
+     "answer": 1,
+     "explain": "Cảm giác, tri giác, biểu tượng thuộc nhận thức cảm tính.",
+     "level": 1,
+     "src": "Bài 2.9"
+    },
+    {
+     "id": "th2q45",
+     "q": "Biểu tượng thuộc giai đoạn nhận thức nào?",
+     "options": [
+      "Nhận thức lý tính",
+      "Nhận thức cảm tính",
+      "Thực tiễn",
+      "Vô thức"
+     ],
+     "answer": 1,
+     "explain": "Biểu tượng là hình ảnh sự vật được tái hiện nhờ trí nhớ, vẫn là hình ảnh cụ thể.",
+     "level": 2,
+     "src": "Bài 2.9"
+    },
+    {
+     "id": "th2q46",
+     "q": "Chân lý là gì?",
+     "options": [
+      "Tri thức phù hợp với khách thể và được thực tiễn kiểm nghiệm",
+      "Điều được nhiều người tin",
+      "Lời của người có uy tín",
+      "Kết luận có lợi cho mình"
+     ],
+     "answer": 0,
+     "explain": "Chân lý có tính khách quan nên không phụ thuộc vào số đông hay uy tín.",
+     "level": 1,
+     "src": "Bài 2.9"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "title": "Chủ nghĩa duy vật lịch sử",
+   "questions": [
+    {
+     "id": "th3q1",
+     "q": "Phương thức sản xuất là sự thống nhất giữa:",
+     "options": [
+      "Cơ sở hạ tầng và kiến trúc thượng tầng",
+      "Lực lượng sản xuất và quan hệ sản xuất",
+      "Tồn tại xã hội và ý thức xã hội",
+      "Người lao động và công cụ lao động"
+     ],
+     "answer": 1,
+     "explain": "Hai mặt của một phương thức sản xuất.",
+     "level": 1,
+     "src": "Bài 3.1"
+    },
+    {
+     "id": "th3q2",
+     "q": "Quan hệ sản xuất gồm:",
+     "options": [
+      "Sở hữu, tổ chức quản lý, phân phối",
+      "Người lao động và tư liệu sản xuất",
+      "Công cụ và đối tượng lao động",
+      "Kinh tế, chính trị, văn hóa"
+     ],
+     "answer": 0,
+     "explain": "Quan hệ sở hữu tư liệu sản xuất giữ vai trò quyết định.",
+     "level": 1,
+     "src": "Bài 3.1"
+    },
+    {
+     "id": "th3q3",
+     "q": "Trong lực lượng sản xuất, yếu tố hàng đầu là:",
+     "options": [
+      "Công cụ lao động",
+      "Đối tượng lao động",
+      "Người lao động",
+      "Phương tiện lao động"
+     ],
+     "answer": 2,
+     "explain": "Công cụ lao động là yếu tố động nhất, cách mạng nhất.",
+     "level": 1,
+     "src": "Bài 3.1"
+    },
+    {
+     "id": "th3q4",
+     "q": "Quy luật cơ bản nhất của sự vận động, phát triển xã hội là:",
+     "options": [
+      "Cơ sở hạ tầng quyết định kiến trúc thượng tầng",
+      "Quan hệ sản xuất phù hợp với trình độ của lực lượng sản xuất",
+      "Tồn tại xã hội quyết định ý thức xã hội",
+      "Đấu tranh giai cấp"
+     ],
+     "answer": 1,
+     "explain": "Lực lượng sản xuất quyết định, quan hệ sản xuất tác động trở lại.",
+     "level": 1,
+     "src": "Bài 3.1"
+    },
+    {
+     "id": "th3q5",
+     "q": "Lực lượng sản xuất biểu hiện quan hệ nào?",
+     "options": [
+      "Giữa người với người",
+      "Giữa con người với tự nhiên",
+      "Giữa nhà nước với công dân",
+      "Giữa các dân tộc"
+     ],
+     "answer": 1,
+     "explain": "Quan hệ giữa người với người trong sản xuất là quan hệ sản xuất.",
+     "level": 1,
+     "src": "Bài 3.1"
+    },
+    {
+     "id": "th3q6",
+     "q": "Cơ sở hạ tầng là:",
+     "options": [
+      "Hệ thống đường sá, cầu cống, điện nước",
+      "Toàn bộ quan hệ sản xuất hợp thành cơ cấu kinh tế",
+      "Toàn bộ lực lượng sản xuất",
+      "Nhà nước và pháp luật"
+     ],
+     "answer": 1,
+     "explain": "Đừng nhầm với cơ sở hạ tầng kỹ thuật trong đời sống hằng ngày.",
+     "level": 1,
+     "src": "Bài 3.2"
+    },
+    {
+     "id": "th3q7",
+     "q": "Bộ phận có vai trò lớn nhất trong kiến trúc thượng tầng là:",
+     "options": [
+      "Tôn giáo",
+      "Đạo đức",
+      "Nghệ thuật",
+      "Nhà nước"
+     ],
+     "answer": 3,
+     "explain": "Kiến trúc thượng tầng chính trị phản ánh trực tiếp cơ sở hạ tầng.",
+     "level": 1,
+     "src": "Bài 3.2"
+    },
+    {
+     "id": "th3q8",
+     "q": "Kết cấu của một hình thái kinh tế - xã hội gồm:",
+     "options": [
+      "Lực lượng sản xuất, quan hệ sản xuất, kiến trúc thượng tầng",
+      "Kinh tế, chính trị, văn hóa",
+      "Giai cấp, dân tộc, nhân loại",
+      "Nhà nước, pháp luật, đảng phái"
+     ],
+     "answer": 0,
+     "explain": "Năm hình thái: cộng sản nguyên thủy, chiếm hữu nô lệ, phong kiến, tư bản, cộng sản.",
+     "level": 1,
+     "src": "Bài 3.2"
+    },
+    {
+     "id": "th3q9",
+     "q": "Ai viết \"Tôi coi sự phát triển của những hình thái kinh tế - xã hội là một quá trình lịch sử - tự nhiên\"?",
+     "options": [
+      "Lênin",
+      "Ăngghen",
+      "C.Mác",
+      "Hêghen"
+     ],
+     "answer": 2,
+     "explain": "Xã hội vận động theo quy luật khách quan.",
+     "level": 1,
+     "src": "Bài 3.2"
+    },
+    {
+     "id": "th3q10",
+     "q": "Nguyên nhân khiến có quốc gia bỏ qua một vài hình thái kinh tế - xã hội là gì?",
+     "options": [
+      "Ý muốn của một cá nhân",
+      "Quy luật phát triển không đều và giao lưu quốc tế",
+      "Lịch sử không có quy luật",
+      "Không cần phát triển lực lượng sản xuất"
+     ],
+     "answer": 1,
+     "explain": "Cốt lõi của phát triển rút ngắn vẫn là tăng trưởng nhảy vọt của lực lượng sản xuất.",
+     "level": 2,
+     "src": "Bài 3.2"
+    },
+    {
+     "id": "th3q11",
+     "q": "Thực chất của quan hệ giai cấp là:",
+     "options": [
+      "Quan hệ hợp tác",
+      "Quan hệ bóc lột và bị bóc lột",
+      "Quan hệ huyết thống",
+      "Quan hệ dân tộc"
+     ],
+     "answer": 1,
+     "explain": "Tập đoàn này chiếm đoạt lao động của tập đoàn khác.",
+     "level": 1,
+     "src": "Bài 3.3"
+    },
+    {
+     "id": "th3q12",
+     "q": "Nguyên nhân sâu xa của sự ra đời giai cấp là:",
+     "options": [
+      "Chiến tranh giữa các bộ lạc",
+      "Lực lượng sản xuất phát triển dẫn tới dư thừa và chế độ tư hữu",
+      "Sự khác biệt về sức khỏe",
+      "Ý muốn của thủ lĩnh"
+     ],
+     "answer": 1,
+     "explain": "Tù binh bị biến thành nô lệ chỉ là một con đường hình thành.",
+     "level": 1,
+     "src": "Bài 3.3"
+    },
+    {
+     "id": "th3q13",
+     "q": "Các hình thức cộng đồng người trước dân tộc là:",
+     "options": [
+      "Gia đình, làng, xã",
+      "Thị tộc, bộ lạc, bộ tộc",
+      "Giai cấp, tầng lớp, nhóm",
+      "Quốc gia, khu vực, châu lục"
+     ],
+     "answer": 1,
+     "explain": "Dân tộc là hình thức cộng đồng phổ biến nhất hiện nay.",
+     "level": 1,
+     "src": "Bài 3.3"
+    },
+    {
+     "id": "th3q14",
+     "q": "Dấu hiệu cơ bản nhất để phân biệt các giai cấp là:",
+     "options": [
+      "Quan hệ đối với tư liệu sản xuất",
+      "Mức thu nhập hằng tháng",
+      "Trình độ học vấn",
+      "Nơi sinh sống"
+     ],
+     "answer": 0,
+     "explain": "Thu nhập và cách hưởng thụ chỉ là hệ quả của địa vị trong hệ thống sản xuất.",
+     "level": 1,
+     "src": "Bài 3.3"
+    },
+    {
+     "id": "th3q15",
+     "q": "Trong xã hội có giai cấp, đấu tranh giai cấp giữ vai trò gì?",
+     "options": [
+      "Nguyên nhân của sự trì trệ",
+      "Nguồn gốc của lực lượng sản xuất",
+      "Yếu tố không ảnh hưởng tới lịch sử",
+      "Động lực trực tiếp của lịch sử"
+     ],
+     "answer": 3,
+     "explain": "Đỉnh cao của nó là cách mạng xã hội, đưa xã hội sang hình thái mới.",
+     "level": 1,
+     "src": "Bài 3.3"
+    },
+    {
+     "id": "th3q16",
+     "q": "Nguyên nhân trực tiếp ra đời nhà nước là:",
+     "options": [
+      "Mâu thuẫn giai cấp không thể điều hòa",
+      "Sự phát triển của khoa học",
+      "Nhu cầu quản lý giao thông",
+      "Ý chí của thần linh"
+     ],
+     "answer": 0,
+     "explain": "Nguyên nhân sâu xa là lực lượng sản xuất phát triển dẫn tới tư hữu.",
+     "level": 1,
+     "src": "Bài 3.4"
+    },
+    {
+     "id": "th3q17",
+     "q": "Đặc trưng nào KHÔNG phải của nhà nước?",
+     "options": [
+      "Quản lý dân cư theo lãnh thổ",
+      "Có bộ máy cưỡng chế chuyên nghiệp",
+      "Có hệ thống thuế khóa",
+      "Quản lý thành viên theo huyết thống"
+     ],
+     "answer": 3,
+     "explain": "Quản lý theo huyết thống là đặc điểm của tổ chức thị tộc, bộ lạc.",
+     "level": 2,
+     "src": "Bài 3.4"
+    },
+    {
+     "id": "th3q18",
+     "q": "Trong nhà nước vô sản, chức năng nào là chủ yếu?",
+     "options": [
+      "Tổ chức xây dựng",
+      "Trấn áp",
+      "Thu thuế",
+      "Đối ngoại"
+     ],
+     "answer": 0,
+     "explain": "Nhà nước vô sản có chức năng trấn áp và tổ chức xây dựng, trong đó xây dựng là chủ yếu.",
+     "level": 2,
+     "src": "Bài 3.4"
+    },
+    {
+     "id": "th3q19",
+     "q": "Nguyên nhân sâu xa của cách mạng xã hội là gì?",
+     "options": [
+      "Sự bất tài của người cầm quyền",
+      "Mâu thuẫn giữa lực lượng sản xuất mới và quan hệ sản xuất lỗi thời",
+      "Sự can thiệp của nước ngoài",
+      "Thiên tai, mất mùa"
+     ],
+     "answer": 1,
+     "explain": "Mâu thuẫn này biểu hiện về mặt xã hội thành mâu thuẫn giai cấp, nguyên nhân trực tiếp của cách mạng.",
+     "level": 1,
+     "src": "Bài 3.4"
+    },
+    {
+     "id": "th3q20",
+     "q": "Hình thức chính thể nào thuộc kiểu nhà nước tư sản?",
+     "options": [
+      "Công xã",
+      "Xô viết",
+      "Cộng hòa đại nghị",
+      "Cộng hòa quý tộc"
+     ],
+     "answer": 2,
+     "explain": "Nhà nước tư sản có quân chủ lập hiến, cộng hòa đại nghị, cộng hòa tổng thống.",
+     "level": 2,
+     "src": "Bài 3.4"
+    },
+    {
+     "id": "th3q21",
+     "q": "Yếu tố cơ bản nhất của tồn tại xã hội là:",
+     "options": [
+      "Điều kiện tự nhiên, địa lý",
+      "Dân số và mật độ dân số",
+      "Phương thức sản xuất vật chất",
+      "Hệ tư tưởng"
+     ],
+     "answer": 2,
+     "explain": "Phương thức sản xuất quyết định các yếu tố khác.",
+     "level": 1,
+     "src": "Bài 3.5"
+    },
+    {
+     "id": "th3q22",
+     "q": "Biểu hiện nào KHÔNG thuộc tính độc lập tương đối của ý thức xã hội?",
+     "options": [
+      "Thường lạc hậu so với tồn tại xã hội",
+      "Có thể vượt trước",
+      "Có tính kế thừa",
+      "Luôn thay đổi cùng lúc với tồn tại xã hội"
+     ],
+     "answer": 3,
+     "explain": "Nếu luôn thay đổi đồng thời thì không còn độc lập tương đối.",
+     "level": 1,
+     "src": "Bài 3.5"
+    },
+    {
+     "id": "th3q23",
+     "q": "Hệ tư tưởng khác tâm lý xã hội ở chỗ nào?",
+     "options": [
+      "Hình thành tự giác, thành hệ thống quan điểm",
+      "Hình thành tự phát từ thói quen",
+      "Chỉ có ở từng cá nhân",
+      "Không phản ánh tồn tại xã hội"
+     ],
+     "answer": 0,
+     "explain": "Tâm lý xã hội gồm tình cảm, thói quen, tập quán và hình thành tự phát.",
+     "level": 2,
+     "src": "Bài 3.5"
+    },
+    {
+     "id": "th3q24",
+     "q": "Tư tưởng trọng nam khinh nữ còn tồn tại trong xã hội hiện đại thể hiện điều gì?",
+     "options": [
+      "Ý thức xã hội vượt trước tồn tại xã hội",
+      "Ý thức xã hội thường lạc hậu so với tồn tại xã hội",
+      "Ý thức xã hội quyết định tồn tại xã hội",
+      "Ý thức xã hội không chịu ảnh hưởng của tồn tại xã hội"
+     ],
+     "answer": 1,
+     "explain": "Điều kiện sinh ra tư tưởng đó đã thay đổi nhiều nhưng thói quen, truyền thống có sức ì.",
+     "level": 2,
+     "src": "Bài 3.5"
+    },
+    {
+     "id": "th3q25",
+     "q": "Yếu tố nào KHÔNG thuộc ý thức xã hội?",
+     "options": [
+      "Ý thức pháp quyền",
+      "Ý thức đạo đức",
+      "Phương thức sản xuất",
+      "Ý thức thẩm mỹ"
+     ],
+     "answer": 2,
+     "explain": "Phương thức sản xuất là yếu tố cơ bản nhất của tồn tại xã hội.",
+     "level": 1,
+     "src": "Bài 3.5"
+    },
+    {
+     "id": "th3q26",
+     "q": "Theo Mác, bản chất con người là:",
+     "options": [
+      "Lý trí",
+      "Bản năng sinh học",
+      "Tổng hòa các quan hệ xã hội",
+      "Linh hồn bất tử"
+     ],
+     "answer": 2,
+     "explain": "Con người là thực thể sinh học - xã hội; bản chất nằm ở mặt xã hội.",
+     "level": 1,
+     "src": "Bài 3.6"
+    },
+    {
+     "id": "th3q27",
+     "q": "Theo triết học Mác - Lênin, con người là:",
+     "options": [
+      "Thực thể sinh học - xã hội",
+      "Thực thể thuần túy sinh học",
+      "Thực thể thuần túy tinh thần",
+      "Sản phẩm của thượng đế"
+     ],
+     "answer": 0,
+     "explain": "Mặt sinh học là tiền đề, mặt xã hội là đặc trưng phân biệt con người với con vật.",
+     "level": 1,
+     "src": "Bài 3.6"
+    },
+    {
+     "id": "th3q28",
+     "q": "Ai là người sáng tạo chân chính ra lịch sử?",
+     "options": [
+      "Các vĩ nhân",
+      "Quần chúng nhân dân",
+      "Thần linh",
+      "Giai cấp thống trị"
+     ],
+     "answer": 1,
+     "explain": "Quần chúng tạo ra của cải vật chất, là động lực của cách mạng và là nguồn của giá trị tinh thần.",
+     "level": 1,
+     "src": "Bài 3.6"
+    },
+    {
+     "id": "th3q29",
+     "q": "Thực chất của hiện tượng tha hóa con người là gì?",
+     "options": [
+      "Sự suy giảm đạo đức cá nhân",
+      "Sự thiếu hiểu biết về khoa học",
+      "Lao động của con người bị tha hóa",
+      "Sự cô đơn trong thành phố lớn"
+     ],
+     "answer": 2,
+     "explain": "Lao động vốn thể hiện con người lại trở thành thứ xa lạ, thống trị người lao động.",
+     "level": 2,
+     "src": "Bài 3.6"
+    },
+    {
+     "id": "th3q30",
+     "q": "Ở Việt Nam, con người được coi là gì trong sự phát triển?",
+     "options": [
+      "Chỉ là phương tiện",
+      "Chỉ là mục tiêu",
+      "Yếu tố thứ yếu sau vốn",
+      "Vừa là mục tiêu vừa là động lực"
+     ],
+     "answer": 3,
+     "explain": "Phát triển là vì con người, và muốn phát triển phải dựa vào con người.",
+     "level": 1,
+     "src": "Bài 3.6"
+    }
+   ]
+  }
+ ]
+}

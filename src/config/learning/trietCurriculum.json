@@ -1,0 +1,327 @@
+{
+ "chapters": [
+  {
+   "id": 1,
+   "key": "th1",
+   "title": "Triết học và vai trò của triết học trong đời sống xã hội",
+   "lessons": [
+    {
+     "id": "th1.1",
+     "title": "Triết học là gì: nguồn gốc, khái niệm và đối tượng",
+     "file": "triet/ch1/th1.1.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "th1q1",
+      "th1q2",
+      "th1q3",
+      "th1q4",
+      "th1q5"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th1.2",
+     "title": "Thế giới quan và vai trò hạt nhân của triết học",
+     "file": "triet/ch1/th1.2.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "th1q6",
+      "th1q7",
+      "th1q8",
+      "th1q9",
+      "th1q10"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th1.3",
+     "title": "Vấn đề cơ bản của triết học: duy vật, duy tâm và khả năng nhận thức",
+     "file": "triet/ch1/th1.3.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "th1q11",
+      "th1q12",
+      "th1q13",
+      "th1q14",
+      "th1q15",
+      "th1q16"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th1.4",
+     "title": "Biện chứng và siêu hình",
+     "file": "triet/ch1/th1.4.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "th1q17",
+      "th1q18",
+      "th1q19",
+      "th1q20",
+      "th1q21"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th1.5",
+     "title": "Triết học Mác - Lênin: ra đời, phát triển và vai trò",
+     "file": "triet/ch1/th1.5.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th1q22",
+      "th1q23",
+      "th1q24",
+      "th1q25",
+      "th1q26"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "key": "th2",
+   "title": "Chủ nghĩa duy vật biện chứng",
+   "lessons": [
+    {
+     "id": "th2.1",
+     "title": "Phạm trù vật chất và định nghĩa của Lênin",
+     "file": "triet/ch2/th2.1.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "th2q1",
+      "th2q2",
+      "th2q3",
+      "th2q4",
+      "th2q5",
+      "th2q6"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.2",
+     "title": "Vận động, không gian, thời gian và tính thống nhất của thế giới",
+     "file": "triet/ch2/th2.2.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "th2q7",
+      "th2q8",
+      "th2q9",
+      "th2q10",
+      "th2q11"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.3",
+     "title": "Ý thức: nguồn gốc, bản chất và kết cấu",
+     "file": "triet/ch2/th2.3.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "th2q12",
+      "th2q13",
+      "th2q14",
+      "th2q15",
+      "th2q16"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.4",
+     "title": "Mối quan hệ giữa vật chất và ý thức",
+     "file": "triet/ch2/th2.4.md",
+     "minutes": 10,
+     "srcs": [],
+     "ids": [
+      "th2q17",
+      "th2q18",
+      "th2q19",
+      "th2q20",
+      "th2q21"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.5",
+     "title": "Hai nguyên lý của phép biện chứng duy vật",
+     "file": "triet/ch2/th2.5.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th2q22",
+      "th2q23",
+      "th2q24",
+      "th2q25",
+      "th2q26"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.6",
+     "title": "Sáu cặp phạm trù cơ bản",
+     "file": "triet/ch2/th2.6.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th2q27",
+      "th2q28",
+      "th2q29",
+      "th2q30",
+      "th2q31"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.7",
+     "title": "Quy luật lượng và chất",
+     "file": "triet/ch2/th2.7.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th2q32",
+      "th2q33",
+      "th2q34",
+      "th2q35",
+      "th2q36"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.8",
+     "title": "Quy luật mâu thuẫn và quy luật phủ định của phủ định",
+     "file": "triet/ch2/th2.8.md",
+     "minutes": 11,
+     "srcs": [],
+     "ids": [
+      "th2q37",
+      "th2q38",
+      "th2q39",
+      "th2q40",
+      "th2q41"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th2.9",
+     "title": "Lý luận nhận thức: thực tiễn, các giai đoạn nhận thức và chân lý",
+     "file": "triet/ch2/th2.9.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th2q42",
+      "th2q43",
+      "th2q44",
+      "th2q45",
+      "th2q46"
+     ],
+     "extraChecks": []
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "key": "th3",
+   "title": "Chủ nghĩa duy vật lịch sử",
+   "lessons": [
+    {
+     "id": "th3.1",
+     "title": "Sản xuất vật chất và quan hệ giữa lực lượng sản xuất với quan hệ sản xuất",
+     "file": "triet/ch3/th3.1.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th3q1",
+      "th3q2",
+      "th3q3",
+      "th3q4",
+      "th3q5"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th3.2",
+     "title": "Cơ sở hạ tầng, kiến trúc thượng tầng và hình thái kinh tế - xã hội",
+     "file": "triet/ch3/th3.2.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th3q6",
+      "th3q7",
+      "th3q8",
+      "th3q9",
+      "th3q10"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th3.3",
+     "title": "Giai cấp, đấu tranh giai cấp và dân tộc",
+     "file": "triet/ch3/th3.3.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th3q11",
+      "th3q12",
+      "th3q13",
+      "th3q14",
+      "th3q15"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th3.4",
+     "title": "Nhà nước và cách mạng xã hội",
+     "file": "triet/ch3/th3.4.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th3q16",
+      "th3q17",
+      "th3q18",
+      "th3q19",
+      "th3q20"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th3.5",
+     "title": "Tồn tại xã hội và ý thức xã hội",
+     "file": "triet/ch3/th3.5.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th3q21",
+      "th3q22",
+      "th3q23",
+      "th3q24",
+      "th3q25"
+     ],
+     "extraChecks": []
+    },
+    {
+     "id": "th3.6",
+     "title": "Triết học về con người",
+     "file": "triet/ch3/th3.6.md",
+     "minutes": 12,
+     "srcs": [],
+     "ids": [
+      "th3q26",
+      "th3q27",
+      "th3q28",
+      "th3q29",
+      "th3q30"
+     ],
+     "extraChecks": []
+    }
+   ]
+  }
+ ]
+}

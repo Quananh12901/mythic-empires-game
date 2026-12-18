@@ -62,8 +62,8 @@ export interface LearningStats {
   exams: ExamRecord[];
 }
 
-/** Môn học: Tiền tệ, Ngân hàng và Fintech; Kinh tế vĩ mô; Luật Hiến pháp Việt Nam. */
-export type SubjectId = 'ttnh' | 'vimo' | 'lhp';
+/** Môn học: Tiền tệ, Ngân hàng và Fintech; Kinh tế vĩ mô; Luật Hiến pháp Việt Nam; Triết học Mác - Lênin. */
+export type SubjectId = 'ttnh' | 'vimo' | 'lhp' | 'triet';
 
 /** Một lần nộp bài thi thử. `scope` là 'full' (cả môn) hoặc số chương. */
 export interface ExamRecord {

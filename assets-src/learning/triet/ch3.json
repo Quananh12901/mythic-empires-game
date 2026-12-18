@@ -1,0 +1,610 @@
+{
+ "id": 3,
+ "title": "Chủ nghĩa duy vật lịch sử",
+ "lessons": [
+  {
+   "n": 1,
+   "title": "Sản xuất vật chất và quan hệ giữa lực lượng sản xuất với quan hệ sản xuất",
+   "minutes": 12
+  },
+  {
+   "n": 2,
+   "title": "Cơ sở hạ tầng, kiến trúc thượng tầng và hình thái kinh tế - xã hội",
+   "minutes": 12
+  },
+  {
+   "n": 3,
+   "title": "Giai cấp, đấu tranh giai cấp và dân tộc",
+   "minutes": 12
+  },
+  {
+   "n": 4,
+   "title": "Nhà nước và cách mạng xã hội",
+   "minutes": 12
+  },
+  {
+   "n": 5,
+   "title": "Tồn tại xã hội và ý thức xã hội",
+   "minutes": 12
+  },
+  {
+   "n": 6,
+   "title": "Triết học về con người",
+   "minutes": 12
+  }
+ ],
+ "bank": [
+  {
+   "lesson": 1,
+   "q": "Phương thức sản xuất là sự thống nhất giữa:",
+   "options": [
+    "Cơ sở hạ tầng và kiến trúc thượng tầng",
+    "Lực lượng sản xuất và quan hệ sản xuất",
+    "Tồn tại xã hội và ý thức xã hội",
+    "Người lao động và công cụ lao động"
+   ],
+   "answer": 1,
+   "explain": "Hai mặt của một phương thức sản xuất.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Quan hệ sản xuất gồm:",
+   "options": [
+    "Sở hữu, tổ chức quản lý, phân phối",
+    "Người lao động và tư liệu sản xuất",
+    "Công cụ và đối tượng lao động",
+    "Kinh tế, chính trị, văn hóa"
+   ],
+   "answer": 0,
+   "explain": "Quan hệ sở hữu tư liệu sản xuất giữ vai trò quyết định.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Trong lực lượng sản xuất, yếu tố hàng đầu là:",
+   "options": [
+    "Công cụ lao động",
+    "Đối tượng lao động",
+    "Người lao động",
+    "Phương tiện lao động"
+   ],
+   "answer": 2,
+   "explain": "Công cụ lao động là yếu tố động nhất, cách mạng nhất.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Quy luật cơ bản nhất của sự vận động, phát triển xã hội là:",
+   "options": [
+    "Cơ sở hạ tầng quyết định kiến trúc thượng tầng",
+    "Quan hệ sản xuất phù hợp với trình độ của lực lượng sản xuất",
+    "Tồn tại xã hội quyết định ý thức xã hội",
+    "Đấu tranh giai cấp"
+   ],
+   "answer": 1,
+   "explain": "Lực lượng sản xuất quyết định, quan hệ sản xuất tác động trở lại.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Lực lượng sản xuất biểu hiện quan hệ nào?",
+   "options": [
+    "Giữa người với người",
+    "Giữa con người với tự nhiên",
+    "Giữa nhà nước với công dân",
+    "Giữa các dân tộc"
+   ],
+   "answer": 1,
+   "explain": "Quan hệ giữa người với người trong sản xuất là quan hệ sản xuất.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Cơ sở hạ tầng là:",
+   "options": [
+    "Hệ thống đường sá, cầu cống, điện nước",
+    "Toàn bộ quan hệ sản xuất hợp thành cơ cấu kinh tế",
+    "Toàn bộ lực lượng sản xuất",
+    "Nhà nước và pháp luật"
+   ],
+   "answer": 1,
+   "explain": "Đừng nhầm với cơ sở hạ tầng kỹ thuật trong đời sống hằng ngày.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Bộ phận có vai trò lớn nhất trong kiến trúc thượng tầng là:",
+   "options": [
+    "Tôn giáo",
+    "Đạo đức",
+    "Nghệ thuật",
+    "Nhà nước"
+   ],
+   "answer": 3,
+   "explain": "Kiến trúc thượng tầng chính trị phản ánh trực tiếp cơ sở hạ tầng.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Kết cấu của một hình thái kinh tế - xã hội gồm:",
+   "options": [
+    "Lực lượng sản xuất, quan hệ sản xuất, kiến trúc thượng tầng",
+    "Kinh tế, chính trị, văn hóa",
+    "Giai cấp, dân tộc, nhân loại",
+    "Nhà nước, pháp luật, đảng phái"
+   ],
+   "answer": 0,
+   "explain": "Năm hình thái: cộng sản nguyên thủy, chiếm hữu nô lệ, phong kiến, tư bản, cộng sản.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Ai viết \"Tôi coi sự phát triển của những hình thái kinh tế - xã hội là một quá trình lịch sử - tự nhiên\"?",
+   "options": [
+    "Lênin",
+    "Ăngghen",
+    "C.Mác",
+    "Hêghen"
+   ],
+   "answer": 2,
+   "explain": "Xã hội vận động theo quy luật khách quan.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Nguyên nhân khiến có quốc gia bỏ qua một vài hình thái kinh tế - xã hội là gì?",
+   "options": [
+    "Ý muốn của một cá nhân",
+    "Quy luật phát triển không đều và giao lưu quốc tế",
+    "Lịch sử không có quy luật",
+    "Không cần phát triển lực lượng sản xuất"
+   ],
+   "answer": 1,
+   "explain": "Cốt lõi của phát triển rút ngắn vẫn là tăng trưởng nhảy vọt của lực lượng sản xuất.",
+   "level": 2
+  },
+  {
+   "lesson": 3,
+   "q": "Thực chất của quan hệ giai cấp là:",
+   "options": [
+    "Quan hệ hợp tác",
+    "Quan hệ bóc lột và bị bóc lột",
+    "Quan hệ huyết thống",
+    "Quan hệ dân tộc"
+   ],
+   "answer": 1,
+   "explain": "Tập đoàn này chiếm đoạt lao động của tập đoàn khác.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Nguyên nhân sâu xa của sự ra đời giai cấp là:",
+   "options": [
+    "Chiến tranh giữa các bộ lạc",
+    "Lực lượng sản xuất phát triển dẫn tới dư thừa và chế độ tư hữu",
+    "Sự khác biệt về sức khỏe",
+    "Ý muốn của thủ lĩnh"
+   ],
+   "answer": 1,
+   "explain": "Tù binh bị biến thành nô lệ chỉ là một con đường hình thành.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Các hình thức cộng đồng người trước dân tộc là:",
+   "options": [
+    "Gia đình, làng, xã",
+    "Thị tộc, bộ lạc, bộ tộc",
+    "Giai cấp, tầng lớp, nhóm",
+    "Quốc gia, khu vực, châu lục"
+   ],
+   "answer": 1,
+   "explain": "Dân tộc là hình thức cộng đồng phổ biến nhất hiện nay.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Dấu hiệu cơ bản nhất để phân biệt các giai cấp là:",
+   "options": [
+    "Quan hệ đối với tư liệu sản xuất",
+    "Mức thu nhập hằng tháng",
+    "Trình độ học vấn",
+    "Nơi sinh sống"
+   ],
+   "answer": 0,
+   "explain": "Thu nhập và cách hưởng thụ chỉ là hệ quả của địa vị trong hệ thống sản xuất.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Trong xã hội có giai cấp, đấu tranh giai cấp giữ vai trò gì?",
+   "options": [
+    "Nguyên nhân của sự trì trệ",
+    "Nguồn gốc của lực lượng sản xuất",
+    "Yếu tố không ảnh hưởng tới lịch sử",
+    "Động lực trực tiếp của lịch sử"
+   ],
+   "answer": 3,
+   "explain": "Đỉnh cao của nó là cách mạng xã hội, đưa xã hội sang hình thái mới.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Nguyên nhân trực tiếp ra đời nhà nước là:",
+   "options": [
+    "Mâu thuẫn giai cấp không thể điều hòa",
+    "Sự phát triển của khoa học",
+    "Nhu cầu quản lý giao thông",
+    "Ý chí của thần linh"
+   ],
+   "answer": 0,
+   "explain": "Nguyên nhân sâu xa là lực lượng sản xuất phát triển dẫn tới tư hữu.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Đặc trưng nào KHÔNG phải của nhà nước?",
+   "options": [
+    "Quản lý dân cư theo lãnh thổ",
+    "Có bộ máy cưỡng chế chuyên nghiệp",
+    "Có hệ thống thuế khóa",
+    "Quản lý thành viên theo huyết thống"
+   ],
+   "answer": 3,
+   "explain": "Quản lý theo huyết thống là đặc điểm của tổ chức thị tộc, bộ lạc.",
+   "level": 2
+  },
+  {
+   "lesson": 4,
+   "q": "Trong nhà nước vô sản, chức năng nào là chủ yếu?",
+   "options": [
+    "Tổ chức xây dựng",
+    "Trấn áp",
+    "Thu thuế",
+    "Đối ngoại"
+   ],
+   "answer": 0,
+   "explain": "Nhà nước vô sản có chức năng trấn áp và tổ chức xây dựng, trong đó xây dựng là chủ yếu.",
+   "level": 2
+  },
+  {
+   "lesson": 4,
+   "q": "Nguyên nhân sâu xa của cách mạng xã hội là gì?",
+   "options": [
+    "Sự bất tài của người cầm quyền",
+    "Mâu thuẫn giữa lực lượng sản xuất mới và quan hệ sản xuất lỗi thời",
+    "Sự can thiệp của nước ngoài",
+    "Thiên tai, mất mùa"
+   ],
+   "answer": 1,
+   "explain": "Mâu thuẫn này biểu hiện về mặt xã hội thành mâu thuẫn giai cấp, nguyên nhân trực tiếp của cách mạng.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Hình thức chính thể nào thuộc kiểu nhà nước tư sản?",
+   "options": [
+    "Công xã",
+    "Xô viết",
+    "Cộng hòa đại nghị",
+    "Cộng hòa quý tộc"
+   ],
+   "answer": 2,
+   "explain": "Nhà nước tư sản có quân chủ lập hiến, cộng hòa đại nghị, cộng hòa tổng thống.",
+   "level": 2
+  },
+  {
+   "lesson": 5,
+   "q": "Yếu tố cơ bản nhất của tồn tại xã hội là:",
+   "options": [
+    "Điều kiện tự nhiên, địa lý",
+    "Dân số và mật độ dân số",
+    "Phương thức sản xuất vật chất",
+    "Hệ tư tưởng"
+   ],
+   "answer": 2,
+   "explain": "Phương thức sản xuất quyết định các yếu tố khác.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Biểu hiện nào KHÔNG thuộc tính độc lập tương đối của ý thức xã hội?",
+   "options": [
+    "Thường lạc hậu so với tồn tại xã hội",
+    "Có thể vượt trước",
+    "Có tính kế thừa",
+    "Luôn thay đổi cùng lúc với tồn tại xã hội"
+   ],
+   "answer": 3,
+   "explain": "Nếu luôn thay đổi đồng thời thì không còn độc lập tương đối.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Hệ tư tưởng khác tâm lý xã hội ở chỗ nào?",
+   "options": [
+    "Hình thành tự giác, thành hệ thống quan điểm",
+    "Hình thành tự phát từ thói quen",
+    "Chỉ có ở từng cá nhân",
+    "Không phản ánh tồn tại xã hội"
+   ],
+   "answer": 0,
+   "explain": "Tâm lý xã hội gồm tình cảm, thói quen, tập quán và hình thành tự phát.",
+   "level": 2
+  },
+  {
+   "lesson": 5,
+   "q": "Tư tưởng trọng nam khinh nữ còn tồn tại trong xã hội hiện đại thể hiện điều gì?",
+   "options": [
+    "Ý thức xã hội vượt trước tồn tại xã hội",
+    "Ý thức xã hội thường lạc hậu so với tồn tại xã hội",
+    "Ý thức xã hội quyết định tồn tại xã hội",
+    "Ý thức xã hội không chịu ảnh hưởng của tồn tại xã hội"
+   ],
+   "answer": 1,
+   "explain": "Điều kiện sinh ra tư tưởng đó đã thay đổi nhiều nhưng thói quen, truyền thống có sức ì.",
+   "level": 2
+  },
+  {
+   "lesson": 5,
+   "q": "Yếu tố nào KHÔNG thuộc ý thức xã hội?",
+   "options": [
+    "Ý thức pháp quyền",
+    "Ý thức đạo đức",
+    "Phương thức sản xuất",
+    "Ý thức thẩm mỹ"
+   ],
+   "answer": 2,
+   "explain": "Phương thức sản xuất là yếu tố cơ bản nhất của tồn tại xã hội.",
+   "level": 1
+  },
+  {
+   "lesson": 6,
+   "q": "Theo Mác, bản chất con người là:",
+   "options": [
+    "Lý trí",
+    "Bản năng sinh học",
+    "Tổng hòa các quan hệ xã hội",
+    "Linh hồn bất tử"
+   ],
+   "answer": 2,
+   "explain": "Con người là thực thể sinh học - xã hội; bản chất nằm ở mặt xã hội.",
+   "level": 1
+  },
+  {
+   "lesson": 6,
+   "q": "Theo triết học Mác - Lênin, con người là:",
+   "options": [
+    "Thực thể sinh học - xã hội",
+    "Thực thể thuần túy sinh học",
+    "Thực thể thuần túy tinh thần",
+    "Sản phẩm của thượng đế"
+   ],
+   "answer": 0,
+   "explain": "Mặt sinh học là tiền đề, mặt xã hội là đặc trưng phân biệt con người với con vật.",
+   "level": 1
+  },
+  {
+   "lesson": 6,
+   "q": "Ai là người sáng tạo chân chính ra lịch sử?",
+   "options": [
+    "Các vĩ nhân",
+    "Quần chúng nhân dân",
+    "Thần linh",
+    "Giai cấp thống trị"
+   ],
+   "answer": 1,
+   "explain": "Quần chúng tạo ra của cải vật chất, là động lực của cách mạng và là nguồn của giá trị tinh thần.",
+   "level": 1
+  },
+  {
+   "lesson": 6,
+   "q": "Thực chất của hiện tượng tha hóa con người là gì?",
+   "options": [
+    "Sự suy giảm đạo đức cá nhân",
+    "Sự thiếu hiểu biết về khoa học",
+    "Lao động của con người bị tha hóa",
+    "Sự cô đơn trong thành phố lớn"
+   ],
+   "answer": 2,
+   "explain": "Lao động vốn thể hiện con người lại trở thành thứ xa lạ, thống trị người lao động.",
+   "level": 2
+  },
+  {
+   "lesson": 6,
+   "q": "Ở Việt Nam, con người được coi là gì trong sự phát triển?",
+   "options": [
+    "Chỉ là phương tiện",
+    "Chỉ là mục tiêu",
+    "Yếu tố thứ yếu sau vốn",
+    "Vừa là mục tiêu vừa là động lực"
+   ],
+   "answer": 3,
+   "explain": "Phát triển là vì con người, và muốn phát triển phải dựa vào con người.",
+   "level": 1
+  }
+ ],
+ "test": [
+  {
+   "q": "Theo Mác và Ăngghen, cơ sở của sự tồn tại và phát triển xã hội là gì?",
+   "options": [
+    "Sản xuất vật chất",
+    "Ý chí của người lãnh đạo",
+    "Tôn giáo",
+    "Điều kiện khí hậu"
+   ],
+   "answer": 0,
+   "explain": "Con người phải ăn, mặc, ở trước khi làm chính trị, khoa học, nghệ thuật.",
+   "level": 1
+  },
+  {
+   "q": "Yếu tố động nhất, cách mạng nhất trong lực lượng sản xuất là:",
+   "options": [
+    "Đối tượng lao động",
+    "Công cụ lao động",
+    "Quan hệ sở hữu",
+    "Phương tiện vận chuyển"
+   ],
+   "answer": 1,
+   "explain": "Người lao động là yếu tố hàng đầu, công cụ lao động là yếu tố động nhất.",
+   "level": 2
+  },
+  {
+   "q": "Trong quan hệ sản xuất, mặt nào giữ vai trò quyết định?",
+   "options": [
+    "Quan hệ phân phối sản phẩm",
+    "Quan hệ tổ chức quản lý",
+    "Quan hệ sở hữu tư liệu sản xuất",
+    "Quan hệ giữa các thế hệ"
+   ],
+   "answer": 2,
+   "explain": "Ai nắm tư liệu sản xuất thì có quyền quản lý và phân phối.",
+   "level": 1
+  },
+  {
+   "q": "Thời bao cấp, quan hệ sản xuất tập thể được mở rộng nhanh khi lực lượng sản xuất còn thấp. Kết quả cho thấy điều gì?",
+   "options": [
+    "Quan hệ sản xuất càng cao thì sản xuất càng tăng",
+    "Quan hệ sản xuất không ảnh hưởng tới sản xuất",
+    "Quan hệ sản xuất quyết định lực lượng sản xuất",
+    "Quan hệ sản xuất vượt trước quá xa cũng kìm hãm sản xuất"
+   ],
+   "answer": 3,
+   "explain": "Không phù hợp có hai kiểu: lạc hậu hơn hoặc vượt trước. Cả hai đều kìm hãm.",
+   "level": 3
+  },
+  {
+   "q": "Cơ sở hạ tầng gồm những quan hệ sản xuất nào?",
+   "options": [
+    "Thống trị, tàn dư và mầm mống",
+    "Sở hữu, quản lý và phân phối",
+    "Đối nội và đối ngoại",
+    "Tự giác và tự phát"
+   ],
+   "answer": 0,
+   "explain": "Trong đó quan hệ sản xuất thống trị giữ vai trò chủ đạo.",
+   "level": 2
+  },
+  {
+   "q": "Giữa cơ sở hạ tầng và kiến trúc thượng tầng:",
+   "options": [
+    "Kiến trúc thượng tầng quyết định cơ sở hạ tầng",
+    "Cơ sở hạ tầng quyết định, kiến trúc thượng tầng tác động trở lại",
+    "Hai bên tồn tại độc lập",
+    "Hai bên luôn thay đổi cùng lúc"
+   ],
+   "answer": 1,
+   "explain": "Đây là biểu hiện của quan hệ vật chất và ý thức trong đời sống xã hội.",
+   "level": 1
+  },
+  {
+   "q": "Thứ tự các hình thái kinh tế - xã hội trong lịch sử là:",
+   "options": [
+    "Phong kiến, chiếm hữu nô lệ, tư bản, cộng sản nguyên thủy, cộng sản chủ nghĩa",
+    "Chiếm hữu nô lệ, cộng sản nguyên thủy, phong kiến, tư bản, cộng sản chủ nghĩa",
+    "Cộng sản nguyên thủy, chiếm hữu nô lệ, phong kiến, tư bản, cộng sản chủ nghĩa",
+    "Cộng sản nguyên thủy, phong kiến, chiếm hữu nô lệ, tư bản, cộng sản chủ nghĩa"
+   ],
+   "answer": 2,
+   "explain": "Đó là xu hướng chung. Từng nước cụ thể có thể bỏ qua một vài hình thái.",
+   "level": 1
+  },
+  {
+   "q": "Vì sao nói sự phát triển các hình thái kinh tế - xã hội là quá trình lịch sử - tự nhiên?",
+   "options": [
+    "Vì xã hội phát triển không cần con người",
+    "Vì xã hội do thiên nhiên quyết định",
+    "Vì lịch sử lặp lại y nguyên",
+    "Vì xã hội vận động theo quy luật khách quan"
+   ],
+   "answer": 3,
+   "explain": "Quy luật xã hội được thực hiện qua hoạt động của con người. Xét đến cùng, lực lượng sản xuất quyết định quá trình này.",
+   "level": 2
+  },
+  {
+   "q": "Nguyên nhân trực tiếp dẫn tới sự phân chia xã hội thành giai cấp là:",
+   "options": [
+    "Chế độ tư hữu về tư liệu sản xuất",
+    "Sự khác biệt về ngôn ngữ",
+    "Sự ra đời của tôn giáo",
+    "Sự gia tăng dân số"
+   ],
+   "answer": 0,
+   "explain": "Nguyên nhân sâu xa là lực lượng sản xuất phát triển, tạo ra sản phẩm dư thừa.",
+   "level": 2
+  },
+  {
+   "q": "Khi chưa có chính quyền, giai cấp vô sản đấu tranh trên những mặt nào?",
+   "options": [
+    "Quân sự, ngoại giao, văn hóa",
+    "Kinh tế, chính trị, tư tưởng",
+    "Giáo dục, y tế, khoa học",
+    "Đối nội, đối ngoại, quốc phòng"
+   ],
+   "answer": 1,
+   "explain": "Trong đó đấu tranh chính trị nhằm giành chính quyền là hình thức cao nhất.",
+   "level": 1
+  },
+  {
+   "q": "Dân tộc Việt Nam hình thành sớm, gắn với điều gì?",
+   "options": [
+    "Sự ra đời của chủ nghĩa tư bản",
+    "Phong trào Phục hưng",
+    "Chống ngoại xâm, cải tạo thiên nhiên và trị thủy",
+    "Cách mạng công nghiệp"
+   ],
+   "answer": 2,
+   "explain": "Ở châu Âu, dân tộc mới hình thành gắn với chủ nghĩa tư bản.",
+   "level": 1
+  },
+  {
+   "q": "Bản chất của nhà nước là gì?",
+   "options": [
+    "Cơ quan trung lập đứng trên mọi giai cấp",
+    "Tổ chức từ thiện của cộng đồng",
+    "Hội đồng của các dòng họ",
+    "Tổ chức chính trị của giai cấp thống trị về kinh tế"
+   ],
+   "answer": 3,
+   "explain": "Nhà nước bảo vệ trật tự hiện hành và trấn áp sự phản kháng của các giai cấp khác.",
+   "level": 1
+  },
+  {
+   "q": "Cách mạng xã hội khác cải cách ở chỗ:",
+   "options": [
+    "Thay đổi căn bản về chất toàn bộ đời sống xã hội",
+    "Chỉ thay đổi người đứng đầu",
+    "Chỉ thay đổi một số chính sách",
+    "Không cần điều kiện khách quan"
+   ],
+   "answer": 0,
+   "explain": "Cải cách thay đổi từng mặt trong khuôn khổ chế độ đang có.",
+   "level": 2
+  },
+  {
+   "q": "Tư tưởng khoa học có thể dự báo tương lai và định hướng hành động. Đây là biểu hiện nào của ý thức xã hội?",
+   "options": [
+    "Tính lạc hậu",
+    "Tính vượt trước",
+    "Tính giai cấp",
+    "Tính tự phát"
+   ],
+   "answer": 1,
+   "explain": "Vượt trước là một biểu hiện của tính độc lập tương đối của ý thức xã hội.",
+   "level": 2
+  },
+  {
+   "q": "Câu nào đúng với tư tưởng giải phóng con người trong Tuyên ngôn của Đảng Cộng sản?",
+   "options": [
+    "Tự do của số ít là điều kiện cho sự ổn định của số đông",
+    "Cá nhân phải từ bỏ mọi lợi ích riêng",
+    "Sự phát triển tự do của mỗi người là điều kiện cho sự phát triển tự do của tất cả mọi người",
+    "Chỉ lãnh tụ mới có thể được tự do"
+   ],
+   "answer": 2,
+   "explain": "Chú ý trật tự: tự do của mỗi người là điều kiện cho tự do của tất cả mọi người.",
+   "level": 2
+  }
+ ]
+}

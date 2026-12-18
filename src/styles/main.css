@@ -2077,7 +2077,8 @@ button.team-slot { cursor: pointer; }
 
 @media (max-width: 760px) {
   .learn-top { gap: 6px; }
-  .subject-switch { margin: 0 0 4px; }
+  .subject-switch { display: flex; margin: 0 0 4px; }
+  .subject-btn { flex: 1 1 auto; padding: 4px 6px; font-size: 13px; white-space: nowrap; }
   .exam-chapters { grid-template-columns: 1fr 1fr; }
   .exam-scope { padding: 8px 10px; grid-template-columns: 1fr; }
   .exam-scope-best, .exam-scope-reward { grid-column: 1; grid-row: auto; text-align: left; }

@@ -280,7 +280,7 @@ export function sanitizeLearning(raw: unknown): LearningStats {
   };
 }
 
-const SUBJECT_KEYS: readonly SubjectId[] = ['ttnh', 'vimo', 'lhp'];
+const SUBJECT_KEYS: readonly SubjectId[] = ['ttnh', 'vimo', 'lhp', 'triet'];
 const isSubject = (v: unknown): v is SubjectId => SUBJECT_KEYS.includes(v as SubjectId);
 
 /** Số lần thi thử giữ lại trong bản lưu. */

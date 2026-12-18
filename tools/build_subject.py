@@ -1,4 +1,4 @@
-"""Ghép nội dung môn Luật Hiến pháp từ assets-src/learning/lhp/ch<N>.json thành dữ liệu game.
+"""Ghép nội dung một môn từ assets-src/learning/<môn>/ch<N>.json thành dữ liệu game.
 
 Mỗi file chương có dạng:
   {"id": 1, "title": "...",
@@ -6,9 +6,11 @@ Mỗi file chương có dạng:
    "bank": [{"lesson": 1, "q": "...", "options": [...4], "answer": 0, "explain": "...", "level": 2}],
    "test": [{"q": "...", "options": [...4], "answer": 0, "explain": "...", "level": 2}]}
 
-Ghi ra src/config/learning/lhp.json, lhpCurriculum.json, lhpChapterTests.json.
-Mã câu: hp<chương>q<số> (ngân hàng), hpt<chương>q<số> (kiểm tra cuối chương).
-Chạy: python tools/build_lhp.py
+Ghi ra src/config/learning/<môn>.json, <môn>Curriculum.json, <môn>ChapterTests.json.
+Mã câu: <tiền tố><chương>q<số> (ngân hàng), <tiền tố>t<chương>q<số> (kiểm tra cuối chương).
+Số câu đánh theo thứ tự trong file nguồn và bản lưu nhớ mức thuộc theo mã câu,
+nên câu mới phải thêm vào cuối danh sách.
+Chạy: python tools/build_subject.py lhp   (hoặc triet)
 """
 
 import json
@@ -16,9 +18,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "assets-src" / "learning" / "lhp"
 OUT = ROOT / "src" / "config" / "learning"
-SOURCE = "Luật Hiến pháp Việt Nam"
+# môn: (tiền tố mã, tên đầy đủ)
+SUBJECTS = {
+    "lhp": ("hp", "Luật Hiến pháp Việt Nam"),
+    "triet": ("th", "Triết học Mác - Lênin"),
+}
 
 
 def question(raw: dict, qid: str, src: str) -> dict:
@@ -40,8 +45,13 @@ def check(q: dict) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) != 2 or sys.argv[1] not in SUBJECTS:
+        sys.exit("Cách dùng: python tools/build_subject.py " + " | ".join(SUBJECTS))
+    subject = sys.argv[1]
+    prefix, source = SUBJECTS[subject]
+    src = ROOT / "assets-src" / "learning" / subject
     bank_chapters, cur_chapters, test_chapters = [], [], []
-    for path in sorted(SRC.glob("ch*.json"), key=lambda p: int(p.stem[2:])):
+    for path in sorted(src.glob("ch*.json"), key=lambda p: int(p.stem[2:])):
         ch = json.loads(path.read_text(encoding="utf-8"))
         cid = ch["id"]
         lesson_ids: dict[int, list[str]] = {l["n"]: [] for l in ch["lessons"]}
@@ -50,26 +60,26 @@ def main() -> None:
             n = raw["lesson"]
             if n not in lesson_ids:
                 sys.exit(f"{path.name}: câu {i} trỏ tới bài {n} không có")
-            q = question(raw, f"hp{cid}q{i}", f"Bài {cid}.{n}")
+            q = question(raw, f"{prefix}{cid}q{i}", f"Bài {cid}.{n}")
             check(q)
             questions.append(q)
             lesson_ids[n].append(q["id"])
         bank_chapters.append({"id": cid, "title": ch["title"], "questions": questions})
         cur_chapters.append({
             "id": cid,
-            "key": f"hp{cid}",
+            "key": f"{prefix}{cid}",
             "title": ch["title"],
             "lessons": [{
-                "id": f"hp{cid}.{l['n']}",
+                "id": f"{prefix}{cid}.{l['n']}",
                 "title": l["title"],
-                "file": f"lhp/ch{cid}/hp{cid}.{l['n']}.md",
+                "file": f"{subject}/ch{cid}/{prefix}{cid}.{l['n']}.md",
                 "minutes": l["minutes"],
                 "srcs": [],
                 "ids": lesson_ids[l["n"]],
                 "extraChecks": [],
             } for l in ch["lessons"]],
         })
-        tests = [question(raw, f"hpt{cid}q{i}", "Kiểm tra chương") for i, raw in enumerate(ch["test"], 1)]
+        tests = [question(raw, f"{prefix}t{cid}q{i}", "Kiểm tra chương") for i, raw in enumerate(ch["test"], 1)]
         for q in tests:
             check(q)
         if len(tests) != 15:
@@ -82,9 +92,9 @@ def main() -> None:
     def write(name: str, data: dict) -> None:
         (OUT / name).write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
-    write("lhp.json", {"source": SOURCE, "chapters": bank_chapters})
-    write("lhpCurriculum.json", {"chapters": cur_chapters})
-    write("lhpChapterTests.json", {"chapters": test_chapters})
+    write(f"{subject}.json", {"source": source, "chapters": bank_chapters})
+    write(f"{subject}Curriculum.json", {"chapters": cur_chapters})
+    write(f"{subject}ChapterTests.json", {"chapters": test_chapters})
     total = sum(len(c["questions"]) for c in bank_chapters)
     print(f"{len(bank_chapters)} chương, {total} câu ngân hàng, {15 * len(test_chapters)} câu cuối chương")
 

@@ -82,7 +82,7 @@ export class GameContext {
       });
     this.learning = new LearningService(
       this.data,
-      { ttnh: provider('ttnh'), vimo: provider('vimo'), lhp: provider('lhp') },
+      { ttnh: provider('ttnh'), vimo: provider('vimo'), lhp: provider('lhp'), triet: provider('triet') },
       this.rewards,
       this.buildings,
       record,

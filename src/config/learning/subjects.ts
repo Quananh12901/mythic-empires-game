@@ -7,6 +7,9 @@ import extraJson from './extraQuestions.json';
 import lhpBank from './lhp.json';
 import lhpChapterTestsJson from './lhpChapterTests.json';
 import lhpCurriculumJson from './lhpCurriculum.json';
+import trietBank from './triet.json';
+import trietChapterTestsJson from './trietChapterTests.json';
+import trietCurriculumJson from './trietCurriculum.json';
 import ttnhBank from './ttnh.json';
 import vimoBank from './vimo.json';
 import vimoChapterTestsJson from './vimoChapterTests.json';
@@ -42,6 +45,8 @@ const ttnh = ttnhBank as QuestionBank;
 const vimo = vimoBank as QuestionBank;
 const lhp = lhpBank as QuestionBank;
 const lhpTests = (lhpChapterTestsJson as { chapters: ChapterTestDef[] }).chapters;
+const triet = trietBank as QuestionBank;
+const trietTests = (trietChapterTestsJson as { chapters: ChapterTestDef[] }).chapters;
 const extra = (extraJson as { questions: BankQuestion[] }).questions;
 const chapterTests = (chapterTestsJson as { chapters: ChapterTestDef[] }).chapters;
 
@@ -57,6 +62,14 @@ function ttnhExamBank(): BankChapter[] {
       ...(chapterTests.find((t) => t.chapter === c.id)?.questions ?? []),
       ...extra.filter((q) => extraChapter(q.id) === c.id),
     ].filter((q) => q.options.length >= 4),
+  }));
+}
+
+/** Đề thi lấy cả ngân hàng lẫn câu kiểm tra cuối chương, cho môn có ngân hàng mỗi chương còn mỏng. */
+function bankWithTests(bank: QuestionBank, tests: ChapterTestDef[]): BankChapter[] {
+  return bank.chapters.map((c) => ({
+    ...c,
+    questions: [...c.questions, ...(tests.find((t) => t.chapter === c.id)?.questions ?? [])].filter((q) => q.options.length >= 4),
   }));
 }
 
@@ -96,16 +109,19 @@ export const SUBJECTS: Record<SubjectId, SubjectDef> = {
       extra: [],
       tests: lhpTests,
     },
-    // Đề thi lấy cả ngân hàng lẫn câu kiểm tra cuối chương: ngân hàng mỗi chương còn mỏng.
-    examBank: lhp.chapters.map((c) => ({
-      ...c,
-      questions: [
-        ...c.questions,
-        ...(lhpTests.find((t) => t.chapter === c.id)?.questions ?? []),
-      ].filter((q) => q.options.length >= 4),
-    })),
+    examBank: bankWithTests(lhp, lhpTests),
+    exam: EXAM,
+  },
+  triet: {
+    id: 'triet',
+    name: triet.source,
+    short: 'Triết học',
+    bank: triet,
+    hasLessons: true,
+    lessons: { curriculum: trietCurriculumJson as CurriculumDef, extra: [], tests: trietTests },
+    examBank: bankWithTests(triet, trietTests),
     exam: EXAM,
   },
 };
 
-export const SUBJECT_IDS: SubjectId[] = ['ttnh', 'vimo', 'lhp'];
+export const SUBJECT_IDS: SubjectId[] = ['ttnh', 'vimo', 'lhp', 'triet'];

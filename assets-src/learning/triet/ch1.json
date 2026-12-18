@@ -1,0 +1,553 @@
+{
+ "id": 1,
+ "title": "Triết học và vai trò của triết học trong đời sống xã hội",
+ "lessons": [
+  {
+   "n": 1,
+   "title": "Triết học là gì: nguồn gốc, khái niệm và đối tượng",
+   "minutes": 11
+  },
+  {
+   "n": 2,
+   "title": "Thế giới quan và vai trò hạt nhân của triết học",
+   "minutes": 11
+  },
+  {
+   "n": 3,
+   "title": "Vấn đề cơ bản của triết học: duy vật, duy tâm và khả năng nhận thức",
+   "minutes": 11
+  },
+  {
+   "n": 4,
+   "title": "Biện chứng và siêu hình",
+   "minutes": 10
+  },
+  {
+   "n": 5,
+   "title": "Triết học Mác - Lênin: ra đời, phát triển và vai trò",
+   "minutes": 12
+  }
+ ],
+ "bank": [
+  {
+   "lesson": 1,
+   "q": "Triết học ra đời vào khoảng thời gian nào?",
+   "options": [
+    "Thế kỷ VIII đến VI trước Công nguyên",
+    "Thế kỷ I sau Công nguyên",
+    "Thế kỷ XV",
+    "Thế kỷ XVII"
+   ],
+   "answer": 0,
+   "explain": "Triết học ra đời khoảng thế kỷ VIII đến VI TrCN ở Trung Quốc, Ấn Độ, Hy Lạp.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Thuật ngữ \"darshana\" chỉ triết học ở nơi nào và có nghĩa gì?",
+   "options": [
+    "Ấn Độ, nghĩa là chiêm ngưỡng",
+    "Trung Quốc, nghĩa là trí",
+    "Hy Lạp, nghĩa là yêu mến sự thông thái",
+    "Ai Cập, nghĩa là phép màu"
+   ],
+   "answer": 0,
+   "explain": "Darshana là con đường suy ngẫm dẫn con người đến lẽ phải theo cách hiểu của Ấn Độ.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Quan niệm \"triết học là khoa học của mọi khoa học\" đạt đỉnh cao ở ai?",
+   "options": [
+    "Talét",
+    "Hêghen",
+    "C.Mác",
+    "V.I.Lênin"
+   ],
+   "answer": 1,
+   "explain": "Quan niệm này đạt đỉnh cao ở Hêghen, trong triết học cổ điển Đức. Triết học Mác đã chấm dứt nó.",
+   "level": 2
+  },
+  {
+   "lesson": 1,
+   "q": "Thời Trung cổ ở Tây Âu, triết học mang hình thức nào?",
+   "options": [
+    "Triết học tự nhiên",
+    "Triết học thực nghiệm",
+    "Triết học kinh viện, mang tính tôn giáo",
+    "Triết học duy vật biện chứng"
+   ],
+   "answer": 2,
+   "explain": "Triết học kinh viện thời Trung cổ phục vụ việc lý giải niềm tin tôn giáo.",
+   "level": 1
+  },
+  {
+   "lesson": 1,
+   "q": "Theo quan điểm mácxít, triết học nghiên cứu những quy luật nào?",
+   "options": [
+    "Quy luật riêng của từng ngành khoa học",
+    "Quy luật của riêng xã hội loài người",
+    "Quy luật của riêng tư duy lôgíc",
+    "Quy luật chung nhất của tự nhiên, xã hội và tư duy"
+   ],
+   "answer": 3,
+   "explain": "Chữ \"chung nhất\" phân biệt triết học với các khoa học cụ thể, vốn nghiên cứu quy luật riêng của từng lĩnh vực.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Loại thế giới quan nào là hạt nhân lý luận của thế giới quan?",
+   "options": [
+    "Thần thoại",
+    "Tôn giáo",
+    "Kinh nghiệm",
+    "Triết học"
+   ],
+   "answer": 3,
+   "explain": "Thế giới quan triết học chi phối và quy định các quan niệm khác.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Thế giới quan là gì?",
+   "options": [
+    "Toàn bộ quan niệm của con người về thế giới, về bản thân và vị trí, vai trò của mình trong thế giới",
+    "Toàn bộ tri thức khoa học tự nhiên mà nhân loại đã tích lũy được cho đến nay",
+    "Quan điểm của một cá nhân về nghề nghiệp",
+    "Cảm giác của con người khi tiếp xúc với tự nhiên"
+   ],
+   "answer": 0,
+   "explain": "Thế giới quan gồm quan niệm về thế giới, về con người và về quan hệ giữa hai bên.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Ba loại hình thế giới quan cơ bản là:",
+   "options": [
+    "Duy vật, duy tâm, nhị nguyên",
+    "Thần thoại, tôn giáo, triết học",
+    "Cổ đại, trung cổ, hiện đại",
+    "Cảm tính, lý tính, thực tiễn"
+   ],
+   "answer": 1,
+   "explain": "Ba loại hình cơ bản là thần thoại, tôn giáo và triết học. Thần thoại xuất hiện sớm nhất.",
+   "level": 1
+  },
+  {
+   "lesson": 2,
+   "q": "Khác biệt căn bản giữa thế giới quan triết học và thế giới quan tôn giáo là gì?",
+   "options": [
+    "Triết học chỉ dành cho người có học",
+    "Tôn giáo xuất hiện sau triết học",
+    "Triết học dựa vào lý trí và đòi hỏi kiểm nghiệm, tôn giáo dựa vào niềm tin",
+    "Triết học không bàn về con người"
+   ],
+   "answer": 2,
+   "explain": "Tôn giáo hướng về tình cảm, đòi hỏi tin. Triết học hướng về lý trí, đòi hỏi kiểm nghiệm.",
+   "level": 2
+  },
+  {
+   "lesson": 2,
+   "q": "Theo Lênin, sự bất lực của người dã man trong cuộc đấu tranh chống thiên nhiên đẻ ra điều gì?",
+   "options": [
+    "Khoa học thực nghiệm",
+    "Chế độ tư hữu",
+    "Nhà nước đầu tiên",
+    "Lòng tin vào thần thánh, ma quỷ và phép màu"
+   ],
+   "answer": 3,
+   "explain": "Đây là lời Lênin giải thích nguồn gốc của thế giới quan thần thoại.",
+   "level": 2
+  },
+  {
+   "lesson": 3,
+   "q": "Vấn đề cơ bản của triết học là mối quan hệ giữa:",
+   "options": [
+    "Con người và tự nhiên",
+    "Vật chất và ý thức",
+    "Cá nhân và xã hội",
+    "Lý luận và thực tiễn"
+   ],
+   "answer": 1,
+   "explain": "Hai mặt của nó: bản thể luận và nhận thức luận.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Mặt thứ hai của vấn đề cơ bản của triết học trả lời câu hỏi nào?",
+   "options": [
+    "Vật chất hay ý thức có trước",
+    "Thế giới có vận động không",
+    "Con người có nhận thức được thế giới không",
+    "Xã hội phát triển theo quy luật nào"
+   ],
+   "answer": 2,
+   "explain": "Mặt thứ hai là nhận thức luận: khả tri hay bất khả tri.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Quan điểm \"tinh thần khách quan có trước và tồn tại độc lập với con người\" thuộc trường phái nào?",
+   "options": [
+    "Duy vật siêu hình",
+    "Duy tâm chủ quan",
+    "Duy tâm khách quan",
+    "Nhị nguyên luận"
+   ],
+   "answer": 2,
+   "explain": "Tinh thần ở ngoài con người là duy tâm khách quan. Đại biểu: Platon, Hêghen.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "G.Berkeley là đại biểu của:",
+   "options": [
+    "Duy tâm chủ quan",
+    "Duy tâm khách quan",
+    "Duy vật chất phác",
+    "Duy vật biện chứng"
+   ],
+   "answer": 0,
+   "explain": "Berkeley, Hume, Fichte thừa nhận tính thứ nhất của ý thức cá nhân.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Hình thức cao nhất của chủ nghĩa duy vật là:",
+   "options": [
+    "Duy vật chất phác",
+    "Duy vật siêu hình",
+    "Duy vật biện chứng",
+    "Duy vật tầm thường"
+   ],
+   "answer": 2,
+   "explain": "Do Mác, Ăngghen sáng lập, Lênin phát triển.",
+   "level": 1
+  },
+  {
+   "lesson": 3,
+   "q": "Câu \"Trời sinh voi, trời sinh cỏ\" thể hiện lập trường nào?",
+   "options": [
+    "Duy vật biện chứng",
+    "Duy tâm",
+    "Duy vật siêu hình",
+    "Khả tri luận"
+   ],
+   "answer": 1,
+   "explain": "Coi một lực lượng siêu nhiên (\"trời\") sinh ra và an bài mọi vật: duy tâm khách quan.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Phép biện chứng của Hêghen thuộc hình thức nào?",
+   "options": [
+    "Biện chứng tự phát cổ đại",
+    "Biện chứng duy tâm",
+    "Biện chứng duy vật",
+    "Siêu hình"
+   ],
+   "answer": 1,
+   "explain": "Phương pháp biện chứng nhưng thế giới quan duy tâm: biện chứng của ý niệm.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Phương pháp siêu hình xem xét sự vật như thế nào?",
+   "options": [
+    "Trong trạng thái cô lập, tách rời, tĩnh tại",
+    "Trong mối liên hệ phổ biến",
+    "Trong sự vận động và phát triển",
+    "Trong mâu thuẫn bên trong của nó"
+   ],
+   "answer": 0,
+   "explain": "Siêu hình tách sự vật khỏi các mối liên hệ và coi nó đứng yên.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Phương pháp siêu hình cho rằng sự biến đổi của sự vật là gì?",
+   "options": [
+    "Sự ra đời của cái mới về chất",
+    "Sự tăng giảm đơn thuần về lượng, nguyên nhân ở bên ngoài",
+    "Kết quả của mâu thuẫn bên trong",
+    "Sự phủ định có kế thừa"
+   ],
+   "answer": 1,
+   "explain": "Siêu hình thừa nhận biến đổi, nhưng chỉ coi đó là tăng giảm về lượng do tác động bên ngoài.",
+   "level": 2
+  },
+  {
+   "lesson": 4,
+   "q": "Phép biện chứng là học thuyết về:",
+   "options": [
+    "Các sự vật riêng lẻ",
+    "Sự đứng im của thế giới",
+    "Mối liên hệ phổ biến và sự phát triển",
+    "Các khái niệm thuần túy chủ quan"
+   ],
+   "answer": 2,
+   "explain": "Hai nội dung này cũng là hai nguyên lý của phép biện chứng duy vật.",
+   "level": 1
+  },
+  {
+   "lesson": 4,
+   "q": "Đặc điểm của phép biện chứng cổ đại là:",
+   "options": [
+    "Dựa trên thí nghiệm khoa học chặt chẽ",
+    "Là biện chứng của ý niệm",
+    "Phủ nhận mọi vận động",
+    "Trực quan, tự phát"
+   ],
+   "answer": 3,
+   "explain": "Người xưa thấy vũ trụ vận động, biến hóa nhờ quan sát và suy đoán, chưa có khoa học chứng minh.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Nguồn gốc lý luận trực tiếp của triết học Mác gồm:",
+   "options": [
+    "Triết học Hy Lạp, La Mã, Ấn Độ",
+    "Triết học cổ điển Đức, kinh tế chính trị Anh, chủ nghĩa xã hội không tưởng Pháp",
+    "Triết học Khai sáng Pháp và Phục hưng Ý",
+    "Nho giáo, Phật giáo, Đạo giáo"
+   ],
+   "answer": 1,
+   "explain": "Ba nguồn gốc lý luận trực tiếp.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Ba phát minh khoa học tự nhiên làm tiền đề cho triết học Mác là:",
+   "options": [
+    "Thuyết tương đối, tia X, điện tử",
+    "Thuyết tiến hóa, định luật bảo toàn và chuyển hóa năng lượng, học thuyết tế bào",
+    "Thuyết nhật tâm, định luật vạn vật hấp dẫn, thuyết nguyên tử",
+    "Bảng tuần hoàn, phóng xạ, thuyết lượng tử"
+   ],
+   "answer": 1,
+   "explain": "Nhóm thuyết tương đối, tia X, điện tử thuộc cuối thế kỷ XIX, đầu thế kỷ XX, là bối cảnh của định nghĩa vật chất của Lênin.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Tuyên ngôn của Đảng Cộng sản ra đời năm:",
+   "options": [
+    "1844",
+    "1848",
+    "1867",
+    "1895"
+   ],
+   "answer": 1,
+   "explain": "Thuộc giai đoạn 1844 đến 1848, đề xuất nguyên lý duy vật biện chứng và duy vật lịch sử.",
+   "level": 1
+  },
+  {
+   "lesson": 5,
+   "q": "Cơ sở chủ yếu và trực tiếp cho sự ra đời của triết học Mác là gì?",
+   "options": [
+    "Thực tiễn cách mạng của giai cấp vô sản",
+    "Các phát kiến địa lý",
+    "Phong trào Phục hưng",
+    "Sự suy yếu của nhà thờ"
+   ],
+   "answer": 0,
+   "explain": "Giai cấp vô sản xuất hiện trên vũ đài lịch sử và cần một lý luận dẫn đường.",
+   "level": 2
+  },
+  {
+   "lesson": 5,
+   "q": "Hai chức năng của triết học Mác - Lênin là:",
+   "options": [
+    "Dự báo và thống kê",
+    "Thế giới quan và phương pháp luận",
+    "Giáo dục và giải trí",
+    "Đối nội và đối ngoại"
+   ],
+   "answer": 1,
+   "explain": "Thế giới quan cho cách nhìn, phương pháp luận cho nguyên tắc tìm và chọn phương pháp hành động.",
+   "level": 1
+  }
+ ],
+ "test": [
+  {
+   "q": "Triết học xuất hiện sớm nhất ở những trung tâm văn minh nào?",
+   "options": [
+    "Trung Quốc, Ấn Độ, Hy Lạp",
+    "Anh, Pháp, Đức",
+    "Nga, Mỹ, Nhật Bản",
+    "Ai Cập, Mêhicô, Pêru"
+   ],
+   "answer": 0,
+   "explain": "Triết học ra đời khoảng thế kỷ VIII đến VI trước Công nguyên ở ba nơi này.",
+   "level": 1
+  },
+  {
+   "q": "Từ \"philosophia\" của người Hy Lạp có nghĩa là gì?",
+   "options": [
+    "Chiêm ngưỡng",
+    "Yêu mến sự thông thái",
+    "Trí tuệ của thần linh",
+    "Nghệ thuật tranh luận"
+   ],
+   "answer": 1,
+   "explain": "Từ này nhấn mạnh khát vọng tìm kiếm chân lý của con người.",
+   "level": 1
+  },
+  {
+   "q": "Thời Hy Lạp cổ đại, triết học được hiểu là:",
+   "options": [
+    "Môn học về đạo đức tôn giáo",
+    "Khoa học về các quy luật chung nhất",
+    "Triết học tự nhiên, bao gồm mọi tri thức con người có được",
+    "Khoa học đứng trên mọi khoa học"
+   ],
+   "answer": 2,
+   "explain": "Khi đó toán học, vật lý học, thiên văn học đều nằm trong triết học tự nhiên.",
+   "level": 2
+  },
+  {
+   "q": "Đỉnh cao của các loại thế giới quan đã có trong lịch sử là:",
+   "options": [
+    "Thế giới quan thần thoại",
+    "Thế giới quan tôn giáo",
+    "Thế giới quan kinh nghiệm",
+    "Thế giới quan duy vật biện chứng"
+   ],
+   "answer": 3,
+   "explain": "Nó dựa trên quan niệm duy vật về vật chất, ý thức và các nguyên lý, quy luật của biện chứng.",
+   "level": 1
+  },
+  {
+   "q": "Mặt thứ nhất của vấn đề cơ bản của triết học trả lời câu hỏi nào?",
+   "options": [
+    "Giữa vật chất và ý thức, cái nào có trước?",
+    "Con người có nhận thức được thế giới không?",
+    "Thế giới có vận động không?",
+    "Xã hội loài người sẽ đi về đâu?"
+   ],
+   "answer": 0,
+   "explain": "Mặt thứ nhất là bản thể luận. Câu hỏi về khả năng nhận thức là mặt thứ hai.",
+   "level": 1
+  },
+  {
+   "q": "Học thuyết coi vật chất và ý thức là hai nguồn gốc song song của thế giới gọi là:",
+   "options": [
+    "Nhất nguyên luận duy vật",
+    "Nhị nguyên luận",
+    "Hoài nghi luận",
+    "Bất khả tri luận"
+   ],
+   "answer": 1,
+   "explain": "Nhị nguyên luận cho rằng không cái nào quyết định cái nào.",
+   "level": 2
+  },
+  {
+   "q": "Đại biểu của chủ nghĩa duy tâm khách quan là:",
+   "options": [
+    "Berkeley và Hume",
+    "Talét và Đêmôcrit",
+    "Platon và Hêghen",
+    "Mác và Ăngghen"
+   ],
+   "answer": 2,
+   "explain": "Hai ông coi một tinh thần tồn tại độc lập với con người là cái có trước.",
+   "level": 1
+  },
+  {
+   "q": "Chủ nghĩa duy vật thế kỷ XVII, XVIII nhìn thế giới như thế nào?",
+   "options": [
+    "Như một dòng chảy không ngừng",
+    "Như sản phẩm của cảm giác",
+    "Như biểu hiện của ý niệm",
+    "Như một cỗ máy gồm các bộ phận biệt lập"
+   ],
+   "answer": 3,
+   "explain": "Đó là duy vật siêu hình, chịu ảnh hưởng của cơ học.",
+   "level": 2
+  },
+  {
+   "q": "Quan điểm \"con người không thể hiểu được bản chất thật sự của đối tượng\" thuộc về:",
+   "options": [
+    "Bất khả tri luận",
+    "Khả tri luận",
+    "Chủ nghĩa duy vật biện chứng",
+    "Đa nguyên luận"
+   ],
+   "answer": 0,
+   "explain": "Bất khả tri luận trả lời \"không\" cho mặt thứ hai của vấn đề cơ bản.",
+   "level": 1
+  },
+  {
+   "q": "Theo phương pháp biện chứng, nguồn gốc của sự phát triển nằm ở đâu?",
+   "options": [
+    "Ở sự thúc đẩy từ bên ngoài",
+    "Ở mâu thuẫn bên trong sự vật",
+    "Ở ý chí của con người",
+    "Ở sự sắp đặt ngẫu nhiên"
+   ],
+   "answer": 1,
+   "explain": "Siêu hình tìm nguyên nhân bên ngoài, biện chứng tìm ở mâu thuẫn bên trong.",
+   "level": 2
+  },
+  {
+   "q": "Vì sao phép biện chứng của Hêghen bị coi là duy tâm?",
+   "options": [
+    "Vì nó phủ nhận sự vận động",
+    "Vì nó chỉ dựa vào quan sát trực quan",
+    "Vì nó coi thế giới vật chất là biểu hiện của ý niệm",
+    "Vì nó cho rằng con người không nhận thức được thế giới"
+   ],
+   "answer": 2,
+   "explain": "Phương pháp của Hêghen là biện chứng nhưng thế giới quan là duy tâm.",
+   "level": 3
+  },
+  {
+   "q": "Triết học Mác kế thừa điều gì trực tiếp từ triết học cổ điển Đức?",
+   "options": [
+    "Học thuyết giá trị lao động",
+    "Mô hình xã hội không tưởng",
+    "Thuyết nguyên tử",
+    "Phép biện chứng của Hêghen và chủ nghĩa duy vật của Phoiơbắc"
+   ],
+   "answer": 3,
+   "explain": "Học thuyết giá trị lao động đến từ kinh tế chính trị học Anh.",
+   "level": 2
+  },
+  {
+   "q": "Phát minh nào KHÔNG thuộc ba tiền đề khoa học tự nhiên của triết học Mác?",
+   "options": [
+    "Học thuyết tế bào",
+    "Thuyết tương đối",
+    "Học thuyết tiến hóa",
+    "Định luật bảo toàn và chuyển hóa năng lượng"
+   ],
+   "answer": 1,
+   "explain": "Thuyết tương đối của Anhxtanh ra đời đầu thế kỷ XX, sau khi Mác và Ăngghen đã mất.",
+   "level": 2
+  },
+  {
+   "q": "Giai đoạn 1841 đến 1844 trong sự hình thành triết học Mác có nội dung gì?",
+   "options": [
+    "Chuyển từ thế giới quan duy tâm sang duy vật biện chứng",
+    "Viết và xuất bản bộ Tư bản",
+    "Bảo vệ triết học trong thời đại đế quốc",
+    "Xây dựng chủ nghĩa xã hội ở Nga"
+   ],
+   "answer": 0,
+   "explain": "Tác phẩm tiêu biểu là Bản thảo kinh tế triết học năm 1844.",
+   "level": 2
+  },
+  {
+   "q": "Điểm mới căn bản của triết học Mác về vai trò của triết học là gì?",
+   "options": [
+    "Triết học thay thế mọi khoa học",
+    "Triết học chỉ giải thích thế giới",
+    "Triết học còn nhằm cải tạo thế giới",
+    "Triết học phục vụ niềm tin tôn giáo"
+   ],
+   "answer": 2,
+   "explain": "Triết học Mác gắn với thực tiễn cách mạng của giai cấp công nhân.",
+   "level": 2
+  }
+ ]
+}

@@ -689,6 +689,7 @@ tools/extract_sprites.py  Script tách sprite công trình
 tools/extract_kael.py     Script tách khung hình Kael
 tools/import_learning.mjs Script lấy câu hỏi từ trang web học tập
 tools/import_macro.mjs    Script lấy câu hỏi môn Kinh tế vĩ mô (kèm câu LMS)
+tools/build_subject.py    Script ghép dữ liệu môn Luật Hiến pháp và Triết học
 ```
 
 Giao diện dùng HTML thay vì vẽ trong Phaser để chữ tiếng Việt sắc nét trên mọi màn hình và dễ chỉnh bằng CSS.
@@ -723,9 +724,9 @@ Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythic
 
 ## Câu hỏi học tập
 
-Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech) hoặc **Vĩ mô** (Kinh tế vĩ mô MES303), và ba thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên) và **Thi thử** (đề có giờ, chấm điểm thang 10).
+Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech), **Vĩ mô** (Kinh tế vĩ mô MES303), **Hiến pháp** (Luật Hiến pháp Việt Nam) hoặc **Triết học** (Triết học Mác - Lênin), và ba thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên) và **Thi thử** (đề có giờ, chấm điểm thang 10).
 
-Môn đang chọn lưu trong `learning.subject` (`'ttnh'` hoặc `'vimo'`). Danh sách môn, ngân hàng câu và thể thức đề nằm trong `src/config/learning/subjects.ts`. Mức thuộc (`qbox`) dùng chung cho cả hai môn vì mã câu không trùng.
+Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` hoặc `'triet'`). Danh sách môn, ngân hàng câu và thể thức đề nằm trong `src/config/learning/subjects.ts`. Mức thuộc (`qbox`) dùng chung cho mọi môn vì mã câu không trùng.
 
 ### Học theo bài
 
@@ -775,6 +776,13 @@ Cập nhật: tải trang web học tập Vĩ mô như bước 1, 2 ở trên, r
 - Mã bài `vm<chương>.<số>`, file `src/content/learning/vimo/ch<N>/vm<N>.<k>.md`. Mã chương `vm<N>` (trường `key` trong lộ trình), nên phần thưởng là `lesson:vm…` và `chapter:vm<N>`, không trùng với môn Tiền tệ. Câu bổ sung mã `vmx<chương>q<số>`, câu kiểm tra cuối chương mã `vmt<chương>q<số>`.
 - Nguồn để sửa là `data-src/vimo/lessons/ch<N>.json`: danh sách bài, mã câu ngân hàng (`ids`) của từng bài, câu bổ sung (`extra`) và 15 câu cuối chương (`tests`). Chạy `node tools/build_vimo_lessons.mjs` để ghi `vimoCurriculum.json`, `vimoExtra.json`, `vimoChapterTests.json`. Script báo lỗi nếu một câu thuộc hai bài, mã câu không có trong `vimo.json`, hoặc câu ngân hàng của một chương đã có bài mà chưa được gán. Một bài có thể dùng câu của chương khác (ví dụ câu CPI nằm trong ngân hàng chương 3 được gán cho bài 2.4).
 - Khi tải bản lưu, `pruneLearning` chỉ xoá tiến độ và mức thuộc của bài, câu không còn trong bất kỳ môn nào.
+
+### Môn Luật Hiến pháp và Triết học
+
+Hai môn này dùng chung một cách dựng. Nguồn để sửa là `assets-src/learning/<môn>/ch<N>.json` (danh sách bài, câu ngân hàng gắn với từng bài, 15 câu cuối chương) và file bài đọc `src/content/learning/<môn>/ch<N>/`. Sửa xong chạy `python tools/build_subject.py lhp` hoặc `python tools/build_subject.py triet`, rồi `npm test`. Mã câu đánh theo thứ tự trong file nguồn, nên câu mới thêm vào cuối danh sách để mức thuộc trong bản lưu cũ không lệch.
+
+- **Luật Hiến pháp** (`lhp`): 10 chương, 23 bài, mã `hp…`, câu cuối chương `hpt…`.
+- **Triết học** (`triet`): 3 chương, 20 bài, mã `th…`, câu cuối chương `tht…`. Nội dung viết từ web "Ôn triết học Mác - Lênin" và 3 slide chương 1 đến 3. Giáo trình Triết học Mác - Lênin của Bộ Giáo dục và Đào tạo (tái bản lần thứ ba) dùng để bổ sung giải thích và ví dụ; chỗ nào khác nhau thì theo slide. Ngân hàng có 102 câu: 48 câu lấy từ web, 54 câu soạn thêm. 45 câu cuối chương cũng là câu soạn thêm. Video, thẻ ghi nhớ và tiến độ của web không đưa vào game.
 
 ### Thi thử
 

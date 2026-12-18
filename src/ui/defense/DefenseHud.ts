@@ -588,7 +588,7 @@ export class DefenseHud {
               h('li', {}, 'Thợ mỏ tự đào vàng. Thuê thêm thợ (phím M) để có nhiều vàng hơn.'),
               h('li', {}, 'Dùng vàng mua lính (phím 1–4).'),
               h('li', {}, 'Ra lệnh cho cả quân: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'),
-              h('li', {}, 'Tự dẫn tướng bằng mũi tên hoặc chạm sân. Kỹ năng tướng phím Q/W/E.'),
+              h('li', {}, 'Vào trận tướng tự đánh. Ấn khung tướng để tự dẫn bằng mũi tên hoặc chạm sân, ấn lần nữa để tướng tự đánh lại. Kỹ năng tướng phím Q/W/E.'),
             ),
           )
         : null,

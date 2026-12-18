@@ -1327,6 +1327,26 @@ body.in-arena #game { background: #0d1222; }
 .a-deploy p { margin: 0; font-weight: 600; }
 .a-deploy-actions { display: flex; gap: 10px; }
 .a-deploy-actions .btn { min-width: 120px; }
+/* Điện thoại xoay ngang: bảng chuẩn bị (nhất là Công thành) cao hơn màn hình. Giới hạn chiều cao cho cuộn được,
+   hàng nút dính ở đáy bảng để lúc nào cũng bấm được. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .a-deploy {
+    bottom: calc(8px + var(--safe-bottom));
+    max-height: calc(100dvh - 16px - var(--safe-top) - var(--safe-bottom));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .a-deploy-actions {
+    position: sticky;
+    /* Âm bằng lề dưới của bảng (.d-deploy-card 14px) để che luôn phần chữ cuộn lọt xuống lề. */
+    bottom: -14px;
+    padding: 8px 0 14px;
+    align-self: stretch;
+    justify-content: center;
+    background: var(--navy-900);
+    z-index: 1;
+  }
+}
 .a-test { display: flex; gap: 8px; align-items: center; font-size: 13px; color: var(--muted); }
 .a-test select { background: var(--navy-900); color: var(--text); border: 1px solid var(--gold-500); border-radius: 8px; padding: 5px 8px; font: inherit; }
 /* Chọn đối thủ và chế độ dùng thử ở bảng chuẩn bị. */

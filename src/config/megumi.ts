@@ -193,6 +193,9 @@ export const MAHORAGA_SKILLS = {
   judgement: { name: 'Phán Xét Bánh Xe', cooldown: 12000, mult: 3.2 },
 } as const;
 
+/** Bảo vệ thành, Công thành: phím 1 của Megumi là đòn cắn của bầy sói bóng, hồi lâu hơn ở Đấu trường. */
+export const MEGUMI_DEFENSE_SUMMON_CD = 6000;
+
 /** Ba chiêu bấm của Megumi (phím 1, 2, 3). */
 export const MEGUMI_SKILLS = {
   /** Triệu Hồi: gọi thức thần sẵn sàng kế tiếp. */

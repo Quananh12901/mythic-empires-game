@@ -7,7 +7,7 @@ import type { CivId } from '../config/civilizations';
 import { civLook, civSkinFor } from '../config/siegeCivs';
 import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { MEGUMI_SKILLS } from '../config/megumi';
+import { MEGUMI_DEFENSE_SUMMON_CD, MEGUMI_SKILLS } from '../config/megumi';
 import {
   ALLY_SKILL_GAP_MS,
   allyKitFor,
@@ -3085,7 +3085,7 @@ export class DefenseSim {
     if (foe) c.facing = foe.x >= c.x ? 1 : -1;
     if (slot === 1) {
       const cfg = MEGUMI_SKILLS.summon;
-      st.cooldowns.skill1 = this.time + 6000;
+      st.cooldowns.skill1 = this.time + MEGUMI_DEFENSE_SUMMON_CD;
       const cast = this.beginCast('skill1', cfg.duration, c.x, c.y, {}, 1);
       this.schedule(cfg.at + 200, cast.token, () => {
         const picks = [...this.enemies()].sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 3);

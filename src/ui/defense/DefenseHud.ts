@@ -19,6 +19,7 @@ import { LANE, LANE_FIELD } from '../../config/lane';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { VANLONG_TUNING } from '../../config/vanlong';
+import { MEGUMI_DEFENSE_SUMMON_CD, MEGUMI_SKILLS } from '../../config/megumi';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { game } from '../../core/GameContext';
 import type { Resources } from '../../core/types';
@@ -695,12 +696,16 @@ export class DefenseHud {
   }
 
   private isTriSkill(heroId: HeroId): boolean {
-    return heroId === 'lubu' || heroId === 'chucuoi' || heroId === 'diepham' || heroId === 'vanlong';
+    return heroId === 'lubu' || heroId === 'chucuoi' || heroId === 'diepham' || heroId === 'vanlong' || heroId === 'megumi';
   }
 
   private triSpec(heroId: HeroId): { ids: [string, string, string]; cds: [number, number, number]; cost3: number; casting: [string, string] } {
     if (heroId === 'lubu') {
       return { ids: ['xichtho', 'bavuong', 'mathan'], cds: [LUBU_TUNING.xichtho.cooldown, LUBU_TUNING.bavuong.cooldown, LUBU_TUNING.mathan.cooldown], cost3: LUBU_TUNING.mathan.cost, casting: ['Đang lướt', 'Đang chém'] };
+    }
+    if (heroId === 'megumi') {
+      const m = MEGUMI_SKILLS;
+      return { ids: ['trieuhoi', 'hieulenh', 'daitrieuhoi'], cds: [MEGUMI_DEFENSE_SUMMON_CD, m.command.cooldown, m.grand.cooldown], cost3: m.grand.cost, casting: ['Gọi sói', 'Gọi voi'] };
     }
     if (heroId === 'vanlong') {
       return { ids: ['thuylongquyen', 'longchau', 'cuuthienloivu'], cds: [VANLONG_TUNING.thuylongquyen.cooldown, VANLONG_TUNING.longchau.cooldown, VANLONG_TUNING.cuuthienloivu.cooldown], cost3: VANLONG_TUNING.cuuthienloivu.cost, casting: ['Đang cuốn', 'Phóng sét'] };

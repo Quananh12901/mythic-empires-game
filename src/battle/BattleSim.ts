@@ -800,7 +800,8 @@ export class BattleSim {
     }
     // Đòn của đối thủ quy về cùng tỉ lệ máu dù tướng cấp nào (bù phòng thủ tăng theo cấp).
     // Có cấp đề xuất thì quái cố định theo cấp đó, không đổi khi tướng người chơi lên cấp.
-    const ref = cfg.enemyLevel != null ? heroStats(cfg.heroId, cfg.enemyLevel) : s;
+    // Ải Thu Phục: boss luôn tính theo Megumi, dù tướng dẫn đầu là ai.
+    const ref = cfg.enemyLevel != null ? heroStats(cfg.taming ? 'megumi' : cfg.heroId, cfg.enemyLevel) : s;
     const defNorm = (100 + ref.def) / 130;
     const hasArmy = !!cfg.enemyTroops?.length || !!cfg.enemyHero;
     this.enemyRef = ref;
@@ -1786,6 +1787,8 @@ export class BattleSim {
       a.deadAt = this.time;
       a.impact = 0;
       a.actionKind = null;
+      // Ải Thu Phục là nghi lễ của Megumi: Megumi gục (kể cả khi đang là Phó tướng) thì thua.
+      if (this.cfg.taming && a.heroId === 'megumi') this.finish('defeat');
     }
     return incoming;
   }

@@ -201,11 +201,9 @@ async function boot(): Promise<void> {
   };
   bus.on('ui:enterArena', (opts) => {
     const team = ctx.heroes.activeTeam();
-    // Ải Thu Phục: Megumi ra trận một mình, không theo đội hình.
+    // Ải Thu Phục: Megumi luôn dẫn đầu, các tướng khác trong đội hình vào trợ chiến.
     const lead = opts?.taming ? 'megumi' : (team[0] ?? ctx.heroes.leader());
-    const allies = opts?.taming
-      ? []
-      : team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
+    const allies = team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
     const data: ArenaData = {
       level: ctx.heroes.level(lead) || 1,
       dev: DEV_MODE && CHEATS_ALLOWED,

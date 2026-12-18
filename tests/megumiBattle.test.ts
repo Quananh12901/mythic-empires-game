@@ -121,6 +121,52 @@ describe('Ải Thu Phục', () => {
     expect(sim.result?.outcome).toBe('victory');
   });
 
+  it('mang Phó tướng vào trợ chiến: boss giữ nguyên sức, vẫn thắng và thu phục được', () => {
+    const cfg = { level: 30, enemyLevel: 20, drop: { x: 320, y: 470 }, taming: 'toad' as const, autoSkill: true, seed: 3 };
+    const solo = new BattleSim({ heroId: 'megumi', ...cfg });
+    const team = new BattleSim({
+      heroId: 'megumi',
+      ...cfg,
+      allies: [
+        { heroId: 'kael', level: 30 },
+        { heroId: 'wukong', level: 30 },
+      ],
+    });
+    expect(team.allyHeroes).toHaveLength(2);
+    expect(team.enemies()).toHaveLength(1);
+    expect(team.enemies()[0].maxHp).toBe(solo.enemies()[0].maxHp);
+    expect(team.enemies()[0].atk).toBe(solo.enemies()[0].atk);
+    run(team, 150_000);
+    expect(team.result?.outcome).toBe('victory');
+  });
+
+  it('boss tính theo Megumi dù tướng dẫn đầu là ai', () => {
+    const cfg = { level: 30, enemyLevel: 20, drop: { x: 320, y: 470 }, taming: 'nue' as const };
+    const a = new BattleSim({ heroId: 'megumi', ...cfg });
+    const b = new BattleSim({ heroId: 'kael', ...cfg, allies: [{ heroId: 'megumi', level: 30 }] });
+    expect(b.enemies()[0].maxHp).toBe(a.enemies()[0].maxHp);
+    expect(b.enemies()[0].atk).toBe(a.enemies()[0].atk);
+  });
+
+  it('Megumi gục khi đang là Phó tướng thì thua ải', () => {
+    const sim = new BattleSim({
+      heroId: 'megumi',
+      level: 30,
+      enemyLevel: 20,
+      drop: { x: 320, y: 470 },
+      taming: 'divineDogs',
+      allies: [{ heroId: 'kael', level: 30 }],
+    });
+    run(sim, 300);
+    expect(sim.selectHero('kael')).toBe(true);
+    const meg = sim.allyHeroes.find((x) => x.heroId === 'megumi')!;
+    meg.hp = 1;
+    run(sim, 60_000);
+    expect(meg.alive).toBe(false);
+    expect(sim.hero.alive).toBe(true);
+    expect(sim.result?.outcome).toBe('defeat');
+  });
+
   it('Mahoraga hồi 200 máu mỗi giây và thích nghi với chiêu đã trúng', () => {
     const sim = new BattleSim({ heroId: 'kael', level: 80, enemyLevel: 70, drop: { x: 320, y: 470 }, taming: 'mahoraga' });
     const m = sim.enemies()[0];

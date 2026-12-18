@@ -378,7 +378,7 @@ export function openHeroes(focus?: HeroId): void {
       }),
     );
 
-    // Ải Thu Phục: chỉ Megumi. Mỗi ải là một trận một chọi một với thức thần, thắng thì thu phục vĩnh viễn.
+    // Ải Thu Phục: chỉ Megumi dẫn đầu, các tướng khác trong đội hình vào trợ chiến. Thắng thì thu phục vĩnh viễn.
     // Ải sau mở khi đã thu phục thức thần của ải trước.
     let taming: HTMLElement | null = null;
     if (selected === 'megumi') {
@@ -387,7 +387,7 @@ export function openHeroes(focus?: HeroId): void {
         'section.hall-taming',
         {},
         h('div.section-label', {}, 'Ải Thu Phục'),
-        h('p.hall-note', {}, 'Đấu một mình với thức thần trên nền bóng tối. Thắng thì Megumi gọi được thức thần đó trong mọi trận Đấu trường.'),
+        h('p.hall-note', {}, 'Megumi dẫn đầu đấu với thức thần trên nền bóng tối, các tướng khác trong đội hình vào trợ chiến. Megumi gục là thua. Thắng thì Megumi gọi được thức thần đó trong mọi trận Đấu trường.'),
         h(
           'div.hall-taming-list',
           {},

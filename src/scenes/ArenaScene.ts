@@ -74,7 +74,7 @@ export interface ArenaData {
   campaign?: number;
   /** Mã ô đất Viễn chinh lãnh thổ đang đánh chiếm; có giá trị thì bỏ qua `roster` và `tower`. */
   tile?: string;
-  /** Ải Thu Phục của Megumi: đấu một chọi một với thức thần này, thắng thì thu phục. */
+  /** Ải Thu Phục của Megumi: Megumi dẫn đầu đấu với thức thần này (Phó tướng trợ chiến), thắng thì thu phục. */
   taming?: ShikigamiId;
 }
 
@@ -307,13 +307,11 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.taming = data.taming && this.heroId === 'megumi' ? data.taming : null;
     if (this.taming) {
-      // Ải Thu Phục: Megumi một mình đối đầu thức thần.
+      // Ải Thu Phục: Megumi dẫn đầu, Phó tướng trong đội hình vào trợ chiến.
       this.tile = null;
       this.tower = null;
       this.campaign = null;
       this.trial = false;
-      this.allies = [];
-      this.squadOrder = [{ heroId: this.heroId, level: this.level }];
     }
     this.tileForce = this.tile ? tileArmy(this.tile) : null;
     this.foeView = null;
@@ -866,6 +864,11 @@ export class ArenaScene extends Phaser.Scene {
   // ------------------------------------------------------------ chuẩn bị
 
   private resetDeploy(): void {
+    if (this.taming && this.heroId !== 'megumi') {
+      // Ải Thu Phục: đánh lại thì Megumi dẫn đầu như lúc vào ải, dù trận trước đã đổi sang Phó tướng.
+      const lead = this.squadOrder.find((m) => m.heroId === 'megumi');
+      if (lead) this.syncActiveHeroVisuals(lead.heroId, lead.level);
+    }
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.sim = null;
     this.pending = [];
@@ -1001,6 +1004,8 @@ export class ArenaScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim || sim.ended) return;
     if (this.phase === 'deploy') {
+      // Ải Thu Phục: Megumi luôn là tướng dẫn đầu lúc vào trận; đổi tướng điều khiển khi đã đánh.
+      if (this.taming) return;
       const spec = this.squadOrder.find((m) => m.heroId === heroId);
       if (!spec || spec.heroId === this.heroId) return;
       this.syncActiveHeroVisuals(spec.heroId, spec.level);

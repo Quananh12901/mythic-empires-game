@@ -177,6 +177,16 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
   },
 };
 
+/** Ba chiêu bấm của Megumi (phím 1, 2, 3). */
+export const MEGUMI_SKILLS = {
+  /** Triệu Hồi: gọi thức thần sẵn sàng kế tiếp. */
+  summon: { cooldown: 1500, duration: 700, at: 320 },
+  /** Hiệu Lệnh Bóng: thức thần tung chiêu riêng ngay, đánh nhanh hơn. */
+  command: { cooldown: 10000, duration: 620, at: 260, buffMs: 5000, aspd: 0.4 },
+  /** Đại Triệu Hồi: gọi Mahoraga (nếu có) và lấp đầy các ô, hồi máu thức thần. */
+  grand: { cost: 60, cooldown: 18000, duration: 950, at: 480, healPct: 0.3 },
+} as const;
+
 export const MEGUMI_TUNING = {
   scale: { arena: 0.62, defense: 0.56, village: 0.21 },
   /** Đánh thường: cầu bóng bay xa, sát thương thấp. */
@@ -206,3 +216,21 @@ export const MEGUMI_TUNING = {
   /** Viên Lộc: hồi máu theo máu tối đa Megumi. */
   deer: { healPctOfMegumi: 0.06, waveHealPct: 0.12, waveRadius: 260 },
 } as const;
+
+/**
+ * Boss Ải Thu Phục: máu và sức đánh theo chỉ số Megumi ở cấp đề xuất của ải (`level`).
+ * Thắng thì thức thần đó được thu phục vĩnh viễn.
+ */
+export const TAMING_BOSS: Record<ShikigamiId, { level: number; hpMult: number; atkMult: number; hint: string }> = {
+  divineDogs: { level: 1, hpMult: 2.5, atkMult: 0.5, hint: 'Cặp sói nhanh, cắn gây chảy máu. Đánh xa và giữ khoảng cách.' },
+  toad: { level: 10, hpMult: 3.2, atkMult: 0.55, hint: 'Lưỡi kéo bạn lại gần rồi phồng người gây choáng. Tách ra khi nó phồng.' },
+  nue: { level: 20, hpMult: 3.0, atkMult: 0.7, hint: 'Sét lan giữa các thức thần của bạn. Đừng đứng dồn một chỗ.' },
+  maxElephant: { level: 35, hpMult: 5.5, atkMult: 0.8, hint: 'Rất trâu. Tránh trước vòi nước, nó đẩy lùi cả hàng.' },
+  roundDeer: { level: 50, hpMult: 4.0, atkMult: 0.55, hint: 'Tự hồi máu khi yếu. Dồn sát thương cùng lúc để kết liễu.' },
+  mahoraga: {
+    level: 70,
+    hpMult: 6.0,
+    atkMult: 1.1,
+    hint: 'Thích nghi với mỗi chiêu đã trúng (giảm tới 95%) và hồi 200 máu mỗi giây. Đổi chiêu liên tục và dồn sát thương thật nhanh.',
+  },
+};

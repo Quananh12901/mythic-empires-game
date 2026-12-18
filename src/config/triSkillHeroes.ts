@@ -9,6 +9,7 @@ import { CHUCUOI_TUNING, chucuoiAscendLift } from './chucuoi';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from './diepham';
 import { HEROES, heroTierOf, SKILL_TUNING, type HeroId } from './heroes';
 import { LUBU_TUNING, lubuLeapLift } from './lubu';
+import { MEGUMI_SKILLS, MEGUMI_TUNING } from './megumi';
 import { VANLONG_TUNING, vanlongGrow } from './vanlong';
 import { WUKONG_TUNING } from './wukong';
 
@@ -32,6 +33,12 @@ export interface TriSkillHeroDef {
 }
 
 export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
+  megumi: {
+    ids: ['trieuhoi', 'hieulenh', 'daitrieuhoi'],
+    skill3Cost: MEGUMI_SKILLS.grand.cost,
+    basicHitAt: MEGUMI_TUNING.basic.hitAt,
+    scale: { arena: MEGUMI_TUNING.scale.arena, defense: MEGUMI_TUNING.scale.defense },
+  },
   lubu: {
     ids: ['xichtho', 'bavuong', 'mathan'],
     skill3Cost: LUBU_TUNING.mathan.cost,

@@ -524,6 +524,32 @@ export const HEROES: Record<HeroId, HeroDef> = {
         description: 'Đánh thường. Bắn một cầu bóng từ xa, sát thương thấp. Sức mạnh thật của Megumi nằm ở thức thần.',
       },
       {
+        id: 'trieuhoi',
+        name: 'Triệu Hồi',
+        unlockLevel: 1,
+        kind: 'active',
+        icon: `${MEGUMI_DIR}/icon_summon.webp`,
+        description:
+          'Phím 1. Kết ấn gọi thức thần sẵn sàng kế tiếp ra sân. Có thể bấm từng thức thần ở thanh bóng để gọi đúng con mình muốn, bấm lại để thu về.',
+      },
+      {
+        id: 'hieulenh',
+        name: 'Hiệu Lệnh Bóng',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${MEGUMI_DIR}/icon_command.webp`,
+        description: 'Phím 2. Mọi thức thần trên sân tung ngay chiêu riêng và đánh nhanh hơn 40% trong 5 giây.',
+      },
+      {
+        id: 'daitrieuhoi',
+        name: 'Đại Triệu Hồi',
+        unlockLevel: 41,
+        kind: 'ultimate',
+        icon: `${MEGUMI_DIR}/icon_grand.webp`,
+        description:
+          'Phím 3, tốn 60 năng lượng. Gọi Mahoraga nếu đã thu phục và đang sẵn sàng, rồi lấp đầy mọi ô còn trống. Mọi thức thần trên sân hồi 30% máu.',
+      },
+      {
         id: 'ketthua',
         name: 'Kế Thừa',
         unlockLevel: 1,

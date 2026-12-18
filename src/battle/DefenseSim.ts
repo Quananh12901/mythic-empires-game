@@ -7,6 +7,7 @@ import type { CivId } from '../config/civilizations';
 import { civLook, civSkinFor } from '../config/siegeCivs';
 import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
 import { LUBU_TUNING } from '../config/lubu';
+import { MEGUMI_SKILLS } from '../config/megumi';
 import {
   ALLY_SKILL_GAP_MS,
   allyKitFor,
@@ -3053,6 +3054,7 @@ export class DefenseSim {
       chucuoi: (s) => this.castChucuoiSkill(s),
       diepham: (s) => this.castDiephamSkill(s),
       vanlong: (s) => this.castVanlongSkill(s),
+      megumi: (s) => this.castMegumiSkill(s),
     };
     const heroId = this.cmdState!.heroId;
     const before = this.cmdState!.cast?.token;
@@ -3068,6 +3070,57 @@ export class DefenseSim {
       const maxX = Math.max(now.fromX, now.toX, c.x) + pad;
       this.splashEnemyStructures(minX, maxX, LANE.skillStructMult[slot - 1]);
     });
+  }
+
+  /**
+   * Megumi ở Bảo vệ thành: bản rút gọn, chưa có thức thần đứng trên sân (thức thần chỉ có ở Đấu trường và Ải Thu Phục).
+   * Phím 1: bầy sói bóng cắn 3 quái gần nhất. Phím 2: voi bóng phun nước đẩy lùi một hàng.
+   * Phím 3: bóng tràn vùng quanh mục tiêu, gây choáng.
+   */
+  private castMegumiSkill(slot: 1 | 2 | 3): void {
+    const c = this.commander!;
+    const st = this.cmdState!;
+    const foes = this.enemies();
+    const foe = this.nearest(c, foes);
+    if (foe) c.facing = foe.x >= c.x ? 1 : -1;
+    if (slot === 1) {
+      const cfg = MEGUMI_SKILLS.summon;
+      st.cooldowns.skill1 = this.time + 6000;
+      const cast = this.beginCast('skill1', cfg.duration, c.x, c.y, {}, 1);
+      this.schedule(cfg.at + 200, cast.token, () => {
+        const picks = [...this.enemies()].sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 3);
+        for (const e of picks) this.dealHeroDamage(e, 2.2);
+        if (picks.length) this.gainEnergy(8);
+      });
+    } else if (slot === 2) {
+      const cfg = MEGUMI_SKILLS.command;
+      st.cooldowns.skill2 = this.time + cfg.cooldown;
+      const cast = this.beginCast('skill2', cfg.duration, c.x + c.facing * 380, c.y, {}, 2);
+      cast.toX = c.x;
+      this.schedule(cfg.at + 200, cast.token, () => {
+        for (const e of this.enemies()) {
+          const fwd = (e.x - c.x) * c.facing;
+          if (fwd < -20 || fwd > 380 || Math.abs(e.y - c.y) > 110) continue;
+          this.dealHeroDamage(e, 1.8);
+          e.x = Math.min(this.maxUnitX(), e.x + c.facing * 80);
+        }
+      });
+    } else {
+      const cfg = MEGUMI_SKILLS.grand;
+      st.energy = Math.max(0, st.energy - cfg.cost);
+      st.cooldowns.ultimate = this.time + cfg.cooldown;
+      const tx = foe ? foe.x : c.x + c.facing * 200;
+      const ty = foe ? foe.y : c.y;
+      const cast = this.beginCast('skill3', cfg.duration, c.x, c.y, {}, 3);
+      this.schedule(cfg.at, cast.token, () => {
+        for (const e of this.enemies()) {
+          if (Math.hypot(e.x - tx, (e.y - ty) * 1.25) > 220) continue;
+          this.dealHeroDamage(e, 4);
+          e.stunnedUntil = Math.max(e.stunnedUntil, this.time + 800);
+        }
+        this.splashEnemyStructures(tx - 220, tx + 220, 2);
+      });
+    }
   }
 
   private castLubuSkill(slot: 1 | 2 | 3): void {

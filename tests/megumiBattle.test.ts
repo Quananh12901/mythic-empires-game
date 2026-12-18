@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { BattleSim } from '../src/battle/BattleSim';
+
+const ALL = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true };
+
+function run(sim: BattleSim, ms: number): void {
+  for (let t = 0; t < ms && !sim.ended; t += 100) sim.advance(100);
+}
+
+describe('Megumi trong Đấu trường', () => {
+  it('phím 1 gọi Ngọc Khuyển ra sân, thức thần tự đánh', () => {
+    const sim = new BattleSim({ heroId: 'megumi', level: 10, drop: { x: 320, y: 470 } });
+    run(sim, 300);
+    expect(sim.requestSkill1()).toBe(true);
+    run(sim, 1200);
+    const dogs = sim.units.filter((u) => u.alive && u.shiki === 'divineDogs');
+    expect(dogs).toHaveLength(1);
+    expect(dogs[0].team).toBe('hero');
+    run(sim, 8000);
+    expect(sim.log.some((e) => e.type === 'hit' && e.attacker === dogs[0].id)).toBe(true);
+  });
+
+  it('chỉ giữ 2 thức thần ở bậc thấp: gọi con thứ 3 thì con ra sớm nhất về bóng', () => {
+    const sim = new BattleSim({ heroId: 'megumi', level: 10, drop: { x: 320, y: 470 }, shikigami: ALL, enemies: [] , timeLimit: 60000 });
+    for (const id of ['divineDogs', 'toad', 'nue'] as const) {
+      expect(sim.requestShiki(id)).toBe(true);
+      run(sim, 800);
+    }
+    const alive = sim.units.filter((u) => u.alive && u.shiki).map((u) => u.shiki);
+    expect(alive.sort()).toEqual(['nue', 'toad']);
+    expect(sim.shikiPanel()!.find((p) => p.id === 'divineDogs')!.status).toBe('stored');
+  });
+
+  it('thức thần chết cộng tầng Kế Thừa cho con còn lại, hồi chiêu tính từ lúc chết', () => {
+    const sim = new BattleSim({ heroId: 'megumi', level: 10, drop: { x: 320, y: 470 }, shikigami: ALL, enemies: [], timeLimit: 60000 });
+    sim.requestShiki('divineDogs');
+    run(sim, 800);
+    sim.requestShiki('toad');
+    run(sim, 800);
+    const dogs = sim.units.find((u) => u.alive && u.shiki === 'divineDogs')!;
+    const toad = sim.units.find((u) => u.alive && u.shiki === 'toad')!;
+    const toadHp = toad.maxHp;
+    // Không có quái trên sân: cho Ngọc Khuyển gục trực tiếp qua đường chết thường của trận.
+    dogs.hp = 0;
+    (sim as unknown as { kill(u: unknown): void }).kill(dogs);
+    expect(sim.shikiInfo()!.totality).toBe(1);
+    expect(toad.maxHp).toBeGreaterThan(toadHp);
+    const p = sim.shikiPanel()!.find((x) => x.id === 'divineDogs')!;
+    expect(p.status).toBe('cooldown');
+    expect(p.readyIn).toBeGreaterThan(5000);
+  });
+});
+
+describe('Ải Thu Phục', () => {
+  it('boss là thức thần không chủ; hạ được thì thắng', () => {
+    const sim = new BattleSim({ heroId: 'megumi', level: 20, enemyLevel: 1, drop: { x: 320, y: 470 }, taming: 'divineDogs', autoSkill: true });
+    const boss = sim.enemies();
+    expect(boss).toHaveLength(1);
+    expect(boss[0].shiki).toBe('divineDogs');
+    expect(boss[0].ownerId).toBeNull();
+    run(sim, 150_000);
+    expect(sim.result?.outcome).toBe('victory');
+  });
+
+  it('Mahoraga hồi 200 máu mỗi giây và thích nghi với chiêu đã trúng', () => {
+    const sim = new BattleSim({ heroId: 'kael', level: 80, enemyLevel: 70, drop: { x: 320, y: 470 }, taming: 'mahoraga' });
+    const m = sim.enemies()[0];
+    m.hp = m.maxHp - 1000;
+    m.x = 1100;
+    const before = m.hp;
+    const t0 = sim.time;
+    run(sim, 1000);
+    // Hồi theo thời gian mô phỏng: 200 máu mỗi giây (trừ phần nhỏ bị đánh nếu có).
+    expect(m.hp - before).toBeCloseTo((200 * (sim.time - t0)) / 1000, 0);
+    run(sim, 60_000);
+    const levels = sim.log.filter((e) => e.type === 'adapt');
+    expect(levels.length).toBeGreaterThan(0);
+    expect(sim.adaptLevel(m)).toBeGreaterThan(0);
+  });
+});

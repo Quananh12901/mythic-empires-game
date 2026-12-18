@@ -8,12 +8,15 @@ import {
   BASTION_TARGET,
   DefenseSim,
   ENEMY_CASTLE_TARGET,
+  SHIKI_KIND,
   type CommanderSkillKind,
   type DefenseEvent,
   type DefenseUnit,
 } from '../battle/DefenseSim';
 import { EnemyRig } from '../battle/EnemyRig';
 import { FightFx } from '../battle/FightFx';
+import { preloadShikigami, ShikigamiRenderer, type ShikiSource, type ShikiUnitLike } from '../battle/ShikigamiRenderer';
+import { MEGUMI_TUNING } from '../config/megumi';
 import { fightSettings } from '../battle/fightSettings';
 import { createFightTextures } from '../battle/fightTextures';
 import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim } from '../battle/HeroSheetRig';
@@ -249,6 +252,8 @@ export class DefenseScene extends Phaser.Scene {
   private menu!: SummonMenu;
   private availableKinds: number[] = [];
   private fx!: FightFx;
+  /** Thức thần của Megumi đứng trên sân (vẽ bằng bộ vẽ của Đấu trường). */
+  private shikiR: ShikigamiRenderer | null = null;
   private army!: ArmyRenderer;
   private adapter = new ArmyAdapter();
   private enemyRigs = new Map<number, EnemyRig>();
@@ -346,6 +351,7 @@ export class DefenseScene extends Phaser.Scene {
       }
     }
     preloadSubHeroes(this, this.allies);
+    if (squad.some((m) => m.heroId === 'megumi')) preloadShikigami(this);
     if (this.laneFoe?.guards?.length) preloadSubHeroes(this, this.laneFoe.guards);
   }
 
@@ -430,6 +436,7 @@ export class DefenseScene extends Phaser.Scene {
     createFightTextures(this);
     this.drawField();
     this.fx = new FightFx(this, 5000, 2);
+    this.shikiR = new ShikigamiRenderer(this, this.fx, MEGUMI_TUNING.scale.defense / MEGUMI_TUNING.scale.arena);
     this.bars = this.add.graphics().setDepth(4800);
     this.statusGfx = this.add.graphics().setDepth(4785);
     this.arrowsGfx = this.add.graphics().setDepth(4700);
@@ -488,6 +495,9 @@ export class DefenseScene extends Phaser.Scene {
         onUltimate: () => this.sim?.requestUltimate(),
         onTransform: () => this.sim?.requestTransform(),
         onWarOrder: (slot) => this.tryWarOrder(slot, false),
+        onShiki: (id) => {
+          if (this.phase === 'fight') this.sim?.requestShiki(id);
+        },
         onLeave: () => this.leave(),
         onReplay: () => this.resetDeploy(),
         onStage: (s) => this.scene.restart({ stage: s, mode: this.mode, foeCiv: this.foeCiv ?? undefined }),
@@ -827,6 +837,8 @@ export class DefenseScene extends Phaser.Scene {
     this.wkRig?.destroy();
     this.shRigs.forEach((r) => r.destroy());
     this.shRigs.clear();
+    this.shikiR?.destroy();
+    this.shikiR = null;
     this.kaelRig = null;
     this.wkRig = null;
     this.shRig = null;
@@ -1156,6 +1168,7 @@ export class DefenseScene extends Phaser.Scene {
     this.cloneRigs.forEach((r) => r.destroy());
     this.cloneRigs.clear();
     this.cloneStates.clear();
+    this.shikiR?.destroy();
     this.arrows = [];
     this.cannonBalls = [];
     this.waterBolts = [];
@@ -1198,6 +1211,7 @@ export class DefenseScene extends Phaser.Scene {
       autoSkill: fs.autoSkill,
       lane: this.laneFoe ?? undefined,
       economy: true,
+      shikigami: game().heroes.shikigami(),
     });
     if (this.laneFoe) this.sim.setCommanderAuto(true);
     this.sim.setSpeed(fs.speed);
@@ -1481,6 +1495,7 @@ export class DefenseScene extends Phaser.Scene {
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
     this.guardHeroes?.update(sim.guardHeroes(), sim.consumeGuardEvents(), null, sim.time, false);
     this.drawClones(sim);
+    this.shikiR?.update(shikiSource(sim), sim.time);
     this.drawProjectiles(sim);
     this.drawCastle(sim);
     this.hud.update(sim);
@@ -1507,8 +1522,16 @@ export class DefenseScene extends Phaser.Scene {
   // ------------------------------------------------------------ hiệu ứng & âm thanh kỹ năng
 
   private handleEvents(sim: DefenseSim, events: DefenseEvent[]): void {
+    let shikiSrc: ShikiSource | null = null;
     for (const ev of events) {
       switch (ev.type) {
+        case 'shiki':
+        case 'shikiFx':
+        case 'adapt':
+        case 'totality':
+          shikiSrc ??= shikiSource(sim);
+          this.shikiR?.handleEvent(shikiSrc, ev);
+          break;
         case 'hit': {
           if (ev.kind === COMMANDER_KIND) {
             this.fx.number(
@@ -1527,7 +1550,7 @@ export class DefenseScene extends Phaser.Scene {
             }
             break;
           }
-          const ally = this.laneFoe ? sim.unit(ev.attacker)?.side === 'ally' : ev.kind >= 0;
+          const ally = ev.kind === SHIKI_KIND || (this.laneFoe ? sim.unit(ev.attacker)?.side === 'ally' : ev.kind >= 0);
           this.fx.number(ev.x, ev.y - (ally ? 96 : 70), formatNumber(ev.damage), ally ? 'normal' : 'enemy');
           if (!ally) this.fx.spark(ev.x, ev.y - 40, 'enemy', 0.6, -1);
           break;
@@ -1637,6 +1660,7 @@ export class DefenseScene extends Phaser.Scene {
           break;
         case 'death':
           if (ev.side === 'enemy') this.fx.groundRing(ev.x, ev.y + 2, 0.7, 0x8a6cc4, 0, 0.6);
+          else if (sim.unit(ev.unit)?.shiki) this.shikiR?.markDead(ev.unit);
           break;
         default:
           break;
@@ -2654,4 +2678,36 @@ export class DefenseScene extends Phaser.Scene {
       this.enemyGateRing?.setAlpha(this.phase === 'fight' ? 0.22 + 0.08 * Math.sin(sim.time / 240) : 0.12);
     }
   }
+}
+
+/** Thức thần của DefenseSim theo dạng bộ vẽ thức thần của Đấu trường cần (phe ta luôn là 'hero'). */
+function shikiView(u: DefenseUnit): ShikiUnitLike {
+  const b = u.shiki!;
+  return {
+    id: u.id,
+    shiki: b.id,
+    ownerId: b.ownerId,
+    team: 'hero',
+    x: u.x,
+    y: u.y,
+    facing: u.facing,
+    alive: u.alive,
+    moving: u.moving,
+    moveSince: b.moveSince,
+    hurtAt: u.hurtAt,
+    action: b.action,
+  };
+}
+
+function shikiSource(sim: DefenseSim): ShikiSource {
+  const units = sim.units.filter((u) => !!u.shiki).map(shikiView);
+  return {
+    units,
+    unit: (id) => units.find((v) => v.id === id),
+    pilotUnit: () => null,
+    adaptLevel: (v) => {
+      const u = sim.unit(v.id);
+      return u ? sim.adaptLevel(u) : 0;
+    },
+  };
 }

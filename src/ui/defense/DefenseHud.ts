@@ -19,7 +19,7 @@ import { LANE, LANE_FIELD } from '../../config/lane';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { VANLONG_TUNING } from '../../config/vanlong';
-import { MEGUMI_DEFENSE_SUMMON_CD, MEGUMI_SKILLS } from '../../config/megumi';
+import { MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { game } from '../../core/GameContext';
 import type { Resources } from '../../core/types';
@@ -52,6 +52,8 @@ export interface DefenseHudCallbacks {
   onUltimate?: () => void;
   onTransform?: () => void;
   onWarOrder?: (slot: WarOrderSlot) => void;
+  /** Bấm nút một thức thần của Megumi: gọi ra, bấm lại để thu về bóng. */
+  onShiki?: (id: ShikigamiId) => void;
   onLeave: () => void;
   onReplay: () => void;
   /** Chơi màn khác (chọn màn hoặc sang màn kế tiếp sau khi thắng). */
@@ -98,6 +100,7 @@ export class DefenseHud {
   private orderBtns: HTMLElement[] = [];
   private dockObserver: ResizeObserver | null = null;
   private squadSlots = new Map<HeroId, SquadSlotRefs>();
+  private shikiBtns = new Map<ShikigamiId, HTMLButtonElement>();
   private deployHeroBtns = new Map<HeroId, HTMLButtonElement>();
   private speed: FightSpeed = fightSettings().speed;
   private autoSkill = fightSettings().autoSkill;
@@ -671,6 +674,51 @@ export class DefenseHud {
     const skillsBar = this.buildSkillsBar(heroId, level, this.els);
     this.els.skillsSlot.replaceChildren(skillsBar);
     this.els.skillsBar = skillsBar;
+    this.buildShikiBar(heroId);
+  }
+
+  /** Thanh thức thần của Megumi, đặt trên dải dock: mỗi con một nút, bấm để gọi, bấm lại để thu về. */
+  private buildShikiBar(heroId: HeroId): void {
+    this.els.shikiBar?.remove();
+    delete this.els.shikiBar;
+    this.shikiBtns.clear();
+    if (heroId !== 'megumi') return;
+    const bar = h('div.a-shiki-bar.d-shiki-bar', { 'aria-label': 'Thức thần' });
+    for (const id of SHIKIGAMI_IDS) {
+      const d = SHIKIGAMI[id];
+      const b = h(
+        'button.a-shiki',
+        { type: 'button', title: `${d.name}: ${d.description}`, 'aria-label': d.name, onclick: () => this.cb.onShiki?.(id) },
+        h('span.pic', { style: `background-image:url(assets/heroes/megumi/shiki/${d.art}_base.webp)` }),
+        h('span.hpbar', {}, h('i')),
+        h('span.cd'),
+        h('span.nm', {}, d.name),
+      ) as HTMLButtonElement;
+      this.shikiBtns.set(id, b);
+      bar.append(b);
+    }
+    this.els.bottomDock.prepend(bar);
+    this.els.shikiBar = bar;
+  }
+
+  private updateShikiBar(sim: DefenseSim): void {
+    if (!this.shikiBtns.size) return;
+    const panel = sim.shikiPanel();
+    const bar = this.els.shikiBar;
+    if (bar) bar.hidden = !panel;
+    if (!panel) return;
+    const c = sim.commander;
+    const fighting = !sim.ended && !!c?.alive;
+    for (const p of panel) {
+      const b = this.shikiBtns.get(p.id);
+      if (!b) continue;
+      const locked = p.status === 'locked';
+      b.hidden = locked;
+      b.dataset.status = p.status;
+      b.disabled = !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0);
+      (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
+      (b.querySelector('.cd') as HTMLElement).textContent = p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
+    }
   }
 
   private buildOrdersBar(): HTMLElement {
@@ -705,7 +753,7 @@ export class DefenseHud {
     }
     if (heroId === 'megumi') {
       const m = MEGUMI_SKILLS;
-      return { ids: ['trieuhoi', 'hieulenh', 'daitrieuhoi'], cds: [MEGUMI_DEFENSE_SUMMON_CD, m.command.cooldown, m.grand.cooldown], cost3: m.grand.cost, casting: ['Gọi sói', 'Gọi voi'] };
+      return { ids: ['trieuhoi', 'hieulenh', 'daitrieuhoi'], cds: [m.summon.cooldown, m.command.cooldown, m.grand.cooldown], cost3: m.grand.cost, casting: ['Triệu hồi', 'Ra lệnh'] };
     }
     if (heroId === 'vanlong') {
       return { ids: ['thuylongquyen', 'longchau', 'cuuthienloivu'], cds: [VANLONG_TUNING.thuylongquyen.cooldown, VANLONG_TUNING.longchau.cooldown, VANLONG_TUNING.cuuthienloivu.cooldown], cost3: VANLONG_TUNING.cuuthienloivu.cost, casting: ['Đang cuốn', 'Phóng sét'] };
@@ -991,6 +1039,7 @@ export class DefenseHud {
     this.els.cmdStatus.replaceChildren(...chips.slice(0, 3));
 
     this.updateSkills(sim);
+    this.updateShikiBar(sim);
   }
 
   private updateSkills(sim: DefenseSim): void {

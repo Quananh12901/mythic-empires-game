@@ -3542,3 +3542,11 @@ button.team-slot { cursor: pointer; }
 .wish-box.box-gold { grid-column: 1 / -1; background: linear-gradient(180deg, rgba(150, 112, 30, 0.65), rgba(10, 20, 42, 0.88)); border-color: var(--gold-500); }
 .wish-chest.featured, .wish-boxes .wish-chest.featured { width: auto; height: auto; margin-bottom: 2px; }
 .wish-chest.featured img { width: 84px; height: 84px; object-fit: cover; object-position: top; border-radius: 50%; border: 3px solid var(--gold-500); box-shadow: 0 0 18px rgba(255, 211, 106, 0.55); }
+
+/* Thanh thức thần của Megumi ở Bảo vệ thành / Công thành: nằm trên dải dock, không trôi tự do như ở Vượt ải. */
+.defense-ui .d-shiki-bar { position: static; transform: none; align-self: center; bottom: auto; left: auto; }
+.defense-ui .d-shiki-bar[hidden] { display: none; }
+@media (max-width: 640px) {
+  .defense-ui .d-shiki-bar { gap: 4px; padding: 3px 6px; }
+  .defense-ui .d-shiki-bar .a-shiki { width: 40px; height: 40px; border-radius: 9px; }
+}

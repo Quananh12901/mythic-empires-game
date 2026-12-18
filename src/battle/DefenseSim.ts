@@ -2,12 +2,29 @@ import { TROOP_DEFS, troopDef, troopStats, WEAKEN_ATK_MULT } from '../config/arm
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
-import { hasSkill, HEROES, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { hasSkill, HEROES, heroStats, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import type { CivId } from '../config/civilizations';
 import { civLook, civSkinFor } from '../config/siegeCivs';
 import { basicHitAt, triSkillHero } from '../config/triSkillHeroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { MEGUMI_DEFENSE_SUMMON_CD, MEGUMI_SKILLS } from '../config/megumi';
+import { DEFAULT_SHIKIGAMI, MAHORAGA_SKILLS, MEGUMI_SKILLS, MEGUMI_TUNING, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
+import {
+  activeIds,
+  adaptReduction,
+  applyAdapt,
+  canSummonShiki,
+  createRoster,
+  mahoragaRegen,
+  recallShiki,
+  shikiDied,
+  slotStatus,
+  storedHpFrac,
+  summonShiki,
+  totalityMult,
+  type AdaptState,
+  type ShikiRoster,
+  type ShikiStatus,
+} from '../systems/shikigami';
 import {
   ALLY_SKILL_GAP_MS,
   allyKitFor,
@@ -19,7 +36,7 @@ import {
 } from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { VANLONG_TUNING } from '../config/vanlong';
-import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
+import type { AllyHeroUnit, AllyVisualEvent, ShikiFxKind } from './BattleSim';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { COMBO } from '../heroes/combo';
 import { godFistBeats } from '../heroes/dragonMoves';
@@ -98,6 +115,8 @@ export const BASTION_TARGET = -10;
 export const ENEMY_CASTLE_TARGET = -11;
 /** Mã mục tiêu đặc biệt: nhà chính phe địch (chế độ công thành). */
 export const FOE_CASTLE_TARGET = -5;
+/** Mã kind của thức thần Megumi đứng trên sân (phe ta, không tính vào lính). */
+export const SHIKI_KIND = -6;
 
 /** Việc của thợ mỏ: đi tới mỏ, đào, mang vàng về cổng. */
 export interface MinerJob {
@@ -269,6 +288,33 @@ export interface DefenseUnit {
   eliteMult?: number;
   /** Tướng trấn thủ của địch ở Công thành: ra trận giữ cổng, dùng đủ bộ chiêu và hồi sinh khi thành còn đứng. */
   guard?: GuardState;
+  /** Thức thần của Megumi (kind SHIKI_KIND): bộ não riêng, không đi qua act(). */
+  shiki?: ShikiBrain;
+  /** Bị Cóc trói chân: đứng yên tới mốc này (vẫn đánh được). */
+  rootedUntil?: number;
+  /** Chảy máu do Ngọc Khuyển cắn: mốc hết, mốc tick kế tiếp và thức thần gây ra. */
+  bleedUntil?: number;
+  bleedNext?: number;
+  bleedBy?: number;
+}
+
+/** Trạng thái riêng của một thức thần trên sân (Bảo vệ thành, Tử Thủ, Công thành). */
+export interface ShikiBrain {
+  id: ShikigamiId;
+  ownerId: number;
+  /** Động tác đang làm (tên giống Đấu trường để dùng chung tranh): shikiSpawn, shikiAttack, shikiSpecial, shikiPunch, shikiFlurry, mahoRush, mahoSlam, mahoJudge. */
+  action: { kind: string; start: number; end: number; token: number; hand?: 'L' | 'R'; targetId: number } | null;
+  moveSince: number;
+  nextAttack: number;
+  attackInterval: number;
+  specialAt: number;
+  /** Hồi chiêu ba chiêu tự đánh của Mahoraga (lao húc, dậm đất, đấm phán xét). */
+  mReady: [number, number, number];
+  cycle: number;
+  swings: number;
+  /** Hiệu Lệnh / tiếng hú: tăng tốc đánh tới mốc này. */
+  buffUntil: number;
+  adapt: AdaptState | null;
 }
 
 export interface GuardState {
@@ -358,6 +404,10 @@ export type DefenseEvent =
   | { type: 'gold'; t: number; side: DefenseSide; amount: number; x: number; y: number }
   | { type: 'foeCastle'; t: number; attacker: number; damage: number; hp: number }
   | { type: 'order'; t: number; side: DefenseSide; order: LaneOrder }
+  | { type: 'shiki'; t: number; unit: number; shiki: ShikigamiId; on: boolean }
+  | { type: 'shikiFx'; t: number; unit: number; shiki: ShikigamiId; fx: ShikiFxKind; points: { x: number; y: number }[] }
+  | { type: 'adapt'; t: number; unit: number; level: number }
+  | { type: 'totality'; t: number; unit: number; stacks: number }
   | { type: 'end'; t: number; result: DefenseResult };
 
 export interface DefenseConfig {
@@ -393,6 +443,8 @@ export interface DefenseConfig {
    * lính và Quân lệnh chỉ mua bằng vàng trong trận. Công thành (lane) luôn có mỏ.
    */
   economy?: boolean;
+  /** Thức thần Megumi đã thu phục (bỏ trống: chỉ có Ngọc Khuyển). */
+  shikigami?: Partial<Record<ShikigamiId, boolean>>;
 }
 
 function mulberry32(seed: number) {
@@ -900,7 +952,7 @@ export class DefenseSim {
 
   /** Quân chiến của một phe (không tính tướng thống lĩnh và thợ mỏ). */
   army(side: DefenseSide): DefenseUnit[] {
-    return this.units.filter((u) => u.side === side && u.alive && !u.hero && !u.guard && u.kind !== MINER_KIND);
+    return this.units.filter((u) => u.side === side && u.alive && !u.hero && !u.guard && u.kind !== MINER_KIND && !u.shiki);
   }
 
   enemies(): DefenseUnit[] {
@@ -970,6 +1022,7 @@ export class DefenseSim {
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.skill1) return { ok: false, reason: 'Đang hồi chiêu' };
+    if (st.heroId === 'megumi') return this.canMegumiSkill(1);
     return { ok: true };
   }
 
@@ -980,6 +1033,7 @@ export class DefenseSim {
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!this.cmdReady()) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.skill2) return { ok: false, reason: 'Đang hồi chiêu' };
+    if (st.heroId === 'megumi') return this.canMegumiSkill(2);
     return { ok: true };
   }
 
@@ -1249,6 +1303,7 @@ export class DefenseSim {
     }
     outSt.pending = { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false, combo: false, comboUntil: 0 };
     if (outId === 'wukong') this.clones.length = 0;
+    if (outId === 'megumi') this.recallAllShiki();
     this.heroBank.set(outId, { state: outSt, savedAt: this.time });
 
     const outAlive = c.alive;
@@ -1822,6 +1877,7 @@ export class DefenseSim {
 
   /** Đi về phía (goalX, goalY), giữ trong sân giữa hai cổng. */
   private stepToward(u: DefenseUnit, goalX: number, goalY: number, sp: number, dt: number): void {
+    if (u.rootedUntil !== undefined && this.time < u.rootedUntil) return;
     const dx = goalX - u.x;
     const dy = goalY - u.y;
     const dist = Math.hypot(dx, dy);
@@ -2151,6 +2207,7 @@ export class DefenseSim {
       this.tickClones(dt);
       this.tickSubCommanders(dt);
       this.tickGuards(dt);
+      this.tickShiki(dt);
     }
     for (const u of this.units) {
       if (!u.alive) continue;
@@ -2158,7 +2215,7 @@ export class DefenseSim {
         u.moving = false;
         continue;
       }
-      if (u.guard) continue;
+      if (u.guard || u.shiki) continue;
       this.act(u, dt);
     }
     this.clampToSiegeWall();
@@ -2701,6 +2758,13 @@ export class DefenseSim {
         else if (dist <= 340 && this.canSkill1().ok) this.requestSkill1();
         return;
       }
+      if (st.heroId === 'megumi') {
+        // Megumi: gọi thức thần trước, Đại Triệu Hồi khi quái đông hoặc đã áp sát, Hiệu Lệnh khi thức thần đang đánh.
+        if ((foes.length >= 3 || dist <= 300) && this.canSkill3().ok) this.requestSkill3();
+        else if (this.canSkill1().ok) this.requestSkill1();
+        else if (dist <= 420 && this.canSkill2().ok) this.requestSkill2();
+        return;
+      }
       if (st.heroId === 'vanlong') {
         if (this.canSkill3().ok) this.requestSkill3();
         else if (dist <= VANLONG_TUNING.longchau.range && (st.pearl >= 2 || foes.length >= 2) && this.canSkill2().ok) this.requestSkill2();
@@ -3062,7 +3126,7 @@ export class DefenseSim {
     // Trận đường thẳng: kỹ năng của tướng 3 chiêu trúng cả Trụ Hộ Thành và nhà chính địch nếu nổ gần đó
     // (Cửu Thiên Lôi Vũ của Vân Long đã tự đánh công trình nên bỏ qua).
     const now = this.cmdState?.cast;
-    if (!this.lane || !now || now.token === before || (heroId === 'vanlong' && slot === 3)) return;
+    if (!this.lane || !now || now.token === before || (heroId === 'vanlong' && slot === 3) || heroId === 'megumi') return;
     const c = this.commander!;
     const pad = Math.max(140, c.range + 20);
     this.schedule(Math.round((now.end - now.start) * 0.45), now.token, () => {
@@ -3072,53 +3136,713 @@ export class DefenseSim {
     });
   }
 
+  // ------------------------------------------------------------ Megumi và thức thần
+
   /**
-   * Megumi ở Bảo vệ thành: bản rút gọn, chưa có thức thần đứng trên sân (thức thần chỉ có ở Đấu trường và Ải Thu Phục).
-   * Phím 1: bầy sói bóng cắn 3 quái gần nhất. Phím 2: voi bóng phun nước đẩy lùi một hàng.
-   * Phím 3: bóng tràn vùng quanh mục tiêu, gây choáng.
+   * Megumi ở Bảo vệ thành, Tử Thủ và Công thành dùng đúng bộ chiêu Vượt ải: thức thần đứng trên sân.
+   * Phím 1 gọi thức thần sẵn sàng kế tiếp, phím 2 Hiệu Lệnh Bóng, phím 3 Đại Triệu Hồi (gọi Mahoraga nếu đã thu phục,
+   * lấp đầy ô và hồi máu thức thần). Thanh bóng gọi ra / thu về từng con. Logic thức thần chép theo BattleSim,
+   * chỉ thay khoảng cách và mục tiêu theo sân này. Chưa có chế độ tự điều khiển Mahoraga ở đây.
    */
   private castMegumiSkill(slot: 1 | 2 | 3): void {
     const c = this.commander!;
     const st = this.cmdState!;
-    const foes = this.enemies();
-    const foe = this.nearest(c, foes);
+    const foe = this.nearest(c, this.enemies());
     if (foe) c.facing = foe.x >= c.x ? 1 : -1;
     if (slot === 1) {
       const cfg = MEGUMI_SKILLS.summon;
-      st.cooldowns.skill1 = this.time + MEGUMI_DEFENSE_SUMMON_CD;
-      const cast = this.beginCast('skill1', cfg.duration, c.x, c.y, {}, 1);
-      this.schedule(cfg.at + 200, cast.token, () => {
-        const picks = [...this.enemies()].sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y)).slice(0, 3);
-        for (const e of picks) this.dealHeroDamage(e, 2.2);
-        if (picks.length) this.gainEnergy(8);
-      });
+      const id = this.nextShiki();
+      if (!id) return;
+      st.cooldowns.skill1 = this.time + cfg.cooldown;
+      const cast = this.beginCast('skill1', cfg.duration, c.x + c.facing * 80, c.y, {}, 1);
+      this.schedule(cfg.at, cast.token, () => this.summonShikiUnit(id));
     } else if (slot === 2) {
       const cfg = MEGUMI_SKILLS.command;
       st.cooldowns.skill2 = this.time + cfg.cooldown;
-      const cast = this.beginCast('skill2', cfg.duration, c.x + c.facing * 380, c.y, {}, 2);
-      cast.toX = c.x;
-      this.schedule(cfg.at + 200, cast.token, () => {
-        for (const e of this.enemies()) {
-          const fwd = (e.x - c.x) * c.facing;
-          if (fwd < -20 || fwd > 380 || Math.abs(e.y - c.y) > 110) continue;
-          this.dealHeroDamage(e, 1.8);
-          e.x = Math.min(this.maxUnitX(), e.x + c.facing * 80);
+      const cast = this.beginCast('skill2', cfg.duration, c.x + c.facing * 120, c.y, {}, 2);
+      this.schedule(cfg.at, cast.token, () => {
+        for (const u of this.shikiUnits()) {
+          u.shiki!.buffUntil = this.time + cfg.buffMs;
+          u.shiki!.specialAt = this.time;
         }
       });
     } else {
       const cfg = MEGUMI_SKILLS.grand;
       st.energy = Math.max(0, st.energy - cfg.cost);
       st.cooldowns.ultimate = this.time + cfg.cooldown;
-      const tx = foe ? foe.x : c.x + c.facing * 200;
-      const ty = foe ? foe.y : c.y;
-      const cast = this.beginCast('skill3', cfg.duration, c.x, c.y, {}, 3);
+      const cast = this.beginCast('skill3', cfg.duration, c.x + c.facing * 120, c.y, {}, 3);
       this.schedule(cfg.at, cast.token, () => {
-        for (const e of this.enemies()) {
-          if (Math.hypot(e.x - tx, (e.y - ty) * 1.25) > 220) continue;
-          this.dealHeroDamage(e, 4);
-          e.stunnedUntil = Math.max(e.stunnedUntil, this.time + 800);
+        const r = this.shikiRoster();
+        slotStatus(r, 'mahoraga', this.time);
+        if (canSummonShiki(r, 'mahoraga', this.time).ok) this.summonShikiUnit('mahoraga');
+        while (activeIds(r).length < r.maxActive) {
+          const id = this.nextShiki();
+          if (!id || !this.summonShikiUnit(id)) break;
         }
-        this.splashEnemyStructures(tx - 220, tx + 220, 2);
+        for (const u of this.shikiUnits()) this.healShiki(c, u, Math.round(u.maxHp * cfg.healPct));
+      });
+    }
+  }
+
+  /** Bộ thức thần của Megumi, giữ nguyên khi đổi tướng điều khiển rồi đổi lại. */
+  private megumiRoster: ShikiRoster | null = null;
+
+  private shikiRoster(): ShikiRoster {
+    if (!this.megumiRoster) {
+      const lv = this.cmdState?.heroId === 'megumi' ? this.cmdState.level : (this.heroBank.get('megumi')?.state.level ?? 1);
+      this.megumiRoster = createRoster(this.cfg.shikigami ?? { [DEFAULT_SHIKIGAMI]: true }, heroTierOf(lv, HEROES.megumi));
+    }
+    return this.megumiRoster;
+  }
+
+  private isMegumiCommander(): boolean {
+    return this.cmdState?.heroId === 'megumi';
+  }
+
+  /** Thức thần đang đứng trên sân. */
+  shikiUnits(): DefenseUnit[] {
+    return this.units.filter((u) => u.alive && !!u.shiki);
+  }
+
+  private shikiUnitOf(id: ShikigamiId): DefenseUnit | undefined {
+    return this.units.find((u) => u.alive && u.shiki?.id === id);
+  }
+
+  /** Thức thần sẵn sàng kế tiếp cho phím 1 (Mahoraga để dành cho Đại Triệu Hồi hoặc bấm riêng). */
+  private nextShiki(): ShikigamiId | null {
+    const r = this.shikiRoster();
+    for (const id of SHIKIGAMI_IDS) {
+      if (id === 'mahoraga') continue;
+      slotStatus(r, id, this.time);
+      if (canSummonShiki(r, id, this.time).ok) return id;
+    }
+    return null;
+  }
+
+  private canMegumiSkill(slot: 1 | 2): { ok: boolean; reason?: string } {
+    if (slot === 1) {
+      const r = this.shikiRoster();
+      // Đủ ô thì phím 1 (và tự đánh) không gọi thêm, để không đẩy con đang đánh về bóng. Đổi con thì bấm ở thanh bóng.
+      if (activeIds(r).length >= r.maxActive) return { ok: false, reason: 'Đã đủ thức thần trên sân' };
+      if (!this.nextShiki()) return { ok: false, reason: activeIds(r).length ? 'Không còn thức thần sẵn sàng' : 'Thức thần đang hồi' };
+    }
+    if (slot === 2 && !this.shikiUnits().length) return { ok: false, reason: 'Chưa có thức thần trên sân' };
+    return { ok: true };
+  }
+
+  private summonShikiUnit(id: ShikigamiId): DefenseUnit | null {
+    const c = this.commander;
+    if (!c || !c.alive || this.ended || !this.isMegumiCommander()) return null;
+    const r = this.shikiRoster();
+    slotStatus(r, id, this.time);
+    const res = summonShiki(r, id, this.time, (rid) => {
+      const u = this.shikiUnitOf(rid);
+      return u ? u.hp / u.maxHp : 1;
+    });
+    if (!res) return null;
+    if (res.recalled) {
+      const old = this.shikiUnitOf(res.recalled);
+      if (old) this.vanishShiki(old);
+    }
+    const d = SHIKIGAMI[id];
+    const tm = totalityMult(r.totality);
+    const maxHp = Math.max(1, Math.round(c.maxHp * d.hpMult * tm.hp));
+    const n = activeIds(r).length;
+    const offsets = [
+      [c.facing * 80, -40],
+      [c.facing * 80, 44],
+      [c.facing * 130, 0],
+    ];
+    const [ox, oy] = offsets[(n - 1) % offsets.length];
+    const u = this.add({
+      side: 'ally',
+      kind: SHIKI_KIND,
+      hero: null,
+      enemyType: null,
+      look: `shiki:${id}`,
+      name: d.name,
+      x: Math.max(FIELD.gateX - 20, Math.min(this.maxUnitX(), c.x + ox)),
+      y: Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, c.y + oy)),
+      hp: maxHp,
+      atk: Math.round(c.atk * d.atkMult * tm.atk * 10) / 10,
+      def: d.def + Math.round(c.level * 0.25),
+      heal: 0,
+      level: c.level,
+      speed: d.moveSpeed * COMMANDER.speedMult,
+      range: d.range,
+      cooldownMs: d.attackInterval,
+      windupMs: d.hitAt,
+      actionMs: d.attackMs,
+      aoeRadius: 0,
+      weakenMs: 0,
+      taunt: false,
+    });
+    u.hp = Math.max(1, Math.round(maxHp * res.hpFrac));
+    u.facing = c.facing;
+    u.shiki = {
+      id,
+      ownerId: c.id,
+      action: null,
+      moveSince: this.time,
+      nextAttack: this.time + 450,
+      attackInterval: d.attackInterval,
+      specialAt: this.time + d.specialEveryMs * 0.5,
+      mReady: [0, 0, 0],
+      cycle: 0,
+      swings: 0,
+      buffUntil: 0,
+      adapt: id === 'mahoraga' ? new Map() : null,
+    };
+    this.beginShikiAction(u, 'shikiSpawn', 450);
+    this.events.push({ type: 'shiki', t: this.time, unit: u.id, shiki: id, on: true });
+    return u;
+  }
+
+  /** Thức thần rời sân mà không chết (thu về bóng, nhường ô, đổi tướng, Megumi gục). */
+  private vanishShiki(u: DefenseUnit): void {
+    const b = u.shiki;
+    if (!u.alive || !b) return;
+    if (b.action) this.cancelToken(b.action.token);
+    b.action = null;
+    u.alive = false;
+    u.deadAt = this.time;
+    u.moving = false;
+    u.impact = 0;
+    this.events.push({ type: 'shiki', t: this.time, unit: u.id, shiki: b.id, on: false });
+  }
+
+  /** Thu một thức thần về bóng, giữ máu. */
+  private recallShikiUnit(u: DefenseUnit): void {
+    if (u.shiki) recallShiki(this.shikiRoster(), u.shiki.id, this.time, u.hp / u.maxHp);
+    this.vanishShiki(u);
+  }
+
+  private recallAllShiki(): void {
+    for (const u of this.shikiUnits()) this.recallShikiUnit(u);
+  }
+
+  /** Thức thần chết: hồi chiêu bắt đầu, cộng tầng Kế Thừa cho các con còn lại. */
+  private onShikiDeath(u: DefenseUnit): void {
+    const b = u.shiki;
+    if (!b) return;
+    if (b.action) this.cancelToken(b.action.token);
+    b.action = null;
+    const r = this.shikiRoster();
+    const before = totalityMult(r.totality);
+    shikiDied(r, b.id, this.time);
+    const after = totalityMult(r.totality);
+    if (after.atk === before.atk) return;
+    for (const o of this.shikiUnits()) {
+      const add = Math.round((o.maxHp * after.hp) / before.hp) - o.maxHp;
+      o.maxHp += add;
+      o.hp += add;
+      o.atk = Math.round(((o.atk * after.atk) / before.atk) * 10) / 10;
+    }
+    this.events.push({ type: 'totality', t: this.time, unit: b.ownerId, stacks: r.totality });
+  }
+
+  /** Bảng thức thần cho thanh bóng (null khi tướng đang điều khiển không phải Megumi). */
+  shikiPanel(): { id: ShikigamiId; status: ShikiStatus; readyIn: number; hpFrac: number }[] | null {
+    if (!this.isMegumiCommander()) return null;
+    const r = this.shikiRoster();
+    return SHIKIGAMI_IDS.map((id) => {
+      const status = slotStatus(r, id, this.time);
+      const u = status === 'active' ? this.shikiUnitOf(id) : undefined;
+      return {
+        id,
+        status,
+        readyIn: Math.max(0, r.slots[id].readyAt - this.time),
+        hpFrac: u ? u.hp / u.maxHp : storedHpFrac(r.slots[id], this.time),
+      };
+    });
+  }
+
+  /** Số tầng Kế Thừa và số ô thức thần. */
+  shikiInfo(): { totality: number; maxActive: number; active: number } | null {
+    if (!this.isMegumiCommander()) return null;
+    const r = this.shikiRoster();
+    return { totality: r.totality, maxActive: r.maxActive, active: activeIds(r).length };
+  }
+
+  /** Bấm nút một thức thần: gọi ra, hoặc thu về nếu nó đang trên sân. */
+  requestShiki(id: ShikigamiId): boolean {
+    const c = this.commander;
+    const st = this.cmdState;
+    if (this.ended || !c || !st || !this.isMegumiCommander() || !c.alive || this.time < c.stunnedUntil) return false;
+    const live = this.shikiUnitOf(id);
+    if (live) {
+      this.recallShikiUnit(live);
+      return true;
+    }
+    const r = this.shikiRoster();
+    slotStatus(r, id, this.time);
+    if (!canSummonShiki(r, id, this.time).ok) return false;
+    if (st.cast) {
+      this.cancelToken(st.cast.token);
+      st.cast = null;
+    }
+    const cfg = MEGUMI_SKILLS.summon;
+    const cast = this.beginCast('skill1', cfg.duration, c.x + c.facing * 80, c.y, {}, 1);
+    this.schedule(cfg.at, cast.token, () => this.summonShikiUnit(id));
+    return true;
+  }
+
+  /** Mức giảm sát thương Thích Nghi hiện tại của một thức thần (bánh xe Mahoraga), 0 nếu không có. */
+  adaptLevel(u: DefenseUnit): number {
+    const a = u.shiki?.adapt;
+    if (!a) return 0;
+    let best = 0;
+    for (const n of a.values()) best = Math.max(best, adaptReduction(n));
+    return best;
+  }
+
+  private beginShikiAction(u: DefenseUnit, kind: string, duration: number, targetId = -1, hand?: 'L' | 'R'): NonNullable<ShikiBrain['action']> {
+    const b = u.shiki!;
+    if (b.action) this.cancelToken(b.action.token);
+    const a = { kind, start: this.time, end: this.time + duration, token: ++this.tokenSeq, targetId, hand };
+    b.action = a;
+    u.actionStart = a.start;
+    u.actionEnd = a.end;
+    u.moving = false;
+    return a;
+  }
+
+  private shikiFx(u: DefenseUnit, fx: ShikiFxKind, points: { x: number; y: number }[]): void {
+    this.events.push({ type: 'shikiFx', t: this.time, unit: u.id, shiki: u.shiki!.id, fx, points });
+  }
+
+  private isBossUnit(e: DefenseUnit): boolean {
+    return !!e.guard || (!!e.enemyType && !!ENEMY_TYPES[e.enemyType].boss);
+  }
+
+  private sdist(a: { x: number; y: number }, b: { x: number; y: number }): number {
+    return Math.hypot(b.x - a.x, (b.y - a.y) * 1.4);
+  }
+
+  private clampFieldX(x: number): number {
+    return Math.max(FIELD.gateX - 20, Math.min(this.maxUnitX(), x));
+  }
+
+  private shikiAspd(u: DefenseUnit): number {
+    let aspd = 1;
+    if (this.time < u.shiki!.buffUntil) aspd += MEGUMI_SKILLS.command.aspd;
+    if (this.isMoonDomainActive()) aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
+    if (this.isWarDrumActive()) aspd += WAR_ORDER_TUNING.drum.aspdBonus;
+    return aspd;
+  }
+
+  /** Đòn của thức thần lên một quái (hiện số sát thương như đòn tướng). */
+  private shikiDamage(u: DefenseUnit, tgt: DefenseUnit, mult: number): number {
+    if (!tgt.alive || mult <= 0) return 0;
+    const dealt = this.damage(tgt, u.atk * mult, undefined, u);
+    this.events.push({
+      type: 'hit',
+      t: this.time,
+      attacker: u.id,
+      target: tgt.id,
+      damage: dealt,
+      fromX: u.x,
+      fromY: u.y,
+      x: tgt.x,
+      y: tgt.y,
+      kind: SHIKI_KIND,
+      hits: [{ x: tgt.x, y: tgt.y }],
+    });
+    return dealt;
+  }
+
+  private healShiki(from: DefenseUnit, o: DefenseUnit, amount: number): void {
+    if (!o.alive || amount <= 0) return;
+    if (o === this.commander) {
+      this.healCommander(amount);
+      return;
+    }
+    const real = Math.min(o.maxHp - o.hp, Math.round(amount));
+    if (real <= 0) return;
+    o.hp += real;
+    this.events.push({ type: 'heal', t: this.time, unit: from.id, target: o.id, amount: real, fromX: from.x, fromY: from.y, x: o.x, y: o.y });
+  }
+
+  private cleanseUnit(o: DefenseUnit): void {
+    o.stunnedUntil = Math.min(o.stunnedUntil, this.time);
+    o.slowedUntil = Math.min(o.slowedUntil, this.time);
+    o.burnUntil = Math.min(o.burnUntil, this.time);
+    if (o.rootedUntil !== undefined) o.rootedUntil = Math.min(o.rootedUntil, this.time);
+    if (o.bleedUntil !== undefined) o.bleedUntil = Math.min(o.bleedUntil, this.time);
+  }
+
+  /** Mỗi bước: máu chảy (Ngọc Khuyển), hồi máu Mahoraga và bộ não từng thức thần. */
+  private tickShiki(dt: number): void {
+    for (const u of this.units) {
+      if (!u.alive) continue;
+      if (u.bleedUntil !== undefined && u.bleedUntil > this.time && this.time >= (u.bleedNext ?? 0)) {
+        u.bleedNext = this.time + 500;
+        const src = this.unit(u.bleedBy ?? -1);
+        if (src && src.alive) this.shikiDamage(src, u, MEGUMI_TUNING.bleed.pctAtkPerSec * 0.5);
+        if (!u.alive) continue;
+      }
+      if (!u.shiki) continue;
+      // Hồi máu cố định của Mahoraga theo tỉ lệ máu tướng ở sân này (tướng thống lĩnh có COMMANDER.hpMult máu so với Đấu trường).
+      if (u.shiki.id === 'mahoraga' && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + mahoragaRegen(dt) * COMMANDER.hpMult);
+      const was = u.moving;
+      u.moving = false;
+      this.shikiAct(u, dt);
+      if (u.moving && !was) u.shiki.moveSince = this.time;
+    }
+  }
+
+  /** Quái thức thần được đuổi: theo giới hạn đuổi của tướng (Bảo vệ thành), quanh Megumi (Công thành) hoặc trước tường. */
+  private shikiTarget(u: DefenseUnit, owner: DefenseUnit | undefined): DefenseUnit | null {
+    let pool = this.enemies();
+    if (this.mode === 'siege') {
+      const wall = this.siegeWallX();
+      pool = pool.filter((e) => e.x <= wall + u.range);
+    } else if (this.lane) {
+      const ox = owner?.alive ? owner.x : u.x;
+      pool = pool.filter((e) => Math.abs(e.x - ox) <= 520 || this.sdist(u, e) <= u.range + 60);
+    } else {
+      const limit = this.commanderReachX() + 180;
+      pool = pool.filter((e) => e.x <= limit);
+    }
+    return this.nearest(u, pool) ?? null;
+  }
+
+  /** Công trình địch thức thần đánh khi hết quái và Megumi đã tới gần (Công thành, Công Thành Chiến). */
+  private shikiStructure(u: DefenseUnit, owner: DefenseUnit | undefined): { id: number; x: number; inReach: boolean } | null {
+    const ox = owner?.alive ? owner.x : u.x;
+    if (this.lane) {
+      const s = this.laneStructure();
+      if (!s || s.x - ox > 420) return null;
+      return { ...s, inReach: !!this.laneStructureInReach(u.x, u.range) };
+    }
+    if (this.mode === 'siege') {
+      const id = this.bastion?.alive ? BASTION_TARGET : ENEMY_CASTLE_TARGET;
+      const x = this.bastion?.alive ? this.bastion.x : SIEGE_FIELD.enemyGateX;
+      if (x - ox > 420) return null;
+      return { id, x, inReach: x - u.x <= u.range + 14 };
+    }
+    return null;
+  }
+
+  /** Bộ não một thức thần. */
+  private shikiAct(u: DefenseUnit, dt: number): void {
+    const b = u.shiki!;
+    if (b.action && this.time >= b.action.end) b.action = null;
+    if (b.action || this.time < u.stunnedUntil) return;
+    const c = this.commander;
+    const owner = c && c.id === b.ownerId ? c : undefined;
+    const d = SHIKIGAMI[b.id];
+    if (b.id === 'roundDeer') {
+      this.deerAct(u, owner, dt);
+      return;
+    }
+    const target = this.shikiTarget(u, owner);
+    if (!target) {
+      const s = this.shikiStructure(u, owner);
+      if (s) {
+        u.facing = s.x >= u.x ? 1 : -1;
+        if (!s.inReach) {
+          this.stepToward(u, s.x - Math.min(u.range * 0.8, u.range - 8), u.y, u.speed, dt);
+          return;
+        }
+        if (this.time < b.nextAttack) return;
+        const mahoraga = b.id === 'mahoraga';
+        const step = b.swings++ % 2;
+        const a = this.beginShikiAction(u, mahoraga ? 'shikiPunch' : 'shikiAttack', d.attackMs, -1, mahoraga ? (step ? 'L' : 'R') : undefined);
+        b.nextAttack = this.time + b.attackInterval / this.shikiAspd(u);
+        this.schedule(d.hitAt, a.token, () => {
+          if (u.alive) this.damageEnemyStructure(s.id, u.atk, u);
+        });
+        return;
+      }
+      if (owner && owner.alive && this.sdist(u, owner) > 140) this.stepToward(u, owner.x + owner.facing * 60, owner.y, u.speed, dt);
+      return;
+    }
+    if (this.time >= b.specialAt && this.shikiSpecial(u, target)) {
+      b.specialAt = this.time + d.specialEveryMs;
+      return;
+    }
+    if (this.sdist(u, target) > u.range - 4) {
+      const side = Math.sign(u.x - target.x) || -1;
+      this.stepToward(u, target.x + side * Math.min(u.range * 0.8, u.range - 8), target.y, u.speed, dt);
+      return;
+    }
+    if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
+    if (this.time < b.nextAttack) return;
+    if (b.id === 'mahoraga') this.mahoragaPunch(u, target);
+    else this.shikiAttack(u, target);
+  }
+
+  private shikiAttack(u: DefenseUnit, target: DefenseUnit): void {
+    const b = u.shiki!;
+    const d = SHIKIGAMI[b.id];
+    const a = this.beginShikiAction(u, 'shikiAttack', d.attackMs, target.id);
+    b.nextAttack = this.time + b.attackInterval / this.shikiAspd(u);
+    this.schedule(d.hitAt, a.token, () => {
+      if (!u.alive || !target.alive) return;
+      switch (b.id) {
+        case 'divineDogs':
+          this.shikiDamage(u, target, 1);
+          if (target.alive) {
+            target.bleedUntil = this.time + MEGUMI_TUNING.bleed.durationMs;
+            target.bleedBy = u.id;
+            if ((target.bleedNext ?? 0) < this.time) target.bleedNext = this.time + 500;
+          }
+          break;
+        case 'nue':
+          this.chainLightning(u, target, 1, 0);
+          break;
+        case 'maxElephant': {
+          const r = MEGUMI_TUNING.elephant.slamRadius;
+          this.shikiFx(u, 'stomp', [{ x: target.x, y: target.y }]);
+          for (const e of this.enemies()) if (Math.hypot(e.x - target.x, (e.y - target.y) * 1.6) <= r) this.shikiDamage(u, e, 1);
+          break;
+        }
+        default:
+          this.shikiDamage(u, target, 1);
+      }
+    });
+  }
+
+  /** Sét lan của Nue: trúng mục tiêu rồi nhảy sang quái gần nhất chưa trúng. */
+  private chainLightning(u: DefenseUnit, first: DefenseUnit, mult: number, stunMs: number): void {
+    const cfg = MEGUMI_TUNING.chain;
+    const hit = new Set<number>();
+    const pts = [{ x: u.x, y: u.y - 120 }];
+    let cur: DefenseUnit | undefined = first;
+    let m = mult;
+    for (let k = 0; k <= cfg.jumps && cur; k++) {
+      hit.add(cur.id);
+      pts.push({ x: cur.x, y: cur.y - 60 });
+      this.shikiDamage(u, cur, m);
+      if (stunMs > 0 && cur.alive && !this.isBossUnit(cur)) cur.stunnedUntil = Math.max(cur.stunnedUntil, this.time + stunMs);
+      m *= cfg.falloff;
+      const from: DefenseUnit = cur;
+      cur = this.enemies()
+        .filter((e) => !hit.has(e.id) && this.sdist(from, e) <= cfg.radius)
+        .sort((a, b) => this.sdist(from, a) - this.sdist(from, b))[0];
+    }
+    this.shikiFx(u, 'chain', pts);
+  }
+
+  /** Chiêu riêng tự tung khi hồi xong. Trả về false nếu chưa có lý do dùng (giữ lại). */
+  private shikiSpecial(u: DefenseUnit, target: DefenseUnit): boolean {
+    const b = u.shiki!;
+    const dist = this.sdist(u, target);
+    const face = () => {
+      if (Math.abs(target.x - u.x) > 1) u.facing = target.x >= u.x ? 1 : -1;
+    };
+    if (b.id === 'divineDogs') {
+      const a = this.beginShikiAction(u, 'shikiSpecial', 700);
+      this.schedule(350, a.token, () => {
+        this.shikiFx(u, 'howl', [{ x: u.x, y: u.y }]);
+        for (const o of this.shikiUnits()) o.shiki!.buffUntil = Math.max(o.shiki!.buffUntil, this.time + 4000);
+      });
+      return true;
+    }
+    if (b.id === 'toad') {
+      if (dist > 340) return false;
+      const t = MEGUMI_TUNING.toadPull;
+      face();
+      const a = this.beginShikiAction(u, 'shikiSpecial', 760, target.id);
+      this.schedule(300, a.token, () => {
+        if (!target.alive) return;
+        this.shikiFx(u, 'tongue', [{ x: u.x + u.facing * 30, y: u.y - 50 }, { x: target.x, y: target.y - 50 }]);
+        this.shikiDamage(u, target, 1.2);
+        if (!target.alive) return;
+        if (!this.isBossUnit(target)) {
+          const side = Math.sign(target.x - u.x) || u.facing;
+          const gap = Math.max(70, Math.abs(target.x - u.x) - t.distance);
+          target.x = this.clampFieldX(u.x + side * gap);
+        }
+        target.rootedUntil = Math.max(target.rootedUntil ?? 0, this.time + t.rootMs);
+      });
+      this.schedule(620, a.token, () => {
+        this.shikiFx(u, 'wave', [{ x: u.x, y: u.y }]);
+        for (const e of this.enemies()) {
+          if (this.sdist(u, e) > t.waveRadius) continue;
+          this.shikiDamage(u, e, 0.8);
+          if (e.alive && !this.isBossUnit(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
+        }
+      });
+      return true;
+    }
+    if (b.id === 'nue') {
+      if (dist > 420) return false;
+      face();
+      const a = this.beginShikiAction(u, 'shikiSpecial', 720, target.id);
+      this.schedule(380, a.token, () => {
+        if (target.alive) this.chainLightning(u, target, 1.8, MEGUMI_TUNING.chain.stunMs);
+      });
+      return true;
+    }
+    if (b.id === 'maxElephant') {
+      if (dist > 380) return false;
+      const t = MEGUMI_TUNING.elephant;
+      face();
+      const dir = u.facing;
+      const a = this.beginShikiAction(u, 'shikiSpecial', 1000, target.id);
+      this.schedule(500, a.token, () => {
+        this.shikiFx(u, 'water', [{ x: u.x + dir * 60, y: u.y - 60 }, { x: u.x + dir * 380, y: u.y - 60 }]);
+        for (const e of this.enemies()) {
+          const fwd = (e.x - u.x) * dir;
+          if (fwd < -10 || fwd > 380 || Math.abs(e.y - u.y) > 70) continue;
+          this.shikiDamage(u, e, t.waveMult);
+          if (e.alive && !this.isBossUnit(e)) e.x = this.clampFieldX(e.x + dir * t.knockback);
+        }
+      });
+      return true;
+    }
+    if (b.id === 'mahoraga') return this.mahoragaSkill(u, target);
+    return false;
+  }
+
+  /** Viên Lộc: đứng sau, hồi máu và giải hiệu ứng xấu cho Megumi và thức thần yếu nhất; sóng hồi máu khi hồi xong. */
+  private deerAct(u: DefenseUnit, owner: DefenseUnit | undefined, dt: number): void {
+    const b = u.shiki!;
+    const t = MEGUMI_TUNING.deer;
+    const d = SHIKIGAMI.roundDeer;
+    const team = [...(owner && owner.alive ? [owner] : []), ...this.shikiUnits()];
+    const hurt = team.filter((o) => o.hp < o.maxHp * 0.95).sort((a, c) => a.hp / a.maxHp - c.hp / c.maxHp)[0];
+    const base = owner ? owner.maxHp : u.maxHp;
+    if (this.time >= b.specialAt && team.filter((o) => o.hp < o.maxHp * 0.8).length >= 2) {
+      b.specialAt = this.time + d.specialEveryMs;
+      const a = this.beginShikiAction(u, 'shikiSpecial', 900);
+      this.schedule(450, a.token, () => {
+        this.shikiFx(u, 'heal', [{ x: u.x, y: u.y }]);
+        for (const o of team) {
+          if (!o.alive || this.sdist(u, o) > t.waveRadius * 2) continue;
+          this.healShiki(u, o, Math.round(o.maxHp * t.waveHealPct));
+          this.cleanseUnit(o);
+        }
+      });
+      return;
+    }
+    if (hurt) {
+      if (this.sdist(u, hurt) > u.range) {
+        this.stepToward(u, hurt.x - (hurt.facing || 1) * Math.min(u.range * 0.6, 160), hurt.y, u.speed, dt);
+        return;
+      }
+      if (Math.abs(hurt.x - u.x) > 2) u.facing = hurt.x >= u.x ? 1 : -1;
+      if (this.time < b.nextAttack) return;
+      const a = this.beginShikiAction(u, 'shikiAttack', d.attackMs, hurt.id);
+      b.nextAttack = this.time + b.attackInterval / this.shikiAspd(u);
+      this.schedule(d.hitAt, a.token, () => {
+        if (!hurt.alive) return;
+        this.healShiki(u, hurt, Math.round(base * t.healPctOfMegumi));
+        this.cleanseUnit(hurt);
+        this.shikiFx(u, 'heal', [{ x: hurt.x, y: hurt.y }]);
+      });
+      return;
+    }
+    // Không ai cần hồi: đứng sau lưng Megumi.
+    if (owner && owner.alive) {
+      const gx = owner.x - owner.facing * 90;
+      if (Math.hypot(gx - u.x, owner.y - u.y) > 30) this.stepToward(u, gx, owner.y, u.speed, dt);
+    }
+  }
+
+  /** Mahoraga đấm chuỗi 3 đòn: tay phải, tay trái, rồi đấm liên hoàn hai tay. */
+  private mahoragaPunch(u: DefenseUnit, target: DefenseUnit): void {
+    const b = u.shiki!;
+    const d = SHIKIGAMI.mahoraga;
+    const cfg = MEGUMI_TUNING.mahoragaCombo;
+    const step = b.swings % 3;
+    b.swings++;
+    if (step < 2) {
+      const a = this.beginShikiAction(u, 'shikiPunch', d.attackMs, target.id, step === 0 ? 'R' : 'L');
+      b.nextAttack = this.time + b.attackInterval / this.shikiAspd(u);
+      this.schedule(d.hitAt, a.token, () => {
+        if (u.alive && target.alive) this.shikiDamage(u, target, cfg.punchMult);
+      });
+      return;
+    }
+    const dur = 1100;
+    const a = this.beginShikiAction(u, 'shikiFlurry', dur, target.id);
+    b.nextAttack = this.time + dur + b.attackInterval / this.shikiAspd(u);
+    for (let k = 0; k < cfg.flurryHits; k++) {
+      this.schedule(260 + k * 170, a.token, () => {
+        if (u.alive && target.alive) this.shikiDamage(u, target, cfg.flurryMult);
+      });
+    }
+  }
+
+  /** Mahoraga tự đánh: thử lần lượt lao húc, dậm đất, đấm phán xét; chiêu nào hồi xong và hợp khoảng cách thì dùng. */
+  private mahoragaSkill(u: DefenseUnit, target: DefenseUnit): boolean {
+    const b = u.shiki!;
+    const c = MAHORAGA_SKILLS;
+    const dist = this.sdist(u, target);
+    for (let k = 0; k < 3; k++) {
+      const slot = (((b.cycle + k) % 3) + 1) as 1 | 2 | 3;
+      if (this.time < b.mReady[slot - 1]) continue;
+      const fits = slot === 1 ? dist >= 120 && dist <= c.rush.maxDist : slot === 2 ? dist <= c.slam.radius + 10 : dist <= u.range + 30;
+      if (!fits) continue;
+      this.castMahoraga(u, slot, target);
+      b.cycle = slot % 3;
+      return true;
+    }
+    return false;
+  }
+
+  private castMahoraga(u: DefenseUnit, slot: 1 | 2 | 3, target: DefenseUnit): void {
+    const b = u.shiki!;
+    const c = MAHORAGA_SKILLS;
+    if (slot === 1) {
+      const t = c.rush;
+      b.mReady[0] = this.time + t.cooldown;
+      const side = Math.sign(target.x - u.x) || u.facing;
+      u.facing = side >= 0 ? 1 : -1;
+      const a = this.beginShikiAction(u, 'mahoRush', 760, target.id);
+      const fromX = u.x;
+      const fromY = u.y;
+      let toX = u.x;
+      let toY = u.y;
+      // Gồng thấp người (0..300 ms), lao đi trong 160 ms (8 bước), húc trúng ở 460 ms.
+      this.schedule(300, a.token, () => {
+        toX = this.clampFieldX(target.alive ? target.x - side * 70 : u.x + side * t.freeDist);
+        toY = target.alive ? target.y : u.y;
+        this.shikiFx(u, 'rush', [{ x: fromX, y: fromY }, { x: toX, y: toY }]);
+      });
+      for (let i = 1; i <= 8; i++) {
+        this.schedule(300 + i * 20, a.token, () => {
+          u.x = fromX + (toX - fromX) * (i / 8);
+          u.y = fromY + (toY - fromY) * (i / 8);
+        });
+      }
+      this.schedule(460, a.token, () => {
+        const goal = target.alive && this.sdist(u, target) < 160 ? target : null;
+        const hits = goal ? [goal] : this.enemies().filter((e) => Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) <= 100);
+        for (const e of hits) {
+          this.shikiDamage(u, e, t.mult);
+          if (e.alive && !this.isBossUnit(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
+        }
+      });
+    } else if (slot === 2) {
+      const t = c.slam;
+      b.mReady[1] = this.time + t.cooldown;
+      if (Math.abs(target.x - u.x) > 1) u.facing = target.x >= u.x ? 1 : -1;
+      const a = this.beginShikiAction(u, 'mahoSlam', 960, target.id);
+      this.schedule(560, a.token, () => {
+        this.shikiFx(u, 'slam', [{ x: u.x + u.facing * 50, y: u.y }]);
+        for (const e of this.enemies()) {
+          if (Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) > t.radius) continue;
+          this.shikiDamage(u, e, t.mult);
+          if (e.alive && !this.isBossUnit(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
+        }
+      });
+    } else {
+      const t = c.judgement;
+      b.mReady[2] = this.time + t.cooldown;
+      if (Math.abs(target.x - u.x) > 1) u.facing = target.x >= u.x ? 1 : -1;
+      const a = this.beginShikiAction(u, 'mahoJudge', 1150, target.id);
+      this.shikiFx(u, 'charge', [{ x: u.x, y: u.y }]);
+      this.schedule(720, a.token, () => {
+        if (!target.alive) {
+          this.shikiFx(u, 'judgement', [{ x: u.x + u.facing * 80, y: u.y }]);
+          return;
+        }
+        this.shikiFx(u, 'judgement', [{ x: target.x, y: target.y }]);
+        this.shikiDamage(u, target, t.mult);
       });
     }
   }
@@ -4726,6 +5450,7 @@ export class DefenseSim {
         }
         st.dragon = false;
         st.saint = false;
+        if (st.heroId === 'megumi') this.recallAllShiki();
         v.alive = false;
         v.deadAt = this.time;
         v.impact = 0;
@@ -4737,7 +5462,14 @@ export class DefenseSim {
     }
 
     const def = overrideDef ?? v.def;
-    const dmg = Math.min(v.hp, Math.max(1, Math.round((raw * 100) / (100 + def))));
+    let dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
+    if (v.shiki?.adapt) {
+      // Thích Nghi của Mahoraga: mỗi loại kẻ đánh trúng nhiều lần thì giảm dần sát thương của loại đó.
+      const ad = applyAdapt(v.shiki.adapt, attacker?.enemyType ?? attacker?.look ?? 'other', dmg);
+      dmg = ad.damage;
+      if (ad.notch !== null) this.events.push({ type: 'adapt', t: this.time, unit: v.id, level: ad.notch });
+    }
+    dmg = Math.min(v.hp, dmg);
     v.hp -= dmg;
     v.hurtAt = this.time;
     if (v.hp <= 0) {
@@ -4749,6 +5481,7 @@ export class DefenseSim {
         this.killBounty(v);
       }
       this.events.push({ type: 'death', t: this.time, unit: v.id, side: v.side, x: v.x, y: v.y });
+      if (v.shiki) this.onShikiDeath(v);
     }
     return dmg;
   }

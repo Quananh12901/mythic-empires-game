@@ -1,12 +1,13 @@
 import type Phaser from 'phaser';
 import { SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
 import megumiFrames from '../config/megumiFrames.json';
-import type { BattleEvent, BattleSim, Unit } from './BattleSim';
+import type { ShikiFxKind } from './BattleSim';
 import { hasOrQueued } from './loadGuard';
 import type { FightFx } from './FightFx';
 
 /**
- * Vẽ thức thần của Megumi và boss Ải Thu Phục trên sân Đấu trường.
+ * Vẽ thức thần của Megumi và boss Ải Thu Phục trên sân Đấu trường, Bảo vệ thành và Công thành.
+ * Bộ vẽ chỉ đọc qua `ShikiSource`, nên dùng được cho cả `BattleSim` lẫn bản chuyển từ `DefenseSim`.
  *
  * Tranh (cắt bằng `npm run megumi`, ô 300×300, 4 cột × 3 hàng, điểm neo ở chân):
  * - `<art>_base`: đứng (0..3), di chuyển (4..7), đánh (8..11).
@@ -21,6 +22,41 @@ const FRAMES = megumiFrames as Record<string, FrameMeta>;
 
 const DIR = 'assets/heroes/megumi/shiki';
 const sheetKey = (art: string, sheet: string) => `shiki-${art}-${sheet}`;
+
+/** Những gì bộ vẽ cần biết về một thức thần (đơn vị Đấu trường có sẵn mọi trường này). */
+export interface ShikiUnitLike {
+  id: number;
+  shiki: ShikigamiId | null;
+  /** null: boss Ải Thu Phục (vẽ to hơn). */
+  ownerId: number | null;
+  /** 'hero' là phe ta (vòng tím), khác là phe địch (vòng đỏ). */
+  team: string;
+  x: number;
+  y: number;
+  facing: number;
+  alive: boolean;
+  moving: boolean;
+  moveSince: number;
+  hurtAt: number;
+  action: { kind: string; start: number; end: number; hand?: string } | null;
+}
+
+export interface ShikiSource {
+  readonly units: readonly ShikiUnitLike[];
+  unit(id: number): ShikiUnitLike | undefined;
+  /** Thức thần người chơi đang điều khiển (vòng vàng), null nếu không có. */
+  pilotUnit(): ShikiUnitLike | null;
+  /** Mức Thích Nghi (0..0.95) để vẽ bánh xe Mahoraga. */
+  adaptLevel(u: ShikiUnitLike): number;
+}
+
+/** Các sự kiện bộ vẽ thức thần xử lý (cùng dạng ở cả hai trận). */
+export type ShikiEvent =
+  | { type: 'shiki'; unit: number; shiki: ShikigamiId; on: boolean }
+  | { type: 'orb'; x: number; y: number; toX: number; toY: number; travel: number }
+  | { type: 'shikiFx'; shiki: ShikigamiId; fx: ShikiFxKind; points: { x: number; y: number }[] }
+  | { type: 'adapt'; unit: number; level: number }
+  | { type: 'totality'; unit: number; stacks: number };
 
 /** Thức thần làm boss ở Ải Thu Phục to hơn khi làm thức thần. */
 const BOSS_SCALE = 1.35;
@@ -41,7 +77,7 @@ export function preloadShikigami(scene: Phaser.Scene, only?: readonly ShikigamiI
 }
 
 /** Chiều cao vẽ của một thức thần (để đặt thanh máu và số sát thương). */
-export function shikiHeight(u: Unit): number {
+export function shikiHeight(u: ShikiUnitLike): number {
   if (!u.shiki) return 0;
   const d = SHIKIGAMI[u.shiki];
   const m = FRAMES[d.art];
@@ -73,9 +109,11 @@ export class ShikigamiRenderer {
   private streaks: Streak[] = [];
   private now = 0;
 
+  /** `sizeMult`: cỡ so với Đấu trường (Bảo vệ thành vẽ tướng nhỏ hơn một chút). */
   constructor(
     private scene: Phaser.Scene,
     private fx: FightFx,
+    private sizeMult = 1,
   ) {}
 
   /** Thức thần vừa ngã xuống (sự kiện `death`): phát hoạt ảnh tan thành vũng bóng thay vì mờ đi. */
@@ -87,7 +125,7 @@ export class ShikigamiRenderer {
     }
   }
 
-  handleEvent(sim: BattleSim, e: BattleEvent): void {
+  handleEvent(sim: ShikiSource, e: ShikiEvent): void {
     switch (e.type) {
       case 'shiki': {
         const u = sim.unit(e.unit);
@@ -120,7 +158,7 @@ export class ShikigamiRenderer {
     }
   }
 
-  private playFx(sim: BattleSim, e: Extract<BattleEvent, { type: 'shikiFx' }>): void {
+  private playFx(sim: ShikiSource, e: Extract<ShikiEvent, { type: 'shikiFx' }>): void {
     const p = e.points;
     const color = SHIKIGAMI[e.shiki].color;
     switch (e.fx) {
@@ -223,7 +261,7 @@ export class ShikigamiRenderer {
     });
   }
 
-  update(sim: BattleSim, vis: number): void {
+  update(sim: ShikiSource, vis: number): void {
     this.now = vis;
     const seen = new Set<number>();
     for (const u of sim.units) {
@@ -259,7 +297,7 @@ export class ShikigamiRenderer {
     });
   }
 
-  private makeView(u: Unit, vis: number): View {
+  private makeView(u: ShikiUnitLike, vis: number): View {
     const art = SHIKIGAMI[u.shiki!].art;
     const key = sheetKey(art, 'base');
     const sprite = this.scene.add.sprite(u.x, u.y, this.scene.textures.exists(key) ? key : '__DEFAULT', 0);
@@ -277,7 +315,7 @@ export class ShikigamiRenderer {
    * Chuyển động thân người trong chiêu Mahoraga, chồng lên khung hình: độ nhấc (nhảy), phóng to (gồng),
    * nghiêng người (lao), ánh vàng (Phán Xét) và bóng mờ khi lao.
    */
-  private pose(u: Unit, vis: number): { lift: number; grow: number; lean: number; glow: number; ghost: boolean } {
+  private pose(u: ShikiUnitLike, vis: number): { lift: number; grow: number; lean: number; glow: number; ghost: boolean } {
     const none = { lift: 0, grow: 1, lean: 0, glow: 0, ghost: false };
     const a = u.action;
     if (!a || vis >= a.end) return none;
@@ -337,7 +375,7 @@ export class ShikigamiRenderer {
     return { sheet: 'combo', frame: ms < 960 ? 2 : 3 };
   }
 
-  private pick(u: Unit, v: View, vis: number): { sheet: string; frame: number } {
+  private pick(u: ShikiUnitLike, v: View, vis: number): { sheet: string; frame: number } {
     if (v.goneAt >= 0 && v.dead) {
       const t = Math.min(0.999, (vis - v.goneAt) / DEATH_MS);
       return { sheet: 'extra', frame: 4 + Math.floor(t * 4) };
@@ -361,7 +399,7 @@ export class ShikigamiRenderer {
     return { sheet: 'base', frame: Math.floor(vis / 170) % 4 };
   }
 
-  private drawUnit(sim: BattleSim, u: Unit, v: View, vis: number): void {
+  private drawUnit(sim: ShikiSource, u: ShikiUnitLike, v: View, vis: number): void {
     const d = SHIKIGAMI[u.shiki!];
     const m = FRAMES[d.art];
     const boss = u.ownerId === null;
@@ -375,7 +413,7 @@ export class ShikigamiRenderer {
     if (!this.scene.textures.exists(key)) return;
     const spawnT = Math.min(1, (vis - v.spawnAt) / 420);
     const pose = this.pose(u, vis);
-    const scale = d.scale * (boss ? BOSS_SCALE : 1) * (0.55 + 0.45 * spawnT) * pose.grow;
+    const scale = d.scale * this.sizeMult * (boss ? BOSS_SCALE : 1) * (0.55 + 0.45 * spawnT) * pose.grow;
     const lift = (d.flying ? 40 + 6 * Math.sin(vis / 240 + u.id) : 0) + pose.lift;
     let alpha = spawnT;
     if (v.goneAt >= 0) {

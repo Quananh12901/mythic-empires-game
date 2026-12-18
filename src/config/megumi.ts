@@ -1,0 +1,208 @@
+/**
+ * Thông số tướng Megumi (thuần triệu hồi) và 6 thức thần của Thập Chủng Ảnh Pháp.
+ * Chỉ có số liệu, không import Phaser. Logic dùng chung ở `systems/shikigami.ts`.
+ *
+ * Bố cục tranh (public/assets/heroes/megumi/, cắt bằng `npm run megumi`):
+ * - t1 (bậc 1–3), t2 (bậc 4–5), 4×3: đứng chờ, chạy, bắn cầu bóng (3 khung + khung đứng).
+ * - skills 4×3: kết ấn triệu hồi, chỉ tay ra lệnh, đại triệu hồi.
+ * - shiki/<mã>_base 4×3: đứng, di chuyển, đánh (3 khung + khung đứng).
+ * - shiki/<mã>_extra 4×3: trúng đòn, tan thành vũng bóng, chiêu riêng (3 khung + khung đứng).
+ * - shiki/mahoraga_combo 4×3: đấm tay phải, đấm tay trái, đấm liên hoàn hai tay.
+ */
+
+/** Mã thức thần. Là khoá trong bản lưu (`heroes.megumi.shikigami`): đừng đổi khi đã phát hành. */
+export type ShikigamiId = 'divineDogs' | 'toad' | 'nue' | 'maxElephant' | 'roundDeer' | 'mahoraga';
+
+export const SHIKIGAMI_IDS: readonly ShikigamiId[] = ['divineDogs', 'toad', 'nue', 'maxElephant', 'roundDeer', 'mahoraga'];
+
+/** Thức thần có sẵn từ đầu, không cần thu phục. */
+export const DEFAULT_SHIKIGAMI: ShikigamiId = 'divineDogs';
+
+export type ShikiRole = 'melee' | 'control' | 'ranged' | 'tank' | 'support' | 'boss';
+
+export interface ShikigamiDef {
+  id: ShikigamiId;
+  name: string;
+  role: ShikiRole;
+  /** Mô tả ngắn hiện ở bảng tướng và Ải Thu Phục. */
+  description: string;
+  /** Tên tệp tranh trong public/assets/heroes/megumi/shiki/ (`<art>_base.webp`). */
+  art: string;
+  /** Máu và sức đánh tính theo chỉ số Megumi cùng cấp. */
+  hpMult: number;
+  atkMult: number;
+  def: number;
+  range: number;
+  moveSpeed: number;
+  attackInterval: number;
+  /** Thời điểm trúng đòn đánh thường tính từ lúc vung (ms). */
+  hitAt: number;
+  /** Thời lượng hoạt ảnh đánh (ms). */
+  attackMs: number;
+  /** Hồi chiêu triệu hồi, tính từ lúc thức thần chết (ms). */
+  cooldownMs: number;
+  /** Chiêu riêng tự tung: hồi giữa hai lần (ms). */
+  specialEveryMs: number;
+  flying?: boolean;
+  /** Tỉ lệ vẽ trên sân đấu (tấm ô 300 px). */
+  scale: number;
+  /** Màu chủ đạo cho hiệu ứng và vòng chọn. */
+  color: number;
+  /** Mã ải thu phục (thứ tự 1–6). */
+  stage: number;
+}
+
+export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
+  divineDogs: {
+    id: 'divineDogs',
+    name: 'Ngọc Khuyển',
+    role: 'melee',
+    description: 'Cặp sói trắng đen lao nhanh, cắn gây chảy máu. Tru gọi bóng: tăng tốc đánh cả bầy.',
+    art: 'dogs',
+    hpMult: 0.75,
+    atkMult: 0.62,
+    def: 12,
+    range: 70,
+    moveSpeed: 230,
+    attackInterval: 780,
+    hitAt: 260,
+    attackMs: 520,
+    cooldownMs: 6000,
+    specialEveryMs: 9000,
+    scale: 0.5,
+    color: 0xdfe6f2,
+    stage: 1,
+  },
+  toad: {
+    id: 'toad',
+    name: 'Cóc',
+    role: 'control',
+    description: 'Lưỡi dài kéo địch về gần và trói chân. Phồng người tạo sóng bóng làm choáng xung quanh.',
+    art: 'toad',
+    hpMult: 1.0,
+    atkMult: 0.42,
+    def: 22,
+    range: 210,
+    moveSpeed: 120,
+    attackInterval: 1500,
+    hitAt: 360,
+    attackMs: 620,
+    cooldownMs: 9000,
+    specialEveryMs: 11000,
+    scale: 0.42,
+    color: 0x5e8a54,
+    stage: 2,
+  },
+  nue: {
+    id: 'nue',
+    name: 'Nue',
+    role: 'ranged',
+    description: 'Chim bóng bay, bắn sét lan sang tối đa 3 địch. Lao sét gây choáng ngắn.',
+    art: 'nue',
+    hpMult: 0.6,
+    atkMult: 0.55,
+    def: 8,
+    range: 320,
+    moveSpeed: 190,
+    attackInterval: 1250,
+    hitAt: 330,
+    attackMs: 600,
+    cooldownMs: 9000,
+    specialEveryMs: 10000,
+    flying: true,
+    scale: 0.46,
+    color: 0x8fc8ff,
+    stage: 3,
+  },
+  maxElephant: {
+    id: 'maxElephant',
+    name: 'Mãn Tượng',
+    role: 'tank',
+    description: 'Voi bóng khổng lồ. Dậm đất dội nước gây sát thương vùng, phun nước đẩy lùi địch.',
+    art: 'elephant',
+    hpMult: 2.2,
+    atkMult: 0.6,
+    def: 40,
+    range: 110,
+    moveSpeed: 90,
+    attackInterval: 1700,
+    hitAt: 480,
+    attackMs: 820,
+    cooldownMs: 14000,
+    specialEveryMs: 12000,
+    scale: 0.62,
+    color: 0x5b8bd6,
+    stage: 4,
+  },
+  roundDeer: {
+    id: 'roundDeer',
+    name: 'Viên Lộc',
+    role: 'support',
+    description: 'Đứng sau hồi máu cho Megumi và thức thần, giải mọi hiệu ứng xấu. Sóng hồi máu diện rộng.',
+    art: 'deer',
+    hpMult: 0.8,
+    atkMult: 0.0,
+    def: 14,
+    range: 300,
+    moveSpeed: 150,
+    attackInterval: 1600,
+    hitAt: 420,
+    attackMs: 640,
+    cooldownMs: 12000,
+    specialEveryMs: 12000,
+    scale: 0.46,
+    color: 0x9ff0c0,
+    stage: 5,
+  },
+  mahoraga: {
+    id: 'mahoraga',
+    name: 'Mahoraga',
+    role: 'boss',
+    description:
+      'Đại tướng Bát Ác Kiếm Thần. Đấm tay không chuỗi 3 đòn. Thích Nghi: mỗi đòn cùng một chiêu trúng nó giảm thêm 10% sát thương chiêu đó (tối đa 95%). Hồi 200 máu mỗi giây.',
+    art: 'mahoraga',
+    hpMult: 3.0,
+    atkMult: 1.15,
+    def: 35,
+    range: 85,
+    moveSpeed: 150,
+    attackInterval: 620,
+    hitAt: 300,
+    attackMs: 560,
+    cooldownMs: 45000,
+    specialEveryMs: 9000,
+    scale: 0.62,
+    color: 0xffd36a,
+    stage: 6,
+  },
+};
+
+export const MEGUMI_TUNING = {
+  scale: { arena: 0.62, defense: 0.56, village: 0.21 },
+  /** Đánh thường: cầu bóng bay xa, sát thương thấp. */
+  basic: { duration: 560, hitAt: 330, mult: 0.55, range: 330, projectileSpeed: 900 },
+  /** Số thức thần cùng lúc trên sân theo bậc tướng. */
+  slots: (tier: number): number => (tier >= 4 ? 3 : 2),
+  /** Kế Thừa: mỗi thức thần chết cộng một tầng cho các con còn lại và con gọi sau. */
+  totality: { atkPerStack: 0.15, hpPerStack: 0.15, maxStacks: 5 },
+  /** Thu về bóng: máu hồi theo phần trăm máu tối đa mỗi giây khi đang nằm trong bóng. */
+  storedRegenPerSec: 0.06,
+  /** Hồi chiêu ngắn sau khi thu về (tránh bấm gọi ra/thu về liên tục). */
+  recallLockMs: 1500,
+  /** Thích Nghi của Mahoraga. */
+  adapt: { perHit: 0.1, max: 0.95, notches: [0.25, 0.5, 0.75, 0.95] as readonly number[] },
+  /** Mahoraga hồi máu cố định mỗi giây (cả ở ải lẫn khi là thức thần). */
+  mahoragaRegenPerSec: 200,
+  /** Chuỗi đấm của Mahoraga: đòn 3 là đấm liên hoàn chia thành nhiều cú nhỏ. */
+  mahoragaCombo: { flurryHits: 4, flurryMult: 0.45, punchMult: 1.0 },
+  /** Ngọc Khuyển: chảy máu. */
+  bleed: { pctAtkPerSec: 0.25, durationMs: 3000 },
+  /** Cóc: kéo về + trói chân. */
+  toadPull: { distance: 140, rootMs: 1500, stunMs: 900, waveRadius: 150 },
+  /** Nue: sét lan. */
+  chain: { jumps: 3, falloff: 0.7, radius: 220, stunMs: 500 },
+  /** Mãn Tượng: dậm đất vùng + đẩy lùi. */
+  elephant: { slamRadius: 140, knockback: 120, waveMult: 1.6 },
+  /** Viên Lộc: hồi máu theo máu tối đa Megumi. */
+  deer: { healPctOfMegumi: 0.06, waveHealPct: 0.12, waveRadius: 260 },
+} as const;

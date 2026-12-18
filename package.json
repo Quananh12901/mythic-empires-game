@@ -21,6 +21,7 @@
     "forest": "python tools/extract_forest.py",
     "civpacks": "python tools/extract_civ_packs.py",
     "diepham": "python tools/apply_redrawn_heroes.py diepham && python tools/extract_diepham.py",
+    "megumi": "python tools/extract_megumi.py",
     "vanlong": "python tools/apply_redrawn_heroes.py vanlong && python tools/extract_vanlong.py",
     "lava": "python tools/extract_lava.py",
     "siege": "python tools/extract_siege.py",

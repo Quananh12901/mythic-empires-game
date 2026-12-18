@@ -189,5 +189,51 @@
       "anchorY": 286.0,
       "refHeight": 200.0
     }
+  },
+  "megumi": {
+    "tiers": {
+      "1": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 260.0
+      },
+      "2": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 260.0
+      },
+      "3": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 260.0
+      },
+      "4": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 260.0
+      },
+      "5": {
+        "fw": 300,
+        "fh": 300,
+        "anchorX": 146.0,
+        "anchorY": 286.0,
+        "refHeight": 260.0
+      }
+    },
+    "skills": {
+      "fw": 300,
+      "fh": 300,
+      "anchorX": 146.0,
+      "anchorY": 286.0,
+      "refHeight": 260.0
+    }
   }
 }

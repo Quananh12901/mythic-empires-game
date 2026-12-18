@@ -1,0 +1,69 @@
+{
+  "dogs": {
+    "fw": 300,
+    "fh": 300,
+    "anchorX": 150.0,
+    "anchorY": 286.0,
+    "refHeight": 187.0,
+    "sheets": [
+      "base",
+      "extra"
+    ]
+  },
+  "toad": {
+    "fw": 300,
+    "fh": 300,
+    "anchorX": 150.0,
+    "anchorY": 286.0,
+    "refHeight": 160.0,
+    "sheets": [
+      "base",
+      "extra"
+    ]
+  },
+  "nue": {
+    "fw": 300,
+    "fh": 300,
+    "anchorX": 150.0,
+    "anchorY": 286.0,
+    "refHeight": 243.0,
+    "sheets": [
+      "base",
+      "extra"
+    ]
+  },
+  "elephant": {
+    "fw": 300,
+    "fh": 300,
+    "anchorX": 150.0,
+    "anchorY": 286.0,
+    "refHeight": 206.0,
+    "sheets": [
+      "base",
+      "extra"
+    ]
+  },
+  "deer": {
+    "fw": 300,
+    "fh": 300,
+    "anchorX": 150.0,
+    "anchorY": 286.0,
+    "refHeight": 248.0,
+    "sheets": [
+      "base",
+      "extra"
+    ]
+  },
+  "mahoraga": {
+    "fw": 300,
+    "fh": 300,
+    "anchorX": 150.0,
+    "anchorY": 286.0,
+    "refHeight": 248.0,
+    "sheets": [
+      "base",
+      "combo",
+      "extra"
+    ]
+  }
+}

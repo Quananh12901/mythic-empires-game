@@ -112,3 +112,70 @@ describe('Megumi ở Công thành', () => {
     expect(s.shikiUnits()).toHaveLength(1);
   });
 });
+
+describe('Megumi: điều khiển Mahoraga ở Bảo vệ thành và Công thành', () => {
+  const ALL = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true };
+
+  function withMahoraga(sim: DefenseSim) {
+    expect(sim.requestShiki('mahoraga')).toBe(true);
+    sim.run(1000);
+    const m = sim.shikiUnits().find((u) => u.shiki?.id === 'mahoraga');
+    expect(m).toBeTruthy();
+    return m!;
+  }
+
+  it('nắm Mahoraga thì phím di chuyển đi Mahoraga, Megumi đứng yên tự đánh', () => {
+    const s = defense({ shikigami: ALL });
+    expect(s.canPilotMahoraga()).toBe(false);
+    const m = withMahoraga(s);
+    expect(s.canPilotMahoraga()).toBe(true);
+    expect(s.togglePilotMahoraga()).toBe(true);
+    expect(s.pilotingShiki).toBe(true);
+    expect(s.pilotUnit()).toBe(m);
+    expect(s.consumeEvents().some((e) => e.type === 'pilot' && e.on)).toBe(true);
+    const cx = s.commander!.x;
+    const mx = m.x;
+    s.setMoveVector(1, 0);
+    s.run(600);
+    s.setMoveVector(0, 0);
+    expect(m.x).toBeGreaterThan(mx + 40);
+    expect(Math.abs(s.commander!.x - cx)).toBeLessThan(20);
+    expect(s.togglePilotMahoraga()).toBe(true);
+    expect(s.pilotingShiki).toBe(false);
+  });
+
+  it('chiêu Mahoraga theo phím, có hồi chiêu', () => {
+    const s = defense({ shikigami: ALL });
+    withMahoraga(s);
+    s.togglePilotMahoraga();
+    expect(s.requestMahoragaSkill(2)).toBe(true);
+    s.run(1200);
+    expect(s.consumeEvents().some((e) => e.type === 'shikiFx' && e.fx === 'slam')).toBe(true);
+    expect(s.canMahoragaSkill(2).ok).toBe(false);
+    expect(s.mahoragaPilotInfo()?.skills[1].left).toBeGreaterThan(0);
+  });
+
+  it('Mahoraga về bóng thì thôi điều khiển', () => {
+    const s = defense({ shikigami: ALL });
+    withMahoraga(s);
+    s.togglePilotMahoraga();
+    s.requestShiki('mahoraga');
+    s.run(200);
+    expect(s.pilotingShiki).toBe(false);
+    expect(s.pilotUnit()).toBeNull();
+  });
+
+  it('Công thành: nắm Mahoraga thì Megumi đứng giữ chỗ', () => {
+    const s = lane({ shikigami: ALL });
+    const m = withMahoraga(s);
+    s.togglePilotMahoraga();
+    const cx = s.commander!.x;
+    const mx = m.x;
+    s.setMoveVector(1, 0);
+    s.run(600);
+    s.setMoveVector(0, 0);
+    expect(m.x).toBeGreaterThan(mx + 40);
+    expect(s.commanderMoving).toBe(false);
+    expect(Math.abs(s.commander!.x - cx)).toBeLessThan(30);
+  });
+});

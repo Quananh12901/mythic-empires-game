@@ -498,6 +498,8 @@ export class DefenseScene extends Phaser.Scene {
         onShiki: (id) => {
           if (this.phase === 'fight') this.sim?.requestShiki(id);
         },
+        onPilotShiki: () => this.togglePilotShiki(),
+        onMahoragaSkill: (slot) => this.sim?.requestMahoragaSkill(slot),
         onLeave: () => this.leave(),
         onReplay: () => this.resetDeploy(),
         onStage: (s) => this.scene.restart({ stage: s, mode: this.mode, foeCiv: this.foeCiv ?? undefined }),
@@ -552,22 +554,27 @@ export class DefenseScene extends Phaser.Scene {
     // Phím Q/W/E động theo tướng đang điều khiển (hỗ trợ đổi tướng giữa trận!)
     this.input.keyboard?.on('keydown-Q', () => {
       if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.isTriSkillCommander()) this.sim.requestSkill1();
+      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(1);
+      else if (this.sim.isTriSkillCommander()) this.sim.requestSkill1();
       else if (this.sim.isKaelCommander()) this.sim.requestCombo();
       else this.sim.requestUltimate();
     });
     // Kael: Q Bách Liệt Quyền, W Thiên Long Phá Giới, E Long Hóa. Ngộ Không: Q Phân Thân, W Đại Náo.
     this.input.keyboard?.on('keydown-W', () => {
       if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.isTriSkillCommander()) this.sim.requestSkill2();
+      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(2);
+      else if (this.sim.isTriSkillCommander()) this.sim.requestSkill2();
       else if (this.sim.isKaelCommander()) this.sim.requestUltimate();
       else this.sim.requestTransform();
     });
     this.input.keyboard?.on('keydown-E', () => {
       if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.isTriSkillCommander()) this.sim.requestSkill3();
+      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(3);
+      else if (this.sim.isTriSkillCommander()) this.sim.requestSkill3();
       else if (this.sim.isKaelCommander()) this.sim.requestTransform();
     });
+    // Megumi: phím F nắm quyền Mahoraga (Q/W/E thành chiêu của Mahoraga), bấm lại để về Megumi.
+    this.input.keyboard?.on('keydown-F', () => this.togglePilotShiki());
     this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
       ev.preventDefault();
       this.cycleControlledHero();
@@ -659,6 +666,17 @@ export class DefenseScene extends Phaser.Scene {
       this.fx.groundRing(sim.commander.x, sim.commander.y + 3, 1.5, this.leaderColor(), 0, 0.9);
       this.manualCamUntil = 0;
     }
+  }
+
+  /** Bật hoặc tắt điều khiển Mahoraga. Nắm Mahoraga thì cũng chuyển sang điều khiển tay. */
+  private togglePilotShiki(): void {
+    const sim = this.sim;
+    if (this.phase !== 'fight' || !sim) return;
+    if (!sim.togglePilotMahoraga()) return;
+    sfx.unlock();
+    sfx.ui();
+    if (sim.pilotingShiki && !this.piloting) this.setPiloting(true);
+    this.manualCamUntil = 0;
   }
 
   /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh tay, tướng tự dùng chiêu và (trận đường thẳng) tự theo quân. */
@@ -918,7 +936,7 @@ export class DefenseScene extends Phaser.Scene {
       const enemyFront = fighters.length ? Math.min(...fighters.map((e) => e.x)) : this.laneFoe ? this.fieldW - FIELD.gateX : FIELD.gateX + 400;
       const allyFront = allies.length ? Math.max(...allies.map((a) => a.x)) : FIELD.gateX;
       let target = Math.min(enemyFront, allyFront + 200) - this.viewW * (this.narrow ? 0.2 : 0.15);
-      const c = sim.commander;
+      const c = sim.pilotUnit() ?? sim.commander;
       if (c?.alive) {
         const margin = this.viewW / 2 - (this.narrow ? 70 : 110);
         target = Math.min(c.x + margin, Math.max(c.x - margin, target));
@@ -1532,6 +1550,11 @@ export class DefenseScene extends Phaser.Scene {
           shikiSrc ??= shikiSource(sim);
           this.shikiR?.handleEvent(shikiSrc, ev);
           break;
+        case 'pilot': {
+          const u = sim.unit(ev.unit);
+          if (u && ev.on) this.fx.banner(u.x, u.y - 260, 'Điều khiển Mahoraga', 'Q, W, E · F để về Megumi');
+          break;
+        }
         case 'hit': {
           if (ev.kind === COMMANDER_KIND) {
             this.fx.number(
@@ -2261,8 +2284,9 @@ export class DefenseScene extends Phaser.Scene {
       g.lineStyle(2.6, 0xffe38a, 0.78 + 0.2 * pulse).strokeEllipse(c.x, c.y + 4, 68, 22);
 
       const dest = sim.manualMoveTarget();
+      const mover = sim.pilotUnit() ?? c;
       if (dest && this.phase === 'fight') {
-        g.lineStyle(1.8, 0x6ce8ff, 0.48).lineBetween(c.x, c.y + 3, dest.x, dest.y + 3);
+        g.lineStyle(1.8, 0x6ce8ff, 0.48).lineBetween(mover.x, mover.y + 3, dest.x, dest.y + 3);
         g.lineStyle(2.4, 0x6ce8ff, 0.85).strokeEllipse(dest.x, dest.y + 3, 40 + 8 * pulse, 13 + 3 * pulse);
         g.fillStyle(0xbff6ff, 0.8).fillCircle(dest.x, dest.y + 3, 3.5);
       }
@@ -2704,7 +2728,10 @@ function shikiSource(sim: DefenseSim): ShikiSource {
   return {
     units,
     unit: (id) => units.find((v) => v.id === id),
-    pilotUnit: () => null,
+    pilotUnit: () => {
+      const p = sim.pilotUnit();
+      return p ? (units.find((v) => v.id === p.id) ?? null) : null;
+    },
     adaptLevel: (v) => {
       const u = sim.unit(v.id);
       return u ? sim.adaptLevel(u) : 0;

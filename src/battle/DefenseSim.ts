@@ -408,6 +408,7 @@ export type DefenseEvent =
   | { type: 'shikiFx'; t: number; unit: number; shiki: ShikigamiId; fx: ShikiFxKind; points: { x: number; y: number }[] }
   | { type: 'adapt'; t: number; unit: number; level: number }
   | { type: 'totality'; t: number; unit: number; stacks: number }
+  | { type: 'pilot'; t: number; unit: number; on: boolean }
   | { type: 'end'; t: number; result: DefenseResult };
 
 export interface DefenseConfig {
@@ -1437,6 +1438,10 @@ export class DefenseSim {
     if (this.moveVec.x !== 0 || this.moveVec.y !== 0) {
       this.moveOrder = null;
     }
+    if (this.pilotShikiId !== null) {
+      if (this.moveVec.x !== 0 || this.moveVec.y !== 0) this.pilotMoveOrder = null;
+      return;
+    }
     // Trận đường thẳng: thả tay thì tướng đứng giữ chỗ vừa dừng (mốc của laneCommanderGoal).
     if (this.lane) this.setCommanderMove(this.moveVec.x, this.moveVec.y);
   }
@@ -1449,11 +1454,19 @@ export class DefenseSim {
     this.focusTargetId = null;
     this.holdUntil = 0;
     this.manualAnchorX = null;
+    if (this.pilotShikiId !== null) this.setPilot(null);
     if (this.lane) this.setCommanderMove(0, 0);
   }
 
   /** Ra lệnh cho tướng đang điều khiển chạy tới điểm `(x, y)` trên sân. */
   commandMoveTo(x: number, y: number): void {
+    if (this.pilotShikiId !== null) {
+      // Đang điều khiển Mahoraga: chạm đất là cho Mahoraga chạy tới đó, Megumi vẫn tự đánh.
+      this.pilotMoveOrder = { x: this.clampFieldX(x), y: Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, y)) };
+      this.focusTargetId = null;
+      this.pilotHoldUntil = this.time + 1500;
+      return;
+    }
     const maxX = Math.min(this.maxUnitX(), this.siegeWallX());
     this.moveOrder = {
       x: Math.max(FIELD.gateX - 30, Math.min(maxX, x)),
@@ -1477,6 +1490,7 @@ export class DefenseSim {
   }
 
   manualMoveTarget(): { x: number; y: number } | null {
+    if (this.pilotShikiId !== null) return this.pilotMoveOrder;
     return this.moveOrder;
   }
 
@@ -3142,7 +3156,7 @@ export class DefenseSim {
    * Megumi ở Bảo vệ thành, Tử Thủ và Công thành dùng đúng bộ chiêu Vượt ải: thức thần đứng trên sân.
    * Phím 1 gọi thức thần sẵn sàng kế tiếp, phím 2 Hiệu Lệnh Bóng, phím 3 Đại Triệu Hồi (gọi Mahoraga nếu đã thu phục,
    * lấp đầy ô và hồi máu thức thần). Thanh bóng gọi ra / thu về từng con. Logic thức thần chép theo BattleSim,
-   * chỉ thay khoảng cách và mục tiêu theo sân này. Chưa có chế độ tự điều khiển Mahoraga ở đây.
+   * chỉ thay khoảng cách và mục tiêu theo sân này. Người chơi nắm được Mahoraga bằng phím F như ở Vượt ải.
    */
   private castMegumiSkill(slot: 1 | 2 | 3): void {
     const c = this.commander!;
@@ -3246,7 +3260,8 @@ export class DefenseSim {
     }
     const d = SHIKIGAMI[id];
     const tm = totalityMult(r.totality);
-    const maxHp = Math.max(1, Math.round(c.maxHp * d.hpMult * tm.hp));
+    const ds = MEGUMI_TUNING.defenseShiki;
+    const maxHp = Math.max(1, Math.round(c.maxHp * d.hpMult * tm.hp * ds.hp));
     const n = activeIds(r).length;
     const offsets = [
       [c.facing * 80, -40],
@@ -3264,7 +3279,7 @@ export class DefenseSim {
       x: Math.max(FIELD.gateX - 20, Math.min(this.maxUnitX(), c.x + ox)),
       y: Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, c.y + oy)),
       hp: maxHp,
-      atk: Math.round(c.atk * d.atkMult * tm.atk * 10) / 10,
+      atk: Math.round(c.atk * d.atkMult * tm.atk * ds.atk * 10) / 10,
       def: d.def + Math.round(c.level * 0.25),
       heal: 0,
       level: c.level,
@@ -3302,6 +3317,7 @@ export class DefenseSim {
   private vanishShiki(u: DefenseUnit): void {
     const b = u.shiki;
     if (!u.alive || !b) return;
+    if (u.id === this.pilotShikiId) this.setPilot(null);
     if (b.action) this.cancelToken(b.action.token);
     b.action = null;
     u.alive = false;
@@ -3325,6 +3341,7 @@ export class DefenseSim {
   private onShikiDeath(u: DefenseUnit): void {
     const b = u.shiki;
     if (!b) return;
+    if (u.id === this.pilotShikiId) this.setPilot(null);
     if (b.action) this.cancelToken(b.action.token);
     b.action = null;
     const r = this.shikiRoster();
@@ -3529,6 +3546,10 @@ export class DefenseSim {
     const b = u.shiki!;
     if (b.action && this.time >= b.action.end) b.action = null;
     if (b.action || this.time < u.stunnedUntil) return;
+    if (u.id === this.pilotShikiId) {
+      this.pilotShikiAct(u, dt);
+      return;
+    }
     const c = this.commander;
     const owner = c && c.id === b.ownerId ? c : undefined;
     const d = SHIKIGAMI[b.id];
@@ -3784,23 +3805,23 @@ export class DefenseSim {
     return false;
   }
 
-  private castMahoraga(u: DefenseUnit, slot: 1 | 2 | 3, target: DefenseUnit): void {
+  private castMahoraga(u: DefenseUnit, slot: 1 | 2 | 3, target: DefenseUnit | null): void {
     const b = u.shiki!;
     const c = MAHORAGA_SKILLS;
     if (slot === 1) {
       const t = c.rush;
       b.mReady[0] = this.time + t.cooldown;
-      const side = Math.sign(target.x - u.x) || u.facing;
+      const side = (target ? Math.sign(target.x - u.x) : 0) || u.facing;
       u.facing = side >= 0 ? 1 : -1;
-      const a = this.beginShikiAction(u, 'mahoRush', 760, target.id);
+      const a = this.beginShikiAction(u, 'mahoRush', 760, target?.id ?? -1);
       const fromX = u.x;
       const fromY = u.y;
       let toX = u.x;
       let toY = u.y;
       // Gồng thấp người (0..300 ms), lao đi trong 160 ms (8 bước), húc trúng ở 460 ms.
       this.schedule(300, a.token, () => {
-        toX = this.clampFieldX(target.alive ? target.x - side * 70 : u.x + side * t.freeDist);
-        toY = target.alive ? target.y : u.y;
+        toX = this.clampFieldX(target?.alive ? target.x - side * 70 : u.x + side * t.freeDist);
+        toY = target?.alive ? target.y : u.y;
         this.shikiFx(u, 'rush', [{ x: fromX, y: fromY }, { x: toX, y: toY }]);
       });
       for (let i = 1; i <= 8; i++) {
@@ -3810,7 +3831,7 @@ export class DefenseSim {
         });
       }
       this.schedule(460, a.token, () => {
-        const goal = target.alive && this.sdist(u, target) < 160 ? target : null;
+        const goal = target?.alive && this.sdist(u, target) < 160 ? target : null;
         const hits = goal ? [goal] : this.enemies().filter((e) => Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) <= 100);
         for (const e of hits) {
           this.shikiDamage(u, e, t.mult);
@@ -3820,8 +3841,8 @@ export class DefenseSim {
     } else if (slot === 2) {
       const t = c.slam;
       b.mReady[1] = this.time + t.cooldown;
-      if (Math.abs(target.x - u.x) > 1) u.facing = target.x >= u.x ? 1 : -1;
-      const a = this.beginShikiAction(u, 'mahoSlam', 960, target.id);
+      if (target && Math.abs(target.x - u.x) > 1) u.facing = target.x >= u.x ? 1 : -1;
+      const a = this.beginShikiAction(u, 'mahoSlam', 960, target?.id ?? -1);
       this.schedule(560, a.token, () => {
         this.shikiFx(u, 'slam', [{ x: u.x + u.facing * 50, y: u.y }]);
         for (const e of this.enemies()) {
@@ -3833,11 +3854,11 @@ export class DefenseSim {
     } else {
       const t = c.judgement;
       b.mReady[2] = this.time + t.cooldown;
-      if (Math.abs(target.x - u.x) > 1) u.facing = target.x >= u.x ? 1 : -1;
-      const a = this.beginShikiAction(u, 'mahoJudge', 1150, target.id);
+      if (target && Math.abs(target.x - u.x) > 1) u.facing = target.x >= u.x ? 1 : -1;
+      const a = this.beginShikiAction(u, 'mahoJudge', 1150, target?.id ?? -1);
       this.shikiFx(u, 'charge', [{ x: u.x, y: u.y }]);
       this.schedule(720, a.token, () => {
-        if (!target.alive) {
+        if (!target?.alive) {
           this.shikiFx(u, 'judgement', [{ x: u.x + u.facing * 80, y: u.y }]);
           return;
         }
@@ -3845,6 +3866,160 @@ export class DefenseSim {
         this.shikiDamage(u, target, t.mult);
       });
     }
+  }
+
+  // ---- Người chơi điều khiển Mahoraga (giống Vượt ải)
+
+  /** Mahoraga đang được người chơi điều khiển (mã đơn vị); null khi đang điều khiển Megumi. */
+  private pilotShikiId: number | null = null;
+  private pilotPending: 1 | 2 | 3 | null = null;
+  private pilotMoveOrder: { x: number; y: number } | null = null;
+  private pilotHoldUntil = 0;
+
+  private playerMahoraga(): DefenseUnit | undefined {
+    if (!this.isMegumiCommander()) return undefined;
+    return this.shikiUnitOf('mahoraga');
+  }
+
+  /** Đơn vị người chơi đang trực tiếp điều khiển nếu không phải tướng (Mahoraga), để camera và vòng chọn bám theo. */
+  pilotUnit(): DefenseUnit | null {
+    if (this.pilotShikiId === null) return null;
+    const u = this.unit(this.pilotShikiId);
+    return u && u.alive ? u : null;
+  }
+
+  get pilotingShiki(): boolean {
+    return this.pilotShikiId !== null;
+  }
+
+  /** Có Mahoraga của Megumi trên sân để nắm quyền điều khiển. */
+  canPilotMahoraga(): boolean {
+    return !this.ended && !!this.commander?.alive && !!this.playerMahoraga();
+  }
+
+  /** Chuyển sang điều khiển Mahoraga, gọi lại để về Megumi. */
+  togglePilotMahoraga(): boolean {
+    if (this.pilotShikiId !== null) {
+      this.setPilot(null);
+      return true;
+    }
+    const m = this.playerMahoraga();
+    if (!m || this.ended || !this.commander?.alive) return false;
+    this.setPilot(m);
+    return true;
+  }
+
+  private setPilot(m: DefenseUnit | null): void {
+    const was = this.pilotShikiId;
+    this.pilotShikiId = m ? m.id : null;
+    this.pilotPending = null;
+    this.pilotMoveOrder = null;
+    this.pilotHoldUntil = 0;
+    this.moveOrder = null;
+    this.holdUntil = 0;
+    // Công thành: nắm Mahoraga thì Megumi đứng giữ chỗ hiện tại và tự đánh.
+    if (m && this.lane) this.setCommanderMove(0, 0);
+    if (was !== this.pilotShikiId) this.events.push({ type: 'pilot', t: this.time, unit: m?.id ?? was ?? 0, on: !!m });
+  }
+
+  canMahoragaSkill(slot: 1 | 2 | 3): { ok: boolean; reason?: string } {
+    const u = this.pilotUnit();
+    if (!u || !u.shiki) return { ok: false, reason: 'Chưa điều khiển Mahoraga' };
+    if (this.time < u.stunnedUntil) return { ok: false, reason: 'Đang bị choáng' };
+    if (this.time < u.shiki.mReady[slot - 1]) return { ok: false, reason: 'Đang hồi chiêu' };
+    return { ok: true };
+  }
+
+  /** Bấm chiêu của Mahoraga (đang điều khiển). Đang ra đòn thì chiêu chờ đòn xong mới tung. */
+  requestMahoragaSkill(slot: 1 | 2 | 3): boolean {
+    if (!this.canMahoragaSkill(slot).ok) return false;
+    this.pilotPending = slot;
+    return true;
+  }
+
+  /** Thông tin hàng chiêu Mahoraga cho giao diện (null khi không điều khiển). */
+  mahoragaPilotInfo(): { hp: number; maxHp: number; adapt: number; skills: { slot: 1 | 2 | 3; left: number; total: number; ok: boolean }[] } | null {
+    const u = this.pilotUnit();
+    if (!u || !u.shiki) return null;
+    const c = MAHORAGA_SKILLS;
+    const totals = [c.rush.cooldown, c.slam.cooldown, c.judgement.cooldown];
+    const ready = u.shiki.mReady;
+    return {
+      hp: u.hp,
+      maxHp: u.maxHp,
+      adapt: this.adaptLevel(u),
+      skills: ([1, 2, 3] as const).map((slot) => ({
+        slot,
+        left: Math.max(0, ready[slot - 1] - this.time),
+        total: totals[slot - 1],
+        ok: this.canMahoragaSkill(slot).ok,
+      })),
+    };
+  }
+
+  /** Mahoraga theo tay người chơi: di chuyển bằng phím hoặc chạm sân, tự đấm khi đứng yên cạnh địch. */
+  private pilotShikiAct(u: DefenseUnit, dt: number): void {
+    const b = u.shiki!;
+    if (this.pilotPending) {
+      const slot = this.pilotPending;
+      this.pilotPending = null;
+      if (this.time >= b.mReady[slot - 1]) {
+        this.castMahoraga(u, slot, this.pilotTarget(u));
+        return;
+      }
+    }
+    const rooted = u.rootedUntil !== undefined && this.time < u.rootedUntil;
+    const hasVec = Math.hypot(this.moveVec.x, this.moveVec.y) > 0.05;
+    const sp = u.speed * 1.12 * (this.isWarDrumActive() ? 1 + WAR_ORDER_TUNING.drum.moveBonus : 1);
+    if (hasVec && !rooted) {
+      const len = Math.hypot(this.moveVec.x, this.moveVec.y) || 1;
+      u.x = this.clampFieldX(u.x + (this.moveVec.x / len) * sp * dt);
+      u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + (this.moveVec.y / len) * sp * dt));
+      if (Math.abs(this.moveVec.x) > 0.08) u.facing = this.moveVec.x >= 0 ? 1 : -1;
+      u.moving = true;
+      this.pilotHoldUntil = this.time + 1500;
+      return;
+    }
+    if (this.pilotMoveOrder && !rooted) {
+      const dx = this.pilotMoveOrder.x - u.x;
+      const dy = this.pilotMoveOrder.y - u.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 8) {
+        const r = Math.min(1, (sp * dt) / dist);
+        u.x += dx * r;
+        u.y += dy * r;
+        if (Math.abs(dx) > 1.5) u.facing = dx >= 0 ? 1 : -1;
+        u.moving = true;
+        this.pilotHoldUntil = this.time + 1500;
+        return;
+      }
+      this.pilotMoveOrder = null;
+      this.pilotHoldUntil = this.time + 1500;
+    }
+    const target = this.pilotTarget(u);
+    if (this.autoSkill && target && this.time >= b.specialAt && this.mahoragaSkill(u, target)) {
+      b.specialAt = this.time + SHIKIGAMI.mahoraga.specialEveryMs;
+      return;
+    }
+    if (!target) return;
+    if (this.sdist(u, target) > u.range - 4) {
+      // Vừa tự đi tới chỗ khác thì đứng yên chờ, hết lúc đó mới tự lao vào địch gần nhất (giống tướng).
+      if (rooted || (this.time < this.pilotHoldUntil && this.focusTargetId === null)) return;
+      const side = Math.sign(u.x - target.x) || -1;
+      this.stepToward(u, target.x + side * Math.min(u.range * 0.8, u.range - 8), target.y, u.speed * 1.12, dt);
+      return;
+    }
+    if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
+    if (this.time >= b.nextAttack) this.mahoragaPunch(u, target);
+  }
+
+  /** Mục tiêu của Mahoraga đang điều khiển: địch người chơi chạm chọn, không thì địch gần nhất. */
+  private pilotTarget(u: DefenseUnit): DefenseUnit | null {
+    if (this.focusTargetId !== null && this.focusTargetId >= 0) {
+      const f = this.unit(this.focusTargetId);
+      if (f && f.alive && f.side === 'enemy') return f;
+    }
+    return this.nearest(u, this.enemies()) ?? null;
   }
 
   private castLubuSkill(slot: 1 | 2 | 3): void {
@@ -5051,7 +5226,8 @@ export class DefenseSim {
     if (u.hero && this.cmdState?.cast) return;
 
     // Điều khiển di chuyển trực tiếp (phím mũi tên / joystick / chạm đất) của người chơi: ngắt đòn đánh thường đang vung để lách né ngay.
-    if (u.hero) {
+    // Đang điều khiển Mahoraga thì phím di chuyển dành cho Mahoraga, Megumi tự đánh.
+    if (u.hero && this.pilotShikiId === null) {
       const hasVec = Math.hypot(this.moveVec.x, this.moveVec.y) > 0.05;
       if (hasVec || this.moveOrder) {
         let sp = u.speed * 1.12;

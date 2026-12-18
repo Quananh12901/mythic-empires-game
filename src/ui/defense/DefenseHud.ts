@@ -19,7 +19,7 @@ import { LANE, LANE_FIELD } from '../../config/lane';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { VANLONG_TUNING } from '../../config/vanlong';
-import { MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
+import { MAHORAGA_SKILLS, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { game } from '../../core/GameContext';
 import type { Resources } from '../../core/types';
@@ -54,11 +54,22 @@ export interface DefenseHudCallbacks {
   onWarOrder?: (slot: WarOrderSlot) => void;
   /** Bấm nút một thức thần của Megumi: gọi ra, bấm lại để thu về bóng. */
   onShiki?: (id: ShikigamiId) => void;
+  /** Nắm hoặc thả quyền điều khiển Mahoraga (phím F). */
+  onPilotShiki?: () => void;
+  /** Chiêu của Mahoraga khi đang điều khiển (Q/W/E). */
+  onMahoragaSkill?: (slot: 1 | 2 | 3) => void;
   onLeave: () => void;
   onReplay: () => void;
   /** Chơi màn khác (chọn màn hoặc sang màn kế tiếp sau khi thắng). */
   onStage: (stage: number) => void;
 }
+
+const MEGUMI_ICON_DIR = 'assets/heroes/megumi';
+const MAHORAGA_BAR = [
+  { slot: 1 as const, key: 'Q', s: MAHORAGA_SKILLS.rush, icon: 'icon_mahoraga_rush', desc: 'Lao húc tới địch gần nhất (hoặc lao thẳng về trước), gây choáng ngắn.' },
+  { slot: 2 as const, key: 'W', s: MAHORAGA_SKILLS.slam, icon: 'icon_mahoraga_slam', desc: 'Dậm đất: sát thương và choáng mọi địch quanh thân.' },
+  { slot: 3 as const, key: 'E', s: MAHORAGA_SKILLS.judgement, icon: 'icon_mahoraga_judgement', desc: 'Một cú đấm cực mạnh vào mục tiêu trước mặt.' },
+];
 
 const fmtTime = (ms: number) => {
   const s = Math.max(0, Math.floor(ms / 1000));
@@ -680,7 +691,11 @@ export class DefenseHud {
   /** Thanh thức thần của Megumi, đặt trên dải dock: mỗi con một nút, bấm để gọi, bấm lại để thu về. */
   private buildShikiBar(heroId: HeroId): void {
     this.els.shikiBar?.remove();
+    this.els.mskills?.remove();
     delete this.els.shikiBar;
+    delete this.els.mskills;
+    delete this.els.pilotBtn;
+    this.root.classList.remove('mahoraga-pilot');
     this.shikiBtns.clear();
     if (heroId !== 'megumi') return;
     const bar = h('div.a-shiki-bar.d-shiki-bar', { 'aria-label': 'Thức thần' });
@@ -697,8 +712,32 @@ export class DefenseHud {
       this.shikiBtns.set(id, b);
       bar.append(b);
     }
+    // Nút nắm quyền Mahoraga: chỉ hiện khi Mahoraga đang trên sân.
+    const pilot = h(
+      'button.a-shiki.a-pilot',
+      { type: 'button', hidden: true, title: 'Điều khiển Mahoraga (phím F). Bấm lại để về Megumi.', onclick: () => this.cb.onPilotShiki?.() },
+      h('span.pic.icon', { style: `background-image:url(${MEGUMI_ICON_DIR}/icon_mahoraga.webp)` }),
+      h('span.nm', {}, 'Điều khiển · F'),
+    );
+    bar.append(pilot);
+    this.els.pilotBtn = pilot;
     this.els.bottomDock.prepend(bar);
     this.els.shikiBar = bar;
+    // Hàng chiêu của Mahoraga thay hàng chiêu Megumi khi đang điều khiển Mahoraga.
+    const mskills = h('div.a-skills.d-skills.a-mskills', { 'data-hero': 'mahoraga' });
+    for (const m of MAHORAGA_BAR) {
+      const b = h(
+        'button.a-skill.d-skill',
+        { type: 'button', title: `${m.s.name}: ${m.desc}`, onclick: () => this.cb.onMahoragaSkill?.(m.slot) },
+        h('img', { src: `${MEGUMI_ICON_DIR}/${m.icon}.webp`, alt: '', draggable: 'false' }),
+        h('span.cd'),
+        h('span.lbl', {}, m.key),
+      );
+      this.els[`msk${m.slot}`] = b;
+      mskills.append(b);
+    }
+    this.els.skillsSlot.append(mskills);
+    this.els.mskills = mskills;
   }
 
   private updateShikiBar(sim: DefenseSim): void {
@@ -718,6 +757,27 @@ export class DefenseHud {
       b.disabled = !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0);
       (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
       (b.querySelector('.cd') as HTMLElement).textContent = p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
+    }
+    const piloting = sim.pilotingShiki;
+    this.root.classList.toggle('mahoraga-pilot', piloting);
+    const pb = this.els.pilotBtn as HTMLButtonElement | undefined;
+    if (pb) {
+      pb.hidden = !piloting && !sim.canPilotMahoraga();
+      pb.classList.toggle('on', piloting);
+      (pb.querySelector('.nm') as HTMLElement).textContent = piloting ? 'Về Megumi · F' : 'Điều khiển · F';
+      pb.disabled = !fighting;
+    }
+    const info = sim.mahoragaPilotInfo();
+    if (!info) return;
+    for (const sk of info.skills) {
+      const b = this.els[`msk${sk.slot}`] as HTMLButtonElement | undefined;
+      if (!b) continue;
+      b.disabled = !sk.ok;
+      b.classList.toggle('ready', sk.ok);
+      const cd = b.querySelector('.cd') as HTMLElement;
+      cd.style.setProperty('--p', sk.left > 0 ? String(Math.min(1, sk.left / sk.total)) : '0');
+      cd.textContent = sk.left > 0 ? String(Math.ceil(sk.left / 1000)) : '';
+      (b.querySelector('.lbl') as HTMLElement).textContent = sk.left > 0 ? 'Hồi chiêu' : MAHORAGA_BAR[sk.slot - 1].key;
     }
   }
 

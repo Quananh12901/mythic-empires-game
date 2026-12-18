@@ -18,6 +18,8 @@ export interface GameEvents {
   'hero:changed': { id: string };
   /** Tướng vừa thức tỉnh lên bậc mới (cấp 21, 41, 61, 81). */
   'hero:awakened': { id: string; fromTier: number; toTier: number };
+  /** Megumi vừa thu phục một thức thần ở Ải Thu Phục. */
+  'hero:shikigami': { id: string };
   /** Cấp lính hoặc tiến độ bảo vệ thành thay đổi. */
   'army:changed': { id: string };
   'learning:changed': void;

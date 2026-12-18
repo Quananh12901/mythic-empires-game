@@ -10,7 +10,7 @@
 
 import type { CivId } from './civilizations';
 
-export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi' | 'diepham' | 'vanlong';
+export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi';
 export type SkillKind = 'basic' | 'auto' | 'mobility' | 'shield' | 'passive' | 'active' | 'ultimate' | 'transform';
 
 export interface SkillDef {
@@ -57,6 +57,8 @@ export interface HeroDef {
   personality?: string;
   /** Bậc đã có tranh riêng; bậc khác hiện ghi chú "đang dùng tranh tạm". Không khai báo nghĩa là đủ cả 5 bậc. */
   artTiers?: number[];
+  /** Tướng dùng được ở mọi nền văn minh (Megumi): tài khoản nào cũng có sẵn, không theo phe đã chọn. */
+  anyCiv?: boolean;
 }
 
 /** Cấp tối đa của tướng. Không liên quan đến cấp tối đa công trình. */
@@ -72,6 +74,7 @@ const LUBU_DIR = 'assets/heroes/lubu';
 const CHUCUOI_DIR = 'assets/heroes/chucuoi';
 const DIEPHAM_DIR = 'assets/heroes/diepham';
 const VANLONG_DIR = 'assets/heroes/vanlong';
+const MEGUMI_DIR = 'assets/heroes/megumi';
 
 export const HEROES: Record<HeroId, HeroDef> = {
   kael: {
@@ -492,6 +495,53 @@ export const HEROES: Record<HeroId, HeroDef> = {
       },
     ],
   },
+  megumi: {
+    id: 'megumi',
+    name: 'Megumi',
+    title: 'Thập Chủng Ảnh Pháp',
+    epithet: 'Người Gọi Bóng',
+    rarity: 'Thần Thoại',
+    role: 'Triệu hồi thuần',
+    // Không thuộc phe nào: `anyCiv` cho mọi tài khoản. `civ` chỉ để xếp nhóm ở Đại sảnh.
+    civ: 'nguyettoc',
+    anyCiv: true,
+    personality: 'Ít nói, lạnh lùng, luôn tính trước một nước',
+    tierNames: ['Học Sinh Chú Thuật', 'Người Gọi Bóng', 'Thuật Sư Cấp Hai', 'Chủ Nhân Thập Chủng', 'Ảnh Vương'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Bản thân yếu: máu và công thấp, đánh xa. Sức mạnh nằm ở thức thần (máu và công tính theo chỉ số này).
+    base: { hp: 980, atk: 70, def: 22, attackInterval: 1100, moveSpeed: 170, range: 330 },
+    portrait: (tier) => `${MEGUMI_DIR}/portrait_t${tier >= 4 ? 2 : 1}.webp`,
+    artTiers: [1, 2, 3, 4, 5],
+    lore: 'Thừa kế Thập Chủng Ảnh Pháp: gọi thức thần từ chính cái bóng của mình. Mỗi thức thần phải được thu phục bằng một nghi lễ, và thức thần đã ngã xuống để lại sức mạnh cho những con còn lại.',
+    skills: [
+      {
+        id: 'canhbong',
+        name: 'Cầu Bóng',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${MEGUMI_DIR}/icon_basic.webp`,
+        description: 'Đánh thường. Bắn một cầu bóng từ xa, sát thương thấp. Sức mạnh thật của Megumi nằm ở thức thần.',
+      },
+      {
+        id: 'ketthua',
+        name: 'Kế Thừa',
+        unlockLevel: 1,
+        kind: 'passive',
+        icon: `${MEGUMI_DIR}/icon_totality.webp`,
+        description:
+          'Nội tại. Thức thần ở trên sân tới khi hết máu, hồi chiêu chỉ tính từ lúc nó ngã xuống. Mỗi thức thần ngã xuống cộng một tầng +15% công và +15% máu tối đa cho mọi thức thần (tối đa 5 tầng). Bấm lại nút thức thần đang trên sân để thu nó về bóng hồi máu.',
+      },
+      {
+        id: 'ochuthuc',
+        name: 'Ô Thức Thần',
+        unlockLevel: 61,
+        kind: 'passive',
+        icon: `${MEGUMI_DIR}/icon_totality.webp`,
+        description: 'Từ bậc IV, Megumi giữ được 3 thức thần cùng lúc trên sân (trước đó là 2). Gọi thêm khi đã đầy thì con ra sân sớm nhất bị thu về.',
+      },
+    ],
+  },
 };
 
 /** Thông số kỹ năng trong trận. Đơn vị thời gian là ms mô phỏng. */
@@ -590,9 +640,14 @@ export function heroDef(id: HeroId): HeroDef {
   return HEROES[id];
 }
 
-/** Các tướng thuộc một nền văn minh, theo thứ tự khai báo trong HEROES. */
+/** Các tướng thuộc một nền văn minh, theo thứ tự khai báo trong HEROES. Không gồm tướng mọi phe (`anyCiv`). */
 export function heroesOfCiv(civ: CivId): HeroId[] {
-  return (Object.keys(HEROES) as HeroId[]).filter((id) => HEROES[id].civ === civ);
+  return (Object.keys(HEROES) as HeroId[]).filter((id) => HEROES[id].civ === civ && !HEROES[id].anyCiv);
+}
+
+/** Tướng dùng được ở mọi nền văn minh (Megumi). */
+export function anyCivHeroes(): HeroId[] {
+  return (Object.keys(HEROES) as HeroId[]).filter((id) => HEROES[id].anyCiv);
 }
 
 /** Bậc (1 đến 5) theo cấp tướng: đổi bậc ở 21, 41, 61, 81. */

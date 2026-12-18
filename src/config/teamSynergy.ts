@@ -54,6 +54,11 @@ export const ASSIST_SKILL_INFO: Record<HeroId, { name: string; desc: string; coo
     desc: 'Đánh xa 300px; mỗi 6,5 giây phóng sét chuỗi nhảy qua tối đa 3 kẻ địch và làm ướt.',
     cooldownMs: 6500,
   },
+  megumi: {
+    name: 'Bầy Sói Bóng',
+    desc: 'Mỗi 6,5 giây gọi Ngọc Khuyển từ bóng cắn đối thủ gần nhất và gây chảy máu.',
+    cooldownMs: 6500,
+  },
 };
 
 /**

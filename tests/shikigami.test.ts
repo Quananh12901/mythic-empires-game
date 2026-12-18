@@ -108,3 +108,28 @@ describe('Thích Nghi của Mahoraga', () => {
     expect(mahoragaRegen(10)).toBeCloseTo(2);
   });
 });
+
+describe('bản lưu thức thần', () => {
+  it('tài khoản mới và bản lưu cũ chỉ có Ngọc Khuyển', async () => {
+    const { createDefaultSave, migrateV1, sanitizeV2 } = await import('../src/systems/SaveManager');
+    expect(createDefaultSave(0).heroes.shikigami).toEqual({ divineDogs: true });
+    const old = createDefaultSave(0) as unknown as { heroes: Record<string, unknown> };
+    delete old.heroes.shikigami;
+    expect(sanitizeV2(old, 0)!.heroes.shikigami).toEqual({ divineDogs: true });
+    expect(migrateV1({ r: [100, 50, 50, 5], b: [] }, 0)!.heroes.shikigami).toEqual({ divineDogs: true });
+  });
+
+  it('giữ thức thần đã thu phục, bỏ mã lạ và giá trị không phải true', async () => {
+    const { createDefaultSave, sanitizeV2 } = await import('../src/systems/SaveManager');
+    const s = createDefaultSave(0);
+    s.heroes.shikigami = { divineDogs: false, nue: true, mahoraga: 'yes', godzilla: true } as unknown as Record<string, boolean>;
+    expect(sanitizeV2(JSON.parse(JSON.stringify(s)), 0)!.heroes.shikigami).toEqual({ divineDogs: true, nue: true });
+  });
+
+  it('Megumi có ở mọi phe, kể cả khi đã chọn phe', async () => {
+    const { createDefaultSave } = await import('../src/systems/SaveManager');
+    for (const civ of ['hoaquason', 'longtoc', 'tamquoc', 'nguyettoc', 'hoangco'] as const) {
+      expect(createDefaultSave(0, civ).heroes.roster.megumi).toEqual({ level: 1, xp: 0 });
+    }
+  });
+});

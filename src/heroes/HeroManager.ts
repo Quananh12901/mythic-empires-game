@@ -9,6 +9,7 @@ import {
   TEAM_SIZE,
   type HeroId,
 } from '../config/heroes';
+import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
 import { bus } from '../core/EventBus';
 import type { HeroProgress, SaveData } from '../core/types';
 import type { BuildingManager } from '../systems/BuildingManager';
@@ -42,6 +43,23 @@ export class HeroManager {
 
   owned(): HeroId[] {
     return Object.keys(this.data.heroes.roster).filter((id): id is HeroId => id in HEROES);
+  }
+
+  /** Thức thần Megumi đã thu phục (Ngọc Khuyển luôn có). */
+  shikigami(): Record<ShikigamiId, boolean> {
+    const raw = this.data.heroes.shikigami ?? {};
+    return Object.fromEntries(SHIKIGAMI_IDS.map((id) => [id, id === DEFAULT_SHIKIGAMI || raw[id] === true])) as Record<ShikigamiId, boolean>;
+  }
+
+  /** Thu phục thức thần (thắng ải ở Ải Thu Phục). Trả về true nếu vừa mở mới. */
+  unlockShikigami(id: ShikigamiId): boolean {
+    if (!SHIKIGAMI_IDS.includes(id)) return false;
+    const map = (this.data.heroes.shikigami ??= { [DEFAULT_SHIKIGAMI]: true });
+    if (map[id]) return false;
+    map[id] = true;
+    bus.emit('hero:shikigami', { id });
+    bus.emit('hero:changed', { id: 'megumi' });
+    return true;
   }
 
   get(id: HeroId): HeroProgress | undefined {

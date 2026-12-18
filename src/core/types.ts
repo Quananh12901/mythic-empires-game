@@ -106,6 +106,11 @@ export interface HeroesSave {
   roster: Record<string, HeroProgress>;
   /** Đội hình 5 vị trí, mỗi tướng chỉ xuất hiện một lần. */
   team: (string | null)[];
+  /**
+   * Thức thần Megumi đã thu phục ở Ải Thu Phục (khoá là ShikigamiId trong config/megumi.ts).
+   * Ngọc Khuyển luôn có. Bản lưu cũ không có trường này sẽ chỉ có Ngọc Khuyển.
+   */
+  shikigami?: Record<string, boolean>;
 }
 
 /** Quân đoàn: cấp từng loại lính (khoá là TroopId) và kỷ lục Bảo vệ thành / Tử thủ vô tận / Công thành chiến. */

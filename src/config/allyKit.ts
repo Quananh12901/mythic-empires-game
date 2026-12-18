@@ -72,6 +72,12 @@ export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
     { slot: 2, skillId: 'longchau', cooldownMs: 8000, range: 480, shape: 'chain', chain: 4, mult: 1.9, wetMs: 4000, castMs: 760, impactMs: 380 },
     { slot: 3, skillId: 'cuuthienloivu', cooldownMs: 12_000, range: 560, shape: 'field', radius: 700, mult: 2.6, stunMs: 600, castMs: 1200, impactMs: 640 },
   ],
+  // Megumi khi làm Phó tướng không gọi thức thần riêng: bản rút gọn là bóng sói cắn lan và bóng trói chân.
+  megumi: [
+    { slot: 1, skillId: 'canhbong', cooldownMs: 6000, range: 360, shape: 'chain', chain: 3, mult: 1.5, castMs: 700, impactMs: 360 },
+    { slot: 2, skillId: 'ketthua', cooldownMs: 9000, range: 260, shape: 'circle', radius: 170, atTarget: true, mult: 1.6, castMs: 760, impactMs: 380 },
+    { slot: 3, skillId: 'ochuthuc', cooldownMs: 12_000, range: 420, shape: 'field', radius: 420, mult: 2.2, slowMs: 2500, castMs: 1000, impactMs: 520 },
+  ],
 };
 
 /** Các chiêu Phó tướng đã mở ở cấp hiện tại, xếp tuyệt chiêu trước để máy ưu tiên. */

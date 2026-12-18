@@ -3,7 +3,8 @@ import { BUILDINGS, LEGACY_TYPE_ORDER } from '../config/buildings';
 import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
 import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
 import { heroUsable } from '../config/exclusive';
-import { HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
+import { anyCivHeroes, HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
+import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS } from '../config/megumi';
 import { STARTING_RESOURCES } from '../config/resources';
 import { buildTerritoryMap, type FactionId } from '../config/territory';
 import { bus } from '../core/EventBus';
@@ -75,7 +76,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
 
 /** Tướng của nền văn minh (hoặc mọi tướng khi chưa chọn) mà người đang chơi được dùng. Tướng độc quyền xem `config/exclusive.ts`. */
 export function heroesFor(civ: CivId | null): HeroId[] {
-  return (civ ? heroesOfCiv(civ) : (Object.keys(HEROES) as HeroId[])).filter(heroUsable);
+  return (civ ? [...heroesOfCiv(civ), ...anyCivHeroes()] : (Object.keys(HEROES) as HeroId[])).filter(heroUsable);
 }
 
 /**
@@ -88,7 +89,17 @@ export function defaultHeroes(civ: CivId | null = null): HeroesSave {
   return {
     roster: Object.fromEntries(ids.map((id) => [id, { level: 1, xp: 0 }])),
     team: [ids[0] ?? null, ...Array(TEAM_SIZE - 1).fill(null)],
+    shikigami: { [DEFAULT_SHIKIGAMI]: true },
   };
+}
+
+/** Thức thần đã thu phục: chỉ giữ mã hợp lệ có giá trị true; Ngọc Khuyển luôn có. */
+export function sanitizeShikigami(raw: unknown): Record<string, boolean> {
+  const out: Record<string, boolean> = { [DEFAULT_SHIKIGAMI]: true };
+  if (raw && typeof raw === 'object') {
+    for (const id of SHIKIGAMI_IDS) if ((raw as Record<string, unknown>)[id] === true) out[id] = true;
+  }
+  return out;
 }
 
 /**
@@ -102,7 +113,7 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlo
   if (o.roster && typeof o.roster === 'object') {
     for (const [id, p] of Object.entries(o.roster)) {
       const def = HEROES[id as keyof typeof HEROES];
-      if (!def || !p || typeof p !== 'object' || (civ && def.civ !== civ && !gachaUnlocked.includes(id)) || !heroUsable(id)) continue;
+      if (!def || !p || typeof p !== 'object' || (civ && def.civ !== civ && !def.anyCiv && !gachaUnlocked.includes(id)) || !heroUsable(id)) continue;
       out.roster[id] = {
         level: Math.min(def.maxLevel, Math.max(1, int((p as { level?: unknown }).level, 1))),
         xp: Math.max(0, int((p as { xp?: unknown }).xp, 0)),
@@ -120,6 +131,7 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlo
     // Đổi sang phe khác làm đội trống: tướng khởi đầu của phe vào ô đầu.
     if (civ && !out.team.some(Boolean)) out.team[0] = Object.keys(out.roster)[0] ?? null;
   }
+  out.shikigami = sanitizeShikigami(o.shikigami);
   return out;
 }
 

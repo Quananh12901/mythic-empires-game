@@ -3537,3 +3537,8 @@ button.team-slot { cursor: pointer; }
   .a-mskills .a-skill:first-child { width: 72px; height: 72px; }
   .a-shiki.a-pilot { width: 56px; }
 }
+
+/* Rương Vàng (Megumi): trải hết hàng trên cùng, chân dung tướng thay biểu tượng rương. */
+.wish-box.box-gold { grid-column: 1 / -1; background: linear-gradient(180deg, rgba(150, 112, 30, 0.65), rgba(10, 20, 42, 0.88)); border-color: var(--gold-500); }
+.wish-chest.featured, .wish-boxes .wish-chest.featured { width: auto; height: auto; margin-bottom: 2px; }
+.wish-chest.featured img { width: 84px; height: 84px; object-fit: cover; object-position: top; border-radius: 50%; border: 3px solid var(--gold-500); box-shadow: 0 0 18px rgba(255, 211, 106, 0.55); }

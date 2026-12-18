@@ -1,10 +1,10 @@
 /**
- * Giếng Ước: quay thưởng bằng gỗ hoặc đá, và Chợ đổi tài nguyên.
+ * Giếng Ước: quay thưởng bằng vàng (Rương Vàng, Huyền thoại là Megumi), gỗ hoặc đá, và Chợ đổi tài nguyên.
  * Chỉ có số liệu, logic nằm ở `src/systems/GachaManager.ts`.
  */
 import type { Resources } from '../core/types';
 
-export type WishBoxId = 'wood' | 'stone';
+export type WishBoxId = 'wood' | 'stone' | 'gold';
 export type WishRarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export interface WishBoxDef {
@@ -15,6 +15,8 @@ export interface WishBoxDef {
   /** Tài nguyên còn lại (thưởng đổi chéo ở mức Thường). */
   other: 'wood' | 'stone';
   note: string;
+  /** Rương có tướng riêng: Huyền thoại luôn ra tướng này và bảo hiểm đếm riêng (Rương Vàng: Megumi). */
+  featured?: 'megumi';
 }
 
 export const WISH_BOXES: Record<WishBoxId, WishBoxDef> = {
@@ -31,6 +33,14 @@ export const WISH_BOXES: Record<WishBoxId, WishBoxDef> = {
     cost: { stone: 1000 },
     other: 'wood',
     note: 'Mảnh tướng hay ra tướng Long Tộc, Tam Quốc và Hoang Cổ.',
+  },
+  gold: {
+    id: 'gold',
+    name: 'Rương Vàng',
+    cost: { gold: 1000 },
+    other: 'wood',
+    note: 'Huyền thoại luôn là Megumi. Bảo hiểm riêng: quay đủ 300 lượt chắc chắn ra.',
+    featured: 'megumi',
   },
 };
 

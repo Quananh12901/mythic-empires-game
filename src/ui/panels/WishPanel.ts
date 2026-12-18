@@ -112,7 +112,9 @@ export function openWish(): void {
     return h(
       'article.wish-box',
       { class: `box-${id}` },
-      h('div.wish-chest', {}, resourceIcon(id, 'wish-chest-icon')),
+      box.featured
+        ? h('div.wish-chest.featured', {}, h('img', { src: HEROES[box.featured].portrait(1), alt: HEROES[box.featured].name, draggable: 'false' }))
+        : h('div.wish-chest', {}, resourceIcon(id, 'wish-chest-icon')),
       h('h3', {}, box.name),
       h('p', {}, box.note),
       h(
@@ -149,7 +151,8 @@ export function openWish(): void {
       {},
       h('span', {}, `Hôm nay đã quay `, h('strong', {}, `${ctx.gacha.spinsTodayCount()}`), ' lượt, không giới hạn'),
       h('span', { class: ctx.gacha.freeAvailable() ? 'wish-free on' : 'wish-free' }, freeText),
-      h('span', {}, 'Chắc chắn ra Huyền thoại sau ', h('strong', {}, `${ctx.gacha.pityLeft()}`), ' lượt nữa'),
+      h('span', {}, 'Rương Gỗ, Đá: chắc chắn ra Huyền thoại sau ', h('strong', {}, `${ctx.gacha.pityLeft('wood')}`), ' lượt nữa'),
+      h('span', {}, 'Rương Vàng: chắc chắn ra Megumi sau ', h('strong', {}, `${ctx.gacha.pityLeft('gold')}`), ' lượt nữa'),
     );
 
     const results = lastResults.length
@@ -195,7 +198,7 @@ export function openWish(): void {
       ),
     );
 
-    return [status, h('div.wish-boxes', {}, boxCard('wood'), boxCard('stone')), results, h('div.wish-info', {}, rates, shards)];
+    return [status, h('div.wish-boxes', {}, boxCard('gold'), boxCard('wood'), boxCard('stone')), results, h('div.wish-info', {}, rates, shards)];
   };
 
   const renderMarket = () => [
@@ -238,7 +241,7 @@ export function openWish(): void {
 
   openModal({
     title: 'Giếng Ước',
-    subtitle: 'Dùng gỗ và đá để quay thưởng hoặc đổi lấy vàng',
+    subtitle: 'Dùng vàng, gỗ hoặc đá để quay thưởng, hoặc đổi tài nguyên ở chợ',
     className: 'modal-wish',
     onClose: () => offs.forEach((off) => off()),
     content: () => root,

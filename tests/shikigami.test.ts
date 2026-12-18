@@ -126,10 +126,17 @@ describe('bản lưu thức thần', () => {
     expect(sanitizeV2(JSON.parse(JSON.stringify(s)), 0)!.heroes.shikigami).toEqual({ divineDogs: true, nue: true });
   });
 
-  it('Megumi có ở mọi phe, kể cả khi đã chọn phe', async () => {
-    const { createDefaultSave } = await import('../src/systems/SaveManager');
+  it('Megumi không có sẵn ở phe nào; bản lưu lỡ có mà chưa quay ra ở Giếng Ước thì bị bỏ, quay ra rồi thì giữ', async () => {
+    const { createDefaultSave, sanitizeHeroes } = await import('../src/systems/SaveManager');
     for (const civ of ['hoaquason', 'longtoc', 'tamquoc', 'nguyettoc', 'hoangco'] as const) {
-      expect(createDefaultSave(0, civ).heroes.roster.megumi).toEqual({ level: 1, xp: 0 });
+      expect(createDefaultSave(0, civ).heroes.roster.megumi).toBeUndefined();
     }
+    const raw = { roster: { wukong: { level: 3, xp: 0 }, megumi: { level: 5, xp: 10 } }, team: ['megumi', 'wukong'] };
+    expect(sanitizeHeroes(raw, 'hoaquason').roster.megumi).toBeUndefined();
+    expect(sanitizeHeroes(raw, null).roster.megumi).toBeUndefined();
+    const kept = sanitizeHeroes(raw, 'hoaquason', ['megumi']);
+    expect(kept.roster.megumi).toEqual({ level: 5, xp: 10 });
+    expect(kept.team[0]).toBe('megumi');
   });
+
 });

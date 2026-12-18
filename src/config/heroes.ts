@@ -59,6 +59,8 @@ export interface HeroDef {
   artTiers?: number[];
   /** Tướng dùng được ở mọi nền văn minh (Megumi): tài khoản nào cũng có sẵn, không theo phe đã chọn. */
   anyCiv?: boolean;
+  /** Không tặng sẵn cho phe nào: chỉ mở bằng Giếng Ước (Rương Vàng). Mở rồi thì phe nào cũng giữ được. */
+  gachaOnly?: boolean;
 }
 
 /** Cấp tối đa của tướng. Không liên quan đến cấp tối đa công trình. */
@@ -502,9 +504,10 @@ export const HEROES: Record<HeroId, HeroDef> = {
     epithet: 'Người Gọi Bóng',
     rarity: 'Thần Thoại',
     role: 'Triệu hồi thuần',
-    // Không thuộc phe nào: `anyCiv` cho mọi tài khoản. `civ` chỉ để xếp nhóm ở Đại sảnh.
+    // Không thuộc phe nào và không tặng sẵn: chỉ mở bằng Rương Vàng ở Giếng Ước (`gachaOnly`).
+    // Phe nào cũng dùng được khi đã mở. `civ` chỉ để xếp nhóm ở Đại sảnh.
     civ: 'nguyettoc',
-    anyCiv: true,
+    gachaOnly: true,
     personality: 'Ít nói, lạnh lùng, luôn tính trước một nước',
     tierNames: ['Học Sinh Chú Thuật', 'Người Gọi Bóng', 'Thuật Sư Cấp Hai', 'Chủ Nhân Thập Chủng', 'Ảnh Vương'],
     tierLevels: HERO_TIER_LEVELS,
@@ -668,7 +671,7 @@ export function heroDef(id: HeroId): HeroDef {
 
 /** Các tướng thuộc một nền văn minh, theo thứ tự khai báo trong HEROES. Không gồm tướng mọi phe (`anyCiv`). */
 export function heroesOfCiv(civ: CivId): HeroId[] {
-  return (Object.keys(HEROES) as HeroId[]).filter((id) => HEROES[id].civ === civ && !HEROES[id].anyCiv);
+  return (Object.keys(HEROES) as HeroId[]).filter((id) => HEROES[id].civ === civ && !HEROES[id].anyCiv && !HEROES[id].gachaOnly);
 }
 
 /** Tướng dùng được ở mọi nền văn minh (Megumi). */

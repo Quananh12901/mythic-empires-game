@@ -76,7 +76,10 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
 
 /** Tướng của nền văn minh (hoặc mọi tướng khi chưa chọn) mà người đang chơi được dùng. Tướng độc quyền xem `config/exclusive.ts`. */
 export function heroesFor(civ: CivId | null): HeroId[] {
-  return (civ ? [...heroesOfCiv(civ), ...anyCivHeroes()] : (Object.keys(HEROES) as HeroId[])).filter(heroUsable);
+  // Tướng `gachaOnly` (Megumi) không bao giờ có sẵn: chỉ mở ở Giếng Ước.
+  return (civ ? [...heroesOfCiv(civ), ...anyCivHeroes()] : (Object.keys(HEROES) as HeroId[]))
+    .filter((id) => !HEROES[id].gachaOnly)
+    .filter(heroUsable);
 }
 
 /**
@@ -113,7 +116,10 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlo
   if (o.roster && typeof o.roster === 'object') {
     for (const [id, p] of Object.entries(o.roster)) {
       const def = HEROES[id as keyof typeof HEROES];
-      if (!def || !p || typeof p !== 'object' || (civ && def.civ !== civ && !def.anyCiv && !gachaUnlocked.includes(id)) || !heroUsable(id)) continue;
+      if (!def || !p || typeof p !== 'object' || !heroUsable(id)) continue;
+      const fromWish = gachaUnlocked.includes(id);
+      // Tướng chỉ mở bằng Giếng Ước: chưa quay ra thì bỏ (bản đăng ngày 18/12/2026 lỡ tặng sẵn Megumi).
+      if (def.gachaOnly ? !fromWish : civ && def.civ !== civ && !def.anyCiv && !fromWish) continue;
       out.roster[id] = {
         level: Math.min(def.maxLevel, Math.max(1, int((p as { level?: unknown }).level, 1))),
         xp: Math.max(0, int((p as { xp?: unknown }).xp, 0)),

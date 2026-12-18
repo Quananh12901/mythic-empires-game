@@ -310,7 +310,14 @@ def main() -> None:
         idle = cells["base"][0]
         for p, cl in cells.items():
             ref = cl[0] if p == "combo" else idle
-            sheet = pack(cl, sc, SHIKI_ANCHOR, sid in FLYING, ref)
+            psc = sc
+            if p == "skills":
+                # Tấm chiêu vẽ Mahoraga nhỏ hơn tấm thường (khoảng 85%): phóng theo khung đứng thu thế (ô 3)
+                # để thân cao bằng khung đứng chờ, không co lại mỗi khi ra chiêu.
+                hb, hs = solid_box(idle), solid_box(cl[3])
+                if hb and hs:
+                    psc = sc * (hb[3] - hb[1] + 1) / (hs[3] - hs[1] + 1)
+            sheet = pack(cl, psc, SHIKI_ANCHOR, sid in FLYING, ref)
             save_webp(sheet, OUT / "shiki" / f"{sid}_{p}.webp")
             if p == "base":
                 frames[sid] = {

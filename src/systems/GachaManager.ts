@@ -46,7 +46,7 @@ export interface SpinCheck {
 }
 
 export function defaultGacha(): GachaSave {
-  return { shards: {}, unlocked: [], freeDate: '', spinDate: '', spinsToday: 0, total: 0, sinceLegendary: 0 };
+  return { shards: {}, unlocked: [], freeDate: '', spinDate: '', spinsToday: 0, total: 0, sinceLegendary: 0, goldSinceLegendary: 0 };
 }
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -70,6 +70,7 @@ export function sanitizeGacha(raw: unknown): GachaSave {
   out.spinsToday = nonNeg(raw.spinsToday);
   out.total = nonNeg(raw.total);
   out.sinceLegendary = Math.min(LEGENDARY_PITY - 1, nonNeg(raw.sinceLegendary));
+  out.goldSinceLegendary = Math.min(LEGENDARY_PITY - 1, nonNeg(raw.goldSinceLegendary));
   return out;
 }
 
@@ -79,9 +80,9 @@ export function dayKey(now: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-/** Tướng có thể rơi mảnh: mọi phe, trừ tướng độc quyền. */
+/** Tướng có thể rơi mảnh: mọi phe, trừ tướng độc quyền và tướng riêng của Rương Vàng (chỉ ra ở Huyền thoại rương đó). */
 export function wishHeroPool(): HeroId[] {
-  return (Object.keys(HEROES) as HeroId[]).filter((id) => !HERO_OWNERS[id]);
+  return (Object.keys(HEROES) as HeroId[]).filter((id) => !HERO_OWNERS[id] && !HEROES[id].gachaOnly);
 }
 
 /** Tỷ lệ phần trăm của từng độ hiếm, để hiện trên giao diện. */
@@ -129,9 +130,10 @@ export class GachaManager {
     return this.state.shards[id] ?? 0;
   }
 
-  /** Số lượt quay nữa thì chắc chắn ra Huyền thoại (1 là lượt kế tiếp). */
-  pityLeft(): number {
-    return LEGENDARY_PITY - Math.min(LEGENDARY_PITY - 1, this.state.sinceLegendary ?? 0);
+  /** Số lượt quay nữa thì chắc chắn ra Huyền thoại (1 là lượt kế tiếp). Rương Vàng đếm riêng. */
+  pityLeft(box: WishBoxId = 'wood'): number {
+    const since = WISH_BOXES[box].featured ? this.state.goldSinceLegendary : this.state.sinceLegendary;
+    return LEGENDARY_PITY - Math.min(LEGENDARY_PITY - 1, since ?? 0);
   }
 
   /** Số lượt đã quay hôm nay (không còn giới hạn, chỉ để xem). */
@@ -163,7 +165,7 @@ export class GachaManager {
 
   check(box: WishBoxId, count: 1 | 10): SpinCheck {
     const cost = this.costOf(box, count);
-    if (!this.resources.canAfford(cost)) return { ok: false, cost, reason: `Không đủ ${box === 'wood' ? 'gỗ' : 'đá'}` };
+    if (!this.resources.canAfford(cost)) return { ok: false, cost, reason: `Không đủ ${box === 'wood' ? 'gỗ' : box === 'stone' ? 'đá' : 'vàng'}` };
     return { ok: true, cost };
   }
 
@@ -183,14 +185,16 @@ export class GachaManager {
 
   private roll(box: WishBoxId, count: number, countsToCap = true): WishResult[] {
     const g = this.state;
-    // Bảo hiểm: đủ LEGENDARY_PITY lượt chưa ra Huyền thoại thì lượt đó chắc chắn ra.
-    let since = g.sinceLegendary ?? 0;
+    // Bảo hiểm: đủ LEGENDARY_PITY lượt chưa ra Huyền thoại thì lượt đó chắc chắn ra. Rương Vàng có bộ đếm riêng.
+    const featured = !!WISH_BOXES[box].featured;
+    let since = (featured ? g.goldSinceLegendary : g.sinceLegendary) ?? 0;
     const rarities = Array.from({ length: count }, () => {
       const r: WishRarity = since + 1 >= LEGENDARY_PITY ? 'legendary' : rollRarity(this.rng);
       since = r === 'legendary' ? 0 : since + 1;
       return r;
     });
-    g.sinceLegendary = since;
+    if (featured) g.goldSinceLegendary = since;
+    else g.sinceLegendary = since;
     if (count >= 10 && !rarities.some((r) => r === 'epic' || r === 'legendary')) rarities[count - 1] = 'epic';
     const results = rarities.map((rarity) => ({ rarity, reward: this.grant(this.rewardFor(box, rarity)) }));
     if (countsToCap) g.spinsToday += count;
@@ -215,9 +219,12 @@ export class GachaManager {
         return rng() < 0.6
           ? this.shardReward(box, between(rng, 5, 10))
           : { kind: 'resources', gain: { gold: 2000 } };
-      case 'legendary':
-        // Huyền thoại: trọn một tướng (đủ mảnh để mở).
+      case 'legendary': {
+        // Huyền thoại: trọn một tướng (đủ mảnh để mở). Rương Vàng luôn ra tướng riêng của nó (Megumi).
+        const hero = WISH_BOXES[box].featured;
+        if (hero) return { kind: 'shards', hero, amount: SHARDS_TO_UNLOCK, xp: 0, unlocked: false };
         return this.shardReward(box, SHARDS_TO_UNLOCK);
+      }
     }
   }
 

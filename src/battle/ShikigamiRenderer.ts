@@ -282,6 +282,12 @@ export class ShikigamiRenderer {
     const a = u.action;
     if (!a || vis >= a.end) return none;
     const ms = vis - a.start;
+    if (this.scene.textures.exists(sheetKey('mahoraga', 'skills'))) {
+      // Tấm chiêu đã vẽ sẵn tư thế và ánh sáng: không phóng to, nghiêng hay nhuộm màu thân để khỏi lệch với khung thường.
+      if (a.kind === 'mahoRush') return { ...none, ghost: ms >= 300 && ms < 470 };
+      if (a.kind === 'mahoSlam' && ms >= 250 && ms < 560) return { ...none, lift: 110 * Math.sin((Math.PI * (ms - 250)) / 310) };
+      return none;
+    }
     if (a.kind === 'mahoRush') {
       if (ms < 300) return { ...none, lift: -4 * Math.min(1, ms / 200), lean: -0.06 * Math.min(1, ms / 200) };
       if (ms < 470) return { ...none, lean: 0.16, ghost: true };

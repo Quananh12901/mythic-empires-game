@@ -9,11 +9,11 @@ describe('Chọn nền văn minh trong bản lưu', () => {
     const hqs = createDefaultSave(NOW, 'hoaquason');
     expect(hqs.civ).toBe('hoaquason');
     // Megumi dùng được ở mọi phe nên luôn có thêm.
-    expect(Object.keys(hqs.heroes.roster)).toEqual([...heroesOfCiv('hoaquason'), 'megumi']);
+    expect(Object.keys(hqs.heroes.roster)).toEqual(heroesOfCiv('hoaquason'));
     expect(hqs.heroes.team[0]).toBe('wukong');
 
     const lt = createDefaultSave(NOW, 'longtoc');
-    expect(Object.keys(lt.heroes.roster)).toEqual(['kael', 'vanlong', 'megumi']);
+    expect(Object.keys(lt.heroes.roster)).toEqual(['kael', 'vanlong']);
     expect(lt.heroes.team[0]).toBe('kael');
   });
 
@@ -22,7 +22,8 @@ describe('Chọn nền văn minh trong bản lưu', () => {
     delete old.civ;
     const s = sanitizeV2(old, NOW)!;
     expect(s.civ).toBeNull();
-    expect(Object.keys(s.heroes.roster).sort()).toEqual(Object.keys(HEROES).sort());
+    // Megumi (gachaOnly) không có sẵn, kể cả bản lưu chưa chọn phe.
+    expect(Object.keys(s.heroes.roster).sort()).toEqual(Object.keys(HEROES).filter((id) => id !== 'megumi').sort());
     expect(s.heroes.team[0]).toBe('kael');
   });
 
@@ -51,7 +52,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
 
     applyCiv(s, 'longtoc');
     expect(s.civ).toBe('longtoc');
-    expect(s.heroes.roster).toEqual({ kael: { level: 7, xp: 30 }, vanlong: { level: 1, xp: 0 }, megumi: { level: 1, xp: 0 } });
+    expect(s.heroes.roster).toEqual({ kael: { level: 7, xp: 30 }, vanlong: { level: 1, xp: 0 } });
     expect(s.heroes.team).toEqual(['kael', null, null, null, null]);
     expect(s.resources.gold).toBe(4321);
     expect(s.buildings).toHaveLength(buildings);
@@ -59,7 +60,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
 
   it('đội chỉ có tướng phe kia thì tướng khởi đầu của phe mới vào ô đầu', () => {
     const h = sanitizeHeroes({ roster: { kael: { level: 9, xp: 0 } }, team: ['kael', null, null, null, null] }, 'hoaquason');
-    expect(h.roster).toEqual({ wukong: { level: 1, xp: 0 }, megumi: { level: 1, xp: 0 } });
+    expect(h.roster).toEqual({ wukong: { level: 1, xp: 0 } });
     expect(h.team[0]).toBe('wukong');
   });
 });

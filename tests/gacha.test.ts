@@ -187,4 +187,30 @@ describe('Chợ đổi', () => {
     expect(sanitizeGacha({ total: 50 }).sinceLegendary).toBe(0);
     expect(sanitizeGacha({ sinceLegendary: 99999 }).sinceLegendary).toBe(LEGENDARY_PITY - 1);
   });
+
+  it('Rương Vàng: quay bằng vàng, bảo hiểm riêng 300 lượt luôn ra Megumi, mở được ở mọi phe', () => {
+    const { data, resources, heroes, gacha } = setup(undefined, () => 0.99);
+    expect(gacha.costOf('gold', 1)).toEqual({ gold: 1000 });
+    expect(wishHeroPool()).not.toContain('megumi');
+    expect(heroes.get('megumi')).toBeFalsy();
+    // Đếm riêng: quay rương gỗ không làm đầy bảo hiểm Rương Vàng.
+    data.gacha!.sinceLegendary = 100;
+    data.gacha!.goldSinceLegendary = LEGENDARY_PITY - 2;
+    expect(gacha.pityLeft('gold')).toBe(2);
+    resources.add({ gold: 2000 });
+    const a = gacha.spin('gold', 1)!;
+    expect(a[0].rarity).not.toBe('legendary');
+    const b = gacha.spin('gold', 1)!;
+    expect(b[0].rarity).toBe('legendary');
+    expect(b[0].reward).toMatchObject({ kind: 'shards', hero: 'megumi', unlocked: true });
+    expect(heroes.get('megumi')).toBeTruthy();
+    expect(data.gacha!.unlocked).toContain('megumi');
+    expect(data.gacha!.goldSinceLegendary).toBe(0);
+    expect(data.gacha!.sinceLegendary).toBe(100);
+    // Lưu rồi mở lại: Megumi vẫn còn dù phe Hoa Quả Sơn.
+    const again = sanitizeV2(JSON.parse(JSON.stringify(data)), NOW)!;
+    expect(again.heroes.roster.megumi).toBeTruthy();
+    expect(again.gacha!.goldSinceLegendary).toBe(0);
+    expect(sanitizeGacha({ goldSinceLegendary: 12 }).goldSinceLegendary).toBe(12);
+  });
 });

@@ -176,6 +176,8 @@ export interface GachaSave {
   total: number;
   /** Số lượt đã quay kể từ lần ra Huyền thoại gần nhất (bảo hiểm). */
   sinceLegendary: number;
+  /** Bảo hiểm riêng của Rương Vàng: số lượt Rương Vàng kể từ lần ra Huyền thoại (Megumi) gần nhất. */
+  goldSinceLegendary: number;
 }
 
 export interface SaveData {

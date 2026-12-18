@@ -383,6 +383,8 @@ export class ArenaScene extends Phaser.Scene {
         onSkill1: () => this.sim?.requestSkill1(),
         onSkill2: () => this.sim?.requestSkill2(),
         onSkill3: () => this.sim?.requestSkill3(),
+        onMahoragaSkill: (slot) => this.sim?.requestMahoragaSkill(slot),
+        onPilotShiki: () => this.togglePilotShiki(),
         onShiki: (id) => {
           if (this.phase === 'fight') this.sim?.requestShiki(id);
         },
@@ -508,22 +510,27 @@ export class ArenaScene extends Phaser.Scene {
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => p.isDown && this.phase === 'deploy' && this.onPointer(p, false));
     this.input.keyboard?.on('keydown-ONE', () => {
       if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.isTriSkillHero) this.sim.requestSkill1();
+      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(1);
+      else if (this.sim.isTriSkillHero) this.sim.requestSkill1();
       else if (this.sim.heroId === 'kael') this.sim.requestCombo();
       else this.sim.requestUltimate();
     });
     // Kael: 1 Bách Liệt Quyền, 2 Thiên Long Phá Giới, 3 Long Hóa. Ngộ Không: 1 Phân Thân, 2 Đại Náo.
     this.input.keyboard?.on('keydown-TWO', () => {
       if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.isTriSkillHero) this.sim.requestSkill2();
+      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(2);
+      else if (this.sim.isTriSkillHero) this.sim.requestSkill2();
       else if (this.sim.heroId === 'kael') this.sim.requestUltimate();
       else this.sim.requestTransform();
     });
     this.input.keyboard?.on('keydown-THREE', () => {
       if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.isTriSkillHero) this.sim.requestSkill3();
+      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(3);
+      else if (this.sim.isTriSkillHero) this.sim.requestSkill3();
       else if (this.sim.heroId === 'kael') this.sim.requestTransform();
     });
+    // Megumi: E nắm quyền điều khiển Mahoraga (khi nó đang trên sân), bấm lại để về Megumi.
+    this.input.keyboard?.on('keydown-E', () => this.togglePilotShiki());
     this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
       ev.preventDefault();
       this.cycleControlledHero();
@@ -652,7 +659,7 @@ export class ArenaScene extends Phaser.Scene {
     if (!this.narrow) return;
     let target = NARROW_VIEW_W / 2 + 60;
     if (this.phase !== 'deploy') {
-      const h = sim.hero;
+      const h = sim.pilotUnit() ?? sim.hero;
       const foes = sim.enemies().filter((e) => e.alive);
       const near = foes.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
       target = near ? (h.x + near.x) / 2 : h.x;
@@ -1020,10 +1027,20 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh di chuyển, tướng tự dùng chiêu. Bật: chiêu theo cài đặt Tự chiêu tướng. */
+  /** Bật hoặc tắt điều khiển Mahoraga. Nắm Mahoraga thì cũng chuyển sang điều khiển tay. */
+  private togglePilotShiki(): void {
+    const sim = this.sim;
+    if (this.phase !== 'fight' || !sim) return;
+    if (!sim.togglePilotMahoraga()) return;
+    sfx.ui();
+    if (sim.pilotingShiki && !this.piloting) this.setPiloting(true);
+  }
+
   private setPiloting(on: boolean): void {
     this.piloting = on;
     const sim = this.sim;
     if (sim) {
+      if (!on && sim.pilotingShiki) sim.togglePilotMahoraga();
       if (!on) sim.releaseControl();
       sim.setAutoSkill(on ? fightSettings().autoSkill : true);
     }
@@ -2131,6 +2148,11 @@ export class ArenaScene extends Phaser.Scene {
         case 'clone': {
           const u = sim.unit(e.unit)!;
           if (e.on) this.fx.goldSmoke(u.x, u.y, 0.8);
+          break;
+        }
+        case 'pilot': {
+          const u = sim.unit(e.unit);
+          if (u && e.on) this.fx.banner(u.x, u.y - 300 * BASE, 'Điều khiển Mahoraga', 'Phím 1, 2, 3 · E để về Megumi');
           break;
         }
         case 'shiki':

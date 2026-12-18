@@ -357,6 +357,11 @@ def icons() -> None:
         ("icon_command.webp", OUT / "skills.webp", 5, 0.7),
         ("icon_grand.webp", OUT / "skills.webp", 9, 0.7),
         ("icon_totality.webp", OUT / "shiki" / "dogs_base.webp", 0, 1.0),
+        # Mahoraga khi người chơi điều khiển: nút nắm quyền và 3 chiêu.
+        ("icon_mahoraga.webp", OUT / "shiki" / "mahoraga_base.webp", 0, 0.45),
+        ("icon_mahoraga_rush.webp", OUT / "shiki" / "mahoraga_combo.webp", 2, 0.8),
+        ("icon_mahoraga_slam.webp", OUT / "shiki" / "mahoraga_base.webp", 10, 0.8),
+        ("icon_mahoraga_judgement.webp", OUT / "shiki" / "mahoraga_extra.webp", 10, 0.6),
     ]
     for name, src, frame, upper in plan:
         if not src.exists():

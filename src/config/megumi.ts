@@ -180,6 +180,19 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
   },
 };
 
+/**
+ * Ba chiêu của Mahoraga. Khi người chơi điều khiển Mahoraga (phím E), phím 1, 2, 3 là các chiêu này.
+ * Khi tự đánh, Mahoraga dùng lần lượt chiêu nào đã hồi và hợp khoảng cách.
+ */
+export const MAHORAGA_SKILLS = {
+  /** Lao húc tới địch (hoặc lao thẳng `freeDist` khi không có ai trong tầm), gây choáng ngắn. */
+  rush: { name: 'Lao Húc', cooldown: 6000, mult: 1.6, stunMs: 450, maxDist: 560, freeDist: 300 },
+  /** Dậm đất: sát thương và choáng mọi địch quanh thân. */
+  slam: { name: 'Dậm Đất', cooldown: 8000, mult: 1.9, radius: 190, stunMs: 650 },
+  /** Đấm phán xét của bánh xe: một cú cực mạnh vào mục tiêu trước mặt. */
+  judgement: { name: 'Phán Xét Bánh Xe', cooldown: 12000, mult: 3.2 },
+} as const;
+
 /** Ba chiêu bấm của Megumi (phím 1, 2, 3). */
 export const MEGUMI_SKILLS = {
   /** Triệu Hồi: gọi thức thần sẵn sàng kế tiếp. */

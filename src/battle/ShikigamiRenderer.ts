@@ -319,7 +319,14 @@ export class ShikigamiRenderer {
     else v.sprite.clearTint();
     const w = m.fw * scale * 0.55;
     v.shadow.setPosition(u.x, u.y + 2).setDisplaySize(w, w * 0.28).setAlpha(0.5 * alpha * (d.flying ? 0.6 : 1)).setDepth(u.y - 1);
-    v.ring.setPosition(u.x, u.y + 2).setDisplaySize(w * 1.1, w * 0.32).setAlpha(0.3 * alpha).setDepth(u.y - 0.9);
+    // Đang được người chơi điều khiển: vòng vàng sáng dưới chân như vòng chọn tướng.
+    const piloted = sim.pilotUnit() === u;
+    v.ring
+      .setTint(piloted ? 0xffd36a : u.team === 'hero' ? 0x7a5cff : 0xe0525a)
+      .setPosition(u.x, u.y + 2)
+      .setDisplaySize(w * 1.1, w * 0.32)
+      .setAlpha((piloted ? 0.75 + 0.2 * Math.sin(vis / 180) : 0.3) * alpha)
+      .setDepth(u.y - 0.9);
     if (v.wheel) {
       // Bánh xe trên đầu Mahoraga sáng dần theo mức Thích Nghi, loé lên mỗi lần xoay một nấc.
       const level = sim.adaptLevel(u);

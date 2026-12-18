@@ -7,7 +7,7 @@ import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
-import { MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
+import { MAHORAGA_SKILLS, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
 import { towerFloorLabel, towerLevel } from '../../config/tower';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -46,7 +46,19 @@ export interface ArenaHudCallbacks {
   onNextTile?: () => void;
   /** Megumi: bấm nút một thức thần (gọi ra hoặc thu về). */
   onShiki?: (id: ShikigamiId) => void;
+  /** Megumi: nắm hoặc trả quyền điều khiển Mahoraga (phím E). */
+  onPilotShiki?: () => void;
+  /** Chiêu của Mahoraga khi đang điều khiển nó (phím 1, 2, 3). */
+  onMahoragaSkill?: (slot: 1 | 2 | 3) => void;
 }
+
+const MEGUMI_ICON_DIR = 'assets/heroes/megumi';
+/** Ba chiêu của Mahoraga trên hàng kỹ năng khi người chơi điều khiển nó. */
+const MAHORAGA_BAR = [
+  { slot: 1 as const, s: MAHORAGA_SKILLS.rush, icon: 'icon_mahoraga_rush', desc: 'Lao húc tới địch gần nhất (hoặc lao thẳng về trước), gây choáng ngắn.' },
+  { slot: 2 as const, s: MAHORAGA_SKILLS.slam, icon: 'icon_mahoraga_slam', desc: 'Dậm đất: sát thương và choáng mọi địch quanh thân.' },
+  { slot: 3 as const, s: MAHORAGA_SKILLS.judgement, icon: 'icon_mahoraga_judgement', desc: 'Một cú đấm cực mạnh vào mục tiêu trước mặt.' },
+];
 
 const fmtTime = (ms: number) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -405,7 +417,30 @@ export class ArenaHud {
           this.shikiBtns.set(id, b);
           bar.append(b);
         }
+        // Nút nắm quyền Mahoraga: chỉ hiện khi Mahoraga đang trên sân.
+        const pilot = h(
+          'button.a-shiki.a-pilot',
+          { type: 'button', hidden: true, title: 'Điều khiển Mahoraga (phím E). Bấm lại để về Megumi.', onclick: () => this.cb.onPilotShiki?.() },
+          h('span.pic.icon', { style: `background-image:url(${MEGUMI_ICON_DIR}/icon_mahoraga.webp)` }),
+          h('span.nm', {}, 'Điều khiển · E'),
+        );
+        bar.append(pilot);
+        extraEls.pilotBtn = pilot;
         extraEls.shikiBar = bar;
+        // Hàng chiêu của Mahoraga thay hàng chiêu Megumi khi đang điều khiển Mahoraga.
+        const mskills = h('div.a-skills.a-mskills', { 'data-hero': 'mahoraga' });
+        for (const m of MAHORAGA_BAR) {
+          const b = h(
+            'button.a-skill',
+            { type: 'button', title: `${m.s.name}: ${m.desc}`, onclick: () => this.cb.onMahoragaSkill?.(m.slot) },
+            h('img', { src: `${MEGUMI_ICON_DIR}/${m.icon}.webp`, alt: '', draggable: 'false' }),
+            h('span.cd'),
+            h('span.lbl', {}, `Phím ${m.slot}`),
+          );
+          extraEls[`msk${m.slot}`] = b;
+          mskills.append(b);
+        }
+        extraEls.mskills = mskills;
       }
       extraEls.sk1 = sk1;
       extraEls.sk2 = sk2;
@@ -503,7 +538,7 @@ export class ArenaHud {
     result.hidden = true;
 
     this.own.forEach((el) => el.remove());
-    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), skills, ...(extraEls.shikiBar ? [extraEls.shikiBar] : []), deploy, result];
+    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), skills, ...(extraEls.shikiBar ? [extraEls.shikiBar, extraEls.mskills] : []), deploy, result];
     this.root.prepend(...this.own);
     this.els = { hp, en, status, timer, deploy, result, skills, tools, card, autoAdvBtn, ...extraEls };
     this.setPhase(this.curPhase);
@@ -617,6 +652,27 @@ export class ArenaHud {
       (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
       (b.querySelector('.cd') as HTMLElement).textContent = locked ? '🔒' : p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
     }
+    const piloting = sim.pilotingShiki;
+    this.root.classList.toggle('mahoraga-pilot', piloting);
+    const pb = this.els.pilotBtn as HTMLButtonElement | undefined;
+    if (pb) {
+      pb.hidden = !piloting && !sim.canPilotMahoraga();
+      pb.classList.toggle('on', piloting);
+      (pb.querySelector('.nm') as HTMLElement).textContent = piloting ? 'Về Megumi · E' : 'Điều khiển · E';
+      pb.disabled = !fighting;
+    }
+    const info = sim.mahoragaPilotInfo();
+    if (!info) return;
+    for (const sk of info.skills) {
+      const b = this.els[`msk${sk.slot}`] as HTMLButtonElement | undefined;
+      if (!b) continue;
+      b.disabled = !sk.ok;
+      b.classList.toggle('ready', sk.ok);
+      const cd = b.querySelector('.cd') as HTMLElement;
+      cd.style.setProperty('--p', sk.left > 0 ? String(Math.min(1, sk.left / sk.total)) : '0');
+      cd.textContent = sk.left > 0 ? String(Math.ceil(sk.left / 1000)) : '';
+      (b.querySelector('.lbl') as HTMLElement).textContent = sk.left > 0 ? 'Hồi chiêu' : `Phím ${sk.slot}`;
+    }
   }
 
   private updateTriSkill(sim: BattleSim): void {
@@ -642,6 +698,12 @@ export class ArenaHud {
     const sh = sim.shikiInfo();
     if (sh) {
       chips.unshift(h('span.chip.shield', {}, `Thức thần ${sh.active}/${sh.maxActive}`));
+      const mp = sim.mahoragaPilotInfo();
+      if (mp) {
+        chips.unshift(
+          h('span.chip.dragon', {}, `Mahoraga ${formatNumber(Math.ceil(mp.hp))}/${formatNumber(mp.maxHp)} · Thích nghi ${Math.round(mp.adapt * 100)}%`),
+        );
+      }
       if (sh.totality > 0) chips.unshift(h('span.chip.stack.full', {}, `Kế Thừa ${sh.totality} tầng · +${Math.round(sh.totality * 15)}%`));
     }
     this.els.status.replaceChildren(...chips);

@@ -6,7 +6,7 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
-import { DEFAULT_SHIKIGAMI, MEGUMI_SKILLS, MEGUMI_TUNING, SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS, type ShikigamiId } from '../config/megumi';
+import { DEFAULT_SHIKIGAMI, MAHORAGA_SKILLS, MEGUMI_SKILLS, MEGUMI_TUNING, SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS, type ShikigamiId } from '../config/megumi';
 import {
   activeIds,
   adaptReduction,
@@ -338,6 +338,8 @@ export type BattleEvent =
   | { type: 'orb'; t: number; unit: number; x: number; y: number; toX: number; toY: number; travel: number }
   /** Kế Thừa: số tầng mới sau khi một thức thần ngã xuống. */
   | { type: 'totality'; t: number; unit: number; stacks: number }
+  /** Người chơi bắt đầu (`on`) hoặc thôi điều khiển Mahoraga. */
+  | { type: 'pilot'; t: number; unit: number; on: boolean }
   /** Thích Nghi: bánh xe Mahoraga xoay một nấc với chiêu `key`. */
   | { type: 'adapt'; t: number; unit: number; key: string; level: number }
   | { type: 'enemySkill'; t: number; unit: number; skill: ForestSkillId; targetId?: number }
@@ -2293,7 +2295,8 @@ export class BattleSim {
         this.shikiAct(u, dt);
         continue;
       }
-      if (u === this.player.hero) {
+      // Đang điều khiển Mahoraga: phím di chuyển dành cho Mahoraga, Megumi tự đánh.
+      if (u === this.player.hero && this.pilotShikiId === null) {
         const hasVec = Math.hypot(this.moveVec.x, this.moveVec.y) > 0.05;
         const actKind = u.action?.kind;
         const isBasicAct =
@@ -2361,7 +2364,7 @@ export class BattleSim {
       const d = this.dist(u, target);
       const uc = this.ctxOf(u);
       const hc = this.heroCtx(u);
-      const holdingManualPos = u === this.player.hero && this.time < this.holdUntil && this.focusedTargetId() === null;
+      const holdingManualPos = u === this.player.hero && this.pilotShikiId === null && this.time < this.holdUntil && this.focusedTargetId() === null;
       if (!holdingManualPos && hc && hc.heroId === 'wukong' && d > WUKONG_TUNING.candau.minDistance && this.withCtx(hc, () => this.canCloud())) {
         this.withCtx(hc, () => this.startCloud(u, target));
         continue;
@@ -3889,6 +3892,7 @@ export class BattleSim {
   /** Thức thần rời sân mà không chết (thu về bóng, nhường ô, đổi tướng). */
   private vanishShiki(u: Unit): void {
     if (!u.alive) return;
+    if (u.id === this.pilotShikiId) this.setPilot(null);
     if (u.action) this.cancelToken(u.action.token);
     u.action = null;
     u.alive = false;
@@ -3905,6 +3909,7 @@ export class BattleSim {
 
   /** Thức thần chết: hồi chiêu bắt đầu, cộng tầng Kế Thừa cho các con còn lại. */
   private onShikiDeath(u: Unit): void {
+    if (u.id === this.pilotShikiId) this.setPilot(null);
     const owner = u.ownerId !== null ? this.unit(u.ownerId) : undefined;
     if (!owner || !u.shiki) return;
     const r = this.rosterOf(owner);
@@ -4095,6 +4100,10 @@ export class BattleSim {
     const id = u.shiki!;
     const d = SHIKIGAMI[id];
     const owner = u.ownerId !== null ? this.unit(u.ownerId) : undefined;
+    if (u.id === this.pilotShikiId) {
+      this.pilotShikiAct(u, dt);
+      return;
+    }
     if (id === 'roundDeer' && owner) {
       this.deerAct(u, owner, dt);
       return;
@@ -4341,48 +4350,236 @@ export class BattleSim {
     }
   }
 
-  /** Ba chiêu của Mahoraga lần lượt: lao húc, dậm đất, đấm phán xét của bánh xe. */
+  /**
+   * Mahoraga tự đánh: thử lần lượt ba chiêu (lao húc, dậm đất, đấm phán xét), chiêu nào hồi xong và hợp khoảng cách
+   * thì dùng. Khi người chơi điều khiển thì không qua đây mà bấm từng chiêu (`requestMahoragaSkill`).
+   */
   private mahoragaSkill(u: Unit, target: Unit): boolean {
-    const which = (u.skillReady.cycle ?? 0) % 3;
+    const start = (u.skillReady.cycle ?? 0) % 3;
     const dist = this.dist(u, target);
-    if (which === 0) {
-      if (dist < 120 || dist > 520) return false;
-      const a = this.beginAction(u, 'shikiSpecial', 700, target.id);
-      const fromX = u.x;
-      const side = Math.sign(target.x - u.x) || u.facing;
+    for (let k = 0; k < 3; k++) {
+      const slot = (((start + k) % 3) + 1) as 1 | 2 | 3;
+      if (!this.mahoragaReady(u, slot)) continue;
+      const c = MAHORAGA_SKILLS;
+      const fits = slot === 1 ? dist >= 120 && dist <= c.rush.maxDist : slot === 2 ? dist <= c.slam.radius + 10 : dist <= this.reachTo(u, target) + 30;
+      if (!fits) continue;
+      this.castMahoraga(u, slot, target);
+      u.skillReady.cycle = slot;
+      return true;
+    }
+    return false;
+  }
+
+  private mahoragaReady(u: Unit, slot: 1 | 2 | 3): boolean {
+    return this.time >= (u.skillReady[`m${slot}`] ?? 0);
+  }
+
+  /** Tung một chiêu của Mahoraga. `target` có thể null (người chơi bấm khi chưa có ai gần): chiêu vẫn ra. */
+  private castMahoraga(u: Unit, slot: 1 | 2 | 3, target: Unit | null): void {
+    const c = MAHORAGA_SKILLS;
+    if (slot === 1) {
+      const t = c.rush;
+      u.skillReady.m1 = this.time + t.cooldown;
+      const inRange = target && this.dist(u, target) <= t.maxDist ? target : null;
+      const side = inRange ? Math.sign(inRange.x - u.x) || u.facing : u.facing;
       this.face(u, side, 0);
+      const a = this.beginAction(u, 'shikiSpecial', 700, inRange?.id);
+      const fromX = u.x;
       this.schedule(a.start + 380, a.token, () => {
-        if (!target.alive) return;
-        const toX = Math.min(ARENA.width - 40, Math.max(40, target.x - side * 70));
-        this.shikiFx(u, 'rush', [{ x: fromX, y: u.y }, { x: toX, y: target.y }]);
+        const goal = inRange && inRange.alive ? inRange : null;
+        const toX = Math.min(ARENA.width - 40, Math.max(40, goal ? goal.x - side * 70 : u.x + side * t.freeDist));
+        const toY = goal ? goal.y : u.y;
+        this.shikiFx(u, 'rush', [{ x: fromX, y: u.y }, { x: toX, y: toY }]);
         u.x = toX;
-        u.y = target.y;
-        this.dealDamage(u, target, 1.6, 'mahoragaRush');
-        if (target.alive && !this.isBoss(target)) target.stunnedUntil = Math.max(target.stunnedUntil, this.time + 450);
+        u.y = toY;
+        // Húc trúng mục tiêu, hoặc mọi địch quanh điểm dừng khi lao vào khoảng trống.
+        const hits = goal ? [goal] : this.foes(u).filter((e) => Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) <= 100);
+        for (const e of hits) {
+          this.dealDamage(u, e, t.mult, 'mahoragaRush');
+          if (e.alive && !this.isBoss(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
+        }
       });
-    } else if (which === 1) {
-      if (dist > 200) return false;
-      const a = this.beginAction(u, 'shikiSpecial', 900, target.id);
+    } else if (slot === 2) {
+      const t = c.slam;
+      u.skillReady.m2 = this.time + t.cooldown;
+      if (target) this.face(u, target.x - u.x, 1);
+      const a = this.beginAction(u, 'shikiSpecial', 900, target?.id);
       this.schedule(a.start + 520, a.token, () => {
         this.shikiFx(u, 'slam', [{ x: u.x + u.facing * 50, y: u.y }]);
         for (const e of this.foes(u)) {
-          if (Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) > 190) continue;
-          this.dealDamage(u, e, 1.9, 'mahoragaSlam');
-          if (e.alive && !this.isBoss(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + 650);
+          if (Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) > t.radius) continue;
+          this.dealDamage(u, e, t.mult, 'mahoragaSlam');
+          if (e.alive && !this.isBoss(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
         }
       });
     } else {
-      if (dist > this.reachTo(u, target) + 30) return false;
-      const a = this.beginAction(u, 'shikiSpecial', 1000, target.id);
+      const t = c.judgement;
+      u.skillReady.m3 = this.time + t.cooldown;
+      if (target) this.face(u, target.x - u.x, 1);
+      const a = this.beginAction(u, 'shikiSpecial', 1000, target?.id);
       this.schedule(a.start + 600, a.token, () => {
         const tgt = this.resolveTarget(u, a);
-        if (!tgt) return;
+        if (!tgt) {
+          this.shikiFx(u, 'judgement', [{ x: u.x + u.facing * 80, y: u.y }]);
+          return;
+        }
         this.shikiFx(u, 'judgement', [{ x: tgt.x, y: tgt.y }]);
-        this.dealDamage(u, tgt, 3.2, 'mahoragaJudgement');
+        this.dealDamage(u, tgt, t.mult, 'mahoragaJudgement');
       });
     }
-    u.skillReady.cycle = which + 1;
+  }
+
+  // ---- Người chơi điều khiển Mahoraga
+
+  /** Mahoraga đang được người chơi điều khiển (mã đơn vị); null khi đang điều khiển Megumi. */
+  private pilotShikiId: number | null = null;
+  private pilotPending: 1 | 2 | 3 | null = null;
+
+  private playerMahoraga(): Unit | undefined {
+    if (this.player.heroId !== 'megumi') return undefined;
+    return this.shikiUnitOf(this.player.hero, 'mahoraga');
+  }
+
+  /** Đơn vị người chơi đang trực tiếp điều khiển nếu không phải tướng (Mahoraga), để camera và vòng chọn bám theo. */
+  pilotUnit(): Unit | null {
+    if (this.pilotShikiId === null) return null;
+    const u = this.unit(this.pilotShikiId);
+    return u && u.alive ? u : null;
+  }
+
+  get pilotingShiki(): boolean {
+    return this.pilotShikiId !== null;
+  }
+
+  /** Có Mahoraga của Megumi trên sân để nắm quyền điều khiển. */
+  canPilotMahoraga(): boolean {
+    return !this.ended && this.player.hero.alive && !!this.playerMahoraga();
+  }
+
+  /** Bấm E: chuyển sang điều khiển Mahoraga, bấm lại để về Megumi. */
+  togglePilotMahoraga(): boolean {
+    if (this.pilotShikiId !== null) {
+      this.setPilot(null);
+      return true;
+    }
+    const m = this.playerMahoraga();
+    if (!m || this.ended) return false;
+    this.setPilot(m);
     return true;
+  }
+
+  private setPilot(m: Unit | null): void {
+    const was = this.pilotShikiId;
+    this.pilotShikiId = m ? m.id : null;
+    this.pilotPending = null;
+    this.moveOrder = null;
+    this.holdUntil = 0;
+    if (was !== this.pilotShikiId) this.emit({ type: 'pilot', t: this.time, unit: m?.id ?? was ?? 0, on: !!m });
+  }
+
+  canMahoragaSkill(slot: 1 | 2 | 3): { ok: boolean; reason?: string } {
+    const u = this.pilotUnit();
+    if (!u) return { ok: false, reason: 'Chưa điều khiển Mahoraga' };
+    if (this.time < u.stunnedUntil) return { ok: false, reason: 'Đang bị choáng' };
+    if (!this.mahoragaReady(u, slot)) return { ok: false, reason: 'Đang hồi chiêu' };
+    return { ok: true };
+  }
+
+  /** Bấm chiêu của Mahoraga (đang điều khiển). Đang ra đòn thì chiêu chờ đòn xong mới tung. */
+  requestMahoragaSkill(slot: 1 | 2 | 3): boolean {
+    if (!this.canMahoragaSkill(slot).ok) return false;
+    this.pilotPending = slot;
+    return true;
+  }
+
+  /** Thông tin hàng chiêu Mahoraga cho giao diện (null khi không điều khiển). */
+  mahoragaPilotInfo(): { hp: number; maxHp: number; adapt: number; skills: { slot: 1 | 2 | 3; left: number; total: number; ok: boolean }[] } | null {
+    const u = this.pilotUnit();
+    if (!u) return null;
+    const c = MAHORAGA_SKILLS;
+    const totals = [c.rush.cooldown, c.slam.cooldown, c.judgement.cooldown];
+    return {
+      hp: u.hp,
+      maxHp: u.maxHp,
+      adapt: this.adaptLevel(u),
+      skills: ([1, 2, 3] as const).map((slot) => ({
+        slot,
+        left: Math.max(0, (u.skillReady[`m${slot}`] ?? 0) - this.time),
+        total: totals[slot - 1],
+        ok: this.canMahoragaSkill(slot).ok,
+      })),
+    };
+  }
+
+  /** Mahoraga theo tay người chơi: di chuyển bằng phím hoặc chạm sân, tự đấm khi đứng yên cạnh địch. */
+  private pilotShikiAct(u: Unit, dt: number): void {
+    if (this.pilotPending) {
+      const slot = this.pilotPending;
+      this.pilotPending = null;
+      if (this.mahoragaReady(u, slot)) {
+        this.castMahoraga(u, slot, this.pilotTarget(u));
+        return;
+      }
+    }
+    const rooted = this.time < u.rootedUntil;
+    const hasVec = Math.hypot(this.moveVec.x, this.moveVec.y) > 0.05;
+    const spd = (this.effectiveMoveSpeed(u) * 1.12 * dt) / 1000;
+    const edge = this.edge(u);
+    if (hasVec && !rooted) {
+      const len = Math.hypot(this.moveVec.x, this.moveVec.y) || 1;
+      u.x = Math.min(ARENA.width - edge, Math.max(edge, u.x + (this.moveVec.x / len) * spd));
+      u.y = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, u.y + (this.moveVec.y / len) * spd * 0.85));
+      this.face(u, this.moveVec.x, 0.08);
+      this.setMoving(u, true);
+      this.holdUntil = this.time + 1500;
+      return;
+    }
+    if (this.moveOrder && !rooted) {
+      const dx = this.moveOrder.x - u.x;
+      const dy = this.moveOrder.y - u.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 8) {
+        const r = Math.min(1, spd / dist);
+        u.x += dx * r;
+        u.y += dy * r;
+        this.face(u, dx, 1.5);
+        this.setMoving(u, true);
+        this.holdUntil = this.time + 1500;
+        return;
+      }
+      this.moveOrder = null;
+      this.holdUntil = this.time + 1500;
+    }
+    if (this.autoSkill && this.time >= (u.skillReady.special ?? 0)) {
+      const t = this.pilotTarget(u);
+      if (t && this.mahoragaSkill(u, t)) {
+        u.skillReady.special = this.time + SHIKIGAMI.mahoraga.specialEveryMs;
+        return;
+      }
+    }
+    const target = this.pilotTarget(u);
+    if (!target) {
+      this.setMoving(u, false);
+      return;
+    }
+    if (this.dist(u, target) > this.reachTo(u, target) - 4) {
+      // Vừa tự đi tới chỗ khác thì đứng yên chờ, hết lúc đó mới tự lao vào địch gần nhất (giống tướng).
+      if (rooted || (this.time < this.holdUntil && this.focusTargetId === null)) this.setMoving(u, false);
+      else this.moveToward(u, target, dt);
+      return;
+    }
+    this.setMoving(u, false);
+    this.face(u, target.x - u.x, 1);
+    if (this.time >= u.nextAttack) this.mahoragaPunch(u, target);
+  }
+
+  /** Mục tiêu của Mahoraga đang điều khiển: địch người chơi chạm chọn, không thì địch gần nhất. */
+  private pilotTarget(u: Unit): Unit | null {
+    if (this.focusTargetId !== null) {
+      const f = this.unit(this.focusTargetId);
+      if (f && f.alive && f.team !== u.team && !f.untargetable) return f;
+    }
+    return this.nearest(u);
   }
 
   private dismissClone(u: Unit): void {

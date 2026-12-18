@@ -3522,3 +3522,18 @@ button.team-slot { cursor: pointer; }
 .hall-taming-row .ht-text { flex: 1; min-width: 0; }
 .hall-taming-row .ht-text p { margin: 2px 0 0; font-size: 12.5px; line-height: 1.35; }
 .hall-taming-row .btn { flex: none; }
+
+/* Điều khiển Mahoraga: nút nắm quyền trên thanh bóng, hàng chiêu riêng thay hàng chiêu Megumi. */
+.a-shiki.a-pilot { width: 68px; border-color: #c9a040; }
+.a-shiki.a-pilot .pic.icon { inset: 0; background-size: cover; background-position: center; }
+.a-shiki.a-pilot .nm { top: auto; bottom: 2px; font-size: 8px; }
+.a-shiki.a-pilot.on { border-color: #ffd36a; box-shadow: 0 0 14px rgba(255, 211, 106, 0.9); }
+.arena-ui:not(.mahoraga-pilot) .a-mskills { display: none; }
+.arena-ui.mahoraga-pilot .a-skills:not(.a-mskills) { display: none; }
+.a-mskills { border-color: rgba(255, 211, 106, 0.55); }
+/* Hàng chiêu Mahoraga: cả 3 nút cùng cỡ (không có ô đánh thường nhỏ ở đầu như hàng chiêu tướng). */
+.a-mskills .a-skill:first-child { width: 84px; height: 84px; border-radius: 18px; }
+@media (max-width: 520px) {
+  .a-mskills .a-skill:first-child { width: 72px; height: 72px; }
+  .a-shiki.a-pilot { width: 56px; }
+}

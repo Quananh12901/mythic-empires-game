@@ -65,6 +65,51 @@ describe('Megumi: phím 1 không đẩy thức thần về bóng', () => {
   });
 });
 
+describe('Điều khiển Mahoraga', () => {
+  function withMahoraga() {
+    const sim = new BattleSim({ heroId: 'megumi', level: 81, drop: { x: 320, y: 470 }, shikigami: ALL, timeLimit: 60000 });
+    run(sim, 200);
+    expect(sim.canPilotMahoraga()).toBe(false);
+    sim.requestShiki('mahoraga');
+    run(sim, 900);
+    return sim;
+  }
+
+  it('bấm E nắm quyền: phím di chuyển đi theo Mahoraga, Megumi đứng yên tự đánh', () => {
+    const sim = withMahoraga();
+    expect(sim.togglePilotMahoraga()).toBe(true);
+    const m = sim.pilotUnit()!;
+    expect(m.shiki).toBe('mahoraga');
+    const mx = m.x;
+    const hx = sim.hero.x;
+    sim.setMoveVector(-1, 0);
+    run(sim, 600);
+    sim.setMoveVector(0, 0);
+    expect(m.x).toBeLessThan(mx - 50);
+    expect(Math.abs(sim.hero.x - hx)).toBeLessThan(60);
+  });
+
+  it('phím chiêu tung đúng chiêu Mahoraga và tính hồi chiêu riêng', () => {
+    const sim = withMahoraga();
+    sim.togglePilotMahoraga();
+    expect(sim.requestMahoragaSkill(2)).toBe(true);
+    run(sim, 1200);
+    const info = sim.mahoragaPilotInfo()!;
+    expect(info.skills[1].left).toBeGreaterThan(5000);
+    expect(info.skills[1].ok).toBe(false);
+    expect(sim.requestMahoragaSkill(2)).toBe(false);
+    expect(sim.log.some((e) => e.type === 'shikiFx' && e.fx === 'slam')).toBe(true);
+  });
+
+  it('Mahoraga gục hoặc bị thu về thì quyền điều khiển trả về Megumi', () => {
+    const sim = withMahoraga();
+    sim.togglePilotMahoraga();
+    sim.requestShiki('mahoraga');
+    expect(sim.pilotingShiki).toBe(false);
+    expect(sim.log.some((e) => e.type === 'pilot' && !e.on)).toBe(true);
+  });
+});
+
 describe('Ải Thu Phục', () => {
   it('boss là thức thần không chủ; hạ được thì thắng', () => {
     const sim = new BattleSim({ heroId: 'megumi', level: 20, enemyLevel: 1, drop: { x: 320, y: 470 }, taming: 'divineDogs', autoSkill: true });

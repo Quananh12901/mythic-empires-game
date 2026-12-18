@@ -63,7 +63,8 @@
     "sheets": [
       "base",
       "combo",
-      "extra"
+      "extra",
+      "skills"
     ]
   }
 }

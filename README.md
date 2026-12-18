@@ -814,8 +814,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
 | Trung bình | Megumi: biểu tượng kỹ năng (Cầu Bóng, Triệu Hồi, Hiệu Lệnh Bóng, Đại Triệu Hồi, Kế Thừa), biểu tượng 6 thức thần, nút điều khiển và 3 chiêu Mahoraga (Lao Húc, Dậm Đất, Phán Xét Bánh Xe) | Cắt từ tấm nhân vật và tấm thức thần (`npm run megumi` tự tạo, `tools/extract_megumi.py`) | Câu lệnh trong `docs/TRANH_MEGUMI.md` mục biểu tượng |
 | Trung bình | Megumi: ảnh chân dung 2 trang phục | Cắt từ khung đứng của tấm t1/t2 | Câu lệnh portraits trong `docs/TRANH_MEGUMI.md` |
-| Trung bình | Mahoraga: tấm 3 chiêu riêng (lao húc, dậm đất, đấm phán xét) | Dùng hàng chiêu riêng của tấm `mahoraga_extra` cho cả 3 chiêu | Câu lệnh `mahoraga_skills` trong `docs/TRANH_MEGUMI.md` |
-| Thấp | Hiệu ứng chiêu thức thần (sét Nue, nước Mãn Tượng, lưỡi Cóc, cầu bóng, nắm đấm và vết nứt của Mahoraga) | Vẽ bằng đường và vòng sáng trong code (`ShikigamiRenderer.ts`) | Các câu lệnh `fx_*` trong `docs/TRANH_MEGUMI.md` |
+| Thấp | Hiệu ứng chiêu thức thần (sét Nue, nước Mãn Tượng, lưỡi Cóc, cầu bóng) | Vẽ bằng đường và vòng sáng trong code (`ShikigamiRenderer.ts`) | Các câu lệnh `fx_*` trong `docs/TRANH_MEGUMI.md` |
 | Thấp | Bản đồ chọn Ải Thu Phục (`bg_taming_map`) | Danh sách ải trong bảng tướng Megumi | Câu lệnh bản đồ trong `docs/TRANH_MEGUMI.md` |
 | Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |
 | Cao | Đối thủ trong đấu trường | Bóng của Kael bậc V và Long Hóa nhuộm tím | Ít nhất 2 loại đối thủ, mỗi loại đứng chờ, chạy, đánh, trúng đòn, gục |

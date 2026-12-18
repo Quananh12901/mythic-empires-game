@@ -5,7 +5,7 @@ Cắt tranh tướng Megumi, 6 thức thần và nền Ải Thu Phục (tranh Ge
 - t1.png, t2.png, skills.png      Megumi 2 skin + động tác triệu hồi. Lưới 4×3, NỀN TRẮNG.
 - <thức thần>_base.png, _extra.png  dogs, toad, nue, elephant, deer, mahoraga. Lưới 4×3, nền đen.
 - mahoraga_combo.png               chuỗi 3 đòn đánh thường của Mahoraga. Lưới 4×3, nền đen.
-- mahoraga_skills.png (nếu có)     3 chiêu của Mahoraga.
+- mahoraga_skills.png              3 chiêu của Mahoraga: hàng 1 Lao Húc, hàng 2 Dậm Đất, hàng 3 Phán Xét (3 khung).
 - bg_taming_arena.png              nền trận Ải Thu Phục.
 
 Đầu ra: public/assets/heroes/megumi/
@@ -201,6 +201,21 @@ def ref_height(sheet: np.ndarray) -> float:
     return float(b[3] - b[1] + 1) if b else 250.0
 
 
+def soften_ground(rgba: np.ndarray) -> np.ndarray:
+    """Khung Dậm Đất có mảng đất nứt vuông kín đáy ô: giữ vùng bầu dục quanh chân, mờ dần ra ngoài
+    để thành vết nứt tròn mềm thay vì cạnh vuông."""
+    h, w = rgba.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    cx, cy = w * 0.5, h * 0.80
+    d = np.sqrt(((xx - cx) / (w * 0.36)) ** 2 + ((yy - cy) / (h * 0.24)) ** 2)
+    fade = np.clip((1.3 - d) / 0.35, 0.0, 1.0)
+    band = np.clip((yy - h * 0.55) / (h * 0.1), 0.0, 1.0)  # thân phía trên giữ nguyên
+    keep = 1.0 - band * (1.0 - fade)
+    out = rgba.copy()
+    out[..., 3] = (out[..., 3].astype(np.float32) * keep).astype(np.uint8)
+    return out
+
+
 def load(name: str) -> np.ndarray | None:
     for ext in (".png", ".webp", ".jpg"):
         p = SRC / f"{name}{ext}"
@@ -287,6 +302,10 @@ def main() -> None:
                     continue
                 raise SystemExit(f"Thiếu assets-src/megumi/{sid}_{p}.png")
             cells[p] = [key_black_cell(c) for c in src_cells(rgb)]
+            if sid == "mahoraga" and p == "skills":
+                # Ô 6, 7: giáng xuống và quỳ dậy của Dậm Đất, có nền đất nứt.
+                for i in (6, 7):
+                    cells[p][i] = soften_ground(cells[p][i])
         sc = fit_scale([cells["base"]], 250.0)
         idle = cells["base"][0]
         for p, cl in cells.items():
@@ -359,9 +378,9 @@ def icons() -> None:
         ("icon_totality.webp", OUT / "shiki" / "dogs_base.webp", 0, 1.0),
         # Mahoraga khi người chơi điều khiển: nút nắm quyền và 3 chiêu.
         ("icon_mahoraga.webp", OUT / "shiki" / "mahoraga_base.webp", 0, 0.45),
-        ("icon_mahoraga_rush.webp", OUT / "shiki" / "mahoraga_combo.webp", 2, 0.8),
-        ("icon_mahoraga_slam.webp", OUT / "shiki" / "mahoraga_base.webp", 10, 0.8),
-        ("icon_mahoraga_judgement.webp", OUT / "shiki" / "mahoraga_extra.webp", 10, 0.6),
+        ("icon_mahoraga_rush.webp", OUT / "shiki" / "mahoraga_skills.webp", 2, 0.8),
+        ("icon_mahoraga_slam.webp", OUT / "shiki" / "mahoraga_skills.webp", 6, 0.9),
+        ("icon_mahoraga_judgement.webp", OUT / "shiki" / "mahoraga_skills.webp", 9, 0.7),
     ]
     for name, src, frame, upper in plan:
         if not src.exists():

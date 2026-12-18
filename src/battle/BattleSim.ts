@@ -116,6 +116,10 @@ export type ActionKind =
   | 'shikiAttack'
   | 'shikiSpecial'
   | 'shikiPunch'
+  /** Ba chiêu của Mahoraga, mỗi chiêu một hoạt ảnh riêng: lao húc, nhảy dậm đất, gồng bánh xe rồi đấm. */
+  | 'mahoRush'
+  | 'mahoSlam'
+  | 'mahoJudge'
   | 'shikiFlurry'
   | 'dragonRampage'
   | 'dragonGodFist';
@@ -161,7 +165,7 @@ export type SheetHeroHitKind =
   | 'mahoragaSlam'
   | 'mahoragaJudgement';
 /** Hiệu ứng chiêu của thức thần (để cảnh vẽ). */
-export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement';
+export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement' | 'charge';
 /** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
 export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
 export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
@@ -4383,15 +4387,26 @@ export class BattleSim {
       const inRange = target && this.dist(u, target) <= t.maxDist ? target : null;
       const side = inRange ? Math.sign(inRange.x - u.x) || u.facing : u.facing;
       this.face(u, side, 0);
-      const a = this.beginAction(u, 'shikiSpecial', 700, inRange?.id);
+      const a = this.beginAction(u, 'mahoRush', 760, inRange?.id);
       const fromX = u.x;
-      this.schedule(a.start + 380, a.token, () => {
+      const fromY = u.y;
+      // Gồng thấp người (0..300 ms), lao đi trong 160 ms (8 bước), húc trúng ở 460 ms.
+      let toX = u.x;
+      let toY = u.y;
+      this.schedule(a.start + 300, a.token, () => {
         const goal = inRange && inRange.alive ? inRange : null;
-        const toX = Math.min(ARENA.width - 40, Math.max(40, goal ? goal.x - side * 70 : u.x + side * t.freeDist));
-        const toY = goal ? goal.y : u.y;
-        this.shikiFx(u, 'rush', [{ x: fromX, y: u.y }, { x: toX, y: toY }]);
-        u.x = toX;
-        u.y = toY;
+        toX = Math.min(ARENA.width - 40, Math.max(40, goal ? goal.x - side * 70 : u.x + side * t.freeDist));
+        toY = goal ? goal.y : u.y;
+        this.shikiFx(u, 'rush', [{ x: fromX, y: fromY }, { x: toX, y: toY }]);
+      });
+      for (let i = 1; i <= 8; i++) {
+        this.schedule(a.start + 300 + i * 20, a.token, () => {
+          u.x = fromX + (toX - fromX) * (i / 8);
+          u.y = fromY + (toY - fromY) * (i / 8);
+        });
+      }
+      this.schedule(a.start + 460, a.token, () => {
+        const goal = inRange && inRange.alive && this.dist(u, inRange) < 160 ? inRange : null;
         // Húc trúng mục tiêu, hoặc mọi địch quanh điểm dừng khi lao vào khoảng trống.
         const hits = goal ? [goal] : this.foes(u).filter((e) => Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) <= 100);
         for (const e of hits) {
@@ -4403,8 +4418,8 @@ export class BattleSim {
       const t = c.slam;
       u.skillReady.m2 = this.time + t.cooldown;
       if (target) this.face(u, target.x - u.x, 1);
-      const a = this.beginAction(u, 'shikiSpecial', 900, target?.id);
-      this.schedule(a.start + 520, a.token, () => {
+      const a = this.beginAction(u, 'mahoSlam', 960, target?.id);
+      this.schedule(a.start + 560, a.token, () => {
         this.shikiFx(u, 'slam', [{ x: u.x + u.facing * 50, y: u.y }]);
         for (const e of this.foes(u)) {
           if (Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) > t.radius) continue;
@@ -4416,8 +4431,9 @@ export class BattleSim {
       const t = c.judgement;
       u.skillReady.m3 = this.time + t.cooldown;
       if (target) this.face(u, target.x - u.x, 1);
-      const a = this.beginAction(u, 'shikiSpecial', 1000, target?.id);
-      this.schedule(a.start + 600, a.token, () => {
+      const a = this.beginAction(u, 'mahoJudge', 1150, target?.id);
+      this.shikiFx(u, 'charge', [{ x: u.x, y: u.y }]);
+      this.schedule(a.start + 720, a.token, () => {
         const tgt = this.resolveTarget(u, a);
         if (!tgt) {
           this.shikiFx(u, 'judgement', [{ x: u.x + u.facing * 80, y: u.y }]);

@@ -57,6 +57,8 @@ interface View {
   goneAt: number;
   dead: boolean;
   wheelPulse: number;
+  /** Lúc tạo bóng mờ gần nhất khi Mahoraga lao (Lao Húc). */
+  ghostAt: number;
 }
 
 interface Streak {
@@ -150,12 +152,21 @@ export class ShikigamiRenderer {
         break;
       case 'rush':
         this.line(p, 0xffd36a, 10, 300, false);
+        this.fx.dust(p[0].x, p[0].y, 5, 1, -Math.sign(p[1].x - p[0].x));
         this.fx.dust(p[1].x, p[1].y, 6, 1.1, Math.sign(p[1].x - p[0].x));
         break;
       case 'slam':
         this.fx.groundRing(p[0].x, p[0].y + 2, 2.0, 0xffd36a, 0, 0.9);
         this.fx.groundCrack(p[0].x - 160, p[0].x + 160, p[0].y - 10, p[0].y + 10, 1);
-        this.fx.rocks(p[0].x, p[0].y, 6, 0, 1);
+        this.fx.rocks(p[0].x, p[0].y, 8, 0, 1.2);
+        this.fx.dust(p[0].x, p[0].y, 10, 1.4, 0);
+        this.scene.cameras.main.shake(200, 0.008);
+        break;
+      case 'charge':
+        // Gồng Phán Xét: vòng vàng co dần về chân, tia sáng tụ quanh thân.
+        this.fx.groundRing(p[0].x, p[0].y + 2, 2.2, 0xffd36a, 0, 0.8);
+        this.fx.groundRing(p[0].x, p[0].y + 2, 1.5, 0xfff1b0, 220, 0.8);
+        this.fx.groundRing(p[0].x, p[0].y + 2, 0.9, 0xffffff, 440, 0.9);
         break;
       case 'judgement':
         this.fx.groundRing(p[0].x, p[0].y + 2, 1.6, 0xfff1b0, 0, 1);
@@ -259,7 +270,65 @@ export class ShikigamiRenderer {
       .setBlendMode('ADD')
       .setAlpha(0.35);
     const wheel = u.shiki === 'mahoraga' ? this.scene.add.image(u.x, u.y, 'fx-flare').setTint(0xffd36a).setBlendMode('ADD') : null;
-    return { sprite, shadow, ring, wheel, spawnAt: vis, goneAt: -1, dead: false, wheelPulse: -1e9 };
+    return { sprite, shadow, ring, wheel, spawnAt: vis, goneAt: -1, dead: false, wheelPulse: -1e9, ghostAt: -1e9 };
+  }
+
+  /**
+   * Chuyển động thân người trong chiêu Mahoraga, chồng lên khung hình: độ nhấc (nhảy), phóng to (gồng),
+   * nghiêng người (lao), ánh vàng (Phán Xét) và bóng mờ khi lao.
+   */
+  private pose(u: Unit, vis: number): { lift: number; grow: number; lean: number; glow: number; ghost: boolean } {
+    const none = { lift: 0, grow: 1, lean: 0, glow: 0, ghost: false };
+    const a = u.action;
+    if (!a || vis >= a.end) return none;
+    const ms = vis - a.start;
+    if (a.kind === 'mahoRush') {
+      if (ms < 300) return { ...none, lift: -4 * Math.min(1, ms / 200), lean: -0.06 * Math.min(1, ms / 200) };
+      if (ms < 470) return { ...none, lean: 0.16, ghost: true };
+      return none;
+    }
+    if (a.kind === 'mahoSlam') {
+      if (ms < 250) return { ...none, grow: 1 - 0.04 * (ms / 250) };
+      if (ms < 560) {
+        // Cung nhảy: lên nhanh tới đỉnh 110 px rồi lao xuống.
+        const k = (ms - 250) / 310;
+        return { ...none, lift: 110 * Math.sin(Math.PI * k) * (k < 0.5 ? 1 : 1 - 0.25 * (k - 0.5)), lean: 0.05 };
+      }
+      if (ms < 640) return { ...none, grow: 1 + 0.05 * (1 - (ms - 560) / 80) };
+      return none;
+    }
+    if (a.kind === 'mahoJudge') {
+      if (ms < 720) {
+        const k = Math.min(1, ms / 620);
+        return { ...none, grow: 1 + 0.12 * k, glow: k * (0.75 + 0.25 * Math.sin(ms / 45)), lift: 4 * k };
+      }
+      if (ms < 900) return { ...none, grow: 1.12 - 0.12 * ((ms - 720) / 180), lean: 0.08, glow: 1 - (ms - 720) / 180 };
+      return none;
+    }
+    return none;
+  }
+
+  /**
+   * Khung hình 3 chiêu Mahoraga từ tấm `mahoraga_skills` (4×3): hàng 1 Lao Húc (gồng, lao, húc, thu thế),
+   * hàng 2 Dậm Đất (bật nhảy, trên không, giáng xuống, quỳ dậy), hàng 3 Phán Xét (gồng bánh xe, đấm, giữ thế).
+   * Mốc thời gian khớp `castMahoraga` trong BattleSim. Chưa có tấm thì ghép tạm từ tấm thường và tấm combo.
+   */
+  private mahoragaSkillFrame(kind: 'mahoRush' | 'mahoSlam' | 'mahoJudge', ms: number): { sheet: string; frame: number } {
+    const has = this.scene.textures.exists(sheetKey('mahoraga', 'skills'));
+    if (kind === 'mahoRush') {
+      if (has) return { sheet: 'skills', frame: ms < 300 ? 0 : ms < 460 ? 1 : ms < 620 ? 2 : 3 };
+      if (ms < 300) return { sheet: 'extra', frame: 0 };
+      if (ms < 460) return { sheet: 'base', frame: 4 + (Math.floor(ms / 40) % 4) };
+      return { sheet: 'combo', frame: ms < 640 ? 6 : 7 };
+    }
+    if (kind === 'mahoSlam') {
+      if (has) return { sheet: 'skills', frame: ms < 250 ? 4 : ms < 560 ? 5 : ms < 780 ? 6 : 7 };
+      if (ms < 560) return { sheet: 'combo', frame: ms < 380 ? 0 : 4 };
+      return { sheet: 'base', frame: ms < 660 ? 8 : 9 };
+    }
+    if (has) return { sheet: 'skills', frame: ms < 720 ? 8 : ms < 940 ? 9 : 10 };
+    if (ms < 720) return { sheet: 'extra', frame: 8 + (Math.floor(ms / 180) % 2) };
+    return { sheet: 'combo', frame: ms < 960 ? 2 : 3 };
   }
 
   private pick(u: Unit, v: View, vis: number): { sheet: string; frame: number } {
@@ -272,6 +341,7 @@ export class ShikigamiRenderer {
       const t = Math.max(0, Math.min(0.999, (vis - a.start) / Math.max(1, a.end - a.start)));
       if (a.kind === 'shikiAttack') return { sheet: 'base', frame: 8 + Math.floor(t * 4) };
       if (a.kind === 'shikiSpecial') return { sheet: 'extra', frame: 8 + Math.floor(t * 4) };
+      if (a.kind === 'mahoRush' || a.kind === 'mahoSlam' || a.kind === 'mahoJudge') return this.mahoragaSkillFrame(a.kind, vis - a.start);
       if (a.kind === 'shikiPunch') return { sheet: 'combo', frame: (a.hand === 'L' ? 4 : 0) + Math.floor(t * 4) };
       if (a.kind === 'shikiFlurry') {
         // Gồng (khung 8), đấm liên hoàn (9 và 10 xen kẽ), thu thế (11).
@@ -298,8 +368,9 @@ export class ShikigamiRenderer {
     }
     if (!this.scene.textures.exists(key)) return;
     const spawnT = Math.min(1, (vis - v.spawnAt) / 420);
-    const scale = d.scale * (boss ? BOSS_SCALE : 1) * (0.55 + 0.45 * spawnT);
-    const lift = d.flying ? 40 + 6 * Math.sin(vis / 240 + u.id) : 0;
+    const pose = this.pose(u, vis);
+    const scale = d.scale * (boss ? BOSS_SCALE : 1) * (0.55 + 0.45 * spawnT) * pose.grow;
+    const lift = (d.flying ? 40 + 6 * Math.sin(vis / 240 + u.id) : 0) + pose.lift;
     let alpha = spawnT;
     if (v.goneAt >= 0) {
       const age = vis - v.goneAt;
@@ -311,11 +382,28 @@ export class ShikigamiRenderer {
       .setScale(scale)
       .setFlipX(u.facing < 0)
       .setPosition(u.x, u.y - lift)
+      .setRotation(pose.lean * (u.facing < 0 ? -1 : 1))
       .setAlpha(alpha)
       .setDepth(u.y + 0.2);
+    // Lao Húc: để lại bóng mờ vàng dọc đường lao.
+    if (pose.ghost && vis - v.ghostAt > 35) {
+      v.ghostAt = vis;
+      const g = this.scene.add
+        .image(u.x, u.y - lift, key, frame)
+        .setOrigin(m.anchorX / m.fw, m.anchorY / m.fh)
+        .setScale(scale)
+        .setFlipX(u.facing < 0)
+        .setRotation(v.sprite.rotation)
+        .setTint(0xffd36a)
+        .setBlendMode('ADD')
+        .setAlpha(0.55)
+        .setDepth(u.y + 0.1);
+      this.scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
+    }
     const hurt = vis - u.hurtAt;
     // Loé nhẹ khi trúng đòn: ngắn để con bị đánh liên tục (boss) không đổi màu suốt trận.
-    if (u.alive && hurt >= 0 && hurt < 70) v.sprite.setTint(0xffd6d6);
+    if (pose.glow > 0) v.sprite.setTint((0xff << 16) | ((255 - Math.round(30 * pose.glow)) << 8) | (255 - Math.round(110 * pose.glow)));
+    else if (u.alive && hurt >= 0 && hurt < 70) v.sprite.setTint(0xffd6d6);
     else v.sprite.clearTint();
     const w = m.fw * scale * 0.55;
     v.shadow.setPosition(u.x, u.y + 2).setDisplaySize(w, w * 0.28).setAlpha(0.5 * alpha * (d.flying ? 0.6 : 1)).setDepth(u.y - 1);

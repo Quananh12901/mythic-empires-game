@@ -3157,6 +3157,7 @@ export class DefenseSim {
    * Phím 1 gọi thức thần sẵn sàng kế tiếp, phím 2 Hiệu Lệnh Bóng, phím 3 Đại Triệu Hồi (gọi Mahoraga nếu đã thu phục,
    * lấp đầy ô và hồi máu thức thần). Thanh bóng gọi ra / thu về từng con. Logic thức thần chép theo BattleSim,
    * chỉ thay khoảng cách và mục tiêu theo sân này. Người chơi nắm được Mahoraga bằng phím F như ở Vượt ải.
+   * Megumi gục thì Mahoraga vẫn ở lại sân đánh tiếp (và vẫn điều khiển được), các con khác về bóng.
    */
   private castMegumiSkill(slot: 1 | 2 | 3): void {
     const c = this.commander!;
@@ -3333,8 +3334,8 @@ export class DefenseSim {
     this.vanishShiki(u);
   }
 
-  private recallAllShiki(): void {
-    for (const u of this.shikiUnits()) this.recallShikiUnit(u);
+  private recallAllShiki(keep?: ShikigamiId): void {
+    for (const u of this.shikiUnits()) if (u.shiki?.id !== keep) this.recallShikiUnit(u);
   }
 
   /** Thức thần chết: hồi chiêu bắt đầu, cộng tầng Kế Thừa cho các con còn lại. */
@@ -3894,7 +3895,7 @@ export class DefenseSim {
 
   /** Có Mahoraga của Megumi trên sân để nắm quyền điều khiển. */
   canPilotMahoraga(): boolean {
-    return !this.ended && !!this.commander?.alive && !!this.playerMahoraga();
+    return !this.ended && !!this.playerMahoraga();
   }
 
   /** Chuyển sang điều khiển Mahoraga, gọi lại để về Megumi. */
@@ -3904,7 +3905,7 @@ export class DefenseSim {
       return true;
     }
     const m = this.playerMahoraga();
-    if (!m || this.ended || !this.commander?.alive) return false;
+    if (!m || this.ended) return false;
     this.setPilot(m);
     return true;
   }
@@ -5626,7 +5627,8 @@ export class DefenseSim {
         }
         st.dragon = false;
         st.saint = false;
-        if (st.heroId === 'megumi') this.recallAllShiki();
+        // Megumi gục: các thức thần khác về bóng, riêng Mahoraga ở lại sân đánh tiếp (vẫn chiếm ô, Megumi hồi sinh không gọi thêm được).
+        if (st.heroId === 'megumi') this.recallAllShiki('mahoraga');
         v.alive = false;
         v.deadAt = this.time;
         v.impact = 0;

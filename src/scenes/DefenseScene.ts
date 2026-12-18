@@ -715,7 +715,8 @@ export class DefenseScene extends Phaser.Scene {
     if (!sim || sim.ended) return;
 
     // Chưa ấn khung tướng thì tướng đang tự đánh: chạm sân không ra lệnh gì.
-    if (this.phase !== 'fight' || !this.piloting || !sim.commander?.alive) return;
+    // Megumi gục mà vẫn đang nắm Mahoraga thì chạm sân vẫn ra lệnh cho Mahoraga.
+    if (this.phase !== 'fight' || !this.piloting || !(sim.commander?.alive || sim.pilotUnit())) return;
 
     // 1. Ấn vào quân địch để khóa mục tiêu tấn công
     let bestFoe: DefenseUnit | null = null;

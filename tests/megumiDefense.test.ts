@@ -165,6 +165,45 @@ describe('Megumi: điều khiển Mahoraga ở Bảo vệ thành và Công thàn
     expect(s.pilotUnit()).toBeNull();
   });
 
+  function downMegumi(sim: DefenseSim) {
+    (sim as unknown as { damage(v: unknown, raw: number): number }).damage(sim.commander!, 1e9);
+    expect(sim.commander!.alive).toBe(false);
+  }
+
+  it('Megumi gục thì Mahoraga ở lại sân, các thức thần khác về bóng', () => {
+    const s = defense({ shikigami: ALL });
+    const m = withMahoraga(s);
+    expect(s.requestShiki('divineDogs')).toBe(true);
+    s.run(1000);
+    expect(s.shikiUnits()).toHaveLength(2);
+    s.togglePilotMahoraga();
+    downMegumi(s);
+    s.run(300);
+    expect(m.alive).toBe(true);
+    expect(s.shikiUnits().map((u) => u.shiki?.id)).toEqual(['mahoraga']);
+    expect(s.pilotUnit()).toBe(m);
+    const mx = m.x;
+    s.setMoveVector(1, 0);
+    s.run(600);
+    s.setMoveVector(0, 0);
+    expect(m.x).toBeGreaterThan(mx + 40);
+  });
+
+  it('Megumi hồi sinh mà Mahoraga còn sống thì không gọi thêm Mahoraga', () => {
+    const s = defense({ shikigami: ALL });
+    withMahoraga(s);
+    downMegumi(s);
+    for (let t = 0; t < 60_000 && !s.commander!.alive && !s.ended; t += 250) s.run(250);
+    expect(s.commander!.alive).toBe(true);
+    const mahoragas = () => s.shikiUnits().filter((u) => u.shiki?.id === 'mahoraga').length;
+    expect(mahoragas()).toBe(1);
+    expect(s.shikiPanel()?.find((p) => p.id === 'mahoraga')?.status).toBe('active');
+    s.cmdState!.energy = 100;
+    expect(s.requestSkill3()).toBe(true);
+    s.run(1500);
+    expect(mahoragas()).toBe(1);
+  });
+
   it('Công thành: nắm Mahoraga thì Megumi đứng giữ chỗ', () => {
     const s = lane({ shikigami: ALL });
     const m = withMahoraga(s);

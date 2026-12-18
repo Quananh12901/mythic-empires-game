@@ -81,6 +81,14 @@ export class SubHeroRenderer {
     for (const u of units) {
       seen.add(u.id);
       let entry = this.rigs.get(u.id);
+      // Đổi tướng giữa trận: ô Phó tướng giữ nguyên id nhưng mang tướng khác, phải dựng lại hình theo tướng mới.
+      if (entry && entry.heroId !== u.heroId) {
+        entry.kael?.destroy();
+        entry.wk?.destroy();
+        entry.sh?.destroy();
+        this.rigs.delete(u.id);
+        entry = undefined;
+      }
       if (!entry) {
         entry = {
           heroId: u.heroId,

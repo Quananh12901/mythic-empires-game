@@ -3,12 +3,13 @@ import { sfx } from '../audio/Sfx';
 import { allyKitSkillName } from '../config/allyKit';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
-import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
+import { formKey, hasSkill, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
+import { MEGUMI_TUNING } from '../config/megumi';
 import { ASSIST_SKILL_INFO, type TeamMemberSpec } from '../config/teamSynergy';
 import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
-import { actionPose } from '../heroes/actions';
+import { actionPose, type ActionPose } from '../heroes/actions';
 import { restPose } from '../heroes/combo';
 import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
 import { allWukongFrames, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
@@ -27,7 +28,8 @@ export function preloadSubHeroes(scene: Phaser.Scene, allies: readonly TeamMembe
     const tier = heroTierOf(m.level, HEROES[m.heroId]);
     if (m.heroId === 'kael') {
       const form = formKey(tier);
-      preloadKaelFrames(scene, allFrames().filter((f) => f.startsWith(`${form}_`)));
+      const dragon = hasSkill('kael', m.level, 'longhoa');
+      preloadKaelFrames(scene, allFrames().filter((f) => f.startsWith(`${form}_`) || (dragon && f.startsWith('dragon_'))));
     } else if (m.heroId === 'wukong') {
       preloadWukongFrames(scene, allWukongFrames(), [tier]);
     } else if (isSheetHero(m.heroId)) {
@@ -110,23 +112,30 @@ export class SubHeroRenderer {
       if (entry.kael) {
         const hand = u.swings % 2 ? 'L' : 'R';
         const ak = u.actionKind;
-        const kind = !acting ? 'basic' : ak === 'assist' || ak === 'skill3' ? 'ultimate' : ak === 'skill1' ? 'combo' : ak === 'skill2' ? 'upper' : 'basic';
-        const pose = acting ? actionPose(kind, t - u.actionStart, hand) : restPose();
+        const human = ak === 'assist' || ak === 'skill3' ? 'ultimate' : ak === 'skill1' ? 'combo' : ak === 'skill2' ? 'upper' : 'basic';
+        const asDragonKind = ak === 'skill3' ? 'godfist' : ak === 'skill1' ? 'rampage' : human;
+        const kind = ak === 'transform' ? 'transform' : u.dragon ? asDragonKind : human;
+        const pose: ActionPose = acting ? actionPose(kind, t - u.actionStart, hand) : restPose();
+        // Đang biến hình: lớn dần rồi đổi sang tranh rồng ở nửa sau, giống Kael do người chơi điều khiển.
+        const asDragon = !!u.dragon || !!pose.swapped;
+        const full = SKILL_TUNING.longhoa.scale * (this.mode === 'arena' ? 1 : 0.85);
+        const size = u.dragon ? full : 1 + (full - 1) * (pose.grow ?? 0);
         entry.kael.update({
           depthY: u.y,
-          form: formKey(tier),
+          form: asDragon ? 'dragon' : formKey(tier),
           pose,
           x: u.x,
           y: u.y,
           facing: u.facing,
-          scale: 1,
+          scale: size,
+          dragonAura: asDragon,
           time: t,
           moving: u.moving && !acting,
           hurt: hurtAge < 120 ? 0.4 * (1 - hurtAge / 120) : 0,
           alpha: fade,
         });
         entry.kael.setVisible(fade > 0.01);
-        top = entry.kael.height(1);
+        top = entry.kael.height(size);
       } else if (entry.wk) {
         const ak = u.actionKind;
         const st: WukongState = acting
@@ -185,7 +194,9 @@ export class SubHeroRenderer {
               ? DIEPHAM_TUNING.scale[scaleCfg]
               : u.heroId === 'vanlong'
                 ? VANLONG_TUNING.scale[scaleCfg] * vanlongGrow(tier)
-                : CHUCUOI_TUNING.scale[scaleCfg]) * 0.94;
+                : u.heroId === 'megumi'
+                  ? MEGUMI_TUNING.scale[scaleCfg]
+                  : CHUCUOI_TUNING.scale[scaleCfg]) * 0.94;
         entry.sh.update({
           tier,
           anim,
@@ -230,12 +241,41 @@ export class SubHeroRenderer {
       this.fx.number(ev.x, ev.y - 115, `+${formatNumber(ev.amount)}`, 'heal');
       return;
     }
+    if (ev.type === 'transform') {
+      sfx.roar();
+      this.fx.banner(ev.x, ev.y - 200, 'Nguyên Thủy Long Hóa');
+      this.scene.time.delayedCall(SKILL_TUNING.longhoa.castTime / 2, () => this.fx.transformBurst(ev.x, ev.y, 120));
+      return;
+    }
+    if (ev.type === 'parry') {
+      this.fx.number(ev.x, ev.y - 150, 'Gạt đòn', 'shield');
+      return;
+    }
     if (ev.type === 'hit') {
       this.fx.number(ev.x, ev.y - 88, formatNumber(ev.damage), ev.isAssist ? 'big' : 'normal', ev.isAssist ? '#7ff5e6' : undefined);
       this.fx.spark(ev.x, ev.y - 52, ev.fromX <= ev.x ? 'L' : 'R', ev.isAssist ? 1.15 : 0.75, ev.fromX <= ev.x ? 1 : -1);
       if (ev.heroId === 'vanlong' && !ev.isAssist) {
         this.fx.groundRing(ev.x, ev.y + 2, 0.65, 0x3fd0c9, 0, 0.55);
       }
+      return;
+    }
+
+    // Megumi kết ấn: vũng bóng tím loang ở chỗ thức thần hiện ra, không có sóng đòn đánh.
+    if (ev.heroId === 'megumi' && ev.skillId && ['trieuhoi', 'hieulenh', 'daitrieuhoi'].includes(ev.skillId)) {
+      const grand = ev.slot === 3;
+      sfx.whoosh();
+      this.fx.groundRing(ev.toX, ev.toY + 2, grand ? 2.2 : 1.2, 0x2a1d55, 0, 0.95);
+      this.fx.groundRing(ev.toX, ev.toY + 2, grand ? 1.6 : 0.8, 0x7a5cff, 80, 0.8);
+      const name = allyKitSkillName('megumi', ev.skillId);
+      if (grand) this.fx.banner(ev.x, ev.y - 170, name);
+      else this.fx.number(ev.x, ev.y - 125, name, 'shield');
+      return;
+    }
+    // Cuồng Long Loạn Vũ đánh quanh thân, không phóng sóng quyền.
+    if (ev.skillId === 'cuonglong') {
+      sfx.roar();
+      this.fx.number(ev.x, ev.y - 200, allyKitSkillName('kael', ev.skillId), 'shield');
+      this.fx.groundRing(ev.x, ev.y + 2, 2, 0xffb83a, 0, 0.85);
       return;
     }
 

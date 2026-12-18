@@ -1957,7 +1957,12 @@ export class ArenaScene extends Phaser.Scene {
           const top = tgt.y - (sim.heroIdOf(tgt) ? this.heroHeight(tgt) : this.enemyHeight(tgt));
           // Đòn của tướng (người chơi hoặc địch, đã đổi bộ vẽ ở handleEvents) dùng hiệu ứng riêng của tướng đó.
           const heroHit = !!sim.heroIdOf(att);
-          if (heroHit && isSheetHero(this.heroId)) {
+          if (att.shiki && att.team === 'hero' && !heroHit) {
+            // Thức thần của Megumi phó tướng: đòn của phe ta, không dùng hiệu ứng của tướng đang điều khiển.
+            this.fx.spark(tgt.x, tgt.y - 90 * BASE, 'R', 0.9, att.facing);
+            this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, formatNumber(e.damage), 'normal');
+            sfx.punch('R', 'cross');
+          } else if (heroHit && isSheetHero(this.heroId)) {
             const k = e.kind;
             const isMoon = this.heroId === 'chucuoi';
             if (this.heroId === 'diepham') {

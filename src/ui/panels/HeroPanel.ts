@@ -15,7 +15,7 @@ import { game } from '../../core/GameContext';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS } from '../../config/megumi';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
-import { allyKitFor, allyKitSkillName } from '../../config/allyKit';
+import { allyKitSkillName, canSubDragon, subKitFor } from '../../config/allyKit';
 import { computeTeamSynergy } from '../../config/teamSynergy';
 import { formatNumber } from '../../utils/format';
 import { buildingThumb, button, costRow } from '../common';
@@ -336,9 +336,9 @@ export function openHeroes(focus?: HeroId): void {
                 'span',
                 {},
                 (() => {
-                  const kit = allyKitFor(m.heroId, m.level).sort((x, y) => x.slot - y.slot);
+                  const kit = subKitFor(m).sort((x, y) => x.slot - y.slot);
                   return kit.length
-                    ? `Tự dùng chiêu khi đánh cùng: ${kit.map((k) => allyKitSkillName(m.heroId, k.skillId)).join(', ')}`
+                    ? `Tự dùng chiêu khi đánh cùng: ${kit.map((k) => allyKitSkillName(m.heroId, k.skillId)).join(', ')}${canSubDragon(m) ? '. Tự hóa rồng khi gặp địch' : ''}`
                     : 'Chưa mở chiêu nào, chỉ đánh thường (mở chiêu đầu ở cấp 10)';
                 })(),
               ),

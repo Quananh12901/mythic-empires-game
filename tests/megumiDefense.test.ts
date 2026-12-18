@@ -57,7 +57,7 @@ describe('Megumi ở Bảo vệ thành: thức thần đứng trên sân', () =>
     expect(shikiHits.length).toBeGreaterThan(5);
   });
 
-  it('đổi tướng khác thì thức thần về bóng', () => {
+  it('đổi tướng khác thì thức thần ở lại sân cùng Megumi phó tướng', () => {
     const s = new DefenseSim({
       stage: 3,
       castleLevel: 10,
@@ -70,7 +70,7 @@ describe('Megumi ở Bảo vệ thành: thức thần đứng trên sân', () =>
     expect(s.shikiUnits().length).toBe(1);
     s.selectHero('kael');
     s.run(100);
-    expect(s.shikiUnits().length).toBe(0);
+    expect(s.shikiUnits().length).toBe(1);
   });
 
   it('bấm nút thức thần để gọi đúng con đó, bấm lại để thu về', () => {

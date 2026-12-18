@@ -27,7 +27,9 @@ import {
 import { LUBU_TUNING } from '../config/lubu';
 import {
   ALLY_SKILL_GAP_MS,
-  allyKitFor,
+  canSubDragon,
+  dragonMods,
+  subKitFor,
   allyKitTargets,
   engageOffset,
   settleMoving,
@@ -410,7 +412,7 @@ export interface AllyHeroUnit {
   attackInterval: number;
   alive: boolean;
   moving: boolean;
-  actionKind: 'basic' | 'assist' | 'skill1' | 'skill2' | 'skill3' | null;
+  actionKind: 'basic' | 'assist' | 'skill1' | 'skill2' | 'skill3' | 'transform' | null;
   actionStart: number;
   actionEnd: number;
   impact: number;
@@ -420,6 +422,10 @@ export interface AllyHeroUnit {
   /** Phó tướng tự đánh: hồi chiêu theo ô 1..3 và chiêu đang ra. Thiếu ở tướng địch chỉ để hiển thị. */
   skillCd?: number[];
   castSkill?: AllyKitSkill | null;
+  /** Số nhịp còn lại của chiêu đánh nhiều nhịp đang ra. */
+  hitsLeft?: number;
+  /** Kael đang ở dạng rồng (Nguyên Thủy Long Hóa). */
+  dragon?: boolean;
   targetId: number;
   hurtAt: number;
   deadAt: number;
@@ -429,7 +435,14 @@ export interface AllyHeroUnit {
 export type AllyVisualEvent =
   | { type: 'assist'; t: number; allyId: number; heroId: HeroId; x: number; y: number; toX: number; toY: number; facing: 1 | -1; targets: { x: number; y: number }[]; skillId?: string; slot?: AllyKitSlot }
   | { type: 'hit'; t: number; allyId: number; heroId: HeroId; fromX: number; fromY: number; x: number; y: number; damage: number; isAssist?: boolean }
-  | { type: 'heal'; t: number; x: number; y: number; amount: number };
+  | { type: 'heal'; t: number; x: number; y: number; amount: number }
+  /** Kael bắt đầu hóa rồng. */
+  | { type: 'transform'; t: number; allyId: number; heroId: HeroId; x: number; y: number }
+  /** Kael dạng rồng gạt được một đòn (Long Bộ Tá Lực). */
+  | { type: 'parry'; t: number; allyId: number; x: number; y: number };
+
+/** Megumi đang làm chủ thức thần: tướng trên sân hoặc Phó tướng. */
+type ShikiOwner = Unit | AllyHeroUnit;
 
 export interface EnemySpec {
   name: string;
@@ -701,6 +714,11 @@ export class BattleSim {
   private heroCtx(u: Unit): HeroCtx | null {
     for (const c of this.ctxs) if (c.hero === u) return c;
     return null;
+  }
+
+  /** Tướng, phân thân hoặc thức thần có chủ (kể cả của Megumi phó tướng): phía được giữ chỗ khi hai thân chạm nhau. */
+  private heroSide(u: Unit): boolean {
+    return !!this.ctxOf(u) || (!!u.shiki && u.ownerId !== null);
   }
 
   /** Mã tướng của đơn vị (tướng hoặc phân thân), để vẽ và hiệu ứng. */
@@ -1385,7 +1403,7 @@ export class BattleSim {
   }
 
   /** Khoảng cách trên sàn: chiều sâu (y) nén lại nên cần đứng gần hàng hơn. */
-  private dist(a: Unit, b: Unit): number {
+  private dist(a: { x: number; y: number }, b: { x: number; y: number }): number {
     const dx = b.x - a.x;
     const dy = (b.y - a.y) * 2;
     return Math.sqrt(dx * dx + dy * dy);
@@ -1467,8 +1485,10 @@ export class BattleSim {
     }
     this.player.pending = noPending();
     for (const cl of [...this.units]) {
-      if (cl.ownerId === ph.id && cl.alive) this.dismissClone(cl);
+      if (cl.ownerId === ph.id && cl.alive && !cl.shiki) this.dismissClone(cl);
     }
+    if (outId === 'megumi') this.setPilot(null);
+    const outStats = { atk: ph.atk, maxHp: ph.maxHp };
 
     this.heroBank.set(outId, {
       energy: ph.energy,
@@ -1529,6 +1549,7 @@ export class BattleSim {
       hurtAt: -1e9,
       deadAt: outAlive ? 0 : this.time,
       swings: 0,
+      dragon: outAlive && outId === 'kael' && ph.dragon,
     };
 
     const inBase = heroStats(targetId, inLv);
@@ -1583,7 +1604,8 @@ export class BattleSim {
     ph.dashRecastUntil = 0;
     ph.dashCdEnd = 0;
     ph.pearl = saved?.pearl ?? 0;
-    ph.dragon = saved?.dragon ?? false;
+    // Kael phó tướng đã hóa rồng thì vào tay người chơi vẫn là rồng.
+    ph.dragon = !!sub.dragon;
     ph.saint = nextSaint;
     ph.reviveUsed = saved?.reviveUsed ?? false;
     ph.shield = saved && this.time < saved.shieldUntil ? saved.shield : 0;
@@ -1596,6 +1618,9 @@ export class BattleSim {
     ph.dodgeUntil = 0;
     ph.nextAttack = Math.max(ph.nextAttack, this.time + 150);
     this.setMoving(ph, false);
+    // Thức thần ở lại sân, đi theo Megumi sang vai mới.
+    if (outId === 'megumi') this.transferShikis(ph.id, outStats, this.allyHeroes[subIdx]);
+    else if (targetId === 'megumi') this.transferShikis(sub.id, sub, ph);
 
     this.moveOrder = null;
     this.focusTargetId = null;
@@ -1675,7 +1700,7 @@ export class BattleSim {
 
   /** Bề ngang thân so với người thường: tướng theo cỡ hiển thị (hóa rồng 1,8), quái theo chiều cao tranh. */
   private bodySize(u: Unit): number {
-    if (this.ctxOf(u)) return u.scale;
+    if (this.heroSide(u)) return u.scale;
     const fid = forestIdOf(u.look);
     return Math.max(1, fid ? FOREST_UNITS[fid].height : 1);
   }
@@ -1685,7 +1710,7 @@ export class BattleSim {
    * Hai thân thường: 58. Rồng hay boss to thì giãn ra tương ứng.
    */
   private bodyGap(a: Unit, b: Unit): number {
-    const mine = this.ctxOf(a) && (a.team === 'hero' || !this.ctxOf(b)) ? a : b;
+    const mine = this.heroSide(a) && (a.team === 'hero' || !this.heroSide(b)) ? a : b;
     const foe = mine === a ? b : a;
     // Tranh rồng rộng hơn tỉ lệ 1,8 (móng và đuôi xoè ngang), nên phần thân to hơn bình thường tính 55 mỗi đơn vị.
     return Math.round(30 + 55 * (this.bodySize(mine) - 1) + 28 * this.bodySize(foe));
@@ -1777,9 +1802,19 @@ export class BattleSim {
     });
   }
 
-  private hurtAllyHero(a: AllyHeroUnit, incoming: number): number {
+  private hurtAllyHero(a: AllyHeroUnit, incoming: number, att: Unit): number {
     if (!a.alive || incoming <= 0) return 0;
-    const dmg = Math.min(a.hp, Math.max(1, Math.round((incoming * 100) / (100 + a.def))));
+    const taluc = SKILL_TUNING.taluc;
+    if (a.dragon && this.rand() < taluc.chance) {
+      // Long Bộ Tá Lực: gạt đòn rồi phản một cú nếu kẻ đánh còn trong tầm.
+      this.allyQueue.push({ type: 'parry', t: this.time, allyId: a.id, x: a.x, y: a.y });
+      this.schedule(this.time + taluc.counterDelay, 0, () => {
+        if (!a.alive || !a.dragon || !att.alive) return;
+        if (Math.hypot(att.x - a.x, (att.y - a.y) * 1.4) <= a.range * dragonMods(a).range * 1.8) this.allyStrike(a, att, taluc.counterMult, false);
+      });
+      return incoming;
+    }
+    const dmg = Math.min(a.hp, Math.max(1, Math.round((incoming * 100) / (100 + a.def * dragonMods(a).def))));
     a.hp -= dmg;
     a.hurtAt = this.time;
     if (a.hp <= 0) {
@@ -1787,10 +1822,28 @@ export class BattleSim {
       a.deadAt = this.time;
       a.impact = 0;
       a.actionKind = null;
+      a.dragon = false;
+      if (a.heroId === 'megumi') {
+        // Megumi gục: thức thần về bóng, riêng Mahoraga ở lại sân đánh tiếp.
+        for (const u of this.units) if (u.alive && u.shiki && u.shiki !== 'mahoraga' && u.ownerId === a.id) this.recallShikiUnit(u);
+      }
       // Ải Thu Phục là nghi lễ của Megumi: Megumi gục (kể cả khi đang là Phó tướng) thì thua.
       if (this.cfg.taming && a.heroId === 'megumi') this.finish('defeat');
     }
     return incoming;
+  }
+
+  /** Một đòn của Phó tướng lên một đối thủ (kèm hệ số và hút máu dạng rồng). */
+  private allyStrike(a: AllyHeroUnit, e: Unit, mult: number, isAssist: boolean): void {
+    if (!e.alive) return;
+    const m = dragonMods(a);
+    const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * m.atk * mult * 100) / (100 + e.def))));
+    e.hp -= dmg;
+    this.player.hero.dealt += dmg;
+    e.hurtAt = this.time;
+    if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dmg * m.lifesteal));
+    this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist });
+    if (e.hp <= 0) this.kill(e);
   }
 
   private marchAllyHeroes(dt: number): void {
@@ -1818,26 +1871,35 @@ export class BattleSim {
         if (a.actionKind === 'assist') {
           this.resolveAllyAssist(a, curFoes);
         } else if (a.castSkill && a.actionKind !== 'basic') {
-          this.resolveAllyKitSkill(a, a.castSkill, curFoes);
+          const sk = a.castSkill;
+          this.resolveAllyKitSkill(a, sk, curFoes);
+          if ((a.hitsLeft ?? 0) > 1) {
+            a.hitsLeft!--;
+            a.impact = this.time + (sk.hitGapMs ?? 200);
+          }
         } else {
           const victim = this.unit(a.targetId) ?? curFoes[0];
-          if (victim?.alive) {
-            const dmg = Math.min(victim.hp, Math.max(1, Math.round((a.atk * 100) / (100 + victim.def))));
-            victim.hp -= dmg;
-            h.dealt += dmg;
-            victim.hurtAt = this.time;
-            this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: victim.x, y: victim.y, damage: dmg });
-            if (victim.hp <= 0) this.kill(victim);
-          }
+          if (victim) this.allyStrike(a, victim, 1, false);
         }
       }
 
       if (this.time < a.actionEnd) continue;
+      if (a.actionKind === 'transform') a.dragon = true;
       a.actionKind = null;
       a.castSkill = null;
 
       const liveFoes = this.enemies().filter((e) => e.alive);
       if (!liveFoes.length) continue;
+      // Kael đủ cấp thì hóa rồng ngay khi gặp địch, giữ dạng rồng tới hết trận.
+      if (canSubDragon(a)) {
+        a.actionKind = 'transform';
+        a.actionStart = this.time;
+        a.actionEnd = this.time + SKILL_TUNING.longhoa.castTime;
+        this.allyQueue.push({ type: 'transform', t: this.time, allyId: a.id, heroId: a.heroId, x: a.x, y: a.y });
+        continue;
+      }
+      const mods = dragonMods(a);
+      const range = a.range * mods.range;
       const target = liveFoes.sort((p, q) => Math.hypot(p.x - a.x, (p.y - a.y) * 1.4) - Math.hypot(q.x - a.x, (q.y - a.y) * 1.4))[0];
       const dist = Math.hypot(target.x - a.x, (target.y - a.y) * 1.4);
       if (Math.abs(target.x - a.x) > 3) a.facing = target.x >= a.x ? 1 : -1;
@@ -1845,7 +1907,7 @@ export class BattleSim {
       // Phó tướng tự dùng đủ bộ chiêu của mình (tuyệt chiêu trước), cách nhau một khoảng nghỉ ngắn.
       if (this.time >= a.nextAssist && this.startAllyKitSkill(a, target, dist)) continue;
 
-      if (dist <= a.range + 16) {
+      if (dist <= range + 16) {
         if (this.time >= a.nextAttack) {
           const cdMult = moonBuff ? 1 / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus) : 1;
           a.targetId = target.id;
@@ -1853,19 +1915,19 @@ export class BattleSim {
           a.actionStart = this.time;
           a.impact = this.time + 260;
           a.actionEnd = this.time + 520;
-          a.nextAttack = this.time + Math.round(a.attackInterval * cdMult);
+          a.nextAttack = this.time + Math.round((a.attackInterval * cdMult) / mods.aspd);
           a.swings++;
         }
       } else {
         const side = a.x <= target.x ? -1 : 1;
-        const off = engageOffset(a.range, idx);
+        const off = engageOffset(range, idx);
         const goalX = target.x + side * off.dx;
         const goalY = Math.max(ARENA.floorTop + 10, Math.min(ARENA.floorBottom - 10, target.y + off.dy));
         const dx = goalX - a.x;
         const dy = goalY - a.y;
         const d = Math.hypot(dx, dy);
         if (d > 8) {
-          const step = (a.moveSpeed * dt) / 1000;
+          const step = (a.moveSpeed * mods.move * dt) / 1000;
           const r = Math.min(1, step / d);
           a.x = Math.max(30, Math.min(ARENA.width - 30, a.x + dx * r));
           a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + dy * r));
@@ -1882,8 +1944,9 @@ export class BattleSim {
   private startAllyKitSkill(a: AllyHeroUnit, target: Unit, dist: number): boolean {
     const cds = a.skillCd;
     if (!cds) return false;
-    const sk = allyKitFor(a.heroId, a.level).find((k) => this.time >= (cds[k.slot] ?? 0) && dist <= k.range);
+    const sk = subKitFor(a).find((k) => this.time >= (cds[k.slot] ?? 0) && dist <= k.range && (!k.summon || this.canSubSummon(a, k.summon)));
     if (!sk) return false;
+    a.hitsLeft = sk.hits ?? 1;
     a.targetId = target.id;
     a.castSkill = sk;
     a.actionKind = sk.slot === 1 ? 'skill1' : sk.slot === 2 ? 'skill2' : 'skill3';
@@ -1904,6 +1967,10 @@ export class BattleSim {
 
   private resolveAllyKitSkill(a: AllyHeroUnit, sk: AllyKitSkill, foes: Unit[]): void {
     const h = this.player.hero;
+    if (sk.summon) {
+      this.subSummon(a, sk);
+      return;
+    }
     // Chú Cuội đi cùng cũng đưa cả trận lên Lãnh Địa Mặt Trăng như khi tự điều khiển.
     if (sk.skillId === 'caydalentrang') {
       this.player.moonDomainUntil = Math.max(this.player.moonDomainUntil, this.time + CHUCUOI_TUNING.caydalentrang.domainDuration);
@@ -1918,14 +1985,11 @@ export class BattleSim {
       if (sk.burnMs) e.burnUntil = Math.max(e.burnUntil, this.time + sk.burnMs);
       if (sk.slowMs) e.slowedUntil = Math.max(e.slowedUntil, this.time + sk.slowMs);
       if (sk.stunMs) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + sk.stunMs);
-      const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * sk.mult * 100) / (100 + e.def))));
-      e.hp -= dmg;
-      h.dealt += dmg;
-      e.hurtAt = this.time;
       hitTargets.push({ x: e.x, y: e.y });
-      this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist: true });
-      if (e.hp <= 0) this.kill(e);
+      this.allyStrike(a, e, e === primary ? sk.mult : (sk.splashMult ?? sk.mult), true);
     }
+    // Chiêu nhiều nhịp: tên chiêu và hiệu ứng mở đầu chỉ hiện ở nhịp đầu.
+    if (sk.hits && (a.hitsLeft ?? sk.hits) < sk.hits) return;
     if (sk.selfHealPct && a.hp < a.maxHp) {
       const gain = Math.min(a.maxHp - a.hp, Math.max(1, Math.round(a.maxHp * sk.selfHealPct)));
       a.hp += gain;
@@ -2575,7 +2639,7 @@ export class BattleSim {
         const b = alive[j];
         if (a.team !== b.team) {
           // Đối thủ không được đứng đè hay đi xuyên qua tướng: giữ khoảng cách ngang tối thiểu, chỉ đẩy đối thủ.
-          const hero = this.ctxOf(a) && (a.team === 'hero' || !this.ctxOf(b)) ? a : b;
+          const hero = this.heroSide(a) && (a.team === 'hero' || !this.heroSide(b)) ? a : b;
           const foe = hero === a ? b : a;
           // Hành Tự Bí lướt xuyên qua hàng địch: không đẩy địch theo trong lúc lướt.
           const passing = (w: Unit) =>
@@ -2732,7 +2796,8 @@ export class BattleSim {
     // hiệu lực bắt đầu khi biến hình xong; mã riêng để huỷ hành động không làm mất hiệu lực
     const buffToken = ++this.tokenSeq;
     this.schedule(a.end, buffToken, () => {
-      if (this.ended || !h.alive) return;
+      // Đổi sang tướng khác giữa lúc biến hình thì bỏ, đừng biến tướng mới thành rồng.
+      if (this.ended || !h.alive || this.heroId !== 'kael') return;
       h.dragon = true;
       h.scale = tune.scale;
       this.emit({ type: 'transform', t: this.time, unit: h.id, on: true });
@@ -3817,8 +3882,50 @@ export class BattleSim {
   /** Bộ thức thần của từng Megumi, khoá là mã đơn vị tướng (giữ nguyên khi đổi tướng điều khiển rồi đổi lại). */
   private shikiRosters = new Map<number, ShikiRoster>();
 
-  private rosterOf(h: Unit): ShikiRoster {
-    let r = this.shikiRosters.get(h.id);
+  /** Megumi làm chủ một thức thần: đơn vị tướng trên sân, hoặc Phó tướng. */
+  private shikiOwner(u: Unit): ShikiOwner | undefined {
+    if (u.ownerId === null) return undefined;
+    return this.unit(u.ownerId) ?? this.allyHeroes.find((a) => a.id === u.ownerId);
+  }
+
+  /** Đổi chủ thức thần khi Megumi chuyển giữa tướng chính và Phó tướng, chỉnh máu và công theo chỉ số vai mới. */
+  private transferShikis(fromId: number, from: { atk: number; maxHp: number }, to: ShikiOwner): void {
+    const kAtk = to.atk / Math.max(1, from.atk);
+    const kHp = to.maxHp / Math.max(1, from.maxHp);
+    for (const u of this.units) {
+      if (!u.alive || !u.shiki || u.ownerId !== fromId) continue;
+      const frac = u.hp / u.maxHp;
+      u.ownerId = to.id;
+      u.atk = Math.round(u.atk * kAtk * 10) / 10;
+      u.maxHp = Math.max(1, Math.round(u.maxHp * kHp));
+      u.hp = Math.max(1, Math.round(u.maxHp * frac));
+    }
+  }
+
+  private canSubSummon(a: AllyHeroUnit, kind: 'next' | 'command' | 'grand'): boolean {
+    const r = this.rosterOf(a);
+    const full = activeIds(r).length >= r.maxActive;
+    if (kind === 'next') return !full && !!this.nextShiki(a);
+    if (kind === 'command') return activeIds(r).length > 0;
+    slotStatus(r, 'mahoraga', this.time);
+    return canSummonShiki(r, 'mahoraga', this.time).ok || (!full && !!this.nextShiki(a));
+  }
+
+  /** Megumi phó tướng ra chiêu: cùng luật với khi tự điều khiển, chỉ khác là máy tự bấm. */
+  private subSummon(a: AllyHeroUnit, sk: AllyKitSkill): void {
+    if (sk.summon === 'next') {
+      const id = this.nextShiki(a);
+      if (id) this.summonShikiUnit(a, id);
+    } else if (sk.summon === 'command') this.commandShikis(a);
+    else this.grandSummon(a);
+    const toX = a.x + a.facing * 80;
+    this.allyQueue.push({ type: 'assist', t: this.time, allyId: a.id, heroId: a.heroId, x: a.x, y: a.y, toX, toY: a.y, facing: a.facing, targets: [{ x: toX, y: a.y }], skillId: sk.skillId, slot: sk.slot });
+  }
+
+  private rosterOf(h: ShikiOwner): ShikiRoster {
+    // Megumi phe ta chỉ có một bộ, dùng chung khi là tướng chính lẫn khi là Phó tướng.
+    const key = 'team' in h ? h.id : this.player.hero.id;
+    let r = this.shikiRosters.get(key);
     if (!r) {
       const tier = heroTierOf(h.level, HEROES.megumi);
       let unlocked: Partial<Record<ShikigamiId, boolean>>;
@@ -3827,17 +3934,17 @@ export class BattleSim {
       // Megumi phe địch: thu phục theo bậc, không có Mahoraga.
       else unlocked = Object.fromEntries(SHIKIGAMI_IDS.slice(0, Math.min(5, tier + 1)).map((id) => [id, true]));
       r = createRoster(unlocked, tier);
-      this.shikiRosters.set(h.id, r);
+      this.shikiRosters.set(key, r);
     }
     return r;
   }
 
-  private shikiUnitOf(owner: Unit, id: ShikigamiId): Unit | undefined {
+  private shikiUnitOf(owner: ShikiOwner, id: ShikigamiId): Unit | undefined {
     return this.units.find((u) => u.alive && u.shiki === id && u.ownerId === owner.id);
   }
 
   /** Thức thần sẵn sàng kế tiếp cho phím 1 (Mahoraga để dành cho Đại Triệu Hồi hoặc bấm riêng). */
-  private nextShiki(h: Unit): ShikigamiId | null {
+  private nextShiki(h: ShikiOwner): ShikigamiId | null {
     const r = this.rosterOf(h);
     for (const id of SHIKIGAMI_IDS) {
       if (id === 'mahoraga') continue;
@@ -3847,7 +3954,7 @@ export class BattleSim {
     return null;
   }
 
-  private summonShikiUnit(h: Unit, id: ShikigamiId): Unit | null {
+  private summonShikiUnit(h: ShikiOwner, id: ShikigamiId): Unit | null {
     if (!h.alive || this.ended) return null;
     const r = this.rosterOf(h);
     slotStatus(r, id, this.time);
@@ -3871,7 +3978,7 @@ export class BattleSim {
     ];
     const [ox, oy] = offsets[(n - 1) % offsets.length];
     const u = this.addUnit({
-      team: h.team,
+      team: 'team' in h ? h.team : 'hero',
       name: d.name,
       look: `shiki:${id}`,
       x: Math.min(ARENA.width - 40, Math.max(40, h.x + ox)),
@@ -3909,7 +4016,7 @@ export class BattleSim {
 
   /** Thu một thức thần đang trên sân về bóng, giữ máu. */
   private recallShikiUnit(u: Unit): void {
-    const owner = u.ownerId !== null ? this.unit(u.ownerId) : undefined;
+    const owner = this.shikiOwner(u);
     if (owner && u.shiki) recallShiki(this.rosterOf(owner), u.shiki, this.time, u.hp / u.maxHp);
     this.vanishShiki(u);
   }
@@ -3917,7 +4024,7 @@ export class BattleSim {
   /** Thức thần chết: hồi chiêu bắt đầu, cộng tầng Kế Thừa cho các con còn lại. */
   private onShikiDeath(u: Unit): void {
     if (u.id === this.pilotShikiId) this.setPilot(null);
-    const owner = u.ownerId !== null ? this.unit(u.ownerId) : undefined;
+    const owner = this.shikiOwner(u);
     if (!owner || !u.shiki) return;
     const r = this.rosterOf(owner);
     const before = totalityMult(r.totality);
@@ -3973,12 +4080,17 @@ export class BattleSim {
     h.nextAttack = a.end + 60;
     this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'megumi', slot: 2, x: h.x, y: h.y, toX: h.x + h.facing * 120, toY: h.y, facing: h.facing });
     this.schedule(a.start + c.at, a.token, () => {
-      for (const u of this.units) {
-        if (!u.alive || u.ownerId !== h.id || !u.shiki) continue;
-        u.buffUntil = this.time + c.buffMs;
-        u.skillReady.special = this.time;
-      }
+      this.commandShikis(h);
     });
+  }
+
+  /** Hiệu Lệnh Bóng: thức thần tung ngay chiêu riêng và đánh nhanh hơn. */
+  private commandShikis(h: ShikiOwner): void {
+    for (const u of this.units) {
+      if (!u.alive || u.ownerId !== h.id || !u.shiki) continue;
+      u.buffUntil = this.time + MEGUMI_SKILLS.command.buffMs;
+      u.skillReady.special = this.time;
+    }
   }
 
   private startMegumiSkill3(): void {
@@ -3990,22 +4102,27 @@ export class BattleSim {
     h.nextAttack = a.end + 60;
     this.emit({ type: 'heroSkill', t: this.time, unit: h.id, heroId: 'megumi', slot: 3, x: h.x, y: h.y, toX: h.x + h.facing * 120, toY: h.y, facing: h.facing });
     this.schedule(a.start + c.at, a.token, () => {
-      const r = this.rosterOf(h);
-      slotStatus(r, 'mahoraga', this.time);
-      if (canSummonShiki(r, 'mahoraga', this.time).ok) this.summonShikiUnit(h, 'mahoraga');
-      while (activeIds(r).length < r.maxActive) {
-        const id = this.nextShiki(h);
-        if (!id || !this.summonShikiUnit(h, id)) break;
-      }
-      for (const u of this.units) {
-        if (!u.alive || u.ownerId !== h.id || !u.shiki) continue;
-        const heal = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * c.healPct));
-        if (heal > 0) {
-          u.hp += heal;
-          this.emit({ type: 'heroHeal', t: this.time, unit: u.id, amount: heal });
-        }
-      }
+      this.grandSummon(h);
     });
+  }
+
+  /** Đại Triệu Hồi: gọi Mahoraga nếu được, lấp đầy các ô, hồi máu mọi thức thần. */
+  private grandSummon(h: ShikiOwner): void {
+    const r = this.rosterOf(h);
+    slotStatus(r, 'mahoraga', this.time);
+    if (canSummonShiki(r, 'mahoraga', this.time).ok) this.summonShikiUnit(h, 'mahoraga');
+    while (activeIds(r).length < r.maxActive) {
+      const id = this.nextShiki(h);
+      if (!id || !this.summonShikiUnit(h, id)) break;
+    }
+    for (const u of this.units) {
+      if (!u.alive || u.ownerId !== h.id || !u.shiki) continue;
+      const heal = Math.min(u.maxHp - u.hp, Math.round(u.maxHp * MEGUMI_SKILLS.grand.healPct));
+      if (heal > 0) {
+        u.hp += heal;
+        this.emit({ type: 'heroHeal', t: this.time, unit: u.id, amount: heal });
+      }
+    }
   }
 
   private canMegumiSkill(slot: 1 | 2): { ok: boolean; reason?: string } {
@@ -4106,7 +4223,7 @@ export class BattleSim {
     }
     const id = u.shiki!;
     const d = SHIKIGAMI[id];
-    const owner = u.ownerId !== null ? this.unit(u.ownerId) : undefined;
+    const owner = this.shikiOwner(u);
     if (u.id === this.pilotShikiId) {
       this.pilotShikiAct(u, dt);
       return;
@@ -4117,7 +4234,7 @@ export class BattleSim {
     }
     const target = this.nearest(u);
     if (!target) {
-      if (owner && owner.alive && this.dist(u, owner) > 140) this.moveToward(u, owner, dt);
+      if (owner && owner.alive && this.dist(u, owner) > 140) this.moveTo(u, owner.x - owner.facing * 60, owner.y, owner, dt);
       else this.setMoving(u, false);
       return;
     }
@@ -4275,8 +4392,14 @@ export class BattleSim {
   }
 
   /** Viên Lộc: đứng sau, hồi máu và giải hiệu ứng xấu cho đồng đội yếu nhất; sóng hồi máu khi hồi xong. */
-  private deerAct(u: Unit, owner: Unit | undefined, dt: number): void {
-    const allies = this.units.filter((o) => o.alive && o.team === u.team && !o.untargetable && (o === owner || (o.shiki && o.ownerId === u.ownerId)));
+  private deerAct(u: Unit, owner: ShikiOwner | undefined, dt: number): void {
+    const allies: ShikiOwner[] = this.units.filter((o) => o.alive && o.team === u.team && !o.untargetable && (o === owner || (o.shiki && o.ownerId === u.ownerId)));
+    if (owner?.alive && !('team' in owner)) allies.push(owner);
+    const healed = (o: ShikiOwner, amount: number) => {
+      if (amount <= 0) return;
+      if ('team' in o) this.emit({ type: 'heroHeal', t: this.time, unit: o.id, amount });
+      else this.allyQueue.push({ type: 'heal', t: this.time, x: o.x, y: o.y, amount });
+    };
     const hurt = allies.filter((o) => o.hp < o.maxHp * 0.95).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
     const t = MEGUMI_TUNING.deer;
     const base = owner ? owner.maxHp : u.maxHp;
@@ -4289,15 +4412,15 @@ export class BattleSim {
           if (!o.alive || this.dist(u, o) > t.waveRadius * 2) continue;
           const heal = Math.min(o.maxHp - o.hp, Math.round(o.maxHp * t.waveHealPct));
           o.hp += heal;
-          this.cleanse(o);
-          if (heal > 0) this.emit({ type: 'heroHeal', t: this.time, unit: o.id, amount: heal });
+          if ('team' in o) this.cleanse(o);
+          healed(o, heal);
         }
       });
       return;
     }
     if (hurt) {
       if (this.dist(u, hurt) > u.range) {
-        this.moveToward(u, hurt, dt);
+        this.moveTo(u, hurt.x + (u.x <= hurt.x ? -1 : 1) * (u.range * 0.6), hurt.y, hurt, dt);
         return;
       }
       this.setMoving(u, false);
@@ -4309,9 +4432,9 @@ export class BattleSim {
         if (!hurt.alive) return;
         const heal = Math.min(hurt.maxHp - hurt.hp, Math.round(base * t.healPctOfMegumi));
         hurt.hp += heal;
-        this.cleanse(hurt);
+        if ('team' in hurt) this.cleanse(hurt);
         this.shikiFx(u, 'heal', [{ x: hurt.x, y: hurt.y }]);
-        if (heal > 0) this.emit({ type: 'heroHeal', t: this.time, unit: hurt.id, amount: heal });
+        healed(hurt, heal);
       });
       return;
     }
@@ -4891,7 +5014,7 @@ export class BattleSim {
         const allyGuard = this.allyHeroes.find((a) => a.alive);
         if (allyGuard && raw > 4) {
           const share = Math.floor(raw * 0.22);
-          raw -= this.hurtAllyHero(allyGuard, share);
+          raw -= this.hurtAllyHero(allyGuard, share, att);
         }
       }
     }
@@ -4953,7 +5076,8 @@ export class BattleSim {
     if (!isDot) tgt.hurtAt = this.time;
     const actual = hpLoss + absorbed;
     let heal = 0;
-    const owner = att.ownerId !== null ? this.unit(att.ownerId) : undefined;
+    // Thức thần của Megumi phó tướng: tính thành tích cho tướng chính như mọi Phó tướng khác.
+    const owner = att.ownerId !== null ? (this.unit(att.ownerId) ?? (att.shiki ? this.player.hero : undefined)) : undefined;
     if (owner) {
       // phân thân: cộng vào thành tích của bản thể, không cho năng lượng
       owner.dealt += actual;

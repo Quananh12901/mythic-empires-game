@@ -1,4 +1,5 @@
-import { HEROES, hasSkill, type HeroId } from './heroes';
+import { HEROES, KAEL_DRAGON_SKILLS, SKILL_TUNING, hasSkill, type HeroId } from './heroes';
+import { MEGUMI_SKILLS } from './megumi';
 
 /**
  * Bộ chiêu của Phó tướng (ô 2–5 đội hình) khi tự đánh cùng Chủ tướng trong Đấu trường và Quân đoàn.
@@ -39,6 +40,13 @@ export interface AllyKitSkill {
   /** Thời gian ra đòn (ms) và mốc gây sát thương tính từ lúc bắt đầu. */
   castMs: number;
   impactMs: number;
+  /** Chiêu đánh nhiều nhịp: số nhịp và khoảng cách giữa hai nhịp (ms). `mult` tính cho mỗi nhịp. */
+  hits?: number;
+  hitGapMs?: number;
+  /** Hệ số cho các đối thủ trúng lan ngoài mục tiêu chính (thiếu thì bằng `mult`). */
+  splashMult?: number;
+  /** Megumi: không gây sát thương mà gọi thức thần kế tiếp, ra hiệu lệnh, hoặc Đại Triệu Hồi. */
+  summon?: 'next' | 'command' | 'grand';
 }
 
 export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
@@ -72,7 +80,7 @@ export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
     { slot: 2, skillId: 'longchau', cooldownMs: 8000, range: 480, shape: 'chain', chain: 4, mult: 1.9, wetMs: 4000, castMs: 760, impactMs: 380 },
     { slot: 3, skillId: 'cuuthienloivu', cooldownMs: 12_000, range: 560, shape: 'field', radius: 700, mult: 2.6, stunMs: 600, castMs: 1200, impactMs: 640 },
   ],
-  // Megumi khi làm Phó tướng không gọi thức thần riêng: bản rút gọn là bóng sói cắn lan và bóng trói chân.
+  // Chỉ tướng trấn thủ địch dùng bản này. Megumi làm Phó tướng gọi thức thần thật (MEGUMI_SUB_KIT).
   megumi: [
     { slot: 1, skillId: 'canhbong', cooldownMs: 6000, range: 360, shape: 'chain', chain: 3, mult: 1.5, castMs: 700, impactMs: 360 },
     { slot: 2, skillId: 'ketthua', cooldownMs: 9000, range: 260, shape: 'circle', radius: 170, atTarget: true, mult: 1.6, castMs: 760, impactMs: 380 },
@@ -85,8 +93,64 @@ export function allyKitFor(heroId: HeroId, level: number): AllyKitSkill[] {
   return ALLY_KIT[heroId].filter((s) => hasSkill(heroId, level, s.skillId)).sort((a, b) => b.slot - a.slot);
 }
 
+/** Megumi làm Phó tướng: cùng ba chiêu như khi tự điều khiển, thức thần ra sân thật. */
+const MEGUMI_SUB_KIT: readonly AllyKitSkill[] = [
+  { slot: 3, skillId: 'daitrieuhoi', cooldownMs: MEGUMI_SKILLS.grand.cooldown, range: 900, shape: 'field', mult: 0, summon: 'grand', castMs: MEGUMI_SKILLS.grand.duration, impactMs: MEGUMI_SKILLS.grand.at },
+  { slot: 2, skillId: 'hieulenh', cooldownMs: MEGUMI_SKILLS.command.cooldown, range: 900, shape: 'field', mult: 0, summon: 'command', castMs: MEGUMI_SKILLS.command.duration, impactMs: MEGUMI_SKILLS.command.at },
+  { slot: 1, skillId: 'trieuhoi', cooldownMs: 2500, range: 900, shape: 'field', mult: 0, summon: 'next', castMs: MEGUMI_SKILLS.summon.duration, impactMs: MEGUMI_SKILLS.summon.at },
+];
+
+const RAMPAGE = SKILL_TUNING.cuonglong;
+const GOD_FIST = SKILL_TUNING.longthan;
+const GOD_FIST_HIT = GOD_FIST.still + GOD_FIST.eyes + GOD_FIST.dash + GOD_FIST.freeze;
+
+/**
+ * Kael làm Phó tướng khi đã hóa rồng. Long Bộ Tá Lực và Dã Long Huyết là nội tại, tính ở `dragonMods` và lúc bị đánh.
+ * Long Thần Nhất Quyền của Phó tướng không dừng thời gian cả sân, để người chơi vẫn điều khiển được tướng chính.
+ */
+const KAEL_DRAGON_SUB_KIT: readonly AllyKitSkill[] = [
+  { slot: 3, skillId: 'longthan', cooldownMs: 15_000, range: 420, shape: 'line', reach: GOD_FIST.waveLength, width: 105, mult: 5, splashMult: GOD_FIST.waveMult, stunMs: GOD_FIST.stunMs, castMs: GOD_FIST_HIT + GOD_FIST.recover, impactMs: GOD_FIST_HIT },
+  { slot: 1, skillId: 'cuonglong', cooldownMs: 7500, range: 150, shape: 'circle', radius: 190, mult: 0.35, hits: RAMPAGE.hits, hitGapMs: RAMPAGE.gap, castMs: RAMPAGE.duration, impactMs: RAMPAGE.firstAt },
+];
+
+/** Bộ chiêu một Phó tướng phe ta đang dùng (theo tướng, cấp và dạng rồng), tuyệt chiêu trước. */
+export function subKitFor(a: { heroId: HeroId; level: number; dragon?: boolean }): AllyKitSkill[] {
+  if (a.heroId === 'megumi') return MEGUMI_SUB_KIT.filter((s) => hasSkill('megumi', a.level, s.skillId));
+  if (a.heroId === 'kael' && a.dragon) return [...KAEL_DRAGON_SUB_KIT];
+  return allyKitFor(a.heroId, a.level);
+}
+
+/** Phó tướng Kael đã mở Nguyên Thủy Long Hóa mà chưa hóa rồng. */
+export function canSubDragon(a: { heroId: HeroId; level: number; dragon?: boolean }): boolean {
+  return a.heroId === 'kael' && !a.dragon && hasSkill('kael', a.level, 'longhoa');
+}
+
+/** Hệ số chỉ số của Phó tướng: 1 khi ở dạng người, theo Long Hóa và Dã Long Huyết khi là rồng. */
+export function dragonMods(a: { dragon?: boolean; hp: number; maxHp: number }): {
+  atk: number;
+  def: number;
+  aspd: number;
+  move: number;
+  range: number;
+  lifesteal: number;
+} {
+  if (!a.dragon) return { atk: 1, def: 1, aspd: 1, move: 1, range: 1, lifesteal: 0 };
+  const t = SKILL_TUNING.longhoa;
+  const d = SKILL_TUNING.dalong;
+  const hp = Math.max(0, Math.min(1, a.hp / Math.max(1, a.maxHp)));
+  return {
+    atk: 1 + t.dmg,
+    def: 1 + t.def,
+    aspd: 1 + t.aspd + d.aspdMax * (1 - hp),
+    move: t.moveMult,
+    range: 1.35,
+    lifesteal: hp < d.frenzyHp ? d.lowHpLifesteal : t.lifesteal,
+  };
+}
+
 export function allyKitSkillName(heroId: HeroId, skillId: string): string {
-  return HEROES[heroId].skills.find((s) => s.id === skillId)?.name ?? skillId;
+  const dragon = heroId === 'kael' ? KAEL_DRAGON_SKILLS.find((s) => s.id === skillId)?.name : undefined;
+  return dragon ?? HEROES[heroId].skills.find((s) => s.id === skillId)?.name ?? skillId;
 }
 
 /** Khoảng nghỉ tối thiểu giữa hai chiêu của cùng một Phó tướng, để không xả hết chiêu một lúc. */

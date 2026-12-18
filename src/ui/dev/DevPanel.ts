@@ -289,11 +289,12 @@ export function setupDevPanel(parent: HTMLElement): void {
               }),
             ]
           : []),
-        ...(['lubu', 'chucuoi', 'diepham', 'vanlong'] as HeroId[]).flatMap((hid) => {
+        ...(['lubu', 'chucuoi', 'diepham', 'vanlong', 'megumi'] as HeroId[]).flatMap((hid) => {
           const hd = HEROES[hid];
-          if (!ctx.heroes.get(hid)) return [];
+          // Megumi chỉ mở bằng Giếng Ước: bản lưu thử chưa có thì hiện nút thêm thay cho việc phải quay.
+          if (!ctx.heroes.get(hid)) return hd.gachaOnly ? [h('div.dev-sep', {}, `Tướng ${hd.name} (Giếng Ước)`), notOwned(hid)] : [];
           return [
-            h('div.dev-sep', {}, `Tướng ${hd.name} (${CIVS[hd.civ].name})`),
+            h('div.dev-sep', {}, `Tướng ${hd.name} (${hd.gachaOnly ? 'Giếng Ước' : CIVS[hd.civ].name})`),
             h('p.dev-meta', {}, `${hd.name} cấp ${ctx.heroes.level(hid)}${ctx.heroes.leader() === hid ? ', đang dẫn đầu' : ''}`),
             h(
               'div.dev-row',
@@ -346,7 +347,7 @@ export function setupDevPanel(parent: HTMLElement): void {
             onClick: () => {
               ctx.data.civ = null;
               for (const hid of Object.keys(HEROES) as HeroId[]) {
-                if (!ctx.data.heroes.roster[hid]) ctx.data.heroes.roster[hid] = { level: 1, xp: 0 };
+                if (!ctx.data.heroes.roster[hid]) ctx.heroes.devGrant(hid);
               }
               bus.emit('hero:changed', { id: 'team' });
               render();

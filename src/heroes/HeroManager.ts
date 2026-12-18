@@ -205,6 +205,9 @@ export class HeroManager {
   devGrant(id: HeroId): void {
     if (this.data.heroes.roster[id] || !(id in HEROES)) return;
     this.data.heroes.roster[id] = { level: 1, xp: 0 };
+    // Tướng chỉ mở bằng Giếng Ước: ghi như đã quay ra, không thì lần mở lại bản lưu sẽ bỏ tướng này.
+    const g = this.data.gacha;
+    if (HEROES[id].gachaOnly && g && !g.unlocked.includes(id)) g.unlocked.push(id);
     bus.emit('hero:changed', { id });
   }
 }

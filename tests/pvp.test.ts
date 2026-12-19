@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import { civTroops, troopStats } from '../src/config/army';
 import { castleStats } from '../src/config/defense';
+import type { HeroId } from '../src/config/heroes';
 import { LANE_FIELD } from '../src/config/lane';
 import { botDefense, buildDefense, cellPos, checkFormation, lootOf, PVP, pvpLaneFoe, pvpSource, ratingStakes, suggestFormation, type PvpDefense } from '../src/config/pvp';
 import { trimRewardLog } from '../src/systems/learning/RewardService';
@@ -116,5 +117,99 @@ describe('Trận đấu người chơi', () => {
       for (const e of sim.consumeGuardEvents()) if (e.type === 'assist') skills.add(e.skillId ?? '');
     }
     expect(skills.size).toBeGreaterThan(1);
+  });
+});
+
+describe('Tướng trấn thủ dùng bộ chiêu thật', () => {
+  const solo = (heroId: HeroId, extra: Partial<PvpDefense> = {}): PvpDefense => ({
+    castleLevel: 20,
+    guards: [{ heroId, level: 100, cell: 7 }],
+    troops: [],
+    troopPower: 0,
+    tower: 'near',
+    ...extra,
+  });
+  /** Thả lính ta cạnh tướng trấn thủ rồi chạy trận, gọi `look` sau mỗi bước. */
+  const run = (sim: DefenseSim, look: () => void, ms = 25_000) => {
+    const g = sim.units.find((u) => u.guard)!;
+    sim.setOrder('attack');
+    for (let t = 0; t < ms && !sim.ended; t += 50) {
+      if (t % 5000 === 0) {
+        sim.gold = 99_999;
+        for (let i = 0; i < 4; i++) sim.summon(0);
+        for (const u of sim.troops()) Object.assign(u, { x: g.x - 130, y: g.y, hp: u.maxHp * 50, maxHp: u.maxHp * 50 });
+      }
+      sim.run(50);
+      look();
+    }
+    return g;
+  };
+
+  it('Kael hóa rồng khi có địch, gục thì hết dạng rồng', () => {
+    const sim = mk(solo('kael'), 3, 100);
+    const seen = new Set<string>();
+    const g = run(sim, () => sim.consumeGuardEvents().forEach((e) => seen.add(e.type === 'assist' ? e.skillId! : e.type)));
+    expect(g.guard!.dragon).toBe(true);
+    expect(sim.guardHeroes()[0].dragon).toBe(true);
+    for (const k of ['transform', 'longthan', 'cuonglong', 'parry']) expect(seen).toContain(k);
+    (sim as unknown as { damage: (v: unknown, raw: number) => number }).damage(g, 1e9);
+    expect(g.alive).toBe(false);
+    expect(g.guard!.dragon).toBe(false);
+  });
+
+  it('Megumi gọi đúng thức thần đã thu phục, thức thần đánh quân công, Megumi gục thì về bóng', () => {
+    const sim = mk(solo('megumi', { shikigami: ['divineDogs', 'nue'] }), 3, 100);
+    const ids = new Set<string>();
+    let hits = 0;
+    const g = run(sim, () => {
+      for (const u of sim.shikiUnits('enemy')) ids.add(u.shiki!.id);
+      for (const e of sim.consumeEvents()) if (e.type === 'hit' && sim.unit(e.attacker)?.shiki) {
+        hits++;
+        expect(sim.unit(e.target)?.side ?? 'ally').toBe('ally');
+      }
+    });
+    expect([...ids].sort()).toEqual(['divineDogs', 'nue']);
+    expect(hits).toBeGreaterThan(0);
+    expect(sim.shikiUnits()).toHaveLength(0);
+    (sim as unknown as { damage: (v: unknown, raw: number) => number }).damage(g, 1e9);
+    expect(sim.shikiUnits('enemy')).toHaveLength(0);
+  });
+
+  it('cả sáu thức thần và Mahoraga chạy được ở phe thủ, kể cả khi hai bên cùng có Megumi', () => {
+    const all = ['divineDogs', 'toad', 'nue', 'maxElephant', 'roundDeer', 'mahoraga'] as const;
+    const owned = Object.fromEntries(all.map((id) => [id, true]));
+    const sim = new DefenseSim({
+      mode: 'defense', stage: 1, castleLevel: 25, troopLevels: Array(20).fill(25), commander: { heroId: 'kael', level: 100 },
+      allies: [{ heroId: 'megumi', level: 100 }], shikigami: owned, lane: pvpLaneFoe(solo('megumi', { shikigami: [...all] })), seed: 9,
+    });
+    sim.setOrder('attack');
+    const foe = new Set<string>();
+    const mine = new Set<string>();
+    run(sim, () => {
+      for (const u of sim.shikiUnits('enemy')) foe.add(u.shiki!.id);
+      for (const u of sim.shikiUnits()) mine.add(u.shiki!.id);
+    }, 90_000);
+    expect(foe).toContain('mahoraga');
+    expect(mine.size).toBeGreaterThan(0);
+    for (const u of sim.units) expect(Number.isFinite(u.hp) && Number.isFinite(u.x)).toBe(true);
+  });
+
+  it('Chú Cuội đưa trận lên Lãnh Địa Mặt Trăng, hồi máu bên thủ', () => {
+    const sim = mk(solo('chucuoi'), 3, 100);
+    let moon = false;
+    let fx = false;
+    run(sim, () => {
+      moon ||= sim.isFoeMoonActive();
+      for (const e of sim.consumeEvents()) if (e.type === 'heroFx' && e.fx === 'moonDomain') fx = true;
+    });
+    expect(moon && fx).toBe(true);
+    expect(sim.isMoonDomainActive()).toBe(false);
+  });
+
+  it('trận thủ mang theo thức thần trong bản lưu, chỉ khi có Megumi', () => {
+    const own = pvpSource({ ...save, heroes: { roster: { megumi: { level: 50 }, lubu: { level: 9 } }, shikigami: { nue: true, la: true } } });
+    const f = (hero: HeroId) => ({ guards: [{ hero, cell: 7 }], troops: [], tower: 'mid' as const });
+    expect(buildDefense(f('megumi'), own).shikigami).toEqual(['divineDogs', 'nue']);
+    expect(buildDefense(f('lubu'), own).shikigami).toBeUndefined();
   });
 });

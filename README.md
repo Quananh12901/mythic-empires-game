@@ -590,6 +590,7 @@ Tab **Đối luyện** trong bảng Viễn chinh. Chọn hai tướng đã có (
 Tab **Đấu người chơi** trong bảng Viễn chinh. Mỗi người bày sẵn một trận thủ, người khác đánh vào trận đó. Bên thủ không cần đang mở game: máy điều khiển trận thủ. Trận đánh là trận đường thẳng của Công Thành Chiến, giới hạn 6 phút.
 
 - **Trận thủ:** sân 5×3 ô, tối đa 3 tướng và 8 lính, cùng chỗ đặt Trụ Hộ Thành (xa cổng, giữa đường, gần cổng). Cấp tướng, lính và Thành chính lấy từ bản lưu trên máy chủ. Tài khoản chưa bày thì máy chủ tự xếp trận gợi ý (Chế độ cướp vẫn tắt), nên ai có bản lưu cũng hiện trong danh sách. Nút Đánh thử vào đánh trận của chính mình, không tính gì, dùng được cả khi chưa đăng nhập.
+- **Tướng trấn thủ:** dùng bộ chiêu thật như Phó tướng. Kael hóa rồng khi có địch, Megumi gọi các thức thần người thủ đã thu phục, Chú Cuội mở Lãnh Địa Mặt Trăng (hồi máu bên thủ, làm chậm và gây sát thương bên công). Sức mạnh bằng bản tự cầm, không giảm, nên đội thủ có Megumi cấp cao rất khó phá. Tướng trấn thủ ở Công Thành Chiến vẫn dùng bộ chiêu rút gọn `allyKitFor`.
 - **Tìm đối thủ:** người chơi gần điểm hạng nhất, thiếu người thì thêm đối thủ ghi rõ là Máy (nửa số điểm, không cướp được).
 - **Chế độ cướp:** mỗi người tự bật hoặc tắt. Chỉ khi cả hai bên cùng bật mới có nút Cướp tài nguyên. Mỗi lần cướp được 10% số vàng, gỗ, đá vượt mức 1.000, tối đa 5.000 mỗi loại, không lấy Tri thức. Bị cướp xong có khiên 8 giờ. Đi cướp xong phải để chế độ này bật thêm 24 giờ.
 - **Giới hạn:** 10 lượt đánh trong 24 giờ, cùng một người thì cách 12 giờ. Rời trận giữa chừng tính là thua.

@@ -337,10 +337,14 @@ export interface GuardState {
   homeY: number;
   cd: number[];
   cast: AllyKitSkill | null;
-  action: 'basic' | 'skill1' | 'skill2' | 'skill3' | null;
+  action: 'basic' | 'skill1' | 'skill2' | 'skill3' | 'transform' | null;
   nextAssist: number;
   reviveAt: number;
   foe: GuardFoe | null;
+  /** Kael trấn thủ đã hóa rồng (đấu người chơi). */
+  dragon: boolean;
+  /** Số nhịp còn lại của chiêu đánh nhiều nhịp. */
+  hitsLeft: number;
 }
 
 type GuardFoe = DefenseUnit | (AllyHeroUnit & { reviveAt: number });
@@ -507,6 +511,9 @@ export class DefenseSim {
   readonly clones: DefenseClone[] = [];
   readonly allyHeroes: (AllyHeroUnit & { reviveAt: number })[] = [];
   private guardQueue: AllyVisualEvent[] = [];
+  /** Chú Cuội trấn thủ đưa trận lên Lãnh Địa Mặt Trăng tới mốc này (đấu người chơi). */
+  private foeMoonUntil = 0;
+  private foeMoonTickAt = 0;
   readonly squadOrder: TeamMemberSpec[] = [];
   readonly synergy: TeamSynergySummary;
   private allyQueue: AllyVisualEvent[] = [];
@@ -796,6 +803,8 @@ export class DefenseSim {
         hurtAt: u.hurtAt,
         deadAt: u.deadAt,
         swings: u.swings,
+        dragon: g.dragon,
+        castSkill: g.cast,
       });
     }
     return out;
@@ -1014,6 +1023,11 @@ export class DefenseSim {
 
   isTriSkillCommander(): boolean {
     return !!triSkillHero(this.cmdState?.heroId);
+  }
+
+  /** Lãnh Địa Mặt Trăng do Chú Cuội trấn thủ phe địch mở. */
+  isFoeMoonActive(): boolean {
+    return this.time < this.foeMoonUntil;
   }
 
   isMoonDomainActive(): boolean {
@@ -1922,6 +1936,9 @@ export class DefenseSim {
         if (this.isMoonDomainActive()) {
           cd = u.side === 'ally' ? Math.round(u.cooldownMs / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus)) : Math.round(u.cooldownMs / CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult);
         }
+        if (this.isFoeMoonActive()) {
+          cd = Math.round(cd / (u.side === 'enemy' ? 1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus : CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult));
+        }
         u.impact = this.time + u.windupMs;
         u.actionEnd = this.time + Math.min(u.actionMs, cd);
         u.next = this.time + cd;
@@ -1933,7 +1950,7 @@ export class DefenseSim {
     if (u.side === 'enemy') {
       if (this.time < u.slowedUntil) sp *= CHUCUOI_TUNING.tramcanhda.slowFactor;
       if (this.isMoonDomainActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
-    }
+    } else if (this.isFoeMoonActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
     this.stepToward(u, goalX, goalY, sp, dt);
   }
 
@@ -2688,7 +2705,8 @@ export class DefenseSim {
       }
     }
 
-    const dealt = this.damage(foe, raw, effDef);
+    const dealt = this.damage(foe, raw, effDef, c, `${st.heroId}:${st.cast?.kind ?? 'basic'}`);
+    if (dealt <= 0) return 0;
     this.applyHeroLifesteal(dealt);
     if (!foe.alive && st.heroId === 'lubu' && this.hasCommanderSkill('satthan')) {
       // Sát Thần Chiến Ý: hạ một quái thì hồi năng lượng và cộng một tầng công.
@@ -3248,8 +3266,8 @@ export class DefenseSim {
   }
 
   /** Hiệu Lệnh Bóng: thức thần tung ngay chiêu riêng và đánh nhanh hơn. */
-  private commandShikis(): void {
-    for (const u of this.shikiUnits()) {
+  private commandShikis(side: DefenseSide = 'ally'): void {
+    for (const u of this.shikiUnits(side)) {
       u.shiki!.buffUntil = this.time + MEGUMI_SKILLS.command.buffMs;
       u.shiki!.specialAt = this.time;
     }
@@ -3257,8 +3275,8 @@ export class DefenseSim {
 
   // ---- Trấn Bóng: đứng yên kết ấn, cường hóa thức thần (cùng luật với BattleSim)
 
-  private empowerShikis(ms: number): void {
-    for (const u of this.shikiUnits()) u.shiki!.empowerUntil = Math.max(u.shiki!.empowerUntil, this.time + ms);
+  private empowerShikis(ms: number, side: DefenseSide = 'ally'): void {
+    for (const u of this.shikiUnits(side)) u.shiki!.empowerUntil = Math.max(u.shiki!.empowerUntil, this.time + ms);
   }
 
   private channelReadyAt = 0;
@@ -3307,19 +3325,20 @@ export class DefenseSim {
   }
 
   /** Đại Triệu Hồi: gọi Mahoraga nếu được, lấp đầy các ô, hồi máu mọi thức thần. */
-  private grandSummon(from: DefenseUnit | AllyHeroUnit): void {
-    const r = this.shikiRoster();
+  private grandSummon(from: DefenseUnit | AllyHeroUnit, side: DefenseSide = 'ally'): void {
+    const r = this.shikiRoster(side);
     slotStatus(r, 'mahoraga', this.time);
-    if (canSummonShiki(r, 'mahoraga', this.time).ok) this.summonShikiUnit('mahoraga');
+    if (canSummonShiki(r, 'mahoraga', this.time).ok) this.summonShikiUnit('mahoraga', side);
     while (activeIds(r).length < r.maxActive) {
-      const id = this.nextShiki();
-      if (!id || !this.summonShikiUnit(id)) break;
+      const id = this.nextShiki(side);
+      if (!id || !this.summonShikiUnit(id, side)) break;
     }
-    for (const u of this.shikiUnits()) this.healShiki(from, u, Math.round(u.maxHp * MEGUMI_SKILLS.grand.healPct));
+    for (const u of this.shikiUnits(side)) this.healShiki(from, u, Math.round(u.maxHp * MEGUMI_SKILLS.grand.healPct));
   }
 
-  /** Megumi trong trận, dù là tướng thống lĩnh hay Phó tướng. */
-  private megumiBody(): DefenseUnit | AllyHeroUnit | undefined {
+  /** Megumi của một phe: tướng thống lĩnh hoặc Phó tướng bên ta, tướng trấn thủ bên địch. */
+  private megumiBody(side: DefenseSide = 'ally'): DefenseUnit | AllyHeroUnit | undefined {
+    if (side === 'enemy') return this.units.find((u) => u.guard?.heroId === 'megumi');
     return this.isMegumiCommander() ? (this.commander ?? undefined) : this.allyHeroes.find((a) => a.heroId === 'megumi');
   }
 
@@ -3336,30 +3355,39 @@ export class DefenseSim {
     }
   }
 
-  private canSubSummon(kind: 'next' | 'command' | 'grand' | 'channel'): boolean {
-    if (kind === 'next') return this.canMegumiSkill(1).ok;
-    if (kind === 'command' || kind === 'channel') return this.canMegumiSkill(2).ok;
-    const r = this.shikiRoster();
+  private canSubSummon(kind: 'next' | 'command' | 'grand' | 'channel', side: DefenseSide = 'ally'): boolean {
+    if (kind === 'next') return this.canMegumiSkill(1, side).ok;
+    if (kind === 'command' || kind === 'channel') return this.canMegumiSkill(2, side).ok;
+    const r = this.shikiRoster(side);
     slotStatus(r, 'mahoraga', this.time);
-    return canSummonShiki(r, 'mahoraga', this.time).ok || this.canMegumiSkill(1).ok;
+    return canSummonShiki(r, 'mahoraga', this.time).ok || this.canMegumiSkill(1, side).ok;
   }
 
-  /** Megumi phó tướng ra chiêu: cùng luật với khi tự điều khiển, chỉ khác là máy tự bấm. */
-  private subSummon(a: AllyHeroUnit, sk: AllyKitSkill): void {
+  /** Megumi phó tướng hoặc trấn thủ ra chiêu: cùng luật với khi tự điều khiển, chỉ khác là máy tự bấm. */
+  private subSummon(a: AllyHeroUnit | DefenseUnit, sk: AllyKitSkill, side: DefenseSide = 'ally'): void {
     if (sk.summon === 'next') {
-      const id = this.nextShiki();
-      if (id) this.summonShikiUnit(id);
-    } else if (sk.summon === 'command') this.commandShikis();
-    else if (sk.summon === 'channel') this.empowerShikis(MEGUMI_CHANNEL.subMs);
-    else this.grandSummon(a);
+      const id = this.nextShiki(side);
+      if (id) this.summonShikiUnit(id, side);
+    } else if (sk.summon === 'command') this.commandShikis(side);
+    else if (sk.summon === 'channel') this.empowerShikis(MEGUMI_CHANNEL.subMs, side);
+    else this.grandSummon(a, side);
     const toX = a.x + a.facing * 80;
-    this.allyQueue.push({ type: 'assist', t: this.time, allyId: a.id, heroId: a.heroId, x: a.x, y: a.y, toX, toY: a.y, facing: a.facing, targets: [{ x: toX, y: a.y }], skillId: sk.skillId, slot: sk.slot });
+    const queue = side === 'ally' ? this.allyQueue : this.guardQueue;
+    queue.push({ type: 'assist', t: this.time, allyId: a.id, heroId: 'megumi', x: a.x, y: a.y, toX, toY: a.y, facing: a.facing, targets: [{ x: toX, y: a.y }], skillId: sk.skillId, slot: sk.slot });
   }
 
   /** Bộ thức thần của Megumi, giữ nguyên khi đổi tướng điều khiển rồi đổi lại. */
   private megumiRoster: ShikiRoster | null = null;
 
-  private shikiRoster(): ShikiRoster {
+  /** Bộ thức thần của Megumi trấn thủ phe địch. */
+  private foeRoster: ShikiRoster | null = null;
+
+  private shikiRoster(side: DefenseSide = 'ally'): ShikiRoster {
+    if (side === 'enemy') {
+      const tier = heroTierOf(this.megumiBody('enemy')?.level ?? 1, HEROES.megumi);
+      const owned = this.lane?.pvp?.shikigami ?? [DEFAULT_SHIKIGAMI];
+      return (this.foeRoster ??= createRoster(Object.fromEntries(owned.map((id) => [id, true])), tier));
+    }
     if (!this.megumiRoster) {
       const lv = this.megumiBody()?.level ?? 1;
       this.megumiRoster = createRoster(this.cfg.shikigami ?? { [DEFAULT_SHIKIGAMI]: true }, heroTierOf(lv, HEROES.megumi));
@@ -3372,17 +3400,17 @@ export class DefenseSim {
   }
 
   /** Thức thần đang đứng trên sân. */
-  shikiUnits(): DefenseUnit[] {
-    return this.units.filter((u) => u.alive && !!u.shiki);
+  shikiUnits(side: DefenseSide = 'ally'): DefenseUnit[] {
+    return this.units.filter((u) => u.alive && !!u.shiki && u.side === side);
   }
 
-  private shikiUnitOf(id: ShikigamiId): DefenseUnit | undefined {
-    return this.units.find((u) => u.alive && u.shiki?.id === id);
+  private shikiUnitOf(id: ShikigamiId, side: DefenseSide = 'ally'): DefenseUnit | undefined {
+    return this.units.find((u) => u.alive && u.side === side && u.shiki?.id === id);
   }
 
   /** Thức thần sẵn sàng kế tiếp cho phím 1 (Mahoraga để dành cho Đại Triệu Hồi hoặc bấm riêng). */
-  private nextShiki(): ShikigamiId | null {
-    const r = this.shikiRoster();
+  private nextShiki(side: DefenseSide = 'ally'): ShikigamiId | null {
+    const r = this.shikiRoster(side);
     for (const id of SHIKIGAMI_IDS) {
       if (id === 'mahoraga') continue;
       slotStatus(r, id, this.time);
@@ -3391,29 +3419,29 @@ export class DefenseSim {
     return null;
   }
 
-  private canMegumiSkill(slot: 1 | 2): { ok: boolean; reason?: string } {
+  private canMegumiSkill(slot: 1 | 2, side: DefenseSide = 'ally'): { ok: boolean; reason?: string } {
     if (slot === 1) {
-      const r = this.shikiRoster();
+      const r = this.shikiRoster(side);
       // Đủ ô thì phím 1 (và tự đánh) không gọi thêm, để không đẩy con đang đánh về bóng. Đổi con thì bấm ở thanh bóng.
       if (activeIds(r).length >= r.maxActive) return { ok: false, reason: 'Đã đủ thức thần trên sân' };
-      if (!this.nextShiki()) return { ok: false, reason: activeIds(r).length ? 'Không còn thức thần sẵn sàng' : 'Thức thần đang hồi' };
+      if (!this.nextShiki(side)) return { ok: false, reason: activeIds(r).length ? 'Không còn thức thần sẵn sàng' : 'Thức thần đang hồi' };
     }
-    if (slot === 2 && !this.shikiUnits().length) return { ok: false, reason: 'Chưa có thức thần trên sân' };
+    if (slot === 2 && !this.shikiUnits(side).length) return { ok: false, reason: 'Chưa có thức thần trên sân' };
     return { ok: true };
   }
 
-  private summonShikiUnit(id: ShikigamiId): DefenseUnit | null {
-    const c = this.megumiBody();
+  private summonShikiUnit(id: ShikigamiId, side: DefenseSide = 'ally'): DefenseUnit | null {
+    const c = this.megumiBody(side);
     if (!c || !c.alive || this.ended) return null;
-    const r = this.shikiRoster();
+    const r = this.shikiRoster(side);
     slotStatus(r, id, this.time);
     const res = summonShiki(r, id, this.time, (rid) => {
-      const u = this.shikiUnitOf(rid);
+      const u = this.shikiUnitOf(rid, side);
       return u ? u.hp / u.maxHp : 1;
     });
     if (!res) return null;
     if (res.recalled) {
-      const old = this.shikiUnitOf(res.recalled);
+      const old = this.shikiUnitOf(res.recalled, side);
       if (old) this.vanishShiki(old);
     }
     const d = SHIKIGAMI[id];
@@ -3428,7 +3456,7 @@ export class DefenseSim {
     ];
     const [ox, oy] = offsets[(n - 1) % offsets.length];
     const u = this.add({
-      side: 'ally',
+      side,
       kind: SHIKI_KIND,
       hero: null,
       enemyType: null,
@@ -3488,12 +3516,12 @@ export class DefenseSim {
 
   /** Thu một thức thần về bóng, giữ máu. */
   private recallShikiUnit(u: DefenseUnit): void {
-    if (u.shiki) recallShiki(this.shikiRoster(), u.shiki.id, this.time, u.hp / u.maxHp);
+    if (u.shiki) recallShiki(this.shikiRoster(u.side), u.shiki.id, this.time, u.hp / u.maxHp);
     this.vanishShiki(u);
   }
 
-  private recallAllShiki(keep?: ShikigamiId): void {
-    for (const u of this.shikiUnits()) if (u.shiki?.id !== keep) this.recallShikiUnit(u);
+  private recallAllShiki(keep?: ShikigamiId, side: DefenseSide = 'ally'): void {
+    for (const u of this.shikiUnits(side)) if (u.shiki?.id !== keep) this.recallShikiUnit(u);
   }
 
   /** Thức thần chết: hồi chiêu bắt đầu, cộng tầng Kế Thừa cho các con còn lại. */
@@ -3503,12 +3531,12 @@ export class DefenseSim {
     if (u.id === this.pilotShikiId) this.setPilot(null);
     if (b.action) this.cancelToken(b.action.token);
     b.action = null;
-    const r = this.shikiRoster();
+    const r = this.shikiRoster(u.side);
     const before = totalityMult(r.totality);
     shikiDied(r, b.id, this.time);
     const after = totalityMult(r.totality);
     if (after.atk === before.atk) return;
-    for (const o of this.shikiUnits()) {
+    for (const o of this.shikiUnits(u.side)) {
       const add = Math.round((o.maxHp * after.hp) / before.hp) - o.maxHp;
       o.maxHp += add;
       o.hp += add;
@@ -3591,6 +3619,16 @@ export class DefenseSim {
     return !!e.guard || (!!e.enemyType && !!ENEMY_TYPES[e.enemyType].boss);
   }
 
+  /** Đối thủ của một thức thần: quái và quân địch, hoặc quân ta (kể cả Phó tướng) khi là thức thần phe địch. */
+  private shikiFoes(u: DefenseUnit): GuardFoe[] {
+    return u.side === 'enemy' ? this.guardFoes() : this.enemies();
+  }
+
+  /** Đơn vị bị thức thần khống chế được. Tướng của người chơi và tướng trấn thủ thì không, để tay điều khiển vẫn chạy. */
+  private controllable(e: GuardFoe): e is DefenseUnit {
+    return e.alive && 'kind' in e && !e.hero && !this.isBossUnit(e);
+  }
+
   private sdist(a: { x: number; y: number }, b: { x: number; y: number }): number {
     return Math.hypot(b.x - a.x, (b.y - a.y) * 1.4);
   }
@@ -3619,15 +3657,15 @@ export class DefenseSim {
     let aspd = 1;
     if (this.time < u.shiki!.buffUntil) aspd += MEGUMI_SKILLS.command.aspd;
     if (this.time < u.shiki!.empowerUntil) aspd += MEGUMI_CHANNEL.aspd;
-    if (this.isMoonDomainActive()) aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
-    if (this.isWarDrumActive()) aspd += WAR_ORDER_TUNING.drum.aspdBonus;
+    if (u.side === 'enemy' ? this.isFoeMoonActive() : this.isMoonDomainActive()) aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
+    if (u.side === 'ally' && this.isWarDrumActive()) aspd += WAR_ORDER_TUNING.drum.aspdBonus;
     return aspd;
   }
 
-  /** Đòn của thức thần lên một quái (hiện số sát thương như đòn tướng). */
-  private shikiDamage(u: DefenseUnit, tgt: DefenseUnit, mult: number): number {
+  /** Đòn của thức thần lên một đối thủ (hiện số sát thương như đòn tướng). */
+  private shikiDamage(u: DefenseUnit, tgt: GuardFoe, mult: number): number {
     if (!tgt.alive || mult <= 0) return 0;
-    const dealt = this.damage(tgt, this.shikiAtk(u) * mult, undefined, u);
+    const dealt = this.hurtGuardFoe(tgt, this.shikiAtk(u) * mult, u);
     this.events.push({
       type: 'hit',
       t: this.time,
@@ -3695,8 +3733,8 @@ export class DefenseSim {
   }
 
   /** Quái thức thần được đuổi: theo giới hạn đuổi của tướng (Bảo vệ thành), quanh Megumi (Công thành) hoặc trước tường. */
-  private shikiTarget(u: DefenseUnit, owner: DefenseUnit | AllyHeroUnit | undefined): DefenseUnit | null {
-    let pool = this.enemies();
+  private shikiTarget(u: DefenseUnit, owner: DefenseUnit | AllyHeroUnit | undefined): GuardFoe | null {
+    let pool = this.shikiFoes(u);
     if (this.mode === 'siege') {
       const wall = this.siegeWallX();
       pool = pool.filter((e) => e.x <= wall + u.range);
@@ -3712,6 +3750,7 @@ export class DefenseSim {
 
   /** Công trình địch thức thần đánh khi hết quái và Megumi đã tới gần (Công thành, Công Thành Chiến). */
   private shikiStructure(u: DefenseUnit, owner: DefenseUnit | AllyHeroUnit | undefined): { id: number; x: number; inReach: boolean } | null {
+    if (u.side === 'enemy') return null;
     const ox = owner?.alive ? owner.x : u.x;
     if (this.lane) {
       const s = this.laneStructure();
@@ -3736,7 +3775,7 @@ export class DefenseSim {
       this.pilotShikiAct(u, dt);
       return;
     }
-    const owner = this.megumiBody();
+    const owner = this.megumiBody(u.side);
     const d = SHIKIGAMI[b.id];
     if (b.id === 'roundDeer') {
       this.deerAct(u, owner, dt);
@@ -3779,7 +3818,7 @@ export class DefenseSim {
     else this.shikiAttack(u, target);
   }
 
-  private shikiAttack(u: DefenseUnit, target: DefenseUnit): void {
+  private shikiAttack(u: DefenseUnit, target: GuardFoe): void {
     const b = u.shiki!;
     const d = SHIKIGAMI[b.id];
     const a = this.beginShikiAction(u, 'shikiAttack', d.attackMs, target.id);
@@ -3789,7 +3828,7 @@ export class DefenseSim {
       switch (b.id) {
         case 'divineDogs':
           this.shikiDamage(u, target, 1);
-          if (target.alive) {
+          if (target.alive && 'kind' in target) {
             target.bleedUntil = this.time + MEGUMI_TUNING.bleed.durationMs;
             target.bleedBy = u.id;
             if ((target.bleedNext ?? 0) < this.time) target.bleedNext = this.time + 500;
@@ -3801,7 +3840,7 @@ export class DefenseSim {
         case 'maxElephant': {
           const r = MEGUMI_TUNING.elephant.slamRadius;
           this.shikiFx(u, 'stomp', [{ x: target.x, y: target.y }]);
-          for (const e of this.enemies()) if (Math.hypot(e.x - target.x, (e.y - target.y) * 1.6) <= r) this.shikiDamage(u, e, 1);
+          for (const e of this.shikiFoes(u)) if (Math.hypot(e.x - target.x, (e.y - target.y) * 1.6) <= r) this.shikiDamage(u, e, 1);
           break;
         }
         default:
@@ -3811,20 +3850,20 @@ export class DefenseSim {
   }
 
   /** Sét lan của Nue: trúng mục tiêu rồi nhảy sang quái gần nhất chưa trúng. */
-  private chainLightning(u: DefenseUnit, first: DefenseUnit, mult: number, stunMs: number): void {
+  private chainLightning(u: DefenseUnit, first: GuardFoe, mult: number, stunMs: number): void {
     const cfg = MEGUMI_TUNING.chain;
     const hit = new Set<number>();
     const pts = [{ x: u.x, y: u.y - 120 }];
-    let cur: DefenseUnit | undefined = first;
+    let cur: GuardFoe | undefined = first;
     let m = mult;
     for (let k = 0; k <= cfg.jumps && cur; k++) {
       hit.add(cur.id);
       pts.push({ x: cur.x, y: cur.y - 60 });
       this.shikiDamage(u, cur, m);
-      if (stunMs > 0 && cur.alive && !this.isBossUnit(cur)) cur.stunnedUntil = Math.max(cur.stunnedUntil, this.time + stunMs);
+      if (stunMs > 0 && this.controllable(cur)) cur.stunnedUntil = Math.max(cur.stunnedUntil, this.time + stunMs);
       m *= cfg.falloff;
-      const from: DefenseUnit = cur;
-      cur = this.enemies()
+      const from: GuardFoe = cur;
+      cur = this.shikiFoes(u)
         .filter((e) => !hit.has(e.id) && this.sdist(from, e) <= cfg.radius)
         .sort((a, b) => this.sdist(from, a) - this.sdist(from, b))[0];
     }
@@ -3832,7 +3871,7 @@ export class DefenseSim {
   }
 
   /** Chiêu riêng tự tung khi hồi xong. Trả về false nếu chưa có lý do dùng (giữ lại). */
-  private shikiSpecial(u: DefenseUnit, target: DefenseUnit): boolean {
+  private shikiSpecial(u: DefenseUnit, target: GuardFoe): boolean {
     const b = u.shiki!;
     const dist = this.sdist(u, target);
     const face = () => {
@@ -3842,7 +3881,7 @@ export class DefenseSim {
       const a = this.beginShikiAction(u, 'shikiSpecial', 700);
       this.schedule(350, a.token, () => {
         this.shikiFx(u, 'howl', [{ x: u.x, y: u.y }]);
-        for (const o of this.shikiUnits()) o.shiki!.buffUntil = Math.max(o.shiki!.buffUntil, this.time + 4000);
+        for (const o of this.shikiUnits(u.side)) o.shiki!.buffUntil = Math.max(o.shiki!.buffUntil, this.time + 4000);
       });
       return true;
     }
@@ -3856,19 +3895,19 @@ export class DefenseSim {
         this.shikiFx(u, 'tongue', [{ x: u.x + u.facing * 30, y: u.y - 50 }, { x: target.x, y: target.y - 50 }]);
         this.shikiDamage(u, target, 1.2);
         if (!target.alive) return;
-        if (!this.isBossUnit(target)) {
+        if (this.controllable(target)) {
           const side = Math.sign(target.x - u.x) || u.facing;
           const gap = Math.max(70, Math.abs(target.x - u.x) - t.distance);
           target.x = this.clampFieldX(u.x + side * gap);
         }
-        target.rootedUntil = Math.max(target.rootedUntil ?? 0, this.time + t.rootMs);
+        if ('kind' in target && !target.hero) target.rootedUntil = Math.max(target.rootedUntil ?? 0, this.time + t.rootMs);
       });
       this.schedule(620, a.token, () => {
         this.shikiFx(u, 'wave', [{ x: u.x, y: u.y }]);
-        for (const e of this.enemies()) {
+        for (const e of this.shikiFoes(u)) {
           if (this.sdist(u, e) > t.waveRadius) continue;
           this.shikiDamage(u, e, 0.8);
-          if (e.alive && !this.isBossUnit(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
+          if (this.controllable(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
         }
       });
       return true;
@@ -3890,11 +3929,11 @@ export class DefenseSim {
       const a = this.beginShikiAction(u, 'shikiSpecial', 1000, target.id);
       this.schedule(500, a.token, () => {
         this.shikiFx(u, 'water', [{ x: u.x + dir * 60, y: u.y - 60 }, { x: u.x + dir * 380, y: u.y - 60 }]);
-        for (const e of this.enemies()) {
+        for (const e of this.shikiFoes(u)) {
           const fwd = (e.x - u.x) * dir;
           if (fwd < -10 || fwd > 380 || Math.abs(e.y - u.y) > 70) continue;
           this.shikiDamage(u, e, t.waveMult);
-          if (e.alive && !this.isBossUnit(e)) e.x = this.clampFieldX(e.x + dir * t.knockback);
+          if (this.controllable(e)) e.x = this.clampFieldX(e.x + dir * t.knockback);
         }
       });
       return true;
@@ -3908,7 +3947,7 @@ export class DefenseSim {
     const b = u.shiki!;
     const t = MEGUMI_TUNING.deer;
     const d = SHIKIGAMI.roundDeer;
-    const team = [...(owner && owner.alive ? [owner] : []), ...this.shikiUnits()];
+    const team = [...(owner && owner.alive ? [owner] : []), ...this.shikiUnits(u.side)];
     const hurt = team.filter((o) => o.hp < o.maxHp * 0.95).sort((a, c) => a.hp / a.maxHp - c.hp / c.maxHp)[0];
     const base = owner ? owner.maxHp : u.maxHp;
     if (this.time >= b.specialAt && team.filter((o) => o.hp < o.maxHp * 0.8).length >= 2) {
@@ -3949,7 +3988,7 @@ export class DefenseSim {
   }
 
   /** Mahoraga đấm chuỗi 3 đòn: tay phải, tay trái, rồi đấm liên hoàn luân phiên hai tay. */
-  private mahoragaPunch(u: DefenseUnit, target: DefenseUnit): void {
+  private mahoragaPunch(u: DefenseUnit, target: GuardFoe): void {
     const b = u.shiki!;
     const d = SHIKIGAMI.mahoraga;
     const cfg = MEGUMI_TUNING.mahoragaCombo;
@@ -3974,7 +4013,7 @@ export class DefenseSim {
   }
 
   /** Mahoraga tự đánh: thử lần lượt lao húc, dậm đất, đấm phán xét; chiêu nào hồi xong và hợp khoảng cách thì dùng. */
-  private mahoragaSkill(u: DefenseUnit, target: DefenseUnit): boolean {
+  private mahoragaSkill(u: DefenseUnit, target: GuardFoe): boolean {
     const b = u.shiki!;
     const c = MAHORAGA_SKILLS;
     const dist = this.sdist(u, target);
@@ -3990,7 +4029,7 @@ export class DefenseSim {
     return false;
   }
 
-  private castMahoraga(u: DefenseUnit, slot: 1 | 2 | 3, target: DefenseUnit | null): void {
+  private castMahoraga(u: DefenseUnit, slot: 1 | 2 | 3, target: GuardFoe | null): void {
     const b = u.shiki!;
     const c = MAHORAGA_SKILLS;
     if (slot === 1) {
@@ -4017,10 +4056,10 @@ export class DefenseSim {
       }
       this.schedule(460, a.token, () => {
         const goal = target?.alive && this.sdist(u, target) < 160 ? target : null;
-        const hits = goal ? [goal] : this.enemies().filter((e) => Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) <= 100);
+        const hits = goal ? [goal] : this.shikiFoes(u).filter((e) => Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) <= 100);
         for (const e of hits) {
           this.shikiDamage(u, e, t.mult);
-          if (e.alive && !this.isBossUnit(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
+          if (this.controllable(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
         }
       });
     } else if (slot === 2) {
@@ -4030,10 +4069,10 @@ export class DefenseSim {
       const a = this.beginShikiAction(u, 'mahoSlam', 960, target?.id ?? -1);
       this.schedule(560, a.token, () => {
         this.shikiFx(u, 'slam', [{ x: u.x + u.facing * 50, y: u.y }]);
-        for (const e of this.enemies()) {
+        for (const e of this.shikiFoes(u)) {
           if (Math.hypot(e.x - u.x, (e.y - u.y) * 1.6) > t.radius) continue;
           this.shikiDamage(u, e, t.mult);
-          if (e.alive && !this.isBossUnit(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
+          if (this.controllable(e)) e.stunnedUntil = Math.max(e.stunnedUntil, this.time + t.stunMs);
         }
       });
     } else {
@@ -4740,6 +4779,8 @@ export class DefenseSim {
         nextAssist: 1800 + i * 500,
         reviveAt: 0,
         foe: null,
+        dragon: false,
+        hitsLeft: 0,
       };
     });
   }
@@ -4782,7 +4823,7 @@ export class DefenseSim {
   /** Một đòn của Phó tướng lên một quái (kèm hệ số và hút máu dạng rồng). */
   private subStrike(a: AllyHeroUnit, e: DefenseUnit, mult: number, isAssist: boolean): void {
     const m = dragonMods(a);
-    const dealt = this.damage(e, a.atk * m.atk * mult);
+    const dealt = this.damage(e, a.atk * m.atk * mult, undefined, undefined, `${a.heroId}:${a.castSkill?.skillId ?? 'basic'}`);
     if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dealt * m.lifesteal));
     this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist });
   }
@@ -4794,6 +4835,9 @@ export class DefenseSim {
     const before = guards.map((u) => ({ x: u.x, y: u.y }));
     const castleUp = (this.foeCastle?.hp ?? 0) > 0;
     const me = laneSide('enemy', this.fieldWidth);
+    // Đấu người chơi: tướng trấn thủ dùng bộ chiêu thật như Phó tướng (hóa rồng, thức thần, Lãnh Địa Mặt Trăng).
+    const real = !!this.lane.pvp;
+    this.tickFoeMoon(guards);
     for (const u of guards) {
       const g = u.guard!;
       if (!u.alive) {
@@ -4827,16 +4871,21 @@ export class DefenseSim {
       if (this.time < u.stunnedUntil) {
         u.impact = 0;
         u.actionEnd = 0;
+        g.action = null;
         continue;
       }
       if (this.time < u.actionEnd) continue;
+      if (g.action === 'transform') g.dragon = true;
       g.action = null;
       g.cast = null;
+      const body = { heroId: g.heroId, level: u.level, dragon: g.dragon, hp: u.hp, maxHp: u.maxHp };
+      const mods = dragonMods(body);
+      const range = u.range * mods.range;
 
       const foes = this.guardFoes().filter(
-        (f) => Math.hypot(f.x - g.homeX, (f.y - g.homeY) * 1.4) <= GUARD_ZONE || Math.hypot(f.x - u.x, (f.y - u.y) * 1.4) <= u.range + 60,
+        (f) => Math.hypot(f.x - g.homeX, (f.y - g.homeY) * 1.4) <= GUARD_ZONE || Math.hypot(f.x - u.x, (f.y - u.y) * 1.4) <= range + 60,
       );
-      const spd = u.speed * (this.time < u.slowedUntil ? 0.55 : 1);
+      const spd = u.speed * mods.move * (this.time < u.slowedUntil ? 0.55 : 1);
       const moveTo = (gx: number, gy: number, stop: number) => {
         const dx = gx - u.x;
         const dy = gy - u.y;
@@ -4858,10 +4907,20 @@ export class DefenseSim {
       if (Math.abs(target.x - u.x) > 3) u.facing = target.x >= u.x ? 1 : -1;
       g.foe = target;
 
+      if (real && canSubDragon(body)) {
+        g.action = 'transform';
+        u.actionStart = this.time;
+        u.actionEnd = this.time + SKILL_TUNING.longhoa.castTime;
+        this.guardQueue.push({ type: 'transform', t: this.time, allyId: u.id, heroId: g.heroId, x: u.x, y: u.y });
+        continue;
+      }
+
       if (this.time >= g.nextAssist) {
-        const sk = allyKitFor(g.heroId, u.level).find((k) => this.time >= (g.cd[k.slot] ?? 0) && dist <= k.range);
+        const kit = real ? subKitFor(body) : allyKitFor(g.heroId, u.level);
+        const sk = kit.find((k) => this.time >= (g.cd[k.slot] ?? 0) && dist <= k.range && (!k.summon || this.canSubSummon(k.summon, 'enemy')));
         if (sk) {
           g.cast = sk;
+          g.hitsLeft = sk.hits ?? 1;
           g.action = sk.slot === 1 ? 'skill1' : sk.slot === 2 ? 'skill2' : 'skill3';
           u.actionStart = this.time;
           u.impact = this.time + sk.impactMs;
@@ -4877,17 +4936,17 @@ export class DefenseSim {
         }
       }
 
-      if (dist <= u.range + 14) {
+      if (dist <= range + 14) {
         if (this.time >= u.next) {
           g.action = 'basic';
           u.actionStart = this.time;
           u.impact = this.time + u.windupMs;
           u.actionEnd = this.time + u.actionMs;
-          u.next = this.time + u.cooldownMs;
+          u.next = this.time + Math.round(u.cooldownMs / (mods.aspd + (this.isFoeMoonActive() ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0)));
           u.swings++;
         }
       } else {
-        const off = engageOffset(u.range, g.slot);
+        const off = engageOffset(range, g.slot);
         const side = u.x <= target.x ? -1 : 1;
         const gx = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x + side * off.dx));
         const gy = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + off.dy));
@@ -4898,21 +4957,61 @@ export class DefenseSim {
     settleMoving(guards, before, 0.012 * dt);
   }
 
+  /** Lãnh Địa Mặt Trăng của Chú Cuội trấn thủ: mỗi giây hồi máu bên thủ, ánh trăng làm mất máu quân công (trừ thợ mỏ). */
+  private tickFoeMoon(guards: readonly DefenseUnit[]): void {
+    if (!this.isFoeMoonActive() || this.time < this.foeMoonTickAt) return;
+    const cfg = CHUCUOI_TUNING.caydalentrang;
+    this.foeMoonTickAt += cfg.tickEveryMs;
+    const heal = (o: DefenseUnit, pct: number) => {
+      if (o.alive) o.hp = Math.min(o.maxHp, o.hp + Math.max(1, Math.round(o.maxHp * pct)));
+    };
+    for (const o of guards) heal(o, cfg.heroHealPctPerSec);
+    for (const o of this.army('enemy')) heal(o, cfg.troopHealPctPerSec);
+    const caster = guards.find((o) => o.guard!.heroId === 'chucuoi');
+    if (!caster) return;
+    for (const f of this.guardFoes()) {
+      if ('kind' in f && f.kind === MINER_KIND) continue;
+      const dealt = this.hurtGuardFoe(f, caster.atk * cfg.moonDotMult, caster);
+      if (dealt > 0) this.guardQueue.push({ type: 'hit', t: this.time, allyId: caster.id, heroId: 'chucuoi', fromX: f.x, fromY: f.y, x: f.x, y: f.y, damage: dealt });
+    }
+  }
+
   /** Đòn của tướng trấn thủ chạm mục tiêu: đánh thường hoặc một chiêu trong bộ chiêu. */
   private resolveGuardAction(u: DefenseUnit): void {
     const g = u.guard!;
-    const atk = u.atk * (u.weakenUntil > this.time ? WEAKEN_ATK_MULT : 1);
+    const mods = dragonMods({ dragon: g.dragon, hp: u.hp, maxHp: u.maxHp });
+    const atk = u.atk * mods.atk * (u.weakenUntil > this.time ? WEAKEN_ATK_MULT : 1);
+    const strike = (f: GuardFoe, raw: number): number => {
+      const dealt = this.hurtGuardFoe(f, raw, u);
+      if (mods.lifesteal > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(dealt * mods.lifesteal));
+      return dealt;
+    };
+    if (g.cast?.summon && g.action !== 'basic') {
+      this.subSummon(u, g.cast, 'enemy');
+      return;
+    }
     const foes = this.guardFoes();
     const primary = g.foe?.alive ? g.foe : foes.sort((p, q) => Math.abs(p.x - u.x) - Math.abs(q.x - u.x))[0];
     if (!primary) return;
     const sk = g.cast;
     if (!sk || g.action === 'basic') {
-      if (Math.hypot(primary.x - u.x, (primary.y - u.y) * 1.4) > u.range + 60) return;
-      const dealt = this.hurtGuardFoe(primary, atk, u);
+      if (Math.hypot(primary.x - u.x, (primary.y - u.y) * 1.4) > u.range * mods.range + 60) return;
+      const dealt = strike(primary, atk);
       this.guardQueue.push({ type: 'hit', t: this.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: primary.x, y: primary.y, damage: dealt });
       return;
     }
     if (sk.shape !== 'field') u.facing = primary.x >= u.x ? 1 : -1;
+    const first = !sk.hits || g.hitsLeft === sk.hits;
+    if (g.hitsLeft > 1) {
+      g.hitsLeft--;
+      u.impact = this.time + (sk.hitGapMs ?? 200);
+    }
+    if (this.lane?.pvp && sk.skillId === 'caydalentrang') {
+      const cfg = CHUCUOI_TUNING.caydalentrang;
+      if (!this.isFoeMoonActive()) this.foeMoonTickAt = this.time + cfg.tickEveryMs;
+      this.foeMoonUntil = this.time + cfg.domainDuration;
+      this.events.push({ type: 'heroFx', t: this.time, fx: 'moonDomain', x: u.x, y: u.y, on: true });
+    }
     const hitTargets: { x: number; y: number }[] = [];
     for (const f of allyKitTargets(sk, u, primary, foes)) {
       if (!f.alive) continue;
@@ -4927,10 +5026,12 @@ export class DefenseSim {
         // Không làm choáng tướng thống lĩnh của người chơi để tay điều khiển vẫn chạy.
         if (sk.stunMs && !f.hero) f.stunnedUntil = Math.max(f.stunnedUntil, this.time + sk.stunMs);
       }
-      const dealt = this.hurtGuardFoe(f, atk * sk.mult, u);
+      const dealt = strike(f, atk * (f === primary ? sk.mult : (sk.splashMult ?? sk.mult)));
       hitTargets.push({ x: f.x, y: f.y });
       this.guardQueue.push({ type: 'hit', t: this.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: f.x, y: f.y, damage: dealt, isAssist: true });
     }
+    // Chiêu nhiều nhịp: tên chiêu và hiệu ứng mở đầu chỉ hiện ở nhịp đầu.
+    if (!first) return;
     const healPct = (sk.selfHealPct ?? 0) + (sk.teamHealPct ?? 0);
     if (healPct > 0 && u.hp < u.maxHp) {
       const gain = Math.min(u.maxHp - u.hp, Math.max(1, Math.round(u.maxHp * healPct)));
@@ -5397,8 +5498,8 @@ export class DefenseSim {
       .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
   }
 
-  private nearest(u: DefenseUnit, list: DefenseUnit[]): DefenseUnit | undefined {
-    let best: DefenseUnit | undefined;
+  private nearest<T extends { x: number; y: number }>(u: DefenseUnit, list: readonly T[]): T | undefined {
+    let best: T | undefined;
     let bd = Infinity;
     for (const o of list) {
       const d = Math.hypot(o.x - u.x, (o.y - u.y) * 1.4);
@@ -5857,8 +5958,23 @@ export class DefenseSim {
   }
 
   /** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. */
-  private damage(v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit): number {
+  private damage(v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string): number {
     if (!v.alive || v.immune) return 0;
+    if (v.guard?.dragon) {
+      // Kael trấn thủ dạng rồng: giáp của Long Hóa, và Long Bộ Tá Lực gạt đòn rồi phản khi kẻ đánh ở gần.
+      const m = dragonMods({ dragon: true, hp: v.hp, maxHp: v.maxHp });
+      const taluc = SKILL_TUNING.taluc;
+      if (attacker && this.heroRand() < taluc.chance) {
+        this.guardQueue.push({ type: 'parry', t: this.time, allyId: v.id, x: v.x, y: v.y });
+        this.schedule(taluc.counterDelay, 0, () => {
+          if (!v.alive || !attacker.alive || this.sdist(v, attacker) > v.range * m.range * 1.8) return;
+          const dealt = this.hurtGuardFoe(attacker, v.atk * m.atk * taluc.counterMult, v);
+          this.guardQueue.push({ type: 'hit', t: this.time, allyId: v.id, heroId: 'kael', fromX: v.x, fromY: v.y, x: attacker.x, y: attacker.y, damage: dealt });
+        });
+        return 0;
+      }
+      overrideDef = (overrideDef ?? v.def) * m.def;
+    }
 
     // Phòng vệ đặc biệt của Tướng thống lĩnh
     if (v.hero && this.cmdState) {
@@ -5922,7 +6038,7 @@ export class DefenseSim {
     let dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
     if (v.shiki?.adapt) {
       // Thích Nghi của Mahoraga: mỗi loại kẻ đánh trúng nhiều lần thì giảm dần sát thương của loại đó.
-      const ad = applyAdapt(v.shiki.adapt, attacker?.enemyType ?? attacker?.look ?? 'other', dmg);
+      const ad = applyAdapt(v.shiki.adapt, move ?? attacker?.enemyType ?? attacker?.look ?? 'other', dmg);
       dmg = ad.damage;
       if (ad.notch !== null) this.events.push({ type: 'adapt', t: this.time, unit: v.id, level: ad.notch });
     }
@@ -5939,6 +6055,10 @@ export class DefenseSim {
       }
       this.events.push({ type: 'death', t: this.time, unit: v.id, side: v.side, x: v.x, y: v.y });
       if (v.shiki) this.onShikiDeath(v);
+      if (v.guard) {
+        v.guard.dragon = false;
+        if (v.guard.heroId === 'megumi') this.recallAllShiki('mahoraga', 'enemy');
+      }
     }
     return dmg;
   }

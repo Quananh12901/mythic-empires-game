@@ -2,6 +2,7 @@ import { civTroops, TROOP_MAX_LEVEL, troopDef } from './army';
 import type { CivId } from './civilizations';
 import { castleStats, type EnemyType } from './defense';
 import type { HeroId } from './heroes';
+import type { ShikigamiId } from './megumi';
 import { CIV_SIEGE_HERO } from './siegeCivs';
 
 /**
@@ -105,6 +106,8 @@ export interface LaneFoe {
     /** Cấp lính theo mã kind. */
     troopLevels: Record<number, number>;
     troopPower: number;
+    /** Thức thần mà Megumi của người thủ đã thu phục. Thiếu thì chỉ có Ngọc Khuyển. */
+    shikigami?: ShikigamiId[];
     garrison: { kind: number; x: number; y: number }[];
     timeLimitMs: number;
   };

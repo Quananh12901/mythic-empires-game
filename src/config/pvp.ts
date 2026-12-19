@@ -9,6 +9,7 @@ import { forgePower } from './buildings';
 import { CIV_ORDER, type CivId } from './civilizations';
 import { HEROES, type HeroId } from './heroes';
 import { LANE_FIELD, type LaneFoe } from './lane';
+import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from './megumi';
 
 const HOUR = 3600 * 1000;
 
@@ -65,6 +66,8 @@ export interface PvpDefense {
   troops: { kind: number; level: number; cell: number }[];
   troopPower: number;
   tower: TowerSpot;
+  /** Thức thần đã thu phục, chỉ có khi Megumi trấn thủ. */
+  shikigami?: ShikigamiId[];
 }
 
 /** Một trận đấu người chơi. `id` null là trận đánh thử vào trận hình của chính mình. */
@@ -89,6 +92,7 @@ export interface PvpSource {
   troopLevels: number[];
   troopPower: number;
   resources: Resources;
+  shikigami?: ShikigamiId[];
 }
 
 const num = (v: unknown, min: number, max: number, fallback = min): number =>
@@ -114,6 +118,7 @@ export function pvpSource(save: unknown): PvpSource {
     heroes,
     troopLevels: TROOP_IDS.map((id) => num(levels[id], 1, TROOP_MAX_LEVEL)),
     troopPower: forgePower(highest('forge')),
+    shikigami: SHIKIGAMI_IDS.filter((id) => id === DEFAULT_SHIKIGAMI || obj(obj(s.heroes).shikigami)[id] === true),
     resources: {
       gold: num(res.gold, 0, 1e12),
       wood: num(res.wood, 0, 1e12),
@@ -192,6 +197,7 @@ export function buildDefense(f: Formation, src: PvpSource): PvpDefense {
     troops: f.troops.filter((t) => kinds.includes(t.kind)).map((t) => ({ kind: t.kind, level: src.troopLevels[t.kind] ?? 1, cell: t.cell })),
     troopPower: src.troopPower,
     tower: f.tower,
+    ...(f.guards.some((g) => g.hero === 'megumi' && src.heroes.megumi) ? { shikigami: src.shikigami } : {}),
   };
 }
 
@@ -209,6 +215,7 @@ export function pvpLaneFoe(d: PvpDefense): LaneFoe {
       castleLevel: d.castleLevel,
       troopLevels: Object.fromEntries(d.troops.map((t) => [t.kind, t.level])),
       troopPower: d.troopPower,
+      shikigami: d.shikigami,
       garrison: d.troops.map((t) => ({ kind: t.kind, ...cellPos(t.cell) })),
       timeLimitMs: PVP.timeLimitMs,
     },

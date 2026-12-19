@@ -362,6 +362,7 @@ export class DefenseScene extends Phaser.Scene {
     }
     preloadSubHeroes(this, this.allies);
     if (squad.some((m) => m.heroId === 'megumi')) preloadShikigami(this);
+    else if (this.pvp?.defense.guards.some((g) => g.heroId === 'megumi')) preloadShikigami(this, this.pvp.defense.shikigami);
     if (this.laneFoe?.guards?.length) preloadSubHeroes(this, this.laneFoe.guards);
   }
 
@@ -387,7 +388,7 @@ export class DefenseScene extends Phaser.Scene {
 
   /** Cross-fade nền sân sang Lãnh Địa Mặt Trăng trong suốt thời gian lãnh địa, kèm lá đa vàng rơi. */
   private updateMoonDomain(sim: DefenseSim, dt: number): void {
-    const target = sim.isMoonDomainActive() ? 1 : 0;
+    const target = sim.isMoonDomainActive() || sim.isFoeMoonActive() ? 1 : 0;
     if (target === 0 && this.moonAlpha === 0) {
       this.moonOverlay.setAlpha(0);
       return;
@@ -1623,7 +1624,7 @@ export class DefenseScene extends Phaser.Scene {
             }
             break;
           }
-          const ally = ev.kind === SHIKI_KIND || (this.laneFoe ? sim.unit(ev.attacker)?.side === 'ally' : ev.kind >= 0);
+          const ally = ev.kind === SHIKI_KIND ? sim.unit(ev.attacker)?.side !== 'enemy' : (this.laneFoe ? sim.unit(ev.attacker)?.side === 'ally' : ev.kind >= 0);
           this.fx.number(ev.x, ev.y - (ally ? 96 : 70), formatNumber(ev.damage), ally ? 'normal' : 'enemy');
           if (!ally) this.fx.spark(ev.x, ev.y - 40, 'enemy', 0.6, -1);
           break;
@@ -1733,8 +1734,8 @@ export class DefenseScene extends Phaser.Scene {
           }
           break;
         case 'death':
-          if (ev.side === 'enemy') this.fx.groundRing(ev.x, ev.y + 2, 0.7, 0x8a6cc4, 0, 0.6);
-          else if (sim.unit(ev.unit)?.shiki) this.shikiR?.markDead(ev.unit);
+          if (sim.unit(ev.unit)?.shiki) this.shikiR?.markDead(ev.unit);
+          else if (ev.side === 'enemy') this.fx.groundRing(ev.x, ev.y + 2, 0.7, 0x8a6cc4, 0, 0.6);
           break;
         default:
           break;
@@ -2057,6 +2058,10 @@ export class DefenseScene extends Phaser.Scene {
       if (civLook) {
         // Lính đã có thanh máu đỏ của bộ vẽ quân đoàn; tướng trấn thủ cần thanh máu riêng dưới chân.
         this.drawEnemyStatus(u, t, 'heroId' in civLook ? 72 : 0);
+        continue;
+      }
+      if (u.shiki) {
+        this.drawEnemyStatus(u, t, 60);
         continue;
       }
       if (u.kind >= 0) continue;
@@ -2756,14 +2761,14 @@ export class DefenseScene extends Phaser.Scene {
   }
 }
 
-/** Thức thần của DefenseSim theo dạng bộ vẽ thức thần của Đấu trường cần (phe ta luôn là 'hero'). */
+/** Thức thần của DefenseSim theo dạng bộ vẽ thức thần của Đấu trường cần (phe ta là 'hero', vòng chân tím; phe địch vòng đỏ). */
 function shikiView(u: DefenseUnit): ShikiUnitLike {
   const b = u.shiki!;
   return {
     id: u.id,
     shiki: b.id,
     ownerId: b.ownerId,
-    team: 'hero',
+    team: u.side === 'ally' ? 'hero' : 'enemy',
     x: u.x,
     y: u.y,
     facing: u.facing,

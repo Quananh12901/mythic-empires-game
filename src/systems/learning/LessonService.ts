@@ -148,7 +148,11 @@ export class LessonService {
 
   /** Thưởng bài hoặc chương: nhân thưởng Học viện cho mọi loại, Kho vàng cho riêng vàng. */
   rewardPreview(kind: 'lesson' | 'chapter', id = `${kind}:preview`): RewardGrant {
-    const mult = kind === 'lesson' ? LESSON_REWARD_MULT : CHAPTER_REWARD_MULT;
+    return this.rewardFor(id, kind === 'lesson' ? LESSON_REWARD_MULT : CHAPTER_REWARD_MULT);
+  }
+
+  /** Phần thưởng bằng `mult` lần một câu đúng, đã tính Học viện và Kho vàng. */
+  rewardFor(id: string, mult: number): RewardGrant {
     const academy = 1 + this.buildings.bonusTotal('academy', 'learnBonus') / 100;
     const vault = 1 + this.buildings.bonusTotal('goldvault', 'goldBonus') / 100;
     const resources: Resources = {

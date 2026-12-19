@@ -732,7 +732,7 @@ Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythic
 
 ## Câu hỏi học tập
 
-Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech), **Vĩ mô** (Kinh tế vĩ mô MES303), **Hiến pháp** (Luật Hiến pháp Việt Nam) hoặc **Triết học** (Triết học Mác - Lênin), và ba thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên) và **Thi thử** (đề có giờ, chấm điểm thang 10).
+Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech), **Vĩ mô** (Kinh tế vĩ mô MES303), **Hiến pháp** (Luật Hiến pháp Việt Nam) hoặc **Triết học** (Triết học Mác - Lênin), và các thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên), **Thi thử** (đề có giờ, chấm điểm thang 10), **Đề LMS** và **Tính toán** (hai thẻ này chỉ môn Vĩ mô có, làm hết câu từng chương).
 
 Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` hoặc `'triet'`). Danh sách môn, ngân hàng câu và thể thức đề nằm trong `src/config/learning/subjects.ts`. Mức thuộc (`qbox`) dùng chung cho mọi môn vì mã câu không trùng.
 
@@ -800,6 +800,17 @@ Hai môn này dùng chung một cách dựng. Nguồn để sửa là `assets-sr
 - Kết quả: điểm thang 10 (làm tròn 0,25), số câu đúng từng chương, danh sách câu sai kèm lời giải, nút ôn chương yếu nhất. Mỗi câu cập nhật `qbox` như Ôn tập.
 - Thưởng: chỉ lần nộp đầu mỗi ngày (giờ máy) của từng môn và phạm vi, mã `exam:<môn>:full|ch<N>:<ngày>`. Mỗi câu đúng được một mức thưởng cơ bản; thi cả môn đạt từ 8 điểm thêm 10 mức. Không cộng hệ số Học viện, chuỗi đúng hay độ khó.
 - Lịch sử 30 lần thi gần nhất lưu trong `learning.exams` (`{ subject, scope, correct, total, at }`). Logic ở `src/systems/learning/ExamService.ts`, kiểm thử ở `tests/exam.test.ts`.
+
+### Đề LMS và Tính toán
+
+- Hai thẻ dùng chung một cách chơi và chỉ hiện với môn có trường `drills` trong `subjects.ts`, hiện là Vĩ mô.
+- **Đề LMS** có 204 câu LMS của 3 chương đầu: 25, 104 và 75 câu.
+- **Tính toán** có bài dùng công thức của cả 8 chương. `src/config/learning/vimoCalc.json` ghi công thức từng chương, `pick` là mã câu lấy từ ngân hàng có sẵn, `questions` là 53 câu soạn thêm (mã `vmc<chương>q<số>`, hiện nhãn "Soạn thêm"). Người chơi mở được bảng công thức trong lúc làm.
+- Người chơi làm hết câu của chương, không tính giờ, biết đúng sai và lời giải ngay. Kết quả lưu sau từng câu nên nghỉ giữa chừng được.
+- Câu sai vào danh sách làm lại. Trả lời đúng thì câu rời danh sách.
+- Khi mọi câu của chương đều đúng (tính cả câu đúng khi làm lại), người chơi nhận thưởng lớn một lần. Thưởng bằng 100 (LMS) hoặc 40 (Tính toán) cộng 2 × số câu, nhân mức thưởng cơ bản, có cộng hệ số Học viện và Kho vàng. Mã thưởng là `drill:<loại>:<môn>:ch<N>`, nên "Làm lại từ đầu" không mở lại thưởng.
+- Từng câu đúng không có thưởng riêng, chỉ cập nhật `qbox`.
+- Tiến độ nằm ở `learning.drills` (`{ "lms:vimo:1": { right, wrong } }`). Logic ở `src/systems/learning/DrillService.ts`, kiểm thử ở `tests/drill.test.ts`.
 
 ## Nối website học tập qua máy chủ
 

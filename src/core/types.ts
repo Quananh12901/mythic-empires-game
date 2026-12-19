@@ -60,6 +60,19 @@ export interface LearningStats {
   subject: SubjectId;
   /** Các lần thi thử gần nhất, tối đa 30, cũ trước mới sau. */
   exams: ExamRecord[];
+  /** Đề làm hết theo chương (LMS, Tính toán), khoá là "<loại>:<môn>:<chương>". Bản lưu cũ không có trường này là chưa làm đề nào. */
+  drills: Record<string, DrillProgress>;
+}
+
+/** Loại đề làm hết theo chương: câu LMS của trường hoặc bài tính toán. */
+export type DrillKind = 'lms' | 'calc';
+
+/** Tiến độ một đề. Câu không nằm trong hai danh sách là chưa làm. */
+export interface DrillProgress {
+  /** Mã các câu đã đúng (kể cả đúng khi làm lại). */
+  right: string[];
+  /** Mã các câu đang sai, chờ làm lại. */
+  wrong: string[];
 }
 
 /** Môn học: Tiền tệ, Ngân hàng và Fintech; Kinh tế vĩ mô; Luật Hiến pháp Việt Nam; Triết học Mác - Lênin. */

@@ -15,6 +15,7 @@ import {
   type BuildingTypeId,
   type ChapterTestRecord,
   type DailyQuestsSave,
+  type DrillProgress,
   type ExamRecord,
   type HeroesSave,
   type LearningStats,
@@ -62,7 +63,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
       lastCollect: now,
     })),
     player: { name: 'Lãnh chúa', xp: 0 },
-    learning: { answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] },
+    learning: { answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [], drills: {} },
     rewardLog: [],
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
@@ -277,6 +278,7 @@ export function sanitizeLearning(raw: unknown): LearningStats {
     qbox,
     subject: isSubject(o.subject) ? o.subject : 'ttnh',
     exams: sanitizeExams(o.exams),
+    drills: sanitizeDrills(o.drills),
   };
 }
 
@@ -285,6 +287,19 @@ const isSubject = (v: unknown): v is SubjectId => SUBJECT_KEYS.includes(v as Sub
 
 /** Số lần thi thử giữ lại trong bản lưu. */
 export const EXAM_HISTORY_LIMIT = 30;
+
+/** Giữ mã câu hợp lệ, bỏ trùng. Câu vừa đúng vừa sai thì tính là sai để người chơi làm lại. */
+function sanitizeDrills(raw: unknown): Record<string, DrillProgress> {
+  const out: Record<string, DrillProgress> = {};
+  if (!isObj(raw)) return out;
+  const ids = (v: unknown) => [...new Set(Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])];
+  for (const [key, r] of Object.entries(raw)) {
+    if (!isObj(r)) continue;
+    const wrong = ids(r.wrong);
+    out[key] = { right: ids(r.right).filter((id) => !wrong.includes(id)), wrong };
+  }
+  return out;
+}
 
 function sanitizeExams(raw: unknown): ExamRecord[] {
   if (!Array.isArray(raw)) return [];

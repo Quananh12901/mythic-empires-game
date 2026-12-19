@@ -1,5 +1,6 @@
-import type { SubjectId } from '../../core/types';
+import type { DrillKind, SubjectId } from '../../core/types';
 import type { ChapterTestDef, CurriculumDef } from '../../systems/learning/Curriculum';
+import type { DrillChapter, DrillFormula } from '../../systems/learning/DrillService';
 import type { BankChapter, BankQuestion, QuestionBank } from '../../systems/learning/QuestionBankProvider';
 import chapterTestsJson from './chapterTests.json';
 import curriculumJson from './curriculum.json';
@@ -12,6 +13,7 @@ import trietChapterTestsJson from './trietChapterTests.json';
 import trietCurriculumJson from './trietCurriculum.json';
 import ttnhBank from './ttnh.json';
 import vimoBank from './vimo.json';
+import vimoCalcJson from './vimoCalc.json';
 import vimoChapterTestsJson from './vimoChapterTests.json';
 import vimoCurriculumJson from './vimoCurriculum.json';
 import vimoExtraJson from './vimoExtra.json';
@@ -37,6 +39,8 @@ export interface SubjectDef {
   /** Câu dùng để ra đề thi thử, chia theo chương. Chỉ gồm câu 4 đáp án. */
   examBank: BankChapter[];
   exam: { full: ExamFormat; chapter: ExamFormat };
+  /** Đề làm hết theo chương: thẻ Đề LMS và thẻ Tính toán. Môn không có thì bỏ trống. */
+  drills?: Partial<Record<DrillKind, DrillChapter[]>>;
 }
 
 const EXAM = { full: { count: 40, minutes: 60 }, chapter: { count: 10, minutes: 15 } };
@@ -73,6 +77,25 @@ function bankWithTests(bank: QuestionBank, tests: ChapterTestDef[]): BankChapter
   }));
 }
 
+/**
+ * Bài tính toán Vĩ mô: `pick` là mã các câu đã có trong ngân hàng, câu kiểm tra chương hoặc câu bổ sung;
+ * `questions` là câu soạn thêm (mã `vmc<chương>q<số>`).
+ */
+function vimoCalcChapters(): DrillChapter[] {
+  const pool = new Map<string, BankQuestion>();
+  const add = (list: BankQuestion[]) => list.forEach((q) => pool.set(q.id, q));
+  vimo.chapters.forEach((c) => add(c.questions));
+  (vimoChapterTestsJson as { chapters: ChapterTestDef[] }).chapters.forEach((c) => add(c.questions));
+  add((vimoExtraJson as { questions: BankQuestion[] }).questions);
+  const defs = vimoCalcJson.chapters as { id: number; formulas: DrillFormula[]; pick: string[]; questions: BankQuestion[] }[];
+  return defs.map((d) => ({
+    id: d.id,
+    title: vimo.chapters.find((c) => c.id === d.id)?.title ?? '',
+    formulas: d.formulas,
+    questions: [...d.pick.map((id) => pool.get(id)).filter((q): q is BankQuestion => !!q), ...d.questions],
+  }));
+}
+
 export const SUBJECTS: Record<SubjectId, SubjectDef> = {
   ttnh: {
     id: 'ttnh',
@@ -97,6 +120,10 @@ export const SUBJECTS: Record<SubjectId, SubjectDef> = {
     },
     examBank: vimo.chapters.map((c) => ({ ...c, questions: c.questions.filter((q) => q.options.length >= 4) })),
     exam: EXAM,
+    drills: {
+      lms: vimo.chapters.map((c) => ({ ...c, questions: c.questions.filter((q) => q.src === 'LMS') })).filter((c) => c.questions.length),
+      calc: vimoCalcChapters(),
+    },
   },
   lhp: {
     id: 'lhp',

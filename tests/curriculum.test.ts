@@ -24,7 +24,7 @@ function stats(lessons: string[] = []): LearningStats {
     tests: {},
     qbox: {},
     subject: 'ttnh',
-    exams: [],
+    exams: [], drills: {},
   };
 }
 

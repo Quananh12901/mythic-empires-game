@@ -39,7 +39,7 @@ describe('bản lưu tiến độ học', () => {
     const old = createDefaultSave(0) as unknown as Record<string, unknown>;
     old.learning = { answered: 3, correct: 2, streak: 1, bestStreak: 2 };
     const fixed = sanitizeV2(old)!;
-    expect(fixed.learning).toEqual({ answered: 3, correct: 2, correctIds: [], streak: 1, bestStreak: 2, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
+    expect(fixed.learning).toEqual({ answered: 3, correct: 2, correctIds: [], streak: 1, bestStreak: 2, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [], drills: {} });
   });
 
   it('bản mới và bản chuyển từ v1 có ba trường rỗng', () => {
@@ -62,7 +62,7 @@ describe('bản lưu tiến độ học', () => {
   });
 
   it('dữ liệu không phải object thì về mặc định', () => {
-    expect(sanitizeLearning(null)).toEqual({ answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [] });
+    expect(sanitizeLearning(null)).toEqual({ answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [], drills: {} });
     expect(sanitizeLearning({ lessons: [1], qbox: 'x', tests: 5 }).lessons).toEqual({});
   });
 });

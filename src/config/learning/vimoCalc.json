@@ -1,0 +1,1092 @@
+{
+ "chapters": [
+  {
+   "id": 1,
+   "formulas": [
+    {
+     "name": "Chi phí cơ hội của một lựa chọn",
+     "f": "tiền bỏ ra thêm + thu nhập bỏ lỡ"
+    },
+    {
+     "name": "Chi phí cơ hội của 1 đơn vị X trên PPF",
+     "f": "lượng Y mất đi ÷ lượng X tăng thêm"
+    },
+    {
+     "name": "Độ dốc",
+     "f": "thay đổi trên trục tung ÷ thay đổi trên trục hoành"
+    },
+    {
+     "name": "Phần trăm thay đổi",
+     "f": "(giá trị mới − giá trị cũ) ÷ giá trị cũ × 100"
+    },
+    {
+     "name": "Quy tắc 70",
+     "f": "số năm để gấp đôi ≈ 70 ÷ tốc độ tăng (%)"
+    }
+   ],
+   "pick": [
+    "vm1q11",
+    "vm1q17",
+    "vmt1q1",
+    "vmt1q7"
+   ],
+   "questions": [
+    {
+     "id": "vmc1q1",
+     "q": "Trong 1 giờ, An làm được 8 kg khoai hoặc 2 kg thịt. Chi phí cơ hội của 1 kg thịt là:",
+     "options": [
+      "0,25 kg khoai",
+      "4 kg khoai",
+      "8 kg khoai",
+      "16 kg khoai"
+     ],
+     "answer": 1,
+     "explain": "Làm 2 kg thịt thì mất 8 kg khoai, nên 1 kg thịt mất 8 ÷ 2 = 4 kg khoai.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc1q2",
+     "q": "Đi học đại học một năm, Minh trả học phí 20 triệu, mua sách 2 triệu và bỏ công việc có lương 60 triệu một năm. Tiền ăn ở 30 triệu thì đi học hay đi làm đều phải trả. Chi phí cơ hội của năm học đó là:",
+     "options": [
+      "22 triệu",
+      "52 triệu",
+      "82 triệu",
+      "112 triệu"
+     ],
+     "answer": 2,
+     "explain": "Học phí 20 + sách 2 + lương bỏ lỡ 60 = 82 triệu. Tiền ăn ở không tính vì không đi học vẫn phải trả.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc1q3",
+     "q": "Nền kinh tế đi dọc theo PPF từ điểm (500 ô tô; 2.400 máy tính) sang điểm (600 ô tô; 2.100 máy tính). Chi phí cơ hội của 1 ô tô là:",
+     "options": [
+      "3 máy tính",
+      "1/3 máy tính",
+      "21 máy tính",
+      "300 máy tính"
+     ],
+     "answer": 0,
+     "explain": "Thêm 100 ô tô thì mất 300 máy tính, nên 1 ô tô mất 300 ÷ 100 = 3 máy tính.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc1q4",
+     "q": "PPF là đường thẳng. Dồn hết nguồn lực thì làm được 300 tivi hoặc 900 tấn lúa. Chi phí cơ hội của 1 tấn lúa là:",
+     "options": [
+      "3 tivi",
+      "1/3 tivi",
+      "300 tivi",
+      "2/3 tivi"
+     ],
+     "answer": 1,
+     "explain": "900 tấn lúa đổi lấy 300 tivi, nên 1 tấn lúa mất 300 ÷ 900 = 1/3 tivi. Con số 3 là chi phí của 1 tivi tính bằng lúa.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc1q5",
+     "q": "Đường cung đi qua hai điểm (lượng 10; giá 20) và (lượng 30; giá 60), giá ở trục tung. Độ dốc là:",
+     "options": [
+      "0,5",
+      "4",
+      "2",
+      "40"
+     ],
+     "answer": 2,
+     "explain": "Độ dốc = (60 − 20) ÷ (30 − 10) = 40 ÷ 20 = 2.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc1q6",
+     "q": "Một chuyến bay 200 ghế tốn 100.000 USD, trung bình 500 USD mỗi ghế. Máy bay sắp cất cánh còn ghế trống, một khách chịu trả 300 USD, phục vụ thêm khách này chỉ tốn 10 USD. Bán vé cho khách thì lợi nhuận của hãng:",
+     "options": [
+      "giảm 200 USD",
+      "tăng 290 USD",
+      "tăng 300 USD",
+      "giảm 190 USD"
+     ],
+     "answer": 1,
+     "explain": "So lợi ích cận biên với chi phí cận biên: 300 − 10 = tăng 290 USD. Chi phí trung bình 500 USD không dùng cho quyết định này.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc1q7",
+     "q": "Giá một tô phở tăng từ 40.000 đồng lên 46.000 đồng. Giá đã tăng:",
+     "options": [
+      "6%",
+      "13%",
+      "15%",
+      "46%"
+     ],
+     "answer": 2,
+     "explain": "(46.000 − 40.000) ÷ 40.000 = 6.000 ÷ 40.000 = 15%. Mẫu số là giá cũ.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "formulas": [
+    {
+     "name": "GDP theo chi tiêu",
+     "f": "Y = C + I + G + (X − M)"
+    },
+    {
+     "name": "GNP",
+     "f": "GDP + thu nhập từ nước ngoài về − thu nhập trả ra nước ngoài"
+    },
+    {
+     "name": "GDP danh nghĩa",
+     "f": "tổng (lượng năm nay × giá năm nay)"
+    },
+    {
+     "name": "GDP thực",
+     "f": "tổng (lượng năm nay × giá năm gốc) = GDP danh nghĩa ÷ chỉ số giảm phát × 100"
+    },
+    {
+     "name": "Chỉ số giảm phát GDP",
+     "f": "GDP danh nghĩa ÷ GDP thực × 100"
+    },
+    {
+     "name": "CPI",
+     "f": "chi phí giỏ hàng năm nay ÷ chi phí giỏ hàng năm gốc × 100"
+    },
+    {
+     "name": "Tỷ lệ lạm phát",
+     "f": "(chỉ số giá năm nay − năm trước) ÷ năm trước × 100"
+    },
+    {
+     "name": "Quy đổi tiền về giá hôm nay",
+     "f": "số tiền năm T × CPI hôm nay ÷ CPI năm T"
+    },
+    {
+     "name": "Lãi suất thực",
+     "f": "lãi suất danh nghĩa − tỷ lệ lạm phát"
+    }
+   ],
+   "pick": [
+    "vm2lms31",
+    "vm2lms66",
+    "vm2lms82",
+    "vmt2q8",
+    "vm2q7",
+    "vm2lms30",
+    "vm2lms97",
+    "vm2lms42",
+    "vm2lms68",
+    "vm2lms98",
+    "vm2lms78",
+    "vm2lms3",
+    "vm2lms15",
+    "vm2q17",
+    "vm2lms39",
+    "vmt2q12",
+    "vm2lms6",
+    "vm2lms35",
+    "vm2lms60",
+    "vm2lms100",
+    "vm2lms58",
+    "vmx2q3",
+    "vm2lms28",
+    "vmx2q4",
+    "vmt2q15"
+   ],
+   "questions": [
+    {
+     "id": "vmc2q1",
+     "q": "Năm 2023 nước A làm 100 kg gạo giá 20 và 50 áo giá 100. Năm 2024 làm 120 kg gạo giá 25 và 60 áo giá 110 (giá tính bằng nghìn đồng). GDP danh nghĩa năm 2024 là:",
+     "options": [
+      "7.000 nghìn đồng",
+      "8.400 nghìn đồng",
+      "9.600 nghìn đồng",
+      "10.200 nghìn đồng"
+     ],
+     "answer": 2,
+     "explain": "Lượng năm 2024 nhân giá năm 2024: 120 × 25 + 60 × 110 = 3.000 + 6.600 = 9.600.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc2q2",
+     "q": "Năm 2023 nước A làm 100 kg gạo giá 20 và 50 áo giá 100. Năm 2024 làm 120 kg gạo giá 25 và 60 áo giá 110 (giá tính bằng nghìn đồng). Lấy 2023 làm năm gốc, GDP thực năm 2024 là:",
+     "options": [
+      "7.000 nghìn đồng",
+      "8.400 nghìn đồng",
+      "9.600 nghìn đồng",
+      "8.000 nghìn đồng"
+     ],
+     "answer": 1,
+     "explain": "Lượng năm 2024 nhân giá năm 2023: 120 × 20 + 60 × 100 = 2.400 + 6.000 = 8.400.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc2q3",
+     "q": "Năm 2023 nước A làm 100 kg gạo giá 20 và 50 áo giá 100. Năm 2024 làm 120 kg gạo giá 25 và 60 áo giá 110 (giá tính bằng nghìn đồng). Lấy 2023 làm năm gốc, chỉ số giảm phát GDP năm 2024 xấp xỉ:",
+     "options": [
+      "87,5",
+      "120",
+      "137,1",
+      "114,3"
+     ],
+     "answer": 3,
+     "explain": "GDP danh nghĩa 9.600, GDP thực 8.400. Chỉ số giảm phát = 9.600 ÷ 8.400 × 100 ≈ 114,3.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc2q4",
+     "q": "Năm 2023 nước A làm 100 kg gạo giá 20 và 50 áo giá 100. Năm 2024 làm 120 kg gạo giá 25 và 60 áo giá 110 (giá tính bằng nghìn đồng). Lấy 2023 làm năm gốc, GDP thực năm 2024 tăng:",
+     "options": [
+      "20%",
+      "37,1%",
+      "14,3%",
+      "16,7%"
+     ],
+     "answer": 0,
+     "explain": "GDP thực 2023 = 100 × 20 + 50 × 100 = 7.000, năm 2024 = 8.400. Tăng (8.400 − 7.000) ÷ 7.000 = 20%. Con số 37,1% là mức tăng của GDP danh nghĩa.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc2q5",
+     "q": "Giỏ hàng CPI gồm 4 ổ bánh mì và 2 hộp sữa. Năm gốc bánh mì giá 10, sữa giá 15. Năm nay bánh mì giá 12, sữa giá 18. CPI năm nay là:",
+     "options": [
+      "114",
+      "120",
+      "83,3",
+      "184"
+     ],
+     "answer": 1,
+     "explain": "Chi phí giỏ năm gốc = 4 × 10 + 2 × 15 = 70, năm nay = 4 × 12 + 2 × 18 = 84. CPI = 84 ÷ 70 × 100 = 120.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc2q6",
+     "q": "Lương của Hà tăng từ 10 triệu lên 11 triệu, CPI tăng từ 100 lên 115. Sức mua của lương đã:",
+     "options": [
+      "tăng 10%",
+      "tăng khoảng 5%",
+      "giảm khoảng 4,3%",
+      "giảm 15%"
+     ],
+     "answer": 2,
+     "explain": "Lương mới theo giá năm gốc = 11 × 100 ÷ 115 ≈ 9,57 triệu. So với 10 triệu là giảm khoảng 4,3%.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc2q7",
+     "q": "Nông dân bán lúa mì 20 triệu cho nhà máy, nhà máy xay thành bột bán 35 triệu cho tiệm bánh, tiệm bánh bán bánh cho người ăn được 60 triệu. GDP tăng thêm:",
+     "options": [
+      "115 triệu",
+      "95 triệu",
+      "25 triệu",
+      "60 triệu"
+     ],
+     "answer": 3,
+     "explain": "Chỉ tính hàng cuối cùng là bánh 60 triệu. Cộng giá trị tăng thêm từng khâu cũng ra 20 + 15 + 25 = 60.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "formulas": [
+    {
+     "name": "Năng suất",
+     "f": "sản lượng ÷ tổng số giờ lao động"
+    },
+    {
+     "name": "GDP thực bình quân đầu người",
+     "f": "GDP thực ÷ dân số"
+    },
+    {
+     "name": "Tốc độ tăng trưởng",
+     "f": "(giá trị mới − giá trị cũ) ÷ giá trị cũ × 100"
+    },
+    {
+     "name": "Quy tắc 70",
+     "f": "số năm để gấp đôi ≈ 70 ÷ tốc độ tăng (%)"
+    },
+    {
+     "name": "Tăng kép",
+     "f": "giá trị sau n năm = giá trị đầu × (1 + g)ⁿ"
+    },
+    {
+     "name": "Tỷ lệ tiết kiệm",
+     "f": "tiết kiệm ÷ (tiết kiệm + tiêu dùng)"
+    }
+   ],
+   "pick": [
+    "vm3q2",
+    "vmt3q2",
+    "vm3lms2",
+    "vm3lms7",
+    "vm3lms34",
+    "vm3lms49",
+    "vm3lms68",
+    "vm3lms21",
+    "vm3lms56",
+    "vmt3q3",
+    "vm3lms67",
+    "vm3lms24",
+    "vm3lms10",
+    "vm3lms69",
+    "vm3lms31",
+    "vm3lms37",
+    "vm3lms44",
+    "vm3lms47",
+    "vm3lms38",
+    "vm3lms54",
+    "vm3lms60",
+    "vm3lms55",
+    "vm3lms43"
+   ],
+   "questions": [
+    {
+     "id": "vmc3q1",
+     "q": "GDP thực là 500 tỷ và tăng 4% mỗi năm. Sau 2 năm GDP thực là:",
+     "options": [
+      "520 tỷ",
+      "540 tỷ",
+      "540,8 tỷ",
+      "580 tỷ"
+     ],
+     "answer": 2,
+     "explain": "500 × 1,04 × 1,04 = 540,8. Năm thứ hai tăng 4% trên mức 520, nên lớn hơn 540.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc3q2",
+     "q": "Một nước muốn GDP thực bình quân đầu người gấp đôi sau 10 năm. Theo quy tắc 70, tốc độ tăng mỗi năm cần khoảng:",
+     "options": [
+      "5%",
+      "7%",
+      "10%",
+      "20%"
+     ],
+     "answer": 1,
+     "explain": "70 ÷ g = 10, nên g = 70 ÷ 10 = 7% mỗi năm.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "formulas": [
+    {
+     "name": "Cung tiền",
+     "f": "tiền mặt ngoài ngân hàng + tiền gửi không kỳ hạn"
+    },
+    {
+     "name": "Tỷ lệ dự trữ R",
+     "f": "dự trữ ÷ tiền gửi"
+    },
+    {
+     "name": "Cho vay",
+     "f": "tiền gửi × (1 − R)"
+    },
+    {
+     "name": "Số nhân tiền",
+     "f": "1 ÷ R"
+    },
+    {
+     "name": "Cung tiền thay đổi tối đa",
+     "f": "thay đổi dự trữ × số nhân tiền"
+    },
+    {
+     "name": "Tỷ số đòn bẩy",
+     "f": "tổng tài sản ÷ vốn chủ sở hữu"
+    }
+   ],
+   "pick": [
+    "vm4q4",
+    "vmt4q7",
+    "vm4q5",
+    "vmt4q8",
+    "vmt4q6",
+    "vmx4q3",
+    "vmx4q4",
+    "vm4q9",
+    "vmt4q9"
+   ],
+   "questions": [
+    {
+     "id": "vmc4q1",
+     "q": "Số nhân tiền là 8. Tỷ lệ dự trữ là:",
+     "options": [
+      "8%",
+      "12,5%",
+      "80%",
+      "1,25%"
+     ],
+     "answer": 1,
+     "explain": "Số nhân = 1 ÷ R nên R = 1 ÷ 8 = 0,125 = 12,5%.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc4q2",
+     "q": "Ngân hàng có tiền gửi 5.000 và đang giữ dự trữ 800. Tỷ lệ dự trữ bắt buộc là 10%. Dự trữ vượt mức bắt buộc là:",
+     "options": [
+      "300",
+      "500",
+      "720",
+      "4.200"
+     ],
+     "answer": 0,
+     "explain": "Dự trữ bắt buộc = 10% × 5.000 = 500. Phần vượt mức = 800 − 500 = 300.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc4q3",
+     "q": "Ngân hàng trung ương bán trái phiếu, dự trữ của hệ thống ngân hàng giảm 50. Tỷ lệ dự trữ 20%. Cung tiền giảm tối đa:",
+     "options": [
+      "10",
+      "50",
+      "1.000",
+      "250"
+     ],
+     "answer": 3,
+     "explain": "Số nhân tiền = 1 ÷ 0,2 = 5, nên cung tiền giảm tối đa 50 × 5 = 250.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc4q4",
+     "q": "Người dân giữ 300 tiền mặt và có 1.200 tiền gửi không kỳ hạn. Ngân hàng giữ 200 làm dự trữ. Cung tiền là:",
+     "options": [
+      "500",
+      "1.500",
+      "1.700",
+      "1.300"
+     ],
+     "answer": 1,
+     "explain": "Cung tiền = tiền mặt ngoài ngân hàng 300 + tiền gửi không kỳ hạn 1.200 = 1.500. Dự trữ nằm trong ngân hàng không tính thêm.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc4q5",
+     "q": "Tỷ lệ dự trữ 10%. Một người gửi 1.000 vào ngân hàng thứ nhất. Mỗi khoản cho vay lại được gửi hết vào ngân hàng kế tiếp. Tiền gửi mới ở ngân hàng thứ ba là:",
+     "options": [
+      "900",
+      "810",
+      "729",
+      "700"
+     ],
+     "answer": 1,
+     "explain": "Ngân hàng thứ nhất cho vay 900, ngân hàng thứ hai nhận 900 và cho vay 810. Ngân hàng thứ ba nhận 810.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "formulas": [
+    {
+     "name": "Tổng cầu",
+     "f": "Y = C + I + G + NX"
+    },
+    {
+     "name": "Tổng cung ngắn hạn",
+     "f": "sản lượng = sản lượng tự nhiên + a × (mức giá thực tế − mức giá kỳ vọng)"
+    },
+    {
+     "name": "Lương thực tế",
+     "f": "lương danh nghĩa ÷ mức giá × 100"
+    },
+    {
+     "name": "Phần trăm thay đổi",
+     "f": "(giá trị mới − giá trị cũ) ÷ giá trị cũ × 100"
+    }
+   ],
+   "pick": [],
+   "questions": [
+    {
+     "id": "vmc5q1",
+     "q": "Sản lượng tự nhiên 5.000, a = 20, mức giá kỳ vọng 100, mức giá thực tế 105. Sản lượng cung ứng ngắn hạn là:",
+     "options": [
+      "4.900",
+      "5.005",
+      "5.100",
+      "7.100"
+     ],
+     "answer": 2,
+     "explain": "5.000 + 20 × (105 − 100) = 5.000 + 100 = 5.100.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q2",
+     "q": "Sản lượng tự nhiên 8.000, a = 50, mức giá kỳ vọng 110. Sản lượng đang là 7.800. Mức giá thực tế là:",
+     "options": [
+      "106",
+      "114",
+      "104",
+      "108"
+     ],
+     "answer": 0,
+     "explain": "7.800 = 8.000 + 50 × (P − 110), nên P − 110 = −200 ÷ 50 = −4 và P = 106.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q3",
+     "q": "Sản lượng tự nhiên 3.000, a = 10, mức giá thực tế 120, sản lượng 3.150. Mức giá mọi người đã kỳ vọng là:",
+     "options": [
+      "135",
+      "115",
+      "105",
+      "100"
+     ],
+     "answer": 2,
+     "explain": "3.150 − 3.000 = 10 × (120 − Pᵉ), nên 120 − Pᵉ = 15 và Pᵉ = 105.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q4",
+     "q": "Sản lượng tự nhiên 6.000, a = 30. Mức giá kỳ vọng tăng lên bằng mức giá thực tế là 112. Sản lượng là:",
+     "options": [
+      "9.360",
+      "6.000",
+      "6.112",
+      "6.030"
+     ],
+     "answer": 1,
+     "explain": "Mức giá thực tế bằng mức giá kỳ vọng nên 30 × (112 − 112) = 0. Sản lượng bằng mức tự nhiên 6.000.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q5",
+     "q": "Tại một mức giá, C = 3.000, I = 700, G = 900, xuất khẩu 400, nhập khẩu 500. Lượng tổng cầu là:",
+     "options": [
+      "4.500",
+      "4.700",
+      "5.500",
+      "4.600"
+     ],
+     "answer": 0,
+     "explain": "NX = 400 − 500 = −100. Lượng tổng cầu = 3.000 + 700 + 900 − 100 = 4.500.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q6",
+     "q": "Mức giá giảm làm tiêu dùng tăng 60, đầu tư tăng 40, xuất khẩu ròng tăng 20. Chi tiêu chính phủ không đổi. Lượng tổng cầu tăng:",
+     "options": [
+      "60",
+      "100",
+      "80",
+      "120"
+     ],
+     "answer": 3,
+     "explain": "60 + 40 + 20 = 120. Đây là di chuyển dọc theo đường AD, gồm hiệu ứng của cải, hiệu ứng lãi suất và hiệu ứng tỷ giá.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q7",
+     "q": "GDP thực giảm từ 4.000 xuống 3.880 tỷ. Nền kinh tế đã:",
+     "options": [
+      "giảm 3,1%",
+      "giảm 3%",
+      "giảm 12%",
+      "giảm 1,2%"
+     ],
+     "answer": 1,
+     "explain": "(3.880 − 4.000) ÷ 4.000 = −120 ÷ 4.000 = −3%.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q8",
+     "q": "Trong một đợt suy thoái GDP thực giảm 120 tỷ, riêng đầu tư giảm 80 tỷ. Đầu tư chiếm bao nhiêu phần của mức giảm?",
+     "options": [
+      "40%",
+      "80%",
+      "66,7%",
+      "150%"
+     ],
+     "answer": 2,
+     "explain": "80 ÷ 120 ≈ 66,7%. Đầu tư thường giảm mạnh hơn tỷ trọng của nó trong GDP.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc5q9",
+     "q": "Công nhân ký hợp đồng lương 10 triệu khi mức giá là 100. Mức giá bất ngờ giảm còn 95, lương theo hợp đồng không đổi. Lương thực tế theo giá cũ xấp xỉ:",
+     "options": [
+      "9,5 triệu",
+      "10 triệu",
+      "10,53 triệu",
+      "10,95 triệu"
+     ],
+     "answer": 2,
+     "explain": "10 ÷ 95 × 100 ≈ 10,53 triệu. Lương thực tăng nên doanh nghiệp tuyển ít đi và sản lượng giảm.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "formulas": [
+    {
+     "name": "MPC",
+     "f": "tiêu dùng tăng thêm ÷ thu nhập tăng thêm"
+    },
+    {
+     "name": "Số nhân chi tiêu",
+     "f": "1 ÷ (1 − MPC)"
+    },
+    {
+     "name": "Tổng cầu thay đổi do chi tiêu chính phủ",
+     "f": "thay đổi G × số nhân"
+    },
+    {
+     "name": "Tổng cầu thay đổi do giảm thuế",
+     "f": "số thuế giảm × MPC × số nhân"
+    },
+    {
+     "name": "Có hiệu ứng lấn át",
+     "f": "tổng cầu tăng = thay đổi G × số nhân − phần bị lấn át"
+    }
+   ],
+   "pick": [
+    "vm6q4",
+    "vmt6q6",
+    "vm6q5",
+    "vmt6q7"
+   ],
+   "questions": [
+    {
+     "id": "vmc6q1",
+     "q": "Số nhân chi tiêu là 2,5. Khuynh hướng tiêu dùng cận biên là:",
+     "options": [
+      "0,4",
+      "0,6",
+      "0,75",
+      "0,25"
+     ],
+     "answer": 1,
+     "explain": "1 − MPC = 1 ÷ 2,5 = 0,4, nên MPC = 0,6.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc6q2",
+     "q": "Muốn tổng cầu tăng 300 nghìn tỷ, MPC = 0,75, bỏ qua lấn át. Chính phủ cần tăng chi:",
+     "options": [
+      "225 nghìn tỷ",
+      "300 nghìn tỷ",
+      "75 nghìn tỷ",
+      "1.200 nghìn tỷ"
+     ],
+     "answer": 2,
+     "explain": "Số nhân = 1 ÷ 0,25 = 4, nên cần tăng chi 300 ÷ 4 = 75 nghìn tỷ.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc6q3",
+     "q": "Thu nhập của một hộ tăng 200, tiêu dùng của hộ tăng 160. MPC là:",
+     "options": [
+      "0,2",
+      "0,8",
+      "1,25",
+      "0,6"
+     ],
+     "answer": 1,
+     "explain": "MPC = 160 ÷ 200 = 0,8.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc6q4",
+     "q": "Chính phủ tăng chi 40 nghìn tỷ, MPC = 0,8. Lãi suất tăng làm tổng cầu bị lấn át 60 nghìn tỷ. Tổng cầu tăng:",
+     "options": [
+      "200 nghìn tỷ",
+      "100 nghìn tỷ",
+      "260 nghìn tỷ",
+      "140 nghìn tỷ"
+     ],
+     "answer": 3,
+     "explain": "Số nhân = 5 nên tổng cầu tăng 40 × 5 = 200, trừ phần lấn át 60 còn 140 nghìn tỷ.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc6q5",
+     "q": "Chính phủ giảm chi 30 nghìn tỷ, MPC = 0,5, bỏ qua lấn át. Tổng cầu:",
+     "options": [
+      "giảm 60 nghìn tỷ",
+      "giảm 15 nghìn tỷ",
+      "giảm 30 nghìn tỷ",
+      "tăng 60 nghìn tỷ"
+     ],
+     "answer": 0,
+     "explain": "Số nhân = 1 ÷ 0,5 = 2, nên tổng cầu giảm 30 × 2 = 60 nghìn tỷ.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc6q6",
+     "q": "Chính phủ giảm thuế 100 nghìn tỷ, MPC = 0,75. Ở vòng đầu tiên, tiêu dùng tăng:",
+     "options": [
+      "100 nghìn tỷ",
+      "25 nghìn tỷ",
+      "400 nghìn tỷ",
+      "75 nghìn tỷ"
+     ],
+     "answer": 3,
+     "explain": "Hộ gia đình tiêu 0,75 của số tiền được giảm: 100 × 0,75 = 75 nghìn tỷ. Phần còn lại 25 được tiết kiệm.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc6q7",
+     "q": "Chính phủ giảm thuế 100 nghìn tỷ, MPC = 0,75, bỏ qua lấn át. Qua mọi vòng chi tiêu, tổng cầu tăng:",
+     "options": [
+      "400 nghìn tỷ",
+      "300 nghìn tỷ",
+      "75 nghìn tỷ",
+      "100 nghìn tỷ"
+     ],
+     "answer": 1,
+     "explain": "Vòng đầu tiêu dùng tăng 75, số nhân là 4, nên tổng cầu tăng 75 × 4 = 300. Tăng chi 100 thì được 400, vì giảm thuế có một phần bị tiết kiệm ngay.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc6q8",
+     "q": "Chính phủ tăng chi 100, MPC = 0,6. Cộng ba vòng đầu tiên (gồm cả khoản chi ban đầu), chi tiêu tăng:",
+     "options": [
+      "196",
+      "160",
+      "250",
+      "180"
+     ],
+     "answer": 0,
+     "explain": "100 + 100 × 0,6 + 60 × 0,6 = 100 + 60 + 36 = 196. Cộng mọi vòng thì được 100 × 2,5 = 250.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "formulas": [
+    {
+     "name": "Lực lượng lao động",
+     "f": "số người có việc + số người thất nghiệp"
+    },
+    {
+     "name": "Tỷ lệ thất nghiệp",
+     "f": "số người thất nghiệp ÷ lực lượng lao động × 100"
+    },
+    {
+     "name": "Tỷ lệ tham gia",
+     "f": "lực lượng lao động ÷ dân số trưởng thành × 100"
+    },
+    {
+     "name": "Phương trình số lượng",
+     "f": "M × V = P × Y"
+    },
+    {
+     "name": "Dạng phần trăm",
+     "f": "% tăng M + % tăng V ≈ lạm phát + % tăng Y"
+    },
+    {
+     "name": "Hiệu ứng Fisher",
+     "f": "lãi suất danh nghĩa = lãi suất thực + lạm phát"
+    },
+    {
+     "name": "Đường Phillips ngắn hạn",
+     "f": "thất nghiệp = tỷ lệ tự nhiên − a × (lạm phát thực tế − lạm phát kỳ vọng)"
+    },
+    {
+     "name": "Chi phí giảm lạm phát",
+     "f": "số điểm lạm phát giảm × tỷ lệ hy sinh"
+    }
+   ],
+   "pick": [
+    "vm7q1",
+    "vmt7q1",
+    "vm7q6",
+    "vmt7q6",
+    "vmx7q1",
+    "vmt7q8",
+    "vmt7q14"
+   ],
+   "questions": [
+    {
+     "id": "vmc7q1",
+     "q": "Lực lượng lao động 50 triệu người, tỷ lệ thất nghiệp 4%. Số người có việc là:",
+     "options": [
+      "48 triệu",
+      "46 triệu",
+      "2 triệu",
+      "52 triệu"
+     ],
+     "answer": 0,
+     "explain": "Thất nghiệp = 4% × 50 = 2 triệu. Có việc = 50 − 2 = 48 triệu.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc7q2",
+     "q": "Dân số trưởng thành 75 triệu, tỷ lệ tham gia lực lượng lao động 68%. Có 48 triệu người có việc. Số người thất nghiệp là:",
+     "options": [
+      "51 triệu",
+      "27 triệu",
+      "3 triệu",
+      "24 triệu"
+     ],
+     "answer": 2,
+     "explain": "Lực lượng lao động = 68% × 75 = 51 triệu. Thất nghiệp = 51 − 48 = 3 triệu. 24 triệu người còn lại nằm ngoài lực lượng lao động.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc7q3",
+     "q": "Lượng tiền 500, tốc độ lưu thông 6, sản lượng thực 1.500. Mức giá là:",
+     "options": [
+      "0,5",
+      "2",
+      "3",
+      "12"
+     ],
+     "answer": 1,
+     "explain": "P = M × V ÷ Y = 500 × 6 ÷ 1.500 = 2.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc7q4",
+     "q": "Tỷ lệ thất nghiệp tự nhiên 5%, a = 0,5, lạm phát kỳ vọng 4%, lạm phát thực tế 6%. Tỷ lệ thất nghiệp là:",
+     "options": [
+      "6%",
+      "3%",
+      "5%",
+      "4%"
+     ],
+     "answer": 3,
+     "explain": "5 − 0,5 × (6 − 4) = 5 − 1 = 4%. Lạm phát cao hơn kỳ vọng nên thất nghiệp thấp hơn mức tự nhiên.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc7q5",
+     "q": "Tỷ lệ thất nghiệp tự nhiên 5%, a = 0,5, lạm phát kỳ vọng 8%. Tỷ lệ thất nghiệp đang là 7%. Lạm phát thực tế là:",
+     "options": [
+      "4%",
+      "12%",
+      "7%",
+      "6%"
+     ],
+     "answer": 0,
+     "explain": "7 = 5 − 0,5 × (π − 8), nên π − 8 = −4 và π = 4%.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc7q6",
+     "q": "Lãi suất thực dài hạn 3%. Lượng tiền tăng 9%, sản lượng thực tăng 4%, tốc độ lưu thông không đổi. Lãi suất danh nghĩa dài hạn xấp xỉ:",
+     "options": [
+      "5%",
+      "12%",
+      "8%",
+      "7%"
+     ],
+     "answer": 2,
+     "explain": "Lạm phát ≈ 9 − 4 = 5%. Theo hiệu ứng Fisher, lãi suất danh nghĩa = 3 + 5 = 8%.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc7q7",
+     "q": "Ngân hàng trung ương muốn giảm lạm phát từ 10% xuống 4%. Tỷ lệ hy sinh là 5. Chi phí tổng cộng khoảng:",
+     "options": [
+      "6% sản lượng một năm",
+      "30% sản lượng một năm",
+      "50% sản lượng một năm",
+      "20% sản lượng một năm"
+     ],
+     "answer": 1,
+     "explain": "Lạm phát giảm 6 điểm phần trăm, mỗi điểm tốn 5% sản lượng một năm: 6 × 5 = 30%.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc7q8",
+     "q": "Lãi suất danh nghĩa 8%, thuế trên tiền lãi 25%, lạm phát 4%. Lãi suất thực sau thuế là:",
+     "options": [
+      "4%",
+      "3%",
+      "6%",
+      "2%"
+     ],
+     "answer": 3,
+     "explain": "Lãi sau thuế = 8 × (1 − 0,25) = 6%. Trừ lạm phát 4% còn 2%.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "formulas": [
+    {
+     "name": "Xuất khẩu ròng",
+     "f": "NX = xuất khẩu − nhập khẩu"
+    },
+    {
+     "name": "Dòng vốn ra ròng",
+     "f": "NCO = tài sản nước ngoài người trong nước mua − tài sản trong nước người nước ngoài mua"
+    },
+    {
+     "name": "Đồng nhất thức",
+     "f": "NCO = NX"
+    },
+    {
+     "name": "Tiết kiệm quốc gia",
+     "f": "S = Y − C − G = I + NCO"
+    },
+    {
+     "name": "Tỷ giá thực",
+     "f": "tỷ giá danh nghĩa × giá trong nước ÷ giá nước ngoài"
+    },
+    {
+     "name": "Ngang bằng sức mua",
+     "f": "tỷ giá = giá giỏ hàng nước ngoài ÷ giá giỏ hàng trong nước"
+    }
+   ],
+   "pick": [
+    "vm8q1",
+    "vmt8q1",
+    "vm8q2",
+    "vmt8q4",
+    "vmt8q6",
+    "vm8q6",
+    "vmt8q9"
+   ],
+   "questions": [
+    {
+     "id": "vmc8q1",
+     "q": "Trong năm, người Việt Nam mua 90 tài sản nước ngoài, người nước ngoài mua 130 tài sản Việt Nam. Dòng vốn ra ròng của Việt Nam là:",
+     "options": [
+      "220",
+      "40",
+      "−40",
+      "−130"
+     ],
+     "answer": 2,
+     "explain": "NCO = 90 − 130 = −40. Vốn đang chảy vào ròng.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc8q2",
+     "q": "Y = 2.000, C = 1.300, G = 400, I = 250. Xuất khẩu ròng là:",
+     "options": [
+      "50",
+      "300",
+      "−50",
+      "550"
+     ],
+     "answer": 0,
+     "explain": "S = 2.000 − 1.300 − 400 = 300. NX = NCO = S − I = 300 − 250 = 50.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc8q3",
+     "q": "Một máy tính giá 1.000 USD ở Mỹ và 1.200 euro ở Đức. Tỷ giá danh nghĩa là 0,9 euro đổi 1 USD. Tỷ giá thực của Mỹ là:",
+     "options": [
+      "1,33 máy Đức đổi 1 máy Mỹ",
+      "0,75 máy Đức đổi 1 máy Mỹ",
+      "0,9 máy Đức đổi 1 máy Mỹ",
+      "1,08 máy Đức đổi 1 máy Mỹ"
+     ],
+     "answer": 1,
+     "explain": "Tỷ giá thực = 0,9 × 1.000 ÷ 1.200 = 0,75. Một máy Mỹ đổi được 0,75 máy Đức.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc8q4",
+     "q": "Tỷ giá là 1 USD = 26.000 đồng. Bạn đổi 3.900.000 đồng thì được:",
+     "options": [
+      "150 USD",
+      "101 USD",
+      "156 USD",
+      "1.500 USD"
+     ],
+     "answer": 0,
+     "explain": "3.900.000 ÷ 26.000 = 150 USD.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc8q5",
+     "q": "Một giỏ hàng giá 100 USD ở Mỹ và 2.500.000 đồng ở Việt Nam. Giá ở Việt Nam tăng 8%, giá ở Mỹ không đổi. Theo ngang bằng sức mua, tỷ giá mới là:",
+     "options": [
+      "1 USD = 25.000 đồng",
+      "1 USD = 23.148 đồng",
+      "1 USD = 25.800 đồng",
+      "1 USD = 27.000 đồng"
+     ],
+     "answer": 3,
+     "explain": "Giỏ hàng ở Việt Nam thành 2.500.000 × 1,08 = 2.700.000 đồng. Tỷ giá = 2.700.000 ÷ 100 = 27.000 đồng đổi 1 USD.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc8q6",
+     "q": "Một nước thâm hụt thương mại 60 và có đầu tư trong nước 400. Tiết kiệm quốc gia là:",
+     "options": [
+      "460",
+      "400",
+      "340",
+      "60"
+     ],
+     "answer": 2,
+     "explain": "NX = −60 nên NCO = −60. S = I + NCO = 400 − 60 = 340.",
+     "level": 2,
+     "src": "Soạn thêm"
+    },
+    {
+     "id": "vmc8q7",
+     "q": "Trên thị trường vốn vay của nền kinh tế mở, đầu tư trong nước là 350 và dòng vốn ra ròng là 70. Lượng cầu vốn vay là:",
+     "options": [
+      "280",
+      "350",
+      "70",
+      "420"
+     ],
+     "answer": 3,
+     "explain": "Cầu vốn vay = I + NCO = 350 + 70 = 420, đúng bằng tiết kiệm quốc gia khi thị trường cân bằng.",
+     "level": 2,
+     "src": "Soạn thêm"
+    }
+   ]
+  }
+ ]
+}

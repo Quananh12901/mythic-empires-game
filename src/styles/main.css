@@ -2078,6 +2078,9 @@ button.team-slot { cursor: pointer; }
 @media (max-width: 760px) {
   .learn-top { gap: 6px; }
   .subject-switch { display: flex; margin: 0 0 4px; }
+  /* môn Vĩ mô có 5 thẻ: chia đều bề ngang để không tràn */
+  .learn-top .learn-tabs { width: 100%; gap: 2px; }
+  .learn-tab { flex: 1 1 auto; padding: 8px 2px; font-size: 13.5px; white-space: nowrap; }
   .subject-btn { flex: 1 1 auto; padding: 4px 6px; font-size: 13px; white-space: nowrap; }
   .exam-chapters { grid-template-columns: 1fr 1fr; }
   .exam-scope { padding: 8px 10px; grid-template-columns: 1fr; }
@@ -2088,6 +2091,25 @@ button.team-slot { cursor: pointer; }
   .exam-clock { font-size: 19px; }
   .exam-score-num { font-size: 40px; }
 }
+/* thẻ Đề LMS và thẻ Tính toán */
+.drill-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 12px; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(227, 173, 69, 0.4); }
+.drill-card.perfect { border-color: var(--green); }
+.drill-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.drill-card-head h3 { margin: 0; font-size: 16px; line-height: 1.35; color: var(--gold-200); }
+.drill-card-head strong { color: #fff; font-variant-numeric: tabular-nums; }
+.drill-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.14); }
+.drill-bar .right { background: var(--green); }
+.drill-bar .wrong { background: var(--red); }
+.drill-counts { font-size: 13px; color: var(--muted); }
+.drill-reward { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 14px; }
+.drill-claimed { font-size: 14px; font-weight: 700; color: #9dffb0; }
+.exam-reward .reward-row { justify-content: center; }
+.drill-big { margin-bottom: 6px; font-family: var(--font-title); font-size: 22px; font-weight: 700; color: var(--gold-200); }
+.drill-formulas { border-radius: 10px; background: rgba(108, 198, 255, 0.1); border: 1px solid rgba(108, 198, 255, 0.35); }
+.drill-formulas summary { padding: 10px 12px; min-height: 40px; cursor: pointer; font-weight: 700; font-size: 14px; color: #cfeaff; }
+.drill-formulas dl { margin: 0; padding: 0 12px 12px; display: grid; grid-template-columns: minmax(130px, 1fr) 2fr; gap: 6px 14px; font-size: 14px; line-height: 1.4; }
+.drill-formulas dt { color: var(--muted); }
+.drill-formulas dd { margin: 0; color: #fff; font-weight: 600; }
 /* ô chương nhỏ: xếp dọc tên, thể thức, điểm, thưởng */
 .exam-chapters .exam-scope { grid-template-columns: 1fr; align-content: start; }
 .exam-chapters .exam-scope-best, .exam-chapters .exam-scope-reward { grid-column: 1; grid-row: auto; text-align: left; }

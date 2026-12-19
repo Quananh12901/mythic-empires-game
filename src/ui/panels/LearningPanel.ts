@@ -1,21 +1,23 @@
 import { SUBJECT_IDS, SUBJECTS } from '../../config/learning/subjects';
 import { game } from '../../core/GameContext';
+import type { DrillKind } from '../../core/types';
 import { h } from '../dom';
 import { confirmDialog, openModal, type ModalHandle } from '../Modal';
 import { examTab, type ExamTabView } from './learning/ExamTab';
 import { lessonQuiz } from './learning/LessonQuiz';
 import { lessonReader } from './learning/LessonReader';
+import { drillTab } from './learning/DrillTab';
 import { lessonsTab, type LessonNav } from './learning/LessonsTab';
 import { reviewTab, type TabView } from './learning/ReviewTab';
 
-type Tab = 'lessons' | 'review' | 'exam';
+type Tab = 'lessons' | 'review' | 'exam' | DrillKind;
 
 /** Thẻ đang mở lần trước, giữ trong phiên. */
 let lastTab: Tab = 'lessons';
 
 /**
- * Bảng Học tập: công tắc môn, thẻ Bài học (chỉ môn có bài), Ôn tập (trả lời lấy tài nguyên)
- * và Thi thử (đề có giờ, chấm điểm thang 10).
+ * Bảng Học tập: công tắc môn, thẻ Bài học (chỉ môn có bài), Ôn tập (trả lời lấy tài nguyên),
+ * Thi thử (đề có giờ, chấm điểm thang 10) và hai thẻ làm hết từng chương là Đề LMS và Tính toán (chỉ môn có dữ liệu).
  */
 export function openLearning(): void {
   const learning = game().learning;
@@ -25,6 +27,8 @@ export function openLearning(): void {
   const view = h('div.learn-view');
 
   const hasLessons = () => SUBJECTS[learning.subject].hasLessons;
+
+  const hasDrill = (kind: DrillKind) => game().drills.chapters(kind, learning.subject).length > 0;
 
   /** Đang thi dở thì hỏi trước khi rời; `go` chạy khi người chơi đồng ý. */
   const leaveExam = (go: () => void) => {
@@ -46,7 +50,7 @@ export function openLearning(): void {
     b.addEventListener('click', () => leaveExam(() => open(tab)));
     return b;
   };
-  const tabs = { lessons: tabBtn('lessons', 'Bài học'), review: tabBtn('review', 'Ôn tập'), exam: tabBtn('exam', 'Thi thử') };
+  const tabs = { lessons: tabBtn('lessons', 'Bài học'), review: tabBtn('review', 'Ôn tập'), exam: tabBtn('exam', 'Thi thử'), lms: tabBtn('lms', 'Đề LMS'), calc: tabBtn('calc', 'Tính toán') };
 
   const subjectBtns = SUBJECT_IDS.map((id) => {
     const b = h('button.subject-btn', { type: 'button', role: 'radio', 'aria-checked': 'false', title: SUBJECTS[id].name }, SUBJECTS[id].short);
@@ -61,7 +65,7 @@ export function openLearning(): void {
     return { id, b };
   });
   const subjectBar = h('div.subject-switch', { role: 'radiogroup', 'aria-label': 'Chọn môn' }, ...subjectBtns.map((s) => s.b));
-  const tabBar = h('div.learn-tabs', { role: 'tablist' }, tabs.lessons, tabs.review, tabs.exam);
+  const tabBar = h('div.learn-tabs', { role: 'tablist' }, tabs.lessons, tabs.review, tabs.exam, tabs.lms, tabs.calc);
 
   const subtitle = () => `${SUBJECTS[learning.subject].name}. ${hasLessons() ? 'Học theo bài, ôn' : 'Ôn'} câu hỏi để nhận tài nguyên, thi thử để kiểm tra`;
 
@@ -71,6 +75,8 @@ export function openLearning(): void {
       b.setAttribute('aria-checked', String(id === learning.subject));
     }
     tabs.lessons.hidden = !hasLessons();
+    tabs.lms.hidden = !hasDrill('lms');
+    tabs.calc.hidden = !hasDrill('calc');
     const p = modal?.panel.querySelector('.modal-head .ribbon p');
     if (p) p.textContent = subtitle();
   };
@@ -134,10 +140,24 @@ export function openLearning(): void {
     show(exam.el, exam.onKey);
   };
 
+  const showDrill = (kind: DrillKind) => {
+    setTab(kind);
+    const d = drillTab({
+      kind,
+      subject: learning.subject,
+      scrollTop: () => {
+        if (modal) modal.body.scrollTop = 0;
+      },
+    });
+    show(d.el, d.onKey);
+  };
+
   const open = (tab: Tab) => {
+    if ((tab === 'lms' || tab === 'calc') && !hasDrill(tab)) tab = 'lessons';
     if (tab === 'lessons' && !hasLessons()) tab = 'review';
     if (tab === 'lessons') nav.list();
     else if (tab === 'review') showReview();
+    else if (tab === 'lms' || tab === 'calc') showDrill(tab);
     else showExam();
   };
 

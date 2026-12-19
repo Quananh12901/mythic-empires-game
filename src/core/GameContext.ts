@@ -7,6 +7,7 @@ import { hasLessonFile } from '../config/learning/lessonFiles';
 import { SUBJECT_IDS, SUBJECTS } from '../config/learning/subjects';
 import { Curriculum, pruneLearning } from '../systems/learning/Curriculum';
 import { LessonService } from '../systems/learning/LessonService';
+import { DrillService } from '../systems/learning/DrillService';
 import { QuestionBankProvider, type QuestionBank } from '../systems/learning/QuestionBankProvider';
 import { RewardService } from '../systems/learning/RewardService';
 import { PlayerManager } from '../systems/PlayerManager';
@@ -39,6 +40,8 @@ export class GameContext {
   /** Bài học theo môn. Dùng `lessons` để lấy môn đang chọn. */
   readonly lessonsBySubject: Record<SubjectId, LessonService>;
   readonly exams: ExamService;
+  /** Đề LMS và bài Tính toán, làm hết theo chương. */
+  readonly drills: DrillService;
 
   /** Bài học của môn đang chọn. */
   get lessons(): LessonService {
@@ -89,6 +92,7 @@ export class GameContext {
     );
 
     this.exams = new ExamService(this.data, SUBJECTS, this.rewards, record);
+    this.drills = new DrillService(this.data, SUBJECTS, this.rewards, (id, mult) => this.lessonsBySubject.ttnh.rewardFor(id, mult), record);
 
     // XP khi hoàn thành xây dựng / nâng cấp.
     bus.on('building:taskComplete', ({ building }) => {

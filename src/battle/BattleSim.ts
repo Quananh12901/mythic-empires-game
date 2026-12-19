@@ -2485,10 +2485,15 @@ export class BattleSim {
           this.enemyTroopAct(u, target, dt);
           continue;
         }
-        if (this.bossSkill(u, target)) continue;
-        const guard = this.tauntGuardFor(u, target);
+        const ally = this.nearerAlly(u, target);
+        if (this.bossSkill(u, ally ?? target)) continue;
+        const guard = this.tauntGuardFor(u, ally ?? target);
         if (guard) {
           this.fightGuard(u, guard, dt);
+          continue;
+        }
+        if (ally) {
+          if (this.closeInOn(u, ally, dt) && this.time >= u.nextAttack) this.enemyStrikeAlly(u, ally);
           continue;
         }
         // Đối thủ đi tới chỗ đứng riêng quanh mục tiêu, không dồn vào một điểm.
@@ -4385,6 +4390,11 @@ export class BattleSim {
       u.skillReady.special = this.time + d.specialEveryMs;
       return;
     }
+    const ally = this.nearerAlly(u, target);
+    if (ally) {
+      if (this.closeInOn(u, ally, dt) && this.time >= u.nextAttack) this.shikiStrikeAlly(u, ally);
+      return;
+    }
     if (this.dist(u, target) > this.reachTo(u, target) - 4) {
       if (this.time < u.rootedUntil) this.setMoving(u, false);
       else this.moveToward(u, target, dt);
@@ -4892,7 +4902,7 @@ export class BattleSim {
    * Lính đỡ đòn gần nhất kéo đối thủ thường về phía mình: phải trong `TAUNT_RADIUS` và gần đối thủ hơn
    * mục tiêu nó đang nhắm (tướng hoặc phân thân). Boss luôn nhắm tướng.
    */
-  private tauntGuardFor(u: Unit, target: Unit): TroopUnit | null {
+  private tauntGuardFor(u: Unit, target: { x: number; y: number }): TroopUnit | null {
     if (this.isBoss(u)) return null;
     const floor = (p: { x: number; y: number }) => Math.hypot(p.x - u.x, (p.y - u.y) * 2);
     const toTarget = this.dist(u, target);
@@ -4907,6 +4917,86 @@ export class BattleSim {
       }
     }
     return best;
+  }
+
+  /** Phó tướng còn sống đứng gần kẻ địch `u` hơn mục tiêu nó đang nhắm: quái luôn đánh đối tượng gần nhất. */
+  private nearerAlly(u: Unit, target: { x: number; y: number }): AllyHeroUnit | null {
+    if (u.team !== 'enemy') return null;
+    let best: AllyHeroUnit | null = null;
+    let bd = this.dist(u, target);
+    for (const a of this.allyHeroes) {
+      if (!a.alive) continue;
+      const d = this.dist(u, a);
+      if (d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+
+  /** Đi tới đứng cạnh Phó tướng, lệch sâu theo mã để cả nhóm không dồn vào một điểm. Trả true khi đã vào tầm. */
+  private closeInOn(u: Unit, a: AllyHeroUnit, dt: number): boolean {
+    const pad = Math.max(0, (this.wideHalf(u) ?? 28 * this.bodySize(u)) - 28);
+    const side = u.x >= a.x ? 1 : -1;
+    const inReach = Math.abs(a.x - u.x) <= this.reach(u) + pad + 8 && Math.abs(a.y - u.y) <= ATTACK_DY;
+    if (!inReach) {
+      if (this.time < u.rootedUntil) this.setMoving(u, false);
+      else this.moveTo(u, a.x + side * (Math.max(52, this.reach(u) - 10) + pad), a.y + ((u.id % 3) - 1) * 20, a, dt);
+      return false;
+    }
+    this.setMoving(u, false);
+    this.face(u, a.x - u.x, 1);
+    return true;
+  }
+
+  /** Quái đánh thường Phó tướng. */
+  private enemyStrikeAlly(u: Unit, g: AllyHeroUnit): void {
+    const fid = forestIdOf(u.look);
+    const p = fid ? FOREST_UNITS[fid].attack : ENEMY_PUNCH;
+    const a = this.beginAction(u, 'enemyPunch', p.duration);
+    u.nextAttack = this.time + this.enemyAttackGap(u);
+    this.schedule(a.start + p.hitAt, a.token, () => this.hitAlly(u, g, 1, this.reach(u) * 1.7));
+  }
+
+  /** Nhịp nghỉ giữa hai đòn của quái, dài ra khi bị làm chậm. */
+  private enemyAttackGap(u: Unit): number {
+    let aspdDiv = 1;
+    if (this.hostileDomain(u)) aspdDiv *= CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult;
+    if (this.time < u.slowedUntil) aspdDiv *= CHUCUOI_TUNING.tramcanhda.slowFactor;
+    return (u.attackInterval / aspdDiv) * (0.9 + this.rand() * 0.3);
+  }
+
+  /** Một đòn của địch trúng Phó tướng nếu còn trong tầm `maxDist`. */
+  private hitAlly(u: Unit, g: AllyHeroUnit, mult: number, maxDist = Infinity): void {
+    if (!u.alive || !g.alive || this.dist(u, g) > maxDist) return;
+    let raw = u.atk * mult;
+    if ((this.weakened.get(u.id) ?? 0) > this.time) raw *= WEAKEN_ATK_MULT;
+    this.hurtAllyHero(g, raw, u);
+  }
+
+  /** Thức thần phe địch (boss Ải Thu Phục hoặc của Megumi địch) đánh thường Phó tướng. */
+  private shikiStrikeAlly(u: Unit, g: AllyHeroUnit): void {
+    const d = SHIKIGAMI[u.shiki!];
+    const far = this.reach(u) * 1.7 + this.wideExtra(u);
+    const gap = u.attackInterval / this.attackSpeed(u);
+    if (u.shiki !== 'mahoraga') {
+      const a = this.beginAction(u, 'shikiAttack', d.attackMs);
+      u.nextAttack = this.time + gap;
+      this.schedule(a.start + d.hitAt, a.token, () => this.hitAlly(u, g, 1, far));
+      return;
+    }
+    const c = MEGUMI_TUNING.mahoragaCombo;
+    const step = u.basicSwings++ % 3;
+    if (step < 2) {
+      const a = this.beginAction(u, 'shikiPunch', d.attackMs, undefined, step === 0 ? 'R' : 'L');
+      u.nextAttack = this.time + gap;
+      this.schedule(a.start + d.hitAt, a.token, () => this.hitAlly(u, g, c.punchMult, far));
+      return;
+    }
+    const a = this.beginAction(u, 'shikiFlurry', MAHORAGA_FLURRY_MS);
+    u.nextAttack = this.time + MAHORAGA_FLURRY_MS + gap;
+    for (const hit of MAHORAGA_FLURRY) this.schedule(a.start + hit.at, a.token, () => this.hitAlly(u, g, c.flurryMult, far));
   }
 
   /** Đối thủ đi tới đứng cạnh lính đỡ đòn rồi đánh nó. */
@@ -4986,10 +5076,15 @@ export class BattleSim {
   private enemyTroopAct(u: Unit, target: Unit, dt: number): void {
     const def = troopDef(u.troopKind!);
     const pureHeal = def.base.heal > 0 && def.base.atk === 0;
+    const ally = this.nearerAlly(u, target);
     if (def.melee) {
-      const guard = this.tauntGuardFor(u, target);
+      const guard = this.tauntGuardFor(u, ally ?? target);
       if (guard) {
         this.fightGuard(u, guard, dt);
+        return;
+      }
+      if (ally) {
+        if (this.closeInOn(u, ally, dt) && this.time >= u.nextAttack) this.troopStrike(u, ally, def, false);
         return;
       }
       const slot = this.slotFor(u, target);
@@ -5002,19 +5097,20 @@ export class BattleSim {
       return;
     }
     // Đánh xa và hồi máu: đứng phía mình, cách mục tiêu gần hết tầm, mỗi lính một hàng sâu khác nhau.
-    const side = u.x >= target.x ? 1 : -1;
+    const aim = ally ?? target;
+    const side = u.x >= aim.x ? 1 : -1;
     const stand = pureHeal ? u.range * 0.8 : u.range - 40;
-    const gx = Math.min(ARENA.width - 40, Math.max(40, target.x + side * stand));
-    const gy = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, target.y + ((u.id % 3) - 1) * 40));
-    const inRange = Math.abs(target.x - u.x) <= u.range + 8 && Math.abs(target.y - u.y) <= 90;
+    const gx = Math.min(ARENA.width - 40, Math.max(40, aim.x + side * stand));
+    const gy = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, aim.y + ((u.id % 3) - 1) * 40));
+    const inRange = Math.abs(aim.x - u.x) <= u.range + 8 && Math.abs(aim.y - u.y) <= 90;
     if (inRange && Math.abs(gx - u.x) < 60) {
       this.setMoving(u, false);
-      this.face(u, target.x - u.x, 1);
-      if (this.time >= u.nextAttack) this.troopStrike(u, target, def, pureHeal);
-    } else this.moveTo(u, gx, gy, target, dt);
+      this.face(u, aim.x - u.x, 1);
+      if (this.time >= u.nextAttack) this.troopStrike(u, aim, def, pureHeal);
+    } else this.moveTo(u, gx, gy, aim, dt);
   }
 
-  private troopStrike(u: Unit, target: Unit, def: ReturnType<typeof troopDef>, pureHeal: boolean): void {
+  private troopStrike(u: Unit, target: Unit | AllyHeroUnit, def: ReturnType<typeof troopDef>, pureHeal: boolean): void {
     const a = this.beginAction(u, 'enemyPunch', def.actionMs, target.id);
     let aspdDiv = 1;
     if (this.hostileDomain(u)) aspdDiv *= CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult;
@@ -5025,13 +5121,16 @@ export class BattleSim {
       if (!u.alive) return;
       if (heal > 0) this.troopHeal(u, heal);
       if (pureHeal) return;
-      const t = this.unit(target.id);
-      if (!t || !t.alive) return;
+      const t = target;
+      if (!t.alive) return;
       if (def.melee && this.dist(u, t) > this.reach(u) * 1.7) return;
       const victims = def.aoeRadius
         ? this.foes(u).filter((o) => o === t || Math.hypot(o.x - t.x, o.y - t.y) <= def.aoeRadius!)
-        : [t];
+        : 'team' in t
+          ? [t]
+          : [];
       for (const v of victims) this.dealDamage(u, v, 1, 'enemy');
+      for (const a of this.allyHeroes) if (a === t || (def.aoeRadius && a.alive && Math.hypot(a.x - t.x, a.y - t.y) <= def.aoeRadius)) this.hitAlly(u, a, 1);
       if (def.aoeRadius) {
         for (const g of [...this.troops]) if (Math.hypot(g.x - t.x, g.y - t.y) <= def.aoeRadius) this.hurtTroop(g, u.atk);
       }
@@ -5056,7 +5155,7 @@ export class BattleSim {
    * Boss tung kỹ năng khi tới lượt: chọn kỹ năng đã hồi theo thứ tự trong config (Bạo Chùy Cổ Mộc cần
    * mục tiêu ở gần, Cơn Thịnh Nộ Đại Ngàn chỉ khi máu thấp). Đòn chạm và hiệu ứng ở khung 7 đến 8.
    */
-  private bossSkill(u: Unit, target: Unit): boolean {
+  private bossSkill(u: Unit, target: Unit | AllyHeroUnit): boolean {
     const fid = forestIdOf(u.look);
     if (!fid || this.time < u.nextSkill) return false;
     const skills = FOREST_UNITS[fid].skills;
@@ -5072,7 +5171,7 @@ export class BattleSim {
     return true;
   }
 
-  private castSkill(u: Unit, sk: ForestSkillDef, target: Unit): void {
+  private castSkill(u: Unit, sk: ForestSkillDef, target: Unit | AllyHeroUnit): void {
     const a = this.beginAction(u, 'enemySkill', clipMs(sk.clip), target.id);
     a.skill = sk.id;
     this.face(u, target.x - u.x, 1);
@@ -5095,7 +5194,7 @@ export class BattleSim {
     if (tick === 0 && !u.alive) return;
     let points = tick > 0 ? this.skillPoints.get(u.id) : undefined;
     if (!points) {
-      const t = this.unit(targetId);
+      const t = this.unit(targetId) ?? this.allyHeroes.find((a) => a.id === targetId);
       const heroes = this.units.filter((o) => o.alive && o.team !== u.team && !o.untargetable);
       if (sk.place === 'front') points = [{ x: u.x + u.facing * this.reach(u) * 0.85, y: u.y }];
       else if (sk.place === 'field') points = heroes.map((o) => ({ x: o.x, y: o.y }));
@@ -5109,6 +5208,9 @@ export class BattleSim {
       if (!hit) continue;
       this.dealDamage(u, o, sk.damage, 'enemy');
       if (sk.root && tick === 0) o.rootedUntil = Math.max(o.rootedUntil, this.time + sk.root);
+    }
+    for (const a of this.allyHeroes) {
+      if (a.alive && points.some((p) => Math.hypot(a.x - p.x, (a.y - p.y) * 2) <= sk.radius)) this.hitAlly(u, a, sk.damage);
     }
   }
 

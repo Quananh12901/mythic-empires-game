@@ -10,16 +10,16 @@ export interface LanePanelCallbacks {
 }
 
 const ORDER_KEYS: Record<LaneOrder, string> = { defend: 'Z', hold: 'X', attack: 'C' };
-/** Lời nhắc riêng cho Tử Thủ: "Tấn công" là cả đội đi theo tướng bạn điều khiển. */
+/** Lời nhắc riêng cho Tử Thủ: "Tấn công" là lính và Phó tướng tự do đi đánh. */
 const ENDLESS_TIPS: Record<LaneOrder, string> = {
-  defend: 'Cả quân và tướng đi cùng lui về trước cổng thành, chỉ đánh quái đến gần',
-  hold: 'Cả quân và tướng đi cùng đứng lại ở hàng đầu hiện tại',
-  attack: 'Tướng đi cùng bám theo tướng bạn điều khiển, cả quân xông lên đánh mọi quái',
+  defend: 'Cả quân và Phó tướng lui về trước cổng thành, chỉ đánh quái đến gần',
+  hold: 'Cả quân và Phó tướng đứng lại ở hàng đầu hiện tại',
+  attack: 'Cả quân và Phó tướng tự do xông lên đánh, không cần theo tướng bạn điều khiển',
 };
 const ORDER_TIPS: Record<LaneOrder, string> = {
-  defend: 'Cả quân lui về trước cổng thành, chỉ đánh kẻ địch đến gần',
-  hold: 'Cả quân đứng lại ở hàng đầu hiện tại',
-  attack: 'Cả quân tiến lên đánh quân địch và phá nhà chính địch',
+  defend: 'Cả quân và Phó tướng lui về trước cổng thành, chỉ đánh kẻ địch đến gần',
+  hold: 'Cả quân và Phó tướng đứng lại ở hàng đầu hiện tại',
+  attack: 'Cả quân và Phó tướng tiến lên đánh quân địch và phá nhà chính địch',
 };
 
 export interface LanePanelOptions {

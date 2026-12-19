@@ -112,8 +112,10 @@ export const DEF_STEP_MS = 10;
 const DEFENSE_SHIKI_SIZE = MEGUMI_TUNING.scale.defense / MEGUMI_TUNING.scale.arena;
 export const DEF_MAX_FRAME_MS = 250;
 /** Thân quái/lính đã gục được giữ lại để hiển thị mờ dần. */
-/** Tử Thủ, lệnh Tấn công: tướng phụ đánh quái trong bán kính này quanh tướng chính. */
-const SUB_FOLLOW_AGGRO = 420;
+/** Mã Phó tướng bắt đầu từ số này. */
+const SUB_ID_BASE = 2000;
+/** Quái ở trận thủ thành bỏ đường ra đánh phe ta trong bán kính này. */
+const ENEMY_AGGRO_PX = 165;
 const DEAD_KEEP_MS = 900;
 /** Mã mục tiêu đặc biệt: thành ta, trụ hộ thành địch và pháo đài chính của địch. */
 export const CASTLE_TARGET = 0;
@@ -616,7 +618,7 @@ export class DefenseSim {
   constructor(readonly cfg: DefenseConfig) {
     this.mode = cfg.mode ?? 'defense';
     this.enemyBuff = enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
-    // Tử Thủ mở trận ở lệnh Tấn công: lính đánh mọi quái như trước, tướng phụ bám theo tướng chính.
+    // Tử Thủ mở trận ở lệnh Tấn công: lính và Phó tướng đánh mọi quái.
     if (this.mode === 'endless') this.order = 'attack';
     // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
     this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : cfg.lane || this.mode === 'endless' ? LANE_FIELD.width : FIELD.width;
@@ -967,6 +969,11 @@ export class DefenseSim {
 
   enemies(): DefenseUnit[] {
     return this.units.filter((u) => u.side === 'enemy' && u.alive);
+  }
+
+  /** Chỗ đứng của mục tiêu một đơn vị đang nhắm, kể cả khi đó là Phó tướng. */
+  aimOf(target: number): { x: number; y: number } | undefined {
+    return this.subByTarget(target) ?? this.unit(target);
   }
 
   unit(id: number): DefenseUnit | undefined {
@@ -1849,10 +1856,18 @@ export class DefenseSim {
       else if (!target && order === 'attack') castle = (them.gateX - u.x) * me.dir <= u.range;
     }
 
+    const subT = this.nearerSub(u, target, order === 'defend' ? LANE.defendZonePx : (order === 'hold' ? LANE.holdAggroPx : LANE.attackAggroPx) + u.range);
+    if (subT) castle = false;
+
     let goalX: number;
     let goalY: number;
     let inRange = false;
-    if (target) {
+    if (subT) {
+      inRange = this.sdist(u, subT) <= u.range;
+      goalX = subT.x + (Math.sign(u.x - subT.x) || -me.dir) * Math.min(u.range * 0.8, u.range - 8);
+      goalY = subT.y;
+      if (Math.abs(subT.x - u.x) > 2) u.facing = subT.x >= u.x ? 1 : -1;
+    } else if (target) {
       const d = near(target);
       const pad = this.shikiPad(target);
       inRange = d <= u.range + pad;
@@ -1885,7 +1900,7 @@ export class DefenseSim {
 
     if (inRange) {
       if (this.time >= u.next) {
-        u.target = target ? target.id : tower ? BASTION_TARGET : u.side === 'ally' ? FOE_CASTLE_TARGET : CASTLE_TARGET;
+        u.target = subT ? -subT.id : target ? target.id : tower ? BASTION_TARGET : u.side === 'ally' ? FOE_CASTLE_TARGET : CASTLE_TARGET;
         u.actionStart = this.time;
         let cd = u.cooldownMs;
         if (this.isMoonDomainActive()) {
@@ -4931,7 +4946,7 @@ export class DefenseSim {
       const st = heroStats(m.heroId, m.level);
       const hp = Math.round(st.hp * COMMANDER.hpMult * 0.8 * (1 + syn.hpBonusPct / 100));
       this.allyHeroes.push({
-        id: 2000 + idx,
+        id: SUB_ID_BASE + idx,
         heroId: m.heroId,
         level: Math.max(1, Math.floor(m.level)),
         x: FIELD.gateX + 86 - (idx >= 2 ? 28 : 0),
@@ -4965,12 +4980,11 @@ export class DefenseSim {
 
   private tickSubCommanders(dt: number): void {
     if (!this.allyHeroes.length || this.ended) return;
-    const limit = this.commanderLeashX();
+    // Phó tướng tự do đi đánh khắp sân, không bám tướng thống lĩnh. Lệnh Phòng thủ và Giữ vị trí vẫn giữ họ lại.
+    const limit = this.maxUnitX();
+    const order: LaneOrder = this.ordersEnabled || this.lane ? this.order : 'attack';
     const moonBuff = this.isMoonDomainActive();
     const before = this.allyHeroes.map((a) => ({ x: a.x, y: a.y }));
-    // Tử Thủ, lệnh Tấn công: tướng phụ bám theo tướng chính người chơi đang dẫn và đánh quái quanh đó.
-    const lead = this.commander?.alive ? this.commander : null;
-    const follow = this.ordersEnabled && this.order === 'attack' && lead ? lead : null;
 
     for (let idx = 0; idx < this.allyHeroes.length; idx++) {
       const a = this.allyHeroes[idx];
@@ -5037,12 +5051,15 @@ export class DefenseSim {
       const aspdBonus = (moonBuff ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0) + (drumOn ? WAR_ORDER_TUNING.drum.aspdBonus : 0) + (mods.aspd - 1);
 
       const foes = this.enemies().filter((e) => {
-        if (follow) return Math.hypot(e.x - follow.x, (e.y - follow.y) * 1.4) <= SUB_FOLLOW_AGGRO || Math.hypot(e.x - a.x, (e.y - a.y) * 1.4) <= range + 40;
-        if (this.ordersEnabled) return this.orderAllows(e, range);
-        return e.x <= (this.mode === 'siege' ? Math.min(a.x + 480, this.siegeWallX() + range) : limit + 80);
+        if (order === 'defend') return e.x <= FIELD.gateX + LANE.defendZonePx;
+        if (order === 'hold') return Math.abs(e.x - this.holdX) <= LANE.holdAggroPx + range;
+        // Trận đường thẳng: như lính, đánh địch quanh mình rồi tiến tiếp tới công trình địch.
+        if (this.lane) return this.sdist(a, e) <= LANE.attackAggroPx + range;
+        if (this.mode === 'siege') return e.x <= Math.min(a.x + 480, this.siegeWallX() + range);
+        return true;
       });
       if (!foes.length) {
-        const laneSt = this.lane ? this.laneStructureInReach(a.x, range) : null;
+        const laneSt = this.lane && order === 'attack' ? this.laneStructureInReach(a.x, range) : null;
         if (laneSt) {
           // Trận đường thẳng: tướng phụ đứng gần Trụ Hộ Thành hoặc cổng nhà chính địch thì đánh luôn.
           a.facing = laneSt.x >= a.x ? 1 : -1;
@@ -5087,15 +5104,16 @@ export class DefenseSim {
           continue;
         }
         const slotOff = engageOffset(120, idx);
-        let idleX = Math.max(FIELD.gateX + 190, this.commanderIdleX() - 42);
-        let idleY = LANE_MID + (idx % 2 === 0 ? -34 : 34);
-        if (follow) {
-          // Đứng thành hàng sau lưng tướng chính, lệch dọc theo ô.
-          idleX = follow.x - follow.facing * (70 + (idx >= 2 ? 50 : 0));
-          idleY = follow.y + slotOff.dy * 1.2;
-        } else if (this.ordersEnabled && this.order === 'defend') {
+        // Hết địch: đứng sau hàng lính đầu, hoặc tiến tới công trình địch ở trận đường thẳng.
+        const front = Math.max(-Infinity, ...this.troops().filter((t) => !t.heal).map((t) => t.x));
+        let idleX = Math.max(FIELD.gateX + 240, front - 60) - (idx >= 2 ? 92 : 42);
+        let idleY = LANE_MID + slotOff.dy * 1.2;
+        const st = this.laneStructure();
+        if (order === 'defend') {
           idleX = FIELD.gateX + 190 + (idx >= 2 ? 50 : 0);
-        } else if (this.ordersEnabled && this.order === 'hold') {
+        } else if (order === 'attack' && st) {
+          idleX = st.x - range * 0.6;
+        } else if (order === 'hold') {
           idleX = Math.max(FIELD.gateX + 60, this.holdX - 30 - (idx >= 2 ? 50 : 0));
         }
         idleX = Math.max(FIELD.gateX - 20, Math.min(this.maxUnitX(), idleX));
@@ -5136,7 +5154,7 @@ export class DefenseSim {
         // Đứng trong tầm đánh của mục tiêu, phía đang đứng, lệch dọc theo ô để không chồng lên nhau.
         const off = engageOffset(range, idx);
         const side = a.x <= target.x ? -1 : 1;
-        const cap = follow || this.ordersEnabled ? this.maxUnitX() : Math.min(this.maxUnitX(), limit);
+        const cap = limit;
         const goalX = Math.max(FIELD.gateX + 20, Math.min(cap, target.x + side * off.dx));
         const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + off.dy));
         const dx = goalX - a.x;
@@ -5374,11 +5392,35 @@ export class DefenseSim {
     return best;
   }
 
+  /**
+   * Phó tướng còn sống trong `radius` và gần quái `u` hơn mục tiêu `target` nó vừa chọn: quái luôn đánh đối tượng gần nhất.
+   * Mục tiêu có Khiêu khích (lính khiên, xe công thành) vẫn được ưu tiên như trước.
+   */
+  private nearerSub(u: DefenseUnit, target: DefenseUnit | null, radius: number): AllyHeroUnit | null {
+    if (u.side !== 'enemy' || u.kind === SIEGE_RAM_KIND || target?.taunt || (u.heal > 0 && u.atk === 0)) return null;
+    let best: AllyHeroUnit | null = null;
+    let bd = target ? this.sdist(u, target) : radius;
+    for (const a of this.allyHeroes) {
+      if (!a.alive) continue;
+      const d = this.sdist(u, a);
+      if (d <= radius && d < bd) {
+        bd = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+
+  /** Mã mục tiêu của một Phó tướng trong `DefenseUnit.target`: số âm để không trùng mã đơn vị. */
+  private subByTarget(target: number): (AllyHeroUnit & { reviveAt: number }) | undefined {
+    return target <= -SUB_ID_BASE ? this.allyHeroes.find((a) => a.id === -target) : undefined;
+  }
+
   /** Chọn mục tiêu: trả về đơn vị, hoặc null nếu quái đi đánh thành / quân ta tiến đánh Trụ & Thành Địch. */
   private pickTarget(u: DefenseUnit): DefenseUnit | null {
     if (u.kind === SIEGE_RAM_KIND) return null;
     if (u.side === 'enemy') {
-      const near = this.allies().filter((a) => !a.immune && Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : 165));
+      const near = this.allies().filter((a) => !a.immune && Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : ENEMY_AGGRO_PX));
       const taunts = near.filter((a) => a.taunt);
       return this.nearest(u, taunts.length ? taunts : near) ?? null;
     }
@@ -5488,6 +5530,7 @@ export class DefenseSim {
     const effRangeS = u.hero && this.cmdState ? u.range * (this.cmdState.dragon ? 1.35 : this.cmdState.saint ? 1.2 : 1) : u.range;
     const sc = this.lane && u.hero ? this.laneCommanderGoal(u, effRangeS) : null;
     const target = sc ? sc.target : this.pickTarget(u);
+    const subT = this.nearerSub(u, target, ENEMY_AGGRO_PX);
     const holdingManualPos = u.hero && this.time < this.holdUntil && this.focusedTargetId() === null;
 
     // Kỹ năng tự động vốn có của Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến).
@@ -5520,6 +5563,11 @@ export class DefenseSim {
       goalY = sc.goalY;
       inRange = sc.castle;
       if (sc.castle) u.facing = sc.tower && this.bastion ? (this.bastion.x >= u.x ? 1 : -1) : 1;
+    } else if (subT) {
+      inRange = this.sdist(u, subT) <= effRange;
+      goalX = subT.x + Math.min(effRange * 0.8, effRange - 8);
+      goalY = subT.y;
+      if (Math.abs(subT.x - u.x) > 2) u.facing = subT.x >= u.x ? 1 : -1;
     } else if (target) {
       const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
       const pad = this.shikiPad(target);
@@ -5555,7 +5603,7 @@ export class DefenseSim {
 
     if (inRange) {
       if (this.time >= u.next) {
-        u.target = target ? target.id : sc ? (sc.tower ? BASTION_TARGET : FOE_CASTLE_TARGET) : structureTarget !== null ? structureTarget : CASTLE_TARGET;
+        u.target = subT ? -subT.id : target ? target.id : sc ? (sc.tower ? BASTION_TARGET : FOE_CASTLE_TARGET) : structureTarget !== null ? structureTarget : CASTLE_TARGET;
         u.actionStart = this.time;
         let cd = u.cooldownMs;
         if (u.hero) {
@@ -5672,6 +5720,11 @@ export class DefenseSim {
       }
       return;
     }
+    const sub = this.subByTarget(u.target);
+    if (sub) {
+      if (sub.alive) this.strikeSub(u, sub);
+      return;
+    }
     const tgt = this.unit(u.target);
     if (!tgt || !tgt.alive) return;
 
@@ -5768,6 +5821,21 @@ export class DefenseSim {
     if (total > 0) {
       this.events.push({ type: 'hit', t: this.time, attacker: u.id, target: tgt.id, damage: total, fromX: u.x, fromY: u.y, x: tgt.x, y: tgt.y, kind: u.kind, hits });
     }
+  }
+
+  /** Đòn của quái trúng Phó tướng; đòn lan trúng cả quân ta đứng quanh đó. */
+  private strikeSub(u: DefenseUnit, sub: AllyHeroUnit & { reviveAt: number }): void {
+    const raw = u.atk * (u.weakenUntil > this.time ? WEAKEN_ATK_MULT : 1);
+    const { x, y } = sub;
+    const near = (o: { x: number; y: number }) => u.aoeRadius > 0 && Math.hypot(o.x - x, o.y - y) <= u.aoeRadius;
+    const victims: GuardFoe[] = u.aoeRadius > 0 ? this.guardFoes().filter((f) => f === sub || near(f)) : [sub];
+    let total = 0;
+    const hits: { x: number; y: number }[] = [];
+    for (const f of victims) {
+      total += this.hurtGuardFoe(f, raw, u);
+      hits.push({ x: f.x, y: f.y });
+    }
+    if (total > 0) this.events.push({ type: 'hit', t: this.time, attacker: u.id, target: u.target, damage: total, fromX: u.x, fromY: u.y, x, y, kind: u.kind, hits });
   }
 
   /** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. */

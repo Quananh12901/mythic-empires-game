@@ -169,7 +169,7 @@ class ArmyAdapter implements ArmySource {
     const mine = this.side;
     const list = mine === 'ally' ? sim.troops() : sim.units.filter((u) => u.side === 'enemy' && u.alive && !u.hero && u.kind >= 0);
     this.troops = list.map((u) => {
-      const tgt = sim.unit(u.target);
+      const tgt = sim.aimOf(u.target);
       return {
         id: u.id,
         kind: u.kind,
@@ -2363,7 +2363,7 @@ export class DefenseScene extends Phaser.Scene {
       const look = parseCivLook(u.look);
       if (!look) continue;
       const acting = t >= u.actionStart && t < u.actionEnd && t >= u.stunnedUntil;
-      const target = u.target ? sim.unit(u.target) : undefined;
+      const target = u.target ? sim.aimOf(u.target) : undefined;
       if ('heroId' in look) {
         if (!u.alive && t - u.deadAt > 700) continue;
         heroes.push({

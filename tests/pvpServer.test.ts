@@ -1,14 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { handle, MemoryKV } from '../server/accounts.ts';
+import { handle, type KV } from '../server/accounts.ts';
+import { d1KV } from '../server/d1kv.ts';
 import type { SqlDb, SqlStatement } from '../server/pvp.ts';
 import { PVP, suggestFormation } from '../src/config/pvp.ts';
 
 /** D1 giả chạy trên SQLite thật trong bộ nhớ, dùng đúng file migration. */
 function sqlDb(): SqlDb & { raw: DatabaseSync } {
   const raw = new DatabaseSync(':memory:');
-  raw.exec(readFileSync(new URL('../migrations/0002_pvp.sql', import.meta.url), 'utf8'));
+  for (const f of ['0001_kv', '0002_pvp']) raw.exec(readFileSync(new URL(`../migrations/${f}.sql`, import.meta.url), 'utf8'));
   const stmt = (sql: string, args: SQLInputValue[] = []): SqlStatement => ({
     bind: (...v) => stmt(sql, v as SQLInputValue[]),
     first: async <T>() => (raw.prepare(sql).get(...args) ?? null) as T | null,
@@ -28,7 +29,7 @@ function sqlDb(): SqlDb & { raw: DatabaseSync } {
 
 const T0 = 1_800_000_000_000;
 const HOUR = 3600_000;
-let kv: MemoryKV;
+let kv: KV;
 let db: ReturnType<typeof sqlDb>;
 const tokens: Record<string, string> = {};
 
@@ -69,8 +70,8 @@ const fight = async (who: string, target: string, mode: string, won: boolean, at
 };
 
 beforeEach(async () => {
-  kv = new MemoryKV();
   db = sqlDb();
+  kv = d1KV(db);
   for (const k of Object.keys(tokens)) delete tokens[k];
   await join('anh');
   await join('binh');
@@ -86,11 +87,39 @@ describe('Máy chủ PvP', () => {
     expect((await api('binh', 'PUT', '/pvp/defense', { formation: { ...formation, guards: [{ hero: 'kael', cell: 7 }] } })).status).toBe(400);
   });
 
-  it('danh sách đối thủ không có mình, không có người chưa bày trận, thiếu thì thêm máy', async () => {
-    await join('chi', false, false);
+  const people = async (who: string) =>
+    (await api(who, 'GET', '/pvp/opponents')).data.opponents.filter((o: { bot: boolean }) => !o.bot).map((o: { target: string }) => o.target).sort();
+
+  it('danh sách đối thủ không có mình, thiếu thì thêm máy', async () => {
     const { data } = await api('anh', 'GET', '/pvp/opponents');
     expect(data.opponents).toHaveLength(PVP.opponents);
-    expect(data.opponents.filter((o: { bot: boolean }) => !o.bot).map((o: { target: string }) => o.target)).toEqual(['binh']);
+    expect(await people('anh')).toEqual(['binh']);
+  });
+
+  it('người chưa từng mở Đấu người chơi vẫn hiện ra với trận gợi ý, Chế độ cướp tắt', async () => {
+    await join('chi', false, false);
+    expect(db.raw.prepare(`SELECT 1 FROM pvp_players WHERE user = 'chi'`).get()).toBeUndefined();
+    expect(await people('anh')).toEqual(['binh', 'chi']);
+    const { battle } = await fight('anh', 'chi', 'ranked', true);
+    expect(battle.name).toBe('chi');
+    expect(battle.defense.guards[0]).toMatchObject({ heroId: 'lubu', level: 40 });
+    await api('binh', 'PUT', '/pvp/defense', { formation, raid: true });
+    expect((await api('binh', 'POST', '/pvp/attack', { target: 'chi', mode: 'raid' })).status).toBe(403);
+  });
+
+  it('trận đã lưu không bị trận gợi ý thay', async () => {
+    const mine = { guards: [{ hero: 'diepham', cell: 14 }], troops: [], tower: 'near' };
+    expect((await api('binh', 'PUT', '/pvp/defense', { formation: mine })).status).toBe(200);
+    await people('anh');
+    expect((await api('binh', 'GET', '/pvp')).data.me.formation).toEqual(mine);
+  });
+
+  it('bản lưu chưa có tướng thì không vào danh sách và không làm hỏng tìm đối thủ', async () => {
+    const r = await api('moi', 'POST', '/register', { username: 'moi', password: 'matkhau123' });
+    tokens.moi = r.data.token;
+    await kv.set('save/moi', '{hong');
+    expect(await people('anh')).toEqual(['binh']);
+    expect(await people('anh')).toEqual(['binh']);
   });
 
   it('thắng: cộng điểm người công, trừ người thủ, thưởng nhận một lần', async () => {

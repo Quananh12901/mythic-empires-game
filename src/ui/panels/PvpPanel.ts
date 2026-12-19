@@ -147,9 +147,6 @@ export function pvpView(): PvpViewHandle {
   const fightView = (): (Node | null)[] => {
     if (!opponents) return [h('p.campaign-intro', {}, error || 'Đang tìm đối thủ...')];
     return [
-      overview && !overview.me.formation
-        ? h('p.campaign-intro.warn', {}, 'Bạn chưa lưu trận thủ nên người khác chưa tìm thấy bạn. Vào tab Trận thủ để bày và lưu.')
-        : null,
       h('p.campaign-intro', {}, 'Chọn đối thủ là tính một lượt. Rời trận giữa chừng tính là thua. Nút Cướp tài nguyên chỉ hiện khi cả hai bên cùng bật Chế độ cướp.'),
       h('div.siege-grid', {}, ...opponents.map(opponentCard)),
       h('div.campaign-actions', {}, button('Tìm đối thủ khác', { variant: 'ghost', disabled: loading, onClick: () => void load() })),
@@ -255,7 +252,7 @@ export function pvpView(): PvpViewHandle {
         ? `Bạn cướp được người khác và cũng có thể bị cướp: mỗi lần tối đa 10% số vàng, gỗ, đá vượt mức ${formatNumber(PVP.lootSafe)}. Tri thức không bị cướp. Bị cướp xong bạn có khiên 8 giờ.`
         : 'Đang tắt: các trận chỉ tính điểm hạng, không ai lấy được tài nguyên của bạn.';
     return [
-      h('p.campaign-intro', {}, 'Chọn tướng hoặc lính rồi chạm vào ô để đặt. Chạm lại đúng ô đó để gỡ. Khi bạn bị đánh, máy điều khiển trận này với cấp tướng và lính hiện tại của bạn.'),
+      h('p.campaign-intro', {}, 'Chọn tướng hoặc lính rồi chạm vào ô để đặt. Chạm lại đúng ô đó để gỡ. Khi bạn bị đánh, máy điều khiển trận này với cấp tướng và lính hiện tại của bạn. Nếu bạn chưa bày, game dùng sẵn một trận gợi ý.'),
       h(
         'div.pvp-board',
         { role: 'group', 'aria-label': 'Sân bày trận' },

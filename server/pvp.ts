@@ -16,6 +16,7 @@ import {
   pvpReward,
   pvpSource,
   ratingStakes,
+  suggestFormation,
   type Formation,
   type PvpBattle,
   type PvpMode,
@@ -86,16 +87,37 @@ async function sourceOf(kv: KV, user: string): Promise<PvpSource | null> {
 
 const player = (db: SqlDb, user: string) => db.prepare('SELECT * FROM pvp_players WHERE user = ?').bind(user).first<PlayerRow>();
 
-/** Hồ sơ PvP của người gọi, tạo mới nếu chưa có, cập nhật cấp để người khác thấy đúng. */
+/**
+ * Hồ sơ PvP của một tài khoản: tạo mới nếu chưa có, cập nhật cấp để người khác thấy đúng.
+ * Chưa bày trận thì nhận trận gợi ý, Chế độ cướp vẫn tắt. Trận đã lưu không bị thay.
+ */
 async function ensurePlayer(db: SqlDb, user: string, name: string, src: PvpSource): Promise<PlayerRow> {
   await db
     .prepare(
-      `INSERT INTO pvp_players (user, name, rating, hero_level, castle_level) VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(user) DO UPDATE SET name = excluded.name, hero_level = excluded.hero_level, castle_level = excluded.castle_level`,
+      `INSERT INTO pvp_players (user, name, rating, hero_level, castle_level, formation) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(user) DO UPDATE SET name = excluded.name, hero_level = excluded.hero_level, castle_level = excluded.castle_level,
+         formation = COALESCE(pvp_players.formation, excluded.formation)`,
     )
-    .bind(user, name, PVP.startRating, heroLevel(src), src.castleLevel)
+    .bind(user, name, PVP.startRating, heroLevel(src), src.castleLevel, Object.keys(src.heroes).length ? JSON.stringify(suggestFormation(src)) : null)
     .run();
   return (await player(db, user))!;
+}
+
+/** Mỗi lần tìm đối thủ ghi danh thêm chừng này tài khoản, để một yêu cầu không phải đọc quá nhiều bản lưu. */
+const ENROLL_BATCH = 4;
+
+/** Ghi danh các tài khoản có bản lưu mà chưa vào Đấu người chơi, để bạn bè thấy nhau ngay. */
+async function enrollOthers(db: SqlDb, kv: KV): Promise<void> {
+  const { results } = await db
+    .prepare(`SELECT substr(key, 6) AS user FROM kv WHERE key >= 'save/' AND key < 'save0' AND substr(key, 6) NOT IN (SELECT user FROM pvp_players) LIMIT ?`)
+    .bind(ENROLL_BATCH)
+    .all<{ user: string }>();
+  for (const { user } of results) {
+    const rec = await kv.get(`user/${user}`);
+    if (!rec) continue;
+    // Bản lưu hỏng vẫn có hồ sơ (không trận hình) để lần sau không đọc lại.
+    await ensurePlayer(db, user, (JSON.parse(rec) as { name: string }).name, (await sourceOf(kv, user)) ?? pvpSource(null));
+  }
 }
 
 const PENDING = `EXISTS (SELECT 1 FROM pvp_matches WHERE id = ? AND status = 'pending')`;
@@ -178,7 +200,8 @@ function settleItem(m: MatchRow, attacking: boolean) {
   };
 }
 
-async function opponents(db: SqlDb, me: PlayerRow, now: number, rnd: () => number): Promise<Reply> {
+async function opponents(db: SqlDb, kv: KV, me: PlayerRow, now: number, rnd: () => number): Promise<Reply> {
+  await enrollOthers(db, kv);
   const { results } = await db
     .prepare(
       `SELECT * FROM pvp_players WHERE user != ? AND formation IS NOT NULL
@@ -315,7 +338,7 @@ export async function handlePvp(
     me = (await player(db, user))!;
     return overview(db, me, now);
   }
-  if (path === '/pvp/opponents' && method === 'GET') return opponents(db, me, now, rnd);
+  if (path === '/pvp/opponents' && method === 'GET') return opponents(db, kv, me, now, rnd);
 
   const b = (method === 'GET' ? null : await req.readBody()) ?? {};
   if (path === '/pvp/defense' && method === 'PUT') {

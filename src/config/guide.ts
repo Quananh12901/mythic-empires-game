@@ -3,6 +3,7 @@ import { BUILDINGS } from './buildings';
 import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
 import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_TO_UNLOCK } from './gacha';
 import { PVP } from './pvp';
+import { SUPPORT_PITY, SUPPORT_PULL_COST, SUPPORT_SLOTS } from './supportHeroes';
 import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
 import { TOWER_MAX_FLOOR } from './tower';
 
@@ -195,6 +196,16 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       {
         title: 'Thêm tướng mới',
         text: `Quay ở Giếng Ước để lấy mảnh tướng. Đủ ${SHARDS_TO_UNLOCK} mảnh thì mở tướng đó. Quay ${LEGENDARY_PITY} lượt chưa ra Huyền thoại thì lượt thứ ${LEGENDARY_PITY} chắc chắn ra.`,
+        target: 'wish',
+        button: 'Giếng Ước',
+      },
+      {
+        title: 'Bậc độ hiếm',
+        text: 'Năm bậc: Phổ thông, Hiếm, Sử thi, Huyền thoại, Thần thoại. Tướng của nền văn minh bắt đầu ở Phổ thông và lên một bậc mỗi lần tiến hóa, tới bậc V là Thần thoại.',
+      },
+      {
+        title: 'Hộ tướng',
+        text: `Quay ở Giếng Ước, mục Hộ tướng, bằng gỗ hoặc đá (${SUPPORT_PULL_COST} mỗi lượt, ${SUPPORT_PITY} lượt chắc chắn ra Huyền thoại). Mang theo ${SUPPORT_SLOTS} Hộ tướng: họ đứng sau Chủ tướng và tự tung chiêu. Hắc Nha gây Trọng thương (giảm hồi máu), Pháp Minh Trừ tà (khắc thức thần, Mahoraga), Lôi Công làm choáng, Thanh Liên hồi máu. Boss và quái tinh anh cũng gây Trọng thương và đánh mạnh vào thức thần.`,
         target: 'wish',
         button: 'Giếng Ước',
       },

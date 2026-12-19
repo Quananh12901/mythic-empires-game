@@ -169,7 +169,7 @@ export class GachaManager {
     return { ok: true, cost };
   }
 
-  /** Quay 1 hoặc 10 lượt. Mười lượt chắc chắn có ít nhất một món Hiếm. Trả về null nếu không quay được. */
+  /** Quay 1 hoặc 10 lượt. Mười lượt chắc chắn có ít nhất một món Sử thi. Trả về null nếu không quay được. */
   spin(box: WishBoxId, count: 1 | 10): WishResult[] | null {
     const c = this.check(box, count);
     if (!c.ok || !this.resources.spend(c.cost)) return null;

@@ -48,6 +48,7 @@ export interface GameEvents {
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
   'gacha:changed': void;
+  'support:changed': void;
   /** Mở trình xem chuyển động Kael (chỉ ?dev). */
   'ui:openAnimLab': void;
   /** Trình xem chuyển động Tôn Ngộ Không (chỉ ?dev). */

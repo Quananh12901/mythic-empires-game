@@ -59,10 +59,11 @@ export const RARITY_TOTAL = 10000;
 /** Bảo hiểm: lượt thứ chừng này kể từ lần Huyền thoại trước chắc chắn ra Huyền thoại (cả lượt miễn phí). */
 export const LEGENDARY_PITY = 300;
 
+/** Tên theo năm bậc độ hiếm chung (config/rarity.ts): Phổ thông, Hiếm, Sử thi, Huyền thoại. */
 export const RARITY_LABEL: Record<WishRarity, string> = {
-  common: 'Thường',
-  rare: 'Khá',
-  epic: 'Hiếm',
+  common: 'Phổ thông',
+  rare: 'Hiếm',
+  epic: 'Sử thi',
   legendary: 'Huyền thoại',
 };
 

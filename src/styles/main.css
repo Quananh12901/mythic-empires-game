@@ -3666,3 +3666,122 @@ button.team-slot { cursor: pointer; }
   .guide-item .btn { margin-left: auto; }
   .guide-keys { font-size: 13px; }
 }
+
+/* ---------- Bậc độ hiếm, Hộ tướng, Đài Hộ Tướng ---------- */
+.hall-tag.rarity { color: var(--rar); border-color: var(--rar); background: color-mix(in srgb, var(--rar) 18%, transparent); }
+.hall-tier-rar { font-size: 11px; font-weight: 700; color: var(--rar); }
+.awaken-rar { margin: 2px 0 0; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rar); text-shadow: 0 0 12px var(--rar); }
+
+.hall-support { display: flex; flex-direction: column; gap: 8px; }
+.hall-sup-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hall-sup-slot { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 10px; background: rgba(10, 20, 42, 0.6); border: 1.5px solid var(--rar, rgba(255, 255, 255, 0.15)); min-width: 0; }
+.hall-sup-slot.empty { justify-content: center; color: var(--muted); font-size: 12px; border-style: dashed; min-height: 54px; }
+.hall-sup-slot > div { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.hall-sup-slot small { font-size: 11px; color: var(--rar); }
+.hall-sup-art { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex: none; }
+.sup-stars { color: #ffd45c; font-size: 11px; letter-spacing: 1px; }
+
+.sup-altar {
+  display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding: 14px; border-radius: 14px;
+  background: radial-gradient(circle at 10% 50%, rgba(155, 107, 255, 0.35), transparent 55%), linear-gradient(180deg, rgba(40, 24, 80, 0.75), rgba(10, 20, 42, 0.9));
+  border: 1px solid rgba(197, 139, 255, 0.45);
+}
+.sup-altar-glow { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; font-size: 34px; color: #fff4c8;
+  background: radial-gradient(circle, rgba(255, 212, 92, 0.6), rgba(155, 107, 255, 0.25) 60%, transparent 72%); animation: sup-pulse 2.2s ease-in-out infinite; }
+@keyframes sup-pulse { 50% { transform: scale(1.08); filter: brightness(1.3); } }
+.sup-altar-text h3 { margin: 0; color: var(--gold-200); font-size: 18px; }
+.sup-altar-text p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.sup-pity strong { color: #ffd45c; }
+.sup-altar-actions { display: flex; flex-direction: column; gap: 6px; }
+.sup-altar-actions > div { display: flex; gap: 6px; justify-content: flex-end; }
+.sup-rate-name { color: var(--rar) !important; }
+
+.sup-list { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; background: rgba(10, 20, 42, 0.6); border: 1px solid rgba(247, 207, 106, 0.2); }
+.sup-list h4 { margin: 0 0 4px; font-size: 14px; color: var(--gold-200); }
+.sup-row { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--rar) 55%, transparent); background: rgba(255, 255, 255, 0.03); }
+.sup-row.on { box-shadow: 0 0 14px -4px var(--rar) inset; border-color: var(--rar); }
+.sup-row.locked { opacity: 0.6; }
+.sup-row.locked .sup-row-art { filter: grayscale(1) brightness(0.5) !important; }
+.sup-row-art { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rar); }
+.sup-row-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sup-row-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.sup-row-head strong { color: #fff; font-size: 14px; }
+.sup-tag { font-size: 11px; font-weight: 700; color: var(--rar); border: 1px solid var(--rar); border-radius: 999px; padding: 0 7px; }
+.sup-role { font-size: 11px; color: var(--sup); }
+.sup-row small { font-size: 11px; color: var(--muted); }
+.sup-row p { margin: 0; font-size: 12px; color: #d9e1ee; line-height: 1.35; }
+.sup-lock { font-size: 12px; color: var(--muted); }
+
+/* Màn mở thẻ Đài Hộ Tướng */
+.sup-reveal {
+  position: fixed; inset: 0; z-index: 9000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(circle at 50% 45%, rgba(20, 10, 40, 0.92), rgba(2, 4, 12, 0.97)); overflow: hidden; cursor: pointer;
+  animation: sup-fade-in 0.25s ease-out both;
+}
+.sup-reveal.closing { animation: sup-fade-out 0.22s ease-in both; }
+@keyframes sup-fade-in { from { opacity: 0; } }
+@keyframes sup-fade-out { to { opacity: 0; } }
+.sup-orb {
+  position: absolute; left: 50%; top: 45%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #fff 0%, var(--rar) 35%, transparent 70%); opacity: 0; transform: scale(0.2);
+  transition: background 0.4s ease;
+}
+.sup-reveal.charge .sup-orb { animation: sup-charge 1.6s ease-in forwards; }
+.sup-reveal.shake .sup-orb { animation: sup-charge 1.6s ease-in forwards, sup-shake 0.08s linear infinite; }
+.sup-reveal.burst .sup-orb { animation: sup-burst 0.7s ease-out forwards; }
+@keyframes sup-charge { to { opacity: 1; transform: scale(1.4); } }
+@keyframes sup-shake { 0% { translate: -4px 2px; } 50% { translate: 4px -3px; } 100% { translate: -2px 4px; } }
+@keyframes sup-burst { from { opacity: 1; transform: scale(1.4); } to { opacity: 0; transform: scale(9); } }
+.sup-reveal.best4::before {
+  content: ''; position: absolute; inset: -50%; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 212, 92, 0.22) 0deg 8deg, transparent 8deg 20deg);
+}
+.sup-reveal.best4.burst::before { animation: sup-rays 6s linear infinite, sup-fade-in 0.5s ease-out reverse both; opacity: 1; }
+@keyframes sup-rays { to { transform: rotate(360deg); } }
+.sup-cards { position: relative; display: grid; gap: 10px; grid-template-columns: repeat(5, minmax(0, 120px)); justify-content: center; perspective: 900px; }
+.sup-cards.one { grid-template-columns: minmax(0, 170px); }
+.sup-card { aspect-ratio: 3 / 4; opacity: 0; transform: translateY(30px) scale(0.85); }
+.sup-reveal.burst .sup-card, .sup-reveal.done .sup-card { animation: sup-deal 0.35s ease-out forwards; animation-delay: calc(var(--i) * 60ms); }
+@keyframes sup-deal { to { opacity: 1; transform: none; } }
+.sup-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.sup-card.open .sup-inner { transform: rotateY(180deg); }
+.sup-card.tease .sup-back { animation: sup-tease 0.12s linear infinite; box-shadow: 0 0 30px 6px var(--rar); }
+@keyframes sup-tease { 50% { translate: 2px -2px; } }
+.sup-back, .sup-face { position: absolute; inset: 0; border-radius: 12px; backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 8px 6px; }
+.sup-back { background: linear-gradient(160deg, #2a1d52, #0d1430); border: 2px solid rgba(197, 139, 255, 0.5); color: rgba(255, 255, 255, 0.35); font-size: 40px; font-weight: 800; }
+.sup-face { transform: rotateY(180deg); background: rgba(10, 20, 42, 0.95); border: 2px solid var(--rar); box-shadow: 0 0 18px -4px var(--rar) inset; }
+.sup-card.r3 .sup-face { box-shadow: 0 0 22px 0 color-mix(in srgb, var(--rar) 60%, transparent); }
+.sup-card.r4 .sup-face { box-shadow: 0 0 34px 6px color-mix(in srgb, var(--rar) 75%, transparent); background: radial-gradient(circle at 50% 30%, rgba(255, 212, 92, 0.3), rgba(10, 20, 42, 0.95) 70%); }
+.sup-card.r4.open { animation: sup-pop 0.6s ease-out; }
+@keyframes sup-pop { 40% { transform: scale(1.14); } }
+.sup-rar { font-size: 11px; font-weight: 800; color: var(--rar); text-transform: uppercase; letter-spacing: 0.05em; }
+.sup-face-art { height: 56%; display: grid; place-items: center; }
+.sup-face-art .sup-art { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 2px solid var(--rar); }
+.sup-face strong { color: #fff; font-size: 13px; line-height: 1.2; }
+.sup-face strong .cost-row { justify-content: center; }
+.sup-face small { font-size: 11px; color: var(--muted); }
+.sup-hint { position: absolute; bottom: 24px; margin: 0; color: rgba(255, 255, 255, 0.6); font-size: 13px; }
+
+/* Dải Hộ tướng trong trận */
+.support-strip { position: fixed; left: 10px; top: 40%; z-index: 40; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; }
+.sup-item { position: relative; width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--rar); overflow: hidden; background: #0b1730; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+.sup-item img { width: 100%; height: 100%; object-fit: cover; }
+.sup-cd { position: absolute; inset: 0; background: conic-gradient(rgba(0, 0, 0, 0.62) var(--cd, 0deg), transparent 0); }
+.sup-item.ready { box-shadow: 0 0 10px 2px var(--sup); }
+.sup-star { position: absolute; bottom: -1px; left: 0; right: 0; text-align: center; font-size: 8px; color: #ffd45c; text-shadow: 0 1px 1px #000; }
+@media (max-width: 760px) {
+  .sup-altar { grid-template-columns: 1fr; text-align: center; justify-items: center; }
+  .sup-altar-actions > div { justify-content: center; flex-wrap: wrap; }
+  .sup-cards { grid-template-columns: repeat(3, minmax(0, 96px)); }
+  .sup-cards.one { grid-template-columns: minmax(0, 150px); }
+  .sup-row { grid-template-columns: 44px 1fr; }
+  .sup-row > .btn, .sup-row > .sup-lock { grid-column: 1 / -1; justify-self: end; }
+  .sup-row-art { width: 44px; height: 44px; }
+  .hall-sup-slots { grid-template-columns: 1fr; }
+  .support-strip { top: auto; bottom: 150px; }
+  .sup-item { width: 40px; height: 40px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sup-orb, .sup-reveal::before, .sup-card, .sup-inner { animation: none !important; transition: none !important; }
+  .sup-card { opacity: 1; transform: none; }
+}

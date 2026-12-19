@@ -19,8 +19,9 @@ import { button, costRow, resourceIcon, rewardRow } from '../common';
 import { h } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
+import { renderSupportBanner } from './supportBanner';
 
-type WishTab = 'wish' | 'market';
+type WishTab = 'wish' | 'support' | 'market';
 let activeTab: WishTab = 'wish';
 
 const RARITIES: WishRarity[] = ['legendary', 'epic', 'rare', 'common'];
@@ -69,7 +70,8 @@ function resultCard(r: WishResult, index: number): HTMLElement {
 }
 
 /** Giếng Ước: quay thưởng bằng gỗ hoặc đá, và Chợ đổi tài nguyên. */
-export function openWish(): void {
+export function openWish(tab?: WishTab): void {
+  if (tab) activeTab = tab;
   const ctx = game();
   const root = h('div.wish-hall');
   const offs: (() => void)[] = [];
@@ -132,7 +134,7 @@ export function openWish(): void {
         button(h('span.wish-btn', {}, h('span', {}, 'Quay 10'), costRow(ten.cost, ctx.resources.all, true)), {
           variant: 'gold',
           disabled: !ten.ok,
-          title: ten.reason ?? 'Chắc chắn có ít nhất một món Hiếm',
+          title: ten.reason ?? 'Chắc chắn có ít nhất một món Sử thi',
           onClick: () => afterSpin(ctx.gacha.spin(id, 10), ctx.gacha.check(id, 10).reason),
         }),
       ),
@@ -157,7 +159,7 @@ export function openWish(): void {
 
     const results = lastResults.length
       ? h('section.wish-results', {}, ...lastResults.map(resultCard))
-      : h('p.wish-empty', {}, 'Chọn một rương để quay. Một lượt 1.000, mười lượt 10.000 và chắc chắn có ít nhất một món Hiếm.');
+      : h('p.wish-empty', {}, 'Chọn một rương để quay. Một lượt 1.000, mười lượt 10.000 và chắc chắn có ít nhất một món Sử thi.');
 
     const rates = h(
       'section.wish-rates',
@@ -234,14 +236,14 @@ export function openWish(): void {
 
   const render = () => {
     root.replaceChildren(
-      h('div.tabs', { role: 'tablist' }, tabBtn('wish', 'Quay thưởng'), tabBtn('market', 'Chợ đổi')),
-      ...(activeTab === 'wish' ? renderWish() : renderMarket()),
+      h('div.tabs', { role: 'tablist' }, tabBtn('wish', 'Quay thưởng'), tabBtn('support', 'Hộ tướng'), tabBtn('market', 'Chợ đổi')),
+      ...(activeTab === 'wish' ? renderWish() : activeTab === 'support' ? renderSupportBanner(render) : renderMarket()),
     );
   };
 
   openModal({
     title: 'Giếng Ước',
-    subtitle: 'Dùng vàng, gỗ hoặc đá để quay thưởng, hoặc đổi tài nguyên ở chợ',
+    subtitle: 'Dùng vàng, gỗ hoặc đá để quay thưởng và Hộ tướng, hoặc đổi tài nguyên ở chợ',
     className: 'modal-wish',
     onClose: () => offs.forEach((off) => off()),
     content: () => root,
@@ -250,8 +252,8 @@ export function openWish(): void {
   // Kết quả đang hiện không bị vẽ lại theo tài nguyên để hiệu ứng lật thẻ chạy một lần.
   offs.push(
     bus.on('resources:changed', () => {
-      if (activeTab === 'market') render();
-      else refreshButtonsOnly();
+      if (activeTab === 'wish') refreshButtonsOnly();
+      else render();
     }),
     bus.on('quest:changed', () => activeTab === 'wish' && refreshButtonsOnly()),
   );

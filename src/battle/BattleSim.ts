@@ -43,6 +43,9 @@ import { triSkillHero } from '../config/triSkillHeroes';
 import { vanlongGrow, VANLONG_TUNING } from '../config/vanlong';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { BASIC_DURATION, COMBO, type Hand, type HitKind } from '../heroes/combo';
+import { adaptedDamage, applyMark, exorciseDamageMult, FOE_COUNTERS, healFactor, type CounterMarks } from '../config/counters';
+import type { SupportId } from '../config/supportHeroes';
+import { SupportSquad, type SupportSpec, type SupportStatus, type SupportUnitLike } from '../systems/supportSquad';
 import { cloudFlight, cloudPlan, type CloudPlan } from '../heroes/wukongArt';
 import { clipMs, FOREST_UNITS, forestIdOf, forestLook, impactMs, type ForestSkillDef, type ForestSkillId, type ForestUnitId } from '../config/forest';
 
@@ -172,7 +175,7 @@ export type SheetHeroHitKind =
 export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement' | 'charge';
 /** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
 export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
-export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
+export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | 'support' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
 /** Các nhịp hiển thị của chiêu dạng rồng. */
 export type DragonFxKind = 'godStill' | 'godEyes' | 'godDash' | 'godFreeze' | 'godBurst' | 'godKill' | 'frenzyOn' | 'frenzyOff';
 
@@ -212,7 +215,7 @@ export interface UnitAction {
   variant?: 'upper';
 }
 
-export interface Unit {
+export interface Unit extends CounterMarks {
   id: number;
   team: Team;
   name: string;
@@ -355,6 +358,8 @@ export type BattleEvent =
   | { type: 'enemySkill'; t: number; unit: number; skill: ForestSkillId; targetId?: number }
   | { type: 'enemySkillHit'; t: number; unit: number; skill: ForestSkillId; points: { x: number; y: number }[]; tick: number }
   | { type: 'wave'; t: number; wave: number; total: number }
+  /** Hộ tướng vừa tung chiêu từ chỗ Chủ tướng (x, y) lên các mục tiêu (sát thương hoặc máu hồi). */
+  | { type: 'support'; t: number; support: SupportId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
   | { type: 'end'; t: number; result: BattleResult };
 
 export interface BattleResult {
@@ -400,7 +405,7 @@ export type TroopVisualEvent =
   | { type: 'dissolve'; t: number; troopId: number; kind: number; x: number; y: number; facing: 1 | -1 };
 
 /** Phó tướng (ô 2–5 đội hình) trực tiếp xuất chiến cùng Chủ tướng trong Đấu trường. */
-export interface AllyHeroUnit {
+export interface AllyHeroUnit extends CounterMarks {
   id: number;
   heroId: HeroId;
   level: number;
@@ -508,6 +513,8 @@ export interface BattleConfig {
   shikigami?: Partial<Record<ShikigamiId, boolean>>;
   /** Ải Thu Phục: đối thủ duy nhất là thức thần này (boss). */
   taming?: ShikigamiId;
+  /** Hộ tướng mang theo (config/supportHeroes.ts). Đối luyện không dùng. */
+  supports?: readonly SupportSpec[];
 }
 
 /**
@@ -624,6 +631,8 @@ export class BattleSim {
   autoSkill = false;
   readonly units: Unit[] = [];
   readonly allyHeroes: AllyHeroUnit[] = [];
+  /** Hộ tướng đứng sau Chủ tướng, tự tung chiêu khi hồi xong. */
+  private readonly supportSquad: SupportSquad;
   readonly squadOrder: TeamMemberSpec[] = [];
   readonly synergy: TeamSynergySummary;
   private allyQueue: AllyVisualEvent[] = [];
@@ -768,6 +777,7 @@ export class BattleSim {
   readonly crew: MineCrew | null;
 
   constructor(readonly cfg: BattleConfig) {
+    this.supportSquad = new SupportSquad(cfg.duel ? [] : (cfg.supports ?? []), 0);
     this.crew = cfg.goldEconomy ? new MineCrew() : null;
     this.rand = mulberry32(cfg.seed ?? 7);
     // Nguồn ngẫu nhiên riêng: bật dao động không làm đổi nhịp đánh và tỉ lệ chí mạng của cùng một hạt giống.
@@ -1885,7 +1895,7 @@ export class BattleSim {
     e.hp -= dmg;
     this.player.hero.dealt += dmg;
     e.hurtAt = this.time;
-    if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dmg * m.lifesteal));
+    if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dmg * m.lifesteal * healFactor(a, this.time)));
     this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist });
     if (e.hp <= 0) this.kill(e);
   }
@@ -2378,6 +2388,7 @@ export class BattleSim {
     if (this.crew && !frozen) this.crew.tick(dt, this.time);
     if (this.autoSkill && (!frozen || this.cinematicBy === this.hero.id)) this.playerAutoThink();
     this.heroTick(dt);
+    if (!frozen && !this.ended) this.supportTick();
     if (this.foe && !this.ended) {
       const foe = this.foe;
       // Tướng địch không suy tính khi chiến trường đang dừng hình vì chiêu của người khác.
@@ -4352,13 +4363,62 @@ export class BattleSim {
     return best;
   }
 
+  /** Hộ tướng của người chơi: hồi chiêu và ra đòn quanh Chủ tướng. */
+  private supportTick(): void {
+    if (!this.supportSquad.size) return;
+    const lead = this.player.hero;
+    const world = {
+      anchor: () => (lead.alive ? { x: lead.x, y: lead.y, atk: lead.atk } : null),
+      foes: () => this.foes(lead),
+      friends: (): SupportUnitLike[] => [...this.units.filter((u) => u.alive && u.team === lead.team), ...this.allyHeroes.filter((a) => a.alive)],
+      isShiki: (u: SupportUnitLike) => !!(u as Unit).shiki,
+      isBoss: (u: SupportUnitLike) => this.isBoss(u as Unit),
+      hurt: (u: SupportUnitLike, raw: number) => this.supportHurt(lead, u as Unit, raw),
+      stun: (u: SupportUnitLike, until: number) => {
+        const t = u as Unit;
+        t.stunnedUntil = Math.max(t.stunnedUntil, until);
+      },
+      heal: (u: SupportUnitLike, amount: number) => {
+        const got = Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, this.time)));
+        u.hp += got;
+        return got;
+      },
+    };
+    for (const c of this.supportSquad.tick(this.time, world)) {
+      this.emit({ type: 'support', t: this.time, support: c.support, x: c.x, y: c.y, targets: c.targets });
+    }
+  }
+
+  /** Sát thương của Hộ tướng: không cộng năng lượng, tầng nội tại hay hút máu cho Chủ tướng. */
+  private supportHurt(att: Unit, tgt: Unit, raw: number): number {
+    if (!tgt.alive || (this.time >= tgt.dodgeFrom && this.time < tgt.dodgeUntil)) return 0;
+    const def = tgt.def * (tgt.dragon ? 1 + SKILL_TUNING.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1);
+    let dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
+    dmg = Math.round(dmg * exorciseDamageMult(tgt, this.time, !!tgt.shiki));
+    if (tgt.adapt) dmg = adaptedDamage(tgt, this.time, dmg, applyAdapt(tgt.adapt, 'support', dmg).damage);
+    const absorbed = Math.min(tgt.shield, dmg);
+    tgt.shield -= absorbed;
+    const hpLoss = Math.min(tgt.hp, dmg - absorbed);
+    tgt.hp -= hpLoss;
+    tgt.hurtAt = this.time;
+    const killed = tgt.hp <= 0;
+    this.emit({ type: 'hit', t: this.time, attacker: att.id, target: tgt.id, damage: hpLoss + absorbed, absorbed, heal: 0, kind: 'support', killed });
+    if (killed) this.kill(tgt);
+    return hpLoss + absorbed;
+  }
+
+  /** Hồi chiêu của các Hộ tướng (giao diện). */
+  supportStatus(): SupportStatus[] {
+    return this.supportSquad.status(this.time);
+  }
+
   /** Hồi máu Mahoraga và máu chảy (Ngọc Khuyển) mỗi bước. */
   private shikiStatusTick(dt: number): void {
     for (const c of this.ctxs) if (c.hero.alive && c.hero.action?.kind === 'megumiChannel' && !this.empowerShikis(c.hero, 100)) this.stopMegumiChannel(c.hero);
     for (const u of this.units) {
       if (!u.alive) continue;
-      if (this.time < u.empowerUntil) u.hp = Math.min(u.maxHp, u.hp + (u.maxHp * MEGUMI_CHANNEL.regenPerSec * dt) / 1000);
-      if (u.shiki === 'mahoraga' && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + mahoragaRegen(dt));
+      if (this.time < u.empowerUntil) u.hp = Math.min(u.maxHp, u.hp + (u.maxHp * MEGUMI_CHANNEL.regenPerSec * dt * healFactor(u, this.time, true)) / 1000);
+      if (u.shiki === 'mahoraga' && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + mahoragaRegen(dt) * healFactor(u, this.time, true));
       if (u.bleedUntil > this.time && this.time >= u.bleedNext) {
         u.bleedNext = this.time + 500;
         const src = this.unit(u.bleedBy);
@@ -5317,10 +5377,18 @@ export class BattleSim {
     const def = tgt.def * (tgt.dragon ? 1 + tune.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1) * armorFactor;
     const spread = this.cfg.damageSpread ? 1 + (this.spreadRand() * 2 - 1) * this.cfg.damageSpread : 1;
     let dmg = Math.max(1, Math.round((raw * spread * 100) / (100 + def)));
+    if (att.team !== tgt.team) {
+      // Trừ tà: thức thần bị đánh mạnh hơn. Boss và tinh anh (không phải thức thần) khắc chế thức thần và hút máu.
+      dmg = Math.round(dmg * exorciseDamageMult(tgt, this.time, !!tgt.shiki));
+      if (FOE_COUNTERS.enabled && !att.shiki && this.isBoss(att)) {
+        if (tgt.shiki) dmg = Math.round(dmg * (1 + FOE_COUNTERS.shikiBonus));
+        applyMark(tgt, 'grievous', this.time + FOE_COUNTERS.grievousMs);
+      }
+    }
     if (tgt.adapt && att.team !== tgt.team) {
-      // Thích Nghi của Mahoraga: mỗi chiêu bị giảm dần theo số lần đã trúng.
+      // Thích Nghi của Mahoraga: mỗi chiêu bị giảm dần theo số lần đã trúng (Trừ tà làm giảm một nửa tác dụng).
       const ad = applyAdapt(tgt.adapt, kind, dmg);
-      dmg = ad.damage;
+      dmg = adaptedDamage(tgt, this.time, dmg, ad.damage);
       if (ad.notch !== null) this.emit({ type: 'adapt', t: this.time, unit: tgt.id, key: kind, level: ad.notch });
     }
     const absorbed = Math.min(tgt.shield, dmg);
@@ -5374,12 +5442,12 @@ export class BattleSim {
       if (att.dragon && !isDot) {
         const low = this.canAt(ac, att.level, 'huyetmach') && att.hp / att.maxHp < tune.dalong.frenzyHp;
         const steal = low ? tune.dalong.lowHpLifesteal : tune.longhoa.lifesteal;
-        heal = Math.min(att.maxHp - att.hp, Math.round(actual * steal));
+        heal = Math.min(att.maxHp - att.hp, Math.round(actual * steal * healFactor(att, this.time)));
         att.hp += heal;
       }
       if (ac.heroId === 'diepham' && !isDot && this.canAt(ac, att.level, 'khihuyet') && att.hp / att.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold) {
         // Khí Huyết Như Long: máu dưới 50% thì hồi theo sát thương gây ra.
-        const kh = Math.min(att.maxHp - att.hp, Math.round(actual * DIEPHAM_TUNING.khihuyet.lifesteal));
+        const kh = Math.min(att.maxHp - att.hp, Math.round(actual * DIEPHAM_TUNING.khihuyet.lifesteal * healFactor(att, this.time)));
         att.hp += kh;
         heal += kh;
       }

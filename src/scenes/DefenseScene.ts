@@ -75,6 +75,8 @@ import type { Resources } from '../core/types';
 import { RESOURCE_TYPES } from '../core/types';
 import { LanePanel } from '../ui/defense/LanePanel';
 import { toast } from '../ui/Toast';
+import { SupportStrip } from '../ui/supportStrip';
+import { playSupportCast } from '../battle/supportFx';
 import { formatNumber } from '../utils/format';
 import { activeKingdomCiv } from '../world/BuildingArt';
 
@@ -225,6 +227,8 @@ export class DefenseScene extends Phaser.Scene {
   private tile: TileDef | null = null;
   private holdResolved = false;
   private pvp: PvpBattle | null = null;
+  /** Chân dung và hồi chiêu Hộ tướng trong trận. */
+  private supStrip = new SupportStrip();
   /** Đã báo kết quả trận đấu người chơi cho máy chủ. */
   private pvpReported = false;
   private castleLevel = 1;
@@ -850,6 +854,7 @@ export class DefenseScene extends Phaser.Scene {
     this.scale.off('resize', this.fit, this);
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.sim = null;
+    this.supStrip.destroy();
     this.offBus.forEach((off) => off());
     this.offBus = [];
     this.army?.destroy();
@@ -1266,6 +1271,7 @@ export class DefenseScene extends Phaser.Scene {
       lane: this.laneFoe ?? undefined,
       economy: true,
       shikigami: game().heroes.shikigami(),
+      supports: game().supports.equippedSpecs(),
     });
     if (this.laneFoe) this.sim.setCommanderAuto(true);
     this.sim.setSpeed(fs.speed);
@@ -1568,6 +1574,7 @@ export class DefenseScene extends Phaser.Scene {
     this.drawProjectiles(sim);
     this.drawCastle(sim);
     this.hud.update(sim);
+    this.supStrip.update(this.phase === 'deploy' ? [] : sim.supportStatus());
     this.lanePanel?.update(
       {
         gold: sim.gold,
@@ -1600,6 +1607,12 @@ export class DefenseScene extends Phaser.Scene {
         case 'totality':
           shikiSrc ??= shikiSource(sim);
           this.shikiR?.handleEvent(shikiSrc, ev);
+          break;
+        case 'support':
+          playSupportCast(this, this.fx, ev, (id) => {
+            const u = sim.unit(id);
+            return u ? u.y - 110 : null;
+          });
           break;
         case 'pilot': {
           const u = sim.unit(ev.unit);

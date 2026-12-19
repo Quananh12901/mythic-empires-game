@@ -22,6 +22,10 @@ import { buildingThumb, button, costRow } from '../common';
 import { h, icon } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
+import { heroRarity, rarityOf } from '../../config/rarity';
+import { SUPPORT_HEROES } from '../../config/supportHeroes';
+import { supportPortrait } from './supportBanner';
+import { openWish } from './WishPanel';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 
@@ -97,7 +101,9 @@ export function openHeroes(focus?: HeroId): void {
           'div.hall-tags',
           {},
           h('span.hall-tag.civ', { style: `--civ:${CIVS[def.civ].color}`, title: CIVS[def.civ].motto }, CIVS[def.civ].name),
-          ...[def.rarity, def.role].filter(Boolean).map((t) => h('span.hall-tag', {}, t!)),
+          // Độ hiếm theo bậc tiến hóa: bậc I Phổ thông ... bậc V Thần thoại.
+          h('span.hall-tag.rarity', { style: `--rar:${heroRarity(tier).css}`, title: 'Lên một bậc độ hiếm mỗi lần tiến hóa' }, heroRarity(tier).name),
+          ...[def.role].filter(Boolean).map((t) => h('span.hall-tag', {}, t!)),
         ),
         h('p.hall-lore', {}, def.lore),
         def.personality ? h('p.hall-trait', {}, `Tính cách: ${def.personality}`) : null,
@@ -255,6 +261,7 @@ export function openHeroes(focus?: HeroId): void {
               'figcaption',
               {},
               h('strong', {}, `${ROMAN[i]} · ${name}`),
+              h('span.hall-tier-rar', { style: `--rar:${heroRarity(t).css}` }, heroRarity(t).name),
               h('span', {}, `Cấp ${def.tierLevels[i]} đến ${heroTierEnd(t, def)}`),
               t > 1 && state === 'locked' ? h('span.need', {}, `Đại sảnh bậc ${hallTierForHeroTier(t)}`) : null,
             ),
@@ -420,11 +427,38 @@ export function openHeroes(focus?: HeroId): void {
 
     root.replaceChildren(
       roster,
-      h('div.hall-grid', {}, h('div.hall-col', {}, profile, up, teamEl), h('div.hall-col', {}, skills, taming)),
+      h('div.hall-grid', {}, h('div.hall-col', {}, profile, up, teamEl, supportSection()), h('div.hall-col', {}, skills, taming)),
       tiers,
       actions,
     );
   };
+
+  /** Hai ô Hộ tướng: đứng sau Chủ tướng trong mọi trận (trừ Đối luyện), tự tung chiêu khắc chế. */
+  function supportSection(): HTMLElement {
+    const sm = ctx.supports;
+    const slots = sm.slots();
+    return h(
+      'section.hall-support',
+      {},
+      h('div.section-label', {}, 'Hộ tướng'),
+      h(
+        'div.hall-sup-slots',
+        {},
+        ...slots.map((id, i) => {
+          if (!id) return h('div.hall-sup-slot.empty', {}, h('span', {}, `Ô ${i + 1} trống`));
+          const d = SUPPORT_HEROES[id];
+          return h(
+            'div.hall-sup-slot',
+            { style: `--rar:${rarityOf(d.rarity).css}`, title: d.skill.desc },
+            supportPortrait(d, 'hall-sup-art'),
+            h('div', {}, h('strong', {}, d.name), h('small', {}, `${rarityOf(d.rarity).name} · ${d.role}`), h('span.sup-stars', {}, '★'.repeat(sm.stars(id)))),
+          );
+        }),
+      ),
+      h('p.hall-note', {}, sm.owned().length ? 'Đổi Hộ tướng ở Giếng Ước, mục Hộ tướng.' : 'Chưa có Hộ tướng. Quay ở Đài Hộ Tướng bằng gỗ hoặc đá.'),
+      button('Đài Hộ Tướng', { variant: 'gold', onClick: () => openWish('support') }),
+    );
+  }
 
   const m = openModal({
     title: 'Đại sảnh tướng',
@@ -437,6 +471,7 @@ export function openHeroes(focus?: HeroId): void {
     bus.on('hero:changed', render),
     bus.on('resources:changed', render),
     bus.on('building:updated', render),
+    bus.on('support:changed', render),
   );
   render();
 }
@@ -461,6 +496,7 @@ export function initHeroAwakening(): void {
         h('img', { src: def.portrait(toTier), alt: '', draggable: 'false' }),
         h('p.awaken-kicker', {}, 'Thức tỉnh'),
         h('h2', {}, `${def.name}: ${def.tierNames[toTier - 1]}`),
+        h('p.awaken-rar', { style: `--rar:${heroRarity(toTier).css}` }, `Độ hiếm: ${heroRarity(toTier).name}`),
         h(
           'p.awaken-sub',
           {},

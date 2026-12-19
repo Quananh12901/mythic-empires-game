@@ -1,0 +1,275 @@
+import { ADVENTURE_MAX_STAGE } from './campaign';
+import { BUILDINGS } from './buildings';
+import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
+import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_TO_UNLOCK } from './gacha';
+import { PVP } from './pvp';
+import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
+import { TOWER_MAX_FLOOR } from './tower';
+
+/**
+ * Nội dung bảng Hướng dẫn (src/ui/panels/GuidePanel.ts).
+ * Số nào có hằng trong config thì lấy từ hằng, để chỉnh cân bằng không làm hướng dẫn nói sai.
+ */
+
+/** Nơi nút trong hướng dẫn mở ra. */
+export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'defense' | 'map' | 'quests' | 'wish';
+
+/** Phần trạng thái game mà danh sách việc đầu tiên cần đọc. */
+export interface GuideProgress {
+  correct: number;
+  houses: number;
+  townhallLevel: number;
+  bestHeroLevel: number;
+  bestStage: number;
+  heldTiles: number;
+}
+
+export interface StarterStep {
+  id: string;
+  title: string;
+  text: string;
+  target: GuideTarget;
+  button: string;
+  done: (p: GuideProgress) => boolean;
+}
+
+/** Việc đầu tiên cho người mới, theo thứ tự nên làm. */
+export const STARTER_STEPS: readonly StarterStep[] = [
+  {
+    id: 'learn',
+    title: 'Trả lời đúng một câu hỏi',
+    text: 'Mở Học tập, chọn môn rồi vào thẻ Ôn tập. Câu đúng cho tài nguyên, kinh nghiệm của bạn và XP cho các tướng trong đội hình.',
+    target: 'learning',
+    button: 'Học tập',
+    done: (p) => p.correct >= 1,
+  },
+  {
+    id: 'house',
+    title: 'Xây thêm một Nhà dân',
+    text: 'Mở Xây dựng, chọn Nhà dân, kéo vào vùng ô xanh rồi bấm Xây. Nhà dân tạo vàng theo thời gian, kể cả khi bạn đóng trang.',
+    target: 'shop',
+    button: 'Xây dựng',
+    done: (p) => p.houses >= 2,
+  },
+  {
+    id: 'townhall',
+    title: 'Nâng Nhà chính lên cấp 2',
+    text: 'Công trình khác không vượt được cấp Nhà chính, nên hãy nâng Nhà chính trước.',
+    target: 'townhall',
+    button: 'Nhà chính',
+    done: (p) => p.townhallLevel >= 2,
+  },
+  {
+    id: 'hero',
+    title: 'Nâng một tướng lên cấp 2',
+    text: 'Mở Tướng và bấm Nâng cấp. Mỗi cấp tốn vàng và XP tướng. Thiếu XP thì trả lời thêm câu hỏi.',
+    target: 'heroes',
+    button: 'Tướng',
+    done: (p) => p.bestHeroLevel >= 2,
+  },
+  {
+    id: 'stage',
+    title: 'Thắng ải 1 ở Vượt ải',
+    text: 'Tướng tự chạy và tự đánh thường. Nút chiêu sáng lên thì bấm để tung đòn.',
+    target: 'stages',
+    button: 'Vượt ải',
+    done: (p) => p.bestStage >= 1,
+  },
+  {
+    id: 'tile',
+    title: 'Chiếm ô lãnh thổ đầu tiên',
+    text: 'Trong Viễn chinh, mở thẻ Lãnh thổ và đánh một ô sát thành. Ô đã chiếm tạo tài nguyên cho bạn mỗi giờ.',
+    target: 'map',
+    button: 'Lãnh thổ',
+    done: (p) => p.heldTiles >= 1,
+  },
+];
+
+export interface GuideItem {
+  title: string;
+  text: string;
+  target?: GuideTarget;
+  button?: string;
+}
+
+/** Một dòng bảng phím: thao tác trên máy tính và trên điện thoại. */
+export interface ControlRow {
+  action: string;
+  desktop: string;
+  touch: string;
+}
+
+export interface GuideTab {
+  id: 'start' | 'village' | 'learn' | 'heroes' | 'battle' | 'controls';
+  label: string;
+  intro: string;
+  items?: readonly GuideItem[];
+  controls?: readonly { title: string; rows: readonly ControlRow[] }[];
+}
+
+const townhallTier = (tier: number) => {
+  const reqs = BUILDINGS.townhall.evolution?.(tier) ?? [];
+  const level = reqs.find((r) => r.kind === 'playerLevel');
+  const correct = reqs.find((r) => r.kind === 'learningCorrect');
+  return { level: level?.kind === 'playerLevel' ? level.level : 0, correct: correct?.kind === 'learningCorrect' ? correct.count : 0 };
+};
+const t2 = townhallTier(2);
+const hours = (ms: number) => Math.round(ms / 3_600_000);
+
+export const GUIDE_TABS: readonly GuideTab[] = [
+  {
+    id: 'start',
+    label: 'Bắt đầu',
+    intro: 'Trả lời câu hỏi để có tài nguyên, dùng tài nguyên xây làng và nuôi tướng, rồi đem tướng đi đánh. Làm lần lượt các việc dưới đây.',
+  },
+  {
+    id: 'village',
+    label: 'Xây làng',
+    intro: 'Làng tạo tài nguyên cả khi bạn đóng trang, nhưng mỗi công trình chỉ chứa được một lượng có hạn. Hãy quay lại thu hoạch.',
+    items: [
+      {
+        title: 'Bốn loại tài nguyên',
+        text: 'Vàng đến từ Nhà dân và Nông trại, gỗ từ Xưởng gỗ, đá từ Mỏ đá, tri thức từ Học viện. Trả lời câu hỏi cho thêm tài nguyên.',
+      },
+      { title: 'Thu hoạch', text: 'Chạm bong bóng trên công trình, hoặc bấm Thu tất cả dưới thẻ người chơi. Nút này lấy luôn tài nguyên ở các ô lãnh thổ.' },
+      {
+        title: 'Nâng cấp và tiến hóa',
+        text: `Công trình đổi hình dáng sau mỗi 5 cấp. Nhà chính muốn sang bậc II cần bạn đạt cấp ${t2.level} và trả lời đúng ${t2.correct} câu khác nhau.`,
+        target: 'townhall',
+        button: 'Nhà chính',
+      },
+      { title: 'Đang xây mà muốn xong ngay', text: 'Chọn công trình rồi bấm Hoàn thành ngay. Nút này tốn tri thức.' },
+      {
+        title: 'Công trình nên có',
+        text: 'Kho vàng tăng vàng khi học. Học viện tăng mọi phần thưởng học tập. Đại sảnh anh hùng mở thêm ô đội hình. Lò rèn làm lính khỏe hơn, mở khi Nhà chính cấp 3.',
+        target: 'shop',
+        button: 'Xây dựng',
+      },
+    ],
+  },
+  {
+    id: 'learn',
+    label: 'Học tập',
+    intro: 'Học tập là nguồn tài nguyên và XP tướng đều nhất. Câu khó thưởng nhiều hơn.',
+    items: [
+      {
+        title: 'Bài học',
+        text: 'Đọc bài rồi làm bài kiểm tra ngắn. Lần đầu qua một bài hoặc một chương được thưởng lớn.',
+        target: 'learning',
+        button: 'Học tập',
+      },
+      { title: 'Ôn tập', text: 'Trả lời từng câu để nhận tài nguyên ngay. Câu trả lời sai sẽ được hỏi lại sau vài câu.' },
+      { title: 'Thi thử', text: 'Làm đề có giờ, chấm theo thang 10. Bỏ dở giữa chừng thì bài không được chấm.' },
+      {
+        title: 'Nhiệm vụ hằng ngày',
+        text: 'Mỗi ngày có ba nhiệm vụ: học, xây và thắng trận. Nút Viễn chinh có chấm đỏ khi có thưởng chờ nhận.',
+        target: 'quests',
+        button: 'Nhiệm vụ',
+      },
+      {
+        title: 'Lượt quay miễn phí',
+        text: `Trả lời đúng ${FREE_SPIN_CORRECT} câu trong ngày thì được một lượt quay miễn phí ở Giếng Ước.`,
+        target: 'wish',
+        button: 'Giếng Ước',
+      },
+    ],
+  },
+  {
+    id: 'heroes',
+    label: 'Tướng, lính',
+    intro: 'Tướng ở ô 1 dẫn đầu trận đánh. Các tướng còn lại trong đội hình vào trận làm Phó tướng.',
+    items: [
+      {
+        title: 'Nâng tướng',
+        text: 'XP từ học tập và chiến thắng chia cho mọi tướng trong đội hình. Tướng đứng ngoài không nhận phần này.',
+        target: 'heroes',
+        button: 'Tướng',
+      },
+      { title: 'Thức tỉnh', text: 'Ở cấp 21, 41, 61 và 81 tướng cần Đại sảnh anh hùng đủ bậc mới lên tiếp được. Sau đó tướng đổi hình dáng.' },
+      {
+        title: 'Nâng lính',
+        text: 'Mở Quân đoàn để nâng từng loại lính bằng tài nguyên làng. Cấp lính dùng chung cho mọi trận.',
+        target: 'army',
+        button: 'Quân đoàn',
+      },
+      {
+        title: 'Thêm tướng mới',
+        text: `Quay ở Giếng Ước để lấy mảnh tướng. Đủ ${SHARDS_TO_UNLOCK} mảnh thì mở tướng đó. Quay ${LEGENDARY_PITY} lượt chưa ra Huyền thoại thì lượt thứ ${LEGENDARY_PITY} chắc chắn ra.`,
+        target: 'wish',
+        button: 'Giếng Ước',
+      },
+    ],
+  },
+  {
+    id: 'battle',
+    label: 'Trận đấu',
+    intro: 'Mọi chế độ nằm trong nút Viễn chinh. Mỗi ải ghi cấp đề xuất. Tướng thấp hơn nhiều cấp thì nên nâng trước khi đánh.',
+    items: [
+      { title: 'Vàng trong trận', text: 'Lính và Quân lệnh mua bằng vàng thợ mỏ đào ngay trong trận, không trừ vàng của làng. Thuê thêm thợ mỏ sớm thì có lính sớm.' },
+      {
+        title: 'Vượt ải',
+        text: `${ADVENTURE_MAX_STAGE} ải nối tiếp nhau, thắng ải này mới mở ải sau. Người mới nên đánh chế độ này trước.`,
+        target: 'stages',
+        button: 'Vượt ải',
+      },
+      { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần.` },
+      { title: 'Thủ thành', text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái. Cổng hết máu là thua.`, target: 'defense', button: 'Thủ thành' },
+      { title: 'Công thành', text: `${SIEGE_MAX_STAGE} pháo đài Hắc Ám và thành của các nền văn minh khác. Hạ Trụ Hộ Thành trước, vì khi trụ còn đứng thì thành địch nhận ít sát thương.` },
+      { title: 'Tử thủ', text: 'Đợt quái kéo tới không dứt, có boss mỗi 5 đợt. Trụ càng lâu thưởng càng nhiều.' },
+      {
+        title: 'Lãnh thổ',
+        text: `Ô đã chiếm chứa tối đa ${TILE_CAPACITY_HOURS} giờ sản xuất. Giữ thủ phủ thì các ô khác trong vùng tạo thêm ${Math.round(CAPITAL_REGION_BONUS * 100)}%. Khi bạn giữ từ ${RAID_MIN_HELD} ô, địch sẽ phản công. Bạn có ${hours(RAID_WINDOW_MS)} giờ để đánh giữ ô, quá hạn hoặc thua thì mất ô.`,
+        target: 'map',
+        button: 'Lãnh thổ',
+      },
+      { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một. Không có thưởng.' },
+      {
+        title: 'Đấu người chơi',
+        text: `Bày trận thủ của mình rồi đi đánh trận thủ của người khác. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Rời trận giữa chừng tính là thua.`,
+      },
+    ],
+  },
+  {
+    id: 'controls',
+    label: 'Điều khiển',
+    intro: 'Trong trận, tướng tự đánh cho tới khi bạn bấm vào khung tướng để tự điều khiển. Bấm lại khung đó thì tướng tự đánh tiếp.',
+    controls: [
+      {
+        title: 'Trong làng',
+        rows: [
+          { action: 'Xem bản đồ', desktop: 'Kéo chuột', touch: 'Kéo một ngón' },
+          { action: 'Phóng to, thu nhỏ', desktop: 'Con lăn chuột', touch: 'Chụm hai ngón' },
+          { action: 'Dời công trình', desktop: 'Chọn rồi kéo', touch: 'Chọn rồi kéo' },
+          { action: 'Mở Xây dựng, Học tập', desktop: 'B, H', touch: 'Nút trên màn hình' },
+          { action: 'Mở Viễn chinh, Giếng Ước', desktop: 'V, G', touch: 'Nút trên màn hình' },
+          { action: 'Thu tất cả', desktop: 'C', touch: 'Nút Thu tất cả' },
+          { action: 'Mở Hướng dẫn', desktop: '?', touch: 'Nút ?' },
+          { action: 'Trả lời câu hỏi', desktop: '1 đến 4', touch: 'Chạm đáp án' },
+          { action: 'Đóng bảng, huỷ đặt', desktop: 'Esc', touch: 'Nút X hoặc Huỷ' },
+        ],
+      },
+      {
+        title: 'Vượt ải, Tháp, Lãnh thổ, Đối luyện',
+        rows: [
+          { action: 'Tung chiêu', desktop: '1, 2, 3', touch: 'Nút chiêu' },
+          { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Bảng Triệu hồi' },
+          { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },
+          { action: 'Di chuyển tướng', desktop: 'Mũi tên hoặc W A S D', touch: 'Chạm mặt sân' },
+          { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },
+        ],
+      },
+      {
+        title: 'Thủ thành, Công thành, Tử thủ',
+        rows: [
+          { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
+          { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Thanh lính ở dưới' },
+          { action: 'Quân lệnh', desktop: 'R, T, Y', touch: 'Nút Quân lệnh' },
+          { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },
+          { action: 'Phòng thủ, giữ vị trí, tấn công', desktop: 'Z, X, C', touch: 'Ba nút lệnh quân' },
+          { action: 'Di chuyển tướng', desktop: 'Mũi tên', touch: 'Chạm mặt sân' },
+          { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },
+        ],
+      },
+    ],
+  },
+];

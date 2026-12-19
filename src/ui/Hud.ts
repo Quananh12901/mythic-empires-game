@@ -12,6 +12,7 @@ import { BuildingInfoPanel } from './panels/BuildingInfoPanel';
 import { unclaimedQuestCount } from '../systems/DailyQuestManager';
 import { openArmy } from './panels/ArmyPanel';
 import { openCampaign } from './panels/CampaignPanel';
+import { openGuide } from './panels/GuidePanel';
 import { openHeroes } from './panels/HeroPanel';
 import { openLearning } from './panels/LearningPanel';
 import { openSettings } from './panels/SettingsPanel';
@@ -127,7 +128,12 @@ export class Hud {
         h('div.side-art.wish-side-art', {}, h('img', { src: RESOURCE_INFO.wood.icon, alt: '', draggable: 'false' }), h('img', { src: RESOURCE_INFO.stone.icon, alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Giếng Ước'),
       ),
-      h('button.icon-btn.frame', { type: 'button', onclick: () => openSettings(), 'aria-label': 'Hồ sơ và cài đặt', title: 'Hồ sơ và cài đặt' }, icon('gear')),
+      h(
+        'div.hud-round',
+        {},
+        h('button.icon-btn.frame.guide-btn', { type: 'button', onclick: () => openGuide(), 'aria-label': 'Hướng dẫn chơi', title: 'Hướng dẫn chơi (Phím ?)' }, '?'),
+        h('button.icon-btn.frame', { type: 'button', onclick: () => openSettings(), 'aria-label': 'Hồ sơ và cài đặt', title: 'Hồ sơ và cài đặt' }, icon('gear')),
+      ),
     );
     return this.sideButtons;
   }
@@ -167,6 +173,7 @@ export class Hud {
       if (e.key === 'h' || e.key === 'H') openLearning();
       if (e.key === 'v' || e.key === 'V') openCampaign();
       if (e.key === 'g' || e.key === 'G') openWish();
+      if (e.key === '?') openGuide();
       if (e.key === 'c' || e.key === 'C') this.harvestEverything();
     });
     const syncDot = () => {

@@ -9,6 +9,7 @@ import { confirmDialog, openModal } from '../Modal';
 import { audioControls } from '../audioControls';
 import { startPrologue } from '../prologue';
 import { toast } from '../Toast';
+import { openGuide } from './GuidePanel';
 
 /** Hồ sơ người chơi và thiết lập lưu trữ. */
 export function openSettings(): void {
@@ -68,6 +69,13 @@ export function openSettings(): void {
         h(
           'div.actions',
           {},
+          button('Hướng dẫn chơi', {
+            variant: 'ghost',
+            onClick: () => {
+              m.close();
+              openGuide();
+            },
+          }),
           button('Trận mở đầu', {
             variant: 'ghost',
             onClick: () => {

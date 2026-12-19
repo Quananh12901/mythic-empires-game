@@ -2194,8 +2194,9 @@ button.team-slot { cursor: pointer; }
   font: inherit;
   font-weight: 600;
 }
-.troop-up-row { display: flex; gap: 6px; margin-top: auto; }
-.troop-up-row .troop-up { flex: 1; }
+/* Thẻ hẹp (điện thoại): nút +5 cấp xuống dòng riêng thay vì tràn sang thẻ bên cạnh. */
+.troop-up-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.troop-up-row .btn { flex: 1 1 auto; width: auto; }
 
 /* ---------- Nút Thu tất cả, Nâng nhanh tướng & Cộng hưởng đội hình 5 tướng ---------- */
 .side-collect-all {
@@ -3628,3 +3629,40 @@ button.team-slot { cursor: pointer; }
 .pvp-cell.troop { border-style: solid; }
 .pvp-raid label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
 .pvp-raid input { width: 20px; height: 20px; accent-color: var(--gold-400); }
+
+/* ---------- Hướng dẫn chơi ---------- */
+.hud-round { display: flex; gap: 8px; }
+.guide-btn { font: 700 24px var(--font-title); }
+.modal-guide { width: min(760px, 100%); }
+.guide-intro { margin: 0 0 14px; line-height: 1.55; }
+.guide-done { margin: 0 0 12px; color: #8fe08a; font-weight: 700; }
+.guide-list { list-style: none; margin: 0; padding: 0; }
+.guide-item { display: flex; align-items: center; gap: 14px; padding: 12px 4px; border-top: 1px solid rgba(227, 173, 69, 0.25); }
+.guide-item:first-child { border-top: 0; }
+.guide-item .btn { flex: none; }
+.guide-text { flex: 1; min-width: 0; }
+.guide-text h3 { margin: 0 0 3px; font-size: 15.5px; color: var(--gold-200); }
+.guide-text p { margin: 0; font-size: 14px; line-height: 1.5; }
+.guide-mark { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--gold-500); color: var(--gold-200); font-weight: 800; }
+.guide-item.next .guide-mark { background: var(--gold-300); color: #2b1904; }
+.guide-item.done .guide-mark { border-color: #4fcf7c; color: #8fe08a; }
+.guide-item.done h3 { color: var(--muted); }
+.guide-item.done p { color: var(--muted); }
+.guide-keys { width: 100%; table-layout: fixed; border-collapse: collapse; margin-bottom: 20px; font-size: 14px; line-height: 1.4; }
+.guide-keys caption { padding-bottom: 6px; text-align: left; font-weight: 700; font-size: 15.5px; color: var(--gold-200); }
+.guide-keys th, .guide-keys td { padding: 8px 8px 8px 0; text-align: left; vertical-align: top; border-top: 1px solid rgba(227, 173, 69, 0.2); }
+.guide-keys thead th { border-top: 0; color: var(--muted); font-size: 12.5px; }
+.guide-keys tbody th { font-weight: 600; }
+.guide-keys tbody td:nth-child(2) { color: var(--gold-100); font-weight: 700; }
+@media (max-width: 760px) {
+  .guide-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .guide-tabs .tab { padding: 9px 4px; font-size: 13.5px; }
+  .hud-round { flex-direction: column; gap: 10px; align-items: center; }
+  .guide-btn { font-size: 21px; }
+}
+@media (max-width: 520px) {
+  .guide-item { flex-wrap: wrap; gap: 8px 12px; }
+  .guide-item .guide-text { flex-basis: calc(100% - 44px); }
+  .guide-item .btn { margin-left: auto; }
+  .guide-keys { font-size: 13px; }
+}

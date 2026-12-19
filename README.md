@@ -42,6 +42,7 @@ Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa c
 | Xây mới | Nút Xây dựng hoặc phím B | Nút Xây dựng |
 | Học tập | Nút Học tập hoặc phím H, trả lời bằng phím 1 đến 4 | Nút Học tập |
 | Huỷ | Esc | Nút Huỷ |
+| Hướng dẫn chơi | Nút ? hoặc phím ? | Nút ? |
 
 Khi đặt công trình, lưới hiện ra. Ô xanh là đặt được, ô đỏ là trùng công trình khác. Tường thành: kéo từ bóng tường để vẽ một đoạn thẳng, bấm Đặt tường, bóng tự chuyển sang ô kế tiếp để đặt tiếp.
 
@@ -405,21 +406,21 @@ Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh
 
 ## Quân đoàn và màn bảo vệ thành
 
-Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng thủ riêng, không lấy theo chỉ số tướng. Lính mạnh lên nhờ cấp của chính nó, nâng bằng tài nguyên ở bảng **Quân đoàn** (nút bên trái màn hình làng). Mỗi lần gọi một lính tốn tài nguyên.
+Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng thủ riêng, không lấy theo chỉ số tướng. Lính mạnh lên nhờ cấp của chính nó, nâng bằng tài nguyên ở bảng **Quân đoàn** (nút bên trái màn hình làng). Gọi lính tốn vàng đào được trong trận, không trừ tài nguyên của làng.
 
-| Mã | Lính | Vai trò | Máu | Tấn công | Phòng thủ | Giá gọi ở cấp 1 |
+| Mã | Lính | Vai trò | Máu | Tấn công | Phòng thủ | Giá gọi (vàng trong trận) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `0` | Khiên Hầu | Đỡ đòn, quái ưu tiên đánh | 560 | 24 | 40 | 60 vàng, 40 gỗ |
-| `1` | Chiến Hầu | Cận chiến vung gậy | 320 | 46 | 18 | 70 vàng, 20 gỗ |
-| `2` | Đào Hầu | Tầm xa ném đào | 230 | 36 | 8 | 70 vàng, 30 gỗ |
-| `3` | Linh Hầu | Hồi 60 máu cho lính yếu nhất | 240 | 0 | 10 | 80 vàng, 1 tri thức |
-| `4` | Long Vệ | Đỡ đòn, quái ưu tiên đánh | 600 | 22 | 44 | 60 vàng, 40 đá |
-| `5` | Long Trảo | Cận chiến, 0,76 giây một đòn | 300 | 28 | 16 | 70 vàng, 20 đá |
-| `6` | Hỏa Long | Bay, phun lửa lan bán kính 120 | 260 | 34 | 10 | 90 vàng, 30 đá |
-| `7` | Long Pháp Sư | Làm yếu quái còn 75% sức đánh trong 2,3 giây | 230 | 30 | 8 | 80 vàng, 1 tri thức |
+| `0` | Khiên Hầu | Đỡ đòn, quái ưu tiên đánh | 560 | 24 | 40 | 80 |
+| `1` | Chiến Hầu | Cận chiến vung gậy | 320 | 46 | 18 | 80 |
+| `2` | Đào Hầu | Tầm xa ném đào | 230 | 36 | 8 | 85 |
+| `3` | Linh Hầu | Hồi 60 máu cho lính yếu nhất | 240 | 0 | 10 | 110 |
+| `4` | Long Vệ | Đỡ đòn, quái ưu tiên đánh | 600 | 22 | 44 | 80 |
+| `5` | Long Trảo | Cận chiến, 0,76 giây một đòn | 300 | 28 | 16 | 80 |
+| `6` | Hỏa Long | Bay, phun lửa lan bán kính 120 | 260 | 34 | 10 | 105 |
+| `7` | Long Pháp Sư | Làm yếu quái còn 75% sức đánh trong 2,3 giây | 230 | 30 | 8 | 110 |
 
 - Cấp tối đa 30. Mỗi cấp cộng 12% chỉ số gốc, nên cấp 30 gấp 4,48 lần cấp 1.
-- Giá gọi tăng 8% mỗi cấp. Phần tri thức giữ nguyên.
+- Giá gọi không đổi theo cấp lính (`laneTroopCost` trong `src/config/lane.ts`). Vàng khởi đầu, thợ mỏ và vàng thưởng khi hạ địch ở `src/config/battleGold.ts`.
 - Giá nâng từ cấp L lên L+1: vàng `120·L^1,2`, cộng gỗ (Hầu binh) hoặc đá (Long binh) `60·L^1,2`, làm tròn 10. Từ cấp 4 cần thêm `⌊L/4⌋` tri thức.
 - Số liệu nằm trong `src/config/army.ts`. Cấp lính và giá do `src/systems/TroopManager.ts` quản lý.
 
@@ -431,7 +432,7 @@ Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành có cổng đ�
 - Máu thành, phòng thủ thành và sát thương tháp tên tăng theo cấp Thành chính.
 - Có 3 loại quái: Bóng lính, Bóng tốc (nhanh, ít máu), Bóng khổng lồ (đợt cuối). Mỗi màn sau quái mạnh thêm 35% và đông hơn.
 - Thắng khi chặn hết 5 đợt, thua khi thành hết máu. Lần đầu qua màn N nhận `300·N` vàng, `150·N` gỗ, `120·N` đá, `3+N` tri thức và `25·N` XP, đi qua RewardService với mã `defense:stage:N`. Qua màn N thì mở màn N+1.
-- Tài nguyên đã dùng để gọi lính không được hoàn lại khi thua hoặc rời trận.
+- Vàng trong trận đến từ thợ mỏ, vàng tự có mỗi giây và quái bị hạ. Hết trận thì vàng này mất.
 - Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính, vẽ bằng đúng tranh bậc hiện tại. Máu bằng 60% và tấn công bằng 40% chỉ số đấu trường của tướng ở cấp hiện tại. Lính đứng trong bán kính 240 quanh tướng đánh mạnh thêm 15%. Cứ 4 đòn thường thì đòn thứ 5 là đòn thống lĩnh, gấp 2,4 lần và đánh lan bán kính 120. Tướng gục thì về thành, 12 giây sau trở lại ở cổng với đầy máu. Tướng chỉ đuổi quái trong vòng 560 px tính từ cổng, hoặc tới 220 px trước lính đi đầu nếu lính đã tiến xa hơn. Lúc rảnh, tướng đứng ngay sau lính đi đầu. Camera luôn giữ tướng trong khung nhìn. Tướng không chiếm chỗ trong giới hạn 10 lính. Chưa xếp tướng vào đội hình thì trận chỉ có lính. Số liệu ở `COMMANDER` trong `src/config/defense.ts`, kiểm thử ở `tests/defenseCommander.test.ts`.
 - Mô phỏng thuần nằm ở `src/battle/DefenseSim.ts` (bước 10 ms, có kiểm thử trong `tests/defense.test.ts`). Số liệu màn chơi ở `src/config/defense.ts`. Cảnh Phaser là `src/scenes/DefenseScene.ts`, giao diện là `src/ui/defense/DefenseHud.ts`.
 - Thử nhanh trên console ở `?dev` (`__mythic` chỉ có khi chạy `npm run dev` hoặc `?dev` không đăng nhập): `__mythic.troops.devSetLevel(1, 20)` đặt Chiến Hầu cấp 20, `__bus.emit('ui:enterDefense', { stage: 1 })` vào màn 1.
@@ -461,7 +462,7 @@ Số liệu ở `src/config/defense.ts` (phần Công Thành Chiến) và `src/c
 
 ### Lính trong đấu trường
 
-Đấu trường vẫn giữ lính trong lúc chờ. Tướng chỉ gọi được lính cùng nền văn minh (Ngộ Không gọi Hầu binh, Kael gọi Long binh), bằng bảng **Triệu hồi** bên trái hoặc phím `3` đến `6`. Lính dùng chỉ số theo cấp riêng và tốn tài nguyên như ở màn bảo vệ thành. Tối đa 6 lính, hồi 2 giây. Lính đỡ đòn gánh 50% sát thương tướng nhận, phần gánh được giảm theo phòng thủ của lính. Quái thường đứng trong 230 px quanh Khiên Hầu hoặc Long Vệ, và ở gần lính đó hơn tướng, sẽ quay sang đánh thẳng vào lính. Boss vẫn nhắm tướng.
+Đấu trường vẫn giữ lính trong lúc chờ. Tướng chỉ gọi được lính cùng nền văn minh (Ngộ Không gọi Hầu binh, Kael gọi Long binh), bằng bảng **Triệu hồi** bên trái hoặc phím số ghi trên nút (bắt đầu từ `3`, hoặc từ `4` với tướng có 3 chiêu chủ động). Lính dùng chỉ số theo cấp riêng và mua bằng vàng trong trận như ở màn bảo vệ thành. Tối đa 6 lính, hồi 2 giây. Lính đỡ đòn gánh 50% sát thương tướng nhận, phần gánh được giảm theo phòng thủ của lính. Quái thường đứng trong 230 px quanh Khiên Hầu hoặc Long Vệ, và ở gần lính đó hơn tướng, sẽ quay sang đánh thẳng vào lính. Boss vẫn nhắm tướng.
 
 ### Hình lính
 
@@ -627,7 +628,7 @@ Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng 
 
 Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. Số liệu ở `src/config/gacha.ts`, logic ở `src/systems/GachaManager.ts`, giao diện ở `src/ui/panels/WishPanel.ts`, kiểm thử ở `tests/gacha.test.ts`.
 
-**Quay thưởng.** Rương Gỗ tốn 300 gỗ một lượt, Rương Đá tốn 300 đá. Mười lượt trả giá 9 lượt và chắc chắn có ít nhất một món Hiếm.
+**Quay thưởng.** Rương Gỗ tốn 1.000 gỗ một lượt, Rương Đá tốn 1.000 đá, Rương Vàng tốn 1.000 vàng. Mười lượt trả đủ giá 10 lượt và chắc chắn có ít nhất một món Hiếm. Huyền thoại ở Rương Vàng luôn là Megumi, với bộ đếm bảo hiểm riêng.
 
 | Độ hiếm | Tỷ lệ | Phần thưởng |
 | --- | --- | --- |
@@ -641,9 +642,9 @@ Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. S�
 - Mảnh tướng rơi từ tướng của mọi nền văn minh, trừ tướng độc quyền (Kael). Rương Gỗ ra mảnh tướng Hoa Quả Sơn và Nguyệt Tộc với xác suất 70%, Rương Đá ra mảnh tướng Long Tộc, Tam Quốc và Hoang Cổ với xác suất 70%.
 - Đủ 50 mảnh thì mở tướng ở cấp 1. Mảnh của tướng đã có đổi ngay thành XP cho tướng đó (1 mảnh = 20 XP).
 - Tướng mở từ giếng được giữ dù khác nền văn minh của tài khoản. Bảng Quân đoàn hiện thêm lính của phe tướng đó để nâng cấp.
-- Mỗi ngày quay tối đa 30 lượt. Trả lời đúng 5 câu trong ngày thì được một lượt miễn phí (không tính vào 30 lượt).
+- Không giới hạn số lượt mỗi ngày. Trả lời đúng 5 câu trong ngày thì được một lượt miễn phí.
 
-**Chợ đổi.** Tỷ giá cố định: 300 gỗ hoặc 300 đá đổi 100 vàng; 300 gỗ đổi 150 đá và ngược lại. Mỗi mục có nút đổi 1 lần, 10 lần và tối đa.
+**Chợ đổi.** Tỷ giá cố định: 300 gỗ hoặc 300 đá đổi 100 vàng; 300 gỗ đổi 150 đá và ngược lại; 100 vàng đổi 200 gỗ hoặc 200 đá. Mỗi mục có nút đổi 1 lần, 10 lần và tối đa.
 
 ## Cấu trúc mã nguồn
 

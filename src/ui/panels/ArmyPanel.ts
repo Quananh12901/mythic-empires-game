@@ -3,6 +3,7 @@ import { civTroops, TROOP_MAX_LEVEL, type TroopDef } from '../../config/army';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
 import { SIEGE_MAX_STAGE, siegeFortress } from '../../config/defense';
 import { HEROES } from '../../config/heroes';
+import { laneTroopCost } from '../../config/lane';
 import { heroesFor } from '../../systems/SaveManager';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
@@ -97,7 +98,7 @@ export function openArmy(): void {
         ),
       ),
       stats,
-      h('div.troop-row', {}, h('span.troop-label', {}, 'Gọi 1 lính'), costRow(ctx.troops.summonCost(def.kind), ctx.resources.all, true)),
+      h('div.troop-row', {}, h('span.troop-label', {}, 'Gọi 1 lính (vàng trong trận)'), costRow({ gold: laneTroopCost(def.kind) }, undefined, true)),
       check.cost
         ? h('div.troop-row', {}, h('span.troop-label', {}, 'Nâng cấp'), costRow(check.cost, ctx.resources.all, true))
         : null,

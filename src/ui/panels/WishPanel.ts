@@ -132,7 +132,7 @@ export function openWish(): void {
         button(h('span.wish-btn', {}, h('span', {}, 'Quay 10'), costRow(ten.cost, ctx.resources.all, true)), {
           variant: 'gold',
           disabled: !ten.ok,
-          title: ten.reason ?? 'Giảm 10%, chắc chắn có ít nhất một món Hiếm',
+          title: ten.reason ?? 'Chắc chắn có ít nhất một món Hiếm',
           onClick: () => afterSpin(ctx.gacha.spin(id, 10), ctx.gacha.check(id, 10).reason),
         }),
       ),

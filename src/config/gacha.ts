@@ -10,7 +10,7 @@ export type WishRarity = 'common' | 'rare' | 'epic' | 'legendary';
 export interface WishBoxDef {
   id: WishBoxId;
   name: string;
-  /** Giá một lượt. Mười lượt giảm 10%. */
+  /** Giá một lượt. Mười lượt trả đủ 10 lần giá này. */
   cost: Partial<Resources>;
   /** Tài nguyên còn lại (thưởng đổi chéo ở mức Thường). */
   other: 'wood' | 'stone';

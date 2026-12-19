@@ -6,6 +6,8 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 - `README.md` là tài liệu cho người: cấu trúc thư mục, cách chơi, tiến hóa, chế độ nhà phát triển, tài khoản, nối API học tập, bảng "Tài nguyên đồ hoạ còn thiếu". Đọc phần liên quan khi cần.
 - `docs/PROJECT_HANDOFF.md`: nhật ký đầy đủ từng giai đoạn (05–06/12/2026). Đọc mục cuối khi cần biết vì sao một thứ được làm như vậy.
 - `docs/HUONG_DAN_TRANH_GEMINI.md`: quy tắc và câu lệnh mẫu để người dùng tự tạo tranh sprite bằng Gemini (bản web). Đưa cho người dùng khi cần tranh mới.
+- `docs/HUONG_DAN_KIEM_TRA.md`: cách kiểm tra game. Đọc trước khi kiểm tra, chơi thử, rà lỗi hoặc xác nhận một thay đổi trên trình duyệt: có trình tự, đoạn kiểm tra nhanh, bảng sửa gì xem chỗ nào, lệnh console.
+- `src/config/guide.ts`: nội dung bảng Hướng dẫn trong game (nút ?). Thêm hoặc đổi chế độ, phím, luật chơi thì sửa luôn file này.
 
 ## Bắt đầu trên máy mới
 

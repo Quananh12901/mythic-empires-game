@@ -2,7 +2,7 @@
 
 Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi học tập để nhận tài nguyên, rồi dùng tài nguyên xây và nâng cấp công trình.
 
-Giai đoạn 1 gồm bản đồ, xây dựng, tài nguyên, giao diện và lưu dữ liệu trên trình duyệt. Giai đoạn 2 thêm hệ thống tiến hóa 25 cấp và chế độ nhà phát triển. Giai đoạn 3 thêm tướng Kael, Đại sảnh tướng và đấu trường tập luyện PvE. Chưa có PvP, nhiều người chơi hay máy chủ.
+Giai đoạn 1 gồm bản đồ, xây dựng, tài nguyên, giao diện và lưu dữ liệu trên trình duyệt. Giai đoạn 2 thêm hệ thống tiến hóa 25 cấp và chế độ nhà phát triển. Giai đoạn 3 thêm tướng Kael, Đại sảnh tướng và đấu trường tập luyện PvE. Về sau có thêm tài khoản trên máy chủ và chế độ Đấu người chơi.
 
 ## Chạy dự án
 
@@ -583,6 +583,21 @@ Tab **Đối luyện** trong bảng Viễn chinh. Chọn hai tướng đã có (
 - Hai bên cùng luật (`BattleConfig.duel`): tướng đối thủ không được tăng sức, dùng chung bộ não tự đánh và kho thức thần với tướng của người chơi.
 - Không lính, không Phó tướng, không mỏ vàng. Trận tối đa 3 phút (`DUEL_TIME_MS`).
 - Không có thưởng và không tính vào nhiệm vụ hằng ngày.
+
+## Đấu người chơi
+
+Tab **Đấu người chơi** trong bảng Viễn chinh. Mỗi người bày sẵn một trận thủ, người khác đánh vào trận đó. Bên thủ không cần đang mở game: máy điều khiển trận thủ. Trận đánh là trận đường thẳng của Công Thành Chiến, giới hạn 6 phút.
+
+- **Trận thủ:** sân 5×3 ô, tối đa 3 tướng và 8 lính, cùng chỗ đặt Trụ Hộ Thành (xa cổng, giữa đường, gần cổng). Cấp tướng, lính và Thành chính lấy từ bản lưu trên máy chủ. Nút Đánh thử vào đánh trận của chính mình, không tính gì, dùng được cả khi chưa đăng nhập.
+- **Tìm đối thủ:** người chơi gần điểm hạng nhất, thiếu người thì thêm đối thủ ghi rõ là Máy (nửa số điểm, không cướp được).
+- **Chế độ cướp:** mỗi người tự bật hoặc tắt. Chỉ khi cả hai bên cùng bật mới có nút Cướp tài nguyên. Mỗi lần cướp được 10% số vàng, gỗ, đá vượt mức 1.000, tối đa 5.000 mỗi loại, không lấy Tri thức. Bị cướp xong có khiên 8 giờ. Đi cướp xong phải để chế độ này bật thêm 24 giờ.
+- **Giới hạn:** 10 lượt đánh trong 24 giờ, cùng một người thì cách 12 giờ. Rời trận giữa chừng tính là thua.
+
+Số liệu ở `src/config/pvp.ts`, dùng chung cho game và máy chủ. Máy chủ ở `server/pvp.ts` (đường dẫn `/api/pvp*`), hai bảng `pvp_players` và `pvp_matches` ở `migrations/0002_pvp.sql`. Máy chủ không sửa bản lưu: phần được và mất nằm chờ, game nhận khi mở lại, mỗi trận một lần. Kiểm thử ở `tests/pvp.test.ts` và `tests/pvpServer.test.ts`.
+
+Trước khi đăng bản có phần này lên Cloudflare, chạy `npx wrangler d1 migrations apply mythic-db --remote` để tạo hai bảng.
+
+Chưa có: trả thù, bảng xếp hạng theo mùa, tranh riêng. Kết quả trận do máy người đánh báo về. Máy chủ chỉ chặn trận thắng nhanh bất thường, nên người biết sửa code vẫn khai gian được.
 
 ## Bản đồ lãnh thổ
 

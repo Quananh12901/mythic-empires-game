@@ -48,8 +48,9 @@ import { h, icon } from '../dom';
 import { openModal } from '../Modal';
 import { territoryView, type TerritoryViewHandle } from '../territory/TerritoryView';
 import { toast } from '../Toast';
+import { pvpView, refreshPvp, type PvpViewHandle } from './PvpPanel';
 
-type CampaignTab = 'stages' | 'tower' | 'defense' | 'siege' | 'endless' | 'map' | 'duel' | 'quests';
+type CampaignTab = 'stages' | 'tower' | 'defense' | 'siege' | 'endless' | 'map' | 'duel' | 'pvp' | 'quests';
 let activeTab: CampaignTab = 'stages';
 /** Hai tướng đã chọn ở tab Đối luyện, nhớ giữa các lần mở bảng. */
 let duelMe: HeroId | null = null;
@@ -63,6 +64,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
   else if (initialTab) activeTab = initialTab;
   else if (unclaimedQuestCount() > 0) activeTab = 'quests';
 
+  refreshPvp();
   const ctx = game();
   const root = h('div.campaign-modal');
   const offs: (() => void)[] = [];
@@ -869,9 +871,12 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
   };
 
   let mapHandle: TerritoryViewHandle | null = null;
+  let pvpHandle: PvpViewHandle | null = null;
   const render = () => {
     mapHandle?.dispose();
     mapHandle = null;
+    pvpHandle?.dispose();
+    pvpHandle = null;
     ctx.territory.tick();
     const readyQuests = unclaimedQuestCount();
     const tabs = h(
@@ -884,14 +889,18 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
       tabBtn('endless', `Tử thủ (${ctx.troops.bestEndlessWave} đợt)`),
       tabBtn('map', ctx.territory.raid ? 'Lãnh thổ (!)' : 'Lãnh thổ'),
       tabBtn('duel', 'Đối luyện'),
+      tabBtn('pvp', 'Đấu người chơi'),
       tabBtn('quests', readyQuests > 0 ? `Nhiệm vụ (${readyQuests})` : 'Nhiệm vụ'),
     );
     if (activeTab === 'map') mapHandle = territoryView();
+    if (activeTab === 'pvp') pvpHandle = pvpView();
     const body =
       activeTab === 'map'
         ? mapHandle!.el
         : activeTab === 'duel'
           ? duelView()
+        : activeTab === 'pvp'
+          ? pvpHandle!.el
         : activeTab === 'stages'
           ? stagesView()
           : activeTab === 'tower'
@@ -904,6 +913,9 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
                   ? endlessView()
                   : questsView();
     root.replaceChildren(tabs, body);
+    // Màn máy tính xếp tab một hàng cuộn ngang: kéo tab đang chọn vào tầm nhìn.
+    const active = tabs.querySelector<HTMLElement>('.tab.active');
+    if (active) tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
   };
 
   openModal({
@@ -912,6 +924,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
     className: 'modal-campaign',
     onClose: () => {
       mapHandle?.dispose();
+      pvpHandle?.dispose();
       offs.forEach((off) => off());
     },
     content: () => root,

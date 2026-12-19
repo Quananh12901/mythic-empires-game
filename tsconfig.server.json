@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["server", "functions", "tests/accounts.test.ts", "tests/d1kv.test.ts", "tests/migrateToD1.test.ts", "tools/migrate_to_d1.ts"]
+  "include": ["server", "functions", "tests/accounts.test.ts", "tests/d1kv.test.ts", "tests/migrateToD1.test.ts", "tests/pvpServer.test.ts", "tools/migrate_to_d1.ts"]
 }

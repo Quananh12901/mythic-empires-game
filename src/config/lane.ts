@@ -96,7 +96,18 @@ export interface LaneFoe {
   /** Có Trụ Hộ Thành giữa đường: bắn tên vào quân ta và che chắn nhà chính địch tới khi bị phá. */
   tower?: boolean;
   /** Tướng trấn thủ ra trận giữ nhà chính địch: đứng trước cổng, đánh quân ta tới gần, gục thì hồi sinh. */
-  guards?: { heroId: HeroId; level: number }[];
+  guards?: { heroId: HeroId; level: number; x?: number; y?: number }[];
+  /** Trụ Hộ Thành cách mép sân phía địch chừng này (mặc định LANE.towerFromEdge). */
+  towerFromEdge?: number;
+  /** Đấu người chơi: bên thủ dùng đúng cấp của người đó, có lính đứng sẵn theo trận hình và trận có giới hạn giờ. */
+  pvp?: {
+    castleLevel: number;
+    /** Cấp lính theo mã kind. */
+    troopLevels: Record<number, number>;
+    troopPower: number;
+    garrison: { kind: number; x: number; y: number }[];
+    timeLimitMs: number;
+  };
 }
 
 /** Thứ tự chọn thêm tướng trấn thủ sau tướng của phe. */

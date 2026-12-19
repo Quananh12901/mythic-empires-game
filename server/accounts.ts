@@ -11,6 +11,7 @@
  * - `fail/<tên viết thường>/<băm địa chỉ IP>`: số lần nhập sai mật khẩu hoặc mã nhận từ một địa chỉ, và hạn khoá.
  */
 import { stripExclusiveHeroes } from '../src/config/exclusive.ts';
+import { handlePvp, type SqlDb } from './pvp.ts';
 
 export interface KV {
   get(key: string): Promise<string | null>;
@@ -213,7 +214,7 @@ async function authUser(req: Request, kv: KV, now: number): Promise<{ key: strin
 }
 
 /** Xử lý một yêu cầu tới /api/*. `now` cho phép kiểm thử chỉnh đồng hồ. */
-export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Response> {
+export async function handle(req: Request, kv: KV, now = Date.now(), db?: SqlDb): Promise<Response> {
   const path = new URL(req.url).pathname.replace(/^\/api/, '').replace(/\/+$/, '') || '/';
   const method = req.method.toUpperCase();
 
@@ -314,6 +315,13 @@ export async function handle(req: Request, kv: KV, now = Date.now()): Promise<Re
       return json(409, { error: 'Có tiến trình mới hơn trên thiết bị khác', updatedAt: old.updatedAt });
     await kv.set(`save/${auth.key}`, JSON.stringify({ updatedAt, data } satisfies SaveRecord));
     return json(200, { ok: true, updatedAt });
+  }
+
+  if (db && (path === '/pvp' || path.startsWith('/pvp/'))) {
+    const rec = await readJson<UserRecord>(kv, `user/${auth.key}`);
+    if (!rec) return fail(401, 'Tài khoản không còn tồn tại');
+    const r = await handlePvp({ path, method, user: auth.key, name: rec.name, readBody: () => body(req) }, kv, db, now);
+    return json(r.status, r.body);
   }
 
   return fail(404, 'Không có đường dẫn này');

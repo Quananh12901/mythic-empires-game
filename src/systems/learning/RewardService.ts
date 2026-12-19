@@ -18,6 +18,9 @@ export function isEphemeralRewardId(id: string): boolean {
   return isLearnRewardId(id) || isDatedRewardId(id);
 }
 
+/** Kết quả đấu người chơi: máy chủ chỉ gửi lại tối đa 40 trận chưa xác nhận, nên giữ 60 bản ghi là đủ chống cộng trùng. */
+const PVP_LOG_LIMIT = 60;
+const isPvpRewardId = (id: string) => id.startsWith('pvp:');
 const isLearnRewardId = (id: string) => id.startsWith('learn:');
 const isDatedRewardId = (id: string) => id.startsWith('daily:') || id.startsWith('exam:');
 
@@ -42,7 +45,7 @@ function dropOldest(log: RewardRecord[], match: (id: string) => boolean, limit: 
  */
 export function trimRewardLog(log: RewardRecord[], limit = EPHEMERAL_LOG_LIMIT, datedLimit = DATED_LOG_LIMIT): RewardRecord[] {
   const clean = log.some((r) => !r || typeof r.id !== 'string') ? log.filter((r) => r && typeof r.id === 'string') : log;
-  return dropOldest(dropOldest(clean, isLearnRewardId, limit), isDatedRewardId, datedLimit);
+  return dropOldest(dropOldest(dropOldest(clean, isLearnRewardId, limit), isDatedRewardId, datedLimit), isPvpRewardId, PVP_LOG_LIMIT);
 }
 
 /**

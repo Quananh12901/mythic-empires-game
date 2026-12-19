@@ -297,6 +297,8 @@ export interface DefenseUnit {
   eliteMult?: number;
   /** Tướng trấn thủ của địch ở Công thành: ra trận giữ cổng, dùng đủ bộ chiêu và hồi sinh khi thành còn đứng. */
   guard?: GuardState;
+  /** Lính đóng sẵn theo trận hình (đấu người chơi): giữ quanh chỗ này, hết kẻ địch thì quay về. */
+  post?: { x: number; y: number };
   /** Thức thần của Megumi (kind SHIKI_KIND): bộ não riêng, không đi qua act(). */
   shiki?: ShikiBrain;
   /** Bị Cóc trói chân: đứng yên tới mốc này (vẫn đánh được). */
@@ -346,6 +348,8 @@ type GuardFoe = DefenseUnit | (AllyHeroUnit & { reviveAt: number });
 /** Tướng trấn thủ: để ý kẻ địch trong chừng này quanh chỗ đứng, hồi sinh sau chừng này. */
 const GUARD_ZONE = 620;
 const GUARD_REVIVE_MS = 35_000;
+/** Lính đóng theo trận hình chỉ đánh kẻ địch trong chừng này quanh chỗ đứng. */
+const POST_ZONE = 420;
 
 export interface DefenseResult {
   outcome: 'victory' | 'defeat' | 'aborted';
@@ -617,7 +621,8 @@ export class DefenseSim {
 
   constructor(readonly cfg: DefenseConfig) {
     this.mode = cfg.mode ?? 'defense';
-    this.enemyBuff = enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
+    // Đấu người chơi: hai bên đúng chỉ số của mình, không tăng sức cho bên máy điều khiển.
+    this.enemyBuff = cfg.lane?.pvp ? { hpMult: 1, atkMult: 1 } : enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
     // Tử Thủ mở trận ở lệnh Tấn công: lính và Phó tướng đánh mọi quái.
     if (this.mode === 'endless') this.order = 'attack';
     // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
@@ -695,7 +700,7 @@ export class DefenseSim {
     if (this.lane) {
       this.nextWaveAt = Infinity;
       this.castle.nextArrow = 0;
-      this.foeArrow = laneFoeCastle(this.lane.level);
+      this.foeArrow = this.lane.pvp ? castleStats(this.lane.pvp.castleLevel) : laneFoeCastle(this.lane.level);
       this.foeCastle = { hp: this.foeArrow.hp, maxHp: this.foeArrow.hp, def: this.foeArrow.def, hurtAt: -1e9, nextArrow: 0 };
       if (this.lane.tower) {
         const hp = Math.round(this.foeArrow.hp * LANE.towerHpRatio);
@@ -704,7 +709,7 @@ export class DefenseSim {
           maxHp: hp,
           def: this.foeArrow.def,
           arrowDmg: this.foeArrow.arrowDmg,
-          x: this.fieldWidth - LANE.towerFromEdge,
+          x: this.fieldWidth - (this.lane.towerFromEdge ?? LANE.towerFromEdge),
           hurtAt: -1e9,
           nextArrow: 2200,
           alive: true,
@@ -720,6 +725,7 @@ export class DefenseSim {
         this.addMiner('enemy');
       }
       this.spawnGuards(this.lane.guards ?? []);
+      for (const g of this.lane.pvp?.garrison ?? []) this.foeTroop(g.kind, g.x, g.y).post = { x: g.x, y: g.y };
     } else if (cfg.economy && this.mode !== 'siege') {
       this.economy = DEFENSE_ECONOMY[this.mode];
       this.gold = this.economy.startGold;
@@ -1676,19 +1682,26 @@ export class DefenseSim {
       this.events.push({ type: 'spawn', t: this.time, unit: u.id, enemyType: pick.shadow, x: u.x, y: u.y });
       return;
     }
-    const kind = pick.troop;
+    const u = this.foeTroop(pick.troop, me.gateX - 10, y);
+    u.next = this.time + 300;
+    this.events.push({ type: 'foeSummon', t: this.time, unit: u.id, kind: pick.troop, x: u.x, y: u.y });
+  }
+
+  /** Thêm một lính phe địch tại (x, y). Đấu người chơi dùng cấp lính và Lò rèn của người thủ. */
+  private foeTroop(kind: number, x: number, y: number): DefenseUnit {
+    const lane = this.lane!;
     const def = troopDef(kind);
-    const st = troopStats(kind, laneFoeTroopLevel(lane.level));
+    const st = lane.pvp ? troopStats(kind, lane.pvp.troopLevels[kind] ?? 1, lane.pvp.troopPower) : troopStats(kind, laneFoeTroopLevel(lane.level));
     const pureHeal = def.base.heal > 0 && def.base.atk === 0;
     const range = pureHeal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;
-    const u = this.add({
+    return this.add({
       side: 'enemy',
       kind,
       hero: null,
       enemyType: null,
       look: `troop:${kind}`,
       name: def.name,
-      x: me.gateX - 10,
+      x,
       y,
       hp: Math.round(st.hp * this.enemyBuff.hpMult),
       atk: Math.round(st.atk * this.enemyBuff.atkMult),
@@ -1704,8 +1717,6 @@ export class DefenseSim {
       weakenMs: def.weakenMs ?? 0,
       taunt: !!def.taunt,
     });
-    u.next = this.time + 300;
-    this.events.push({ type: 'foeSummon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
   }
 
   /** Thu nhập đều, AI phe địch mua thợ mỏ, mua quân và ra lệnh. */
@@ -1752,7 +1763,7 @@ export class DefenseSim {
     if (this.time < this.foeThinkAt) return;
     this.foeThinkAt = this.time + LANE.foeThinkMs;
     const me = laneSide('enemy', this.fieldWidth);
-    const army = this.army('enemy');
+    const army = this.army('enemy').filter((u) => !u.post);
     const fighters = army.filter((u) => !(u.heal > 0 && u.atk === 0));
     // Kẻ địch (phe ta) đã vào sát nhà chính: dồn hết về phòng thủ.
     const threat = this.allies().some((a) => (a.x - me.gateX) * me.dir <= LANE.defendZonePx);
@@ -1832,7 +1843,8 @@ export class DefenseSim {
     const foeSide: DefenseSide = u.side === 'ally' ? 'enemy' : 'ally';
     const me = laneSide(u.side, this.fieldWidth);
     const them = laneSide(foeSide, this.fieldWidth);
-    const order = u.side === 'ally' ? this.order : this.foeOrder;
+    const post = u.post;
+    const order = u.side === 'ally' ? this.order : post ? 'hold' : this.foeOrder;
     const holdX = u.side === 'ally' ? this.holdX : this.foeHoldX;
     const opp = this.units.filter((o) => o.side === foeSide && o.alive);
     const pureHealer = u.heal > 0 && u.atk === 0;
@@ -1848,7 +1860,8 @@ export class DefenseSim {
           .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
     } else {
       let pool: DefenseUnit[];
-      if (order === 'defend') pool = opp.filter((o) => (o.x - me.gateX) * me.dir <= LANE.defendZonePx);
+      if (post) pool = opp.filter((o) => Math.hypot(o.x - post.x, (o.y - post.y) * 1.4) <= POST_ZONE || near(o) <= u.range);
+      else if (order === 'defend') pool = opp.filter((o) => (o.x - me.gateX) * me.dir <= LANE.defendZonePx);
       else pool = opp.filter((o) => near(o) <= (order === 'hold' ? LANE.holdAggroPx : LANE.attackAggroPx) + u.range);
       const taunts = pool.filter((o) => o.taunt && near(o) <= TAUNT_PULL);
       target = this.nearest(u, taunts.length ? taunts : pool) ?? null;
@@ -1884,7 +1897,10 @@ export class DefenseSim {
       const slot = (u.id % 4) * 34;
       const fighters = this.army(u.side).filter((o) => !(o.heal > 0 && o.atk === 0));
       const front = fighters.sort((a, b) => (b.x - a.x) * me.dir)[0];
-      if (pureHealer && front) {
+      if (post) {
+        goalX = post.x;
+        goalY = post.y;
+      } else if (pureHealer && front) {
         goalX = front.x - me.dir * 140;
         goalY = front.y;
       } else if (order === 'attack') {
@@ -2281,6 +2297,8 @@ export class DefenseSim {
       else if (this.time >= SIEGE_FIELD.timeLimitMs) this.finish('defeat');
     } else if (this.foeCastle && this.foeCastle.hp <= 0) {
       this.finish('victory');
+    } else if (this.lane?.pvp && this.time >= this.lane.pvp.timeLimitMs) {
+      this.finish('defeat');
     } else if (this.mode === 'defense' && !this.lane && this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
       this.waveCleared = this.totalWaves;
       this.finish('victory');
@@ -4681,13 +4699,13 @@ export class DefenseSim {
   }
 
   /** Công thành: tướng trấn thủ đứng sau cổng địch, ra đánh khi quân ta tới gần. */
-  private spawnGuards(list: readonly { heroId: HeroId; level: number }[]): void {
+  private spawnGuards(list: readonly { heroId: HeroId; level: number; x?: number; y?: number }[]): void {
     const me = laneSide('enemy', this.fieldWidth);
     const dy = [0, -50, 50];
     list.slice(0, 3).forEach((g, i) => {
       const st = heroStats(g.heroId, g.level);
-      const homeX = me.gateX - 150 - i * 70;
-      const homeY = LANE_MID + (dy[i] ?? 0);
+      const homeX = g.x ?? me.gateX - 150 - i * 70;
+      const homeY = g.y ?? LANE_MID + (dy[i] ?? 0);
       const u = this.add({
         side: 'enemy',
         kind: -1,

@@ -14,6 +14,7 @@ import { accountApi, ApiError, type RemoteSave } from './account/api';
 import { pickCiv, showFatal, signIn } from './account/AccountScreen';
 import { planStartSave } from './account/startPlan';
 import { CloudSync } from './account/CloudSync';
+import { greetPvp } from './account/pvp';
 import { setAccount } from './account/session';
 import { DEV_SAVE_KEY, SAVE_KEY } from './config/constants';
 import { PROLOGUE } from './config/prologue';
@@ -225,8 +226,8 @@ async function boot(): Promise<void> {
     };
     leaveTo('Arena', data);
   });
-  bus.on('ui:enterDefense', ({ stage, tile, mode, foeCiv }) => {
-    const data: DefenseData = { stage, tile, mode, foeCiv };
+  bus.on('ui:enterDefense', ({ stage, tile, mode, foeCiv, pvp }) => {
+    const data: DefenseData = { stage, tile, mode, foeCiv, pvp };
     leaveTo('Defense', data);
   });
   bus.on('ui:openAnimLab', () => DEV_MODE && leaveTo('AnimLab'));
@@ -259,6 +260,7 @@ async function boot(): Promise<void> {
     if (loaded.warning) toast(loaded.warning, 'error');
     if (notice) toast(notice, 'success');
     announce(ctx.startupTerritoryEvents);
+    void greetPvp();
     if (DEV_MODE && new URLSearchParams(location.search).has('lab')) bus.emit('ui:openAnimLab');
     else offerPrologue();
   });

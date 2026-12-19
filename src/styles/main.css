@@ -3600,3 +3600,31 @@ button.team-slot { cursor: pointer; }
 @keyframes hint-in { from { opacity: 0; } }
 @keyframes boss-fade { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .arena-ui.guided .a-skill.ready, .bi-name { animation: none; } }
+
+/* ---------- Đấu người chơi: sân bày trận ---------- */
+.pvp-board { display: flex; align-items: stretch; gap: 8px; }
+.pvp-side {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.pvp-grid { flex: 1; max-width: 560px; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; }
+.pvp-cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(247, 207, 106, 0.35);
+  background: rgba(8, 16, 34, 0.6);
+  cursor: pointer;
+}
+.pvp-cell:hover, .pvp-cell:focus-visible { border-color: var(--gold-200); }
+.pvp-cell img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 7px; }
+.pvp-cell.hero { border: 2px solid var(--gold-300); }
+.pvp-cell.hero img { object-fit: cover; object-position: 50% 15%; }
+.pvp-cell.troop { border-style: solid; }
+.pvp-raid label { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; cursor: pointer; }
+.pvp-raid input { width: 20px; height: 20px; accent-color: var(--gold-400); }

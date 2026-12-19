@@ -58,6 +58,8 @@ import { LUBU_TUNING } from '../config/lubu';
 import type { TeamMemberSpec } from '../config/teamSynergy';
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeOfSiege, laneSide, laneTroopCost, type LaneFoe } from '../config/lane';
 import LANE_ART from '../config/laneArt.json';
+import { pvpLaneFoe, type PvpBattle } from '../config/pvp';
+import { reportResult } from '../account/pvp';
 import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { VANLONG_TUNING } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
@@ -90,6 +92,8 @@ export interface DefenseData {
   mode?: DefenseMode;
   /** Công thành vào nền văn minh này (stage là pháo đài 1..5 của mặt trận đó). Bỏ trống là Pháo Đài Hắc Ám. */
   foeCiv?: CivId;
+  /** Đấu người chơi: đánh vào trận hình của người khác. */
+  pvp?: PvpBattle;
 }
 
 const ENEMY_BASE = 0.55;
@@ -220,6 +224,9 @@ export class DefenseScene extends Phaser.Scene {
   private stage = 1;
   private tile: TileDef | null = null;
   private holdResolved = false;
+  private pvp: PvpBattle | null = null;
+  /** Đã báo kết quả trận đấu người chơi cho máy chủ. */
+  private pvpReported = false;
   private castleLevel = 1;
   private leader: { heroId: HeroId; level: number } | null = null;
   private allies: TeamMemberSpec[] = [];
@@ -296,10 +303,12 @@ export class DefenseScene extends Phaser.Scene {
     const t = game().troops;
     const tile = data?.tile ? game().territory.tile(data.tile) : undefined;
     const raided = !!tile && game().territory.isRaided(tile.id);
-    this.tile = raided ? tile! : null;
+    this.pvp = data?.pvp ?? null;
+    this.pvpReported = false;
+    this.tile = raided && !this.pvp ? tile! : null;
     this.holdResolved = false;
-    this.mode = this.tile ? 'defense' : (data?.mode ?? 'defense');
-    this.foeCiv = this.mode === 'siege' && data?.foeCiv && CIVS[data.foeCiv] ? data.foeCiv : null;
+    this.mode = this.pvp ? 'siege' : this.tile ? 'defense' : (data?.mode ?? 'defense');
+    this.foeCiv = this.mode === 'siege' && !this.pvp && data?.foeCiv && CIVS[data.foeCiv] ? data.foeCiv : null;
     const maxPlayable =
       this.mode === 'siege' ? (this.foeCiv ? t.maxPlayableCivSiege(this.foeCiv) : t.maxPlayableSiegeStage) : t.maxPlayableStage;
     this.stage = this.tile
@@ -413,6 +422,10 @@ export class DefenseScene extends Phaser.Scene {
 
   /** Pháo đài đang đánh: tên, phe giữ thành, cấp đề xuất và bậc khó. */
   private siegeFort(): { name: string; foe: string; level: number; power: number } {
+    if (this.pvp) {
+      const level = Math.max(1, ...this.pvp.defense.guards.map((g) => g.level));
+      return { name: `Thành của ${this.pvp.name}`, foe: this.pvp.name, level, power: 1 };
+    }
     const civ = this.foeCiv;
     if (civ) {
       const f = civSiegeFortress(civ, this.stage);
@@ -423,6 +436,7 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   private siegeLaneFoe(): LaneFoe {
+    if (this.pvp) return pvpLaneFoe(this.pvp.defense);
     const f = this.siegeFort();
     return laneFoeOfSiege(f.level, f.power, this.foeCiv);
   }
@@ -820,7 +834,7 @@ export class DefenseScene extends Phaser.Scene {
   private scheduleAutoStart(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
-    if (!this.tile && fightSettings().autoAdvance && this.phase === 'deploy') {
+    if (!this.tile && !this.pvp && fightSettings().autoAdvance && this.phase === 'deploy') {
       this.autoStartTimer = this.time.delayedCall(380, () => {
         if (this.sys.isActive() && this.phase === 'deploy' && fightSettings().autoAdvance) {
           this.startFight();
@@ -891,6 +905,11 @@ export class DefenseScene extends Phaser.Scene {
     if (this.tile && !this.holdResolved && this.sim) {
       if (this.sim.ended) this.resolveHold(this.sim.result?.outcome === 'victory');
       else if (this.phase === 'fight') this.resolveHold(false);
+    }
+    // Trận đấu người chơi đã tính lượt từ lúc chọn đối thủ: rời khi chưa xong là thua, thành địch đã vỡ thì vẫn là thắng.
+    if (this.pvp?.id && !this.pvpReported) {
+      this.pvpReported = true;
+      void reportResult(this.pvp, this.sim?.result?.outcome === 'victory').then((o) => toast(`Đấu người chơi: ${o.text}`));
     }
     bus.emit('ui:leaveArena');
   }
@@ -966,7 +985,14 @@ export class DefenseScene extends Phaser.Scene {
   private laneInfo(): LaneHudInfo | null {
     if (!this.laneFoe) return null;
     const f = this.siegeFort();
-    return { name: f.name, foe: f.foe, level: this.laneFoe.level };
+    return {
+      name: f.name,
+      foe: f.foe,
+      level: this.laneFoe.level,
+      towerFromEdge: this.laneFoe.towerFromEdge,
+      timeLimitMs: this.laneFoe.pvp?.timeLimitMs,
+      pvp: this.pvp ? { practice: !this.pvp.id, raid: this.pvp.mode === 'raid', gain: this.pvp.gain, loss: this.pvp.loss } : undefined,
+    };
   }
 
   /** Sân công thành: nền dài, hai thành ở hai đầu, mỗi bên một mỏ vàng. */
@@ -1013,7 +1039,7 @@ export class DefenseScene extends Phaser.Scene {
     if (this.foeCastleImg) this.foeCastleImg.setScale(LANE_CASTLE_H / this.foeCastleImg.height).setDepth(FIELD.laneTop - 20);
     if (this.laneFoe?.tower && this.textures.exists(SIEGE_BASTION)) {
       // Trụ Hộ Thành của phe địch giữa đường, cùng tranh với Công Thành Chiến cũ.
-      this.bastionImg = this.add.image(W - LANE.towerFromEdge, this.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
+      this.bastionImg = this.add.image(W - (this.laneFoe.towerFromEdge ?? LANE.towerFromEdge), this.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
       this.bastionImg.setScale(BASTION_H / this.bastionImg.height).setDepth(this.bastionBaseY() - 40);
     }
     this.gateRing = this.add
@@ -1275,6 +1301,19 @@ export class DefenseScene extends Phaser.Scene {
       this.resolveHold(r.outcome === 'victory');
       this.hud.showResult(r, null, ctx.troops.maxPlayableStage);
       this.phase = 'result';
+      return;
+    }
+
+    if (this.pvp) {
+      const won = r.outcome === 'victory';
+      this.hud.showResult(r, this.pvp.id ? { label: 'Đang ghi kết quả...', resources: {} } : null, 1);
+      this.phase = 'result';
+      if (this.pvp.id && !this.pvpReported) {
+        this.pvpReported = true;
+        if (won) bus.emit('battle:victory', { source: 'pvp' });
+        const hud = this.hud;
+        void reportResult(this.pvp, won).then((o) => hud.setReward({ label: o.text, resources: o.resources }));
+      }
       return;
     }
 

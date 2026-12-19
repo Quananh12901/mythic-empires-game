@@ -402,6 +402,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     territory: sanitizeTerritory(o.territory, sanitizeCiv(o.civ), now),
     dailyQuests: sanitizeDailyQuests(o.dailyQuests),
     gacha,
+    ...(o.prologueSeen === true ? { prologueSeen: true } : {}),
     civ: sanitizeCiv(o.civ),
     origin: typeof o.origin === 'string' ? o.origin : 'v2',
   };

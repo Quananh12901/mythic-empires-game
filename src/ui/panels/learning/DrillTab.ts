@@ -1,3 +1,4 @@
+import { sfx } from '../../../audio/Sfx';
 import { game } from '../../../core/GameContext';
 import type { DrillKind, SubjectId } from '../../../core/types';
 import type { DrillItem } from '../../../systems/learning/DrillService';
@@ -137,6 +138,8 @@ export function drillTab(opts: DrillTabOptions): TabView {
         answered = true;
         btns.forEach((b) => (b.disabled = true));
         const out = drills.answer(kind, subject, chapter, it, k);
+        if (out.correct) sfx.correct();
+        else sfx.wrong();
         btns[it.correctIndex].classList.add('is-correct');
         if (!out.correct) {
           btns[k].classList.add('is-wrong');

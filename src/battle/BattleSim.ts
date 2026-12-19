@@ -491,6 +491,11 @@ export interface BattleConfig {
   /** Tự động tung kỹ năng chủ động và biến hình cho tướng người chơi. */
   autoSkill?: boolean;
   /**
+   * Độ dao động sát thương (0,08 là ±8%) để số bật ra không giống hệt nhau. Trung bình không đổi. Mặc định 0:
+   * kiểm thử và đo cân bằng cần số cố định.
+   */
+  damageSpread?: number;
+  /**
    * Đối luyện: `enemyHero` là tướng của chính người chơi. Hai bên cùng luật: không tăng sức cho phe địch,
    * dùng chung bộ não tự đánh và cùng kho thức thần đã thu phục.
    */
@@ -649,6 +654,7 @@ export class BattleSim {
   private acc = 0;
   private listeners = new Set<(e: BattleEvent) => void>();
   private rand: () => number;
+  private spreadRand: () => number;
   private maxComboHits = 0;
   /**
    * Long Thần Nhất Quyền: tới mốc này cả chiến trường đứng yên (đối thủ, lính hai phe), chỉ Kael cử động.
@@ -764,6 +770,8 @@ export class BattleSim {
   constructor(readonly cfg: BattleConfig) {
     this.crew = cfg.goldEconomy ? new MineCrew() : null;
     this.rand = mulberry32(cfg.seed ?? 7);
+    // Nguồn ngẫu nhiên riêng: bật dao động không làm đổi nhịp đánh và tỉ lệ chí mạng của cùng một hạt giống.
+    this.spreadRand = mulberry32((cfg.seed ?? 7) ^ 0x5bd1e995);
     this.timeLimit = cfg.timeLimit ?? (cfg.duel ? DUEL_TIME_MS : cfg.taming ? 150_000 : 90_000);
     this.autoSkill = !!cfg.autoSkill;
     const s = heroStats(cfg.heroId, cfg.level);
@@ -1251,7 +1259,7 @@ export class BattleSim {
     if (this.isTriSkillHero || this.isWukong) return { ok: false };
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    if (!this.can(h.level, 'bachliet')) return { ok: false, reason: 'Mở ở cấp 10' };
+    if (!this.can(h.level, 'bachliet')) return { ok: false, reason: this.unlockText('bachliet') };
     const k = h.action?.kind;
     if (k === 'combo' || k === 'dragonRampage') return { ok: false, reason: 'Đang đánh' };
     if (k === 'ultimate' || k === 'transform' || k === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
@@ -1277,7 +1285,7 @@ export class BattleSim {
     if (this.isWukong) return this.canPhanThan();
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    if (!this.can(h.level, 'thienlong')) return { ok: false, reason: 'Mở ở cấp 61' };
+    if (!this.can(h.level, 'thienlong')) return { ok: false, reason: this.unlockText('thienlong') };
     if (h.action?.kind === 'ultimate' || h.action?.kind === 'transform' || h.action?.kind === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
     // Dạng rồng: Long Thần Nhất Quyền thay Thiên Long Phá Giới, cần có đối thủ để lướt tới.
@@ -1295,7 +1303,7 @@ export class BattleSim {
     if (this.isWukong) return this.canDaiNao();
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    if (!this.can(h.level, 'longhoa')) return { ok: false, reason: 'Mở ở cấp 100' };
+    if (!this.can(h.level, 'longhoa')) return { ok: false, reason: this.unlockText('longhoa') };
     if (h.action?.kind === 'transform') return { ok: false, reason: 'Đang biến hình' };
     if (h.action?.kind === 'ultimate' || h.action?.kind === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.dragon) return { ok: false, reason: 'Chờ một chút' };
@@ -1306,7 +1314,7 @@ export class BattleSim {
     const h = this.hero;
     const t = WUKONG_TUNING.phanthan;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    if (!this.can(h.level, 'phanthan')) return { ok: false, reason: 'Mở ở cấp 61' };
+    if (!this.can(h.level, 'phanthan')) return { ok: false, reason: this.unlockText('phanthan') };
     if (h.action?.kind === 'clone' || h.action?.kind === 'havoc') return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
     if (h.energy < t.cost) return { ok: false, reason: `Cần ${t.cost} năng lượng` };
@@ -1316,7 +1324,7 @@ export class BattleSim {
   private canDaiNao(): { ok: boolean; reason?: string } {
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    if (!this.can(h.level, 'dainao')) return { ok: false, reason: 'Mở ở cấp 100' };
+    if (!this.can(h.level, 'dainao')) return { ok: false, reason: this.unlockText('dainao') };
     if (h.action?.kind === 'havoc') return { ok: false, reason: 'Đang thi triển' };
     if (h.energy < WUKONG_TUNING.dainao.cost) return { ok: false, reason: 'Cần đầy 100 năng lượng' };
     return { ok: true };
@@ -5307,7 +5315,8 @@ export class BattleSim {
       }
     }
     const def = tgt.def * (tgt.dragon ? 1 + tune.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1) * armorFactor;
-    let dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
+    const spread = this.cfg.damageSpread ? 1 + (this.spreadRand() * 2 - 1) * this.cfg.damageSpread : 1;
+    let dmg = Math.max(1, Math.round((raw * spread * 100) / (100 + def)));
     if (tgt.adapt && att.team !== tgt.team) {
       // Thích Nghi của Mahoraga: mỗi chiêu bị giảm dần theo số lần đã trúng.
       const ad = applyAdapt(tgt.adapt, kind, dmg);

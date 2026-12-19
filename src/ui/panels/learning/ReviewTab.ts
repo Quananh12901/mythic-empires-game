@@ -1,3 +1,4 @@
+import { sfx } from '../../../audio/Sfx';
 import { game } from '../../../core/GameContext';
 import { LEARNED_TOPIC } from '../../../systems/learning/QuestionBankProvider';
 import type { LearningQuestion } from '../../../systems/learning/types';
@@ -121,6 +122,8 @@ export function reviewTab(): TabView {
     btns.forEach((b) => (b.disabled = true));
     try {
       const out = await learning.answer(question, index);
+      if (out.result.correct) sfx.correct(learning.stats.streak);
+      else sfx.wrong();
       btns[out.result.correctIndex]?.classList.add('is-correct');
       if (!out.result.correct) btns[index]?.classList.add('is-wrong');
       card.classList.add(out.result.correct ? 'correct' : 'wrong');

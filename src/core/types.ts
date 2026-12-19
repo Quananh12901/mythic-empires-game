@@ -212,6 +212,8 @@ export interface SaveData {
   dailyQuests?: DailyQuestsSave;
   /** Giếng Ước. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
   gacha?: GachaSave;
+  /** Đã xem hoặc bỏ qua trận mở đầu (config/prologue.ts). Bản lưu cũ không có trường này. */
+  prologueSeen?: boolean;
   /**
    * Nền văn minh tài khoản đã chọn, cố định từ lúc chọn. Chỉ có tướng và lính của phe này.
    * null: chưa chọn (bản lưu cũ, chế độ nhà phát triển); khi đó có đủ tướng của mọi phe.

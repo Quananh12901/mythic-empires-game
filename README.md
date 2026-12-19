@@ -202,10 +202,10 @@ Phím `[` và `]` giảm, tăng cấp công trình đang chọn.
 | Cấp mở | Kỹ năng | Cách dùng |
 | --- | --- | --- |
 | 1 | Long Quyền | Đánh thường, thọc tay trái và đấm thẳng tay phải xen kẽ |
-| 10 | Bách Liệt Quyền | Bấm để dùng (phím 1 ở Đấu trường, Q ở Bảo vệ thành), hồi chiêu 5 giây, 13 đòn trong 2,5 giây |
+| 1 | Bách Liệt Quyền | Bấm để dùng (phím 1 ở Đấu trường, Q ở Bảo vệ thành), hồi chiêu 5 giây, 13 đòn trong 2,5 giây |
 | 21 | Long Lân Hộ Thể | Tự bật khiên khi máu dưới 70% |
 | 41 | Huyết Mạch Long Đế | Nội tại, mỗi đòn trúng thêm 2% sát thương, tối đa 15 tầng (đầy sau khoảng 5 giây). Quầng huyết khí và số sát thương đỏ dần theo tầng. Đủ tầng thì Long Huyết bùng phát: sóng đỏ, chữ "Huyết Mạch Thức Tỉnh", từ đó cú Long Quyền kết combo luôn chí mạng ×1,5 |
-| 61 | Thiên Long Phá Giới | Bấm khi có 50 năng lượng, rồng vàng lao qua mọi đối thủ phía trước |
+| 31 | Thiên Long Phá Giới | Bấm khi có 50 năng lượng, rồng vàng lao qua mọi đối thủ phía trước |
 | 81 | Long Mạch Tuần Hoàn | Nội tại. Mỗi đòn trúng ngoài chuỗi Bách Liệt Quyền / Cuồng Long giảm 0,2 giây hồi chiêu của Bách Liệt Quyền và Thiên Long Phá Giới (Long Thần Nhất Quyền khi là rồng). Huyết Mạch vừa đủ 15 tầng thì Bách Liệt Quyền hồi xong ngay (`SKILL_TUNING.longmach`) |
 | 100 | Nguyên Thủy Long Hóa | Công tắc, không tốn năng lượng: bấm để hóa rồng, bấm lại để trở về hình người. Giữa hai lần bấm chờ 1,5 giây. Khi là rồng: to gấp 1,8 lần, thêm 70% sát thương, 50% phòng thủ, 30% tốc đánh, hồi máu bằng 15% sát thương gây ra. Hết trận thì tự trở về. Long Hóa không phải bậc thứ sáu. Khi là rồng, Kael đổi sang bộ chiêu riêng (`KAEL_DRAGON_SKILLS`, tư thế trong `src/heroes/dragonMoves.ts`): Bá Long Trảo Quyền (cú thứ 4 đấm móc hất địch lên), Cuồng Long Loạn Vũ (thay Bách Liệt Quyền), Long Bộ Tá Lực (thay khiên, luôn bật khi là rồng: 60% gạt đòn và phản đòn), Dã Long Huyết (máu thấp đánh nhanh, hút máu nhiều; dưới 30% thì Cuồng Bạo) và Long Thần Nhất Quyền (thay Thiên Long Phá Giới: chiến trường dừng hình, một cú đấm chí mạng, sóng quyền làm choáng 2 giây). Biểu tượng cắt bằng `npm run kael-dragon` |
 
@@ -285,7 +285,7 @@ Thông số nằm trong `src/config/wukong.ts` (`WUKONG_TUNING`). Mô tả và c
 | 10 | Cân Đẩu Vân | Di chuyển, tự động | Đối thủ xa hơn 210 đơn vị thì cưỡi mây lao tới, đáp xuống đánh 1,3 lần. Hồi 6 giây |
 | 21 | Hỏa Nhãn Kim Tinh | Nội tại | Thêm 20% sát thương lên đối thủ bóng, 15% cơ hội chí mạng gấp 1,8 |
 | 41 | Thất Thập Nhị Biến | Tự động | Xoay gậy 4 nhịp quanh mình rồi nện đất. Né mọi đòn trong lúc xoay. Hồi 9 giây |
-| 61 | Phân Thân Thuật | Chủ động, 50 năng lượng | Gọi 5 phân thân đánh cùng trong 8 giây. Hồi 14 giây |
+| 1 | Phân Thân Thuật | Chủ động, 50 năng lượng | Gọi 5 phân thân đánh cùng trong 8 giây. Hồi 14 giây |
 | 100 | Đại Náo Thiên Cung | Tuyệt kỹ, 100 năng lượng | Mây vàng, chữ tuyệt kỹ, 3 phân thân trong 12 giây, gậy khổng lồ giáng lên mọi đối thủ (gấp 3 lần) |
 
 Phân thân không bị nhắm tới, đánh bằng 50% tấn công của Ngộ Không, có hào quang vàng và tan thành khói vàng khi hết giờ. Sát thương của phân thân tính cho Ngộ Không, nhưng không cộng năng lượng.
@@ -352,9 +352,9 @@ Tu sĩ luyện Hoang Cổ Thánh Thể, đánh tay không. Thiết kế gốc, k
 | Cấp | Kỹ năng | Phím | Tác dụng |
 | --- | --- | --- | --- |
 | 1 | Thánh Thể Quyền | đánh thường | Chuỗi 3 đòn: tay trái, tay phải, đòn thứ 3 lùi lấy đà, bật lên lao tới đấm mạnh và đẩy lùi |
-| 10 | Hành Tự Bí | 1 | Lướt xuyên hàng địch, đánh mọi kẻ trên đường đi. Bấm lại trong 2 giây sau khi lướt để lướt thêm lần nữa, rồi mới hồi chiêu 5 giây (tính từ lần lướt đầu) |
+| 1 | Hành Tự Bí | 1 | Lướt xuyên hàng địch, đánh mọi kẻ trên đường đi. Bấm lại trong 2 giây sau khi lướt để lướt thêm lần nữa, rồi mới hồi chiêu 5 giây (tính từ lần lướt đầu) |
 | 21 | Khí Huyết Như Long | nội tại | Dưới 50% máu thì hút máu theo sát thương gây ra |
-| 41 | Lục Đạo Luân Hồi Quyền | 2 | 6 cú đấm kèm xoáy nhỏ, cú cuối thành luân bàn lớn hất tung và làm choáng 1,5 giây. Hồi 6,5 giây |
+| 31 | Lục Đạo Luân Hồi Quyền | 2 | 6 cú đấm kèm xoáy nhỏ, cú cuối thành luân bàn lớn hất tung và làm choáng 1,5 giây. Hồi 6,5 giây |
 | 61 | Kim Huyết Bất Diệt | nội tại | Mỗi trận hồi sinh một lần với 30% máu |
 | 81 | Hoang Cổ Thánh Thể Hiển Hóa | 3 (công tắc) | Đứng lặng khoảng 1 giây, bóng thánh nhân hiện ra, rồi biến hình: to ×1.4, +60% sát thương, +40% phòng thủ. Tốn 2 năng lượng mỗi 3 giây; trong lúc biến hình không hồi năng lượng (cả tự hồi, đánh trúng, trúng đòn lẫn chiêu). Hết năng lượng thì tự trở về, dưới 1 năng lượng thì không bật được. Bấm phím 3 lần nữa để trở về (chờ 1,5 giây giữa hai lần bấm). Hết trận tự trở về |
 
@@ -378,7 +378,7 @@ Rồng phương Đông thứ hai của Long Tộc, lớn dần qua 5 bậc: Ấu
 | Cấp mở | Chiêu | Loại | Tác dụng |
 | --- | --- | --- | --- |
 | 1 | Thủy Tức | Đánh thường | Phun tia nước tầm xa (tầm 300) |
-| 10 | Thủy Long Quyển | Phím 1 | Vòi rồng nước dựng trước mặt, 6 nhịp sát thương, kéo đối thủ về phía rồng nhưng không sát hơn 90 px |
+| 1 | Thủy Long Quyển | Phím 1 | Vòi rồng nước dựng trước mặt, 6 nhịp sát thương, kéo đối thủ về phía rồng nhưng không sát hơn 90 px |
 | 21 | Long Châu Lôi Kích | Phím 2 | Mỗi đòn trúng nạp một tầng ngọc (tối đa 10). Phóng sét nảy qua tối đa 6 đối thủ, mạnh theo số ngọc, bắn xong ngọc về 0 |
 | 41 | Vân Long Hộ Thể | Tự động | Máu dưới 60% thì mây bọc thân thành khiên 20% máu tối đa |
 | 61 | Cửu Thiên Lôi Vũ | Phím 3, 50 năng lượng | 7 đợt sấm trút xuống mọi đối thủ trên sân, đợt cuối làm choáng 1 giây |
@@ -519,7 +519,20 @@ Boss xoay vòng bốn kỹ năng, mỗi lần cách nhau khoảng 3 giây:
 ### Cảm giác đánh
 
 - Đối thủ chia nhau chỗ đứng quanh mục tiêu: một chỗ ngang hàng, hai chỗ lệch sâu ±24 px, cách mục tiêu 58 đến 64 px theo tầm đánh (boss xa hơn). Hết chỗ thì sang phía bên kia.
-- Trúng đòn: nháy trắng khoảng 80 ms và lùi 8 px.
+- Trúng đòn: nháy trắng khoảng 80 ms và lùi theo lực của đòn. Đòn thường 13 px, chiêu 24 px, đòn kết 36 px, boss chỉ lùi bằng 35% (`impactOf` trong `src/battle/HitFeel.ts`).
+- Đòn nặng khựng hình 45 đến 80 ms. Đòn hạ địch cuối cùng chạy chậm 0,7 giây ở nhịp x1, camera phóng vào. Các hiệu ứng này chỉ đổi thời gian đưa vào mô phỏng nên kết quả trận không đổi.
+- Trận có boss: dừng 1,5 giây để hiện tên boss, rồi đổi sang nhạc boss. Bật tự sang ải thì bỏ qua đoạn này.
+- Sát thương mỗi đòn trong đấu trường lệch tối đa 8% (`damageSpread`). Kiểm thử và mô phỏng cân bằng không bật.
+- Ải 1 đến 3 ở lần vượt đầu: tướng tự chạy và đánh thường, người chơi bấm chiêu. Nút sẵn sàng nhấp nháy kèm một dòng nhắc.
+- Bật Giảm hiệu ứng thì camera không phóng.
+
+### Trận mở đầu
+
+Tài khoản mới chưa có kinh nghiệm và chưa trả lời câu nào được mời đánh một trận boss ngắn bằng tướng đầu tiên của phe mình ở cấp 100 (`src/config/prologue.ts`). Trận không cộng thưởng và không lưu cấp. Trường `prologueSeen` trong bản lưu ghi lại là đã mời. Nút Trận mở đầu trong Hồ sơ mở lại trận này.
+
+### Nhạc và âm lượng
+
+Nhạc làng, nhạc trận và nhạc boss viết bằng nốt trong `src/audio/score.ts`, phát bằng WebAudio, không tải tệp nào. Bảng tuỳ chọn trong trận và Hồ sơ có nút tắt tiếng, thanh nhạc nền và thanh tiếng động.
 - Rung màn hình chuẩn hoá về 2 đến 4 px trong 120 đến 150 ms, không phụ thuộc cỡ màn hình (`src/battle/screenShake.ts`).
 - Nhịp x1 chạy nhanh hơn thời gian thực 15% (`X1_TEMPO`). x2 vẫn gấp đôi.
 
@@ -670,7 +683,12 @@ src/
     HeroPerformer.ts      Âm thanh và hiệu ứng của từng đòn
     FightFx.ts            Hiệu ứng trận chạy theo đồng hồ hiển thị, bảng đếm combo
     fightSettings.ts      Tùy chọn âm thanh, rung, giảm hiệu ứng
-  audio/Sfx.ts            Âm thanh tổng hợp bằng WebAudio
+  audio/
+    audioCore.ts          AudioContext dùng chung, kênh nhạc và kênh tiếng động
+    score.ts              Bản nhạc viết bằng nốt (làng, trận, boss)
+    Music.ts              Phát nhạc nền
+    Sfx.ts                Tiếng động tổng hợp bằng WebAudio
+    gameAudio.ts          Nối sự kiện trong game với nhạc và tiếng
   world/                  Phần hiển thị trong Phaser
     CameraController.ts   Kéo, quán tính, zoom chuột và hai ngón, giới hạn camera
     BuildingView.ts       Sprite, huy hiệu cấp, thanh tiến độ, bong bóng thu hoạch
@@ -862,7 +880,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Thấp | Giếng Ước: tranh giếng cho nút bên phải và hai rương (gỗ, đá) | Hai biểu tượng gỗ và đá xếp chồng; rương là biểu tượng tài nguyên phóng to | PNG vuông nền trong suốt, phong cách giống biểu tượng tài nguyên |
 | Thấp | Âm thanh trận | Tiếng đấm, gầm, nổ tổng hợp bằng WebAudio | MP3 hoặc OGG |
 | Thấp | Khung giao diện, nút, ruy băng tiêu đề vẽ tay | Khung vàng làm bằng CSS | PNG có thể co giãn 9 phần |
-| Thấp | Âm thanh: nhạc nền, tiếng xây, tiếng thu hoạch, trả lời đúng, sai | Chưa có | MP3 hoặc OGG |
+| Thấp | Âm thanh: nhạc nền, tiếng xây, tiếng thu hoạch, trả lời đúng, sai | Tổng hợp bằng WebAudio | MP3 hoặc OGG |
 | Thấp | Bản đồ độ phân giải cao hơn | map.png 1672×941, hơi mờ khi phóng to tối đa | Cùng bố cục, rộng 3000 đến 3500 px |
 
 ## Sao lưu

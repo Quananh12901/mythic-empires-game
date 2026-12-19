@@ -46,7 +46,7 @@ describe('Thánh Địa Hoang Cổ (Diệp Phàm)', () => {
     expect(createDefaultSave(1000, 'hoangco').heroes.team[0]).toBe('diepham');
     expect(civTroops('hoangco').map((d) => d.id)).toEqual(['thetuhophap', 'kiemtu', 'phusu', 'dansu']);
     expect(factionTroops('diepham')).toHaveLength(4);
-    expect(HEROES.diepham.skills.map((s) => s.unlockLevel)).toEqual([1, 10, 21, 41, 61, 81]);
+    expect(HEROES.diepham.skills.map((s) => s.unlockLevel)).toEqual([1, 1, 21, 31, 61, 81]);
   });
 
   it('chuỗi đấm luân phiên trái, phải, chưởng nặng; dạng Thánh Thể dùng tấm riêng', () => {

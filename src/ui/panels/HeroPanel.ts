@@ -186,7 +186,7 @@ export function openHeroes(focus?: HeroId): void {
       h(
         'div.hall-skill-list',
         {},
-        ...def.skills.map((s) => {
+        ...[...def.skills].sort((a, b) => a.unlockLevel - b.unlockLevel).map((s) => {
           const open = level >= s.unlockLevel;
           return h(
             'article.hall-skill',
@@ -339,7 +339,7 @@ export function openHeroes(focus?: HeroId): void {
                   const kit = subKitFor(m).sort((x, y) => x.slot - y.slot);
                   return kit.length
                     ? `Tự dùng chiêu khi đánh cùng: ${kit.map((k) => allyKitSkillName(m.heroId, k.skillId)).join(', ')}${canSubDragon(m) ? '. Tự hóa rồng khi gặp địch' : ''}`
-                    : 'Chưa mở chiêu nào, chỉ đánh thường (mở chiêu đầu ở cấp 10)';
+                    : 'Chưa mở chiêu nào, chỉ đánh thường';
                 })(),
               ),
             ),

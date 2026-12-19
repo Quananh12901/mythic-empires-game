@@ -16,9 +16,9 @@ describe('Bách Liệt Quyền của Kael phải bấm mới dùng', () => {
     expect(HEROES.kael.skills.find((s) => s.id === 'bachliet')!.kind).toBe('active');
   });
 
-  it('chưa mở ở cấp 9, đang hồi chiêu thì không bấm được', () => {
-    const low = new BattleSim({ heroId: 'kael', level: 9, drop: { x: 400, y: 450 }, enemies: dummy(460) });
-    expect(low.canCombo()).toEqual({ ok: false, reason: 'Mở ở cấp 10' });
+  it('có ngay từ cấp 1, đang hồi chiêu thì không bấm được', () => {
+    const low = new BattleSim({ heroId: 'kael', level: 1, drop: { x: 400, y: 450 }, enemies: dummy(460) });
+    expect(low.canCombo()).toEqual({ ok: false, reason: 'Đang hồi chiêu' });
     const sim = new BattleSim({ heroId: 'kael', level: 10, drop: { x: 400, y: 450 }, enemies: dummy(460) });
     expect(sim.canCombo().ok).toBe(false); // hồi chiêu đầu trận
     sim.run(SKILL_TUNING.bachliet.firstAt);

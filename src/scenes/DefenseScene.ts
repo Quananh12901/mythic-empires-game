@@ -1,6 +1,7 @@
 import { triSheetScale, triSkillHero } from '../config/triSkillHeroes';
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
+import { music } from '../audio/Music';
 import { ArmyRenderer, preloadArmyAssets, type ArmySource, type TroopView } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
 import type { AllyHeroUnit, TroopVisualEvent } from '../battle/BattleSim';
@@ -1260,12 +1261,14 @@ export class DefenseScene extends Phaser.Scene {
       this.sim.setAutoSkill(fightSettings().autoSkill);
     }
     this.phase = 'fight';
+    music.play('battle');
     this.hud.setPhase('fight');
     // Vào trận tướng tự đánh; ấn vào khung tướng để bắt đầu điều khiển.
     this.setPiloting(false);
   }
 
   private onEnd(sim: DefenseSim): void {
+    music.duck(3200);
     const r = sim.result!;
     const ctx = game();
     if (this.tile) {
@@ -1636,6 +1639,7 @@ export class DefenseScene extends Phaser.Scene {
           shakeScreen(this, SHAKE_PX.heavy, 260);
           break;
         case 'bossAlert':
+          music.play('boss');
           this.fx.banner(ev.x - 80, FIELD.laneTop - 92, `⚠️ ${ev.name} Xuất Kích!`);
           this.fx.groundRing(ev.x, ev.y + 4, 2.6, 0xff3b5c, 0, 0.95);
           sfx.roar();

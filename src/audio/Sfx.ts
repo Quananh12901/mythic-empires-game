@@ -1,45 +1,35 @@
 import { fightSettings } from '../battle/fightSettings';
+import type { HeroId } from '../config/heroes';
+import { audioCore, unlockAudio } from './audioCore';
 
 /**
- * Âm thanh trận đấu tổng hợp bằng WebAudio (dự án chưa có tệp âm thanh).
+ * Tiếng động tổng hợp bằng WebAudio (dự án chưa có tệp âm thanh).
  * Mỗi âm được gọi đúng lúc sự kiện mô phỏng xảy ra, nên luôn khớp với hình và sát thương.
  */
 class Sfx {
-  private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private noise: AudioBuffer | null = null;
   private lastAt = new Map<string, number>();
 
   /** Gọi trong một thao tác của người chơi để trình duyệt cho phép phát âm thanh. */
   unlock(): void {
-    if (!this.ensure()) return;
-    if (this.ctx!.state === 'suspended') void this.ctx!.resume();
+    unlockAudio();
   }
 
-  private ensure(): boolean {
-    if (this.ctx) return true;
-    const AC = (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext) as typeof AudioContext | undefined;
-    if (!AC) return false;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
-    this.master.gain.value = 0.55;
-    const comp = this.ctx.createDynamicsCompressor();
-    comp.threshold.value = -14;
-    comp.ratio.value = 6;
-    this.master.connect(comp).connect(this.ctx.destination);
-    const len = this.ctx.sampleRate * 1;
-    this.noise = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = this.noise.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    return true;
+  private get master(): GainNode {
+    return audioCore()!.sfx;
+  }
+
+  private get noise(): AudioBuffer {
+    return audioCore()!.noise;
   }
 
   private ready(tag: string, minGapMs = 0): AudioContext | null {
-    if (!fightSettings().sound || !this.ensure() || this.ctx!.state !== 'running') return null;
+    if (!fightSettings().sound || !fightSettings().sfxVolume) return null;
+    const ctx = audioCore()?.ctx;
+    if (!ctx || ctx.state !== 'running') return null;
     const now = performance.now();
     if (minGapMs && now - (this.lastAt.get(tag) ?? 0) < minGapMs) return null;
     this.lastAt.set(tag, now);
-    return this.ctx;
+    return ctx;
   }
 
   private burst(ctx: AudioContext, opts: { dur: number; freq: number; q?: number; gain: number; type?: BiquadFilterType; delay?: number }) {
@@ -53,7 +43,7 @@ class Sfx {
     const g = ctx.createGain();
     g.gain.setValueAtTime(opts.gain, t);
     g.gain.exponentialRampToValueAtTime(0.0008, t + opts.dur);
-    src.connect(f).connect(g).connect(this.master!);
+    src.connect(f).connect(g).connect(this.master);
     src.start(t, Math.random() * 0.5);
     src.stop(t + opts.dur + 0.02);
   }
@@ -69,7 +59,7 @@ class Sfx {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(opts.gain, t + a);
     g.gain.exponentialRampToValueAtTime(0.0008, t + opts.dur);
-    o.connect(g).connect(this.master!);
+    o.connect(g).connect(this.master);
     o.start(t);
     o.stop(t + opts.dur + 0.02);
   }
@@ -83,6 +73,98 @@ class Sfx {
     this.burst(ctx, { dur: kind === 'flurry' ? 0.06 : 0.09, freq: base * (1 + rise), q: 1.6, gain: kind === 'flurry' ? 0.55 : 0.75 });
     this.tone(ctx, { from: (hand === 'L' ? 210 : 160) * (1 + rise), to: 70, dur: kind === 'cross' ? 0.14 : 0.09, gain: kind === 'flurry' ? 0.35 : 0.55 });
   }
+
+  /**
+   * Đòn trúng theo vũ khí của tướng, để mỗi tướng nghe ra một kiểu: kích và rìu là thép, gậy Như Ý là gỗ bịt sắt,
+   * Vân Long là nước, Megumi là bóng trầm. Tướng đánh tay không dùng `punch`.
+   */
+  strike(hero: HeroId, heavy = false): void {
+    if (hero === 'kael' || hero === 'diepham') {
+      this.punch('R', heavy ? 'cross' : 'jab');
+      return;
+    }
+    const ctx = this.ready('strike', 28);
+    if (!ctx) return;
+    const v = 0.94 + Math.random() * 0.12;
+    const k = heavy ? 1.35 : 1;
+    if (hero === 'lubu' || hero === 'chucuoi') {
+      const f = hero === 'lubu' ? 1 : 1.35;
+      this.burst(ctx, { dur: 0.07, freq: 4200 * v, q: 0.8, gain: 0.38 * k, type: 'highpass' });
+      this.tone(ctx, { from: 1870 * f * v, to: 1790 * f * v, dur: 0.2, gain: 0.07 * k, type: 'triangle' });
+      this.tone(ctx, { from: 2790 * f * v, to: 2700 * f * v, dur: 0.13, gain: 0.045 * k });
+      this.tone(ctx, { from: 150, to: 60, dur: 0.12, gain: 0.45 * k });
+    } else if (hero === 'wukong') {
+      this.burst(ctx, { dur: 0.05, freq: 1900 * v, q: 3, gain: 0.7 * k });
+      this.tone(ctx, { from: 520 * v, to: 300, dur: 0.09, gain: 0.34 * k, type: 'triangle' });
+      this.tone(ctx, { from: 130, to: 58, dur: 0.12, gain: 0.42 * k });
+    } else if (hero === 'vanlong') {
+      this.burst(ctx, { dur: 0.2, freq: 1100 * v, q: 0.6, gain: 0.5 * k });
+      this.tone(ctx, { from: 340 * v, to: 820, dur: 0.1, gain: 0.16 * k });
+      this.tone(ctx, { from: 120, to: 60, dur: 0.12, gain: 0.34 * k });
+    } else {
+      this.burst(ctx, { dur: 0.14, freq: 480 * v, q: 1, gain: 0.6 * k, type: 'lowpass' });
+      this.tone(ctx, { from: 210 * v, to: 62, dur: 0.2, gain: 0.36 * k, type: 'sawtooth' });
+    }
+  }
+
+  // ------------------------------------------------------------ làng và học tập
+
+  /** Thu hoạch. Thu tất cả phát nhiều sự kiện một lúc nên giãn cách để nghe như đồng xu rơi liên tiếp. */
+  coin(): void {
+    const ctx = this.ready('coin', 70);
+    if (!ctx) return;
+    this.tone(ctx, { from: 1318, to: 1318, dur: 0.09, gain: 0.12, type: 'triangle' });
+    this.tone(ctx, { from: 1976, to: 1976, dur: 0.28, gain: 0.12, type: 'triangle', delay: 0.06 });
+  }
+
+  /** Đặt móng: hai nhát búa. */
+  build(): void {
+    const ctx = this.ready('build', 120);
+    if (!ctx) return;
+    for (const d of [0, 0.16]) {
+      this.burst(ctx, { dur: 0.06, freq: 1500, q: 2.5, gain: 0.6, delay: d });
+      this.tone(ctx, { from: 190, to: 80, dur: 0.1, gain: 0.4, delay: d });
+    }
+  }
+
+  private chime(ctx: AudioContext, notes: number[], step: number, dur: number, gain: number): void {
+    notes.forEach((f, i) => {
+      this.tone(ctx, { from: f, to: f, dur, gain, type: 'triangle', delay: i * step, attack: 0.01 });
+      this.tone(ctx, { from: f * 2, to: f * 2, dur: dur * 0.6, gain: gain * 0.3, delay: i * step, attack: 0.01 });
+    });
+  }
+
+  /** Xây hoặc nâng cấp xong. */
+  done(): void {
+    const ctx = this.ready('done', 250);
+    if (ctx) this.chime(ctx, [587, 740, 880], 0.09, 0.4, 0.13);
+  }
+
+  /** Công trình tiến hóa, tướng thức tỉnh. */
+  fanfare(): void {
+    const ctx = this.ready('fanfare', 600);
+    if (!ctx) return;
+    this.chime(ctx, [392, 494, 587, 784, 988, 1175], 0.11, 0.75, 0.14);
+    this.tone(ctx, { from: 98, to: 96, dur: 1.2, gain: 0.35, type: 'triangle' });
+  }
+
+  /** Trả lời đúng: chuỗi đúng càng dài thì càng cao. */
+  correct(streak = 1): void {
+    const ctx = this.ready('answer', 100);
+    if (!ctx) return;
+    const k = 2 ** (Math.min(7, Math.max(0, streak - 1)) / 12);
+    this.chime(ctx, [659 * k, 988 * k], 0.09, 0.4, 0.16);
+  }
+
+  /** Trả lời sai: nhẹ, không gắt. */
+  wrong(): void {
+    const ctx = this.ready('answer', 100);
+    if (!ctx) return;
+    this.tone(ctx, { from: 294, to: 277, dur: 0.18, gain: 0.16, type: 'triangle', attack: 0.015 });
+    this.tone(ctx, { from: 233, to: 208, dur: 0.32, gain: 0.16, type: 'triangle', delay: 0.14, attack: 0.015 });
+  }
+
+  // ------------------------------------------------------------ trận đấu
 
   whoosh(): void {
     const ctx = this.ready('whoosh', 40);
@@ -108,7 +190,7 @@ class Sfx {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.22, t + d * 0.9);
     g.gain.exponentialRampToValueAtTime(0.0008, t + d + 0.06);
-    o.connect(f).connect(g).connect(this.master!);
+    o.connect(f).connect(g).connect(this.master);
     o.start(t);
     o.stop(t + d + 0.1);
   }
@@ -167,7 +249,7 @@ class Sfx {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(0.5, t + 0.12);
     g.gain.exponentialRampToValueAtTime(0.0008, t + 1.2);
-    o.connect(f).connect(g).connect(this.master!);
+    o.connect(f).connect(g).connect(this.master);
     o.start(t);
     lfo.start(t);
     o.stop(t + 1.25);

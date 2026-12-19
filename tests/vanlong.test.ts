@@ -11,7 +11,7 @@ describe('Vân Long (rồng phương Đông, Long Tộc)', () => {
     expect(heroesOfCiv('longtoc')).toEqual(['kael', 'vanlong']);
     expect(HEROES.vanlong.tierNames).toEqual(['Ấu Long', 'Tiểu Long', 'Thủy Long', 'Lôi Long', 'Thần Long']);
     expect([1, 21, 41, 61, 81].map((lv) => heroTierOf(lv, HEROES.vanlong))).toEqual([1, 2, 3, 4, 5]);
-    expect(HEROES.vanlong.skills.map((s) => s.unlockLevel)).toEqual([1, 10, 21, 41, 61, 81]);
+    expect(HEROES.vanlong.skills.map((s) => s.unlockLevel)).toEqual([1, 1, 21, 41, 61, 81]);
     expect(HEROES.vanlong.skills.map((s) => s.id)).toEqual([
       'thuytuc',
       'thuylongquyen',

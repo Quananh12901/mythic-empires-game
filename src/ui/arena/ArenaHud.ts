@@ -15,6 +15,7 @@ import type { Resources } from '../../core/types';
 import { formatNumber } from '../../utils/format';
 import { rewardRow } from '../common';
 import { h, icon } from '../dom';
+import { audioControls } from '../audioControls';
 
 export interface ArenaHudCallbacks {
   onStart: () => void;
@@ -86,6 +87,8 @@ export class ArenaHud {
   private duel: { heroId: HeroId; level: number } | null = null;
   private shikiBtns = new Map<ShikigamiId, HTMLButtonElement>();
   private own: HTMLElement[] = [];
+  private prologue = false;
+  private hint: HTMLElement | null = null;
   private autoTimer: number | null = null;
   private closePopoverHandler: ((e: MouseEvent) => void) | null = null;
   private curPhase: 'deploy' | 'fight' | 'result' = 'deploy';
@@ -140,6 +143,27 @@ export class ArenaHud {
   /** Đối luyện: tướng đứng phe đối thủ (null: không phải Đối luyện). Gọi trước `setSetup`. */
   setDuel(d: { heroId: HeroId; level: number } | null): void {
     this.duel = d;
+  }
+
+  /** Trận mở đầu: vào đánh luôn, không có bảng chuẩn bị. */
+  setPrologue(on: boolean): void {
+    this.prologue = on;
+    this.root.classList.toggle('in-prologue', on);
+  }
+
+  /** Nhắc người mới bấm chiêu: nút sẵn sàng nhấp nháy kèm một dòng chữ. null thì tắt. */
+  setHint(text: string | null): void {
+    this.root.classList.toggle('guided', !!text);
+    this.hint?.remove();
+    this.hint = text ? h('div.a-hint', { role: 'status' }, text) : null;
+    if (this.hint) this.root.append(this.hint);
+  }
+
+  /** Màn xuất hiện của boss: hai dải đen và tên boss. Tự gỡ khi hết giờ. */
+  showBossIntro(name: string, ms: number): void {
+    const el = h('div.boss-intro', { style: `--ms:${ms}ms` }, h('i'), h('div.bi-name', {}, h('span', {}, 'Boss xuất hiện'), h('strong', {}, name)), h('i'));
+    this.root.append(el);
+    window.setTimeout(() => el.remove(), ms);
   }
 
   setSetup(trial: boolean, roster: ArenaRosterId, tower: number | null = null, campaign: number | null = null): void {
@@ -371,12 +395,12 @@ export class ArenaHud {
     const optBtn = h('button.a-btn', { type: 'button', title: 'Tùy chọn hiển thị', 'aria-label': 'Tùy chọn hiển thị' }, icon('gear'));
     const opts = h('div.a-opts.frame');
     opts.hidden = true;
-    const toggle = (label: string, key: 'sound' | 'shake' | 'reducedFx' | 'hideDamage') => {
+    const toggle = (label: string, key: 'shake' | 'reducedFx' | 'hideDamage') => {
       const input = h('input', { type: 'checkbox', checked: fightSettings()[key] }) as HTMLInputElement;
       input.addEventListener('change', () => setFightSetting(key, input.checked));
       return h('label.a-toggle', {}, input, h('span', {}, label));
     };
-    opts.append(toggle('Âm thanh', 'sound'), toggle('Rung màn hình', 'shake'), toggle('Giảm hiệu ứng', 'reducedFx'), toggle('Ẩn số sát thương', 'hideDamage'));
+    opts.append(...audioControls(), toggle('Rung màn hình', 'shake'), toggle('Giảm hiệu ứng', 'reducedFx'), toggle('Ẩn số sát thương', 'hideDamage'));
     optBtn.addEventListener('click', () => (opts.hidden = !opts.hidden));
     const leave = h('button.a-btn.leave', { type: 'button' }, 'Rời');
     leave.addEventListener('click', () => {
@@ -566,7 +590,7 @@ export class ArenaHud {
   setPhase(phase: 'deploy' | 'fight' | 'result'): void {
     this.curPhase = phase;
     this.root.dataset.phase = phase;
-    this.els.deploy.hidden = phase !== 'deploy';
+    this.els.deploy.hidden = phase !== 'deploy' || this.prologue;
     this.els.result.hidden = phase !== 'result';
   }
 
@@ -862,8 +886,9 @@ export class ArenaHud {
     const title = win ? 'Chiến thắng' : r.outcome === 'timeout' ? 'Hết giờ' : r.outcome === 'aborted' ? 'Đã rời trận' : 'Thất bại';
     const duel = this.duel;
     const foeName = duel ? (duel.heroId === this.heroId ? `${HEROES[duel.heroId].name} phía đối thủ` : HEROES[duel.heroId].name) : '';
-    const note =
-      duel && r.outcome !== 'aborted'
+    const note = this.prologue
+      ? `Đây là ${name} ở cấp ${this.level}.`
+      : duel && r.outcome !== 'aborted'
         ? win
           ? `${name} đã thắng ${foeName}.`
           : r.outcome === 'timeout'
@@ -929,7 +954,9 @@ export class ArenaHud {
         h(
           'p.r-note',
           {},
-          duel
+          this.prologue
+            ? `${name} của bạn bắt đầu từ cấp 1 và đã có sẵn một chiêu. Trả lời câu hỏi và vượt ải để lên cấp.`
+            : duel
             ? 'Trận Đối luyện không có thưởng và không đổi dữ liệu vương quốc.'
             : this.trial
             ? 'Chế độ dùng thử không đổi tiến trình thật.'
@@ -955,13 +982,15 @@ export class ArenaHud {
         h(
           'div.r-actions',
           {},
-          h('button.btn.btn-ghost', { type: 'button', onclick: () => (this.cancelCountdown(), this.cb.onLeave()) }, 'Về làng'),
-          h('button.btn', { type: 'button', class: nextAction ? 'btn-ghost' : 'btn-gold', onclick: () => (this.cancelCountdown(), this.cb.onReplay()) }, opts.tile ? 'Đánh lại ô' : opts.campaign ? 'Đánh lại ải' : opts.tower ? 'Đánh lại tầng' : duel ? 'Đấu lại' : 'Chơi lại'),
+          h('button.btn', { type: 'button', class: this.prologue ? 'btn-gold' : 'btn-ghost', onclick: () => (this.cancelCountdown(), this.cb.onLeave()) }, 'Về làng'),
+          this.prologue ? null : h('button.btn', { type: 'button', class: nextAction ? 'btn-ghost' : 'btn-gold', onclick: () => (this.cancelCountdown(), this.cb.onReplay()) }, opts.tile ? 'Đánh lại ô' : opts.campaign ? 'Đánh lại ải' : opts.tower ? 'Đánh lại tầng' : duel ? 'Đấu lại' : 'Chơi lại'),
           nextAction ? h('button.btn.btn-gold', { type: 'button', onclick: () => (this.cancelCountdown(), nextAction!()) }, nextLabel) : null,
         ),
       ),
     );
     this.setPhase('result');
+    const optsPanel = this.root.querySelector<HTMLElement>('.a-opts');
+    if (optsPanel) optsPanel.hidden = true;
 
     if (autoBanner && nextAction) {
       let leftMs = 1500;

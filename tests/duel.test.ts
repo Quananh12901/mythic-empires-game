@@ -17,8 +17,8 @@ describe('Đối luyện', () => {
     expect(s.enemies().length).toBe(1);
   });
 
-  it('mọi cặp tướng đều đánh tới khi có kết quả, hai bên cùng gây sát thương', () => {
-    for (const a of IDS)
+  // Mỗi tướng một kiểm thử riêng: gộp cả 49 cặp thì dễ quá 5 giây khi máy bận.
+  it.each(IDS)('%s gặp mọi tướng đều đánh tới khi có kết quả, hai bên cùng gây sát thương', (a) => {
       for (const b of IDS) {
         const s = duel(a, b);
         s.run(181_000);

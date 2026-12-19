@@ -1365,7 +1365,7 @@ body.in-arena #game { background: #0d1222; }
 .r-stat span { font-size: 11px; color: var(--muted); }
 .r-stat strong { font-size: 17px; font-variant-numeric: tabular-nums; }
 .r-note { font-size: 12px; }
-.r-actions { display: flex; gap: 10px; justify-content: center; }
+.r-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
 .r-actions .btn { min-width: 130px; }
 @keyframes pop-in { from { transform: scale(0.85); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (max-width: 760px) {
@@ -3573,3 +3573,30 @@ button.team-slot { cursor: pointer; }
   .defense-ui .d-shiki-bar { gap: 4px; padding: 3px 6px; }
   .defense-ui .d-shiki-bar .a-shiki { width: 40px; height: 40px; border-radius: 9px; }
 }
+
+/* ---------- Âm lượng, trận mở đầu, boss xuất hiện ---------- */
+.vol-row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; font-weight: 600; min-height: 32px; }
+.vol-row input { width: 100%; min-width: 90px; accent-color: var(--gold-400); cursor: pointer; }
+.vol-row input:disabled { opacity: 0.4; cursor: default; }
+.audio-box { display: grid; gap: 6px; padding: 10px 14px; border: 1px solid rgba(247, 207, 106, 0.28); border-radius: 12px; }
+
+.modal-prologue { width: min(420px, calc(100vw - 24px)); }
+.prologue { display: grid; justify-items: center; gap: 14px; text-align: center; }
+.prologue img { width: min(190px, 46vw); border-radius: 16px; border: 3px solid var(--gold-500); }
+.prologue p { margin: 0; line-height: 1.5; }
+.arena-ui.in-prologue .a-trial-note, .arena-ui.in-prologue[data-phase='deploy'] .a-skills { display: none; }
+
+.a-hint { position: absolute; left: 50%; bottom: calc(140px + var(--safe-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); padding: 8px 14px; border-radius: 12px; background: rgba(8, 14, 28, 0.88); border: 1px solid var(--gold-400); color: var(--gold-200); font-weight: 700; text-align: center; pointer-events: none; animation: hint-in 0.3s ease; }
+.arena-ui.guided .a-skill.ready { animation: skill-pulse 0.55s ease-in-out infinite alternate; }
+
+.boss-intro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; z-index: 60; animation: boss-fade var(--ms) linear both; }
+.boss-intro i { height: 13vh; background: #05030a; }
+.arena-ui:has(.boss-intro) :is(.a-hint, .a-skills) { visibility: hidden; }
+.bi-name { align-self: center; margin-top: auto; padding-bottom: 14px; display: grid; justify-items: center; text-align: center; animation: banner-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both; }
+.bi-name span { font-weight: 700; color: #ffb3a6; }
+.bi-name strong { font: 700 clamp(32px, 7vw, 58px) var(--font-title); color: #ffe3a0; text-shadow: 0 3px 0 #3d0c05, 0 0 26px rgba(255, 90, 60, 0.75); }
+/* Điện thoại: dòng nhắc nằm trên hai bảng Triệu hồi và quân đoàn. Ba nút kết quả xuống hàng thay vì tràn mép. */
+@media (max-width: 760px) { .a-hint { bottom: calc(222px + var(--safe-bottom)); } }
+@keyframes hint-in { from { opacity: 0; } }
+@keyframes boss-fade { 0% { opacity: 0; } 12%, 82% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .arena-ui.guided .a-skill.ready, .bi-name { animation: none; } }

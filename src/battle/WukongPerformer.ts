@@ -135,11 +135,11 @@ export class WukongPerformer {
     switch (kind) {
       case 'staff':
         p.fx.spark(at.x, at.y, 'R', crit ? 1.4 : 1, p.facing);
-        sfx.punch('R', 'cross');
+        sfx.strike('wukong');
         break;
       case 'cloud':
         p.fx.spark(at.x, at.y, 'R', 1.3, p.facing);
-        sfx.punch('R', 'cross');
+        sfx.strike('wukong', true);
         break;
       case 'spin':
         p.fx.spark(at.x, at.y, 'L', 0.8, p.facing);

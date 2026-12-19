@@ -9,12 +9,14 @@ import './styles/main.css';
 import './styles/account.css';
 
 import Phaser from 'phaser';
+import { setupGameAudio } from './audio/gameAudio';
 import { accountApi, ApiError, type RemoteSave } from './account/api';
 import { pickCiv, showFatal, signIn } from './account/AccountScreen';
 import { planStartSave } from './account/startPlan';
 import { CloudSync } from './account/CloudSync';
 import { setAccount } from './account/session';
 import { DEV_SAVE_KEY, SAVE_KEY } from './config/constants';
+import { PROLOGUE } from './config/prologue';
 import { setHeroViewer } from './config/exclusive';
 import { bus } from './core/EventBus';
 import { GameContext, setGame } from './core/GameContext';
@@ -34,6 +36,7 @@ import { Hud } from './ui/Hud';
 import { closeAllModals } from './ui/Modal';
 import { initHeroAwakening, openHeroes } from './ui/panels/HeroPanel';
 import { preloadHeroArt } from './ui/preloadImages';
+import { offerPrologue } from './ui/prologue';
 import { setupToasts, toast } from './ui/Toast';
 
 const MAX_DPR = 2;
@@ -156,6 +159,7 @@ async function boot(): Promise<void> {
   setupEvolutionBanner(document.getElementById('hud')!);
   if (DEV_MODE && CHEATS_ALLOWED) setupDevPanel(document.getElementById('hud')!);
   initHeroAwakening();
+  setupGameAudio();
   bus.on('ui:openHeroes', () => openHeroes());
 
   let dpr = currentDpr();
@@ -204,9 +208,10 @@ async function boot(): Promise<void> {
     // Ải Thu Phục: Megumi luôn dẫn đầu, các tướng khác trong đội hình vào trợ chiến.
     const lead = opts?.duel ? opts.duel.me : opts?.taming ? 'megumi' : (team[0] ?? ctx.heroes.leader());
     // Đối luyện là trận một đấu một, không có Phó tướng.
-    const allies = opts?.duel ? [] : team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
+    const allies = opts?.duel || opts?.prologue ? [] : team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
     const data: ArenaData = {
-      level: ctx.heroes.level(lead) || 1,
+      level: opts?.prologue ? PROLOGUE.heroLevel : ctx.heroes.level(lead) || 1,
+      prologue: opts?.prologue,
       dev: DEV_MODE && CHEATS_ALLOWED,
       heroId: lead,
       allies,
@@ -255,6 +260,7 @@ async function boot(): Promise<void> {
     if (notice) toast(notice, 'success');
     announce(ctx.startupTerritoryEvents);
     if (DEV_MODE && new URLSearchParams(location.search).has('lab')) bus.emit('ui:openAnimLab');
+    else offerPrologue();
   });
 
   // Lưu ngay khi rời trang hoặc chuyển ứng dụng trên điện thoại.

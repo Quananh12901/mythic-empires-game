@@ -88,7 +88,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     // Nhịp 0,72 giây như Ngộ Không và Diệp Phàm (trước 0,9 giây, chậm nhất). Công hạ 80 → 72 để tổng sát thương
-    // không vượt các tướng khác, vì từ cấp 10 Kael đã mạnh nhờ Bách Liệt Quyền.
+    // không vượt các tướng khác, vì Kael đã mạnh nhờ Bách Liệt Quyền.
     base: { hp: 1200, atk: 72, def: 30, attackInterval: 720, moveSpeed: 175, range: 84 },
     portrait: (tier) => `${KAEL_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
     lore: 'Võ sĩ mang huyết mạch rồng cổ. Mỗi lần thức tỉnh, vảy rồng lan rộng và nắm đấm nặng thêm.',
@@ -104,7 +104,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'bachliet',
         name: 'Bách Liệt Quyền',
-        unlockLevel: 10,
+        unlockLevel: 1,
         kind: 'active',
         icon: `${KAEL_DIR}/skill_bachliet.webp`,
         description: 'Bấm để dùng, hồi chiêu 5 giây: 13 đòn trong 2,5 giây, kết thúc bằng một cú Long Quyền.',
@@ -128,7 +128,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'thienlong',
         name: 'Thiên Long Phá Giới',
-        unlockLevel: 61,
+        unlockLevel: 31,
         kind: 'ultimate',
         icon: `${KAEL_DIR}/skill_thienlong.webp`,
         description: 'Tuyệt kỹ. Gọi rồng vàng lao qua chiến trường, gây sát thương lớn lên mọi đối thủ phía trước.',
@@ -205,7 +205,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'phanthan',
         name: 'Phân Thân Thuật',
-        unlockLevel: 61,
+        unlockLevel: 1,
         kind: 'active',
         icon: `${WUKONG_DIR}/skill_phanthan.webp`,
         description: 'Tiêu 50 năng lượng, nhổ lông gọi 5 phân thân đánh cùng trong 8 giây.',
@@ -248,7 +248,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'xichtho',
         name: 'Xích Thố Đột Kích',
-        unlockLevel: 10,
+        unlockLevel: 1,
         kind: 'mobility',
         icon: `${LUBU_DIR}/skill_xichtho.webp`,
         description: 'Chiêu 1 chủ động. Lao nhanh về phía trước đâm xuyên Phương Thiên Họa Kích, gây sát thương lớn và đẩy lùi nhẹ kẻ địch. Hồi chiêu 4 giây.',
@@ -323,7 +323,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'nguyetanh',
         name: 'Nguyệt Ảnh Lướt',
-        unlockLevel: 10,
+        unlockLevel: 1,
         kind: 'mobility',
         icon: `${CHUCUOI_DIR}/skill_nguyetanh.webp`,
         description: 'Chiêu 1 chủ động. Lướt nhanh về phía trước chém Nguyệt Phủ gây sát thương xuyên tuyến và tăng 40% tốc độ di chuyển trong 3,5 giây. Đòn đánh thường kế tiếp gây thêm 50% sát thương. Hồi chiêu 4 giây.',
@@ -390,7 +390,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'hanhtubi',
         name: 'Hành Tự Bí',
-        unlockLevel: 10,
+        unlockLevel: 1,
         kind: 'mobility',
         icon: `${DIEPHAM_DIR}/skill_hanhtubi.webp`,
         description: 'Chiêu 1 chủ động. Lướt chớp nhoáng xuyên qua hàng địch, gây sát thương cho mọi kẻ trên đường. Bấm lại trong 2 giây sau khi lướt để lướt thêm lần nữa. Hồi chiêu 5 giây.',
@@ -406,7 +406,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'lucdao',
         name: 'Lục Đạo Luân Hồi Quyền',
-        unlockLevel: 41,
+        unlockLevel: 31,
         kind: 'active',
         icon: `${DIEPHAM_DIR}/skill_lucdao.webp`,
         description: 'Chiêu 2 chủ động. Đứng tại chỗ tung 6 cú đấm liên tiếp, mỗi cú bắn vòng xoáy năng lượng về phía trước. Cú cuối gộp thành luân bàn lớn nổ tung, hất tung và làm choáng 1,5 giây. Hồi chiêu 6,5 giây.',
@@ -458,7 +458,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
       {
         id: 'thuylongquyen',
         name: 'Thủy Long Quyển',
-        unlockLevel: 10,
+        unlockLevel: 1,
         kind: 'mobility',
         icon: `${VANLONG_DIR}/skill_thuylongquyen.webp`,
         description: 'Chiêu 1 chủ động. Gọi vòi nước xoáy trước mặt, gây sát thương 6 lần và kéo đối thủ lại gần. Hồi chiêu 6 giây.',

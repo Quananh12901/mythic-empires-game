@@ -6,6 +6,9 @@ export type FightSpeed = 1 | 2 | 3;
 
 export interface FightSettings {
   sound: boolean;
+  /** Âm lượng nhạc nền và tiếng động, 0 đến 1. `sound` tắt thì cả hai im. */
+  musicVolume: number;
+  sfxVolume: number;
   shake: boolean;
   reducedFx: boolean;
   /** Ẩn số sát thương bật ra trong trận (đỡ giật máy khi đánh đông quân). */
@@ -23,6 +26,8 @@ export interface FightSettings {
 const KEY = 'mythicEmpires.fightSettings';
 const DEFAULTS: FightSettings = {
   sound: true,
+  musicVolume: 0.6,
+  sfxVolume: 0.8,
   shake: true,
   reducedFx: false,
   hideDamage: false,
@@ -33,6 +38,14 @@ const DEFAULTS: FightSettings = {
 };
 
 let current: FightSettings | null = null;
+const listeners = new Set<() => void>();
+
+const volume = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d);
+
+/** Báo khi có thiết lập đổi (bộ âm thanh cập nhật âm lượng ngay). */
+export function onFightSettingChange(fn: () => void): void {
+  listeners.add(fn);
+}
 
 export function fightSettings(): FightSettings {
   if (current) return current;
@@ -46,6 +59,8 @@ export function fightSettings(): FightSettings {
   const sp = stored.speed === 3 ? 3 : stored.speed === 2 ? 2 : 1;
   current = {
     sound: typeof stored.sound === 'boolean' ? stored.sound : DEFAULTS.sound,
+    musicVolume: volume(stored.musicVolume, DEFAULTS.musicVolume),
+    sfxVolume: volume(stored.sfxVolume, DEFAULTS.sfxVolume),
     shake: typeof stored.shake === 'boolean' ? stored.shake : DEFAULTS.shake && !reduceMotion,
     reducedFx: typeof stored.reducedFx === 'boolean' ? stored.reducedFx : DEFAULTS.reducedFx || reduceMotion,
     hideDamage: typeof stored.hideDamage === 'boolean' ? stored.hideDamage : DEFAULTS.hideDamage,
@@ -60,6 +75,7 @@ export function fightSettings(): FightSettings {
 export function setFightSetting<K extends keyof FightSettings>(key: K, value: FightSettings[K]): void {
   const s = fightSettings();
   s[key] = value;
+  listeners.forEach((f) => f());
   try {
     localStorage.setItem(KEY, JSON.stringify(s));
   } catch {

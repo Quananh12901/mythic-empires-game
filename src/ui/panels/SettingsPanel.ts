@@ -6,6 +6,8 @@ import { formatNumber } from '../../utils/format';
 import { button } from '../common';
 import { h } from '../dom';
 import { confirmDialog, openModal } from '../Modal';
+import { audioControls } from '../audioControls';
+import { startPrologue } from '../prologue';
 import { toast } from '../Toast';
 
 /** Hồ sơ người chơi và thiết lập lưu trữ. */
@@ -47,6 +49,7 @@ export function openSettings(): void {
           account ? row('Tài khoản', account.username) : null,
           civ ? row('Nền văn minh', civ.name) : null,
         ),
+        h('div.audio-box', {}, ...audioControls()),
         h(
           'div.save-info',
           {},
@@ -65,6 +68,13 @@ export function openSettings(): void {
         h(
           'div.actions',
           {},
+          button('Trận mở đầu', {
+            variant: 'ghost',
+            onClick: () => {
+              m.close();
+              startPrologue();
+            },
+          }),
           button('Lưu ngay', {
             variant: 'blue',
             onClick: () => {

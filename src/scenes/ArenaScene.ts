@@ -2,6 +2,9 @@ import { triSheetScale } from '../config/triSkillHeroes';
 import { formatNumber } from '../utils/format';
 import Phaser from 'phaser';
 import { sfx } from '../audio/Sfx';
+import { music } from '../audio/Music';
+import { HitFeel, impactOf } from '../battle/HitFeel';
+import { PROLOGUE } from '../config/prologue';
 import { ArmyRenderer, preloadArmyAssets, type ArmySource, type TroopView } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
 import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../battle/BattleSim';
@@ -47,7 +50,7 @@ import { ARENA_ECONOMY } from '../config/battleGold';
 import LANE_ART from '../config/laneArt.json';
 import { factionTroops, MAX_TROOPS, troopDef } from '../config/army';
 import { game } from '../core/GameContext';
-import { adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
+import { adventureBest, adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
 import { TILE_WAVE_TIME_MS, tileArmy, tileEnemies, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
 import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
@@ -78,6 +81,8 @@ export interface ArenaData {
   taming?: ShikigamiId;
   /** Đối luyện: tướng này của chính người chơi đứng phe đối thủ, máy điều khiển. Một đấu một, không tính thưởng. */
   duel?: { heroId: HeroId; level: number };
+  /** Trận mở đầu cho người mới (config/prologue.ts): tướng của phe ở cấp 100, đánh ngay, không lưu gì. */
+  prologue?: boolean;
 }
 
 
@@ -119,6 +124,11 @@ function mixHex(a: string, b: string, k: number): string {
 const NARROW_VIEW_W = 520;
 /** Phần đáy màn hẹp (px CSS) dành cho nút kỹ năng và bảng triệu hồi. */
 const NARROW_BOTTOM_UI = 170;
+/** Phần đáy màn rộng (px CSS) mà sàn đấu không được lấn xuống. */
+/** Thời gian quái bật lùi rồi trở lại chỗ cũ (ms trận). */
+const KNOCK_MS = 420;
+const WIDE_BOTTOM_UI = 150;
+const BOSS_INTRO_MS = 1500;
 /** Tranh nền đấu trường (gói tranh 06/12) và tỉ lệ phóng để sân đá trong tranh phủ vùng đứng của trận. */
 const ARENA_BG = 'bg-arena';
 /** Mỏ vàng và thợ mỏ dùng chung tranh với trận thủ thành. */
@@ -193,6 +203,18 @@ export class ArenaScene extends Phaser.Scene {
   private availableKinds: number[] = [];
   /** Dùng thử toàn bộ kỹ năng: không lưu, không tốn tài nguyên. */
   private trial = false;
+  private prologue = false;
+  /** Trận tập cho người mới: tướng tự chạy và đánh thường, chiêu để người chơi tự bấm. */
+  private guided = false;
+  private feel = new HitFeel();
+  /** Thời gian còn lại của màn boss xuất hiện (ms thực); trận đứng yên trong lúc này. */
+  private introLeft = 0;
+  private hadIntro = false;
+  private camZoom = 1;
+  /** Camera phóng vào: mức hiện tại, và điểm đang hướng tới. */
+  private camKick = 0;
+  private camLook: { x: number; y: number; k: number } | null = null;
+  private camLookK = 0;
   private vignette!: Phaser.GameObjects.Image;
   private bars!: Phaser.GameObjects.Graphics;
   private zone!: Phaser.GameObjects.Graphics;
@@ -214,6 +236,7 @@ export class ArenaScene extends Phaser.Scene {
   private actionToken = -1;
   private lastCueT = -1;
   private knockAt = new Map<number, number>();
+  private knockAmp = new Map<number, number>();
   /** Bá Long Trảo Quyền: mốc địch bị hất lên không. */
   private liftAt = new Map<number, number>();
   /** Long Bộ Tá Lực: mốc hiển thị của lần gạt đòn gần nhất. */
@@ -297,6 +320,11 @@ export class ArenaScene extends Phaser.Scene {
     this.trial = !!data.trial;
     this.tower = data.tower ?? null;
     this.campaign = data.campaign ?? null;
+    this.prologue = !!data.prologue;
+    if (this.prologue) {
+      this.trial = true;
+      this.roster = PROLOGUE.roster;
+    }
     if (this.campaign) {
       this.tower = null;
       this.trial = false;
@@ -405,7 +433,7 @@ export class ArenaScene extends Phaser.Scene {
         },
         onSpeed: (s) => this.sim?.setSpeed(s),
         onAutoSkill: (on) => {
-          if (this.piloting) this.sim?.setAutoSkill(on);
+          if (this.piloting || this.guided) this.sim?.setAutoSkill(on);
         },
         onAutoSummon: () => {},
         onAutoAdvance: (on) => {
@@ -564,12 +592,18 @@ export class ArenaScene extends Phaser.Scene {
     this.hud.setTile(this.tile ? { name: this.tile.name, level: this.tile.level } : null);
     this.hud.setTaming(this.taming ? { name: SHIKIGAMI[this.taming].name, level: TAMING_BOSS[this.taming].level, hint: TAMING_BOSS[this.taming].hint } : null);
     this.hud.setDuel(this.duel);
+    this.hud.setPrologue(this.prologue);
     this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
     this.loadEnemyArt();
     this.fit();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', () => this.cleanup());
     this.resetDeploy();
+    if (this.prologue) {
+      ensureForestSheets(this, this.neededUnits(), () => {
+        if (this.sys.isActive() && this.phase === 'deploy') this.startFight();
+      });
+    }
   }
 
   /** Tải tranh quái của trận hiện tại (nếu chưa có), xong thì dựng lại sân chờ. */
@@ -603,7 +637,7 @@ export class ArenaScene extends Phaser.Scene {
   private scheduleAutoStart(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
-    if (this.duel) return;
+    if (this.duel || this.prologue) return;
     if (fightSettings().autoAdvance && this.phase === 'deploy') {
       this.autoStartTimer = this.time.delayedCall(380, () => {
         if (this.sys.isActive() && this.phase === 'deploy' && fightSettings().autoAdvance) {
@@ -662,6 +696,7 @@ export class ArenaScene extends Phaser.Scene {
     // chừa chỗ cho thanh trên và nút kỹ năng
     const zoom = Math.min(W / viewW, H / (ARENA.floorBottom - 120 + (narrow ? 260 : 120)));
     cam.setZoom(zoom);
+    this.camZoom = zoom;
     this.narrow = narrow;
     this.camY = (ARENA.floorTop + ARENA.floorBottom) / 2 - (narrow ? 30 : 60);
     if (narrow) {
@@ -671,7 +706,14 @@ export class ArenaScene extends Phaser.Scene {
       const fitY = ARENA.height + (NARROW_BOTTOM_UI * dpr) / zoom - H / 2 / zoom;
       this.camY = Math.min(this.camY, fitY);
     }
-    if (!narrow) this.camX = ARENA.width / 2;
+    if (!narrow) {
+      this.camX = ARENA.width / 2;
+      // Màn gần vuông (máy tính bảng): kéo cảnh xuống cho tranh phủ tới đáy, nhưng sàn đấu vẫn nằm trên nút kỹ năng.
+      const dpr = (this.registry.get('dpr') as number | undefined) ?? 1;
+      const cover = ARENA.height - H / 2 / zoom;
+      const clear = ARENA.floorBottom - (H / 2 - WIDE_BOTTOM_UI * dpr) / zoom;
+      this.camY = Math.min(this.camY, Math.max(cover, clear));
+    }
     cam.centerOn(this.camX, this.camY);
   }
 
@@ -688,6 +730,67 @@ export class ArenaScene extends Phaser.Scene {
     target = Math.min(ARENA.width - NARROW_VIEW_W / 2, Math.max(NARROW_VIEW_W / 2, target));
     this.camX += (target - this.camX) * Math.min(1, dt / 260);
     this.cameras.main.centerOn(this.camX, this.camY);
+  }
+
+  /** Camera phóng vào khi trúng đòn nặng, khi boss xuất hiện và ở đòn kết liễu. */
+  private applyCamera(dt: number): void {
+    this.camKick *= Math.exp(-dt / 130);
+    if (this.camKick < 0.001) this.camKick = 0;
+    const want = this.camLook ? 1 : 0;
+    this.camLookK += (want - this.camLookK) * Math.min(1, dt / 170);
+    if (!want && this.camLookK < 0.004) this.camLookK = 0;
+    const look = this.camLook ?? this.lastLook;
+    this.lastLook = look;
+    const k = look ? this.camLookK : 0;
+    const cam = this.cameras.main;
+    cam.setZoom(this.camZoom * (1 + this.camKick + (look ? look.k * k : 0)));
+    const pull = 0.65 * k;
+    cam.centerOn(this.camX + (look ? (look.x - this.camX) * pull : 0), this.camY + (look ? (look.y - this.camY) * pull : 0));
+  }
+  private lastLook: { x: number; y: number; k: number } | null = null;
+
+  private resetFeel(): void {
+    this.feel.reset();
+    this.introLeft = 0;
+    this.hadIntro = false;
+    this.camKick = 0;
+    this.camLook = this.lastLook = null;
+    this.camLookK = 0;
+  }
+
+  /** Lực của đòn phe ta: quái lùi, khựng hình, camera nhích vào. */
+  private applyImpact(sim: BattleSim, e: Extract<BattleEvent, { type: 'hit' }>): void {
+    const att = sim.unit(e.attacker);
+    const tgt = sim.unit(e.target);
+    if (!att || !tgt || att.team !== 'hero' || tgt.team === 'hero') return;
+    const im = impactOf(e.kind, e.crit);
+    const boss = this.isBossUnit(tgt);
+    // Đòn nhẹ không cắt ngang cú lùi mạnh đang diễn ra.
+    const push = im.push * (boss ? 0.35 : 1);
+    const going = this.vis - (this.knockAt.get(tgt.id) ?? -1e9) < KNOCK_MS * 0.6 ? (this.knockAmp.get(tgt.id) ?? 0) : 0;
+    if (push > 0 && push >= going) {
+      this.knockAt.set(tgt.id, this.vis);
+      this.knockAmp.set(tgt.id, push);
+    }
+    const stop = e.killed ? Math.max(im.stop, 55) : im.stop;
+    this.feel.stop(stop / sim.speed);
+    if (im.zoom && !this.fx.reduced) this.camKick = Math.max(this.camKick, im.zoom);
+  }
+
+  /** Cú hất mạnh của chiêu (boss vẫn chỉ nhích nhẹ). */
+  private knock(id: number): void {
+    const u = this.sim?.unit(id);
+    this.knockAt.set(id, this.vis);
+    this.knockAmp.set(id, u && this.isBossUnit(u) ? 13 : 36);
+  }
+
+  /** Độ lùi hiện tại của quái: bật nhanh rồi trở về chậm. */
+  private knockOf(id: number): number {
+    const age = this.vis - (this.knockAt.get(id) ?? -1e9);
+    if (age < 0 || age >= KNOCK_MS) return 0;
+    const amp = this.knockAmp.get(id) ?? 34;
+    const out = KNOCK_MS * 0.18;
+    return amp * (age < out ? age / out : (1 - (age - out) / (KNOCK_MS - out)) ** 2);
   }
 
   private drawArena(): void {
@@ -905,6 +1008,10 @@ export class ArenaScene extends Phaser.Scene {
     this.sheetRigs.forEach((r) => r.destroy());
     this.sheetRigs.clear();
     this.knockAt.clear();
+    this.knockAmp.clear();
+    this.resetFeel();
+    this.hud.setHint(null);
+    music.play('battle');
     this.liftAt.clear();
     this.parryAt = -1e9;
     this.counterAt = -1e9;
@@ -943,6 +1050,8 @@ export class ArenaScene extends Phaser.Scene {
       // Tháp / Vượt ải / Lãnh thổ: quái cố định theo cấp đề xuất. Luyện tập: quy theo tướng nên không đặt.
       enemyLevel: this.tile
         ? this.tile.level
+        : this.prologue
+        ? PROLOGUE.enemyLevel
         : this.campaign
           ? adventureStage(this.campaign).recommendedLevel
           : this.tower
@@ -971,6 +1080,7 @@ export class ArenaScene extends Phaser.Scene {
       unlockAllSkills: this.trial,
       startEnergy: this.trial ? 100 : undefined,
       autoSkill: fs.autoSkill,
+      damageSpread: 0.08,
       goldEconomy: !this.trial && !this.taming && !this.duel,
       duel: !!this.duel,
       shikigami: game().heroes.shikigami(),
@@ -1071,7 +1181,7 @@ export class ArenaScene extends Phaser.Scene {
     if (sim) {
       if (!on && sim.pilotingShiki) sim.togglePilotMahoraga();
       if (!on) sim.releaseControl();
-      sim.setAutoSkill(on ? fightSettings().autoSkill : true);
+      sim.setAutoSkill(on || this.guided ? fightSettings().autoSkill : true);
     }
     this.hud.setPiloting(on);
   }
@@ -1164,7 +1274,26 @@ export class ArenaScene extends Phaser.Scene {
     this.vis = 0;
     this.hud.setPhase('fight');
     // Vào trận tướng tự đánh; ấn vào khung tướng để bắt đầu điều khiển.
+    // Ải 1 đến 3 lần đầu và trận mở đầu: chiêu để người chơi bấm, không tự tung hộ.
+    this.guided = this.prologue || (!!this.campaign && this.campaign <= 3 && this.campaign > adventureBest());
     this.setPiloting(false);
+    this.hud.setHint(this.guided && !fightSettings().autoSkill ? 'Nút chiêu sáng lên thì bấm để tung đòn' : null);
+    this.startBossIntro(this.sim);
+  }
+
+  /** Trận có boss: dừng một nhịp, đưa camera tới boss và hiện tên. Đang tự đánh liên tiếp thì bỏ qua cho nhanh. */
+  private startBossIntro(sim: BattleSim): void {
+    this.resetFeel();
+    const boss = sim.enemies().find((e) => this.isBossUnit(e));
+    music.play(boss ? 'boss' : 'battle');
+    if (!boss || fightSettings().autoAdvance) return;
+    this.introLeft = BOSS_INTRO_MS;
+    this.hadIntro = true;
+    if (!this.fx.reduced) this.camLook = { x: boss.x, y: boss.y - this.enemyHeight(boss) * 0.5, k: 0.3 };
+    this.hud.showBossIntro(boss.name, BOSS_INTRO_MS);
+    sfx.roar();
+    sfx.rumble();
+    shakeScreen(this, SHAKE_PX.heavy, 150);
   }
 
   private tickAutoSummon(sim: BattleSim): void {
@@ -1202,8 +1331,17 @@ export class ArenaScene extends Phaser.Scene {
   update(_t: number, delta: number): void {
     const sim = this.sim;
     if (!sim) return;
-    const dt = Math.min(250, delta);
-    this.followCamera(sim, dt);
+    const real = Math.min(250, delta);
+    this.followCamera(sim, real);
+    this.applyCamera(real);
+    const intro = this.introLeft > 0;
+    if (intro) {
+      this.introLeft -= real;
+      this.enemyVis += real;
+      if (this.introLeft <= 350) this.camLook = null;
+    }
+    // Khựng hình và chậm lại chỉ có trong trận; màn boss xuất hiện thì trận đứng yên.
+    const dt = intro ? 0 : this.phase === 'fight' ? this.feel.step(real) : real;
     if (this.phase === 'fight') {
       const right = (this.cursors?.right.isDown || this.wasd?.D.isDown) ? 1 : 0;
       const left = (this.cursors?.left.isDown || this.wasd?.A.isDown) ? 1 : 0;
@@ -1222,7 +1360,10 @@ export class ArenaScene extends Phaser.Scene {
         if (this.endedAt > POST_END_MS * 0.45 && this.phase === 'fight') {
           this.phase = 'result';
           const won = sim.result?.outcome === 'victory';
+          music.duck(3200);
           sfx.result(won);
+          this.camLook = null;
+          this.hud.setHint(null);
           let campaignReward: { firstClear: boolean; resources?: Partial<Record<'gold' | 'wood' | 'stone' | 'knowledge', number>>; xp?: number; heroXp?: number } | null = null;
           let nextTile: TileDef | null = null;
           if (won && !this.trial && this.tile) {
@@ -1323,7 +1464,7 @@ export class ArenaScene extends Phaser.Scene {
     this.army.update(sim, this.vis);
     this.drawGold(sim);
     this.summonMenu.update({
-      visible: this.phase === 'fight' && !sim.ended && !this.duel,
+      visible: this.phase === 'fight' && !sim.ended && !this.duel && !this.prologue,
       count: sim.troops.length,
       waitMs: Math.max(0, sim.summonAt - sim.time),
       blocked: this.phase !== 'fight' || sim.ended || !sim.hero.alive,
@@ -1806,8 +1947,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const hurtAge = this.vis - e.hurtAt;
     const hurt = heroFrozen && hurtAge < 120 ? 1 : Math.max(0, 1 - hurtAge / 140);
-    const kAge = this.vis - (this.knockAt.get(e.id) ?? -1e9);
-    const knock = kAge < 520 ? 34 * Math.sin(Math.min(1, kAge / 520) * Math.PI) * (kAge < 260 ? 1 : 0.6) : 0;
+    const knock = this.knockOf(e.id);
     const punchT = e.action?.kind === 'enemyPunch' && this.vis < e.action.end ? this.vis - e.action.start : -1;
     rig.update({
       look: e.look,
@@ -1846,8 +1986,7 @@ export class ArenaScene extends Phaser.Scene {
       this.sheetRigs.set(e.id, rig);
     }
     const a = e.action && this.vis < e.action.end ? e.action : null;
-    const kAge = this.vis - (this.knockAt.get(e.id) ?? -1e9);
-    const knock = kAge < 520 ? 34 * Math.sin(Math.min(1, kAge / 520) * Math.PI) * (kAge < 260 ? 1 : 0.6) : 0;
+    const knock = this.knockOf(e.id);
     rig.update({
       x: e.x,
       y: e.y - moonLift - this.upperLift(e),
@@ -1858,7 +1997,7 @@ export class ArenaScene extends Phaser.Scene {
       attackT: a?.kind === 'enemyPunch' ? this.vis - a.start : -1,
       skill: a?.kind === 'enemySkill' && a.skill ? { id: a.skill, t: this.vis - a.start, duration: a.end - a.start } : null,
       hurtAge: this.vis - e.hurtAt,
-      spawnT: this.phase === 'deploy' ? 1e9 : this.vis,
+      spawnT: this.phase === 'deploy' || this.hadIntro ? 1e9 : this.vis,
       deadT: e.alive ? 0 : this.vis - (this.deadAt.get(e.id) ?? this.vis),
       knock,
     });
@@ -1982,7 +2121,11 @@ export class ArenaScene extends Phaser.Scene {
   private handleEvent(sim: BattleSim, e: BattleEvent, ctx: PerformCtx | null): void {
     {
       switch (e.type) {
+        case 'action':
+          if (e.unit === sim.hero.id && /Skill|combo|ultimate|transform|clone|havoc/.test(e.action)) this.hud.setHint(null);
+          break;
         case 'hit': {
+          this.applyImpact(sim, e);
           const att = sim.unit(e.attacker)!;
           const tgt = sim.unit(e.target)!;
           const top = tgt.y - (sim.heroIdOf(tgt) ? this.heroHeight(tgt) : this.enemyHeight(tgt));
@@ -2011,19 +2154,19 @@ export class ArenaScene extends Phaser.Scene {
             } else {
               this.fx.spark(tgt.x, tgt.y - 90 * BASE, isMoon ? 'L' : 'R', k === 'lubuSkill3' ? 1.8 : 1.05, att.facing);
               if (k === 'lubuSkill1' || k === 'lubuSkill3' || k === 'chucuoiSkill2') {
-                this.knockAt.set(tgt.id, this.vis);
+                this.knock(tgt.id);
               }
               const big = k === 'lubuSkill3' || k === 'chucuoiSkill3' || k === 'lubuSkill2' || k === 'chucuoiSkill2';
               const suffix = k === 'lubuSkill3' ? ' · Choáng' : k === 'chucuoiSkill2' ? ' · Chậm' : '';
               this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, `${formatNumber(e.damage)}${suffix}`, big ? 'big' : 'normal');
               if (big) sfx.boom();
-              else sfx.punch(isMoon ? 'L' : 'R', 'cross');
+              else sfx.strike(this.heroId);
             }
           } else if (heroHit && this.heroId === 'wukong') {
             const k = e.kind;
             if (k === 'staff' || k === 'cloud' || k === 'spin' || k === 'slam' || k === 'havoc') {
               this.wkPerf.hit(this.wkCtx(sim, att), { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y }, k, !!e.crit);
-              if (k === 'cloud' || k === 'slam' || k === 'havoc') this.knockAt.set(tgt.id, this.vis);
+              if (k === 'cloud' || k === 'slam' || k === 'havoc') this.knock(tgt.id);
             }
             const big = !!e.crit || k === 'havoc';
             this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, e.crit ? `${formatNumber(e.damage)} chí mạng` : formatNumber(e.damage), big ? 'big' : 'normal');
@@ -2032,14 +2175,14 @@ export class ArenaScene extends Phaser.Scene {
             const k = e.kind;
             if (k === 'ultimate') {
               this.fx.spark(tgt.x, tgt.y - 90 * BASE, 'R', 1.6, att.facing);
-              this.knockAt.set(tgt.id, this.vis);
+              this.knock(tgt.id);
             } else if (k === 'dragonUpper') {
               // Đấm móc: vệt tay, tia lớn, địch bay lên.
               this.perf.hit(local, 'R', 'cross', 0);
               this.fx.spark(tgt.x, tgt.y - 70 * BASE, 'R', 1.5, att.facing);
               this.fx.dust(tgt.x, tgt.y, 4, 1, att.facing);
               if (!this.isBossUnit(tgt)) this.liftAt.set(tgt.id, this.vis);
-              else this.knockAt.set(tgt.id, this.vis);
+              else this.knock(tgt.id);
               sfx.boom();
             } else if (k === 'dragonRampage') {
               // Loạn vũ trúng nhiều địch một lúc: tia ở từng địch, chỉ một tiếng đấm mỗi nhịp.
@@ -2055,13 +2198,13 @@ export class ArenaScene extends Phaser.Scene {
               this.counterAt = this.vis;
               this.counterSide = this.parrySide;
               this.perf.hit(local, e.hand ?? 'R', 'cross', 0);
-              this.knockAt.set(tgt.id, this.vis);
+              this.knock(tgt.id);
             } else if (k === 'dragonGodFist' || k === 'dragonGodWave') {
               this.fx.spark(tgt.x, tgt.y - 90 * BASE * tgt.scale, 'R', k === 'dragonGodFist' ? 2.4 : 1.4, att.facing);
-              this.knockAt.set(tgt.id, this.vis);
+              this.knock(tgt.id);
             } else if (k !== 'enemy') {
               this.perf.hit(local, e.hand ?? 'R', k as HitKind, e.index ?? 0);
-              if (k === 'finisher') this.knockAt.set(tgt.id, this.vis);
+              if (k === 'finisher') this.knock(tgt.id);
             }
             const big = k === 'finisher' || k === 'ultimate' || k === 'dragonUpper' || k === 'dragonGodFist';
             const act = att.action;
@@ -2231,8 +2374,14 @@ export class ArenaScene extends Phaser.Scene {
           this.fx.banner(view.centerX, view.top + 150, `Đợt ${e.wave}/${e.total}`, 'Quân tiếp viện kéo tới');
           break;
         }
-        case 'end':
+        case 'end': {
+          if (e.result.outcome !== 'victory') break;
+          // Đòn kết liễu: chậm lại và camera hướng về kẻ địch vừa gục.
+          const last = [...sim.enemies()].filter((u) => !u.alive).sort((a, b) => (this.deadAt.get(b.id) ?? 0) - (this.deadAt.get(a.id) ?? 0))[0];
+          if (sim.speed === 1) this.feel.slow(700, 0.25);
+          if (last && !this.fx.reduced) this.camLook = { x: last.x, y: last.y - 50, k: 0.16 };
           break;
+        }
         default:
           break;
       }
@@ -2335,7 +2484,7 @@ export class ArenaScene extends Phaser.Scene {
     const heavy = k === 'diephamHeavy' || k === 'diephamFinal' || k === 'diephamSkill3' || k === 'diephamStomp' || k === 'diephamFist';
     const power = k === 'diephamSplash' ? 0.6 : heavy ? 1.6 : k === 'diephamSkill2' ? 0.85 : 1.05;
     this.fx.spark(tgt.x, tgt.y - 90 * BASE, hand ?? 'R', saint ? power * 1.25 : power, att.facing);
-    if (heavy || k === 'diephamSkill1') this.knockAt.set(tgt.id, this.vis);
+    if (heavy || k === 'diephamSkill1') this.knock(tgt.id);
     if (saint && k === 'diephamBasic') this.fx.groundRing(tgt.x, tgt.y + 2, 0.9, 0xffc23a, 0, 0.7);
     if (saint && k === 'diephamHeavy') this.fx.groundRing(tgt.x, tgt.y + 2, 1.5, 0xffc23a, 0, 0.85);
     if (k === 'diephamFinal') shakeScreen(this, SHAKE_PX.medium, 140);
@@ -2351,15 +2500,15 @@ export class ArenaScene extends Phaser.Scene {
     if (k === 'vanlongBolt') {
       // Sét Long Châu nhảy từ mục tiêu này sang mục tiêu khác
       this.fx.sheetBurst(HERO_VFX_KEYS.vanlongLightning, 16, 32, tgt.x, tgt.y + 6, 240, { ground: true });
-      this.knockAt.set(tgt.id, this.vis);
+      this.knock(tgt.id);
       sfx.boom();
     } else if (k === 'vanlongStorm') {
       this.fx.sheetBurst(HERO_VFX_KEYS.vanlongStorm, 16, 30, tgt.x, tgt.y + 8, 260, { ground: true });
-      this.knockAt.set(tgt.id, this.vis);
+      this.knock(tgt.id);
     } else if (k === 'vanlongBasic') {
       this.fx.spark(tgt.x, tgt.y - 90 * BASE, 'L', 0.8, 1);
       if (!reduced) this.fx.groundRing(tgt.x, tgt.y + 2, 0.7, 0x3fd0c9, 0, 0.6);
-      sfx.punch('L', 'jab');
+      sfx.strike('vanlong');
     }
     const big = k === 'vanlongBolt' || k === 'vanlongStorm';
     this.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, formatNumber(damage), big ? 'big' : 'normal');

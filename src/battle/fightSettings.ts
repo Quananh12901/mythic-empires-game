@@ -26,7 +26,8 @@ export interface FightSettings {
 const KEY = 'mythicEmpires.fightSettings';
 const DEFAULTS: FightSettings = {
   sound: true,
-  musicVolume: 0.6,
+  // Nhạc tắt sẵn: người chơi tự kéo thanh Nhạc nền lên khi muốn nghe.
+  musicVolume: 0,
   sfxVolume: 0.8,
   shake: true,
   reducedFx: false,

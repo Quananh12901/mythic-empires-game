@@ -532,7 +532,7 @@ Tài khoản mới chưa có kinh nghiệm và chưa trả lời câu nào đư�
 
 ### Nhạc và âm lượng
 
-Nhạc làng, nhạc trận và nhạc boss viết bằng nốt trong `src/audio/score.ts`, phát bằng WebAudio, không tải tệp nào. Bảng tuỳ chọn trong trận và Hồ sơ có nút tắt tiếng, thanh nhạc nền và thanh tiếng động.
+Nhạc làng, nhạc trận và nhạc boss viết bằng nốt trong `src/audio/score.ts`, phát bằng WebAudio, không tải tệp nào. Bảng tuỳ chọn trong trận và Hồ sơ có nút tắt tiếng, thanh nhạc nền và thanh tiếng động. Nhạc nền mặc định tắt (mức 0), kéo thanh Nhạc nền lên để bật.
 - Rung màn hình chuẩn hoá về 2 đến 4 px trong 120 đến 150 ms, không phụ thuộc cỡ màn hình (`src/battle/screenShake.ts`).
 - Nhịp x1 chạy nhanh hơn thời gian thực 15% (`X1_TEMPO`). x2 vẫn gấp đôi.
 

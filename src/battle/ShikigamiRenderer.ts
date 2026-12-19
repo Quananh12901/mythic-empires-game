@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
-import { SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
+import { SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS_SCALE as BOSS_SCALE, type ShikigamiId } from '../config/megumi';
 import megumiFrames from '../config/megumiFrames.json';
 import type { ShikiFxKind } from './BattleSim';
+import { sampleMahoragaFlurry } from './mahoragaFlurry';
 import { hasOrQueued } from './loadGuard';
 import type { FightFx } from './FightFx';
 
@@ -12,7 +13,8 @@ import type { FightFx } from './FightFx';
  * Tranh (cắt bằng `npm run megumi`, ô 300×300, 4 cột × 3 hàng, điểm neo ở chân):
  * - `<art>_base`: đứng (0..3), di chuyển (4..7), đánh (8..11).
  * - `<art>_extra`: trúng đòn (0..3), tan thành vũng bóng (4..7), chiêu riêng (8..11).
- * - `mahoraga_combo`: đấm tay phải (0..3), tay trái (4..7), đấm liên hoàn hai tay (8..11).
+ * - `mahoraga_combo`: đấm tay phải (0..3), tay trái (4..7), thu thế (11).
+ *   Đòn liên hoàn xen kẽ khung của từng tay; khung 8..10 vẽ sẵn nhiều nắm đấm mờ nên không dùng.
  *
  * Hiệu ứng chiêu (sét, lưỡi, nước, cầu bóng) vẽ bằng hình khối trong code: chưa có tranh hiệu ứng riêng.
  */
@@ -38,6 +40,8 @@ export interface ShikiUnitLike {
   moving: boolean;
   moveSince: number;
   hurtAt: number;
+  /** Trấn Bóng của Megumi đang cường hóa tới mốc này (vẽ hào quang tím). */
+  empowerUntil: number;
   action: { kind: string; start: number; end: number; hand?: string } | null;
 }
 
@@ -58,8 +62,6 @@ export type ShikiEvent =
   | { type: 'adapt'; unit: number; level: number }
   | { type: 'totality'; unit: number; stacks: number };
 
-/** Thức thần làm boss ở Ải Thu Phục to hơn khi làm thức thần. */
-const BOSS_SCALE = 1.35;
 /** Tan thành vũng bóng (ms), rồi mờ hẳn. */
 const DEATH_MS = 760;
 const VANISH_MS = 320;
@@ -89,6 +91,8 @@ interface View {
   shadow: Phaser.GameObjects.Image;
   ring: Phaser.GameObjects.Image;
   wheel: Phaser.GameObjects.Image | null;
+  /** Hào quang tím sau lưng khi được Trấn Bóng cường hóa. */
+  aura: Phaser.GameObjects.Image;
   spawnAt: number;
   goneAt: number;
   dead: boolean;
@@ -283,6 +287,7 @@ export class ShikigamiRenderer {
         v.shadow.destroy();
         v.ring.destroy();
         v.wheel?.destroy();
+        v.aura.destroy();
         this.views.delete(id);
       }
     }
@@ -308,18 +313,24 @@ export class ShikigamiRenderer {
       .setBlendMode('ADD')
       .setAlpha(0.35);
     const wheel = u.shiki === 'mahoraga' ? this.scene.add.image(u.x, u.y, 'fx-flare').setTint(0xffd36a).setBlendMode('ADD') : null;
-    return { sprite, shadow, ring, wheel, spawnAt: vis, goneAt: -1, dead: false, wheelPulse: -1e9, ghostAt: -1e9 };
+    const aura = this.scene.add.image(u.x, u.y, 'fx-flare').setTint(0x8f6bff).setBlendMode('ADD').setAlpha(0);
+    return { sprite, shadow, ring, wheel, aura, spawnAt: vis, goneAt: -1, dead: false, wheelPulse: -1e9, ghostAt: -1e9 };
   }
 
   /**
    * Chuyển động thân người trong chiêu Mahoraga, chồng lên khung hình: độ nhấc (nhảy), phóng to (gồng),
    * nghiêng người (lao), ánh vàng (Phán Xét) và bóng mờ khi lao.
    */
-  private pose(u: ShikiUnitLike, vis: number): { lift: number; grow: number; lean: number; glow: number; ghost: boolean } {
-    const none = { lift: 0, grow: 1, lean: 0, glow: 0, ghost: false };
+  private pose(u: ShikiUnitLike, vis: number): { lift: number; grow: number; lean: number; push: number; glow: number; ghost: boolean } {
+    const none = { lift: 0, grow: 1, lean: 0, push: 0, glow: 0, ghost: false };
     const a = u.action;
     if (!a || vis >= a.end) return none;
     const ms = vis - a.start;
+    if (a.kind === 'shikiFlurry') {
+      // Mỗi cú đấm người chồm tới rồi thu về, như nhịp đấm của Kael.
+      const { ext } = sampleMahoragaFlurry(ms);
+      return { ...none, lean: 0.04 * ext, push: 9 * ext };
+    }
     if (this.scene.textures.exists(sheetKey('mahoraga', 'skills'))) {
       // Tấm chiêu đã vẽ sẵn tư thế và ánh sáng: không phóng to, nghiêng hay nhuộm màu thân để khỏi lệch với khung thường.
       if (a.kind === 'mahoRush') return { ...none, ghost: ms >= 300 && ms < 470 };
@@ -387,11 +398,7 @@ export class ShikigamiRenderer {
       if (a.kind === 'shikiSpecial') return { sheet: 'extra', frame: 8 + Math.floor(t * 4) };
       if (a.kind === 'mahoRush' || a.kind === 'mahoSlam' || a.kind === 'mahoJudge') return this.mahoragaSkillFrame(a.kind, vis - a.start);
       if (a.kind === 'shikiPunch') return { sheet: 'combo', frame: (a.hand === 'L' ? 4 : 0) + Math.floor(t * 4) };
-      if (a.kind === 'shikiFlurry') {
-        // Gồng (khung 8), đấm liên hoàn (9 và 10 xen kẽ), thu thế (11).
-        const f = t < 0.18 ? 8 : t < 0.85 ? 9 + (Math.floor((vis - a.start) / 85) % 2) : 11;
-        return { sheet: 'combo', frame: f };
-      }
+      if (a.kind === 'shikiFlurry') return { sheet: 'combo', frame: sampleMahoragaFlurry(vis - a.start).frame };
     }
     const hurt = vis - u.hurtAt;
     if (u.alive && hurt >= 0 && hurt < 260) return { sheet: 'extra', frame: Math.min(3, Math.floor(hurt / 65)) };
@@ -425,7 +432,7 @@ export class ShikigamiRenderer {
       .setOrigin(m.anchorX / m.fw, m.anchorY / m.fh)
       .setScale(scale)
       .setFlipX(u.facing < 0)
-      .setPosition(u.x, u.y - lift)
+      .setPosition(u.x + pose.push * this.sizeMult * (u.facing < 0 ? -1 : 1), u.y - lift)
       .setRotation(pose.lean * (u.facing < 0 ? -1 : 1))
       .setAlpha(alpha)
       .setDepth(u.y + 0.2);
@@ -459,6 +466,17 @@ export class ShikigamiRenderer {
       .setDisplaySize(w * 1.1, w * 0.32)
       .setAlpha((piloted ? 0.75 + 0.2 * Math.sin(vis / 180) : 0.3) * alpha)
       .setDepth(u.y - 0.9);
+    const empowered = u.alive && vis < u.empowerUntil;
+    v.aura.setVisible(empowered);
+    if (empowered) {
+      const tall = m.refHeight * scale;
+      v.aura
+        .setPosition(u.x, u.y - lift - tall * 0.48)
+        .setDisplaySize(w * 2.1, tall * 1.6)
+        .setAlpha((0.82 + 0.18 * Math.sin(vis / 130)) * alpha)
+        .setDepth(u.y - 0.5);
+      v.ring.setAlpha((0.8 + 0.2 * Math.sin(vis / 130)) * alpha);
+    }
     if (v.wheel) {
       // Bánh xe trên đầu Mahoraga sáng dần theo mức Thích Nghi, loé lên mỗi lần xoay một nấc.
       const level = sim.adaptLevel(u);
@@ -479,6 +497,7 @@ export class ShikigamiRenderer {
       v.shadow.destroy();
       v.ring.destroy();
       v.wheel?.destroy();
+      v.aura.destroy();
     }
     this.views.clear();
     for (const s of this.streaks) s.g.destroy();

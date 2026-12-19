@@ -7,7 +7,7 @@ import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
-import { MAHORAGA_SKILLS, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
+import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
 import { towerFloorLabel, towerLevel } from '../../config/tower';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -48,6 +48,8 @@ export interface ArenaHudCallbacks {
   onShiki?: (id: ShikigamiId) => void;
   /** Megumi: nắm hoặc trả quyền điều khiển Mahoraga (phím E). */
   onPilotShiki?: () => void;
+  /** Megumi: bắt đầu hoặc ngừng Trấn Bóng (phím 4). */
+  onChannel?: () => void;
   /** Chiêu của Mahoraga khi đang điều khiển nó (phím 1, 2, 3). */
   onMahoragaSkill?: (slot: 1 | 2 | 3) => void;
 }
@@ -81,6 +83,7 @@ export class ArenaHud {
   private campaign: number | null = null;
   private tile: { name: string; level: number } | null = null;
   private taming: { name: string; level: number; hint: string } | null = null;
+  private duel: { heroId: HeroId; level: number } | null = null;
   private shikiBtns = new Map<ShikigamiId, HTMLButtonElement>();
   private own: HTMLElement[] = [];
   private autoTimer: number | null = null;
@@ -132,6 +135,11 @@ export class ArenaHud {
   /** Ải Thu Phục của Megumi (null: không phải ải). Gọi trước `setSetup` để bảng chuẩn bị dựng lại. */
   setTaming(t: { name: string; level: number; hint: string } | null): void {
     this.taming = t;
+  }
+
+  /** Đối luyện: tướng đứng phe đối thủ (null: không phải Đối luyện). Gọi trước `setSetup`. */
+  setDuel(d: { heroId: HeroId; level: number } | null): void {
+    this.duel = d;
   }
 
   setSetup(trial: boolean, roster: ArenaRosterId, tower: number | null = null, campaign: number | null = null): void {
@@ -440,6 +448,13 @@ export class ArenaHud {
           extraEls[`msk${m.slot}`] = b;
           mskills.append(b);
         }
+        // Trấn Bóng có ở cả hai hàng chiêu: vừa đứng kết ấn vừa điều khiển Mahoraga được.
+        const channel = skill(MEGUMI_CHANNEL.skillId, 'Phím 4', () => this.cb.onChannel?.());
+        const mChannel = skill(MEGUMI_CHANNEL.skillId, 'Phím 4', () => this.cb.onChannel?.());
+        skills.append(channel);
+        mskills.append(mChannel);
+        extraEls.channel = channel;
+        extraEls.mChannel = mChannel;
         extraEls.mskills = mskills;
       }
       extraEls.sk1 = sk1;
@@ -468,11 +483,13 @@ export class ArenaHud {
     rosterSel.addEventListener('change', () => this.cb.onRoster?.(rosterSel.value as ArenaRosterId));
     const trialBox = h('input', { type: 'checkbox', checked: this.trial }) as HTMLInputElement;
     trialBox.addEventListener('change', () => this.cb.onTrial?.(trialBox.checked));
-    const isProgressionMode = !!(this.tile || this.tower || this.campaign || this.taming);
+    const isProgressionMode = !!(this.tile || this.tower || this.campaign || this.taming || this.duel);
     const setup = h(
       'div.a-setup',
       {},
-      this.taming
+      this.duel
+        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Đối luyện với'), h('strong', {}, HEROES[this.duel.heroId].name), h('small', {}, `Cấp ${this.duel.level}`))
+        : this.taming
         ? h('div.a-roster.a-tower', { title: this.taming.hint }, h('span', {}, 'Ải Thu Phục'), h('strong', {}, this.taming.name), this.recTag(this.taming.level))
         : this.tile
         ? h('div.a-roster.a-tower', {}, h('span', {}, 'Đánh chiếm'), h('strong', {}, this.tile.name), this.recTag(this.tile.level))
@@ -489,7 +506,9 @@ export class ArenaHud {
       h(
         'p',
         {},
-        `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận: ấn vào khung chọn tướng (hoặc Tab) để đổi tướng & dùng đủ chiêu!`,
+        this.duel
+          ? `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận, bấm khung tướng của bạn (hoặc Tab) để tự điều khiển.`
+          : `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận: ấn vào khung chọn tướng (hoặc Tab) để đổi tướng & dùng đủ chiêu!`,
       ),
       setup,
       this.squadSpecs.length > 1
@@ -661,6 +680,17 @@ export class ArenaHud {
       (pb.querySelector('.nm') as HTMLElement).textContent = piloting ? 'Về Megumi · E' : 'Điều khiển · E';
       pb.disabled = !fighting;
     }
+    const ch = sim.channelInfo();
+    for (const b of [this.els.channel, this.els.mChannel] as (HTMLButtonElement | undefined)[]) {
+      if (!b || !ch || b.classList.contains('locked')) continue;
+      b.disabled = !fighting || !ch.ok;
+      b.classList.toggle('ready', ch.ok);
+      b.classList.toggle('active', ch.active);
+      const cd = b.querySelector('.cd') as HTMLElement;
+      cd.style.setProperty('--p', ch.left > 0 ? String(Math.min(1, ch.left / ch.total)) : '0');
+      cd.textContent = ch.left > 0 ? String(Math.ceil(ch.left / 1000)) : '';
+      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? 'Ngừng · Phím 4' : ch.left > 0 ? 'Hồi chiêu' : 'Phím 4';
+    }
     const info = sim.mahoragaPilotInfo();
     if (!info) return;
     for (const sk of info.skills) {
@@ -830,8 +860,16 @@ export class ArenaHud {
     const name = HEROES[this.heroId].name;
     const win = r.outcome === 'victory';
     const title = win ? 'Chiến thắng' : r.outcome === 'timeout' ? 'Hết giờ' : r.outcome === 'aborted' ? 'Đã rời trận' : 'Thất bại';
+    const duel = this.duel;
+    const foeName = duel ? (duel.heroId === this.heroId ? `${HEROES[duel.heroId].name} phía đối thủ` : HEROES[duel.heroId].name) : '';
     const note =
-      win
+      duel && r.outcome !== 'aborted'
+        ? win
+          ? `${name} đã thắng ${foeName}.`
+          : r.outcome === 'timeout'
+            ? 'Hết 3 phút mà chưa tướng nào gục.'
+            : `${foeName} đã thắng ${name}.`
+        : win
         ? `${name} đã hạ mọi đối thủ.`
         : r.outcome === 'timeout'
           ? 'Chưa hạ hết đối thủ trong 90 giây.'
@@ -891,7 +929,9 @@ export class ArenaHud {
         h(
           'p.r-note',
           {},
-          this.trial
+          duel
+            ? 'Trận Đối luyện không có thưởng và không đổi dữ liệu vương quốc.'
+            : this.trial
             ? 'Chế độ dùng thử không đổi tiến trình thật.'
             : opts.tile
               ? win
@@ -916,7 +956,7 @@ export class ArenaHud {
           'div.r-actions',
           {},
           h('button.btn.btn-ghost', { type: 'button', onclick: () => (this.cancelCountdown(), this.cb.onLeave()) }, 'Về làng'),
-          h('button.btn', { type: 'button', class: nextAction ? 'btn-ghost' : 'btn-gold', onclick: () => (this.cancelCountdown(), this.cb.onReplay()) }, opts.tile ? 'Đánh lại ô' : opts.campaign ? 'Đánh lại ải' : opts.tower ? 'Đánh lại tầng' : 'Chơi lại'),
+          h('button.btn', { type: 'button', class: nextAction ? 'btn-ghost' : 'btn-gold', onclick: () => (this.cancelCountdown(), this.cb.onReplay()) }, opts.tile ? 'Đánh lại ô' : opts.campaign ? 'Đánh lại ải' : opts.tower ? 'Đánh lại tầng' : duel ? 'Đấu lại' : 'Chơi lại'),
           nextAction ? h('button.btn.btn-gold', { type: 'button', onclick: () => (this.cancelCountdown(), nextAction!()) }, nextLabel) : null,
         ),
       ),

@@ -382,6 +382,7 @@ def icons() -> None:
         ("icon_summon.webp", OUT / "skills.webp", 1, 0.7),
         ("icon_command.webp", OUT / "skills.webp", 5, 0.7),
         ("icon_grand.webp", OUT / "skills.webp", 9, 0.7),
+        ("icon_channel.webp", OUT / "skills.webp", 8, 0.7),
         ("icon_totality.webp", OUT / "shiki" / "dogs_base.webp", 0, 1.0),
         # Mahoraga khi người chơi điều khiển: nút nắm quyền và 3 chiêu.
         ("icon_mahoraga.webp", OUT / "shiki" / "mahoraga_base.webp", 0, 0.45),

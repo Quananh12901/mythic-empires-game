@@ -563,6 +563,14 @@ Tab **Tháp thử thách** trong bảng Viễn chinh. 60 tầng, mỗi tầng c�
 
 Số liệu nằm trong `src/config/tower.ts`, phần thưởng trong `src/systems/DailyQuestManager.ts`.
 
+## Đối luyện
+
+Tab **Đối luyện** trong bảng Viễn chinh. Chọn hai tướng đã có (được chọn cùng một tướng cho cả hai bên) để đấu một đấu một ở cấp hiện tại.
+
+- Hai bên cùng luật (`BattleConfig.duel`): tướng đối thủ không được tăng sức, dùng chung bộ não tự đánh và kho thức thần với tướng của người chơi.
+- Không lính, không Phó tướng, không mỏ vàng. Trận tối đa 3 phút (`DUEL_TIME_MS`).
+- Không có thưởng và không tính vào nhiệm vụ hằng ngày.
+
 ## Bản đồ lãnh thổ
 
 Tab "Lãnh thổ" trong bảng Viễn chinh vẽ bản đồ bằng SVG (`src/ui/territory/TerritoryView.ts`) phủ trên tranh Gemini (vẽ ngày 13/12):
@@ -820,7 +828,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Cao | Tường thành: một trụ và hai đoạn nối (hướng xuống phải, hướng xuống trái), 5 bậc | Khối đá vẽ bằng code, 5 màu đá theo bậc | PNG nền trong suốt, góc nhìn giống tranh công trình, mỗi đoạn chiếm 1 ô. Tấm `assets-src/buildings/wall_tiers.png` (06/12) vẽ mỗi bậc thành một pháo đài vuông nên không ghép thành đường tường liền được; cần vẽ lại theo trụ và đoạn nối |
 | Thấp | Nền màn đăng nhập và chọn nền văn minh | Nền xanh đậm vẽ bằng CSS và biểu tượng Nhà chính | Tranh phong cảnh 1920×1080, chừa khoảng giữa cho khung đăng nhập |
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
-| Trung bình | Megumi: biểu tượng kỹ năng (Cầu Bóng, Triệu Hồi, Hiệu Lệnh Bóng, Đại Triệu Hồi, Kế Thừa), biểu tượng 6 thức thần, nút điều khiển và 3 chiêu Mahoraga (Lao Húc, Dậm Đất, Phán Xét Bánh Xe) | Cắt từ tấm nhân vật và tấm thức thần (`npm run megumi` tự tạo, `tools/extract_megumi.py`) | Câu lệnh trong `docs/TRANH_MEGUMI.md` mục biểu tượng |
+| Trung bình | Megumi: biểu tượng kỹ năng (Cầu Bóng, Triệu Hồi, Hiệu Lệnh Bóng, Đại Triệu Hồi, Trấn Bóng, Kế Thừa), biểu tượng 6 thức thần, nút điều khiển và 3 chiêu Mahoraga (Lao Húc, Dậm Đất, Phán Xét Bánh Xe) | Cắt từ tấm nhân vật và tấm thức thần (`npm run megumi` tự tạo, `tools/extract_megumi.py`) | Câu lệnh trong `docs/TRANH_MEGUMI.md` mục biểu tượng |
 | Trung bình | Megumi: ảnh chân dung 2 trang phục | Cắt từ khung đứng của tấm t1/t2 | Câu lệnh portraits trong `docs/TRANH_MEGUMI.md` |
 | Thấp | Hiệu ứng chiêu thức thần (sét Nue, nước Mãn Tượng, lưỡi Cóc, cầu bóng) | Vẽ bằng đường và vòng sáng trong code (`ShikigamiRenderer.ts`) | Các câu lệnh `fx_*` trong `docs/TRANH_MEGUMI.md` |
 | Thấp | Bản đồ chọn Ải Thu Phục (`bg_taming_map`) | Danh sách ải trong bảng tướng Megumi | Câu lệnh bản đồ trong `docs/TRANH_MEGUMI.md` |

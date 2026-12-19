@@ -21,7 +21,7 @@ import {
 } from '../../config/defense';
 import { isBossFloor, TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerReward } from '../../config/tower';
 import { CIVS, type CivId } from '../../config/civilizations';
-import { HEROES } from '../../config/heroes';
+import { HEROES, type HeroId } from '../../config/heroes';
 import {
   CIV_SIEGE_FORTS,
   CIV_SIEGE_HERO,
@@ -49,8 +49,11 @@ import { openModal } from '../Modal';
 import { territoryView, type TerritoryViewHandle } from '../territory/TerritoryView';
 import { toast } from '../Toast';
 
-type CampaignTab = 'stages' | 'tower' | 'defense' | 'siege' | 'endless' | 'map' | 'quests';
+type CampaignTab = 'stages' | 'tower' | 'defense' | 'siege' | 'endless' | 'map' | 'duel' | 'quests';
 let activeTab: CampaignTab = 'stages';
+/** Hai tướng đã chọn ở tab Đối luyện, nhớ giữa các lần mở bảng. */
+let duelMe: HeroId | null = null;
+let duelFoe: HeroId | null = null;
 /** Mặt trận đang xem trong tab Công thành: Pháo Đài Hắc Ám hoặc một nền văn minh. */
 let siegeFront: SiegeFront = 'shadow';
 
@@ -412,6 +415,68 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
               render();
             },
           }),
+        ),
+      ),
+    );
+  };
+
+  /** Đối luyện: hai tướng của người chơi đấu một đấu một, giữ nguyên cấp hiện tại. */
+  const duelView = () => {
+    const owned = ctx.heroes.owned();
+    const me = duelMe && owned.includes(duelMe) ? duelMe : ctx.heroes.leader();
+    const foe = duelFoe && owned.includes(duelFoe) ? duelFoe : (owned.find((id) => id !== me) ?? me);
+    const pick = (label: string, current: HeroId, set: (id: HeroId) => void) =>
+      h(
+        'div.deploy-squad',
+        { role: 'group', 'aria-label': label },
+        h('span.deploy-squad-lbl', {}, label),
+        h(
+          'div.deploy-squad-list',
+          {},
+          ...owned.map((id) => {
+            const d = HEROES[id];
+            return h(
+              'button.deploy-hero-pick',
+              {
+                type: 'button',
+                class: id === current ? 'active' : undefined,
+                'aria-pressed': String(id === current),
+                style: `--civ:${CIVS[d.civ].color}`,
+                onclick: () => {
+                  set(id);
+                  render();
+                },
+              },
+              h('img', { src: d.portrait(ctx.heroes.tier(id)), alt: '', draggable: 'false' }),
+              h('span', {}, h('strong', {}, d.name), h('small', {}, `Cấp ${ctx.heroes.level(id)}`)),
+            );
+          }),
+        ),
+      );
+    return h(
+      'div.campaign-list',
+      {},
+      h('p.campaign-intro', {}, 'Chọn hai tướng của bạn để đấu một đấu một. Mỗi tướng giữ cấp hiện tại và tự tung chiêu. Vào trận, bấm khung tướng của bạn nếu muốn tự điều khiển.'),
+      pick('Tướng của bạn', me, (id) => (duelMe = id)),
+      pick('Đối thủ', foe, (id) => (duelFoe = id)),
+      h(
+        'article.campaign-stage',
+        {},
+        h('h3.campaign-title', {}, `${HEROES[me].name} đấu với ${HEROES[foe].name}`),
+        h('p.campaign-lore', {}, 'Trận dài tối đa 3 phút, không có lính và Phó tướng. Kết quả không có thưởng.'),
+        h(
+          'div.campaign-actions',
+          {},
+          button('Đổi bên', {
+            variant: 'ghost',
+            disabled: me === foe,
+            onClick: () => {
+              duelMe = foe;
+              duelFoe = me;
+              render();
+            },
+          }),
+          button('Vào Đối luyện', { variant: 'gold', onClick: () => bus.emit('ui:enterArena', { duel: { me, foe } }) }),
         ),
       ),
     );
@@ -818,12 +883,15 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
       tabBtn('siege', `Công thành (${ctx.troops.bestSiegeStage}/${SIEGE_MAX_STAGE})`),
       tabBtn('endless', `Tử thủ (${ctx.troops.bestEndlessWave} đợt)`),
       tabBtn('map', ctx.territory.raid ? 'Lãnh thổ (!)' : 'Lãnh thổ'),
+      tabBtn('duel', 'Đối luyện'),
       tabBtn('quests', readyQuests > 0 ? `Nhiệm vụ (${readyQuests})` : 'Nhiệm vụ'),
     );
     if (activeTab === 'map') mapHandle = territoryView();
     const body =
       activeTab === 'map'
         ? mapHandle!.el
+        : activeTab === 'duel'
+          ? duelView()
         : activeTab === 'stages'
           ? stagesView()
           : activeTab === 'tower'

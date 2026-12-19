@@ -1,3 +1,4 @@
+import type { HeroId } from '../config/heroes';
 import type { ShikigamiId } from '../config/megumi';
 import type { DefenseMode } from '../config/defense';
 import type { CivId } from '../config/civilizations';
@@ -39,7 +40,7 @@ export interface GameEvents {
   /** Mở Đại sảnh tướng. */
   'ui:openHeroes': void;
   /** Vào đấu trường PvE (Vượt ải, Tháp thử thách, Lãnh thổ, hoặc Luyện tập). */
-  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string; campaign?: number; taming?: ShikigamiId } | void;
+  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string; campaign?: number; taming?: ShikigamiId; duel?: { me: HeroId; foe: HeroId } } | void;
   /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành hoặc Công thành. */
   'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */

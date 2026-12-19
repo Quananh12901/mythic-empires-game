@@ -49,6 +49,8 @@ export interface ShikigamiDef {
    * Ngọc Khuyển, Cóc khoảng 80 px; Nue 95 px; Viên Lộc 120 px; Mãn Tượng 185 px; Mahoraga 210 px.
    */
   scale: number;
+  /** Nửa bề ngang phần thân khi vẽ ở Đấu trường (px, đo từ tranh). Dùng để giữ khoảng cách đứng đánh, hai thân không đè lên nhau. */
+  body: number;
   /** Màu chủ đạo cho hiệu ứng và vòng chọn. */
   color: number;
   /** Mã ải thu phục (thứ tự 1–6). */
@@ -73,6 +75,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     cooldownMs: 6000,
     specialEveryMs: 9000,
     scale: 0.43,
+    body: 44,
     color: 0xdfe6f2,
     stage: 1,
   },
@@ -93,6 +96,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     cooldownMs: 9000,
     specialEveryMs: 11000,
     scale: 0.44,
+    body: 42,
     color: 0x5e8a54,
     stage: 2,
   },
@@ -114,6 +118,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     specialEveryMs: 10000,
     flying: true,
     scale: 0.4,
+    body: 38,
     color: 0x8fc8ff,
     stage: 3,
   },
@@ -134,6 +139,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     cooldownMs: 14000,
     specialEveryMs: 12000,
     scale: 0.9,
+    body: 80,
     color: 0x5b8bd6,
     stage: 4,
   },
@@ -154,6 +160,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     cooldownMs: 12000,
     specialEveryMs: 12000,
     scale: 0.48,
+    body: 40,
     color: 0x9ff0c0,
     stage: 5,
   },
@@ -175,6 +182,7 @@ export const SHIKIGAMI: Record<ShikigamiId, ShikigamiDef> = {
     cooldownMs: 45000,
     specialEveryMs: 9000,
     scale: 0.84,
+    body: 56,
     color: 0xffd36a,
     stage: 6,
   },
@@ -196,6 +204,12 @@ export const MAHORAGA_SKILLS = {
 /** Bảo vệ thành, Công thành: phím 1 của Megumi là đòn cắn của bầy sói bóng, hồi lâu hơn ở Đấu trường. */
 export const MEGUMI_DEFENSE_SUMMON_CD = 6000;
 
+/** Khung giữ suốt Trấn Bóng: phần của hoạt ảnh chiêu 3 (khung 2/4, chắp tay, bóng cuộn dưới chân). */
+export const MEGUMI_CHANNEL_POSE = 0.375;
+
+/** Thức thần làm boss ở Ải Thu Phục vẽ to hơn khi làm thức thần. */
+export const TAMING_BOSS_SCALE = 1.35;
+
 /** Ba chiêu bấm của Megumi (phím 1, 2, 3). */
 export const MEGUMI_SKILLS = {
   /** Triệu Hồi: gọi thức thần sẵn sàng kế tiếp. */
@@ -204,6 +218,27 @@ export const MEGUMI_SKILLS = {
   command: { cooldown: 10000, duration: 620, at: 260, buffMs: 5000, aspd: 0.4 },
   /** Đại Triệu Hồi: gọi Mahoraga (nếu có) và lấp đầy các ô, hồi máu thức thần. */
   grand: { cost: 60, cooldown: 18000, duration: 950, at: 480, healPct: 0.3 },
+} as const;
+
+/**
+ * Trấn Bóng (phím 4 ở Đấu trường, phím G ở Bảo vệ thành): Megumi đứng yên kết ấn, mọi thức thần trên sân được cường hóa
+ * suốt lúc đó, không giới hạn thời gian. Di chuyển, bấm lại, tung chiêu khác, bị choáng hoặc hết thức thần thì ngừng.
+ * Hồi chiêu tính từ lúc bắt đầu.
+ */
+export const MEGUMI_CHANNEL = {
+  skillId: 'tranbong',
+  /** Giữ tới khi bị ngắt: con số chỉ cần dài hơn mọi trận. */
+  duration: 1e9,
+  cooldown: 18000,
+  /** Trong khoảng này sau khi bắt đầu, phím di chuyển đang giữ dở chưa làm ngừng chiêu. */
+  moveGraceMs: 250,
+  dmg: 0.4,
+  aspd: 0.3,
+  move: 0.3,
+  /** Phần máu tối đa thức thần hồi mỗi giây. */
+  regenPerSec: 0.02,
+  /** Megumi làm Phó tướng: đứng kết ấn ngắn hơn vì máy không ngắt chiêu giữa chừng để gọi thức thần. */
+  subMs: 5000,
 } as const;
 
 export const MEGUMI_TUNING = {
@@ -228,8 +263,17 @@ export const MEGUMI_TUNING = {
   adapt: { perHit: 0.1, max: 0.95, notches: [0.25, 0.5, 0.75, 0.95] as readonly number[] },
   /** Mahoraga hồi máu cố định mỗi giây (cả ở ải lẫn khi là thức thần). */
   mahoragaRegenPerSec: 200,
-  /** Chuỗi đấm của Mahoraga: đòn 3 là đấm liên hoàn chia thành nhiều cú nhỏ. */
-  mahoragaCombo: { flurryHits: 4, flurryMult: 0.45, punchMult: 1.0 },
+  /**
+   * Chuỗi đấm của Mahoraga: đòn 3 là 8 cú luân phiên hai tay, mỗi số trong `flurrySlots` là độ dài một cú (ms), ngắn dần.
+   * Tổng sát thương đòn 3 là 8 × 0.225 = 1.8 lần công.
+   */
+  mahoragaCombo: {
+    punchMult: 1.0,
+    flurryMult: 0.225,
+    flurryWindup: 90,
+    flurrySlots: [135, 125, 120, 115, 110, 105, 100, 100] as readonly number[],
+    flurryRecover: 100,
+  },
   /** Ngọc Khuyển: chảy máu. */
   bleed: { pctAtkPerSec: 0.25, durationMs: 3000 },
   /** Cóc: kéo về + trói chân. */

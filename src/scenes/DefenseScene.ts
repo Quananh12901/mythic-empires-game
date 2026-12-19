@@ -16,7 +16,7 @@ import {
 import { EnemyRig } from '../battle/EnemyRig';
 import { FightFx } from '../battle/FightFx';
 import { preloadShikigami, ShikigamiRenderer, type ShikiSource, type ShikiUnitLike } from '../battle/ShikigamiRenderer';
-import { MEGUMI_TUNING } from '../config/megumi';
+import { MEGUMI_CHANNEL_POSE, MEGUMI_TUNING } from '../config/megumi';
 import { fightSettings } from '../battle/fightSettings';
 import { createFightTextures } from '../battle/fightTextures';
 import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim } from '../battle/HeroSheetRig';
@@ -499,6 +499,9 @@ export class DefenseScene extends Phaser.Scene {
           if (this.phase === 'fight') this.sim?.requestShiki(id);
         },
         onPilotShiki: () => this.togglePilotShiki(),
+        onChannel: () => {
+          if (this.phase === 'fight') this.sim?.requestChannel();
+        },
         onMahoragaSkill: (slot) => this.sim?.requestMahoragaSkill(slot),
         onLeave: () => this.leave(),
         onReplay: () => this.resetDeploy(),
@@ -575,6 +578,10 @@ export class DefenseScene extends Phaser.Scene {
     });
     // Megumi: phím F nắm quyền Mahoraga (Q/W/E thành chiêu của Mahoraga), bấm lại để về Megumi.
     this.input.keyboard?.on('keydown-F', () => this.togglePilotShiki());
+    // Megumi: phím G Trấn Bóng (đứng yên cường hóa thức thần), dùng được cả khi đang điều khiển Mahoraga.
+    this.input.keyboard?.on('keydown-G', () => {
+      if (this.phase === 'fight') this.sim?.requestChannel();
+    });
     this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
       ev.preventDefault();
       this.cycleControlledHero();
@@ -2145,6 +2152,7 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   private mapSheetAnim(kind: CommanderSkillKind | undefined, acting: boolean, moving: boolean): SheetHeroAnim {
+    if (kind === 'channel') return 'skill3';
     if (kind === 'skill1' || kind === 'skill2' || kind === 'skill3' || kind === 'saint1' || kind === 'saint2' || kind === 'saint3') return kind;
     if (acting) return 'basic';
     return moving ? 'run' : 'idle';
@@ -2227,8 +2235,8 @@ export class DefenseScene extends Phaser.Scene {
       this.shRig.update({
         tier: heroTierOf(lead.level, HEROES[lead.heroId]),
         anim,
-        elapsedMs: elapsed,
-        durationMs: dur,
+        elapsedMs: cast?.kind === 'channel' ? MEGUMI_CHANNEL_POSE : elapsed,
+        durationMs: cast?.kind === 'channel' ? 1 : dur,
         x: c.x,
         y: c.y,
         facing: c.facing,
@@ -2720,6 +2728,7 @@ function shikiView(u: DefenseUnit): ShikiUnitLike {
     moving: u.moving,
     moveSince: b.moveSince,
     hurtAt: u.hurtAt,
+    empowerUntil: b.empowerUntil,
     action: b.action,
   };
 }

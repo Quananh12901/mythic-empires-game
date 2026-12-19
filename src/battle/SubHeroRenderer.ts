@@ -5,7 +5,7 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { formKey, hasSkill, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { MEGUMI_TUNING } from '../config/megumi';
+import { MEGUMI_CHANNEL_POSE, MEGUMI_TUNING } from '../config/megumi';
 import { ASSIST_SKILL_INFO, type TeamMemberSpec } from '../config/teamSynergy';
 import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
@@ -186,6 +186,7 @@ export class SubHeroRenderer {
           entry.state = anim;
           entry.since = ref;
         }
+        const channel = acting && u.castSkill?.summon === 'channel';
         const scaleCfg = this.mode === 'arena' ? 'arena' : 'defense';
         const sc =
           (u.heroId === 'lubu'
@@ -200,8 +201,8 @@ export class SubHeroRenderer {
         entry.sh.update({
           tier,
           anim,
-          elapsedMs: t - entry.since,
-          durationMs: Math.max(300, u.actionEnd - u.actionStart),
+          elapsedMs: channel ? MEGUMI_CHANNEL_POSE : t - entry.since,
+          durationMs: channel ? 1 : Math.max(300, u.actionEnd - u.actionStart),
           x: u.x,
           y: u.y,
           facing: u.facing,
@@ -261,7 +262,7 @@ export class SubHeroRenderer {
     }
 
     // Megumi kết ấn: vũng bóng tím loang ở chỗ thức thần hiện ra, không có sóng đòn đánh.
-    if (ev.heroId === 'megumi' && ev.skillId && ['trieuhoi', 'hieulenh', 'daitrieuhoi'].includes(ev.skillId)) {
+    if (ev.heroId === 'megumi' && ev.skillId && ['trieuhoi', 'hieulenh', 'daitrieuhoi', 'tranbong'].includes(ev.skillId)) {
       const grand = ev.slot === 3;
       sfx.whoosh();
       this.fx.groundRing(ev.toX, ev.toY + 2, grand ? 2.2 : 1.2, 0x2a1d55, 0, 0.95);

@@ -1,12 +1,12 @@
 import { HEROES, KAEL_DRAGON_SKILLS, SKILL_TUNING, hasSkill, type HeroId } from './heroes';
-import { MEGUMI_SKILLS } from './megumi';
+import { MEGUMI_CHANNEL, MEGUMI_SKILLS } from './megumi';
 
 /**
  * Bộ chiêu của Phó tướng (ô 2–5 đội hình) khi tự đánh cùng Chủ tướng trong Đấu trường và Quân đoàn.
  * Mỗi tướng dùng 3 chiêu của chính mình (chiêu 1, chiêu 2, tuyệt chiêu), mở theo cấp như khi tự điều khiển.
  * Đây là bản rút gọn cho máy tự đánh: hình dạng vùng trúng, hệ số sát thương và hiệu ứng đi kèm.
  */
-export type AllyKitSlot = 1 | 2 | 3;
+export type AllyKitSlot = 1 | 2 | 3 | 4;
 
 export interface AllyKitSkill {
   slot: AllyKitSlot;
@@ -45,8 +45,8 @@ export interface AllyKitSkill {
   hitGapMs?: number;
   /** Hệ số cho các đối thủ trúng lan ngoài mục tiêu chính (thiếu thì bằng `mult`). */
   splashMult?: number;
-  /** Megumi: không gây sát thương mà gọi thức thần kế tiếp, ra hiệu lệnh, hoặc Đại Triệu Hồi. */
-  summon?: 'next' | 'command' | 'grand';
+  /** Megumi: không gây sát thương mà gọi thức thần kế tiếp, ra hiệu lệnh, Đại Triệu Hồi, hoặc đứng yên cường hóa thức thần (Trấn Bóng). */
+  summon?: 'next' | 'command' | 'grand' | 'channel';
 }
 
 export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
@@ -93,11 +93,12 @@ export function allyKitFor(heroId: HeroId, level: number): AllyKitSkill[] {
   return ALLY_KIT[heroId].filter((s) => hasSkill(heroId, level, s.skillId)).sort((a, b) => b.slot - a.slot);
 }
 
-/** Megumi làm Phó tướng: cùng ba chiêu như khi tự điều khiển, thức thần ra sân thật. */
+/** Megumi làm Phó tướng: cùng bốn chiêu như khi tự điều khiển, thức thần ra sân thật. */
 const MEGUMI_SUB_KIT: readonly AllyKitSkill[] = [
   { slot: 3, skillId: 'daitrieuhoi', cooldownMs: MEGUMI_SKILLS.grand.cooldown, range: 900, shape: 'field', mult: 0, summon: 'grand', castMs: MEGUMI_SKILLS.grand.duration, impactMs: MEGUMI_SKILLS.grand.at },
   { slot: 2, skillId: 'hieulenh', cooldownMs: MEGUMI_SKILLS.command.cooldown, range: 900, shape: 'field', mult: 0, summon: 'command', castMs: MEGUMI_SKILLS.command.duration, impactMs: MEGUMI_SKILLS.command.at },
   { slot: 1, skillId: 'trieuhoi', cooldownMs: 2500, range: 900, shape: 'field', mult: 0, summon: 'next', castMs: MEGUMI_SKILLS.summon.duration, impactMs: MEGUMI_SKILLS.summon.at },
+  { slot: 4, skillId: MEGUMI_CHANNEL.skillId, cooldownMs: MEGUMI_CHANNEL.cooldown, range: 900, shape: 'field', mult: 0, summon: 'channel', castMs: MEGUMI_CHANNEL.subMs, impactMs: 150 },
 ];
 
 const RAMPAGE = SKILL_TUNING.cuonglong;

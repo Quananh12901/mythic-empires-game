@@ -202,8 +202,9 @@ async function boot(): Promise<void> {
   bus.on('ui:enterArena', (opts) => {
     const team = ctx.heroes.activeTeam();
     // Ải Thu Phục: Megumi luôn dẫn đầu, các tướng khác trong đội hình vào trợ chiến.
-    const lead = opts?.taming ? 'megumi' : (team[0] ?? ctx.heroes.leader());
-    const allies = team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
+    const lead = opts?.duel ? opts.duel.me : opts?.taming ? 'megumi' : (team[0] ?? ctx.heroes.leader());
+    // Đối luyện là trận một đấu một, không có Phó tướng.
+    const allies = opts?.duel ? [] : team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
     const data: ArenaData = {
       level: ctx.heroes.level(lead) || 1,
       dev: DEV_MODE && CHEATS_ALLOWED,
@@ -215,6 +216,7 @@ async function boot(): Promise<void> {
       tile: opts?.tile,
       campaign: opts?.campaign,
       taming: opts?.taming,
+      duel: opts?.duel ? { heroId: opts.duel.foe, level: ctx.heroes.level(opts.duel.foe) || 1 } : undefined,
     };
     leaveTo('Arena', data);
   });

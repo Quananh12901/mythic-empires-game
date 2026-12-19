@@ -553,6 +553,15 @@ export const HEROES: Record<HeroId, HeroDef> = {
           'Phím 3, tốn 60 năng lượng. Gọi Mahoraga nếu đã thu phục và đang sẵn sàng, rồi lấp đầy mọi ô còn trống. Mọi thức thần trên sân hồi 30% máu.',
       },
       {
+        id: 'tranbong',
+        name: 'Trấn Bóng',
+        unlockLevel: 31,
+        kind: 'active',
+        icon: `${MEGUMI_DIR}/icon_channel.webp`,
+        description:
+          'Phím 4 (Bảo vệ thành: phím G). Megumi đứng yên kết ấn, không giới hạn thời gian. Trong lúc đó mọi thức thần trên sân gây thêm 40% sát thương, đánh và chạy nhanh hơn 30%, hồi 2% máu mỗi giây. Di chuyển hoặc bấm lại để ngừng.',
+      },
+      {
         id: 'ketthua',
         name: 'Kế Thừa',
         unlockLevel: 1,

@@ -19,7 +19,7 @@ import { LANE, LANE_FIELD } from '../../config/lane';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { VANLONG_TUNING } from '../../config/vanlong';
-import { MAHORAGA_SKILLS, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
+import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { game } from '../../core/GameContext';
 import type { Resources } from '../../core/types';
@@ -56,6 +56,8 @@ export interface DefenseHudCallbacks {
   onShiki?: (id: ShikigamiId) => void;
   /** Nắm hoặc thả quyền điều khiển Mahoraga (phím F). */
   onPilotShiki?: () => void;
+  /** Megumi: bắt đầu hoặc ngừng Trấn Bóng (phím G). */
+  onChannel?: () => void;
   /** Chiêu của Mahoraga khi đang điều khiển (Q/W/E). */
   onMahoragaSkill?: (slot: 1 | 2 | 3) => void;
   onLeave: () => void;
@@ -681,6 +683,8 @@ export class DefenseHud {
     delete this.els.ult;
     delete this.els.tf;
     delete this.els.cloud;
+    delete this.els.channel;
+    delete this.els.mChannel;
 
     const skillsBar = this.buildSkillsBar(heroId, level, this.els);
     this.els.skillsSlot.replaceChildren(skillsBar);
@@ -736,6 +740,7 @@ export class DefenseHud {
       this.els[`msk${m.slot}`] = b;
       mskills.append(b);
     }
+    if (this.els.mChannel) mskills.append(this.els.mChannel);
     this.els.skillsSlot.append(mskills);
     this.els.mskills = mskills;
   }
@@ -766,6 +771,17 @@ export class DefenseHud {
       pb.classList.toggle('on', piloting);
       (pb.querySelector('.nm') as HTMLElement).textContent = piloting ? 'Về Megumi · F' : 'Điều khiển · F';
       pb.disabled = !fighting;
+    }
+    const ch = sim.channelInfo();
+    for (const b of [this.els.channel, this.els.mChannel] as (HTMLButtonElement | undefined)[]) {
+      if (!b || !ch || b.classList.contains('locked')) continue;
+      b.disabled = !fighting || !ch.ok;
+      b.classList.toggle('ready', ch.ok);
+      b.classList.toggle('active', ch.active);
+      const cd = b.querySelector('.cd') as HTMLElement;
+      cd.style.setProperty('--p', ch.left > 0 ? String(Math.min(1, ch.left / ch.total)) : '0');
+      cd.textContent = ch.left > 0 ? String(Math.ceil(ch.left / 1000)) : '';
+      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? 'Ngừng · G' : 'G';
     }
     const info = sim.mahoragaPilotInfo();
     if (!info) return;
@@ -852,6 +868,12 @@ export class DefenseHud {
       extraEls.sk1 = sk1;
       extraEls.sk2 = sk2;
       extraEls.sk3 = sk3;
+      if (heroId === 'megumi') {
+        // Trấn Bóng có ở cả hai hàng chiêu: vừa đứng kết ấn vừa điều khiển Mahoraga được (hàng kia ghép ở buildShikiBar).
+        extraEls.channel = mkSkill(MEGUMI_CHANNEL.skillId, 'G', () => this.cb.onChannel?.());
+        extraEls.mChannel = mkSkill(MEGUMI_CHANNEL.skillId, 'G', () => this.cb.onChannel?.());
+        return h('div.a-skills.d-skills', { 'data-hero': heroId }, sk1, sk2, sk3, extraEls.channel);
+      }
       return h('div.a-skills.d-skills', { 'data-hero': heroId }, sk1, sk2, sk3);
     }
 

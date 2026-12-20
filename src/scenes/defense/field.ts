@@ -48,7 +48,8 @@ export function followCamera(scene: DefenseScene, sim: DefenseSim, dt: number): 
     const enemyFront = fighters.length ? Math.min(...fighters.map((e) => e.x)) : scene.laneFoe ? scene.fieldW - FIELD.gateX : FIELD.gateX + 400;
     const allyFront = allies.length ? Math.max(...allies.map((a) => a.x)) : FIELD.gateX;
     let target = Math.min(enemyFront, allyFront + 200) - scene.viewW * (scene.narrow ? 0.2 : 0.15);
-    const c = sim.pilotUnit() ?? sim.commander;
+    // Megumi giữ thành (khi người chơi không tự điều khiển): máy quay theo mặt trận của thức thần, không giữ Megumi trong khung.
+    const c = sim.pilotUnit() ?? (sim.megumiHolding() && !scene.piloting ? null : sim.commander);
     if (c?.alive) {
       const margin = scene.viewW / 2 - (scene.narrow ? 70 : 110);
       target = Math.min(c.x + margin, Math.max(c.x - margin, target));

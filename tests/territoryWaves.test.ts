@@ -3,6 +3,7 @@ import { BattleSim } from '../src/battle/BattleSim';
 import { enemyBuffFor } from '../src/config/enemyBuff';
 import { heroStats } from '../src/config/heroes';
 import { buildTerritoryMap, TILE_WAVES, tileArmy, tileEnemies, tileUnits, tileWaves } from '../src/config/territory';
+import { kill } from '../src/battle/arena/combat';
 
 const map = buildTerritoryMap('longtoc');
 const tiles = Object.values(map.tiles);
@@ -34,9 +35,8 @@ describe('Lãnh thổ: quân giữ ô ra nhiều đợt', () => {
       if (e.type === 'wave') waves.push(e.wave);
     });
     const killAll = () => {
-      for (const e of sim.enemies()) if (e.alive) (sim as unknown as { kill: (u: unknown) => void }).kill?.(e);
+      for (const e of sim.enemies()) if (e.alive) kill(sim, e);
     };
-    expect(typeof (sim as unknown as { kill?: unknown }).kill).toBe('function');
     for (let round = 0; round < 3; round++) {
       killAll();
       sim.run(2000);

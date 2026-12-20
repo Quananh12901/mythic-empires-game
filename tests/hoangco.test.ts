@@ -11,6 +11,7 @@ import { HEROES, heroTierOf } from '../src/config/heroes';
 import sheetHeroes from '../src/config/sheetHeroes.json';
 import spriteMeta from '../src/config/spriteMeta.json';
 import { createDefaultSave } from '../src/systems/SaveManager';
+import { kill } from '../src/battle/arena/combat';
 
 const target = (hpMult = 600, atkMult = 0.05) => [{ name: 'Bia Thử', look: 'shadowBoss', hpMult, atkMult, x: 440, y: 460 }];
 
@@ -178,11 +179,11 @@ describe('Thánh Địa Hoang Cổ (Diệp Phàm)', () => {
 
     // Ép tướng gục: lần đầu đứng dậy, lần sau thua trận.
     h.hp = 1;
-    (sim as unknown as { kill(u: unknown): void }).kill(h);
+    kill(sim, h);
     expect(h.alive).toBe(true);
     expect(h.hp).toBe(Math.round(h.maxHp * DIEPHAM_TUNING.kimhuyet.reviveHpPct));
     expect(sim.log.some((e) => e.type === 'revive')).toBe(true);
-    (sim as unknown as { kill(u: unknown): void }).kill(h);
+    kill(sim, h);
     expect(h.alive).toBe(false);
   });
 

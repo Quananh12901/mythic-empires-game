@@ -90,3 +90,10 @@ export const VANLONG_TUNING = {
     shockBonus: 0.3,
   },
 } as const;
+
+/** Sát thương một tia Long Châu Lôi Kích với `pearl` tầng sấm (0 tầng vẫn bắn được, mạnh thấp nhất). */
+export function longchauMult(pearl: number): number {
+  const c = VANLONG_TUNING.longchau;
+  const p = Math.max(0, Math.min(c.maxPearl, Math.floor(pearl) || 0));
+  return c.baseMult + c.perPearl * p;
+}

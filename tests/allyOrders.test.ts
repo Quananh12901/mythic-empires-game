@@ -5,6 +5,7 @@ import { allyKitFor } from '../src/config/allyKit';
 import { FIELD } from '../src/config/defense';
 import { LANE } from '../src/config/lane';
 import type { TeamMemberSpec } from '../src/config/teamSynergy';
+import { resolveAllyKitSkill } from '../src/battle/arena/allies';
 
 const ALLIES = [
   { heroId: 'lubu', level: 90 },
@@ -101,10 +102,9 @@ describe('Tướng đi cùng', () => {
     expect(ally).toBeTruthy();
     expect(b.isMoonDomainActive()).toBe(false);
     // Gọi thẳng chiêu cuối của Chú Cuội đi cùng
-    const kit = (b as unknown as { resolveAllyKitSkill: (a: unknown, sk: unknown, foes: unknown[]) => void });
     const ultimate = allyKitFor('chucuoi', 90).find((k) => k.skillId === 'caydalentrang');
     expect(ultimate?.slot).toBe(3);
-    kit.resolveAllyKitSkill(ally, ultimate, []);
+    resolveAllyKitSkill(b, ally, ultimate!, []);
     expect(b.isMoonDomainActive()).toBe(true);
   });
 });

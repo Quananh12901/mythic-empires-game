@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
+import { kill } from '../src/battle/arena/combat';
 
 const ALL = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true };
 
@@ -42,7 +43,7 @@ describe('Megumi trong Đấu trường', () => {
     const toadHp = toad.maxHp;
     // Không có quái trên sân: cho Ngọc Khuyển gục trực tiếp qua đường chết thường của trận.
     dogs.hp = 0;
-    (sim as unknown as { kill(u: unknown): void }).kill(dogs);
+    kill(sim, dogs);
     expect(sim.shikiInfo()!.totality).toBe(1);
     expect(toad.maxHp).toBeGreaterThan(toadHp);
     const p = sim.shikiPanel()!.find((x) => x.id === 'divineDogs')!;

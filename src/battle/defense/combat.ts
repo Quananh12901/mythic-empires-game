@@ -284,6 +284,12 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     }
   }
 
+  // Megumi giữ thành: chỉ đánh kẻ đã vào tầm từ chỗ đang đứng, còn lại lùi về trước cổng thành mình.
+  if (u.hero && !inRange && sim.megumiHolding()) {
+    goalX = sim.megumiHomeX();
+    goalY = LANE_MID;
+  }
+
   if (inRange) {
     if (sim.time >= u.next) {
       u.target = subT ? -subT.id : target ? target.id : sc ? (sc.tower ? BASTION_TARGET : FOE_CASTLE_TARGET) : structureTarget !== null ? structureTarget : CASTLE_TARGET;

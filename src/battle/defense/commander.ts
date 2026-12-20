@@ -274,13 +274,15 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
     if (sim.time < c.stunnedUntil || (moving && sim.time - st.cast.start > MEGUMI_CHANNEL.moveGraceMs)) megumiDef.stopChannel(sim);
     else if (!sim.shikiUnits().length) megumiDef.stopChannel(sim);
     else megumiDef.empowerShikis(sim, 100);
-    // Tự đánh: đang Trấn Bóng mà gọi thêm được thức thần thì ngừng để gọi.
-    if (sim.autoSkill && st.cast) {
+    // Tự đánh (hoặc giữ thành): đang Trấn Bóng mà gọi thêm được thức thần thì ngừng để gọi.
+    if ((sim.autoSkill || sim.megumiHolding()) && st.cast) {
       if (sim.canSkill3().ok) sim.requestSkill3();
       else if (sim.canSkill1().ok) sim.requestSkill1();
     }
   }
-  if (sim.autoSkill && !st.cast) commanderAutoThink(sim);
+  if (sim.megumiHolding()) {
+    if (!st.cast && cmdReady(sim)) megumiDef.holdThink(sim);
+  } else if (sim.autoSkill && !st.cast) commanderAutoThink(sim);
 
   // Xử lý yêu cầu chiêu chủ động
   if (st.pending.combo && sim.time > st.pending.comboUntil) st.pending.combo = false;

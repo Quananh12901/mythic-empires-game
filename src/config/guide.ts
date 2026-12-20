@@ -281,6 +281,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Phòng thủ, giữ vị trí, tấn công', desktop: 'Z, X, C', touch: 'Ba nút lệnh quân' },
           { action: 'Di chuyển tướng', desktop: 'Mũi tên', touch: 'Chạm mặt sân' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },
+          { action: 'Thu gọn thanh thức thần Megumi', desktop: 'Nút mũi tên cạnh thanh', touch: 'Nút mũi tên cạnh thanh' },
+          { action: 'Megumi giữ thành (đứng trước cổng, gọi thức thần, giữ Trấn Bóng)', desktop: 'Bảng Tự động', touch: 'Bảng Tự động' },
         ],
       },
     ],

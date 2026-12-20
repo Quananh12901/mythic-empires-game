@@ -23,6 +23,8 @@ export interface FightSettings {
   autoAdvance: boolean;
   /** Thu gọn thanh thức thần của Megumi ở Bảo vệ thành và Công thành (mặc định: thu gọn trên điện thoại). */
   shikiBarFolded: boolean;
+  /** Megumi giữ thành ở Bảo vệ thành và Công thành: đứng trước cổng, gọi thức thần, giữ Trấn Bóng. */
+  megumiHold: boolean;
 }
 
 const KEY = 'mythicEmpires.fightSettings';
@@ -39,6 +41,7 @@ const DEFAULTS: FightSettings = {
   autoSummon: false,
   autoAdvance: false,
   shikiBarFolded: false,
+  megumiHold: false,
 };
 
 let current: FightSettings | null = null;
@@ -74,6 +77,7 @@ export function fightSettings(): FightSettings {
     autoAdvance: typeof stored.autoAdvance === 'boolean' ? stored.autoAdvance : DEFAULTS.autoAdvance,
     shikiBarFolded:
       typeof stored.shikiBarFolded === 'boolean' ? stored.shikiBarFolded : typeof window !== 'undefined' && window.innerWidth <= 760 ? true : DEFAULTS.shikiBarFolded,
+    megumiHold: typeof stored.megumiHold === 'boolean' ? stored.megumiHold : DEFAULTS.megumiHold,
   };
   return current;
 }

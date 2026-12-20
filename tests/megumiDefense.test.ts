@@ -3,6 +3,7 @@ import { DefenseSim, SHIKI_KIND, type DefenseEvent } from '../src/battle/Defense
 import { laneFoeOfSiege, type LaneFoeUnit } from '../src/config/lane';
 import { MEGUMI_SKILLS } from '../src/config/megumi';
 import { damageUnit } from '../src/battle/defense/combat';
+import { shikiTarget } from '../src/battle/heroes/megumi/defenseShiki';
 
 const SHADOWS: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
 
@@ -233,5 +234,74 @@ describe('Megumi ở Bảo vệ thành: dùng chiêu đứng yên tại chỗ', 
     expect(s.requestSkill2()).toBe(true);
     s.run(MEGUMI_SKILLS.command.duration + 20);
     expect(Math.abs(c.x - x0)).toBeLessThan(20);
+  });
+});
+
+describe('Megumi giữ thành', () => {
+  const ALL = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true };
+
+  it('đứng trước cổng thành, tự gọi thức thần, giữ Trấn Bóng, thức thần lên đánh (kể cả khi tắt Tự chiêu tướng)', () => {
+    const s = defense({ megumiHold: true, shikigami: ALL });
+    const c = s.commander!;
+    const evs: DefenseEvent[] = [];
+    let maxX = 0;
+    let channelSeen = false;
+    for (let t = 0; t < 50_000 && !s.ended; t += 100) {
+      s.run(100);
+      evs.push(...s.consumeEvents());
+      if (t > 8000) maxX = Math.max(maxX, c.x);
+      if (s.cmdState?.cast?.kind === 'channel') channelSeen = true;
+    }
+    expect(s.shikiUnits().length).toBeGreaterThanOrEqual(2);
+    expect(channelSeen).toBe(true);
+    // Không tiến quá chỗ đứng (chỉ nhích khi đánh kẻ đã vào tầm).
+    expect(maxX).toBeLessThan(s.megumiHomeX() + 40);
+    const shikiHits = evs.filter((e) => e.type === 'hit' && e.kind === SHIKI_KIND);
+    expect(shikiHits.length).toBeGreaterThan(5);
+  });
+
+  it('tắt giữ thành thì Megumi đi đánh như cũ', () => {
+    const s = defense({ autoSkill: true, shikigami: ALL });
+    const c = s.commander!;
+    let maxX = 0;
+    for (let t = 0; t < 30_000 && !s.ended; t += 100) {
+      s.run(100);
+      maxX = Math.max(maxX, c.x);
+    }
+    expect(maxX).toBeGreaterThan(s.megumiHomeX() + 100);
+  });
+
+  it('Công thành: thức thần nhắm tướng trấn thủ trước, Megumi vẫn đứng trước cổng', () => {
+    const mk = (hold: boolean) =>
+      new DefenseSim({
+        stage: 1,
+        castleLevel: 15,
+        seed: 5,
+        commander: { heroId: 'megumi', level: 90 },
+        lane: laneFoeOfSiege(60, 6, 'tamquoc'),
+        megumiHold: hold,
+        autoSkill: !hold,
+        shikigami: ALL,
+      });
+    const s = mk(true);
+    expect(s.enemies().some((e) => e.guard)).toBe(true);
+    while (!s.shikiUnits().length && s.time < 10_000) s.run(100);
+    const dog = s.shikiUnits()[0];
+    const t = shikiTarget(s, dog, s.commander!);
+    expect(t && 'guard' in t && !!t.guard).toBe(true);
+    // Tắt giữ thành: thức thần chỉ đánh quanh Megumi nên chưa với tới tướng trấn thủ ở cuối đường.
+    const off = mk(false);
+    off.requestSkill1();
+    off.run(MEGUMI_SKILLS.summon.duration + 100);
+    const t2 = shikiTarget(off, off.shikiUnits()[0], off.commander!);
+    expect(!!t2 && 'guard' in t2 && !!t2.guard).toBe(false);
+
+    const c = s.commander!;
+    let maxX = 0;
+    for (let t = 0; t < 60_000 && !s.ended; t += 100) {
+      s.run(100);
+      maxX = Math.max(maxX, c.x);
+    }
+    expect(maxX).toBeLessThan(s.megumiHomeX() + 40);
   });
 });

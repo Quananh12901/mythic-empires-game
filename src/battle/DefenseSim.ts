@@ -4,7 +4,7 @@ import { DIEPHAM_TUNING } from '../config/diepham';
 import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import type { CivId } from '../config/civilizations';
 import { triSkillHero } from '../config/triSkillHeroes';
-import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
+import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_HOLD, MEGUMI_SKILLS, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
 import {
   activeIds,
   adaptReduction,
@@ -170,6 +170,8 @@ export class DefenseSim {
   time = 0;
   speed = 1;
   autoSkill = false;
+  /** Megumi giữ thành (chỉ có tác dụng khi tướng thống lĩnh đang là Megumi). */
+  megumiHold = false;
   ended = false;
   result: DefenseResult | null = null;
   /** Đợt đang diễn ra (0 là chưa bắt đầu). */
@@ -260,6 +262,7 @@ export class DefenseSim {
     this.rand = mulberry32(seed);
     this.heroRand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
     this.autoSkill = !!cfg.autoSkill;
+    this.megumiHold = !!cfg.megumiHold;
     this.arrow = castleStats(cfg.castleLevel);
     this.castle = { hp: this.arrow.hp, maxHp: this.arrow.hp, def: this.arrow.def, hurtAt: -1e9, nextArrow: FIRST_WAVE_AT_MS };
     if (this.mode === 'siege') {
@@ -619,6 +622,20 @@ export class DefenseSim {
 
   setAutoSkill(on: boolean): void {
     this.autoSkill = on;
+  }
+
+  setMegumiHold(on: boolean): void {
+    this.megumiHold = on;
+  }
+
+  /** Megumi đang giữ thành: bật kiểu đánh này, Megumi là tướng thống lĩnh và còn sống. */
+  megumiHolding(): boolean {
+    return this.megumiHold && this.cmdState?.heroId === 'megumi' && !!this.commander?.alive;
+  }
+
+  /** Chỗ Megumi đứng khi giữ thành: ngay trước cổng thành mình. */
+  megumiHomeX(): number {
+    return FIELD.gateX + MEGUMI_HOLD.homeAhead;
   }
 
   // ------------------------------------------------------------ truy vấn & kích hoạt kỹ năng tướng

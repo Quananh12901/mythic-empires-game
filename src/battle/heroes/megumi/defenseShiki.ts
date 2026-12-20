@@ -142,9 +142,12 @@ export function tickShiki(sim: DefenseSim, dt: number): void {
 /** Quái thức thần được đuổi: theo giới hạn đuổi của tướng (Bảo vệ thành), quanh Megumi (Công thành) hoặc trước tường. */
 export function shikiTarget(sim: DefenseSim, u: DefenseUnit, owner: DefenseUnit | AllyHeroUnit | undefined): GuardFoe | null {
   let pool = shikiFoes(sim, u);
+  const holding = holdsHome(sim, u);
   if (sim.mode === 'siege') {
     const wall = sim.siegeWallX();
     pool = pool.filter((e) => e.x <= wall + u.range);
+  } else if (sim.lane && holding) {
+    // Megumi giữ thành: thức thần không cần ở quanh Megumi, đi đánh khắp đường.
   } else if (sim.lane) {
     const ox = owner?.alive ? owner.x : u.x;
     pool = pool.filter((e) => Math.abs(e.x - ox) <= 520 || sim.sdist(u, e) <= u.range + 60);
@@ -152,13 +155,30 @@ export function shikiTarget(sim: DefenseSim, u: DefenseUnit, owner: DefenseUnit 
     const limit = sim.commanderReachX() + 180;
     pool = pool.filter((e) => e.x <= limit);
   }
+  if (holding) {
+    // Giữ thành: có tướng địch trong tầm đuổi thì nhắm tướng trước.
+    const heroes = pool.filter(isFoeHero);
+    if (heroes.length) return combat.nearest(u, heroes) ?? null;
+  }
   return combat.nearest(u, pool) ?? null;
+}
+
+/** Thức thần phe mình khi Megumi (tướng thống lĩnh) đang giữ thành. */
+function holdsHome(sim: DefenseSim, u: DefenseUnit): boolean {
+  return u.side === 'ally' && sim.megumiHolding();
+}
+
+/** Kẻ địch là tướng: tướng trấn thủ, tướng phe địch ở Công Thành Chiến hoặc Phó tướng địch. */
+function isFoeHero(e: GuardFoe): boolean {
+  if (!('kind' in e)) return true;
+  return !!e.guard || !!e.hero || e.look.startsWith('hero:');
 }
 
 /** Công trình địch thức thần đánh khi hết quái và Megumi đã tới gần (Công thành, Công Thành Chiến). */
 export function shikiStructure(sim: DefenseSim, u: DefenseUnit, owner: DefenseUnit | AllyHeroUnit | undefined): { id: number; x: number; inReach: boolean } | null {
   if (u.side === 'enemy') return null;
-  const ox = owner?.alive ? owner.x : u.x;
+  // Giữ thành: thức thần tự đi phá công trình, không chờ Megumi tới gần.
+  const ox = holdsHome(sim, u) ? Infinity : owner?.alive ? owner.x : u.x;
   if (sim.lane) {
     const s = laneMode.laneStructure(sim);
     if (!s || s.x - ox > 420) return null;

@@ -241,6 +241,19 @@ export const MEGUMI_CHANNEL = {
   subMs: 5000,
 } as const;
 
+/**
+ * Kiểu đánh "Megumi giữ thành" ở Bảo vệ thành và Công thành: Megumi đứng trước cổng thành mình,
+ * tự gọi thức thần rồi giữ Trấn Bóng; thức thần lên đánh, có tướng địch thì nhắm tướng trước.
+ */
+export const MEGUMI_HOLD = {
+  /** Chỗ đứng: cách cổng thành mình chừng này px. */
+  homeAhead: 90,
+  /** Chỉ bắt đầu Trấn Bóng khi đã về gần chỗ đứng trong chừng này px. */
+  channelNear: 60,
+  /** Đại Triệu Hồi khi trên sân có từ chừng này kẻ địch. */
+  grandFoes: 3,
+} as const;
+
 export const MEGUMI_TUNING = {
   // Cỡ ngang Chú Cuội, Lữ Bố (cao khoảng 115 px trên sân đấu); trước 0.62 to bằng Kael hóa rồng.
   scale: { arena: 0.44, defense: 0.41, village: 0.165 },

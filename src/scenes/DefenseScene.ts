@@ -282,6 +282,7 @@ export class DefenseScene extends Phaser.Scene {
           if (this.piloting) this.sim?.setAutoSkill(on);
         },
         onAutoSummon: () => {},
+        onMegumiHold: (on) => this.sim?.setMegumiHold(on),
         onAutoAdvance: (on) => {
           if (on && this.phase === 'deploy') this.scheduleAutoStart();
         },
@@ -813,6 +814,7 @@ export class DefenseScene extends Phaser.Scene {
       seed: (Math.random() * 1e9) | 0,
       waves: this.tile ? RAID_WAVES : undefined,
       autoSkill: fs.autoSkill,
+      megumiHold: fs.megumiHold,
       lane: this.laneFoe ?? undefined,
       economy: true,
       shikigami: game().heroes.shikigami(),
@@ -837,6 +839,7 @@ export class DefenseScene extends Phaser.Scene {
     if (this.sim) {
       this.sim.setSpeed(fightSettings().speed);
       this.sim.setAutoSkill(fightSettings().autoSkill);
+      this.sim.setMegumiHold(fightSettings().megumiHold);
     }
     this.phase = 'fight';
     music.play('battle');

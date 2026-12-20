@@ -48,6 +48,8 @@ export interface DefenseHudCallbacks {
   onAutoSkill: (on: boolean) => void;
   onAutoSummon: (on: boolean) => void;
   onAutoAdvance: (on: boolean) => void;
+  /** Bật tắt kiểu đánh Megumi giữ thành. */
+  onMegumiHold?: (on: boolean) => void;
   onSelectHero?: (heroId: HeroId) => void;
   onJumpCameraRatio?: (ratio01: number) => void;
   /** Bách Liệt Quyền của Kael (phím Q). */
@@ -353,12 +355,21 @@ export class DefenseHud {
           this.cb.onAutoAdvance(on);
         });
 
-    popover.append(skRow.row, sumRow.row, ...(advRow ? [advRow.row] : []));
+    // Kiểu đánh riêng của Megumi: chỉ hiện khi đội có Megumi, không tính vào số mục tự động đang bật.
+    const holdRow = this.squadSpecs.some((s) => s.heroId === 'megumi')
+      ? mkSwitchRow('Megumi giữ thành', 'Đứng trước cổng, gọi thức thần và giữ Trấn Bóng', () => fightSettings().megumiHold, (on) => {
+          setFightSetting('megumiHold', on);
+          this.cb.onMegumiHold?.(on);
+        })
+      : null;
+
+    popover.append(skRow.row, sumRow.row, ...(advRow ? [advRow.row] : []), ...(holdRow ? [holdRow.row] : []));
 
     const syncAutoUi = () => {
       skRow.sync();
       sumRow.sync();
       advRow?.sync();
+      holdRow?.sync();
       const total = this.hold ? 2 : 3;
       const activeCount = (this.autoSkill ? 1 : 0) + (this.autoSummon ? 1 : 0) + (!this.hold && this.autoAdvance ? 1 : 0);
       autoMainBtn.classList.toggle('on', activeCount > 0);

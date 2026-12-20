@@ -358,6 +358,8 @@ export interface DefenseConfig {
   waves?: number;
   /** Tự động tung kỹ năng chủ động của tướng thống lĩnh. */
   autoSkill?: boolean;
+  /** Megumi giữ thành: đứng gần thành mình, tự gọi thức thần và giữ Trấn Bóng, thức thần lên đánh. */
+  megumiHold?: boolean;
   /** Các Phó tướng (ô 2–5 đội hình) xuất chiến trợ chiến và cộng hưởng đội hình. */
   allies?: readonly TeamMemberSpec[];
   /** Công Thành Chiến vào nền văn minh này: quân thủ thành là lính và tướng của phe đó. */

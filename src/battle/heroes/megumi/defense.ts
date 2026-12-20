@@ -7,6 +7,7 @@ import { HEROES, heroTierOf } from '../../../config/heroes';
 import {
   DEFAULT_SHIKIGAMI,
   MEGUMI_CHANNEL,
+  MEGUMI_HOLD,
   MEGUMI_SKILLS,
   MEGUMI_TUNING,
   SHIKIGAMI,
@@ -320,6 +321,17 @@ export function setPilot(sim: DefenseSim, m: DefenseUnit | null): void {
   // Công thành: nắm Mahoraga thì Megumi đứng giữ chỗ hiện tại và tự đánh.
   if (m && sim.lane) sim.setCommanderMove(0, 0);
   if (was !== sim.pilotShikiId) sim.events.push({ type: 'pilot', t: sim.time, unit: m?.id ?? was ?? 0, on: !!m });
+}
+
+/**
+ * Megumi giữ thành tự nghĩ (chạy cả khi tắt Tự chiêu tướng): Đại Triệu Hồi khi địch đông, gọi thêm thức thần,
+ * về tới chỗ đứng thì giữ Trấn Bóng cho thức thần mạnh hơn và hồi máu.
+ */
+export function holdThink(sim: DefenseSim): void {
+  const c = sim.commander!;
+  if (sim.enemies().length >= MEGUMI_HOLD.grandFoes && sim.canSkill3().ok) sim.requestSkill3();
+  else if (sim.canSkill1().ok) sim.requestSkill1();
+  else if (Math.abs(c.x - sim.megumiHomeX()) <= MEGUMI_HOLD.channelNear && sim.shikiUnits().length && sim.canChannel().ok) startChannel(sim);
 }
 
 export const defenseKit: DefenseHeroKit = {

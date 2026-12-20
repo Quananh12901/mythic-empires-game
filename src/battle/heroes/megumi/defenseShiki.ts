@@ -105,7 +105,8 @@ export function healShiki(sim: DefenseSim, from: DefenseUnit | AllyHeroUnit, o: 
   const real = Math.min(o.maxHp - o.hp, Math.round(amount));
   if (real <= 0) return;
   o.hp += real;
-  sim.events.push({ type: 'heal', t: sim.time, unit: from.id, target: o.id, amount: real, fromX: from.x, fromY: from.y, x: o.x, y: o.y });
+  // Máu thức thần có phần lẻ (Trấn Bóng hồi theo từng bước) nên số hiện ra làm tròn.
+  sim.events.push({ type: 'heal', t: sim.time, unit: from.id, target: o.id, amount: Math.max(1, Math.round(real)), fromX: from.x, fromY: from.y, x: o.x, y: o.y });
 }
 
 export function cleanseUnit(sim: DefenseSim, o: DefenseUnit | AllyHeroUnit): void {

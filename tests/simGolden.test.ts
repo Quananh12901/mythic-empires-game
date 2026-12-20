@@ -1,3 +1,4 @@
+/// <reference types="node" />
 /**
  * Kiểm thử "bản ghi vàng" cho hai mô phỏng trận (`BattleSim`, `DefenseSim`).
  *

@@ -3,6 +3,8 @@ import { DefenseSim } from '../src/battle/DefenseSim';
 import { civTroops, TROOP_DEFS } from '../src/config/army';
 import { FIELD } from '../src/config/defense';
 import { LANE, LANE_FIELD, laneFoeAi, laneFoeOfSiege, laneTroopCost, type LaneFoeUnit } from '../src/config/lane';
+import { hitFoeCastle } from '../src/battle/defense/combat';
+import type { DefenseUnit } from '../src/battle/defense/types';
 
 const SHADOWS: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
 const MONKEYS = civTroops('hoaquason').map((d) => d.kind);
@@ -217,7 +219,7 @@ describe('Trụ Hộ Thành của phe địch trong Công Thành Chiến', () =>
     open.bastion!.alive = false;
     for (const s of [shielded, open]) {
       s.foeCastle!.hp = s.foeCastle!.maxHp;
-      (s as unknown as { hitFoeCastle(u: unknown, raw: number): void }).hitFoeCastle(s.commander ?? { id: 0 }, 1000);
+      hitFoeCastle(s, s.commander ?? ({ id: 0 } as DefenseUnit), 1000);
     }
     const lostShielded = shielded.foeCastle!.maxHp - shielded.foeCastle!.hp;
     const lostOpen = open.foeCastle!.maxHp - open.foeCastle!.hp;

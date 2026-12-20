@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import { ENEMY_BUFF } from '../src/config/enemyBuff';
 import { laneFoeGuards, laneFoeOfSiege, laneSide } from '../src/config/lane';
+import { damageUnit } from '../src/battle/defense/combat';
 
 const mk = (level = 60, power = 6, civ: Parameters<typeof laneFoeOfSiege>[2] = null) =>
   new DefenseSim({
@@ -51,7 +52,7 @@ describe('Tướng trấn thủ ở Công thành', () => {
     expect(events.length).toBeGreaterThan(0);
 
     g.hp = 1;
-    (sim as unknown as { damage: (v: unknown, raw: number) => number }).damage(g, 999);
+    damageUnit(sim, g, 999);
     expect(g.alive).toBe(false);
     sim.run(2000);
     expect(sim.units.includes(g)).toBe(true);

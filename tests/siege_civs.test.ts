@@ -15,6 +15,7 @@ import {
 } from '../src/config/siegeCivs';
 import { createDefaultSave, sanitizeArmy, sanitizeV2 } from '../src/systems/SaveManager';
 import { TroopManager } from '../src/systems/TroopManager';
+import { spawnSiegeBoss } from '../src/battle/defense/siege';
 
 const civSim = (k: number, seed = 5) =>
   new DefenseSim({
@@ -81,9 +82,8 @@ describe('Công thành các nền văn minh', () => {
     const sim = civSim(5, 9);
     const ec = sim.enemyCastle!;
     ec.hp = Math.round(ec.maxHp * 0.7);
-    const internal = sim as unknown as { spawnSiegeBoss(p: 1 | 2): void };
-    internal.spawnSiegeBoss(1);
-    internal.spawnSiegeBoss(2);
+    spawnSiegeBoss(sim, 1);
+    spawnSiegeBoss(sim, 2);
     sim.run(1500);
     const heroes = sim.units.filter((u) => u.side === 'enemy' && u.look.startsWith('hero:'));
     expect(heroes).toHaveLength(1);

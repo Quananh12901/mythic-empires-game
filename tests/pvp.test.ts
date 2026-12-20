@@ -6,6 +6,7 @@ import type { HeroId } from '../src/config/heroes';
 import { LANE_FIELD } from '../src/config/lane';
 import { botDefense, buildDefense, cellPos, checkFormation, lootOf, PVP, pvpLaneFoe, pvpSource, ratingStakes, suggestFormation, type PvpDefense } from '../src/config/pvp';
 import { trimRewardLog } from '../src/systems/learning/RewardService';
+import { damageUnit } from '../src/battle/defense/combat';
 
 const save = {
   civ: 'tamquoc',
@@ -152,7 +153,7 @@ describe('Tướng trấn thủ dùng bộ chiêu thật', () => {
     expect(g.guard!.dragon).toBe(true);
     expect(sim.guardHeroes()[0].dragon).toBe(true);
     for (const k of ['transform', 'longthan', 'cuonglong', 'parry']) expect(seen).toContain(k);
-    (sim as unknown as { damage: (v: unknown, raw: number) => number }).damage(g, 1e9);
+    damageUnit(sim, g, 1e9);
     expect(g.alive).toBe(false);
     expect(g.guard!.dragon).toBe(false);
   });
@@ -171,7 +172,7 @@ describe('Tướng trấn thủ dùng bộ chiêu thật', () => {
     expect([...ids].sort()).toEqual(['divineDogs', 'nue']);
     expect(hits).toBeGreaterThan(0);
     expect(sim.shikiUnits()).toHaveLength(0);
-    (sim as unknown as { damage: (v: unknown, raw: number) => number }).damage(g, 1e9);
+    damageUnit(sim, g, 1e9);
     expect(sim.shikiUnits('enemy')).toHaveLength(0);
   });
 

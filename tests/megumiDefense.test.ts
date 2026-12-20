@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { DefenseSim, SHIKI_KIND, type DefenseEvent } from '../src/battle/DefenseSim';
 import { laneFoeOfSiege, type LaneFoeUnit } from '../src/config/lane';
 import { MEGUMI_SKILLS } from '../src/config/megumi';
+import { damageUnit } from '../src/battle/defense/combat';
 
 const SHADOWS: LaneFoeUnit[] = [{ shadow: 'grunt' }, { shadow: 'runner' }, { shadow: 'brute' }];
 
@@ -166,7 +167,7 @@ describe('Megumi: điều khiển Mahoraga ở Bảo vệ thành và Công thàn
   });
 
   function downMegumi(sim: DefenseSim) {
-    (sim as unknown as { damage(v: unknown, raw: number): number }).damage(sim.commander!, 1e9);
+    damageUnit(sim, sim.commander!, 1e9);
     expect(sim.commander!.alive).toBe(false);
   }
 

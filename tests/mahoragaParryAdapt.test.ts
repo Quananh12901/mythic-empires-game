@@ -56,3 +56,36 @@ describe('Mahoraga thích nghi với Long Bộ Tá Lực', () => {
     expect(m?.parryAdapt ?? 0).toBeGreaterThanOrEqual(6);
   });
 });
+
+describe('Đòn trúng đối thủ thân to (Kael hóa rồng)', () => {
+  it('Mahoraga đứng đúng tầm đánh tới Kael rồng thì cú đấm trúng, không đấm vào khoảng không', async () => {
+    const { resolveTarget } = await import('../src/battle/arena/combat');
+    const ALL = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true };
+    const s = new BattleSim({
+      heroId: 'megumi',
+      level: 90,
+      drop: { x: 320, y: 470 },
+      seed: 4,
+      autoSkill: true,
+      unlockAllSkills: true,
+      enemyHero: { heroId: 'kael', level: 90, x: 900, y: 470, hpMult: 8 },
+      shikigami: ALL,
+    });
+    let maho = s.units.find((u) => u.look === 'shiki:mahoraga');
+    for (let t = 0; t < 20_000 && !maho; t += 100) {
+      s.run(100);
+      maho = s.units.find((u) => u.look === 'shiki:mahoraga');
+    }
+    const foe = s.units.find((u) => u.team !== s.hero.team && u.look === 'kael')!;
+    expect(maho).toBeTruthy();
+    // Dạng rồng: thân to gấp 1,8 nên Mahoraga đứng xa hơn mới chạm (reachTo lớn hơn tầm gốc 1,6 lần).
+    foe.dragon = true;
+    foe.scale = 1.8;
+    const stand = s.reachTo(maho!, foe) - 4;
+    expect(stand).toBeGreaterThan(s.reach(maho!) * 1.6);
+    maho!.x = foe.x - stand;
+    maho!.y = foe.y;
+    const action = { kind: 'shikiPunch', start: s.time, end: s.time + 400, targetId: foe.id, token: 1 } as unknown as Parameters<typeof resolveTarget>[2];
+    expect(resolveTarget(s, maho!, action)).toBe(foe);
+  });
+});

@@ -79,10 +79,12 @@ export function startBasic(sim: BattleSim, h: Unit, target: Unit): void {
 /** Mục tiêu ban đầu nếu còn sống và trong tầm; nếu mục tiêu cũ đã gục thì xoay mặt sang đối thủ gần nhất. */
 export function resolveTarget(sim: BattleSim, u: Unit, a: UnitAction): Unit | null {
   const first = a.targetId ? sim.unit(a.targetId) : undefined;
-  const reach = sim.reach(u) * 1.6;
-  if (first && first.alive && sim.dist(u, first) <= reach) return first;
+  // Tầm lúc đòn trúng: rộng hơn tầm đánh một chút, và với đối thủ thân to (Kael hóa rồng, thức thần lớn)
+  // tính cả phần thân thừa ra như lúc đứng đánh (reachTo), không thì đứng đúng chỗ mà đấm vào khoảng không.
+  const reachOf = (t: Unit) => Math.max(sim.reach(u) * 1.6, sim.reachTo(u, t) * 1.15);
+  if (first && first.alive && sim.dist(u, first) <= reachOf(first)) return first;
   const n = sim.nearest(u);
-  if (!n || sim.dist(u, n) > reach) return null;
+  if (!n || sim.dist(u, n) > reachOf(n)) return null;
   if (n.id !== a.targetId) {
     a.targetId = n.id;
     sim.face(u, n.x - u.x, 1);

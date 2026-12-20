@@ -683,8 +683,10 @@ src/
   scenes/
     BootScene.ts          Tải ảnh, tạo texture tường và hiệu ứng
     WorldScene.ts         Bản đồ, công trình, thao tác chạm và kéo
-    ArenaScene.ts         Đấu trường PvE: chọn chỗ thả, vẽ trận, nối mô phỏng với hiệu ứng
-    DefenseScene.ts       Màn bảo vệ thành: sân, thành, quái, nối DefenseSim với hình lính
+    ArenaScene.ts         Đấu trường PvE: chọn chỗ thả, vòng đời cảnh, nối mô phỏng với hiệu ứng
+    arena/                Phần vẽ của Đấu trường: heroDraw, enemyDraw, events, heroFx, stage, shared
+    DefenseScene.ts       Màn bảo vệ thành: vòng đời cảnh, gọi lính, nối DefenseSim với hình lính
+    defense/              Phần vẽ của Bảo vệ thành: field, units, structures, events, heroFx, result, shared
     AnimLabScene.ts       Trình xem chuyển động Kael (chỉ ?dev)
   heroes/
     HeroManager.ts        Cấp, XP, thức tỉnh, đội hình tướng
@@ -693,7 +695,13 @@ src/
     kaelArt.ts            Tên khung hình, điểm neo, chọn khung theo tư thế
   battle/
     BattleSim.ts          Mô phỏng trận thuần, bước 10 ms, hàng đợi sự kiện có huỷ
+    arena/                Các phần của BattleSim: combat, allies, troops, enemies, movement, heroAi, types
     DefenseSim.ts         Mô phỏng màn bảo vệ thành: đợt quái, lính, tháp tên, thắng thua
+    defense/              Các phần của DefenseSim: commander, combat, subCommanders, guards, lane, siege, waves, types
+    heroes/               Mỗi tướng một thư mục (kael, wukong, lubu, chucuoi, diepham, vanlong, megumi):
+                          arena.ts / defense.ts là chiêu và bộ móc chiêu (arenaKit, defenseKit),
+                          arenaFx.ts / defenseFx.ts là hiệu ứng lúc tung chiêu. arenaKit.ts, defenseKit.ts
+                          khai báo các móc và bảng tướng.
     ArmyRenderer.ts       Vẽ lính, đạn bay, hiệu ứng triệu hồi (dùng cho cả hai chế độ)
     KaelRig.ts            Dựng Kael từ khung hình: co giãn, nghiêng, quầng tụ lực, hào quang rồng
     EnemyRig.ts           Đối thủ tập luyện

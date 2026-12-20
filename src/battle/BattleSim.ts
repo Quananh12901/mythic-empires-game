@@ -5,8 +5,24 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
-import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS_SCALE, type ShikigamiId } from '../config/megumi';
-import { activeIds, adaptReduction, canSummonShiki, slotStatus, storedHpFrac, type ShikiRoster, type ShikiStatus } from '../systems/shikigami';
+import {
+  MAHORAGA_SKILLS,
+  MEGUMI_CHANNEL,
+  MEGUMI_SKILLS,
+  SHIKIGAMI,
+  SHIKIGAMI_IDS,
+  TAMING_BOSS_SCALE,
+  type ShikigamiId,
+} from '../config/megumi';
+import {
+  activeIds,
+  adaptReduction,
+  canSummonShiki,
+  slotStatus,
+  storedHpFrac,
+  type ShikiRoster,
+  type ShikiStatus,
+} from '../systems/shikigami';
 import { dragonMods } from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { triSkillHero } from '../config/triSkillHeroes';
@@ -29,7 +45,36 @@ import { FOREST_UNITS, forestIdOf } from '../config/forest';
  * - Mỗi tướng một bộ hành động: Kael (đấm, Bách Liệt Quyền, Long Hóa) và Tôn Ngộ Không (gậy, Cân Đẩu Vân,
  *   Thất Thập Nhị Biến, phân thân). Phân thân là đơn vị cùng phe, không bị nhắm tới, tự biến mất khi hết giờ.
  */
-import { type TriSkillKit, TRI_FALLBACK, STEP_MS, MAX_FRAME_MS, ARENA, type Team, type ActionKind, type UnitAction, type Unit, type BattleEvent, type BattleResult, type TroopUnit, type TroopVisualEvent, type AllyHeroUnit, type AllyVisualEvent, type BattleConfig, type PendingSkills, noPending, type HeroCtx, DUEL_TIME_MS, TRAINING_ENEMIES, type QueuedEvent, mulberry32, X1_TEMPO, TRIAL_ENERGY_MULT, ATTACK_DY, type ArenaSquadSlot, type SavedArenaHeroState } from './arena/types';
+import {
+  type TriSkillKit,
+  TRI_FALLBACK,
+  STEP_MS,
+  MAX_FRAME_MS,
+  ARENA,
+  type Team,
+  type ActionKind,
+  type UnitAction,
+  type Unit,
+  type BattleEvent,
+  type BattleResult,
+  type TroopUnit,
+  type TroopVisualEvent,
+  type AllyHeroUnit,
+  type AllyVisualEvent,
+  type BattleConfig,
+  type PendingSkills,
+  noPending,
+  type HeroCtx,
+  DUEL_TIME_MS,
+  TRAINING_ENEMIES,
+  type QueuedEvent,
+  mulberry32,
+  X1_TEMPO,
+  TRIAL_ENERGY_MULT,
+  ATTACK_DY,
+  type ArenaSquadSlot,
+  type SavedArenaHeroState,
+} from './arena/types';
 import * as kaelArena from './heroes/kael/arena';
 import * as wukongArena from './heroes/wukong/arena';
 import * as diephamArena from './heroes/diepham/arena';
@@ -42,7 +87,36 @@ import * as enemies from './arena/enemies';
 import * as heroAi from './arena/heroAi';
 import * as combat from './arena/combat';
 import { arenaKitOf } from './heroes/arenaKit';
-export { STEP_MS, MAX_FRAME_MS, ARENA, type Team, type ActionKind, type WukongHitKind, type SheetHeroHitKind, type ShikiFxKind, type DragonHitKind, type AnyHitKind, type DragonFxKind, type CloudMove, type DashMove, type UnitAction, type Unit, type BattleEvent, type BattleResult, type TroopUnit, type TroopVisualEvent, type AllyHeroUnit, type AllyVisualEvent, type EnemySpec, type BattleConfig, DUEL_TIME_MS, TRAINING_ENEMIES, X1_TEMPO, TAUNT_RADIUS, type ArenaSquadSlot } from './arena/types';
+export {
+  STEP_MS,
+  MAX_FRAME_MS,
+  ARENA,
+  type Team,
+  type ActionKind,
+  type WukongHitKind,
+  type SheetHeroHitKind,
+  type ShikiFxKind,
+  type DragonHitKind,
+  type AnyHitKind,
+  type DragonFxKind,
+  type CloudMove,
+  type DashMove,
+  type UnitAction,
+  type Unit,
+  type BattleEvent,
+  type BattleResult,
+  type TroopUnit,
+  type TroopVisualEvent,
+  type AllyHeroUnit,
+  type AllyVisualEvent,
+  type EnemySpec,
+  type BattleConfig,
+  DUEL_TIME_MS,
+  TRAINING_ENEMIES,
+  X1_TEMPO,
+  TAUNT_RADIUS,
+  type ArenaSquadSlot,
+} from './arena/types';
 
 export class BattleSim {
   time = 0;

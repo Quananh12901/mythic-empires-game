@@ -17,7 +17,18 @@ import { COMMANDER, ENEMY_TYPES, FIELD, SIEGE_FIELD, SIEGE_RAM_KIND, WAR_ORDER_T
 import { MINER_KIND, LANE } from '../../config/lane';
 import { KILL_GOLD } from '../../config/battleGold';
 import { absorbWard, adaptedDamage, applyMark, defFactor, exorciseDamageMult, FOE_COUNTERS, rallyDamage } from '../../config/counters';
-import { SUB_ID_BASE, ENEMY_AGGRO_PX, CASTLE_TARGET, BASTION_TARGET, ENEMY_CASTLE_TARGET, FOE_CASTLE_TARGET, type DefenseSide, type DefenseUnit, type GuardFoe, LANE_MID } from './types';
+import {
+  SUB_ID_BASE,
+  ENEMY_AGGRO_PX,
+  CASTLE_TARGET,
+  BASTION_TARGET,
+  ENEMY_CASTLE_TARGET,
+  FOE_CASTLE_TARGET,
+  type DefenseSide,
+  type DefenseUnit,
+  type GuardFoe,
+  LANE_MID,
+} from './types';
 import { defenseKitOf } from '../heroes/defenseKit';
 
 export function towers(sim: DefenseSim): void {

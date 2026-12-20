@@ -9,7 +9,18 @@ import { SHIKIGAMI, TAMING_BOSS, type ShikigamiId } from '../../config/megumi';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { isSilenced } from '../../config/counters';
 import { clipMs, FOREST_UNITS, forestIdOf, forestLook, impactMs, type ForestSkillDef } from '../../config/forest';
-import { ARENA, type Unit, type AllyHeroUnit, type EnemySpec, type BattleConfig, noPending, type HeroCtx, ENEMY_PUNCH, TROOP_MELEE_RANGE, TROOP_RANGED_RANGE } from './types';
+import {
+  ARENA,
+  type Unit,
+  type AllyHeroUnit,
+  type EnemySpec,
+  type BattleConfig,
+  noPending,
+  type HeroCtx,
+  ENEMY_PUNCH,
+  TROOP_MELEE_RANGE,
+  TROOP_RANGED_RANGE,
+} from './types';
 
 /** Ải Thu Phục: một thức thần làm boss, sức mạnh tính theo tướng ở cấp đề xuất của ải. */
 export function spawnTamingBoss(sim: BattleSim, id: ShikigamiId): void {

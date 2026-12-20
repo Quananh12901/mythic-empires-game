@@ -14,7 +14,16 @@ import { MEGUMI_CHANNEL } from '../../config/megumi';
 import { applyAdapt } from '../../systems/shikigami';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { BASIC_DURATION, type Hand } from '../../heroes/combo';
-import { absorbWard, adaptedDamage, applyMark, defFactor, exorciseDamageMult, FOE_COUNTERS, healFactor, rallyDamage } from '../../config/counters';
+import {
+  absorbWard,
+  adaptedDamage,
+  applyMark,
+  defFactor,
+  exorciseDamageMult,
+  FOE_COUNTERS,
+  healFactor,
+  rallyDamage,
+} from '../../config/counters';
 import { type AnyHitKind, type UnitAction, type Unit } from './types';
 import { arenaKitOf, type ArenaHitMods } from '../heroes/arenaKit';
 

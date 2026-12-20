@@ -13,7 +13,15 @@ import { mahoragaRegen } from '../../../systems/shikigami';
 import type { AllyHeroUnit, ShikiFxKind } from '../../BattleSim';
 import { COMMANDER, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../../config/defense';
 import { healFactor } from '../../../config/counters';
-import { DEFENSE_SHIKI_SIZE, BASTION_TARGET, ENEMY_CASTLE_TARGET, SHIKI_KIND, type DefenseUnit, type ShikiBrain, type GuardFoe } from '../../defense/types';
+import {
+  DEFENSE_SHIKI_SIZE,
+  BASTION_TARGET,
+  ENEMY_CASTLE_TARGET,
+  SHIKI_KIND,
+  type DefenseUnit,
+  type ShikiBrain,
+  type GuardFoe,
+} from '../../defense/types';
 
 export function beginShikiAction(sim: DefenseSim, u: DefenseUnit, kind: string, duration: number, targetId = -1, hand?: 'L' | 'R'): NonNullable<ShikiBrain['action']> {
   const b = u.shiki!;

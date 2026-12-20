@@ -3,7 +3,16 @@ import type { DefenseScene } from '../DefenseScene';
 import { music } from '../../audio/Music';
 import { DefenseSim } from '../../battle/DefenseSim';
 import { civSiegeFortress, civSiegeLevel, civSiegeRepeatReward, civSiegeReward, civSiegeRewardId } from '../../config/siegeCivs';
-import { defenseReward, endlessBattleLoot, endlessWaveMilestoneReward, endlessWaveRewardId, SIEGE_MAX_STAGE, siegeRepeatReward, siegeReward, siegeRewardId } from '../../config/defense';
+import {
+  defenseReward,
+  endlessBattleLoot,
+  endlessWaveMilestoneReward,
+  endlessWaveRewardId,
+  SIEGE_MAX_STAGE,
+  siegeRepeatReward,
+  siegeReward,
+  siegeRewardId,
+} from '../../config/defense';
 import { reportResult } from '../../account/pvp';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';

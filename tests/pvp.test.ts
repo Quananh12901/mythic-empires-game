@@ -4,7 +4,19 @@ import { civTroops, troopStats } from '../src/config/army';
 import { castleStats } from '../src/config/defense';
 import type { HeroId } from '../src/config/heroes';
 import { LANE_FIELD } from '../src/config/lane';
-import { botDefense, buildDefense, cellPos, checkFormation, lootOf, PVP, pvpLaneFoe, pvpSource, ratingStakes, suggestFormation, type PvpDefense } from '../src/config/pvp';
+import {
+  botDefense,
+  buildDefense,
+  cellPos,
+  checkFormation,
+  lootOf,
+  PVP,
+  pvpLaneFoe,
+  pvpSource,
+  ratingStakes,
+  suggestFormation,
+  type PvpDefense,
+} from '../src/config/pvp';
 import { trimRewardLog } from '../src/systems/learning/RewardService';
 import { damageUnit } from '../src/battle/defense/combat';
 

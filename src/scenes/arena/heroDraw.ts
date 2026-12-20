@@ -17,7 +17,18 @@ import { cloudFlight, wukongFrameFor, type WukongState } from '../../heroes/wuko
 import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../../heroes/actions';
 import { restPose } from '../../heroes/combo';
 import { frameMeta, poseFrame, type FormKey } from '../../heroes/kaelArt';
-import { WK_STATES, WK_FADE_MS, BASE, CINE_HERO_DEPTH, PARRY_SNAP_MS, PARRY_MS, COUNTER_SHOW_MS, SLIP_FRAMES, SLIP_SHIFT, COUNTER_FRAMES } from './shared';
+import {
+  WK_STATES,
+  WK_FADE_MS,
+  BASE,
+  CINE_HERO_DEPTH,
+  PARRY_SNAP_MS,
+  PARRY_MS,
+  COUNTER_SHOW_MS,
+  SLIP_FRAMES,
+  SLIP_SHIFT,
+  COUNTER_FRAMES,
+} from './shared';
 
 export function heroLook(scene: ArenaScene, sim: BattleSim): { form: FormKey; scale: number; aura: boolean } {
   const h = sim.hero;

@@ -4,7 +4,17 @@ import * as megumiArena from '../heroes/megumi/arena';
 import * as combat from './combat';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
-import { ALLY_SKILL_GAP_MS, canSubDragon, dragonMods, subKitFor, allyKitTargets, engageOffset, settleMoving, spreadHeroes, type AllyKitSkill } from '../../config/allyKit';
+import {
+  ALLY_SKILL_GAP_MS,
+  canSubDragon,
+  dragonMods,
+  subKitFor,
+  allyKitTargets,
+  engageOffset,
+  settleMoving,
+  spreadHeroes,
+  type AllyKitSkill,
+} from '../../config/allyKit';
 import { type TeamMemberSpec } from '../../config/teamSynergy';
 import { absorbWard, defFactor, healFactor, rallyAspd, rallyDamage } from '../../config/counters';
 import { ARENA, type Unit, type AllyHeroUnit } from './types';

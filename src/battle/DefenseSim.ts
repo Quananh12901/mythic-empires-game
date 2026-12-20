@@ -5,11 +5,38 @@ import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes
 import type { CivId } from '../config/civilizations';
 import { triSkillHero } from '../config/triSkillHeroes';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
-import { activeIds, adaptReduction, canSummonShiki, slotStatus, storedHpFrac, type ShikiRoster, type ShikiStatus } from '../systems/shikigami';
+import {
+  activeIds,
+  adaptReduction,
+  canSummonShiki,
+  slotStatus,
+  storedHpFrac,
+  type ShikiRoster,
+  type ShikiStatus,
+} from '../systems/shikigami';
 import { dragonMods } from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
-import { castleStats, COMMANDER, DEFENSE_MAX_TROOPS, DEFENSE_SUMMON_COOLDOWN_MS, DEFENSE_WAVES, ENDLESS_UNLIMITED, ENEMY_TYPES, enemyFortressStats, FIELD, FIRST_WAVE_AT_MS, SIEGE_FIELD, SIEGE_RAM_KIND, TROOP_FIELD, WAR_ORDER_TUNING, type DefenseMode, type EndlessAffixDef, type EnemyType, type WarOrderSlot } from '../config/defense';
+import {
+  castleStats,
+  COMMANDER,
+  DEFENSE_MAX_TROOPS,
+  DEFENSE_SUMMON_COOLDOWN_MS,
+  DEFENSE_WAVES,
+  ENDLESS_UNLIMITED,
+  ENEMY_TYPES,
+  enemyFortressStats,
+  FIELD,
+  FIRST_WAVE_AT_MS,
+  SIEGE_FIELD,
+  SIEGE_RAM_KIND,
+  TROOP_FIELD,
+  WAR_ORDER_TUNING,
+  type DefenseMode,
+  type EndlessAffixDef,
+  type EnemyType,
+  type WarOrderSlot,
+} from '../config/defense';
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeCastle, laneTroopCost, type LaneFoe, type LaneFoeUnit, type LaneOrder } from '../config/lane';
 import { DEFENSE_ECONOMY, WAR_ORDER_GOLD, type BattleEconomy } from '../config/battleGold';
 import { healFactor } from '../config/counters';
@@ -26,7 +53,25 @@ import { ItemSquad, type ItemHolder, type ItemStatus, type ItemUnitLike } from '
  * - Tướng thống lĩnh (nếu có) ra trận từ đầu cùng bộ kỹ năng, nội tại, năng lượng, biến hình và phân thân theo cấp mở khoá
  *   (có thể bấm tay Q/W/E hoặc bật Tự động kỹ năng).
  */
-import { DEF_STEP_MS, DEF_MAX_FRAME_MS, DEAD_KEEP_MS, BASTION_TARGET, ENEMY_CASTLE_TARGET, type DefenseSide, type DefenseClone, type CommanderState, type DefenseUnit, type GuardFoe, type DefenseResult, type DefenseEvent, type DefenseConfig, mulberry32, LANE_MID, SIEGE_WALL_GAP, type SquadRosterSlot } from './defense/types';
+import {
+  DEF_STEP_MS,
+  DEF_MAX_FRAME_MS,
+  DEAD_KEEP_MS,
+  BASTION_TARGET,
+  ENEMY_CASTLE_TARGET,
+  type DefenseSide,
+  type DefenseClone,
+  type CommanderState,
+  type DefenseUnit,
+  type GuardFoe,
+  type DefenseResult,
+  type DefenseEvent,
+  type DefenseConfig,
+  mulberry32,
+  LANE_MID,
+  SIEGE_WALL_GAP,
+  type SquadRosterSlot,
+} from './defense/types';
 import * as wukongDef from './heroes/wukong/defense';
 import * as megumiDef from './heroes/megumi/defense';
 import * as shikiDef from './heroes/megumi/defenseShiki';
@@ -38,7 +83,29 @@ import * as waveMode from './defense/waves';
 import * as cmd from './defense/commander';
 import * as combat from './defense/combat';
 import { defenseKitOf } from './heroes/defenseKit';
-export { DEF_STEP_MS, DEF_MAX_FRAME_MS, CASTLE_TARGET, BASTION_TARGET, ENEMY_CASTLE_TARGET, FOE_CASTLE_TARGET, SHIKI_KIND, type MinerJob, type DefenseSide, type CommanderSkillKind, type CommanderSkillCast, type DefenseClone, type CommanderState, type DefenseUnit, type ShikiBrain, type GuardState, type DefenseResult, type DefenseHeroFxKind, type DefenseEvent, type DefenseConfig, type SquadRosterSlot } from './defense/types';
+export {
+  DEF_STEP_MS,
+  DEF_MAX_FRAME_MS,
+  CASTLE_TARGET,
+  BASTION_TARGET,
+  ENEMY_CASTLE_TARGET,
+  FOE_CASTLE_TARGET,
+  SHIKI_KIND,
+  type MinerJob,
+  type DefenseSide,
+  type CommanderSkillKind,
+  type CommanderSkillCast,
+  type DefenseClone,
+  type CommanderState,
+  type DefenseUnit,
+  type ShikiBrain,
+  type GuardState,
+  type DefenseResult,
+  type DefenseHeroFxKind,
+  type DefenseEvent,
+  type DefenseConfig,
+  type SquadRosterSlot,
+} from './defense/types';
 
 export class DefenseSim {
   readonly mode: DefenseMode;

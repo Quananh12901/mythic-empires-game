@@ -42,7 +42,30 @@ import { activeKingdomCiv } from '../world/BuildingArt';
  * Tướng dẫn đầu đội hình ra trận làm tướng thống lĩnh với đầy đủ kỹ năng, biến hình, phân thân, hiệu ứng VFX
  * và hỗ trợ Tự động kỹ năng, Tự động gọi lính, Tự động qua màn.
  */
-import { type DefenseData, DEFENSE_UNITS, POST_END_MS, NARROW_VIEW_W, WIDE_VIEW_W, DEFENSE_BG, CASTLE_GATE, SIEGE_BASTION, SIEGE_RAM, LANE_BG, LANE_CASTLE_ALLY, LANE_CASTLE_FOE, LANE_MINE, LANE_MINER, LANE_BG_ROAD_MID_Y, LANE_BG_SCALE, LANE_VIEW_H, AUTO_ORDER_GOLD_RESERVE, FOE_TINT, KAEL_BASE, CINE_DIM_DEPTH, ArmyAdapter } from './defense/shared';
+import {
+  type DefenseData,
+  DEFENSE_UNITS,
+  POST_END_MS,
+  NARROW_VIEW_W,
+  WIDE_VIEW_W,
+  DEFENSE_BG,
+  CASTLE_GATE,
+  SIEGE_BASTION,
+  SIEGE_RAM,
+  LANE_BG,
+  LANE_CASTLE_ALLY,
+  LANE_CASTLE_FOE,
+  LANE_MINE,
+  LANE_MINER,
+  LANE_BG_ROAD_MID_Y,
+  LANE_BG_SCALE,
+  LANE_VIEW_H,
+  AUTO_ORDER_GOLD_RESERVE,
+  FOE_TINT,
+  KAEL_BASE,
+  CINE_DIM_DEPTH,
+  ArmyAdapter,
+} from './defense/shared';
 import * as field from './defense/field';
 import * as defenseEvents from './defense/events';
 import * as heroFx from './defense/heroFx';

@@ -45,7 +45,23 @@ import { ItemStrip } from '../ui/itemStrip';
  * Đấu trường PvE. Dữ liệu trận nằm trong BattleSim, tách khỏi vương quốc: không đọc hay ghi bản lưu
  * ngoài việc đọc cấp tướng lúc vào trận.
  */
-import { type ArenaData, BASE, POST_END_MS, CINE_DIM_DEPTH, NARROW_VIEW_W, NARROW_BOTTOM_UI, WIDE_BOTTOM_UI, BOSS_INTRO_MS, ARENA_BG, LANE_MINE, LANE_MINER, ARENA_MINE_H, LAVA_BG, TAMING_BG, type HeroView } from './arena/shared';
+import {
+  type ArenaData,
+  BASE,
+  POST_END_MS,
+  CINE_DIM_DEPTH,
+  NARROW_VIEW_W,
+  NARROW_BOTTOM_UI,
+  WIDE_BOTTOM_UI,
+  BOSS_INTRO_MS,
+  ARENA_BG,
+  LANE_MINE,
+  LANE_MINER,
+  ARENA_MINE_H,
+  LAVA_BG,
+  TAMING_BG,
+  type HeroView,
+} from './arena/shared';
 import * as heroDraw from './arena/heroDraw';
 import * as enemyDraw from './arena/enemyDraw';
 import * as arenaEvents from './arena/events';

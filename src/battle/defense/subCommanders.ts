@@ -7,7 +7,17 @@ import * as siegeMode from './siege';
 import * as cmd from './commander';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
-import { ALLY_SKILL_GAP_MS, canSubDragon, dragonMods, subKitFor, allyKitTargets, engageOffset, settleMoving, spreadHeroes, type AllyKitSkill } from '../../config/allyKit';
+import {
+  ALLY_SKILL_GAP_MS,
+  canSubDragon,
+  dragonMods,
+  subKitFor,
+  allyKitTargets,
+  engageOffset,
+  settleMoving,
+  spreadHeroes,
+  type AllyKitSkill,
+} from '../../config/allyKit';
 import { type TeamMemberSpec, type TeamSynergySummary } from '../../config/teamSynergy';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';

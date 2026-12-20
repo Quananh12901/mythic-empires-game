@@ -5,9 +5,28 @@ import * as combat from './combat';
 import { troopDef, troopStats } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { ENEMY_TYPES, FIELD, stageMult, TROOP_FIELD } from '../../config/defense';
-import { MINER_KIND, LANE, laneFoeAi, laneFoeTroopLevel, laneFoeUnitCost, laneSide, type LaneFoeUnit, type LaneOrder } from '../../config/lane';
+import {
+  MINER_KIND,
+  LANE,
+  laneFoeAi,
+  laneFoeTroopLevel,
+  laneFoeUnitCost,
+  laneSide,
+  type LaneFoeUnit,
+  type LaneOrder,
+} from '../../config/lane';
 import { rallyAspd } from '../../config/counters';
-import { CASTLE_TARGET, BASTION_TARGET, ENEMY_CASTLE_TARGET, FOE_CASTLE_TARGET, type DefenseSide, type DefenseUnit, POST_ZONE, LANE_MID, TAUNT_PULL } from './types';
+import {
+  CASTLE_TARGET,
+  BASTION_TARGET,
+  ENEMY_CASTLE_TARGET,
+  FOE_CASTLE_TARGET,
+  type DefenseSide,
+  type DefenseUnit,
+  POST_ZONE,
+  LANE_MID,
+  TAUNT_PULL,
+} from './types';
 
 /** Mốc đứng khi Giữ vị trí: lính đi đầu (theo hướng tiến của phe), chưa có lính thì trước cổng. */
 export function holdLine(sim: DefenseSim, side: DefenseSide): number {

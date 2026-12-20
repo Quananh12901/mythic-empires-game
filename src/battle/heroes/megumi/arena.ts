@@ -2,8 +2,26 @@
 import type { BattleSim } from '../../BattleSim';
 import * as combat from '../../arena/combat';
 import { HEROES, heroTierOf } from '../../../config/heroes';
-import { DEFAULT_SHIKIGAMI, MEGUMI_CHANNEL, MEGUMI_SKILLS, MEGUMI_TUNING, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../../config/megumi';
-import { activeIds, canSummonShiki, createRoster, recallShiki, shikiDied, slotStatus, summonShiki, totalityMult, type ShikiRoster } from '../../../systems/shikigami';
+import {
+  DEFAULT_SHIKIGAMI,
+  MEGUMI_CHANNEL,
+  MEGUMI_SKILLS,
+  MEGUMI_TUNING,
+  SHIKIGAMI,
+  SHIKIGAMI_IDS,
+  type ShikigamiId,
+} from '../../../config/megumi';
+import {
+  activeIds,
+  canSummonShiki,
+  createRoster,
+  recallShiki,
+  shikiDied,
+  slotStatus,
+  summonShiki,
+  totalityMult,
+  type ShikiRoster,
+} from '../../../systems/shikigami';
 import { type AllyKitSkill } from '../../../config/allyKit';
 import { ARENA, type Unit, type AllyHeroUnit, type ShikiOwner } from '../../arena/types';
 import { makeTriKit, triAutoThink, triFoeThink, type ArenaHeroKit } from '../arenaKit';

@@ -1,7 +1,23 @@
 /** Đợt quái của Bảo vệ thành và Tử Thủ vô tận: lịch ra quân và sinh quái. */
 import type { DefenseSim } from '../DefenseSim';
 import { civLook, civSkinFor } from '../../config/siegeCivs';
-import { endlessWaveAffix, endlessWaveEnemies, ENDLESS_FIELD_CAP, packEndlessWave, endlessWaveMult, ENEMY_TYPES, FIELD, SIEGE_FIELD, siegeMult, SPAWN_INTERVAL_MS, stageMult, WAVE_GAP_MS, WAVE_MAX_MS, waveEnemies, type EnemyType } from '../../config/defense';
+import {
+  endlessWaveAffix,
+  endlessWaveEnemies,
+  ENDLESS_FIELD_CAP,
+  packEndlessWave,
+  endlessWaveMult,
+  ENEMY_TYPES,
+  FIELD,
+  SIEGE_FIELD,
+  siegeMult,
+  SPAWN_INTERVAL_MS,
+  stageMult,
+  WAVE_GAP_MS,
+  WAVE_MAX_MS,
+  waveEnemies,
+  type EnemyType,
+} from '../../config/defense';
 import { type DefenseUnit, LANE_MID } from './types';
 
 /** Số quái phe địch còn sống trên sân (không tính tướng trấn thủ). */

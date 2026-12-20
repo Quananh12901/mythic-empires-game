@@ -12,7 +12,23 @@ import LANE_ART from '../../config/laneArt.json';
 import { pvpLaneFoe } from '../../config/pvp';
 import { type LaneHudInfo } from '../../ui/defense/DefenseHud';
 import { activeKingdomCiv } from '../../world/BuildingArt';
-import { DEFENSE_BG, DEFENSE_BG_SCALE, CASTLE_GATE, SIEGE_BASTION, BASTION_H, LANE_BG, LANE_CASTLE_ALLY, LANE_CASTLE_FOE, LANE_MINE, LANE_BG_ROAD_MID_Y, LANE_BG_SCALE, LANE_GATE_ALLY, LANE_GATE_FOE, LANE_CASTLE_H, LANE_MINE_H } from './shared';
+import {
+  DEFENSE_BG,
+  DEFENSE_BG_SCALE,
+  CASTLE_GATE,
+  SIEGE_BASTION,
+  BASTION_H,
+  LANE_BG,
+  LANE_CASTLE_ALLY,
+  LANE_CASTLE_FOE,
+  LANE_MINE,
+  LANE_BG_ROAD_MID_Y,
+  LANE_BG_SCALE,
+  LANE_GATE_ALLY,
+  LANE_GATE_FOE,
+  LANE_CASTLE_H,
+  LANE_MINE_H,
+} from './shared';
 
 export function fieldMaxX(scene: DefenseScene): number {
   return scene.wideField ? LANE_FIELD.width : FIELD.width;

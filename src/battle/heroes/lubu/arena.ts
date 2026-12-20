@@ -5,6 +5,7 @@ import * as combat from '../../arena/combat';
 import { SKILL_TUNING } from '../../../config/heroes';
 import { LUBU_TUNING } from '../../../config/lubu';
 import { ARENA, type Unit } from '../../arena/types';
+import { makeTriKit, triAutoThink, triFoeThink, type ArenaHeroKit } from '../arenaKit';
 
 export function startLubuBasic(sim: BattleSim, h: Unit, target: Unit): void {
   const t = LUBU_TUNING.basic;
@@ -130,3 +131,43 @@ export function startLubuSkill3(sim: BattleSim): void {
     }
   });
 }
+
+export const arenaKit: ArenaHeroKit = {
+  triKit: (sim, def) =>
+    makeTriKit(def, (h, t) => startLubuBasic(sim, h, t), () => startLubuSkill1(sim), () => startLubuSkill2(sim), () => startLubuSkill3(sim)),
+  autoThink: (sim, _h, d) => void triAutoThink(sim, d),
+  foeThink: (sim, _h, near) => triFoeThink(sim, near),
+  // Chiến Thần Bất Diệt: khiên khi máu thấp.
+  autoShield(sim, h) {
+    if (!sim.can(h.level, 'chienthan')) return;
+    combat.raiseShield(sim, h, LUBU_TUNING.chienthan);
+  },
+  attackMods(sim, ac, att, tgt, _kind, hit) {
+    // Sát Thần Chiến Ý: mỗi tầng hạ địch cộng công.
+    if (att.killStacks > 0 && sim.canAt(ac, att.level, 'satthan')) {
+      hit.raw *= 1 + att.killStacks * LUBU_TUNING.satthan.atkPerStack;
+    }
+    // Vô Song: xuyên giáp, đánh mạnh hơn vào đối thủ đang cháy hoặc choáng.
+    if (sim.canAt(ac, att.level, 'vosong')) {
+      hit.armorFactor = 1 - LUBU_TUNING.vosong.armorIgnore;
+      if (tgt.burnUntil > sim.time || tgt.stunnedUntil > sim.time) hit.raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
+    }
+  },
+  // Sát Thần Chiến Ý: hạ một kẻ địch thì hồi năng lượng và cộng một tầng công.
+  onKill(sim, ac, att) {
+    if (!sim.canAt(ac, att.level, 'satthan')) return;
+    const st = LUBU_TUNING.satthan;
+    att.energy = Math.min(SKILL_TUNING.energy.max, att.energy + st.energyPerKill);
+    att.killStacks = Math.min(st.maxStacks, att.killStacks + 1);
+  },
+  allyAssist(sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      const fwd = (e.x - a.x) * a.facing;
+      if (fwd >= -25 && fwd <= 410 && Math.abs(e.y - a.y) <= 105) {
+        e.burnUntil = Math.max(e.burnUntil, sim.time + 3000);
+        hitFoe(e, 2.0);
+      }
+    }
+    return true;
+  },
+};

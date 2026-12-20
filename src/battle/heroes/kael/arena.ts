@@ -5,6 +5,8 @@ import * as combat from '../../arena/combat';
 import { SKILL_TUNING } from '../../../config/heroes';
 import { COMBO, type Hand } from '../../../heroes/combo';
 import { ARENA, type DragonFxKind, type Unit, ATTACK_DY } from '../../arena/types';
+import type { ArenaHeroKit } from '../arenaKit';
+import { FOE_DRAGON_HP } from '../../arena/types';
 
 export function startCombo(sim: BattleSim, h: Unit, target: Unit): void {
   const a = sim.beginAction(h, 'combo', COMBO.duration, target.id);
@@ -230,3 +232,28 @@ export function startGodFist(sim: BattleSim): void {
   });
   h.nextAttack = a.end;
 }
+
+export const arenaKit: ArenaHeroKit = {
+  // Bật Long Hóa ngay khi mở khoá (không tự tắt), tung tuyệt kỹ khi địch trong tầm, bấm Bách Liệt Quyền khi đối thủ ở gần.
+  autoThink(sim, h, d) {
+    if (!h.dragon && sim.canTransform().ok) sim.requestTransform();
+    else if (d <= 480 && sim.canUltimate().ok) sim.requestUltimate();
+    else if (d <= sim.reach(h) * 2 && sim.canCombo().ok) sim.requestCombo();
+  },
+  // Tướng địch: hóa rồng khi máu xuống thấp, tuyệt kỹ khi đủ năng lượng, Bách Liệt Quyền khi đối thủ ở gần.
+  foeThink(sim, h, near) {
+    if (!h.dragon && h.hp / h.maxHp < FOE_DRAGON_HP && sim.canTransform().ok) sim.requestTransform();
+    else if (near && sim.canUltimate().ok) sim.requestUltimate();
+    else if (near && sim.canCombo().ok) sim.requestCombo();
+  },
+  // Long Mạch Tuần Hoàn: đòn trúng ngoài chuỗi Bách Liệt / Cuồng Long rút ngắn hồi chiêu Bách Liệt và Thiên Long.
+  onHitLanded(sim, ac, att) {
+    if (!sim.canAt(ac, att.level, 'longmach')) return;
+    const ak = att.action?.kind;
+    if (ak !== 'combo' && ak !== 'dragonRampage') {
+      const cut = SKILL_TUNING.longmach.cdCutMs;
+      att.cooldowns.combo = Math.max(Math.min(att.cooldowns.combo, sim.time), att.cooldowns.combo - cut);
+      att.cooldowns.ultimate = Math.max(Math.min(att.cooldowns.ultimate, sim.time), att.cooldowns.ultimate - cut);
+    }
+  },
+};

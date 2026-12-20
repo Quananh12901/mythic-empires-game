@@ -8,17 +8,15 @@ import * as troops from './troops';
 import * as enemies from './enemies';
 import { troopDef, WEAKEN_ATK_MULT } from '../../config/army';
 import { ARENA_ECONOMY } from '../../config/battleGold';
-import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
 import { SKILL_TUNING } from '../../config/heroes';
 import { MEGUMI_CHANNEL } from '../../config/megumi';
 import { applyAdapt } from '../../systems/shikigami';
-import { LUBU_TUNING } from '../../config/lubu';
-import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { BASIC_DURATION, type Hand } from '../../heroes/combo';
 import { absorbWard, adaptedDamage, applyMark, defFactor, exorciseDamageMult, FOE_COUNTERS, healFactor, rallyDamage } from '../../config/counters';
 import { type AnyHitKind, type UnitAction, type Unit } from './types';
+import { arenaKitOf, type ArenaHitMods } from '../heroes/arenaKit';
 
 export function heroAttack(sim: BattleSim, h: Unit, target: Unit): void {
   if (h.ownerId !== null) {
@@ -89,31 +87,20 @@ export function autoShield(sim: BattleSim): void {
     h.shield = 0;
     sim.emit({ type: 'shield', t: sim.time, unit: h.id, amount: 0, on: false });
   }
-  if (sim.heroId === 'vanlong') {
-    // Vân Long Hộ Thể: máu dưới ngưỡng thì cuộn mây che thân.
-    if (!sim.can(h.level, 'vanlonghothe')) return;
-    const vt = VANLONG_TUNING.vanlonghothe;
-    if (sim.time < h.cooldowns.shield || h.hp / h.maxHp >= vt.hpThreshold) return;
-    h.shield = Math.round(h.maxHp * vt.shieldPct);
-    h.shieldUntil = sim.time + vt.duration;
-    h.cooldowns.shield = sim.time + vt.cooldown;
-    sim.emit({ type: 'shield', t: sim.time, unit: h.id, amount: h.shield, on: true });
+  const own = arenaKitOf(sim.heroId).autoShield;
+  if (own) {
+    own(sim, h);
     return;
   }
-  if (sim.heroId === 'lubu') {
-    if (!sim.can(h.level, 'chienthan')) return;
-    const ct = LUBU_TUNING.chienthan;
-    if (sim.time < h.cooldowns.shield || h.hp / h.maxHp >= ct.hpThreshold) return;
-    h.shield = Math.round(h.maxHp * ct.shieldPct);
-    h.shieldUntil = sim.time + ct.duration;
-    h.cooldowns.shield = sim.time + ct.cooldown;
-    sim.emit({ type: 'shield', t: sim.time, unit: h.id, amount: h.shield, on: true });
-    return;
-  }
-  // Dạng rồng không có khiên: Long Bộ Tá Lực thay Long Lân Hộ Thể và luôn bật (xem parryActive).
+  // Long Lân Hộ Thể (khiên chung theo kỹ năng). Dạng rồng không có khiên: Long Bộ Tá Lực thay Long Lân Hộ Thể
+  // và luôn bật (xem parryActive).
   if (h.dragon) return;
-  const tune = SKILL_TUNING.longlan;
   if (!sim.can(h.level, 'longlan')) return;
+  raiseShield(sim, h, SKILL_TUNING.longlan);
+}
+
+/** Bật khiên tự động cho tướng khi máu dưới ngưỡng và đã hết hồi khiên. */
+export function raiseShield(sim: BattleSim, h: Unit, tune: { hpThreshold: number; shieldPct: number; duration: number; cooldown: number }): void {
   if (sim.time < h.cooldowns.shield || h.hp / h.maxHp >= tune.hpThreshold) return;
   h.shield = Math.round(h.maxHp * tune.shieldPct);
   h.shieldUntil = sim.time + tune.duration;
@@ -147,9 +134,8 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   if (sim.time < att.empowerUntil) raw *= 1 + MEGUMI_CHANNEL.dmg;
   if (tc && att.team !== tgt.team) {
     if ((sim.weakened.get(att.id) ?? 0) > sim.time) raw *= WEAKEN_ATK_MULT;
-    if (tc.heroId === 'chucuoi' && sim.canAt(tc, tgt.level, 'hoithocayda')) {
-      raw *= 1 - CHUCUOI_TUNING.hoithocayda.dmgReduce;
-    }
+    const hurt = arenaKitOf(tc.heroId).hurtRaw;
+    if (hurt) raw = hurt(sim, tc, tgt, raw);
     const myTroops = tc === sim.player ? sim.troops : [];
     const guard = myTroops.find((u) => troopDef(u.kind).taunt) ?? myTroops[0];
     if (guard) {
@@ -181,20 +167,12 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       crit = true;
     }
     if (sim.isSaint(att)) raw *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
-    if (ac.heroId === 'lubu' && att.killStacks > 0 && sim.canAt(ac, att.level, 'satthan')) {
-      raw *= 1 + att.killStacks * LUBU_TUNING.satthan.atkPerStack;
-    }
-    if (ac.heroId === 'lubu' && sim.canAt(ac, att.level, 'vosong')) {
-      armorFactor = 1 - LUBU_TUNING.vosong.armorIgnore;
-      if (tgt.burnUntil > sim.time || tgt.stunnedUntil > sim.time) raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
-    }
-    if (ac.heroId === 'vanlong' && sim.canAt(ac, att.level, 'thanlongchiuy')) {
-      // Thần Long Chi Uy: sét đánh trúng đối thủ đang ướt mạnh hơn.
-      const shock = kind === 'vanlongBolt' || kind === 'vanlongStorm';
-      if (shock && tgt.wetUntil > sim.time) raw *= 1 + VANLONG_TUNING.thanlongchiuy.shockBonus;
-    }
-    if (ac.heroId === 'chucuoi' && sim.canAt(ac, att.level, 'quanghan')) {
-      if (tgt.slowedUntil > sim.time || sim.domainOn(ac)) raw *= 1 + CHUCUOI_TUNING.quanghan.moonBonus;
+    const mods = arenaKitOf(ac.heroId).attackMods;
+    if (mods) {
+      const hit: ArenaHitMods = { raw, armorFactor };
+      mods(sim, ac, att, tgt, kind, hit);
+      raw = hit.raw;
+      armorFactor = hit.armorFactor;
     }
     if (sim.canAt(ac, att.level, 'hoanhan')) {
       const hn = WUKONG_TUNING.hoanhan;
@@ -246,14 +224,6 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       // nếu không tuyệt kỹ tự trả giá của chính nó khi đánh đông đối thủ.
       const ultStorm = kind === 'vanlongStorm';
       if (!att.saint && !ultStorm) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
-      if (ac.heroId === 'vanlong') {
-        // Long Châu: mỗi đòn trúng (trừ tia sét và mưa sấm) nạp một tầng sấm vào ngọc.
-        if (kind !== 'vanlongBolt' && !ultStorm && sim.canAt(ac, att.level, 'longchau')) att.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, att.pearl + 1);
-        // Thần Long Chi Uy: đòn nước làm đối thủ ướt.
-        if ((kind === 'vanlongBasic' || kind === 'vanlongVortex') && sim.canAt(ac, att.level, 'thanlongchiuy')) {
-          tgt.wetUntil = Math.max(tgt.wetUntil, sim.time + VANLONG_TUNING.thanlongchiuy.wetMs);
-        }
-      }
       if (sim.canAt(ac, att.level, 'huyetmach') && att.passiveStacks < tune.huyetmach.maxStacks) {
         att.passiveStacks += 1;
         if (att.passiveStacks === tune.huyetmach.maxStacks) {
@@ -262,15 +232,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
           if (sim.canAt(ac, att.level, 'longmach')) att.cooldowns.combo = Math.min(att.cooldowns.combo, sim.time);
         }
       }
-      if (ac.heroId === 'kael' && sim.canAt(ac, att.level, 'longmach')) {
-        // Long Mạch Tuần Hoàn: đòn trúng ngoài chuỗi Bách Liệt / Cuồng Long rút ngắn hồi chiêu Bách Liệt và Thiên Long.
-        const ak = att.action?.kind;
-        if (ak !== 'combo' && ak !== 'dragonRampage') {
-          const cut = tune.longmach.cdCutMs;
-          att.cooldowns.combo = Math.max(Math.min(att.cooldowns.combo, sim.time), att.cooldowns.combo - cut);
-          att.cooldowns.ultimate = Math.max(Math.min(att.cooldowns.ultimate, sim.time), att.cooldowns.ultimate - cut);
-        }
-      }
+      arenaKitOf(ac.heroId).onHitLanded?.(sim, ac, att, tgt, kind);
     }
     if (att.dragon && !isDot) {
       const low = sim.canAt(ac, att.level, 'huyetmach') && att.hp / att.maxHp < tune.dalong.frenzyHp;
@@ -278,43 +240,21 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       heal = Math.min(att.maxHp - att.hp, Math.round(actual * steal * healFactor(att, sim.time)));
       att.hp += heal;
     }
-    if (ac.heroId === 'diepham' && !isDot && sim.canAt(ac, att.level, 'khihuyet') && att.hp / att.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold) {
-      // Khí Huyết Như Long: máu dưới 50% thì hồi theo sát thương gây ra.
-      const kh = Math.min(att.maxHp - att.hp, Math.round(actual * DIEPHAM_TUNING.khihuyet.lifesteal * healFactor(att, sim.time)));
-      att.hp += kh;
-      heal += kh;
-    }
+    const extra = arenaKitOf(ac.heroId).extraHeal;
+    if (extra) heal += extra(sim, ac, att, actual, isDot);
   }
   if (tc && att.team !== tgt.team && !tgt.saint) tgt.energy = Math.min(tune.energy.max, tgt.energy + tune.energy.perHurt);
   const killed = tgt.hp <= 0;
   sim.emit({ type: 'hit', t: sim.time, attacker: att.id, target: tgt.id, damage: actual, absorbed, heal, kind, hand, index, killed, crit });
   if (killed) {
     kill(sim, tgt);
-    if (!tgt.alive && ac && !owner && ac.heroId === 'lubu' && att.alive && att.team !== tgt.team && sim.canAt(ac, att.level, 'satthan')) {
-      // Sát Thần Chiến Ý: hạ một kẻ địch thì hồi năng lượng và cộng một tầng công.
-      const st = LUBU_TUNING.satthan;
-      att.energy = Math.min(tune.energy.max, att.energy + st.energyPerKill);
-      att.killStacks = Math.min(st.maxStacks, att.killStacks + 1);
-    }
+    if (!tgt.alive && ac && !owner && att.alive && att.team !== tgt.team) arenaKitOf(ac.heroId).onKill?.(sim, ac, att);
   }
 }
 
 export function kill(sim: BattleSim, u: Unit): void {
   const kc = sim.heroCtx(u);
-  if (kc && kc.heroId === 'diepham' && !u.reviveUsed && !sim.ended && sim.canAt(kc, u.level, 'kimhuyet')) {
-    // Kim Huyết Bất Diệt: mỗi trận một lần, gục thì đứng dậy với 30% máu và bất tử thoáng chốc.
-    const kh = DIEPHAM_TUNING.kimhuyet;
-    u.reviveUsed = true;
-    u.hp = Math.max(1, Math.round(u.maxHp * kh.reviveHpPct));
-    u.dodgeFrom = sim.time;
-    u.dodgeUntil = sim.time + kh.invulnMs;
-    if (u.action) {
-      sim.cancelToken(u.action.token);
-      u.action = null;
-    }
-    sim.emit({ type: 'revive', t: sim.time, unit: u.id, hp: u.hp });
-    return;
-  }
+  if (kc && !sim.ended && arenaKitOf(kc.heroId).preventDeath?.(sim, kc, u)) return;
   u.alive = false;
   u.hp = 0;
   if (u.action) sim.cancelToken(u.action.token);

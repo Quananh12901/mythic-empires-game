@@ -6,9 +6,9 @@ import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
 import { ALLY_SKILL_GAP_MS, canSubDragon, dragonMods, subKitFor, allyKitTargets, engageOffset, settleMoving, spreadHeroes, type AllyKitSkill } from '../../config/allyKit';
 import { type TeamMemberSpec } from '../../config/teamSynergy';
-import { VANLONG_TUNING } from '../../config/vanlong';
 import { absorbWard, defFactor, healFactor, rallyAspd, rallyDamage } from '../../config/counters';
 import { ARENA, type Unit, type AllyHeroUnit } from './types';
+import { arenaKitOf } from '../heroes/arenaKit';
 
 export function spawnAllyHeroes(sim: BattleSim, drop: { x: number; y: number }, list: readonly TeamMemberSpec[]): void {
   const offsets = [
@@ -74,10 +74,7 @@ export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, 
     a.impact = 0;
     a.actionKind = null;
     a.dragon = false;
-    if (a.heroId === 'megumi') {
-      // Megumi gục: thức thần về bóng, riêng Mahoraga ở lại sân đánh tiếp.
-      for (const u of sim.units) if (u.alive && u.shiki && u.shiki !== 'mahoraga' && u.ownerId === a.id) megumiArena.recallShikiUnit(sim, u);
-    }
+    arenaKitOf(a.heroId).onAllyDown?.(sim, a);
     // Ải Thu Phục là nghi lễ của Megumi: Megumi gục (kể cả khi đang là Phó tướng) thì thua.
     if (sim.cfg.taming && a.heroId === 'megumi') sim.finish('defeat');
   }
@@ -286,46 +283,7 @@ export function resolveAllyAssist(sim: BattleSim, a: AllyHeroUnit, foes: Unit[])
     if (e.hp <= 0) combat.kill(sim, e);
   };
 
-  if (a.heroId === 'vanlong') {
-    const chain = [...foes].sort((p, q) => Math.hypot(p.x - primary.x, p.y - primary.y) - Math.hypot(q.x - primary.x, q.y - primary.y)).slice(0, 3);
-    for (const e of chain) {
-      e.wetUntil = Math.max(e.wetUntil, sim.time + VANLONG_TUNING.thanlongchiuy.wetMs);
-      hitFoe(e, 1.85);
-    }
-  } else if (a.heroId === 'lubu') {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 410 && Math.abs(e.y - a.y) <= 105) {
-        e.burnUntil = Math.max(e.burnUntil, sim.time + 3000);
-        hitFoe(e, 2.0);
-      }
-    }
-  } else if (a.heroId === 'chucuoi') {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 390 && Math.abs(e.y - a.y) <= 115) {
-        e.slowedUntil = Math.max(e.slowedUntil, sim.time + 3000);
-        hitFoe(e, 1.75);
-      }
-    }
-    if (h.alive && h.hp < h.maxHp) {
-      const gain = Math.min(h.maxHp - h.hp, Math.max(1, Math.round(h.maxHp * 0.06)));
-      h.hp += gain;
-      sim.allyQueue.push({ type: 'heal', t: sim.time, x: h.x, y: h.y, amount: gain });
-    }
-  } else if (a.heroId === 'diepham') {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 340 && Math.abs(e.y - a.y) <= 100) {
-        e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + 1000);
-        hitFoe(e, 1.95);
-      }
-    }
-  } else if (a.heroId === 'wukong') {
-    for (const e of foes) {
-      if (Math.hypot(e.x - a.x, (e.y - a.y) * 1.3) <= 190) hitFoe(e, 1.95);
-    }
-  } else {
+  if (!arenaKitOf(a.heroId).allyAssist?.(sim, a, foes, primary, hitFoe)) {
     for (const e of foes) {
       const fwd = (e.x - a.x) * a.facing;
       if (fwd >= -25 && fwd <= 460 && Math.abs(e.y - a.y) <= 95) hitFoe(e, 2.05);

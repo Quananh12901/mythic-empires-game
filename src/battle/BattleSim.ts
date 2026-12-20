@@ -4,13 +4,13 @@ import { MineCrew } from './mineCrew';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
-import { HEROES, hasSkill, heroStats, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS_SCALE, type ShikigamiId } from '../config/megumi';
 import { activeIds, adaptReduction, canSummonShiki, slotStatus, storedHpFrac, type ShikiRoster, type ShikiStatus } from '../systems/shikigami';
 import { dragonMods } from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { triSkillHero } from '../config/triSkillHeroes';
-import { longchauMult, vanlongGrow } from '../config/vanlong';
+import { longchauMult } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
 import { type Hand } from '../heroes/combo';
 import { healFactor, rallyAspd } from '../config/counters';
@@ -32,10 +32,7 @@ import { FOREST_UNITS, forestIdOf } from '../config/forest';
 import { type TriSkillKit, TRI_FALLBACK, STEP_MS, MAX_FRAME_MS, ARENA, type Team, type ActionKind, type UnitAction, type Unit, type BattleEvent, type BattleResult, type TroopUnit, type TroopVisualEvent, type AllyHeroUnit, type AllyVisualEvent, type BattleConfig, type PendingSkills, noPending, type HeroCtx, DUEL_TIME_MS, TRAINING_ENEMIES, type QueuedEvent, mulberry32, X1_TEMPO, TRIAL_ENERGY_MULT, ATTACK_DY, type ArenaSquadSlot, type SavedArenaHeroState } from './arena/types';
 import * as kaelArena from './heroes/kael/arena';
 import * as wukongArena from './heroes/wukong/arena';
-import * as lubuArena from './heroes/lubu/arena';
-import * as vanlongArena from './heroes/vanlong/arena';
 import * as diephamArena from './heroes/diepham/arena';
-import * as chucuoiArena from './heroes/chucuoi/arena';
 import * as megumiArena from './heroes/megumi/arena';
 import * as shikiArena from './heroes/megumi/arenaShiki';
 import * as movement from './arena/movement';
@@ -44,6 +41,7 @@ import * as troops from './arena/troops';
 import * as enemies from './arena/enemies';
 import * as heroAi from './arena/heroAi';
 import * as combat from './arena/combat';
+import { arenaKitOf } from './heroes/arenaKit';
 export { STEP_MS, MAX_FRAME_MS, ARENA, type Team, type ActionKind, type WukongHitKind, type SheetHeroHitKind, type ShikiFxKind, type DragonHitKind, type AnyHitKind, type DragonFxKind, type CloudMove, type DashMove, type UnitAction, type Unit, type BattleEvent, type BattleResult, type TroopUnit, type TroopVisualEvent, type AllyHeroUnit, type AllyVisualEvent, type EnemySpec, type BattleConfig, DUEL_TIME_MS, TRAINING_ENEMIES, X1_TEMPO, TAUNT_RADIUS, type ArenaSquadSlot } from './arena/types';
 
 export class BattleSim {
@@ -382,65 +380,13 @@ export class BattleSim {
   }
 
   /**
-   * Bộ chiêu của tướng dùng 3 kỹ năng bấm, gom một chỗ cho mỗi tướng.
-   * Thêm tướng mới loại này: thêm một nhánh ở đây thay vì sửa từng chỗ gọi chiêu.
+   * Bộ chiêu của tướng dùng 3 kỹ năng bấm, khai báo trong `arenaKit` của tướng (battle/heroes/<tướng>/arena.ts).
    * Trả về null với Kael và Ngộ Không (hai tướng này có bộ chiêu riêng).
    */
   triKit(): TriSkillKit | null {
     const def = triSkillHero(this.heroId);
     if (!def) return null;
-    switch (this.heroId) {
-      case 'lubu':
-        return {
-          ids: def.ids,
-          skill3Cost: def.skill3Cost,
-          basic: (h, t) => lubuArena.startLubuBasic(this, h, t),
-          skill1: () => lubuArena.startLubuSkill1(this),
-          skill2: () => lubuArena.startLubuSkill2(this),
-          skill3: () => lubuArena.startLubuSkill3(this),
-        };
-      case 'vanlong':
-        return {
-          ids: def.ids,
-          skill3Cost: def.skill3Cost,
-          basic: (h, t) => vanlongArena.startVanlongBasic(this, h, t),
-          skill1: () => vanlongArena.startVanlongSkill1(this),
-          skill2: () => vanlongArena.startVanlongSkill2(this),
-          skill3: () => vanlongArena.startVanlongSkill3(this),
-        };
-      case 'megumi':
-        return {
-          ids: def.ids,
-          skill3Cost: def.skill3Cost,
-          basic: (h, t) => megumiArena.startMegumiBasic(this, h, t),
-          skill1: () => megumiArena.startMegumiSkill1(this),
-          skill2: () => megumiArena.startMegumiSkill2(this),
-          skill3: () => megumiArena.startMegumiSkill3(this),
-        };
-      case 'chucuoi':
-        return {
-          ids: def.ids,
-          skill3Cost: def.skill3Cost,
-          basic: (h, t) => chucuoiArena.startChucuoiBasic(this, h, t),
-          skill1: () => chucuoiArena.startChucuoiSkill1(this),
-          skill2: () => chucuoiArena.startChucuoiSkill2(this),
-          skill3: () => chucuoiArena.startChucuoiSkill3(this),
-        };
-      case 'diepham': {
-        // Diệp Phàm không trừ năng lượng một lần mà tốn dần mỗi giây khi biến hình.
-        const saint = this.isSaint();
-        return {
-          ids: saint && def.saintIds ? def.saintIds : def.ids,
-          skill3Cost: def.skill3Cost,
-          basic: (h, t) => diephamArena.startDiephamBasic(this, h, t),
-          skill1: () => (saint ? diephamArena.startDiephamStomp(this) : diephamArena.startDiephamSkill1(this)),
-          skill2: () => (saint ? diephamArena.startDiephamFists(this) : diephamArena.startDiephamSkill2(this)),
-          skill3: () => (saint ? diephamArena.startDiephamRevert(this) : diephamArena.startDiephamSkill3(this)),
-        };
-      }
-      default:
-        return null;
-    }
+    return arenaKitOf(this.heroId).triKit?.(this, def) ?? null;
   }
 
   /** Vân Long: số tầng sấm đang có trong ngọc rồng. */
@@ -502,8 +448,7 @@ export class BattleSim {
     if (this.busyWithHeroSkill() || this.time < h.stunnedUntil) return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.rootedUntil) return { ok: false, reason: 'Đang bị trói chân' };
     if (this.time < h.cooldowns.skill1) return { ok: false, reason: 'Đang hồi chiêu' };
-    if (this.heroId === 'megumi') return megumiArena.canMegumiSkill(this, 1);
-    return { ok: true };
+    return arenaKitOf(this.heroId).canSkillExtra?.(this, 1) ?? { ok: true };
   }
 
   /** Kiểm tra Chiêu 2 của Lữ Bố (Bá Vương Trảm) hoặc Chú Cuội (Trảm Cành Đa). */
@@ -515,8 +460,7 @@ export class BattleSim {
     if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     if (this.busyWithHeroSkill() || this.time < h.stunnedUntil) return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.skill2) return { ok: false, reason: 'Đang hồi chiêu' };
-    if (this.heroId === 'megumi') return megumiArena.canMegumiSkill(this, 2);
-    return { ok: true };
+    return arenaKitOf(this.heroId).canSkillExtra?.(this, 2) ?? { ok: true };
   }
 
   /** Kiểm tra Chiêu 3 (Tuyệt kỹ) của Lữ Bố (Ma Thần Giáng Thế) hoặc Chú Cuội (Cây Đa Lên Trăng). */
@@ -531,9 +475,8 @@ export class BattleSim {
     if (k === 'lubuSkill3' || k === 'chucuoiSkill3' || k === 'diephamSkill3' || k === 'diephamRevert' || k === 'vanlongSkill3' || k === 'megumiSkill3' || this.time < h.stunnedUntil) {
       return { ok: false, reason: 'Đang thi triển' };
     }
-    // Diệp Phàm: phím 3 là công tắc, đang tung chiêu Thánh Thể thì chờ chiêu xong mới trở về.
-    if (this.heroId === 'diepham' && (k === 'diephamStomp' || k === 'diephamFists')) return { ok: false, reason: 'Đang thi triển' };
-    if (this.heroId === 'diepham' && !this.isSaint(h) && h.energy < DIEPHAM_TUNING.hienhoa.minEnergy) return { ok: false, reason: 'Hết năng lượng' };
+    const own = arenaKitOf(this.heroId).skill3Check?.(this, h, k);
+    if (own) return own;
     if (this.time < h.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
     if (h.energy < cost) return { ok: false, reason: `Cần ${cost} năng lượng` };
     return { ok: true };
@@ -801,7 +744,7 @@ export class BattleSim {
     for (const cl of [...this.units]) {
       if (cl.ownerId === ph.id && cl.alive && !cl.shiki) wukongArena.dismissClone(this, cl);
     }
-    if (outId === 'megumi') megumiArena.setPilot(this, null);
+    arenaKitOf(outId).onSwapOut?.(this);
     const outStats = { atk: ph.atk, maxHp: ph.maxHp };
 
     this.heroBank.set(outId, {
@@ -933,8 +876,9 @@ export class BattleSim {
     ph.nextAttack = Math.max(ph.nextAttack, this.time + 150);
     this.setMoving(ph, false);
     // Thức thần ở lại sân, đi theo Megumi sang vai mới.
-    if (outId === 'megumi') megumiArena.transferShikis(this, ph.id, outStats, this.allyHeroes[subIdx]);
-    else if (targetId === 'megumi') megumiArena.transferShikis(this, sub.id, sub, ph);
+    const outKit = arenaKitOf(outId);
+    if (outKit.onBecameSub) outKit.onBecameSub(this, ph.id, outStats, this.allyHeroes[subIdx]);
+    else arenaKitOf(targetId).onBecameCommander?.(this, sub.id, sub, ph);
 
     this.moveOrder = null;
     this.focusTargetId = null;
@@ -1022,8 +966,8 @@ export class BattleSim {
   /** Nửa bề ngang thân của những hình vẽ rộng hơn người thường nhiều (thức thần, Vân Long); null nếu không thuộc loại này. */
   wideHalf(u: Unit): number | null {
     if (u.shiki) return SHIKIGAMI[u.shiki].body * (u.ownerId === null ? TAMING_BOSS_SCALE : 1);
-    if (this.heroIdOf(u) === 'vanlong') return 52 * vanlongGrow(heroTierOf(u.level, HEROES.vanlong));
-    return null;
+    const id = this.heroIdOf(u);
+    return (id && arenaKitOf(id).wideHalf?.(u.level)) ?? null;
   }
 
   plainHalf(u: Unit): number {
@@ -1323,10 +1267,7 @@ export class BattleSim {
       const uc = this.ctxOf(u);
       const hc = this.heroCtx(u);
       const holdingManualPos = u === this.player.hero && this.pilotShikiId === null && this.time < this.holdUntil && this.focusedTargetId() === null;
-      if (!holdingManualPos && hc && hc.heroId === 'wukong' && d > WUKONG_TUNING.candau.minDistance && this.withCtx(hc, () => wukongArena.canCloud(this))) {
-        this.withCtx(hc, () => wukongArena.startCloud(this, u, target));
-        continue;
-      }
+      if (!holdingManualPos && hc && arenaKitOf(hc.heroId).approach?.(this, hc, u, target, d)) continue;
       if (!uc) {
         if (u.troopKind !== null) {
           troops.enemyTroopAct(this, u, target, dt);

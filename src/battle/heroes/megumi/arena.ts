@@ -6,6 +6,7 @@ import { DEFAULT_SHIKIGAMI, MEGUMI_CHANNEL, MEGUMI_SKILLS, MEGUMI_TUNING, SHIKIG
 import { activeIds, canSummonShiki, createRoster, recallShiki, shikiDied, slotStatus, summonShiki, totalityMult, type ShikiRoster } from '../../../systems/shikigami';
 import { type AllyKitSkill } from '../../../config/allyKit';
 import { ARENA, type Unit, type AllyHeroUnit, type ShikiOwner } from '../../arena/types';
+import { makeTriKit, triAutoThink, triFoeThink, type ArenaHeroKit } from '../arenaKit';
 
 /** Megumi làm chủ một thức thần: đơn vị tướng trên sân, hoặc Phó tướng. */
 export function shikiOwner(sim: BattleSim, u: Unit): ShikiOwner | undefined {
@@ -301,3 +302,22 @@ export function setPilot(sim: BattleSim, m: Unit | null): void {
   sim.holdUntil = 0;
   if (was !== sim.pilotShikiId) sim.emit({ type: 'pilot', t: sim.time, unit: m?.id ?? was ?? 0, on: !!m });
 }
+
+export const arenaKit: ArenaHeroKit = {
+  triKit: (sim, def) =>
+    makeTriKit(def, (h, t) => startMegumiBasic(sim, h, t), () => startMegumiSkill1(sim), () => startMegumiSkill2(sim), () => startMegumiSkill3(sim)),
+  canSkillExtra: (sim, slot) => canMegumiSkill(sim, slot),
+  // Như tướng 3 chiêu khác; không còn gì để bấm thì Trấn Bóng truyền sức cho thức thần.
+  autoThink(sim, _h, d) {
+    if (!triAutoThink(sim, d) && !sim.canSkill1().ok && d <= 600 && sim.canChannel().ok) startMegumiChannel(sim);
+  },
+  foeThink: (sim, _h, near) => triFoeThink(sim, near),
+  onSwapOut: (sim) => setPilot(sim, null),
+  // Thức thần ở lại sân, đi theo Megumi sang vai mới.
+  onBecameSub: (sim, fromId, from, to) => transferShikis(sim, fromId, from, to),
+  onBecameCommander: (sim, fromId, from, to) => transferShikis(sim, fromId, from, to),
+  // Megumi gục khi làm Phó tướng: thức thần về bóng, riêng Mahoraga ở lại sân đánh tiếp.
+  onAllyDown(sim, a) {
+    for (const u of sim.units) if (u.alive && u.shiki && u.shiki !== 'mahoraga' && u.ownerId === a.id) recallShikiUnit(sim, u);
+  },
+};

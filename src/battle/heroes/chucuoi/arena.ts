@@ -4,6 +4,7 @@ import * as combat from '../../arena/combat';
 import { CHUCUOI_TUNING } from '../../../config/chucuoi';
 import { SKILL_TUNING } from '../../../config/heroes';
 import { ARENA, type Unit } from '../../arena/types';
+import { makeTriKit, triAutoThink, triFoeThink, type ArenaHeroKit } from '../arenaKit';
 
 export function startChucuoiBasic(sim: BattleSim, h: Unit, target: Unit): void {
   const t = CHUCUOI_TUNING.basic;
@@ -169,3 +170,34 @@ export function startChucuoiSkill3(sim: BattleSim): void {
     });
   });
 }
+
+export const arenaKit: ArenaHeroKit = {
+  triKit: (sim, def) =>
+    makeTriKit(def, (h, t) => startChucuoiBasic(sim, h, t), () => startChucuoiSkill1(sim), () => startChucuoiSkill2(sim), () => startChucuoiSkill3(sim)),
+  // Chú Cuội mở Lãnh Địa Mặt Trăng ngay khi đủ năng lượng.
+  autoThink: (sim, _h, d) => void triAutoThink(sim, d, true),
+  foeThink: (sim, _h, near) => triFoeThink(sim, near),
+  // Hơi Thở Cây Đa: giảm sát thương nhận vào.
+  hurtRaw: (sim, tc, tgt, raw) => (sim.canAt(tc, tgt.level, 'hoithocayda') ? raw * (1 - CHUCUOI_TUNING.hoithocayda.dmgReduce) : raw),
+  // Quảng Hàn: đánh mạnh hơn vào đối thủ đang chậm hoặc trong Lãnh Địa Mặt Trăng.
+  attackMods(sim, ac, att, tgt, _kind, hit) {
+    if (!sim.canAt(ac, att.level, 'quanghan')) return;
+    if (tgt.slowedUntil > sim.time || sim.domainOn(ac)) hit.raw *= 1 + CHUCUOI_TUNING.quanghan.moonBonus;
+  },
+  allyAssist(sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      const fwd = (e.x - a.x) * a.facing;
+      if (fwd >= -25 && fwd <= 390 && Math.abs(e.y - a.y) <= 115) {
+        e.slowedUntil = Math.max(e.slowedUntil, sim.time + 3000);
+        hitFoe(e, 1.75);
+      }
+    }
+    const h = sim.player.hero;
+    if (h.alive && h.hp < h.maxHp) {
+      const gain = Math.min(h.maxHp - h.hp, Math.max(1, Math.round(h.maxHp * 0.06)));
+      h.hp += gain;
+      sim.allyQueue.push({ type: 'heal', t: sim.time, x: h.x, y: h.y, amount: gain });
+    }
+    return true;
+  },
+};

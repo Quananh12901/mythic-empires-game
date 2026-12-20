@@ -5,6 +5,9 @@ import * as combat from '../../arena/combat';
 import { SKILL_TUNING } from '../../../config/heroes';
 import { longchauMult, VANLONG_TUNING } from '../../../config/vanlong';
 import { ARENA, type Unit } from '../../arena/types';
+import { makeTriKit, triFoeThink, type ArenaHeroKit } from '../arenaKit';
+import { HEROES, heroTierOf } from '../../../config/heroes';
+import { vanlongGrow } from '../../../config/vanlong';
 
 /** Đánh thường Thủy Tức: phun tia nước, trúng ở hitAt (tầm xa nên không lướt tới). */
 export function startVanlongBasic(sim: BattleSim, h: Unit, target: Unit): void {
@@ -124,3 +127,44 @@ export function startVanlongSkill3(sim: BattleSim): void {
     });
   }
 }
+
+export const arenaKit: ArenaHeroKit = {
+  triKit: (sim, def) =>
+    makeTriKit(def, (h, t) => startVanlongBasic(sim, h, t), () => startVanlongSkill1(sim), () => startVanlongSkill2(sim), () => startVanlongSkill3(sim)),
+  // Vân Long lớn dần theo bậc nên thân rộng hơn người thường.
+  wideHalf: (level) => 52 * vanlongGrow(heroTierOf(level, HEROES.vanlong)),
+  autoThink(sim, _h, d) {
+    if (sim.canSkill3().ok) sim.requestSkill3();
+    else if (d <= VANLONG_TUNING.longchau.range && (sim.pearlStacks() >= 2 || d <= 320) && sim.canSkill2().ok) sim.requestSkill2();
+    else if (d <= VANLONG_TUNING.thuylongquyen.reach + 130 && sim.canSkill1().ok) sim.requestSkill1();
+  },
+  foeThink: (sim, _h, near) => triFoeThink(sim, near),
+  // Vân Long Hộ Thể: máu dưới ngưỡng thì cuộn mây che thân.
+  autoShield(sim, h) {
+    if (!sim.can(h.level, 'vanlonghothe')) return;
+    combat.raiseShield(sim, h, VANLONG_TUNING.vanlonghothe);
+  },
+  // Thần Long Chi Uy: sét đánh trúng đối thủ đang ướt mạnh hơn.
+  attackMods(sim, ac, att, tgt, kind, hit) {
+    if (!sim.canAt(ac, att.level, 'thanlongchiuy')) return;
+    const shock = kind === 'vanlongBolt' || kind === 'vanlongStorm';
+    if (shock && tgt.wetUntil > sim.time) hit.raw *= 1 + VANLONG_TUNING.thanlongchiuy.shockBonus;
+  },
+  onHitLanded(sim, ac, att, tgt, kind) {
+    const ultStorm = kind === 'vanlongStorm';
+    // Long Châu: mỗi đòn trúng (trừ tia sét và mưa sấm) nạp một tầng sấm vào ngọc.
+    if (kind !== 'vanlongBolt' && !ultStorm && sim.canAt(ac, att.level, 'longchau')) att.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, att.pearl + 1);
+    // Thần Long Chi Uy: đòn nước làm đối thủ ướt.
+    if ((kind === 'vanlongBasic' || kind === 'vanlongVortex') && sim.canAt(ac, att.level, 'thanlongchiuy')) {
+      tgt.wetUntil = Math.max(tgt.wetUntil, sim.time + VANLONG_TUNING.thanlongchiuy.wetMs);
+    }
+  },
+  allyAssist(sim, _a, foes, primary, hitFoe) {
+    const chain = [...foes].sort((p, q) => Math.hypot(p.x - primary.x, p.y - primary.y) - Math.hypot(q.x - primary.x, q.y - primary.y)).slice(0, 3);
+    for (const e of chain) {
+      e.wetUntil = Math.max(e.wetUntil, sim.time + VANLONG_TUNING.thanlongchiuy.wetMs);
+      hitFoe(e, 1.85);
+    }
+    return true;
+  },
+};

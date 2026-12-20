@@ -6,6 +6,9 @@ import * as combat from '../../arena/combat';
 import { DIEPHAM_TUNING } from '../../../config/diepham';
 import { SKILL_TUNING } from '../../../config/heroes';
 import { ARENA, type Unit } from '../../arena/types';
+import { triFoeThink, type ArenaHeroKit } from '../arenaKit';
+import { FOE_SAINT_ENERGY } from '../../arena/types';
+import { healFactor } from '../../../config/counters';
 
 /** Thánh Thể Quyền: chuỗi 3 đấm luân phiên hai tay, đòn 3 nặng và đẩy lùi. Ở dạng Thánh Thể mỗi cú có sóng vàng đánh lan. */
 export function startDiephamBasic(sim: BattleSim, h: Unit, target: Unit): void {
@@ -291,3 +294,63 @@ export function endSaint(sim: BattleSim): void {
   h.scale = 1;
   sim.emit({ type: 'saint', t: sim.time, unit: h.id, on: false });
 }
+
+export const arenaKit: ArenaHeroKit = {
+  // Đang ở dạng Thánh Thể thì ba phím là ba chiêu Thánh Thể; phím 3 trở về hình thường.
+  triKit(sim, def) {
+    const saint = sim.isSaint();
+    return {
+      ids: saint && def.saintIds ? def.saintIds : def.ids,
+      skill3Cost: def.skill3Cost,
+      basic: (h, t) => startDiephamBasic(sim, h, t),
+      skill1: () => (saint ? startDiephamStomp(sim) : startDiephamSkill1(sim)),
+      skill2: () => (saint ? startDiephamFists(sim) : startDiephamSkill2(sim)),
+      skill3: () => (saint ? startDiephamRevert(sim) : startDiephamSkill3(sim)),
+    };
+  },
+  skill3Check(sim, h, k) {
+    // Phím 3 là công tắc: đang tung chiêu Thánh Thể thì chờ chiêu xong mới trở về.
+    if (k === 'diephamStomp' || k === 'diephamFists') return { ok: false, reason: 'Đang thi triển' };
+    if (!sim.isSaint(h) && h.energy < DIEPHAM_TUNING.hienhoa.minEnergy) return { ok: false, reason: 'Hết năng lượng' };
+    return null;
+  },
+  autoThink(sim, h, d) {
+    if (!sim.isSaint(h) && h.energy >= 35 && sim.canSkill3().ok) sim.requestSkill3();
+    else if (d <= 360 && sim.canSkill2().ok) sim.requestSkill2();
+    else if (d <= 320 && sim.canSkill1().ok) sim.requestSkill1();
+  },
+  // Chiêu 3 là công tắc Thánh Thể; đã biến thì để tự trở về khi cạn năng lượng.
+  foeThink: (sim, h, near) => triFoeThink(sim, near, !sim.isSaint(h) && h.energy >= FOE_SAINT_ENERGY),
+  // Khí Huyết Như Long: máu dưới 50% thì hồi theo sát thương gây ra.
+  extraHeal(sim, ac, att, dealt, isDot) {
+    if (isDot || !sim.canAt(ac, att.level, 'khihuyet') || att.hp / att.maxHp >= DIEPHAM_TUNING.khihuyet.hpThreshold) return 0;
+    const kh = Math.min(att.maxHp - att.hp, Math.round(dealt * DIEPHAM_TUNING.khihuyet.lifesteal * healFactor(att, sim.time)));
+    att.hp += kh;
+    return kh;
+  },
+  // Kim Huyết Bất Diệt: mỗi trận một lần, gục thì đứng dậy với 30% máu và bất tử thoáng chốc.
+  preventDeath(sim, kc, u) {
+    if (u.reviveUsed || !sim.canAt(kc, u.level, 'kimhuyet')) return false;
+    const kh = DIEPHAM_TUNING.kimhuyet;
+    u.reviveUsed = true;
+    u.hp = Math.max(1, Math.round(u.maxHp * kh.reviveHpPct));
+    u.dodgeFrom = sim.time;
+    u.dodgeUntil = sim.time + kh.invulnMs;
+    if (u.action) {
+      sim.cancelToken(u.action.token);
+      u.action = null;
+    }
+    sim.emit({ type: 'revive', t: sim.time, unit: u.id, hp: u.hp });
+    return true;
+  },
+  allyAssist(sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      const fwd = (e.x - a.x) * a.facing;
+      if (fwd >= -25 && fwd <= 340 && Math.abs(e.y - a.y) <= 100) {
+        e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + 1000);
+        hitFoe(e, 1.95);
+      }
+    }
+    return true;
+  },
+};

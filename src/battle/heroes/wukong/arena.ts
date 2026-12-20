@@ -5,6 +5,7 @@ import * as combat from '../../arena/combat';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../../../config/wukong';
 import { cloudFlight, cloudPlan } from '../../../heroes/wukongArt';
 import { ARENA, type WukongHitKind, type CloudMove, type Unit } from '../../arena/types';
+import type { ArenaHeroKit } from '../arenaKit';
 
 export function canPhanThan(sim: BattleSim): { ok: boolean; reason?: string } {
   const h = sim.hero;
@@ -171,3 +172,30 @@ export function dismissClone(sim: BattleSim, u: Unit): void {
   u.moving = false;
   sim.emit({ type: 'clone', t: sim.time, unit: u.id, owner: u.ownerId ?? 0, on: false });
 }
+
+export const arenaKit: ArenaHeroKit = {
+  autoThink(sim, h) {
+    if (sim.canTransform().ok) sim.requestTransform();
+    else if ((!sim.can(h.level, 'dainao') || h.energy < 78) && !sim.units.some((o) => o.alive && o.ownerId === h.id) && sim.canUltimate().ok) {
+      sim.requestUltimate();
+    }
+  },
+  foeThink(sim, h) {
+    if (sim.canTransform().ok) sim.requestTransform();
+    else if (!sim.units.some((o) => o.alive && o.ownerId === h.id) && sim.canUltimate().ok) sim.requestUltimate();
+  },
+  // Cân Đẩu Vân: đích ở xa thì cưỡi mây lao tới.
+  approach(sim, hc, u, target, d) {
+    if (d > WUKONG_TUNING.candau.minDistance && sim.withCtx(hc, () => canCloud(sim))) {
+      sim.withCtx(hc, () => startCloud(sim, u, target));
+      return true;
+    }
+    return false;
+  },
+  allyAssist(_sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      if (Math.hypot(e.x - a.x, (e.y - a.y) * 1.3) <= 190) hitFoe(e, 1.95);
+    }
+    return true;
+  },
+};

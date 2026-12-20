@@ -73,6 +73,8 @@ export interface CommanderSkillCast {
   dashStart?: number;
   dashEnd?: number;
   cloud?: CloudPlan;
+  /** Chiêu đứng tại chỗ: toX/toY chỉ là hướng nhắm, hết chiêu không dời tướng tới đó. */
+  anchored?: boolean;
 }
 
 export interface DefenseClone {

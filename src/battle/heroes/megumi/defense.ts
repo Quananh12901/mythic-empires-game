@@ -47,12 +47,12 @@ export function castMegumiSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     const id = nextShiki(sim);
     if (!id) return;
     st.cooldowns.skill1 = sim.time + cfg.cooldown;
-    const cast = cmd.beginCast(sim, 'skill1', cfg.duration, c.x + c.facing * 80, c.y, {}, 1);
+    const cast = cmd.beginCast(sim, 'skill1', cfg.duration, c.x + c.facing * 80, c.y, { anchored: true }, 1);
     sim.schedule(cfg.at, cast.token, () => summonShikiUnit(sim, id));
   } else if (slot === 2) {
     const cfg = MEGUMI_SKILLS.command;
     st.cooldowns.skill2 = sim.time + cfg.cooldown;
-    const cast = cmd.beginCast(sim, 'skill2', cfg.duration, c.x + c.facing * 120, c.y, {}, 2);
+    const cast = cmd.beginCast(sim, 'skill2', cfg.duration, c.x + c.facing * 120, c.y, { anchored: true }, 2);
     sim.schedule(cfg.at, cast.token, () => {
       commandShikis(sim);
     });
@@ -60,7 +60,7 @@ export function castMegumiSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     const cfg = MEGUMI_SKILLS.grand;
     st.energy = Math.max(0, st.energy - cfg.cost);
     st.cooldowns.ultimate = sim.time + cfg.cooldown;
-    const cast = cmd.beginCast(sim, 'skill3', cfg.duration, c.x + c.facing * 120, c.y, {}, 3);
+    const cast = cmd.beginCast(sim, 'skill3', cfg.duration, c.x + c.facing * 120, c.y, { anchored: true }, 3);
     sim.schedule(cfg.at, cast.token, () => {
       grandSummon(sim, c);
     });

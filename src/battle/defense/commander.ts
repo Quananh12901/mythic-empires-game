@@ -250,8 +250,10 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
   if (st.cast) {
     const cast = st.cast;
     if (sim.time >= cast.end) {
-      c.x = Math.max(FIELD.gateX + 10, Math.min(sim.maxUnitX(), cast.toX));
-      c.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cast.toY));
+      if (!cast.anchored) {
+        c.x = Math.max(FIELD.gateX + 10, Math.min(sim.maxUnitX(), cast.toX));
+        c.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cast.toY));
+      }
       st.cast = null;
       c.next = Math.max(c.next, sim.time + 120);
     } else if (cast.cloud) {
@@ -343,7 +345,7 @@ export function beginCast(
   duration: number,
   toX?: number,
   toY?: number,
-  extra: Partial<Pick<CommanderSkillCast, 'dashStart' | 'dashEnd' | 'cloud'>> = {},
+  extra: Partial<Pick<CommanderSkillCast, 'dashStart' | 'dashEnd' | 'cloud' | 'anchored'>> = {},
   slot?: 1 | 2 | 3 | 4,
 ): CommanderSkillCast {
   const c = sim.commander!;

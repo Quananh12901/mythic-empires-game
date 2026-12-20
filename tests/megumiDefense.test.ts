@@ -219,3 +219,19 @@ describe('Megumi: điều khiển Mahoraga ở Bảo vệ thành và Công thàn
     expect(Math.abs(s.commander!.x - cx)).toBeLessThan(30);
   });
 });
+
+describe('Megumi ở Bảo vệ thành: dùng chiêu đứng yên tại chỗ', () => {
+  it('gọi thức thần, ra lệnh và Đại Triệu Hồi không đẩy Megumi lên trước', () => {
+    const s = defense();
+    const c = s.commander!;
+    // Trước đây hết chiêu Megumi bị dời 80–120px tới điểm nhắm. Giờ chỉ còn bước đi thường (vài px).
+    let x0 = c.x;
+    expect(s.requestSkill1()).toBe(true);
+    s.run(MEGUMI_SKILLS.summon.duration + 20);
+    expect(Math.abs(c.x - x0)).toBeLessThan(20);
+    x0 = c.x;
+    expect(s.requestSkill2()).toBe(true);
+    s.run(MEGUMI_SKILLS.command.duration + 20);
+    expect(Math.abs(c.x - x0)).toBeLessThan(20);
+  });
+});

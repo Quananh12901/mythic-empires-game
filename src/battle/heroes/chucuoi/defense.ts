@@ -95,18 +95,4 @@ export const defenseKit: DefenseHeroKit = {
   autoThink: (sim, { dist }) => triAutoThink(sim, dist, true),
   // Hơi Thở Cây Đa: giảm sát thương nhận vào.
   hurtRaw: (sim, _st, raw) => (sim.hasCommanderSkill('hoithocayda') ? raw * (1 - CHUCUOI_TUNING.hoithocayda.dmgReduce) : raw),
-  subAssist(sim, a, foes, _primary, hitFoe) {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 390 && Math.abs(e.y - a.y) <= 115) {
-        e.slowedUntil = Math.max(e.slowedUntil, sim.time + 3000);
-        hitFoe(e, 1.8);
-      }
-    }
-    if (sim.commander?.alive) cmd.healCommander(sim, sim.commander.maxHp * 0.06);
-    for (const tr of sim.troops()) {
-      if (tr.hp < tr.maxHp) tr.hp = Math.min(tr.maxHp, tr.hp + Math.max(1, Math.round(tr.maxHp * 0.06)));
-    }
-    return true;
-  },
 };

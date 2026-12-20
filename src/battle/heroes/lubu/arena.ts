@@ -160,14 +160,4 @@ export const arenaKit: ArenaHeroKit = {
     att.energy = Math.min(SKILL_TUNING.energy.max, att.energy + st.energyPerKill);
     att.killStacks = Math.min(st.maxStacks, att.killStacks + 1);
   },
-  allyAssist(sim, a, foes, _primary, hitFoe) {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 410 && Math.abs(e.y - a.y) <= 105) {
-        e.burnUntil = Math.max(e.burnUntil, sim.time + 3000);
-        hitFoe(e, 2.0);
-      }
-    }
-    return true;
-  },
 };

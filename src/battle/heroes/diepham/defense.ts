@@ -187,14 +187,4 @@ export const defenseKit: DefenseHeroKit = {
     sim.events.push({ type: 'heroFx', t: sim.time, fx: 'revive', x: v.x, y: v.y, amount: v.hp });
     return true;
   },
-  subAssist(sim, a, foes, _primary, hitFoe) {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 340 && Math.abs(e.y - a.y) <= 105) {
-        e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + 1000);
-        hitFoe(e, 1.95);
-      }
-    }
-    return true;
-  },
 };

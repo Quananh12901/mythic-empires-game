@@ -112,12 +112,4 @@ export const defenseKit: DefenseHeroKit = {
     cmd.raiseAutoShield(sim, c, st, VANLONG_TUNING.vanlonghothe);
     return true;
   },
-  subAssist(sim, _a, foes, primary, hitFoe) {
-    const chain = [...foes].sort((p, q) => Math.hypot(p.x - primary.x, p.y - primary.y) - Math.hypot(q.x - primary.x, q.y - primary.y)).slice(0, 3);
-    for (const e of chain) {
-      e.wetUntil = Math.max(e.wetUntil, sim.time + VANLONG_TUNING.thanlongchiuy.wetMs);
-      hitFoe(e, 1.9);
-    }
-    return true;
-  },
 };

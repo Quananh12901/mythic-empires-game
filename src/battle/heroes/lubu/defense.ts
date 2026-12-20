@@ -99,16 +99,4 @@ export const defenseKit: DefenseHeroKit = {
     cmd.raiseAutoShield(sim, c, st, LUBU_TUNING.chienthan);
     return true;
   },
-  subAssist(sim, a, foes, _primary, hitFoe) {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 410 && Math.abs(e.y - a.y) <= 110) {
-        e.burnUntil = sim.time + 3000;
-        e.burnTickAt = sim.time + 1000;
-        e.burnDmg = Math.max(1, Math.round(a.atk * 0.35));
-        hitFoe(e, 2.0);
-      }
-    }
-    return true;
-  },
 };

@@ -116,9 +116,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
     if (a.impact && sim.time >= a.impact) {
       a.impact = 0;
       const curFoes = sim.enemies().filter((e) => e.alive);
-      if (a.actionKind === 'assist') {
-        resolveAllyAssist(sim, a, curFoes);
-      } else if (a.castSkill && a.actionKind !== 'basic') {
+      if (a.castSkill && a.actionKind !== 'basic') {
         const sk = a.castSkill;
         resolveAllyKitSkill(sim, a, sk, curFoes);
         if ((a.hitsLeft ?? 0) > 1) {
@@ -265,41 +263,3 @@ export function resolveAllyKitSkill(sim: BattleSim, a: AllyHeroUnit, sk: AllyKit
   });
 }
 
-export function resolveAllyAssist(sim: BattleSim, a: AllyHeroUnit, foes: Unit[]): void {
-  if (!foes.length) return;
-  const h = sim.player.hero;
-  const primary = sim.unit(a.targetId) && sim.unit(a.targetId)!.alive ? sim.unit(a.targetId)! : foes[0];
-  a.facing = primary.x >= a.x ? 1 : -1;
-  const hitTargets: { x: number; y: number }[] = [];
-
-  const hitFoe = (e: Unit, mult: number) => {
-    if (!e.alive) return;
-    const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * mult * 100) / (100 + e.def))));
-    e.hp -= dmg;
-    h.dealt += dmg;
-    e.hurtAt = sim.time;
-    hitTargets.push({ x: e.x, y: e.y });
-    sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist: true });
-    if (e.hp <= 0) combat.kill(sim, e);
-  };
-
-  if (!arenaKitOf(a.heroId).allyAssist?.(sim, a, foes, primary, hitFoe)) {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 460 && Math.abs(e.y - a.y) <= 95) hitFoe(e, 2.05);
-    }
-  }
-
-  sim.allyQueue.push({
-    type: 'assist',
-    t: sim.time,
-    allyId: a.id,
-    heroId: a.heroId,
-    x: a.x,
-    y: a.y,
-    toX: primary.x,
-    toY: primary.y,
-    facing: a.facing,
-    targets: hitTargets.length ? hitTargets : [{ x: primary.x, y: primary.y }],
-  });
-}

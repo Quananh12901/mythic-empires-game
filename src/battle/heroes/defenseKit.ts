@@ -102,9 +102,6 @@ export interface DefenseHeroKit {
   onBecameSub?(sim: DefenseSim, from: { atk: number; maxHp: number }, to: AllyHeroUnit): void;
   /** Vừa thành tướng thống lĩnh sau khi đổi tướng: `from` là thân Phó tướng cũ. */
   onBecameCommander?(sim: DefenseSim, from: AllyHeroUnit, to: DefenseUnit): void;
-
-  /** Chiêu trợ chiến của tướng này khi đi làm Phó tướng. Trả false để dùng chiêu trợ chiến chung. */
-  subAssist?(sim: DefenseSim, a: AllyHeroUnit, foes: DefenseUnit[], primary: DefenseUnit, hitFoe: (e: DefenseUnit, mult: number) => void): boolean;
 }
 
 /** Bộ não chung của tướng 3 chiêu: chiêu 3 khi quái gần (hoặc luôn luôn), rồi chiêu 2, rồi chiêu 1. */

@@ -5,7 +5,6 @@ import * as guards from './guards';
 import * as laneMode from './lane';
 import * as siegeMode from './siege';
 import * as cmd from './commander';
-import * as combat from './combat';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
 import { ALLY_SKILL_GAP_MS, canSubDragon, dragonMods, subKitFor, allyKitTargets, engageOffset, settleMoving, spreadHeroes, type AllyKitSkill } from '../../config/allyKit';
@@ -14,7 +13,6 @@ import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';
 import { LANE, type LaneOrder } from '../../config/lane';
 import { SUB_ID_BASE, BASTION_TARGET, ENEMY_CASTLE_TARGET, type DefenseUnit, LANE_MID } from './types';
-import { defenseKitOf } from '../heroes/defenseKit';
 
 export function spawnSubCommanders(sim: DefenseSim, list: readonly TeamMemberSpec[], syn: TeamSynergySummary): void {
   const offsetsY = [-44, 46, -24, 28];
@@ -91,9 +89,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
         }
       } else {
         const curFoes = sim.enemies();
-        if (a.actionKind === 'assist') {
-          resolveSubCommanderAssist(sim, a, curFoes);
-        } else if (a.castSkill && a.actionKind !== 'basic') {
+        if (a.castSkill && a.actionKind !== 'basic') {
           const sk = a.castSkill;
           resolveSubCommanderKitSkill(sim, a, sk, curFoes);
           if ((a.hitsLeft ?? 0) > 1) {
@@ -339,37 +335,3 @@ export function resolveSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, sk
   });
 }
 
-export function resolveSubCommanderAssist(sim: DefenseSim, a: AllyHeroUnit, foes: DefenseUnit[]): void {
-  if (!foes.length) return;
-  const primary = (sim.unit(a.targetId)?.alive ? sim.unit(a.targetId) : undefined) ?? foes[0];
-  a.facing = primary.x >= a.x ? 1 : -1;
-  const hitTargets: { x: number; y: number }[] = [];
-  const hitFoe = (e: DefenseUnit, mult: number) => {
-    if (!e.alive) return;
-    const dealt = combat.damageUnit(sim, e, a.atk * mult);
-    hitTargets.push({ x: e.x, y: e.y });
-    sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist: true });
-  };
-
-  if (defenseKitOf(a.heroId).subAssist?.(sim, a, foes, primary, hitFoe)) {
-    // chiêu trợ chiến riêng của tướng (battle/heroes/<tướng>/defense.ts)
-  } else {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 460 && Math.abs(e.y - a.y) <= 100) hitFoe(e, 2.05);
-    }
-  }
-
-  sim.allyQueue.push({
-    type: 'assist',
-    t: sim.time,
-    allyId: a.id,
-    heroId: a.heroId,
-    x: a.x,
-    y: a.y,
-    toX: primary.x,
-    toY: primary.y,
-    facing: a.facing,
-    targets: hitTargets.length ? hitTargets : [{ x: primary.x, y: primary.y }],
-  });
-}

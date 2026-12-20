@@ -192,10 +192,4 @@ export const arenaKit: ArenaHeroKit = {
     }
     return false;
   },
-  allyAssist(_sim, a, foes, _primary, hitFoe) {
-    for (const e of foes) {
-      if (Math.hypot(e.x - a.x, (e.y - a.y) * 1.3) <= 190) hitFoe(e, 1.95);
-    }
-    return true;
-  },
 };

@@ -67,8 +67,6 @@ export interface ArenaHeroKit {
   onBecameCommander?(sim: BattleSim, fromId: number, from: AllyHeroUnit, to: Unit): void;
   /** Tướng này gục khi đang là Phó tướng. */
   onAllyDown?(sim: BattleSim, a: AllyHeroUnit): void;
-  /** Chiêu trợ chiến của tướng này khi làm Phó tướng. Trả false để dùng chiêu trợ chiến chung. */
-  allyAssist?(sim: BattleSim, a: AllyHeroUnit, foes: Unit[], primary: Unit, hitFoe: (e: Unit, mult: number) => void): boolean;
 }
 
 /** Bộ 3 chiêu dựng từ bốn hàm tung chiêu của tướng. */

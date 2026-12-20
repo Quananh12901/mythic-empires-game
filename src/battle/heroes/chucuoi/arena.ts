@@ -184,20 +184,4 @@ export const arenaKit: ArenaHeroKit = {
     if (!sim.canAt(ac, att.level, 'quanghan')) return;
     if (tgt.slowedUntil > sim.time || sim.domainOn(ac)) hit.raw *= 1 + CHUCUOI_TUNING.quanghan.moonBonus;
   },
-  allyAssist(sim, a, foes, _primary, hitFoe) {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 390 && Math.abs(e.y - a.y) <= 115) {
-        e.slowedUntil = Math.max(e.slowedUntil, sim.time + 3000);
-        hitFoe(e, 1.75);
-      }
-    }
-    const h = sim.player.hero;
-    if (h.alive && h.hp < h.maxHp) {
-      const gain = Math.min(h.maxHp - h.hp, Math.max(1, Math.round(h.maxHp * 0.06)));
-      h.hp += gain;
-      sim.allyQueue.push({ type: 'heal', t: sim.time, x: h.x, y: h.y, amount: gain });
-    }
-    return true;
-  },
 };

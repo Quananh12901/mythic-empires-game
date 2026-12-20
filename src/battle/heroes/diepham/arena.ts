@@ -343,14 +343,4 @@ export const arenaKit: ArenaHeroKit = {
     sim.emit({ type: 'revive', t: sim.time, unit: u.id, hp: u.hp });
     return true;
   },
-  allyAssist(sim, a, foes, _primary, hitFoe) {
-    for (const e of foes) {
-      const fwd = (e.x - a.x) * a.facing;
-      if (fwd >= -25 && fwd <= 340 && Math.abs(e.y - a.y) <= 100) {
-        e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + 1000);
-        hitFoe(e, 1.95);
-      }
-    }
-    return true;
-  },
 };

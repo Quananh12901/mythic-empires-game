@@ -712,6 +712,7 @@ export class DefenseHud {
     this.els.shikiBar?.remove();
     this.els.mskills?.remove();
     delete this.els.shikiBar;
+    delete this.els.shikiFold;
     delete this.els.mskills;
     delete this.els.pilotBtn;
     this.root.classList.remove('mahoraga-pilot');
@@ -740,8 +741,18 @@ export class DefenseHud {
     );
     bar.append(pilot);
     this.els.pilotBtn = pilot;
+    // Nút thu gọn: thu lại chỉ còn một nhãn nhỏ để nhìn rõ trận; nút điều khiển Mahoraga vẫn hiện khi có.
+    const fold = h(
+      'button.shiki-fold',
+      { type: 'button', onclick: () => this.setShikiFolded(!bar.classList.contains('folded')) },
+      h('span.shiki-fold-ic'),
+      h('span.shiki-fold-lbl', {}, 'Thức thần ', h('b.shiki-fold-n')),
+    );
+    bar.append(fold);
+    this.els.shikiFold = fold;
     this.els.bottomDock.prepend(bar);
     this.els.shikiBar = bar;
+    this.setShikiFolded(fightSettings().shikiBarFolded);
     // Hàng chiêu của Mahoraga thay hàng chiêu Megumi khi đang điều khiển Mahoraga.
     const mskills = h('div.a-skills.d-skills.a-mskills', { 'data-hero': 'mahoraga' });
     for (const m of MAHORAGA_BAR) {
@@ -758,6 +769,20 @@ export class DefenseHud {
     if (this.els.mChannel) mskills.append(this.els.mChannel);
     this.els.skillsSlot.append(mskills);
     this.els.mskills = mskills;
+  }
+
+  /** Thu gọn hoặc mở thanh thức thần, nhớ lựa chọn cho các trận sau. */
+  private setShikiFolded(folded: boolean): void {
+    const bar = this.els.shikiBar;
+    const fold = this.els.shikiFold;
+    if (!bar || !fold) return;
+    bar.classList.toggle('folded', folded);
+    fold.querySelector('.shiki-fold-ic')?.replaceChildren(icon(folded ? 'chevronUp' : 'chevronDown'));
+    const label = folded ? 'Hiện thanh thức thần' : 'Thu gọn thanh thức thần';
+    fold.title = label;
+    fold.setAttribute('aria-label', label);
+    fold.setAttribute('aria-expanded', String(!folded));
+    if (fightSettings().shikiBarFolded !== folded) setFightSetting('shikiBarFolded', folded);
   }
 
   private updateShikiBar(sim: DefenseSim): void {
@@ -778,6 +803,8 @@ export class DefenseHud {
       (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
       (b.querySelector('.cd') as HTMLElement).textContent = p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
     }
+    const n = this.els.shikiFold?.querySelector('.shiki-fold-n');
+    if (n) n.textContent = String(panel.filter((p) => p.status === 'active').length);
     const piloting = sim.pilotingShiki;
     this.root.classList.toggle('mahoraga-pilot', piloting);
     const pb = this.els.pilotBtn as HTMLButtonElement | undefined;

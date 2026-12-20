@@ -3567,12 +3567,32 @@ button.team-slot { cursor: pointer; }
 .wish-chest.featured, .wish-boxes .wish-chest.featured { width: auto; height: auto; margin-bottom: 2px; }
 .wish-chest.featured img { width: 84px; height: 84px; object-fit: cover; object-position: top; border-radius: 50%; border: 3px solid var(--gold-500); box-shadow: 0 0 18px rgba(255, 211, 106, 0.55); }
 
-/* Thanh thức thần của Megumi ở Bảo vệ thành / Công thành: nằm trên dải dock, không trôi tự do như ở Vượt ải. */
-.defense-ui .d-shiki-bar { position: static; transform: none; align-self: center; bottom: auto; left: auto; }
+/* Thanh thức thần của Megumi ở Bảo vệ thành / Công thành: nằm trên dải dock, không trôi tự do như ở Vượt ải.
+   Gọn hơn ở Vượt ải (ô nhỏ, tên con nằm trong chú thích khi rê chuột) và thu gọn được thành một nhãn nhỏ. */
+.defense-ui .d-shiki-bar { position: static; transform: none; align-self: center; bottom: auto; left: auto; gap: 4px; padding: 3px 5px; border-radius: 13px; background: rgba(8, 10, 22, 0.5); }
 .defense-ui .d-shiki-bar[hidden] { display: none; }
+.defense-ui .d-shiki-bar .a-shiki { width: 40px; height: 40px; border-radius: 9px; }
+.defense-ui .d-shiki-bar .a-shiki:not(.a-pilot) .nm { display: none; }
+.defense-ui .d-shiki-bar .a-shiki .cd { font-size: 15px; }
+.defense-ui .d-shiki-bar .a-shiki.a-pilot { width: 58px; }
+.defense-ui .d-shiki-bar.folded { padding: 2px; gap: 3px; background: transparent; border-color: transparent; }
+.defense-ui .d-shiki-bar.folded .a-shiki:not(.a-pilot) { display: none; }
+.shiki-fold {
+  display: flex; align-items: center; justify-content: center; gap: 3px; flex-shrink: 0;
+  min-width: 24px; padding: 0 3px; border-radius: 9px; cursor: pointer;
+  color: #d9ccff; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(155, 123, 255, 0.45);
+  font: 700 11px var(--font-body); white-space: nowrap;
+}
+.shiki-fold .svg-icon { width: 16px; height: 16px; }
+.shiki-fold-lbl { display: none; }
+.shiki-fold-lbl b { color: #fff; }
+.d-shiki-bar.folded .shiki-fold { height: 26px; padding: 0 8px 0 5px; background: rgba(8, 10, 22, 0.72); }
+.d-shiki-bar.folded .shiki-fold-lbl { display: inline; }
 @media (max-width: 640px) {
-  .defense-ui .d-shiki-bar { gap: 4px; padding: 3px 6px; }
-  .defense-ui .d-shiki-bar .a-shiki { width: 40px; height: 40px; border-radius: 9px; }
+  .defense-ui .d-shiki-bar { gap: 3px; padding: 2px 4px; }
+  .defense-ui .d-shiki-bar .a-shiki { width: 34px; height: 34px; border-radius: 8px; }
+  .defense-ui .d-shiki-bar .a-shiki.a-pilot { width: 50px; }
+  .defense-ui .d-shiki-bar .a-shiki .cd { font-size: 13px; }
 }
 
 /* ---------- Âm lượng, trận mở đầu, boss xuất hiện ---------- */

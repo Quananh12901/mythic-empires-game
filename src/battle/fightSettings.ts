@@ -21,6 +21,8 @@ export interface FightSettings {
   autoSummon: boolean;
   /** Tự động bắt đầu trận và tự chuyển sang ải / tầng / màn / ô kế tiếp sau khi thắng. */
   autoAdvance: boolean;
+  /** Thu gọn thanh thức thần của Megumi ở Bảo vệ thành và Công thành (mặc định: thu gọn trên điện thoại). */
+  shikiBarFolded: boolean;
 }
 
 const KEY = 'mythicEmpires.fightSettings';
@@ -36,6 +38,7 @@ const DEFAULTS: FightSettings = {
   autoSkill: false,
   autoSummon: false,
   autoAdvance: false,
+  shikiBarFolded: false,
 };
 
 let current: FightSettings | null = null;
@@ -69,6 +72,8 @@ export function fightSettings(): FightSettings {
     autoSkill: typeof stored.autoSkill === 'boolean' ? stored.autoSkill : DEFAULTS.autoSkill,
     autoSummon: typeof stored.autoSummon === 'boolean' ? stored.autoSummon : DEFAULTS.autoSummon,
     autoAdvance: typeof stored.autoAdvance === 'boolean' ? stored.autoAdvance : DEFAULTS.autoAdvance,
+    shikiBarFolded:
+      typeof stored.shikiBarFolded === 'boolean' ? stored.shikiBarFolded : typeof window !== 'undefined' && window.innerWidth <= 760 ? true : DEFAULTS.shikiBarFolded,
   };
   return current;
 }

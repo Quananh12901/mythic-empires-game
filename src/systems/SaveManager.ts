@@ -27,7 +27,7 @@ import {
 import { makeId } from '../utils/id';
 import { trimRewardLog } from './learning/RewardService';
 import { defaultGacha, sanitizeGacha } from './GachaManager';
-import { defaultSupport, sanitizeSupport } from './SupportManager';
+import { defaultEquipment, sanitizeEquipment } from './EquipmentManager';
 
 export type LoadSource = 'v2' | 'migrated-v1' | 'new' | 'recovered';
 
@@ -71,7 +71,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
     territory: defaultTerritory(),
     dailyQuests: defaultDailyQuests(),
     gacha: defaultGacha(),
-    support: defaultSupport(),
+    equipment: defaultEquipment(),
     civ,
     origin: 'new',
   };
@@ -404,7 +404,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     territory: sanitizeTerritory(o.territory, sanitizeCiv(o.civ), now),
     dailyQuests: sanitizeDailyQuests(o.dailyQuests),
     gacha,
-    support: sanitizeSupport(o.support),
+    equipment: sanitizeEquipment(o.equipment),
     ...(o.prologueSeen === true ? { prologueSeen: true } : {}),
     civ: sanitizeCiv(o.civ),
     origin: typeof o.origin === 'string' ? o.origin : 'v2',

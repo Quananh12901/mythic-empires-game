@@ -16,7 +16,7 @@ import { SaveManager, type LoadResult } from '../systems/SaveManager';
 import { TerritoryManager, type TerritoryEvent } from '../systems/TerritoryManager';
 import { TroopManager } from '../systems/TroopManager';
 import { GachaManager } from '../systems/GachaManager';
-import { SupportManager } from '../systems/SupportManager';
+import { EquipmentManager } from '../systems/EquipmentManager';
 import { bus } from './EventBus';
 import type { SaveData, SubjectId } from './types';
 
@@ -35,8 +35,8 @@ export class GameContext {
   readonly territory: TerritoryManager;
   /** Giếng Ước và Chợ đổi. */
   readonly gacha: GachaManager;
-  /** Hộ tướng và Đài Hộ Tướng. */
-  readonly supports: SupportManager;
+  /** Trang bị đặc biệt và Bảo Khố. */
+  readonly equipment: EquipmentManager;
   /** Phản công và ô mất trong lúc đóng trang, để báo cho người chơi khi vào game. */
   readonly startupTerritoryEvents: TerritoryEvent[];
   readonly learning: LearningService;
@@ -64,7 +64,7 @@ export class GameContext {
     this.rewards = new RewardService(this.data, this.resources, this.player, this.heroes);
     this.territory = new TerritoryManager(this.data, this.resources, this.rewards);
     this.gacha = new GachaManager(this.data, this.resources, this.heroes);
-    this.supports = new SupportManager(this.data, this.resources, this.heroes);
+    this.equipment = new EquipmentManager(this.data, this.resources, this.heroes);
     const curricula = Object.fromEntries(
       SUBJECT_IDS.map((id) => {
         const { curriculum, extra, tests } = SUBJECTS[id].lessons;
@@ -117,7 +117,7 @@ export class GameContext {
     bus.on('territory:changed', persist);
     bus.on('quest:changed', persist);
     bus.on('gacha:changed', persist);
-    bus.on('support:changed', persist);
+    bus.on('equipment:changed', persist);
 
     // Hoàn tất các việc đã xong khi trang đóng.
     this.buildings.tick();

@@ -1,9 +1,9 @@
 /**
- * Năm bậc độ hiếm dùng chung cho tướng, Hộ tướng và phần thưởng quay.
+ * Năm bậc độ hiếm dùng chung cho tướng, trang bị đặc biệt và phần thưởng quay.
  *
  * - Tướng chính của nền văn minh khởi đầu ở Phổ thông và lên một bậc mỗi lần tiến hóa: bậc tiến hóa I là Phổ thông,
  *   bậc V là Thần thoại.
- * - Hộ tướng (config/supportHeroes.ts) có một bậc cố định, không tiến hóa.
+ * - Trang bị đặc biệt (config/equipment.ts) có một bậc cố định, không tiến hóa.
  *
  * File này không import gì để dùng được ở mọi nơi (giao diện, logic thuần, máy chủ).
  */

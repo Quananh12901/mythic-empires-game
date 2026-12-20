@@ -94,9 +94,9 @@ import {
   type LaneOrder,
 } from '../config/lane';
 import { DEFENSE_ECONOMY, KILL_GOLD, WAR_ORDER_GOLD, type BattleEconomy } from '../config/battleGold';
-import { adaptedDamage, applyMark, exorciseDamageMult, FOE_COUNTERS, healFactor, type CounterMarks } from '../config/counters';
-import type { SupportId } from '../config/supportHeroes';
-import { SupportSquad, type SupportSpec, type SupportStatus, type SupportUnitLike } from '../systems/supportSquad';
+import { absorbWard, adaptedDamage, applyMark, defFactor, exorciseDamageMult, FOE_COUNTERS, healFactor, isSilenced, rallyAspd, rallyDamage, type CounterMarks } from '../config/counters';
+import type { ItemId } from '../config/equipment';
+import { ItemSquad, type ItemHolder, type ItemSpec, type ItemStatus, type ItemUnitLike } from '../systems/itemSquad';
 
 /**
  * Mô phỏng màn bảo vệ thành (Quân đoàn), không phụ thuộc Phaser và không đọc hay ghi bản lưu.
@@ -415,8 +415,8 @@ export type DefenseEvent =
   | { type: 'commander'; t: number; unit: number; state: 'enter' | 'down' | 'revive'; x: number; y: number }
   | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; kind: CommanderSkillKind; slot?: 1 | 2 | 3 | 4; x: number; y: number; toX: number; toY: number; facing: 1 | -1 }
   | { type: 'heroFx'; t: number; fx: DefenseHeroFxKind; x: number; y: number; toX?: number; toY?: number; amount?: number; on?: boolean; facing?: 1 | -1; delay?: number }
-  /** Hộ tướng vừa tung chiêu từ chỗ tướng thống lĩnh (x, y) lên các mục tiêu (sát thương hoặc máu hồi). */
-  | { type: 'support'; t: number; support: SupportId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
+  /** Trang bị đặc biệt của tướng `owner` vừa dùng từ (x, y) lên các mục tiêu (sát thương, máu hồi hoặc khiên). */
+  | { type: 'item'; t: number; item: ItemId; owner: HeroId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
   | { type: 'enemyArrow'; t: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number }
   | { type: 'cannon'; t: number; phase: 'fire' | 'boom'; fromX: number; fromY: number; x: number; y: number; radius: number; flightMs: number; damage?: number }
   | { type: 'enemyStructure'; t: number; target: 'bastion' | 'castle'; damage: number; hp: number; maxHp: number; x: number; y: number; shielded?: boolean; ram?: boolean }
@@ -470,8 +470,8 @@ export interface DefenseConfig {
   economy?: boolean;
   /** Thức thần Megumi đã thu phục (bỏ trống: chỉ có Ngọc Khuyển). */
   shikigami?: Partial<Record<ShikigamiId, boolean>>;
-  /** Hộ tướng mang theo (config/supportHeroes.ts): tung chiêu quanh tướng thống lĩnh. */
-  supports?: readonly SupportSpec[];
+  /** Trang bị đặc biệt của các tướng trong đội (config/equipment.ts). */
+  items?: readonly ItemSpec[];
 }
 
 function mulberry32(seed: number) {
@@ -515,8 +515,8 @@ export class DefenseSim {
   /** Tổng số đợt của trận (Infinity ở chế độ Tử Thủ Vô Tận). */
   readonly totalWaves: number;
   readonly units: DefenseUnit[] = [];
-  /** Hộ tướng phe ta. */
-  private readonly supportSquad: SupportSquad;
+  /** Trang bị đặc biệt của đội: tướng thống lĩnh bấm để dùng, Phó tướng tự dùng. */
+  private readonly itemSquad: ItemSquad;
   readonly clones: DefenseClone[] = [];
   readonly allyHeroes: (AllyHeroUnit & { reviveAt: number })[] = [];
   private guardQueue: AllyVisualEvent[] = [];
@@ -636,7 +636,7 @@ export class DefenseSim {
   private enemyBuff: EnemyBuff;
 
   constructor(readonly cfg: DefenseConfig) {
-    this.supportSquad = new SupportSquad(cfg.supports ?? [], 0);
+    this.itemSquad = new ItemSquad(cfg.items ?? [], 0);
     this.mode = cfg.mode ?? 'defense';
     // Đấu người chơi: hai bên đúng chỉ số của mình, không tăng sức cho bên máy điều khiển.
     this.enemyBuff = cfg.lane?.pvp ? { hpMult: 1, atkMult: 1 } : enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
@@ -1949,6 +1949,7 @@ export class DefenseSim {
         if (this.isFoeMoonActive()) {
           cd = Math.round(cd / (u.side === 'enemy' ? 1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus : CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult));
         }
+        cd = Math.round(cd / rallyAspd(u, this.time));
         u.impact = this.time + u.windupMs;
         u.actionEnd = this.time + Math.min(u.actionMs, cd);
         u.next = this.time + cd;
@@ -2290,7 +2291,7 @@ export class DefenseSim {
     }
     this.reviveCommander();
     this.commanderTick(dt);
-    if (!frozen) this.supportTick();
+    if (!frozen) this.itemTick();
     this.runScheduled();
     if (!frozen) {
       this.tickStatuses(dt);
@@ -2622,6 +2623,7 @@ export class DefenseSim {
     if (st.heroId === 'lubu' && st.killStacks > 0 && this.hasCommanderSkill('satthan')) {
       atk *= 1 + st.killStacks * LUBU_TUNING.satthan.atkPerStack;
     }
+    atk *= rallyDamage(c, this.time);
     return atk;
   }
 
@@ -4817,7 +4819,7 @@ export class DefenseSim {
       });
       return 0;
     }
-    const loss = Math.min(f.hp, Math.max(1, Math.round((raw * 100) / (100 + f.def * dragonMods(f).def))));
+    const loss = Math.min(f.hp, absorbWard(f, Math.max(1, Math.round((raw * 100) / (100 + f.def * dragonMods(f).def))), this.time));
     f.hp -= loss;
     f.hurtAt = this.time;
     if (f.hp <= 0) this.subDown(f);
@@ -4836,7 +4838,7 @@ export class DefenseSim {
   /** Một đòn của Phó tướng lên một quái (kèm hệ số và hút máu dạng rồng). */
   private subStrike(a: AllyHeroUnit, e: DefenseUnit, mult: number, isAssist: boolean): void {
     const m = dragonMods(a);
-    const dealt = this.damage(e, a.atk * m.atk * mult, undefined, undefined, `${a.heroId}:${a.castSkill?.skillId ?? 'basic'}`);
+    const dealt = this.damage(e, a.atk * m.atk * mult * rallyDamage(a, this.time), undefined, undefined, `${a.heroId}:${a.castSkill?.skillId ?? 'basic'}`);
     if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dealt * m.lifesteal * healFactor(a, this.time)));
     this.allyQueue.push({ type: 'hit', t: this.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist });
   }
@@ -4920,7 +4922,9 @@ export class DefenseSim {
       if (Math.abs(target.x - u.x) > 3) u.facing = target.x >= u.x ? 1 : -1;
       g.foe = target;
 
-      if (real && canSubDragon(body)) {
+      // Câm lặng (trang bị Mộng Hồ Tiêu): tướng trấn thủ chỉ đánh thường.
+      const silenced = isSilenced(u, this.time);
+      if (real && !silenced && canSubDragon(body)) {
         g.action = 'transform';
         u.actionStart = this.time;
         u.actionEnd = this.time + SKILL_TUNING.longhoa.castTime;
@@ -4928,7 +4932,7 @@ export class DefenseSim {
         continue;
       }
 
-      if (this.time >= g.nextAssist) {
+      if (!silenced && this.time >= g.nextAssist) {
         const kit = real ? subKitFor(body) : allyKitFor(g.heroId, u.level);
         const sk = kit.find((k) => this.time >= (g.cd[k.slot] ?? 0) && dist <= k.range && (!k.summon || this.canSubSummon(k.summon, 'enemy')));
         if (sk) {
@@ -5990,6 +5994,8 @@ export class DefenseSim {
     }
 
     if (attacker && attacker.side !== v.side) {
+      // Chiến ý (Chiến Cổ): lính, thức thần phe ta gây thêm sát thương. Công tướng thống lĩnh đã tính ở commanderAtk.
+      if (!attacker.hero) raw *= rallyDamage(attacker, this.time);
       // Trừ tà: thức thần bị đánh mạnh hơn. Boss và quái tinh anh khắc chế thức thần và hút máu.
       raw *= exorciseDamageMult(v, this.time, !!v.shiki);
       if (FOE_COUNTERS.enabled && !attacker.shiki && attacker.side === 'enemy' && (this.isBossUnit(attacker) || (attacker.eliteMult ?? 1) > 1)) {
@@ -6018,7 +6024,8 @@ export class DefenseSim {
       }
       this.gainEnergy(SKILL_TUNING.energy.perHurt);
       const effDef = overrideDef ?? this.commanderDef();
-      let dmg = Math.max(1, Math.round((raw * 100) / (100 + effDef)));
+      let dmg = absorbWard(v, Math.max(1, Math.round((raw * 100) / (100 + effDef))), this.time);
+      if (dmg <= 0) return 0;
       if (st.shield > 0) {
         const absorbed = Math.min(st.shield, dmg);
         st.shield -= absorbed;
@@ -6056,7 +6063,7 @@ export class DefenseSim {
       return dmg;
     }
 
-    const def = overrideDef ?? v.def;
+    const def = (overrideDef ?? v.def) * defFactor(v, this.time);
     let dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
     if (v.shiki?.adapt) {
       // Thích Nghi của Mahoraga: mỗi loại kẻ đánh trúng nhiều lần thì giảm dần sát thương của loại đó.
@@ -6064,6 +6071,8 @@ export class DefenseSim {
       dmg = adaptedDamage(v, this.time, dmg, ad.damage);
       if (ad.notch !== null) this.events.push({ type: 'adapt', t: this.time, unit: v.id, level: ad.notch });
     }
+    dmg = absorbWard(v, dmg, this.time);
+    if (dmg <= 0) return 0;
     dmg = Math.min(v.hp, dmg);
     v.hp -= dmg;
     v.hurtAt = this.time;
@@ -6085,35 +6094,75 @@ export class DefenseSim {
     return dmg;
   }
 
-  /** Hộ tướng phe ta: hồi chiêu và ra đòn quanh tướng thống lĩnh. */
-  private supportTick(): void {
-    if (!this.supportSquad.size) return;
+  /** Trang bị đặc biệt: tướng thống lĩnh dùng khi bấm (hoặc tự động), Phó tướng hồi xong là dùng. */
+  private itemTick(): void {
+    if (!this.itemSquad.size) return;
     const c = this.commander;
     const world = {
-      anchor: () => (c && c.alive ? { x: c.x, y: c.y, atk: this.commanderAtk() } : null),
+      holder: (owner: HeroId): ItemHolder<ItemUnitLike> | null => {
+        if (c && this.cmdState?.heroId === owner) return c.alive ? { unit: c, atk: this.commanderAtk(), lead: true } : null;
+        const a = this.allyHeroes.find((x) => x.heroId === owner && x.alive);
+        return a ? { unit: a, atk: a.atk * dragonMods(a).atk, lead: false } : null;
+      },
       foes: () => this.units.filter((u) => u.alive && u.side === 'enemy' && !u.immune),
-      friends: (): SupportUnitLike[] => [...this.units.filter((u) => u.alive && u.side === 'ally' && !u.immune), ...this.allyHeroes.filter((a) => a.alive)],
-      isShiki: (u: SupportUnitLike) => !!(u as DefenseUnit).shiki,
-      isBoss: (u: SupportUnitLike) => this.isBossUnit(u as DefenseUnit),
-      hurt: (u: SupportUnitLike, raw: number) => this.damage(u as DefenseUnit, raw, undefined, c ?? undefined, 'support'),
-      stun: (u: SupportUnitLike, until: number) => {
+      friends: (): ItemUnitLike[] => [...this.units.filter((u) => u.alive && u.side === 'ally' && !u.immune), ...this.allyHeroes.filter((a) => a.alive)],
+      isShiki: (u: ItemUnitLike) => !!(u as DefenseUnit).shiki,
+      isBoss: (u: ItemUnitLike) => this.isBossUnit(u as DefenseUnit),
+      hurt: (u: ItemUnitLike, raw: number) => this.damage(u as DefenseUnit, raw, undefined, undefined, 'item'),
+      stun: (u: ItemUnitLike, until: number) => {
         const t = u as DefenseUnit;
         t.stunnedUntil = Math.max(t.stunnedUntil, until);
       },
-      heal: (u: SupportUnitLike, amount: number) => {
-        const got = Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, this.time)));
+      slow: (u: ItemUnitLike, until: number) => {
+        const t = u as DefenseUnit;
+        t.slowedUntil = Math.max(t.slowedUntil, until);
+      },
+      heal: (u: ItemUnitLike, amount: number) => {
+        const got = Math.max(0, Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, this.time))));
         u.hp += got;
         return got;
       },
+      revive: (pct: number) => {
+        // Tướng thống lĩnh đang gục đứng dậy trước, sau đó tới Phó tướng gục gần nhất.
+        if (c && !c.alive && this.cmdState) {
+          c.reviveAt = this.time;
+          this.reviveCommander();
+          c.hp = Math.max(1, Math.round(c.maxHp * pct));
+          return { id: c.id, x: c.x, y: c.y, amount: c.hp };
+        }
+        const down = this.allyHeroes.filter((a) => !a.alive).sort((p, q) => q.deadAt - p.deadAt)[0];
+        if (!down) return null;
+        down.alive = true;
+        down.hp = Math.max(1, Math.round(down.maxHp * pct));
+        down.actionKind = null;
+        down.impact = 0;
+        return { id: down.id, x: down.x, y: down.y, amount: down.hp };
+      },
+      auto: this.autoSkill,
     };
-    for (const cast of this.supportSquad.tick(this.time, world)) {
-      this.events.push({ type: 'support', t: this.time, support: cast.support, x: cast.x, y: cast.y, targets: cast.targets });
+    for (const cast of this.itemSquad.tick(this.time, world)) {
+      this.events.push({ type: 'item', t: this.time, item: cast.item, owner: cast.owner, x: cast.x, y: cast.y, targets: cast.targets });
     }
   }
 
-  /** Hồi chiêu của các Hộ tướng (giao diện). */
-  supportStatus(): SupportStatus[] {
-    return this.supportSquad.status(this.time);
+  /** Hồi chiêu các trang bị (giao diện). */
+  itemStatus(): ItemStatus[] {
+    return this.itemSquad.status(this.time);
+  }
+
+  /** Trang bị của tướng thống lĩnh, null nếu chưa gắn. */
+  leadItem(): ItemStatus | null {
+    const id = this.cmdState?.heroId;
+    return id ? (this.itemStatus().find((s) => s.owner === id) ?? null) : null;
+  }
+
+  /** Người chơi bấm dùng trang bị của tướng thống lĩnh (phím V). */
+  requestItem(): { ok: true } | { ok: false; reason: string } {
+    const c = this.commander;
+    const id = this.cmdState?.heroId;
+    if (!c || !id) return { ok: false, reason: 'Chưa có tướng thống lĩnh' };
+    if (!c.alive) return { ok: false, reason: 'Tướng đang gục' };
+    return this.itemSquad.trigger(id, this.time);
   }
 
   /** Bảo vệ thành / Tử Thủ có mỏ: quái gục thưởng vàng (tinh anh gộp nhiều con thì nhân lên). */

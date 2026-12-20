@@ -75,8 +75,8 @@ import type { Resources } from '../core/types';
 import { RESOURCE_TYPES } from '../core/types';
 import { LanePanel } from '../ui/defense/LanePanel';
 import { toast } from '../ui/Toast';
-import { SupportStrip } from '../ui/supportStrip';
-import { playSupportCast } from '../battle/supportFx';
+import { ItemStrip } from '../ui/itemStrip';
+import { playItemCast } from '../battle/itemFx';
 import { formatNumber } from '../utils/format';
 import { activeKingdomCiv } from '../world/BuildingArt';
 
@@ -227,8 +227,8 @@ export class DefenseScene extends Phaser.Scene {
   private tile: TileDef | null = null;
   private holdResolved = false;
   private pvp: PvpBattle | null = null;
-  /** Chân dung và hồi chiêu Hộ tướng trong trận. */
-  private supStrip = new SupportStrip();
+  /** Ô trang bị đặc biệt trong trận (ô của tướng thống lĩnh bấm được). */
+  private itemStrip = new ItemStrip(() => this.useItem());
   /** Đã báo kết quả trận đấu người chơi cho máy chủ. */
   private pvpReported = false;
   private castleLevel = 1;
@@ -598,6 +598,8 @@ export class DefenseScene extends Phaser.Scene {
     });
     // Megumi: phím F nắm quyền Mahoraga (Q/W/E thành chiêu của Mahoraga), bấm lại để về Megumi.
     this.input.keyboard?.on('keydown-F', () => this.togglePilotShiki());
+    // V: dùng trang bị đặc biệt của tướng thống lĩnh.
+    this.input.keyboard?.on('keydown-V', () => this.useItem());
     // Megumi: phím G Trấn Bóng (đứng yên cường hóa thức thần), dùng được cả khi đang điều khiển Mahoraga.
     this.input.keyboard?.on('keydown-G', () => {
       if (this.phase === 'fight') this.sim?.requestChannel();
@@ -848,13 +850,21 @@ export class DefenseScene extends Phaser.Scene {
     }
   }
 
+  /** Dùng trang bị đặc biệt của tướng thống lĩnh (phím V hoặc chạm ô trang bị). */
+  private useItem(): void {
+    if (this.phase !== 'fight' || !this.sim || this.sim.ended) return;
+    const r = this.sim.requestItem();
+    if (!r.ok) toast(r.reason, 'error');
+    else sfx.ui();
+  }
+
   private cleanup(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
     this.scale.off('resize', this.fit, this);
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.sim = null;
-    this.supStrip.destroy();
+    this.itemStrip.destroy();
     this.offBus.forEach((off) => off());
     this.offBus = [];
     this.army?.destroy();
@@ -1271,7 +1281,7 @@ export class DefenseScene extends Phaser.Scene {
       lane: this.laneFoe ?? undefined,
       economy: true,
       shikigami: game().heroes.shikigami(),
-      supports: game().supports.equippedSpecs(),
+      items: game().equipment.specsFor([...(this.leader ? [this.leader.heroId] : []), ...this.allies.map((a) => a.heroId)]),
     });
     if (this.laneFoe) this.sim.setCommanderAuto(true);
     this.sim.setSpeed(fs.speed);
@@ -1574,7 +1584,7 @@ export class DefenseScene extends Phaser.Scene {
     this.drawProjectiles(sim);
     this.drawCastle(sim);
     this.hud.update(sim);
-    this.supStrip.update(this.phase === 'deploy' ? [] : sim.supportStatus());
+    this.itemStrip.update(this.phase === 'deploy' ? [] : sim.itemStatus(), sim.cmdState?.heroId ?? null);
     this.lanePanel?.update(
       {
         gold: sim.gold,
@@ -1608,8 +1618,8 @@ export class DefenseScene extends Phaser.Scene {
           shikiSrc ??= shikiSource(sim);
           this.shikiR?.handleEvent(shikiSrc, ev);
           break;
-        case 'support':
-          playSupportCast(this, this.fx, ev, (id) => {
+        case 'item':
+          playItemCast(this, this.fx, ev, (id) => {
             const u = sim.unit(id);
             return u ? u.y - 110 : null;
           });

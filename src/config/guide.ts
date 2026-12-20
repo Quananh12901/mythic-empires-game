@@ -3,7 +3,7 @@ import { BUILDINGS } from './buildings';
 import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
 import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_TO_UNLOCK } from './gacha';
 import { PVP } from './pvp';
-import { SUPPORT_PITY, SUPPORT_PULL_COST, SUPPORT_SLOTS } from './supportHeroes';
+import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
 import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
 import { TOWER_MAX_FLOOR } from './tower';
 
@@ -204,8 +204,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         text: 'Năm bậc: Phổ thông, Hiếm, Sử thi, Huyền thoại, Thần thoại. Tướng của nền văn minh bắt đầu ở Phổ thông và lên một bậc mỗi lần tiến hóa, tới bậc V là Thần thoại.',
       },
       {
-        title: 'Hộ tướng',
-        text: `Quay ở Giếng Ước, mục Hộ tướng, bằng gỗ hoặc đá (${SUPPORT_PULL_COST} mỗi lượt, ${SUPPORT_PITY} lượt chắc chắn ra Huyền thoại). Mang theo ${SUPPORT_SLOTS} Hộ tướng: họ đứng sau Chủ tướng và tự tung chiêu. Hắc Nha gây Trọng thương (giảm hồi máu), Pháp Minh Trừ tà (khắc thức thần, Mahoraga), Lôi Công làm choáng, Thanh Liên hồi máu. Boss và quái tinh anh cũng gây Trọng thương và đánh mạnh vào thức thần.`,
+        title: 'Trang bị đặc biệt',
+        text: `Quay ở Giếng Ước, mục Trang bị, bằng gỗ hoặc đá (${ITEM_PULL_COST} mỗi lượt, ${ITEM_PITY} lượt chắc chắn ra Huyền thoại). Mỗi tướng gắn một món ở Đại sảnh tướng. Chủ tướng bấm V để dùng, Phó tướng tự dùng, hồi 30 đến 90 giây. Có món gây Trọng thương, Trừ tà (khắc Mahoraga), choáng, làm chậm, phá giáp, câm lặng, hồi máu, tăng sức, khiên và hồi sinh. Boss và quái tinh anh cũng gây Trọng thương và đánh mạnh vào thức thần.`,
         target: 'wish',
         button: 'Giếng Ước',
       },
@@ -263,6 +263,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         title: 'Vượt ải, Tháp, Lãnh thổ, Đối luyện',
         rows: [
           { action: 'Tung chiêu', desktop: '1, 2, 3', touch: 'Nút chiêu' },
+          { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },
           { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Bảng Triệu hồi' },
           { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },
           { action: 'Di chuyển tướng', desktop: 'Mũi tên hoặc W A S D', touch: 'Chạm mặt sân' },
@@ -273,6 +274,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         title: 'Thủ thành, Công thành, Tử thủ',
         rows: [
           { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
+          { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },
           { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Thanh lính ở dưới' },
           { action: 'Quân lệnh', desktop: 'R, T, Y', touch: 'Nút Quân lệnh' },
           { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },

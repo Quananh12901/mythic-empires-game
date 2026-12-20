@@ -54,8 +54,8 @@ import { adventureBest, adventureNextStage, grantAdventureStage, grantTowerFloor
 import { TILE_WAVE_TIME_MS, tileArmy, tileEnemies, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
 import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
-import { SupportStrip } from '../ui/supportStrip';
-import { playSupportCast } from '../battle/supportFx';
+import { ItemStrip } from '../ui/itemStrip';
+import { playItemCast } from '../battle/itemFx';
 
 /**
  * Đấu trường PvE. Dữ liệu trận nằm trong BattleSim, tách khỏi vương quốc: không đọc hay ghi bản lưu
@@ -200,8 +200,8 @@ export class ArenaScene extends Phaser.Scene {
   private tile: TileDef | null = null;
   private taming: ShikigamiId | null = null;
   private duel: { heroId: HeroId; level: number } | null = null;
-  /** Chân dung và hồi chiêu Hộ tướng trong trận. */
-  private supStrip = new SupportStrip();
+  /** Ô trang bị đặc biệt trong trận (ô của Chủ tướng bấm được). */
+  private itemStrip = new ItemStrip(() => this.useItem());
   private shikiR: ShikigamiRenderer | null = null;
   private autoStartTimer: Phaser.Time.TimerEvent | null = null;
   private availableKinds: number[] = [];
@@ -578,6 +578,8 @@ export class ArenaScene extends Phaser.Scene {
     });
     // Megumi: E nắm quyền điều khiển Mahoraga (khi nó đang trên sân), bấm lại để về Megumi.
     this.input.keyboard?.on('keydown-E', () => this.togglePilotShiki());
+    // V: dùng trang bị đặc biệt của tướng đang điều khiển.
+    this.input.keyboard?.on('keydown-V', () => this.useItem());
     // Megumi: 4 Trấn Bóng (đứng yên cường hóa thức thần), dùng được cả khi đang điều khiển Mahoraga.
     this.input.keyboard?.on('keydown-FOUR', () => {
       if (this.phase === 'fight') this.sim?.requestChannel();
@@ -669,7 +671,7 @@ export class ArenaScene extends Phaser.Scene {
     this.offBus.forEach((off) => off());
     this.offBus = [];
     this.hud.destroy();
-    this.supStrip.destroy();
+    this.itemStrip.destroy();
     this.fx.clear();
     this.enemyRigs.forEach((r) => r.destroy());
     this.enemyRigs.clear();
@@ -1042,6 +1044,14 @@ export class ArenaScene extends Phaser.Scene {
     this.scheduleAutoStart();
   }
 
+  /** Dùng trang bị đặc biệt của tướng đang điều khiển (phím V hoặc chạm ô trang bị). */
+  private useItem(): void {
+    if (this.phase !== 'fight' || !this.sim || this.sim.ended) return;
+    const r = this.sim.requestItem();
+    if (!r.ok) toast(r.reason, 'error');
+    else sfx.ui();
+  }
+
   private makeSim(): BattleSim {
     const fs = fightSettings();
     const sim = new BattleSim({
@@ -1089,8 +1099,8 @@ export class ArenaScene extends Phaser.Scene {
       goldEconomy: !this.trial && !this.taming && !this.duel,
       duel: !!this.duel,
       shikigami: game().heroes.shikigami(),
-      // Hộ tướng: không dùng ở Đối luyện, trận mở đầu và chế độ dùng thử.
-      supports: this.duel || this.prologue || this.trial ? [] : game().supports.equippedSpecs(),
+      // Trang bị đặc biệt: không dùng ở Đối luyện, trận mở đầu và chế độ dùng thử.
+      items: this.duel || this.prologue || this.trial ? [] : game().equipment.specsFor([this.heroId, ...this.allies.map((a) => a.heroId)]),
       ...(this.taming ? { taming: this.taming, enemyLevel: TAMING_BOSS[this.taming].level, enemies: [] } : {}),
     });
     sim.setSpeed(fs.speed);
@@ -1468,7 +1478,7 @@ export class ArenaScene extends Phaser.Scene {
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, this.vis, this.phase !== 'deploy');
     this.drawZone();
     this.hud.update(sim);
-    this.supStrip.update(this.phase === 'deploy' ? [] : sim.supportStatus());
+    this.itemStrip.update(this.phase === 'deploy' ? [] : sim.itemStatus(), sim.heroId);
     this.army.update(sim, this.vis);
     this.drawGold(sim);
     this.summonMenu.update({
@@ -2134,8 +2144,8 @@ export class ArenaScene extends Phaser.Scene {
           break;
         case 'hit': {
           this.applyImpact(sim, e);
-          // Đòn của Hộ tướng: số và hiệu ứng vẽ ở sự kiện 'support'.
-          if (e.kind === 'support') break;
+          // Đòn của trang bị: số và hiệu ứng vẽ ở sự kiện 'item'.
+          if (e.kind === 'item') break;
           const att = sim.unit(e.attacker)!;
           const tgt = sim.unit(e.target)!;
           const top = tgt.y - (sim.heroIdOf(tgt) ? this.heroHeight(tgt) : this.enemyHeight(tgt));
@@ -2274,8 +2284,8 @@ export class ArenaScene extends Phaser.Scene {
           if (!this.fx.reduced) this.cameras.main.flash(220, 255, 214, 120);
           break;
         }
-        case 'support':
-          playSupportCast(this, this.fx, e, (id) => {
+        case 'item':
+          playItemCast(this, this.fx, e, (id) => {
             const u = sim.unit(id);
             return u ? u.y - (sim.heroIdOf(u) ? this.heroHeight(u) : this.enemyHeight(u)) : null;
           });

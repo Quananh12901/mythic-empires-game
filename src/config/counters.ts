@@ -1,11 +1,13 @@
 /**
- * Hiệu ứng khắc chế dùng chung. Hộ tướng, quái tinh anh, boss (và trang bị sau này) gắn các hiệu ứng này lên đơn vị,
+ * Hiệu ứng dùng chung. Trang bị, quái tinh anh và boss gắn các hiệu ứng này lên đơn vị,
  * hai trận (`BattleSim`, `DefenseSim`) đọc lại qua các hàm dưới đây. Không import gì để dùng được mọi nơi.
  *
  * - Trọng thương: giảm hồi máu (hút máu của Kael, hồi máu của Mahoraga, Trấn Bóng, Khí Huyết...).
  * - Trừ tà: thức thần bị đánh mạnh hơn, Thích Nghi của Mahoraga giảm một nửa tác dụng và không hồi máu.
  * - Choáng: dùng `stunnedUntil` sẵn có của mỗi trận (boss không bị choáng, như mọi chiêu khác).
  * - Hồi máu: hồi theo % máu tối đa, cũng bị Trọng thương giảm.
+ * - Phá giáp: giảm phòng thủ. Câm lặng: không dùng được chiêu, không biến hình.
+ * - Chiến ý (tăng sức): gây thêm sát thương, đánh nhanh hơn. Khiên: chặn một lượng sát thương.
  */
 
 export interface CounterMarks {
@@ -13,6 +15,15 @@ export interface CounterMarks {
   grievousUntil?: number;
   /** Đang bị Trừ tà tới mốc này. */
   exorciseUntil?: number;
+  /** Đang bị Phá giáp tới mốc này. */
+  sunderUntil?: number;
+  /** Đang bị Câm lặng tới mốc này. */
+  silenceUntil?: number;
+  /** Được Chiến ý (tăng công, tốc đánh) tới mốc này. */
+  rallyUntil?: number;
+  /** Khiên trang bị: lượng còn lại và mốc hết. */
+  wardHp?: number;
+  wardUntil?: number;
 }
 
 export const COUNTERS = {
@@ -32,6 +43,12 @@ export const COUNTERS = {
   },
   stun: { name: 'Choáng', desc: 'Không di chuyển, không ra đòn.' },
   heal: { name: 'Hồi máu', desc: 'Hồi máu theo % máu tối đa.' },
+  slow: { name: 'Làm chậm', desc: 'Chạy chậm hơn, ở Đấu trường còn đánh chậm hơn.' },
+  sunder: { name: 'Phá giáp', defCut: 0.3, desc: 'Mất 30% phòng thủ.' },
+  silence: { name: 'Câm lặng', desc: 'Không dùng được chiêu, không biến hình (Kael không hóa rồng).' },
+  rally: { name: 'Chiến ý', dmg: 0.25, aspd: 0.2, desc: 'Gây thêm 25% sát thương, đánh nhanh hơn 20%.' },
+  ward: { name: 'Khiên', desc: 'Chặn sát thương tới khi vỡ hoặc hết giờ.' },
+  revive: { name: 'Hồi sinh', desc: 'Đồng đội vừa gục đứng dậy.' },
 } as const;
 
 /**
@@ -75,8 +92,52 @@ export function adaptedDamage(u: CounterMarks, now: number, raw: number, adapted
   return Math.round(raw - (raw - adapted) * COUNTERS.exorcise.adaptKeep);
 }
 
+export type MarkKind = 'grievous' | 'exorcise' | 'sunder' | 'silence' | 'rally';
+
+const MARK_FIELD = {
+  grievous: 'grievousUntil',
+  exorcise: 'exorciseUntil',
+  sunder: 'sunderUntil',
+  silence: 'silenceUntil',
+  rally: 'rallyUntil',
+} as const satisfies Record<MarkKind, keyof CounterMarks>;
+
 /** Gắn một hiệu ứng, giữ mốc xa hơn nếu đang có. */
-export function applyMark(u: CounterMarks, kind: 'grievous' | 'exorcise', until: number): void {
-  if (kind === 'grievous') u.grievousUntil = Math.max(u.grievousUntil ?? 0, until);
-  else u.exorciseUntil = Math.max(u.exorciseUntil ?? 0, until);
+export function applyMark(u: CounterMarks, kind: MarkKind, until: number): void {
+  const f = MARK_FIELD[kind];
+  u[f] = Math.max(u[f] ?? 0, until);
+}
+
+export function isSilenced(u: CounterMarks, now: number): boolean {
+  return active(u.silenceUntil, now);
+}
+
+/** Hệ số phòng thủ (Phá giáp). */
+export function defFactor(u: CounterMarks, now: number): number {
+  return active(u.sunderUntil, now) ? 1 - COUNTERS.sunder.defCut : 1;
+}
+
+/** Hệ số sát thương của kẻ đánh (Chiến ý). */
+export function rallyDamage(u: CounterMarks | undefined, now: number): number {
+  return u && active(u.rallyUntil, now) ? 1 + COUNTERS.rally.dmg : 1;
+}
+
+/** Hệ số tốc đánh (Chiến ý): nhân vào số đòn mỗi giây, tức chia khoảng nghỉ giữa hai đòn. */
+export function rallyAspd(u: CounterMarks | undefined, now: number): number {
+  return u && active(u.rallyUntil, now) ? 1 + COUNTERS.rally.aspd : 1;
+}
+
+/** Thêm khiên (lấy lượng lớn hơn nếu đang có khiên còn hạn). */
+export function addWard(u: CounterMarks, amount: number, until: number, now: number): void {
+  const left = active(u.wardUntil, now) ? (u.wardHp ?? 0) : 0;
+  u.wardHp = Math.max(left, Math.round(amount));
+  u.wardUntil = until;
+}
+
+/** Khiên chặn trước: trả về sát thương còn lại sau khi trừ vào khiên. */
+export function absorbWard(u: CounterMarks, dmg: number, now: number): number {
+  if (dmg <= 0 || !active(u.wardUntil, now) || !u.wardHp) return dmg;
+  const take = Math.min(u.wardHp, dmg);
+  u.wardHp -= take;
+  return dmg - take;
 }

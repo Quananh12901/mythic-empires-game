@@ -1,48 +1,41 @@
 import { sfx } from '../../audio/Sfx';
+import { ITEM_IDS, ITEM_MAX_STARS, ITEM_PITY, ITEM_PULL_COST, ITEMS, type ItemBannerCurrency, type ItemDef } from '../../config/equipment';
+import { HEROES } from '../../config/heroes';
 import { rarityOf } from '../../config/rarity';
-import {
-  SUPPORT_HEROES,
-  SUPPORT_IDS,
-  SUPPORT_MAX_STARS,
-  SUPPORT_PITY,
-  SUPPORT_PULL_COST,
-  type SupportBannerCurrency,
-  type SupportHeroDef,
-} from '../../config/supportHeroes';
 import { game } from '../../core/GameContext';
-import { supportRatePercent, type SupportPull } from '../../systems/SupportManager';
+import { itemRatePercent, type ItemPull } from '../../systems/EquipmentManager';
 import { formatNumber } from '../../utils/format';
 import { button, costRow, resourceIcon, rewardRow } from '../common';
 import { h } from '../dom';
 import { toast } from '../Toast';
 
-/** Chân dung Hộ tướng (tranh tạm đổi màu bằng bộ lọc). */
-export function supportPortrait(def: SupportHeroDef, cls = 'sup-art'): HTMLElement {
-  return h(`img.${cls}`, { src: def.portrait, alt: def.name, draggable: 'false', style: def.artFilter ? `filter:${def.artFilter}` : undefined });
+/** Hình trang bị (hình tạm đổi màu bằng bộ lọc). */
+export function itemIcon(def: ItemDef, cls = 'itm-art'): HTMLElement {
+  return h(`img.${cls}`, { src: def.icon, alt: def.name, draggable: 'false', style: def.artFilter ? `filter:${def.artFilter}` : undefined });
 }
 
-const pct = (r: 1 | 2 | 3 | 4) => `${supportRatePercent(r).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
+const pct = (r: 1 | 2 | 3 | 4) => `${itemRatePercent(r).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
 
 const RATE_NOTE: Record<1 | 2 | 3 | 4, string> = {
   1: '200–400 vàng, hoặc 300–600 gỗ/đá loại kia',
   2: '4–10 tri thức, hoặc 150–300 XP cho đội hình',
-  3: 'Hộ tướng Sử thi: Lôi Công hoặc Thanh Liên',
-  4: `Hộ tướng Huyền thoại: Hắc Nha hoặc Pháp Minh, chắc chắn ra sau ${SUPPORT_PITY} lượt`,
+  3: `Trang bị Sử thi (${ITEM_IDS.filter((id) => ITEMS[id].rarity === 3).length} món)`,
+  4: `Trang bị Huyền thoại (${ITEM_IDS.filter((id) => ITEMS[id].rarity === 4).length} món), chắc chắn ra sau ${ITEM_PITY} lượt`,
 };
 
 const reduceMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Thẻ kết quả một lượt (mặt trước). */
-function pullFace(p: SupportPull): HTMLElement {
+/** Mặt trước thẻ kết quả một lượt. */
+function pullFace(p: ItemPull): HTMLElement {
   const rar = rarityOf(p.rarity);
   let art: HTMLElement;
   let title: string | HTMLElement;
   let sub = '';
-  if (p.kind === 'support') {
-    const def = SUPPORT_HEROES[p.id];
-    art = supportPortrait(def);
+  if (p.kind === 'item') {
+    const def = ITEMS[p.id];
+    art = itemIcon(def);
     title = def.name;
-    sub = p.refund ? `Đã đủ ${SUPPORT_MAX_STARS} sao: đổi thành ${formatNumber(p.refund.gold ?? 0)} vàng` : p.isNew ? 'Hộ tướng mới!' : `Lên ${p.stars} sao`;
+    sub = p.refund ? `Đã đủ ${ITEM_MAX_STARS} sao: đổi thành ${formatNumber(p.refund.gold ?? 0)} vàng` : p.isNew ? 'Trang bị mới!' : `Lên ${p.stars} sao`;
   } else if (p.kind === 'resources') {
     const type = (Object.keys(p.gain) as (keyof typeof p.gain)[])[0];
     art = resourceIcon(type, 'wish-res-art');
@@ -59,7 +52,7 @@ function pullFace(p: SupportPull): HTMLElement {
     h('div.sup-face-art', {}, art),
     h('strong', {}, title),
     sub ? h('small', {}, sub) : null,
-    p.kind === 'support' ? h('span.sup-stars', {}, '★'.repeat(p.stars)) : null,
+    p.kind === 'item' ? h('span.sup-stars', {}, '★'.repeat(p.stars)) : null,
   );
 }
 
@@ -68,7 +61,7 @@ function pullFace(p: SupportPull): HTMLElement {
  * Có Huyền thoại thì luồng sáng giả làm màu tím trước, rung, rồi bùng vàng (cảm giác "ra cái gì đó rất xịn").
  * Bấm để lật nhanh hết, bấm lần nữa để đóng.
  */
-export function playSupportReveal(pulls: SupportPull[], onDone: () => void): void {
+export function playItemReveal(pulls: ItemPull[], onDone: () => void): void {
   const best = Math.max(...pulls.map((p) => p.rarity)) as 1 | 2 | 3 | 4;
   const fast = reduceMotion();
   const cards = pulls.map((p, i) =>
@@ -78,11 +71,11 @@ export function playSupportReveal(pulls: SupportPull[], onDone: () => void): voi
       h('div.sup-inner', {}, h('div.sup-back', {}, h('span', {}, '?')), pullFace(p)),
     ),
   );
-  const orb = h('div.sup-orb', { class: best >= 4 ? 'fake' : undefined, style: `--rar:${rarityOf(best >= 4 ? 3 : best).css}` });
+  const orb = h('div.sup-orb', { style: `--rar:${rarityOf(best >= 4 ? 3 : best).css}` });
   const hint = h('p.sup-hint', {}, 'Bấm để lật nhanh');
   const overlay = h(
     'div.sup-reveal',
-    { class: `best${best}`, role: 'dialog', 'aria-label': 'Kết quả Đài Hộ Tướng' },
+    { class: `best${best}`, role: 'dialog', 'aria-label': 'Kết quả Bảo Khố' },
     orb,
     h('div.sup-cards', { class: pulls.length > 1 ? 'many' : 'one' }, ...cards),
     hint,
@@ -92,7 +85,7 @@ export function playSupportReveal(pulls: SupportPull[], onDone: () => void): voi
   const timers: number[] = [];
   const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, fast ? 0 : ms));
   let finished = false;
-  const flip = (el: HTMLElement, p: SupportPull) => {
+  const flip = (el: HTMLElement, p: ItemPull) => {
     if (el.classList.contains('open')) return;
     el.classList.add('open');
     if (p.rarity >= 4) sfx.fanfare();
@@ -123,13 +116,12 @@ export function playSupportReveal(pulls: SupportPull[], onDone: () => void): voi
   });
   const order = pulls.map((p, i) => ({ p, i })).sort((a, b) => a.p.rarity - b.p.rarity || a.i - b.i);
   order.forEach(({ p, i }, k) => {
-    // Thẻ Huyền thoại chờ thêm một nhịp trước khi lật.
+    // Thẻ Huyền thoại rung một nhịp rồi mới lật.
     const delay = burstAt + 450 + k * 170 + (p.rarity >= 4 ? 700 : p.rarity === 3 ? 250 : 0);
     if (p.rarity >= 4) at(delay - 600, () => cards[i].classList.add('tease'));
     at(delay, () => flip(cards[i], p));
   });
-  const last = burstAt + 450 + order.length * 170 + 800;
-  at(last, finish);
+  at(burstAt + 450 + order.length * 170 + 800, finish);
 
   overlay.addEventListener('click', () => {
     if (!finished) {
@@ -142,24 +134,24 @@ export function playSupportReveal(pulls: SupportPull[], onDone: () => void): voi
   });
 }
 
-/** Tab Hộ tướng trong Giếng Ước: Đài Hộ Tướng (quay bằng gỗ hoặc đá) và danh sách Hộ tướng. */
-export function renderSupportBanner(rerender: () => void): HTMLElement[] {
+/** Tab Trang bị trong Giếng Ước: Bảo Khố (quay bằng gỗ hoặc đá) và danh sách trang bị. */
+export function renderEquipmentBanner(rerender: () => void): HTMLElement[] {
   const ctx = game();
-  const sm = ctx.supports;
-  const pull = (cur: SupportBannerCurrency, n: 1 | 10) => {
-    const res = sm.pull(cur, n);
+  const eq = ctx.equipment;
+  const pull = (cur: ItemBannerCurrency, n: 1 | 10) => {
+    const res = eq.pull(cur, n);
     if (!res) {
       toast(`Không đủ ${cur === 'wood' ? 'gỗ' : 'đá'}`, 'error');
       return;
     }
-    playSupportReveal(res, rerender);
-    for (const p of res) if (p.kind === 'support' && p.isNew) toast(`Hộ tướng mới: ${SUPPORT_HEROES[p.id].name}!`, 'success');
+    playItemReveal(res, rerender);
+    for (const p of res) if (p.kind === 'item' && p.isNew) toast(`Trang bị mới: ${ITEMS[p.id].name}!`, 'success');
   };
-  const pullBtn = (cur: SupportBannerCurrency, n: 1 | 10) =>
-    button(h('span.wish-btn', {}, h('span', {}, `Quay ${n}`), costRow(sm.costOf(cur, n), ctx.resources.all, true)), {
+  const pullBtn = (cur: ItemBannerCurrency, n: 1 | 10) =>
+    button(h('span.wish-btn', {}, h('span', {}, `Quay ${n}`), costRow(eq.costOf(cur, n), ctx.resources.all, true)), {
       variant: n === 10 ? 'gold' : 'blue',
-      disabled: !sm.canPull(cur, n),
-      title: n === 10 ? 'Chắc chắn có ít nhất một Hộ tướng Sử thi' : undefined,
+      disabled: !eq.canPull(cur, n),
+      title: n === 10 ? 'Chắc chắn có ít nhất một trang bị Sử thi' : undefined,
       onClick: () => pull(cur, n),
     });
 
@@ -170,9 +162,13 @@ export function renderSupportBanner(rerender: () => void): HTMLElement[] {
     h(
       'div.sup-altar-text',
       {},
-      h('h3', {}, 'Đài Hộ Tướng'),
-      h('p', {}, `Quay bằng gỗ hoặc đá, ${formatNumber(SUPPORT_PULL_COST)} mỗi lượt. Hộ tướng đứng sau Chủ tướng và tự tung chiêu khắc chế. Trùng thì lên sao, tối đa ${SUPPORT_MAX_STARS} sao.`),
-      h('p.sup-pity', {}, 'Chắc chắn ra Huyền thoại sau ', h('strong', {}, `${sm.pityLeft()}`), ' lượt nữa'),
+      h('h3', {}, 'Bảo Khố'),
+      h(
+        'p',
+        {},
+        `Quay bằng gỗ hoặc đá, ${formatNumber(ITEM_PULL_COST)} mỗi lượt. Mỗi trang bị mang một chiêu đặc biệt, gắn cho một tướng ở Đại sảnh tướng. Chủ tướng bấm để dùng, Phó tướng tự dùng. Trùng thì lên sao, tối đa ${ITEM_MAX_STARS} sao.`,
+      ),
+      h('p.sup-pity', {}, 'Chắc chắn ra Huyền thoại sau ', h('strong', {}, `${eq.pityLeft()}`), ' lượt nữa'),
     ),
     h('div.sup-altar-actions', {}, h('div', {}, pullBtn('wood', 1), pullBtn('wood', 10)), h('div', {}, pullBtn('stone', 1), pullBtn('stone', 10))),
   );
@@ -186,36 +182,33 @@ export function renderSupportBanner(rerender: () => void): HTMLElement[] {
     ),
   );
 
-  const slots = sm.slots();
   const list = h(
     'section.sup-list',
     {},
-    h('h4', {}, `Hộ tướng (mang theo ${slots.filter(Boolean).length}/${slots.length})`),
-    ...SUPPORT_IDS.map((id) => {
-      const def = SUPPORT_HEROES[id];
-      const stars = sm.stars(id);
-      const on = slots.includes(id);
+    h('h4', {}, `Trang bị (có ${eq.owned().length}/${ITEM_IDS.length})`),
+    ...ITEM_IDS.map((id) => {
+      const def = ITEMS[id];
+      const stars = eq.stars(id);
+      const holder = eq.holderOf(id);
       const rar = rarityOf(def.rarity);
       return h(
         'article.sup-row',
-        { class: stars ? (on ? 'owned on' : 'owned') : 'locked', style: `--rar:${rar.css};--sup:${def.color}` },
-        supportPortrait(def, 'sup-row-art'),
+        { class: stars ? (holder ? 'owned on' : 'owned') : 'locked', style: `--rar:${rar.css};--sup:${def.color}` },
+        itemIcon(def, 'sup-row-art'),
         h(
           'div.sup-row-text',
           {},
-          h('div.sup-row-head', {}, h('strong', {}, def.name), h('span.sup-tag', {}, rar.name), h('span.sup-role', {}, def.role), stars ? h('span.sup-stars', {}, '★'.repeat(stars)) : null),
-          h('small', {}, `${def.title} · Khắc chế: ${def.counters}`),
-          h('p', {}, h('b', {}, `${def.skill.name}. `), def.skill.desc),
+          h(
+            'div.sup-row-head',
+            {},
+            h('strong', {}, def.name),
+            h('span.sup-tag', {}, rar.name),
+            stars ? h('span.sup-stars', {}, '★'.repeat(stars)) : null,
+          ),
+          h('small', {}, `Khắc chế: ${def.counters}`),
+          h('p', {}, h('b', {}, `${def.skill}. `), def.desc),
         ),
-        stars
-          ? button(on ? 'Gỡ' : 'Mang theo', {
-              variant: on ? 'ghost' : 'green',
-              onClick: () => {
-                sm.toggle(id);
-                rerender();
-              },
-            })
-          : h('span.sup-lock', {}, 'Chưa có'),
+        h('span.sup-lock', {}, stars ? (holder ? `Đang gắn: ${HEROES[holder].name}` : 'Chưa gắn') : 'Chưa có'),
       );
     }),
   );

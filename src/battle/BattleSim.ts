@@ -43,9 +43,9 @@ import { triSkillHero } from '../config/triSkillHeroes';
 import { vanlongGrow, VANLONG_TUNING } from '../config/vanlong';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { BASIC_DURATION, COMBO, type Hand, type HitKind } from '../heroes/combo';
-import { adaptedDamage, applyMark, exorciseDamageMult, FOE_COUNTERS, healFactor, type CounterMarks } from '../config/counters';
-import type { SupportId } from '../config/supportHeroes';
-import { SupportSquad, type SupportSpec, type SupportStatus, type SupportUnitLike } from '../systems/supportSquad';
+import { absorbWard, adaptedDamage, applyMark, defFactor, exorciseDamageMult, FOE_COUNTERS, healFactor, isSilenced, rallyAspd, rallyDamage, type CounterMarks } from '../config/counters';
+import type { ItemId } from '../config/equipment';
+import { ItemSquad, type ItemHolder, type ItemSpec, type ItemStatus, type ItemUnitLike } from '../systems/itemSquad';
 import { cloudFlight, cloudPlan, type CloudPlan } from '../heroes/wukongArt';
 import { clipMs, FOREST_UNITS, forestIdOf, forestLook, impactMs, type ForestSkillDef, type ForestSkillId, type ForestUnitId } from '../config/forest';
 
@@ -175,7 +175,7 @@ export type SheetHeroHitKind =
 export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement' | 'charge';
 /** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
 export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
-export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | 'support' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
+export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | 'item' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
 /** Các nhịp hiển thị của chiêu dạng rồng. */
 export type DragonFxKind = 'godStill' | 'godEyes' | 'godDash' | 'godFreeze' | 'godBurst' | 'godKill' | 'frenzyOn' | 'frenzyOff';
 
@@ -358,8 +358,8 @@ export type BattleEvent =
   | { type: 'enemySkill'; t: number; unit: number; skill: ForestSkillId; targetId?: number }
   | { type: 'enemySkillHit'; t: number; unit: number; skill: ForestSkillId; points: { x: number; y: number }[]; tick: number }
   | { type: 'wave'; t: number; wave: number; total: number }
-  /** Hộ tướng vừa tung chiêu từ chỗ Chủ tướng (x, y) lên các mục tiêu (sát thương hoặc máu hồi). */
-  | { type: 'support'; t: number; support: SupportId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
+  /** Trang bị đặc biệt của tướng `owner` vừa dùng từ (x, y) lên các mục tiêu (sát thương, máu hồi hoặc khiên). */
+  | { type: 'item'; t: number; item: ItemId; owner: HeroId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
   | { type: 'end'; t: number; result: BattleResult };
 
 export interface BattleResult {
@@ -513,8 +513,8 @@ export interface BattleConfig {
   shikigami?: Partial<Record<ShikigamiId, boolean>>;
   /** Ải Thu Phục: đối thủ duy nhất là thức thần này (boss). */
   taming?: ShikigamiId;
-  /** Hộ tướng mang theo (config/supportHeroes.ts). Đối luyện không dùng. */
-  supports?: readonly SupportSpec[];
+  /** Trang bị đặc biệt của các tướng trong đội (config/equipment.ts). Đối luyện không dùng. */
+  items?: readonly ItemSpec[];
 }
 
 /**
@@ -631,8 +631,8 @@ export class BattleSim {
   autoSkill = false;
   readonly units: Unit[] = [];
   readonly allyHeroes: AllyHeroUnit[] = [];
-  /** Hộ tướng đứng sau Chủ tướng, tự tung chiêu khi hồi xong. */
-  private readonly supportSquad: SupportSquad;
+  /** Trang bị đặc biệt của đội: Chủ tướng bấm để dùng, Phó tướng tự dùng. */
+  private readonly itemSquad: ItemSquad;
   readonly squadOrder: TeamMemberSpec[] = [];
   readonly synergy: TeamSynergySummary;
   private allyQueue: AllyVisualEvent[] = [];
@@ -777,7 +777,7 @@ export class BattleSim {
   readonly crew: MineCrew | null;
 
   constructor(readonly cfg: BattleConfig) {
-    this.supportSquad = new SupportSquad(cfg.duel ? [] : (cfg.supports ?? []), 0);
+    this.itemSquad = new ItemSquad(cfg.duel ? [] : (cfg.items ?? []), 0);
     this.crew = cfg.goldEconomy ? new MineCrew() : null;
     this.rand = mulberry32(cfg.seed ?? 7);
     // Nguồn ngẫu nhiên riêng: bật dao động không làm đổi nhịp đánh và tỉ lệ chí mạng của cùng một hạt giống.
@@ -1784,7 +1784,7 @@ export class BattleSim {
     }
     if (this.time < u.buffUntil) aspd += MEGUMI_SKILLS.command.aspd;
     if (this.time < u.empowerUntil) aspd += MEGUMI_CHANNEL.aspd;
-    return aspd;
+    return aspd * rallyAspd(u, this.time);
   }
 
   private effectiveMoveSpeed(u: Unit): number {
@@ -1868,7 +1868,7 @@ export class BattleSim {
       });
       return incoming;
     }
-    const dmg = Math.min(a.hp, Math.max(1, Math.round((incoming * 100) / (100 + a.def * dragonMods(a).def))));
+    const dmg = Math.min(a.hp, absorbWard(a, Math.max(1, Math.round((incoming * 100) / (100 + a.def * dragonMods(a).def))), this.time));
     a.hp -= dmg;
     a.hurtAt = this.time;
     if (a.hp <= 0) {
@@ -1891,7 +1891,7 @@ export class BattleSim {
   private allyStrike(a: AllyHeroUnit, e: Unit, mult: number, isAssist: boolean): void {
     if (!e.alive) return;
     const m = dragonMods(a);
-    const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * m.atk * mult * 100) / (100 + e.def))));
+    const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * m.atk * mult * rallyDamage(a, this.time) * 100) / (100 + e.def * defFactor(e, this.time)))));
     e.hp -= dmg;
     this.player.hero.dealt += dmg;
     e.hurtAt = this.time;
@@ -1970,7 +1970,7 @@ export class BattleSim {
           a.actionStart = this.time;
           a.impact = this.time + 260;
           a.actionEnd = this.time + 520;
-          a.nextAttack = this.time + Math.round((a.attackInterval * cdMult) / mods.aspd);
+          a.nextAttack = this.time + Math.round((a.attackInterval * cdMult) / (mods.aspd * rallyAspd(a, this.time)));
           a.swings++;
         }
       } else {
@@ -2388,7 +2388,7 @@ export class BattleSim {
     if (this.crew && !frozen) this.crew.tick(dt, this.time);
     if (this.autoSkill && (!frozen || this.cinematicBy === this.hero.id)) this.playerAutoThink();
     this.heroTick(dt);
-    if (!frozen && !this.ended) this.supportTick();
+    if (!frozen && !this.ended) this.itemTick();
     if (this.foe && !this.ended) {
       const foe = this.foe;
       // Tướng địch không suy tính khi chiến trường đang dừng hình vì chiêu của người khác.
@@ -2550,6 +2550,8 @@ export class BattleSim {
   private foeThink(): void {
     const h = this.hero;
     if (!h.alive || h.action) return;
+    // Câm lặng (trang bị Mộng Hồ Tiêu): không tung chiêu, không biến hình.
+    if (isSilenced(h, this.time)) return;
     const target = this.nearest(h);
     if (!target) return;
     const near = this.dist(h, target) <= FOE_SKILL_RANGE;
@@ -4363,53 +4365,84 @@ export class BattleSim {
     return best;
   }
 
-  /** Hộ tướng của người chơi: hồi chiêu và ra đòn quanh Chủ tướng. */
-  private supportTick(): void {
-    if (!this.supportSquad.size) return;
+  /** Trang bị đặc biệt: Chủ tướng dùng khi bấm (hoặc tự động), Phó tướng hồi xong là dùng. */
+  private itemTick(): void {
+    if (!this.itemSquad.size) return;
     const lead = this.player.hero;
     const world = {
-      anchor: () => (lead.alive ? { x: lead.x, y: lead.y, atk: lead.atk } : null),
+      holder: (owner: HeroId): ItemHolder<ItemUnitLike> | null => {
+        if (this.heroId === owner) return lead.alive ? { unit: lead, atk: lead.atk, lead: true } : null;
+        const a = this.allyHeroes.find((x) => x.heroId === owner && x.alive);
+        return a ? { unit: a, atk: a.atk * dragonMods(a).atk, lead: false } : null;
+      },
       foes: () => this.foes(lead),
-      friends: (): SupportUnitLike[] => [...this.units.filter((u) => u.alive && u.team === lead.team), ...this.allyHeroes.filter((a) => a.alive)],
-      isShiki: (u: SupportUnitLike) => !!(u as Unit).shiki,
-      isBoss: (u: SupportUnitLike) => this.isBoss(u as Unit),
-      hurt: (u: SupportUnitLike, raw: number) => this.supportHurt(lead, u as Unit, raw),
-      stun: (u: SupportUnitLike, until: number) => {
+      friends: (): ItemUnitLike[] => [...this.units.filter((u) => u.alive && u.team === lead.team), ...this.allyHeroes.filter((a) => a.alive)],
+      isShiki: (u: ItemUnitLike) => !!(u as Unit).shiki,
+      isBoss: (u: ItemUnitLike) => this.isBoss(u as Unit),
+      hurt: (u: ItemUnitLike, raw: number) => this.itemHurt(lead, u as Unit, raw),
+      stun: (u: ItemUnitLike, until: number) => {
         const t = u as Unit;
         t.stunnedUntil = Math.max(t.stunnedUntil, until);
       },
-      heal: (u: SupportUnitLike, amount: number) => {
-        const got = Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, this.time)));
+      slow: (u: ItemUnitLike, until: number) => {
+        const t = u as Unit;
+        t.slowedUntil = Math.max(t.slowedUntil, until);
+      },
+      heal: (u: ItemUnitLike, amount: number) => {
+        const got = Math.max(0, Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, this.time))));
         u.hp += got;
         return got;
       },
+      revive: (pct: number) => {
+        // Phó tướng gục gần nhất đứng dậy tại chỗ.
+        const down = this.allyHeroes.filter((a) => !a.alive).sort((p, q) => q.deadAt - p.deadAt)[0];
+        if (!down) return null;
+        down.alive = true;
+        down.hp = Math.max(1, Math.round(down.maxHp * pct));
+        down.hurtAt = this.time;
+        down.actionKind = null;
+        return { id: down.id, x: down.x, y: down.y, amount: down.hp };
+      },
+      auto: this.autoSkill,
     };
-    for (const c of this.supportSquad.tick(this.time, world)) {
-      this.emit({ type: 'support', t: this.time, support: c.support, x: c.x, y: c.y, targets: c.targets });
+    for (const c of this.itemSquad.tick(this.time, world)) {
+      this.emit({ type: 'item', t: this.time, item: c.item, owner: c.owner, x: c.x, y: c.y, targets: c.targets });
     }
   }
 
-  /** Sát thương của Hộ tướng: không cộng năng lượng, tầng nội tại hay hút máu cho Chủ tướng. */
-  private supportHurt(att: Unit, tgt: Unit, raw: number): number {
+  /** Sát thương của trang bị: không cộng năng lượng, tầng nội tại hay hút máu cho tướng mang. */
+  private itemHurt(att: Unit, tgt: Unit, raw: number): number {
     if (!tgt.alive || (this.time >= tgt.dodgeFrom && this.time < tgt.dodgeUntil)) return 0;
-    const def = tgt.def * (tgt.dragon ? 1 + SKILL_TUNING.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1);
+    const def = tgt.def * (tgt.dragon ? 1 + SKILL_TUNING.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1) * defFactor(tgt, this.time);
     let dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
     dmg = Math.round(dmg * exorciseDamageMult(tgt, this.time, !!tgt.shiki));
-    if (tgt.adapt) dmg = adaptedDamage(tgt, this.time, dmg, applyAdapt(tgt.adapt, 'support', dmg).damage);
+    if (tgt.adapt) dmg = adaptedDamage(tgt, this.time, dmg, applyAdapt(tgt.adapt, 'item', dmg).damage);
+    dmg = absorbWard(tgt, dmg, this.time);
     const absorbed = Math.min(tgt.shield, dmg);
     tgt.shield -= absorbed;
     const hpLoss = Math.min(tgt.hp, dmg - absorbed);
     tgt.hp -= hpLoss;
     tgt.hurtAt = this.time;
     const killed = tgt.hp <= 0;
-    this.emit({ type: 'hit', t: this.time, attacker: att.id, target: tgt.id, damage: hpLoss + absorbed, absorbed, heal: 0, kind: 'support', killed });
+    this.emit({ type: 'hit', t: this.time, attacker: att.id, target: tgt.id, damage: hpLoss + absorbed, absorbed, heal: 0, kind: 'item', killed });
     if (killed) this.kill(tgt);
     return hpLoss + absorbed;
   }
 
-  /** Hồi chiêu của các Hộ tướng (giao diện). */
-  supportStatus(): SupportStatus[] {
-    return this.supportSquad.status(this.time);
+  /** Hồi chiêu các trang bị (giao diện). */
+  itemStatus(): ItemStatus[] {
+    return this.itemSquad.status(this.time);
+  }
+
+  /** Trang bị của tướng đang điều khiển, null nếu chưa gắn. */
+  leadItem(): ItemStatus | null {
+    return this.itemStatus().find((s) => s.owner === this.heroId) ?? null;
+  }
+
+  /** Người chơi bấm dùng trang bị của tướng đang điều khiển (phím V). */
+  requestItem(): { ok: true } | { ok: false; reason: string } {
+    if (!this.hero.alive) return { ok: false, reason: 'Tướng đang gục' };
+    return this.itemSquad.trigger(this.heroId, this.time);
   }
 
   /** Hồi máu Mahoraga và máu chảy (Ngọc Khuyển) mỗi bước. */
@@ -5225,7 +5258,7 @@ export class BattleSim {
    */
   private bossSkill(u: Unit, target: Unit | AllyHeroUnit): boolean {
     const fid = forestIdOf(u.look);
-    if (!fid || this.time < u.nextSkill) return false;
+    if (!fid || this.time < u.nextSkill || isSilenced(u, this.time)) return false;
     const skills = FOREST_UNITS[fid].skills;
     if (!skills.length) return false;
     const hpRate = u.hp / u.maxHp;
@@ -5312,7 +5345,7 @@ export class BattleSim {
       return;
     }
     const tune = SKILL_TUNING;
-    let raw = att.atk * mult;
+    let raw = att.atk * mult * rallyDamage(att, this.time);
     if (this.time < att.empowerUntil) raw *= 1 + MEGUMI_CHANNEL.dmg;
     if (tc && att.team !== tgt.team) {
       if ((this.weakened.get(att.id) ?? 0) > this.time) raw *= WEAKEN_ATK_MULT;
@@ -5374,7 +5407,7 @@ export class BattleSim {
         }
       }
     }
-    const def = tgt.def * (tgt.dragon ? 1 + tune.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1) * armorFactor;
+    const def = tgt.def * (tgt.dragon ? 1 + tune.longhoa.def : 1) * (this.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1) * armorFactor * defFactor(tgt, this.time);
     const spread = this.cfg.damageSpread ? 1 + (this.spreadRand() * 2 - 1) * this.cfg.damageSpread : 1;
     let dmg = Math.max(1, Math.round((raw * spread * 100) / (100 + def)));
     if (att.team !== tgt.team) {
@@ -5391,6 +5424,8 @@ export class BattleSim {
       dmg = adaptedDamage(tgt, this.time, dmg, ad.damage);
       if (ad.notch !== null) this.emit({ type: 'adapt', t: this.time, unit: tgt.id, key: kind, level: ad.notch });
     }
+    // Khiên trang bị (Kim Thuẫn) chặn trước khiên của tướng.
+    if (att.team !== tgt.team) dmg = absorbWard(tgt, dmg, this.time);
     const absorbed = Math.min(tgt.shield, dmg);
     tgt.shield -= absorbed;
     const hpLoss = Math.min(tgt.hp, dmg - absorbed);

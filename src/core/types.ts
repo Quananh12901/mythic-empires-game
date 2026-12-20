@@ -193,10 +193,10 @@ export interface GachaSave {
   goldSinceLegendary: number;
 }
 
-/** Đài Hộ Tướng: Hộ tướng đã có (mã → số sao), hai ô mang theo trận, bảo hiểm Huyền thoại. */
-export interface SupportSave {
+/** Trang bị đặc biệt: món đã có (mã → số sao), món gắn cho từng tướng (mã tướng → mã món), bảo hiểm Huyền thoại của Bảo Khố. */
+export interface EquipmentSave {
   owned: Record<string, number>;
-  slots: (string | null)[];
+  gear: Record<string, string>;
   total: number;
   sinceLegendary: number;
 }
@@ -220,8 +220,8 @@ export interface SaveData {
   dailyQuests?: DailyQuestsSave;
   /** Giếng Ước. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
   gacha?: GachaSave;
-  /** Hộ tướng. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
-  support?: SupportSave;
+  /** Trang bị đặc biệt. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
+  equipment?: EquipmentSave;
   /** Đã xem hoặc bỏ qua trận mở đầu (config/prologue.ts). Bản lưu cũ không có trường này. */
   prologueSeen?: boolean;
   /**

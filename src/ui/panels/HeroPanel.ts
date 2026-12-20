@@ -23,8 +23,8 @@ import { h, icon } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
 import { heroRarity, rarityOf } from '../../config/rarity';
-import { SUPPORT_HEROES } from '../../config/supportHeroes';
-import { supportPortrait } from './supportBanner';
+import { ITEMS } from '../../config/equipment';
+import { itemIcon } from './equipmentBanner';
 import { openWish } from './WishPanel';
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
@@ -427,36 +427,63 @@ export function openHeroes(focus?: HeroId): void {
 
     root.replaceChildren(
       roster,
-      h('div.hall-grid', {}, h('div.hall-col', {}, profile, up, teamEl, supportSection()), h('div.hall-col', {}, skills, taming)),
+      h('div.hall-grid', {}, h('div.hall-col', {}, profile, up, teamEl, gearSection()), h('div.hall-col', {}, skills, taming)),
       tiers,
       actions,
     );
   };
 
-  /** Hai ô Hộ tướng: đứng sau Chủ tướng trong mọi trận (trừ Đối luyện), tự tung chiêu khắc chế. */
-  function supportSection(): HTMLElement {
-    const sm = ctx.supports;
-    const slots = sm.slots();
+  /** Trang bị đặc biệt của tướng đang xem: mỗi tướng một món, Chủ tướng bấm để dùng, Phó tướng tự dùng. */
+  function gearSection(): HTMLElement {
+    const eq = ctx.equipment;
+    const cur = eq.itemOf(selected);
+    const owned = eq.owned();
+    const curDef = cur ? ITEMS[cur] : null;
     return h(
       'section.hall-support',
       {},
-      h('div.section-label', {}, 'Hộ tướng'),
-      h(
-        'div.hall-sup-slots',
-        {},
-        ...slots.map((id, i) => {
-          if (!id) return h('div.hall-sup-slot.empty', {}, h('span', {}, `Ô ${i + 1} trống`));
-          const d = SUPPORT_HEROES[id];
-          return h(
+      h('div.section-label', {}, 'Trang bị đặc biệt'),
+      curDef
+        ? h(
             'div.hall-sup-slot',
-            { style: `--rar:${rarityOf(d.rarity).css}`, title: d.skill.desc },
-            supportPortrait(d, 'hall-sup-art'),
-            h('div', {}, h('strong', {}, d.name), h('small', {}, `${rarityOf(d.rarity).name} · ${d.role}`), h('span.sup-stars', {}, '★'.repeat(sm.stars(id)))),
-          );
-        }),
-      ),
-      h('p.hall-note', {}, sm.owned().length ? 'Đổi Hộ tướng ở Giếng Ước, mục Hộ tướng.' : 'Chưa có Hộ tướng. Quay ở Đài Hộ Tướng bằng gỗ hoặc đá.'),
-      button('Đài Hộ Tướng', { variant: 'gold', onClick: () => openWish('support') }),
+            { style: `--rar:${rarityOf(curDef.rarity).css}`, title: curDef.desc },
+            itemIcon(curDef, 'hall-sup-art'),
+            h(
+              'div',
+              {},
+              h('strong', {}, curDef.name),
+              h('small', {}, `${rarityOf(curDef.rarity).name} · ${curDef.skill}`),
+              h('span.sup-stars', {}, '★'.repeat(eq.stars(cur!))),
+            ),
+            button('Tháo', { variant: 'ghost', onClick: () => eq.unequip(selected) }),
+          )
+        : h('div.hall-sup-slot.empty', {}, h('span', {}, 'Chưa gắn trang bị')),
+      curDef ? h('p.hall-note', {}, curDef.desc) : null,
+      owned.length
+        ? h(
+            'div.hall-gear-pick',
+            {},
+            ...owned
+              .filter((id) => id !== cur)
+              .map((id) => {
+                const d = ITEMS[id];
+                const holder = eq.holderOf(id);
+                return h(
+                  'button.hall-gear-opt',
+                  {
+                    type: 'button',
+                    style: `--rar:${rarityOf(d.rarity).css}`,
+                    title: `${d.desc}${holder ? ` Đang ở ${HEROES[holder].name}, gắn sẽ chuyển sang.` : ''}`,
+                    onclick: () => eq.equip(id, selected),
+                  },
+                  itemIcon(d, 'hall-gear-art'),
+                  h('span', {}, d.name),
+                  holder ? h('small', {}, HEROES[holder].name) : null,
+                );
+              }),
+          )
+        : h('p.hall-note', {}, 'Chưa có trang bị. Quay ở Bảo Khố bằng gỗ hoặc đá.'),
+      button('Bảo Khố', { variant: 'gold', onClick: () => openWish('equipment') }),
     );
   }
 
@@ -471,7 +498,7 @@ export function openHeroes(focus?: HeroId): void {
     bus.on('hero:changed', render),
     bus.on('resources:changed', render),
     bus.on('building:updated', render),
-    bus.on('support:changed', render),
+    bus.on('equipment:changed', render),
   );
   render();
 }

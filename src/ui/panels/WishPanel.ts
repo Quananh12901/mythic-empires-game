@@ -19,9 +19,9 @@ import { button, costRow, resourceIcon, rewardRow } from '../common';
 import { h } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
-import { renderSupportBanner } from './supportBanner';
+import { renderEquipmentBanner } from './equipmentBanner';
 
-type WishTab = 'wish' | 'support' | 'market';
+type WishTab = 'wish' | 'equipment' | 'market';
 let activeTab: WishTab = 'wish';
 
 const RARITIES: WishRarity[] = ['legendary', 'epic', 'rare', 'common'];
@@ -236,14 +236,14 @@ export function openWish(tab?: WishTab): void {
 
   const render = () => {
     root.replaceChildren(
-      h('div.tabs', { role: 'tablist' }, tabBtn('wish', 'Quay thưởng'), tabBtn('support', 'Hộ tướng'), tabBtn('market', 'Chợ đổi')),
-      ...(activeTab === 'wish' ? renderWish() : activeTab === 'support' ? renderSupportBanner(render) : renderMarket()),
+      h('div.tabs', { role: 'tablist' }, tabBtn('wish', 'Quay thưởng'), tabBtn('equipment', 'Trang bị'), tabBtn('market', 'Chợ đổi')),
+      ...(activeTab === 'wish' ? renderWish() : activeTab === 'equipment' ? renderEquipmentBanner(render) : renderMarket()),
     );
   };
 
   openModal({
     title: 'Giếng Ước',
-    subtitle: 'Dùng vàng, gỗ hoặc đá để quay thưởng và Hộ tướng, hoặc đổi tài nguyên ở chợ',
+    subtitle: 'Dùng vàng, gỗ hoặc đá để quay thưởng và trang bị, hoặc đổi tài nguyên ở chợ',
     className: 'modal-wish',
     onClose: () => offs.forEach((off) => off()),
     content: () => root,

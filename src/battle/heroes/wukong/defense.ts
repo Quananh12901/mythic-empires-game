@@ -8,6 +8,7 @@ import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from '../../../config/wukon
 import { cloudPlan } from '../../../heroes/wukongArt';
 import { COMMANDER, COMMANDER_KIND, FIELD, SIEGE_FIELD } from '../../../config/defense';
 import { BASTION_TARGET, ENEMY_CASTLE_TARGET, type DefenseUnit, LANE_MID } from '../../defense/types';
+import type { DefenseHeroKit } from '../defenseKit';
 
 export function castWukongCloud(sim: DefenseSim, target: DefenseUnit): void {
   const c = sim.commander!;
@@ -208,3 +209,49 @@ export function tickClones(sim: DefenseSim, dt: number): void {
     }
   }
 }
+
+export const defenseKit: DefenseHeroKit = {
+  ultimate: { skillId: 'phanthan', cost: () => WUKONG_TUNING.phanthan.cost, cast: (sim) => castWukongClone(sim) },
+  transform: {
+    skillId: 'dainao',
+    check: (_sim, st) => (st.energy < WUKONG_TUNING.dainao.cost ? { ok: false, reason: 'Cần 100 năng lượng' } : { ok: true }),
+    cast: (sim) => castWukongHavoc(sim),
+  },
+  // Hỏa Nhãn Kim Tinh: mọi quái Bảo vệ thành đều là quái Bóng tối nên được cộng sát thương, kèm chí mạng riêng.
+  crit(sim, _st, hit) {
+    if (!sim.hasCommanderSkill('hoanhan')) return false;
+    hit.raw *= 1 + WUKONG_TUNING.hoanhan.illusionBonus;
+    if (!hit.crit && sim.heroRand() < WUKONG_TUNING.hoanhan.critChance) {
+      hit.crit = true;
+      hit.raw *= WUKONG_TUNING.hoanhan.critMult;
+    }
+    return true;
+  },
+  // Kỹ năng tự động vốn có: Cân Đẩu Vân khi đích ở xa, Thất Thập Nhị Biến khi đích ở gần.
+  approach(sim, st, _u, target, d) {
+    if (sim.hasCommanderSkill('candau') && d > WUKONG_TUNING.candau.minDistance && sim.time >= st.cooldowns.cloud) {
+      castWukongCloud(sim, target);
+      return true;
+    }
+    if (sim.hasCommanderSkill('bienhoa') && d <= WUKONG_TUNING.bienhoa.radius && sim.time >= st.cooldowns.spin) {
+      castWukongSpin(sim);
+      return true;
+    }
+    return false;
+  },
+  autoThink(sim, { st }) {
+    if (sim.canTransform().ok) sim.requestTransform();
+    else if ((!sim.hasCommanderSkill('dainao') || st.energy < 78) && !sim.clones.length && sim.canUltimate().ok) {
+      sim.requestUltimate();
+    }
+  },
+  onSwapOut(sim) {
+    sim.clones.length = 0;
+  },
+  subAssist(_sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      if (Math.hypot(e.x - a.x, (e.y - a.y) * 1.3) <= 190) hitFoe(e, 1.95);
+    }
+    return true;
+  },
+};

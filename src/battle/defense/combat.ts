@@ -1,7 +1,6 @@
 /** Giao tranh chung trên sân: chọn mục tiêu, hành động của từng đơn vị, ra đòn, nhận sát thương và thưởng hạ địch. */
 import type { DefenseSim } from '../DefenseSim';
 import * as kaelDef from '../heroes/kael/defense';
-import * as wukongDef from '../heroes/wukong/defense';
 import * as megumiDef from '../heroes/megumi/defense';
 import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as guards from './guards';
@@ -10,19 +9,16 @@ import * as siegeMode from './siege';
 import * as cmd from './commander';
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
-import { DIEPHAM_TUNING } from '../../config/diepham';
 import { SKILL_TUNING } from '../../config/heroes';
-import { LUBU_TUNING } from '../../config/lubu';
 import { applyAdapt } from '../../systems/shikigami';
 import { dragonMods } from '../../config/allyKit';
-import { VANLONG_TUNING } from '../../config/vanlong';
 import type { AllyHeroUnit } from '../BattleSim';
-import { WUKONG_TUNING } from '../../config/wukong';
 import { COMMANDER, ENEMY_TYPES, FIELD, SIEGE_FIELD, SIEGE_RAM_KIND, WAR_ORDER_TUNING } from '../../config/defense';
 import { MINER_KIND, LANE } from '../../config/lane';
 import { KILL_GOLD } from '../../config/battleGold';
 import { absorbWard, adaptedDamage, applyMark, defFactor, exorciseDamageMult, FOE_COUNTERS, rallyDamage } from '../../config/counters';
 import { SUB_ID_BASE, ENEMY_AGGRO_PX, CASTLE_TARGET, BASTION_TARGET, ENEMY_CASTLE_TARGET, FOE_CASTLE_TARGET, type DefenseSide, type DefenseUnit, type GuardFoe, LANE_MID } from './types';
+import { defenseKitOf } from '../heroes/defenseKit';
 
 export function towers(sim: DefenseSim): void {
   foeTower(sim);
@@ -226,19 +222,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   if (u.hero && target && sim.cmdState && !holdingManualPos) {
     const st = sim.cmdState;
     const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
-    if (st.heroId === 'wukong' && sim.hasCommanderSkill('candau') && d > WUKONG_TUNING.candau.minDistance && sim.time >= st.cooldowns.cloud) {
-      wukongDef.castWukongCloud(sim, target);
-      return;
-    }
-    if (st.heroId === 'wukong' && sim.hasCommanderSkill('bienhoa') && d <= WUKONG_TUNING.bienhoa.radius && sim.time >= st.cooldowns.spin) {
-      wukongDef.castWukongSpin(sim);
-      return;
-    }
-    if (st.heroId === 'kael' && st.pending.combo && sim.hasCommanderSkill('bachliet') && d <= u.range * (st.dragon ? 1.55 : 1.15) && sim.time >= st.cooldowns.combo) {
-      st.pending.combo = false;
-      kaelDef.castKaelCombo(sim, target);
-      return;
-    }
+    if (defenseKitOf(st.heroId).approach?.(sim, st, u, target, d)) return;
   }
 
   let goalX: number;
@@ -384,9 +368,7 @@ export function resolve(sim: DefenseSim, u: DefenseUnit): void {
       kaelDef.gainKaelStack(sim);
       kaelDef.kaelLongMachHit(sim);
       raw = cmd.commanderAtk(sim) * (u.strike ? 1.45 : 1);
-      if (sim.cmdState.heroId === 'vanlong') {
-        sim.events.push({ type: 'heroFx', t: sim.time, fx: 'waterJet', x: u.x, y: u.y, toX: sX, toY: LANE_MID, facing: 1 });
-      }
+      defenseKitOf(sim.cmdState.heroId).structureHit?.(sim, u, sX);
     } else if (sim.inAura(u)) {
       raw *= 1 + COMMANDER.auraAtk;
     }
@@ -420,43 +402,15 @@ export function resolve(sim: DefenseSim, u: DefenseUnit): void {
   if (u.hero && sim.cmdState) {
     const st = sim.cmdState;
     cmd.gainEnergy(sim, SKILL_TUNING.energy.perHit);
-    let mult = 1;
-    if (st.heroId === 'kael') {
-      mult = u.swings % 2 === 1 ? SKILL_TUNING.basic.jabMult : SKILL_TUNING.basic.crossMult;
-      kaelDef.gainKaelStack(sim);
-      kaelDef.kaelLongMachHit(sim);
-    } else if (st.heroId === 'lubu') mult = LUBU_TUNING.basic.mult;
-    else if (st.heroId === 'chucuoi') {
-      mult = CHUCUOI_TUNING.basic.mult;
-      // Đòn đầu tiên sau Nguyệt Ảnh Lướt mạnh hơn.
-      if (sim.time <= st.empoweredUntil) {
-        mult *= 1 + CHUCUOI_TUNING.nguyetanh.empoweredBonus;
-        st.empoweredUntil = 0;
-      }
-      if (sim.hasCommanderSkill('hoithocayda') && u.swings % CHUCUOI_TUNING.hoithocayda.everyHits === 0) {
-        cmd.healCommander(sim, u.maxHp * CHUCUOI_TUNING.hoithocayda.healPct);
-      }
-    } else if (st.heroId === 'diepham') {
-      const step = (u.swings - 1) % 3;
-      mult = DIEPHAM_TUNING.basic.mults[step];
-      if (step === 2) tgt.x = Math.min(sim.maxUnitX(), tgt.x + u.facing * DIEPHAM_TUNING.basic.knockbackPx);
-    } else if (st.heroId === 'vanlong') {
-      mult = VANLONG_TUNING.basic.mult;
-      sim.events.push({ type: 'heroFx', t: sim.time, fx: 'waterJet', x: u.x, y: u.y, toX: tgt.x, toY: tgt.y, facing: u.facing });
-    }
+    const kit = defenseKitOf(st.heroId);
+    let mult = kit.basicHit?.(sim, st, u, tgt) ?? 1;
 
     if (u.strike) mult *= 1.45;
-    cmd.dealHeroDamage(sim, tgt, mult, { isWater: st.heroId === 'vanlong', gainPearl: st.heroId === 'vanlong' });
+    cmd.dealHeroDamage(sim, tgt, mult, kit.basicHitOpts ?? {});
 
-    // Đòn thống lĩnh lan hoặc sóng quyền Thánh Thể của Diệp Phàm
-    if (st.heroId === 'diepham' && st.saint) {
-      const w = DIEPHAM_TUNING.bangthien;
-      sim.events.push({ type: 'heroFx', t: sim.time, fx: 'wave', x: u.x, y: u.y, toX: u.x + u.facing * w.waveRange, facing: u.facing });
-      for (const o of sim.enemies()) {
-        if (o !== tgt && (o.x - u.x) * u.facing > 0 && Math.abs(o.x - u.x) <= w.waveRange && Math.abs(o.y - u.y) <= w.waveHalfY + 24) {
-          cmd.dealHeroDamage(sim, o, w.waveMult);
-        }
-      }
+    // Đòn thống lĩnh lan, hoặc đòn lan riêng của tướng (sóng quyền Thánh Thể của Diệp Phàm)
+    if (kit.basicSplash?.(sim, st, u, tgt)) {
+      // đã xử lý trong bộ chiêu của tướng
     } else if (u.strike) {
       for (const o of sim.enemies()) {
         if (o !== tgt && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= COMMANDER.strikeRadius) {
@@ -571,9 +525,8 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
       }
       return 0;
     }
-    if (st.heroId === 'chucuoi' && sim.hasCommanderSkill('hoithocayda')) {
-      raw *= 1 - CHUCUOI_TUNING.hoithocayda.dmgReduce;
-    }
+    const kit = defenseKitOf(st.heroId);
+    if (kit.hurtRaw) raw = kit.hurtRaw(sim, st, raw);
     cmd.gainEnergy(sim, SKILL_TUNING.energy.perHurt);
     const effDef = overrideDef ?? cmd.commanderDef(sim);
     let dmg = absorbWard(v, Math.max(1, Math.round((raw * 100) / (100 + effDef))), sim.time);
@@ -590,21 +543,14 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     v.hurtAt = sim.time;
     if (v.hp <= 0) {
       // Kim Huyết Bất Diệt của Diệp Phàm: hồi sinh ngay tại chỗ 1 lần mỗi trận với 30% máu
-      if (st.heroId === 'diepham' && !st.reviveUsed && sim.hasCommanderSkill('kimhuyet')) {
-        st.reviveUsed = true;
-        v.hp = Math.max(1, Math.round(v.maxHp * DIEPHAM_TUNING.kimhuyet.reviveHpPct));
-        st.invulnUntil = sim.time + DIEPHAM_TUNING.kimhuyet.invulnMs;
-        sim.events.push({ type: 'heroFx', t: sim.time, fx: 'revive', x: v.x, y: v.y, amount: v.hp });
-        return dmg;
-      }
+      if (kit.preventDeath?.(sim, st, v)) return dmg;
       if (st.cast) {
         sim.cancelToken(st.cast.token);
         st.cast = null;
       }
       st.dragon = false;
       st.saint = false;
-      // Megumi gục: các thức thần khác về bóng, riêng Mahoraga ở lại sân đánh tiếp (vẫn chiếm ô, Megumi hồi sinh không gọi thêm được).
-      if (st.heroId === 'megumi') megumiDef.recallAllShiki(sim, 'mahoraga');
+      kit.onDown?.(sim);
       v.alive = false;
       v.deadAt = sim.time;
       v.impact = 0;
@@ -640,7 +586,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     if (v.shiki) megumiDef.onShikiDeath(sim, v);
     if (v.guard) {
       v.guard.dragon = false;
-      if (v.guard.heroId === 'megumi') megumiDef.recallAllShiki(sim, 'mahoraga', 'enemy');
+      defenseKitOf(v.guard.heroId).onSideDown?.(sim, 'enemy');
     }
   }
   return dmg;

@@ -8,6 +8,7 @@ import { COMBO } from '../../../heroes/combo';
 import { godFistBeats } from '../../../heroes/dragonMoves';
 import { FIELD } from '../../../config/defense';
 import { type DefenseUnit, type DefenseHeroFxKind } from '../../defense/types';
+import type { DefenseHeroKit } from '../defenseKit';
 
 export function castKaelCombo(sim: DefenseSim, target: DefenseUnit): void {
   const c = sim.commander!;
@@ -155,3 +156,45 @@ export function castKaelTransform(sim: DefenseSim): void {
     sim.events.push({ type: 'heroFx', t: sim.time, fx: 'transform', x: c.x, y: c.y, on: true });
   });
 }
+
+export const defenseKit: DefenseHeroKit = {
+  ultimate: {
+    skillId: 'thienlong',
+    cost: (st) => (st.dragon ? SKILL_TUNING.longthan.cost : SKILL_TUNING.thienlong.cost),
+    cast: (sim) => (sim.cmdState?.dragon ? castKaelGodFist(sim) : castKaelUltimate(sim)),
+  },
+  transform: {
+    skillId: 'longhoa',
+    check: (sim, st) => (sim.time < st.cooldowns.transform ? { ok: false, reason: 'Đang hồi chiêu' } : { ok: true }),
+    cast: (sim) => castKaelTransform(sim),
+  },
+  // Huyết Mạch: mỗi tầng cộng công khi chưa hóa rồng.
+  atk: (_sim, st, atk) => (!st.dragon && st.passiveStacks > 0 ? atk * (1 + st.passiveStacks * SKILL_TUNING.huyetmach.perStack) : atk),
+  basicHit(sim, _st, u) {
+    const mult = u.swings % 2 === 1 ? SKILL_TUNING.basic.jabMult : SKILL_TUNING.basic.crossMult;
+    gainKaelStack(sim);
+    kaelLongMachHit(sim);
+    return mult;
+  },
+  // Bách Liệt Quyền / Cuồng Long chỉ ra khi đã bấm (requestCombo) và áp sát đích.
+  approach(sim, st, u, target, d) {
+    if (st.pending.combo && sim.hasCommanderSkill('bachliet') && d <= u.range * (st.dragon ? 1.55 : 1.15) && sim.time >= st.cooldowns.combo) {
+      st.pending.combo = false;
+      castKaelCombo(sim, target);
+      return true;
+    }
+    return false;
+  },
+  // Tự bật Long Hóa ngay khi mở khoá, dùng tuyệt kỹ khi có quái trong tầm sóng quyền, bấm Bách Liệt Quyền khi quái ở gần.
+  autoThink(sim, { c, st, near, dist }) {
+    if (!st.dragon && sim.canTransform().ok) sim.requestTransform();
+    else if (dist <= 520 && sim.canUltimate().ok) sim.requestUltimate();
+    else if (near && dist <= c.range * 2.5 && sim.canCombo().ok) sim.requestCombo();
+  },
+  // Long Lân Hộ Thể: khiên khi máu thấp (chỉ ở dạng người).
+  autoShield(sim, c, st, ratio) {
+    if (st.dragon || !sim.hasCommanderSkill('longlan') || ratio > SKILL_TUNING.longlan.hpThreshold) return false;
+    cmd.raiseAutoShield(sim, c, st, SKILL_TUNING.longlan);
+    return true;
+  },
+};

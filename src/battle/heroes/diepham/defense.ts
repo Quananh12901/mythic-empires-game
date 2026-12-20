@@ -5,6 +5,7 @@ import * as combat from '../../defense/combat';
 import { DIEPHAM_TUNING } from '../../../config/diepham';
 import { FIELD } from '../../../config/defense';
 import { LANE_MID } from '../../defense/types';
+import type { DefenseHeroKit } from '../defenseKit';
 
 export function castDiephamSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
   const c = sim.commander!;
@@ -146,3 +147,54 @@ export function castDiephamSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     });
   }
 }
+
+export const defenseKit: DefenseHeroKit = {
+  castSkill: castDiephamSkill,
+  // Diệp Phàm không trừ năng lượng một lần mà tốn dần mỗi giây khi biến hình.
+  skill3Energy: (st) =>
+    !st.saint && st.energy < DIEPHAM_TUNING.hienhoa.minEnergy ? { ok: false, reason: 'Chưa đủ năng lượng' } : { ok: true },
+  // Khí Huyết: hút máu khi máu thấp.
+  lifesteal: (sim, c) =>
+    sim.hasCommanderSkill('khihuyet') && c.hp / c.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold ? DIEPHAM_TUNING.khihuyet.lifesteal : 0,
+  basicHit(sim, _st, u, tgt) {
+    const step = (u.swings - 1) % 3;
+    if (step === 2) tgt.x = Math.min(sim.maxUnitX(), tgt.x + u.facing * DIEPHAM_TUNING.basic.knockbackPx);
+    return DIEPHAM_TUNING.basic.mults[step];
+  },
+  // Thánh Thể: mỗi đòn thường bắn sóng quyền trúng các quái phía trước.
+  basicSplash(sim, st, u, tgt) {
+    if (!st.saint) return false;
+    const w = DIEPHAM_TUNING.bangthien;
+    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'wave', x: u.x, y: u.y, toX: u.x + u.facing * w.waveRange, facing: u.facing });
+    for (const o of sim.enemies()) {
+      if (o !== tgt && (o.x - u.x) * u.facing > 0 && Math.abs(o.x - u.x) <= w.waveRange && Math.abs(o.y - u.y) <= w.waveHalfY + 24) {
+        cmd.dealHeroDamage(sim, o, w.waveMult);
+      }
+    }
+    return true;
+  },
+  autoThink(sim, { st, dist }) {
+    if (!st.saint && st.energy >= 35 && sim.canSkill3().ok) sim.requestSkill3();
+    else if (dist <= 380 && sim.canSkill2().ok) sim.requestSkill2();
+    else if (dist <= 340 && sim.canSkill1().ok) sim.requestSkill1();
+  },
+  // Kim Huyết Bất Diệt: hồi sinh ngay tại chỗ 1 lần mỗi trận.
+  preventDeath(sim, st, v) {
+    if (st.reviveUsed || !sim.hasCommanderSkill('kimhuyet')) return false;
+    st.reviveUsed = true;
+    v.hp = Math.max(1, Math.round(v.maxHp * DIEPHAM_TUNING.kimhuyet.reviveHpPct));
+    st.invulnUntil = sim.time + DIEPHAM_TUNING.kimhuyet.invulnMs;
+    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'revive', x: v.x, y: v.y, amount: v.hp });
+    return true;
+  },
+  subAssist(sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      const fwd = (e.x - a.x) * a.facing;
+      if (fwd >= -25 && fwd <= 340 && Math.abs(e.y - a.y) <= 105) {
+        e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + 1000);
+        hitFoe(e, 1.95);
+      }
+    }
+    return true;
+  },
+};

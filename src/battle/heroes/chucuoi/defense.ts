@@ -4,6 +4,7 @@ import * as cmd from '../../defense/commander';
 import * as combat from '../../defense/combat';
 import { CHUCUOI_TUNING } from '../../../config/chucuoi';
 import { FIELD } from '../../../config/defense';
+import { triAutoThink, type DefenseHeroKit } from '../defenseKit';
 
 export function castChucuoiSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
   const c = sim.commander!;
@@ -70,3 +71,42 @@ export function castChucuoiSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     });
   }
 }
+
+export const defenseKit: DefenseHeroKit = {
+  castSkill: castChucuoiSkill,
+  // Quảng Hàn: đánh mạnh hơn vào quái đang chậm hoặc khi Lãnh Địa Mặt Trăng đang mở.
+  beforeHit(sim, _st, foe, hit) {
+    if (!sim.hasCommanderSkill('quanghan')) return;
+    if (sim.time < foe.slowedUntil || sim.isMoonDomainActive()) hit.raw *= 1 + CHUCUOI_TUNING.quanghan.moonBonus;
+  },
+  basicHit(sim, st, u) {
+    let mult = CHUCUOI_TUNING.basic.mult;
+    // Đòn đầu tiên sau Nguyệt Ảnh Lướt mạnh hơn.
+    if (sim.time <= st.empoweredUntil) {
+      mult *= 1 + CHUCUOI_TUNING.nguyetanh.empoweredBonus;
+      st.empoweredUntil = 0;
+    }
+    if (sim.hasCommanderSkill('hoithocayda') && u.swings % CHUCUOI_TUNING.hoithocayda.everyHits === 0) {
+      cmd.healCommander(sim, u.maxHp * CHUCUOI_TUNING.hoithocayda.healPct);
+    }
+    return mult;
+  },
+  // Chú Cuội mở Lãnh Địa Mặt Trăng ngay khi đủ năng lượng.
+  autoThink: (sim, { dist }) => triAutoThink(sim, dist, true),
+  // Hơi Thở Cây Đa: giảm sát thương nhận vào.
+  hurtRaw: (sim, _st, raw) => (sim.hasCommanderSkill('hoithocayda') ? raw * (1 - CHUCUOI_TUNING.hoithocayda.dmgReduce) : raw),
+  subAssist(sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      const fwd = (e.x - a.x) * a.facing;
+      if (fwd >= -25 && fwd <= 390 && Math.abs(e.y - a.y) <= 115) {
+        e.slowedUntil = Math.max(e.slowedUntil, sim.time + 3000);
+        hitFoe(e, 1.8);
+      }
+    }
+    if (sim.commander?.alive) cmd.healCommander(sim, sim.commander.maxHp * 0.06);
+    for (const tr of sim.troops()) {
+      if (tr.hp < tr.maxHp) tr.hp = Math.min(tr.maxHp, tr.hp + Math.max(1, Math.round(tr.maxHp * 0.06)));
+    }
+    return true;
+  },
+};

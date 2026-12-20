@@ -1,11 +1,5 @@
 /** Tướng thống lĩnh phe ta: dựng trạng thái, chỉ số, năng lượng, gây sát thương, tự đánh, tự khiên và bắt đầu tung chiêu. */
 import type { DefenseSim } from '../DefenseSim';
-import * as kaelDef from '../heroes/kael/defense';
-import * as wukongDef from '../heroes/wukong/defense';
-import * as lubuDef from '../heroes/lubu/defense';
-import * as chucuoiDef from '../heroes/chucuoi/defense';
-import * as diephamDef from '../heroes/diepham/defense';
-import * as vanlongDef from '../heroes/vanlong/defense';
 import * as megumiDef from '../heroes/megumi/defense';
 import * as laneMode from './lane';
 import * as siegeMode from './siege';
@@ -14,16 +8,15 @@ import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
 import { heroStats, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { basicHitAt } from '../../config/triSkillHeroes';
-import { LUBU_TUNING } from '../../config/lubu';
 import { MEGUMI_CHANNEL } from '../../config/megumi';
 import { type TeamSynergySummary } from '../../config/teamSynergy';
-import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { cloudFlight } from '../../heroes/wukongArt';
 import { COMMANDER, COMMANDER_KIND, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';
 import { LANE } from '../../config/lane';
 import { healFactor, rallyDamage } from '../../config/counters';
 import { type CommanderSkillKind, type CommanderSkillCast, type CommanderState, type DefenseUnit, LANE_MID } from './types';
+import { defenseKitOf, type HeroHit } from '../heroes/defenseKit';
 
 export function cmdReady(sim: DefenseSim): boolean {
   const c = sim.commander;
@@ -133,12 +126,7 @@ export function commanderAtk(sim: DefenseSim): number {
   let atk = c.atk;
   if (st.dragon) atk *= 1 + SKILL_TUNING.longhoa.dmg;
   if (st.saint) atk *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
-  if (st.heroId === 'kael' && !st.dragon && st.passiveStacks > 0) {
-    atk *= 1 + st.passiveStacks * SKILL_TUNING.huyetmach.perStack;
-  }
-  if (st.heroId === 'lubu' && st.killStacks > 0 && sim.hasCommanderSkill('satthan')) {
-    atk *= 1 + st.killStacks * LUBU_TUNING.satthan.atkPerStack;
-  }
+  atk = defenseKitOf(st.heroId).atk?.(sim, st, atk) ?? atk;
   atk *= rallyDamage(c, sim.time);
   return atk;
 }
@@ -192,9 +180,7 @@ export function applyHeroLifesteal(sim: DefenseSim, dealt: number): void {
     const low = sim.hasCommanderSkill('huyetmach') && c.hp / c.maxHp < SKILL_TUNING.dalong.frenzyHp;
     steal += low ? SKILL_TUNING.dalong.lowHpLifesteal : SKILL_TUNING.longhoa.lifesteal;
   }
-  if (st.heroId === 'diepham' && sim.hasCommanderSkill('khihuyet') && c.hp / c.maxHp < DIEPHAM_TUNING.khihuyet.hpThreshold) {
-    steal += DIEPHAM_TUNING.khihuyet.lifesteal;
-  }
+  steal += defenseKitOf(st.heroId).lifesteal?.(sim, c, st) ?? 0;
   if (steal > 0) healCommander(sim, dealt * steal);
 }
 
@@ -203,47 +189,17 @@ export function dealHeroDamage(sim: DefenseSim, foe: DefenseUnit, rawMult: numbe
   const c = sim.commander;
   const st = sim.cmdState;
   if (!c || !st || !foe.alive) return 0;
-  let raw = commanderAtk(sim) * rawMult;
-  let crit = !!opts.forceCrit;
+  const kit = defenseKitOf(st.heroId);
+  const hit: HeroHit = { raw: commanderAtk(sim) * rawMult, crit: !!opts.forceCrit, effDef: 0 };
+  if (!kit.crit?.(sim, st, hit) && hit.crit) hit.raw *= 1.5;
+  hit.effDef = foe.def;
+  kit.beforeHit?.(sim, st, foe, hit, opts);
+  const crit = hit.crit;
 
-  if (st.heroId === 'wukong' && sim.hasCommanderSkill('hoanhan')) {
-    // Mọi quái Bảo vệ thành đều là quái Bóng tối -> cộng sát thương Hỏa Nhãn Kim Tinh.
-    raw *= 1 + WUKONG_TUNING.hoanhan.illusionBonus;
-    if (!crit && sim.heroRand() < WUKONG_TUNING.hoanhan.critChance) {
-      crit = true;
-      raw *= WUKONG_TUNING.hoanhan.critMult;
-    }
-  } else if (crit) {
-    raw *= 1.5;
-  }
-
-  let effDef = foe.def;
-  if (st.heroId === 'lubu' && sim.hasCommanderSkill('vosong')) {
-    effDef *= 1 - LUBU_TUNING.vosong.armorIgnore;
-    if (sim.time < foe.burnUntil || sim.time < foe.stunnedUntil) raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
-  }
-  if (st.heroId === 'chucuoi' && sim.hasCommanderSkill('quanghan')) {
-    if (sim.time < foe.slowedUntil || sim.isMoonDomainActive()) raw *= 1 + CHUCUOI_TUNING.quanghan.moonBonus;
-  }
-  if (st.heroId === 'vanlong') {
-    if (opts.isWater && sim.hasCommanderSkill('thanlongchiuy')) foe.wetUntil = sim.time + VANLONG_TUNING.thanlongchiuy.wetMs;
-    if (opts.isLightning && sim.time < foe.wetUntil && sim.hasCommanderSkill('thanlongchiuy')) {
-      raw *= 1 + VANLONG_TUNING.thanlongchiuy.shockBonus;
-    }
-    if (opts.gainPearl && sim.hasCommanderSkill('longchau')) {
-      st.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, st.pearl + 1);
-    }
-  }
-
-  const dealt = combat.damageUnit(sim, foe, raw, effDef, c, `${st.heroId}:${st.cast?.kind ?? 'basic'}`);
+  const dealt = combat.damageUnit(sim, foe, hit.raw, hit.effDef, c, `${st.heroId}:${st.cast?.kind ?? 'basic'}`);
   if (dealt <= 0) return 0;
   applyHeroLifesteal(sim, dealt);
-  if (!foe.alive && st.heroId === 'lubu' && sim.hasCommanderSkill('satthan')) {
-    // Sát Thần Chiến Ý: hạ một quái thì hồi năng lượng và cộng một tầng công.
-    const cfg = LUBU_TUNING.satthan;
-    gainEnergy(sim, cfg.energyPerKill);
-    st.killStacks = Math.min(cfg.maxStacks, st.killStacks + 1);
-  }
+  kit.afterHit?.(sim, st, foe);
   sim.events.push({
     type: 'hit',
     t: sim.time,
@@ -345,18 +301,11 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
   }
   if (st.pending.transform) {
     st.pending.transform = false;
-    if (sim.canTransform().ok) {
-      if (st.heroId === 'wukong') wukongDef.castWukongHavoc(sim);
-      else kaelDef.castKaelTransform(sim);
-    }
+    if (sim.canTransform().ok) defenseKitOf(st.heroId).transform?.cast(sim);
   }
   if (st.pending.ultimate) {
     st.pending.ultimate = false;
-    if (sim.canUltimate().ok) {
-      if (st.heroId === 'wukong') wukongDef.castWukongClone(sim);
-      else if (st.dragon) kaelDef.castKaelGodFist(sim);
-      else kaelDef.castKaelUltimate(sim);
-    }
+    if (sim.canUltimate().ok) defenseKitOf(st.heroId).ultimate?.cast(sim);
   }
 }
 
@@ -370,69 +319,22 @@ export function commanderAutoThink(sim: DefenseSim): void {
   const dist = near ? Math.hypot(near.x - c.x, (near.y - c.y) * 1.4) : structX !== null ? Math.abs(structX - c.x) : Infinity;
   if (!near && (structX === null || dist > 280)) return;
 
-  if (sim.isTriSkillCommander()) {
-    if (st.heroId === 'diepham') {
-      if (!st.saint && st.energy >= 35 && sim.canSkill3().ok) sim.requestSkill3();
-      else if (dist <= 380 && sim.canSkill2().ok) sim.requestSkill2();
-      else if (dist <= 340 && sim.canSkill1().ok) sim.requestSkill1();
-      return;
-    }
-    if (st.heroId === 'megumi') {
-      // Megumi: gọi thức thần trước, Đại Triệu Hồi khi quái đông hoặc đã áp sát, Hiệu Lệnh khi thức thần đang đánh.
-      if ((foes.length >= 3 || dist <= 300) && sim.canSkill3().ok) sim.requestSkill3();
-      else if (sim.canSkill1().ok) sim.requestSkill1();
-      else if (dist <= 420 && sim.canSkill2().ok) sim.requestSkill2();
-      else if (dist <= 600 && sim.canChannel().ok) megumiDef.startChannel(sim);
-      return;
-    }
-    if (st.heroId === 'vanlong') {
-      if (sim.canSkill3().ok) sim.requestSkill3();
-      else if (dist <= VANLONG_TUNING.longchau.range && (st.pearl >= 2 || foes.length >= 2) && sim.canSkill2().ok) sim.requestSkill2();
-      else if (dist <= VANLONG_TUNING.thuylongquyen.reach + 130 && sim.canSkill1().ok) sim.requestSkill1();
-      return;
-    }
-    if ((st.heroId === 'chucuoi' || dist <= 360) && sim.canSkill3().ok) sim.requestSkill3();
-    else if (dist <= 380 && sim.canSkill2().ok) sim.requestSkill2();
-    else if (dist <= 300 && sim.canSkill1().ok) sim.requestSkill1();
-    return;
-  }
-
-  if (st.heroId === 'wukong') {
-    if (sim.canTransform().ok) sim.requestTransform();
-    else if ((!sim.hasCommanderSkill('dainao') || st.energy < 78) && !sim.clones.length && sim.canUltimate().ok) {
-      sim.requestUltimate();
-    }
-    return;
-  }
-
-  // Kael: tự bật Long Hóa ngay khi mở khoá, dùng tuyệt kỹ khi có quái trong tầm sóng quyền,
-  // bấm Bách Liệt Quyền khi quái ở gần.
-  if (!st.dragon && sim.canTransform().ok) sim.requestTransform();
-  else if (dist <= 520 && sim.canUltimate().ok) sim.requestUltimate();
-  else if (near && dist <= c.range * 2.5 && sim.canCombo().ok) sim.requestCombo();
+  defenseKitOf(st.heroId).autoThink(sim, { c, st, foes, near, dist });
 }
 
 export function checkAutoShield(sim: DefenseSim): void {
   const c = sim.commander;
   const st = sim.cmdState;
   if (!c || !st || !c.alive || sim.time < st.cooldowns.shield) return;
-  const ratio = c.hp / c.maxHp;
-  if (st.heroId === 'kael' && !st.dragon && sim.hasCommanderSkill('longlan') && ratio <= SKILL_TUNING.longlan.hpThreshold) {
-    st.shield = Math.round(c.maxHp * SKILL_TUNING.longlan.shieldPct);
-    st.shieldUntil = sim.time + SKILL_TUNING.longlan.duration;
-    st.cooldowns.shield = sim.time + SKILL_TUNING.longlan.cooldown;
-    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'shield', x: c.x, y: c.y, amount: st.shield, on: true });
-  } else if (st.heroId === 'lubu' && sim.hasCommanderSkill('chienthan') && ratio <= LUBU_TUNING.chienthan.hpThreshold) {
-    st.shield = Math.round(c.maxHp * LUBU_TUNING.chienthan.shieldPct);
-    st.shieldUntil = sim.time + LUBU_TUNING.chienthan.duration;
-    st.cooldowns.shield = sim.time + LUBU_TUNING.chienthan.cooldown;
-    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'shield', x: c.x, y: c.y, amount: st.shield, on: true });
-  } else if (st.heroId === 'vanlong' && sim.hasCommanderSkill('vanlonghothe') && ratio <= VANLONG_TUNING.vanlonghothe.hpThreshold) {
-    st.shield = Math.round(c.maxHp * VANLONG_TUNING.vanlonghothe.shieldPct);
-    st.shieldUntil = sim.time + VANLONG_TUNING.vanlonghothe.duration;
-    st.cooldowns.shield = sim.time + VANLONG_TUNING.vanlonghothe.cooldown;
-    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'shield', x: c.x, y: c.y, amount: st.shield, on: true });
-  }
+  defenseKitOf(st.heroId).autoShield?.(sim, c, st, c.hp / c.maxHp);
+}
+
+/** Bật khiên tự động cho tướng thống lĩnh theo một bộ số khiên (phần trăm máu, thời gian, hồi chiêu). */
+export function raiseAutoShield(sim: DefenseSim, c: DefenseUnit, st: CommanderState, tune: { shieldPct: number; duration: number; cooldown: number }): void {
+  st.shield = Math.round(c.maxHp * tune.shieldPct);
+  st.shieldUntil = sim.time + tune.duration;
+  st.cooldowns.shield = sim.time + tune.cooldown;
+  sim.events.push({ type: 'heroFx', t: sim.time, fx: 'shield', x: c.x, y: c.y, amount: st.shield, on: true });
 }
 
 export function beginCast(
@@ -483,20 +385,13 @@ export function beginCast(
 }
 
 export function castTriSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
-  const cast: Partial<Record<HeroId, (slot: 1 | 2 | 3) => void>> = {
-    lubu: (s) => lubuDef.castLubuSkill(sim, s),
-    chucuoi: (s) => chucuoiDef.castChucuoiSkill(sim, s),
-    diepham: (s) => diephamDef.castDiephamSkill(sim, s),
-    vanlong: (s) => vanlongDef.castVanlongSkill(sim, s),
-    megumi: (s) => megumiDef.castMegumiSkill(sim, s),
-  };
-  const heroId = sim.cmdState!.heroId;
+  const kit = defenseKitOf(sim.cmdState!.heroId);
   const before = sim.cmdState!.cast?.token;
-  cast[heroId]?.(slot);
+  kit.castSkill?.(sim, slot);
   // Trận đường thẳng: kỹ năng của tướng 3 chiêu trúng cả Trụ Hộ Thành và nhà chính địch nếu nổ gần đó
   // (Cửu Thiên Lôi Vũ của Vân Long đã tự đánh công trình nên bỏ qua).
   const now = sim.cmdState?.cast;
-  if (!sim.lane || !now || now.token === before || (heroId === 'vanlong' && slot === 3) || heroId === 'megumi') return;
+  if (!sim.lane || !now || now.token === before || kit.skillSplashesStructures?.(slot) === false) return;
   const c = sim.commander!;
   const pad = Math.max(140, c.range + 20);
   sim.schedule(Math.round((now.end - now.start) * 0.45), now.token, () => {

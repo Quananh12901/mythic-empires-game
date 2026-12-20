@@ -11,6 +11,7 @@ import { COMMANDER, FIELD } from '../../config/defense';
 import { MINER_KIND, laneSide } from '../../config/lane';
 import { absorbWard, healFactor, isSilenced, rallyDamage } from '../../config/counters';
 import { type DefenseUnit, type GuardFoe, GUARD_ZONE, GUARD_REVIVE_MS, LANE_MID } from './types';
+import { defenseKitOf } from '../heroes/defenseKit';
 
 /** Công thành: tướng trấn thủ đứng sau cổng địch, ra đánh khi quân ta tới gần. */
 export function spawnGuards(sim: DefenseSim, list: readonly { heroId: HeroId; level: number; x?: number; y?: number }[]): void {
@@ -92,7 +93,7 @@ export function subDown(sim: DefenseSim, a: AllyHeroUnit & { reviveAt: number })
   a.deadAt = sim.time;
   a.reviveAt = sim.time + 14_000;
   a.dragon = false;
-  if (a.heroId === 'megumi') megumiDef.recallAllShiki(sim, 'mahoraga');
+  defenseKitOf(a.heroId).onSideDown?.(sim, 'ally');
 }
 
 /** Một đòn của Phó tướng lên một quái (kèm hệ số và hút máu dạng rồng). */

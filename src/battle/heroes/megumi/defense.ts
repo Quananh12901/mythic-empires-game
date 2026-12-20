@@ -10,6 +10,7 @@ import { type AllyKitSkill } from '../../../config/allyKit';
 import type { AllyHeroUnit } from '../../BattleSim';
 import { COMMANDER, FIELD } from '../../../config/defense';
 import { SHIKI_KIND, type DefenseSide, type DefenseUnit } from '../../defense/types';
+import type { DefenseHeroKit } from '../defenseKit';
 
 /**
  * Megumi ở Bảo vệ thành, Tử Thủ và Công thành dùng đúng bộ chiêu Vượt ải: thức thần đứng trên sân.
@@ -302,3 +303,24 @@ export function setPilot(sim: DefenseSim, m: DefenseUnit | null): void {
   if (m && sim.lane) sim.setCommanderMove(0, 0);
   if (was !== sim.pilotShikiId) sim.events.push({ type: 'pilot', t: sim.time, unit: m?.id ?? was ?? 0, on: !!m });
 }
+
+export const defenseKit: DefenseHeroKit = {
+  castSkill: castMegumiSkill,
+  // Thức thần tự đánh công trình nên chiêu của Megumi không lan sang công trình.
+  skillSplashesStructures: () => false,
+  canSkillExtra: (sim, slot) => canMegumiSkill(sim, slot),
+  // Gọi thức thần trước, Đại Triệu Hồi khi quái đông hoặc đã áp sát, Hiệu Lệnh khi thức thần đang đánh.
+  autoThink(sim, { foes, dist }) {
+    if ((foes.length >= 3 || dist <= 300) && sim.canSkill3().ok) sim.requestSkill3();
+    else if (sim.canSkill1().ok) sim.requestSkill1();
+    else if (dist <= 420 && sim.canSkill2().ok) sim.requestSkill2();
+    else if (dist <= 600 && sim.canChannel().ok) startChannel(sim);
+  },
+  // Megumi gục: các thức thần khác về bóng, riêng Mahoraga ở lại sân đánh tiếp (vẫn chiếm ô, Megumi hồi sinh không gọi thêm được).
+  onDown: (sim) => recallAllShiki(sim, 'mahoraga'),
+  onSideDown: (sim, side) => recallAllShiki(sim, 'mahoraga', side),
+  onSwapOut: (sim) => setPilot(sim, null),
+  // Thức thần ở lại sân, đi theo Megumi sang vai mới.
+  onBecameSub: (sim, from, to) => transferShikis(sim, from, to),
+  onBecameCommander: (sim, from, to) => transferShikis(sim, from, to),
+};

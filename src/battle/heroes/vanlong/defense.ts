@@ -4,6 +4,8 @@ import * as siegeMode from '../../defense/siege';
 import * as cmd from '../../defense/commander';
 import * as combat from '../../defense/combat';
 import { VANLONG_TUNING } from '../../../config/vanlong';
+import type { DefenseHeroKit } from '../defenseKit';
+import { LANE_MID } from '../../defense/types';
 
 export function castVanlongSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
   const c = sim.commander!;
@@ -76,3 +78,46 @@ export function castVanlongSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     }
   }
 }
+
+export const defenseKit: DefenseHeroKit = {
+  castSkill: castVanlongSkill,
+  // Cửu Thiên Lôi Vũ đã tự đánh công trình nên không lan thêm.
+  skillSplashesStructures: (slot) => slot !== 3,
+  // Thần Long Chi Vũ: đòn nước làm ướt, đòn sét đánh mạnh hơn vào quái ướt. Long Châu: đòn thường nạp ngọc.
+  beforeHit(sim, st, foe, hit, opts) {
+    if (opts.isWater && sim.hasCommanderSkill('thanlongchiuy')) foe.wetUntil = sim.time + VANLONG_TUNING.thanlongchiuy.wetMs;
+    if (opts.isLightning && sim.time < foe.wetUntil && sim.hasCommanderSkill('thanlongchiuy')) {
+      hit.raw *= 1 + VANLONG_TUNING.thanlongchiuy.shockBonus;
+    }
+    if (opts.gainPearl && sim.hasCommanderSkill('longchau')) {
+      st.pearl = Math.min(VANLONG_TUNING.longchau.maxPearl, st.pearl + 1);
+    }
+  },
+  basicHit(sim, _st, u, tgt) {
+    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'waterJet', x: u.x, y: u.y, toX: tgt.x, toY: tgt.y, facing: u.facing });
+    return VANLONG_TUNING.basic.mult;
+  },
+  basicHitOpts: { isWater: true, gainPearl: true },
+  structureHit(sim, u, x) {
+    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'waterJet', x: u.x, y: u.y, toX: x, toY: LANE_MID, facing: 1 });
+  },
+  autoThink(sim, { st, foes, dist }) {
+    if (sim.canSkill3().ok) sim.requestSkill3();
+    else if (dist <= VANLONG_TUNING.longchau.range && (st.pearl >= 2 || foes.length >= 2) && sim.canSkill2().ok) sim.requestSkill2();
+    else if (dist <= VANLONG_TUNING.thuylongquyen.reach + 130 && sim.canSkill1().ok) sim.requestSkill1();
+  },
+  // Vân Long Hộ Thể: khiên khi máu thấp.
+  autoShield(sim, c, st, ratio) {
+    if (!sim.hasCommanderSkill('vanlonghothe') || ratio > VANLONG_TUNING.vanlonghothe.hpThreshold) return false;
+    cmd.raiseAutoShield(sim, c, st, VANLONG_TUNING.vanlonghothe);
+    return true;
+  },
+  subAssist(sim, _a, foes, primary, hitFoe) {
+    const chain = [...foes].sort((p, q) => Math.hypot(p.x - primary.x, p.y - primary.y) - Math.hypot(q.x - primary.x, q.y - primary.y)).slice(0, 3);
+    for (const e of chain) {
+      e.wetUntil = Math.max(e.wetUntil, sim.time + VANLONG_TUNING.thanlongchiuy.wetMs);
+      hitFoe(e, 1.9);
+    }
+    return true;
+  },
+};

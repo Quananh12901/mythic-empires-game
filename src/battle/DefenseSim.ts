@@ -9,7 +9,6 @@ import { activeIds, adaptReduction, canSummonShiki, slotStatus, storedHpFrac, ty
 import { dragonMods } from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
-import { WUKONG_TUNING } from '../config/wukong';
 import { castleStats, COMMANDER, DEFENSE_MAX_TROOPS, DEFENSE_SUMMON_COOLDOWN_MS, DEFENSE_WAVES, ENDLESS_UNLIMITED, ENEMY_TYPES, enemyFortressStats, FIELD, FIRST_WAVE_AT_MS, SIEGE_FIELD, SIEGE_RAM_KIND, TROOP_FIELD, WAR_ORDER_TUNING, type DefenseMode, type EndlessAffixDef, type EnemyType, type WarOrderSlot } from '../config/defense';
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeCastle, laneTroopCost, type LaneFoe, type LaneFoeUnit, type LaneOrder } from '../config/lane';
 import { DEFENSE_ECONOMY, WAR_ORDER_GOLD, type BattleEconomy } from '../config/battleGold';
@@ -38,6 +37,7 @@ import * as siegeMode from './defense/siege';
 import * as waveMode from './defense/waves';
 import * as cmd from './defense/commander';
 import * as combat from './defense/combat';
+import { defenseKitOf } from './heroes/defenseKit';
 export { DEF_STEP_MS, DEF_MAX_FRAME_MS, CASTLE_TARGET, BASTION_TARGET, ENEMY_CASTLE_TARGET, FOE_CASTLE_TARGET, SHIKI_KIND, type MinerJob, type DefenseSide, type CommanderSkillKind, type CommanderSkillCast, type DefenseClone, type CommanderState, type DefenseUnit, type ShikiBrain, type GuardState, type DefenseResult, type DefenseHeroFxKind, type DefenseEvent, type DefenseConfig, type SquadRosterSlot } from './defense/types';
 
 export class DefenseSim {
@@ -599,8 +599,7 @@ export class DefenseSim {
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!cmd.cmdReady(this)) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.skill1) return { ok: false, reason: 'Đang hồi chiêu' };
-    if (st.heroId === 'megumi') return megumiDef.canMegumiSkill(this, 1);
-    return { ok: true };
+    return defenseKitOf(st.heroId).canSkillExtra?.(this, 1) ?? { ok: true };
   }
 
   canSkill2(): { ok: boolean; reason?: string } {
@@ -610,8 +609,7 @@ export class DefenseSim {
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!cmd.cmdReady(this)) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.skill2) return { ok: false, reason: 'Đang hồi chiêu' };
-    if (st.heroId === 'megumi') return megumiDef.canMegumiSkill(this, 2);
-    return { ok: true };
+    return defenseKitOf(st.heroId).canSkillExtra?.(this, 2) ?? { ok: true };
   }
 
   canSkill3(): { ok: boolean; reason?: string } {
@@ -622,10 +620,8 @@ export class DefenseSim {
     if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!cmd.cmdReady(this)) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
-    if (st.heroId === 'diepham') {
-      if (!st.saint && st.energy < DIEPHAM_TUNING.hienhoa.minEnergy) return { ok: false, reason: 'Chưa đủ năng lượng' };
-      return { ok: true };
-    }
+    const energy = defenseKitOf(st.heroId).skill3Energy;
+    if (energy) return energy(st);
     if (st.energy < def.skill3Cost) return { ok: false, reason: 'Chưa đủ năng lượng' };
     return { ok: true };
   }
@@ -634,12 +630,12 @@ export class DefenseSim {
     const st = this.cmdState;
     if (!st) return { ok: false };
     if (this.isTriSkillCommander()) return this.canSkill3();
-    const id = st.heroId === 'wukong' ? 'phanthan' : 'thienlong';
-    if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
+    const ult = defenseKitOf(st.heroId).ultimate;
+    if (!ult) return { ok: false };
+    if (!this.hasCommanderSkill(ult.skillId)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!cmd.cmdReady(this)) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
-    const cost = st.heroId === 'wukong' ? WUKONG_TUNING.phanthan.cost : st.dragon ? SKILL_TUNING.longthan.cost : SKILL_TUNING.thienlong.cost;
-    if (st.energy < cost) return { ok: false, reason: 'Chưa đủ năng lượng' };
+    if (st.energy < ult.cost(st)) return { ok: false, reason: 'Chưa đủ năng lượng' };
     return { ok: true };
   }
 
@@ -672,15 +668,11 @@ export class DefenseSim {
   canTransform(): { ok: boolean; reason?: string } {
     const st = this.cmdState;
     if (!st || this.isTriSkillCommander()) return { ok: false };
-    const id = st.heroId === 'wukong' ? 'dainao' : 'longhoa';
-    if (!this.hasCommanderSkill(id)) return { ok: false, reason: 'Chưa mở khoá' };
+    const tf = defenseKitOf(st.heroId).transform;
+    if (!tf) return { ok: false };
+    if (!this.hasCommanderSkill(tf.skillId)) return { ok: false, reason: 'Chưa mở khoá' };
     if (!cmd.cmdReady(this)) return { ok: false, reason: 'Đang bận' };
-    if (st.heroId === 'wukong') {
-      if (st.energy < WUKONG_TUNING.dainao.cost) return { ok: false, reason: 'Cần 100 năng lượng' };
-      return { ok: true };
-    }
-    if (this.time < st.cooldowns.transform) return { ok: false, reason: 'Đang hồi chiêu' };
-    return { ok: true };
+    return tf.check(this, st);
   }
 
   requestSkill1(): boolean {
@@ -837,8 +829,7 @@ export class DefenseSim {
       outSt.cast = null;
     }
     outSt.pending = { skill1: false, skill2: false, skill3: false, ultimate: false, transform: false, combo: false, comboUntil: 0 };
-    if (outId === 'wukong') this.clones.length = 0;
-    if (outId === 'megumi') megumiDef.setPilot(this, null);
+    defenseKitOf(outId).onSwapOut?.(this);
     const outStats = { atk: c.atk, maxHp: c.maxHp };
     this.heroBank.set(outId, { state: outSt, savedAt: this.time });
 
@@ -934,8 +925,9 @@ export class DefenseSim {
     nextSt.dragon = !!sub.dragon;
     this.cmdState = nextSt;
     // Thức thần ở lại sân, đi theo Megumi sang vai mới.
-    if (outId === 'megumi') megumiDef.transferShikis(this, outStats, this.allyHeroes[subIdx]);
-    else if (targetId === 'megumi') megumiDef.transferShikis(this, sub, c);
+    const outKit = defenseKitOf(outId);
+    if (outKit.onBecameSub) outKit.onBecameSub(this, outStats, this.allyHeroes[subIdx]);
+    else defenseKitOf(targetId).onBecameCommander?.(this, sub, c);
     this.heroBank.set(targetId, { state: nextSt, savedAt: this.time });
 
     this.moveOrder = null;

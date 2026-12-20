@@ -5,6 +5,7 @@ import * as cmd from '../../defense/commander';
 import * as combat from '../../defense/combat';
 import { LUBU_TUNING } from '../../../config/lubu';
 import { FIELD } from '../../../config/defense';
+import { triAutoThink, type DefenseHeroKit } from '../defenseKit';
 
 export function castLubuSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
   const c = sim.commander!;
@@ -72,3 +73,42 @@ export function castLubuSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     });
   }
 }
+
+export const defenseKit: DefenseHeroKit = {
+  castSkill: castLubuSkill,
+  // Sát Thần Chiến Ý: mỗi tầng hạ quái cộng công.
+  atk: (sim, st, atk) => (st.killStacks > 0 && sim.hasCommanderSkill('satthan') ? atk * (1 + st.killStacks * LUBU_TUNING.satthan.atkPerStack) : atk),
+  // Vô Song: xuyên giáp, đánh mạnh hơn vào quái đang cháy hoặc choáng.
+  beforeHit(sim, _st, foe, hit) {
+    if (!sim.hasCommanderSkill('vosong')) return;
+    hit.effDef *= 1 - LUBU_TUNING.vosong.armorIgnore;
+    if (sim.time < foe.burnUntil || sim.time < foe.stunnedUntil) hit.raw *= 1 + LUBU_TUNING.vosong.debuffBonus;
+  },
+  // Sát Thần Chiến Ý: hạ một quái thì hồi năng lượng và cộng một tầng công.
+  afterHit(sim, st, foe) {
+    if (foe.alive || !sim.hasCommanderSkill('satthan')) return;
+    const cfg = LUBU_TUNING.satthan;
+    cmd.gainEnergy(sim, cfg.energyPerKill);
+    st.killStacks = Math.min(cfg.maxStacks, st.killStacks + 1);
+  },
+  basicHit: () => LUBU_TUNING.basic.mult,
+  autoThink: (sim, { dist }) => triAutoThink(sim, dist),
+  // Chiến Thần Bất Diệt: khiên khi máu thấp.
+  autoShield(sim, c, st, ratio) {
+    if (!sim.hasCommanderSkill('chienthan') || ratio > LUBU_TUNING.chienthan.hpThreshold) return false;
+    cmd.raiseAutoShield(sim, c, st, LUBU_TUNING.chienthan);
+    return true;
+  },
+  subAssist(sim, a, foes, _primary, hitFoe) {
+    for (const e of foes) {
+      const fwd = (e.x - a.x) * a.facing;
+      if (fwd >= -25 && fwd <= 410 && Math.abs(e.y - a.y) <= 110) {
+        e.burnUntil = sim.time + 3000;
+        e.burnTickAt = sim.time + 1000;
+        e.burnDmg = Math.max(1, Math.round(a.atk * 0.35));
+        hitFoe(e, 2.0);
+      }
+    }
+    return true;
+  },
+};

@@ -8,168 +8,19 @@ import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
 import { SKILL_TUNING } from '../../config/heroes';
-import { LUBU_TUNING } from '../../config/lubu';
-import { VANLONG_TUNING } from '../../config/vanlong';
 import { frameMeta, poseFrame, texKey } from '../../heroes/kaelArt';
 import { formatNumber } from '../../utils/format';
 import { KAEL_BASE, CINE_SPIRIT_DEPTH } from './shared';
+import * as kaelDefenseFx from '../../battle/heroes/kael/defenseFx';
+import * as wukongDefenseFx from '../../battle/heroes/wukong/defenseFx';
+import * as vanlongDefenseFx from '../../battle/heroes/vanlong/defenseFx';
+import * as diephamDefenseFx from '../../battle/heroes/diepham/defenseFx';
+import * as lubuDefenseFx from '../../battle/heroes/lubu/defenseFx';
+import * as chucuoiDefenseFx from '../../battle/heroes/chucuoi/defenseFx';
+import type { HeroId } from '../../config/heroes';
 
 export function playCommanderSkillFx(scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
-  const reduced = scene.fx.reduced;
-  if (e.heroId === 'kael') {
-    if (e.kind === 'ultimate') {
-      scene.fx.banner(e.x, e.y - 165, 'Thiên Long Phá Giới');
-      scene.fx.groundRing(e.x, e.y + 2, 2.2, 0xffc94a, 0, 0.9);
-      sfx.roar();
-    } else if (e.kind === 'godfist') {
-      // Tên chiêu hiện ở nhịp Ngưng (godFreeze) cùng bóng rồng, như ở Đấu trường.
-      sfx.rumble();
-    } else if (e.kind === 'transform') {
-      scene.fx.banner(e.x, e.y - 175, 'Nguyên Thủy Long Hóa');
-      sfx.roar();
-    } else if (e.kind === 'rampage') {
-      sfx.roar();
-      scene.fx.groundRing(e.x, e.y + 2, 1.8, 0xff6a3a, 0, 0.85);
-    }
-    return;
-  }
-
-  if (e.heroId === 'wukong') {
-    if (e.kind === 'cloud') {
-      sfx.whoosh();
-      scene.fx.goldSmoke(e.x, e.y, 0.85);
-    } else if (e.kind === 'spin') {
-      sfx.whoosh();
-      scene.fx.groundRing(e.x, e.y + 2, 1.7, 0xffd76a, 0, 0.85);
-    } else if (e.kind === 'clone') {
-      scene.fx.banner(e.x, e.y - 155, 'Phân Thân Thuật');
-      scene.fx.goldSmoke(e.x, e.y, 1.0);
-      sfx.whoosh();
-    } else if (e.kind === 'havoc') {
-      scene.fx.banner(e.x, e.y - 165, 'Đại Náo Thiên Cung');
-      scene.fx.goldSmoke(e.x, e.y, 1.35);
-      sfx.roar();
-    }
-    return;
-  }
-
-  if (e.heroId === 'vanlong') {
-    if (e.slot === 1) {
-      const c = VANLONG_TUNING.thuylongquyen;
-      sfx.whoosh();
-      scene.fx.groundRing(e.toX, e.toY + 2, 1.4, 0x3fd0c9, 0, 0.8);
-      scene.fx.sheetBurst(HERO_VFX_KEYS.vanlongVortex, 16, (16 / c.duration) * 1000, e.toX, e.toY + 10, c.radius * 2.5, { ground: true });
-    } else if (e.slot === 2) {
-      sfx.whoosh();
-      scene.fx.groundRing(e.x, e.y + 2, 1.1, 0xb69cff, 0, 0.85);
-    } else if (e.slot === 3) {
-      sfx.roar();
-      scene.fx.banner(e.x, e.y - 150, 'Cửu Thiên Lôi Vũ');
-      if (!reduced) scene.cameras.main.flash(220, 120, 110, 220);
-      shakeScreen(scene, SHAKE_PX.medium, 260);
-    }
-    return;
-  }
-
-  if (e.heroId === 'diepham') {
-    if (e.kind === 'saint1') {
-      scene.fx.groundRing(e.x, e.y + 2, 1.3, 0xffc23a, 0, 0.85);
-      sfx.whoosh();
-    } else if (e.kind === 'saint2') {
-      scene.fx.banner(e.x, e.y - 175, 'Lục Đạo Thánh Quyền Lâm');
-      scene.fx.groundRing(e.x, e.y + 2, 1.8, 0xffd76a, 0, 0.9);
-      scene.fx.goldSmoke(e.x, e.y, 1.0);
-      sfx.roar();
-    } else if (e.slot === 1) {
-      const c = DIEPHAM_TUNING.hanhtubi;
-      sfx.whoosh();
-      scene.fx.groundRing(e.x, e.y + 2, 1.1, 0xffc23a, 0, 0.85);
-      const midX = (e.x + e.toX) / 2;
-      const midY = (e.y + e.toY) / 2;
-      scene.fx.sheetBurst(HERO_VFX_KEYS.diephamDash, 16, 26, midX, midY - 66, Math.abs(e.toX - e.x) + 140, {
-        delay: c.dashStart - 40,
-        flipX: e.facing < 0,
-      });
-    } else if (e.slot === 2) {
-      const c = DIEPHAM_TUNING.lucdao;
-      const last = c.punchTimes.length - 1;
-      c.punchTimes.forEach((at, i) => {
-        if (i === last) return;
-        scene.fx.travelingSheetWave(HERO_VFX_KEYS.diephamWheel, 8, 30, e.x + e.facing * 46, e.y - 66 + (i % 2 ? 8 : -8), e.toX, 88, e.facing, {
-          delay: at - 40,
-          blend: Phaser.BlendModes.SCREEN,
-        });
-      });
-      const fin = c.punchTimes[last];
-      const cx = e.x + e.facing * c.range * 0.55;
-      scene.fx.sheetBurst(HERO_VFX_KEYS.diephamWheel, 16, 22, cx, e.y - 38, 280, { delay: fin - 120, blend: Phaser.BlendModes.SCREEN });
-      scene.fx.groundRing(cx, e.y + 2, 2.1, 0xffc23a, fin, 0.9);
-      sfx.whoosh();
-    } else if (e.kind === 'skill3') {
-      const c = DIEPHAM_TUNING.hienhoa;
-      scene.fx.banner(e.x, e.y - 165, 'Hoang Cổ Thánh Thể');
-      sfx.roar();
-      scene.fx.goldSmoke(e.x, e.y, 1.2);
-      scene.fx.sheetBurst(HERO_VFX_KEYS.diephamAwaken, 16, 15, e.x - e.facing * 10, e.y + 20, 420, {
-        ground: true,
-        blend: Phaser.BlendModes.SCREEN,
-      });
-      scene.fx.groundRing(e.x, e.y + 2, 3.0, 0xffd76a, c.burstAt, 0.95);
-    }
-    return;
-  }
-
-  if (e.heroId === 'lubu') {
-    if (e.slot === 1) {
-      sfx.whoosh();
-      scene.fx.groundRing(e.x, e.y + 2, 1.2, 0xc8322b, 0, 0.85);
-      scene.fx.trail(e.x, e.y - 64, e.toX + e.facing * 48, e.toY - 64, 'R', 1.45);
-    } else if (e.slot === 2) {
-      sfx.whoosh();
-      scene.fx.groundRing(e.x + e.facing * 24, e.y + 2, 1.5, 0xff5a28, LUBU_TUNING.bavuong.slashAt - 80, 0.9);
-      scene.fx.travelingSheetWave(HERO_VFX_KEYS.lubuCrescent, 15, 22, e.x + e.facing * 54, e.y - 70, e.toX, 240, e.facing, {
-        delay: 200,
-        blend: Phaser.BlendModes.SCREEN,
-      });
-    } else if (e.slot === 3) {
-      scene.fx.banner(e.x, e.y - 165, 'Ma Thần Giáng Thế');
-      sfx.roar();
-      scene.fx.groundRing(e.x, e.y + 2, 1.7, 0xc8322b, 0, 0.95);
-      scene.fx.sheetBurst(HERO_VFX_KEYS.lubuUltimate, 15, 20, e.toX, e.toY + 12, 350, {
-        delay: LUBU_TUNING.mathan.slamAt - 60,
-        ground: true,
-        blend: Phaser.BlendModes.SCREEN,
-      });
-      scene.time.delayedCall(LUBU_TUNING.mathan.slamAt, () => {
-        if (!scene.sys.isActive()) return;
-        sfx.boom();
-        shakeScreen(scene, SHAKE_PX.heavy, 150);
-      });
-    }
-    return;
-  }
-
-  if (e.heroId === 'chucuoi') {
-    if (e.slot === 1) {
-      sfx.whoosh();
-      scene.fx.groundRing(e.x, e.y + 2, 1.15, 0x4fd1c5, 0, 0.85);
-      scene.fx.trail(e.x, e.y - 62, e.toX + e.facing * 44, e.toY - 62, 'L', 1.35);
-    } else if (e.slot === 2) {
-      sfx.whoosh();
-      scene.fx.travelingSheetWave(HERO_VFX_KEYS.chucuoiCrescent, 15, 22, e.x + e.facing * 50, e.y - 68, e.toX, 245, e.facing, {
-        delay: 190,
-        blend: Phaser.BlendModes.SCREEN,
-      });
-    } else if (e.slot === 3) {
-      scene.fx.banner(e.x, e.y - 165, 'Lãnh Địa Mặt Trăng');
-      sfx.roar();
-      scene.fx.groundRing(e.x, e.y + 2, 2.5, 0x4fd1c5, 120, 0.9);
-      scene.fx.sheetBurst(HERO_VFX_KEYS.chucuoiAscension, 15, 14, e.x, e.y + 22, 400, {
-        ground: true,
-        blend: Phaser.BlendModes.SCREEN,
-      });
-    }
-  }
+  playCommanderSkillFxByHero(e.heroId)?.(scene, e);
 }
 
 export function playCommanderSubFx(scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroFx' }>): void {
@@ -371,4 +222,24 @@ export function updateCineDim(scene: DefenseScene, sim: DefenseSim, dt: number):
     .setOrigin(0.5)
     .setAlpha(a < 0.01 && scene.cineDimTarget === 0 ? 0 : a)
     .setVisible(a > 0.01 || scene.cineDimTarget > 0);
+}
+
+/** Hiệu ứng lúc tung chiêu riêng của từng tướng (battle/heroes/<tướng>/defenseFx.ts). */
+function playCommanderSkillFxByHero(id: HeroId): ((scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>) => void) | undefined {
+  switch (id) {
+    case 'kael':
+      return kaelDefenseFx.playSkillFx;
+    case 'wukong':
+      return wukongDefenseFx.playSkillFx;
+    case 'vanlong':
+      return vanlongDefenseFx.playSkillFx;
+    case 'diepham':
+      return diephamDefenseFx.playSkillFx;
+    case 'lubu':
+      return lubuDefenseFx.playSkillFx;
+    case 'chucuoi':
+      return chucuoiDefenseFx.playSkillFx;
+    default:
+      return undefined;
+  }
 }

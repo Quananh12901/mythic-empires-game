@@ -18,6 +18,9 @@ import { frameMeta, texKey } from '../../heroes/kaelArt';
 import { troopDef } from '../../config/army';
 import { playItemCast } from '../../battle/itemFx';
 import { BASE, PARRY_SNAP_MS, SLIP_FRAMES, mixHex, VIEW_KEYS } from './shared';
+import * as kaelArenaFx from '../../battle/heroes/kael/arenaFx';
+import * as diephamArenaFx from '../../battle/heroes/diepham/arenaFx';
+import * as vanlongArenaFx from '../../battle/heroes/vanlong/arenaFx';
 
 export function handleEvents(scene: ArenaScene, sim: BattleSim, ctx: PerformCtx | null): void {
   const events = scene.pending;
@@ -131,9 +134,9 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
           const k = e.kind;
           const isMoon = scene.heroId === 'chucuoi';
           if (scene.heroId === 'diepham') {
-            heroFx.diephamHitFx(scene, sim, att, tgt, k, e.damage, top, e.hand);
+            diephamArenaFx.diephamHitFx(scene, sim, att, tgt, k, e.damage, top, e.hand);
           } else if (scene.heroId === 'vanlong') {
-            heroFx.vanlongHitFx(scene, tgt, k, e.damage, top);
+            vanlongArenaFx.vanlongHitFx(scene, tgt, k, e.damage, top);
           } else if (k === 'moonDot') {
             // Cột sáng ánh trăng giáng xuống kẻ địch mỗi giây trong Lãnh Địa Mặt Trăng
             scene.fx.sheetBurst(HERO_VFX_KEYS.chucuoiPillar, 15, 22, tgt.x, tgt.y + 8, 220, { ground: true });
@@ -230,7 +233,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         break;
       }
       case 'saintFx': {
-        heroFx.playSaintFx(scene, e);
+        diephamArenaFx.playSaintFx(scene, e);
         break;
       }
       case 'saint': {
@@ -324,7 +327,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         break;
       }
       case 'dragonFx':
-        heroFx.playDragonFx(scene, sim, e);
+        kaelArenaFx.playDragonFx(scene, sim, e);
         break;
       case 'clone': {
         const u = sim.unit(e.unit)!;

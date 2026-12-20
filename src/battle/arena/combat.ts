@@ -11,7 +11,7 @@ import { ARENA_ECONOMY } from '../../config/battleGold';
 import { DIEPHAM_TUNING } from '../../config/diepham';
 import { SKILL_TUNING } from '../../config/heroes';
 import { MEGUMI_CHANNEL } from '../../config/megumi';
-import { applyAdapt } from '../../systems/shikigami';
+import { applyAdapt, parryAdaptNotch, parryChanceVs } from '../../systems/shikigami';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { BASIC_DURATION, type Hand } from '../../heroes/combo';
 import {
@@ -117,6 +117,15 @@ export function raiseShield(sim: BattleSim, h: Unit, tune: { hpThreshold: number
   sim.emit({ type: 'shield', t: sim.time, unit: h.id, amount: h.shield, on: true });
 }
 
+/** Mahoraga bị Long Bộ Tá Lực gạt: thích nghi thêm một nấc, báo khi vượt mốc. */
+export function noteMahoragaParried(sim: BattleSim, att: Unit): void {
+  if (!att.adapt) return;
+  const n = att.parryAdapt ?? 0;
+  const notch = parryAdaptNotch(n);
+  att.parryAdapt = n + 1;
+  if (notch !== null) sim.emit({ type: 'adapt', t: sim.time, unit: att.id, key: 'parry', level: notch, parry: true });
+}
+
 /** Sát thương được tính đúng lúc sự kiện trúng chạy, theo trạng thái hiện tại (đã Long Hóa hay chưa). */
 export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, kind: AnyHitKind, hand?: Hand, index?: number): void {
   if (!tgt.alive || !att.alive) return;
@@ -127,9 +136,10 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   // Ngữ cảnh của người ra đòn và của tướng bị đánh: không phụ thuộc ngữ cảnh đang chạy.
   const ac = sim.ctxOf(att);
   const tc = sim.heroCtx(tgt);
-  if (att.team !== tgt.team && sim.parryActive(tgt) && sim.rand() < SKILL_TUNING.taluc.chance) {
+  if (att.team !== tgt.team && sim.parryActive(tgt) && sim.rand() < parryChanceVs(SKILL_TUNING.taluc.chance, att.adapt ? (att.parryAdapt ?? 0) : undefined)) {
     // Long Bộ Tá Lực: gạt đòn, rồi phản một cú vào kẻ vừa đánh nếu nó còn trong tầm.
     sim.emit({ type: 'dodge', t: sim.time, unit: tgt.id, attacker: att.id, parry: true });
+    noteMahoragaParried(sim, att);
     sim.schedule(sim.time + SKILL_TUNING.taluc.counterDelay, 0, () => {
       if (!tgt.alive || !att.alive || !tgt.dragon) return;
       if (sim.dist(tgt, att) > sim.reachTo(tgt, att) * 1.8) return;

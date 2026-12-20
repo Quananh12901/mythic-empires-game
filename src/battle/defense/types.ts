@@ -237,6 +237,8 @@ export interface ShikiBrain {
   /** Trấn Bóng của Megumi: được cường hóa tới mốc này. */
   empowerUntil: number;
   adapt: AdaptState | null;
+  /** Mahoraga: số lần bị Long Bộ Tá Lực gạt đòn (thích nghi dần, xem MEGUMI_TUNING.parryAdapt). */
+  parryAdapt?: number;
 }
 
 export interface GuardState {
@@ -336,7 +338,7 @@ export type DefenseEvent =
   | { type: 'order'; t: number; side: DefenseSide; order: LaneOrder }
   | { type: 'shiki'; t: number; unit: number; shiki: ShikigamiId; on: boolean }
   | { type: 'shikiFx'; t: number; unit: number; shiki: ShikigamiId; fx: ShikiFxKind; points: { x: number; y: number }[] }
-  | { type: 'adapt'; t: number; unit: number; level: number }
+  | { type: 'adapt'; t: number; unit: number; level: number; parry?: boolean }
   | { type: 'totality'; t: number; unit: number; stacks: number }
   | { type: 'pilot'; t: number; unit: number; on: boolean }
   | { type: 'end'; t: number; result: DefenseResult };

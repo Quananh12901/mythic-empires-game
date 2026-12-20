@@ -274,6 +274,11 @@ export const MEGUMI_TUNING = {
   recallLockMs: 1500,
   /** Thích Nghi của Mahoraga. */
   adapt: { perHit: 0.1, max: 0.95, notches: [0.25, 0.5, 0.75, 0.95] as readonly number[] },
+  /**
+   * Mahoraga thích nghi với Long Bộ Tá Lực (Kael dạng rồng gạt đòn): mỗi lần bị gạt, tỉ lệ gạt đòn của Mahoraga
+   * giảm thêm `perParry` phần, tối đa `max` phần. Thức thần khác và kẻ địch khác vẫn bị gạt như cũ.
+   */
+  parryAdapt: { perParry: 0.15, max: 0.9, notches: [0.3, 0.6, 0.9] as readonly number[] },
   /** Mahoraga hồi máu cố định mỗi giây (cả ở ải lẫn khi là thức thần). */
   mahoragaRegenPerSec: 200,
   /**

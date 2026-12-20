@@ -2,6 +2,7 @@
 import type { BattleSim } from '../BattleSim';
 import * as megumiArena from '../heroes/megumi/arena';
 import * as combat from './combat';
+import { parryChanceVs } from '../../systems/shikigami';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
 import {
@@ -66,9 +67,10 @@ export function spawnAllyHeroes(sim: BattleSim, drop: { x: number; y: number }, 
 export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, att: Unit): number {
   if (!a.alive || incoming <= 0) return 0;
   const taluc = SKILL_TUNING.taluc;
-  if (a.dragon && sim.rand() < taluc.chance) {
+  if (a.dragon && sim.rand() < parryChanceVs(taluc.chance, att.adapt ? (att.parryAdapt ?? 0) : undefined)) {
     // Long Bộ Tá Lực: gạt đòn rồi phản một cú nếu kẻ đánh còn trong tầm.
     sim.allyQueue.push({ type: 'parry', t: sim.time, allyId: a.id, x: a.x, y: a.y });
+    combat.noteMahoragaParried(sim, att);
     sim.schedule(sim.time + taluc.counterDelay, 0, () => {
       if (!a.alive || !a.dragon || !att.alive) return;
       if (Math.hypot(att.x - a.x, (att.y - a.y) * 1.4) <= a.range * dragonMods(a).range * 1.8) allyStrike(sim, a, att, taluc.counterMult, false);

@@ -260,6 +260,8 @@ export interface Unit extends CounterMarks {
   shiki: ShikigamiId | null;
   /** Thích Nghi (Mahoraga): số lần mỗi chiêu đã trúng. */
   adapt: AdaptState | null;
+  /** Mahoraga: số lần bị Long Bộ Tá Lực gạt đòn (thích nghi dần, xem MEGUMI_TUNING.parryAdapt). */
+  parryAdapt?: number;
   /** Chảy máu (Ngọc Khuyển): tới lúc này, nhịp kế tiếp, đơn vị gây ra. */
   bleedUntil: number;
   bleedNext: number;
@@ -304,7 +306,7 @@ export type BattleEvent =
   /** Người chơi bắt đầu (`on`) hoặc thôi điều khiển Mahoraga. */
   | { type: 'pilot'; t: number; unit: number; on: boolean }
   /** Thích Nghi: bánh xe Mahoraga xoay một nấc với chiêu `key`. */
-  | { type: 'adapt'; t: number; unit: number; key: string; level: number }
+  | { type: 'adapt'; t: number; unit: number; key: string; level: number; parry?: boolean }
   | { type: 'enemySkill'; t: number; unit: number; skill: ForestSkillId; targetId?: number }
   | { type: 'enemySkillHit'; t: number; unit: number; skill: ForestSkillId; points: { x: number; y: number }[]; tick: number }
   | { type: 'wave'; t: number; wave: number; total: number }

@@ -178,6 +178,27 @@ export function applyAdapt(state: AdaptState, key: string, raw: number): AdaptHi
   return { damage: Math.max(raw > 0 ? 1 : 0, Math.round(raw * (1 - reduction))), reduction, notch };
 }
 
+/** Phần tỉ lệ gạt đòn (Long Bộ Tá Lực) mà Mahoraga đã thích nghi sau `parried` lần bị gạt. */
+export function parryAdaptReduction(parried: number): number {
+  const a = MEGUMI_TUNING.parryAdapt;
+  return Math.min(a.max, Math.max(0, parried) * a.perParry);
+}
+
+/**
+ * Tỉ lệ Kael dạng rồng gạt được một đòn. `parried` là số lần kẻ đánh đã bị gạt nếu kẻ đánh là Mahoraga
+ * (undefined: kẻ đánh khác, giữ nguyên tỉ lệ gốc).
+ */
+export function parryChanceVs(base: number, parried: number | undefined): number {
+  return parried === undefined ? base : base * (1 - parryAdaptReduction(parried));
+}
+
+/** Mốc thích nghi vừa vượt qua khi số lần bị gạt tăng từ `parried` lên `parried + 1`, hoặc null. */
+export function parryAdaptNotch(parried: number): number | null {
+  const before = parryAdaptReduction(parried);
+  const after = parryAdaptReduction(parried + 1);
+  return MEGUMI_TUNING.parryAdapt.notches.find((n) => before < n - 1e-9 && after >= n - 1e-9) ?? null;
+}
+
 /** Máu Mahoraga hồi trong `dtMs`. */
 export function mahoragaRegen(dtMs: number): number {
   return (MEGUMI_TUNING.mahoragaRegenPerSec * dtMs) / 1000;

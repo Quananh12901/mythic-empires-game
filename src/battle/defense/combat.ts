@@ -10,7 +10,7 @@ import * as cmd from './commander';
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { SKILL_TUNING } from '../../config/heroes';
-import { applyAdapt } from '../../systems/shikigami';
+import { applyAdapt, parryAdaptNotch, parryChanceVs } from '../../systems/shikigami';
 import { dragonMods } from '../../config/allyKit';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, ENEMY_TYPES, FIELD, SIEGE_FIELD, SIEGE_RAM_KIND, WAR_ORDER_TUNING } from '../../config/defense';
@@ -497,6 +497,16 @@ export function strikeSub(sim: DefenseSim, u: DefenseUnit, sub: AllyHeroUnit & {
   if (total > 0) sim.events.push({ type: 'hit', t: sim.time, attacker: u.id, target: u.target, damage: total, fromX: u.x, fromY: u.y, x, y, kind: u.kind, hits });
 }
 
+/** Mahoraga bị Long Bộ Tá Lực gạt: thích nghi thêm một nấc, báo khi vượt mốc. */
+export function noteMahoragaParried(sim: DefenseSim, attacker: DefenseUnit): void {
+  const b = attacker.shiki;
+  if (!b?.adapt) return;
+  const n = b.parryAdapt ?? 0;
+  const notch = parryAdaptNotch(n);
+  b.parryAdapt = n + 1;
+  if (notch !== null) sim.events.push({ type: 'adapt', t: sim.time, unit: attacker.id, level: notch, parry: true });
+}
+
 /** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. */
 export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string): number {
   if (!v.alive || v.immune) return 0;
@@ -504,8 +514,9 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     // Kael trấn thủ dạng rồng: giáp của Long Hóa, và Long Bộ Tá Lực gạt đòn rồi phản khi kẻ đánh ở gần.
     const m = dragonMods({ dragon: true, hp: v.hp, maxHp: v.maxHp });
     const taluc = SKILL_TUNING.taluc;
-    if (attacker && sim.heroRand() < taluc.chance) {
+    if (attacker && sim.heroRand() < parryChanceVs(taluc.chance, attacker.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
       sim.guardQueue.push({ type: 'parry', t: sim.time, allyId: v.id, x: v.x, y: v.y });
+      noteMahoragaParried(sim, attacker);
       sim.schedule(taluc.counterDelay, 0, () => {
         if (!v.alive || !attacker.alive || sim.sdist(v, attacker) > v.range * m.range * 1.8) return;
         const dealt = guards.hurtGuardFoe(sim, attacker, v.atk * m.atk * taluc.counterMult, v);
@@ -535,8 +546,9 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
       return 0;
     }
     // Long Bộ Tá Lực: Kael dạng rồng có 60% gạt đòn và phản quyền ngay lập tức
-    if (st.dragon && sim.hasCommanderSkill('longlan') && sim.heroRand() < SKILL_TUNING.taluc.chance) {
+    if (st.dragon && sim.hasCommanderSkill('longlan') && sim.heroRand() < parryChanceVs(SKILL_TUNING.taluc.chance, attacker?.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
       sim.events.push({ type: 'heroFx', t: sim.time, fx: 'parry', x: v.x, y: v.y, facing: v.facing });
+      if (attacker) noteMahoragaParried(sim, attacker);
       if (attacker && attacker.alive) {
         cmd.dealHeroDamage(sim, attacker, SKILL_TUNING.taluc.counterMult);
       }

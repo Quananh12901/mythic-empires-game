@@ -59,7 +59,7 @@ export type ShikiEvent =
   | { type: 'shiki'; unit: number; shiki: ShikigamiId; on: boolean }
   | { type: 'orb'; x: number; y: number; toX: number; toY: number; travel: number }
   | { type: 'shikiFx'; shiki: ShikigamiId; fx: ShikiFxKind; points: { x: number; y: number }[] }
-  | { type: 'adapt'; unit: number; level: number }
+  | { type: 'adapt'; unit: number; level: number; parry?: boolean }
   | { type: 'totality'; unit: number; stacks: number };
 
 /** Tan thành vũng bóng (ms), rồi mờ hẳn. */
@@ -151,7 +151,7 @@ export class ShikigamiRenderer {
         const v = this.views.get(u.id);
         if (v) v.wheelPulse = this.now;
         this.fx.groundRing(u.x, u.y + 2, 1.3, 0xffd36a, 0, 0.9);
-        this.fx.number(u.x, u.y - shikiHeight(u) - 34, `Thích nghi ${Math.round(e.level * 100)}%`, 'shield', '#ffd36a');
+        this.fx.number(u.x, u.y - shikiHeight(u) - 34, `${e.parry ? 'Thích nghi Tá Lực' : 'Thích nghi'} ${Math.round(e.level * 100)}%`, 'shield', '#ffd36a');
         break;
       }
       case 'totality': {

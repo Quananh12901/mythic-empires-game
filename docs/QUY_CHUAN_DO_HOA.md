@@ -55,5 +55,5 @@ Mỗi lượt vẽ xin một ảnh chứa 4 công trình để đỡ tốn lư�
 2. Lưu ảnh ChatGPT trả về vào `assets-src/buildings/chatgpt/`. Góc nào để trống thì xem kỹ: `sheet9.png` có một mảng sáng thừa ở góc dưới phải, `sheet9_clean.png` là bản đã xoá và là bản dùng để cắt.
 3. Cắt và căn: `python tools/fit_building_sheet.py <tấm.png>:<tên trên trái>,<trên phải>,<dưới trái>,<dưới phải> [tấm khác:...]`. Lệnh ghi ảnh vào `public/assets/buildings/` và sửa khung, điểm neo trong `spriteMeta.json`.
 
-Đã vẽ lại đủ 5 bậc: Học viện, Nhà dân, Nông trại, Xưởng cưa, Mỏ đá, Kho vàng, Lò rèn, Điện Anh hùng. Chưa vẽ lại: Nhà chính các nền văn minh, thành luỹ, bản đồ.
+Đã vẽ lại đủ 5 bậc: Học viện, Nhà dân, Nông trại, Xưởng gỗ, Mỏ đá, Kho vàng, Lò rèn, Đại sảnh anh hùng. Chưa vẽ lại: Nhà chính các nền văn minh, tường thành, bản đồ.
 Chạy `npm run buildings` sẽ ghi đè các ảnh này bằng tranh cũ.

@@ -29,7 +29,7 @@ export const VANLONG_TUNING = {
   basic: {
     duration: 600,
     hitAt: 330,
-    mult: 1.0,
+    mult: 1.2,
     /** Tốc bay của tia nước (px mỗi ms) để vẽ, sát thương tính tại hitAt. */
     jetSpeed: 1.6,
   },
@@ -43,7 +43,7 @@ export const VANLONG_TUNING = {
     ticks: 6,
     firstTickAt: 260,
     tickEvery: 110,
-    multPerTick: 0.55,
+    multPerTick: 0.66,
     /** Mỗi nhịp kéo đối thủ về phía rồng bao nhiêu px, không kéo gần hơn minGap. */
     pullPx: 34,
     minGap: 90,
@@ -56,8 +56,8 @@ export const VANLONG_TUNING = {
     hitAt: 380,
     maxPearl: 10,
     /** Sát thương = atk × (baseMult + perPearl × tầng). */
-    baseMult: 1.4,
-    perPearl: 0.22,
+    baseMult: 1.75,
+    perPearl: 0.26,
     /** Sét nhảy tối đa bao nhiêu đối thủ, trong bán kính chainRadius tính từ đối thủ trước. */
     chainTargets: 6,
     chainRadius: 260,
@@ -68,7 +68,7 @@ export const VANLONG_TUNING = {
   /** Khiên cấp 41: Vân Long Hộ Thể. Máu dưới ngưỡng thì cuộn mây che thân. */
   vanlonghothe: {
     hpThreshold: 0.6,
-    shieldPct: 0.2,
+    shieldPct: 0.26,
     duration: 6000,
     cooldown: 15000,
   },
@@ -80,7 +80,7 @@ export const VANLONG_TUNING = {
     strikes: 7,
     firstStrikeAt: 420,
     strikeEvery: 130,
-    multPerStrike: 0.9,
+    multPerStrike: 1.05,
     /** Đợt sấm cuối làm choáng mọi đối thủ trúng đòn. */
     lastStrikeStunMs: 1000,
   },

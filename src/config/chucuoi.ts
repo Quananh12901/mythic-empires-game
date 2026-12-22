@@ -68,7 +68,8 @@ export const CHUCUOI_TUNING = {
    */
   caydalentrang: {
     cost: 50,
-    cooldown: 14000,
+    /** Phải dài hơn hẳn domainDuration: trước đây 14 giây nên lãnh địa phủ liên tục và Chú Cuội gần như bất tử. */
+    cooldown: 26000,
     castDuration: 1160,
     ascendStartAt: 420,
     domainDuration: 15000,
@@ -79,9 +80,9 @@ export const CHUCUOI_TUNING = {
     ticks: 15,
     enemyMoveMult: 0.65,
     enemyAtkSpeedMult: 0.65,
-    moonDotMult: 0.52,
+    moonDotMult: 0.42,
     allyAspdBonus: 0.25,
-    heroHealPctPerSec: 0.045,
+    heroHealPctPerSec: 0.03,
     troopHealPctPerSec: 0.06,
   },
   /** Nội tại cấp 100: Quảng Hàn Thần Uy — tăng sát thương lên mục tiêu chậm / trong Lãnh Địa Mặt Trăng. */

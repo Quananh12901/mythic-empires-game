@@ -94,7 +94,7 @@ export const WUKONG_TUNING = {
   basic: {
     /** Trúng đòn ở đầu khung chạm đích. */
     hitAt: stepStart(WUKONG_ANIMS.attack, 2) + 10,
-    mult: 1.0,
+    mult: 1.12,
   },
   /** Cân Đẩu Vân: cưỡi mây lao tới khi đối thủ ở xa, đáp xuống đánh một gậy. */
   candau: {
@@ -121,14 +121,14 @@ export const WUKONG_TUNING = {
   hoanhan: { illusionBonus: 0.2, critChance: 0.15, critMult: 1.8 },
   /** Thất Thập Nhị Biến: hóa lốc vàng, né mọi đòn khi đang xoay, đánh lan xung quanh. */
   bienhoa: {
-    cooldown: 9000,
+    cooldown: 8000,
     firstAt: 2500,
     radius: 170,
     /** Bốn nhịp xoay trong khung lốc vàng, rồi cú nện. */
     spinHits: [0, 140, 280, 420].map((d) => stepStart(WUKONG_ANIMS.spin, 2) + 60 + d),
-    spinMult: 0.56,
+    spinMult: 0.62,
     slamAt: stepStart(WUKONG_ANIMS.spin, 3) + 30,
-    slamMult: 1.44,
+    slamMult: 1.6,
     slamRadius: 200,
     /** Né đòn từ lúc bật nhảy tới khi nện xong. */
     dodgeFrom: 100,
@@ -148,5 +148,5 @@ export const WUKONG_TUNING = {
     mult: 3.0,
   },
   /** Phân thân: đánh bằng gậy như bản thể, sức đánh theo tỉ lệ, không nhận sát thương. */
-  clone: { atkPct: 0.5, attackInterval: 900, moveSpeed: 210, range: 96, alpha: 0.9, tint: 0xffe2a0 },
+  clone: { atkPct: 0.6, attackInterval: 900, moveSpeed: 210, range: 96, alpha: 0.9, tint: 0xffe2a0 },
 };

@@ -89,8 +89,9 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     // Nhịp 0,72 giây như Ngộ Không và Diệp Phàm (trước 0,9 giây, chậm nhất). Công hạ 80 → 72 để tổng sát thương
-    // không vượt các tướng khác, vì Kael đã mạnh nhờ Bách Liệt Quyền.
-    base: { hp: 1200, atk: 72, def: 30, attackInterval: 720, moveSpeed: 175, range: 84 },
+    // không vượt các tướng khác, vì Kael đã mạnh nhờ Bách Liệt Quyền. 22/12: máu 1200 → 1320, công 72 → 76, thủ 30 → 32
+    // vì đấu tay đôi trước cấp 100 (chưa có Long Hóa) Kael đứng cuối bảng.
+    base: { hp: 1320, atk: 76, def: 32, attackInterval: 720, moveSpeed: 175, range: 84 },
     portrait: (tier) => heroPortrait('kael', false, tier),
     lore: 'Võ sĩ mang huyết mạch rồng cổ. Mỗi lần thức tỉnh, vảy rồng lan rộng và nắm đấm nặng thêm.',
     skills: [
@@ -166,7 +167,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierNames: ['Thạch Hầu', 'Mỹ Hầu Vương', 'Tề Thiên Đại Thánh', 'Đại Thánh Náo Thiên Cung', 'Đấu Chiến Thắng Phật'],
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
-    base: { hp: 1050, atk: 86, def: 26, attackInterval: 720, moveSpeed: 185, range: 100 },
+    base: { hp: 1130, atk: 88, def: 27, attackInterval: 720, moveSpeed: 185, range: 100 },
     portrait: (tier) => heroPortrait('wukong', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Khỉ đá nứt ra từ núi Hoa Quả, học phép bảy mươi hai biến, cầm gậy Như Ý quậy tung cả Thiên Cung. Đánh nhanh, lướt mây áp sát và gọi phân thân vây đối thủ.',
@@ -375,7 +376,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierNames: ['Phàm Thể', 'Khổ Hải', 'Thánh Thể Tiểu Thành', 'Thánh Thể Đại Thành', 'Hoang Cổ Thánh Thể'],
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
-    base: { hp: 1260, atk: 90, def: 33, attackInterval: 720, moveSpeed: 172, range: 88 },
+    base: { hp: 1220, atk: 85, def: 31, attackInterval: 720, moveSpeed: 172, range: 88 },
     portrait: (tier) => heroPortrait('diepham', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Tu sĩ mang thể chất cổ xưa bị trời đất phong ấn. Không thần binh, chỉ dựa vào đôi quyền và thân thể luyện đến cứng như thần kim. Khi máu vàng sôi trào, bóng thánh nhân hiện sau lưng và thân thể hoá Hoang Cổ Thánh Thể.',
@@ -443,7 +444,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     // Tầm xa nên máu và phòng thủ thấp hơn các tướng cận chiến, nhịp đánh chậm hơn một chút.
-    base: { hp: 1050, atk: 78, def: 26, attackInterval: 800, moveSpeed: 160, range: 300 },
+    base: { hp: 1180, atk: 84, def: 28, attackInterval: 800, moveSpeed: 160, range: 300 },
     portrait: (tier) => heroPortrait('vanlong', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Rồng phương Đông nở ra từ một viên ngọc trong mây. Lúc nhỏ chỉ phun được tia nước, lớn lên thân dài cuộn quanh mây sấm và gọi được mưa giông từ chín tầng trời.',
@@ -589,7 +590,7 @@ export const SKILL_TUNING = {
   basic: { jabMult: 1.05, crossMult: 1.2, jabHitAt: 110, crossHitAt: 130, energy: 4 },
   // Phải bấm mới ra chiêu (trước tự dùng). Bấm khi chưa áp sát thì giữ lệnh queueMs để kịp chạy tới đối thủ.
   bachliet: { cooldown: 5000, firstAt: 1200, queueMs: 2500 },
-  longlan: { cooldown: 14000, hpThreshold: 0.7, shieldPct: 0.18, duration: 6000 },
+  longlan: { cooldown: 14000, hpThreshold: 0.7, shieldPct: 0.24, duration: 6000 },
   // Vẫn tối đa +30% như trước (20 × 1,5%) nhưng đầy nhanh hơn. Đầy tầng: Long Quyền chí mạng ×1,5.
   huyetmach: { maxStacks: 15, perStack: 0.02, finisherCrit: 1.5 },
   // Long Mạch Tuần Hoàn (cấp 81): mỗi đòn trúng ngoài chuỗi Bách Liệt / Cuồng Long giảm hồi chiêu Bách Liệt và Thiên Long.

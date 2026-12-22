@@ -2,7 +2,7 @@
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chucuoi: Bảo vệ thành, có Phó tướng và trang bị 1`] = `
 {
-  "hash": "0af90fc94af088bbd6e4dba5",
+  "hash": "204937d145496067ad853eea",
   "outcome": "running",
   "time": 70000,
 }
@@ -10,7 +10,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chuc
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chucuoi: Công thành vào phe địch 1`] = `
 {
-  "hash": "da5d95becdcb5aa1712a5669",
+  "hash": "632d2da3c350d4484febec1f",
   "outcome": "running",
   "time": 60000,
 }
@@ -18,7 +18,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chuc
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chucuoi: Tử thủ vô tận, bấm tay 1`] = `
 {
-  "hash": "7b1587a91171b666f1a8db68",
+  "hash": "43a76580bb7417bd864d5930",
   "outcome": "running",
   "time": 45000,
 }
@@ -26,7 +26,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chuc
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chucuoi: trận đường thẳng có mỏ vàng 1`] = `
 {
-  "hash": "daf7edf443e8bb44fa1f5bc5",
+  "hash": "fe6234f1bb7343897281cc06",
   "outcome": "running",
   "time": 60000,
 }
@@ -34,7 +34,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > chuc
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diepham: Bảo vệ thành, có Phó tướng và trang bị 1`] = `
 {
-  "hash": "82abd88273dd6ff337148503",
+  "hash": "7cfb0412d3dd9ed43b2a662f",
   "outcome": "running",
   "time": 70000,
 }
@@ -42,7 +42,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diep
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diepham: Công thành vào phe địch 1`] = `
 {
-  "hash": "b04e2d51808d09ff2952702c",
+  "hash": "22551eed166e433abc17bbaf",
   "outcome": "running",
   "time": 60000,
 }
@@ -50,7 +50,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diep
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diepham: Tử thủ vô tận, bấm tay 1`] = `
 {
-  "hash": "7e5e6410d0d32e2d8fbcda72",
+  "hash": "a4e1bdfd8d563973740d7bc4",
   "outcome": "running",
   "time": 45000,
 }
@@ -58,7 +58,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diep
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diepham: trận đường thẳng có mỏ vàng 1`] = `
 {
-  "hash": "c3c5a30a04a48be5fff3e18b",
+  "hash": "a20b42ce107e1661db201e54",
   "outcome": "running",
   "time": 60000,
 }
@@ -66,7 +66,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > diep
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael: Bảo vệ thành, có Phó tướng và trang bị 1`] = `
 {
-  "hash": "60c35eb3b32c57a234a8c100",
+  "hash": "5ed0798f8cbd77e2da636f0c",
   "outcome": "running",
   "time": 70000,
 }
@@ -74,7 +74,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael: Công thành vào phe địch 1`] = `
 {
-  "hash": "fbee61a399e30d3389e1aafb",
+  "hash": "51a0b05884bb3c10dd14087d",
   "outcome": "running",
   "time": 60000,
 }
@@ -82,7 +82,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael: Tử thủ vô tận, bấm tay 1`] = `
 {
-  "hash": "fcff66c15565cf72c09d3de5",
+  "hash": "26d3cfce620afb45e2141ffa",
   "outcome": "running",
   "time": 45000,
 }
@@ -90,7 +90,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael: trận đường thẳng có mỏ vàng 1`] = `
 {
-  "hash": "b198224dbde544a30af99b47",
+  "hash": "900592072a1d8519d6c03b1d",
   "outcome": "running",
   "time": 60000,
 }
@@ -98,7 +98,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > kael
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > lubu: Bảo vệ thành, có Phó tướng và trang bị 1`] = `
 {
-  "hash": "0abd4717c3f955ef4d0de61b",
+  "hash": "79051459ddd3631e535d01ac",
   "outcome": "running",
   "time": 70000,
 }
@@ -106,7 +106,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > lubu
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > lubu: Công thành vào phe địch 1`] = `
 {
-  "hash": "7351244b33bb8303399fddf0",
+  "hash": "774878004b9448295f0544e5",
   "outcome": "running",
   "time": 60000,
 }
@@ -122,7 +122,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > lubu
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > lubu: trận đường thẳng có mỏ vàng 1`] = `
 {
-  "hash": "57df9cdc218c3e39a2b0ae37",
+  "hash": "59aff5b4bfaf11840a71794c",
   "outcome": "running",
   "time": 60000,
 }
@@ -130,7 +130,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > lubu
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > megumi: Bảo vệ thành, có Phó tướng và trang bị 1`] = `
 {
-  "hash": "718718be1a109110f9bb31f7",
+  "hash": "e5a930a02b77117d73d85782",
   "outcome": "running",
   "time": 70000,
 }
@@ -138,7 +138,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > megu
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > megumi: Công thành vào phe địch 1`] = `
 {
-  "hash": "0856fa4d6b69fb7b0d04be83",
+  "hash": "a43611e3c636c5d3b5da0c31",
   "outcome": "running",
   "time": 60000,
 }
@@ -154,7 +154,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > megu
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > megumi: trận đường thẳng có mỏ vàng 1`] = `
 {
-  "hash": "d10ccb295cdeea9ebc18792b",
+  "hash": "2ccae6de471430cd676f07bd",
   "outcome": "running",
   "time": 60000,
 }
@@ -162,7 +162,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > megu
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanlong: Bảo vệ thành, có Phó tướng và trang bị 1`] = `
 {
-  "hash": "39126315b3b59c6d834c4757",
+  "hash": "ff88cfcfeea4fcd33da910d2",
   "outcome": "running",
   "time": 70000,
 }
@@ -170,7 +170,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanl
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanlong: Công thành vào phe địch 1`] = `
 {
-  "hash": "7fd6b5d6ee6ee17230049de8",
+  "hash": "8ceeafa7cbab388f5709ff9a",
   "outcome": "running",
   "time": 60000,
 }
@@ -178,7 +178,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanl
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanlong: Tử thủ vô tận, bấm tay 1`] = `
 {
-  "hash": "ac70bf49a1a6cf5ca84812a9",
+  "hash": "e57d269edd4a838a3a483be1",
   "outcome": "running",
   "time": 45000,
 }
@@ -186,7 +186,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanl
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanlong: trận đường thẳng có mỏ vàng 1`] = `
 {
-  "hash": "f2331af519e07c7919cf75e7",
+  "hash": "118927b3bb66cabfd0778918",
   "outcome": "running",
   "time": 60000,
 }
@@ -194,7 +194,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > vanl
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wukong: Bảo vệ thành, có Phó tướng và trang bị 1`] = `
 {
-  "hash": "ba8d531b2003d747e8919b03",
+  "hash": "1911843c4776286f1ad4c9a0",
   "outcome": "running",
   "time": 70000,
 }
@@ -202,7 +202,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wuko
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wukong: Công thành vào phe địch 1`] = `
 {
-  "hash": "434f3be1777d99c3270ee164",
+  "hash": "71350436ba78ad928bc92006",
   "outcome": "running",
   "time": 60000,
 }
@@ -210,7 +210,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wuko
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wukong: Tử thủ vô tận, bấm tay 1`] = `
 {
-  "hash": "abb76e1fb9358cc2e85e9d8e",
+  "hash": "b576b32d59fd6fd2cd61faf7",
   "outcome": "running",
   "time": 45000,
 }
@@ -218,7 +218,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wuko
 
 exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wukong: trận đường thẳng có mỏ vàng 1`] = `
 {
-  "hash": "ea282d4dab12fc7605b7a3a1",
+  "hash": "f0f984fde895d69d6baafe6b",
   "outcome": "running",
   "time": 60000,
 }
@@ -226,7 +226,7 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wuko
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "c1f1b6a6cf6dacac13412b2f",
+  "hash": "2308d496c4cc947bae45e6dc",
   "outcome": "victory",
   "time": 11520,
 }
@@ -234,7 +234,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: Luyện tập,
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "f41d16007f3e084baace852c",
+  "hash": "47828d2bd47b9cf95f9f9a93",
   "outcome": "running",
   "time": 60000,
 }
@@ -242,9 +242,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: bấm tay mọ
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "529a17d13713c16b8f314ee7",
+  "hash": "5b564a68de584233f0994d74",
   "outcome": "victory",
-  "time": 18270,
+  "time": 18750,
 }
 `;
 
@@ -258,15 +258,15 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: đối luyện
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "1eda8eacd6d9ee094007f469",
+  "hash": "3a619c1de18a1c71ac27bc6a",
   "outcome": "victory",
-  "time": 7260,
+  "time": 7370,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "6d6dec44ff5e70198328539b",
+  "hash": "6ef2b76734c9d912332b424d",
   "outcome": "running",
   "time": 60000,
 }
@@ -274,31 +274,31 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: bấm tay mọ
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "8d1a60afad26b0179452696e",
+  "hash": "c6e45cdf86e2ef5d395a6635",
   "outcome": "victory",
-  "time": 30770,
+  "time": 34630,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: đối luyện với chính tướng của mình 1`] = `
 {
-  "hash": "5956a5c140b59f19438aa854",
-  "outcome": "victory",
-  "time": 24550,
+  "hash": "f5209da9519dd70ad6a41f26",
+  "outcome": "defeat",
+  "time": 23500,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "3ed0cb10c54afdfd77e18ed3",
+  "hash": "adb1f5b3c18e32a4b1c9be1c",
   "outcome": "victory",
-  "time": 7160,
+  "time": 7250,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "01f87502e97b0599840b2e84",
+  "hash": "4c821e3e0315ed4a9f82f3b9",
   "outcome": "running",
   "time": 60000,
 }
@@ -306,25 +306,25 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: bấm tay mọi c
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "39492488ed96a2185f133426",
+  "hash": "a19d7c5d2af5ffd479a72c90",
   "outcome": "victory",
-  "time": 35910,
+  "time": 22310,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: đối luyện với chính tướng của mình 1`] = `
 {
-  "hash": "818ec1c6d4abae548c6fc557",
-  "outcome": "defeat",
-  "time": 23530,
+  "hash": "8b9482086183013ff15c46ae",
+  "outcome": "victory",
+  "time": 30000,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "a420e54d525ba2bb1f409666",
+  "hash": "d49e5e5026e491077ecc7716",
   "outcome": "victory",
-  "time": 7860,
+  "time": 8080,
 }
 `;
 
@@ -338,25 +338,25 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: bấm tay mọi c
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "99febad5ad7448cfada40bb6",
+  "hash": "3ad0d198276664c596022d7c",
   "outcome": "victory",
-  "time": 16150,
+  "time": 19800,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: đối luyện với chính tướng của mình 1`] = `
 {
-  "hash": "5e64f20e75fea40a696cdea8",
+  "hash": "2a0a9eecc71f0841dd30102e",
   "outcome": "victory",
-  "time": 19100,
+  "time": 23220,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > megumi: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "add5b0abfa445a562be25bec",
+  "hash": "94c2d01fd1ead0d0e0b1f20a",
   "outcome": "victory",
-  "time": 11700,
+  "time": 11490,
 }
 `;
 
@@ -386,15 +386,15 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > megumi: đối luyện 
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "8068f28e4a40cc43d688ce14",
+  "hash": "657acc75306c56c4dbeb7936",
   "outcome": "victory",
-  "time": 9710,
+  "time": 8780,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "e9bcb89e79e1cfe72c6fbf48",
+  "hash": "5c39b6e7cc1f870deccf3f06",
   "outcome": "running",
   "time": 60000,
 }
@@ -402,31 +402,31 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: bấm tay mọ
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "3ac04324823f43c439cb0830",
+  "hash": "b919ea3021d334e571607160",
   "outcome": "defeat",
-  "time": 13680,
+  "time": 13320,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: đối luyện với chính tướng của mình 1`] = `
 {
-  "hash": "037348c3d95687ecf8edbe24",
+  "hash": "201807468e87e91413e0842a",
   "outcome": "defeat",
-  "time": 10680,
+  "time": 10650,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "fe077ff68fd4a7fee0ded31c",
+  "hash": "33579e257f2856cde36367a8",
   "outcome": "victory",
-  "time": 7290,
+  "time": 6790,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "d4ce1ebb970793363fbbad94",
+  "hash": "c215195e8a5adc06a53e7bd2",
   "outcome": "running",
   "time": 60000,
 }
@@ -434,16 +434,16 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: bấm tay mọi
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "a77824409523a0a48ac023f2",
+  "hash": "3d019aa8c86166e4f19609d5",
   "outcome": "defeat",
-  "time": 31540,
+  "time": 32370,
 }
 `;
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: đối luyện với chính tướng của mình 1`] = `
 {
-  "hash": "2ce0d8a89086235f48e4ca78",
+  "hash": "0c46ddb58d47d838a1276296",
   "outcome": "defeat",
-  "time": 14900,
+  "time": 18190,
 }
 `;

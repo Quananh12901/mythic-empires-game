@@ -140,6 +140,11 @@ export function separate(sim: BattleSim): void {
         b.x += dx * push * 0.5;
         a.y -= (dy / 2) * push * 0.5;
         b.y += (dy / 2) * push * 0.5;
+        // Đứng sát mép thì không bị đồng đội đẩy ra ngoài sân.
+        for (const w of [a, b]) {
+          w.x = Math.min(ARENA.width - edge(w), Math.max(edge(w), w.x));
+          w.y = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, w.y));
+        }
       }
     }
   }

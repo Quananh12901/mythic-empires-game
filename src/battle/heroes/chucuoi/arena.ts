@@ -128,7 +128,7 @@ export function startChucuoiSkill3(sim: BattleSim): void {
 
     for (let k = 1; k <= c.ticks; k++) {
       sim.schedule(sim.time + k * c.tickEveryMs, 0, () => {
-        // Lãnh địa dài hơn hồi chiêu: mở lãnh địa mới thì các nhịp của lãnh địa cũ dừng, không đánh hai lần.
+        // Mở lãnh địa mới (dùng thử, đổi tướng) thì các nhịp của lãnh địa cũ dừng, không đánh hai lần.
         if (sim.ended || !h.alive || sim.time > endAt + 5 || sim.moonDomainUntil !== endAt) return;
         // 1) Kẻ địch chịu sát thương ánh trăng mỗi giây
         for (const foe of sim.foes(h)) {

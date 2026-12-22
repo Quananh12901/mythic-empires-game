@@ -4,6 +4,7 @@ import type { TroopVisualEvent } from '../../battle/BattleSim';
 import { DefenseSim, type DefenseEvent, type DefenseUnit } from '../../battle/DefenseSim';
 import { type CivId } from '../../config/civilizations';
 import { type DefenseMode, type EnemyType } from '../../config/defense';
+import type { FieldArt } from '../../config/fields';
 import type { ForestUnitId } from '../../config/forest';
 import { type PvpBattle } from '../../config/pvp';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -43,11 +44,35 @@ export const SIEGE_BASTION = 'siege-bastion';
 export const SIEGE_RAM = 'siege-ram';
 /** Chiều cao hiển thị Trụ Hộ Thành và vị trí viên pha lê trên tranh (tỉ lệ theo khung ảnh). */
 export const BASTION_H = 300;
-export const BASTION_CRYSTAL = { x: 0.58, y: 0.51 };
+export const BASTION_CRYSTAL = { x: 0.64, y: 0.59 };
 /** Bề ngang hiển thị Xe Công Thành. */
 export const RAM_W = 160;
 export const LANE_CASTLE_ALLY = 'lane-castle-ally';
-export const LANE_CASTLE_FOE = 'lane-castle-foe';
+/** Thành ba cổng chắn ngang sân ba ngả (900×900, mặt tường quay phải; bên địch lật ngang). */
+export const CITY_ALLY = 'lane-city-ally';
+export const CITY_FOE = 'lane-city-foe';
+export const CITY = { h: 640, gateX: 0.66, groundY: 0.97 };
+/** Phần thành tràn ra ngoài cổng, máy quay dừng ở mép này. */
+export const CITY_EDGE = Math.round(CITY.h * CITY.gateX) - 250;
+/** Sân lát đá có tường lũy trước thành (1110×704, thành ở bên phải ảnh), các ngả khớp nền ba ngả. */
+export const YARD = 'fort-yard';
+export const YARD_LOOK = { scale: 0.945, roadTop: 325, roadTopY: 348, reach: 1130, shortReach: 930 };
+/** Màu ánh sáng của từng sân, nhân lên công sự và tường lũy để không lệch tông với nền. */
+export const FIELD_LIGHT: Record<FieldArt, number> = {
+  'dark-lanes-field': 0xcdb8c6,
+  'valley-lanes-field': 0xfff6e2,
+  'plains-lanes-field': 0xffeccc,
+  'peach-lanes-field': 0xffe6da,
+  'moon-lanes-field': 0xa2b6ea,
+  'desert-lanes-field': 0xffdfb4,
+  'blood-moon-field': 0xd8b0c0,
+};
+/** Sân lát đá vẽ sáng cho ban ngày nên sân tối phải nhân màu đậm hơn công sự. */
+export const YARD_LIGHT: Partial<Record<FieldArt, number>> = { 'dark-lanes-field': 0xa6959f, 'moon-lanes-field': 0x8495c4 };
+/** Bóng chân công trình trên mặt đường: đậm sát chân, nhạt dần ra ngoài. */
+export function groundShadow(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number): void {
+  for (const [k, a] of [[1.45, 0.12], [1.24, 0.16], [1.08, 0.24], [0.94, 0.3]] as const) g.fillStyle(0x120c12, a).fillEllipse(x, y + 3, w * k, Math.min(w * 0.2, 27) * k);
+}
 export const LANE_MINE = 'lane-mine';
 export const LANE_MINER = 'lane-miner';
 /** Mọi nền chiến trường 1774×887: đường đi nằm ở 64% đến 93% chiều cao tranh. */
@@ -60,9 +85,8 @@ export const LANE_BG_SCALE_X = 1.24;
 export const LANE_VIEW_H = 780;
 /** Cổng trong ảnh thành (tỉ lệ theo chiều ngang ảnh). */
 export const LANE_GATE_ALLY = 0.8;
-export const LANE_GATE_FOE = 0.25;
 export const LANE_CASTLE_H = 390;
-export const LANE_MINE_H = 150;
+export const LANE_MINE_H = 116;
 export const LANE_MINER_SCALE = 0.86;
 /** Máy tự phát Quân lệnh thì vẫn chừa chừng này vàng trong trận để gọi lính. */
 export const AUTO_ORDER_GOLD_RESERVE = 120;

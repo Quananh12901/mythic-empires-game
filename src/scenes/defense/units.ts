@@ -27,7 +27,7 @@ export function drawEnemies(scene: DefenseScene, sim: DefenseSim): void {
   scene.bars.clear();
   scene.statusGfx.clear();
   for (const u of sim.units) {
-    if (u.side !== 'enemy' || u.kind === MINER_KIND) continue;
+    if (u.side !== 'enemy' || u.kind === MINER_KIND || u.struct) continue;
     const civLook = parseCivLook(u.look);
     if (civLook) {
       // Lính đã có thanh máu đỏ của bộ vẽ quân đoàn; tướng trấn thủ cần thanh máu riêng dưới chân.

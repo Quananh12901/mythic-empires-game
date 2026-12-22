@@ -4,7 +4,6 @@ Ghép tranh chế độ công thành (vẽ bằng Gemini) vào game:
 - assets-src/lane/castle_ally.png  -> public/assets/lane/castle_ally.webp (thành ta, cổng quay phải)
 - assets-src/lane/castle_foe.png   -> public/assets/lane/castle_foe.webp (thành địch, cổng quay trái)
 - assets-src/lane/miner_sheet.png  -> public/assets/lane/miner.webp (4×4: đứng, đi, đào, vác vàng; chân cố định)
-- assets-src/lane/gold_mine.png    -> public/assets/lane/gold_mine.webp (mỏ vàng, dải đất mờ dần hai bên)
 - assets-src/lane/order_icons.png  -> public/assets/lane/icon_{defend,hold,attack,miner}.webp
 
 Chạy: python tools/extract_lane.py
@@ -37,9 +36,6 @@ MINER_CELL = (150, 140)
 MINER_ANCHOR = (75, 128)
 MINER_H = 96.0
 ICON = 128
-MINE_X = (20, 1130)
-MINE_GROUND_Y = 862
-MINE_H = 320
 ICON_STAR = (1886, 336, 1964, 428)
 
 
@@ -87,26 +83,6 @@ def castle(name: str, cut_x: int | None, fade_left: int = 0) -> dict[str, float]
     out = resize_rgba(rgba, round(w * scale), CASTLE_H)
     save_rgba(out, f"{name}.webp")
     return {"w": out.shape[1], "h": out.shape[0]}
-
-
-def save_mine() -> dict[str, float]:
-    rgba = np.asarray(Image.open(SRC / "gold_mine.png").convert("RGBA")).copy()
-    rgba = rgba[:, MINE_X[0] : MINE_X[1]]
-    h, w = rgba.shape[:2]
-    # dải đất chạy suốt tranh: mờ dần ở hai mép và mép dưới để mỏ hòa vào nền sân
-    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
-    side = np.clip(np.minimum(xx, w - 1 - xx) / 90.0, 0.0, 1.0)
-    bottom = np.clip((h - 1 - yy) / 110.0, 0.0, 1.0)
-    ground = yy >= MINE_GROUND_Y
-    fade = np.where(ground, side * bottom, 1.0)
-    rgba[..., 3] = (rgba[..., 3] * fade).astype(np.uint8)
-    rgba = trim(rgba)
-    hh, ww = rgba.shape[:2]
-    scale = MINE_H / hh
-    out = resize_rgba(rgba, round(ww * scale), MINE_H)
-    save_rgba(out, "gold_mine.webp")
-    # chân mỏ (mặt đất) tính từ đáy ảnh
-    return {"w": out.shape[1], "h": out.shape[0], "groundFromBottom": round((hh - (MINE_GROUND_Y - (h - hh))) * scale)}
 
 
 def save_miner() -> dict[str, float]:
@@ -178,8 +154,7 @@ def main() -> None:
     save_background()
     print("Thành hai bên:")
     meta: dict[str, object] = {"ally": castle("castle_ally", None, fade_left=0), "foe": castle("castle_foe", FOE_CUT_X, fade_left=150)}
-    print("Mỏ vàng:")
-    meta["mine"] = save_mine()
+    meta["mine"] = json.loads(META.read_text(encoding="utf-8"))["mine"]  # mỏ vàng: tools/extract_ram_mine.py
     print("Thợ mỏ:")
     meta["miner"] = save_miner()
     print("Biểu tượng lệnh:")

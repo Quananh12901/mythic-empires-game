@@ -16,7 +16,7 @@ export function castWukongCloud(sim: DefenseSim, target: DefenseUnit): void {
   const cfg = WUKONG_TUNING.candau;
   st.cooldowns.cloud = sim.time + cfg.cooldown;
   const toX = Math.max(FIELD.gateX + 30, Math.min(sim.commanderReachX() + 90, target.x - 64));
-  const toY = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, target.y));
+  const toY = Math.max(sim.laneTop, Math.min(sim.laneBottom, target.y));
   const plan = cloudPlan(Math.hypot(toX - c.x, toY - c.y));
   const cast = cmd.beginCast(sim, 'cloud', plan.total, toX, toY, { cloud: plan });
   sim.schedule(plan.takeoff + plan.ride + cfg.landHitAt, cast.token, () => {
@@ -59,7 +59,7 @@ export function spawnWukongClones(sim: DefenseSim, count: number, lifeMs: number
     sim.clones.push({
       id: ++sim.seq,
       x: Math.max(FIELD.gateX + 20, c.x - 24 + (i % 2) * 32),
-      y: Math.max(FIELD.laneTop + 8, Math.min(FIELD.laneBottom - 8, c.y + offY)),
+      y: Math.max(sim.laneTop + 8, Math.min(sim.laneBottom - 8, c.y + offY)),
       facing: c.facing,
       atk: Math.max(1, Math.round(cmd.commanderAtk(sim) * cl.atkPct)),
       range: cl.range,
@@ -178,7 +178,7 @@ export function tickClones(sim: DefenseSim, dt: number): void {
           if (dist > 6) {
             const r = Math.min(1, (cl.speed * dt) / dist);
             cl.x = Math.max(FIELD.gateX, Math.min(sim.maxUnitX(), cl.x + dx * r));
-            cl.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cl.y + dy * r));
+            cl.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, cl.y + dy * r));
             cl.moving = true;
           }
         }
@@ -203,7 +203,7 @@ export function tickClones(sim: DefenseSim, dt: number): void {
       if (dist > 6) {
         const r = Math.min(1, (cl.speed * dt) / dist);
         cl.x = Math.max(FIELD.gateX, Math.min(sim.maxUnitX(), cl.x + dx * r));
-        cl.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cl.y + dy * r));
+        cl.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, cl.y + dy * r));
         cl.moving = true;
       }
     }

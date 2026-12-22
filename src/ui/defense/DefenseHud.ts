@@ -18,6 +18,7 @@ import {
 } from '../../config/defense';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { LANE, LANE_FIELD } from '../../config/lane';
+import { OUTPOST_DEFS, OUTPOST_KINDS, type OutpostKind } from '../../config/outposts';
 import { HEROES, hasSkill, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { VANLONG_TUNING } from '../../config/vanlong';
@@ -28,6 +29,8 @@ import type { Resources } from '../../core/types';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { rewardRow } from '../common';
 import { h, icon } from '../dom';
+import { fortBoard } from '../fortBoard';
+import type { FortPiece } from '../../config/fort';
 import { audioControls } from '../audioControls';
 
 /** Thông tin trận công thành cho giao diện. */
@@ -38,6 +41,8 @@ export interface LaneHudInfo {
   foe: string;
   level: number;
   towerFromEdge?: number;
+  /** Bố phòng của địch mà trinh sát thấy trước trận. */
+  scout?: { list: readonly FortPiece[]; tower: number; plan?: string };
   /** Trận có giới hạn giờ: đồng hồ đếm ngược. */
   timeLimitMs?: number;
   /** Đấu người chơi. `practice`: đánh thử trận hình của mình, không tính điểm. */
@@ -46,6 +51,8 @@ export interface LaneHudInfo {
 
 export interface DefenseHudCallbacks {
   onStart: () => void;
+  /** Mở Bố phòng để bày công sự (Thủ thành). */
+  onFort?: () => void;
   onSpeed: (s: FightSpeed) => void;
   onAutoSkill: (on: boolean) => void;
   onAutoSummon: (on: boolean) => void;
@@ -223,6 +230,7 @@ export class DefenseHud {
           dangerTag,
         ),
         minimap,
+        lane ? this.outpostRow() : null,
       );
       extraTopEls.timerTxt = timerTxt;
       extraTopEls.countTxt = countTxt;
@@ -566,7 +574,7 @@ export class DefenseHud {
         ? f.lore
         : this.mode === 'endless'
           ? 'Quái khởi đầu từ ngưỡng Endgame kèm Đột biến mỗi đợt và Đại Ma Thần mỗi 5 đợt. Chỉ huy quân và tướng đi cùng: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'
-          : `Chặn đứng ${this.waves} đợt quái kéo tới từ bên phải để bảo toàn Thành Chính.`;
+          : `${this.waves} đợt quái chia nhau đi ba ngả đường. Bày công sự đúng ngả rồi hãy vào trận.`;
 
     const chips =
       this.mode === 'siege' && !pvp
@@ -629,21 +637,25 @@ export class DefenseHud {
             h(
               'ul',
               {},
-              h('li', {}, 'Trụ Hộ Thành giữa đường bắn tên vào quân ta. Trụ còn đứng thì nhà chính địch chỉ nhận 35% sát thương, nên phá trụ trước.'),
-              h('li', {}, 'Thợ mỏ tự đào vàng. Thuê thêm thợ (phím M) để có nhiều vàng hơn.'),
-              h('li', {}, 'Dùng vàng mua lính (phím 1–4).'),
-              h('li', {}, 'Ra lệnh cho cả quân: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'),
-              h('li', {}, 'Vào trận tướng tự đánh. Ấn khung tướng để tự dẫn bằng mũi tên hoặc chạm sân, ấn lần nữa để tướng tự đánh lại. Kỹ năng tướng phím Q/W/E.'),
+              h('li', {}, 'Tìm ngả mỏng nhất ở bảng trinh sát rồi chọn Ngả đánh (phím N). Tướng gây ít sát thương lên công sự, khí tài (U, I, O) phá nhanh hơn.'),
+              h('li', {}, 'Trụ Hộ Thành ở ngả giữa còn đứng thì nhà chính địch chỉ nhận 35% sát thương.'),
+              h('li', {}, 'Chiếm ba điểm giữa sân: Tháp Canh cho vàng, Trại Lính cho ba lính khi hạ xong, Làng góp lính đều. Hạ lính và phá công sự địch cũng có vàng.'),
+              h('li', {}, 'Mua lính bằng phím 1 tới 4, rồi ra lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'),
+              h('li', {}, 'Tướng tự đánh. Ấn khung tướng để tự dẫn, ấn lần nữa để trả lại. Kỹ năng phím Q, W, E.'),
             ),
           )
         : null,
-      chips,
+      this.lane?.scout
+        ? h('div.deploy-scout', {}, h('strong', {}, 'Trinh sát'), this.lane.scout.plan ? h('span', {}, ` ${this.lane.scout.plan}`) : null, fortBoard({ list: this.lane.scout.list, tower: this.lane.scout.tower, gateRight: true, hideTraps: true }))
+        : null,
+      this.lane ? null : chips,
       squadBox,
       stagePicker,
       h(
         'div.a-deploy-actions',
         {},
         h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'),
+        this.mode === 'defense' ? h('button.btn.btn-blue', { type: 'button', onclick: () => this.cb.onFort?.() }, 'Bố phòng') : null,
         h(
           'button.btn.btn-gold',
           { type: 'button', onclick: () => this.cb.onStart() },
@@ -1011,6 +1023,41 @@ export class DefenseHud {
     }
   }
 
+  private outpostChips = new Map<OutpostKind, HTMLElement>();
+  private outpostKey = '';
+
+  /** Hàng biểu tượng ba điểm tranh chấp: viền xanh là ta giữ, tím là địch giữ. */
+  private outpostRow(): HTMLElement {
+    return h(
+      'div.d-outposts',
+      {},
+      ...OUTPOST_KINDS.map((k) => {
+        const chip = h('span.d-outpost', { role: 'img' }, h('img', { src: `assets/outpost/icon_${k}.webp`, alt: '', draggable: 'false' }), h('i'));
+        this.outpostChips.set(k, chip);
+        return chip;
+      }),
+    );
+  }
+
+  private updateOutposts(sim: DefenseSim): void {
+    const key = sim.outposts.map((o) => `${o.owner}${o.contested}${Math.round((o.kind === 'camp' && !o.owner ? 1 - o.hp / Math.max(1, o.maxHp) : Math.abs(o.progress)) * 20)}`).join('|');
+    if (key === this.outpostKey) return;
+    this.outpostKey = key;
+    for (const o of sim.outposts) {
+      const chip = this.outpostChips.get(o.kind);
+      if (!chip) continue;
+      const d = OUTPOST_DEFS[o.kind];
+      const who = o.contested ? 'đang giành nhau' : o.owner === 'ally' ? 'ta giữ' : o.owner === 'enemy' ? 'địch giữ' : 'chưa ai giữ';
+      chip.classList.toggle('ally', o.owner === 'ally');
+      chip.classList.toggle('enemy', o.owner === 'enemy');
+      chip.classList.toggle('contested', o.contested);
+      chip.title = `${d.name}: ${who}. ${d.desc}`;
+      chip.setAttribute('aria-label', `${d.name}: ${who}`);
+      const part = o.owner ? 1 : o.kind === 'camp' ? 1 - o.hp / Math.max(1, o.maxHp) : Math.abs(o.progress);
+      (chip.lastChild as HTMLElement).style.width = `${Math.round(part * 100)}%`;
+    }
+  }
+
   update(sim: DefenseSim): void {
     const c = sim.castle;
     const foes = sim.enemies();
@@ -1034,6 +1081,7 @@ export class DefenseHud {
       const foeArmy = sim.army('enemy');
       if (this.els.timerTxt) this.els.timerTxt.textContent = `⏱ ${fmtTime(this.lane.timeLimitMs ? this.lane.timeLimitMs - sim.time : sim.time)}`;
       if (this.els.countTxt) this.els.countTxt.textContent = `Ta ${allyArmy.length} · Địch ${foeArmy.length}`;
+      this.updateOutposts(sim);
       const fieldW = sim.fieldWidth;
       const toPct = (x: number) => `${Math.max(2, Math.min(98, ((x - FIELD.gateX) / Math.max(1, fieldW - 2 * FIELD.gateX)) * 100))}%`;
       const frontX = allyArmy.length ? Math.max(...allyArmy.map((a) => a.x)) : FIELD.gateX;
@@ -1061,7 +1109,7 @@ export class DefenseHud {
         const txt = this.els.bastionBar.querySelector('.txt') as HTMLElement;
         const alive = !!b?.alive;
         fill.style.width = b && alive ? `${Math.max(0, (b.hp / b.maxHp) * 100)}%` : '0%';
-        txt.textContent = b && alive ? `🛡️ Trụ: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)} (nhà chính chỉ nhận 35% ST)` : '💥 Trụ đã sập · đánh thẳng nhà chính!';
+        txt.textContent = b && alive ? `🛡️ Trụ: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)} ` : '💥 Trụ đã sập · đánh thẳng nhà chính!';
         this.els.bastionBar.classList.toggle('broken', !alive);
       }
     } else if (this.mode === 'siege') {
@@ -1123,7 +1171,7 @@ export class DefenseHud {
         this.els.bastionBar.classList.toggle('broken', !b.alive);
       }
     } else if (this.mode === 'endless') {
-      this.els.wave.querySelector('.t')!.textContent = sim.wave ? `Tử Thủ · Đợt ${sim.wave}` : 'Chuẩn bị Tử Thủ';
+      this.els.wave.querySelector('.t')!.textContent = sim.wave ? `Tử Thủ · Đợt ${sim.wave}` : 'Tử Thủ';
       this.els.wave.querySelector('.e')!.textContent = sim.currentAffix
         ? `${sim.currentAffix.label} · Còn ${left} quái`
         : 'Đang dàn quân';
@@ -1317,7 +1365,7 @@ export class DefenseHud {
           ? `Nhà chính của ${this.lane.foe} ở ${fName} đã sụp đổ!`
           : r.outcome === 'aborted'
             ? 'Đã thu quân về thành.'
-            : 'Thành chính đã thất thủ. Thuê thêm thợ mỏ sớm để có vàng, gom đủ quân rồi mới ra lệnh Tấn công.'
+            : 'Thành chính đã thất thủ. Chiếm Tháp Canh sớm để có vàng, gom đủ quân rồi mới ra lệnh Tấn công.'
         : win
         ? `Đại quân của bạn đã san phẳng Trụ Hộ Thành và đạp đổ ${fName}!`
         : r.outcome === 'aborted'
@@ -1377,7 +1425,7 @@ export class DefenseHud {
           {},
           stat('Thời gian', fmtTime(r.time)),
           this.lane
-            ? stat('Vàng đã đào', formatNumber(r.goldMined ?? 0))
+            ? stat('Vàng kiếm được', formatNumber(r.goldMined ?? 0))
             : null,
           this.lane
             ? stat('Thành địch còn', `${formatNumber(Math.max(0, r.foeCastleHp ?? 0))}/${formatNumber(r.foeCastleMaxHp ?? 0)}`)

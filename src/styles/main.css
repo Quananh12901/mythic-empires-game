@@ -3358,7 +3358,8 @@ button.team-slot { cursor: pointer; }
 
 /* ---------- Trận trên điện thoại dọc: một dải phe ta mỏng, thẻ địch gọn ---------- */
 @media (max-width: 760px) {
-  .defense-ui .d-top {
+  /* Thêm .arena-ui để thắng lưới của thanh trên Đấu trường (.arena-ui .a-top) */
+  .arena-ui.defense-ui .d-top {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas: 'ally ally' 'squad squad' 'center tools';
     row-gap: 4px;
@@ -3504,12 +3505,21 @@ button.team-slot { cursor: pointer; }
 
 /* Công thành: bảng vàng có nút Theo tướng thì vàng nằm riêng một hàng cho đủ chỗ số */
 .lane-panel:has(.s-follow) .s-gold { grid-column: span 6; min-height: 20px; }
+/* Không có nút thợ mỏ: bốn nút xếp một hàng */
+.lane-panel:has(.s-follow):not(:has(.s-miner)) { grid-template-columns: repeat(8, var(--s-cell)); }
+.lane-panel:has(.s-follow):not(:has(.s-miner)) .s-gold { grid-column: span 8; }
+/* Màn hẹp: xếp hai hàng để không chui xuống dưới bảng ngả đánh */
+@media (max-width: 720px) {
+  .lane-panel:has(.s-follow):not(:has(.s-miner)) { grid-template-columns: repeat(4, var(--s-cell)); }
+  .lane-panel:has(.s-follow):not(:has(.s-miner)) .s-gold { grid-column: span 4; }
+}
 @media (max-width: 760px) {
   .defense-ui .auto-lbl { display: none; }
   .defense-ui .d-enemy-castle .d-rec-pill { display: none; }
   .defense-ui .d-top-center { justify-content: flex-start; min-width: 0; }
   .defense-ui .d-wave { margin: 0; min-width: 0; max-width: 100%; padding: 3px 9px; overflow: hidden; }
   .defense-ui .d-wave .t { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .defense-ui[data-mode='endless'] .d-wave .t { font-size: 14px; }
   .defense-ui .d-wave .e { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
 }
 
@@ -3830,3 +3840,127 @@ button.team-slot { cursor: pointer; }
   .sup-orb, .sup-reveal::before, .sup-card, .sup-inner { animation: none !important; transition: none !important; }
   .sup-card { opacity: 1; transform: none; }
 }
+
+/* ---------- Bố phòng và khí tài (sân ba ngả) ---------- */
+.fort-panel {
+  position: absolute; left: 50%; bottom: calc(8px + var(--safe-bottom)); transform: translateX(-50%); z-index: 9;
+  width: min(760px, calc(100vw - 12px)); padding: 9px 12px; pointer-events: auto; color: var(--text);
+}
+.fort-body { display: grid; gap: 7px; }
+.fort-head { display: flex; align-items: center; gap: 8px; }
+.fort-head > strong { font: 700 17px var(--font-title); color: var(--gold-100); }
+.fort-budget { font-weight: 700; color: #ffe08a; font-variant-numeric: tabular-nums; margin-right: auto; }
+.fort-plan, .fort-aim select {
+  min-height: 36px; max-width: 220px; padding: 0 8px; border-radius: 9px; font: inherit; font-size: 13px;
+  color: var(--text); background: var(--navy-900); border: 1px solid rgba(247, 207, 106, 0.45);
+}
+.fort-small { min-height: 36px; padding: 4px 12px; font-size: 13px; gap: 5px; }
+.fort-palette { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.fort-pick {
+  display: grid; justify-items: center; gap: 1px; padding: 4px 2px 5px; border-radius: 11px; cursor: pointer; color: var(--text);
+  border: 2px solid rgba(247, 207, 106, 0.35); background: linear-gradient(180deg, var(--navy-700), var(--navy-900));
+}
+.fort-pick img { width: 46px; height: 46px; object-fit: contain; }
+.fort-pick strong { font-size: 12.5px; line-height: 1.15; color: var(--gold-100); text-align: center; }
+.fort-pick small { display: inline-flex; gap: 3px; font-size: 11.5px; color: #cfe2ff; white-space: nowrap; }
+.fort-pick.on { border-color: #ffd86b; box-shadow: 0 0 10px rgba(255, 216, 107, 0.45); }
+.fort-pick.poor img { opacity: 0.45; }
+.fort-pick.poor small, .fort-pick.poor .d-ord-gold { color: #ff9a8a; }
+.fort-info { margin: 0; min-height: 36px; font-size: 13px; line-height: 1.4; color: #dfd7c2; }
+.fort-info.sel { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.fort-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.fort-aim { display: inline-flex; align-items: center; gap: 6px; }
+.arena-ui.fort-editing :is(.a-deploy, .d-bottom-dock, .lane-panel, .fort-open) { visibility: hidden; pointer-events: none; }
+.arena-ui.fort-editing .a-deploy { display: none; }
+.fort-open {
+  position: absolute; left: calc(10px + var(--safe-left, 0px)); bottom: calc(var(--dock-top, 150px) + 8px); z-index: 8;
+  display: inline-flex; align-items: center; gap: 6px; pointer-events: auto; min-height: 40px; padding: 0 12px;
+}
+.fort-open[hidden] { display: none; }
+.fort-open .svg-icon { width: 18px; height: 18px; }
+.fort-scout {
+  position: absolute; top: calc(92px + var(--safe-top, 0px)); left: 50%; transform: translateX(-50%); z-index: 5;
+  padding: 6px 12px; border-radius: 11px; font-size: 12.5px; line-height: 1.45; pointer-events: none; color: #e8dfc8;
+}
+.fort-scout strong { color: var(--gold-100); }
+.fort-scout.soon strong { color: #ffb08a; }
+.fs-row { display: flex; gap: 8px; }
+.fs-row b { width: 34px; color: var(--gold-200); }
+.fs-row.none { opacity: 0.55; }
+.defense-ui[data-phase='deploy']:not(.fort-editing) .fort-scout { display: none; }
+
+.siege-panel {
+  position: absolute; left: calc(10px + var(--safe-left, 0px)); bottom: calc(var(--dock-top, 150px) + 8px); z-index: 8;
+  display: grid; gap: 5px; padding: 6px; border-radius: 12px; pointer-events: auto;
+}
+.siege-panel[hidden] { display: none; }
+.sp-routes, .sp-engines { display: flex; gap: 4px; align-items: center; }
+.sp-routes span { font-size: 12px; color: var(--muted); padding: 0 3px; white-space: nowrap; }
+.sp-route, .sp-engine { cursor: pointer; color: #fff1d0; border: 2px solid rgba(247, 207, 106, 0.4); border-radius: 9px; background: linear-gradient(180deg, var(--navy-700), var(--navy-900)); }
+.sp-route { min-height: 32px; padding: 0 8px; font-size: 12.5px; font-weight: 700; flex: 1; white-space: nowrap; }
+.sp-route.on { border-color: #ffd86b; background: linear-gradient(180deg, #6a4a12, #3a2708); }
+.sp-engine { position: relative; flex: 1; display: grid; justify-items: center; padding: 3px 5px; }
+.sp-engine img { width: 38px; height: 34px; object-fit: contain; }
+.sp-engine strong { font-size: 11px; white-space: nowrap; }
+.sp-engine small { font-size: 11.5px; color: #ffe08a; }
+.sp-engine kbd { position: absolute; top: 2px; left: 2px; padding: 0 3px; font-size: 9px; line-height: 13px; }
+.sp-engine.poor img { opacity: 0.45; }
+.sp-wait { position: absolute; top: 3px; right: 4px; font-size: 11px; font-weight: 800; color: #ffe39a; }
+
+.fort-board { display: grid; gap: 4px; max-width: 420px; }
+.fb-grid { display: grid; grid-template-columns: 40px repeat(6, minmax(0, 1fr)); gap: 4px; align-items: center; }
+.fb-route { font-size: 12px; font-weight: 700; color: var(--gold-200); }
+.fb-cell { display: grid; place-items: center; min-width: 0; padding: 0; aspect-ratio: 1.25; border-radius: 8px; border: 1.5px dashed rgba(247, 207, 106, 0.3); background: rgba(8, 16, 34, 0.55); }
+button.fb-cell { cursor: pointer; }
+button.fb-cell:hover, button.fb-cell:focus-visible { border-color: var(--gold-200); }
+.fb-cell.filled { border-style: solid; }
+.fb-cell.sel { border-color: #ffd86b; box-shadow: 0 0 8px rgba(255, 216, 107, 0.5); }
+.fb-cell.tower { border: 1.5px solid #ff7a8a; }
+.fb-cell img { width: 88%; height: 100%; max-height: 40px; object-fit: contain; }
+.gate-right .fb-cell img { transform: scaleX(-1); }
+.fb-gate { font-size: 11.5px; color: var(--muted); padding-left: 44px; }
+.gate-right .fb-gate { text-align: right; }
+.fb-note { margin: 0; font-size: 12px; color: var(--muted); }
+.deploy-scout { display: grid; gap: 5px; justify-items: center; font-size: 13px; }
+.deploy-scout .fort-board { width: min(400px, 100%); }
+.deploy-scout > strong { color: var(--gold-100); }
+
+@media (max-width: 760px) {
+  .fort-panel { padding: 7px 8px; }
+  .fort-plan { max-width: 104px; }
+  .fort-small { padding: 4px 9px; }
+  .fort-palette { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .fort-pick { grid-template-columns: 34px 1fr; justify-items: start; column-gap: 5px; align-items: center; padding: 3px 5px; min-height: 44px; }
+  .fort-pick img { width: 34px; height: 34px; grid-row: span 2; }
+  .fort-pick strong { font-size: 11.5px; text-align: left; align-self: end; }
+  .fort-pick small { font-size: 10.5px; align-self: start; }
+  .fort-scout { top: calc(120px + var(--safe-top, 0px)); left: 10px; transform: none; font-size: 11px; padding: 4px 8px; }
+  .fort-panel .fort-head > strong { display: none; }
+  .fort-budget { white-space: nowrap; }
+  .sp-engine strong, .sp-routes span, .sp-engine kbd { display: none; }
+  .sp-engine img { width: 32px; height: 28px; }
+  .sp-route { padding: 0 6px; font-size: 12px; min-height: 34px; }
+  .siege-panel { left: 6px; bottom: calc(var(--dock-top, 150px) + 6px); }
+  .fort-open { left: 6px; bottom: calc(var(--dock-top, 150px) + 6px); }
+}
+.pvp-fort { display: grid; gap: 8px; max-width: 680px; }
+.pvp-fort .fort-board { max-width: 560px; }
+
+/* Ba điểm tranh chấp trên thanh trận (Công thành, Đấu người chơi) */
+.d-outposts { display: flex; justify-content: center; gap: 8px; margin-top: 3px; }
+.d-outpost {
+  position: relative;
+  width: 34px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1.5px solid rgba(244, 227, 176, 0.45);
+  background: rgba(0, 0, 0, 0.38);
+  overflow: hidden;
+}
+.d-outpost img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.d-outpost i { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: #f4e3b0; }
+.d-outpost.ally { border-color: #5fb4ff; background: rgba(40, 100, 180, 0.45); }
+.d-outpost.ally i { background: #5fb4ff; }
+.d-outpost.enemy { border-color: #b06bff; background: rgba(90, 40, 140, 0.5); }
+.d-outpost.enemy i { background: #b06bff; }
+.d-outpost.contested { border-color: #ff8a5a; }

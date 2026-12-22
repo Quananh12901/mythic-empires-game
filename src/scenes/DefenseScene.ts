@@ -4,6 +4,7 @@ import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
+import type { FortSetup } from '../battle/defense/types';
 import { BASTION_TARGET, DefenseSim, ENEMY_CASTLE_TARGET, type DefenseUnit } from '../battle/DefenseSim';
 import { EnemyRig } from '../battle/EnemyRig';
 import { FightFx } from '../battle/FightFx';
@@ -26,8 +27,9 @@ import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
 import type { TeamMemberSpec } from '../config/teamSynergy';
 import { LANE, laneTroopCost, type LaneFoe } from '../config/lane';
 import LANE_ART from '../config/laneArt.json';
-import { type PvpBattle } from '../config/pvp';
+import { pvpFortSetup, type PvpBattle } from '../config/pvp';
 import { reportResult } from '../account/pvp';
+import { fortOfSiege, fortPos, FORT_FIELD, type FortPiece, type FortRoute } from '../config/fort';
 import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
@@ -35,7 +37,9 @@ import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
 import { allWukongFrames, preloadWukongFrames, type WukongState } from '../heroes/wukongArt';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { DefenseHud } from '../ui/defense/DefenseHud';
+import { FortPanel } from '../ui/defense/FortPanel';
 import { LanePanel } from '../ui/defense/LanePanel';
+import { SiegePanel } from '../ui/defense/SiegePanel';
 import { toast } from '../ui/Toast';
 import { ItemStrip } from '../ui/itemStrip';
 import { BlessingPicker } from '../ui/defense/BlessingPicker';
@@ -54,10 +58,11 @@ import {
   NARROW_VIEW_W,
   WIDE_VIEW_W,
   CASTLE_GATE,
+  CITY_ALLY,
+  CITY_FOE,
   SIEGE_BASTION,
   SIEGE_RAM,
   LANE_CASTLE_ALLY,
-  LANE_CASTLE_FOE,
   LANE_MINE,
   LANE_MINER,
   FIELD_ART_H,
@@ -75,6 +80,8 @@ import * as defenseEvents from './defense/events';
 import * as heroFx from './defense/heroFx';
 import * as unitDraw from './defense/units';
 import * as structures from './defense/structures';
+import * as fort from './defense/fort';
+import * as outposts from './defense/outposts';
 import * as result from './defense/result';
 import { shikiSource } from './defense/shared';
 export { type DefenseData } from './defense/shared';
@@ -115,8 +122,6 @@ export class DefenseScene extends Phaser.Scene {
   moonBg: Phaser.GameObjects.Image | null = null;
   moonAlpha = 0;
   private sky!: BattleSky;
-  valley?: Phaser.GameObjects.Image;
-  valleyShade?: Phaser.GameObjects.Image;
   cineDim!: Phaser.GameObjects.Rectangle;
   cineDimTarget = 0;
   leafTimer = 0;
@@ -127,7 +132,7 @@ export class DefenseScene extends Phaser.Scene {
   /** Nút "Tướng theo quân" của trận đường thẳng (người chơi tự bật/tắt), dùng lại khi điều khiển tay. */
   followAuto = true;
   /** Tranh nền của trận. */
-  art: FieldArt = 'valley-gate';
+  art: FieldArt = 'valley-lanes-field';
   blessing: BlessingPicker | null = null;
   hud!: DefenseHud;
   menu!: SummonMenu;
@@ -168,6 +173,22 @@ export class DefenseScene extends Phaser.Scene {
   foeAdapter = new ArmyAdapter('enemy');
   foeCastleImg: Phaser.GameObjects.Image | null = null;
   minerSprites = new Map<number, Phaser.GameObjects.Sprite>();
+  // ---- sân ba ngả có công sự ----
+  fortImgs = new Map<number, Phaser.GameObjects.Image>();
+  engineImgs = new Map<number, Phaser.GameObjects.Image>();
+  outpostImgs = new Map<string, { base: Phaser.GameObjects.Image; flag: Phaser.GameObjects.Image }>();
+  bolts: { t: number; x: number; y: number; toX: number }[] = [];
+  plotGfx!: Phaser.GameObjects.Graphics;
+  boltGfx!: Phaser.GameObjects.Graphics;
+  fortPanel: FortPanel | null = null;
+  siegePanel: SiegePanel | null = null;
+  /** Bố phòng của thành mình ở Thủ thành. */
+  fortLayout: FortPiece[] = [];
+  /** Ngả đánh đã chọn, giữ lại khi đánh lại trận. */
+  route: FortRoute | null = null;
+  hoverCell: number | null = null;
+  private wantCamY = 0;
+  private camYCheckAt = 0;
 
   constructor() {
     super('Defense');
@@ -194,6 +215,9 @@ export class DefenseScene extends Phaser.Scene {
     this.art = fieldArt(this.mode, this.foeCiv ?? raider, !!this.pvp);
     this.laneFoe = this.mode === 'siege' ? field.siegeLaneFoe(this) : null;
     this.castleLevel = Math.max(1, game().buildings.highestLevel('townhall'));
+    this.fortLayout = t.fortLayout(this.castleLevel);
+    this.route = null;
+    this.hoverCell = null;
     const heroes = game().heroes;
     const active = heroes.activeTeam();
     const lead = active[0];
@@ -206,17 +230,21 @@ export class DefenseScene extends Phaser.Scene {
     preloadArmyAssets(this);
     if (!this.textures.exists(fieldKey(this.art))) this.load.image(fieldKey(this.art), fieldUrl(this.art));
     if (!this.textures.exists(CASTLE_GATE)) this.load.image(CASTLE_GATE, 'assets/backgrounds/castle_gate.webp');
+    if (this.fortField) fort.preloadFort(this);
+    if (this.laneFoe) outposts.preloadOutposts(this);
     if (this.mode === 'siege') {
       if (!this.textures.exists(SIEGE_BASTION)) this.load.image(SIEGE_BASTION, 'assets/siege/bastion.webp');
       if (!this.textures.exists(SIEGE_RAM)) this.load.image(SIEGE_RAM, 'assets/siege/ram.webp');
     }
-    if (this.wideField) {
+    if (this.fortField) {
+      if (!this.textures.exists(CITY_ALLY)) this.load.image(CITY_ALLY, 'assets/lane/city_ally.webp');
+      if (this.laneFoe && !this.textures.exists(CITY_FOE)) this.load.image(CITY_FOE, 'assets/lane/city_foe.webp');
+    } else if (this.wideField) {
       if (!this.textures.exists(LANE_CASTLE_ALLY)) this.load.image(LANE_CASTLE_ALLY, 'assets/lane/castle_ally.webp');
     }
-    if (this.laneFoe && !this.textures.exists(LANE_CASTLE_FOE)) this.load.image(LANE_CASTLE_FOE, 'assets/lane/castle_foe.webp');
-    // Mọi chế độ thủ thành đều có mỏ vàng và thợ mỏ.
-    if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
-    if (!this.textures.exists(LANE_MINER)) {
+    // Thủ thành và Tử Thủ có mỏ vàng; Công thành và Đấu người chơi dùng điểm tranh chấp.
+    if (!this.laneFoe && !this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
+    if (!this.laneFoe && !this.textures.exists(LANE_MINER)) {
       this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
     }
     preloadKaelFrames(
@@ -250,7 +278,6 @@ export class DefenseScene extends Phaser.Scene {
 
   create(): void {
     createFightTextures(this);
-    this.valley = this.valleyShade = undefined;
     field.drawField(this);
     this.fx = new FightFx(this, 5000, 2);
     this.signature = new HeroSignature(this);
@@ -260,6 +287,8 @@ export class DefenseScene extends Phaser.Scene {
     this.statusGfx = this.add.graphics().setDepth(4785);
     this.arrowsGfx = this.add.graphics().setDepth(4700);
     this.siegeGfx = this.add.graphics().setDepth(FIELD.laneTop - 8);
+    this.plotGfx = this.add.graphics().setDepth(4);
+    this.boltGfx = this.add.graphics().setDepth(4690);
     this.ramGfx = this.add.graphics().setDepth(FIELD.laneBottom + 4);
     this.moonOverlay = this.add.graphics().setDepth(-5).setAlpha(0);
     this.moonOverlay.fillStyle(0x0b223d, 0.42).fillRect(-1000, -800, field.fieldMaxX(this) + 2000, 2200);
@@ -293,6 +322,7 @@ export class DefenseScene extends Phaser.Scene {
       document.body,
       {
         onStart: () => this.startFight(),
+        onFort: () => this.fortPanel?.setOpen(true),
         onSpeed: (s) => this.sim?.setSpeed(s),
         onAutoSkill: (on) => {
           if (this.piloting) this.sim?.setAutoSkill(on);
@@ -368,11 +398,24 @@ export class DefenseScene extends Phaser.Scene {
       },
       {
         gold: true,
+        miners: !this.laneFoe,
         orders: this.laneFoe ? 'lane' : this.mode === 'endless' ? 'endless' : null,
         follow: !!this.laneFoe && !!this.leader,
         autoFollow: true,
       },
     );
+    if (this.fortField && !this.laneFoe) {
+      this.fortPanel = new FortPanel(this.hud.root, this.castleLevel, this.fortLayout, {
+        onLayout: (list) => this.setFortLayout(list),
+        onToggle: (open) => this.onFortToggle(open),
+      });
+    }
+    if (this.laneFoe) {
+      this.siegePanel = new SiegePanel(this.hud.root, (r) => {
+        this.route = r;
+        this.sim?.setRoute(r);
+      });
+    }
     const refresh = () => this.menu.refreshCosts();
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
 
@@ -421,6 +464,10 @@ export class DefenseScene extends Phaser.Scene {
       this.dragFrom = { x: p.x, y: p.y, camX: this.camX, moved: false, downAt: this.time.now };
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (this.fortPanel?.open) {
+        const w = this.cameras.main.getWorldPoint(p.x, p.y);
+        this.hoverCell = fort.cellAtPoint(w.x, w.y);
+      }
       if (!this.dragFrom || !p.isDown) return;
       if (!this.dragFrom.moved && Math.hypot(p.x - this.dragFrom.x, p.y - this.dragFrom.y) > 9) {
         this.dragFrom.moved = true;
@@ -545,6 +592,18 @@ export class DefenseScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim || sim.ended) return;
 
+    // Đang mở Bố phòng thì chạm sân là chọn ô. Trong trận, chạm thẳng công sự của mình cũng mở Bố phòng.
+    if (this.fortPanel) {
+      const cell = fort.cellAtPoint(wx, wy);
+      if (this.fortPanel.open || (this.phase === 'fight' && !this.piloting && cell !== null && sim.fortAt(cell))) {
+        if (cell === null) return;
+        this.hoverCell = cell;
+        this.fortPanel.setOpen(true, true);
+        this.fortPanel.tapCell(cell);
+        return;
+      }
+    }
+
     // Chưa ấn khung tướng thì tướng đang tự đánh: chạm sân không ra lệnh gì.
     // Megumi gục mà vẫn đang nắm Mahoraga thì chạm sân vẫn ra lệnh cho Mahoraga.
     if (this.phase !== 'fight' || !this.piloting || !(sim.commander?.alive || sim.pilotUnit())) return;
@@ -596,7 +655,7 @@ export class DefenseScene extends Phaser.Scene {
     }
 
     // 3. Ấn xuống mặt đất trong làn đường để ra lệnh cho tướng đang điều khiển di chuyển tới đó
-    if (wy >= FIELD.laneTop - 85 && wy <= FIELD.laneBottom + 85) {
+    if (wy >= sim.laneTop - 60 && wy <= sim.laneBottom + 60) {
       sim.commandMoveTo(wx, wy);
       const dest = sim.manualMoveTarget();
       if (dest) {
@@ -682,6 +741,12 @@ export class DefenseScene extends Phaser.Scene {
     this.foeGone.clear();
     this.menu?.destroy();
     this.lanePanel?.destroy();
+    this.fortPanel?.destroy();
+    this.fortPanel = null;
+    this.siegePanel?.destroy();
+    this.siegePanel = null;
+    fort.clearFort(this);
+    outposts.clearOutposts(this);
     this.lanePanel = null;
     this.minerSprites.forEach((sp) => sp.destroy());
     this.minerSprites.clear();
@@ -743,27 +808,81 @@ export class DefenseScene extends Phaser.Scene {
     return !!this.laneFoe || this.mode === 'endless';
   }
 
-  fit(): void {
+  /** Trận dùng luật công sự và sân ba ngả: Thủ thành, Công thành, Đấu người chơi. Tử Thủ giữ sân cũ. */
+  get fortField(): boolean {
+    return this.mode !== 'endless';
+  }
+
+  fortSetup(): FortSetup | undefined {
+    if (!this.fortField) return undefined;
+    if (!this.laneFoe) return { ally: this.fortLayout };
+    if (this.pvp) return { ...pvpFortSetup(this.pvp.defense), route: this.route, militia: this.availableKinds };
+    const f = field.siegeFort(this);
+    const { enemy, enemyLevel } = fortOfSiege(f.level, f.power);
+    return { enemy, enemyLevel, route: this.route, militia: this.availableKinds };
+  }
+
+  /** Lưu bố phòng vừa bày rồi dựng lại sân để người chơi thấy ngay. */
+  setFortLayout(list: FortPiece[]): string | null {
+    const err = game().troops.saveFort(list, this.castleLevel);
+    if (err) return err;
+    this.fortLayout = list;
+    if (this.phase === 'deploy') {
+      this.sim?.abort();
+      this.sim = this.makeSim();
+      this.hud.update(this.sim);
+    }
+    return null;
+  }
+
+  private onFortToggle(open: boolean): void {
+    this.hud.root.classList.toggle('fort-editing', open);
+    this.hoverCell = null;
+    if (open) {
+      this.autoStartTimer?.remove(false);
+      this.autoStartTimer = null;
+      if (this.phase === 'deploy') this.camX = field.clampCam(this, this.narrow ? 640 : fortPos(3).x);
+      this.manualCamUntil = this.time.now + (this.phase === 'deploy' ? 1e9 : 4000);
+    } else this.manualCamUntil = 0;
+  }
+
+  /** Phần đáy màn bị bảng điều khiển che, tính theo px CSS. */
+  private bottomInset(): number {
+    // Màn hẹp: bảng khí tài, bảng vàng và nút Bố phòng trải gần hết bề ngang nên cũng tính là che.
+    const els = this.fortPanel?.open
+      ? [this.fortPanel.el]
+      : [...(this.hud?.root.querySelectorAll<HTMLElement>(this.narrow ? '.d-bottom-dock, .siege-panel, .lane-panel, .fort-open' : '.d-bottom-dock') ?? [])];
+    let inset = 0;
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      if (r.height) inset = Math.max(inset, window.innerHeight - r.top);
+    }
+    return inset;
+  }
+
+  /** Độ cao máy quay: đáy tranh nền chạm đáy màn, riêng sân ba ngả thì đẩy ngả dưới lên khỏi các bảng điều khiển. */
+  private aimCamY(): void {
+    const zoom = this.cameras.main.zoom;
+    const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
+    const groundBottom = laneMid + FIELD_ART_H * (1 - FIELD_ROAD_MID) * LANE_BG_SCALE + (this.narrow ? 100 : 6);
+    const lifted = this.fortField ? FORT_FIELD.laneBottom + 14 + ((this.bottomInset() + 6) * (this.registry.get('dpr') ?? 1)) / zoom : 0;
+    this.wantCamY = Math.max(groundBottom, lifted) - this.scale.height / zoom / 2;
+    this.camYCheckAt = this.time.now + 300;
+  }
+
+  fit(recenter: unknown = true): void {
     const cam = this.cameras.main;
     const W = this.scale.width;
     const H = this.scale.height;
     const narrow = window.innerWidth < 760;
     this.narrow = narrow;
     const viewW = (this.viewW = narrow ? NARROW_VIEW_W : WIDE_VIEW_W);
-    const viewH = this.wideField ? LANE_VIEW_H + (narrow ? 100 : 0) : FIELD.laneBottom - FIELD.laneTop + (narrow ? 560 : 460);
+    const viewH = LANE_VIEW_H + (narrow ? 100 : 0);
     const zoom = Math.min(W / viewW, H / viewH);
     cam.setZoom(zoom);
-    const visibleH = H / zoom;
-    if (this.wideField) {
-      // Đáy khung nhìn sát mép dưới tranh nền để phần còn lại dành cho núi và trời.
-      const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
-      const groundBottom = laneMid + FIELD_ART_H * (1 - FIELD_ROAD_MID) * LANE_BG_SCALE + (narrow ? 100 : 6);
-      this.camY = groundBottom - visibleH / 2;
-    } else {
-      this.camY = (FIELD.laneTop + FIELD.laneBottom) / 2 - visibleH * (narrow ? 0.14 : 0.08);
-    }
-    if (!this.wideField) field.fitPainting(this, visibleH);
-    this.camX = field.clampCam(this, 0);
+    this.aimCamY();
+    if (recenter) this.camY = this.wantCamY;
+    if (recenter) this.camX = field.restCam(this, 0);
     cam.centerOn(this.camX, this.camY);
   }
 
@@ -796,6 +915,8 @@ export class DefenseScene extends Phaser.Scene {
     this.cloneRigs.clear();
     this.cloneStates.clear();
     this.shikiR?.destroy();
+    fort.clearFort(this);
+    outposts.clearOutposts(this);
     this.arrows = [];
     this.cannonBalls = [];
     this.waterBolts = [];
@@ -824,8 +945,20 @@ export class DefenseScene extends Phaser.Scene {
       this.ensureCommanderRig(this.leader.heroId);
       this.hud.syncControlledHero(this.leader.heroId, this.leader.level);
     }
+    this.sim = this.makeSim();
+    this.phase = 'deploy';
+    this.hud.setPhase('deploy');
+    this.fortPanel?.setPhase('deploy');
+    this.fit(false);
+    this.hud.update(this.sim);
+    this.castleImg.clearTint();
+    field.tintEnemyCastle(this, false);
+    this.scheduleAutoStart();
+  }
+
+  makeSim(): DefenseSim {
     const fs = fightSettings();
-    this.sim = new DefenseSim({
+    const sim = new DefenseSim({
       mode: this.laneFoe ? 'defense' : this.mode,
       stage: this.stage,
       castleLevel: this.castleLevel,
@@ -838,19 +971,15 @@ export class DefenseScene extends Phaser.Scene {
       autoSkill: fs.autoSkill,
       megumiHold: fs.megumiHold,
       lane: this.laneFoe ?? undefined,
+      fort: this.fortSetup(),
       economy: true,
       blessings: true,
       shikigami: game().heroes.shikigami(),
       items: game().equipment.specsFor([...(this.leader ? [this.leader.heroId] : []), ...this.allies.map((a) => a.heroId)]),
     });
-    if (this.laneFoe) this.sim.setCommanderAuto(true);
-    this.sim.setSpeed(fs.speed);
-    this.phase = 'deploy';
-    this.hud.setPhase('deploy');
-    this.hud.update(this.sim);
-    this.castleImg.clearTint();
-    field.tintEnemyCastle(this, false);
-    this.scheduleAutoStart();
+    if (this.laneFoe) sim.setCommanderAuto(true);
+    sim.setSpeed(fs.speed);
+    return sim;
   }
 
   startFight(): void {
@@ -867,22 +996,19 @@ export class DefenseScene extends Phaser.Scene {
     this.phase = 'fight';
     music.play('battle');
     this.hud.setPhase('fight');
+    this.fortPanel?.setPhase('fight');
     // Vào trận tướng tự đánh; ấn vào khung tướng để bắt đầu điều khiển.
     this.setPiloting(false);
   }
 
   /**
-   * Tự lính trong công thành: giữ 4 thợ mỏ, mua loại lính đang ít nhất mà đủ vàng,
-   * đủ 8 lính thì ra lệnh Tấn công, còn 2 lính thì lui về Phòng thủ.
+   * Tự lính trong công thành: mua loại lính đang ít nhất mà đủ vàng,
+   * đủ 6 lính thì ra lệnh Tấn công (quân chiếm điểm trên đường rồi mới tiến tiếp), còn 1 lính thì lui về Phòng thủ.
    */
   tickLaneAutoSummon(sim: DefenseSim): void {
     const n = sim.army('ally').length;
-    if (n >= 8 && sim.order !== 'attack') sim.setOrder('attack');
-    else if (n <= 2 && sim.order === 'attack') sim.setOrder('defend');
-    if (sim.miners('ally').length < 4) {
-      if (sim.canHireMiner()) sim.hireMiner();
-      return;
-    }
+    if (n >= 6 && sim.order !== 'attack') sim.setOrder('attack');
+    else if (n <= 1 && sim.order === 'attack') sim.setOrder('defend');
     const alive = sim.troops().map((t) => t.kind);
     const kinds = this.availableKinds.filter((k) => sim.canSummon(k));
     if (!kinds.length) return;
@@ -892,12 +1018,13 @@ export class DefenseScene extends Phaser.Scene {
 
   tickAutoSummon(sim: DefenseSim): void {
     const fs = fightSettings();
-    if (!fs.autoSummon || this.phase !== 'fight' || sim.ended) return;
+    // Đang mở Bố phòng thì máy ngừng tiêu vàng, để dành cho người chơi xây.
+    if (!fs.autoSummon || this.phase !== 'fight' || sim.ended || this.fortPanel?.open) return;
 
     // Khi bật cả Tự chiêu & Tự lính, máy hỗ trợ phát Quân lệnh chiến thuật thông minh (vẫn giữ quỹ dự phòng)
     if (fs.autoSkill && sim.time > 2500) {
       if (sim.castle.hp < sim.castle.maxHp * 0.68 && sim.canOrder(1)) this.tryWarOrder(1, true);
-      if (sim.enemies().length >= 4 && sim.canOrder(2)) this.tryWarOrder(2, true);
+      if (sim.enemies().filter((e) => !e.struct).length >= 4 && sim.canOrder(2)) this.tryWarOrder(2, true);
       if (sim.troops().length >= 3 && sim.canOrder(3)) this.tryWarOrder(3, true);
     }
 
@@ -958,9 +1085,11 @@ export class DefenseScene extends Phaser.Scene {
     heroFx.updateMoonDomain(this, sim, dt);
     heroFx.updateCineDim(this, sim, dt);
 
+    if (this.fortField && this.time.now >= this.camYCheckAt) this.aimCamY();
+    if (this.fortField) this.camY += (this.wantCamY - this.camY) * Math.min(1, dt / 160);
     field.followCamera(this, sim, dt);
     this.fx.update(sim.time);
-    this.sky.draw(sim.time, this.wideField ? undefined : this.valley, this.fx.reduced, this.moonAlpha, true);
+    this.sky.draw(sim.time, undefined, this.fx.reduced, this.moonAlpha, true);
 
     const events = sim.consumeEvents();
     defenseEvents.handleEvents(this, sim, events);
@@ -971,6 +1100,8 @@ export class DefenseScene extends Phaser.Scene {
       this.foeArmy.update(this.foeAdapter, sim.time);
     }
     unitDraw.drawEnemies(this, sim);
+    fort.drawFort(this, sim);
+    outposts.drawOutposts(this, sim);
     structures.drawSiegeStructures(this, sim);
     structures.drawRams(this, sim);
     structures.drawMiners(this, sim);
@@ -985,6 +1116,8 @@ export class DefenseScene extends Phaser.Scene {
     this.hud.update(sim);
     this.itemStrip.update(this.phase === 'deploy' ? [] : sim.itemStatus(), sim.cmdState?.heroId ?? null);
     this.blessing?.update(sim.blessings?.offer ?? null, sim.blessings?.stacks ?? {}, delta);
+    this.fortPanel?.update(sim);
+    this.siegePanel?.update(sim, this.phase === 'fight' && !sim.ended);
     this.lanePanel?.update(
       {
         gold: sim.gold,

@@ -2,6 +2,10 @@
 import type { DefenseSim } from '../DefenseSim';
 import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as combat from './combat';
+import * as fortMode from './fort';
+import * as outpostMode from './outposts';
+import { OUTPOST } from '../../config/outposts';
+import { FORT_FIELD } from '../../config/fort';
 import { troopDef, troopStats } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { ENEMY_TYPES, FIELD, stageMult, TROOP_FIELD } from '../../config/defense';
@@ -21,6 +25,7 @@ import {
   BASTION_TARGET,
   ENEMY_CASTLE_TARGET,
   FOE_CASTLE_TARGET,
+  CAMP_TARGET,
   type DefenseSide,
   type DefenseUnit,
   POST_ZONE,
@@ -46,7 +51,7 @@ export function addMiner(sim: DefenseSim, side: DefenseSide): DefenseUnit {
     look: 'miner',
     name: 'Thợ mỏ',
     x: me.gateX + me.dir * 10,
-    y: FIELD.laneTop + 8 + (sim.seq % 3) * 10,
+    y: sim.laneTop + 8 + (sim.seq % 3) * 10,
     hp: LANE.minerHp,
     atk: 0,
     def: LANE.minerDef,
@@ -71,7 +76,7 @@ export function addMiner(sim: DefenseSim, side: DefenseSide): DefenseUnit {
 export function foeSummon(sim: DefenseSim, pick: LaneFoeUnit): void {
   const lane = sim.lane!;
   const me = laneSide('enemy', sim.fieldWidth);
-  const y = LANE_MID + (sim.rand() - 0.5) * (FIELD.laneBottom - FIELD.laneTop) * 0.8;
+  const y = LANE_MID + (sim.rand() - 0.5) * (sim.laneBottom - sim.laneTop) * 0.8;
   if ('shadow' in pick) {
     const d = ENEMY_TYPES[pick.shadow];
     const m = stageMult(1 + Math.floor((lane.level - 1) / 5));
@@ -98,6 +103,7 @@ export function foeSummon(sim: DefenseSim, pick: LaneFoeUnit): void {
       weakenMs: 0,
       taunt: false,
     });
+    if (sim.fort) u.routeY = fortMode.pickRouteY(sim, 'enemy');
     u.next = sim.time + 300;
     sim.events.push({ type: 'spawn', t: sim.time, unit: u.id, enemyType: pick.shadow, x: u.x, y: u.y });
     return;
@@ -114,7 +120,7 @@ export function foeTroop(sim: DefenseSim, kind: number, x: number, y: number): D
   const st = lane.pvp ? troopStats(kind, lane.pvp.troopLevels[kind] ?? 1, lane.pvp.troopPower) : troopStats(kind, laneFoeTroopLevel(lane.level));
   const pureHeal = def.base.heal > 0 && def.base.atk === 0;
   const range = pureHeal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;
-  return sim.add({
+  const u = sim.add({
     side: 'enemy',
     kind,
     hero: null,
@@ -137,6 +143,8 @@ export function foeTroop(sim: DefenseSim, kind: number, x: number, y: number): D
     weakenMs: def.weakenMs ?? 0,
     taunt: !!def.taunt,
   });
+  if (sim.fort) u.routeY = fortMode.pickRouteY(sim, 'enemy');
+  return u;
 }
 
 /** Trụ Hộ Thành của phe địch bắn tên vào quân ta gần nhất trong tầm. */
@@ -144,7 +152,7 @@ export function laneTower(sim: DefenseSim): void {
   const b = sim.bastion;
   if (!b?.alive || sim.time < b.nextArrow) return;
   const victim = sim.allies()
-    .filter((a) => Math.abs(a.x - b.x) <= LANE.towerRange)
+    .filter((a) => !a.struct && Math.abs(a.x - b.x) <= LANE.towerRange)
     .sort((p, q) => Math.abs(p.x - b.x) - Math.abs(q.x - b.x))[0];
   if (!victim) return;
   b.nextArrow = sim.time + LANE.towerArrowMs;
@@ -177,8 +185,9 @@ export function laneStructureInReach(sim: DefenseSim, x: number, range: number):
 export function laneEconomy(sim: DefenseSim, dt: number): void {
   const lane = sim.lane!;
   const ai = laneFoeAi(lane.level);
-  sim.gold += (LANE.passiveGoldPerSec * dt) / 1000;
-  sim.foeGold += (LANE.passiveGoldPerSec * ai.goldMult * dt) / 1000;
+  const passive = sim.outposts.length ? OUTPOST.passiveGoldPerSec : LANE.passiveGoldPerSec;
+  sim.gold += (passive * dt) / 1000;
+  sim.foeGold += (passive * (sim.outposts.length ? outpostMode.foeShare(sim) : ai.goldMult) * dt) / 1000;
   if (sim.time < sim.foeThinkAt) return;
   sim.foeThinkAt = sim.time + LANE.foeThinkMs;
   const me = laneSide('enemy', sim.fieldWidth);
@@ -190,7 +199,8 @@ export function laneEconomy(sim: DefenseSim, dt: number): void {
   const roster = lane.roster.length ? lane.roster : [{ shadow: 'grunt' as const }];
 
   // Mua: thợ mỏ trước khi đủ (trừ lúc bị dồn), rồi quân. Có lúc để dành mua loại đắt.
-  if (!threat && miners < ai.maxMiners && army.length >= miners - 1 && sim.foeGold >= LANE.minerCost) {
+  sim.foeThreat = threat;
+  if (!sim.outposts.length && !threat && miners < ai.maxMiners && army.length >= miners - 1 && sim.foeGold >= LANE.minerCost) {
     sim.foeGold -= LANE.minerCost;
     addMiner(sim, 'enemy');
   } else if (sim.time >= sim.foeSummonAt && army.length < LANE.maxArmy) {
@@ -217,7 +227,7 @@ export function laneEconomy(sim: DefenseSim, dt: number): void {
 export function minerAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   const job = u.job!;
   const me = laneSide(u.side, sim.fieldWidth);
-  const lane = FIELD.laneTop + 8 + (u.id % 3) * 10;
+  const lane = sim.laneTop + 8 + (u.id % 3) * 10;
   const mineX = me.mineX + ((u.id % 4) - 1.5) * 22;
   if (job.state === 'mining') {
     if (sim.time >= job.until) {
@@ -259,23 +269,32 @@ export function minerAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
 
 /** Lính và quái trong trận công thành (cả hai phe), theo lệnh chung của phe mình. */
 export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
+  if (sim.fort && fortMode.isEngine(u.kind)) {
+    fortMode.engineAct(sim, u, dt);
+    return;
+  }
   const foeSide: DefenseSide = u.side === 'ally' ? 'enemy' : 'ally';
   const me = laneSide(u.side, sim.fieldWidth);
   const them = laneSide(foeSide, sim.fieldWidth);
   const post = u.post;
-  const order = u.side === 'ally' ? sim.order : post ? 'hold' : sim.foeOrder;
+  // Phe địch chưa kéo quân đi đánh thì chia nhau ra giữ điểm tranh chấp trong ngả của mình.
+  const station = u.side === 'enemy' && !post && sim.foeOrder === 'defend' && !sim.foeThreat ? outpostMode.postOf(sim, u.routeY ?? u.y) : null;
+  const order = u.side === 'ally' ? sim.order : post || station ? 'hold' : sim.foeOrder;
+  /** Điểm còn phải chiếm trên đường đi: dừng lại đó cho tới khi chiếm xong. */
+  const claim = !post && (order === 'attack' || station) ? outpostMode.goalOf(sim, u.side, u.x, u.routeY ?? u.y) : null;
   const holdX = u.side === 'ally' ? sim.holdX : sim.foeHoldX;
-  const opp = sim.units.filter((o) => o.side === foeSide && o.alive);
+  const opp = sim.units.filter((o) => o.side === foeSide && o.alive && (!o.struct || fortMode.engagesStruct(u, o, order === 'attack' ? LANE.attackAggroPx : 0)));
   const pureHealer = u.heal > 0 && u.atk === 0;
   const near = (o: DefenseUnit) => Math.hypot(o.x - u.x, (o.y - u.y) * 1.4);
 
   let target: DefenseUnit | null = null;
   let castle = false;
   let tower = false;
+  let camp = false;
   if (pureHealer) {
     target =
       sim.units
-        .filter((o) => o.side === u.side && o.alive && o !== u && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0) && near(o) <= u.range * 1.6)
+        .filter((o) => o.side === u.side && o.alive && o !== u && !o.struct && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0) && near(o) <= u.range * 1.6)
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
   } else {
     let pool: DefenseUnit[];
@@ -286,10 +305,11 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     target = combat.nearest(u, taunts.length ? taunts : pool) ?? null;
     if (!target && u.side === 'ally' && order === 'attack' && towerInReach(sim, u, u.range)) tower = true;
     else if (!target && order === 'attack') castle = (them.gateX - u.x) * me.dir <= u.range;
+    if (!target && !tower && !castle && claim?.kind === 'camp') camp = near({ x: claim.x, y: claim.y } as DefenseUnit) <= u.range + 50;
   }
 
   const subT = combat.nearerSub(sim, u, target, order === 'defend' ? LANE.defendZonePx : (order === 'hold' ? LANE.holdAggroPx : LANE.attackAggroPx) + u.range);
-  if (subT) castle = false;
+  if (subT) castle = camp = false;
 
   let goalX: number;
   let goalY: number;
@@ -307,11 +327,11 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     goalX = target.x + s * (Math.min(u.range * 0.8, u.range - 8) + pad);
     goalY = target.y;
     if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
-  } else if (castle || tower) {
+  } else if (castle || tower || camp) {
     inRange = true;
     goalX = u.x;
     goalY = u.y;
-    u.facing = tower ? (sim.bastion!.x >= u.x ? 1 : -1) : me.dir;
+    u.facing = camp ? (claim!.x >= u.x ? 1 : -1) : tower ? (sim.bastion!.x >= u.x ? 1 : -1) : me.dir;
   } else {
     const slot = (u.id % 4) * 34;
     const fighters = sim.army(u.side).filter((o) => !(o.heal > 0 && o.atk === 0));
@@ -322,20 +342,29 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     } else if (pureHealer && front) {
       goalX = front.x - me.dir * 140;
       goalY = front.y;
+    } else if (claim) {
+      const g = fortMode.routeGoal(u, claim.x - me.dir * (claim.kind === 'camp' ? Math.max(30, u.range * 0.7) : slot * 0.8), me.dir);
+      goalX = g.x;
+      goalY = g.y + ((u.id % 3) - 1) * 14;
+    } else if (station) {
+      goalX = station.x - me.dir * (30 + slot);
+      goalY = station.y + ((u.id % 3) - 1) * 14;
     } else if (order === 'attack') {
       const b = sim.bastion;
       goalX = u.side === 'ally' && sim.lane && b?.alive ? b.x - u.range * 0.6 : them.gateX - me.dir * u.range * 0.5;
       goalY = u.y;
+      if (sim.fort) ({ x: goalX, y: goalY } = fortMode.routeGoal(u, goalX, me.dir));
     } else {
       const base = order === 'hold' ? holdX : me.gateX + me.dir * LANE.defendRallyPx;
       goalX = base - me.dir * slot;
       goalY = LANE_MID + ((u.id % 5) - 2) * 30;
+      if (sim.fort) goalY = (u.routeY ?? LANE_MID) + ((u.id % 3) - 1) * 12;
     }
   }
 
   if (inRange) {
     if (sim.time >= u.next) {
-      u.target = subT ? -subT.id : target ? target.id : tower ? BASTION_TARGET : u.side === 'ally' ? FOE_CASTLE_TARGET : CASTLE_TARGET;
+      u.target = subT ? -subT.id : target ? target.id : camp ? CAMP_TARGET : tower ? BASTION_TARGET : u.side === 'ally' ? FOE_CASTLE_TARGET : CASTLE_TARGET;
       u.actionStart = sim.time;
       let cd = u.cooldownMs;
       if (sim.isMoonDomainActive()) {
@@ -363,13 +392,14 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
 /** Đi về phía (goalX, goalY), giữ trong sân giữa hai cổng. */
 export function stepToward(sim: DefenseSim, u: DefenseUnit, goalX: number, goalY: number, sp: number, dt: number): void {
   if (u.rootedUntil !== undefined && sim.time < u.rootedUntil) return;
+  sp *= fortMode.chillMult(sim, u);
   const dx = goalX - u.x;
   const dy = goalY - u.y;
   const dist = Math.hypot(dx, dy);
   if (dist > 6) {
     const r = Math.min(1, (sp * dt) / dist);
     u.x = Math.max(FIELD.gateX - 20, Math.min(sim.maxUnitX(), u.x + dx * r));
-    u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + dy * r));
+    u.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, u.y + dy * r));
     u.moving = true;
     if (Math.abs(dx) > 1.5) u.facing = dx >= 0 ? 1 : -1;
   }
@@ -410,7 +440,9 @@ export function laneCommanderGoal(sim: DefenseSim, u: DefenseUnit, effRange: num
     const gate = sim.fieldWidth - FIELD.gateX;
     const stopAt = sim.bastion?.alive ? sim.bastion.x - LANE.towerHalfWidth : gate;
     sim.anchorX = sim.order === 'attack' ? stopAt - effRange * 0.6 : Number.isFinite(front) ? Math.max(FIELD.gateX + 120, front - 60) : FIELD.gateX + 240;
-    sim.anchorY = LANE_MID;
+    sim.anchorY = sim.route === null ? LANE_MID : FORT_FIELD.rowY[sim.route];
+    const o = sim.order === 'attack' ? outpostMode.goalOf(sim, 'ally', u.x, sim.anchorY) : null;
+    if (o) sim.anchorX = Math.min(sim.anchorX, o.x - 40);
   }
   const reach = effRange + (sim.commanderAuto ? LANE.attackAggroPx : LANE.commanderEngagePx);
   const target =

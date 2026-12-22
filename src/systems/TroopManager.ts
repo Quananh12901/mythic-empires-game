@@ -9,6 +9,7 @@ import {
 } from '../config/army';
 import type { CivId } from '../config/civilizations';
 import { SIEGE_MAX_STAGE } from '../config/defense';
+import { checkFort, planFort, type FortPiece } from '../config/fort';
 import { CIV_SIEGE_FORTS } from '../config/siegeCivs';
 import { bus } from '../core/EventBus';
 import type { Resources, SaveData } from '../core/types';
@@ -154,6 +155,24 @@ export class TroopManager {
     this.data.army.civSiege = { ...(this.data.army.civSiege ?? {}), [civ]: s };
     bus.emit('army:changed', { id: 'siege' });
     return true;
+  }
+
+  // ---------------------------------------------------------- bố phòng công sự
+
+  /** Bố phòng đã lưu của thành mình; chưa bày hoặc không còn hợp lệ thì trả bộ dựng sẵn. */
+  fortLayout(castleLevel: number): FortPiece[] {
+    const saved = this.data.army.fort;
+    const ok = saved ? checkFort(saved, castleLevel) : '';
+    return typeof ok === 'string' ? planFort(0, castleLevel) : ok;
+  }
+
+  /** Lưu bố phòng. Trả về câu báo lỗi nếu không hợp lệ. */
+  saveFort(list: readonly FortPiece[], castleLevel: number): string | null {
+    const ok = checkFort(list, castleLevel);
+    if (typeof ok === 'string') return ok;
+    this.data.army.fort = ok;
+    bus.emit('army:changed', { id: 'fort' });
+    return null;
   }
 
   /** Chỉ dùng trong chế độ nhà phát triển (bản lưu riêng). */

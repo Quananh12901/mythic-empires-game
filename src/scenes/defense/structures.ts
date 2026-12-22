@@ -5,7 +5,7 @@ import { DefenseSim, type DefenseUnit } from '../../battle/DefenseSim';
 import { FIELD } from '../../config/defense';
 import { MINER_KIND } from '../../config/lane';
 import LANE_ART from '../../config/laneArt.json';
-import { ARROW_FLIGHT_MS, WATER_BOLT_MS, SIEGE_RAM, BASTION_CRYSTAL, RAM_W, LANE_CASTLE_FOE, LANE_MINER, LANE_MINER_SCALE } from './shared';
+import { ARROW_FLIGHT_MS, WATER_BOLT_MS, SIEGE_RAM, BASTION_CRYSTAL, FIELD_LIGHT, groundShadow, RAM_W, LANE_MINER, LANE_MINER_SCALE } from './shared';
 
 /** Xe Công Thành bằng tranh: nhún khi lăn bánh, giật tới khi húc, loé đỏ khi trúng đòn. */
 export function drawRamSprites(scene: DefenseScene, rams: readonly DefenseUnit[], t: number): void {
@@ -14,7 +14,7 @@ export function drawRamSprites(scene: DefenseScene, rams: readonly DefenseUnit[]
     seen.add(r.id);
     let img = scene.ramImgs.get(r.id);
     if (!img) {
-      img = scene.add.image(r.x, r.y, SIEGE_RAM).setOrigin(0.5, 0.9);
+      img = scene.add.image(r.x, r.y, SIEGE_RAM).setOrigin(0.5, 0.98);
       img.setScale(RAM_W / img.width);
       scene.ramImgs.set(r.id, img);
     }
@@ -24,10 +24,11 @@ export function drawRamSprites(scene: DefenseScene, rams: readonly DefenseUnit[]
     img
       .setPosition(r.x + swing * 16, r.y - bob)
       .setDepth(r.y)
-      .setTint(t - r.hurtAt < 140 ? 0xff9a8a : 0xffffff);
+      .setTint(t - r.hurtAt < 140 ? 0xff9a8a : FIELD_LIGHT[scene.art]);
+    groundShadow(scene.plotGfx, r.x, r.y - 1, img.displayWidth * 0.9);
     const bw = 78;
     const bx = r.x - bw / 2;
-    const by = r.y - img.displayHeight * 0.9 - 12;
+    const by = r.y - img.displayHeight * 0.98 - 12;
     scene.bars.fillStyle(0x0d0a08, 0.86).fillRoundedRect(bx - 1.5, by - 1.5, bw + 3, 8, 2);
     scene.bars.fillStyle(0xffb84a, 1).fillRoundedRect(bx, by, bw * Math.max(0, r.hp / r.maxHp), 5, 1.5);
   }
@@ -57,7 +58,8 @@ export function drawSiegeStructures(scene: DefenseScene, sim: DefenseSim): void 
   if (b && img) {
     const hurt = sim.time - b.hurtAt < 140;
     if (b.alive) {
-      img.setCrop().setTint(hurt ? 0xff9a9a : 0xffffff).setAlpha(1);
+      img.setCrop().setTint(hurt ? 0xff9a9a : FIELD_LIGHT[scene.art]).setAlpha(1);
+      groundShadow(g, img.x, img.y - 2, img.displayWidth * 1.05);
       const cx = img.x + (BASTION_CRYSTAL.x - img.originX) * img.displayWidth;
       const cy = img.y + (BASTION_CRYSTAL.y - img.originY) * img.displayHeight;
       const pulse = 0.5 + 0.3 * Math.sin(sim.time / 210);
@@ -195,6 +197,15 @@ export function drawProjectiles(scene: DefenseScene, sim: DefenseSim): void {
   scene.cannonBalls = scene.cannonBalls.filter((c) => t - c.t < c.flightMs);
   for (const c of scene.cannonBalls) {
     const p = Math.max(0, Math.min(1, (t - c.t) / c.flightMs));
+    if (sim.fort) {
+      // Đá của Máy Ném Đá và Máy Bắn Đá.
+      g.lineStyle(2, 0xffe2a8, 0.25 + 0.4 * p).strokeEllipse(c.x, c.y + 4, c.radius * 1.6, c.radius * 0.7);
+      const sx = c.fromX + (c.x - c.fromX) * p;
+      const sy = c.fromY + (c.y - c.fromY) * p - Math.sin(p * Math.PI) * 170;
+      g.fillStyle(0x4a4038, 1).fillCircle(sx, sy, 12);
+      g.fillStyle(0xa89c8c, 1).fillCircle(sx - 2, sy - 2, 9);
+      continue;
+    }
     // Vòng đỏ cảnh báo điểm rơi
     g.lineStyle(2.5, 0xff355e, 0.3 + 0.5 * p).strokeEllipse(c.x, c.y + 4, c.radius * 1.5, c.radius * 0.55);
     const x = c.fromX + (c.x - c.fromX) * p;
@@ -260,18 +271,19 @@ export function drawMiners(scene: DefenseScene, sim: DefenseSim): void {
 }
 
 export function drawCastle(scene: DefenseScene, sim: DefenseSim): void {
+  const light = scene.fortField ? FIELD_LIGHT[scene.art] : 0xffffff;
   const age = sim.time - sim.castle.hurtAt;
   if (age >= 0 && age < 160) scene.castleImg.setTint(0xff9a8a);
   else if (sim.isFortified()) scene.castleImg.setTint(0xb5f0ff);
-  else scene.castleImg.clearTint();
+  else scene.castleImg.setTint(light);
   const fc = sim.foeCastle;
   if (fc && scene.foeCastleImg) {
     const fage = sim.time - fc.hurtAt;
     if (fc.hp <= 0) {
-      // nhà chính địch sụp: chìm và tối dần
-      scene.foeCastleImg.setTint(0x6a5a5a).setAlpha(Math.max(0.35, scene.foeCastleImg.alpha - 0.01)).setAngle(-3);
+      // thành địch thất thủ: tối dần
+      scene.foeCastleImg.setTint(0x6a5a5a).setAlpha(Math.max(0.7, scene.foeCastleImg.alpha - 0.01));
     } else if (fage >= 0 && fage < 160) scene.foeCastleImg.setTint(0xff9a8a);
-    else if (scene.textures.exists(LANE_CASTLE_FOE)) scene.foeCastleImg.clearTint();
+    else scene.foeCastleImg.setTint(light);
   }
   const pulse = 0.14 + 0.06 * Math.sin(sim.time / 300);
   scene.gateRing

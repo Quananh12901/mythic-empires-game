@@ -4,28 +4,33 @@ import type { DefenseScene } from '../DefenseScene';
 import * as structures from './structures';
 import Phaser from 'phaser';
 import { DefenseSim } from '../../battle/DefenseSim';
-import { textureFor } from '../../config/buildings';
 import { CIVS } from '../../config/civilizations';
 import { civSiegeFortress, civSiegeLevel } from '../../config/siegeCivs';
-import { FIELD, SIEGE_FIELD, siegeFortress } from '../../config/defense';
+import { FIELD, siegeFortress } from '../../config/defense';
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeOfSiege, laneSide, type LaneFoe } from '../../config/lane';
 import LANE_ART from '../../config/laneArt.json';
-import { pvpLaneFoe } from '../../config/pvp';
+import { pvpFortSetup, pvpLaneFoe, towerCell } from '../../config/pvp';
+import { FORT_FIELD, FORT_PLANS, fortCell, fortOfSiege } from '../../config/fort';
 import { type LaneHudInfo } from '../../ui/defense/DefenseHud';
-import { activeKingdomCiv } from '../../world/BuildingArt';
 import {
   CASTLE_GATE,
+  CITY,
+  CITY_ALLY,
+  CITY_EDGE,
+  CITY_FOE,
+  FIELD_LIGHT,
+  YARD,
+  YARD_LIGHT,
+  YARD_LOOK,
   SIEGE_BASTION,
   BASTION_H,
   LANE_CASTLE_ALLY,
-  LANE_CASTLE_FOE,
   LANE_MINE,
   FIELD_ART_H,
   FIELD_ROAD_MID,
   LANE_BG_SCALE,
   LANE_BG_SCALE_X,
   LANE_GATE_ALLY,
-  LANE_GATE_FOE,
   LANE_CASTLE_H,
   LANE_MINE_H,
 } from './shared';
@@ -36,28 +41,45 @@ export function fieldMaxX(scene: DefenseScene): number {
 
 export function clampCam(scene: DefenseScene, x: number): number {
   const half = scene.viewW / 2;
-  const left = scene.wideField ? half - 260 : half - 40;
-  return Math.min(fieldMaxX(scene) + (scene.wideField ? 260 : 100) - half, Math.max(left, x));
+  // Sân ba ngả: máy quay dừng đúng ở mép tranh thành.
+  const left = scene.fortField ? half - CITY_EDGE : half - 260;
+  const right = scene.laneFoe ? CITY_EDGE : scene.wideField ? 260 : 100;
+  return Math.min(fieldMaxX(scene) + right - half, Math.max(left, x));
+}
+
+/** Chỗ máy quay tự đứng: màn hẹp thì chừa phần lớn khung cho công sự, muốn ngắm phố thì kéo tay. */
+export function restCam(scene: DefenseScene, x: number): number {
+  return clampCam(scene, scene.narrow && scene.fortField ? Math.max(x, FIELD.gateX - 90 + scene.viewW / 2) : x);
 }
 
 export function followCamera(scene: DefenseScene, sim: DefenseSim, dt: number): void {
   if (scene.time.now > scene.manualCamUntil) {
-    const foes = sim.enemies();
-    const allies = sim.allies();
+    const foes = sim.enemies().filter((e) => !e.struct);
+    const allies = sim.allies().filter((a) => !a.struct);
     const fighters = scene.laneFoe ? foes.filter((e) => e.kind !== MINER_KIND) : foes;
     const enemyFront = fighters.length ? Math.min(...fighters.map((e) => e.x)) : scene.laneFoe ? scene.fieldW - FIELD.gateX : FIELD.gateX + 400;
     const allyFront = allies.length ? Math.max(...allies.map((a) => a.x)) : FIELD.gateX;
     let target = Math.min(enemyFront, allyFront + 200) - scene.viewW * (scene.narrow ? 0.2 : 0.15);
     // Megumi giữ thành (khi người chơi không tự điều khiển): máy quay theo mặt trận của thức thần, không giữ Megumi trong khung.
-    const c = sim.pilotUnit() ?? (sim.megumiHolding() && !scene.piloting ? null : sim.commander);
+    let c = sim.pilotUnit() ?? (sim.megumiHolding() && !scene.piloting ? null : sim.commander);
+    // Tướng tự đánh mà ở quá xa mũi tiến công (giữ nhà, khí tài đi trước) thì theo mũi tiến công.
+    if (c && !scene.piloting && scene.laneFoe && allyFront - c.x > scene.viewW * 0.7) c = null;
     if (c?.alive) {
       const margin = scene.viewW / 2 - (scene.narrow ? 70 : 110);
       target = Math.min(c.x + margin, Math.max(c.x - margin, target));
     }
-    target = clampCam(scene, target);
+    target = restCam(scene, target);
     scene.camX += (target - scene.camX) * Math.min(1, dt / 400);
   }
   scene.cameras.main.centerOn(scene.camX, scene.camY);
+}
+
+/** Điều trinh sát thấy trước trận: bố phòng địch và kiểu bày của pháo đài máy. */
+function scoutInfo(scene: DefenseScene): LaneHudInfo['scout'] {
+  if (scene.pvp) return { list: pvpFortSetup(scene.pvp.defense).enemy, tower: towerCell(scene.pvp.defense.tower) };
+  const f = siegeFort(scene);
+  const s = fortOfSiege(f.level, f.power);
+  return { list: s.enemy, tower: fortCell(3, 1), plan: `${FORT_PLANS[s.plan].name}: ${FORT_PLANS[s.plan].note.toLowerCase()}.` };
 }
 
 export function laneInfo(scene: DefenseScene): LaneHudInfo | null {
@@ -68,13 +90,14 @@ export function laneInfo(scene: DefenseScene): LaneHudInfo | null {
     foe: f.foe,
     level: scene.laneFoe.level,
     towerFromEdge: scene.laneFoe.towerFromEdge,
+    scout: scoutInfo(scene),
     timeLimitMs: scene.laneFoe.pvp?.timeLimitMs,
     pvp: scene.pvp ? { practice: !scene.pvp.id, raid: scene.pvp.mode === 'raid', gain: scene.pvp.gain, loss: scene.pvp.loss } : undefined,
   };
 }
 
-/** Sân công thành: nền dài, hai thành ở hai đầu, mỗi bên một mỏ vàng. */
-export function drawLaneField(scene: DefenseScene): void {
+/** Nền dài nối gương, dùng cho Công thành, Tử Thủ và mọi sân ba ngả. */
+function drawLongBackground(scene: DefenseScene): void {
   const W = scene.fieldW;
   const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
   scene.cameras.main.setBackgroundColor(0x080f1c);
@@ -103,24 +126,45 @@ export function drawLaneField(scene: DefenseScene): void {
   } else {
     drawFieldFallback(scene);
   }
-  for (const side of scene.laneFoe ? (['ally', 'enemy'] as const) : (['ally'] as const)) placeMine(scene, side);
-  const allyKey = scene.textures.exists(LANE_CASTLE_ALLY) ? LANE_CASTLE_ALLY : CASTLE_GATE;
-  scene.castleImg = scene.add.image(FIELD.gateX - 10, FIELD.laneBottom - 30, allyKey).setOrigin(allyKey === CASTLE_GATE ? 0.67 : LANE_GATE_ALLY, 1);
+}
+
+/** Sân lát đá và tường lũy nối vào thành: công sự đứng trong đó chứ không trơ giữa đường. */
+function placeYard(scene: DefenseScene, side: 'ally' | 'enemy', reach: number): void {
+  if (!scene.textures.exists(YARD)) return;
+  const flip = side === 'ally';
+  scene.add
+    .image(flip ? reach : scene.fieldW - reach, YARD_LOOK.roadTopY, YARD)
+    .setOrigin(flip ? 1 : 0, YARD_LOOK.roadTop / scene.textures.get(YARD).getSourceImage().height)
+    .setFlipX(flip)
+    .setScale(YARD_LOOK.scale)
+    .setTint(YARD_LIGHT[scene.art] ?? FIELD_LIGHT[scene.art])
+    .setDepth(-18);
+}
+
+/** Sân ba ngả: thành ba cổng của ta, thêm thành địch ở Công thành và Đấu người chơi. */
+function placeCities(scene: DefenseScene): void {
+  const y = FIELD.laneBottom + 20;
+  const put = (x: number, key: string, flip: boolean) =>
+    scene.add
+      .image(x, y, key)
+      .setOrigin(flip ? 1 - CITY.gateX : CITY.gateX, CITY.groundY)
+      .setFlipX(flip)
+      .setDisplaySize(CITY.h, CITY.h)
+      .setDepth(FIELD.laneTop - 20);
+  scene.castleImg = put(FIELD.gateX, CITY_ALLY, false);
+  if (scene.laneFoe) scene.foeCastleImg = put(scene.fieldW - FIELD.gateX, CITY_FOE, true);
+}
+
+/** Tử Thủ: sân một đường, chỉ có thành ta với tranh thành cũ. */
+function placeLaneCastle(scene: DefenseScene): void {
+  const key = scene.textures.exists(LANE_CASTLE_ALLY) ? LANE_CASTLE_ALLY : CASTLE_GATE;
+  scene.castleImg = scene.add.image(FIELD.gateX - 10, FIELD.laneBottom - 30, key).setOrigin(key === CASTLE_GATE ? 0.67 : LANE_GATE_ALLY, 1);
   scene.castleImg.setScale(LANE_CASTLE_H / scene.castleImg.height).setDepth(FIELD.laneTop - 20);
-  const foeX = W - FIELD.gateX + 10;
-  if (!scene.laneFoe) {
-    // Tử Thủ Vô Tận: chỉ có thành ta, quái kéo đến từ cuối đường.
-  } else if (scene.textures.exists(LANE_CASTLE_FOE)) {
-    scene.foeCastleImg = scene.add.image(foeX, FIELD.laneBottom - 30, LANE_CASTLE_FOE).setOrigin(LANE_GATE_FOE, 1);
-  } else {
-    scene.foeCastleImg = scene.add.image(foeX, FIELD.laneBottom - 30, allyKey).setOrigin(LANE_GATE_ALLY, 1).setFlipX(true).setTint(0x9a7ab8);
-  }
-  if (scene.foeCastleImg) scene.foeCastleImg.setScale(LANE_CASTLE_H / scene.foeCastleImg.height).setDepth(FIELD.laneTop - 20);
-  if (scene.laneFoe?.tower && scene.textures.exists(SIEGE_BASTION)) {
-    // Trụ Hộ Thành của phe địch giữa đường, cùng tranh với Công Thành Chiến cũ.
-    scene.bastionImg = scene.add.image(W - (scene.laneFoe.towerFromEdge ?? LANE.towerFromEdge), structures.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
-    scene.bastionImg.setScale(BASTION_H / scene.bastionImg.height).setDepth(structures.bastionBaseY() - 40);
-  }
+}
+
+/** Vòng sáng trước cổng thành ta (đổi màu khi Gia Cố, Trống Trận). */
+function addGateRing(scene: DefenseScene): void {
+  const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
   scene.gateRing = scene.add
     .image(FIELD.gateX + 10, laneMid, 'fx-shock')
     .setBlendMode(Phaser.BlendModes.ADD)
@@ -130,24 +174,43 @@ export function drawLaneField(scene: DefenseScene): void {
     .setDepth(2);
 }
 
+/** Sân dài: nền, thành hai đầu và Trụ Hộ Thành của địch. */
+export function drawLaneField(scene: DefenseScene): void {
+  const W = scene.fieldW;
+  drawLongBackground(scene);
+  if (!scene.laneFoe) placeMine(scene);
+  if (scene.laneFoe) {
+    placeYard(scene, 'ally', YARD_LOOK.shortReach);
+    placeYard(scene, 'enemy', YARD_LOOK.reach);
+  }
+  if (scene.laneFoe) placeCities(scene);
+  else placeLaneCastle(scene);
+  if (scene.laneFoe?.tower && scene.textures.exists(SIEGE_BASTION)) {
+    // Trụ Hộ Thành của phe địch giữa đường, cùng tranh với Công Thành Chiến cũ.
+    scene.bastionImg = scene.add.image(W - (scene.laneFoe.towerFromEdge ?? LANE.towerFromEdge), structures.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
+    scene.bastionImg.setScale(BASTION_H / scene.bastionImg.height).setDepth(structures.bastionBaseY() - 40);
+  }
+  addGateRing(scene);
+}
+
 export function drawField(scene: DefenseScene): void {
   if (scene.wideField) {
     drawLaneField(scene);
     return;
   }
-  if (scene.textures.exists(fieldKey(scene.art))) drawFieldPainting(scene);
-  else drawFieldFallback(scene);
-  placeCastle(scene);
-  placeMine(scene, 'ally');
+  drawLongBackground(scene);
+  placeYard(scene, 'ally', YARD_LOOK.reach);
+  placeCities(scene);
+  addGateRing(scene);
+  placeMine(scene);
 }
 
-/** Mỏ vàng của một bên, cách mép sân bên đó LANE_FIELD.mineFromEdge. */
-export function placeMine(scene: DefenseScene, side: 'ally' | 'enemy'): void {
+/** Mỏ vàng của ta ở Thủ thành và Tử Thủ, cách mép trái LANE_FIELD.mineFromEdge. */
+export function placeMine(scene: DefenseScene): void {
   if (!scene.textures.exists(LANE_MINE)) return;
-  const me = laneSide(side, scene.fieldW);
-  const img = scene.add.image(me.mineX, FIELD.laneTop + 34, LANE_MINE).setOrigin(0.5, 1 - LANE_ART.mine.groundFromBottom / LANE_ART.mine.h);
-  img.setScale(LANE_MINE_H / img.height).setDepth(FIELD.laneTop - 30);
-  if (side === 'enemy') img.setFlipX(true).setTint(0xd8c4ff);
+  const me = laneSide('ally', scene.fieldW);
+  const img = scene.add.image(me.mineX, scene.fortField ? FORT_FIELD.laneTop + 16 : FIELD.laneTop + 34, LANE_MINE).setOrigin(0.5, 1 - LANE_ART.mine.groundFromBottom / LANE_ART.mine.h);
+  img.setScale(LANE_MINE_H / img.height).setDepth(FIELD.laneTop - 30).setTint(FIELD_LIGHT[scene.art]);
 }
 
 /** Dải chuyển sang màu tối, che mép tranh nền. */
@@ -164,27 +227,6 @@ function valleyShadeTexture(scene: DefenseScene): void {
       tex.refresh();
     }
   }
-}
-
-export function drawFieldPainting(scene: DefenseScene): void {
-  scene.cameras.main.setBackgroundColor(0x080f1c);
-  const mid = (FIELD.laneTop + FIELD.laneBottom) / 2;
-  scene.valley = scene.add.image(fieldMaxX(scene) / 2, mid, fieldKey(scene.art)).setOrigin(0.5, 0.78).setDepth(-20);
-  scene.textures.get(fieldKey(scene.art)).setFilter(Phaser.Textures.FilterMode.LINEAR);
-  scene.add.rectangle(800, mid, 6700, 3200, 0x080e23, 0.18).setDepth(-19);
-  valleyShadeTexture(scene);
-  scene.valleyShade = scene.add.image(0, 0, 'valley-shade').setOrigin(.5, 1).setDepth(-17);
-}
-
-/** Mép đường nằm ở 64% và 93% chiều cao tranh. Giữ nguyên trục ngang khi xoay màn hình. */
-export function fitPainting(scene: DefenseScene, visibleH: number): void {
-  if (!scene.valley) return;
-  const view = scene.scale.width / scene.cameras.main.zoom;
-  const width = fieldMaxX(scene) + Math.max(290, view - scene.viewW + 240);
-  const height = Math.max(847, (500 - scene.camY + visibleH / 2 + 12) / 0.78);
-  scene.valley.setDisplaySize(Math.max(width, height * 1.65), height);
-  const bottom = scene.valley.y + height * (1 - scene.valley.originY);
-  scene.valleyShade?.setPosition(scene.valley.x, bottom - 1).setDisplaySize(scene.valley.displayWidth, 104);
 }
 
 export function drawFieldFallback(scene: DefenseScene): void {
@@ -227,64 +269,6 @@ export function drawFieldFallback(scene: DefenseScene): void {
   scene.add.image(-100, top - 36, 'defense-floor').setOrigin(0, 0).setDepth(-10);
 }
 
-export function placeCastle(scene: DefenseScene): void {
-  if (scene.textures.exists(CASTLE_GATE)) {
-    scene.castleImg = scene.add.image(FIELD.gateX - 40, FIELD.laneBottom - 34, CASTLE_GATE).setOrigin(0.67, 1);
-    scene.castleImg.setScale(360 / scene.castleImg.height);
-  } else {
-    const key = textureFor('townhall', scene.castleLevel, activeKingdomCiv());
-    const texKey = scene.textures.exists(key) ? key : 'townhall';
-    scene.castleImg = scene.add.image(FIELD.castleX, FIELD.laneBottom - 40, texKey).setOrigin(0.5, 1);
-    if (scene.castleImg.height > 0) scene.castleImg.setScale(330 / scene.castleImg.height);
-  }
-  scene.castleImg.setDepth(FIELD.laneTop - 20);
-  scene.gateRing = scene.add
-    .image(FIELD.gateX + 10, (FIELD.laneTop + FIELD.laneBottom) / 2, 'fx-shock')
-    .setBlendMode(Phaser.BlendModes.ADD)
-    .setTint(0xffd86b)
-    .setAlpha(0.18)
-    .setScale(0.9, 0.32)
-    .setDepth(2);
-
-  if (scene.mode === 'siege') {
-    if (scene.foeCiv) {
-      // Thành địch là Nhà chính bậc cao nhất của nền văn minh đó (cầu thang quay về phía quân ta).
-      const key = textureFor('townhall', 25, scene.foeCiv);
-      const texKey = scene.textures.exists(key) ? key : 'townhall';
-      scene.enemyCastleImg = scene.add.image(SIEGE_FIELD.enemyCastleX - 10, FIELD.laneBottom - 20, texKey).setOrigin(0.5, 1);
-      if (scene.enemyCastleImg.height > 0) scene.enemyCastleImg.setScale(360 / scene.enemyCastleImg.height);
-    } else if (scene.textures.exists(CASTLE_GATE)) {
-      scene.enemyCastleImg = scene.add
-        .image(SIEGE_FIELD.enemyGateX + 44, FIELD.laneBottom - 34, CASTLE_GATE)
-        .setOrigin(0.33, 1)
-        .setFlipX(true);
-      scene.enemyCastleImg.setScale(375 / scene.enemyCastleImg.height);
-    } else {
-      const key = textureFor('townhall', 25, 'longtoc');
-      const texKey = scene.textures.exists(key) ? key : 'townhall';
-      scene.enemyCastleImg = scene.add
-        .image(SIEGE_FIELD.enemyCastleX, FIELD.laneBottom - 40, texKey)
-        .setOrigin(0.5, 1)
-        .setFlipX(true);
-      if (scene.enemyCastleImg.height > 0) scene.enemyCastleImg.setScale(345 / scene.enemyCastleImg.height);
-    }
-    scene.enemyCastleImg.setDepth(FIELD.laneTop - 20);
-    if (scene.textures.exists(SIEGE_BASTION)) {
-      // Trụ Hộ Thành đứng giữa đường: quân phía sau (y nhỏ hơn) bị trụ che, quân phía trước đè lên trụ.
-      scene.bastionImg = scene.add.image(SIEGE_FIELD.bastionX, structures.bastionBaseY(), SIEGE_BASTION).setOrigin(0.5, 0.96);
-      scene.bastionImg.setScale(BASTION_H / scene.bastionImg.height).setDepth(structures.bastionBaseY() - 40);
-    }
-    tintEnemyCastle(scene, false);
-    scene.enemyGateRing = scene.add
-      .image(SIEGE_FIELD.enemyGateX - 10, (FIELD.laneTop + FIELD.laneBottom) / 2, 'fx-shock')
-      .setBlendMode(Phaser.BlendModes.ADD)
-      .setTint(0xff3b5c)
-      .setAlpha(0.24)
-      .setScale(1.0, 0.35)
-      .setDepth(2);
-  }
-}
-
 /** Pháo Đài Hắc Ám nhuộm đá tối; thành của nền văn minh giữ màu gốc. Trúng đòn thì loé đỏ. */
 export function tintEnemyCastle(scene: DefenseScene, hurt: boolean): void {
   const img = scene.enemyCastleImg;
@@ -312,5 +296,5 @@ export function siegeFort(scene: DefenseScene): { name: string; foe: string; lev
 export function siegeLaneFoe(scene: DefenseScene): LaneFoe {
   if (scene.pvp) return pvpLaneFoe(scene.pvp.defense);
   const f = siegeFort(scene);
-  return laneFoeOfSiege(f.level, f.power, scene.foeCiv);
+  return { ...laneFoeOfSiege(f.level, f.power, scene.foeCiv), towerFromEdge: fortOfSiege(f.level, f.power).towerFromEdge };
 }

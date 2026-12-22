@@ -1,4 +1,5 @@
 /** Kiểu dữ liệu, hằng số và hàm nhỏ dùng chung cho Bảo vệ thành và Công thành (DefenseSim và các module trong battle/defense). */
+import type { OutpostKind } from '../../config/outposts';
 import { type HeroId } from '../../config/heroes';
 import type { CivId } from '../../config/civilizations';
 import { MEGUMI_TUNING, type ShikigamiId } from '../../config/megumi';
@@ -10,6 +11,7 @@ import { type CloudPlan } from '../../heroes/wukongArt';
 import { FIELD, type DefenseMode, type EnemyType, type WarOrderSlot } from '../../config/defense';
 import { type LaneFoe, type LaneOrder } from '../../config/lane';
 import { type CounterMarks } from '../../config/counters';
+import type { FortBuild, FortEventAct, FortPiece, FortRoute, FortType } from '../../config/fort';
 import type { ItemId } from '../../config/equipment';
 import { type ItemSpec } from '../../systems/itemSquad';
 
@@ -30,6 +32,8 @@ export const BASTION_TARGET = -10;
 export const ENEMY_CASTLE_TARGET = -11;
 /** Mã mục tiêu đặc biệt: nhà chính phe địch (chế độ công thành). */
 export const FOE_CASTLE_TARGET = -5;
+/** Mã mục tiêu đặc biệt: trại lính trung lập giữa sân. */
+export const CAMP_TARGET = -12;
 /** Mã kind của thức thần Megumi đứng trên sân (phe ta, không tính vào lính). */
 export const SHIKI_KIND = -6;
 
@@ -210,6 +214,10 @@ export interface DefenseUnit extends CounterMarks {
   post?: { x: number; y: number };
   /** Thức thần của Megumi (kind SHIKI_KIND): bộ não riêng, không đi qua act(). */
   shiki?: ShikiBrain;
+  /** Công sự trên sân ba ngả (config/fort.ts): đứng yên, không đi qua act(). */
+  struct?: FortBuild;
+  /** Sân ba ngả: đường đang đi theo (toạ độ y của ngả). */
+  routeY?: number;
   /** Bị Cóc trói chân: đứng yên tới mốc này (vẫn đánh được). */
   rootedUntil?: number;
   /** Chảy máu do Ngọc Khuyển cắn: mốc hết, mốc tick kế tiếp và thức thần gây ra. */
@@ -341,6 +349,10 @@ export type DefenseEvent =
   | { type: 'adapt'; t: number; unit: number; level: number; parry?: boolean }
   | { type: 'totality'; t: number; unit: number; stacks: number }
   | { type: 'pilot'; t: number; unit: number; on: boolean }
+  | { type: 'fort'; t: number; act: FortEventAct; site: number; fort: FortType; side: DefenseSide; x: number; y: number; toX?: number; toY?: number; radius?: number }
+  | { type: 'engine'; t: number; unit: number; x: number; y: number }
+  /** Điểm tranh chấp: chiếm được, mất, trại trúng đòn, trại mở lại, có lính theo phe. */
+  | { type: 'outpost'; t: number; kind: OutpostKind; act: 'take' | 'lose' | 'hit' | 'open' | 'troop'; side: DefenseSide; x: number; y: number; amount?: number }
   | { type: 'end'; t: number; result: DefenseResult };
 
 export interface DefenseConfig {
@@ -384,6 +396,22 @@ export interface DefenseConfig {
   shikigami?: Partial<Record<ShikigamiId, boolean>>;
   /** Trang bị đặc biệt của các tướng trong đội (config/equipment.ts). */
   items?: readonly ItemSpec[];
+  /**
+   * Sân ba ngả có công sự (config/fort.ts). Thủ thành: `ally` là công sự phe ta và quái đi theo ngả.
+   * Trận có `lane`: `enemy` là công sự phe địch, phe ta chọn ngả và gọi khí tài. Bỏ trống là luật cũ.
+   */
+  fort?: FortSetup;
+}
+
+export interface FortSetup {
+  ally?: readonly FortPiece[];
+  enemy?: readonly FortPiece[];
+  /** Cấp Thành chính quyết định sức công sự phe địch. */
+  enemyLevel?: number;
+  /** Ngả quân ta đi lúc mở trận (bỏ trống: chia đều ba ngả). */
+  route?: FortRoute | null;
+  /** Loại lính theo phe ta khi giữ làng hoặc hạ trại (mã kind, lấy lần lượt). */
+  militia?: readonly number[];
 }
 
 export function mulberry32(seed: number) {

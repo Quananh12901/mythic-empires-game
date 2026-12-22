@@ -12,15 +12,18 @@ import {
   pvpSource,
   suggestFormation,
   TOWER_SPOTS,
+  towerCell,
   type Formation,
   type PvpMode,
   type TowerSpot,
 } from '../../config/pvp';
+import { FORT_AIM, FORT_AIMS, FORT_DEFS, FORT_PLANS, FORT_TYPES, fortBudget, fortPoints, planFort, type FortAim, type FortPiece, type FortType } from '../../config/fort';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { formatDuration, formatNumber } from '../../utils/format';
 import { button } from '../common';
 import { h } from '../dom';
+import { fortBoard, fortIcon } from '../fortBoard';
 import { confirmDialog } from '../Modal';
 import { toast } from '../Toast';
 
@@ -35,6 +38,8 @@ let draft: Formation | null = null;
 let draftRaid = false;
 let dirty = false;
 let picked: Pick | null = null;
+let fortPick: FortType = 'arrow';
+let fortSel: number | null = null;
 let error = '';
 let loading = false;
 /** Vẽ lại bảng đang mở. Bảng có thể đã bị thay bằng bản mới trong lúc chờ máy chủ nên không giữ hàm vẽ của bản cũ. */
@@ -225,6 +230,107 @@ export function pvpView(): PvpViewHandle {
     if (rerender) void load();
   };
 
+  /** Bố phòng trước cổng: chọn loại, chạm ô để đặt, chạm công sự để đổi cách ngắm hoặc gỡ. */
+  const fortView = (): HTMLElement => {
+    const f = draft!;
+    const level = src.castleLevel ?? 1;
+    const tower = towerCell(f.tower);
+    const list = (f.fort ??= planFort(0, level, [tower]));
+    const set = (next: FortPiece[]) => {
+      f.fort = next;
+      dirty = true;
+      sfx.ui();
+      render();
+    };
+    const used = fortPoints(list);
+    const max = fortBudget(level);
+    const count = (t: FortType) => list.filter((p) => p.type === t).length;
+    const sel = list.find((p) => p.cell === fortSel);
+    const onCell = (cell: number) => {
+      if (list.some((p) => p.cell === cell)) {
+        fortSel = fortSel === cell ? null : cell;
+        return render();
+      }
+      fortSel = null;
+      const d = FORT_DEFS[fortPick];
+      if (count(fortPick) >= d.max) return toast(`Chỉ đặt được ${d.max} ${d.name}`, 'error');
+      if (used + d.points > max) return toast(`Còn ${max - used} điểm, ${d.name} cần ${d.points}`, 'error');
+      set([...list, { type: fortPick, cell }]);
+    };
+    const plan = h(
+      'select.fort-plan',
+      {
+        'aria-label': 'Chọn kiểu bày sẵn',
+        onchange: (e) => {
+          fortSel = null;
+          set(planFort(Number((e.target as HTMLSelectElement).value), level, [tower]));
+        },
+      },
+      h('option', { value: '', selected: true, disabled: true }, 'Kiểu bày sẵn'),
+      ...FORT_PLANS.map((p) => h('option', { value: String(p.id) }, `${p.name}: ${p.note}`)),
+    );
+    const d = FORT_DEFS[sel?.type ?? fortPick];
+    return h(
+      'div.pvp-fort',
+      {},
+      h(
+        'div.fort-head',
+        {},
+        h('strong', {}, 'Bố phòng'),
+        h('span.fort-budget', {}, `${used}/${max} điểm`),
+        plan,
+        h('button.btn.btn-ghost.fort-small', { type: 'button', onclick: () => ((fortSel = null), set([])) }, 'Gỡ hết'),
+      ),
+      h(
+        'div.fort-palette',
+        {},
+        ...FORT_TYPES.map((t) =>
+          h(
+            'button.fort-pick',
+            {
+              type: 'button',
+              class: `${fortPick === t && !sel ? 'on ' : ''}${count(t) >= FORT_DEFS[t].max || used + FORT_DEFS[t].points > max ? 'poor' : ''}`.trim() || undefined,
+              'aria-pressed': String(fortPick === t),
+              onclick: () => {
+                fortPick = t;
+                fortSel = null;
+                render();
+              },
+            },
+            fortIcon(t),
+            h('strong', {}, FORT_DEFS[t].name),
+            h('small', {}, `${FORT_DEFS[t].points} điểm · ${count(t)}/${FORT_DEFS[t].max}`),
+          ),
+        ),
+      ),
+      fortBoard({ list, tower, gateRight: true, selected: fortSel, onCell }),
+      h(
+        'div.fort-info',
+        { class: sel ? 'sel' : undefined },
+        h('span', {}, h('strong', {}, `${d.name}: `), `${d.desc} ${d.counter}`),
+        sel
+          ? h(
+              'div.fort-actions',
+              {},
+              d.aim
+                ? h(
+                    'label.fort-aim',
+                    {},
+                    'Ngắm ',
+                    h(
+                      'select',
+                      { onchange: (e) => set(list.map((p) => (p === sel ? { ...p, aim: (e.target as HTMLSelectElement).value as FortAim } : p))) },
+                      ...FORT_AIMS.map((a) => h('option', { value: a, selected: a === (sel.aim ?? d.aim) }, FORT_AIM[a].label)),
+                    ),
+                  )
+                : null,
+              h('button.btn.btn-ghost.fort-small', { type: 'button', onclick: () => ((fortSel = null), set(list.filter((p) => p !== sel))) }, 'Gỡ'),
+            )
+          : null,
+      ),
+    );
+  };
+
   const practice = () => {
     const f = checkFormation(draft, src);
     if (typeof f === 'string') return toast(f, 'error');
@@ -295,6 +401,12 @@ export function pvpView(): PvpViewHandle {
                 'aria-pressed': String(f.tower === k),
                 onclick: () => {
                   f.tower = k;
+                  // Trụ chiếm một ô ngả giữa: công sự đang ở ô đó phải nhường.
+                  if (f.fort?.some((p) => p.cell === towerCell(k))) {
+                    f.fort = f.fort.filter((p) => p.cell !== towerCell(k));
+                    fortSel = null;
+                    toast('Đã gỡ công sự ở ô đặt Trụ Hộ Thành');
+                  }
                   dirty = true;
                   render();
                 },
@@ -304,6 +416,7 @@ export function pvpView(): PvpViewHandle {
           ),
         ),
       ),
+      fortView(),
       online ? h('div.pvp-raid', {}, h('label', {}, raidBox, h('strong', {}, 'Chế độ cướp')), h('p.campaign-lore', {}, raidNote)) : null,
       online && me && me.shieldUntil > Date.now() ? h('p.campaign-intro', {}, `Khiên chống cướp còn ${until(me.shieldUntil)}.`) : null,
       h(

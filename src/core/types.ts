@@ -1,4 +1,5 @@
 import type { CivId } from '../config/civilizations';
+import type { FortPiece } from '../config/fort';
 import type { FactionId } from '../config/territory';
 
 export const RESOURCE_TYPES = ['gold', 'wood', 'stone', 'knowledge'] as const;
@@ -137,6 +138,8 @@ export interface ArmySave {
   bestSiegeStage?: number;
   /** Pháo đài cao nhất đã đạp đổ ở mặt trận từng nền văn minh (0..5), khoá là CivId. */
   civSiege?: Record<string, number>;
+  /** Bố phòng công sự của thành mình (config/fort.ts). Thiếu nghĩa là chưa bày, lúc vào trận dùng bộ dựng sẵn. */
+  fort?: FortPiece[];
 }
 
 /** Ô đất đang giữ. Mốc thời gian tuyệt đối (ms) để sản xuất chạy cả khi đóng trang. */

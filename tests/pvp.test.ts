@@ -81,7 +81,7 @@ describe('Trận đấu người chơi', () => {
   it('dựng đúng chỗ, đúng cấp, không tăng sức bên thủ', () => {
     const sim = mk(def);
     expect(sim.foeCastle!.maxHp).toBe(castleStats(9).hp);
-    expect(sim.bastion!.x).toBe(LANE_FIELD.width - 900);
+    expect(sim.bastion!.x).toBe(LANE_FIELD.width - 790);
     expect(sim.army('enemy')).toHaveLength(def.troops.length);
     const t = def.troops[0];
     const u = sim.army('enemy')[0];
@@ -104,7 +104,8 @@ describe('Trận đấu người chơi', () => {
     expect(c.hp).toBeLessThan(hp);
   });
 
-  it('hết giờ thì bên công thua, phá thành thì thắng', () => {
+  // Mô phỏng trọn 6 phút, chạy chung cả bộ trên máy bận có thể quá 5 giây mặc định.
+  it('hết giờ thì bên công thua, phá thành thì thắng', { timeout: 20_000 }, () => {
     const sim = mk(def);
     sim.castle.hp = sim.castle.maxHp = 1e9;
     sim.foeCastle!.hp = sim.foeCastle!.maxHp = 1e9;

@@ -6,7 +6,7 @@ import * as siegeMode from './siege';
 import * as combat from './combat';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
-import { heroStats, SKILL_TUNING, type HeroId } from '../../config/heroes';
+import { SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { basicHitAt } from '../../config/triSkillHeroes';
 import { MEGUMI_CHANNEL } from '../../config/megumi';
 import { type TeamSynergySummary } from '../../config/teamSynergy';
@@ -69,7 +69,7 @@ export function makeCommanderState(heroId: HeroId, level: number, energy: number
 
 /** Tướng thống lĩnh đứng trước cổng ngay từ đầu trận. */
 export function addCommander(sim: DefenseSim, heroId: HeroId, level: number, syn: TeamSynergySummary): DefenseUnit {
-  const st = heroStats(heroId, level);
+  const st = sim.heroBase(heroId, level);
   const u = sim.add({
     side: 'ally',
     kind: COMMANDER_KIND,
@@ -254,7 +254,7 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
     if (sim.time >= cast.end) {
       if (!cast.anchored) {
         c.x = Math.max(FIELD.gateX + 10, Math.min(sim.maxUnitX(), cast.toX));
-        c.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, cast.toY));
+        c.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, cast.toY));
       }
       st.cast = null;
       c.next = Math.max(c.next, sim.time + 120);

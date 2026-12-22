@@ -223,7 +223,7 @@ export function summonShikiUnit(sim: DefenseSim, id: ShikigamiId, side: DefenseS
     look: `shiki:${id}`,
     name: d.name,
     x: Math.max(FIELD.gateX - 20, Math.min(sim.maxUnitX(), c.x + ox)),
-    y: Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, c.y + oy)),
+    y: Math.max(sim.laneTop, Math.min(sim.laneBottom, c.y + oy)),
     hp: maxHp,
     atk: Math.round(c.atk * d.atkMult * tm.atk * ds.atk * 10) / 10,
     def: d.def + Math.round(c.level * 0.25),

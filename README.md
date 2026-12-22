@@ -473,6 +473,20 @@ Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng t
 | `7` | Long Pháp Sư | Làm yếu quái còn 75% sức đánh trong 2,3 giây | 230 | 30 | 8 | 110 |
 
 - Cấp tối đa 30. Mỗi cấp cộng 12% chỉ số gốc, nên cấp 30 gấp 4,48 lần cấp 1.
+### Công sự và sân ba ngả
+
+Thủ thành, Công thành và Đấu người chơi dùng chung sân ba ngả đường (trên, giữa, dưới). Mỗi thành có 18 ô đặt công sự: 3 ngả × 6 cột. Tử Thủ vẫn dùng sân một đường, không có công sự.
+
+- **Sáu loại công sự:** Tháp Tên, Nỏ Thần, Máy Ném Đá, Trụ Băng, Tường Lũy, Bẫy Chông. Mỗi loại có điểm, giá vàng, số lượng tối đa và điểm yếu riêng. Bốn cách ngắm: gần thành nhất, nhiều máu nhất, ít máu nhất, đám đông nhất.
+- **Thủ thành:** trước trận bày công sự theo điểm (Thành chính cao hơn thì nhiều điểm hơn), lưu ở `army.fort`. Trong trận dùng vàng để xây, nâng bậc, sửa. Khi mở Bố phòng, máy ngừng tự gọi lính để dành vàng. Bảng trinh sát ghi đợt sau có gì ở từng ngả.
+- **Công thành và bên công ở Đấu người chơi:** thấy trước bố phòng địch (bẫy chỉ báo số lượng), chọn ngả đánh, gọi khí tài: Xe Công Thành, Máy Bắn Đá, Xe Khiên. Tướng gây ít sát thương lên công sự.
+- **Ba điểm tranh chấp (Công thành, Đấu người chơi):** thay cho mỏ vàng và thợ mỏ. Tháp Canh (ngả trên) cho vàng đều, Trại Lính (ngả giữa) bắn cả hai bên và cho ba lính khi bị hạ, Làng (ngả dưới) góp lính miễn phí. Đứng gần để chiếm; hai bên cùng đứng thì không ai chiếm được. Hạ lính và phá công sự có vàng, hai bên đều có một ít vàng tự có mỗi giây. Pháo đài máy chỉ thu một nửa số vàng (`siegeFoeShare`), Đấu người chơi thì hai bên như nhau. Số liệu ở `src/config/outposts.ts`, luật ở `src/battle/defense/outposts.ts`, phần vẽ ở `src/scenes/defense/outposts.ts`, kiểm thử ở `tests/outposts.test.ts`. Tranh gốc ở `assets-src/outpost/`, cắt bằng `python tools/extract_outpost.py`.
+- **Thành hai bên (Công thành, Đấu người chơi):** tường ba cổng chắn ngang ba ngả, có phố phía sau. Tranh gốc `assets-src/lane/city_{ally,foe}.png`, cắt bằng `python tools/extract_city.py`. Thủ thành dùng cùng thành của ta, Tử Thủ giữ tranh thành cũ. Trước mỗi thành là khoảng sân lát đá có tường lũy (`assets-src/fort/yard.png`, hàm `placeYard`). Công sự, khí tài, Trụ Hộ Thành, mỏ vàng (`tools/extract_ram_mine.py`) và ba điểm giữa sân vẽ nhìn ngang, đế phẳng, có bóng chân và nhân màu theo từng sân (`FIELD_LIGHT`); tranh mới thêm vào sân này cũng phải nhìn ngang như vậy.
+- **Bớt phụ thuộc cấp tướng:** trong các trận này, khoảng cách sức mạnh giữa tướng mạnh và yếu được nén lại. Đấu trường, Tháp và Tử Thủ không đổi.
+- **Đấu người chơi:** trận thủ lưu thêm `fort`. Trận hình cũ chưa có thì game dùng bộ dựng sẵn. Máy chủ kiểm tra bằng `checkFort`, nên phải đăng cả game và máy chủ cùng lúc.
+
+Số liệu ở `src/config/fort.ts` (dùng chung với máy chủ), mô phỏng ở `src/battle/defense/fort.ts`, phần vẽ ở `src/scenes/defense/fort.ts`, giao diện ở `src/ui/defense/FortPanel.ts`, `SiegePanel.ts` và `src/ui/fortBoard.ts`. Kiểm thử ở `tests/fort.test.ts`. Tranh gốc ở `assets-src/fort/`, cắt bằng `python tools/extract_fort.py`; nền ba ngả của các nền văn minh ghép bằng `python tools/make_lane_fields.py <tên>`.
+
 - Giá gọi không đổi theo cấp lính (`laneTroopCost` trong `src/config/lane.ts`). Vàng khởi đầu, thợ mỏ và vàng thưởng khi hạ địch ở `src/config/battleGold.ts`.
 - Giá nâng từ cấp L lên L+1: vàng `120·L^1,2`, cộng gỗ (Hầu binh) hoặc đá (Long binh) `60·L^1,2`, làm tròn 10. Từ cấp 4 cần thêm `⌊L/4⌋` tri thức.
 - Số liệu nằm trong `src/config/army.ts`. Cấp lính và giá do `src/systems/TroopManager.ts` quản lý.
@@ -502,11 +516,11 @@ Vào từ tab **Công thành** trong bảng Viễn chinh. Hàng nút trên cùng
 Trận là đường thẳng hai nhà chính (`DefenseSim` với cấu hình `lane`, phe địch lấy từ `laneFoeOfSiege` trong `src/config/lane.ts`). Lãnh thổ vẫn dùng trận cũ.
 
 - Không giới hạn thời gian. Phá nhà chính địch ở cuối đường bên phải là thắng; Thành chính của ta sập là thua.
-- Mỗi bên có mỏ vàng gần cổng. Thợ mỏ (100 vàng, tối đa 6) đi đào rồi mang vàng về; mỗi giây còn tự có thêm 2 vàng. Vàng trong trận dùng để mua lính (không trừ kho).
-- Ba lệnh chung: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C). Phím M thuê thợ mỏ. Quân lệnh R/T/Y là Gia Cố, Mưa Hỏa Tiễn, Trống Trận.
+- Vàng đến từ Tháp Canh, lính và công sự bị hạ, và một ít tự có mỗi giây (xem "Công sự và sân ba ngả"). Vàng trong trận dùng để mua lính (không trừ kho).
+- Ba lệnh chung: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C). Quân lệnh R/T/Y là Gia Cố, Mưa Hỏa Tiễn, Trống Trận.
 - Trụ Hộ Thành của địch đứng giữa đường (cách mép phải `LANE.towerFromEdge`): bắn tên vào quân ta, còn đứng thì nhà chính địch chỉ nhận 35% sát thương. Lính ở lệnh Tấn công đánh trụ trước.
 - Dẫn tướng bằng điều khiển chung của trận: mũi tên hoặc chạm sân, Tab đổi tướng trong đội 5 tướng (`setMoveVector`, `commandMoveTo`). Thả tay thì tướng giữ chỗ vừa dừng. Nút "Tướng theo quân" cho tướng tự đi cùng quân.
-- Phe địch do AI điều khiển: mua thợ mỏ, mua quân và tự ra lệnh. Pháo đài Hắc Ám dùng quái Bóng, mặt trận văn minh dùng lính của nền đó. Cấp đề xuất của pháo đài quyết định cấp lính địch, máu nhà chính địch và tốc độ kiếm vàng.
+- Phe địch do AI điều khiển: mua quân, chia quân giữ ba điểm giữa sân và tự ra lệnh. Pháo đài Hắc Ám dùng quái Bóng, mặt trận văn minh dùng lính của nền đó. Cấp đề xuất của pháo đài quyết định cấp lính địch, máu nhà chính địch và tốc độ kiếm vàng.
 - Tranh trận ở `assets-src/lane/` (vẽ bằng Gemini), cắt bằng `python3 tools/extract_lane.py`.
 
 Mã cũ của trận Công Thành (`mode: 'siege'` trong `DefenseSim`: Đại Pháo, Xe Công Thành, boss) vẫn còn nhưng màn chơi không dùng nữa.
@@ -642,7 +656,7 @@ Tab **Đối luyện** trong bảng Viễn chinh. Chọn hai tướng đã có (
 
 Tab **Đấu người chơi** trong bảng Viễn chinh. Mỗi người bày sẵn một trận thủ, người khác đánh vào trận đó. Bên thủ không cần đang mở game: máy điều khiển trận thủ. Trận đánh là trận đường thẳng của Công Thành Chiến, giới hạn 6 phút.
 
-- **Trận thủ:** sân 5×3 ô, tối đa 3 tướng và 8 lính, cùng chỗ đặt Trụ Hộ Thành (xa cổng, giữa đường, gần cổng). Cấp tướng, lính và Thành chính lấy từ bản lưu trên máy chủ. Tài khoản chưa bày thì máy chủ tự xếp trận gợi ý (Chế độ cướp vẫn tắt), nên ai có bản lưu cũng hiện trong danh sách. Nút Đánh thử vào đánh trận của chính mình, không tính gì, dùng được cả khi chưa đăng nhập.
+- **Trận thủ:** sân 5×3 ô, tối đa 3 tướng và 8 lính, chỗ đặt Trụ Hộ Thành (xa cổng, giữa đường, gần cổng) và công sự ở ba ngả. Cấp tướng, lính và Thành chính lấy từ bản lưu trên máy chủ. Tài khoản chưa bày thì máy chủ tự xếp trận gợi ý (Chế độ cướp vẫn tắt), nên ai có bản lưu cũng hiện trong danh sách. Nút Đánh thử vào đánh trận của chính mình, không tính gì, dùng được cả khi chưa đăng nhập.
 - **Tướng trấn thủ:** dùng bộ chiêu thật như Phó tướng. Kael hóa rồng khi có địch, Megumi gọi các thức thần người thủ đã thu phục, Chú Cuội mở Lãnh Địa Mặt Trăng (hồi máu bên thủ, làm chậm và gây sát thương bên công). Sức mạnh bằng bản tự cầm, không giảm, nên đội thủ có Megumi cấp cao rất khó phá. Tướng trấn thủ ở Công Thành Chiến vẫn dùng bộ chiêu rút gọn `allyKitFor`.
 - **Tìm đối thủ:** người chơi gần điểm hạng nhất, thiếu người thì thêm đối thủ ghi rõ là Máy (nửa số điểm, không cướp được).
 - **Chế độ cướp:** mỗi người tự bật hoặc tắt. Chỉ khi cả hai bên cùng bật mới có nút Cướp tài nguyên. Mỗi lần cướp được 10% số vàng, gỗ, đá vượt mức 1.000, tối đa 5.000 mỗi loại, không lấy Tri thức. Bị cướp xong có khiên 8 giờ. Đi cướp xong phải để chế độ này bật thêm 24 giờ.

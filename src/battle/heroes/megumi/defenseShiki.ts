@@ -11,7 +11,7 @@ import { CHUCUOI_TUNING } from '../../../config/chucuoi';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, MEGUMI_TUNING, SHIKIGAMI } from '../../../config/megumi';
 import { mahoragaRegen } from '../../../systems/shikigami';
 import type { AllyHeroUnit, ShikiFxKind } from '../../BattleSim';
-import { COMMANDER, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../../config/defense';
+import { COMMANDER, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../../config/defense';
 import { healFactor } from '../../../config/counters';
 import {
   DEFENSE_SHIKI_SIZE,
@@ -537,7 +537,7 @@ export function pilotShikiAct(sim: DefenseSim, u: DefenseUnit, dt: number): void
   if (hasVec && !rooted) {
     const len = Math.hypot(sim.moveVec.x, sim.moveVec.y) || 1;
     u.x = sim.clampFieldX(u.x + (sim.moveVec.x / len) * sp * dt);
-    u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + (sim.moveVec.y / len) * sp * dt));
+    u.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, u.y + (sim.moveVec.y / len) * sp * dt));
     if (Math.abs(sim.moveVec.x) > 0.08) u.facing = sim.moveVec.x >= 0 ? 1 : -1;
     u.moving = true;
     sim.pilotHoldUntil = sim.time + 1500;

@@ -5,8 +5,9 @@ import * as guards from './guards';
 import * as laneMode from './lane';
 import * as siegeMode from './siege';
 import * as cmd from './commander';
+import * as fortMode from './fort';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
-import { heroStats, SKILL_TUNING } from '../../config/heroes';
+import { SKILL_TUNING } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   canSubDragon,
@@ -21,20 +22,21 @@ import {
 import { type TeamMemberSpec, type TeamSynergySummary } from '../../config/teamSynergy';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';
+import { FORT_FIELD } from '../../config/fort';
 import { LANE, type LaneOrder } from '../../config/lane';
 import { SUB_ID_BASE, BASTION_TARGET, ENEMY_CASTLE_TARGET, type DefenseUnit, LANE_MID } from './types';
 
 export function spawnSubCommanders(sim: DefenseSim, list: readonly TeamMemberSpec[], syn: TeamSynergySummary): void {
   const offsetsY = [-44, 46, -24, 28];
   list.slice(0, 4).forEach((m, idx) => {
-    const st = heroStats(m.heroId, m.level);
+    const st = sim.heroBase(m.heroId, m.level);
     const hp = Math.round(st.hp * COMMANDER.hpMult * 0.8 * (1 + syn.hpBonusPct / 100));
     sim.allyHeroes.push({
       id: SUB_ID_BASE + idx,
       heroId: m.heroId,
       level: Math.max(1, Math.floor(m.level)),
       x: FIELD.gateX + 86 - (idx >= 2 ? 28 : 0),
-      y: Math.max(FIELD.laneTop + 12, Math.min(FIELD.laneBottom - 12, LANE_MID + (offsetsY[idx] ?? 0))),
+      y: Math.max(sim.laneTop + 12, Math.min(sim.laneBottom - 12, LANE_MID + (offsetsY[idx] ?? 0))),
       facing: 1,
       hp,
       maxHp: hp,
@@ -129,7 +131,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
     const mods = dragonMods(a);
     const range = a.range * mods.range;
     const drumOn = sim.isWarDrumActive();
-    const moveSpd = a.moveSpeed * mods.move * (drumOn ? 1 + WAR_ORDER_TUNING.drum.moveBonus : 1);
+    const moveSpd = a.moveSpeed * mods.move * fortMode.chillMult(sim, a) * (drumOn ? 1 + WAR_ORDER_TUNING.drum.moveBonus : 1);
     const aspdBonus = (moonBuff ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0) + (drumOn ? WAR_ORDER_TUNING.drum.aspdBonus : 0) + (mods.aspd - 1);
 
     const foes = sim.enemies().filter((e) => {
@@ -189,7 +191,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
       // Hết địch: đứng sau hàng lính đầu, hoặc tiến tới công trình địch ở trận đường thẳng.
       const front = Math.max(-Infinity, ...sim.troops().filter((t) => !t.heal).map((t) => t.x));
       let idleX = Math.max(FIELD.gateX + 240, front - 60) - (idx >= 2 ? 92 : 42);
-      let idleY = LANE_MID + slotOff.dy * 1.2;
+      let idleY = (sim.route === null ? LANE_MID : FORT_FIELD.rowY[sim.route]) + slotOff.dy * 1.2;
       const st = laneMode.laneStructure(sim);
       if (order === 'defend') {
         idleX = FIELD.gateX + 190 + (idx >= 2 ? 50 : 0);
@@ -199,7 +201,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
         idleX = Math.max(FIELD.gateX + 60, sim.holdX - 30 - (idx >= 2 ? 50 : 0));
       }
       idleX = Math.max(FIELD.gateX - 20, Math.min(sim.maxUnitX(), idleX));
-      idleY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, idleY));
+      idleY = Math.max(sim.laneTop + 10, Math.min(sim.laneBottom - 10, idleY));
       const dx = idleX - a.x;
       const dy = idleY - a.y;
       const d = Math.hypot(dx, dy);
@@ -238,7 +240,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
       const side = a.x <= target.x ? -1 : 1;
       const cap = limit;
       const goalX = Math.max(FIELD.gateX + 20, Math.min(cap, target.x + side * off.dx));
-      const goalY = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + off.dy));
+      const goalY = Math.max(sim.laneTop + 10, Math.min(sim.laneBottom - 10, target.y + off.dy));
       const dx = goalX - a.x;
       const dy = goalY - a.y;
       const d = Math.hypot(dx, dy);
@@ -254,8 +256,8 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
   spreadHeroes(sim.commander ?? null, sim.allyHeroes, {
     minX: FIELD.gateX - 30,
     maxX: Math.max(FIELD.gateX - 30, Math.min(sim.maxUnitX(), sim.mode === 'siege' ? sim.siegeWallX() : sim.maxUnitX())),
-    minY: FIELD.laneTop,
-    maxY: FIELD.laneBottom,
+    minY: sim.laneTop,
+    maxY: sim.laneBottom,
   });
   settleMoving(sim.allyHeroes, before, 0.012 * dt);
 }
@@ -281,7 +283,7 @@ export function startSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, targ
     const gap = Math.max(40, Math.abs(target.x - a.x) - sk.dash);
     const maxX = Math.min(sim.maxUnitX(), sim.mode === 'siege' ? sim.siegeWallX() : limit + 80);
     a.x = Math.max(FIELD.gateX - 30, Math.min(maxX, target.x - a.facing * gap));
-    a.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, a.y + (target.y - a.y) * 0.5));
+    a.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, a.y + (target.y - a.y) * 0.5));
   }
   return true;
 }

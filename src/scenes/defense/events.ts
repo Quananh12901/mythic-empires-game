@@ -2,6 +2,8 @@
 import type { DefenseScene } from '../DefenseScene';
 import * as heroFx from './heroFx';
 import * as unitDraw from './units';
+import * as fort from './fort';
+import * as outposts from './outposts';
 import { sfx } from '../../audio/Sfx';
 import { music } from '../../audio/Music';
 import { DefenseSim, SHIKI_KIND, type DefenseEvent } from '../../battle/DefenseSim';
@@ -34,6 +36,13 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
         if (u && ev.on) scene.fx.banner(u.x, u.y - 260, 'Điều khiển Mahoraga', 'Q, W, E · F để về Megumi');
         break;
       }
+      case 'fort':
+      case 'engine':
+        fort.onFortEvent(scene, ev);
+        break;
+      case 'outpost':
+        outposts.onOutpostEvent(scene, ev);
+        break;
       case 'hit': {
         if (ev.kind === COMMANDER_KIND) {
           if (ev.attacker === sim.commander?.id && scene.leader) {
@@ -81,6 +90,11 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
         if (ev.phase === 'fire') {
           scene.cannonBalls.push({ t: ev.t, fromX: ev.fromX, fromY: ev.fromY, x: ev.x, y: ev.y, radius: ev.radius, flightMs: ev.flightMs });
           sfx.whoosh();
+        } else if (sim.fort) {
+          scene.fx.groundRing(ev.x, ev.y + 2, 1.7, 0xd8c09a, 0, 0.85);
+          scene.fx.spark(ev.x, ev.y - 18, 'R', 1.1, 1);
+          sfx.boom();
+          shakeScreen(scene, SHAKE_PX.light, 90);
         } else {
           scene.fx.groundRing(ev.x, ev.y + 2, 2.2, 0xff3b5c, 0, 0.95);
           scene.fx.spark(ev.x, ev.y - 24, 'enemy', 1.6, -1);

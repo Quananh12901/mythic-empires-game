@@ -217,7 +217,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     label: 'Trận đấu',
     intro: 'Mọi chế độ nằm trong nút Viễn chinh. Mỗi ải ghi cấp đề xuất. Tướng thấp hơn nhiều cấp thì nên nâng trước khi đánh.',
     items: [
-      { title: 'Vàng trong trận', text: 'Lính và Quân lệnh mua bằng vàng thợ mỏ đào ngay trong trận, không trừ vàng của làng. Thuê thêm thợ mỏ sớm thì có lính sớm.' },
+      { title: 'Vàng trong trận', text: 'Lính và Quân lệnh mua bằng vàng kiếm ngay trong trận, không trừ vàng của làng. Phần lớn chế độ có thợ mỏ đào vàng. Công thành và Đấu người chơi không có mỏ: giữ Tháp Canh, hạ lính và phá công sự địch để có vàng.' },
       {
         title: 'Vượt ải',
         text: `${ADVENTURE_MAX_STAGE} ải nối tiếp nhau, thắng ải này mới mở ải sau. Người mới nên đánh chế độ này trước.`,
@@ -229,8 +229,9 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         title: 'Địa thế',
         text: 'Ở Tháp, Vượt ải và Lãnh thổ, mỗi vùng có hiện tượng riêng. Vòng tròn hiện trên sàn trước khi tác động. Vòng xanh lá ở rừng hồi máu, các vòng khác gây sát thương, choáng hoặc giữ chân. Quái đứng trong vòng cũng bị, nên bạn có thể dụ chúng vào. Đỡ đúng lúc thì tránh được. Địa thế bắt đầu có từ ải 3 và tầng 3.',
       },
-      { title: 'Thủ thành', text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái. Cổng hết máu là thua. Sau đợt ${BLESSING_DEFENSE_WAVE}, bạn chọn một Ân Điển.`, target: 'defense', button: 'Thủ thành' },
-      { title: 'Công thành', text: `${SIEGE_MAX_STAGE} pháo đài Hắc Ám và thành của các nền văn minh khác. Hạ Trụ Hộ Thành trước, vì khi trụ còn đứng thì thành địch nhận ít sát thương.` },
+      { title: 'Thủ thành', text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái đi theo ba ngả đường. Bấm Bố phòng để bày tháp, nỏ, máy ném đá, tường và bẫy trước trận. Trong trận, dùng vàng để xây thêm, nâng bậc và sửa. Cổng hết máu là thua. Sau đợt ${BLESSING_DEFENSE_WAVE}, bạn chọn một Ân Điển.`, target: 'defense', button: 'Thủ thành' },
+      { title: 'Công thành', text: `${SIEGE_MAX_STAGE} pháo đài Hắc Ám và thành của các nền văn minh khác. Xem trinh sát để tìm ngả mỏng rồi chọn Ngả đánh. Tướng gây ít sát thương lên công sự, nên hãy gọi Xe Công Thành, Máy Bắn Đá và Xe Khiên. Trụ Hộ Thành còn đứng thì thành địch nhận ít sát thương.` },
+      { title: 'Ba điểm giữa sân', text: 'Có trong Công thành và Đấu người chơi. Tháp Canh ở ngả trên cho vàng đều. Trại Lính ở ngả giữa phải hạ, xong thì ba lính trong trại theo bạn. Làng ở ngả dưới góp lính đều. Cho quân hoặc tướng đứng gần để chiếm, địch chiếm lại được.' },
       { title: 'Tử thủ', text: 'Đợt quái kéo tới không dứt, có boss mỗi 5 đợt. Trụ càng lâu thưởng càng nhiều.' },
       {
         title: 'Ân Điển',
@@ -245,7 +246,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một. Không có thưởng.' },
       {
         title: 'Đấu người chơi',
-        text: `Bày trận thủ của mình rồi đi đánh trận thủ của người khác. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Rời trận giữa chừng tính là thua.`,
+        text: `Bày tướng, lính và công sự cho trận thủ của mình rồi đi đánh trận thủ của người khác. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Rời trận giữa chừng tính là thua.`,
       },
     ],
   },
@@ -291,7 +292,10 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Thanh lính ở dưới' },
           { action: 'Chọn Ân Điển', desktop: '1, 2, 3', touch: 'Chạm thẻ' },
           { action: 'Quân lệnh', desktop: 'R, T, Y', touch: 'Nút Quân lệnh' },
-          { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },
+          { action: 'Mở Bố phòng (Thủ thành)', desktop: 'B', touch: 'Nút Bố phòng hoặc chạm công sự' },
+          { action: 'Đổi ngả đánh (Công thành)', desktop: 'N', touch: 'Trên, Giữa, Dưới, Cả ba' },
+          { action: 'Gọi Xe Công Thành, Máy Bắn Đá, Xe Khiên', desktop: 'U, I, O', touch: 'Nút khí tài' },
+          { action: 'Thuê thợ mỏ (Thủ thành, Tử thủ)', desktop: 'M', touch: 'Nút thợ mỏ' },
           { action: 'Phòng thủ, giữ vị trí, tấn công', desktop: 'Z, X, C', touch: 'Ba nút lệnh quân' },
           { action: 'Di chuyển tướng', desktop: 'Mũi tên', touch: 'Chạm mặt sân' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },

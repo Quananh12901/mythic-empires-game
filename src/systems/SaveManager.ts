@@ -2,6 +2,7 @@ import { TROOP_IDS, TROOP_MAX_LEVEL } from '../config/army';
 import { BUILDINGS, LEGACY_TYPE_ORDER } from '../config/buildings';
 import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
 import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
+import { checkFort } from '../config/fort';
 import { heroUsable } from '../config/exclusive';
 import { anyCivHeroes, HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
 import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS } from '../config/megumi';
@@ -183,6 +184,9 @@ export function sanitizeArmy(raw: unknown): ArmySave {
       if ((CIV_ORDER as string[]).includes(civ)) out.civSiege[civ] = Math.max(0, Math.min(5, int(v, 0)));
     }
   }
+  // Hạn điểm theo cấp Thành chính được xét lại lúc vào trận, ở đây chỉ loại bố phòng hỏng.
+  const fort = o.fort === undefined ? '' : checkFort(o.fort, 25);
+  if (typeof fort !== 'string') out.fort = fort;
   return out;
 }
 

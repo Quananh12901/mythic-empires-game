@@ -4,6 +4,7 @@ import * as guards from './guards';
 import * as waveMode from './waves';
 import * as cmd from './commander';
 import * as combat from './combat';
+import * as fortMode from './fort';
 import { dragonMods } from '../../config/allyKit';
 import {
   FIELD,
@@ -145,7 +146,9 @@ export function spawnSiegeBoss(sim: DefenseSim, phase: 1 | 2): void {
 export function damageEnemyStructure(sim: DefenseSim, targetId: number, raw: number, attacker?: DefenseUnit): number {
   if ((sim.mode !== 'siege' && !sim.lane) || sim.ended || raw <= 0) return 0;
   const isRam = attacker?.kind === SIEGE_RAM_KIND;
-  if (isRam) raw *= WAR_ORDER_TUNING.ram.buildingMult;
+  if (sim.fort) {
+    if (targetId === BASTION_TARGET) raw *= fortMode.structMult(attacker);
+  } else if (isRam) raw *= WAR_ORDER_TUNING.ram.buildingMult;
 
   if (targetId === BASTION_TARGET && sim.bastion?.alive) {
     const b = sim.bastion;

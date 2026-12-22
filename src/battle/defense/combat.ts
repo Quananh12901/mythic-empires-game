@@ -8,6 +8,8 @@ import * as guards from './guards';
 import * as laneMode from './lane';
 import * as siegeMode from './siege';
 import * as cmd from './commander';
+import * as fortMode from './fort';
+import * as outpostMode from './outposts';
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { SKILL_TUNING } from '../../config/heroes';
@@ -25,6 +27,7 @@ import {
   BASTION_TARGET,
   ENEMY_CASTLE_TARGET,
   FOE_CASTLE_TARGET,
+  CAMP_TARGET,
   type DefenseSide,
   type DefenseUnit,
   type GuardFoe,
@@ -65,13 +68,13 @@ export function foeTower(sim: DefenseSim): void {
 /** Đơn vị bị thương nặng nhất của một phe (trừ người chỉ biết hồi máu). */
 export function weakestOf(sim: DefenseSim, side: DefenseSide): DefenseUnit | undefined {
   return sim.units
-    .filter((a) => a.side === side && a.alive && a.hp < a.maxHp && !(a.heal > 0 && a.atk === 0))
+    .filter((a) => a.side === side && a.alive && !a.struct && a.hp < a.maxHp && !(a.heal > 0 && a.atk === 0))
     .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 }
 
 export function weakestAlly(sim: DefenseSim): DefenseUnit | undefined {
   return sim.allies()
-    .filter((a) => a.hp < a.maxHp && !(a.heal > 0 && a.atk === 0))
+    .filter((a) => a.hp < a.maxHp && !a.struct && !(a.heal > 0 && a.atk === 0))
     .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 }
 
@@ -79,7 +82,8 @@ export function nearest<T extends { x: number; y: number }>(u: DefenseUnit, list
   let best: T | undefined;
   let bd = Infinity;
   for (const o of list) {
-    const d = Math.hypot(o.x - u.x, (o.y - u.y) * 1.4);
+    // Công sự chỉ được chọn khi không có quân nào gần hơn hẳn.
+    const d = Math.hypot(o.x - u.x, (o.y - u.y) * 1.4) + ('struct' in o && o.struct ? 110 : 0);
     if (d < bd) {
       bd = d;
       best = o;
@@ -116,7 +120,7 @@ export function subByTarget(sim: DefenseSim, target: number): (AllyHeroUnit & { 
 export function pickTarget(sim: DefenseSim, u: DefenseUnit): DefenseUnit | null {
   if (u.kind === SIEGE_RAM_KIND) return null;
   if (u.side === 'enemy') {
-    const near = sim.allies().filter((a) => !a.immune && Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : ENEMY_AGGRO_PX));
+    const near = sim.allies().filter((a) => (a.struct ? fortMode.engagesStruct(u, a, 60) : !a.immune) && (!!a.struct || Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : ENEMY_AGGRO_PX)));
     const taunts = near.filter((a) => a.taunt);
     return nearest(u, taunts.length ? taunts : near) ?? null;
   }
@@ -165,6 +169,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       if (sim.cmdState?.dragon) sp *= SKILL_TUNING.longhoa.moveMult;
       if (sim.cmdState && sim.time < sim.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
       if (sim.isWarDrumActive()) sp *= 1 + WAR_ORDER_TUNING.drum.moveBonus;
+      sp *= fortMode.chillMult(sim, u);
       const maxX = Math.min(sim.maxUnitX(), sim.siegeWallX());
       if (hasVec) {
         u.impact = 0;
@@ -172,7 +177,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
         sim.moveOrder = null;
         const len = Math.hypot(sim.moveVec.x, sim.moveVec.y) || 1;
         u.x = Math.max(FIELD.gateX - 30, Math.min(maxX, u.x + (sim.moveVec.x / len) * sp * dt));
-        u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + (sim.moveVec.y / len) * sp * dt));
+        u.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, u.y + (sim.moveVec.y / len) * sp * dt));
         u.moving = true;
         if (Math.abs(sim.moveVec.x) > 0.08) u.facing = sim.moveVec.x >= 0 ? 1 : -1;
         sim.holdUntil = sim.time + 1600;
@@ -181,7 +186,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       }
       if (sim.moveOrder) {
         const gx = Math.max(FIELD.gateX - 30, Math.min(maxX, sim.moveOrder.x));
-        const gy = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, sim.moveOrder.y));
+        const gy = Math.max(sim.laneTop, Math.min(sim.laneBottom, sim.moveOrder.y));
         const dx = gx - u.x;
         const dy = gy - u.y;
         const dist = Math.hypot(dx, dy);
@@ -265,6 +270,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   } else if (u.side === 'enemy') {
     goalX = FIELD.gateX + u.range * 0.5;
     goalY = u.y;
+    if (sim.fort) ({ x: goalX, y: goalY } = fortMode.routeGoal(u, goalX, -1));
     inRange = u.x <= FIELD.gateX + u.range;
     u.facing = -1;
   } else {
@@ -277,7 +283,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       inRange = structX - u.x <= effRange + 14;
       u.facing = 1;
     } else {
-      const front = sim.allies().filter((a) => !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
+      const front = sim.allies().filter((a) => !a.struct && !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
       const restX = u.hero || pureHealer ? null : laneMode.orderRestX(sim, u);
       goalX = u.hero ? sim.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : (restX ?? FIELD.gateX + 150 + (u.id % 4) * 34);
       goalY = u.hero ? LANE_MID : pureHealer && front ? front.y : LANE_MID + ((u.id % 5) - 2) * 30;
@@ -347,6 +353,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
 export function hitFoeCastle(sim: DefenseSim, u: DefenseUnit | null, raw: number): number {
   const fc = sim.foeCastle;
   if (!fc || fc.hp <= 0 || raw <= 0) return 0;
+  if (sim.fort) raw *= fortMode.structMult(u);
   if (sim.bastion?.alive) raw *= LANE.towerShieldTake;
   const dmg = Math.min(fc.hp, Math.max(1, Math.round((raw * 100) / (100 + fc.def))));
   fc.hp -= dmg;
@@ -356,6 +363,11 @@ export function hitFoeCastle(sim: DefenseSim, u: DefenseUnit | null, raw: number
 }
 
 export function resolve(sim: DefenseSim, u: DefenseUnit): void {
+  if (fortMode.trebuchetFire(sim, u)) return;
+  if (u.target === CAMP_TARGET) {
+    outpostMode.hitCamp(sim, u.side, u.atk * (sim.inAura(u) ? 1 + COMMANDER.auraAtk : 1), u);
+    return;
+  }
   if (u.target === FOE_CASTLE_TARGET) {
     let raw = u.atk;
     if (u.hero) {
@@ -512,6 +524,7 @@ export function noteMahoragaParried(sim: DefenseSim, attacker: DefenseUnit): voi
 /** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. */
 export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string): number {
   if (!v.alive || v.immune) return 0;
+  if (v.struct) raw *= fortMode.structMult(attacker);
   if (v.guard?.dragon) {
     // Kael trấn thủ dạng rồng: giáp của Long Hóa, và Long Bộ Tá Lực gạt đòn rồi phản khi kẻ đánh ở gần.
     const m = dragonMods({ dragon: true, hp: v.hp, maxHp: v.maxHp });
@@ -612,7 +625,9 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     v.alive = false;
     v.deadAt = sim.time;
     v.impact = 0;
-    if (v.side === 'enemy') {
+    if (sim.outposts.length) outpostMode.bounty(sim, v);
+    if (v.struct) fortMode.onStructDown(sim, v);
+    else if (v.side === 'enemy') {
       sim.defeated++;
       killBounty(sim, v);
     }

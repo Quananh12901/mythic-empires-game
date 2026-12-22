@@ -25,6 +25,8 @@ const ORDER_TIPS: Record<LaneOrder, string> = {
 export interface LanePanelOptions {
   /** Hiện vàng trong trận và nút thuê thợ mỏ (phím M). */
   gold: boolean;
+  /** Trận dùng điểm tranh chấp thì không có thợ mỏ. */
+  miners?: boolean;
   /** Ba lệnh chung Z / X / C: 'lane' (Công thành), 'endless' (Tử Thủ), null là không có. */
   orders: 'lane' | 'endless' | null;
   /** Nút tướng theo quân (Công thành). */
@@ -102,9 +104,9 @@ export class LanePanel {
       }
     }
 
-    const goldChip = h('div.s-gold', { title: 'Vàng trong trận: thợ mỏ đào về, hạ địch được thưởng, mỗi giây tự có thêm một ít. Dùng để gọi lính và Quân lệnh.' }, h('span.s-coin'), this.gold);
+    const goldChip = h('div.s-gold', { title: opts.miners === false ? 'Vàng trong trận: giữ Tháp Canh, hạ lính và phá công sự địch để có thêm. Dùng để gọi lính, khí tài và Quân lệnh.' : 'Vàng trong trận: thợ mỏ đào về, hạ địch được thưởng, mỗi giây tự có thêm một ít. Dùng để gọi lính và Quân lệnh.' }, h('span.s-coin'), this.gold);
     this.el = h('div.lane-panel.frame');
-    if (opts.gold) this.el.append(goldChip, this.minerBtn);
+    if (opts.gold) this.el.append(goldChip, ...(opts.miners === false ? [] : [this.minerBtn]));
     else this.el.classList.add('only-orders');
 
     if (opts.follow) {
@@ -141,7 +143,7 @@ export class LanePanel {
       else if (k === 'x') this.cb.onOrder('hold');
       else if (k === 'c') this.cb.onOrder('attack');
     }
-    if (k === 'm' && this.opts.gold) this.cb.onHireMiner();
+    if (k === 'm' && this.opts.gold && this.opts.miners !== false) this.cb.onHireMiner();
   }
 
   /** Gọi mỗi khung; chỉ chạm DOM khi số liệu đổi. */

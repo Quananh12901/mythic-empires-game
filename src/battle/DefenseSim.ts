@@ -42,6 +42,7 @@ import {
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeCastle, laneTroopCost, type LaneFoe, type LaneFoeUnit, type LaneOrder } from '../config/lane';
 import { DEFENSE_ECONOMY, WAR_ORDER_GOLD, type BattleEconomy } from '../config/battleGold';
 import { healFactor } from '../config/counters';
+import { FORT, FORT_FIELD, fortFoeBuff, fortHeroStats, stageHeroLevel, type EngineType, type FortAim, type FortBuild, type FortRoute, type FortType } from '../config/fort';
 import { ItemSquad, type ItemHolder, type ItemStatus, type ItemUnitLike } from '../systems/itemSquad';
 
 /**
@@ -84,6 +85,9 @@ import * as siegeMode from './defense/siege';
 import * as waveMode from './defense/waves';
 import * as cmd from './defense/commander';
 import * as combat from './defense/combat';
+import * as fortMode from './defense/fort';
+import * as outpostMode from './defense/outposts';
+import { makeOutposts, OUTPOST, type Outpost } from '../config/outposts';
 import { defenseKitOf } from './heroes/defenseKit';
 export {
   DEF_STEP_MS,
@@ -197,7 +201,7 @@ export class DefenseSim {
   events: DefenseEvent[] = [];
   scheduled: { t: number; token: number; fn: () => void }[] = [];
   /** power: quái tinh anh gộp từ nhiều con (Tử Thủ đợt đông), máu và đánh nhân lên. */
-  spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number; power?: number }[] = [];
+  spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number; power?: number; route?: FortRoute }[] = [];
   nextWaveAt = FIRST_WAVE_AT_MS;
   waveCleared = 0;
   /** Đợt sinh ra của từng con quái (mã đơn vị → đợt), để tính đợt nào đã bị dọn sạch dù các đợt sau đã kéo tới. */
@@ -211,7 +215,13 @@ export class DefenseSim {
   /** Vàng trong trận của phe ta và phe địch. */
   gold = 0;
   foeGold = 0;
+  /** Quân ta đã vào sát nhà chính địch ở lần máy địch suy nghĩ gần nhất. */
+  foeThreat = false;
   goldMined = 0;
+  /** Điểm tranh chấp giữa sân (Công thành và Đấu người chơi có công sự). Rỗng thì trận dùng mỏ vàng. */
+  outposts: Outpost[] = [];
+  militiaSeq = 0;
+  foeMilitiaSeq = 0;
   /** Vàng nhận từ quái gục (Bảo vệ thành, Tử Thủ). */
   goldFromKills = 0;
   /** Mỏ vàng của Bảo vệ thành / Tử Thủ (null ở Công thành và khi trận không có mỏ). */
@@ -244,11 +254,31 @@ export class DefenseSim {
   /** Ân Điển của trận; null khi chế độ này không có. */
   readonly blessings: BlessingState | null;
 
+  // ---- sân ba ngả có công sự (config/fort.ts) ----
+  /** Trận dùng luật công sự. Tắt thì mọi thứ như cũ. */
+  readonly fort: boolean;
+  /** Dải đi được của sân. */
+  readonly laneTop: number;
+  readonly laneBottom: number;
+  readonly forts: FortBuild[] = [];
+  fortSeq = 0;
+  /** Chỗ đứng của mỗi đơn vị ở nhịp trước, để tường biết ai vừa vượt qua. */
+  readonly fortPrevX = new Map<number, number>();
+  fortBuildAt = 0;
+  engineAt = 0;
+  /** Ngả quân ta đang đi; null là chia đều ba ngả. */
+  route: FortRoute | null = null;
+  routeSeq = 0;
+
   constructor(readonly cfg: DefenseConfig) {
+    this.fort = !!cfg.fort;
+    this.laneTop = this.fort ? FORT_FIELD.laneTop : FIELD.laneTop;
+    this.laneBottom = this.fort ? FORT_FIELD.laneBottom : FIELD.laneBottom;
     this.itemSquad = new ItemSquad(cfg.items ?? [], 0);
     this.mode = cfg.mode ?? 'defense';
     // Đấu người chơi: hai bên đúng chỉ số của mình, không tăng sức cho bên máy điều khiển.
-    this.enemyBuff = cfg.lane?.pvp ? { hpMult: 1, atkMult: 1 } : enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
+    // Sân có công sự: sức địch theo màn, không theo cấp tướng thống lĩnh.
+    this.enemyBuff = cfg.lane?.pvp ? { hpMult: 1, atkMult: 1 } : this.fort ? fortFoeBuff(cfg.lane ? null : Math.max(1, Math.floor(cfg.stage))) : enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
     // Tử Thủ mở trận ở lệnh Tấn công: lính và Phó tướng đánh mọi quái.
     if (this.mode === 'endless') this.order = 'attack';
     // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
@@ -343,12 +373,16 @@ export class DefenseSim {
           alive: true,
         };
       }
-      this.gold = LANE.startGold;
-      this.foeGold = LANE.startGold;
+      if (this.fort) {
+        // Có khí tài phá thành nên hai nhà chính và trụ dày hơn sân cũ.
+        for (const c of [this.castle, this.foeCastle, this.bastion]) if (c) c.hp = c.maxHp = Math.round(c.maxHp * (this.lane.pvp ? FORT.pvpCastleHp : FORT.siegeCastleHp));
+      }
+      if (this.fort) this.outposts = makeOutposts(this.lane.level);
+      this.gold = this.foeGold = this.outposts.length ? OUTPOST.startGold : LANE.startGold;
       this.holdX = FIELD.gateX + LANE.defendRallyPx;
       this.foeHoldX = this.fieldWidth - FIELD.gateX - LANE.defendRallyPx;
       this.foeThinkAt = LANE.foeThinkMs;
-      for (let i = 0; i < LANE.startMiners; i++) {
+      for (let i = 0; i < (this.outposts.length ? 0 : LANE.startMiners); i++) {
         laneMode.addMiner(this, 'ally');
         laneMode.addMiner(this, 'enemy');
       }
@@ -359,6 +393,67 @@ export class DefenseSim {
       this.gold = this.economy.startGold;
       for (let i = 0; i < this.economy.startMiners; i++) laneMode.addMiner(this, 'ally');
     }
+    if (cfg.fort) {
+      if (!this.lane) this.nextWaveAt = FORT.firstWaveMs;
+      fortMode.setupFort(this, cfg.fort);
+    }
+  }
+
+  /** Chỉ số gốc của tướng. Sân có công sự nén chênh lệch cấp để cách bày trận quyết định nhiều hơn. */
+  heroBase(id: HeroId, level: number): ReturnType<typeof heroStats> {
+    if (!this.fort) return heroStats(id, level);
+    return fortHeroStats(id, level, this.cfg.lane ? this.cfg.lane.level : stageHeroLevel(this.stage));
+  }
+
+  // ------------------------------------------------------------ công sự và khí tài (giao diện gọi vào đây)
+
+  fortAt(cell: number, side: DefenseSide = 'ally'): FortBuild | undefined {
+    return this.forts.find((b) => b.cell === cell && b.side === side);
+  }
+
+  buildBlock(type: FortType, cell?: number): string | null {
+    return fortMode.buildBlock(this, type, cell);
+  }
+
+  buildFort(type: FortType, cell: number, aim?: FortAim): boolean {
+    return fortMode.buildFort(this, type, cell, aim);
+  }
+
+  upgradeFort(id: number): boolean {
+    return fortMode.upgradeFort(this, id);
+  }
+
+  repairFort(id: number): boolean {
+    return fortMode.repairFort(this, id);
+  }
+
+  removeFort(id: number): boolean {
+    return fortMode.removeFort(this, id);
+  }
+
+  aimFort(id: number, aim: FortAim): boolean {
+    return fortMode.aimFort(this, id, aim);
+  }
+
+  fortCosts(b: FortBuild): { upgrade: number; repair: number } {
+    return { upgrade: fortMode.upgradeCost(b), repair: fortMode.repairCost(this, b) };
+  }
+
+  engineBlock(type: EngineType): string | null {
+    return fortMode.engineBlock(this, type);
+  }
+
+  callEngine(type: EngineType): boolean {
+    return fortMode.callEngine(this, type);
+  }
+
+  setRoute(route: FortRoute | null): void {
+    if (this.fort) fortMode.setRoute(this, route);
+  }
+
+  /** Đòn đánh Trụ Hộ Thành hoặc nhà chính địch. */
+  hitStructure(targetId: number, raw: number, attacker?: DefenseUnit): number {
+    return siegeMode.damageEnemyStructure(this, targetId, raw, attacker);
   }
 
   /** Trận có vàng trong trận (Công thành, hoặc Bảo vệ thành / Tử Thủ có mỏ). */
@@ -368,6 +463,7 @@ export class DefenseSim {
 
   /** Số thợ mỏ tối đa của phe ta. */
   get maxMiners(): number {
+    if (this.outposts.length) return 0;
     return this.economy ? this.economy.maxMiners : LANE.maxMiners;
   }
 
@@ -581,6 +677,7 @@ export class DefenseSim {
     this.orderCooldowns[2] = this.time + cfg.orderCooldownMs;
     this.warDrumUntil = this.time + cfg.durationMs;
     for (const a of this.allies()) {
+      if (a.struct) continue;
       if (a.hp < a.maxHp) a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * cfg.healPct)));
     }
     for (const sub of this.allyHeroes) {
@@ -600,7 +697,7 @@ export class DefenseSim {
 
   /** Quân chiến của một phe (không tính tướng thống lĩnh và thợ mỏ). */
   army(side: DefenseSide): DefenseUnit[] {
-    return this.units.filter((u) => u.side === side && u.alive && !u.hero && !u.guard && u.kind !== MINER_KIND && !u.shiki);
+    return this.units.filter((u) => u.side === side && u.alive && !u.hero && !u.guard && u.kind !== MINER_KIND && !u.shiki && !u.struct);
   }
 
   enemies(): DefenseUnit[] {
@@ -822,9 +919,19 @@ export class DefenseSim {
 
   summon(kind: number): boolean {
     if (!this.canSummon(kind)) return false;
+    const u = this.spawnTroop(kind, FIELD.gateX + 10, LANE_MID + (this.rand() - 0.5) * (this.laneBottom - this.laneTop) * 0.8);
+    if (this.fort && this.lane) u.y = u.routeY = fortMode.pickRouteY(this, 'ally');
+    this.summonAt = this.time + (this.lane ? LANE.summonCooldownMs : DEFENSE_SUMMON_COOLDOWN_MS * (1 - BLESSING_TUNING.hornCooldown * this.bless('horn')));
+    if (this.hasGold) this.gold -= laneTroopCost(kind);
+    this.summoned++;
+    this.events.push({ type: 'summon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
+    return true;
+  }
+
+  /** Thêm một lính phe ta tại (x, y), không tính giá và hồi chiêu gọi quân. */
+  spawnTroop(kind: number, x: number, y: number): DefenseUnit {
     const def = troopDef(kind);
     const st = troopStats(kind, this.cfg.troopLevels?.[kind] ?? 1, this.cfg.troopPower ?? 0);
-    const y = LANE_MID + (this.rand() - 0.5) * (FIELD.laneBottom - FIELD.laneTop) * 0.8;
     const pureHeal = def.base.heal > 0 && def.base.atk === 0;
     const range = pureHeal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;
     const u = this.add({
@@ -834,7 +941,7 @@ export class DefenseSim {
       enemyType: null,
       look: '',
       name: def.name,
-      x: FIELD.gateX + 10,
+      x,
       y,
       hp: Math.round(st.hp * (1 + BLESSING_TUNING.hornHp * this.bless('horn'))),
       atk: st.atk,
@@ -851,11 +958,7 @@ export class DefenseSim {
       taunt: !!def.taunt,
     });
     u.next = this.time + 300;
-    this.summonAt = this.time + (this.lane ? LANE.summonCooldownMs : DEFENSE_SUMMON_COOLDOWN_MS * (1 - BLESSING_TUNING.hornCooldown * this.bless('horn')));
-    if (this.hasGold) this.gold -= laneTroopCost(kind);
-    this.summoned++;
-    this.events.push({ type: 'summon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
-    return true;
+    return u;
   }
 
 
@@ -937,7 +1040,7 @@ export class DefenseSim {
     const inFacing = sub.facing;
     const inLv = sub.level;
 
-    const outBase = heroStats(outId, outSt.level);
+    const outBase = this.heroBase(outId, outSt.level);
     const subMaxHp = Math.round(outBase.hp * COMMANDER.hpMult * 0.8 * (1 + this.synergy.hpBonusPct / 100));
     this.allyHeroes[subIdx] = {
       id: sub.id,
@@ -971,7 +1074,7 @@ export class DefenseSim {
       dragon: outAlive && outId === 'kael' && outSt.dragon,
     };
 
-    const inBase = heroStats(targetId, inLv);
+    const inBase = this.heroBase(targetId, inLv);
     const cmdMaxHp = Math.round(inBase.hp * COMMANDER.hpMult * (1 + this.synergy.hpBonusPct / 100));
     c.hero = targetId;
     c.level = inLv;
@@ -1084,7 +1187,7 @@ export class DefenseSim {
   commandMoveTo(x: number, y: number): void {
     if (this.pilotShikiId !== null) {
       // Đang điều khiển Mahoraga: chạm đất là cho Mahoraga chạy tới đó, Megumi vẫn tự đánh.
-      this.pilotMoveOrder = { x: this.clampFieldX(x), y: Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, y)) };
+      this.pilotMoveOrder = { x: this.clampFieldX(x), y: Math.max(this.laneTop, Math.min(this.laneBottom, y)) };
       this.focusTargetId = null;
       this.pilotHoldUntil = this.time + 1500;
       return;
@@ -1092,7 +1195,7 @@ export class DefenseSim {
     const maxX = Math.min(this.maxUnitX(), this.siegeWallX());
     this.moveOrder = {
       x: Math.max(FIELD.gateX - 30, Math.min(maxX, x)),
-      y: Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, y)),
+      y: Math.max(this.laneTop, Math.min(this.laneBottom, y)),
     };
     this.focusTargetId = null;
     this.holdUntil = this.time + 1600;
@@ -1368,10 +1471,12 @@ export class DefenseSim {
       if (this.lane) {
         laneMode.laneEconomy(this, dt);
         laneMode.laneTower(this);
+        if (this.outposts.length) outpostMode.tickOutposts(this, dt);
       }
       else waveMode.waves(this);
       if (this.economy) this.gold += (this.economy.passiveGoldPerSec * dt) / 1000;
       combat.towers(this);
+      if (this.fort) fortMode.tickFort(this);
     }
     cmd.reviveCommander(this);
     cmd.commanderTick(this, dt);
@@ -1390,16 +1495,18 @@ export class DefenseSim {
         u.moving = false;
         continue;
       }
-      if (u.guard || u.shiki) continue;
+      if (u.guard || u.shiki || u.struct) continue;
       combat.act(this, u, dt);
     }
     this.clampToSiegeWall();
+    if (this.fort) fortMode.settleFort(this);
     // dọn thân đã mờ hết (tướng thống lĩnh ở lại để hồi sinh)
     for (let i = this.units.length - 1; i >= 0; i--) {
       const u = this.units[i];
       if (!u.alive && !u.hero && !u.guard && this.time - u.deadAt > DEAD_KEEP_MS) {
         this.units.splice(i, 1);
         this.enemyWaveOf.delete(u.id);
+        this.fortPrevX.delete(u.id);
       }
     }
     if (this.ended) return;
@@ -1532,7 +1639,7 @@ export class DefenseSim {
 
   /** Đơn vị bị thức thần khống chế được. Tướng của người chơi và tướng trấn thủ thì không, để tay điều khiển vẫn chạy. */
   controllable(e: GuardFoe): e is DefenseUnit {
-    return e.alive && 'kind' in e && !e.hero && !this.isBossUnit(e);
+    return e.alive && 'kind' in e && !e.hero && !e.struct && !this.isBossUnit(e);
   }
 
   sdist(a: { x: number; y: number }, b: { x: number; y: number }): number {
@@ -1625,7 +1732,7 @@ export class DefenseSim {
         return a ? { unit: a, atk: a.atk * dragonMods(a).atk, lead: false } : null;
       },
       foes: () => this.units.filter((u) => u.alive && u.side === 'enemy' && !u.immune),
-      friends: (): ItemUnitLike[] => [...this.units.filter((u) => u.alive && u.side === 'ally' && !u.immune), ...this.allyHeroes.filter((a) => a.alive)],
+      friends: (): ItemUnitLike[] => [...this.units.filter((u) => u.alive && u.side === 'ally' && !u.immune && !u.struct), ...this.allyHeroes.filter((a) => a.alive)],
       isShiki: (u: ItemUnitLike) => !!(u as DefenseUnit).shiki,
       isBoss: (u: ItemUnitLike) => this.isBossUnit(u as DefenseUnit),
       hurt: (u: ItemUnitLike, raw: number) => combat.damageUnit(this, u as DefenseUnit, raw, undefined, undefined, 'item'),

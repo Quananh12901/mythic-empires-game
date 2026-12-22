@@ -713,7 +713,7 @@ export function openCampaign(initialTab?: CampaignTab | 'campaign' | 'train'): v
           h(
             'p',
             {},
-            `${curFort.lore} Hai nhà chính ở hai đầu đường, không giới hạn thời gian. Thợ mỏ đào vàng để mua lính, ra lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) và tự dẫn tướng. Phá Trụ Hộ Thành giữa đường để gỡ khiên rồi đánh sập nhà chính địch.`,
+            `${curFort.lore} Hai nhà chính ở hai đầu đường, không giới hạn thời gian. Chiếm ba điểm giữa sân để có vàng và thêm lính, ra lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) và tự dẫn tướng. Phá Trụ Hộ Thành giữa đường để gỡ khiên rồi đánh sập nhà chính địch.`,
           ),
         ),
         h(

@@ -57,7 +57,7 @@ export function castDiephamSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
       }
     }
     const toX = best ? Math.max(FIELD.gateX + 30, Math.min(limit, best.x)) : c.x;
-    const toY = best ? Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, best.y)) : c.y;
+    const toY = best ? Math.max(sim.laneTop, Math.min(sim.laneBottom, best.y)) : c.y;
     const cast = cmd.beginCast(sim, 'saint1', cfg.duration, toX, toY, { dashStart: cfg.jumpAt, dashEnd: cfg.landAt }, 1);
     sim.schedule(cfg.landAt, cast.token, () => {
       sim.events.push({ type: 'heroFx', t: sim.time, fx: 'crater', x: toX, y: toY, facing: c.facing });

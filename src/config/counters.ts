@@ -24,6 +24,8 @@ export interface CounterMarks {
   /** Khiên trang bị: lượng còn lại và mốc hết. */
   wardHp?: number;
   wardUntil?: number;
+  /** Trụ Băng (công sự): đi chậm lại tới mốc này. */
+  chillUntil?: number;
 }
 
 export const COUNTERS = {

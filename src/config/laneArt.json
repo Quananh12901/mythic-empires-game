@@ -8,9 +8,9 @@
     "h": 720
   },
   "mine": {
-    "w": 375,
+    "w": 635,
     "h": 320,
-    "groundFromBottom": 55
+    "groundFromBottom": 8
   },
   "miner": {
     "cellW": 150,

@@ -7,6 +7,7 @@ import type { Resources } from '../core/types';
 import { civTroops, TROOP_DEFS, TROOP_IDS, TROOP_MAX_LEVEL } from './army';
 import { forgePower } from './buildings';
 import { CIV_ORDER, type CivId } from './civilizations';
+import { checkFort, FORT_FIELD, fortCell, planFort, type FortPiece } from './fort';
 import { HEROES, type HeroId } from './heroes';
 import { LANE_FIELD, type LaneFoe } from './lane';
 import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from './megumi';
@@ -45,18 +46,22 @@ export const PVP = {
 export type PvpMode = 'ranked' | 'raid';
 export type TowerSpot = 'near' | 'mid' | 'far';
 
-/** Trụ Hộ Thành cách mép sân phía địch chừng này. */
-export const TOWER_SPOTS: Record<TowerSpot, { label: string; fromEdge: number }> = {
-  far: { label: 'Xa cổng', fromEdge: 1100 },
-  mid: { label: 'Giữa đường', fromEdge: 900 },
-  near: { label: 'Gần cổng', fromEdge: 700 },
+/** Trụ Hộ Thành đứng ở ngả giữa, chiếm một cột ô công sự (`col`), cách mép sân phía địch `fromEdge`. */
+export const TOWER_SPOTS: Record<TowerSpot, { label: string; col: number; fromEdge: number }> = {
+  far: { label: 'Xa cổng', col: 5, fromEdge: FORT_FIELD.colFrom + 5 * FORT_FIELD.colStep },
+  mid: { label: 'Giữa đường', col: 3, fromEdge: FORT_FIELD.colFrom + 3 * FORT_FIELD.colStep },
+  near: { label: 'Gần cổng', col: 1, fromEdge: FORT_FIELD.colFrom + FORT_FIELD.colStep },
 };
+/** Ô công sự bị Trụ Hộ Thành chiếm. */
+export const towerCell = (spot: TowerSpot): number => fortCell(TOWER_SPOTS[spot].col, 1);
 
 /** Trận hình người chơi bày. Chỉ có lựa chọn, không có cấp: cấp luôn lấy từ bản lưu. */
 export interface Formation {
   guards: { hero: HeroId; cell: number }[];
   troops: { kind: number; cell: number }[];
   tower: TowerSpot;
+  /** Công sự (config/fort.ts). Trận hình lưu từ trước khi có công sự thì thiếu, lúc dựng trận dùng bộ dựng sẵn. */
+  fort?: FortPiece[];
 }
 
 /** Bên thủ đã gắn cấp, gửi cho người công để dựng trận. */
@@ -66,6 +71,7 @@ export interface PvpDefense {
   troops: { kind: number; level: number; cell: number }[];
   troopPower: number;
   tower: TowerSpot;
+  fort?: FortPiece[];
   /** Thức thần đã thu phục, chỉ có khi Megumi trấn thủ. */
   shikigami?: ShikigamiId[];
 }
@@ -129,7 +135,7 @@ export function pvpSource(save: unknown): PvpSource {
 }
 
 /** Kiểm tra trận hình gửi lên. Trả về bản sạch hoặc câu báo lỗi. */
-export function checkFormation(raw: unknown, src: Pick<PvpSource, 'civ' | 'heroes'>): Formation | string {
+export function checkFormation(raw: unknown, src: Pick<PvpSource, 'civ' | 'heroes'> & { castleLevel?: number }): Formation | string {
   const f = obj(raw);
   if (!Array.isArray(f.guards) || !Array.isArray(f.troops)) return 'Trận hình không đúng định dạng';
   if (f.guards.length > PVP.maxGuards) return `Chỉ đặt được ${PVP.maxGuards} tướng trấn thủ`;
@@ -154,11 +160,13 @@ export function checkFormation(raw: unknown, src: Pick<PvpSource, 'civ' | 'heroe
   }
   if (!guards.length) return 'Đặt ít nhất một tướng trấn thủ';
   const tower: TowerSpot = typeof f.tower === 'string' && Object.hasOwn(TOWER_SPOTS, f.tower) ? (f.tower as TowerSpot) : 'mid';
-  return { guards, troops, tower };
+  if (f.fort === undefined) return { guards, troops, tower };
+  const fort = checkFort(f.fort, src.castleLevel ?? 1, [towerCell(tower)]);
+  return typeof fort === 'string' ? fort : { guards, troops, tower, fort };
 }
 
 /** Trận hình gợi ý cho người chưa bày: ba tướng mạnh nhất, lính đỡ đòn ở ngoài, đánh xa ở trong. */
-export function suggestFormation(src: Pick<PvpSource, 'civ' | 'heroes'>): Formation {
+export function suggestFormation(src: Pick<PvpSource, 'civ' | 'heroes'> & { castleLevel?: number }): Formation {
   const heroes = (Object.keys(src.heroes) as HeroId[]).sort((a, b) => (src.heroes[b] ?? 0) - (src.heroes[a] ?? 0)).slice(0, PVP.maxGuards);
   const guardCells = [cellAt(2, 1), cellAt(3, 0), cellAt(3, 2)];
   const defs = civTroops(src.civ);
@@ -173,30 +181,33 @@ export function suggestFormation(src: Pick<PvpSource, 'civ' | 'heroes'>): Format
     { kind: back.kind, cell: cellAt(2, 0) },
     { kind: back.kind, cell: cellAt(2, 2) },
   ];
-  return { guards: heroes.map((hero, i) => ({ hero, cell: guardCells[i] })), troops, tower: 'mid' };
+  return { guards: heroes.map((hero, i) => ({ hero, cell: guardCells[i] })), troops, tower: 'mid', fort: planFort(0, src.castleLevel ?? 1, [towerCell('mid')]) };
 }
 
 export function cellAt(col: number, row: number): number {
   return row * PVP.cols + col;
 }
 
-/** Toạ độ sân của một ô trận hình. */
+/** Toạ độ sân của một ô trận hình: ba hàng là ba ngả, quân đứng chếch xuống dưới để không đè lên công sự. */
 export function cellPos(cell: number): { x: number; y: number } {
   const col = cell % PVP.cols;
   const row = Math.floor(cell / PVP.cols);
   const gate = LANE_FIELD.width - LANE_FIELD.gateX;
-  return { x: gate - 130 - (PVP.cols - 1 - col) * 170, y: 440 + row * 60 };
+  return { x: gate - 130 - (PVP.cols - 1 - col) * 170, y: FORT_FIELD.rowY[row] + 26 };
 }
 
 /** Gắn cấp hiện tại vào trận hình. Tướng hoặc lính không còn hợp lệ thì bỏ ra. */
 export function buildDefense(f: Formation, src: PvpSource): PvpDefense {
   const kinds = civTroops(src.civ).map((d) => d.kind);
+  const blocked = [towerCell(f.tower)];
+  const fort = f.fort ? checkFort(f.fort, src.castleLevel, blocked) : '';
   return {
     castleLevel: src.castleLevel,
     guards: f.guards.filter((g) => src.heroes[g.hero]).map((g) => ({ heroId: g.hero, level: src.heroes[g.hero]!, cell: g.cell })),
     troops: f.troops.filter((t) => kinds.includes(t.kind)).map((t) => ({ kind: t.kind, level: src.troopLevels[t.kind] ?? 1, cell: t.cell })),
     troopPower: src.troopPower,
     tower: f.tower,
+    fort: typeof fort === 'string' ? planFort(0, src.castleLevel, blocked) : fort,
     ...(f.guards.some((g) => g.hero === 'megumi' && src.heroes.megumi) ? { shikigami: src.shikigami } : {}),
   };
 }
@@ -220,6 +231,11 @@ export function pvpLaneFoe(d: PvpDefense): LaneFoe {
       timeLimitMs: PVP.timeLimitMs,
     },
   };
+}
+
+/** Công sự bên thủ cho DefenseSim. Trận do máy chủ bản cũ trả về chưa có `fort` thì dùng bộ dựng sẵn. */
+export function pvpFortSetup(d: PvpDefense): { enemy: FortPiece[]; enemyLevel: number } {
+  return { enemy: d.fort ?? planFort(0, d.castleLevel, [towerCell(d.tower)]), enemyLevel: d.castleLevel };
 }
 
 /** Điểm hạng: thắng người mạnh hơn được nhiều, thua người yếu hơn mất nhiều. Trận với máy được nửa điểm. */
@@ -256,14 +272,16 @@ export function botDefense(level: number, seed: number): { name: string; defense
   const f = suggestFormation({ civ, heroes });
   const spots = Object.keys(TOWER_SPOTS) as TowerSpot[];
   const troopLevel = Math.max(1, Math.min(TROOP_MAX_LEVEL, Math.round(lv * 0.3)));
+  const castleLevel = Math.max(1, Math.min(25, Math.round(lv / 4)));
+  const tower = spots[s % spots.length];
   return {
     name: `Máy ${(s % 900) + 100}`,
     defense: buildDefense(
-      { ...f, troops: f.troops.slice(0, lv < 15 ? 3 : 6), tower: spots[s % spots.length] },
+      { ...f, troops: f.troops.slice(0, lv < 15 ? 3 : 6), tower, fort: planFort(s % 5, castleLevel, [towerCell(tower)]) },
       {
         civ,
         heroes,
-        castleLevel: Math.max(1, Math.min(25, Math.round(lv / 4))),
+        castleLevel,
         troopLevels: TROOP_DEFS.map(() => troopLevel),
         troopPower: 0,
         resources: { gold: 0, wood: 0, stone: 0, knowledge: 0 },

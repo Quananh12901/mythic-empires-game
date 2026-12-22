@@ -60,7 +60,7 @@ export function castLubuSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     st.dodgeUntil = Math.max(st.dodgeUntil, sim.time + cfg.slamAt + 80);
     const tgt = foe ?? sim.enemies()[0];
     const toX = tgt ? Math.max(FIELD.gateX + 30, Math.min(limit, c.x + Math.sign(tgt.x - c.x) * Math.min(cfg.maxLeapDist, Math.abs(tgt.x - c.x)))) : c.x;
-    const toY = tgt ? Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, tgt.y)) : c.y;
+    const toY = tgt ? Math.max(sim.laneTop, Math.min(sim.laneBottom, tgt.y)) : c.y;
     const cast = cmd.beginCast(sim, 'skill3', cfg.duration, toX, toY, { dashStart: cfg.chargeEnd, dashEnd: cfg.slamAt }, 3);
     sim.schedule(cfg.slamAt, cast.token, () => {
       for (const e of sim.enemies()) {

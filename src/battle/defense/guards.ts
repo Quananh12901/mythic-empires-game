@@ -4,7 +4,7 @@ import * as megumiDef from '../heroes/megumi/defense';
 import * as combat from './combat';
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
-import { HEROES, heroStats, SKILL_TUNING, type HeroId } from '../../config/heroes';
+import { HEROES, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   allyKitFor,
@@ -28,7 +28,7 @@ export function spawnGuards(sim: DefenseSim, list: readonly { heroId: HeroId; le
   const me = laneSide('enemy', sim.fieldWidth);
   const dy = [0, -50, 50];
   list.slice(0, 3).forEach((g, i) => {
-    const st = heroStats(g.heroId, g.level);
+    const st = sim.heroBase(g.heroId, g.level);
     const homeX = g.x ?? me.gateX - 150 - i * 70;
     const homeY = g.y ?? LANE_MID + (dy[i] ?? 0);
     const u = sim.add({
@@ -218,7 +218,7 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
         if (sk.dash) {
           const gap = Math.max(40, Math.abs(target.x - u.x) - sk.dash);
           u.x = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x - u.facing * gap));
-          u.y = Math.max(FIELD.laneTop, Math.min(FIELD.laneBottom, u.y + (target.y - u.y) * 0.5));
+          u.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, u.y + (target.y - u.y) * 0.5));
         }
         continue;
       }
@@ -237,11 +237,11 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
       const off = engageOffset(range, g.slot);
       const side = u.x <= target.x ? -1 : 1;
       const gx = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x + side * off.dx));
-      const gy = Math.max(FIELD.laneTop + 10, Math.min(FIELD.laneBottom - 10, target.y + off.dy));
+      const gy = Math.max(sim.laneTop + 10, Math.min(sim.laneBottom - 10, target.y + off.dy));
       moveTo(gx, gy, 6);
     }
   }
-  spreadHeroes(null, guards, { minX: FIELD.gateX, maxX: me.gateX + 20, minY: FIELD.laneTop, maxY: FIELD.laneBottom });
+  spreadHeroes(null, guards, { minX: FIELD.gateX, maxX: me.gateX + 20, minY: sim.laneTop, maxY: sim.laneBottom });
   settleMoving(guards, before, 0.012 * dt);
 }
 

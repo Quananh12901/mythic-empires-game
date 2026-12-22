@@ -21,6 +21,7 @@ import type { Resources } from '../../core/types';
 import { RESOURCE_TYPES } from '../../core/types';
 
 export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
+  scene.fortPanel?.setPhase('result');
   music.duck(3200);
   const r = sim.result!;
   const ctx = game();

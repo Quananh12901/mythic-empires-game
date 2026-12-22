@@ -35,6 +35,8 @@ export interface GameEvents {
   'ui:cancelPlacement': void;
   'ui:confirmPlacement': void;
   'ui:deselect': void;
+  'ui:camera': 'home' | 'in' | 'out';
+  'ui:night': boolean;
   'ui:focusBuilding': { id: string };
   /** Chạy lại hiệu ứng tiến hóa (chế độ nhà phát triển). */
   'ui:playEvolution': { id: string };

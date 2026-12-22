@@ -1,8 +1,13 @@
+import { stride } from './heroMotion';
+import { fightSettings } from './fightSettings';
 import Phaser from 'phaser';
-import { hasWukongFrame, wukongFrameMeta, wukongTexKey } from '../heroes/wukongArt';
+import { hasWukongFrame, wukongPose } from '../heroes/wukongArt';
 
 export interface WukongRigState {
   frame: string;
+  pose?: string;
+  elapsed?: number;
+  duration?: number;
   /** Bậc của tướng (chọn bộ tranh). Mặc định bậc III. */
   tier?: number;
   /** Điểm giữa hai chân trong toạ độ cảnh. */
@@ -42,24 +47,29 @@ export class WukongRig {
     this.im = scene.add.image(0, 0, '__DEFAULT');
   }
 
+  get body() { return this.im; }
+
   update(s: WukongRigState): void {
     const tier = s.tier ?? 3;
     const frame = hasWukongFrame(s.frame, tier) ? s.frame : 'idle0';
-    const key = wukongTexKey(frame, tier);
+    const { key, index, ox, oy } = wukongPose(frame, tier, s.elapsed);
     if (!this.scene.textures.exists(key)) {
       this.im.setVisible(false);
       return;
     }
-    if (this.im.texture.key !== key) this.im.setTexture(key);
-    const m = wukongFrameMeta(frame, tier);
-    const lift = s.lift ?? 0;
-    const alpha = s.alpha ?? 1;
+    if (this.im.texture.key !== key) this.im.setTexture(key, index);
+    else if (index !== undefined && String(index) !== this.im.frame.name) this.im.setFrame(index);
+    const motion = !s.pose || fightSettings().reducedFx ? null : stride('wukong', s.pose, s.elapsed ?? 0, s.duration ?? 460, s.hurt);
+    const px = s.x + (motion?.advance ?? 0) * this.height(s.scale) * s.facing;
+    const lift = (s.lift ?? 0) + (motion?.rise ?? 0) * this.height(s.scale);
+    const clone = s.tint !== undefined;
+    const alpha = (s.alpha ?? 1) * (clone ? 0.55 : 1);
     const depth = s.depthY ?? s.y;
-    this.im.setOrigin(m.anchorX / m.w, m.anchorY / m.h);
-    this.im.setPosition(s.x, s.y - lift);
+    this.im.setOrigin(ox, oy);
+    this.im.setPosition(px, s.y - lift);
     this.im.setScale(s.scale * s.facing, s.scale);
     this.im.setAlpha(alpha);
-    this.im.setDepth(depth);
+    this.im.setDepth(depth - (clone ? 1 : 0));
     this.im.setVisible(this.visible && alpha > 0.01);
     // hurt giảm từ 1 về 0 trong 120ms: 80ms đầu nháy trắng, sau đó ửng đỏ.
     if (s.hurt && s.hurt > 0.33) this.im.setTintFill(0xffffff);
@@ -76,12 +86,12 @@ export class WukongRig {
       .setAlpha(0.5 * alpha * (1 - 0.5 * air))
       .setVisible(this.visible);
 
-    if (s.aura && s.aura > 0) {
+    if (s.aura && s.aura > 0 && !clone && !fightSettings().reducedFx) {
       const pulse = 0.85 + 0.15 * Math.sin((s.time ?? 0) * 0.008);
       this.aura
-        .setPosition(s.x, s.y - lift - 95 * s.scale)
+        .setPosition(px, s.y - lift - 95 * s.scale)
         .setScale(s.scale * 9 * pulse, s.scale * 10 * pulse)
-        .setAlpha(0.32 * s.aura * alpha)
+        .setAlpha(0.15 * s.aura * alpha)
         .setDepth(depth - 0.5)
         .setVisible(this.visible);
     } else this.aura.setVisible(false);

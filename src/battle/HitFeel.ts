@@ -56,7 +56,7 @@ const LIGHT: Impact = { stop: 0, push: 13, zoom: 0 };
 const MEDIUM: Impact = { stop: 45, push: 24, zoom: 0 };
 const HEAVY: Impact = { stop: 80, push: 36, zoom: 0.035 };
 
-const HEAVY_KINDS = new Set<AnyHitKind>(['finisher', 'ultimate', 'havoc', 'dragonUpper', 'lubuSkill3', 'chucuoiSkill3', 'diephamFinal', 'diephamSkill3', 'diephamStomp']);
+const HEAVY_KINDS = new Set<AnyHitKind>(['riposte', 'finisher', 'ultimate', 'havoc', 'dragonUpper', 'lubuSkill3', 'chucuoiSkill3', 'diephamFinal', 'diephamSkill3', 'diephamStomp']);
 const MEDIUM_KINDS = new Set<AnyHitKind>(['slam', 'cloud', 'lubuSkill1', 'lubuSkill2', 'chucuoiSkill1', 'chucuoiSkill2', 'diephamHeavy', 'diephamSkill1', 'diephamFist', 'vanlongBolt', 'dragonCounter']);
 /** Sát thương theo nhịp, và chiêu đã có màn dừng hình riêng (Long Thần Nhất Quyền). */
 const SILENT_KINDS = new Set<AnyHitKind>(['lubuBurn', 'moonDot', 'shikiBleed', 'vanlongStorm', 'dragonGodFist', 'dragonGodWave', 'enemy']);

@@ -1,3 +1,4 @@
+import { lightCss } from '../../config/heroArt';
 import {
   hallTierForHeroTier,
   HEROES,
@@ -67,7 +68,7 @@ export function openHeroes(focus?: HeroId): void {
         const b = h(
           'button.hall-pick',
           { type: 'button', role: 'tab', 'aria-selected': String(id === selected), class: id === selected ? 'on' : undefined },
-          h('img', { src: d.portrait(ctx.heroes.tier(id)), alt: '', draggable: 'false' }),
+          h('img', { src: d.portrait(heroTierOf(lv, d)), alt: '', draggable: 'false' }),
           h('span', {}, h('strong', {}, d.name), h('small', {}, `Cấp ${lv}`)),
         );
         b.addEventListener('click', () => {
@@ -92,7 +93,10 @@ export function openHeroes(focus?: HeroId): void {
     const profile = h(
       'section.hall-profile',
       {},
-      h('div.hall-portrait', { 'data-tier': String(tier) }, h('img', { src: def.portrait(tier), alt: `${def.name}, bậc ${ROMAN[tier - 1]}`, draggable: 'false' })),
+      h('div.hall-portrait', { style: '--light:' + lightCss(selected) },
+        h('img', { src: def.portrait(tier), alt: def.name, draggable: 'false' }),
+        h('strong', {}, def.title),
+      ),
       h(
         'div.hall-main',
         {},
@@ -406,7 +410,7 @@ export function openHeroes(focus?: HeroId): void {
             return h(
               'article.hall-taming-row',
               { class: owned ? 'owned' : prevOk ? 'open' : 'locked' },
-              h('span.ht-pic', { style: `background-image:url(assets/heroes/megumi/shiki/${d.art}_base.webp)` }),
+              h('span.ht-pic', { style: `background-image:url(assets/hero-art/spirits/${d.art}.webp)` }),
               h(
                 'div.ht-text',
                 {},

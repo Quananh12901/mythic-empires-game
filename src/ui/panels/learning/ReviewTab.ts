@@ -2,6 +2,7 @@ import { sfx } from '../../../audio/Sfx';
 import { game } from '../../../core/GameContext';
 import { LEARNED_TOPIC } from '../../../systems/learning/QuestionBankProvider';
 import type { LearningQuestion } from '../../../systems/learning/types';
+import { ReviewRound, ROUND_SIZE } from '../../../systems/learning/ReviewRound';
 import { button, resourceIcon, rewardRow } from '../../common';
 import { h } from '../../dom';
 
@@ -16,12 +17,25 @@ export interface TabView {
 }
 
 /** Thẻ Ôn tập: trả lời câu hỏi để nhận tài nguyên. */
-export function reviewTab(): TabView {
+export function reviewTab(close: () => void): TabView {
   const ctx = game();
   const learning = ctx.learning;
   let question: LearningQuestion | null = null;
   let answered = false;
   let busy = false;
+  let round = new ReviewRound();
+  let inSummary = false;
+  const progress = h('div.round-progress', { 'aria-live': 'polite' });
+  const paintProgress = () => {
+    progress.replaceChildren(
+      h('strong', {}, `Ôn nhanh · ${round.answers.length}/${ROUND_SIZE}`),
+      ...Array.from({ length: ROUND_SIZE }, (_, i) => {
+        const answer = round.answers[i];
+        return h('i', { class: answer ? (answer.correct ? 'right' : 'wrong') : '' });
+      }),
+      h('span', {}, `${round.correct} đúng`),
+    );
+  };
 
   const statsEl = h('div.learn-stats');
   const card = h('div.question-card');
@@ -42,7 +56,7 @@ export function reviewTab(): TabView {
       const on = current === id;
       const b = h('button.topic-chip', { type: 'button', role: 'radio', 'aria-checked': String(on), title, class: on ? 'on' : undefined }, label);
       b.addEventListener('click', () => {
-        if (busy || learning.currentTopic === id) return;
+        if (busy || round.complete || learning.currentTopic === id) return;
         learning.setTopic(id);
         renderTopics();
         void load();
@@ -77,7 +91,47 @@ export function reviewTab(): TabView {
     }
   };
 
+  const showSummary = () => {
+    inSummary = true;
+    const missed = round.answers.filter(a => !a.correct);
+    const again = button('Ôn tiếp 5 câu', { variant: 'gold', onClick: restart });
+    const summary = h('section.round-summary', {},
+      h('img', { src: 'assets/icons/knowledge.png', alt: '' }),
+      h('h3', {}, `Bạn đã trả lời đúng ${round.correct}/${ROUND_SIZE} câu`),
+      rewardRow(round.resources),
+      h('p', {}, `+${round.xp} XP lãnh chúa · +${round.heroXp} XP tướng`),
+      h('div.actions', {}, button('Về làng', { variant: 'ghost', onClick: close }), again),
+      missed.length ? h('h4', {}, 'Câu cần xem lại') : h('strong', {}, 'Chính xác cả 5 câu!'),
+      ...missed.map(item => h('details', {},
+        h('summary', {}, item.prompt),
+        h('strong', {}, item.answer),
+        item.explanation ? h('p', {}, item.explanation) : null,
+      )),
+    );
+    el.replaceChildren(summary);
+    again.focus({ preventScroll: true });
+    el.closest('.modal-body')?.scrollTo(0, 0);
+  };
+
+  const restart = () => {
+    inSummary = false;
+    round = new ReviewRound();
+    renderTopics();
+    el.replaceChildren(...parts);
+    void load();
+  };
+
+  const advance = () => {
+    if (busy) return;
+    if (inSummary) restart();
+    else if (round.complete) showSummary();
+    else void load();
+  };
+
   const load = async () => {
+    if (busy) return;
+    question = null;
+    paintProgress();
     busy = true;
     answered = false;
     card.classList.remove('correct', 'wrong');
@@ -87,7 +141,8 @@ export function reviewTab(): TabView {
       question = await learning.next();
     } catch (err) {
       console.error(err);
-      answers.replaceChildren(h('div.warn', {}, 'Không tải được câu hỏi. Thử lại sau.'));
+      card.replaceChildren(h('strong', {}, 'Không tải được câu hỏi.'));
+      answers.replaceChildren(button('Thử lại', { onClick: () => void load() }));
       busy = false;
       return;
     }
@@ -111,6 +166,7 @@ export function reviewTab(): TabView {
       }),
     );
     renderPreview();
+    if (round.answers.length && progress.isConnected) progress.scrollIntoView({ block: 'nearest' });
     busy = false;
   };
 
@@ -122,6 +178,9 @@ export function reviewTab(): TabView {
     btns.forEach((b) => (b.disabled = true));
     try {
       const out = await learning.answer(question, index);
+      round.record(question, out);
+      if (round.complete) topicsEl.querySelectorAll('button').forEach(b => b.disabled = true);
+      paintProgress();
       if (out.result.correct) sfx.correct(learning.stats.streak);
       else sfx.wrong();
       btns[out.result.correctIndex]?.classList.add('is-correct');
@@ -149,9 +208,9 @@ export function reviewTab(): TabView {
             why ?? h('span', {}, ` Đáp án: ${r.explanation ?? right}`),
             r.showAnswer ? h('div.feedback-retry', {}, 'Câu này sẽ được hỏi lại sau vài câu.') : null,
           );
-      const next = button(h('span', {}, 'Câu tiếp theo'), { variant: 'gold', onClick: () => void load(), cls: 'next-btn' });
+      const next = button(round.complete ? 'Xem kết quả' : 'Câu tiếp theo', { variant: 'gold', onClick: advance, cls: 'next-btn' });
       footer.replaceChildren(msg, next);
-      next.focus();
+      if (next.isConnected) next.focus();
       renderStats();
     } catch (err) {
       console.error(err);
@@ -163,12 +222,13 @@ export function reviewTab(): TabView {
   };
 
   const onKey = (e: KeyboardEvent) => {
-    if (!question) return;
+    if (!question || busy || e.repeat || e.defaultPrevented) return;
+    if (e.key === 'Enter' && (e.target as HTMLElement)?.closest('button,summary')) return;
     const n = Number(e.key);
     if (n >= 1 && n <= question.choices.length && !answered) void choose(n - 1);
     else if (e.key === 'Enter' && answered) {
       e.preventDefault();
-      void load();
+      advance();
     }
   };
 
@@ -177,14 +237,14 @@ export function reviewTab(): TabView {
     autoTopicDone = true;
     if (learning.currentTopic === null && learning.topics().some((t) => t.id === LEARNED_TOPIC)) learning.setTopic(LEARNED_TOPIC);
   }
-  const el = h(
-    'div.learn-review',
-    {},
+  const parts = [
     statsEl,
     topicsEl,
+    progress,
     h('div.learn-main', {}, h('div.learn-left', {}, card, answers, footer), preview),
     h('p.learn-note', {}, resourceIcon('knowledge', 'note-icon'), 'Tri thức dùng để hoàn thành ngay công trình đang xây.'),
-  );
+  ];
+  const el = h('div.learn-review', {}, ...parts);
   renderStats();
   renderTopics();
   void load();

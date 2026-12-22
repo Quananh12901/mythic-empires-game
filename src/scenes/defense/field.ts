@@ -14,7 +14,6 @@ import { type LaneHudInfo } from '../../ui/defense/DefenseHud';
 import { activeKingdomCiv } from '../../world/BuildingArt';
 import {
   DEFENSE_BG,
-  DEFENSE_BG_SCALE,
   CASTLE_GATE,
   SIEGE_BASTION,
   BASTION_H,
@@ -150,26 +149,35 @@ export function placeMine(scene: DefenseScene, side: 'ally' | 'enemy'): void {
 }
 
 export function drawFieldPainting(scene: DefenseScene): void {
-  scene.cameras.main.setBackgroundColor(0x1b2414);
-  const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
-  const bg = scene.add.image(0, laneMid, DEFENSE_BG).setOrigin(560 / 1584, 545 / 672).setScale(DEFENSE_BG_SCALE).setDepth(-20);
+  scene.cameras.main.setBackgroundColor(0x080f1c);
+  const mid = (FIELD.laneTop + FIELD.laneBottom) / 2;
+  scene.valley = scene.add.image(fieldMaxX(scene) / 2, mid, DEFENSE_BG).setOrigin(0.5, 0.78).setDepth(-20);
   scene.textures.get(DEFENSE_BG).setFilter(Phaser.Textures.FilterMode.LINEAR);
-  const bottom = laneMid + (bg.height - 545) * DEFENSE_BG_SCALE;
-  const under = scene.add.graphics().setDepth(-19);
-  under.fillGradientStyle(0x1b2414, 0x1b2414, 0x1b2414, 0x1b2414, 0, 0, 0.9, 0.9);
-  under.fillRect(-1200, FIELD.laneBottom + 30, fieldMaxX(scene) + 2400, bottom - FIELD.laneBottom - 28);
-  under.fillStyle(0x1b2414, 1).fillRect(-1200, bottom, fieldMaxX(scene) + 2400, 1400);
-
-  // Công Thành Chiến dài hơn tranh nền: đặt thêm bản lật gương nối liền ở mép phải (mép tranh là rừng tối nên khớp liền mạch).
-  if (scene.mode === 'siege') {
-    const rightEdge = bg.x + bg.displayWidth * (1 - bg.originX);
-    scene.add
-      .image(rightEdge, laneMid, DEFENSE_BG)
-      .setOrigin(0, 545 / 672)
-      .setScale(DEFENSE_BG_SCALE)
-      .setFlipX(true)
-      .setDepth(-20);
+  scene.add.rectangle(800, mid, 6700, 3200, 0x080e23, 0.18).setDepth(-19);
+  if (!scene.textures.exists('valley-shade')) {
+    const tex = scene.textures.createCanvas('valley-shade', 4, 128);
+    if (tex) {
+      const ctx = tex.getContext();
+      const shade = ctx.createLinearGradient(0, 0, 0, 128);
+      shade.addColorStop(0, 'rgba(8,15,28,0)');
+      shade.addColorStop(1, '#080f1c');
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, 0, 4, 128);
+      tex.refresh();
+    }
   }
+  scene.valleyShade = scene.add.image(0, 0, 'valley-shade').setOrigin(.5, 1).setDepth(-17);
+}
+
+/** Mép đường nằm ở 64% và 93% chiều cao tranh. Giữ nguyên trục ngang khi xoay màn hình. */
+export function fitPainting(scene: DefenseScene, visibleH: number): void {
+  if (!scene.valley) return;
+  const view = scene.scale.width / scene.cameras.main.zoom;
+  const width = fieldMaxX(scene) + Math.max(290, view - scene.viewW + 240);
+  const height = Math.max(847, (500 - scene.camY + visibleH / 2 + 12) / 0.78);
+  scene.valley.setDisplaySize(Math.max(width, height * 1.65), height);
+  const bottom = scene.valley.y + height * (1 - scene.valley.originY);
+  scene.valleyShade?.setPosition(scene.valley.x, bottom - 1).setDisplaySize(scene.valley.displayWidth, 104);
 }
 
 export function drawFieldFallback(scene: DefenseScene): void {

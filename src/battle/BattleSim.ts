@@ -118,7 +118,16 @@ export {
   type ArenaSquadSlot,
 } from './arena/types';
 
+import { BattleGuard } from './arena/Guard';
+
 export class BattleSim {
+  readonly guard = new BattleGuard();
+
+  requestGuard(): boolean {
+    if (this.ended || !this.player.hero.alive || this.time < this.cinematicUntil) return false;
+    return this.guard.raise(this.time);
+  }
+
   time = 0;
   speed: 1 | 2 | 3 = 1;
   autoSkill = false;
@@ -249,7 +258,8 @@ export class BattleSim {
   }
 
   canAt(c: HeroCtx, level: number, skillId: string): boolean {
-    return c.trial || hasSkill(c.heroId, level, skillId);
+    // Dùng thử bỏ yêu cầu cấp, vẫn phải là kỹ năng của đúng tướng.
+    return hasSkill(c.heroId, c.trial ? Infinity : level, skillId);
   }
 
   domainOn(c: HeroCtx): boolean {
@@ -440,7 +450,7 @@ export class BattleSim {
 
   /** Tướng đã mở kỹ năng này chưa. Chế độ dùng thử mở tất cả. */
   can(level: number, skillId: string): boolean {
-    return this.trial || hasSkill(this.heroId, level, skillId);
+    return this.canAt(this.cur, level, skillId);
   }
 
   /** Bộ kỹ năng của Tôn Ngộ Không. */
@@ -809,6 +819,8 @@ export class BattleSim {
     if (outId === targetId) return ph.alive;
     const subIdx = this.allyHeroes.findIndex((a) => a.heroId === targetId && a.alive);
     if (subIdx < 0) return false;
+    // Đổi tướng hạ thế đỡ. Thời gian hồi dùng chung cho cả đội.
+    this.guard.until = 0;
 
     if (ph.action) {
       this.cancelToken(ph.action.token);

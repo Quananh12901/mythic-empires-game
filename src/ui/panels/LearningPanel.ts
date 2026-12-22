@@ -19,7 +19,7 @@ let lastTab: Tab = 'lessons';
  * Bảng Học tập: công tắc môn, thẻ Bài học (chỉ môn có bài), Ôn tập (trả lời lấy tài nguyên),
  * Thi thử (đề có giờ, chấm điểm thang 10) và hai thẻ làm hết từng chương là Đề LMS và Tính toán (chỉ môn có dữ liệu).
  */
-export function openLearning(): void {
+export function openLearning(initialTab?: Tab): void {
   const learning = game().learning;
   let modal: ModalHandle | null = null;
   let keyHandler: ((e: KeyboardEvent) => void) | null = null;
@@ -119,7 +119,7 @@ export function openLearning(): void {
 
   const showReview = () => {
     setTab('review');
-    const r = reviewTab();
+    const r = reviewTab(() => modal?.close());
     show(r.el, r.onKey);
   };
 
@@ -179,5 +179,5 @@ export function openLearning(): void {
   });
   document.addEventListener('keydown', onKey);
   renderHead();
-  open(lastTab);
+  open(initialTab ?? lastTab);
 }

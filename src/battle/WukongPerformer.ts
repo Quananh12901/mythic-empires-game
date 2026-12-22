@@ -116,14 +116,14 @@ export class WukongPerformer {
         this.shake(500, 0.003);
         break;
       case 'banner':
-        p.fx.banner(p.view.centerX, p.view.top, 'Đại Náo Thiên Cung', 'Tề Thiên Đại Thánh');
+        p.fx.banner(p.view.centerX, p.view.top, 'Đại Náo Thiên Cung', 'Tề Thiên Đại Thánh', 'wukong');
         break;
       case 'giantStaff': {
-        for (const f of p.foes) p.fx.finisher(f.x, f.y - 50 * k, p.facing, f.y, null, 1.1 * k);
-        if (!p.foes.length) p.fx.finisher(p.x + p.facing * 140 * k, p.y - 50 * k, p.facing, p.y, null, 1.1 * k);
+        for (const f of p.foes) p.fx.finisher(f.x, f.y - 50 * k, p.facing, f.y, null, 0.8 * k);
+        if (!p.foes.length) p.fx.finisher(p.x + p.facing * 140 * k, p.y - 50 * k, p.facing, p.y, null, 0.8 * k);
         sfx.ultimate();
-        this.shake(520, 0.016);
-        if (!p.fx.reduced) this.scene.cameras.main.flash(260, 255, 226, 150);
+        this.shake(310, 0.009);
+        if (!p.fx.reduced) this.scene.cameras.main.flash(105, 138, 90, 30);
         break;
       }
     }

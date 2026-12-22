@@ -12,7 +12,11 @@ import { BuildingInfoPanel } from './panels/BuildingInfoPanel';
 import { unclaimedQuestCount } from '../systems/DailyQuestManager';
 import { openArmy } from './panels/ArmyPanel';
 import { openCampaign } from './panels/CampaignPanel';
-import { openGuide } from './panels/GuidePanel';
+import { mapControls } from './MapControls';
+import { STARTER_STEPS } from '../config/guide';
+import { HEROES, heroTierOf } from '../config/heroes';
+import { civTroops } from '../config/army';
+import { openGuide, guideProgress, goToGuideTarget } from './panels/GuidePanel';
 import { openHeroes } from './panels/HeroPanel';
 import { openLearning } from './panels/LearningPanel';
 import { openSettings } from './panels/SettingsPanel';
@@ -35,10 +39,13 @@ export class Hud {
   private collectBadge!: HTMLElement;
   private placementBar!: HTMLElement;
   private info: BuildingInfoPanel;
+  private starter = h('button.starter.frame', { type: 'button' });
+  private portrait = h('img', { alt: '', draggable: 'false' });
+  private commander = h('img', { alt: '', draggable: 'false' });
 
   constructor() {
     this.root = document.getElementById('hud')!;
-    this.root.append(this.buildPlayer(), this.buildResources(), this.buildSide(), this.buildBottom());
+    this.root.append(this.buildPlayer(), this.buildResources(), this.buildSide(), this.buildBottom(), mapControls(openGuide, openSettings));
     this.info = new BuildingInfoPanel(this.root);
     this.bind();
     this.refreshPlayer();
@@ -55,7 +62,7 @@ export class Hud {
     const card = h(
       'button.player-card.frame',
       { type: 'button', 'aria-label': 'Hồ sơ người chơi', onclick: () => openSettings() },
-      h('div.avatar', {}, h('img', { src: 'assets/icons/avatar.png', alt: '', draggable: 'false' }), this.playerLevel),
+      h('div.avatar', {}, this.portrait, this.playerLevel),
       h('div.player-info', {}, this.playerName, h('div.xp-bar', {}, this.xpFill), this.thLevel),
     );
     this.collectBadge = h('span.side-count-badge', {}, '0');
@@ -73,7 +80,7 @@ export class Hud {
       this.collectBadge,
     ) as HTMLButtonElement;
     // Thu tất cả nằm dưới thẻ người chơi để cột nút bên phải không quá cao, che thanh tài nguyên.
-    return h('div.hud-top-left', {}, card, this.collectAllBtn);
+    return h('div.hud-top-left', {}, card, this.starter, this.collectAllBtn);
   }
 
   private buildResources(): HTMLElement {
@@ -93,7 +100,36 @@ export class Hud {
     return h('div.hud-top-right', {}, bar);
   }
 
+  private refreshGuide() {
+    const p = guideProgress();
+    const pending = STARTER_STEPS.filter(step => !step.done(p));
+    const step = pending[0];
+    this.starter.hidden = !step;
+    if (!step) return;
+    const count = STARTER_STEPS.length;
+    this.starter.replaceChildren(
+      h('span.starter-flag', {}, icon('flag')),
+      h('span.starter-info', {}, h('small', {}, `Khởi đầu · ${count - pending.length}/${count}`), h('strong', {}, step.title)),
+      icon('chevronDown', 'next-mark'),
+    );
+    this.starter.title = step.text;
+    this.starter.onclick = () => {
+      if (step.target === 'learning') openLearning('review');
+      else goToGuideTarget(step.target);
+    };
+  }
+
+  private refreshPortrait() {
+    const heroes = game().heroes;
+    const id = heroes.leader();
+    const hero = HEROES[id];
+    this.portrait.src = hero.portrait(heroTierOf(heroes.level(id), hero));
+    this.commander.src = this.portrait.src;
+  }
+
   private buildSide(): HTMLElement {
+    const civ = game().data.civ;
+    const troop = civ ? civTroops(civ)[0].kind : 4;
     this.sideButtons = h(
       'div.hud-side',
       {},
@@ -106,7 +142,7 @@ export class Hud {
       h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openHeroes(), 'aria-label': 'Tướng' },
-        h('div.side-art.round', {}, h('img', { src: 'assets/icons/avatar.png', alt: '', draggable: 'false' })),
+        h('div.side-art.round', {}, this.commander),
         h('span.side-label', {}, 'Tướng'),
       ),
       h(
@@ -119,7 +155,7 @@ export class Hud {
       h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openArmy(), 'aria-label': 'Quân đoàn' },
-        h('div.side-art', {}, h('img', { src: 'assets/army/icon_4.webp', alt: '', draggable: 'false' })),
+        h('div.side-art', {}, h('img', { src: `assets/army/icon_${troop}.webp`, alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Quân đoàn'),
       ),
       h(
@@ -127,12 +163,6 @@ export class Hud {
         { type: 'button', onclick: () => openWish(), 'aria-label': 'Giếng Ước', title: 'Giếng Ước: quay thưởng và chợ đổi (Phím G)' },
         h('div.side-art.wish-side-art', {}, h('img', { src: RESOURCE_INFO.wood.icon, alt: '', draggable: 'false' }), h('img', { src: RESOURCE_INFO.stone.icon, alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Giếng Ước'),
-      ),
-      h(
-        'div.hud-round',
-        {},
-        h('button.icon-btn.frame.guide-btn', { type: 'button', onclick: () => openGuide(), 'aria-label': 'Hướng dẫn chơi', title: 'Hướng dẫn chơi (Phím ?)' }, '?'),
-        h('button.icon-btn.frame', { type: 'button', onclick: () => openSettings(), 'aria-label': 'Hồ sơ và cài đặt', title: 'Hồ sơ và cài đặt' }, icon('gear')),
       ),
     );
     return this.sideButtons;
@@ -153,6 +183,17 @@ export class Hud {
   // ---------- Đồng bộ ----------
 
   private bind(): void {
+    this.refreshGuide();
+    this.refreshPortrait();
+    const update = () => this.refreshGuide();
+    bus.on('hero:changed', () => this.refreshPortrait());
+    bus.on('hero:changed', update);
+    bus.on('learning:changed', update);
+    bus.on('building:added', update);
+    bus.on('building:removed', update);
+    bus.on('building:taskComplete', update);
+    bus.on('territory:changed', update);
+    bus.on('ui:leaveArena', update);
     bus.on('resources:changed', ({ resources, delta }) => {
       for (const t of RESOURCE_TYPES) {
         if (delta && delta[t] === undefined) continue;
@@ -169,6 +210,10 @@ export class Hud {
 
     document.addEventListener('keydown', (e) => {
       if (document.body.classList.contains('in-arena') || anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (e.ctrlKey || e.metaKey || e.altKey || this.root.classList.contains('placing')) return;
+      if (e.key === 'Home') bus.emit('ui:camera', 'home');
+      if (e.key === '+' || e.key === '=') bus.emit('ui:camera', 'in');
+      if (e.key === '-') bus.emit('ui:camera', 'out');
       if (e.key === 'b' || e.key === 'B') openShop();
       if (e.key === 'h' || e.key === 'H') openLearning();
       if (e.key === 'v' || e.key === 'V') openCampaign();

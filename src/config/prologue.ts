@@ -7,8 +7,9 @@ import type { ArenaRosterId } from './forest';
  */
 export const PROLOGUE: { heroLevel: number; enemyLevel: number; roster: ArenaRosterId } = {
   heroLevel: 100,
-  // Đo với cả 7 tướng: dùng chiêu thì hạ boss trong 8 đến 15 giây, không bấm chiêu nào vẫn thắng.
-  enemyLevel: 60,
+  // Khi chỉ dùng đúng bộ kỹ năng của từng tướng, cả 7 tướng vẫn thắng nếu không bấm chiêu.
+  // Với hạt giống kiểm thử, tự tung chiêu thì trận kéo dài từ 8 đến 15 giây.
+  enemyLevel: 45,
   roster: 'treantBoss',
 };
 

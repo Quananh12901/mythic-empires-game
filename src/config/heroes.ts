@@ -1,3 +1,4 @@
+import { heroPortrait } from './heroArt';
 /**
  * Dữ liệu tướng. Mỗi tướng là một mục trong HEROES; thêm tướng mới chỉ cần thêm mục và ảnh,
  * không phải sửa hệ thống tiến cấp hay đấu trường.
@@ -90,7 +91,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     // Nhịp 0,72 giây như Ngộ Không và Diệp Phàm (trước 0,9 giây, chậm nhất). Công hạ 80 → 72 để tổng sát thương
     // không vượt các tướng khác, vì Kael đã mạnh nhờ Bách Liệt Quyền.
     base: { hp: 1200, atk: 72, def: 30, attackInterval: 720, moveSpeed: 175, range: 84 },
-    portrait: (tier) => `${KAEL_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    portrait: (tier) => heroPortrait('kael', false, tier),
     lore: 'Võ sĩ mang huyết mạch rồng cổ. Mỗi lần thức tỉnh, vảy rồng lan rộng và nắm đấm nặng thêm.',
     skills: [
       {
@@ -166,7 +167,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     base: { hp: 1050, atk: 86, def: 26, attackInterval: 720, moveSpeed: 185, range: 100 },
-    portrait: (tier) => `${WUKONG_DIR}/portrait_t${tier}.webp`,
+    portrait: (tier) => heroPortrait('wukong', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Khỉ đá nứt ra từ núi Hoa Quả, học phép bảy mươi hai biến, cầm gậy Như Ý quậy tung cả Thiên Cung. Đánh nhanh, lướt mây áp sát và gọi phân thân vây đối thủ.',
     skills: [
@@ -233,7 +234,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     base: { hp: 1280, atk: 92, def: 32, attackInterval: 820, moveSpeed: 165, range: 96 },
-    portrait: (tier) => `${LUBU_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    portrait: (tier) => heroPortrait('lubu', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Chiến tướng mạnh nhất thời Tam Quốc, tay cầm Phương Thiên Họa Kích tung hoành giữa vạn quân. Đột kích xuyên tuyến, chém sóng trăng khuyết lửa thiêu đốt và giáng đòn Ma Thần làm choáng toàn bộ quân thù.',
     skills: [
@@ -308,7 +309,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     base: { hp: 1160, atk: 84, def: 29, attackInterval: 760, moveSpeed: 175, range: 92 },
-    portrait: (tier) => `${CHUCUOI_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    portrait: (tier) => heroPortrait('chucuoi', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Người giữ rìu thần và gốc đa linh thiêng từ trần gian bay lên Quảng Hàn Cung. Lướt bóng trăng thanh thoát, phóng sóng lá đa khống chế và mở ra Lãnh Địa Mặt Trăng bao trùm cả chiến trường.',
     skills: [
@@ -375,7 +376,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     base: { hp: 1260, atk: 90, def: 33, attackInterval: 720, moveSpeed: 172, range: 88 },
-    portrait: (tier) => `${DIEPHAM_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    portrait: (tier) => heroPortrait('diepham', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Tu sĩ mang thể chất cổ xưa bị trời đất phong ấn. Không thần binh, chỉ dựa vào đôi quyền và thân thể luyện đến cứng như thần kim. Khi máu vàng sôi trào, bóng thánh nhân hiện sau lưng và thân thể hoá Hoang Cổ Thánh Thể.',
     skills: [
@@ -443,7 +444,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     maxLevel: HERO_MAX_LEVEL,
     // Tầm xa nên máu và phòng thủ thấp hơn các tướng cận chiến, nhịp đánh chậm hơn một chút.
     base: { hp: 1050, atk: 78, def: 26, attackInterval: 800, moveSpeed: 160, range: 300 },
-    portrait: (tier) => `${VANLONG_DIR}/portrait_t${Math.min(5, Math.max(1, tier))}.webp`,
+    portrait: (tier) => heroPortrait('vanlong', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Rồng phương Đông nở ra từ một viên ngọc trong mây. Lúc nhỏ chỉ phun được tia nước, lớn lên thân dài cuộn quanh mây sấm và gọi được mưa giông từ chín tầng trời.',
     skills: [
@@ -514,7 +515,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     maxLevel: HERO_MAX_LEVEL,
     // Bản thân yếu: máu và công thấp, đánh xa. Sức mạnh nằm ở thức thần (máu và công tính theo chỉ số này).
     base: { hp: 980, atk: 70, def: 22, attackInterval: 1100, moveSpeed: 170, range: 330 },
-    portrait: (tier) => `${MEGUMI_DIR}/portrait_t${tier >= 4 ? 2 : 1}.webp`,
+    portrait: (tier) => heroPortrait('megumi', false, tier),
     artTiers: [1, 2, 3, 4, 5],
     lore: 'Thừa kế Thập Chủng Ảnh Pháp: gọi thức thần từ chính cái bóng của mình. Mỗi thức thần phải được thu phục bằng một nghi lễ, và thức thần đã ngã xuống để lại sức mạnh cho những con còn lại.',
     skills: [

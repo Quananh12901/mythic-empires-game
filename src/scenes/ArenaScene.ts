@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
+import { BattleSky } from '../battle/BattleSky';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
 import { HitFeel } from '../battle/HitFeel';
+import { COURTS, homeCourt, type Court } from '../config/courts';
 import { PROLOGUE } from '../config/prologue';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
@@ -15,6 +17,8 @@ import { fightSettings } from '../battle/fightSettings';
 import { ADVENTURE_MAX_STAGE, adventureEnemies, adventureStage, adventureStageLabel, adventureUnits } from '../config/campaign';
 import { ARENA_ROSTERS, FOREST_UNITS, rosterUnits, type ArenaRosterId, type ForestUnitId } from '../config/forest';
 import { FightFx } from '../battle/FightFx';
+import { preloadSpells } from '../battle/SpellArt';
+import { HeroSignature } from '../battle/HeroSignature';
 import { createFightTextures } from '../battle/fightTextures';
 import { HeroPerformer, type PerformCtx } from '../battle/HeroPerformer';
 import { HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim, type SheetHeroId } from '../battle/HeroSheetRig';
@@ -54,12 +58,9 @@ import {
   NARROW_BOTTOM_UI,
   WIDE_BOTTOM_UI,
   BOSS_INTRO_MS,
-  ARENA_BG,
   LANE_MINE,
   LANE_MINER,
   ARENA_MINE_H,
-  LAVA_BG,
-  TAMING_BG,
   type HeroView,
 } from './arena/shared';
 import * as heroDraw from './arena/heroDraw';
@@ -67,12 +68,15 @@ import * as enemyDraw from './arena/enemyDraw';
 import * as arenaEvents from './arena/events';
 import * as heroFx from './arena/heroFx';
 import * as stage from './arena/stage';
+import { incoming } from '../battle/arena/Guard';
+import { drawSignals } from './arena/deflect';
 export { type ArenaData } from './arena/shared';
 
 export class ArenaScene extends Phaser.Scene {
   sim: BattleSim | null = null;
   hud!: ArenaHud;
   fx!: FightFx;
+  signature!: HeroSignature;
   perf!: HeroPerformer;
   heroRig!: KaelRig;
   enemyRigs = new Map<number, EnemyRig>();
@@ -94,6 +98,8 @@ export class ArenaScene extends Phaser.Scene {
   /** Dùng thử toàn bộ kỹ năng: không lưu, không tốn tài nguyên. */
   trial = false;
   prologue = false;
+  showcase = false;
+  court: Court = 'dragon';
   /** Trận tập cho người mới: tướng tự chạy và đánh thường, chiêu để người chơi tự bấm. */
   guided = false;
   feel = new HitFeel();
@@ -101,6 +107,9 @@ export class ArenaScene extends Phaser.Scene {
   introLeft = 0;
   hadIntro = false;
   camZoom = 1;
+  duelZoom = 0;
+  duelOffset = 0;
+  private guardCue = false;
   /** Camera phóng vào: mức hiện tại, và điểm đang hướng tới. */
   camKick = 0;
   camLook: { x: number; y: number; k: number } | null = null;
@@ -108,6 +117,8 @@ export class ArenaScene extends Phaser.Scene {
   vignette!: Phaser.GameObjects.Image;
   bars!: Phaser.GameObjects.Graphics;
   zone!: Phaser.GameObjects.Graphics;
+  warning!: Phaser.GameObjects.Graphics;
+  deflector!: Phaser.GameObjects.Graphics;
   dropMarker!: Phaser.GameObjects.Image;
   pending: BattleEvent[] = [];
   comboTally = { token: -1, hits: 0, total: 0 };
@@ -175,6 +186,7 @@ export class ArenaScene extends Phaser.Scene {
   moonBg!: Phaser.GameObjects.Image;
   moonFloorOverlay!: Phaser.GameObjects.Graphics;
   moonAlpha = 0;
+  private sky!: BattleSky;
   leafTimer = 0;
   army!: ArmyRenderer;
   /** Quân giữ ô của nền văn minh khác (null: trận quái). */
@@ -201,6 +213,7 @@ export class ArenaScene extends Phaser.Scene {
     this.level = data.level;
     this.dev = data.dev;
     this.heroId = data.heroId ?? 'kael';
+    this.court = data.court ?? homeCourt(this.heroId);
     this.allies = data.allies ?? [];
     this.squadOrder = [
       { heroId: this.heroId, level: this.level },
@@ -211,9 +224,10 @@ export class ArenaScene extends Phaser.Scene {
     this.tower = data.tower ?? null;
     this.campaign = data.campaign ?? null;
     this.prologue = !!data.prologue;
+    this.showcase = !!data.showcase;
     if (this.prologue) {
       this.trial = true;
-      this.roster = PROLOGUE.roster;
+      this.roster = this.showcase && data.roster ? data.roster : PROLOGUE.roster;
     }
     if (this.campaign) {
       this.tower = null;
@@ -260,10 +274,15 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadSpells(this);
     preloadArmyAssets(this);
-    if (!this.textures.exists(ARENA_BG)) this.load.image(ARENA_BG, 'assets/backgrounds/bg_arena.webp');
-    if (!this.textures.exists(LAVA_BG)) this.load.image(LAVA_BG, 'assets/backgrounds/bg_lava.webp');
-    if (this.taming && !this.textures.exists(TAMING_BG)) this.load.image(TAMING_BG, 'assets/heroes/megumi/bg_taming_arena.webp');
+    const stages = new Set<Court>(['dragon', this.court]);
+    if (!this.showcase) stages.add('inferno');
+    if (this.taming) stages.add('shrine');
+    for (const id of stages) {
+      const { key, art } = COURTS[id];
+      if (!this.textures.exists(key)) this.load.image(key, 'assets/backgrounds/' + art + '.webp');
+    }
     if (this.squadOrder.some((m) => m.heroId === 'megumi') || this.tileForce?.hero.heroId === 'megumi' || this.taming) preloadShikigami(this);
     if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
     if (!this.textures.exists(LANE_MINER)) {
@@ -285,10 +304,15 @@ export class ArenaScene extends Phaser.Scene {
     createFightTextures(this);
     stage.drawArena(this);
     this.fx = new FightFx(this, 5000, 2);
+    this.signature = new HeroSignature(this);
+    this.sky = new BattleSky(this);
+    this.fx.presentBanner = (title, detail, hero) => this.hud.panel.announce(this.vis, title, detail, hero);
     this.perf = new HeroPerformer(this);
     this.bars = this.add.graphics().setDepth(4800);
     this.statusGfx = this.add.graphics().setDepth(4790);
     this.zone = this.add.graphics().setDepth(3);
+    this.warning = this.add.graphics().setDepth(1.5);
+    this.deflector = this.add.graphics().setDepth(4770);
     this.dropMarker = this.add.image(0, 0, 'fx-ring').setTint(0x7fe0ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(4).setScale(0.55);
     this.cineDim = this.add.rectangle(0, 0, 10, 10, 0x05030a).setOrigin(0.5).setDepth(CINE_DIM_DEPTH).setAlpha(0).setVisible(false);
     this.cineDimTarget = 0;
@@ -307,6 +331,8 @@ export class ArenaScene extends Phaser.Scene {
       document.body,
       {
         onStart: () => this.startFight(),
+        onGuard: () => this.guard(),
+        onPause: () => this.pauseBattle(),
         onUltimate: () => this.sim?.requestUltimate(),
         onTransform: () => this.sim?.requestTransform(),
         onCombo: () => this.sim?.requestCombo(),
@@ -441,6 +467,8 @@ export class ArenaScene extends Phaser.Scene {
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => this.onPointer(p, true));
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => p.isDown && this.phase === 'deploy' && this.onPointer(p, false));
+    this.input.keyboard?.on('keydown-F', (e: KeyboardEvent) => { if (!e.repeat) this.guard(); });
+    this.input.keyboard?.on('keydown-P', (e: KeyboardEvent) => { if (!e.repeat) this.pauseBattle(); });
     this.input.keyboard?.on('keydown-ONE', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(1);
@@ -484,7 +512,7 @@ export class ArenaScene extends Phaser.Scene {
     this.hud.setTile(this.tile ? { name: this.tile.name, level: this.tile.level } : null);
     this.hud.setTaming(this.taming ? { name: SHIKIGAMI[this.taming].name, level: TAMING_BOSS[this.taming].level, hint: TAMING_BOSS[this.taming].hint } : null);
     this.hud.setDuel(this.duel);
-    this.hud.setPrologue(this.prologue);
+    this.hud.setPrologue(this.prologue, this.showcase);
     this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
     this.loadEnemyArt();
     this.fit();
@@ -583,8 +611,8 @@ export class ArenaScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const W = this.scale.width;
     const H = this.scale.height;
-    const narrow = window.innerWidth < 760;
-    // Màn hẹp (điện thoại dọc): chỉ thấy khoảng 640 đơn vị quanh trận, camera đi theo tướng (followCamera).
+    const narrow = window.innerWidth < 760 && window.innerWidth / window.innerHeight < 1.35;
+    // Màn hẹp (điện thoại dọc) theo tướng. Khi xoay ngang, giữ cả sân trong khung hình.
     const viewW = narrow ? NARROW_VIEW_W : ARENA.width;
     // chừa chỗ cho thanh trên và nút kỹ năng
     const zoom = Math.min(W / viewW, H / (ARENA.floorBottom - 120 + (narrow ? 260 : 120)));
@@ -608,14 +636,10 @@ export class ArenaScene extends Phaser.Scene {
       this.camY = Math.min(this.camY, Math.max(cover, clear));
     }
     cam.centerOn(this.camX, this.camY);
+    stage.fitBackdrop(this);
   }
 
   lastLook: { x: number; y: number; k: number } | null = null;
-
-  /**
-   * Nền đấu trường vẽ tay (bg_arena.webp): chân tường vòng cung trong tranh (y = 550) đặt ở mép sau sàn,
-   * sân đá trong tranh trùng vùng đứng của trận. Dưới mép tranh nối bằng màu đá tối.
-   */
 
   // ------------------------------------------------------------ chuẩn bị
 
@@ -629,6 +653,7 @@ export class ArenaScene extends Phaser.Scene {
     this.sim = null;
     this.pending = [];
     this.fx.clear();
+    this.signature.clear();
     this.army?.reset();
     this.subHeroes?.reset();
     this.foeArmy?.reset();
@@ -689,7 +714,7 @@ export class ArenaScene extends Phaser.Scene {
       enemyLevel: this.tile
         ? this.tile.level
         : this.prologue
-        ? PROLOGUE.enemyLevel
+        ? this.showcase ? Math.min(this.level, PROLOGUE.enemyLevel) : PROLOGUE.enemyLevel
         : this.campaign
           ? adventureStage(this.campaign).recommendedLevel
           : this.tower
@@ -897,6 +922,20 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  guard(): void {
+    if (this.phase !== 'fight' || this.introLeft > 0 || this.scene.isPaused()) return;
+    if (this.sim?.requestGuard()) {
+      this.hud.setHint(null);
+      sfx.ui();
+    }
+  }
+
+  pauseBattle(): void {
+    if (this.phase !== 'fight' || !this.sim || this.sim.ended || this.introLeft > 0 || this.scene.isPaused()) return;
+    this.hud.panel.pause(this.sim, () => this.scene.resume());
+    this.scene.pause();
+  }
+
   startFight(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
@@ -911,13 +950,15 @@ export class ArenaScene extends Phaser.Scene {
     this.foeArmyGone.clear();
     this.comboTally = { token: -1, hits: 0, total: 0 };
     this.phase = 'fight';
+    this.signature.clear();
+    this.guardCue = false;
     this.vis = 0;
     this.hud.setPhase('fight');
     // Vào trận tướng tự đánh; ấn vào khung tướng để bắt đầu điều khiển.
     // Ải 1 đến 3 lần đầu và trận mở đầu: chiêu để người chơi bấm, không tự tung hộ.
     this.guided = this.prologue || (!!this.campaign && this.campaign <= 3 && this.campaign > adventureBest());
     this.setPiloting(false);
-    this.hud.setHint(this.guided && !fightSettings().autoSkill ? 'Nút chiêu sáng lên thì bấm để tung đòn' : null);
+    this.hud.setHint(this.guided && !fightSettings().autoSkill ? 'Bấm chiêu sáng để tấn công. Khi vòng chuyển vàng, bấm Đỡ.' : null);
     this.startBossIntro(this.sim);
   }
 
@@ -981,7 +1022,9 @@ export class ArenaScene extends Phaser.Scene {
       if (this.introLeft <= 350) this.camLook = null;
     }
     // Khựng hình và chậm lại chỉ có trong trận; màn boss xuất hiện thì trận đứng yên.
-    const dt = intro ? 0 : this.phase === 'fight' ? this.feel.step(real) : real;
+    // Chậm vừa đủ để nhìn ra đòn mở đầu và các chiêu lớn. Giữ nguyên tốc độ khi tự vượt ải.
+    const focus = this.guardCue && sim.speed === 1 && !fightSettings().autoAdvance;
+    const dt = intro ? 0 : this.phase === 'fight' ? this.feel.step(real) * (focus ? 0.56 : 1) : real;
     if (this.phase === 'fight') {
       const right = (this.cursors?.right.isDown || this.wasd?.D.isDown) ? 1 : 0;
       const left = (this.cursors?.left.isDown || this.wasd?.A.isDown) ? 1 : 0;
@@ -1034,6 +1077,7 @@ export class ArenaScene extends Phaser.Scene {
             bus.emit('battle:victory', { source: 'arena', roster: this.roster });
           }
           this.hud.showResult(sim.result!, {
+            stats: sim.guard,
             tower: this.tower,
             tile: this.tile?.name ?? null,
             nextTileLabel: nextTile ? `${nextTile.name} (cấp ${nextTile.level})` : null,
@@ -1058,6 +1102,7 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     this.fx.update(this.vis);
+    this.sky.draw(this.vis, this.arenaFloorImg, this.fx.reduced, this.moonAlpha);
     const view = this.cameras.main.worldView;
     this.vignette.setPosition(view.centerX, view.centerY).setDisplaySize(view.width * 1.04, view.height * 1.04);
     const dtVis = dt * (this.phase === 'deploy' ? 1 : sim.speed);
@@ -1101,6 +1146,13 @@ export class ArenaScene extends Phaser.Scene {
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, this.vis, this.phase !== 'deploy');
     enemyDraw.drawZone(this);
     this.hud.update(sim);
+    const risk = this.phase === 'fight' ? incoming(sim) : null;
+    this.guardCue = !!risk && sim.guard.readyAt <= sim.time && (risk.skill || (this.guided && sim.guard.readyAt === 0 && sim.time < 5000));
+    const body = heroDraw.heroBody(this, sim.hero);
+    this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), !!risk,
+      this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined);
+    drawSignals(this, sim, risk);
+    this.hud.panel.update(sim, risk, this.phase === 'fight' && !intro && !sim.ended);
     this.itemStrip.update(this.phase === 'deploy' ? [] : sim.itemStatus(), sim.heroId);
     this.army.update(sim, this.vis);
     enemyDraw.drawGold(this, sim);

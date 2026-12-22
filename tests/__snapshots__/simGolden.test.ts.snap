@@ -234,7 +234,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: Luyện tập,
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "10e46f23f52e7b38d7f09735",
+  "hash": "f41d16007f3e084baace852c",
   "outcome": "running",
   "time": 60000,
 }
@@ -242,9 +242,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: bấm tay mọ
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "754908c779899217271dccca",
+  "hash": "529a17d13713c16b8f314ee7",
   "outcome": "victory",
-  "time": 14340,
+  "time": 18270,
 }
 `;
 
@@ -266,7 +266,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: Luyện tập,
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "132c640fa2cd6f46fd3e895e",
+  "hash": "6d6dec44ff5e70198328539b",
   "outcome": "running",
   "time": 60000,
 }
@@ -274,9 +274,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: bấm tay mọ
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > diepham: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "fd3aeb7b1ad6d34173c97203",
+  "hash": "8d1a60afad26b0179452696e",
   "outcome": "victory",
-  "time": 27290,
+  "time": 30770,
 }
 `;
 
@@ -298,7 +298,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: Luyện tập, t�
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "caef13740e88013515e6b0de",
+  "hash": "01f87502e97b0599840b2e84",
   "outcome": "running",
   "time": 60000,
 }
@@ -306,9 +306,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: bấm tay mọi c
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > kael: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "ab9f6d043e7ac3f71870500b",
+  "hash": "39492488ed96a2185f133426",
   "outcome": "victory",
-  "time": 29640,
+  "time": 35910,
 }
 `;
 
@@ -330,7 +330,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: Luyện tập, t�
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "c621f075a1d3d67fd96397d2",
+  "hash": "cf8d488d9e082a6ac4827433",
   "outcome": "running",
   "time": 60000,
 }
@@ -338,9 +338,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: bấm tay mọi c
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > lubu: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "78a8ad75f605491b26746562",
+  "hash": "99febad5ad7448cfada40bb6",
   "outcome": "victory",
-  "time": 15510,
+  "time": 16150,
 }
 `;
 
@@ -362,7 +362,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > megumi: Luyện tập, 
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > megumi: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "3ec01028732ec64dc41895e5",
+  "hash": "7a6c3699b873b7579d2acaab",
   "outcome": "running",
   "time": 60000,
 }
@@ -370,9 +370,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > megumi: bấm tay mọi
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > megumi: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "5e1876c567ea432038f352dc",
+  "hash": "2163ad01f39b47bfc1a5d039",
   "outcome": "defeat",
-  "time": 16420,
+  "time": 14600,
 }
 `;
 
@@ -394,7 +394,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: Luyện tập,
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "b9e6a1fc212d3711b0dbcbde",
+  "hash": "e9bcb89e79e1cfe72c6fbf48",
   "outcome": "running",
   "time": 60000,
 }
@@ -402,9 +402,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: bấm tay mọ
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > vanlong: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "47a99a29ebb8f0baba5eb7af",
+  "hash": "3ac04324823f43c439cb0830",
   "outcome": "defeat",
-  "time": 13890,
+  "time": 13680,
 }
 `;
 
@@ -426,7 +426,7 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: Luyện tập, 
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: bấm tay mọi chiêu trước bao cát rất trâu 1`] = `
 {
-  "hash": "d64da918f379d089d11c1ecd",
+  "hash": "d4ce1ebb970793363fbbad94",
   "outcome": "running",
   "time": 60000,
 }
@@ -434,9 +434,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: bấm tay mọi
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > wukong: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "14d4cf69d8af40a6ac3aa626",
-  "outcome": "victory",
-  "time": 44190,
+  "hash": "a77824409523a0a48ac023f2",
+  "outcome": "defeat",
+  "time": 31540,
 }
 `;
 

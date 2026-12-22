@@ -1,3 +1,6 @@
+import { heroPortrait, lightCss } from '../../config/heroArt';
+import { BattlePanel } from './BattlePanel';
+import type { BattleGuard } from '../../battle/arena/Guard';
 import type { ArenaSquadSlot, BattleResult, BattleSim } from '../../battle/BattleSim';
 import { fightSettings, setFightSetting, type FightSpeed } from '../../battle/fightSettings';
 import { adventureStage, adventureStageLabel } from '../../config/campaign';
@@ -19,6 +22,8 @@ import { audioControls } from '../audioControls';
 
 export interface ArenaHudCallbacks {
   onStart: () => void;
+  onGuard: () => void;
+  onPause: () => void;
   onUltimate: () => void;
   onTransform: () => void;
   /** Bách Liệt Quyền của Kael (phím 1). */
@@ -73,6 +78,7 @@ const NEXT_SPEED: Record<FightSpeed, FightSpeed> = { 1: 2, 2: 3, 3: 1 };
 /** Giao diện DOM của đấu trường (Vượt ải, Tháp thử thách, Lãnh thổ, Luyện tập). */
 export class ArenaHud {
   readonly root: HTMLElement;
+  readonly panel: BattlePanel;
   private els: Record<string, HTMLElement> = {};
   private speed: FightSpeed = fightSettings().speed;
   private level = 1;
@@ -88,6 +94,7 @@ export class ArenaHud {
   private shikiBtns = new Map<ShikigamiId, HTMLButtonElement>();
   private own: HTMLElement[] = [];
   private prologue = false;
+  private showcase = false;
   private hint: HTMLElement | null = null;
   private autoTimer: number | null = null;
   private closePopoverHandler: ((e: MouseEvent) => void) | null = null;
@@ -105,6 +112,7 @@ export class ArenaHud {
     this.level = level;
     this.realLevel = level;
     this.root = h('div.arena-ui');
+    this.panel = new BattlePanel(this.root);
     parent.append(this.root);
     this.build();
   }
@@ -146,7 +154,8 @@ export class ArenaHud {
   }
 
   /** Trận mở đầu: vào đánh luôn, không có bảng chuẩn bị. */
-  setPrologue(on: boolean): void {
+  setPrologue(on: boolean, showcase = false): void {
+    this.showcase = showcase;
     this.prologue = on;
     this.root.classList.toggle('in-prologue', on);
   }
@@ -175,7 +184,7 @@ export class ArenaHud {
   }
 
   private has(heroId: HeroId, level: number, id: string): boolean {
-    return this.trial || hasSkill(heroId, level, id);
+    return hasSkill(heroId, this.trial ? Infinity : level, id);
   }
 
   private saintShown = false;
@@ -188,7 +197,7 @@ export class ArenaHud {
       if (!b) return;
       const s = saint ? DIEPHAM_SAINT_SKILLS[i] : human.find((k) => k.id === ['hanhtubi', 'lucdao', 'hienhoa'][i])!;
       (b.querySelector('img') as HTMLImageElement).src = s.icon;
-      b.title = s.description;
+      b.title = s.name + ' · ' + s.description;
       b.setAttribute('aria-label', s.name);
       b.classList.toggle('saint', saint);
     });
@@ -198,6 +207,8 @@ export class ArenaHud {
 
   private swapKaelSkills(dragon: boolean): void {
     this.dragonShown = dragon;
+    const face = this.root.querySelector<HTMLImageElement>('.a-portrait');
+    if (face) face.src = heroPortrait('kael', dragon, heroTierOf(this.level));
     const human = HEROES.kael.skills;
     const pairs: [HTMLElement | undefined, string][] = [
       [this.els.combo, 'bachliet'],
@@ -207,7 +218,7 @@ export class ArenaHud {
       if (!b || b.classList.contains('locked')) continue;
       const s = dragon ? KAEL_DRAGON_SKILLS.find((k) => k.replaces === id)! : human.find((k) => k.id === id)!;
       (b.querySelector('img') as HTMLImageElement).src = s.icon;
-      b.title = s.description;
+      b.title = s.name + ' · ' + s.description;
       b.setAttribute('aria-label', s.name);
       b.classList.toggle('dragon', dragon);
     }
@@ -407,14 +418,15 @@ export class ArenaHud {
       this.cancelCountdown();
       this.cb.onLeave();
     });
-    const tools = h('div.a-tools.d-tools-compact', {}, autoGroup, speedBtn, optBtn, leave, opts);
+    const pause = h('button.a-btn.a-pause', { type: 'button', title: 'Tạm dừng (P)', 'aria-label': 'Tạm dừng', onclick: this.cb.onPause }, h('i'), h('i'));
+    const tools = h('div.a-tools.d-tools-compact', {}, autoGroup, speedBtn, pause, optBtn, leave, opts);
 
     const skill = (id: string, label: string, onClick?: () => void) => {
       const s = def.skills.find((k) => k.id === id)!;
       const unlocked = this.has(this.heroId, this.level, id);
       const b = h(
         'button.a-skill',
-        { type: 'button', class: unlocked ? undefined : 'locked', disabled: !unlocked || !onClick, title: unlocked ? s.description : `Mở ở cấp ${s.unlockLevel}` },
+        { type: 'button', 'aria-label': s.name, class: unlocked ? undefined : 'locked', disabled: !unlocked || !onClick, title: unlocked ? s.name + ' · ' + s.description : `Mở ở cấp ${s.unlockLevel}` },
         h('img', { src: s.icon, alt: '', draggable: 'false' }),
         h('span.cd'),
         h('span.lbl', {}, unlocked ? label : `Cấp ${s.unlockLevel}`),
@@ -441,7 +453,7 @@ export class ArenaHud {
           const b = h(
             'button.a-shiki',
             { type: 'button', title: `${d.name}: ${d.description}`, 'aria-label': d.name, onclick: () => this.cb.onShiki?.(id) },
-            h('span.pic', { style: `background-image:url(assets/heroes/megumi/shiki/${d.art}_base.webp)` }),
+            h('span.pic', { style: `background-image:url(assets/hero-art/spirits/${d.art}.webp)` }),
             h('span.hpbar', {}, h('i')),
             h('span.cd'),
             h('span.nm', {}, d.name),
@@ -453,7 +465,7 @@ export class ArenaHud {
         const pilot = h(
           'button.a-shiki.a-pilot',
           { type: 'button', hidden: true, title: 'Điều khiển Mahoraga (phím E). Bấm lại để về Megumi.', onclick: () => this.cb.onPilotShiki?.() },
-          h('span.pic.icon', { style: `background-image:url(${MEGUMI_ICON_DIR}/icon_mahoraga.webp)` }),
+          h('span.pic.icon', { style: `background-image:url(assets/hero-art/spirits/mahoraga.webp)` }),
           h('span.nm', {}, 'Điều khiển · E'),
         );
         bar.append(pilot);
@@ -581,7 +593,9 @@ export class ArenaHud {
     result.hidden = true;
 
     this.own.forEach((el) => el.remove());
-    this.own = [h('div.a-top', {}, leftHeroCol, timer, tools), skills, ...(extraEls.shikiBar ? [extraEls.shikiBar, extraEls.mskills] : []), deploy, result];
+    const command = this.panel.mount(timer, extraEls.mskills ? [skills, extraEls.mskills] : [skills], this.cb.onGuard);
+    skills.style.setProperty('--light', lightCss(this.heroId));
+    this.own = [h('div.a-top', {}, leftHeroCol, command, tools, this.panel.banner), skills, ...(extraEls.shikiBar ? [extraEls.shikiBar, extraEls.mskills] : []), deploy, result];
     this.root.prepend(...this.own);
     this.els = { hp, en, status, timer, deploy, result, skills, tools, card, autoAdvBtn, ...extraEls };
     this.setPhase(this.curPhase);
@@ -783,6 +797,7 @@ export class ArenaHud {
     if (this.els.sk1 && this.has(this.heroId, hero.level, id1)) {
       const c = sim.canSkill1();
       const casting = act === 'lubuSkill1' || act === 'chucuoiSkill1' || act === 'diephamSkill1' || act === 'diephamStomp' || act === 'vanlongSkill1' || act === 'megumiSkill1';
+      this.els.sk1.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
       (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
       setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : 'Phím 1');
@@ -791,6 +806,7 @@ export class ArenaHud {
     if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
       const c = sim.canSkill2();
       const casting = act === 'lubuSkill2' || act === 'chucuoiSkill2' || act === 'diephamSkill2' || act === 'diephamFists' || act === 'vanlongSkill2' || act === 'megumiSkill2';
+      this.els.sk2.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
       (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
       const pearl = this.heroId === 'vanlong' ? sim.pearlStacks() : -1;
@@ -871,6 +887,7 @@ export class ArenaHud {
   showResult(
     r: BattleResult,
     opts: {
+      stats?: BattleGuard;
       tower?: number | null;
       canClimb?: boolean;
       campaign?: number | null;
@@ -947,14 +964,16 @@ export class ArenaHud {
           stat('Thời gian', fmtTime(r.time)),
           stat('Sát thương gây ra', formatNumber(Math.round(r.damage))),
           stat('Số đòn trúng', formatNumber(r.hits)),
-          this.heroId === 'kael' && this.has('kael', this.level, 'bachliet') ? stat('Chuỗi combo dài nhất', `${r.maxComboHits}/13`) : null,
+          this.heroId === 'kael' && this.has('kael', this.level, 'bachliet') ? stat('Bách Liệt Quyền', `${r.maxComboHits}/13`) : null,
           stat('Đối thủ bị hạ', String(r.enemiesDefeated)),
+          opts.stats ? stat('Liên kích cao nhất', String(opts.stats.best)) : null,
+          opts.stats ? stat('Đỡ / Phản công', opts.stats.blocked + ' / ' + opts.stats.counters) : null,
         ),
         rewardBlock,
         h(
           'p.r-note',
           {},
-          this.prologue
+          this.showcase ? 'Trận thử không thay đổi tiến trình của bạn.' : this.prologue
             ? `${name} của bạn bắt đầu từ cấp 1 và đã có sẵn một chiêu. Trả lời câu hỏi và vượt ải để lên cấp.`
             : duel
             ? 'Trận Đối luyện không có thưởng và không đổi dữ liệu vương quốc.'
@@ -982,7 +1001,7 @@ export class ArenaHud {
         h(
           'div.r-actions',
           {},
-          h('button.btn', { type: 'button', class: this.prologue ? 'btn-gold' : 'btn-ghost', onclick: () => (this.cancelCountdown(), this.cb.onLeave()) }, 'Về làng'),
+          h('button.btn', { type: 'button', class: this.prologue ? 'btn-gold' : 'btn-ghost', onclick: () => (this.cancelCountdown(), this.cb.onLeave()) }, this.showcase ? 'Chọn tướng' : 'Về làng'),
           this.prologue ? null : h('button.btn', { type: 'button', class: nextAction ? 'btn-ghost' : 'btn-gold', onclick: () => (this.cancelCountdown(), this.cb.onReplay()) }, opts.tile ? 'Đánh lại ô' : opts.campaign ? 'Đánh lại ải' : opts.tower ? 'Đánh lại tầng' : duel ? 'Đấu lại' : 'Chơi lại'),
           nextAction ? h('button.btn.btn-gold', { type: 'button', onclick: () => (this.cancelCountdown(), nextAction!()) }, nextLabel) : null,
         ),

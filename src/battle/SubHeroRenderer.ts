@@ -155,7 +155,7 @@ export class SubHeroRenderer {
           entry.since = ref;
         }
         entry.wk.update({
-          frame: wukongFrameFor(st, t - entry.since),
+          frame: wukongFrameFor(st, t - entry.since), elapsed: t - entry.since,
           tier,
           x: u.x,
           y: u.y,

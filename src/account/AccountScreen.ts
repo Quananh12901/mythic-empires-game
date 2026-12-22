@@ -1,3 +1,4 @@
+import { heroPortrait } from '../config/heroArt';
 /**
  * Màn hình trước khi vào game, vẽ trên lớp #loading: đăng nhập hoặc đăng ký, rồi chọn nền văn minh lần đầu.
  * Chỉ dùng DOM, chạy trước Phaser, nên không đọc GameContext.
@@ -9,7 +10,7 @@ import type { SaveData } from '../core/types';
 import { heroesFor, sessionStore, type StoredSession } from '../systems/SaveManager';
 import { troopIcon } from '../ui/army/SummonMenu';
 import { button } from '../ui/common';
-import { h } from '../ui/dom';
+import { h, icon } from '../ui/dom';
 import { accountApi, ApiError } from './api';
 
 /** Thay thẻ "đang tải" bằng một thẻ khác; trả hàm trả lại thẻ tải. */
@@ -24,6 +25,12 @@ function mount(card: HTMLElement): () => void {
     root.classList.remove('account-mode');
     if (loadingCard) loadingCard.hidden = false;
   };
+}
+
+function backButton() {
+  return h('button.title-tool.title-close', {
+    type: 'button', 'aria-label': 'Quay lại', title: 'Quay lại', onclick: () => location.assign(location.pathname),
+  }, icon('close'));
 }
 
 function setLabel(text: string) {
@@ -186,7 +193,7 @@ function authForm(): Promise<StoredSession> {
     const isLocalHost =
       location.hostname === 'localhost' || location.hostname === '127.0.0.1' || location.hostname.startsWith('192.168.');
     const devEntry = isLocalHost
-      ? button('⚡ Vào chế độ thử nghiệm trên máy (?dev, không cần đăng nhập)', {
+      ? button('Chế độ thử nghiệm (?dev)', {
           variant: 'ghost',
           onClick: () => {
             location.search = '?dev';
@@ -197,8 +204,8 @@ function authForm(): Promise<StoredSession> {
     const card = h(
       'div.account-card',
       {},
-      h('img.account-art', { src: 'assets/icons/townhall.png', alt: '' }),
-      h('h1', {}, 'Mythic Empires'),
+      backButton(),
+      h('h1', {}, h('img.account-logo', { src: 'assets/landing/title.webp', alt: 'Mythic Empires' })),
       h('div.auth-tabs', { role: 'tablist' }, tabLogin, tabRegister, tabClaim),
       form,
       devEntry,
@@ -215,7 +222,7 @@ export interface CivChoice {
 }
 
 /** Chọn nền văn minh cho tài khoản mới. `deviceSave` là tiến trình cũ trên máy, có thì hỏi có mang theo không. */
-export function pickCiv(username: string, deviceSave: SaveData | null): Promise<CivChoice> {
+export function pickCiv(username: string | null, deviceSave: SaveData | null): Promise<CivChoice> {
   return new Promise((resolve) => {
     let chosen: CivId | null = null;
     const cards = new Map<CivId, HTMLButtonElement>();
@@ -228,7 +235,8 @@ export function pickCiv(username: string, deviceSave: SaveData | null): Promise<
       const card = h(
         'button.civ-card',
         { type: 'button', style: `--civ:${c.color}`, 'aria-pressed': 'false' },
-        h('img.civ-hero', { src: lead.portrait(1), alt: lead.name, draggable: 'false' }),
+        h('span.civ-selected', {}, icon('check')),
+        h('img.civ-hero', { src: heroPortrait(lead.id), alt: lead.name, draggable: 'false' }),
         h(
           'div.civ-body',
           {},
@@ -269,12 +277,17 @@ export function pickCiv(username: string, deviceSave: SaveData | null): Promise<
     const card = h(
       'div.account-card.civ-pick',
       {},
+      username ? null : backButton(),
       h('h2', {}, 'Chọn nền văn minh'),
-      h('p.civ-intro', {}, `Chào ${username}. Phe bạn chọn quyết định tướng và lính đi theo bạn suốt hành trình.`),
+      h('p.civ-intro', {}, username
+        ? `Chào ${username}. Phe bạn chọn quyết định tướng và quân đội của bạn.`
+        : 'Mỗi nền văn minh có tướng và quân đội riêng. Bạn muốn dẫn dắt phe nào?'),
       h('div.civ-grid', {}, ...cards.values()),
       importRow,
-      h('p.civ-note', {}, 'Lựa chọn gắn với tài khoản, không đổi được sau này.'),
-      confirm,
+      h('div.civ-footer', {},
+        h('p.civ-note', {}, username ? 'Lựa chọn này gắn với vương quốc của bạn.' : 'Tiến trình chơi nhanh chỉ lưu trên trình duyệt này.'),
+        confirm,
+      ),
     );
     const unmount = mount(card);
   });

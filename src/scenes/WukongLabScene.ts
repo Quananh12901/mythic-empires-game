@@ -341,7 +341,7 @@ export class WukongLabScene extends Phaser.Scene {
     this.fx.update(this.vis);
     const frame = wukongFrameFor(state, tt, this.plan);
     this.rig.update({
-      frame,
+      frame, elapsed: tt,
       tier: this.tier,
       x: this.heroX(),
       y: VIEW.floorY,

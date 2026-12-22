@@ -125,7 +125,7 @@ export type SheetHeroHitKind =
 export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement' | 'charge';
 /** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
 export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
-export type AnyHitKind = HitKind | 'enemy' | 'ultimate' | 'item' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
+export type AnyHitKind = HitKind | 'riposte' | 'enemy' | 'ultimate' | 'item' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
 /** Các nhịp hiển thị của chiêu dạng rồng. */
 export type DragonFxKind = 'godStill' | 'godEyes' | 'godDash' | 'godFreeze' | 'godBurst' | 'godKill' | 'frenzyOn' | 'frenzyOff';
 
@@ -273,6 +273,7 @@ export interface Unit extends CounterMarks {
 }
 
 export type BattleEvent =
+  | { type: 'guard'; t: number; unit: number; attacker: number; perfect: boolean }
   | { type: 'hit'; t: number; attacker: number; target: number; damage: number; absorbed: number; heal: number; kind: AnyHitKind; hand?: Hand; index?: number; killed: boolean; crit?: boolean }
   | { type: 'dodge'; t: number; unit: number; attacker: number; parry?: boolean }
   /** Nhịp hiển thị chiêu dạng rồng của Kael. `toX/toY`: điểm đến (lướt) hoặc cuối sóng quyền. */

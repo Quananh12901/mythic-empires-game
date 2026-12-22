@@ -2,12 +2,9 @@
  * Thông số tướng Megumi (thuần triệu hồi) và 6 thức thần của Thập Chủng Ảnh Pháp.
  * Chỉ có số liệu, không import Phaser. Logic dùng chung ở `systems/shikigami.ts`.
  *
- * Bố cục tranh (public/assets/heroes/megumi/, cắt bằng `npm run megumi`):
- * - t1 (bậc 1–3), t2 (bậc 4–5), 4×3: đứng chờ, chạy, bắn cầu bóng (3 khung + khung đứng).
- * - skills 4×3: kết ấn triệu hồi, chỉ tay ra lệnh, đại triệu hồi.
- * - shiki/<mã>_base 4×3: đứng, di chuyển, đánh (3 khung + khung đứng).
- * - shiki/<mã>_extra 4×3: trúng đòn, tan thành vũng bóng, chiêu riêng (3 khung + khung đứng).
- * - shiki/mahoraga_combo 4×3: đấm tay phải, đấm tay trái, đấm liên hoàn hai tay.
+ * Megumi bậc I–IV và năm thức thần dùng ảnh ở assets/hero-art/units. Bậc V dùng shadow.webp.
+ * Mahoraga giữ bốn tấm ở heroes/megumi/shiki. Thanh gọi dùng ảnh cận cảnh ở hero-art/spirits.
+ * Thứ tự động tác được xác định trong HeroSheetRig và spiritPose.
  */
 
 /** Mã thức thần. Là khoá trong bản lưu (`heroes.megumi.shikigami`): đừng đổi khi đã phát hành. */
@@ -26,7 +23,7 @@ export interface ShikigamiDef {
   role: ShikiRole;
   /** Mô tả ngắn hiện ở bảng tướng và Ải Thu Phục. */
   description: string;
-  /** Tên tệp tranh trong public/assets/heroes/megumi/shiki/ (`<art>_base.webp`). */
+  /** Tên tệp tranh trong units và spirits. */
   art: string;
   /** Máu và sức đánh tính theo chỉ số Megumi cùng cấp. */
   hpMult: number;

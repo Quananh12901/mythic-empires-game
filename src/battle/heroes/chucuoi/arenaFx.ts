@@ -43,12 +43,14 @@ export function playSkillFx(scene: ArenaScene, e: Extract<BattleEvent, { type: '
     shakeScreen(scene, SHAKE_PX.light, 120);
   } else if (e.slot === 3) {
     // Cây Đa Lên Trăng: phát vfx_chucuoi_moon_ascension_4x4 ở giữa chiến trường
+    scene.fx.banner(e.x, e.y - 180, 'Cây Đa Lên Trăng', 'Mở Lãnh Địa Mặt Trăng', 'chucuoi');
     sfx.roar();
     scene.fx.groundRing(e.x, e.y + 2, 1.9, 0xffd76a, 0, 0.9);
     scene.fx.groundRing(e.toX, e.toY + 2, 2.7, 0x4fd1c5, 160, 0.85);
     scene.fx.sheetBurst(HERO_VFX_KEYS.chucuoiAscension, 15, 14, e.toX, e.toY + 24, 430, {
       ground: true,
       blend: Phaser.BlendModes.SCREEN,
+      alpha: scene.fx.reduced ? 0.26 : 0.39,
     });
   }
 }

@@ -38,14 +38,14 @@ export async function request<T>(path: string, init: { method?: string; body?: u
   if (!isJson) {
     // Máy chủ trả trang HTML thay vì JSON (ví dụ Vite SPA fallback 200 hoặc 404 khi chưa bật máy chủ tài khoản).
     throw new ApiError(
-      'Máy chủ tài khoản chưa kết nối được. Bạn có thể bấm "Vào chế độ thử nghiệm (?dev)" bên dưới hoặc kiểm tra lại mạng.',
+      'Máy chủ tài khoản chưa kết nối được. Hãy kiểm tra lại mạng hoặc quay về màn hình chính và chọn Chơi ngay.',
       0,
     );
   }
   try {
     data = await res.json();
   } catch {
-    throw new ApiError('Phản hồi từ máy chủ không hợp lệ. Hãy thử lại hoặc vào chế độ ?dev.', 0);
+    throw new ApiError('Phản hồi từ máy chủ không hợp lệ. Hãy thử lại sau.', 0);
   }
   if (!res.ok) throw new ApiError(typeof data.error === 'string' ? data.error : `Lỗi máy chủ (${res.status})`, res.status, data);
   return data as T;

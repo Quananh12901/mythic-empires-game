@@ -159,7 +159,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'learning',
         button: 'Học tập',
       },
-      { title: 'Ôn tập', text: 'Trả lời từng câu để nhận tài nguyên ngay. Câu trả lời sai sẽ được hỏi lại sau vài câu.' },
+      { title: 'Ôn tập', text: 'Mỗi câu đúng cho tài nguyên ngay. Sau 5 câu, xem tổng phần thưởng và mở từng câu sai để đọc lại đáp án. Đổi môn hoặc rời thẻ sẽ bắt đầu lượt mới.' },
       { title: 'Thi thử', text: 'Làm đề có giờ, chấm theo thang 10. Bỏ dở giữa chừng thì bài không được chấm.' },
       {
         title: 'Nhiệm vụ hằng ngày',
@@ -249,7 +249,9 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         title: 'Trong làng',
         rows: [
           { action: 'Xem bản đồ', desktop: 'Kéo chuột', touch: 'Kéo một ngón' },
-          { action: 'Phóng to, thu nhỏ', desktop: 'Con lăn chuột', touch: 'Chụm hai ngón' },
+          { action: 'Phóng to, thu nhỏ', desktop: 'Con lăn chuột hoặc phím + và −', touch: 'Chụm hai ngón' },
+          { action: 'Về Nhà chính', desktop: 'Home', touch: 'Biểu tượng thành' },
+          { action: 'Đổi ngày và đêm', desktop: 'Biểu tượng trăng hoặc mặt trời', touch: 'Biểu tượng trăng hoặc mặt trời' },
           { action: 'Dời công trình', desktop: 'Chọn rồi kéo', touch: 'Chọn rồi kéo' },
           { action: 'Mở Xây dựng, Học tập', desktop: 'B, H', touch: 'Nút trên màn hình' },
           { action: 'Mở Viễn chinh, Giếng Ước', desktop: 'V, G', touch: 'Nút trên màn hình' },
@@ -263,6 +265,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         title: 'Vượt ải, Tháp, Lãnh thổ, Đối luyện',
         rows: [
           { action: 'Tung chiêu', desktop: '1, 2, 3', touch: 'Nút chiêu' },
+          { action: 'Đỡ đòn, phản công khi vòng chuyển vàng', desktop: 'F', touch: 'Nút Đỡ' },
+          { action: 'Tạm dừng trận', desktop: 'P', touch: 'Nút tạm dừng' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },
           { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Bảng Triệu hồi' },
           { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },

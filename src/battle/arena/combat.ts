@@ -1,4 +1,5 @@
 /** Giao tranh của tướng ở Đấu trường: ra đòn thường, khiên tự động, gây sát thương, hạ gục và trang bị gây hại. */
+import { GUARD } from './Guard';
 import type { BattleSim } from '../BattleSim';
 import * as kaelArena from '../heroes/kael/arena';
 import * as wukongArena from '../heroes/wukong/arena';
@@ -129,8 +130,23 @@ export function noteMahoragaParried(sim: BattleSim, att: Unit): void {
 }
 
 /** Sát thương được tính đúng lúc sự kiện trúng chạy, theo trạng thái hiện tại (đã Long Hóa hay chưa). */
-export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, kind: AnyHitKind, hand?: Hand, index?: number): void {
+export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, kind: AnyHitKind, hand?: Hand, index?: number, lingering = false): 'guarded' | void {
   if (!tgt.alive || !att.alive) return;
+  // Thao tác đỡ tay chặn một đòn trực tiếp, trước khi trừ khiên hoặc chia sát thương cho đồng đội.
+  if (!lingering && tgt === sim.player.hero && att.team === 'enemy' && kind !== 'lubuBurn' && kind !== 'moonDot' && kind !== 'shikiBleed') {
+    const block = sim.guard.intercept(sim.time);
+    if (block) {
+      const perfect = block === 'perfect';
+      sim.emit({ type: 'guard', t: sim.time, unit: tgt.id, attacker: att.id, perfect });
+      if (perfect) {
+        const heroId = sim.player.heroId;
+        sim.ctxRun('player', () => sim.schedule(sim.time + 120, 0, () => {
+          if (tgt.alive && att.alive && sim.player.heroId === heroId) dealDamage(sim, tgt, att, GUARD.counter, 'riposte');
+        }));
+      }
+      return 'guarded';
+    }
+  }
   if (sim.time >= tgt.dodgeFrom && sim.time < tgt.dodgeUntil) {
     sim.emit({ type: 'dodge', t: sim.time, unit: tgt.id, attacker: att.id });
     return;
@@ -265,6 +281,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
     if (extra) heal += extra(sim, ac, att, actual, isDot);
   }
   if (tc && att.team !== tgt.team && !tgt.saint) tgt.energy = Math.min(tune.energy.max, tgt.energy + tune.energy.perHurt);
+  if (att === sim.player.hero && att.team !== tgt.team && !isDot && actual > 0) sim.guard.recordStrike(sim.time);
   const killed = tgt.hp <= 0;
   sim.emit({ type: 'hit', t: sim.time, attacker: att.id, target: tgt.id, damage: actual, absorbed, heal, kind, hand, index, killed, crit });
   if (killed) {

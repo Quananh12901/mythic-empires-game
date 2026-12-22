@@ -10,6 +10,7 @@ import { clampToGrid, footprintCenter, worldToGrid, worldToTile } from '../syste
 import { BuildingView } from '../world/BuildingView';
 import { activeKingdomCiv } from '../world/BuildingArt';
 import { CameraController } from '../world/CameraController';
+import { Landscape } from '../world/Landscape';
 import { Effects } from '../world/Effects';
 import { GridOverlay } from '../world/GridOverlay';
 import { PlacementController } from '../world/PlacementController';
@@ -40,6 +41,8 @@ export class WorldScene extends Phaser.Scene {
   private views = new Map<string, BuildingView>();
   /** Công trình vừa tiến hóa, để bỏ hiệu ứng "Lên cấp" thường. */
   private justEvolved = new Set<string>();
+  private landscape!: Landscape;
+  private layoutChanged = false;
   private fx!: Effects;
   private overlay!: GridOverlay;
   private placement!: PlacementController;
@@ -61,6 +64,8 @@ export class WorldScene extends Phaser.Scene {
     this.dpr = (this.game.registry.get('dpr') as number) ?? 1;
 
     this.add.image(0, 0, 'map').setOrigin(0).setDepth(0).setDisplaySize(MAP_IMAGE_W, MAP_IMAGE_H);
+    this.landscape = new Landscape(this);
+    this.landscape.sync(ctx.buildings.list());
     this.fx = new Effects(this);
     this.overlay = new GridOverlay(this);
     this.placement = new PlacementController(this, this.overlay, ctx.buildings, ctx.resources, (st) =>
@@ -89,6 +94,10 @@ export class WorldScene extends Phaser.Scene {
   update(_time: number, delta: number): void {
     const ctx = game();
     this.cameraCtl.update(delta);
+    if (this.layoutChanged) {
+      this.layoutChanged = false;
+      this.landscape.sync(ctx.buildings.list());
+    }
     this.tickClock += delta;
     if (this.tickClock >= 250) {
       this.tickClock = 0;
@@ -123,7 +132,10 @@ export class WorldScene extends Phaser.Scene {
 
   private setupBus(): void {
     const ctx = game();
-    const heroPath = () => this.walkers.forEach((w) => w.onBuildingsChanged());
+    const heroPath = () => {
+      this.layoutChanged = true;
+      this.walkers.forEach((w) => w.onBuildingsChanged());
+    };
     this.unsubs.push(
       bus.on('building:added', heroPath),
       bus.on('building:updated', heroPath),
@@ -182,6 +194,22 @@ export class WorldScene extends Phaser.Scene {
         const c = v.center();
         this.fx.sparkleAt(c.x, v.topY(), 6);
         this.fx.floatText(c.x, v.topY() - 6, `+${amount} ${RESOURCE_INFO[prod.resource].name}`, RESOURCE_INFO[prod.resource].color, this.textScale());
+      }),
+      bus.on('world:placementState', st => this.landscape.setPlacing(!!st)),
+      bus.on('ui:night', night => this.landscape.setNight(night)),
+      bus.on('ui:camera', action => {
+        this.cameraCtl.stop();
+        if (action === 'home') {
+          const hall = ctx.buildings.list().find(b => b.type === 'townhall');
+          if (!hall) return;
+          const center = footprintCenter(hall.x, hall.y, getDef(hall.type).size);
+          this.select(null);
+          this.cameraCtl.setZoom(this.cameraCtl.minZoom * CAMERA.startZoomFactor);
+          this.cameraCtl.centerOn(center.x, center.y);
+        } else {
+          const {width,height} = this.scale.gameSize;
+          this.cameraCtl.smoothZoomAt(action === 'in' ? 1.32 : 1 / 1.32, width / 2, height / 2);
+        }
       }),
       bus.on('ui:startPlacement', ({ type }) => {
         this.select(null);

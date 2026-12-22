@@ -113,8 +113,25 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
   {
     switch (e.type) {
       case 'action':
+        if (e.unit === sim.player.hero.id) {
+          const user = sim.player.hero;
+          scene.signature.cast(scene.heroId, e.t, e.action, user, e.action === 'havoc' ? sim.nearest(user) : null);
+        }
         if (e.unit === sim.hero.id && /Skill|combo|ultimate|transform|clone|havoc/.test(e.action)) scene.hud.setHint(null);
         break;
+      case 'guard': {
+        const hero = sim.player.hero;
+        const foe = sim.unit(e.attacker);
+        const face = foe && foe.x < hero.x ? -1 : 1;
+        const y = hero.y - heroDraw.heroHeight(scene, hero) * 0.52;
+        scene.fx.parryFlash(hero.x + face * 34, y, face, e.perfect ? 1.4 : 0.85);
+        scene.fx.groundRing(hero.x, hero.y, 1.2, 0x51eaff);
+        if (e.perfect && !scene.fx.reduced) scene.feel.stop(65 / sim.speed);
+        scene.hud.panel.feedback(e.perfect, e.t);
+        scene.hud.setHint(null);
+        sfx.shield(true);
+        break;
+      }
       case 'hit': {
         stage.applyImpact(scene, sim, e);
         // Đòn của trang bị: số và hiệu ứng vẽ ở sự kiện 'item'.
@@ -122,6 +139,20 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         const att = sim.unit(e.attacker)!;
         const tgt = sim.unit(e.target)!;
         const top = tgt.y - (sim.heroIdOf(tgt) ? heroDraw.heroHeight(scene, tgt) : enemyDraw.enemyHeight(tgt));
+        if (att === sim.player.hero && e.kind !== 'lubuBurn' && e.kind !== 'moonDot') {
+          scene.signature.hit(scene.heroId, scene.vis, tgt.x, (top + tgt.y) * 0.5, tgt.x < att.x ? -1 : 1,
+            !!e.crit || /skill|ultimate|slam|havoc|godfist|storm|bolt|stomp|heavy|final|finisher|riposte/i.test(e.kind));
+        }
+        if (e.kind === 'riposte') {
+          const y = (top + tgt.y) * 0.5;
+          const facing = tgt.x < att.x ? -1 : 1;
+          scene.fx.trail(att.x, att.y - heroDraw.heroHeight(scene, att) * 0.5, tgt.x, y, 'L', 2.3);
+          scene.fx.counterSlash(tgt.x, y, facing);
+          scene.fx.number(tgt.x, top - 8, formatNumber(e.damage), 'big', '#a7fbff');
+          scene.fx.groundRing(tgt.x, tgt.y, 1.45, 0x8cfeff);
+          sfx.punch('R', 'cross');
+          break;
+        }
         // Đòn của tướng (người chơi hoặc địch, đã đổi bộ vẽ ở handleEvents) dùng hiệu ứng riêng của tướng đó.
         const heroHit = !!sim.heroIdOf(att);
         if (att.shiki && att.team === 'hero' && !heroHit) {
@@ -161,7 +192,11 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
             scene.wkPerf.hit(heroDraw.wkCtx(scene, sim, att), { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y }, k, !!e.crit);
             if (k === 'cloud' || k === 'slam' || k === 'havoc') stage.knock(scene, tgt.id);
           }
-          const big = !!e.crit || k === 'havoc';
+          if (k === 'havoc' || k === 'spin') {
+            scene.fx.burstTotal(k + tgt.id, tgt.x, top, e.damage);
+            break;
+          }
+          const big = !!e.crit;
           scene.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, e.crit ? `${formatNumber(e.damage)} chí mạng` : formatNumber(e.damage), big ? 'big' : 'normal');
         } else if (heroHit && ctx) {
           const local = { ...ctx, target: { x: tgt.x, y: tgt.y - 100 * BASE, groundY: tgt.y } };
@@ -239,7 +274,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       case 'saint': {
         const u = sim.unit(e.unit)!;
         if (e.on) {
-          scene.fx.banner(u.x, u.y - heroDraw.heroHeight(scene, u) - 40, 'Hoang Cổ Thánh Thể', 'Tốn 1 năng lượng mỗi giây · Phím 3 để trở về');
+          scene.fx.banner(u.x, u.y - heroDraw.heroHeight(scene, u) - 40, 'Hoang Cổ Thánh Thể', 'Phím 3 để trở về', 'diepham');
         } else {
           // Hết dạng Thánh Thể: ánh vàng tan ra.
           scene.fx.transformBurst(u.x, u.y, 120);
@@ -281,7 +316,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       case 'enemySkill': {
         const u = sim.unit(e.unit)!;
         const sk = skillDef(e.skill);
-        if (sk) {
+        if (sk && e.targetId !== sim.player.hero.id && sk.place !== 'field') {
           // Giữ cả dòng chữ trong khung nhìn khi boss đứng sát mép.
           const view = scene.cameras.main.worldView;
           const half = Math.min(300, view.width / 2);
@@ -365,7 +400,10 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         if (!e.on) {
           scene.fx.transformBurst(u.x, u.y, 120);
           sfx.shield(false);
-        } else scene.fx.groundRing(u.x, u.y, 3, 0xffc94a);
+        } else {
+          scene.fx.groundRing(u.x, u.y, 3, 0xffc94a);
+          scene.fx.banner(u.x, u.y - 180, 'Nguyên Thủy Long Hóa', 'Long Thần Nhất Quyền · Phím 2', 'kael');
+        }
         break;
       }
       case 'wave': {

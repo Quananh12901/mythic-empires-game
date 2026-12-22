@@ -36,6 +36,9 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
       }
       case 'hit': {
         if (ev.kind === COMMANDER_KIND) {
+          if (ev.attacker === sim.commander?.id && scene.leader) {
+            scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, ev.fromX <= ev.x ? 1 : -1, !!(ev.strike || ev.crit));
+          }
           scene.fx.number(
             ev.x,
             ev.y - 96,
@@ -58,6 +61,7 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
         break;
       }
       case 'heroSkill':
+        if (ev.unit === sim.commander?.id) scene.signature.cast(ev.heroId, ev.t, ev.kind, ev, { x: ev.toX, y: ev.toY });
         heroFx.playCommanderSkillFx(scene, ev);
         break;
       case 'heroFx':

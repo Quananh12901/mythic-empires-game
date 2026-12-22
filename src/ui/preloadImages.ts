@@ -1,6 +1,7 @@
 import { TROOP_DEFS } from '../config/army';
 import { BUILDING_LIST, buildingImageUrl } from '../config/buildings';
 import { CIVS } from '../config/civilizations';
+import { game } from '../core/GameContext';
 import { HEROES } from '../config/heroes';
 
 /**
@@ -21,7 +22,9 @@ function warm(src: string): Promise<void> {
 /** Tải trước chân dung & kỹ năng tướng, ảnh công trình bậc I-II và icon toàn bộ lính. */
 export function preloadHeroArt(): Promise<void> {
   const urls = new Set<string>();
-  for (const def of Object.values(HEROES)) {
+  const ctx = game();
+  for (const id of ctx.heroes.owned()) {
+    const def = HEROES[id];
     for (let t = 1; t <= 5; t++) urls.add(def.portrait(t));
     for (const s of def.skills) urls.add(s.icon);
   }
@@ -34,12 +37,14 @@ export function preloadHeroArt(): Promise<void> {
     }
   }
   for (const c of Object.values(CIVS)) {
+    if (ctx.data.civ && ctx.data.civ !== c.id) continue;
     if (c.townhallPrefix) {
       urls.add(buildingImageUrl(`${c.townhallPrefix}_t1`));
       urls.add(buildingImageUrl(`${c.townhallPrefix}_t2`));
     }
   }
   for (const t of TROOP_DEFS) {
+    if (ctx.data.civ && ctx.data.civ !== t.civ) continue;
     urls.add(`assets/army/icon_${t.kind}.webp`);
   }
   return Promise.all([...urls].map(warm)).then(() => undefined);

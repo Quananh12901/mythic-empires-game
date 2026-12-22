@@ -43,7 +43,7 @@ export class HeroPerformer {
         sfx.charge(c.dur ?? 400);
         // Tụ lực của tuyệt kỹ (không phải combo): gọi tên chiêu.
         // Đặt dưới chân, chỗ sàn trống: trên đầu đã có bảng đếm combo và tên chiêu của boss.
-        if (c.ultimate) p.fx.banner(p.x + p.facing * 120 * p.size, p.y + 70, 'Thiên Long Phá Giới');
+        if (c.ultimate) p.fx.banner(p.x + p.facing * 120 * p.size, p.y + 70, 'Thiên Long Phá Giới', undefined, 'kael');
         break;
       case 'aftershock': {
         const gx = p.target ? p.target.x - p.facing * 30 : p.x + p.facing * 60 * p.size;

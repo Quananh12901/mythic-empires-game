@@ -160,6 +160,7 @@ export function drawBars(scene: ArenaScene, sim: BattleSim): void {
   const g = scene.bars;
   g.clear();
   if (scene.phase === 'deploy') return;
+  const bars: { x: number; y: number; w: number }[] = [];
   for (const u of sim.units) {
     // Lính địch: thanh máu do bộ vẽ quân đoàn vẽ.
     if (!u.alive || u.untargetable || u.troopKind !== null) continue;
@@ -168,10 +169,28 @@ export function drawBars(scene: ArenaScene, sim: BattleSim): void {
     const fid = forestIdOf(u.look);
     const big = fid ? FOREST_UNITS[fid] : null;
     const w = isHero ? 64 : big?.boss && big.skills.length ? 96 : u.look === 'shadowBoss' || (big && big.hpMult >= 20) ? 70 : 54;
-    const x = u.x - w / 2;
-    const y = u.y - height - 16;
-    g.fillStyle(0x0b0806, 0.75).fillRoundedRect(x - 2, y - 2, w + 4, 9, 3);
-    g.fillStyle(u.team === 'hero' ? 0x4be37a : 0xe0525a, 1).fillRoundedRect(x, y, Math.max(0, (w * u.hp) / u.maxHp), 5, 2);
+    const body = u === sim.player.hero ? heroDraw.heroBody(scene, u)
+      : u === sim.foeHero ? arenaEvents.withFoeView(scene, sim, () => heroDraw.heroBody(scene, u)) : undefined;
+    const x = (body?.x ?? u.x) - w / 2;
+    let y = (body?.y ?? u.y) - height - 16;
+    // Khi nhiều đơn vị áp sát nhau, tách các thanh máu bị chồng lên nhau.
+    for (let i = 0; i < 5; i++) {
+      const over = bars.find(b => x < b.x + b.w + 4 && b.x < x + w + 4 && Math.abs(b.y - y) < 13);
+      if (!over) break;
+      y = over.y - 13;
+    }
+    bars.push({ x, y, w });
+    const life = Math.min(w, Math.max(0, w * u.hp / u.maxHp));
+    g.fillStyle(0x070b16, 0.91).fillRoundedRect(x - 2, y - 2, w + 4, 9, 3);
+    g.fillStyle(u.team === 'hero' ? 0x23ca96 : 0xe34551, 1).fillRect(x, y, life, 5);
+    g.fillStyle(u.team === 'hero' ? 0xaaffce : 0xffbaa2, 1).fillRect(x, y, life, 1.4);
+    if (big?.boss || u === sim.player.hero) {
+      g.lineStyle(1, 0xffda81, .88).strokeRoundedRect(x - 2, y - 2, w + 4, 9, 3);
+      if (big?.boss) {
+        g.fillStyle(0x350e1e, .78);
+        for (let j = 1; j < 5; j++) g.fillRect(x + j * w / 5, y, 1, 5);
+      }
+    }
     if (u.shield > 0) g.fillStyle(0x7fd8ff, 0.9).fillRect(x, y - 3, Math.min(w, (w * u.shield) / u.maxHp), 2);
     if (isHero) {
       g.fillStyle(0xf2c14e, 1).fillRect(x, y + 6, (w * u.energy) / SKILL_TUNING.energy.max, 2);

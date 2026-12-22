@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { preloadSheetHero } from '../battle/HeroSheetRig';
+import { game } from '../core/GameContext';
+import { isSheetHero, preloadSheetHero } from '../battle/HeroSheetRig';
 import { probeForestSheets } from '../battle/SheetRig';
 import { allBuildingTextureKeys, buildingImageUrl } from '../config/buildings';
 import { RESOURCE_INFO } from '../config/resources';
@@ -24,16 +25,16 @@ export class BootScene extends Phaser.Scene {
       if (label) label.textContent = `Không tải được ${file.key}. Kiểm tra thư mục public/assets.`;
     });
 
-    this.load.image('map', 'assets/map.jpg');
+    this.load.image('map', 'assets/landing/meadow.webp');
+    this.load.spritesheet('grove', 'assets/landing/grove.webp', { frameWidth: 512, frameHeight: 512 });
     for (const key of allBuildingTextureKeys()) this.load.image(key, buildingImageUrl(key));
     for (const r of Object.values(RESOURCE_INFO)) this.load.image(`icon-${r.id}`, r.icon);
     // Tướng đi dạo trong làng: chỉ tải các tấm đứng chờ và chạy theo bậc (khung kỹ năng tải khi vào đấu trường).
-    preloadKaelFrames(this, villageFrames());
-    preloadWukongFrames(this, wukongVillageFrames());
-    preloadSheetHero(this, 'lubu', [1, 2, 3, 4, 5], false);
-    preloadSheetHero(this, 'chucuoi', [1, 2, 3, 4, 5], false);
-    preloadSheetHero(this, 'diepham', [1, 2, 3, 4, 5], false);
-    preloadSheetHero(this, 'vanlong', [1, 2, 3, 4, 5], false);
+    for (const id of game().heroes.owned()) {
+      if (id === 'kael') preloadKaelFrames(this, villageFrames());
+      else if (id === 'wukong') preloadWukongFrames(this, wukongVillageFrames());
+      else if (isSheetHero(id)) preloadSheetHero(this, id, [1, 2, 3, 4, 5], false);
+    }
   }
 
   create(): void {

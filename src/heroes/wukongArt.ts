@@ -66,10 +66,41 @@ export function wukongVillageFrames(): string[] {
   return allWukongFrames().filter((f) => f.startsWith('idle') || f.startsWith('run'));
 }
 
+const CELESTIAL = 'wk-celestial';
+// Ô 320x320, cùng điểm đặt chân (144, 275) và cùng tỉ lệ xương cho tất cả động tác.
+const POSES: Record<string, number> = {
+  idle0: 0, idle1: 1, idle2: 2, idle3: 3, run0: 4, run1: 5, run2: 6, run3: 7,
+  attack0: 8, attack1: 3, attack2: 9, attack3: 3,
+  cloud0: 3, cloud1: 5, cloud2: 8, cloud3: 7,
+  spin0: 8, spin1: 4, spin2: 9, spin3: 11,
+  ultimate0: 3, ultimate1: 10, ultimate2: 8, ultimate3: 3,
+};
+
+// Tách gậy và mây khỏi thân để nhân vật không thu nhỏ theo khung chứa cả hiệu ứng.
+// Các bậc thấp giữ trang phục của mình, bỏ các ô lộn đầu và ô chứa nhiều bản sao.
+export function wukongPose(frame: string, tier: number, elapsed = 0) {
+  const slam = frame === 'ultimate2' && elapsed >= WUKONG_TUNING.dainao.hitAt;
+  const recoverAt = WUKONG_TUNING.dainao.hitAt + 390;
+  if (tier === 5) {
+    const index = slam ? (elapsed < recoverAt ? 11 : 3) : POSES[frame] ?? 0;
+    return { key: CELESTIAL, index, ox: 144 / 320, oy: 275 / 320 };
+  }
+  const single = frame === 'ultimate2' ? (slam ? (elapsed < recoverAt ? 'spin3' : 'idle0') : 'attack0')
+    : frame === 'ultimate1' ? 'ultimate0' : frame === 'cloud1' ? 'cloud0' : frame;
+  const m = wukongFrameMeta(single, tier);
+  return { key: wukongTexKey(single, tier), index: undefined, ox: m.anchorX / m.w, oy: m.anchorY / m.h };
+}
+
 /** Nạp khung cho các bậc cho trước (mặc định mọi bậc có tranh). */
 export function preloadWukongFrames(scene: Phaser.Scene, list: string[], tiers: number[] = WUKONG_ART_TIERS): void {
   const art = [...new Set(tiers.map(wukongArtTier))];
   for (const t of art) {
+    if (t === 5) {
+      if (!hasOrQueued(scene, CELESTIAL)) {
+        scene.load.spritesheet(CELESTIAL, 'assets/hero-art/celestial.webp', { frameWidth: 320, frameHeight: 320 });
+      }
+      continue;
+    }
     for (const f of list) {
       const key = wukongTexKey(f, t);
       if (!hasOrQueued(scene, key)) scene.load.image(key, `${DIR}/t${t}/${f}.webp`);

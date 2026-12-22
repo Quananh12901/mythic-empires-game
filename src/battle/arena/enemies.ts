@@ -197,16 +197,21 @@ export function castSkill(sim: BattleSim, u: Unit, sk: ForestSkillDef, target: U
   }
 }
 
+/** Cảnh báo và đòn đánh dùng cùng hình học, kể cả lúc mục tiêu đang di chuyển. */
+export function skillAim(sim: BattleSim, u: Unit, sk: ForestSkillDef, targetId: number): { x: number; y: number }[] {
+  if (sk.place === 'front') return [{ x: u.x + u.facing * sim.reach(u) * 0.85, y: u.y }];
+  const t = sim.unit(targetId) ?? sim.allyHeroes.find(a => a.id === targetId);
+  if (sk.place !== 'field' && t?.alive) return [{ x: t.x, y: t.y }];
+  const heroes = sim.units.filter(o => o.alive && o.team !== u.team && !o.untargetable);
+  return (sk.place === 'field' ? heroes : heroes.slice(0, 1)).map(o => ({ x: o.x, y: o.y }));
+}
+
 export function skillImpact(sim: BattleSim, u: Unit, sk: ForestSkillDef, targetId: number, tick: number): void {
   if (tick > 0 && !u.alive) return;
   if (tick === 0 && !u.alive) return;
   let points = tick > 0 ? sim.skillPoints.get(u.id) : undefined;
   if (!points) {
-    const t = sim.unit(targetId) ?? sim.allyHeroes.find((a) => a.id === targetId);
-    const heroes = sim.units.filter((o) => o.alive && o.team !== u.team && !o.untargetable);
-    if (sk.place === 'front') points = [{ x: u.x + u.facing * sim.reach(u) * 0.85, y: u.y }];
-    else if (sk.place === 'field') points = heroes.map((o) => ({ x: o.x, y: o.y }));
-    else points = t && t.alive ? [{ x: t.x, y: t.y }] : heroes.slice(0, 1).map((o) => ({ x: o.x, y: o.y }));
+    points = skillAim(sim, u, sk, targetId);
     sim.skillPoints.set(u.id, points);
   }
   sim.emit({ type: 'enemySkillHit', t: sim.time, unit: u.id, skill: sk.id, points, tick });
@@ -214,7 +219,7 @@ export function skillImpact(sim: BattleSim, u: Unit, sk: ForestSkillDef, targetI
     if (!o.alive || o.team === u.team || o.untargetable) continue;
     const hit = points.some((p) => Math.hypot(o.x - p.x, (o.y - p.y) * 2) <= sk.radius);
     if (!hit) continue;
-    combat.dealDamage(sim, u, o, sk.damage, 'enemy');
+    if (combat.dealDamage(sim, u, o, sk.damage, 'enemy', undefined, undefined, tick > 0) === 'guarded') continue;
     if (sk.root && tick === 0) o.rootedUntil = Math.max(o.rootedUntil, sim.time + sk.root);
   }
   for (const a of sim.allyHeroes) {

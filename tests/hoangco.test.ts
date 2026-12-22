@@ -16,11 +16,11 @@ import { kill } from '../src/battle/arena/combat';
 const target = (hpMult = 600, atkMult = 0.05) => [{ name: 'Bia Thử', look: 'shadowBoss', hpMult, atkMult, x: 440, y: 460 }];
 
 describe('Thánh Địa Hoang Cổ (Diệp Phàm)', () => {
-  it('chiêu dùng tấm kỹ năng của đúng bậc, đang Hiển Hóa thì dùng tấm bậc V', () => {
+  it('chiêu giữ trang phục đúng bậc, đang Hiển Hóa thì dùng bộ Thánh Thể', () => {
     for (let t = 1; t <= 5; t++) {
       const key = pickSheetHeroFrame('diepham', t, 'skill2', 300, 1500).texKey;
-      expect(key).toBe(t === 3 ? 'sh-diepham-skills' : `sh-diepham-skills-t${t}`);
-      expect(pickSheetHeroFrame('diepham', t, 'skill1', 200, 520, { saint: true }).texKey).toBe('sh-diepham-skills-t5');
+      expect(key).toBe(`sh-diepham-t${t}`);
+      expect(pickSheetHeroFrame('diepham', t, 'skill1', 200, 520, { saint: true }).texKey).toBe('sh-diepham-tf');
     }
   });
 
@@ -51,16 +51,17 @@ describe('Thánh Địa Hoang Cổ (Diệp Phàm)', () => {
   });
 
   it('chuỗi đấm luân phiên trái, phải, chưởng nặng; dạng Thánh Thể dùng tấm riêng', () => {
-    // Đòn 1 đấm trái (khung 8), đòn 2 đấm phải (9); đòn 3 lùi lấy đà (10) rồi lao tới đấm (11)
+    // Hàng 2 của tấm 4×2 lần lượt là hai tay, lấy đà rồi tung quyền nặng.
     for (const step of [0, 1]) {
-      expect(pickSheetHeroFrame('diepham', 1, 'basic', 200, 470, { comboStep: step }).frame).toBe(8 + step);
+      expect(pickSheetHeroFrame('diepham', 1, 'basic', 200, 470, { comboStep: step }).frame).toBe(4 + step);
     }
-    expect(pickSheetHeroFrame('diepham', 1, 'basic', 100, 700, { comboStep: 2 }).frame).toBe(10);
-    expect(pickSheetHeroFrame('diepham', 1, 'basic', 300, 700, { comboStep: 2 }).frame).toBe(11);
+    expect(pickSheetHeroFrame('diepham', 1, 'basic', 100, 700, { comboStep: 2 }).frame).toBe(6);
+    expect(pickSheetHeroFrame('diepham', 1, 'basic', 300, 700, { comboStep: 2 }).frame).toBe(7);
     expect(pickSheetHeroFrame('diepham', 3, 'idle', 0).texKey).toBe('sh-diepham-t3');
     expect(pickSheetHeroFrame('diepham', 3, 'idle', 0, 540, { saint: true }).texKey).toBe('sh-diepham-tf');
-    expect(pickSheetHeroFrame('diepham', 5, 'run', 120, 540, { saint: true }).frame).toBeGreaterThanOrEqual(4);
-    expect(pickSheetHeroFrame('diepham', 5, 'skill3', 1000, 1050).frame).toBe(11);
+    expect(pickSheetHeroFrame('diepham', 5, 'run', 120, 540, { saint: true }).frame).toBe(1);
+    expect(pickSheetHeroFrame('diepham', 5, 'run', 190, 540, { saint: true }).frame).toBe(2);
+    expect(pickSheetHeroFrame('diepham', 5, 'skill3', 1000, 1050).frame).toBe(0);
   });
 
   it('đánh thường đủ 3 đòn và đòn thứ 3 đẩy lùi', () => {

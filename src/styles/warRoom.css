@@ -1,0 +1,104 @@
+/* Dùng chung viền đồng và lớp men tối ở Đấu trường và Bảo vệ thành. */
+.arena-ui {
+  --edge: #dfb96f;
+  --bronze: linear-gradient(156deg,#ffefb4,#a0692e 31%,#f4d390 59%,#8a5127 84%,#ffde89);
+  --enamel: linear-gradient(165deg,#1c3041f7 0%,#0c182cfa 50%,#070d1bf5);
+  --inset: 0 0 0 2px #090909a8, inset 0 0 0 3px #081426, inset 0 0 0 4px #e6b95833, 0 5px 20px #02041070;
+}
+.arena-ui::before {
+  background: linear-gradient(180deg,#0208168a,transparent 22%,transparent 74%,#04081bbb);
+  pointer-events: none;
+}
+.arena-ui :is(.a-hero,.a-command,.d-castle,.d-wave,.d-cmd,.a-skills,.a-result-card,.a-deploy) {
+  background: var(--enamel) padding-box, var(--bronze) border-box;
+  border: 1.5px solid transparent; border-radius: 13px;
+  box-shadow: var(--inset);
+}
+.arena-ui .a-top .a-command { position: relative; border-radius: 10px 10px 21px 21px; }
+.arena-ui .a-command::after, .arena-ui:not(.defense-ui) .a-skills::after {
+  content: ''; position: absolute; width: 9px; height: 9px; left: 50%;
+  bottom: -6px; transform: translateX(-50%) rotate(45deg);
+  border: 1px solid #ffdb8c; box-shadow: 0 0 0 2px #131529, 0 0 8px #ef6f2b87;
+  background: linear-gradient(140deg,#fff0b4 4%,#fe5933 38%,#940e25 62%); pointer-events: none;
+}
+.arena-ui .a-top .a-hero, .arena-ui .d-top .d-cmd { border-radius: 14px 10px 16px 12px; }
+.arena-ui .a-portrait, .arena-ui .d-cmd-avatar img {
+  display: block; border-color: #e5bf6d; box-shadow: 0 1px 6px black;
+}
+.arena-ui .a-hero-main { min-width: 0; }
+.arena-ui .a-hero-name strong, .arena-ui .d-cmd-name strong { color: #ffe3a2; }
+.arena-ui .a-bar, .arena-ui .foe-life {
+  border-radius: 4px 9px; border: 1px solid #ebcc944a; background: #040a14;
+  box-shadow: 0 0 0 1px #010715, inset 0 2px 4px #0006;
+}
+.arena-ui .a-bar.hp .fill { background: linear-gradient(#88ffcd,#28c28e 28%,#128d70 61%,#08735f 80%,#5bddad); }
+.arena-ui .a-bar.energy .fill { background: linear-gradient(#fff5a6,#f5b12a 48%,#b6671b 77%,#f7c666); }
+.arena-ui .a-bar .txt { text-shadow: 1px 1px 1px #08101d, -1px -1px 1px #050b14, 0 0 4px #080a16; }
+.arena-ui .foe-life i { background: linear-gradient(#ffb986,#f74d42 25%,#ce2138 55%,#8a152b 84%,#fc6d50); }
+.arena-ui .target-kind { background: #771c2a; color: #fff2c1; letter-spacing: .06em; }
+.arena-ui .a-command .a-timer .t, .arena-ui .d-wave .t { color: #ffe6ad; font-family: var(--font-title); }
+.arena-ui .a-tools > .a-btn, .arena-ui .a-tools .auto-btn-group { border-radius: 9px; }
+.arena-ui .a-btn:not(.on):not(.active) { background: var(--enamel); }
+.arena-ui .a-btn:not(.auto-main):not(.auto-caret) {
+  box-shadow: inset 0 0 0 2px #060a17, inset 0 1px 5px #edd9a74a, 0 3px 6px #05081980;
+}
+.arena-ui .a-btn.leave:not(.on) { background: linear-gradient(#6d3033,#351527); }
+.arena-ui:not(.defense-ui) .a-skills {
+  border-radius: 18px; background: linear-gradient(0deg,#081020f5,#0d1729e8 55%,#253642f5) padding-box, var(--bronze) border-box;
+}
+.arena-ui:not(.defense-ui) .a-skills::after {
+  bottom: auto; top: -6px; background: linear-gradient(135deg,#b8ffff,#51c9d4 35%,#176584 69%);
+}
+.arena-ui .a-skills .a-skill:nth-child(n) {
+  border-radius: 19%; background: #060d18;
+  box-shadow: 0 0 0 2px #010717, 0 0 0 3px #c5995544, 0 2px 8px #000b;
+}
+.arena-ui .a-skills .a-skill::before {
+  position: absolute; content: ''; inset: 1px;
+  border: 1px solid #fff0b64a; border-radius: inherit; z-index: 1; pointer-events: none;
+  background: linear-gradient(155deg,#ffffff22,transparent 34%);
+}
+.arena-ui .a-skills .a-skill:is(.active,.ready) {
+  border-color: #ffe19a; box-shadow: 0 0 0 1px #704521, 0 0 0 2px #e3a645, 0 0 14px var(--light,#cc8d36);
+}
+.arena-ui .a-skills .a-skill .lbl {
+  font-weight: 700; color: #fff0c6; text-shadow: 0 2px 2px black;
+  background: linear-gradient(transparent,#060819cd 30%,#030716);
+}
+.arena-ui .a-skills .a-skill .cd { text-shadow: 0 1px 4px #04091c,0 0 5px #080516; }
+.arena-ui .a-skills .guard-btn:not(.window) { border-color: #c4fcff; box-shadow: 0 0 0 2px #0d182b,0 0 0 3px #ac935e,0 0 11px #63fdf740; }
+.arena-ui .skill-announcement.signature {
+  filter: drop-shadow(0 4px 5px #02031555);
+}
+.arena-ui .a-result-card.victory {
+  background: radial-gradient(ellipse at top,#21496a,#09101efc 72%) padding-box, var(--bronze) border-box;
+}
+@media (min-width: 1081px) and (min-height: 580px) {
+  .arena-ui:not(.defense-ui) .a-top { grid-template-columns: minmax(0,1fr) minmax(320px,34vw) minmax(0,1fr); }
+  .arena-ui .a-top .a-hero { width: min(100%, 362px); }
+  .arena-ui .a-portrait { width: 68px; height: 76px; }
+  .arena-ui .a-hero-name strong { font-size: 22px; }
+  .arena-ui .a-top .a-command { gap: 13px; padding: 12px 17px; }
+  .arena-ui .a-top .a-command:has(.foe-vitals.boss) { padding-left: 70px; }
+  .arena-ui .foe-vitals.boss::before {
+    content: ''; position: absolute; width: 50px; height: 50px; top: 50%; left: 12px;
+    transform: translateY(-50%); background: url('/assets/hero-art/boss.svg') center/contain no-repeat;
+  }
+  .arena-ui .foe-life { height: 14px; }
+  .arena-ui .a-command .a-timer .t { font-size: 26px; }
+  .arena-ui .a-command .a-timer .e { font-size: 11px; }
+  .arena-ui .a-tools { gap: 6px; }
+  .arena-ui:not(.defense-ui) .a-skills { padding-inline: 20px; gap: 15px; }
+  .arena-ui:not(.defense-ui) .a-skills .a-skill:nth-child(n) { border-radius: 18px; }
+  .arena-ui:not(.defense-ui) .a-skills::before, .arena-ui:not(.defense-ui) .a-skills::after {
+    content: ''; height: 78px; width: 112px; position: absolute; top: 50%; left: -110px;
+    transform: translateY(-50%); background: url('/assets/hero-art/wing.svg') center/contain no-repeat;
+    pointer-events: none; border: 0; border-radius: 0; box-shadow: none; filter: drop-shadow(0 3px 4px #030816cc);
+  }
+  .arena-ui:not(.defense-ui) .a-skills::after { left: auto; right: -110px; transform: translateY(-50%) scaleX(-1); }
+  .arena-ui .d-top .d-castle-name strong { white-space: nowrap; }
+}
+@media (max-width: 760px) {
+  .arena-ui .a-command::after { display: none; }
+  .arena-ui .a-top .a-hero { max-width: 100%; }
+}

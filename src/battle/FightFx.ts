@@ -1,4 +1,6 @@
+import type { HeroId } from '../config/heroes';
 import Phaser from 'phaser';
+import { formatNumber } from '../utils/format';
 import { fightSettings } from './fightSettings';
 
 /**
@@ -25,6 +27,7 @@ const easeOut = (u: number) => 1 - Math.pow(1 - u, 3);
 export class FightFx {
   private list: Fx[] = [];
   private now = 0;
+  private totals = new Map<string, { label: Phaser.GameObjects.Text; amount: number; last: number }>();
   /** Số bật ra dồn dập (combo) xếp tầng lên nhau thay vì chồng một chỗ. */
   private numStack = { at: -1e9, i: 0 };
   /** Số hồi máu xếp riêng: hút máu khi hóa rồng bật liên tục, không được chồng lên nhau. */
@@ -36,7 +39,10 @@ export class FightFx {
     private scene: Phaser.Scene,
     private depthTop = 5000,
     private depthGround = 1,
-  ) {}
+  ) {
+    // Giữ vòng báo đòn và tư thế tướng luôn thấy được ngay cả khung đầu khi lóe sáng.
+    scene.cameras.main.flashEffect.alpha = 0.16;
+  }
 
   get reduced(): boolean {
     return fightSettings().reducedFx;
@@ -60,6 +66,16 @@ export class FightFx {
       if (u < 0) continue;
       f.step(u, now);
     }
+    for (const [key, group] of this.totals) {
+      const age = now - group.last;
+      if (age < 0 || age >= 580 || fightSettings().hideDamage) {
+        group.label.destroy();
+        this.totals.delete(key);
+        continue;
+      }
+      group.label.setAlpha(Math.min(1, (580 - age) / 190));
+      if (!this.reduced) group.label.setScale(1 + 0.14 * Math.max(0, 1 - age / 120));
+    }
     if (this.counter) {
       const c = this.counter;
       const age = now - c.last;
@@ -75,7 +91,29 @@ export class FightFx {
   clear(): void {
     for (const f of this.list) for (const o of f.objs) o.destroy();
     this.list = [];
+    for (const group of this.totals.values()) group.label.destroy();
+    this.totals.clear();
     this.dropCounter();
+  }
+
+  /** Chiêu đánh liên tiếp cùng mục tiêu chỉ cần một dòng tổng sát thương. */
+  burstTotal(key: string, x: number, y: number, amount: number, suffix = ''): void {
+    if (fightSettings().hideDamage) return;
+    let group = this.totals.get(key);
+    if (!group) {
+      const label = this.scene.add.text(x, y, '', {
+        fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '800', fontSize: '28px',
+        color: '#ffdf88', stroke: '#281407', strokeThickness: 5,
+      }).setDepth(this.depthTop + 50).setOrigin(0.5);
+      this.totals.set(key, group = { label, amount: 0, last: this.now });
+    }
+    group.amount += amount;
+    group.last = this.now;
+    const label = group.label.setText(formatNumber(group.amount) + suffix);
+    const view = this.scene.cameras.main.worldView;
+    const half = label.width * 0.58 + 4;
+    const cx = Math.max(view.left + half, Math.min(view.right - half, x));
+    label.setPosition(cx, y - 34).setAlpha(1);
   }
 
   private dropCounter(): void {
@@ -444,7 +482,7 @@ export class FightFx {
   /** Biến hình: vòng xoáy, cột bụi, vòng xung kích lớn. */
   transformBurst(x: number, groundY: number, height: number): void {
     const flash = this.img('fx-flare', x, groundY - height * 0.5, HOT);
-    this.add([flash], 500, (u) => flash.setScale(1 + 4 * easeOut(u)).setAlpha(1 - u));
+    this.add([flash], 500, (u) => flash.setScale(1 + 3 * easeOut(u)).setAlpha(0.56 * (1 - u)));
     this.groundRing(x, groundY, 2.4, GOLD, 0);
     this.groundRing(x, groundY, 3.4, HOT, 120, 0.6);
     this.dust(x, groundY, this.reduced ? 5 : 14, 1.6, 0);
@@ -490,7 +528,7 @@ export class FightFx {
 
   /** Khói vàng khi phân thân hiện ra hoặc tan biến. */
   goldSmoke(x: number, groundY: number, scale = 1): void {
-    const n = this.reduced ? 4 : 10;
+    const n = this.reduced ? 3 : 6;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.4;
       const r = (14 + Math.random() * 26) * scale;
@@ -502,11 +540,11 @@ export class FightFx {
         const e = easeOut(u);
         d.setPosition(sx + Math.cos(a) * 18 * scale * e, sy - rise * e);
         d.setScale((0.6 + 1.1 * e) * scale);
-        d.setAlpha(0.85 * (1 - u));
+        d.setAlpha(0.52 * (1 - u));
       });
     }
     const glow = this.img('fx-flare', x, groundY - 55 * scale, 0xffd76a);
-    this.add([glow], 380, (u) => glow.setScale((0.6 + 1.4 * easeOut(u)) * scale).setAlpha(0.8 * (1 - u)));
+    this.add([glow], 380, (u) => glow.setScale((0.6 + easeOut(u)) * scale).setAlpha(0.48 * (1 - u)));
   }
 
   /** Vệt mây sau lưng khi cưỡi Cân Đẩu Vân. Gọi mỗi khung. */
@@ -535,7 +573,7 @@ export class FightFx {
 
   /** Mây vàng phủ ngang chiến trường (Đại Náo Thiên Cung). */
   goldClouds(x0: number, x1: number, y: number, life = 2600): void {
-    const n = this.reduced ? 6 : 16;
+    const n = this.reduced ? 2 : 7;
     for (let i = 0; i < n; i++) {
       const sx = x0 + ((i + Math.random() * 0.6) / n) * (x1 - x0);
       const sy = y + (Math.random() - 0.5) * 50;
@@ -551,13 +589,13 @@ export class FightFx {
           const outA = u > 0.75 ? (1 - u) / 0.25 : 1;
           c.setPosition(sx + drift * u, sy - 10 * u);
           c.setScale(big * (0.7 + 0.3 * inA));
-          c.setAlpha(0.75 * inA * outA);
+          c.setAlpha(0.35 * inA * outA);
         },
         delay,
       );
     }
     const wash = this.img('fx-flare', (x0 + x1) / 2, y - 60, 0xffd76a);
-    this.add([wash], life, (u) => wash.setScale(9, 3).setAlpha(0.35 * Math.sin(Math.min(1, u * 1.2) * Math.PI)));
+    this.add([wash], life, (u) => wash.setScale(9, 3).setAlpha(0.12 * Math.sin(Math.min(1, u * 1.2) * Math.PI)));
   }
 
   // ------------------------------------------------------------ Kael dạng rồng
@@ -669,8 +707,28 @@ export class FightFx {
     });
   }
 
+  /** Hai vệt chém giao nhau khi phản công. Điểm chạm giữ nguyên khi máy quay di chuyển. */
+  counterSlash(x: number, y: number, facing: number): void {
+    this.spark(x, y, 'L', this.reduced ? 0.85 : 1.5, facing);
+    if (this.reduced) return;
+    for (const side of [-1, 1]) {
+      const arc = this.img('fx-streak', x, y, side < 0 ? 0x5dfbff : 0xffdc81, true, this.depthTop + 14);
+      const angle = facing * side * 0.78;
+      arc.setRotation(angle);
+      this.add([arc], 315, (t) => {
+        const offset = (easeOut(t) - 0.44) * 112 * facing;
+        arc.setPosition(x + Math.cos(angle) * offset, y + Math.sin(angle) * offset)
+          .setScale(1.15 + 1.4 * t, 1.7 * (1 - t)).setAlpha(1 - t);
+      }, side < 0 ? 0 : 52);
+    }
+  }
+
+  /** Khi có thanh thông báo, gắn tên chiêu vào đó để tránh che nút điều khiển. */
+  presentBanner?: (text: string, sub?: string, hero?: HeroId) => void;
+
   /** Dòng chữ tên tuyệt kỹ, bật lên giữa màn. */
-  banner(x: number, y: number, text: string, sub?: string): void {
+  banner(x: number, y: number, text: string, sub?: string, hero?: HeroId): void {
+    if (this.presentBanner) return this.presentBanner(text, sub, hero);
     const style = { fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '900', color: '#ffe08a', stroke: '#3a1d05', strokeThickness: 8 };
     const t = this.scene.add.text(x, y, text, { ...style, fontSize: '46px' }).setOrigin(0.5).setDepth(this.depthTop + 80);
     // Giữ cả dòng chữ trong khung nhìn: thu nhỏ nếu rộng hơn khung (điện thoại), rồi đẩy vào trong mép.
@@ -709,7 +767,7 @@ export class FightFx {
     // Cài đặt "Ẩn số sát thương": bỏ số sát thương, vẫn giữ số hồi máu và khiên.
     if (fightSettings().hideDamage && kind !== 'heal' && kind !== 'shield') return;
     const color = tint ?? (kind === 'heal' ? '#7dff9a' : kind === 'enemy' ? '#ff8a8a' : kind === 'shield' ? '#9fe3ff' : kind === 'big' ? '#ffd76a' : '#ffffff');
-    const size = kind === 'big' ? 34 : kind === 'normal' ? 20 : 18;
+    const size = kind === 'big' ? 29 : kind === 'normal' ? 20 : 18;
     const t = this.scene.add
       .text(x, y, text, {
         fontFamily: '"Be Vietnam Pro", sans-serif',
@@ -734,11 +792,11 @@ export class FightFx {
     }
     // giữ cả dòng chữ trong khung nhìn (chữ dài như "chí mạng" không bị cắt ở mép)
     const view = this.scene.cameras.main.worldView;
-    const half = (t.width * (kind === 'big' ? 1.6 : 1)) / 2 + 20;
+    const half = (t.width * (kind === 'big' ? 1.26 : 1)) / 2 + 20;
     if (view.width > half * 2) x = Math.min(view.right - half, Math.max(view.x + half, x));
     const dx = (Math.random() - 0.5) * 30;
     this.add([t], kind === 'big' ? 1000 : 700, (u) => {
-      const pop = kind === 'big' ? 1 + 0.6 * Math.max(0, 1 - u * 6) : 1;
+      const pop = kind === 'big' ? 1 + 0.26 * Math.max(0, 1 - u * 6) : 1;
       t.setPosition(x + dx * u, y - 46 * easeOut(u));
       t.setScale(pop);
       t.setAlpha(u < 0.7 ? 1 : (1 - u) / 0.3);

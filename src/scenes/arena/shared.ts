@@ -1,4 +1,5 @@
 /** Kiểu dữ liệu và hằng số dùng chung cho cảnh Đấu trường (ArenaScene và các module trong scenes/arena). */
+import { COURTS, type Court } from '../../config/courts';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
 import { type ArenaRosterId, type ForestUnitId } from '../../config/forest';
 import { HeroSheetRig, type SheetHeroAnim } from '../../battle/HeroSheetRig';
@@ -31,6 +32,8 @@ export interface ArenaData {
   duel?: { heroId: HeroId; level: number };
   /** Trận mở đầu cho người mới (config/prologue.ts): tướng của phe ở cấp 100, đánh ngay, không lưu gì. */
   prologue?: boolean;
+  showcase?: boolean;
+  court?: Court;
 }
 
 
@@ -78,16 +81,16 @@ export const KNOCK_MS = 420;
 export const WIDE_BOTTOM_UI = 150;
 export const BOSS_INTRO_MS = 1500;
 /** Tranh nền đấu trường (gói tranh 06/12) và tỉ lệ phóng để sân đá trong tranh phủ vùng đứng của trận. */
-export const ARENA_BG = 'bg-arena';
+export const ARENA_BG = COURTS.dragon.key;
 /** Mỏ vàng và thợ mỏ dùng chung tranh với trận thủ thành. */
 export const LANE_MINE = 'lane-mine';
 export const LANE_MINER = 'lane-miner';
 export const ARENA_MINE_H = 112;
 export const ARENA_MINER_SCALE = 0.62;
 /** Nền Chương 2 · Hang Nham Thạch, cùng bố cục với nền đấu trường. */
-export const LAVA_BG = 'bg-lava';
+export const LAVA_BG = COURTS.inferno.key;
 /** Nền chung của mọi Ải Thu Phục. */
-export const TAMING_BG = 'bg-taming';
+export const TAMING_BG = COURTS.shrine.key;
 /** Quái thuộc Chương 2: trận có chúng thì dùng nền hang nham thạch. */
 export const LAVA_UNITS: ReadonlySet<ForestUnitId> = new Set(['salamander', 'lavaGolem', 'infernoLord']);
 export const ARENA_BG_SCALE = 1.9;

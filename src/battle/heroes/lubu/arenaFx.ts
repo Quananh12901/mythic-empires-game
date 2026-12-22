@@ -34,6 +34,7 @@ export function playSkillFx(scene: ArenaScene, e: Extract<BattleEvent, { type: '
     shakeScreen(scene, SHAKE_PX.medium, 130);
   } else if (e.slot === 3) {
     // Ma Thần Giáng Thế: tụ hắc-huyết khí -> nhảy cao -> nện xuống kích nổ vfx_lubu_ultimate_4x4
+    scene.fx.banner(e.x, e.y - 180, 'Ma Thần Giáng Thế', 'Giáng kích gây choáng', 'lubu');
     sfx.roar();
     scene.fx.groundRing(e.x, e.y + 2, 1.8, 0xc8322b, 0, 0.95);
     scene.fx.dust(e.x, e.y, scene.fx.reduced ? 4 : 9, 1.25, 0);

@@ -60,7 +60,11 @@ describe('cấu hình Khu rừng bị nguyền rủa', () => {
       expect(s.clip.count).toBe(12);
       expect(s.vfx.count).toBe(16);
       expect(boss.sheets[s.vfx.sheet]).toMatchObject({ cols: 4, rows: 4 });
-      expect(boss.sheets[s.clip.sheet]).toMatchObject({ cols: 4, rows: 3 });
+      const atlas = boss.sheets[s.clip.sheet];
+      expect(atlas).toMatchObject({ cols: 4, rows: 2 });
+      expect(s.clip.poses).toHaveLength(s.clip.count);
+      expect(s.clip.poses.every(f => f >= 0 && f < atlas.cols * atlas.rows)).toBe(true);
+      expect(s.clip.poses[s.impactFrame]).toBeGreaterThanOrEqual(5);
       // đòn chạm ở khung thứ 7 của tấm (số 6 khi đếm từ 0, như manifest), trước khi động tác kết thúc
       expect(s.impactFrame).toBeGreaterThanOrEqual(6);
       expect(s.impactFrame).toBeLessThanOrEqual(7);

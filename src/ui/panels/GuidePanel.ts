@@ -15,7 +15,7 @@ import { openWish } from './WishPanel';
 /** Thẻ đang xem, giữ trong phiên. */
 let lastTab: GuideTab['id'] = 'start';
 
-function progress(): GuideProgress {
+export function guideProgress(): GuideProgress {
   const ctx = game();
   return {
     correct: ctx.data.learning.correct,
@@ -28,7 +28,7 @@ function progress(): GuideProgress {
 }
 
 /** Đóng hướng dẫn (và bảng Hồ sơ phía dưới nếu có) rồi mở nơi cần tới. */
-function go(target: GuideTarget): void {
+export function goToGuideTarget(target: GuideTarget): void {
   closeAllModals();
   switch (target) {
     case 'learning':
@@ -96,7 +96,7 @@ export function openGuide(): void {
 }
 
 function starterList(): HTMLElement {
-  const p = progress();
+  const p = guideProgress();
   const next = STARTER_STEPS.findIndex((s) => !s.done(p));
   return h(
     'div',
@@ -112,7 +112,7 @@ function starterList(): HTMLElement {
           { class: done ? 'done' : i === next ? 'next' : undefined },
           h('span.guide-mark', done ? { role: 'img', 'aria-label': 'Đã xong' } : {}, done ? icon('check') : String(i + 1)),
           h('div.guide-text', {}, h('h3', {}, s.title), h('p', {}, s.text)),
-          done ? null : button(s.button, { variant: i === next ? 'gold' : 'ghost', onClick: () => go(s.target) }),
+          done ? null : button(s.button, { variant: i === next ? 'gold' : 'ghost', onClick: () => goToGuideTarget(s.target) }),
         );
       }),
     ),
@@ -125,7 +125,7 @@ function itemRow(it: GuideItem): HTMLElement {
     'li.guide-item',
     {},
     h('div.guide-text', {}, h('h3', {}, it.title), h('p', {}, it.text)),
-    target && it.button ? button(it.button, { variant: 'ghost', onClick: () => go(target) }) : null,
+    target && it.button ? button(it.button, { variant: 'ghost', onClick: () => goToGuideTarget(target) }) : null,
   );
 }
 

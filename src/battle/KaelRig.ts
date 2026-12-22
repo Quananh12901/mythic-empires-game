@@ -237,6 +237,8 @@ export class KaelRig {
     return null;
   }
 
+  get body() { return this.a; }
+
   /** Chiều cao hiển thị xấp xỉ (để đặt thanh máu). */
   height(scale = 1): number {
     return 190 * this.base * scale;

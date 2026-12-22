@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { BattleSky } from '../battle/BattleSky';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
@@ -6,6 +7,8 @@ import { pickAutoSummonKind } from '../battle/autoBattle';
 import { BASTION_TARGET, DefenseSim, ENEMY_CASTLE_TARGET, type DefenseUnit } from '../battle/DefenseSim';
 import { EnemyRig } from '../battle/EnemyRig';
 import { FightFx } from '../battle/FightFx';
+import { preloadSpells } from '../battle/SpellArt';
+import { HeroSignature } from '../battle/HeroSignature';
 import { preloadShikigami, ShikigamiRenderer } from '../battle/ShikigamiRenderer';
 import { MEGUMI_TUNING } from '../config/megumi';
 import { fightSettings } from '../battle/fightSettings';
@@ -110,6 +113,9 @@ export class DefenseScene extends Phaser.Scene {
   /** Nền Lãnh Địa Mặt Trăng phủ cả trận khi Chú Cuội mở lãnh địa (giống Đấu trường). */
   moonBg: Phaser.GameObjects.Image | null = null;
   moonAlpha = 0;
+  private sky!: BattleSky;
+  valley?: Phaser.GameObjects.Image;
+  valleyShade?: Phaser.GameObjects.Image;
   cineDim!: Phaser.GameObjects.Rectangle;
   cineDimTarget = 0;
   leafTimer = 0;
@@ -123,6 +129,7 @@ export class DefenseScene extends Phaser.Scene {
   menu!: SummonMenu;
   availableKinds: number[] = [];
   fx!: FightFx;
+  signature!: HeroSignature;
   /** Thức thần của Megumi đứng trên sân (vẽ bằng bộ vẽ của Đấu trường). */
   shikiR: ShikigamiRenderer | null = null;
   army!: ArmyRenderer;
@@ -189,8 +196,9 @@ export class DefenseScene extends Phaser.Scene {
   }
 
   preload(): void {
+    preloadSpells(this);
     preloadArmyAssets(this);
-    if (!this.textures.exists(DEFENSE_BG)) this.load.image(DEFENSE_BG, 'assets/backgrounds/bg_defense.webp');
+    if (!this.textures.exists(DEFENSE_BG)) this.load.image(DEFENSE_BG, 'assets/backgrounds/valley-gate.webp');
     if (!this.textures.exists(CASTLE_GATE)) this.load.image(CASTLE_GATE, 'assets/backgrounds/castle_gate.webp');
     if (this.mode === 'siege') {
       if (!this.textures.exists(SIEGE_BASTION)) this.load.image(SIEGE_BASTION, 'assets/siege/bastion.webp');
@@ -237,8 +245,11 @@ export class DefenseScene extends Phaser.Scene {
 
   create(): void {
     createFightTextures(this);
+    this.valley = this.valleyShade = undefined;
     field.drawField(this);
     this.fx = new FightFx(this, 5000, 2);
+    this.signature = new HeroSignature(this);
+    this.sky = new BattleSky(this);
     this.shikiR = new ShikigamiRenderer(this, this.fx, MEGUMI_TUNING.scale.defense / MEGUMI_TUNING.scale.arena);
     this.bars = this.add.graphics().setDepth(4800);
     this.statusGfx = this.add.graphics().setDepth(4785);
@@ -742,6 +753,7 @@ export class DefenseScene extends Phaser.Scene {
     } else {
       this.camY = (FIELD.laneTop + FIELD.laneBottom) / 2 - visibleH * (narrow ? 0.14 : 0.08);
     }
+    if (!this.wideField) field.fitPainting(this, visibleH);
     this.camX = field.clampCam(this, 0);
     cam.centerOn(this.camX, this.camY);
   }
@@ -758,6 +770,7 @@ export class DefenseScene extends Phaser.Scene {
   resetDeploy(): void {
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.fx.clear();
+    this.signature.clear();
     this.army.reset();
     this.subHeroes.reset();
     this.foeArmy?.reset();
@@ -937,6 +950,7 @@ export class DefenseScene extends Phaser.Scene {
 
     field.followCamera(this, sim, dt);
     this.fx.update(sim.time);
+    this.sky.draw(sim.time, this.wideField ? undefined : this.valley, this.fx.reduced, this.moonAlpha, true);
 
     const events = sim.consumeEvents();
     defenseEvents.handleEvents(this, sim, events);

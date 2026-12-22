@@ -1,4 +1,4 @@
-/** Tài khoản đang đăng nhập trong lần chơi này. null khi chạy chế độ nhà phát triển không cần đăng nhập. */
+/** Tài khoản đang đăng nhập trong lần chơi này. null khi chơi khách hoặc chạy chế độ nhà phát triển không cần đăng nhập. */
 import { sessionStore, type SaveManager } from '../systems/SaveManager';
 import { accountApi } from './api';
 import type { CloudSync } from './CloudSync';

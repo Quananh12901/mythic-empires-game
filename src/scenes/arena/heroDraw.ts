@@ -219,6 +219,7 @@ export function drawWukong(scene: ArenaScene, sim: BattleSim, dtVis: number): { 
     const heroDead = !isClone && !u.alive;
     rig.update({
       frame: wukongFrameFor(state, t, plan),
+      pose: state, elapsed: t, duration: a ? a.end - a.start : undefined,
       // phân thân dùng cùng bộ tranh với bản thể
       tier: heroTierOf(scene.level),
       x: u.x,
@@ -248,11 +249,17 @@ export function drawWukong(scene: ArenaScene, sim: BattleSim, dtVis: number): { 
   return { frozen: false, ctx: null };
 }
 
+/** Hình và thanh máu cùng theo điểm neo hiển thị kể cả khi bay hoặc biến hình. */
+export function heroBody(scene: ArenaScene, u: Unit) {
+  return scene.heroId === 'kael' ? scene.heroRig.body
+    : scene.heroId === 'wukong' ? scene.wkRigs.get(u.id)?.body : scene.sheetHeroRig?.body;
+}
+
 export function heroHeight(scene: ArenaScene, u: Unit): number {
   if (u.shiki) return shikiHeight(u);
   if (scene.heroId === 'wukong') return 205 * wkScale();
   if (scene.sheetHeroRig) {
-    return scene.sheetHeroRig.height(sheetScale(scene) * u.scale);
+    return scene.sheetHeroRig.body.visible ? scene.sheetHeroRig.drawnHeight : scene.sheetHeroRig.height(sheetScale(scene) * u.scale);
   }
   return scene.heroRig.height(u.scale);
 }

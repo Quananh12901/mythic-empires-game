@@ -1,6 +1,7 @@
+import { fightSettings } from './fightSettings';
 import { hasOrQueued } from './loadGuard';
 import Phaser from 'phaser';
-import { clipMs, FOREST_UNITS, SHEET_EXTS, type ClipDef, type ForestSkillId, type ForestUnitDef, type ForestUnitId } from '../config/forest';
+import { clipMs, FOREST_UNITS, SHEET_EXTS, type ForestSkillId, type ForestUnitDef, type ForestUnitId } from '../config/forest';
 import { hasBlackBackdrop, keyOutBlack, sheetAnchor } from '../systems/sprites/sheetPixels';
 
 /**
@@ -115,7 +116,7 @@ export function prepareForestSheets(scene: Phaser.Scene, units: ForestUnitId[]):
       const raw = rawKey(key);
       if (!hasOrQueued(scene, raw)) continue;
       try {
-        cutSheet(scene, key, raw, sh.cols, sh.rows, isVfx(name));
+        cutSheet(scene, key, raw, sh.cols, sh.rows, isVfx(name), u);
       } catch (err) {
         console.warn('Không xử lý được sprite sheet', sh.path, err);
         missing.add(key);
@@ -125,7 +126,7 @@ export function prepareForestSheets(scene: Phaser.Scene, units: ForestUnitId[]):
   }
 }
 
-function cutSheet(scene: Phaser.Scene, key: string, raw: string, cols: number, rows: number, vfx: boolean): void {
+function cutSheet(scene: Phaser.Scene, key: string, raw: string, cols: number, rows: number, vfx: boolean, unit: ForestUnitId): void {
   const src = scene.textures.get(raw).getSourceImage() as HTMLImageElement;
   const w = src.naturalWidth || src.width;
   const h = src.naturalHeight || src.height;
@@ -134,11 +135,13 @@ function cutSheet(scene: Phaser.Scene, key: string, raw: string, cols: number, r
   if (fw < 4 || fh < 4) throw new Error(`Ảnh quá nhỏ cho lưới ${cols}×${rows}`);
   let tex: Phaser.Textures.Texture;
   let meta: SheetInfo;
-  if (vfx) {
-    // Hiệu ứng: dùng ảnh gốc, không cần tách nền; gốc vẽ ở tâm khung.
+  if (vfx || rows === 2) {
+    // Tranh 4×2 đã tách nền và neo theo chân. Tái dùng texture, tránh sao chép qua canvas khi vào trận.
     scene.textures.renameTexture(raw, key);
     tex = scene.textures.get(key);
-    meta = { fw, fh, anchorX: fw / 2, anchorY: fh / 2, refHeight: fh };
+    const height = unit === 'wolf' ? 170 : unit === 'salamander' ? 112 : fh === 300 ? 232 : 181;
+    meta = vfx ? { fw, fh, anchorX: fw / 2, anchorY: fh / 2, refHeight: fh }
+      : { fw, fh, anchorX: fw / 2, anchorY: fh - 14, refHeight: height };
   } else {
     const canvas = scene.textures.createCanvas(key, w, h)!;
     const ctx = canvas.getContext();
@@ -187,11 +190,11 @@ const FLASH_MS = 80;
 export class SheetRig {
   private im: Phaser.GameObjects.Image;
   private flash: Phaser.GameObjects.Image;
+  private backlight?: Phaser.GameObjects.Image;
   readonly shadow: Phaser.GameObjects.Image;
   private def: ForestUnitDef;
   /** Cỡ chuẩn: chiều cao hiển thị chia chiều cao nhân vật trong sheet base. */
   private baseScale: number;
-  private baseCell: { fw: number; fh: number };
   private baseAnchor: { anchorX: number; anchorY: number };
 
   /** Có đủ tranh để vẽ quái này bằng sheet không (ít nhất phải có base.png). */
@@ -208,78 +211,77 @@ export class SheetRig {
     this.def = FOREST_UNITS[unit];
     const b = info.get(sheetKey(unit, 'base'))!;
     this.baseScale = heightPx / Math.max(1, b.refHeight);
-    this.baseCell = { fw: b.fw, fh: b.fh };
     this.baseAnchor = { anchorX: b.anchorX, anchorY: b.anchorY };
     this.shadow = scene.add.image(0, 0, 'fx-shadow').setAlpha(0.55);
+    if (this.def.boss && scene.textures.exists('fx-flare')) {
+      this.backlight = scene.add.image(0, 0, 'fx-flare').setBlendMode('SCREEN').setVisible(false)
+        .setDisplaySize(heightPx * 1.68, heightPx * 1.45).setTint(0xffd3a1);
+    }
     this.im = scene.add.image(0, 0, sheetKey(unit, 'base'), '0');
     this.flash = scene.add.image(0, 0, sheetKey(unit, 'base'), '0').setTintFill(0xffffff).setAlpha(0);
   }
 
-  /** Chọn chuỗi khung theo trạng thái. Trả về khoá sheet và số khung, hoặc null nếu nên ẩn. */
-  private pick(s: SheetUnitState): { sheet: string; frame: number } | null {
-    const c = this.def.clips;
-    const play = (clip: ClipDef, t: number): { sheet: string; frame: number } | null => {
-      if (!hasSheet(this.unit, clip.sheet)) return null;
-      let i = Math.floor((Math.max(0, t) / 1000) * clip.fps);
-      i = clip.loop ? i % clip.count : Math.min(clip.count - 1, i);
-      return { sheet: clip.sheet, frame: clip.start + i };
-    };
-    if (!s.alive) return play(c.defeat, s.deadT) ?? play(c.idle, 0);
-    if (s.spawnT < clipMs(c.spawn)) {
-      const r = play(c.spawn, s.spawnT);
-      if (r) return r;
-    }
+  /** Các khung đều neo theo chân. Dùng đúng mốc va chạm của mô phỏng cho cả đòn nặng và chiêu. */
+  private pose(s: SheetUnitState): number {
+    const boss = this.def.skills.length > 0;
+    const recoil = boss ? 3 : 7;
+    if (!s.alive) return recoil;
     if (s.skill) {
-      const sk = this.def.skills.find((k) => k.id === s.skill!.id);
-      const r = sk ? play(sk.clip, s.skill.t) : null;
-      if (r) return r;
-      // Thiếu tranh kỹ năng: kéo dãn cú đánh thường cho vừa thời gian tung chiêu.
-      return play({ ...c.attack, fps: (c.attack.count / Math.max(1, s.skill.duration)) * 1000 }, s.skill.t);
+      const sk = this.def.skills.find(k => k.id === s.skill!.id);
+      if (sk) {
+        const i = Math.floor(Math.max(0, s.skill.t) * sk.clip.fps / 1000);
+        return sk.clip.poses[Math.min(i, sk.clip.count - 1)];
+      }
     }
-    if (s.attackT >= 0) return play(c.attack, s.attackT);
-    if (s.hurtAge < clipMs(c.hurt)) {
-      const r = play(c.hurt, s.hurtAge);
-      if (r) return r;
+    if (s.attackT >= 0) {
+      const { hitAt, duration } = this.def.attack;
+      if (s.attackT < hitAt) return 4;
+      if (s.attackT > duration * .84) return 0;
+      return this.unit === 'shadowBrute' || this.unit === 'lavaGolem' ? 6 : 5;
     }
-    return play(s.moving ? c.run : c.idle, s.time);
+    if (s.hurtAge < 125) return recoil;
+    if (!s.moving) return 0;
+    const k = Math.floor(s.time * this.def.clips.run.fps / 1000) % 4;
+    return boss ? [0, 1, 0, 2][k] : [1, 2, 3, 0][k];
   }
 
   update(s: SheetUnitState): void {
-    const p = this.pick(s);
-    const key = p ? sheetKey(this.unit, p.sheet) : '';
+    const key = sheetKey(this.unit, 'base');
     const meta = info.get(key);
-    if (!p || !meta) {
+    if (!meta) {
       this.setVisible(false);
       return;
     }
-    // Hết chuỗi gục thì ẩn hẳn; thiếu tranh gục thì mờ dần như bóng tập luyện.
-    const defeatMs = clipMs(this.def.clips.defeat);
-    const hasDefeat = hasSheet(this.unit, this.def.clips.defeat.sheet);
-    let alpha = 1;
-    if (!s.alive) alpha = hasDefeat ? Math.max(0, 1 - Math.max(0, s.deadT - defeatMs) / 250) : Math.max(0, 1 - s.deadT / 700);
-    // Xuất hiện khi thiếu tranh: hiện dần.
-    if (s.alive && !hasSheet(this.unit, this.def.clips.spawn.sheet)) alpha = Math.min(1, s.spawnT / 400);
+    const fade = Math.min(1, Math.max(0, s.deadT / (clipMs(this.def.clips.defeat) + 160)));
+    const alpha = s.alive ? Math.min(1, s.spawnT / 300) : 1 - fade;
     this.setVisible(alpha > 0.01);
     if (alpha <= 0.01) return;
 
-    // Sheet cùng cỡ ô với base được vẽ cùng khổ: dùng chung tỉ lệ và điểm chân của base, để quầng sáng
-    // tràn xuống đáy ô ở khung kỹ năng không làm boss nhấc lên. Khác cỡ thì quy theo chiều cao nhân vật.
-    const sameCell = meta.fw === this.baseCell.fw && meta.fh === this.baseCell.fh;
-    const S = sameCell ? this.baseScale : this.heightPx / Math.max(1, meta.refHeight);
-    const anchor = sameCell ? this.baseAnchor : meta;
+    const S = this.baseScale;
+    const anchor = this.baseAnchor;
     const hurtK = Math.max(0, 1 - s.hurtAge / 140);
     const knock = s.alive ? -s.facing * (hurtK * 8 + s.knock) : 0;
     const x = s.x + knock;
-    const frame = String(p.frame);
+    const frame = String(this.pose(s));
+    const light = fightSettings().reducedFx;
+    const phase = Math.min(1, s.attackT / this.def.attack.duration);
+    const surge = s.attackT < 0 ? 0 : phase < .5 ? -.036 * Math.sin(phase * Math.PI * 2)
+      : .105 * Math.cos((phase - .5) * Math.PI);
+    const step = s.moving && s.attackT < 0 && !s.skill ? 3.5 * Math.sin(s.time * this.def.clips.run.fps * .00157) ** 2 : 0;
+    const lean = s.alive ? (s.attackT < 0 && !s.skill ? .012 * Math.sin(s.time / 345 + s.y) : surge * .48) : -.59 * fade;
+    const advance = s.alive ? surge * this.heightPx : 0;
     for (const im of [this.im, this.flash]) {
       if (im.texture.key !== key) im.setTexture(key, frame);
       else if (im.frame.name !== frame) im.setFrame(frame);
       im.setOrigin(anchor.anchorX / meta.fw, anchor.anchorY / meta.fh);
-      im.setPosition(x, s.y);
+      im.setPosition(x + (light ? 0 : advance * s.facing), s.y - (light ? 0 : step));
+      im.setRotation(light ? 0 : lean * s.facing);
       im.setScale(S * s.facing, S);
       im.setDepth((s.alive ? s.y : s.y - 40) + (im === this.flash ? 0.01 : 0));
     }
     this.im.setAlpha(alpha);
+    this.backlight?.setPosition(x, s.y - this.heightPx * .55).setDepth(-1)
+      .setVisible(!fightSettings().reducedFx).setAlpha((.24 + .13 * hurtK) * alpha);
     const flash = s.alive && s.hurtAge >= 0 && s.hurtAge < FLASH_MS ? 1 - s.hurtAge / FLASH_MS : 0;
     // Tranh nhiều chi tiết: phủ trắng 60% là đủ thấy đòn trúng mà không xoá mất hình khi bị đánh liên hoàn.
     this.flash.setAlpha(0.6 * flash * alpha);
@@ -295,11 +297,13 @@ export class SheetRig {
     this.im.setVisible(v);
     this.flash.setVisible(v);
     this.shadow.setVisible(v);
+    if (!v) this.backlight?.setVisible(false);
   }
 
   destroy(): void {
     this.im.destroy();
     this.flash.destroy();
     this.shadow.destroy();
+    this.backlight?.destroy();
   }
 }

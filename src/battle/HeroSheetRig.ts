@@ -1,3 +1,5 @@
+import { stride } from './heroMotion';
+import { fightSettings } from './fightSettings';
 import { hasOrQueued } from './loadGuard';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import type Phaser from 'phaser';
@@ -5,16 +7,9 @@ import type { HeroId } from '../config/heroes';
 import sheetHeroMeta from '../config/sheetHeroes.json';
 
 /**
- * Bộ nạp và dựng hình riêng cho các tướng chuẩn lưới 4×3 (Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long):
- * - 5 tấm theo bậc tiến hóa (`t1.webp`..`t5.webp`, 4 cột × 3 hàng, mỗi ô 300×300):
- *   - Hàng 0 (0..3): Đứng chờ (Idle)
- *   - Hàng 1 (4..7): Chạy (Run)
- *   - Hàng 2 (8..11): Đánh thường (Attack)
- * - 1 tấm kỹ năng (`skills.webp`, 4 cột × 3 hàng, mỗi ô 300×300):
- *   - Hàng 0 (0..3): Chiêu 1
- *   - Hàng 1 (4..7): Chiêu 2
- *   - Hàng 2 (8..11): Chiêu 3 (Tuyệt kỹ)
- * - Diệp Phàm có thêm `tf.webp` (dạng Thánh Thể, cùng bố cục với tấm bậc), dùng thay tấm bậc khi biến hình.
+ * Lữ Bố, Chú Cuội và Vân Long dùng lưới 4×3 cho di chuyển và một tấm riêng theo bậc cho chiêu.
+ * Diệp Phàm và Megumi dùng lưới 4×2 cho cả di chuyển lẫn chiến đấu. Thánh Thể là tấm riêng.
+ * Riêng Ảnh Vương dùng 12 tư thế (4×3).
  * - Các tấm VFX 4×4 (`256×256` mỗi ô) nền đen, vẽ bằng chế độ hoà trộn `ADD` / `SCREEN`.
  */
 
@@ -22,7 +17,7 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
 const DIEPHAM_BACK_END = DIEPHAM_TUNING.basic.backEnd;
 
 export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi';
-/** saint1..3: bộ chiêu dạng Thánh Thể của Diệp Phàm (tấm saint_skills). */
+/** saint1..3: bộ chiêu dạng Thánh Thể của Diệp Phàm. */
 export type SheetHeroAnim = 'idle' | 'run' | 'basic' | 'skill1' | 'skill2' | 'skill3' | 'saint1' | 'saint2' | 'saint3';
 
 interface SheetCellMeta {
@@ -54,8 +49,6 @@ export const heroSkillsSheetKey = (id: SheetHeroId, tier = 3) => {
 
 /** Tấm dạng Thánh Thể của Diệp Phàm. */
 export const heroTransformSheetKey = (id: SheetHeroId) => `sh-${id}-tf`;
-/** Tấm chiêu dạng Thánh Thể của Diệp Phàm (Thánh Hư Đạp Bộ, Lục Đạo Thánh Quyền Lâm, trở về hình người). */
-export const heroSaintSkillsSheetKey = (id: SheetHeroId) => `sh-${id}-saint`;
 
 /** Màu hào quang và khiên của từng tướng. */
 const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
@@ -83,11 +76,14 @@ export const HERO_VFX_KEYS = {
   vanlongStorm: 'vfx-vanlong-storm',
 } as const;
 
-/** Tên tệp tấm bậc: Megumi chỉ có 2 bộ trang phục (t1 cho bậc 1–3, t2 cho bậc 4–5). */
-function tierFile(id: SheetHeroId, t: number): string {
-  if (id === 'megumi') return t >= 4 ? 't2' : 't1';
-  return `t${t}`;
-}
+// Một bộ tư thế duy nhất cho cả kết ấn lẫn di chuyển. Không tráo trang phục giữa chiêu.
+const painted = (id: SheetHeroId, tier: number) => 'assets/hero-art/units/' + id + '-' + tier + '.webp';
+const SHADOW_POSES: Partial<Record<SheetHeroAnim, readonly number[]>> = {
+  basic: [2, 3, 9, 2],
+  skill1: [2, 8, 11, 2],
+  skill2: [3, 2, 9, 3],
+  skill3: [2, 8, 10, 11],
+};
 
 /** Tải trước các tấm bậc tiến hóa, kỹ năng và VFX cần thiết cho cảnh. */
 export function preloadSheetHero(
@@ -102,28 +98,32 @@ export function preloadSheetHero(
     const key = heroTierSheetKey(id, t);
     const m = META[id].tiers[String(t)];
     if (!hasOrQueued(scene, key)) {
-      scene.load.spritesheet(key, `${dir}/${tierFile(id, t)}.webp`, { frameWidth: m.fw, frameHeight: m.fh });
+      const url = id === 'megumi' && t === 5 ? 'assets/hero-art/shadow.webp'
+        : id === 'megumi' || id === 'diepham' ? painted(id, t) : `${dir}/t${t}.webp`;
+      scene.load.spritesheet(key, url, { frameWidth: m.fw, frameHeight: m.fh });
     }
   }
+  if (id === 'megumi') return;
   const tfm = META[id].transform;
-  if (tfm && !scene.textures.exists(heroTransformSheetKey(id))) {
-    scene.load.spritesheet(heroTransformSheetKey(id), `${dir}/tf.webp`, { frameWidth: tfm.fw, frameHeight: tfm.fh });
+  if (tfm && !hasOrQueued(scene, heroTransformSheetKey(id))) {
+    scene.load.spritesheet(heroTransformSheetKey(id), painted(id, 6), { frameWidth: tfm.fw, frameHeight: tfm.fh });
   }
   if (!withCombatAssets) return;
 
-  const sm = META[id].skills;
-  for (const rawTier of tiers) {
-    const t = Math.min(5, Math.max(1, rawTier));
-    const skKey = heroSkillsSheetKey(id, t);
-    // Megumi chỉ có một tấm kỹ năng dùng chung cho mọi bậc.
-    const skFile = t === 3 || id === 'megumi' ? `${dir}/skills.webp` : `${dir}/skills_t${t}.webp`;
-    if (!hasOrQueued(scene, skKey)) {
-      scene.load.spritesheet(skKey, skFile, { frameWidth: sm.fw, frameHeight: sm.fh });
+  if (id !== 'diepham') {
+    const sm = META[id].skills;
+    for (const rawTier of tiers) {
+      const t = Math.min(5, Math.max(1, rawTier));
+      const skKey = heroSkillsSheetKey(id, t);
+      const skFile = t === 3 ? `${dir}/skills.webp` : `${dir}/skills_t${t}.webp`;
+      if (!hasOrQueued(scene, skKey)) {
+        scene.load.spritesheet(skKey, skFile, { frameWidth: sm.fw, frameHeight: sm.fh });
+      }
     }
-  }
-  const fallbackSkKey = heroSkillsSheetKey(id, 3);
-  if (!hasOrQueued(scene, fallbackSkKey)) {
-    scene.load.spritesheet(fallbackSkKey, `${dir}/skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
+    const fallbackSkKey = heroSkillsSheetKey(id, 3);
+    if (!hasOrQueued(scene, fallbackSkKey)) {
+      scene.load.spritesheet(fallbackSkKey, `${dir}/skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
+    }
   }
 
   if (id === 'diepham') {
@@ -134,9 +134,6 @@ export function preloadSheetHero(
       [HERO_VFX_KEYS.diephamCrater, 'vfx_crater.webp'],
       [HERO_VFX_KEYS.diephamFist, 'vfx_fist.webp'],
     ];
-    if (META[id].transform && !scene.textures.exists(heroSaintSkillsSheetKey(id))) {
-      scene.load.spritesheet(heroSaintSkillsSheetKey(id), `${dir}/saint_skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
-    }
     for (const [key, file] of sheets) {
       if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
     }
@@ -178,6 +175,37 @@ export function sheetHeroCellMeta(id: SheetHeroId, tier: number, isSkill = false
   return META[id].tiers[String(Math.min(5, Math.max(1, tier)))] ?? META[id].tiers['1'];
 }
 
+/** Cùng bộ trang phục cho mọi động tác. Hai hàng lần lượt là bước chân và đòn tay. */
+function paintedPose(id: 'megumi' | 'diepham', anim: SheetHeroAnim, ms: number, duration: number, step: number): number {
+  const u = Math.min(1, ms / duration);
+  if (anim === 'idle') return 0;
+  if (anim === 'run') return 1 + Math.floor(ms / 148) % 2;
+  if (id === 'megumi') {
+    const seq = anim === 'skill3' ? [4, 6, 6, 7, 4] : anim === 'skill1' ? [3, 4, 7, 5, 4] : [3, 4, 5, 5, 4];
+    return seq[Math.min(4, Math.floor(u * 5))];
+  }
+  switch (anim) {
+    case 'basic':
+      if (step === 2) return ms < DIEPHAM_BACK_END ? 6 : u < .9 ? 7 : 3;
+      return u < .10 || u >= .8 ? 3 : step === 0 ? 4 : 5;
+    case 'saint1': {
+      const { jumpAt, landAt } = DIEPHAM_TUNING.thanhhu;
+      return ms < jumpAt ? 6 : ms < (jumpAt + landAt) / 2 ? 2 : ms < landAt ? 7 : u < .92 ? 6 : 3;
+    }
+    case 'saint2': {
+      const q = DIEPHAM_TUNING.quyenlam;
+      const e = ms - (q.firstImpact - q.flyMs);
+      if (e < 0) return 6;
+      const i = Math.floor(e / q.interval);
+      return i >= q.fists ? 0 : e % q.interval < q.interval * .72 ? 4 + i % 2 : 3;
+    }
+    case 'saint3': return u < .42 ? 6 : u < .75 ? 3 : 0;
+    case 'skill1': return u < .2 ? 6 : u < .45 ? 2 : u < .82 ? 7 : 3;
+    case 'skill2': return u < .6 ? 4 + Math.floor(ms / 150) % 2 : u < .7 ? 6 : u < .92 ? 7 : 3;
+    default: return u < .24 ? 3 : u < .59 ? 6 : 0;
+  }
+}
+
 /** Chọn khoá sheet và chỉ số khung (0..11) theo trạng thái động tác. */
 export function pickSheetHeroFrame(
   id: SheetHeroId,
@@ -188,9 +216,22 @@ export function pickSheetHeroFrame(
   opts: { saint?: boolean; comboStep?: number } = {},
 ): { texKey: string; frame: number; meta: SheetCellMeta } {
   const t = Math.min(5, Math.max(1, tier));
+  if (id === 'megumi' && t === 5) {
+    const poses = SHADOW_POSES[anim];
+    const elapsed = Math.max(0, elapsedMs);
+    const u = Math.min(1, elapsed / Math.max(1, durationMs));
+    const frame = anim === 'run' ? 4 + Math.floor(elapsed / 110) % 4
+      : poses ? poses[u < 0.2 ? 0 : u < 0.47 ? 1 : u < 0.81 ? 2 : 3]
+      : Math.floor(elapsed / 820) % 2;
+    return { texKey: heroTierSheetKey(id, t), frame, meta: sheetHeroCellMeta(id, t) };
+  }
   const saint = !!opts.saint && !!META[id].transform;
   const baseKey = saint ? heroTransformSheetKey(id) : heroTierSheetKey(id, t);
   const baseMeta = sheetHeroCellMeta(id, t, false, saint);
+  if (id === 'megumi' || id === 'diepham') {
+    const frame = paintedPose(id, anim, Math.max(0, elapsedMs), Math.max(1, durationMs), opts.comboStep ?? 0);
+    return { texKey: baseKey, frame, meta: baseMeta };
+  }
   if (anim === 'idle') {
     const f = Math.floor(Math.max(0, elapsedMs) / 165) % 4;
     return { texKey: baseKey, frame: f, meta: baseMeta };
@@ -199,68 +240,15 @@ export function pickSheetHeroFrame(
     const f = 4 + (Math.floor(Math.max(0, elapsedMs) / 95) % 4);
     return { texKey: baseKey, frame: f, meta: baseMeta };
   }
-  if (anim === 'basic' && id === 'diepham') {
-    // Chuỗi Thánh Thể Quyền: đòn 1 = đấm trái (khung 8), đòn 2 = đấm phải (9), cuối mỗi đòn về thế thủ (0).
-    // Đòn 3: lùi lấy đà (khung 10), rồi bật người lao tới tung cú đấm (11) giữ tới khi thu thế.
-    const step = Math.max(0, Math.min(2, opts.comboStep ?? 0));
-    let f: number;
-    if (step === 2) {
-      f = elapsedMs < DIEPHAM_BACK_END ? 10 : elapsedMs < durationMs * 0.9 ? 11 : 0;
-    } else {
-      const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
-      f = u < 0.1 ? 0 : u < 0.8 ? 8 + step : 0;
-    }
-    return { texKey: baseKey, frame: f, meta: baseMeta };
-  }
   if (anim === 'basic') {
     const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
     // Trọng số 4 khung đánh: lấy đà (0.24), lao kích/rìu (0.26), bung đòn (0.28), thu thế (0.22)
     const sub = u < 0.24 ? 0 : u < 0.5 ? 1 : u < 0.78 ? 2 : 3;
     return { texKey: heroTierSheetKey(id, t), frame: 8 + sub, meta: sheetHeroCellMeta(id, t, false) };
   }
-  if (anim === 'saint1' || anim === 'saint2' || anim === 'saint3') {
-    const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
-    const T = DIEPHAM_TUNING;
-    let f: number;
-    if (anim === 'saint1') {
-      // Thánh Hư Đạp Bộ: khuỵu tụ lực, bật lên, lao xuống dậm, đáp đất cùng hố vàng.
-      const e = elapsedMs;
-      const mid = (T.thanhhu.jumpAt + T.thanhhu.landAt) / 2;
-      f = e < T.thanhhu.jumpAt ? 0 : e < mid ? 1 : e < T.thanhhu.landAt ? 2 : 3;
-    } else if (anim === 'saint2') {
-      // Lục Đạo Thánh Quyền Lâm: đứng đấm thẳng về phía địch bằng khung đấm của tấm Thánh Thể (tf).
-      // Lùi vai lấy đà (khung 10), rồi mỗi nắm đấm vàng bay ra là một cú đấm trái/phải (8, 9) xen thế thủ (0).
-      const q = T.quyenlam;
-      const firstLaunch = q.firstImpact - q.flyMs;
-      const e = elapsedMs;
-      let tf: number;
-      if (e < firstLaunch) tf = 10;
-      else {
-        const i = Math.floor((e - firstLaunch) / q.interval);
-        const inPunch = (e - firstLaunch) % q.interval < q.interval * 0.72;
-        tf = i >= q.fists ? 0 : inPunch ? 8 + (i % 2) : 0;
-      }
-      return { texKey: heroTransformSheetKey(id), frame: tf, meta: sheetHeroCellMeta(id, t, false, true) };
-    } else {
-      // Trở về hình người: hào quang tan, thở ra, thủ thế.
-      f = 8 + Math.min(3, Math.floor(u * 4));
-    }
-    return { texKey: heroSaintSkillsSheetKey(id), frame: f, meta: sheetHeroCellMeta(id, t, true) };
-  }
-  // Đang Hiển Hóa thì tung chiêu bằng tấm kỹ năng bậc V (cởi trần, gân vàng), để không hiện lại áo của bậc thấp.
-  const skKey = heroSkillsSheetKey(id, saint ? 5 : t);
+  const skKey = heroSkillsSheetKey(id, t);
   const meta = sheetHeroCellMeta(id, t, true);
   const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
-  if (id === 'diepham' && anim === 'skill2') {
-    // Lục Đạo Luân Hồi Quyền: 5 cú đấm nhanh xen kẽ khung 4 và 5, khung 6 tụ luân bàn, khung 7 cú cuối.
-    const f = u < 0.6 ? 4 + (Math.floor(elapsedMs / 150) % 2) : u < 0.7 ? 6 : 7;
-    return { texKey: skKey, frame: f, meta };
-  }
-  if (id === 'diepham' && anim === 'skill3') {
-    // Hiển Hóa: tụ khí, bóng thánh nhân, bùng nổ vàng, đứng trong dạng Thánh Thể.
-    const f = u < 0.3 ? 8 : u < 0.62 ? 9 : u < 0.86 ? 10 : 11;
-    return { texKey: skKey, frame: f, meta };
-  }
   if (anim === 'skill1') {
     const sub = u < 0.18 ? 0 : u < 0.5 ? 1 : u < 0.8 ? 2 : 3;
     return { texKey: skKey, frame: sub, meta };
@@ -328,6 +316,9 @@ export class HeroSheetRig {
       .setVisible(false);
   }
 
+  get body() { return this.sprite; }
+  get drawnHeight() { return this.height(this.sprite.scaleY); }
+
   height(scale: number): number {
     return sheetHeroCellMeta(this.heroId, 3, false).refHeight * scale;
   }
@@ -369,7 +360,10 @@ export class HeroSheetRig {
 
     this.scene.textures.get(texKey).setFilter(0 as Phaser.Textures.FilterMode);
     const { meta, frame } = picked;
-    const lift = s.lift ?? 0;
+    const motion = fightSettings().reducedFx ? null : stride(this.heroId, s.anim, s.elapsedMs, s.durationMs ?? 540, s.hurt);
+    const size = this.height(s.scale);
+    const px = s.x + (motion?.advance ?? 0) * size * s.facing;
+    const lift = (s.lift ?? 0) + (motion?.rise ?? 0) * size;
     const py = s.y - lift;
     const depth = s.depthY ?? s.y;
     const ox = meta.anchorX / meta.fw;
@@ -380,7 +374,7 @@ export class HeroSheetRig {
 
     this.sprite
       .setOrigin(ox, oy)
-      .setPosition(s.x, py)
+      .setPosition(px, py)
       .setScale(s.scale * s.facing, s.scale)
       .setAlpha(alpha)
       .setDepth(depth)
@@ -392,7 +386,7 @@ export class HeroSheetRig {
       else this.flash.setFrame(frame);
       this.flash
         .setOrigin(ox, oy)
-        .setPosition(s.x, py)
+        .setPosition(px, py)
         .setScale(s.scale * s.facing, s.scale)
         .setAlpha(0.55 * hurt * alpha)
         .setDepth(depth + 0.02)
@@ -401,7 +395,7 @@ export class HeroSheetRig {
       this.flash.setVisible(false);
     }
 
-    const shadowScale = Math.max(0.42, 1 - lift / 220);
+    const shadowScale = Math.max(0.42, 1 - Math.max(0, lift) / 220);
     this.shadow
       .setPosition(s.x, s.y + 2)
       .setScale(1.05 * s.scale * shadowScale, 0.82 * s.scale * shadowScale)
@@ -409,11 +403,11 @@ export class HeroSheetRig {
       .setDepth(s.y - 1)
       .setVisible(true);
 
-    const auraAmt = Math.max(s.aura ?? 0, s.saint ? 0.85 : s.tier >= 5 ? 0.35 : s.tier === 4 ? 0.18 : 0);
+    const auraAmt = Math.max(s.aura ?? 0, s.saint ? 0.85 : this.heroId === 'megumi' && s.tier >= 4 ? 0.5 : s.tier >= 5 ? 0.35 : s.tier === 4 ? 0.18 : 0);
     if (auraAmt > 0.02) {
       const pulse = 0.88 + 0.14 * Math.sin(s.time * 0.008);
       this.auraGlow
-        .setPosition(s.x, py - this.height(s.scale) * 0.52)
+        .setPosition(px, py - size * 0.52)
         .setScale(1.85 * s.scale * pulse, 2.05 * s.scale * pulse)
         .setAlpha(0.28 * auraAmt * alpha)
         .setDepth(depth - 0.1)
@@ -425,7 +419,7 @@ export class HeroSheetRig {
     if ((s.shield ?? 0) > 0) {
       const pulse = 0.94 + 0.06 * Math.sin(s.time * 0.01);
       this.shieldRing
-        .setPosition(s.x, py - this.height(s.scale) * 0.48)
+        .setPosition(px, py - size * 0.48)
         .setScale(0.95 * s.scale * pulse, 1.12 * s.scale * pulse)
         .setAlpha(0.46 * alpha)
         .setDepth(depth + 0.05)

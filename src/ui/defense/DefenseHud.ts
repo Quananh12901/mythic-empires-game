@@ -1,3 +1,5 @@
+import { heroTierOf } from '../../config/heroes';
+import { heroPortrait } from '../../config/heroArt';
 import type { DefenseResult, DefenseSim, SquadRosterSlot } from '../../battle/DefenseSim';
 import { fightSettings, setFightSetting, type FightSpeed } from '../../battle/fightSettings';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
@@ -16,7 +18,7 @@ import {
 } from '../../config/defense';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import { LANE, LANE_FIELD } from '../../config/lane';
-import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
+import { HEROES, hasSkill, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
@@ -735,7 +737,7 @@ export class DefenseHud {
       const b = h(
         'button.a-shiki',
         { type: 'button', title: `${d.name}: ${d.description}`, 'aria-label': d.name, onclick: () => this.cb.onShiki?.(id) },
-        h('span.pic', { style: `background-image:url(assets/heroes/megumi/shiki/${d.art}_base.webp)` }),
+        h('span.pic', { style: `background-image:url(assets/hero-art/spirits/${d.art}.webp)` }),
         h('span.hpbar', {}, h('i')),
         h('span.cd'),
         h('span.nm', {}, d.name),
@@ -747,7 +749,7 @@ export class DefenseHud {
     const pilot = h(
       'button.a-shiki.a-pilot',
       { type: 'button', hidden: true, title: 'Điều khiển Mahoraga (phím F). Bấm lại để về Megumi.', onclick: () => this.cb.onPilotShiki?.() },
-      h('span.pic.icon', { style: `background-image:url(${MEGUMI_ICON_DIR}/icon_mahoraga.webp)` }),
+      h('span.pic.icon', { style: `background-image:url(assets/hero-art/spirits/mahoraga.webp)` }),
       h('span.nm', {}, 'Điều khiển · F'),
     );
     bar.append(pilot);
@@ -959,6 +961,8 @@ export class DefenseHud {
 
   private swapKaelSkills(dragon: boolean): void {
     this.dragonShown = dragon;
+    const face = this.root.querySelector<HTMLImageElement>('.d-cmd-avatar img');
+    if (face) face.src = heroPortrait('kael', dragon, heroTierOf(this.leader?.level ?? 100));
     const human = HEROES.kael.skills;
     const pairs: [HTMLElement | undefined, string][] = [
       [this.els.combo, 'bachliet'],

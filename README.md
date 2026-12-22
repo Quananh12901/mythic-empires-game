@@ -2,18 +2,70 @@
 
 Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi học tập để nhận tài nguyên, rồi dùng tài nguyên xây và nâng cấp công trình.
 
-Giai đoạn 1 gồm bản đồ, xây dựng, tài nguyên, giao diện và lưu dữ liệu trên trình duyệt. Giai đoạn 2 thêm hệ thống tiến hóa 25 cấp và chế độ nhà phát triển. Giai đoạn 3 thêm tướng Kael, Đại sảnh tướng và đấu trường tập luyện PvE. Về sau có thêm tài khoản trên máy chủ và chế độ Đấu người chơi.
+## Tiếp tục dự án
+
+Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
+
+## Tướng, thức thần và quái trong bản 0.8.0
+
+- Trong `/?dev&heroes`, hãy chọn một trong bảy tướng, bậc I–V, đối thủ và sân. Sân thử dùng cấp cao nhất của bậc đã chọn. Chọn **Rời** để đổi. Bản lưu chơi chính được giữ riêng.
+- Mở `/?dev&heroes=megumi&tier=5&court=shrine&foe=infernoLord` để gặp Viêm Ma Vương ở Ảnh Điện. Chọn **Vào trận**, bấm ảnh Mahoraga rồi bấm **E** hoặc **Điều khiển**. Dùng **1**, **2**, **3** cho Lao Húc, Dậm Đất và Phán Xét.
+- Diệp Phàm có bộ tranh mới cho từng bậc và dạng Thánh Thể. Megumi có năm bậc và sáu thức thần. Mahoraga dùng đúng bộ chuyển động cũ với ánh sáng mới. Mỗi tướng có chân dung theo bậc khi chọn tướng, thức tỉnh và đánh trận.
+- Chín loại quái dùng tranh mới. Hai sân Ảnh Điện và Hỏa Ngục dành cho ải Thu Phục và vùng dung nham, cũng có sẵn trong Thử chiêu.
+
+## Phong cảnh chiến đấu bản 0.7.0
+
+- Trong `/?dev&heroes`, chọn tướng rồi chọn một trong ba sân. Đổi tướng sẽ giữ nguyên sân đã chọn thủ công. Liên kết `/?dev&heroes=megumi&court=lotus` mở Liên Nguyệt. Dùng `phoenix` cho Phượng Hoàng hoặc `dragon` cho Thiên Long.
+- Đấu trường chọn cảnh theo chủ tướng đầu trận. Ải dung nham, Thu Phục và Lãnh Địa Mặt Trăng giữ cảnh riêng. Bảo vệ thành có tranh thung lũng mới.
+- Thêm bóng phản chiếu, cánh hoa, tàn lửa và ánh sáng trên sân. Chế độ **Giảm hiệu ứng** bỏ lớp chuyển động này. Số hạt trên máy cảm ứng giảm và bóng phản chiếu được tắt.
+
+## Sân thử và đồ họa giao chiến bản 0.6.0
+
+- Mở `/?dev&heroes` trên máy thử để đấu Cổ Thụ Ma Thần bằng một trong bảy tướng cấp 100. Nhấn **Rời** để đổi tướng. Có thể chọn sẵn bằng `/?dev&heroes=kael` hoặc `/?dev&heroes=megumi`. Sân thử dùng bản lưu nhà phát triển riêng, không cấp tướng vào tài khoản.
+- Ngộ Không giữ nguyên tỉ lệ cơ thể khi gọi gậy và cưỡi mây. Bậc V có bộ tư thế mới. Megumi dùng chung áo choàng lúc di chuyển và kết ấn, với quạ và cổng bóng tối khi triệu hồi. Kael có chân dung riêng lúc Long Hóa.
+- Cả bảy chủ tướng có hiệu ứng mới ở Đấu trường và Bảo vệ thành. Bật **Giảm hiệu ứng** để tắt lớp này. Không thay đổi sát thương, hồi chiêu và định dạng bản lưu.
+
+## Hình ảnh tướng trong bản 0.5.0
+
+- Sáu chân dung mới xuất hiện khi chọn nền văn minh, trong Đại sảnh tướng và trên giao diện trận đấu. Megumi dùng tranh bậc II của game. Mục Thức tỉnh giữ tranh riêng của từng bậc.
+- Tướng lấy đà và thu thế theo nhịp chiêu. Chủ tướng có hoa văn ánh sáng và vệt đòn riêng trong Đấu trường và Bảo vệ thành. Thanh máu di chuyển theo tướng khi bật nhảy.
+- Trong Đấu trường, bảng tên tuyệt kỹ có chân dung. Các đợt sét liên tiếp, đòn xoay gậy và chuỗi quyền hiện tổng sát thương riêng trên từng mục tiêu. Vòng báo đòn dưới chân vẫn dùng đỏ và vàng.
+- Để thử ngay, vào **Hồ sơ → Trận mở đầu**. Nhấn **2** cho Đại Náo Thiên Cung của Ngộ Không hoặc **3** cho tuyệt kỹ của Vân Long, Lữ Bố, Chú Cuội và dạng Thánh Thể của Diệp Phàm. Trên điện thoại, chạm biểu tượng chiêu tương ứng.
+- Trong trận, mở bánh răng và chọn **Giảm hiệu ứng** để tắt lớp ánh sáng mới, nhịp chuyển động phụ và hiệu ứng trượt của chân dung. Thiết bị cảm ứng tự giảm số tia sáng.
+- Dùng lại địa chỉ và hồ sơ trình duyệt trước đây để tiếp tục bản lưu trên máy. Phiên bản này giữ nguyên khóa lưu và luật chiến đấu.
+
+## Chiến đấu trong bản 0.4.0
+
+Chọn **Trận mở đầu** trong làng để thử tướng cấp 100. Nếu đã chơi, vào **Hồ sơ → Trận mở đầu** để đánh lại. Bạn cũng có thể chọn **Viễn chinh → Vượt ải** để chiến đấu bằng đội hình thật.
+
+- Chế độ dùng thử mở đủ kỹ năng riêng của từng tướng. Boss mở đầu được điều chỉnh từ cấp 60 về 45 sau khi loại các nội tại vốn bị cộng nhầm từ tướng khác. Thay đổi cấp này chỉ áp dụng cho trận giới thiệu.
+- Xem máu đối thủ ở giữa phía trên. Vòng dưới chân báo một đòn đánh của quái hoặc chiêu của boss rừng và hang nham thạch đang hướng vào chủ tướng. Chiêu nhắm theo mục tiêu có thể đổi vị trí đến khi chạm.
+- Bấm **F** hoặc chạm **Đỡ** để chặn một đòn trực tiếp trong 0,8 giây. Nếu đòn chạm trong 0,4 giây đầu của thế đỡ, tướng tự phản công với hệ số công 1,4. Vòng vàng báo thời điểm này. Kỹ năng vẫn dùng được khi tướng tự đánh.
+- Khiên hồi sau 4,5 giây kể từ lúc bấm. Đổi tướng sẽ hạ khiên và giữ nguyên thời gian hồi. Sát thương cháy, chảy máu và các đợt độc còn lại trên sân không tiêu hao thế đỡ.
+- Đánh trúng liên tiếp trong khoảng cách tối đa 2 giây để nối chuỗi. Xem kỷ lục liên kích, số lần đỡ và phản công trong kết quả trận hoặc nhấn **P** để tạm dừng.
+- Các mốc thời gian tính theo đồng hồ trận. Ở tốc độ ×1, game chậm lại trong khoảnh khắc boss tung chiêu nguy hiểm khi Đỡ sẵn sàng. Đánh liên tiếp tự động bỏ qua hiệu ứng này.
+
+Thay đổi trên áp dụng cho các trận dùng Đấu trường, gồm Trận mở đầu, Vượt ải, Tháp, Đối luyện và các trận Đấu trường ở Lãnh thổ. Bảo vệ thành, Công thành và PvP giữ bộ điều khiển riêng.
+
+## Có gì mới trong bản 0.3.0
+
+- Chọn **Chơi ngay** để dựng làng trên trình duyệt, hoặc **Đăng nhập** nếu muốn dùng cùng một tài khoản trên nhiều thiết bị. Hai chế độ lưu tiến trình riêng.
+- Làng mới có đường nối các công trình, cây cối, thác nước và ánh đèn ban đêm. Bản lưu cũ giữ nguyên vị trí công trình. Chạm biểu tượng mặt trăng hoặc mặt trời để đổi ánh sáng.
+- Chọn một trong năm nền văn minh. Từ làng, bấm nhiệm vụ **Khởi đầu** để mở ngay hoạt động tiếp theo. Có thể bỏ qua lời mời đánh trận đầu rồi chơi lại trong Hồ sơ.
+- Sau mỗi lượt ôn 5 câu, xem đáp án cho câu sai và tổng tài nguyên, kinh nghiệm vừa nhận.
 
 ## Chạy dự án
 
-Cần Node.js 20 trở lên.
+Dùng Node.js 22.19 trở lên. Bản này đã được chạy thử với Node.js 24.
 
 ```powershell
-npm install
+npm ci
 npm run dev
 ```
 
-Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa chỉ để mở bằng điện thoại cùng mạng Wi-Fi.
+Mở http://localhost:5173 và chọn **Chơi ngay**. Dòng `Network` trong cửa sổ lệnh là địa chỉ để mở bằng điện thoại cùng mạng Wi-Fi. Vite chuyển tiếp yêu cầu tài khoản tới máy chủ đang phát hành. Để thử tài khoản riêng trên máy, xem phần **Chạy thử trên máy** bên dưới.
+
+Thư mục `public/` đã có đủ hình ảnh cho game. Nếu muốn chạy lại các công cụ cắt ảnh gốc, dùng thêm thư mục `assets-src/` của kho GitHub. Để tạo bản chơi không cần mạng, chạy `npm run build`, chép thư mục `dist/` và ba tệp trong `tools/portable/` vào cùng một thư mục rồi chạy `node choi.mjs` tại đó.
 
 | Lệnh | Việc làm |
 | --- | --- |
@@ -36,7 +88,9 @@ Mở http://localhost:5173. Dòng `Network` trong cửa sổ lệnh là địa c
 | Thao tác | Máy tính | Điện thoại |
 | --- | --- | --- |
 | Xem bản đồ | Kéo chuột | Kéo một ngón |
-| Phóng to, thu nhỏ | Con lăn chuột | Chụm hoặc mở hai ngón |
+| Phóng to, thu nhỏ | Con lăn chuột hoặc phím + và − | Chụm hoặc mở hai ngón, hoặc nút + và − |
+| Về Nhà chính | Phím Home hoặc nút ngôi nhà | Nút ngôi nhà |
+| Đổi ngày và đêm | Nút mặt trăng hoặc mặt trời | Nút mặt trăng hoặc mặt trời |
 | Chọn công trình | Nhấp | Chạm |
 | Di chuyển công trình | Chọn rồi kéo | Chọn rồi kéo |
 | Xây mới | Nút Xây dựng hoặc phím B | Nút Xây dựng |
@@ -83,7 +137,9 @@ Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc s
 
 ## Tài khoản
 
-Vào game phải đăng nhập. Lần đầu bấm Đăng ký để tạo tài khoản, sau đó chọn một nền văn minh. Tiến trình lưu theo tài khoản, đăng nhập ở máy khác vẫn chơi tiếp được.
+**Chơi ngay** lưu vương quốc vào `mythicEmpires.guest.v2` trên trình duyệt hiện tại. Chọn **Tiếp tục** để mở lại. Bản lưu này tách riêng với tài khoản và có thể mất nếu bạn xóa dữ liệu trang.
+
+Để chơi trên nhiều thiết bị, chọn **Đăng nhập** ngay từ đầu. Lần đầu bấm Đăng ký để tạo tài khoản, sau đó chọn một nền văn minh. Tiến trình lưu theo tài khoản, đăng nhập ở máy khác vẫn chơi tiếp được.
 
 - Tên đăng nhập dài 3 đến 20 ký tự, gồm chữ không dấu, số, dấu chấm hoặc gạch dưới, không phân biệt hoa thường. Mật khẩu từ 6 ký tự.
 - Sai mật khẩu 8 lần liền từ cùng một địa chỉ mạng thì địa chỉ đó bị khoá đăng nhập tài khoản này 10 phút. Người ở địa chỉ khác vẫn đăng nhập bình thường.
@@ -131,17 +187,14 @@ npx wrangler d1 execute mythic-db --remote --command "UPDATE kv SET value = json
 
 ### Chạy thử trên máy
 
-`npm run dev` (Vite, cổng 5173) không có máy chủ tài khoản nên chỉ chơi được bằng `?dev`. Muốn thử đăng nhập thì chạy:
-
-```powershell
-npm run cf:dev
-```
-
-Lệnh build rồi chạy `wrangler pages dev` ở http://localhost:8788 (cấu hình `mythic-empires-cf` trong `.claude/launch.json`). Máy chủ dùng bản sao D1 cục bộ trong `.wrangler/`. Lần đầu phải tạo bảng:
+Để thử đăng nhập với cơ sở dữ liệu D1 riêng trong `.wrangler/`, chạy lệnh tạo bảng ở lần đầu, sau đó khởi động máy chủ cục bộ.
 
 ```powershell
 npx wrangler d1 migrations apply mythic-db --local
+npm run cf:dev
 ```
+
+Lệnh `npm run cf:dev` đóng gói game rồi chạy `wrangler pages dev` ở http://localhost:8788. Tài khoản trên trang đang phát hành không có trong cơ sở dữ liệu cục bộ.
 
 `?dev&auth` bật đăng nhập trong chế độ nhà phát triển.
 

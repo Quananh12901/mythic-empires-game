@@ -13,7 +13,7 @@ import type { GridPoint } from '../core/types';
 import { frameMeta, hasMotion, idleFrame, runFrame, texKey, type FormKey } from '../heroes/kaelArt';
 import { gridToWorld, worldToGrid } from '../systems/iso';
 import { findPath, nearestFreeTile, randomFreeTile } from '../systems/villagePath';
-import { frameAt, wukongFrameMeta, wukongTexKey } from '../heroes/wukongArt';
+import { frameAt, wukongPose } from '../heroes/wukongArt';
 
 /** Cao khoảng 1,3 ô so với công trình. */
 const SCALE = 0.22;
@@ -196,12 +196,12 @@ export class VillageHero {
     const anim = this.moving ? WUKONG_ANIMS.run : WUKONG_ANIMS.idle;
     const frame = frameAt(anim, this.clock - this.since).frame;
     const tier = heroTierOf(game().heroes.level('wukong') || 1);
-    const key = wukongTexKey(frame, tier);
+    const { key, index, ox, oy } = wukongPose(frame, tier);
     if (!this.scene.textures.exists(key)) return;
-    if (this.im.texture.key !== key) this.im.setTexture(key);
-    const m = wukongFrameMeta(frame, tier);
+    if (this.im.texture.key !== key) this.im.setTexture(key, index);
+    else if (index !== undefined && String(index) !== this.im.frame.name) this.im.setFrame(index);
     const s = WUKONG_TUNING.scale.village;
-    this.im.setOrigin(m.anchorX / m.w, m.anchorY / m.h);
+    this.im.setOrigin(ox, oy);
     this.im.setPosition(this.x, this.y);
     this.im.setScale(s * this.facing, s);
     this.im.setRotation(0);

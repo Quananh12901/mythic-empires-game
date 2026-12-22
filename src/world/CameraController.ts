@@ -118,6 +118,9 @@ export class CameraController {
   }
 
   stop(): void {
+    this.zoomTween?.stop();
+    this.zoomTween = null;
+    this.cam.panEffect.reset();
     this.velocity.set(0, 0);
   }
 

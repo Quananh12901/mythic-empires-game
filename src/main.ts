@@ -7,6 +7,11 @@ import '@fontsource/be-vietnam-pro/700.css';
 import '@fontsource/be-vietnam-pro/800.css';
 import './styles/main.css';
 import './styles/account.css';
+import './styles/title.css';
+import './styles/kingdom.css';
+import './styles/battle.css';
+import './styles/warRoom.css';
+import { showTitle } from './account/TitleScreen';
 
 import Phaser from 'phaser';
 import { setupGameAudio } from './audio/gameAudio';
@@ -16,7 +21,8 @@ import { planStartSave } from './account/startPlan';
 import { CloudSync } from './account/CloudSync';
 import { greetPvp } from './account/pvp';
 import { setAccount } from './account/session';
-import { DEV_SAVE_KEY, SAVE_KEY } from './config/constants';
+import { DEV_SAVE_KEY, GUEST_SAVE_KEY, SAVE_KEY } from './config/constants';
+import { heroTrial } from './ui/dev/HeroTrial';
 import { PROLOGUE } from './config/prologue';
 import { setHeroViewer } from './config/exclusive';
 import { bus } from './core/EventBus';
@@ -28,7 +34,7 @@ import { ArenaScene, type ArenaData } from './scenes/ArenaScene';
 import { BootScene } from './scenes/BootScene';
 import { DefenseScene, type DefenseData } from './scenes/DefenseScene';
 import { WorldScene } from './scenes/WorldScene';
-import { accountSaveKey, applyCiv, claimDeviceSave, readDeviceSave, SaveManager, type LoadResult } from './systems/SaveManager';
+import { accountSaveKey, applyCiv, claimDeviceSave, readDeviceSave, SaveManager, sessionStore, type LoadResult } from './systems/SaveManager';
 import { setWallThumb } from './ui/common';
 import { setupDevPanel } from './ui/dev/DevPanel';
 import { setupEvolutionBanner } from './ui/EvolutionBanner';
@@ -51,14 +57,14 @@ async function waitForFonts(): Promise<void> {
 
 /** Mở trang với ?dev để vào chế độ nhà phát triển, dùng khoá lưu riêng. */
 const DEV_MODE = new URLSearchParams(location.search).has('dev');
-/** Phải đăng nhập, trừ chế độ nhà phát triển. `?dev&auth` để thử đăng nhập khi đang phát triển. */
-const NEED_ACCOUNT = !DEV_MODE || new URLSearchParams(location.search).has('auth');
+/** Chế độ nhà phát triển có thể bỏ qua đăng nhập. `?dev&auth` để thử đăng nhập khi đang phát triển. */
+const SHOW_MENU = !DEV_MODE || new URLSearchParams(location.search).has('auth');
 /**
  * Công cụ sửa số liệu (`__mythic` trên console, bảng nhà phát triển) chỉ bật khi chạy máy chủ phát triển,
  * hoặc ở `?dev` không đăng nhập (bản lưu chỉ nằm trên máy). Trang thật đã đăng nhập thì không có,
  * để không ai tự cộng tài nguyên rồi đồng bộ lên máy chủ.
  */
-const CHEATS_ALLOWED = import.meta.env.DEV || !NEED_ACCOUNT;
+const CHEATS_ALLOWED = import.meta.env.DEV || !SHOW_MENU;
 
 interface OpenedSave {
   saves: SaveManager;
@@ -128,11 +134,25 @@ async function openAccountSave(): Promise<OpenedSave> {
 }
 
 async function openSave(): Promise<OpenedSave> {
-  if (!NEED_ACCOUNT) {
+  if (!SHOW_MENU) {
     // ?dev không đăng nhập: bản lưu chỉ nằm trên máy, không gửi lên máy chủ, nên xem được mọi tướng.
     setHeroViewer('all');
     const saves = new SaveManager(undefined, { key: DEV_SAVE_KEY, seedFrom: SAVE_KEY, migrateLegacy: false });
     return { saves, loaded: saves.load() };
+  }
+  if (!sessionStore.read() && !DEV_MODE) {
+    const saves = new SaveManager(undefined, { key: GUEST_SAVE_KEY, migrateLegacy: false });
+    const mode = await showTitle(saves.storedUpdatedAt() > 0);
+    if (mode === 'guest') {
+      setHeroViewer(null);
+      const loaded = saves.load();
+      if (!loaded.data.civ) {
+        const choice = await pickCiv(null, null);
+        applyCiv(loaded.data, choice.civ);
+        saves.saveNow();
+      }
+      return { saves, loaded };
+    }
   }
   for (;;) {
     try {
@@ -151,8 +171,6 @@ async function boot(): Promise<void> {
   // Mở trên console để kiểm tra: __mythic.data, __mythic.resources.add({ gold: 1000 })
   if (CHEATS_ALLOWED) (window as unknown as { __mythic: GameContext }).__mythic = ctx;
 
-  // Chân dung tướng tải song song với phông chữ và bản đồ; màn hình tải chờ xong mới tắt.
-  const heroArt = Promise.race([preloadHeroArt(), new Promise<void>((r) => setTimeout(r, 6000))]);
   await waitForFonts();
   setupToasts();
   initDailyQuests();
@@ -175,7 +193,20 @@ async function boot(): Promise<void> {
     input: { activePointers: 3 },
     banner: false,
     scene: [BootScene, WorldScene, ArenaScene, DefenseScene, AnimLabScene, WukongLabScene],
-    callbacks: { preBoot: (g) => g.registry.set('dpr', dpr) },
+    callbacks: {
+      preBoot: (g) => g.registry.set('dpr', dpr),
+      postBoot: ({ renderer }) => {
+        // Kiểm tra bất đồng bộ của Phaser có thể chưa xong lúc khởi tạo Canvas.
+        // Nếu SCREEN bị thay bằng source-over, tranh hiệu ứng cũ sẽ lộ nền đen.
+        if (renderer instanceof Phaser.Renderer.Canvas.CanvasRenderer) {
+          const ctx = renderer.gameContext;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          renderer.blendModes[Phaser.BlendModes.SCREEN] = ctx.globalCompositeOperation === 'screen' ? 'screen' : 'lighter';
+          ctx.restore();
+        }
+      },
+    },
   });
 
   if (import.meta.env.DEV) {
@@ -204,6 +235,11 @@ async function boot(): Promise<void> {
     phaserGame.scene.sleep('World');
     phaserGame.scene.start(key, data);
   };
+  const showTrial = !SHOW_MENU && new URLSearchParams(location.search).has('heroes')
+    ? heroTrial((heroId, court, level, roster) => leaveTo('Arena', {
+        heroId, court, level, roster, dev: false, prologue: true, showcase: true,
+      } satisfies ArenaData))
+    : null;
   bus.on('ui:enterArena', (opts) => {
     const team = ctx.heroes.activeTeam();
     // Ải Thu Phục: Megumi luôn dẫn đầu, các tướng khác trong đội hình vào trợ chiến.
@@ -236,6 +272,7 @@ async function boot(): Promise<void> {
     for (const k of ['Arena', 'Defense', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
     document.body.classList.remove('in-arena');
     phaserGame.scene.wake('World');
+    showTrial?.();
   });
 
   // Phản công của địch: kiểm tra mỗi phút để báo ngay khi có ô bị tấn công hoặc vừa mất ô.
@@ -248,8 +285,9 @@ async function boot(): Promise<void> {
   };
   window.setInterval(() => announce(ctx.territory.tick()), 60_000);
 
-  bus.on('world:ready', async () => {
-    await heroArt;
+  bus.on('world:ready', () => {
+    // Ưu tiên bản đồ. Hình trong các bảng chỉ cần tải nền sau khi đã vào làng.
+    void preloadHeroArt();
     const tex = phaserGame.textures.get('wall-preview');
     const src = tex?.getSourceImage() as HTMLCanvasElement | undefined;
     if (src && 'toDataURL' in src) setWallThumb(src.toDataURL());
@@ -257,11 +295,13 @@ async function boot(): Promise<void> {
     setTimeout(() => document.getElementById('loading')?.remove(), 600);
     if (loaded.source === 'migrated-v1') toast('Đã chuyển dữ liệu từ bản cũ. Tài nguyên và công trình được giữ nguyên', 'success');
     if (loaded.source === 'recovered') toast('Bản lưu bị hỏng nên đã tạo vương quốc mới. Bản hỏng vẫn được giữ lại', 'error');
+    if (!saves.persistent) toast('Trình duyệt đang chặn lưu trữ. Tiến trình chỉ được giữ trong phiên này.', 'error');
     if (loaded.warning) toast(loaded.warning, 'error');
     if (notice) toast(notice, 'success');
     announce(ctx.startupTerritoryEvents);
     void greetPvp();
-    if (DEV_MODE && new URLSearchParams(location.search).has('lab')) bus.emit('ui:openAnimLab');
+    if (showTrial) showTrial();
+    else if (DEV_MODE && new URLSearchParams(location.search).has('lab')) bus.emit('ui:openAnimLab');
     else offerPrologue();
   });
 

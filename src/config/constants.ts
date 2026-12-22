@@ -16,6 +16,8 @@ export const TILE_HALF_H = 9;
 export const GRID_ORIGIN_X = MAP_IMAGE_W / 2;
 export const GRID_ORIGIN_Y = 470;
 
+// Không để tiến trình của khách ghi đè vương quốc cũ trên máy chờ nhập vào tài khoản.
+export const GUEST_SAVE_KEY = 'mythicEmpires.guest.v2';
 export const SAVE_KEY = 'mythicEmpires.save.v2';
 export const SAVE_BACKUP_KEY = 'mythicEmpires.save.v2.bak';
 /** Khoá riêng cho chế độ nhà phát triển (?dev). Không bao giờ ghi vào SAVE_KEY. */
@@ -27,7 +29,7 @@ export const CAMERA = {
   /** Phóng to tối đa so với mức vừa khít màn hình. */
   maxZoomFactor: 3.2,
   /** Mức zoom ban đầu so với mức vừa khít. */
-  startZoomFactor: 1.15,
+  startZoomFactor: 1.02,
   /** Quãng kéo tối thiểu (px CSS) để coi là kéo thay vì chạm. */
   dragThreshold: 7,
   /** Hệ số ma sát cho quán tính khi thả tay (mỗi khung 60fps). */

@@ -1,15 +1,8 @@
 /**
  * Chương "Khu rừng bị nguyền rủa": quái, boss Cổ Thụ Ma Thần và bốn kỹ năng của nó.
  *
- * Tranh đặt trong `public/assets/enemies/forest/<mã quái>/`. Thả PNG (hoặc WebP) đúng tên là chạy:
- *   base.png             4 cột × 3 hàng: đứng chờ, chạy, đánh (4 khung mỗi hàng)
- *   extra.png            4 cột × 3 hàng: trúng đòn, gục, xuất hiện
- *   skill_<mã>.png       4 × 3 = 12 khung liền mạch của boss khi tung kỹ năng
- *   vfx_<mã>.png         4 × 4 = 16 khung hiệu ứng vuông, vẽ bằng chế độ cộng sáng
- * Tranh mặc định nhìn sang phải; đối thủ đứng bên phải được lật ngang khi vẽ.
- * Nền đen đặc được tách tự động; PNG nền trong suốt giữ nguyên. Bản WebP do `npm run forest` tạo từ
- * assets-src/enemies/forest/ (đã tách nền sẵn) được ưu tiên hơn PNG cùng tên.
- * Thiếu tranh nào thì trò chơi dùng hình tạm (bóng Kael nhuộm màu, hiệu ứng vẽ bằng code).
+ * Tranh mới dùng tám tư thế 4×2, một điểm neo dưới chân. Hiệu ứng 4×4 riêng cho mỗi chiêu.
+ * Bảng clips vẫn quy định nhịp trận. Bộ vẽ lấy tư thế ứng với thời điểm ra đòn.
  */
 
 export type ForestUnitId =
@@ -59,7 +52,7 @@ export interface ForestSkillDef {
   id: ForestSkillId;
   name: string;
   /** Chuỗi động tác của boss: 12 khung. */
-  clip: ClipDef;
+  clip: ClipDef & { poses: readonly number[] };
   /** Hiệu ứng riêng: 16 khung. */
   vfx: ClipDef;
   /**
@@ -110,22 +103,16 @@ export interface ForestUnitDef {
 
 const sheet = (unit: ForestUnitId, name: string, cols = 4, rows = 3, dir = FOREST_DIR): SheetDef => ({ path: `${dir}/${unit}/${name}`, cols, rows });
 
-/** Tấm base, extra và một cặp skill/vfx cho mỗi kỹ năng của boss. */
+/** Không nạp lại cả bộ tranh chuyển động khi chỉ đổi kỹ năng. */
 function bossSheets(unit: ForestUnitId, skills: ForestSkillDef[], dir: string): Record<string, SheetDef> {
   return {
-    ...baseSheets(unit, dir),
-    ...Object.fromEntries(
-      skills.flatMap((s) => [
-        [`skill_${s.id}`, sheet(unit, `skill_${s.id}`, 4, 3, dir)],
-        [`vfx_${s.id}`, sheet(unit, `vfx_${s.id}`, 4, 4, dir)],
-      ]),
-    ),
+    ...baseSheets(unit),
+    ...Object.fromEntries(skills.map(s => [s.vfx.sheet, sheet(unit, s.vfx.sheet, 4, 4, dir)])),
   };
 }
 
-/** Hai tấm cơ bản dùng chung cho mọi quái. */
-function baseSheets(unit: ForestUnitId, dir = FOREST_DIR): Record<string, SheetDef> {
-  return { base: sheet(unit, 'base', 4, 3, dir), extra: sheet(unit, 'extra', 4, 3, dir) };
+function baseSheets(unit: ForestUnitId): Record<string, SheetDef> {
+  return { base: { path: 'assets/hero-art/units/' + unit, cols: 4, rows: 2 } };
 }
 
 /** Nhịp khung lấy theo manifest.json của gói tranh. Sói: chạy 10 khung/giây. */
@@ -148,7 +135,18 @@ const TREANT_CLIPS = {
   spawn: { sheet: 'extra', start: 8, count: 4, fps: 9, loop: false },
 } satisfies ForestUnitDef['clips'];
 
-const skillClip = (id: ForestSkillId): ClipDef => ({ sheet: `skill_${id}`, start: 0, count: 12, fps: 11, loop: false });
+// Mười hai nhịp, tái dùng tám tư thế. Khung chạm ở nhịp 6, cùng thời điểm với sát thương.
+const gestures: Record<ForestSkillId, readonly number[]> = {
+  ancient_root_slam: [0, 3, 3, 4, 6, 6, 7, 7, 7, 3, 3, 0],
+  root_prison: [0, 0, 4, 4, 5, 6, 7, 7, 3, 3, 0, 0],
+  cursed_spore_bloom: [0, 3, 3, 3, 4, 4, 6, 6, 6, 4, 0, 0],
+  wrath_of_cursed_forest: [3, 4, 6, 6, 6, 6, 5, 5, 7, 7, 3, 0],
+  magma_slam: [0, 3, 4, 4, 6, 6, 7, 7, 7, 3, 3, 0],
+  flame_chains: [0, 0, 3, 4, 4, 4, 5, 5, 5, 3, 0, 0],
+  meteor_rain: [0, 3, 3, 4, 4, 6, 6, 6, 6, 4, 0, 0],
+};
+const skillClip = (id: ForestSkillId): ForestSkillDef['clip'] =>
+  ({ sheet: 'base', start: 0, count: gestures[id].length, poses: gestures[id], fps: 11, loop: false });
 const vfxClip = (id: ForestSkillId, fps: number): ClipDef => ({ sheet: `vfx_${id}`, start: 0, count: 16, fps, loop: false });
 
 export const TREANT_SKILLS: ForestSkillDef[] = [
@@ -324,7 +322,7 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     moveSpeed: 110,
     attackInterval: 1250,
     height: 1.0,
-    sheets: baseSheets('shadowSoldier', DEFENSE_DIR),
+    sheets: baseSheets('shadowSoldier'),
     clips: {
       idle: { sheet: 'base', start: 0, count: 4, fps: 6, loop: true },
       run: { sheet: 'base', start: 4, count: 4, fps: 9, loop: true },
@@ -346,7 +344,7 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     moveSpeed: 180,
     attackInterval: 1000,
     height: 0.92,
-    sheets: baseSheets('shadowRunner', DEFENSE_DIR),
+    sheets: baseSheets('shadowRunner'),
     clips: {
       idle: { sheet: 'base', start: 0, count: 4, fps: 7, loop: true },
       run: { sheet: 'base', start: 4, count: 4, fps: 12, loop: true },
@@ -368,7 +366,7 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     moveSpeed: 75,
     attackInterval: 1600,
     height: 1.48,
-    sheets: baseSheets('shadowBrute', DEFENSE_DIR),
+    sheets: baseSheets('shadowBrute'),
     clips: {
       idle: { sheet: 'base', start: 0, count: 4, fps: 5, loop: true },
       run: { sheet: 'base', start: 4, count: 4, fps: 6, loop: true },
@@ -391,7 +389,7 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     moveSpeed: 150,
     attackInterval: 1100,
     height: 0.62,
-    sheets: baseSheets('salamander', LAVA_DIR),
+    sheets: baseSheets('salamander'),
     clips: WOLF_CLIPS,
     attack: { duration: 400, hitAt: 200 },
     skills: [],
@@ -406,7 +404,7 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     moveSpeed: 90,
     attackInterval: 1500,
     height: 1.2,
-    sheets: baseSheets('lavaGolem', LAVA_DIR),
+    sheets: baseSheets('lavaGolem'),
     clips: {
       idle: { sheet: 'base', start: 0, count: 4, fps: 5, loop: true },
       run: { sheet: 'base', start: 4, count: 4, fps: 7, loop: true },

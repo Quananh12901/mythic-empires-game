@@ -25,8 +25,8 @@ export function playSkillFx(scene: ArenaScene, e: Extract<BattleEvent, { type: '
   } else {
     // Cửu Thiên Lôi Vũ: rồng gầm, trời tối lại, sấm trút xuống cả chiến trường
     sfx.roar();
-    scene.fx.banner(e.x, e.y - 260 * BASE, 'Cửu Thiên Lôi Vũ', 'Sấm trút khắp chiến trường');
-    scene.cameras.main.flash(260, 120, 110, 220);
+    scene.fx.banner(e.x, e.y - 260 * BASE, 'Cửu Thiên Lôi Vũ', 'Sấm trút khắp chiến trường', 'vanlong');
+    if (!scene.fx.reduced) scene.cameras.main.flash(260, 120, 110, 220);
     shakeScreen(scene, SHAKE_PX.medium, 300);
   }
 }
@@ -47,6 +47,10 @@ export function vanlongHitFx(scene: ArenaScene, tgt: Unit, k: string, damage: nu
     if (!reduced) scene.fx.groundRing(tgt.x, tgt.y + 2, 0.7, 0x3fd0c9, 0, 0.6);
     sfx.strike('vanlong');
   }
-  const big = k === 'vanlongBolt' || k === 'vanlongStorm';
+  if (k === 'vanlongStorm' || k === 'vanlongVortex') {
+    scene.fx.burstTotal(k + tgt.id, tgt.x, top, damage);
+    return;
+  }
+  const big = k === 'vanlongBolt';
   scene.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, formatNumber(damage), big ? 'big' : 'normal');
 }

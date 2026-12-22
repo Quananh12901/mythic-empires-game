@@ -99,7 +99,13 @@ export function openSettings(): void {
                   void logout();
                 },
               })
-            : null,
+            : button('Về màn hình chính', {
+                variant: 'ghost',
+                onClick: () => {
+                  ctx.saves.saveIfChanged();
+                  location.assign(location.pathname);
+                },
+              }),
           button('Bắt đầu lại', {
             variant: 'red',
             onClick: () =>

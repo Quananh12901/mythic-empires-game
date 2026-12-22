@@ -1,4 +1,5 @@
 /** Sân và máy quay của Đấu trường: canh khung, theo tướng, rung khi trúng đòn, nền sân. */
+import { COURTS } from '../../config/courts';
 import type { ArenaScene } from '../ArenaScene';
 import * as arenaEvents from './events';
 import Phaser from 'phaser';
@@ -9,13 +10,32 @@ import { NARROW_VIEW_W, KNOCK_MS, ARENA_BG, LAVA_BG, TAMING_BG, LAVA_UNITS, AREN
 
 /** Màn hẹp: camera trượt mềm theo điểm giữa tướng và đối thủ gần nhất, không ra ngoài sàn. */
 export function followCamera(scene: ArenaScene, sim: BattleSim, dt: number): void {
-  if (!scene.narrow) return;
+  if (!scene.narrow) {
+    // Chỉ tiến máy quay khi còn một đối thủ cận chiến và không cần quan sát đội hình.
+    const h = sim.player.hero;
+    const duel = scene.phase === 'fight' && !scene.piloting && !scene.fx.reduced &&
+      scene.introLeft <= 0 && !sim.troops.length && !sim.allyHeroes.length;
+    const foes = duel ? sim.enemies().filter(e => e.alive) : [];
+    const foe = foes.length === 1 ? foes[0] : null;
+    const closeness = foe ? Phaser.Math.Clamp((490 - Math.abs(h.x - foe.x)) / 270, 0, 1) : 0;
+    const k = 1 - Math.exp(-dt / 310);
+    const amount = scene.scale.height / scene.camZoom >= 670 ? 0.24 : 0.14;
+    scene.duelZoom += (amount * closeness - scene.duelZoom) * k;
+    const margin = scene.scale.width / (2 * scene.camZoom * (1 + scene.duelZoom));
+    const dx = foe ? (h.x + foe.x - ARENA.width) / 2 : 0;
+    const limit = Math.max(0, ARENA.width / 2 - margin);
+    scene.duelOffset += (Phaser.Math.Clamp(dx, -limit, limit) - scene.duelOffset) * k;
+    return;
+  }
+  scene.duelZoom = scene.duelOffset = 0;
   let target = NARROW_VIEW_W / 2 + 60;
   if (scene.phase !== 'deploy') {
     const h = sim.pilotUnit() ?? sim.hero;
     const foes = sim.enemies().filter((e) => e.alive);
     const near = foes.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
-    target = near ? (h.x + near.x) / 2 : h.x;
+    // Chừa chỗ cho thân tướng và vòng phép khi kết ấn từ xa trên màn hình dọc.
+    const reach = NARROW_VIEW_W / 2 - 98;
+    target = near ? h.x + Phaser.Math.Clamp((near.x - h.x) / 2, -reach, reach) : h.x;
   }
   target = Math.min(ARENA.width - NARROW_VIEW_W / 2, Math.max(NARROW_VIEW_W / 2, target));
   scene.camX += (target - scene.camX) * Math.min(1, dt / 260);
@@ -33,13 +53,14 @@ export function applyCamera(scene: ArenaScene, dt: number): void {
   scene.lastLook = look;
   const k = look ? scene.camLookK : 0;
   const cam = scene.cameras.main;
-  cam.setZoom(scene.camZoom * (1 + scene.camKick + (look ? look.k * k : 0)));
+  cam.setZoom(scene.camZoom * (1 + scene.camKick + scene.duelZoom * (1 - k) + (look ? look.k * k : 0)));
   const pull = 0.65 * k;
-  cam.centerOn(scene.camX + (look ? (look.x - scene.camX) * pull : 0), scene.camY + (look ? (look.y - scene.camY) * pull : 0));
+  cam.centerOn(scene.camX + scene.duelOffset * (1 - k) + (look ? (look.x - scene.camX) * pull : 0), scene.camY + (look ? (look.y - scene.camY) * pull : 0));
 }
 
 export function resetFeel(scene: ArenaScene): void {
   scene.feel.reset();
+  scene.duelZoom = scene.duelOffset = 0;
   scene.introLeft = 0;
   scene.hadIntro = false;
   scene.camKick = 0;
@@ -212,10 +233,13 @@ export function drawArena(scene: ArenaScene): void {
 
 /** Nền hợp với trận: hang nham thạch nếu đa số quái thuộc Chương 2, còn lại là đấu trường. */
 export function bgKey(scene: ArenaScene): string {
+  if (scene.showcase && scene.textures.exists(COURTS[scene.court].key)) return COURTS[scene.court].key;
   if (scene.taming && scene.textures.exists(TAMING_BG)) return TAMING_BG;
   const units = scene.neededUnits();
   const lava = units.filter((u) => LAVA_UNITS.has(u)).length;
-  return lava > 0 && lava * 2 >= units.length && scene.textures.exists(LAVA_BG) ? LAVA_BG : ARENA_BG;
+  if (lava > 0 && lava * 2 >= units.length && scene.textures.exists(LAVA_BG)) return LAVA_BG;
+  const court = COURTS[scene.court];
+  return scene.textures.exists(court.key) ? court.key : ARENA_BG;
 }
 
 /** Đổi tranh nền khi đổi đối thủ (chỉ khi đang dùng nền vẽ tay). */
@@ -225,25 +249,51 @@ export function applyBg(scene: ArenaScene): void {
   const key = bgKey(scene);
   if (bg.texture.key === key) return;
   bg.setTexture(key);
-  // Hai tranh cùng khổ 1376 × 768; điểm neo là giữa mép sau của sân.
-  bg.setOrigin(688 / bg.width, 550 / bg.height);
+  fitBackdrop(scene);
   scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+}
+
+/** Giữ mép sau của sân ngay phía trên vùng chiến đấu, cả khi xoay điện thoại. */
+export function fitBackdrop(scene: ArenaScene): void {
+  const bg = scene.arenaFloorImg;
+  if (!bg || bg.texture.key === 'arena-floor') return;
+  const zoom = scene.camZoom;
+  const halfH = scene.scale.height / (2 * zoom);
+  const horizon = bg.texture.key === COURTS.phoenix.key ? 0.527 : 0.474;
+  // La bàn ở giữa sàn, mặt trăng và mặt trời nằm phía trên lan can.
+  // Dải tối dưới thanh kỹ năng đã che phần dưới tranh kể từ hàng 684.
+  const edge = 312;
+  const height = Math.max((edge + 12 - scene.camY + halfH) / horizon, (686 - edge) / (1 - horizon));
+  const width = Math.max(1220, scene.scale.width / zoom + 16, height * 1.26);
+  bg.setOrigin(0.5, horizon).setY(edge).setDisplaySize(width, height);
 }
 
 export function drawArenaPainting(scene: ArenaScene): void {
   const key = bgKey(scene);
   const bg = scene.add.image(ARENA.width / 2, ARENA.floorTop - 60, key).setDepth(-20);
-  bg.setOrigin(688 / bg.width, 550 / bg.height).setScale(ARENA_BG_SCALE);
   scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
   scene.arenaFloorImg = bg;
-  const bottom = ARENA.floorTop - 60 + (bg.height - 550) * ARENA_BG_SCALE;
+  const bottom = ARENA.floorTop - 60 + (768 - 550) * ARENA_BG_SCALE;
   // Hạ sáng một chút để hiệu ứng (vẽ kiểu cộng sáng) vẫn nổi trên nền chiều tà.
   const dim = scene.add.graphics().setDepth(-19);
-  dim.fillStyle(0x0b0a14, 0.2).fillRect(-1200, -1200, ARENA.width + 2400, bottom + 1200);
+  dim.fillStyle(0x0b0a14, 0.14).fillRect(-1200, -1200, ARENA.width + 2400, bottom + 1200);
   // Sàn gần người xem tối dần để thanh nút kỹ năng phía dưới dễ đọc.
-  dim.fillGradientStyle(0x0d0b0a, 0x0d0b0a, 0x0d0b0a, 0x0d0b0a, 0, 0, 0.85, 0.85);
-  dim.fillRect(-1200, ARENA.floorBottom + 20, ARENA.width + 2400, bottom - ARENA.floorBottom - 18);
-  dim.fillStyle(0x0d0b0a, 1).fillRect(-1200, bottom, ARENA.width + 2400, 1400);
+  // Canvas và WebGL cùng dùng dải chuyển sắc để không hiện đường cắt ở mép tranh.
+  if (!scene.textures.exists('court-shade')) {
+    const tex = scene.textures.createCanvas('court-shade', 4, 256);
+    if (tex) {
+      const ctx = tex.getContext();
+      const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+      gradient.addColorStop(0, 'rgba(5,9,19,0)');
+      gradient.addColorStop(0.65, 'rgba(5,9,19,0.4)');
+      gradient.addColorStop(1, '#050913');
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, 4, 256);
+      tex.refresh();
+    }
+  }
+  scene.add.image(600, bottom, 'court-shade').setDepth(-18).setOrigin(0.5, 1).setDisplaySize(4800, 148);
+  dim.fillStyle(0x050913, 1).fillRect(-1800, bottom - 1, 4800, 1600);
 
   if (!scene.textures.exists('arena-vignette')) {
     const tex = scene.textures.createCanvas('arena-vignette', 512, 512);

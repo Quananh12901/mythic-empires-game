@@ -54,7 +54,7 @@ export function playDragonFx(scene: ArenaScene, sim: BattleSim, e: Extract<Battl
       scene.fx.dragonSpirit(texKey(frame), u.x - u.facing * 70 * size, u.y + 8, big * u.facing, big, ox, oy, u.facing, SKILL_TUNING.longthan.freeze, CINE_SPIRIT_DEPTH);
       const fist = scene.heroRig.fist();
       if (fist) scene.fx.spark(fist.x, fist.y, 'R', 1.2, u.facing);
-      scene.fx.banner(u.x, u.y + 70, 'Long Thần Nhất Quyền');
+      scene.fx.banner(u.x, u.y + 70, 'Long Thần Nhất Quyền', undefined, 'kael');
       break;
     }
     case 'godBurst': {

@@ -1,0 +1,21 @@
+MYTHIC EMPIRES   •   0.8.0
+Bản chơi trên máy
+
+1. Giải nén toàn bộ thư mục. Cài Node.js 22.19 trở lên từ https://nodejs.org/ nếu máy chưa có.
+2. Trên Windows, nhấp đúp Choi-game.cmd. Trên macOS hoặc Linux, mở Terminal tại thư mục vừa giải nén và chạy node choi.mjs.
+3. Mở http://127.0.0.1:4173/ trong trình duyệt. Giữ cửa sổ lệnh mở khi chơi.
+4. Chọn Chơi ngay, chọn một nền văn minh rồi vào Học tập. Trả lời câu hỏi để lấy tài nguyên, xây nhà và mở rộng vương quốc.
+
+Để thử chiêu, mở http://127.0.0.1:4173/?dev&heroes rồi chọn một trong bảy tướng, bậc I–V, sân và đối thủ. Chọn Vào trận để chơi, bấm Rời để đổi. Kael và Megumi được mượn trong sân thử, không cấp vào tài khoản.
+
+Để điều khiển Mahoraga, chọn Megumi bậc V. Vào trận, bấm hình Mahoraga ở cuối dãy sáu thức thần, sau đó bấm E hoặc chạm Điều khiển. Dùng 1, 2 và 3 cho Lao Húc, Dậm Đất và Phán Xét. Bấm E lần nữa để trở về Megumi.
+
+Chọn Trận mở đầu trong làng hoặc Hồ sơ để thử tướng cấp 100. Khi đủ năng lượng, nhấn 2 cho Đại Náo Thiên Cung của Ngộ Không, hoặc 3 cho tuyệt kỹ của bốn tướng khởi đầu khác. Muốn chơi nhẹ hơn, mở bánh răng trong trận và chọn Giảm hiệu ứng.
+
+Trong Đấu trường, nhấn F hoặc chạm Đỡ khi vòng chuyển vàng để phản công. Nhấn P để tạm dừng trận.
+Phím H mở Học tập. Các phím 1 đến 4 chọn đáp án. Phím B mở Xây dựng. Phím Home đưa bạn về Nhà chính. Nút mặt trăng chuyển cảnh sang ban đêm.
+
+Game tự lưu trong trình duyệt. Dùng lại đúng địa chỉ trên và cùng hồ sơ trình duyệt để chơi tiếp. Xóa dữ liệu trang hoặc dùng cửa sổ riêng tư có thể làm mất tiến trình.
+Bản này chơi được khi mất mạng, không cần cài thêm thư viện. Đăng nhập, đồng bộ và đấu với người chơi khác cần bản có máy chủ.
+
+Khi chơi xong, đóng thẻ trò chơi rồi nhấn Ctrl+C trong cửa sổ lệnh để dừng.

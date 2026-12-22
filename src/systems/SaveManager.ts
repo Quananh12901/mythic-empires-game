@@ -37,16 +37,16 @@ export interface LoadResult {
   warning?: string;
 }
 
-/** Bố cục khởi đầu giống bản v1: [chỉ số loại, x, y]. */
+/** Bố cục cho vương quốc mới, chừa lối đi giữa các công trình: [chỉ số loại, x, y]. */
 const DEFAULT_LAYOUT: [number, number, number][] = [
   [0, 19, 19],
-  [1, 26, 21],
-  [2, 13, 20],
-  [3, 20, 13],
-  [4, 27, 15],
-  [5, 14, 27],
-  [6, 13, 13],
-  [7, 27, 27],
+  [1, 29, 21],
+  [2, 10, 20],
+  [3, 20, 10],
+  [4, 28, 13],
+  [5, 12, 28],
+  [6, 10, 10],
+  [7, 29, 29],
 ];
 
 export function createDefaultSave(now = Date.now(), civ: CivId | null = null): SaveData {

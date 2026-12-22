@@ -185,7 +185,10 @@ export function drawCommander(scene: DefenseScene, sim: DefenseSim): void {
   const c = sim.commander;
   const st = sim.cmdState;
   const lead = scene.leader;
-  if (!c || !st || !lead) return;
+  if (!c || !st || !lead) {
+    scene.signature.clear();
+    return;
+  }
   const t = sim.time;
   const cast = st.cast;
   const acting = c.alive && (!!cast || (t >= c.actionStart && t < c.actionEnd));
@@ -230,6 +233,7 @@ export function drawCommander(scene: DefenseScene, sim: DefenseSim): void {
     const elapsed = t - scene.cmdState.since;
     const lift = cast?.cloud ? cloudFlight(cast.cloud, elapsed).lift : 0;
     scene.wkRig.update({
+      pose: state, elapsed, duration: c.actionEnd - c.actionStart,
       frame: wukongFrameFor(state, elapsed, cast?.cloud),
       tier: heroTierOf(lead.level, HEROES.wukong),
       x: c.x,
@@ -276,6 +280,9 @@ export function drawCommander(scene: DefenseScene, sim: DefenseSim): void {
     top = scene.shRig.height(sc) + lift;
   } else return;
 
+  const body = lead.heroId === 'kael' ? scene.kaelRig?.body
+    : lead.heroId === 'wukong' ? scene.wkRig?.body : scene.shRig?.body;
+  scene.signature.draw(lead.heroId, t, c.alive ? body : undefined, top - Math.max(0, c.y - (body?.y ?? c.y)));
   const color = leaderColor(scene);
   const ringW = scene.auraRing.width || 1;
   scene.auraRing
@@ -288,7 +295,10 @@ export function drawCommander(scene: DefenseScene, sim: DefenseSim): void {
     const bx = c.x - bw / 2;
     const by = c.y - top - 16;
     scene.bars.fillStyle(0x100d18, 0.85).fillRoundedRect(bx - 1, by - 1, bw + 2, 10, 2);
-    scene.bars.fillStyle(0x4be37a, 1).fillRoundedRect(bx, by, bw * Math.max(0, c.hp / c.maxHp), 5, 2);
+    const life = bw * Math.min(1, Math.max(0, c.hp / c.maxHp));
+    scene.bars.fillStyle(0x23ca96, 1).fillRect(bx, by, life, 5);
+    scene.bars.fillStyle(0xaaffce, 1).fillRect(bx, by, life, 1.4);
+    scene.bars.lineStyle(1, 0xffda81, .88).strokeRoundedRect(bx - 2, by - 2, bw + 4, 9, 3);
     if (st.shield > 0) scene.bars.fillStyle(0x7fd8ff, 0.95).fillRect(bx, by - 2, Math.min(bw, (bw * st.shield) / c.maxHp), 2);
     scene.bars.fillStyle(0xffc94a, 1).fillRect(bx, by + 6, (bw * st.energy) / SKILL_TUNING.energy.max, 2);
   }

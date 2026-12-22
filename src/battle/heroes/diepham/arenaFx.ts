@@ -57,6 +57,7 @@ export function playSkillFx(scene: ArenaScene, e: Extract<BattleEvent, { type: '
     scene.fx.goldSmoke(e.x, e.y, 1.2);
     scene.fx.sheetBurst(HERO_VFX_KEYS.diephamAwaken, 16, 15, e.x - e.facing * 10, e.y + 20, 460, {
       ground: true,
+      alpha: 0.72,
       blend: Phaser.BlendModes.SCREEN,
     });
     scene.fx.groundRing(e.x, e.y + 2, 3.2, 0xffd76a, c.burstAt, 0.95);
@@ -64,7 +65,7 @@ export function playSkillFx(scene: ArenaScene, e: Extract<BattleEvent, { type: '
       if (!scene.sys.isActive()) return;
       sfx.boom();
       sfx.rumble();
-      if (!scene.fx.reduced) scene.cameras.main.flash(260, 255, 214, 120);
+      if (!scene.fx.reduced) scene.cameras.main.flash(128, 168, 117, 53);
       shakeScreen(scene, SHAKE_PX.heavy, 180);
     });
   }
@@ -81,7 +82,9 @@ export function diephamHitFx(scene: ArenaScene, sim: BattleSim, att: Unit, tgt: 
   if (saint && k === 'diephamHeavy') scene.fx.groundRing(tgt.x, tgt.y + 2, 1.5, 0xffc23a, 0, 0.85);
   if (k === 'diephamFinal') shakeScreen(scene, SHAKE_PX.medium, 140);
   const suffix = k === 'diephamFinal' || k === 'diephamStomp' ? ' · Choáng' : '';
-  scene.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, `${formatNumber(damage)}${suffix}`, heavy ? 'big' : 'normal');
+  if (k === 'diephamSkill2' || k === 'diephamFinal' || k === 'diephamFist') {
+    scene.fx.burstTotal((k === 'diephamFinal' ? 'diephamSkill2' : k) + tgt.id, tgt.x, top, damage, suffix);
+  } else scene.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, `${formatNumber(damage)}${suffix}`, heavy ? 'big' : 'normal');
   if (heavy) sfx.boom();
   else sfx.punch(hand ?? 'R', k === 'diephamBasic' ? 'jab' : 'cross');
 }

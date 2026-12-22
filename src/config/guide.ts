@@ -1,3 +1,4 @@
+import { BLESSING_AUTO_MS, BLESSING_DEFENSE_WAVE, BLESSING_EVERY, BLESSING_MAX } from './blessings';
 import { ADVENTURE_MAX_STAGE } from './campaign';
 import { BUILDINGS } from './buildings';
 import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
@@ -223,10 +224,18 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'stages',
         button: 'Vượt ải',
       },
-      { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần.` },
-      { title: 'Thủ thành', text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái. Cổng hết máu là thua.`, target: 'defense', button: 'Thủ thành' },
+      { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần. Cứ 10 tầng đổi sang một vùng mới.` },
+      {
+        title: 'Địa thế',
+        text: 'Ở Tháp, Vượt ải và Lãnh thổ, mỗi vùng có hiện tượng riêng. Vòng tròn hiện trên sàn trước khi tác động. Vòng xanh lá ở rừng hồi máu, các vòng khác gây sát thương, choáng hoặc giữ chân. Quái đứng trong vòng cũng bị, nên bạn có thể dụ chúng vào. Đỡ đúng lúc thì tránh được. Địa thế bắt đầu có từ ải 3 và tầng 3.',
+      },
+      { title: 'Thủ thành', text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái. Cổng hết máu là thua. Sau đợt ${BLESSING_DEFENSE_WAVE}, bạn chọn một Ân Điển.`, target: 'defense', button: 'Thủ thành' },
       { title: 'Công thành', text: `${SIEGE_MAX_STAGE} pháo đài Hắc Ám và thành của các nền văn minh khác. Hạ Trụ Hộ Thành trước, vì khi trụ còn đứng thì thành địch nhận ít sát thương.` },
       { title: 'Tử thủ', text: 'Đợt quái kéo tới không dứt, có boss mỗi 5 đợt. Trụ càng lâu thưởng càng nhiều.' },
+      {
+        title: 'Ân Điển',
+        text: `Ở Tử thủ, sau mỗi ${BLESSING_EVERY} đợt trận tạm dừng để bạn chọn 1 trong 3 Ân Điển. Ân Điển có tác dụng tới hết trận và chồng được ${BLESSING_MAX} tầng. Sau ${BLESSING_AUTO_MS / 1000} giây không chọn, game lấy thẻ đầu tiên.`,
+      },
       {
         title: 'Lãnh thổ',
         text: `Ô đã chiếm chứa tối đa ${TILE_CAPACITY_HOURS} giờ sản xuất. Giữ thủ phủ thì các ô khác trong vùng tạo thêm ${Math.round(CAPITAL_REGION_BONUS * 100)}%. Khi bạn giữ từ ${RAID_MIN_HELD} ô, địch sẽ phản công. Bạn có ${hours(RAID_WINDOW_MS)} giờ để đánh giữ ô, quá hạn hoặc thua thì mất ô.`,
@@ -280,6 +289,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },
           { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Thanh lính ở dưới' },
+          { action: 'Chọn Ân Điển', desktop: '1, 2, 3', touch: 'Chạm thẻ' },
           { action: 'Quân lệnh', desktop: 'R, T, Y', touch: 'Nút Quân lệnh' },
           { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },
           { action: 'Phòng thủ, giữ vị trí, tấn công', desktop: 'Z, X, C', touch: 'Ba nút lệnh quân' },

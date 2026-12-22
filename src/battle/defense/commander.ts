@@ -10,6 +10,7 @@ import { heroStats, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { basicHitAt } from '../../config/triSkillHeroes';
 import { MEGUMI_CHANNEL } from '../../config/megumi';
 import { type TeamSynergySummary } from '../../config/teamSynergy';
+import { BLESSING_TUNING } from '../../config/blessings';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { cloudFlight } from '../../heroes/wukongArt';
 import { COMMANDER, COMMANDER_KIND, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';
@@ -180,6 +181,7 @@ export function applyHeroLifesteal(sim: DefenseSim, dealt: number): void {
     const low = sim.hasCommanderSkill('huyetmach') && c.hp / c.maxHp < SKILL_TUNING.dalong.frenzyHp;
     steal += low ? SKILL_TUNING.dalong.lowHpLifesteal : SKILL_TUNING.longhoa.lifesteal;
   }
+  steal += BLESSING_TUNING.blood * sim.bless('blood');
   steal += defenseKitOf(st.heroId).lifesteal?.(sim, c, st) ?? 0;
   if (steal > 0) healCommander(sim, dealt * steal);
 }
@@ -238,7 +240,7 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
       sim.events.push({ type: 'heroFx', t: sim.time, fx: 'saint', x: c.x, y: c.y, on: false });
     }
   } else {
-    st.energy = Math.min(SKILL_TUNING.energy.max, st.energy + (SKILL_TUNING.energy.perSecond * dt) / 1000);
+    st.energy = Math.min(SKILL_TUNING.energy.max, st.energy + ((SKILL_TUNING.energy.perSecond + BLESSING_TUNING.spiritPerSec * sim.bless('spirit')) * dt) / 1000);
   }
 
   st.frenzy = st.dragon && sim.hasCommanderSkill('huyetmach') && c.hp / c.maxHp <= SKILL_TUNING.dalong.frenzyHp;

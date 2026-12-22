@@ -8,7 +8,7 @@ import { game } from '../core/GameContext';
 import type { BuildingInstance, GridPoint } from '../core/types';
 import { clampToGrid, footprintCenter, worldToGrid, worldToTile } from '../systems/iso';
 import { BuildingView } from '../world/BuildingView';
-import { activeKingdomCiv } from '../world/BuildingArt';
+import { activeKingdomCiv, villageMapUrl } from '../world/BuildingArt';
 import { CameraController } from '../world/CameraController';
 import { Landscape } from '../world/Landscape';
 import { Effects } from '../world/Effects';
@@ -42,6 +42,7 @@ export class WorldScene extends Phaser.Scene {
   /** Công trình vừa tiến hóa, để bỏ hiệu ứng "Lên cấp" thường. */
   private justEvolved = new Set<string>();
   private landscape!: Landscape;
+  private ground!: Phaser.GameObjects.Image;
   private layoutChanged = false;
   private fx!: Effects;
   private overlay!: GridOverlay;
@@ -63,7 +64,7 @@ export class WorldScene extends Phaser.Scene {
     const ctx = game();
     this.dpr = (this.game.registry.get('dpr') as number) ?? 1;
 
-    this.add.image(0, 0, 'map').setOrigin(0).setDepth(0).setDisplaySize(MAP_IMAGE_W, MAP_IMAGE_H);
+    this.ground = this.add.image(0, 0, 'map').setOrigin(0).setDepth(0).setDisplaySize(MAP_IMAGE_W, MAP_IMAGE_H);
     this.landscape = new Landscape(this);
     this.landscape.sync(ctx.buildings.list());
     this.fx = new Effects(this);
@@ -130,8 +131,26 @@ export class WorldScene extends Phaser.Scene {
 
   // ---------- Đồng bộ với hệ thống ----------
 
+  /** Đổi mặt đất khi nền văn minh của làng đổi (bản thử chưa chọn phe thì theo tướng dẫn đầu). */
+  private syncGround(): void {
+    const civ = activeKingdomCiv();
+    this.landscape.setCiv(civ);
+    const key = civ === this.registry.get('mapCiv') ? 'map' : `map-${civ}`;
+    const apply = () => {
+      if (!this.sys.isActive() || activeKingdomCiv() !== civ) return;
+      this.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      this.ground.setTexture(key).setDisplaySize(MAP_IMAGE_W, MAP_IMAGE_H);
+    };
+    if (this.textures.exists(key)) return apply();
+    this.load.once(`filecomplete-image-${key}`, apply);
+    this.load.image(key, villageMapUrl(civ));
+    this.load.start();
+  }
+
   private setupBus(): void {
     const ctx = game();
+    this.syncGround();
+    this.unsubs.push(bus.on('hero:changed', () => this.syncGround()));
     const heroPath = () => {
       this.layoutChanged = true;
       this.walkers.forEach((w) => w.onBuildingsChanged());

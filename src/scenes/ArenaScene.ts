@@ -4,6 +4,8 @@ import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
 import { HitFeel } from '../battle/HitFeel';
 import { COURTS, homeCourt, type Court } from '../config/courts';
+import { campaignTerrain, chapterZone, TERRAINS, tileZone, towerTerrain, towerZone, type TerrainId } from '../config/terrain';
+import { drawTerrainWarning } from './arena/terrainFx';
 import { PROLOGUE } from '../config/prologue';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
@@ -118,6 +120,7 @@ export class ArenaScene extends Phaser.Scene {
   bars!: Phaser.GameObjects.Graphics;
   zone!: Phaser.GameObjects.Graphics;
   warning!: Phaser.GameObjects.Graphics;
+  terrainGfx!: Phaser.GameObjects.Graphics;
   deflector!: Phaser.GameObjects.Graphics;
   dropMarker!: Phaser.GameObjects.Image;
   pending: BattleEvent[] = [];
@@ -265,6 +268,33 @@ export class ArenaScene extends Phaser.Scene {
     this.foeArmyGone.clear();
   }
 
+  /** Vùng của trận: quyết định tranh nền. Luyện tập, Đối luyện, Ải Thu Phục và ô làng dùng sân nhà. */
+  terrainZone(): TerrainId | null {
+    if (this.duel || this.taming || this.prologue) return null;
+    if (this.tile) return tileZone(this.tile);
+    if (this.campaign) return chapterZone(adventureStage(this.campaign).chapter);
+    return this.tower ? towerZone(this.tower) : null;
+  }
+
+  /** Địa thế hoạt động trong trận. Hai ải đầu, hai tầng đầu và chế độ dùng thử chưa có. */
+  terrainId(): TerrainId | null {
+    if (this.trial) return null;
+    if (this.campaign) return campaignTerrain(this.campaign, adventureStage(this.campaign).chapter);
+    if (this.tower) return towerTerrain(this.tower);
+    return this.terrainZone();
+  }
+
+  /** Tải tranh nền của vùng nếu chưa có (đi tiếp lên tầng hoặc ải thuộc vùng khác), rồi đổi nền. */
+  loadZoneArt(): void {
+    const zone = this.terrainZone();
+    if (!zone) return;
+    const { key, art } = COURTS[TERRAINS[zone].court];
+    if (this.textures.exists(key)) return;
+    this.load.once(`filecomplete-image-${key}`, () => this.sys.isActive() && stage.applyBg(this));
+    this.load.image(key, 'assets/backgrounds/' + art + '.webp');
+    this.load.start();
+  }
+
   /** Quái cần tải tranh cho trận hiện tại. */
   neededUnits(): ForestUnitId[] {
     if (this.duel) return [];
@@ -277,7 +307,9 @@ export class ArenaScene extends Phaser.Scene {
     preloadSpells(this);
     preloadArmyAssets(this);
     const stages = new Set<Court>(['dragon', this.court]);
-    if (!this.showcase) stages.add('inferno');
+    const zone = this.terrainZone();
+    if (zone) stages.add(TERRAINS[zone].court);
+    else if (!this.showcase) stages.add('inferno');
     if (this.taming) stages.add('shrine');
     for (const id of stages) {
       const { key, art } = COURTS[id];
@@ -312,6 +344,7 @@ export class ArenaScene extends Phaser.Scene {
     this.statusGfx = this.add.graphics().setDepth(4790);
     this.zone = this.add.graphics().setDepth(3);
     this.warning = this.add.graphics().setDepth(1.5);
+    this.terrainGfx = this.add.graphics().setDepth(1.4);
     this.deflector = this.add.graphics().setDepth(4770);
     this.dropMarker = this.add.image(0, 0, 'fx-ring').setTint(0x7fe0ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(4).setScale(0.55);
     this.cineDim = this.add.rectangle(0, 0, 10, 10, 0x05030a).setOrigin(0.5).setDepth(CINE_DIM_DEPTH).setAlpha(0).setVisible(false);
@@ -529,6 +562,7 @@ export class ArenaScene extends Phaser.Scene {
   /** Tải tranh quái của trận hiện tại (nếu chưa có), xong thì dựng lại sân chờ. */
   loadEnemyArt(): void {
     stage.applyBg(this);
+    this.loadZoneArt();
     const units = this.neededUnits();
     if (!units.length) return;
     const tag = `${this.campaign ?? ''}|${this.tower ?? ''}|${this.roster}`;
@@ -720,6 +754,7 @@ export class ArenaScene extends Phaser.Scene {
           : this.tower
             ? towerLevel(this.tower)
             : undefined,
+      terrain: this.terrainId() ?? undefined,
       // Ô của nền văn minh khác: tướng và lính phe đó. Vùng hoang: đội quái có sẵn.
       enemyHero: this.tileForce?.hero,
       enemyTroops: this.tileForce?.troops,
@@ -960,6 +995,10 @@ export class ArenaScene extends Phaser.Scene {
     this.setPiloting(false);
     this.hud.setHint(this.guided && !fightSettings().autoSkill ? 'Bấm chiêu sáng để tấn công. Khi vòng chuyển vàng, bấm Đỡ.' : null);
     this.startBossIntro(this.sim);
+    if (this.sim.terrain && !this.introLeft) {
+      const view = this.cameras.main.worldView;
+      this.fx.banner(view.centerX, view.top + 150, this.sim.terrain.def.name, this.sim.terrain.def.hint);
+    }
   }
 
   /** Trận có boss: dừng một nhịp, đưa camera tới boss và hiện tên. Đang tự đánh liên tiếp thì bỏ qua cho nhanh. */
@@ -1151,6 +1190,7 @@ export class ArenaScene extends Phaser.Scene {
     const body = heroDraw.heroBody(this, sim.hero);
     this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), !!risk,
       this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined);
+    drawTerrainWarning(this, sim);
     drawSignals(this, sim, risk);
     this.hud.panel.update(sim, risk, this.phase === 'fight' && !intro && !sim.ended);
     this.itemStrip.update(this.phase === 'deploy' ? [] : sim.itemStatus(), sim.heroId);

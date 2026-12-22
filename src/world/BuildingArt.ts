@@ -18,6 +18,9 @@ export function activeKingdomCiv(): CivId | null {
   }
 }
 
+/** Tranh mặt đất của làng theo nền văn minh; chưa chọn nền thì dùng đồng cỏ chung. */
+export const villageMapUrl = (civ: CivId | null): string => `assets/landing/${civ ? `village-${civ}` : 'meadow'}.webp`;
+
 interface SpriteMeta {
   width: number;
   height: number;

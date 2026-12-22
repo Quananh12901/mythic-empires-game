@@ -2,6 +2,7 @@ import { MAX_TROOPS, SUMMON_COOLDOWN_MS, TROOP_DEFS, troopStats } from '../confi
 import { laneTroopCost } from '../config/lane';
 import { MineCrew } from './mineCrew';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
+import { TerrainField } from './arena/terrain';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
@@ -122,6 +123,7 @@ import { BattleGuard } from './arena/Guard';
 
 export class BattleSim {
   readonly guard = new BattleGuard();
+  readonly terrain: TerrainField | null;
 
   requestGuard(): boolean {
     if (this.ended || !this.player.hero.alive || this.time < this.cinematicUntil) return false;
@@ -287,6 +289,7 @@ export class BattleSim {
     this.spreadRand = mulberry32((cfg.seed ?? 7) ^ 0x5bd1e995);
     this.timeLimit = cfg.timeLimit ?? (cfg.duel ? DUEL_TIME_MS : cfg.taming ? 150_000 : 90_000);
     this.autoSkill = !!cfg.autoSkill;
+    this.terrain = cfg.terrain ? new TerrainField(cfg.terrain, cfg.seed ?? 7) : null;
     const s = heroStats(cfg.heroId, cfg.level);
     const syn = computeTeamSynergy([{ heroId: cfg.heroId, level: cfg.level }, ...(cfg.allies ?? [])]);
     this.synergy = syn;
@@ -1246,7 +1249,10 @@ export class BattleSim {
     if (this.crew && !frozen) this.crew.tick(dt, this.time);
     if (this.autoSkill && (!frozen || this.cinematicBy === this.hero.id)) heroAi.playerAutoThink(this);
     this.heroTick(dt);
-    if (!frozen && !this.ended) this.itemTick();
+    if (!frozen && !this.ended) {
+      this.itemTick();
+      this.terrain?.tick(this);
+    }
     if (this.foe && !this.ended) {
       const foe = this.foe;
       // Tướng địch không suy tính khi chiến trường đang dừng hình vì chiêu của người khác.

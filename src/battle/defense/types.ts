@@ -378,6 +378,8 @@ export interface DefenseConfig {
    * lính và Quân lệnh chỉ mua bằng vàng trong trận. Công thành (lane) luôn có mỏ.
    */
   economy?: boolean;
+  /** Có Ân Điển giữa trận (config/blessings.ts). Trận đứng yên khi đang chờ chọn. */
+  blessings?: boolean;
   /** Thức thần Megumi đã thu phục (bỏ trống: chỉ có Ngọc Khuyển). */
   shikigami?: Partial<Record<ShikigamiId, boolean>>;
   /** Trang bị đặc biệt của các tướng trong đội (config/equipment.ts). */

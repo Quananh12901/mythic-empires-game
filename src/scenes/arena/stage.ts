@@ -1,5 +1,6 @@
 /** Sân và máy quay của Đấu trường: canh khung, theo tướng, rung khi trúng đòn, nền sân. */
 import { COURTS } from '../../config/courts';
+import { TERRAINS } from '../../config/terrain';
 import type { ArenaScene } from '../ArenaScene';
 import * as arenaEvents from './events';
 import Phaser from 'phaser';
@@ -55,7 +56,12 @@ export function applyCamera(scene: ArenaScene, dt: number): void {
   const cam = scene.cameras.main;
   cam.setZoom(scene.camZoom * (1 + scene.camKick + scene.duelZoom * (1 - k) + (look ? look.k * k : 0)));
   const pull = 0.65 * k;
-  cam.centerOn(scene.camX + scene.duelOffset * (1 - k) + (look ? (look.x - scene.camX) * pull : 0), scene.camY + (look ? (look.y - scene.camY) * pull : 0));
+  // Lia theo mục tiêu nhưng không để lộ mép tranh nền.
+  const bg = scene.arenaFloorImg;
+  const room = bg ? Math.max(0, bg.displayWidth / 2 - scene.scale.width / cam.zoom / 2) : Infinity;
+  const mid = bg?.x ?? scene.camX;
+  const x = scene.camX + scene.duelOffset * (1 - k) + (look ? (look.x - scene.camX) * pull : 0);
+  cam.centerOn(Math.max(mid - room, Math.min(mid + room, x)), scene.camY + (look ? (look.y - scene.camY) * pull : 0));
 }
 
 export function resetFeel(scene: ArenaScene): void {
@@ -235,6 +241,11 @@ export function drawArena(scene: ArenaScene): void {
 export function bgKey(scene: ArenaScene): string {
   if (scene.showcase && scene.textures.exists(COURTS[scene.court].key)) return COURTS[scene.court].key;
   if (scene.taming && scene.textures.exists(TAMING_BG)) return TAMING_BG;
+  const zone = scene.terrainZone();
+  if (zone) {
+    const key = COURTS[TERRAINS[zone].court].key;
+    if (scene.textures.exists(key)) return key;
+  }
   const units = scene.neededUnits();
   const lava = units.filter((u) => LAVA_UNITS.has(u)).length;
   if (lava > 0 && lava * 2 >= units.length && scene.textures.exists(LAVA_BG)) return LAVA_BG;

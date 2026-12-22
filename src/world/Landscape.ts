@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { fightSettings } from '../battle/fightSettings';
+import type { CivId } from '../config/civilizations';
 import { getDef } from '../config/buildings';
 import { MAP_IMAGE_H as H, MAP_IMAGE_W as W } from '../config/constants';
 import type { BuildingInstance, GridPoint } from '../core/types';
@@ -24,6 +25,8 @@ const SCENERY = [
   [-279,185,3,72],[-337,135,0,93],[-403,78,1,75],[-158,114,4,61],
   [-93,102,2,58],[178,104,2,70],[91,-128,0,61],[-96,-94,1,50],
 ] as const;
+
+const TREE_TINT: Partial<Record<CivId, number>> = { hoaquason: 0xffe3ee, tamquoc: 0xffe9b0, nguyettoc: 0x9fc4ff, hoangco: 0xffd27a };
 
 interface Site extends GridPoint { size: number; }
 
@@ -77,6 +80,7 @@ export class Landscape {
   private lights: Phaser.GameObjects.Image;
   private trees: Phaser.GameObjects.Container;
   private lastLayout: string | null = null;
+  private tint = 0xffffff;
   private night = nightPreference();
   private placing = false;
   private motes: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -113,6 +117,12 @@ export class Landscape {
     this.motes.setVisible(!placing && !fightSettings().reducedFx);
     this.scene.tweens.killTweensOf(this.lights);
     this.scene.tweens.add({ targets: this.lights, alpha: this.night ? (placing ? .28 : 1) : 0, duration: fightSettings().reducedFx ? 0 : 450 });
+  }
+
+  /** Nhuộm cây cho hợp mặt đất của nền văn minh. */
+  setCiv(civ: CivId | null) {
+    this.tint = (civ && TREE_TINT[civ]) || 0xffffff;
+    for (const t of this.trees.list as Phaser.GameObjects.Image[]) t.setTint(this.tint);
   }
 
   sync(buildings: readonly BuildingInstance[]) {
@@ -152,6 +162,7 @@ export class Landscape {
       pool(ctx,0,0,width*.66,'#182604be');
       ctx.restore();
       const tree = this.scene.add.image(x,y,'grove',frame).setOrigin(.5,.86).setDisplaySize(width,width);
+      if (this.tint !== 0xffffff) tree.setTint(this.tint);
       this.trees.add(tree);
     }
     this.trees.sort('y');

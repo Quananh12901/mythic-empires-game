@@ -1,4 +1,5 @@
 /** Giao tranh chung trên sân: chọn mục tiêu, hành động của từng đơn vị, ra đòn, nhận sát thương và thưởng hạ địch. */
+import { BLESSING_TUNING } from '../../config/blessings';
 import type { DefenseSim } from '../DefenseSim';
 import * as kaelDef from '../heroes/kael/defense';
 import * as megumiDef from '../heroes/megumi/defense';
@@ -42,7 +43,7 @@ export function towers(sim: DefenseSim): void {
   if (!foe) return;
   const every = sim.isFortified() ? Math.round(sim.arrow.arrowEveryMs / WAR_ORDER_TUNING.fortify.arrowSpeedMult) : sim.arrow.arrowEveryMs;
   sim.castle.nextArrow = sim.time + every;
-  const damage = damageUnit(sim, foe, sim.arrow.arrowDmg);
+  const damage = damageUnit(sim, foe, sim.arrow.arrowDmg * (1 + BLESSING_TUNING.arrows * sim.bless('arrows')));
   sim.events.push({ type: 'arrow', t: sim.time, target: foe.id, damage, fromX, fromY, x: foe.x, y: foe.y });
 }
 
@@ -371,6 +372,7 @@ export function resolve(sim: DefenseSim, u: DefenseUnit): void {
     let raw = u.atk;
     if (u.weakenUntil > sim.time) raw *= WEAKEN_ATK_MULT;
     if (sim.isFortified()) raw *= 1 - WAR_ORDER_TUNING.fortify.dmgReduce;
+    raw *= (1 - BLESSING_TUNING.wallCut) ** sim.bless('wall');
     const dmg = Math.min(sim.castle.hp, Math.max(1, Math.round((raw * 100) / (100 + sim.castle.def))));
     sim.castle.hp -= dmg;
     sim.castle.hurtAt = sim.time;
@@ -530,6 +532,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
   if (attacker && attacker.side !== v.side) {
     // Chiến ý (Chiến Cổ): lính, thức thần phe ta gây thêm sát thương. Công tướng thống lĩnh đã tính ở commanderAtk.
     if (!attacker.hero) raw *= rallyDamage(attacker, sim.time);
+    if (sim.blessings && attacker.side === 'ally') raw *= attacker.hero ? 1 + BLESSING_TUNING.might * sim.bless('might') : 1 + BLESSING_TUNING.steelAtk * sim.bless('steel');
     // Trừ tà: thức thần bị đánh mạnh hơn. Boss và quái tinh anh khắc chế thức thần và hút máu.
     raw *= exorciseDamageMult(v, sim.time, !!v.shiki);
     if (FOE_COUNTERS.enabled && !attacker.shiki && attacker.side === 'enemy' && (sim.isBossUnit(attacker) || (attacker.eliteMult ?? 1) > 1)) {
@@ -601,6 +604,8 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
   dmg = absorbWard(v, dmg, sim.time);
   if (dmg <= 0) return 0;
   dmg = Math.min(v.hp, dmg);
+  // Sát Ấn: quái thường còn ít máu gục luôn.
+  if (sim.blessings && v.side === 'enemy' && !sim.isBossUnit(v) && v.hp - dmg <= v.maxHp * BLESSING_TUNING.executeHp * sim.bless('execute')) dmg = v.hp;
   v.hp -= dmg;
   v.hurtAt = sim.time;
   if (v.hp <= 0) {
@@ -624,7 +629,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
 /** Bảo vệ thành / Tử Thủ có mỏ: quái gục thưởng vàng (tinh anh gộp nhiều con thì nhân lên). */
 export function killBounty(sim: DefenseSim, v: DefenseUnit): void {
   if (!sim.economy || !v.enemyType) return;
-  const amount = Math.round(KILL_GOLD[v.enemyType] * (v.eliteMult ?? 1));
+  const amount = Math.round(KILL_GOLD[v.enemyType] * (v.eliteMult ?? 1) * (1 + BLESSING_TUNING.goldKill * sim.bless('gold')));
   if (amount <= 0) return;
   sim.gold += amount;
   sim.goldFromKills += amount;

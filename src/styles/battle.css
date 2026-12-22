@@ -263,3 +263,50 @@
     bottom: calc(var(--safe-bottom) + var(--key) + 30px);
   }
 }
+
+/* Ân Điển: chọn 1 trong 3 thẻ giữa trận Tử Thủ và Thủ thành */
+.bless-overlay {
+  position: fixed; inset: 0; z-index: 48; pointer-events: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: calc(12px + var(--safe-top)) 16px calc(12px + var(--safe-bottom));
+  background: radial-gradient(circle at 50% 45%, #14244acc, #050913ee 75%);
+  animation: bless-in 0.22s ease-out;
+}
+.bless-overlay h2 { margin: 0; font-family: var(--font-title); font-size: 28px; color: var(--gold-200); }
+.bless-overlay p { margin: 0 0 6px; color: var(--text); }
+.bless-cards { display: flex; gap: 14px; justify-content: center; width: 100%; max-width: 760px; }
+.bless-card {
+  position: relative; flex: 1 1 0; min-width: 0; padding: 16px 14px 14px; cursor: pointer; color: var(--text); font: inherit;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+  border: 2px solid var(--gold-500); border-radius: var(--radius); background: linear-gradient(180deg, #1d3a6e, #0c1a38);
+  transition: transform 0.15s, border-color 0.15s;
+}
+.bless-card:hover, .bless-card:focus-visible { transform: translateY(-4px); border-color: var(--gold-100); outline: none; }
+.bless-card img { width: 84px; height: 84px; }
+.bless-text { display: flex; flex-direction: column; gap: 5px; font-size: 14px; line-height: 1.4; }
+.bless-text strong { font-family: var(--font-title); font-size: 19px; color: var(--gold-200); }
+.bless-text small { color: var(--blue); font-size: 12px; }
+.bless-card kbd { position: absolute; top: 8px; left: 8px; }
+.bless-time { width: min(320px, 70%); height: 5px; margin-top: 6px; border-radius: 3px; overflow: hidden; background: #ffffff22; }
+.bless-time i { display: block; height: 100%; background: var(--gold-300); transform-origin: left; }
+.bless-owned { position: fixed; right: 12px; top: 42%; z-index: 12; display: grid; grid-template-columns: repeat(2, 34px); gap: 5px; pointer-events: auto; }
+.bless-owned span { position: relative; }
+.bless-owned img { width: 34px; height: 34px; display: block; }
+.bless-owned b { position: absolute; right: -3px; bottom: -4px; font-size: 11px; color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+@media (max-width: 600px) {
+  .bless-cards { flex-direction: column; max-width: 380px; }
+  .bless-card { flex-direction: row; text-align: left; padding: 12px; }
+  .bless-card img { width: 60px; height: 60px; flex: none; }
+  .bless-card kbd { display: none; }
+}
+@media (max-height: 440px) {
+  .bless-overlay { gap: 5px; }
+  .bless-overlay h2 { font-size: 21px; }
+  .bless-card { padding: 9px 10px; gap: 5px; }
+  .bless-card img { width: 52px; height: 52px; }
+  .bless-text { font-size: 12.5px; gap: 2px; }
+  .bless-owned { top: 36%; grid-template-columns: repeat(2, 26px); }
+  .bless-owned img { width: 26px; height: 26px; }
+}
+@keyframes bless-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bless-overlay { animation: none; } .bless-card { transition: none; } }

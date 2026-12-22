@@ -55,7 +55,7 @@ Mỗi lượt vẽ xin một ảnh chứa 4 công trình để đỡ tốn lư�
 2. Lưu ảnh ChatGPT trả về vào `assets-src/buildings/chatgpt/`. Góc nào để trống thì xem kỹ: `sheet9.png` có một mảng sáng thừa ở góc dưới phải, `sheet9_clean.png` là bản đã xoá và là bản dùng để cắt.
 3. Cắt và căn: `python tools/fit_building_sheet.py <tấm.png>:<tên trên trái>,<trên phải>,<dưới trái>,<dưới phải> [tấm khác:...]`. Lệnh ghi ảnh vào `public/assets/buildings/` và sửa khung, điểm neo trong `spriteMeta.json`.
 
-Đã vẽ lại đủ 5 bậc: Học viện, Nhà dân, Nông trại, Xưởng gỗ, Mỏ đá, Kho vàng, Lò rèn, Đại sảnh anh hùng. Chưa vẽ lại: Nhà chính các nền văn minh, tường thành, bản đồ.
+Đã vẽ lại đủ 5 bậc: Học viện, Nhà dân, Nông trại, Xưởng gỗ, Mỏ đá, Kho vàng, Lò rèn, Đại sảnh anh hùng. Chưa vẽ lại: Nhà chính Hoang Cổ, Nguyệt Tộc, Tam Quốc và tường thành.
 Chạy `npm run buildings` sẽ ghi đè các ảnh này bằng tranh cũ.
 
 ## Vẽ lại tướng theo tấm 4x6
@@ -68,3 +68,12 @@ Lữ Bố, Chú Cuội và Vân Long mỗi bậc có 24 tư thế. Một lượt
 
 Đã vẽ lại đủ 5 bậc của ba tướng này. Kael, Ngộ Không, Diệp Phàm, Megumi, quái (`hero-art/units`) và lính đã sạch viền nên giữ nguyên.
 Chạy `npm run civpacks` hoặc `npm run vanlong` sẽ ghi đè tranh mới bằng tranh cũ.
+
+## Nền trận, bản đồ làng và biểu tượng Ân Điển
+
+Ảnh gốc ở `assets-src/scenes/`, xuất sang `public/` bằng `python tools/apply_scenes.py`:
+
+- `<vùng>-court.png`: nền Đấu trường, vùng lấy theo `src/config/terrain.ts`.
+- `<tên>-field.png`: nền Thủ thành, Tử Thủ, Công thành, chọn theo `src/config/fields.ts`.
+- `village-<nền văn minh>.png`: bản đồ làng. Bãi cỏ giữa phải khớp `meadow.webp`, vì lưới xây dựng cố định trên ảnh 1672x941.
+- `blessings.png`: 10 biểu tượng, tấm 5x2 nền hồng.

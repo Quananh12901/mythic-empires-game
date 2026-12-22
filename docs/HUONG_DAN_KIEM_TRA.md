@@ -60,8 +60,8 @@ for (const [ev, arg, key] of [
 | `systems/BuildingManager`, `config/buildings`, `config/evolution` | Xây một nhà, nâng cấp, bảng dev bấm Ranh giới bậc tới rồi +1 có hiệu ứng | Trừ đúng giá, đổi tranh ở cấp 6, 11, 16, 21, công trình không lệch khỏi ô |
 | `world/`, `systems/iso` | Kéo và phóng bản đồ, dời công trình, đặt tường | Ô xanh đỏ khớp nền công trình, tướng đi vòng sau công trình bị che đúng |
 | `systems/learning`, `ui/panels/learning` | Ôn tập một câu đúng và một câu sai, mở một bài học, vào Thi thử rồi thoát | Câu đúng cộng tài nguyên một lần, câu sai hiện đáp án, thoát giữa bài thi thì hỏi lại |
-| `battle/BattleSim`, `scenes/ArenaScene`, `ui/arena` | Vượt ải, Tháp, một ô Lãnh thổ, Đối luyện. Đánh hết ít nhất một trận | Thắng hiện thưởng và nút đi tiếp, Chơi lại chạy được, vàng của làng không bị trừ khi gọi lính |
-| `battle/DefenseSim`, `scenes/DefenseScene`, `ui/defense` | Thủ thành, Công thành, Tử thủ | Thanh dưới không che nhau ở 375×812, lệnh Z X C và R T Y có tác dụng |
+| `battle/BattleSim`, `scenes/ArenaScene`, `ui/arena` | Vượt ải, Tháp, một ô Lãnh thổ, Đối luyện. Đánh hết ít nhất một trận | Thắng hiện thưởng và nút đi tiếp, Chơi lại chạy được, vàng của làng không bị trừ khi gọi lính. Tháp từ tầng 3: vòng báo Địa thế hiện trước khi đòn rơi |
+| `battle/DefenseSim`, `scenes/DefenseScene`, `ui/defense` | Thủ thành, Công thành, Tử thủ | Thanh dưới không che nhau ở 375×812, lệnh Z X C và R T Y có tác dụng. Tử thủ: sau đợt 2 hiện 3 thẻ Ân Điển, trận đứng yên tới khi chọn |
 | `config/heroes`, `heroes/`, tranh tướng | Tướng đó trong Đại sảnh tướng, Đấu trường và Bảo vệ thành, ở cấp 1, 21 và 100 | Đủ chiêu theo cấp, chân chạm đất, không viền trắng, đúng hình theo bậc |
 | `config/megumi`, `systems/shikigami` | Ải Thu Phục, trận thường với Megumi, điều khiển Mahoraga | E (Đấu trường) hoặc F (Bảo vệ thành) đổi quyền điều khiển hai chiều |
 | `config/territory`, `TerritoryManager` | Tab Lãnh thổ: ô đánh được, ô đang giữ, thu hoạch | Chỉ ô kề ô đang giữ hoặc ô sát thành đánh được |

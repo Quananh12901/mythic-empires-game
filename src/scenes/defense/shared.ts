@@ -38,7 +38,6 @@ export const NARROW_VIEW_W = 580;
 export const WIDE_VIEW_W = 1250;
 export const ARROW_FLIGHT_MS = 260;
 export const WATER_BOLT_MS = 240;
-export const DEFENSE_BG = 'bg-defense';
 export const CASTLE_GATE = 'castle-gate';
 export const SIEGE_BASTION = 'siege-bastion';
 export const SIEGE_RAM = 'siege-ram';
@@ -47,15 +46,16 @@ export const BASTION_H = 300;
 export const BASTION_CRYSTAL = { x: 0.58, y: 0.51 };
 /** Bề ngang hiển thị Xe Công Thành. */
 export const RAM_W = 160;
-export const LANE_BG = 'lane-bg';
 export const LANE_CASTLE_ALLY = 'lane-castle-ally';
 export const LANE_CASTLE_FOE = 'lane-castle-foe';
 export const LANE_MINE = 'lane-mine';
 export const LANE_MINER = 'lane-miner';
-/** Nền công thành 2048×768: dải đường đất nằm ở khoảng hàng 560–715, giữa đường ở hàng 637. */
-export const LANE_BG_ROAD_MID_Y = 637;
+/** Mọi nền chiến trường 1774×887: đường đi nằm ở 64% đến 93% chiều cao tranh. */
+export const FIELD_ART_H = 887;
+export const FIELD_ROAD_MID = 0.785;
 /** Tỉ lệ tranh nền: đường đất trong tranh vừa khít dải lính đi, núi và trời vẫn hiện đủ cho thoáng. */
-export const LANE_BG_SCALE = 1.2;
+export const LANE_BG_SCALE = 1.1;
+export const LANE_BG_SCALE_X = 1.24;
 /** Chiều cao khung nhìn (đơn vị sân) ở trận đường thẳng: thấy cả núi phía xa lẫn hết mặt đường. */
 export const LANE_VIEW_H = 780;
 /** Cổng trong ảnh thành (tỉ lệ theo chiều ngang ảnh). */

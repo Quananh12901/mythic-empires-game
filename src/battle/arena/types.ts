@@ -9,6 +9,7 @@ import { type CounterMarks } from '../../config/counters';
 import type { ItemId } from '../../config/equipment';
 import { type ItemSpec } from '../../systems/itemSquad';
 import { type CloudPlan } from '../../heroes/wukongArt';
+import { type TerrainId } from '../../config/terrain';
 import { type ForestSkillId, type ForestUnitId } from '../../config/forest';
 
 
@@ -313,6 +314,8 @@ export type BattleEvent =
   | { type: 'wave'; t: number; wave: number; total: number }
   /** Trang bị đặc biệt của tướng `owner` vừa dùng từ (x, y) lên các mục tiêu (sát thương, máu hồi hoặc khiên). */
   | { type: 'item'; t: number; item: ItemId; owner: HeroId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
+  /** Địa thế vừa tác động: các vòng và những người trúng (`amount` âm là hồi máu). */
+  | { type: 'terrain'; t: number; terrain: TerrainId; points: { x: number; y: number }[]; hits: { x: number; y: number; amount: number; team: Team }[] }
   | { type: 'end'; t: number; result: BattleResult };
 
 export interface BattleResult {
@@ -437,6 +440,8 @@ export interface BattleConfig {
    * nên tướng người chơi cấp cao hơn thì thắng dễ hơn. Khi thiếu, quái quy theo tướng người chơi (Luyện tập).
    */
   enemyLevel?: number;
+  /** Địa thế của vùng (config/terrain.ts). Thiếu thì sân không có hiện tượng nào. */
+  terrain?: TerrainId;
   /** Lính của phe địch (Viễn chinh lãnh thổ). Có thì không thêm đối thủ tập luyện mặc định. */
   enemyTroops?: { kind: number; level: number; x: number; y: number }[];
   /** Tướng của phe địch (Viễn chinh lãnh thổ): dùng đủ kỹ năng, AI tự tung chiêu. */

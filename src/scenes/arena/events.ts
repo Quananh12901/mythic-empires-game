@@ -1,4 +1,5 @@
 /** Biến sự kiện của trận Đấu trường thành hình ảnh, tiếng và rung màn hình. */
+import { terrainStrike } from './terrainFx';
 import type { ArenaScene } from '../ArenaScene';
 import * as heroDraw from './heroDraw';
 import * as enemyDraw from './enemyDraw';
@@ -406,6 +407,9 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         }
         break;
       }
+      case 'terrain':
+        terrainStrike(scene, e);
+        break;
       case 'wave': {
         const view = scene.cameras.main.worldView;
         scene.fx.banner(view.centerX, view.top + 150, `Đợt ${e.wave}/${e.total}`, 'Quân tiếp viện kéo tới');

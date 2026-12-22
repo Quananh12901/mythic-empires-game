@@ -15,7 +15,7 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 ## Phong cảnh chiến đấu bản 0.7.0
 
-- Trong `/?dev&heroes`, chọn tướng rồi chọn một trong ba sân. Đổi tướng sẽ giữ nguyên sân đã chọn thủ công. Liên kết `/?dev&heroes=megumi&court=lotus` mở Liên Nguyệt. Dùng `phoenix` cho Phượng Hoàng hoặc `dragon` cho Thiên Long.
+- Trong `/?dev&heroes`, chọn tướng rồi chọn một trong mười sân. Đổi tướng sẽ giữ nguyên sân đã chọn thủ công. Liên kết `/?dev&heroes=megumi&court=lotus` mở Liên Nguyệt. Dùng `phoenix` cho Phượng Hoàng hoặc `dragon` cho Thiên Long.
 - Đấu trường chọn cảnh theo chủ tướng đầu trận. Ải dung nham, Thu Phục và Lãnh Địa Mặt Trăng giữ cảnh riêng. Bảo vệ thành có tranh thung lũng mới.
 - Thêm bóng phản chiếu, cánh hoa, tàn lửa và ánh sáng trên sân. Chế độ **Giảm hiệu ứng** bỏ lớp chuyển động này. Số hạt trên máy cảm ứng giảm và bóng phản chiếu được tắt.
 

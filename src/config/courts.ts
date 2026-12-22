@@ -6,6 +6,11 @@ export const COURTS = {
   lotus: { key: 'bg-lotus', name: 'Liên Nguyệt', art: 'lotus-court' },
   shrine: { key: 'bg-taming', name: 'Ảnh Điện', art: 'shrine-court' },
   inferno: { key: 'bg-lava', name: 'Hỏa Ngục', art: 'inferno-court' },
+  forest: { key: 'bg-forest', name: 'Linh Lâm', art: 'forest-court' },
+  mine: { key: 'bg-mine', name: 'Tinh Quáng', art: 'mine-court' },
+  desert: { key: 'bg-desert', name: 'Sa Mạc Cổ', art: 'desert-court' },
+  frost: { key: 'bg-frost', name: 'Băng Quan', art: 'frost-court' },
+  sky: { key: 'bg-sky', name: 'Thiên Đài', art: 'sky-court' },
 } as const;
 export type Court = keyof typeof COURTS;
 export const courtIds = Object.keys(COURTS) as Court[];

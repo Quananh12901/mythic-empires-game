@@ -1,4 +1,5 @@
 /** Sân Bảo vệ thành và Công thành: máy quay, nền sân, mỏ vàng, thành ta và thành địch. */
+import { fieldKey } from '../../config/fields';
 import type { DefenseScene } from '../DefenseScene';
 import * as structures from './structures';
 import Phaser from 'phaser';
@@ -13,16 +14,16 @@ import { pvpLaneFoe } from '../../config/pvp';
 import { type LaneHudInfo } from '../../ui/defense/DefenseHud';
 import { activeKingdomCiv } from '../../world/BuildingArt';
 import {
-  DEFENSE_BG,
   CASTLE_GATE,
   SIEGE_BASTION,
   BASTION_H,
-  LANE_BG,
   LANE_CASTLE_ALLY,
   LANE_CASTLE_FOE,
   LANE_MINE,
-  LANE_BG_ROAD_MID_Y,
+  FIELD_ART_H,
+  FIELD_ROAD_MID,
   LANE_BG_SCALE,
+  LANE_BG_SCALE_X,
   LANE_GATE_ALLY,
   LANE_GATE_FOE,
   LANE_CASTLE_H,
@@ -76,28 +77,29 @@ export function laneInfo(scene: DefenseScene): LaneHudInfo | null {
 export function drawLaneField(scene: DefenseScene): void {
   const W = scene.fieldW;
   const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
-  scene.cameras.main.setBackgroundColor(0x2a2116);
-  if (scene.textures.exists(LANE_BG)) {
-    const tex = scene.textures.get(LANE_BG);
-    tex.setFilter(Phaser.Textures.FilterMode.LINEAR);
-    const src = tex.getSourceImage() as { width: number; height: number };
-    const originY = LANE_BG_ROAD_MID_Y / src.height;
-    const tileW = src.width * LANE_BG_SCALE;
-    // Tranh gốc ở giữa sân, hai bên nối thêm bản lật gương (mép trái là rừng, mép phải là đất hoang nên nối liền).
-    scene.add.image(W / 2, laneMid, LANE_BG).setOrigin(0.5, originY).setScale(LANE_BG_SCALE).setDepth(-20);
-    for (const dir of [-1, 1]) {
+  scene.cameras.main.setBackgroundColor(0x080f1c);
+  const key = fieldKey(scene.art);
+  if (scene.textures.exists(key)) {
+    scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+    const tileW = scene.textures.get(key).getSourceImage().width * LANE_BG_SCALE_X;
+    // Tranh gốc ở giữa sân, hai bên nối bản lật gương. Chỗ nối nằm sau hai thành và chồng nhau 2 px để không hở vệt.
+    for (const n of [-1, 0, 1]) {
       scene.add
-        .image(W / 2 + dir * tileW, laneMid, LANE_BG)
-        .setOrigin(0.5, originY)
-        .setScale(LANE_BG_SCALE)
-        .setFlipX(true)
+        .image(W / 2 + n * (tileW - 2), laneMid, key)
+        .setOrigin(0.5, FIELD_ROAD_MID)
+        .setScale(LANE_BG_SCALE_X, LANE_BG_SCALE)
+        .setFlipX(n !== 0)
         .setDepth(-20);
     }
-    const top = laneMid - LANE_BG_ROAD_MID_Y * LANE_BG_SCALE;
-    const bottom = laneMid + (src.height - LANE_BG_ROAD_MID_Y) * LANE_BG_SCALE;
+    const h = FIELD_ART_H * LANE_BG_SCALE;
+    const top = laneMid - h * FIELD_ROAD_MID;
+    const bottom = top + h;
+    valleyShadeTexture(scene);
+    scene.add.image(W / 2, bottom, 'valley-shade').setOrigin(0.5, 1).setDepth(-19).setDisplaySize(W + 6000, 70);
+    scene.add.image(W / 2, top, 'valley-shade').setOrigin(0.5, 0).setFlipY(true).setDepth(-19).setDisplaySize(W + 6000, 260);
     const g = scene.add.graphics().setDepth(-19);
-    g.fillStyle(0x524729, 1).fillRect(-3000, bottom - 2, W + 6000, 1600);
-    g.fillStyle(0x816281, 1).fillRect(-3000, top - 1600, W + 6000, 1602);
+    g.fillStyle(0x080f1c, 1).fillRect(-3000, bottom - 1, W + 6000, 1600);
+    g.fillStyle(0x080f1c, 1).fillRect(-3000, top - 1600, W + 6000, 1601);
   } else {
     drawFieldFallback(scene);
   }
@@ -133,7 +135,7 @@ export function drawField(scene: DefenseScene): void {
     drawLaneField(scene);
     return;
   }
-  if (scene.textures.exists(DEFENSE_BG)) drawFieldPainting(scene);
+  if (scene.textures.exists(fieldKey(scene.art))) drawFieldPainting(scene);
   else drawFieldFallback(scene);
   placeCastle(scene);
   placeMine(scene, 'ally');
@@ -148,12 +150,8 @@ export function placeMine(scene: DefenseScene, side: 'ally' | 'enemy'): void {
   if (side === 'enemy') img.setFlipX(true).setTint(0xd8c4ff);
 }
 
-export function drawFieldPainting(scene: DefenseScene): void {
-  scene.cameras.main.setBackgroundColor(0x080f1c);
-  const mid = (FIELD.laneTop + FIELD.laneBottom) / 2;
-  scene.valley = scene.add.image(fieldMaxX(scene) / 2, mid, DEFENSE_BG).setOrigin(0.5, 0.78).setDepth(-20);
-  scene.textures.get(DEFENSE_BG).setFilter(Phaser.Textures.FilterMode.LINEAR);
-  scene.add.rectangle(800, mid, 6700, 3200, 0x080e23, 0.18).setDepth(-19);
+/** Dải chuyển sang màu tối, che mép tranh nền. */
+function valleyShadeTexture(scene: DefenseScene): void {
   if (!scene.textures.exists('valley-shade')) {
     const tex = scene.textures.createCanvas('valley-shade', 4, 128);
     if (tex) {
@@ -166,6 +164,15 @@ export function drawFieldPainting(scene: DefenseScene): void {
       tex.refresh();
     }
   }
+}
+
+export function drawFieldPainting(scene: DefenseScene): void {
+  scene.cameras.main.setBackgroundColor(0x080f1c);
+  const mid = (FIELD.laneTop + FIELD.laneBottom) / 2;
+  scene.valley = scene.add.image(fieldMaxX(scene) / 2, mid, fieldKey(scene.art)).setOrigin(0.5, 0.78).setDepth(-20);
+  scene.textures.get(fieldKey(scene.art)).setFilter(Phaser.Textures.FilterMode.LINEAR);
+  scene.add.rectangle(800, mid, 6700, 3200, 0x080e23, 0.18).setDepth(-19);
+  valleyShadeTexture(scene);
   scene.valleyShade = scene.add.image(0, 0, 'valley-shade').setOrigin(.5, 1).setDepth(-17);
 }
 

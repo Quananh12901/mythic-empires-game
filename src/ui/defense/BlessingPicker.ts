@@ -1,0 +1,94 @@
+import { sfx } from '../../audio/Sfx';
+import { BLESSING_AUTO_MS, BLESSING_IDS, BLESSING_MAX, BLESSINGS, type BlessingId } from '../../config/blessings';
+import { h } from '../dom';
+
+/** Bảng chọn Ân Điển giữa trận và hàng biểu tượng các phúc lành đang có. */
+export class BlessingPicker {
+  readonly owned = h('div.bless-owned', { 'aria-label': 'Ân Điển đang có' });
+  private overlay: HTMLElement | null = null;
+  private shown: BlessingId[] | null = null;
+  private left = 0;
+  private bar: HTMLElement | null = null;
+  private ownedKey = '';
+
+  constructor(
+    private parent: HTMLElement,
+    private onPick: (id: BlessingId) => void,
+  ) {
+    parent.append(this.owned);
+    window.addEventListener('keydown', this.onKey, true);
+  }
+
+  /** Gọi mỗi khung. `dt` là thời gian thực; hết giờ thì lấy thẻ đầu. */
+  update(offer: BlessingId[] | null, stacks: Partial<Record<BlessingId, number>>, dt: number): void {
+    const key = BLESSING_IDS.map((id) => stacks[id] ?? 0).join();
+    if (key !== this.ownedKey) {
+      this.ownedKey = key;
+      this.owned.replaceChildren(
+        ...BLESSING_IDS.filter((id) => stacks[id]).map((id) =>
+          h('span', { title: `${BLESSINGS[id].name}: ${BLESSINGS[id].desc}` }, h('img', { src: iconUrl(id), alt: BLESSINGS[id].name }), stacks[id]! > 1 ? h('b', {}, `×${stacks[id]}`) : null),
+        ),
+      );
+    }
+    if (offer !== this.shown) this.show(offer, stacks);
+    if (!this.shown) return;
+    this.left -= dt;
+    if (this.bar) this.bar.style.transform = `scaleX(${Math.max(0, this.left / BLESSING_AUTO_MS)})`;
+    if (this.left <= 0) this.pick(this.shown[0]);
+  }
+
+  destroy(): void {
+    window.removeEventListener('keydown', this.onKey, true);
+    this.overlay?.remove();
+    this.owned.remove();
+  }
+
+  private show(offer: BlessingId[] | null, stacks: Partial<Record<BlessingId, number>>): void {
+    this.overlay?.remove();
+    this.overlay = this.bar = null;
+    this.shown = offer;
+    if (!offer) return;
+    sfx.ui();
+    this.left = BLESSING_AUTO_MS;
+    this.bar = h('i');
+    this.overlay = h(
+      'div.bless-overlay',
+      { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Chọn Ân Điển' },
+      h('h2', {}, 'Chọn một Ân Điển'),
+      h('p', {}, 'Có tác dụng tới hết trận. Trận đang tạm dừng.'),
+      h(
+        'div.bless-cards',
+        {},
+        ...offer.map((id, i) => {
+          const n = stacks[id] ?? 0;
+          return h(
+            'button.bless-card',
+            { type: 'button', onclick: () => this.pick(id) },
+            h('img', { src: iconUrl(id), alt: '' }),
+            h('span.bless-text', {}, h('strong', {}, BLESSINGS[id].name), h('span', {}, BLESSINGS[id].desc), h('small', {}, n ? `Đang có ${n}/${BLESSING_MAX} tầng` : 'Mới')),
+            h('kbd', {}, String(i + 1)),
+          );
+        }),
+      ),
+      h('div.bless-time', { title: 'Hết giờ thì tự lấy thẻ đầu tiên' }, this.bar),
+    );
+    this.parent.append(this.overlay);
+  }
+
+  private pick(id: BlessingId): void {
+    sfx.unlock();
+    this.onPick(id);
+  }
+
+  /** Bắt phím trước các phím gọi lính trong lúc bảng đang mở. */
+  private onKey = (e: KeyboardEvent): void => {
+    if (!this.shown) return;
+    const id = this.shown[Number(e.key) - 1];
+    if (!id) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    this.pick(id);
+  };
+}
+
+const iconUrl = (id: BlessingId): string => `assets/blessings/${id}.webp`;

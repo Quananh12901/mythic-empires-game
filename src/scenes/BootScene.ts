@@ -1,3 +1,4 @@
+import { activeKingdomCiv, villageMapUrl } from '../world/BuildingArt';
 import Phaser from 'phaser';
 import { game } from '../core/GameContext';
 import { isSheetHero, preloadSheetHero } from '../battle/HeroSheetRig';
@@ -25,7 +26,8 @@ export class BootScene extends Phaser.Scene {
       if (label) label.textContent = `Không tải được ${file.key}. Kiểm tra thư mục public/assets.`;
     });
 
-    this.load.image('map', 'assets/landing/meadow.webp');
+    this.load.image('map', villageMapUrl(activeKingdomCiv()));
+    this.registry.set('mapCiv', activeKingdomCiv());
     this.load.spritesheet('grove', 'assets/landing/grove.webp', { frameWidth: 512, frameHeight: 512 });
     for (const key of allBuildingTextureKeys()) this.load.image(key, buildingImageUrl(key));
     for (const r of Object.values(RESOURCE_INFO)) this.load.image(`icon-${r.id}`, r.icon);

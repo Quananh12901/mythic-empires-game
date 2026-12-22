@@ -38,6 +38,8 @@ import { DefenseHud } from '../ui/defense/DefenseHud';
 import { LanePanel } from '../ui/defense/LanePanel';
 import { toast } from '../ui/Toast';
 import { ItemStrip } from '../ui/itemStrip';
+import { BlessingPicker } from '../ui/defense/BlessingPicker';
+import { fieldArt, fieldKey, fieldUrl, type FieldArt } from '../config/fields';
 import { activeKingdomCiv } from '../world/BuildingArt';
 
 /**
@@ -51,16 +53,15 @@ import {
   POST_END_MS,
   NARROW_VIEW_W,
   WIDE_VIEW_W,
-  DEFENSE_BG,
   CASTLE_GATE,
   SIEGE_BASTION,
   SIEGE_RAM,
-  LANE_BG,
   LANE_CASTLE_ALLY,
   LANE_CASTLE_FOE,
   LANE_MINE,
   LANE_MINER,
-  LANE_BG_ROAD_MID_Y,
+  FIELD_ART_H,
+  FIELD_ROAD_MID,
   LANE_BG_SCALE,
   LANE_VIEW_H,
   AUTO_ORDER_GOLD_RESERVE,
@@ -125,6 +126,9 @@ export class DefenseScene extends Phaser.Scene {
   piloting = false;
   /** Nút "Tướng theo quân" của trận đường thẳng (người chơi tự bật/tắt), dùng lại khi điều khiển tay. */
   followAuto = true;
+  /** Tranh nền của trận. */
+  art: FieldArt = 'valley-gate';
+  blessing: BlessingPicker | null = null;
   hud!: DefenseHud;
   menu!: SummonMenu;
   availableKinds: number[] = [];
@@ -186,6 +190,8 @@ export class DefenseScene extends Phaser.Scene {
       : this.mode === 'endless'
         ? 1
         : Math.min(maxPlayable, Math.max(1, Math.floor(data?.stage ?? 1)));
+    const raider = this.tile && this.tile.faction !== 'wild' ? this.tile.faction : null;
+    this.art = fieldArt(this.mode, this.foeCiv ?? raider, !!this.pvp);
     this.laneFoe = this.mode === 'siege' ? field.siegeLaneFoe(this) : null;
     this.castleLevel = Math.max(1, game().buildings.highestLevel('townhall'));
     const heroes = game().heroes;
@@ -198,14 +204,13 @@ export class DefenseScene extends Phaser.Scene {
   preload(): void {
     preloadSpells(this);
     preloadArmyAssets(this);
-    if (!this.textures.exists(DEFENSE_BG)) this.load.image(DEFENSE_BG, 'assets/backgrounds/valley-gate.webp');
+    if (!this.textures.exists(fieldKey(this.art))) this.load.image(fieldKey(this.art), fieldUrl(this.art));
     if (!this.textures.exists(CASTLE_GATE)) this.load.image(CASTLE_GATE, 'assets/backgrounds/castle_gate.webp');
     if (this.mode === 'siege') {
       if (!this.textures.exists(SIEGE_BASTION)) this.load.image(SIEGE_BASTION, 'assets/siege/bastion.webp');
       if (!this.textures.exists(SIEGE_RAM)) this.load.image(SIEGE_RAM, 'assets/siege/ram.webp');
     }
     if (this.wideField) {
-      if (!this.textures.exists(LANE_BG)) this.load.image(LANE_BG, 'assets/lane/bg_lane.webp');
       if (!this.textures.exists(LANE_CASTLE_ALLY)) this.load.image(LANE_CASTLE_ALLY, 'assets/lane/castle_ally.webp');
     }
     if (this.laneFoe && !this.textures.exists(LANE_CASTLE_FOE)) this.load.image(LANE_CASTLE_FOE, 'assets/lane/castle_foe.webp');
@@ -333,6 +338,8 @@ export class DefenseScene extends Phaser.Scene {
       squadSpecs,
       field.laneInfo(this),
     );
+
+    if (this.mode !== 'siege') this.blessing = new BlessingPicker(this.hud.root, (id) => this.sim?.pickBlessing(id));
 
     const activeCiv = activeKingdomCiv();
     this.availableKinds = (activeCiv ? civTroops(activeCiv) : TROOP_DEFS).map((d) => d.kind);
@@ -660,6 +667,8 @@ export class DefenseScene extends Phaser.Scene {
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.sim = null;
     this.itemStrip.destroy();
+    this.blessing?.destroy();
+    this.blessing = null;
     this.offBus.forEach((off) => off());
     this.offBus = [];
     this.army?.destroy();
@@ -748,7 +757,7 @@ export class DefenseScene extends Phaser.Scene {
     if (this.wideField) {
       // Đáy khung nhìn sát mép dưới tranh nền để phần còn lại dành cho núi và trời.
       const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
-      const groundBottom = laneMid + (768 - LANE_BG_ROAD_MID_Y) * LANE_BG_SCALE + (narrow ? 100 : 6);
+      const groundBottom = laneMid + FIELD_ART_H * (1 - FIELD_ROAD_MID) * LANE_BG_SCALE + (narrow ? 100 : 6);
       this.camY = groundBottom - visibleH / 2;
     } else {
       this.camY = (FIELD.laneTop + FIELD.laneBottom) / 2 - visibleH * (narrow ? 0.14 : 0.08);
@@ -830,6 +839,7 @@ export class DefenseScene extends Phaser.Scene {
       megumiHold: fs.megumiHold,
       lane: this.laneFoe ?? undefined,
       economy: true,
+      blessings: true,
       shikigami: game().heroes.shikigami(),
       items: game().equipment.specsFor([...(this.leader ? [this.leader.heroId] : []), ...this.allies.map((a) => a.heroId)]),
     });
@@ -974,6 +984,7 @@ export class DefenseScene extends Phaser.Scene {
     structures.drawCastle(this, sim);
     this.hud.update(sim);
     this.itemStrip.update(this.phase === 'deploy' ? [] : sim.itemStatus(), sim.cmdState?.heroId ?? null);
+    this.blessing?.update(sim.blessings?.offer ?? null, sim.blessings?.stacks ?? {}, delta);
     this.lanePanel?.update(
       {
         gold: sim.gold,

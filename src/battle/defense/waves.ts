@@ -1,6 +1,7 @@
 /** Đợt quái của Bảo vệ thành và Tử Thủ vô tận: lịch ra quân và sinh quái. */
 import type { DefenseSim } from '../DefenseSim';
 import { civLook, civSkinFor } from '../../config/siegeCivs';
+import { BLESSING_TUNING } from '../../config/blessings';
 import {
   endlessWaveAffix,
   endlessWaveEnemies,
@@ -58,7 +59,7 @@ export function spawnEnemy(sim: DefenseSim, type: EnemyType, spawnXOverride?: nu
     def: d.def + defBonus + (sim.mode === 'siege' ? sim.power * 4 : 0),
     heal: 0,
     level: sim.mode === 'endless' ? sim.wave : sim.power,
-    speed: d.speed * spdMult,
+    speed: d.speed * spdMult * (1 - BLESSING_TUNING.frostSlow) ** sim.bless('frost'),
     range: d.range,
     cooldownMs: d.cooldownMs,
     windupMs: d.windupMs,
@@ -99,6 +100,7 @@ export function waves(sim: DefenseSim): void {
     let w = sim.waveCleared;
     while (w < sim.wave && !pendingWaves.has(w + 1) && !aliveWaves.has(w + 1)) w++;
     if (w > sim.waveCleared) {
+      sim.blessings?.onCleared(sim, sim.waveCleared, w);
       sim.waveCleared = w;
       if (w === sim.wave) sim.nextWaveAt = Math.min(sim.nextWaveAt, sim.time + WAVE_GAP_MS);
     }

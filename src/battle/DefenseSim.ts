@@ -1,4 +1,6 @@
 import { TROOP_DEFS, troopDef, troopStats } from '../config/army';
+import { BlessingState } from './defense/blessings';
+import { BLESSING_TUNING, type BlessingId } from '../config/blessings';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
@@ -239,6 +241,8 @@ export class DefenseSim {
    * Tử Thủ và Pháo Đài là chế độ cuối game nên nhận đủ.
    */
   enemyBuff: EnemyBuff;
+  /** Ân Điển của trận; null khi chế độ này không có. */
+  readonly blessings: BlessingState | null;
 
   constructor(readonly cfg: DefenseConfig) {
     this.itemSquad = new ItemSquad(cfg.items ?? [], 0);
@@ -262,6 +266,7 @@ export class DefenseSim {
     this.rand = mulberry32(seed);
     this.heroRand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
     this.autoSkill = !!cfg.autoSkill;
+    this.blessings = cfg.blessings && this.mode !== 'siege' && !cfg.lane ? new BlessingState(seed) : null;
     this.megumiHold = !!cfg.megumiHold;
     this.arrow = castleStats(cfg.castleLevel);
     this.castle = { hp: this.arrow.hp, maxHp: this.arrow.hp, def: this.arrow.def, hurtAt: -1e9, nextArrow: FIRST_WAVE_AT_MS };
@@ -831,7 +836,7 @@ export class DefenseSim {
       name: def.name,
       x: FIELD.gateX + 10,
       y,
-      hp: st.hp,
+      hp: Math.round(st.hp * (1 + BLESSING_TUNING.hornHp * this.bless('horn'))),
       atk: st.atk,
       def: st.def,
       heal: st.heal,
@@ -846,7 +851,7 @@ export class DefenseSim {
       taunt: !!def.taunt,
     });
     u.next = this.time + 300;
-    this.summonAt = this.time + (this.lane ? LANE.summonCooldownMs : DEFENSE_SUMMON_COOLDOWN_MS);
+    this.summonAt = this.time + (this.lane ? LANE.summonCooldownMs : DEFENSE_SUMMON_COOLDOWN_MS * (1 - BLESSING_TUNING.hornCooldown * this.bless('horn')));
     if (this.hasGold) this.gold -= laneTroopCost(kind);
     this.summoned++;
     this.events.push({ type: 'summon', t: this.time, unit: u.id, kind, x: u.x, y: u.y });
@@ -1299,7 +1304,8 @@ export class DefenseSim {
   advance(realMs: number): void {
     if (this.ended) return;
     this.acc += Math.min(DEF_MAX_FRAME_MS, Math.max(0, realMs)) * this.speed;
-    while (this.acc >= DEF_STEP_MS && !this.ended) {
+    if (this.blessings?.offer) this.acc = 0;
+    while (this.acc >= DEF_STEP_MS && !this.ended && !this.blessings?.offer) {
       this.acc -= DEF_STEP_MS;
       this.tick(DEF_STEP_MS);
     }
@@ -1308,7 +1314,16 @@ export class DefenseSim {
   /** Chạy thẳng `ms` mô phỏng (kiểm thử). */
   run(ms: number): void {
     const end = this.time + ms;
-    while (this.time < end && !this.ended) this.tick(DEF_STEP_MS);
+    while (this.time < end && !this.ended && !this.blessings?.offer) this.tick(DEF_STEP_MS);
+  }
+
+  /** Chọn một thẻ Ân Điển đang chờ. */
+  pickBlessing(id: BlessingId): boolean {
+    return !this.ended && !!this.blessings?.pick(this, id);
+  }
+
+  bless(id: BlessingId): number {
+    return this.blessings?.stack(id) ?? 0;
   }
 
   abort(): void {

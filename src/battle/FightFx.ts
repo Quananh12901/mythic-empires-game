@@ -260,6 +260,20 @@ export class FightFx {
     if (!reduced) this.rocks(x, groundY, 8, facing, scale);
   }
 
+  /** Mảnh băng của Tinh Linh Băng bay tới mục tiêu, để lại vệt lạnh, vỡ khi chạm. */
+  shard(x: number, y: number, toX: number, toY: number, ms: number): void {
+    const rot = Math.atan2(toY - y, toX - x);
+    const core = this.img('fx-dot', x, y, 0xe8fbff);
+    const glow = this.img('fx-dot', x, y, 0x5cc4ff);
+    this.add([glow, core], ms, (u) => {
+      const px = x + (toX - x) * u;
+      const py = y + (toY - y) * u - 10 * Math.sin(u * Math.PI);
+      core.setPosition(px, py).setRotation(rot).setScale(2.2, 0.55).setAlpha(1);
+      glow.setPosition(px - Math.cos(rot) * 14, py - Math.sin(rot) * 14).setRotation(rot).setScale(4.2, 1.1).setAlpha(0.6);
+    });
+    this.groundRing(toX, toY + 40, 0.8, 0x9fdcff, ms, 0.7);
+  }
+
   /** Dư chấn: vòng mờ và bụi lắng. */
   aftershock(x: number, groundY: number, scale = 1): void {
     this.groundRing(x, groundY, 1.8 * scale, GOLD, 0, 0.45);
@@ -270,7 +284,8 @@ export class FightFx {
   /**
    * Phát một chuỗi khung hiệu ứng từ sprite sheet (khung tên '0', '1', ...), một lần rồi biến mất.
    * Chế độ hoà màu Screen làm nền đen của tranh hiệu ứng trong suốt mà không cần tách nền.
-   * `size` là bề rộng hiển thị (px thế giới); `ground` đặt đáy khung ở y thay vì tâm.
+   * `size` là bề rộng hiển thị (px thế giới); `ground` đặt đáy khung ở y thay vì tâm;
+   * `from` bỏ qua các khung nhen nhóm để hình bùng lên đúng lúc trúng đòn.
    */
   sheetBurst(
     key: string,
@@ -279,24 +294,26 @@ export class FightFx {
     x: number,
     y: number,
     size: number,
-    opts: { delay?: number; ground?: boolean; depth?: number; alpha?: number; flipX?: boolean; blend?: Phaser.BlendModes } = {},
+    opts: { delay?: number; ground?: boolean; depth?: number; alpha?: number; flipX?: boolean; blend?: Phaser.BlendModes; from?: number } = {},
   ): void {
     if (!this.scene.textures.exists(key)) return;
     this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
-    const im = this.scene.add.image(x, y, key, 0).setBlendMode(opts.blend ?? Phaser.BlendModes.SCREEN);
+    const from = opts.from ?? 0;
+    const left = frames - from;
+    const im = this.scene.add.image(x, y, key, from).setBlendMode(opts.blend ?? Phaser.BlendModes.SCREEN);
     im.setOrigin(0.5, opts.ground ? 0.92 : 0.5).setDepth(opts.depth ?? this.depthTop);
     const s = size / Math.max(1, im.frame.width);
     im.setScale(opts.flipX ? -s : s, s);
     const alpha = opts.alpha ?? 1;
-    const life = (frames / fps) * 1000;
+    const life = (left / fps) * 1000;
     this.add(
       [im],
       life,
       (u) => {
-        const f = Math.min(frames - 1, Math.floor(u * frames));
+        const f = Math.min(frames - 1, from + Math.floor(u * left));
         if (String(im.frame.name) !== String(f)) im.setFrame(f);
         // Mờ dần ở hai khung cuối để không tắt cụt.
-        im.setAlpha(alpha * Math.min(1, (1 - u) * (frames / 2)));
+        im.setAlpha(alpha * Math.min(1, (1 - u) * (left / 2)));
       },
       opts.delay ?? 0,
     );

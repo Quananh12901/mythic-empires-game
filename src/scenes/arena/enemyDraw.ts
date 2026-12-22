@@ -19,6 +19,14 @@ export function drawEnemyStatuses(scene: ArenaScene, sim: BattleSim, dtVis: numb
   g.clear();
   if (scene.phase === 'deploy') return;
   const moon = sim.isMoonDomainActive();
+  // Tướng trúng hơi băng, bị đóng băng hoặc trúng độc của quái.
+  const h = sim.player.hero;
+  if (h.alive) {
+    const pulse = 0.6 + 0.25 * Math.sin(scene.vis * 0.012);
+    if (sim.time < h.slowedUntil) g.lineStyle(2.4, 0x9fdcff, pulse).strokeEllipse(h.x, h.y + 3, 74, 24);
+    if (sim.time < h.bleedUntil) g.lineStyle(2.4, 0x9be36a, pulse).strokeEllipse(h.x, h.y + 3, 62, 19);
+    if (sim.time < h.stunnedUntil) g.fillStyle(0xbfeaff, 0.28).fillEllipse(h.x, h.y + 3, 70, 24);
+  }
   for (const e of sim.enemies()) {
     if (!e.alive) continue;
     const eh = enemyHeight(e);
@@ -112,6 +120,8 @@ export function drawSheetEnemy(scene: ArenaScene, e: Unit, fid: ForestUnitId, mo
   }
   const a = e.action && scene.vis < e.action.end ? e.action : null;
   const knock = stage.knockOf(scene, e.id);
+  // Ngã nhanh, nằm một lúc, rồi dựng dậy ở phần ba cuối.
+  const rise = a?.kind === 'spawn' && e.reviveUsed ? (scene.vis - a.start) / (a.end - a.start) : -1;
   rig.update({
     x: e.x,
     y: e.y - moonLift - upperLift(scene, e),
@@ -119,10 +129,11 @@ export function drawSheetEnemy(scene: ArenaScene, e: Unit, fid: ForestUnitId, mo
     time: scene.enemyVis + e.id * 137,
     moving: e.moving,
     alive: e.alive,
+    fallen: rise < 0 ? 0 : rise < 0.12 ? rise / 0.12 : rise < 0.65 ? 1 : Math.max(0, 1 - (rise - 0.65) / 0.35),
     attackT: a?.kind === 'enemyPunch' ? scene.vis - a.start : -1,
     skill: a?.kind === 'enemySkill' && a.skill ? { id: a.skill, t: scene.vis - a.start, duration: a.end - a.start } : null,
     hurtAge: scene.vis - e.hurtAt,
-    spawnT: scene.phase === 'deploy' || scene.hadIntro ? 1e9 : scene.vis,
+    spawnT: e.calledBy !== undefined ? (a?.kind === 'spawn' ? scene.vis - a.start : 1e9) : scene.phase === 'deploy' || scene.hadIntro ? 1e9 : scene.vis,
     deadT: e.alive ? 0 : scene.vis - (scene.deadAt.get(e.id) ?? scene.vis),
     knock,
   });
@@ -139,19 +150,19 @@ export function forestSkillFx(scene: ArenaScene, unitId: number, skillId: string
   const has = scene.textures.exists(key);
   if (tick === 0 || !has) {
     for (const p of points) {
-      if (has && tick === 0) scene.fx.sheetBurst(key, sk.vfx.count, sk.vfx.fps, p.x, p.y, size, { ground: sk.vfxGround ?? sk.place !== 'field' });
+      if (has && tick === 0) scene.fx.sheetBurst(key, sk.vfx.count, sk.vfx.fps, p.x, p.y, size, { ground: sk.vfxGround ?? sk.place !== 'field', from: sk.vfxFrom });
       else if (!has) {
         // Hình tạm khi chưa có tranh hiệu ứng.
         const lava = sk.id === 'magma_slam' || sk.id === 'flame_chains' || sk.id === 'meteor_rain';
-        const tint = lava ? (sk.id === 'flame_chains' ? 0xff7a2a : 0xff4a1a) : sk.id === 'cursed_spore_bloom' ? 0x9be36a : sk.id === 'root_prison' ? 0x7a5a2e : 0xb7e05a;
+        const tint = sk.tint !== undefined ? sk.tint : lava ? (sk.id === 'flame_chains' ? 0xff7a2a : 0xff4a1a) : sk.id === 'cursed_spore_bloom' ? 0x9be36a : sk.id === 'root_prison' ? 0x7a5a2e : 0xb7e05a;
         scene.fx.groundRing(p.x, p.y, (sk.radius / 60) * 0.9, tint, 0, 0.7);
         scene.fx.dust(p.x, p.y, scene.fx.reduced ? 2 : 6, 1.2, 0);
-        if (sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest' || sk.id === 'magma_slam' || sk.id === 'meteor_rain') scene.fx.rocks(p.x, p.y, scene.fx.reduced ? 2 : 5, u.facing, 1);
+        if (sk.heavy || sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest' || sk.id === 'magma_slam' || sk.id === 'meteor_rain') scene.fx.rocks(p.x, p.y, scene.fx.reduced ? 2 : 5, u.facing, 1);
       }
     }
   }
   if (tick === 0) {
-    const heavy = sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest' || sk.id === 'magma_slam' || sk.id === 'meteor_rain';
+    const heavy = sk.heavy || sk.id === 'ancient_root_slam' || sk.id === 'wrath_of_cursed_forest' || sk.id === 'magma_slam' || sk.id === 'meteor_rain';
     shakeScreen(scene, heavy ? SHAKE_PX.heavy : SHAKE_PX.medium, heavy ? 150 : 130);
   }
 }

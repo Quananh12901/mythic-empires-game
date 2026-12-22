@@ -2,6 +2,7 @@
 import type { BattleSim } from '../BattleSim';
 import * as megumiArena from '../heroes/megumi/arena';
 import * as combat from './combat';
+import * as enemies from './enemies';
 import { parryChanceVs } from '../../systems/shikigami';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
@@ -95,7 +96,7 @@ export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, 
 
 /** Một đòn của Phó tướng lên một đối thủ (kèm hệ số và hút máu dạng rồng). */
 export function allyStrike(sim: BattleSim, a: AllyHeroUnit, e: Unit, mult: number, isAssist: boolean): void {
-  if (!e.alive) return;
+  if (!e.alive || enemies.isRising(sim, e)) return;
   const m = dragonMods(a);
   const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * m.atk * mult * rallyDamage(a, sim.time) * 100) / (100 + e.def * defFactor(e, sim.time)))));
   e.hp -= dmg;
@@ -146,7 +147,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
     a.actionKind = null;
     a.castSkill = null;
 
-    const liveFoes = sim.enemies().filter((e) => e.alive);
+    const liveFoes = sim.enemies().filter((e) => e.alive && !enemies.isRising(sim, e));
     if (!liveFoes.length) continue;
     // Kael đủ cấp thì hóa rồng ngay khi gặp địch, giữ dạng rồng tới hết trận.
     if (canSubDragon(a)) {

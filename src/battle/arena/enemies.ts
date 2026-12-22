@@ -148,6 +148,55 @@ export function isBoss(u: Unit): boolean {
   return u.look === 'shadowBoss' || (!!fid && !!FOREST_UNITS[fid].boss) || (!!u.shiki && u.ownerId === null);
 }
 
+/** Quái đánh xa phóng đạn: chỉ để cảnh vẽ, sát thương vẫn tính ở mốc `hitAt`. */
+export function announceShot(sim: BattleSim, u: Unit, start: number, token: number, at: () => { x: number; y: number } | null): void {
+  const fid = forestIdOf(u.look);
+  const p = fid ? FOREST_UNITS[fid].attack : null;
+  if (!p?.releaseAt) return;
+  const travel = p.hitAt - p.releaseAt;
+  sim.schedule(start + p.releaseAt, token, () => {
+    const to = at();
+    if (to) sim.emit({ type: 'enemyShot', t: sim.time, unit: u.id, x: u.x, y: u.y, toX: to.x, toY: to.y, travel });
+  });
+}
+
+/** Độc của quái: dùng chung nhịp mất máu với vết cắn của Ngọc Khuyển. */
+function poison(sim: BattleSim, by: Unit, t: Unit, ms: number): void {
+  if (sim.time >= t.bleedUntil) t.bleedNext = sim.time + 500;
+  t.bleedUntil = Math.max(t.bleedUntil, sim.time + ms);
+  t.bleedBy = by.id;
+}
+
+const dodging = (sim: BattleSim, u: Unit) => sim.time >= u.dodgeFrom && sim.time < u.dodgeUntil;
+
+/** Quái đang nằm chờ đứng dậy: chưa nhận sát thương và không bị nhắm. */
+export const isRising = (sim: BattleSim, u: Unit): boolean => u.untargetable && u.reviveUsed && sim.time < u.dodgeUntil;
+
+/**
+ * Quái có `rise` gục lần đầu thì nằm xuống rồi đứng dậy. Trả true nếu chưa chết hẳn.
+ * Trong lúc nằm, nó không nhận sát thương và không bị nhắm.
+ */
+export function tryRise(sim: BattleSim, u: Unit): boolean {
+  const fid = forestIdOf(u.look);
+  const rise = fid ? FOREST_UNITS[fid].rise : undefined;
+  if (!rise || u.reviveUsed || sim.ended) return false;
+  u.reviveUsed = true;
+  u.hp = Math.max(1, Math.round(u.maxHp * rise.hpPct));
+  u.shield = 0;
+  u.stunnedUntil = u.rootedUntil = u.burnUntil = u.slowedUntil = u.bleedUntil = 0;
+  u.dodgeFrom = sim.time;
+  u.dodgeUntil = sim.time + rise.delayMs;
+  u.untargetable = true;
+  sim.beginAction(u, 'spawn', rise.delayMs);
+  sim.schedule(sim.time + rise.delayMs, 0, () => {
+    u.untargetable = false;
+  });
+  u.nextAttack = sim.time + rise.delayMs + 400;
+  u.nextSkill = Math.max(u.nextSkill, sim.time + rise.delayMs + 900);
+  sim.emit({ type: 'revive', t: sim.time, unit: u.id, hp: u.hp });
+  return true;
+}
+
 export function enemyPunch(sim: BattleSim, u: Unit, target: Unit): void {
   const fid = forestIdOf(u.look);
   const p = fid ? FOREST_UNITS[fid].attack : ENEMY_PUNCH;
@@ -158,7 +207,17 @@ export function enemyPunch(sim: BattleSim, u: Unit, target: Unit): void {
   u.nextAttack = sim.time + (u.attackInterval / aspdDiv) * (0.9 + sim.rand() * 0.3);
   sim.schedule(a.start + p.hitAt, a.token, () => {
     const t = sim.unit(target.id);
-    if (t && t.alive && sim.dist(u, t) <= sim.reach(u) * 1.7) combat.dealDamage(sim, u, t, 1, 'enemy');
+    if (!t || !t.alive || sim.dist(u, t) > sim.reach(u) * 1.7) return;
+    const dodged = dodging(sim, t);
+    const guarded = combat.dealDamage(sim, u, t, 1, 'enemy') === 'guarded';
+    const extra = fid ? FOREST_UNITS[fid].onHit : undefined;
+    if (!extra || dodged || guarded || !t.alive) return;
+    if (extra.slowMs) t.slowedUntil = Math.max(t.slowedUntil, sim.time + extra.slowMs);
+    if (extra.poisonMs) poison(sim, u, t, extra.poisonMs);
+  });
+  announceShot(sim, u, a.start, a.token, () => {
+    const t = sim.unit(target.id);
+    return t?.alive ? t : null;
   });
 }
 
@@ -174,12 +233,28 @@ export function bossSkill(sim: BattleSim, u: Unit, target: Unit | AllyHeroUnit):
   const hpRate = u.hp / u.maxHp;
   const near = Math.abs(target.x - u.x) <= sim.reach(u) + 70 && Math.abs(target.y - u.y) <= 60;
   const ok = (sk: ForestSkillDef) =>
-    sim.time >= (u.skillReady[sk.id] ?? 0) && (!sk.belowHp || hpRate <= sk.belowHp) && (sk.place !== 'front' || near);
+    sim.time >= (u.skillReady[sk.id] ?? 0) && (!sk.belowHp || hpRate <= sk.belowHp) && (sk.place !== 'front' || near) && (!sk.summon || summoned(sim, u) < sk.summon.max);
   // Cơn thịnh nộ ưu tiên khi đủ điều kiện, còn lại theo thứ tự.
   const pick = skills.find((sk) => sk.belowHp && ok(sk)) ?? skills.find((sk) => !sk.belowHp && ok(sk));
   if (!pick) return false;
   castSkill(sim, u, pick, target);
   return true;
+}
+
+/** Số quái boss đã gọi còn sống. */
+const summoned = (sim: BattleSim, boss: Unit) => sim.units.filter((o) => o.alive && o.calledBy === boss.id).length;
+
+/** Quái được gọi trồi lên hai bên boss, chừa mép sân. */
+function callMinions(sim: BattleSim, u: Unit, s: NonNullable<ForestSkillDef['summon']>): void {
+  const d = FOREST_UNITS[s.unit];
+  const n = Math.min(s.count, s.max - summoned(sim, u));
+  for (let i = 0; i < n; i++) {
+    const from = sim.units.length;
+    const x = Math.min(ARENA.width - 60, Math.max(60, u.x + u.facing * (70 + 30 * i)));
+    const y = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, u.y + (i % 2 ? 62 : -62)));
+    spawnEnemySpecs(sim, [{ name: d.name, look: s.unit, forest: s.unit, hpMult: d.hpMult * s.hpScale, atkMult: d.atkMult, x, y }], sim.enemyBuff);
+    sim.units[from].calledBy = u.id;
+  }
 }
 
 export function castSkill(sim: BattleSim, u: Unit, sk: ForestSkillDef, target: Unit | AllyHeroUnit): void {
@@ -199,6 +274,7 @@ export function castSkill(sim: BattleSim, u: Unit, sk: ForestSkillDef, target: U
 
 /** Cảnh báo và đòn đánh dùng cùng hình học, kể cả lúc mục tiêu đang di chuyển. */
 export function skillAim(sim: BattleSim, u: Unit, sk: ForestSkillDef, targetId: number): { x: number; y: number }[] {
+  if (sk.place === 'self') return [{ x: u.x, y: u.y }];
   if (sk.place === 'front') return [{ x: u.x + u.facing * sim.reach(u) * 0.85, y: u.y }];
   const t = sim.unit(targetId) ?? sim.allyHeroes.find(a => a.id === targetId);
   if (sk.place !== 'field' && t?.alive) return [{ x: t.x, y: t.y }];
@@ -215,12 +291,29 @@ export function skillImpact(sim: BattleSim, u: Unit, sk: ForestSkillDef, targetI
     sim.skillPoints.set(u.id, points);
   }
   sim.emit({ type: 'enemySkillHit', t: sim.time, unit: u.id, skill: sk.id, points, tick });
+  if (tick === 0 && sk.selfShield) {
+    u.shield = Math.round(u.maxHp * sk.selfShield.pct);
+    u.shieldUntil = sim.time + sk.selfShield.ms;
+    sim.emit({ type: 'shield', t: sim.time, unit: u.id, amount: u.shield, on: true });
+    sim.schedule(u.shieldUntil, 0, () => {
+      if (!u.alive || u.shield <= 0 || sim.time < u.shieldUntil) return;
+      u.shield = 0;
+      sim.emit({ type: 'shield', t: sim.time, unit: u.id, amount: 0, on: false });
+    });
+  }
+  if (tick === 0 && sk.summon) callMinions(sim, u, sk.summon);
   for (const o of sim.units) {
     if (!o.alive || o.team === u.team || o.untargetable) continue;
     const hit = points.some((p) => Math.hypot(o.x - p.x, (o.y - p.y) * 2) <= sk.radius);
     if (!hit) continue;
+    const dodged = dodging(sim, o);
     if (combat.dealDamage(sim, u, o, sk.damage, 'enemy', undefined, undefined, tick > 0) === 'guarded') continue;
     if (sk.root && tick === 0) o.rootedUntil = Math.max(o.rootedUntil, sim.time + sk.root);
+    if (dodged || !o.alive) continue;
+    // Boss Ải Thu Phục và thức thần to cũng bị làm chậm, nhưng chỉ tướng mới bị đóng băng.
+    if (sk.stun && tick === 0 && !o.shiki) o.stunnedUntil = Math.max(o.stunnedUntil, sim.time + sk.stun);
+    if (sk.slow) o.slowedUntil = Math.max(o.slowedUntil, sim.time + sk.slow);
+    if (sk.poison && tick === 0) poison(sim, u, o, sk.poison);
   }
   for (const a of sim.allyHeroes) {
     if (a.alive && points.some((p) => Math.hypot(a.x - p.x, (a.y - p.y) * 2) <= sk.radius)) troops.hitAlly(sim, u, a, sk.damage);

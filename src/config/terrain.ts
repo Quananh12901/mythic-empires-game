@@ -46,7 +46,7 @@ export function towerZone(floor: number): TerrainId {
 export const towerTerrain = (floor: number): TerrainId | null => (floor < 3 ? null : towerZone(floor));
 
 /** Vượt ải: theo chương. Ải 1, 2 chưa có địa thế. */
-const CHAPTER_ZONES: Record<number, TerrainId> = { 1: 'forest', 2: 'desert', 3: 'inferno', 4: 'sky' };
+const CHAPTER_ZONES: Record<number, TerrainId> = { 1: 'forest', 2: 'desert', 3: 'inferno', 4: 'sky', 5: 'frost', 6: 'desert' };
 export const chapterZone = (chapter: number): TerrainId => CHAPTER_ZONES[chapter] ?? 'forest';
 export const campaignTerrain = (id: number, chapter: number): TerrainId | null => (id < 3 ? null : chapterZone(chapter));
 

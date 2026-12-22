@@ -34,7 +34,7 @@ import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
 import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
-import { allWukongFrames, preloadWukongFrames, type WukongState } from '../heroes/wukongArt';
+import { preloadWukongSheets, type WukongState } from '../heroes/wukongArt';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { DefenseHud } from '../ui/defense/DefenseHud';
 import { FortPanel } from '../ui/defense/FortPanel';
@@ -257,7 +257,7 @@ export class DefenseScene extends Phaser.Scene {
         const form = formKey(heroTierOf(m.level));
         preloadKaelFrames(this, allFrames().filter((f) => f.startsWith(`${form}_`) || f.startsWith('dragon_')));
       } else if (m.heroId === 'wukong') {
-        preloadWukongFrames(this, allWukongFrames(), [heroTierOf(m.level, HEROES.wukong)]);
+        preloadWukongSheets(this, [heroTierOf(m.level, HEROES.wukong)]);
       } else if (isSheetHero(m.heroId)) {
         const tier = heroTierOf(m.level, HEROES[m.heroId]);
         const tiers = m.heroId === 'diepham' ? [...new Set([tier, 3, 5])] : [...new Set([tier, 3])];

@@ -1,7 +1,7 @@
 """Cắt tranh công sự và khí tài (assets-src/fort) cho sân ba ngả (src/config/fort.ts).
 
 - sheet.png: lưới 4x2 nền hồng, nhìn ngang như sân -> public/assets/fort/<mã>.webp và biểu tượng icon_<mã>.webp (112x112)
-- yard.png: khoảng sân lát đá có tường lũy -> public/assets/fort/yard.webp, mép ngoài và mép dưới mờ dần để liền với sân
+- yard.png: sân và tường lũy, tranh mẫu để vẽ hai thành (cắt bằng extract_city.py)
 - field_valley.png, field_dark.png: nền ba ngả -> public/assets/backgrounds/{valley,dark}-lanes-field.webp
 
 Dấu ngôi sao mờ ở góc ảnh được gỡ bằng cách tính ngược độ mờ, đo trên nền hồng phẳng của
@@ -61,25 +61,10 @@ def smooth(x: np.ndarray, a: float, b: float) -> np.ndarray:
     return t * t * (3 - 2 * t)
 
 
-def yard(a: np.ndarray) -> None:
-    im = np.asarray(cutout(unstar(load("yard"), a)).resize((1408, 704), Image.LANCZOS)).astype(float)[:, :1110]
-    h, w = im.shape[:2]
-    y, x = np.mgrid[0:h, 0:w].astype(float)
-    rng = np.random.default_rng(3)
-    wob = np.asarray(Image.fromarray((rng.random((14, 24)) * 255).astype("uint8")).resize((w, h), Image.BICUBIC)).astype(float) / 255 - 0.5
-    floor = smooth(x + wob * 170, 90, 420) * (1 - smooth(y + wob * 34, 625, 668))
-    # Tường: bỏ mẩu đứng rời ở mép trái, đống gạch vỡ giữ lại làm đầu tường.
-    wall = np.where(x < 182, y > 244 + np.clip(130 - x, 0, None) * 0.55 + 7 * np.sin(x / 7) + 4 * np.sin(x / 3.1), 1.0) * smooth(x, 36, 90)
-    im[..., 3] *= np.where(y < 312, wall, floor * smooth(y, 312, 318) + wall * (1 - smooth(y, 312, 345)) * (1 - smooth(y, 312, 318) * floor)).clip(0, 1)
-    im[..., :3] *= 1.24  # sáng cho hợp sân ban ngày; sân tối được nhân màu trong game (YARD_LIGHT)
-    Image.fromarray(im.clip(0, 255).astype("uint8"), "RGBA").save(OUT / "yard.webp", quality=88, method=6)
-
-
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     raw = load("sheet")
     a = star_alpha(load("v1/sheet_cheo"))
-    yard(a)
     sheet = unstar(raw, a)
     H, W = sheet.shape[:2]
     for i, name in enumerate(NAMES):

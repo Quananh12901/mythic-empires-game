@@ -12,13 +12,16 @@ import { ARENA, type DashMove, type Unit, SLOT_DY, WIDE_PUSH } from './types';
  * Khoảng cách ngang theo tầm đánh: quái thường khoảng 58 đến 64px, boss xa hơn.
  */
 export function slotFor(sim: BattleSim, u: Unit, target: Unit): { x: number; y: number } {
-  const crowd = sim.units.filter((o) => o.alive && o.team === u.team && !sim.ctxOf(o) && o.action?.kind !== 'spawn' && sim.nearest(o) === target);
+  const ranged = isRanged(u);
+  const crowd = sim.units.filter((o) => o.alive && o.team === u.team && (!ranged || isRanged(o)) && !sim.ctxOf(o) && o.action?.kind !== 'spawn' && sim.nearest(o) === target);
   crowd.sort((a, b) => a.id - b.id);
   const i = Math.max(0, crowd.indexOf(u));
   const pad = Math.max(0, sim.bodyGap(u, target) - 58);
-  const near = Math.max(56, Math.min(sim.reach(u) - 6, 96)) + pad;
+  // Quái đánh xa giữ cự ly gần hết tầm bắn, không chen vào hàng đầu.
+  const near = (ranged ? sim.reach(u) * 0.85 : Math.max(56, Math.min(sim.reach(u) - 6, 96))) + pad;
   const sideOf = (x: number) => (x >= target.x ? 1 : -1);
-  let side = crowd.length ? sideOf(crowd[0].x) : sideOf(u.x);
+  // Quái đánh xa ở lại phía của mình, không băng qua tướng.
+  let side = crowd.length && !ranged ? sideOf(crowd[0].x) : sideOf(u.x);
   const ring = [
     { dx: near, dy: 0 },
     { dx: near + 6, dy: -SLOT_DY },
@@ -26,7 +29,7 @@ export function slotFor(sim: BattleSim, u: Unit, target: Unit): { x: number; y: 
   ];
   let k = i;
   if (k >= ring.length) {
-    side = -side;
+    if (!ranged) side = -side;
     k = (k - ring.length) % ring.length;
   }
   let x = target.x + side * ring[k].dx;
@@ -35,6 +38,12 @@ export function slotFor(sim: BattleSim, u: Unit, target: Unit): { x: number; y: 
   let y = target.y + ring[k].dy;
   if (y < ARENA.floorTop || y > ARENA.floorBottom) y = target.y - ring[k].dy;
   return { x, y };
+}
+
+/** Quái phóng đạn từ xa. */
+export function isRanged(u: Unit): boolean {
+  const fid = forestIdOf(u.look);
+  return !!fid && FOREST_UNITS[fid].attack.releaseAt !== undefined;
 }
 
 /** Khoảng cách tối thiểu tới mép sân. Boss to nên đứng lùi vào trong để không tràn ra ngoài khung hình. */

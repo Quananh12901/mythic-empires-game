@@ -12,7 +12,7 @@ import { WUKONG_TUNING } from '../config/wukong';
 import { actionPose, type ActionPose } from '../heroes/actions';
 import { restPose } from '../heroes/combo';
 import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
-import { allWukongFrames, preloadWukongFrames, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
+import { preloadWukongSheets, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
 import { formatNumber } from '../utils/format';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
 import type { FightFx } from './FightFx';
@@ -31,7 +31,7 @@ export function preloadSubHeroes(scene: Phaser.Scene, allies: readonly TeamMembe
       const dragon = hasSkill('kael', m.level, 'longhoa');
       preloadKaelFrames(scene, allFrames().filter((f) => f.startsWith(`${form}_`) || (dragon && f.startsWith('dragon_'))));
     } else if (m.heroId === 'wukong') {
-      preloadWukongFrames(scene, allWukongFrames(), [tier]);
+      preloadWukongSheets(scene, [tier]);
     } else if (isSheetHero(m.heroId)) {
       preloadSheetHero(scene, m.heroId, [...new Set([tier, 3])], true);
     }

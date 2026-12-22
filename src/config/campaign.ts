@@ -1,17 +1,20 @@
 import type { Resources } from '../core/types';
-import { FOREST_UNITS, type ForestUnitId } from './forest';
+import { FOREST_UNITS, withSummons, type ForestUnitId } from './forest';
 
 /**
- * Chế độ Vượt ải (Chiến dịch chính tuyến): 4 chương × 5 ải = 20 ải liên tiếp.
+ * Chế độ Vượt ải (Chiến dịch chính tuyến): 6 chương × 5 ải = 30 ải liên tiếp.
  * - Mỗi ải có cấp đề xuất cố định (`enemyLevel`), quái không tự co giãn theo tướng nên người chơi cảm nhận rõ tiến trình mạnh lên.
  * - Vượt ải N mở khoá ải N+1. Mỗi ải thưởng lớn lần đầu (`campaign:stage:N` qua RewardService).
  * - Đánh lại ải đã qua vẫn cho thưởng cày cuốc nhẹ (vàng + XP tướng) để luyện tướng và thử đội hình.
  */
 
-export const ADVENTURE_MAX_STAGE = 20;
+export const ADVENTURE_MAX_STAGE = 30;
+
+/** Chương 5 và 6 mở sau trận cuối của Chương 4: tướng đã đủ cấp 100 nên độ khó tăng bằng hệ số máu và sức đánh. */
+export type AdventureChapterNo = 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface AdventureChapterDef {
-  no: 1 | 2 | 3 | 4;
+  no: AdventureChapterNo;
   title: string;
   intro: string;
 }
@@ -25,9 +28,9 @@ export interface AdventureEnemyPlacement {
 }
 
 export interface AdventureStageDef {
-  /** Số thứ tự toàn cục (1..20). */
+  /** Số thứ tự toàn cục (1..30). */
   id: number;
-  chapter: 1 | 2 | 3 | 4;
+  chapter: AdventureChapterNo;
   /** Số thứ tự trong chương (1..5). */
   stageInChapter: number;
   title: string;
@@ -59,6 +62,16 @@ export const ADVENTURE_CHAPTERS: readonly AdventureChapterDef[] = [
     no: 4,
     title: 'Đại Chiến Thần Thoại',
     intro: 'Các chúa tể rừng sâu, bóng tối và hỏa ngục hợp lực trong thử thách đỉnh cao.',
+  },
+  {
+    no: 5,
+    title: 'Băng Nguyên Vĩnh Cửu',
+    intro: 'Đòn của quái băng làm chậm bước chân. Hạ Tinh Linh Băng đứng xa trước, và né khi Nữ Hoàng Băng nhắm vào bạn.',
+  },
+  {
+    no: 6,
+    title: 'Lăng Mộ Sa Mạc',
+    intro: 'Xác Ướp gục lần đầu sẽ đứng dậy, Bọ Cạp gây độc. Pharaoh Bất Tử gọi Bọ Hung và cũng hồi sinh một lần.',
   },
 ];
 
@@ -412,6 +425,172 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     ],
     reward: makeReward(20, 'boss'),
   },
+
+  // ---- Chương 5: Băng Nguyên Vĩnh Cửu (cấp 100) ----
+  {
+    id: 21,
+    chapter: 5,
+    stageInChapter: 1,
+    title: 'Dấu Chân Trên Tuyết',
+    tierLabel: 'Ải thường',
+    tierClass: 'common',
+    recommendedLevel: 100,
+    lore: 'Bầy Sói Tuyết lần theo hơi ấm của người lạ giữa đồng băng.',
+    enemies: [
+      { unit: 'snowWolf', x: 850, y: 410, hpScale: 1.9, atkScale: 1.35 },
+      { unit: 'snowWolf', x: 870, y: 550, hpScale: 1.9, atkScale: 1.35 },
+      { unit: 'snowWolf', x: 980, y: 440, hpScale: 1.9, atkScale: 1.35 },
+      { unit: 'snowWolf', x: 1010, y: 525, hpScale: 1.9, atkScale: 1.35 },
+    ],
+    reward: makeReward(21, 'common'),
+  },
+  {
+    id: 22,
+    chapter: 5,
+    stageInChapter: 2,
+    title: 'Lời Hát Tinh Linh',
+    tierLabel: 'Ải thường',
+    tierClass: 'common',
+    recommendedLevel: 100,
+    lore: 'Hai Tinh Linh Băng đứng xa bắn mảnh băng, để Sói Tuyết giữ chân bạn.',
+    enemies: [
+      { unit: 'snowWolf', x: 860, y: 415, hpScale: 1.95, atkScale: 1.35 },
+      { unit: 'snowWolf', x: 875, y: 545, hpScale: 1.95, atkScale: 1.35 },
+      { unit: 'iceSprite', x: 1040, y: 420, hpScale: 1.95, atkScale: 1.35 },
+      { unit: 'iceSprite', x: 1050, y: 540, hpScale: 1.95, atkScale: 1.35 },
+    ],
+    reward: makeReward(22, 'common'),
+  },
+  {
+    id: 23,
+    chapter: 5,
+    stageInChapter: 3,
+    title: 'Người Tuyết Khổng Lồ',
+    tierLabel: 'Tinh anh',
+    tierClass: 'elite',
+    recommendedLevel: 100,
+    lore: 'Tiếng bước chân nặng nề vọng ra từ khe núi, kèm theo tiếng sói tru.',
+    enemies: [
+      { unit: 'yeti', x: 990, y: 480, hpScale: 1.9, atkScale: 1.3 },
+      { unit: 'snowWolf', x: 870, y: 410, hpScale: 1.9, atkScale: 1.3 },
+      { unit: 'iceSprite', x: 1070, y: 550, hpScale: 1.9, atkScale: 1.3 },
+    ],
+    reward: makeReward(23, 'elite'),
+  },
+  {
+    id: 24,
+    chapter: 5,
+    stageInChapter: 4,
+    title: 'Đôi Cận Vệ Băng Cung',
+    tierLabel: 'Tinh anh',
+    tierClass: 'elite',
+    recommendedLevel: 100,
+    lore: 'Hai Người Tuyết canh cổng Băng Cung, phía sau là Tinh Linh Băng.',
+    enemies: [
+      { unit: 'yeti', x: 950, y: 425, hpScale: 1.75, atkScale: 1.2 },
+      { unit: 'yeti', x: 985, y: 545, hpScale: 1.75, atkScale: 1.2 },
+      { unit: 'iceSprite', x: 1080, y: 480, hpScale: 1.75, atkScale: 1.2 },
+    ],
+    reward: makeReward(24, 'elite'),
+  },
+  {
+    id: 25,
+    chapter: 5,
+    stageInChapter: 5,
+    title: 'Boss Nữ Hoàng Băng',
+    tierLabel: 'Boss chương 5',
+    tierClass: 'boss',
+    recommendedLevel: 100,
+    lore: 'Nữ Hoàng dựng tường băng che thân, đóng băng kẻ thù và gọi bão tuyết khi còn 60% máu.',
+    enemies: [
+      { unit: 'frostQueen', x: 1020, y: 480, hpScale: 0.9, atkScale: 1.1 },
+      { unit: 'snowWolf', x: 870, y: 415, hpScale: 1.2, atkScale: 1.1 },
+    ],
+    reward: makeReward(25, 'boss'),
+  },
+
+  // ---- Chương 6: Lăng Mộ Sa Mạc (cấp 100) ----
+  {
+    id: 26,
+    chapter: 6,
+    stageInChapter: 1,
+    title: 'Bầy Bọ Hung',
+    tierLabel: 'Ải thường',
+    tierClass: 'common',
+    recommendedLevel: 100,
+    lore: 'Cát dưới chân chuyển động. Năm con Bọ Hung chui lên cùng lúc.',
+    enemies: [
+      { unit: 'scarab', x: 840, y: 405, hpScale: 2.3, atkScale: 1.5 },
+      { unit: 'scarab', x: 855, y: 555, hpScale: 2.3, atkScale: 1.5 },
+      { unit: 'scarab', x: 940, y: 480, hpScale: 2.3, atkScale: 1.5 },
+      { unit: 'scarab', x: 1020, y: 420, hpScale: 2.3, atkScale: 1.5 },
+      { unit: 'scarab', x: 1030, y: 540, hpScale: 2.3, atkScale: 1.5 },
+    ],
+    reward: makeReward(26, 'common'),
+  },
+  {
+    id: 27,
+    chapter: 6,
+    stageInChapter: 2,
+    title: 'Hành Lang Xác Ướp',
+    tierLabel: 'Ải thường',
+    tierClass: 'common',
+    recommendedLevel: 100,
+    lore: 'Ba Xác Ướp canh lối vào. Đánh gục một lần là chưa đủ.',
+    enemies: [
+      { unit: 'mummy', x: 870, y: 415, hpScale: 1.75, atkScale: 1.3 },
+      { unit: 'mummy', x: 890, y: 545, hpScale: 1.75, atkScale: 1.3 },
+      { unit: 'mummy', x: 1010, y: 480, hpScale: 1.75, atkScale: 1.3 },
+    ],
+    reward: makeReward(27, 'common'),
+  },
+  {
+    id: 28,
+    chapter: 6,
+    stageInChapter: 3,
+    title: 'Hang Bọ Cạp',
+    tierLabel: 'Tinh anh',
+    tierClass: 'elite',
+    recommendedLevel: 100,
+    lore: 'Bọ Cạp Độc rình trong bóng tối, một vết đốt làm mất máu suốt ba giây.',
+    enemies: [
+      { unit: 'scorpion', x: 990, y: 480, hpScale: 1.9, atkScale: 1.3 },
+      { unit: 'mummy', x: 870, y: 415, hpScale: 1.9, atkScale: 1.3 },
+      { unit: 'scarab', x: 885, y: 550, hpScale: 1.9, atkScale: 1.3 },
+    ],
+    reward: makeReward(28, 'elite'),
+  },
+  {
+    id: 29,
+    chapter: 6,
+    stageInChapter: 4,
+    title: 'Phòng Chôn Cất',
+    tierLabel: 'Tinh anh',
+    tierClass: 'elite',
+    recommendedLevel: 100,
+    lore: 'Hai Bọ Cạp Độc và Xác Ướp giữ cửa phòng trong cùng, nơi Pharaoh yên nghỉ.',
+    enemies: [
+      { unit: 'scorpion', x: 955, y: 420, hpScale: 1.6, atkScale: 1.15 },
+      { unit: 'scorpion', x: 985, y: 545, hpScale: 1.6, atkScale: 1.15 },
+      { unit: 'mummy', x: 870, y: 480, hpScale: 1.6, atkScale: 1.15 },
+    ],
+    reward: makeReward(29, 'elite'),
+  },
+  {
+    id: 30,
+    chapter: 6,
+    stageInChapter: 5,
+    title: 'Boss Pharaoh Bất Tử',
+    tierLabel: 'Boss chương 6',
+    tierClass: 'boss',
+    recommendedLevel: 100,
+    lore: 'Pharaoh gọi Bọ Hung, trói chân bằng cát lún và giáng lời nguyền mặt trời. Gục một lần, vẫn đứng dậy.',
+    enemies: [
+      { unit: 'pharaoh', x: 1020, y: 480, hpScale: 1.0, atkScale: 1.15 },
+      { unit: 'mummy', x: 880, y: 480, hpScale: 1.0, atkScale: 1.1 },
+    ],
+    reward: makeReward(30, 'boss'),
+  },
 ];
 
 export function adventureStage(id: number): AdventureStageDef {
@@ -419,7 +598,7 @@ export function adventureStage(id: number): AdventureStageDef {
   return ADVENTURE_STAGES[idx];
 }
 
-export function adventureStagesOfChapter(chapterNo: 1 | 2 | 3 | 4): AdventureStageDef[] {
+export function adventureStagesOfChapter(chapterNo: AdventureChapterNo): AdventureStageDef[] {
   return ADVENTURE_STAGES.filter((s) => s.chapter === chapterNo);
 }
 
@@ -442,7 +621,7 @@ export function adventureEnemies(id: number): { name: string; look: ForestUnitId
 
 /** Các loại quái cần tải sprite sheet cho ải. */
 export function adventureUnits(id: number): ForestUnitId[] {
-  return [...new Set(adventureStage(id).enemies.map((e) => e.unit))];
+  return withSummons(adventureStage(id).enemies.map((e) => e.unit));
 }
 
 export const adventureRewardId = (id: number): string => `campaign:stage:${Math.max(1, Math.min(ADVENTURE_MAX_STAGE, Math.floor(id)))}`;

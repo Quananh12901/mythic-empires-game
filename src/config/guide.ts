@@ -220,7 +220,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { title: 'Vàng trong trận', text: 'Lính và Quân lệnh mua bằng vàng kiếm ngay trong trận, không trừ vàng của làng. Phần lớn chế độ có thợ mỏ đào vàng. Công thành và Đấu người chơi không có mỏ: giữ Tháp Canh, hạ lính và phá công sự địch để có vàng.' },
       {
         title: 'Vượt ải',
-        text: `${ADVENTURE_MAX_STAGE} ải nối tiếp nhau, thắng ải này mới mở ải sau. Người mới nên đánh chế độ này trước.`,
+        text: `${ADVENTURE_MAX_STAGE} ải nối tiếp nhau, thắng ải này mới mở ải sau. Người mới nên đánh chế độ này trước. Quái Chương 5 làm chậm và đóng băng tướng. Xác Ướp và Pharaoh ở Chương 6 gục một lần vẫn đứng dậy, nên đừng dồn hết chiêu vào lần đầu.`,
         target: 'stages',
         button: 'Vượt ải',
       },

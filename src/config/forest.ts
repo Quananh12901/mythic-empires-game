@@ -14,7 +14,15 @@ export type ForestUnitId =
   | 'shadowBrute'
   | 'salamander'
   | 'lavaGolem'
-  | 'infernoLord';
+  | 'infernoLord'
+  | 'snowWolf'
+  | 'iceSprite'
+  | 'yeti'
+  | 'frostQueen'
+  | 'scarab'
+  | 'mummy'
+  | 'scorpion'
+  | 'pharaoh';
 export type ForestSkillId =
   | 'root_prison'
   | 'ancient_root_slam'
@@ -22,12 +30,22 @@ export type ForestSkillId =
   | 'wrath_of_cursed_forest'
   | 'magma_slam'
   | 'flame_chains'
-  | 'meteor_rain';
+  | 'meteor_rain'
+  | 'ice_wall'
+  | 'frost_nova'
+  | 'blizzard'
+  | 'scarab_call'
+  | 'sand_grasp'
+  | 'sun_curse';
 
 export const FOREST_DIR = 'assets/enemies/forest';
 export const DEFENSE_DIR = 'assets/enemies/defense';
 /** Chương 2 · Hang Nham Thạch. */
 export const LAVA_DIR = 'assets/enemies/lava';
+/** Chương 5 · Băng Nguyên Vĩnh Cửu. */
+export const FROST_DIR = 'assets/enemies/frost';
+/** Chương 6 · Lăng Mộ Sa Mạc. */
+export const TOMB_DIR = 'assets/enemies/tomb';
 /** Đuôi tệp được thử, theo thứ tự ưu tiên. */
 export const SHEET_EXTS = ['.webp', '.png'] as const;
 
@@ -60,8 +78,8 @@ export interface ForestSkillDef {
    * Khung 6 là khung thứ 7 của tấm (vfxTriggerFrame trong manifest), khoảng 545ms sau khi vung.
    */
   impactFrame: number;
-  /** Nơi hiệu ứng nổ: tại mục tiêu, trước mặt boss, hoặc toàn sân (nổ ở từng mục tiêu). */
-  place: 'target' | 'front' | 'field';
+  /** Nơi hiệu ứng nổ: tại mục tiêu, trước mặt boss, quanh boss, hoặc toàn sân (nổ ở từng mục tiêu). */
+  place: 'target' | 'front' | 'self' | 'field';
   /** Hệ số sát thương so với công của boss, mỗi lần chạm. */
   damage: number;
   /** Số lần chạm và khoảng cách giữa các lần (ms). */
@@ -71,6 +89,14 @@ export interface ForestSkillDef {
   radius: number;
   /** Khoá di chuyển mục tiêu (ms), 0 nếu không. */
   root: number;
+  /** Đóng băng (choáng) mục tiêu, làm chậm bước chân, trúng độc: thời gian ms. */
+  stun?: number;
+  slow?: number;
+  poison?: number;
+  /** Boss tự dựng khiên bằng phần máu tối đa này trong `ms`. */
+  selfShield?: { pct: number; ms: number };
+  /** Gọi thêm quái; bỏ qua khi trên sân đã có từ `max` con do boss gọi. */
+  summon?: { unit: ForestUnitId; count: number; max: number; hpScale: number };
   cooldown: number;
   /** Chỉ dùng khi máu boss dưới tỉ lệ này. */
   belowHp?: number;
@@ -78,6 +104,11 @@ export interface ForestSkillDef {
   vfxScale: number;
   /** Đặt đáy hiệu ứng ở mặt đất thay vì giữa mục tiêu. Mặc định: mọi kỹ năng trừ loại toàn sân. */
   vfxGround?: boolean;
+  /** Khung bắt đầu của tranh hiệu ứng khi trúng đòn (mặc định 0). */
+  vfxFrom?: number;
+  /** Màu vòng đất khi thiếu tranh hiệu ứng, và chiêu nặng (rung mạnh). */
+  tint?: number;
+  heavy?: boolean;
 }
 
 export interface ForestUnitDef {
@@ -93,7 +124,21 @@ export interface ForestUnitDef {
   sheets: Record<string, SheetDef>;
   clips: { idle: ClipDef; run: ClipDef; attack: ClipDef; hurt: ClipDef; defeat: ClipDef; spawn: ClipDef };
   /** Thời điểm cú đánh thường chạm (ms) và tổng thời gian động tác. */
-  attack: { duration: number; hitAt: number };
+  attack: {
+    duration: number;
+    hitAt: number;
+    /** Quái đánh xa: lúc phóng đạn. Đạn bay từ mốc này tới `hitAt`. */
+    releaseAt?: number;
+  };
+  /** Tác dụng kèm theo đòn đánh thường lên tướng: làm chậm bước chân, trúng độc (mất máu dần). */
+  onHit?: { slowMs?: number; poisonMs?: number };
+  /** Gục lần đầu thì đứng dậy sau `delayMs` với phần máu này. Mỗi trận một lần. */
+  rise?: { hpPct: number; delayMs: number };
+  /** Đòn thường dùng tư thế giáng nặng (ô thứ 7 của tấm). */
+  slam?: boolean;
+  /** Chiều cao thân trong ô tranh (px) khi khác mức chuẩn, và màu quầng sáng sau lưng boss. */
+  artHeight?: number;
+  glow?: number;
   skills: ForestSkillDef[];
   /** Boss: luôn nhắm tướng, đứng lùi vào trong sân, thanh máu rộng. */
   boss?: boolean;
@@ -144,6 +189,12 @@ const gestures: Record<ForestSkillId, readonly number[]> = {
   magma_slam: [0, 3, 4, 4, 6, 6, 7, 7, 7, 3, 3, 0],
   flame_chains: [0, 0, 3, 4, 4, 4, 5, 5, 5, 3, 0, 0],
   meteor_rain: [0, 3, 3, 4, 4, 6, 6, 6, 6, 4, 0, 0],
+  ice_wall: [0, 3, 3, 4, 6, 6, 7, 7, 7, 3, 3, 0],
+  frost_nova: [0, 0, 3, 4, 4, 4, 5, 5, 5, 3, 0, 0],
+  blizzard: [0, 3, 3, 4, 4, 6, 6, 6, 6, 4, 0, 0],
+  scarab_call: [0, 3, 3, 4, 6, 6, 7, 7, 7, 3, 3, 0],
+  sand_grasp: [0, 0, 3, 4, 4, 4, 5, 5, 5, 3, 0, 0],
+  sun_curse: [0, 3, 3, 4, 4, 6, 6, 6, 6, 4, 0, 0],
 };
 const skillClip = (id: ForestSkillId): ForestSkillDef['clip'] =>
   ({ sheet: 'base', start: 0, count: gestures[id].length, poses: gestures[id], fps: 11, loop: false });
@@ -263,6 +314,138 @@ export const INFERNO_SKILLS: ForestSkillDef[] = [
     vfxGround: true,
   },
 ];
+
+/** Ba kỹ năng của Nữ Hoàng Băng (Chương 5). */
+export const FROST_SKILLS: ForestSkillDef[] = [
+  {
+    id: 'ice_wall',
+    name: 'Tường Băng Vĩnh Cửu',
+    clip: skillClip('ice_wall'),
+    vfx: vfxClip('ice_wall', 14),
+    impactFrame: 6,
+    place: 'front',
+    damage: 1.7,
+    ticks: 1,
+    tickGap: 0,
+    radius: 150,
+    root: 0,
+    selfShield: { pct: 0.05, ms: 6000 },
+    cooldown: 9500,
+    vfxFrom: 4,
+    vfxScale: 1.05,
+    tint: 0x8fdcff,
+    heavy: true,
+  },
+  {
+    id: 'frost_nova',
+    name: 'Băng Hoa Phong Ấn',
+    clip: skillClip('frost_nova'),
+    vfx: vfxClip('frost_nova', 14),
+    impactFrame: 6,
+    place: 'target',
+    damage: 1.2,
+    ticks: 1,
+    tickGap: 0,
+    radius: 95,
+    root: 0,
+    stun: 1100,
+    cooldown: 8500,
+    vfxFrom: 4,
+    vfxScale: 0.8,
+    tint: 0xa8ecff,
+  },
+  {
+    id: 'blizzard',
+    name: 'Bão Tuyết Vĩnh Hằng',
+    clip: skillClip('blizzard'),
+    vfx: vfxClip('blizzard', 12),
+    impactFrame: 6,
+    place: 'field',
+    damage: 0.65,
+    ticks: 3,
+    tickGap: 450,
+    radius: 9999,
+    root: 0,
+    slow: 3000,
+    cooldown: 16000,
+    belowHp: 0.6,
+    vfxFrom: 4,
+    vfxScale: 2.1,
+    vfxGround: true,
+    tint: 0xdff6ff,
+    heavy: true,
+  },
+];
+
+/** Ba kỹ năng của Pharaoh Bất Tử (Chương 6). */
+export const PHARAOH_SKILLS: ForestSkillDef[] = [
+  {
+    id: 'scarab_call',
+    name: 'Hiệu Lệnh Bọ Hung',
+    clip: skillClip('scarab_call'),
+    vfx: vfxClip('scarab_call', 14),
+    impactFrame: 6,
+    place: 'self',
+    damage: 0.9,
+    ticks: 1,
+    tickGap: 0,
+    radius: 130,
+    root: 0,
+    summon: { unit: 'scarab', count: 2, max: 4, hpScale: 0.55 },
+    cooldown: 13000,
+    vfxFrom: 4,
+    vfxScale: 0.95,
+    tint: 0xe0a83c,
+  },
+  {
+    id: 'sand_grasp',
+    name: 'Lưu Sa Trói Chân',
+    clip: skillClip('sand_grasp'),
+    vfx: vfxClip('sand_grasp', 14),
+    impactFrame: 6,
+    place: 'target',
+    damage: 0.6,
+    ticks: 3,
+    tickGap: 420,
+    radius: 100,
+    root: 1500,
+    cooldown: 8500,
+    vfxFrom: 4,
+    vfxScale: 0.85,
+    tint: 0xffc766,
+  },
+  {
+    id: 'sun_curse',
+    name: 'Lời Nguyền Mặt Trời',
+    clip: skillClip('sun_curse'),
+    vfx: vfxClip('sun_curse', 15),
+    impactFrame: 6,
+    place: 'field',
+    damage: 1.6,
+    ticks: 1,
+    tickGap: 0,
+    radius: 9999,
+    root: 0,
+    poison: 4000,
+    cooldown: 16000,
+    belowHp: 0.6,
+    vfxFrom: 4,
+    vfxScale: 1.45,
+    vfxGround: true,
+    tint: 0xffd84a,
+    heavy: true,
+  },
+];
+
+/** Nhịp chung của quái hai dòng Băng Nguyên và Lăng Mộ. Tranh chỉ có tấm base nên các chuỗi khác chỉ quy định thời gian. */
+const packClips = (idle: number, run: number, attack: number): ForestUnitDef['clips'] => ({
+  idle: { sheet: 'base', start: 0, count: 4, fps: idle, loop: true },
+  run: { sheet: 'base', start: 4, count: 4, fps: run, loop: true },
+  attack: { sheet: 'base', start: 8, count: 4, fps: attack, loop: false },
+  hurt: { sheet: 'extra', start: 0, count: 4, fps: 10, loop: false },
+  defeat: { sheet: 'extra', start: 4, count: 4, fps: 8, loop: false },
+  spawn: { sheet: 'extra', start: 8, count: 4, fps: 10, loop: false },
+});
 
 export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
   wolf: {
@@ -433,6 +616,145 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     boss: true,
     fallback: { form: 'dragon', tint: 0xd2401c, scale: 1.5 },
   },
+  // ---- Dòng Băng Nguyên (Chương 5) ----
+  snowWolf: {
+    id: 'snowWolf',
+    name: 'Sói Tuyết',
+    hpMult: 11,
+    atkMult: 0.15,
+    range: 64,
+    moveSpeed: 155,
+    attackInterval: 1100,
+    height: 0.72,
+    artHeight: 170,
+    sheets: baseSheets('snowWolf'),
+    clips: WOLF_CLIPS,
+    attack: { duration: 400, hitAt: 200 },
+    onHit: { slowMs: 1200 },
+    skills: [],
+    fallback: { form: 't5', tint: 0xbfe6ff, scale: 0.9 },
+  },
+  iceSprite: {
+    id: 'iceSprite',
+    name: 'Tinh Linh Băng',
+    hpMult: 8,
+    atkMult: 0.15,
+    range: 290,
+    moveSpeed: 105,
+    attackInterval: 1700,
+    height: 0.82,
+    sheets: baseSheets('iceSprite'),
+    clips: packClips(6, 8, 8),
+    // Vung tay 240ms rồi mảnh băng bay 280ms tới đích.
+    attack: { duration: 640, hitAt: 520, releaseAt: 240 },
+    onHit: { slowMs: 1600 },
+    skills: [],
+    fallback: { form: 't5', tint: 0x8fdcff, scale: 0.85 },
+  },
+  yeti: {
+    id: 'yeti',
+    name: 'Người Tuyết Khổng Lồ',
+    hpMult: 32,
+    atkMult: 0.25,
+    range: 86,
+    moveSpeed: 88,
+    attackInterval: 1550,
+    height: 1.28,
+    slam: true,
+    sheets: baseSheets('yeti'),
+    clips: packClips(5, 7, 8),
+    attack: { duration: 520, hitAt: 270 },
+    onHit: { slowMs: 1500 },
+    skills: [],
+    fallback: { form: 'dragon', tint: 0xcfe9ff, scale: 1.25 },
+  },
+  frostQueen: {
+    id: 'frostQueen',
+    name: 'Nữ Hoàng Băng',
+    hpMult: 100,
+    atkMult: 0.3,
+    range: 112,
+    moveSpeed: 82,
+    attackInterval: 1600,
+    height: 1.7,
+    sheets: bossSheets('frostQueen', FROST_SKILLS, FROST_DIR),
+    clips: TREANT_CLIPS,
+    attack: { duration: 444, hitAt: 222 },
+    onHit: { slowMs: 1200 },
+    skills: FROST_SKILLS,
+    boss: true,
+    glow: 0x9fdcff,
+    fallback: { form: 'dragon', tint: 0x9fdcff, scale: 1.45 },
+  },
+  // ---- Dòng Lăng Mộ Sa Mạc (Chương 6) ----
+  scarab: {
+    id: 'scarab',
+    name: 'Bọ Hung',
+    hpMult: 6,
+    atkMult: 0.11,
+    range: 62,
+    moveSpeed: 165,
+    attackInterval: 950,
+    height: 0.52,
+    artHeight: 130,
+    sheets: baseSheets('scarab'),
+    clips: packClips(7, 12, 11),
+    attack: { duration: 360, hitAt: 180 },
+    skills: [],
+    fallback: { form: 't5', tint: 0x2f8f8a, scale: 0.7 },
+  },
+  mummy: {
+    id: 'mummy',
+    name: 'Xác Ướp',
+    hpMult: 11,
+    atkMult: 0.17,
+    range: 70,
+    moveSpeed: 95,
+    attackInterval: 1300,
+    height: 1.0,
+    sheets: baseSheets('mummy'),
+    clips: packClips(5, 7, 9),
+    attack: { duration: 440, hitAt: 220 },
+    rise: { hpPct: 0.45, delayMs: 1500 },
+    skills: [],
+    fallback: { form: 't5', tint: 0xcbb68a, scale: 1.0 },
+  },
+  scorpion: {
+    id: 'scorpion',
+    name: 'Bọ Cạp Độc',
+    hpMult: 28,
+    atkMult: 0.21,
+    range: 88,
+    moveSpeed: 115,
+    attackInterval: 1400,
+    height: 1.0,
+    artHeight: 170,
+    slam: true,
+    sheets: baseSheets('scorpion'),
+    clips: packClips(5, 9, 9),
+    attack: { duration: 480, hitAt: 240 },
+    onHit: { poisonMs: 3000 },
+    skills: [],
+    fallback: { form: 'dragon', tint: 0x7a5a9a, scale: 1.05 },
+  },
+  pharaoh: {
+    id: 'pharaoh',
+    name: 'Pharaoh Bất Tử',
+    hpMult: 85,
+    atkMult: 0.3,
+    range: 112,
+    moveSpeed: 80,
+    attackInterval: 1600,
+    height: 1.72,
+    sheets: bossSheets('pharaoh', PHARAOH_SKILLS, TOMB_DIR),
+    clips: TREANT_CLIPS,
+    attack: { duration: 444, hitAt: 222 },
+    rise: { hpPct: 0.3, delayMs: 2200 },
+    skills: PHARAOH_SKILLS,
+    boss: true,
+    glow: 0xffd45c,
+    fallback: { form: 'dragon', tint: 0xe0b040, scale: 1.45 },
+  },
 };
 
 /** Mọi kỹ năng boss, tra theo mã. */
@@ -446,7 +768,7 @@ export const clipMs = (c: ClipDef): number => (c.count / c.fps) * 1000;
 export const impactMs = (s: ForestSkillDef): number => (s.impactFrame / s.clip.fps) * 1000;
 
 /** Các đội hình chọn được trong đấu trường. */
-export type ArenaRosterId = 'training' | 'wolves' | 'alphaWolf' | 'treantBoss' | 'salamanders' | 'lavaGolem' | 'infernoLord';
+export type ArenaRosterId = 'training' | 'wolves' | 'alphaWolf' | 'treantBoss' | 'salamanders' | 'lavaGolem' | 'infernoLord' | 'snowPack' | 'yeti' | 'frostQueen' | 'tombGuards' | 'scorpion' | 'pharaoh';
 
 export interface RosterEntry {
   unit: ForestUnitId;
@@ -496,6 +818,47 @@ export const ARENA_ROSTERS: Record<Exclude<ArenaRosterId, 'training'>, { label: 
     label: 'Boss Viêm Ma Vương',
     units: [{ unit: 'infernoLord', x: 1020, y: 480 }],
   },
+  snowPack: {
+    label: 'Sói Tuyết và Tinh Linh Băng',
+    units: [
+      { unit: 'snowWolf', x: 860, y: 410 },
+      { unit: 'snowWolf', x: 880, y: 550 },
+      { unit: 'iceSprite', x: 1030, y: 480 },
+    ],
+  },
+  yeti: {
+    label: 'Người Tuyết Khổng Lồ',
+    units: [
+      { unit: 'yeti', x: 990, y: 480 },
+      { unit: 'iceSprite', x: 1060, y: 410 },
+      { unit: 'snowWolf', x: 880, y: 550 },
+    ],
+  },
+  frostQueen: {
+    label: 'Boss Nữ Hoàng Băng',
+    units: [{ unit: 'frostQueen', x: 1020, y: 480 }],
+  },
+  tombGuards: {
+    label: 'Xác Ướp và Bọ Hung',
+    units: [
+      { unit: 'mummy', x: 940, y: 480 },
+      { unit: 'scarab', x: 850, y: 405 },
+      { unit: 'scarab', x: 860, y: 555 },
+      { unit: 'scarab', x: 1040, y: 480 },
+    ],
+  },
+  scorpion: {
+    label: 'Bọ Cạp Độc',
+    units: [
+      { unit: 'scorpion', x: 990, y: 480 },
+      { unit: 'mummy', x: 870, y: 415 },
+      { unit: 'scarab', x: 880, y: 550 },
+    ],
+  },
+  pharaoh: {
+    label: 'Boss Pharaoh Bất Tử',
+    units: [{ unit: 'pharaoh', x: 1020, y: 480 }],
+  },
 };
 
 export const ROSTER_LABELS: Record<ArenaRosterId, string> = {
@@ -506,6 +869,12 @@ export const ROSTER_LABELS: Record<ArenaRosterId, string> = {
   salamanders: ARENA_ROSTERS.salamanders.label,
   lavaGolem: ARENA_ROSTERS.lavaGolem.label,
   infernoLord: ARENA_ROSTERS.infernoLord.label,
+  snowPack: ARENA_ROSTERS.snowPack.label,
+  yeti: ARENA_ROSTERS.yeti.label,
+  frostQueen: ARENA_ROSTERS.frostQueen.label,
+  tombGuards: ARENA_ROSTERS.tombGuards.label,
+  scorpion: ARENA_ROSTERS.scorpion.label,
+  pharaoh: ARENA_ROSTERS.pharaoh.label,
 };
 
 /** Kiểu hiển thị của quái rừng trong mô phỏng: 'forest:<mã>'. */
@@ -516,8 +885,14 @@ export const forestIdOf = (look: string): ForestUnitId | null => {
   return id in FOREST_UNITS ? id : null;
 };
 
+/** Thêm những con boss có thể gọi ra giữa trận, để tranh của chúng được tải sẵn. */
+export function withSummons(units: readonly ForestUnitId[]): ForestUnitId[] {
+  const called = units.flatMap((u) => FOREST_UNITS[u].skills.flatMap((s) => (s.summon ? [s.summon.unit] : [])));
+  return [...new Set([...units, ...called])];
+}
+
 /** Mã quái cần tải cho một đội hình. */
 export function rosterUnits(id: ArenaRosterId): ForestUnitId[] {
   if (id === 'training') return [];
-  return [...new Set(ARENA_ROSTERS[id].units.map((u) => u.unit))];
+  return withSummons(ARENA_ROSTERS[id].units.map((u) => u.unit));
 }

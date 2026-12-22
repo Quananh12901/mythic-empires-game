@@ -1,8 +1,9 @@
+/// <reference types="node" />
+import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { BattleSim, type BattleEvent, type EnemySpec } from '../src/battle/BattleSim';
 import { HEROES, hasSkill, heroTierOf } from '../src/config/heroes';
 import { animDuration, stepStart, WUKONG_ANIMS, WUKONG_TUNING } from '../src/config/wukong';
-import wukongFrames from '../src/config/wukongFrames.json';
 import {
   allWukongFrames,
   cloudFlight,
@@ -11,9 +12,10 @@ import {
   frameAt,
   WUKONG_ART_TIERS,
   wukongArtTier,
-  wukongFrameMeta,
+  hasWukongFrame,
+  wukongPose,
+  wukongSheetPath,
   wukongTexKey,
-  wukongVillageFrames,
 } from '../src/heroes/wukongArt';
 import { createDefaultSave, sanitizeV2 } from '../src/systems/SaveManager';
 
@@ -28,50 +30,26 @@ type Hit = Extract<BattleEvent, { type: 'hit' }>;
 const hits = (log: BattleEvent[], kind?: string) => log.filter((e): e is Hit => e.type === 'hit' && (!kind || e.kind === kind));
 
 describe('khung hình Ngộ Không', () => {
-  it('đủ 5 bậc, mỗi bậc 24 khung, điểm neo nằm trong ảnh', () => {
+  it('đủ 5 bậc, mỗi bậc một tấm riêng có tệp thật', () => {
     expect(WUKONG_ART_TIERS).toEqual([1, 2, 3, 4, 5]);
-    const list = allWukongFrames();
-    expect(list).toHaveLength(24);
-    for (const tier of WUKONG_ART_TIERS)
-      for (const f of list) {
-        const m = wukongFrameMeta(f, tier);
-        expect(m.anchorX, `bậc ${tier} ${f}`).toBeGreaterThan(0);
-        expect(m.anchorX).toBeLessThan(m.w);
-        expect(m.anchorY, `bậc ${tier} ${f}`).toBeGreaterThan(m.h * 0.5);
-      }
-    const tiers = (wukongFrames as unknown as { tiers: Record<string, { source: string }> }).tiers;
-    for (const t of WUKONG_ART_TIERS) expect(tiers[t].source).toMatch(new RegExp(`wukong_tier${t}[.](png|webp)$`));
+    expect(allWukongFrames()).toHaveLength(24);
+    expect(new Set(WUKONG_ART_TIERS.map(wukongTexKey)).size).toBe(5);
+    for (const t of WUKONG_ART_TIERS) expect(existsSync('public/' + wukongSheetPath(t)), `bậc ${t}`).toBe(true);
+    expect([0, 1, 4, 9].map(wukongArtTier)).toEqual([1, 1, 4, 5]);
   });
 
-  it('mỗi bậc một bộ tranh riêng, cỡ nhân vật giữa các bậc gần nhau', () => {
-    expect(wukongTexKey('idle0', 1)).toBe('wukong-t1-idle0');
-    expect(wukongTexKey('idle0', 5)).toBe('wukong-t5-idle0');
-    expect(wukongArtTier(4)).toBe(4);
-    // chiều cao thân khi đứng chờ (từ đỉnh ảnh tới chân) không lệch quá 25% so với bậc III
-    const ref = wukongFrameMeta('idle0', 3).anchorY;
-    for (const t of WUKONG_ART_TIERS) {
-      const h = wukongFrameMeta('idle0', t).anchorY;
-      expect(h / ref, `bậc ${t}`).toBeGreaterThan(0.75);
-      expect(h / ref, `bậc ${t}`).toBeLessThan(1.25);
+  it('mọi bậc dùng cùng tư thế và cùng điểm đặt chân, chỉ khác tấm tranh', () => {
+    for (const f of allWukongFrames()) {
+      const ref = wukongPose(f, 5);
+      for (const t of WUKONG_ART_TIERS) expect(wukongPose(f, t), `bậc ${t} ${f}`).toEqual({ ...ref, key: wukongTexKey(t) });
     }
-  });
-
-  it('cùng một hàng dùng chung cột neo, khung chạm đất đứng cùng mặt đất (không trượt, không nhảy)', () => {
-    // Cột neo trong ô gốc = anchorX + góc trái ảnh cắt. Không đọc được góc cắt từ JSON, nên kiểm tra
-    // gián tiếp: mọi khung đứng chờ có đáy ảnh cách điểm neo dưới 6 điểm ảnh (chỉ còn viền mờ dưới bàn chân).
-    for (const t of WUKONG_ART_TIERS)
-      for (let i = 0; i < 4; i++) {
-        const m = wukongFrameMeta(`idle${i}`, t);
-        expect(m.grounded).toBe(true);
-        expect(m.h - m.anchorY, `bậc ${t} idle${i}`).toBeLessThan(6);
-      }
   });
 
   it('mọi bước động tác trỏ tới khung có thật, nhịp khung riêng cho từng bước', () => {
     for (const a of Object.values(WUKONG_ANIMS)) {
       for (const s of a.steps) {
         expect(s.ms).toBeGreaterThan(40);
-        expect(() => wukongFrameMeta(`${a.row}${s.frame}`)).not.toThrow();
+        expect(hasWukongFrame(`${a.row}${s.frame}`)).toBe(true);
       }
     }
     expect(new Set(WUKONG_ANIMS.idle.steps.map((s) => s.ms)).size).toBeGreaterThan(1);
@@ -101,10 +79,6 @@ describe('khung hình Ngộ Không', () => {
     expect(cloudFlight(plan, plan.total).lift).toBeCloseTo(0, 5);
   });
 
-  it('làng chỉ tải khung đứng chờ và chạy', () => {
-    expect(wukongVillageFrames().every((f) => f.startsWith('idle') || f.startsWith('run'))).toBe(true);
-    expect(wukongVillageFrames()).toHaveLength(8);
-  });
 });
 
 describe('dữ liệu Ngộ Không', () => {

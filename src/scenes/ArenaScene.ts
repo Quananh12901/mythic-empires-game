@@ -30,7 +30,7 @@ import { KaelRig } from '../battle/KaelRig';
 import { WukongPerformer } from '../battle/WukongPerformer';
 import { WukongRig } from '../battle/WukongRig';
 import { type HeroId } from '../config/heroes';
-import { allWukongFrames, preloadWukongFrames, type WukongState } from '../heroes/wukongArt';
+import { preloadWukongSheets, type WukongState } from '../heroes/wukongArt';
 import { bus } from '../core/EventBus';
 import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
 import { ArenaHud } from '../ui/arena/ArenaHud';
@@ -64,6 +64,7 @@ import {
   LANE_MINER,
   ARENA_MINE_H,
   type HeroView,
+  packCourt,
 } from './arena/shared';
 import * as heroDraw from './arena/heroDraw';
 import * as enemyDraw from './arena/enemyDraw';
@@ -287,8 +288,10 @@ export class ArenaScene extends Phaser.Scene {
   /** Tải tranh nền của vùng nếu chưa có (đi tiếp lên tầng hoặc ải thuộc vùng khác), rồi đổi nền. */
   loadZoneArt(): void {
     const zone = this.terrainZone();
-    if (!zone) return;
-    const { key, art } = COURTS[TERRAINS[zone].court];
+    // Luyện tập với quái Chương 5 hoặc 6 thì dùng sân của vùng đó.
+    const court = zone ? TERRAINS[zone].court : this.duel || this.taming || this.tile ? null : packCourt(this.neededUnits());
+    if (!court) return;
+    const { key, art } = COURTS[court];
     if (this.textures.exists(key)) return;
     this.load.once(`filecomplete-image-${key}`, () => this.sys.isActive() && stage.applyBg(this));
     this.load.image(key, 'assets/backgrounds/' + art + '.webp');
@@ -323,12 +326,12 @@ export class ArenaScene extends Phaser.Scene {
     // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
     preloadKaelFrames(this, allFrames());
     for (const m of this.squadOrder) {
-      if (m.heroId === 'wukong') preloadWukongFrames(this, allWukongFrames());
+      if (m.heroId === 'wukong') preloadWukongSheets(this);
       if (isSheetHero(m.heroId)) preloadSheetHero(this, m.heroId, [1, 2, 3, 4, 5], true);
     }
     preloadSubHeroes(this, this.allies);
     const foe = this.tileForce?.hero.heroId;
-    if (foe === 'wukong' && this.heroId !== 'wukong') preloadWukongFrames(this, allWukongFrames());
+    if (foe === 'wukong' && this.heroId !== 'wukong') preloadWukongSheets(this);
     if (foe && foe !== this.heroId && isSheetHero(foe)) preloadSheetHero(this, foe, [1, 2, 3, 4, 5], true);
   }
 
@@ -428,6 +431,7 @@ export class ArenaScene extends Phaser.Scene {
           this.roster = id;
           this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
           stage.applyBg(this);
+          this.loadZoneArt();
           this.resetDeploy();
           ensureForestSheets(this, rosterUnits(id), () => {
             if (this.roster === id && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();

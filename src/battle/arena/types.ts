@@ -271,6 +271,8 @@ export interface Unit extends CounterMarks {
   buffUntil: number;
   /** Trấn Bóng của Megumi: thức thần được cường hóa tới mốc này. */
   empowerUntil: number;
+  /** Quái do boss gọi ra: mã của boss. */
+  calledBy?: number;
 }
 
 export type BattleEvent =
@@ -311,6 +313,8 @@ export type BattleEvent =
   | { type: 'adapt'; t: number; unit: number; key: string; level: number; parry?: boolean }
   | { type: 'enemySkill'; t: number; unit: number; skill: ForestSkillId; targetId?: number }
   | { type: 'enemySkillHit'; t: number; unit: number; skill: ForestSkillId; points: { x: number; y: number }[]; tick: number }
+  /** Quái đánh xa phóng đạn từ (x, y) tới (toX, toY) trong `travel` ms. */
+  | { type: 'enemyShot'; t: number; unit: number; x: number; y: number; toX: number; toY: number; travel: number }
   | { type: 'wave'; t: number; wave: number; total: number }
   /** Trang bị đặc biệt của tướng `owner` vừa dùng từ (x, y) lên các mục tiêu (sát thương, máu hồi hoặc khiên). */
   | { type: 'item'; t: number; item: ItemId; owner: HeroId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }

@@ -82,7 +82,7 @@ export class BattlePanel {
       this.lastTarget = -1;
     }
     const hero = sim.player.hero;
-    const foe = sim.nearest(hero);
+    const foe = sim.nearest(hero) ?? sim.enemies().find((e) => e.alive);
     const { guard, time } = sim;
     this.banner.hidden = !live || time >= this.bannerUntil;
     // Theo đồng hồ trận, kể cả khi tạm dừng hoặc đổi tốc độ.

@@ -62,6 +62,7 @@ export function march(sim: BattleSim, dt: number): void {
           const hitPositions: { x: number; y: number }[] = [];
           for (const e of foes) {
             if (e !== victim && (!def.aoeRadius || Math.hypot(e.x - victim.x, e.y - victim.y) > def.aoeRadius)) continue;
+            if (enemies.isRising(sim, e)) continue;
             const dmg = Math.min(e.hp, Math.max(1, Math.round((u.atk * 100) / (100 + e.def))));
             e.hp -= dmg;
             h.dealt += dmg;
@@ -175,6 +176,7 @@ export function enemyStrikeAlly(sim: BattleSim, u: Unit, g: AllyHeroUnit): void 
   const a = sim.beginAction(u, 'enemyPunch', p.duration);
   u.nextAttack = sim.time + enemyAttackGap(sim, u);
   sim.schedule(a.start + p.hitAt, a.token, () => hitAlly(sim, u, g, 1, sim.reach(u) * 1.7));
+  enemies.announceShot(sim, u, a.start, a.token, () => (g.alive ? g : null));
 }
 
 /** Nhịp nghỉ giữa hai đòn của quái, dài ra khi bị làm chậm. */
@@ -221,6 +223,7 @@ export function enemyStrikeGuard(sim: BattleSim, u: Unit, g: TroopUnit): void {
     if ((sim.weakened.get(u.id) ?? 0) > sim.time) raw *= WEAKEN_ATK_MULT;
     hurtTroop(sim, g, raw);
   });
+  enemies.announceShot(sim, u, a.start, a.token, () => (g.hp > 0 ? g : null));
 }
 
 /**

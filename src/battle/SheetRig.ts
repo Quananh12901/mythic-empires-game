@@ -139,7 +139,7 @@ function cutSheet(scene: Phaser.Scene, key: string, raw: string, cols: number, r
     // Tranh 4×2 đã tách nền và neo theo chân. Tái dùng texture, tránh sao chép qua canvas khi vào trận.
     scene.textures.renameTexture(raw, key);
     tex = scene.textures.get(key);
-    const height = unit === 'wolf' ? 170 : unit === 'salamander' ? 112 : fh === 300 ? 232 : 181;
+    const height = FOREST_UNITS[unit].artHeight ?? (unit === 'wolf' ? 170 : unit === 'salamander' ? 112 : fh === 300 ? 232 : 181);
     meta = vfx ? { fw, fh, anchorX: fw / 2, anchorY: fh / 2, refHeight: fh }
       : { fw, fh, anchorX: fw / 2, anchorY: fh - 14, refHeight: height };
   } else {
@@ -182,6 +182,8 @@ export interface SheetUnitState {
   deadT: number;
   /** Đẩy lùi thêm (px thế giới). */
   knock: number;
+  /** Quỵ xuống chờ đứng dậy: 1 là quỵ hẳn, 0 là đứng. */
+  fallen?: number;
 }
 
 /** Thời gian nháy trắng khi trúng đòn (ms). */
@@ -215,7 +217,7 @@ export class SheetRig {
     this.shadow = scene.add.image(0, 0, 'fx-shadow').setAlpha(0.55);
     if (this.def.boss && scene.textures.exists('fx-flare')) {
       this.backlight = scene.add.image(0, 0, 'fx-flare').setBlendMode('SCREEN').setVisible(false)
-        .setDisplaySize(heightPx * 1.68, heightPx * 1.45).setTint(0xffd3a1);
+        .setDisplaySize(heightPx * 1.68, heightPx * 1.45).setTint(this.def.glow ?? 0xffd3a1);
     }
     this.im = scene.add.image(0, 0, sheetKey(unit, 'base'), '0');
     this.flash = scene.add.image(0, 0, sheetKey(unit, 'base'), '0').setTintFill(0xffffff).setAlpha(0);
@@ -225,7 +227,7 @@ export class SheetRig {
   private pose(s: SheetUnitState): number {
     const boss = this.def.skills.length > 0;
     const recoil = boss ? 3 : 7;
-    if (!s.alive) return recoil;
+    if (!s.alive || (s.fallen ?? 0) > 0) return recoil;
     if (s.skill) {
       const sk = this.def.skills.find(k => k.id === s.skill!.id);
       if (sk) {
@@ -237,7 +239,7 @@ export class SheetRig {
       const { hitAt, duration } = this.def.attack;
       if (s.attackT < hitAt) return 4;
       if (s.attackT > duration * .84) return 0;
-      return this.unit === 'shadowBrute' || this.unit === 'lavaGolem' ? 6 : 5;
+      return this.def.slam || this.unit === 'shadowBrute' || this.unit === 'lavaGolem' ? 6 : 5;
     }
     if (s.hurtAge < 125) return recoil;
     if (!s.moving) return 0;
@@ -268,7 +270,8 @@ export class SheetRig {
     const surge = s.attackT < 0 ? 0 : phase < .5 ? -.036 * Math.sin(phase * Math.PI * 2)
       : .105 * Math.cos((phase - .5) * Math.PI);
     const step = s.moving && s.attackT < 0 && !s.skill ? 3.5 * Math.sin(s.time * this.def.clips.run.fps * .00157) ** 2 : 0;
-    const lean = s.alive ? (s.attackT < 0 && !s.skill ? .012 * Math.sin(s.time / 345 + s.y) : surge * .48) : -.59 * fade;
+    const fallen = s.fallen ?? 0;
+    const lean = fallen > 0 ? (this.def.skills ? -0.05 : -0.3) * fallen : s.alive ? (s.attackT < 0 && !s.skill ? .012 * Math.sin(s.time / 345 + s.y) : surge * .48) : -.59 * fade;
     const advance = s.alive ? surge * this.heightPx : 0;
     for (const im of [this.im, this.flash]) {
       if (im.texture.key !== key) im.setTexture(key, frame);
@@ -276,10 +279,10 @@ export class SheetRig {
       im.setOrigin(anchor.anchorX / meta.fw, anchor.anchorY / meta.fh);
       im.setPosition(x + (light ? 0 : advance * s.facing), s.y - (light ? 0 : step));
       im.setRotation(light ? 0 : lean * s.facing);
-      im.setScale(S * s.facing, S);
+      im.setScale(S * s.facing, S * (1 - 0.1 * fallen));
       im.setDepth((s.alive ? s.y : s.y - 40) + (im === this.flash ? 0.01 : 0));
     }
-    this.im.setAlpha(alpha);
+    this.im.setAlpha(alpha * (1 - 0.35 * fallen));
     this.backlight?.setPosition(x, s.y - this.heightPx * .55).setDepth(-1)
       .setVisible(!fightSettings().reducedFx).setAlpha((.24 + .13 * hurtK) * alpha);
     const flash = s.alive && s.hurtAge >= 0 && s.hurtAge < FLASH_MS ? 1 - s.hurtAge / FLASH_MS : 0;

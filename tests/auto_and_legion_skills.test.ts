@@ -23,14 +23,15 @@ import { ResourceManager } from '../src/systems/ResourceManager';
 import { createDefaultSave, sanitizeV2 } from '../src/systems/SaveManager';
 import { TroopManager } from '../src/systems/TroopManager';
 
-describe('Chiến dịch Vượt ải (20 ải)', () => {
-  it('có đủ 4 chương × 5 ải, cấp đề xuất tăng dần từ 1 đến 100', () => {
-    expect(ADVENTURE_CHAPTERS).toHaveLength(4);
+describe('Chiến dịch Vượt ải (30 ải)', () => {
+  it('có đủ 6 chương × 5 ải, cấp đề xuất tăng dần từ 1 đến 100 rồi giữ ở 100', () => {
+    expect(ADVENTURE_CHAPTERS).toHaveLength(6);
     expect(ADVENTURE_STAGES).toHaveLength(ADVENTURE_MAX_STAGE);
     expect(adventureStage(1).recommendedLevel).toBe(1);
     expect(adventureStage(ADVENTURE_MAX_STAGE).recommendedLevel).toBe(100);
     for (let i = 2; i <= ADVENTURE_MAX_STAGE; i++) {
-      expect(adventureStage(i).recommendedLevel).toBeGreaterThan(adventureStage(i - 1).recommendedLevel);
+      if (i <= 20) expect(adventureStage(i).recommendedLevel).toBeGreaterThan(adventureStage(i - 1).recommendedLevel);
+      else expect(adventureStage(i).recommendedLevel).toBe(100);
       expect(adventureEnemies(i).length).toBeGreaterThan(0);
     }
   });

@@ -19,9 +19,6 @@ import {
   CITY_EDGE,
   CITY_FOE,
   FIELD_LIGHT,
-  YARD,
-  YARD_LIGHT,
-  YARD_LOOK,
   SIEGE_BASTION,
   BASTION_H,
   LANE_CASTLE_ALLY,
@@ -47,7 +44,7 @@ export function clampCam(scene: DefenseScene, x: number): number {
   return Math.min(fieldMaxX(scene) + right - half, Math.max(left, x));
 }
 
-/** Chỗ máy quay tự đứng: màn hẹp thì chừa phần lớn khung cho công sự, muốn ngắm phố thì kéo tay. */
+/** Chỗ máy quay tự đứng: màn hẹp thì chừa phần lớn khung cho công sự, muốn ngắm thành thì kéo tay. */
 export function restCam(scene: DefenseScene, x: number): number {
   return clampCam(scene, scene.narrow && scene.fortField ? Math.max(x, FIELD.gateX - 90 + scene.viewW / 2) : x);
 }
@@ -128,31 +125,17 @@ function drawLongBackground(scene: DefenseScene): void {
   }
 }
 
-/** Sân lát đá và tường lũy nối vào thành: công sự đứng trong đó chứ không trơ giữa đường. */
-function placeYard(scene: DefenseScene, side: 'ally' | 'enemy', reach: number): void {
-  if (!scene.textures.exists(YARD)) return;
-  const flip = side === 'ally';
-  scene.add
-    .image(flip ? reach : scene.fieldW - reach, YARD_LOOK.roadTopY, YARD)
-    .setOrigin(flip ? 1 : 0, YARD_LOOK.roadTop / scene.textures.get(YARD).getSourceImage().height)
-    .setFlipX(flip)
-    .setScale(YARD_LOOK.scale)
-    .setTint(YARD_LIGHT[scene.art] ?? FIELD_LIGHT[scene.art])
-    .setDepth(-18);
-}
-
-/** Sân ba ngả: thành ba cổng của ta, thêm thành địch ở Công thành và Đấu người chơi. */
+/** Sân ba ngả: thành ba cổng liền tường lũy của ta, thêm thành địch ở Công thành và Đấu người chơi. */
 function placeCities(scene: DefenseScene): void {
-  const y = FIELD.laneBottom + 20;
   const put = (x: number, key: string, flip: boolean) =>
     scene.add
-      .image(x, y, key)
-      .setOrigin(flip ? 1 - CITY.gateX : CITY.gateX, CITY.groundY)
+      .image(x, CITY.roadTopY, key)
+      .setOrigin(flip ? 1 : 0, CITY.roadTop / scene.textures.get(key).getSourceImage().height)
       .setFlipX(flip)
-      .setDisplaySize(CITY.h, CITY.h)
-      .setDepth(FIELD.laneTop - 20);
-  scene.castleImg = put(FIELD.gateX, CITY_ALLY, false);
-  if (scene.laneFoe) scene.foeCastleImg = put(scene.fieldW - FIELD.gateX, CITY_FOE, true);
+      .setScale(CITY.scale)
+      .setDepth(-18);
+  scene.castleImg = put(CITY.left, CITY_ALLY, false);
+  if (scene.laneFoe) scene.foeCastleImg = put(scene.fieldW - CITY.left, CITY_FOE, true);
 }
 
 /** Tử Thủ: sân một đường, chỉ có thành ta với tranh thành cũ. */
@@ -179,10 +162,6 @@ export function drawLaneField(scene: DefenseScene): void {
   const W = scene.fieldW;
   drawLongBackground(scene);
   if (!scene.laneFoe) placeMine(scene);
-  if (scene.laneFoe) {
-    placeYard(scene, 'ally', YARD_LOOK.shortReach);
-    placeYard(scene, 'enemy', YARD_LOOK.reach);
-  }
   if (scene.laneFoe) placeCities(scene);
   else placeLaneCastle(scene);
   if (scene.laneFoe?.tower && scene.textures.exists(SIEGE_BASTION)) {
@@ -199,7 +178,6 @@ export function drawField(scene: DefenseScene): void {
     return;
   }
   drawLongBackground(scene);
-  placeYard(scene, 'ally', YARD_LOOK.reach);
   placeCities(scene);
   addGateRing(scene);
   placeMine(scene);

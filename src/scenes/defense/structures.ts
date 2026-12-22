@@ -5,7 +5,7 @@ import { DefenseSim, type DefenseUnit } from '../../battle/DefenseSim';
 import { FIELD } from '../../config/defense';
 import { MINER_KIND } from '../../config/lane';
 import LANE_ART from '../../config/laneArt.json';
-import { ARROW_FLIGHT_MS, WATER_BOLT_MS, SIEGE_RAM, BASTION_CRYSTAL, FIELD_LIGHT, groundShadow, RAM_W, LANE_MINER, LANE_MINER_SCALE } from './shared';
+import { ARROW_FLIGHT_MS, WATER_BOLT_MS, SIEGE_RAM, BASTION_CRYSTAL, CITY_LIGHT, FIELD_LIGHT, groundShadow, RAM_W, LANE_MINER, LANE_MINER_SCALE } from './shared';
 
 /** Xe Công Thành bằng tranh: nhún khi lăn bánh, giật tới khi húc, loé đỏ khi trúng đòn. */
 export function drawRamSprites(scene: DefenseScene, rams: readonly DefenseUnit[], t: number): void {
@@ -270,11 +270,20 @@ export function drawMiners(scene: DefenseScene, sim: DefenseSim): void {
   }
 }
 
+/** Màu ánh sáng pha nhẹ (35%) một màu báo hiệu. */
+function mixTint(light: number, tint: number): number {
+  const ch = (s: number) => Math.round(((light >> s) & 255) * (0.65 + (0.35 * ((tint >> s) & 255)) / 255)) << s;
+  return ch(16) | ch(8) | ch(0);
+}
+
 export function drawCastle(scene: DefenseScene, sim: DefenseSim): void {
-  const light = scene.fortField ? FIELD_LIGHT[scene.art] : 0xffffff;
+  const light = scene.fortField ? (CITY_LIGHT[scene.art] ?? FIELD_LIGHT[scene.art]) : 0xffffff;
+  // Tranh thành sân ba ngả có cả mặt đường nên chỉ ám màu nhẹ, khỏi chớp cả một góc sân.
+  const hurt = scene.fortField ? mixTint(light, 0xff9a8a) : 0xff9a8a;
+  const strong = scene.fortField ? mixTint(light, 0xb5f0ff) : 0xb5f0ff;
   const age = sim.time - sim.castle.hurtAt;
-  if (age >= 0 && age < 160) scene.castleImg.setTint(0xff9a8a);
-  else if (sim.isFortified()) scene.castleImg.setTint(0xb5f0ff);
+  if (age >= 0 && age < 160) scene.castleImg.setTint(hurt);
+  else if (sim.isFortified()) scene.castleImg.setTint(strong);
   else scene.castleImg.setTint(light);
   const fc = sim.foeCastle;
   if (fc && scene.foeCastleImg) {
@@ -282,7 +291,7 @@ export function drawCastle(scene: DefenseScene, sim: DefenseSim): void {
     if (fc.hp <= 0) {
       // thành địch thất thủ: tối dần
       scene.foeCastleImg.setTint(0x6a5a5a).setAlpha(Math.max(0.7, scene.foeCastleImg.alpha - 0.01));
-    } else if (fage >= 0 && fage < 160) scene.foeCastleImg.setTint(0xff9a8a);
+    } else if (fage >= 0 && fage < 160) scene.foeCastleImg.setTint(hurt);
     else scene.foeCastleImg.setTint(light);
   }
   const pulse = 0.14 + 0.06 * Math.sin(sim.time / 300);

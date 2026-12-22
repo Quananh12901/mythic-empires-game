@@ -1379,7 +1379,8 @@ export class BattleSim {
         // Đối thủ đi tới chỗ đứng riêng quanh mục tiêu, không dồn vào một điểm.
         const slot = movement.slotFor(this, u, target);
         const inReach = Math.abs(target.x - u.x) <= this.reachTo(u, target) + 8 && Math.abs(target.y - u.y) <= ATTACK_DY;
-        if (inReach && Math.hypot(slot.x - u.x, (slot.y - u.y) * 1.4) < 22) {
+        // Quái đánh xa vào tầm và đã nạp xong là đứng bắn, lúc chờ mới tản về chỗ của mình.
+        if (inReach && ((movement.isRanged(u) && this.time >= u.nextAttack) || Math.hypot(slot.x - u.x, (slot.y - u.y) * 1.4) < 22)) {
           this.setMoving(u, false);
           this.face(u, target.x - u.x, 1);
           if (this.time >= u.nextAttack) enemies.enemyPunch(this, u, target);

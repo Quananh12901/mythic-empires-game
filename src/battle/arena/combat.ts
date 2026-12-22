@@ -293,6 +293,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
 export function kill(sim: BattleSim, u: Unit): void {
   const kc = sim.heroCtx(u);
   if (kc && !sim.ended && arenaKitOf(kc.heroId).preventDeath?.(sim, kc, u)) return;
+  if (!kc && enemies.tryRise(sim, u)) return;
   u.alive = false;
   u.hp = 0;
   if (u.action) sim.cancelToken(u.action.token);

@@ -346,14 +346,10 @@ Phân thân không bị nhắm tới, đánh bằng 50% tấn công của Ngộ 
 
 ### Khung hình
 
-`npm run wukong` (chạy `tools/extract_wukong.py`) cắt `assets-src/heroes/wukong_tier1.png` đến `wukong_tier5.webp` (mỗi tấm 4 cột × 6 hàng) thành 24 tấm WebP mỗi bậc trong `public/assets/heroes/wukong/t<bậc>/` và ghi `src/config/wukongFrames.json`. Script cũng cắt ảnh đại diện `portrait_t<bậc>.webp` cho từng bậc và 6 biểu tượng kỹ năng `skill_*.webp` từ bậc III. Muốn cắt lại riêng vài bậc: `python tools/extract_wukong.py 2 4`.
+Mỗi bậc một tấm 12 tư thế (4 cột × 3 hàng, ô 320×320): bậc I đến IV là `public/assets/heroes/wukong/sheet_t<bậc>.webp`, bậc V là `public/assets/hero-art/celestial.webp`. Hàng 1 đứng chờ, hàng 2 chạy, hàng 3 là giơ gậy, đâm, chỉ tay, giáng gậy. Mọi bậc cùng tư thế, cùng cỡ xương, cùng điểm đặt chân (144, 275), chỉ khác trang phục. `POSES` trong `src/heroes/wukongArt.ts` nối từng khung động tác với một tư thế.
 
-- Tấm chuẩn là 1024 × 1536. Bậc I và III có bản gốc cỡ này. Bậc II, IV, V hiện chỉ có bản 750 × 1125 gửi qua chat, nên script phóng lên cỡ chuẩn trước khi cắt. Nhờ vậy mọi bậc dùng chung tỉ lệ và đứng cùng mặt đất, nhưng ba bậc này hơi mờ hơn khi phóng to trong trình xem. Có bản gốc thì chép đè vào `assets-src/heroes/` rồi chạy lại lệnh.
+Bậc I đến IV cắt từ `assets-src/heroes/gemini/wukong_t<bậc>.png` bằng `python tools/cut_gemini_heroes.py`. `npm run wukong` vẫn cắt ảnh đại diện và biểu tượng kỹ năng từ tấm cũ; 24 khung lẻ trong `t<bậc>/` và `wukongFrames.json` do lệnh này ghi ra thì game không còn dùng.
 
-- Hàng: đứng chờ, chạy, Cân Đẩu Vân, đánh, xoay gậy, tuyệt kỹ.
-- Mọi tấm giữ độ phân giải gốc và dùng chung một tỉ lệ. Không co giãn riêng từng tấm.
-- Điểm neo: cột neo là trung vị thân người của cả hàng, nên đổi khung không làm thân trôi ngang. Khung chạm đất neo ở đáy chân của chính khung đó. Khung đang bay (mây, nhảy) neo ở mặt đất chung của hàng.
-- Nền và viền thừa được xoá. Mảnh tranh nằm vắt qua hai ô được chia theo từng điểm ảnh về ô của nó. Mép bị ô cắt cụt được làm mờ dần 12 px.
 - Thời gian từng khung đặt trong `WUKONG_ANIMS`. Đứng chờ và chạy bắt đầu lại từ khung 0 mỗi lần đổi trạng thái.
 - Nhân vật là một lớp hình đặc, không trộn hai khung. Hiệu ứng (khói, vệt mây, lốc vàng, mây vàng, chữ tuyệt kỹ) vẽ trên lớp riêng (`FightFx`, `WukongPerformer`).
 
@@ -438,7 +434,7 @@ Rồng phương Đông thứ hai của Long Tộc, lớn dần qua 5 bậc: Ấu
 | 61 | Cửu Thiên Lôi Vũ | Phím 3, 50 năng lượng | 7 đợt sấm trút xuống mọi đối thủ trên sân, đợt cuối làm choáng 1 giây |
 | 81 | Thần Long Chi Uy | Nội tại | Đòn nước làm đối thủ ướt 4 giây; sét đánh vào đối thủ ướt mạnh thêm 30% |
 
-Tranh mọi bậc vẽ cùng cỡ, nên code nhân thêm hệ số lớn dần `VANLONG_TUNING.growByTier` (0,7 tới 1,2) ở đấu trường, làng và Bảo vệ thành. Trong Bảo vệ thành, Vân Long làm tướng thống lĩnh như các tướng khác và mở trận bằng tia nước từ xa.
+Tranh mọi bậc vẽ cùng cỡ, nên code nhân thêm hệ số lớn dần `VANLONG_TUNING.growByTier` (0,62 tới 1,42) ở đấu trường, làng và Bảo vệ thành. Độ rộng thân khi va chạm dùng số riêng `bodyByTier`. Trong Bảo vệ thành, Vân Long làm tướng thống lĩnh như các tướng khác và mở trận bằng tia nước từ xa.
 
 ## Nền văn minh
 
@@ -473,6 +469,10 @@ Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng t
 | `7` | Long Pháp Sư | Làm yếu quái còn 75% sức đánh trong 2,3 giây | 230 | 30 | 8 | 110 |
 
 - Cấp tối đa 30. Mỗi cấp cộng 12% chỉ số gốc, nên cấp 30 gấp 4,48 lần cấp 1.
+- Giá gọi không đổi theo cấp lính (`laneTroopCost` trong `src/config/lane.ts`). Vàng khởi đầu, thợ mỏ và vàng thưởng khi hạ địch ở `src/config/battleGold.ts`.
+- Giá nâng từ cấp L lên L+1: vàng `120·L^1,2`, cộng gỗ (Hầu binh) hoặc đá (Long binh) `60·L^1,2`, làm tròn 10. Từ cấp 4 cần thêm `⌊L/4⌋` tri thức.
+- Số liệu nằm trong `src/config/army.ts`. Cấp lính và giá do `src/systems/TroopManager.ts` quản lý.
+
 ### Công sự và sân ba ngả
 
 Thủ thành, Công thành và Đấu người chơi dùng chung sân ba ngả đường (trên, giữa, dưới). Mỗi thành có 18 ô đặt công sự: 3 ngả × 6 cột. Tử Thủ vẫn dùng sân một đường, không có công sự.
@@ -481,15 +481,11 @@ Thủ thành, Công thành và Đấu người chơi dùng chung sân ba ngả �
 - **Thủ thành:** trước trận bày công sự theo điểm (Thành chính cao hơn thì nhiều điểm hơn), lưu ở `army.fort`. Trong trận dùng vàng để xây, nâng bậc, sửa. Khi mở Bố phòng, máy ngừng tự gọi lính để dành vàng. Bảng trinh sát ghi đợt sau có gì ở từng ngả.
 - **Công thành và bên công ở Đấu người chơi:** thấy trước bố phòng địch (bẫy chỉ báo số lượng), chọn ngả đánh, gọi khí tài: Xe Công Thành, Máy Bắn Đá, Xe Khiên. Tướng gây ít sát thương lên công sự.
 - **Ba điểm tranh chấp (Công thành, Đấu người chơi):** thay cho mỏ vàng và thợ mỏ. Tháp Canh (ngả trên) cho vàng đều, Trại Lính (ngả giữa) bắn cả hai bên và cho ba lính khi bị hạ, Làng (ngả dưới) góp lính miễn phí. Đứng gần để chiếm; hai bên cùng đứng thì không ai chiếm được. Hạ lính và phá công sự có vàng, hai bên đều có một ít vàng tự có mỗi giây. Pháo đài máy chỉ thu một nửa số vàng (`siegeFoeShare`), Đấu người chơi thì hai bên như nhau. Số liệu ở `src/config/outposts.ts`, luật ở `src/battle/defense/outposts.ts`, phần vẽ ở `src/scenes/defense/outposts.ts`, kiểm thử ở `tests/outposts.test.ts`. Tranh gốc ở `assets-src/outpost/`, cắt bằng `python tools/extract_outpost.py`.
-- **Thành hai bên (Công thành, Đấu người chơi):** tường ba cổng chắn ngang ba ngả, có phố phía sau. Tranh gốc `assets-src/lane/city_{ally,foe}.png`, cắt bằng `python tools/extract_city.py`. Thủ thành dùng cùng thành của ta, Tử Thủ giữ tranh thành cũ. Trước mỗi thành là khoảng sân lát đá có tường lũy (`assets-src/fort/yard.png`, hàm `placeYard`). Công sự, khí tài, Trụ Hộ Thành, mỏ vàng (`tools/extract_ram_mine.py`) và ba điểm giữa sân vẽ nhìn ngang, đế phẳng, có bóng chân và nhân màu theo từng sân (`FIELD_LIGHT`); tranh mới thêm vào sân này cũng phải nhìn ngang như vậy.
+- **Thành hai bên (Công thành, Đấu người chơi):** mỗi thành là một tranh vẽ liền gồm thành ba cổng, tường lũy và mặt đường phía trước, không ghép từ nhiều tranh. Tranh gốc `assets-src/lane/city_{ally,foe}.png`, cắt bằng `python tools/extract_city.py`, đặt bằng `placeCities`. Thủ thành dùng cùng thành của ta, Tử Thủ giữ tranh thành cũ. Công sự, khí tài, Trụ Hộ Thành, mỏ vàng (`tools/extract_ram_mine.py`) và ba điểm giữa sân vẽ nhìn ngang, đế phẳng, có bóng chân và nhân màu theo từng sân (`FIELD_LIGHT`); tranh mới thêm vào sân này cũng phải nhìn ngang như vậy.
 - **Bớt phụ thuộc cấp tướng:** trong các trận này, khoảng cách sức mạnh giữa tướng mạnh và yếu được nén lại. Đấu trường, Tháp và Tử Thủ không đổi.
 - **Đấu người chơi:** trận thủ lưu thêm `fort`. Trận hình cũ chưa có thì game dùng bộ dựng sẵn. Máy chủ kiểm tra bằng `checkFort`, nên phải đăng cả game và máy chủ cùng lúc.
 
 Số liệu ở `src/config/fort.ts` (dùng chung với máy chủ), mô phỏng ở `src/battle/defense/fort.ts`, phần vẽ ở `src/scenes/defense/fort.ts`, giao diện ở `src/ui/defense/FortPanel.ts`, `SiegePanel.ts` và `src/ui/fortBoard.ts`. Kiểm thử ở `tests/fort.test.ts`. Tranh gốc ở `assets-src/fort/`, cắt bằng `python tools/extract_fort.py`; nền ba ngả của các nền văn minh ghép bằng `python tools/make_lane_fields.py <tên>`.
-
-- Giá gọi không đổi theo cấp lính (`laneTroopCost` trong `src/config/lane.ts`). Vàng khởi đầu, thợ mỏ và vàng thưởng khi hạ địch ở `src/config/battleGold.ts`.
-- Giá nâng từ cấp L lên L+1: vàng `120·L^1,2`, cộng gỗ (Hầu binh) hoặc đá (Long binh) `60·L^1,2`, làm tròn 10. Từ cấp 4 cần thêm `⌊L/4⌋` tri thức.
-- Số liệu nằm trong `src/config/army.ts`. Cấp lính và giá do `src/systems/TroopManager.ts` quản lý.
 
 ### Màn bảo vệ thành
 
@@ -633,6 +629,25 @@ Tranh gốc Gemini (vẽ ngày 12/12, tấm tung chiêu của boss vẽ ở cấ
 - Thêm tên quái vào dòng lệnh để chỉ cắt quái đó, ví dụ `npm run lava -- infernoLord`. Đặt biến `LAVA_PREVIEW=<thư mục>` để xuất thêm ảnh xem thử nền xám.
 
 Mã kỹ năng: `magma_slam` (Nham Chùy), `flame_chains` (Hỏa Xích), `meteor_rain` (Mưa Thiên Thạch).
+
+## Chương 5 và 6 · Băng Nguyên Vĩnh Cửu, Lăng Mộ Sa Mạc
+
+Ải 21 đến 30 của Vượt ải, mở sau ải 20. Cấp đề xuất giữ ở 100, độ khó tăng bằng `hpScale` và `atkScale` trong `src/config/campaign.ts`. Chương 5 đánh trên sân băng, Chương 6 trên sân sa mạc, dùng Địa thế của hai vùng đó.
+
+| Quái | Đặc điểm |
+| --- | --- |
+| Sói Tuyết | Nhanh, vết cắn làm chậm |
+| Tinh Linh Băng | Đứng xa bắn mảnh băng, làm chậm |
+| Người Tuyết | Đi chậm, rất trâu, cú đấm mạnh và làm chậm |
+| Nữ Hoàng Băng (boss) | Dựng tường băng kèm khiên, đóng băng tướng 1,1 giây, gọi bão tuyết khi còn từ 60% máu |
+| Bọ Hung | Máu ít, đi theo bầy |
+| Xác Ướp | Gục lần đầu thì nằm 1,5 giây rồi đứng dậy với 45% máu |
+| Bọ Cạp Độc | Đòn đánh gây độc 3 giây, mất máu mỗi nửa giây |
+| Pharaoh Bất Tử (boss) | Gọi Bọ Hung (tối đa 4 con còn sống), trói chân bằng cát, giáng lời nguyền gây độc khi còn từ 60% máu, hồi sinh một lần với 30% máu |
+
+- Chỉ số, kỹ năng và các trường `onHit`, `rise`, `summon`, `selfShield`, `stun`, `slow`, `poison` nằm trong `src/config/forest.ts`. Phần xử lý ở `src/battle/arena/enemies.ts`. Kiểm thử ở `tests/frostTomb.test.ts`.
+- Quái đang nằm chờ đứng dậy không nhận sát thương và không bị nhắm.
+- Tranh gốc Gemini (vẽ ngày 22/12) nằm trong `assets-src/enemies/frost/` và `assets-src/enemies/tomb/`. `npm run packs` (`tools/extract_packs.py`) cắt 8 tấm quái vào `public/assets/hero-art/units/` và 6 tấm hiệu ứng boss vào `public/assets/enemies/frost|tomb/`. Thêm tên quái để chỉ cắt quái đó, ví dụ `npm run packs -- yeti`.
 
 ## Tháp thử thách
 

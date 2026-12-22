@@ -51,14 +51,14 @@ export class WukongRig {
 
   update(s: WukongRigState): void {
     const tier = s.tier ?? 3;
-    const frame = hasWukongFrame(s.frame, tier) ? s.frame : 'idle0';
+    const frame = hasWukongFrame(s.frame) ? s.frame : 'idle0';
     const { key, index, ox, oy } = wukongPose(frame, tier, s.elapsed);
     if (!this.scene.textures.exists(key)) {
       this.im.setVisible(false);
       return;
     }
     if (this.im.texture.key !== key) this.im.setTexture(key, index);
-    else if (index !== undefined && String(index) !== this.im.frame.name) this.im.setFrame(index);
+    else if (String(index) !== this.im.frame.name) this.im.setFrame(index);
     const motion = !s.pose || fightSettings().reducedFx ? null : stride('wukong', s.pose, s.elapsed ?? 0, s.duration ?? 460, s.hurt);
     const px = s.x + (motion?.advance ?? 0) * this.height(s.scale) * s.facing;
     const lift = (s.lift ?? 0) + (motion?.rise ?? 0) * this.height(s.scale);

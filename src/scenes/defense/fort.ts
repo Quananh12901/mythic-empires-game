@@ -4,7 +4,7 @@ import { sfx } from '../../audio/Sfx';
 import type { DefenseEvent, DefenseSim } from '../../battle/DefenseSim';
 import { FORT_CELLS, FORT_DEFS, FORT_FIELD, FORT_TYPES, fortPos, MANTLET_COVER, MANTLET_KIND, TREBUCHET_KIND, type FortBuild, type FortType } from '../../config/fort';
 
-import { FIELD_LIGHT, groundShadow, YARD } from './shared';
+import { FIELD_LIGHT, groundShadow } from './shared';
 
 const key = (id: string) => `fort-${id}`;
 /** Chiều cao hiển thị trên sân và chỗ chạm đất (tỉ lệ theo chiều cao ảnh). */
@@ -19,7 +19,6 @@ const LOOK: Record<FortType, { h: number; oy: number }> = {
 const ENGINE_LOOK: Record<number, { id: string; h: number }> = { [TREBUCHET_KIND]: { id: 'trebuchet', h: 150 }, [MANTLET_KIND]: { id: 'mantlet', h: 104 } };
 
 export function preloadFort(scene: DefenseScene): void {
-  if (!scene.textures.exists(YARD)) scene.load.image(YARD, 'assets/fort/yard.webp');
   for (const id of [...FORT_TYPES, 'trebuchet', 'mantlet']) if (!scene.textures.exists(key(id))) scene.load.image(key(id), `assets/fort/${id}.webp`);
 }
 

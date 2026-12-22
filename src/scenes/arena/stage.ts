@@ -7,7 +7,7 @@ import Phaser from 'phaser';
 import { impactOf } from '../../battle/HitFeel';
 import { ARENA, BattleSim, type BattleEvent } from '../../battle/BattleSim';
 import { HERO_VFX_KEYS } from '../../battle/HeroSheetRig';
-import { NARROW_VIEW_W, KNOCK_MS, ARENA_BG, LAVA_BG, TAMING_BG, LAVA_UNITS, ARENA_BG_SCALE } from './shared';
+import { NARROW_VIEW_W, KNOCK_MS, ARENA_BG, LAVA_BG, TAMING_BG, LAVA_UNITS, packCourt, ARENA_BG_SCALE } from './shared';
 
 /** Màn hẹp: camera trượt mềm theo điểm giữa tướng và đối thủ gần nhất, không ra ngoài sàn. */
 export function followCamera(scene: ArenaScene, sim: BattleSim, dt: number): void {
@@ -247,6 +247,8 @@ export function bgKey(scene: ArenaScene): string {
     if (scene.textures.exists(key)) return key;
   }
   const units = scene.neededUnits();
+  const pack = packCourt(units);
+  if (pack && scene.textures.exists(COURTS[pack].key)) return COURTS[pack].key;
   const lava = units.filter((u) => LAVA_UNITS.has(u)).length;
   if (lava > 0 && lava * 2 >= units.length && scene.textures.exists(LAVA_BG)) return LAVA_BG;
   const court = COURTS[scene.court];

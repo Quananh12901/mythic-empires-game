@@ -66,8 +66,18 @@ Lữ Bố, Chú Cuội và Vân Long mỗi bậc có 24 tư thế. Một lượt
 2. Dặn rõ: cả 24 ô mặc đúng trang phục của 3 hàng đầu. Tranh chiêu cũ của Lữ Bố và Chú Cuội dùng chung giáp bậc III cho mọi bậc.
 3. Lưu vào `assets-src/heroes/chatgpt/<tướng>_t<bậc>.png` rồi chạy `python tools/fit_hero_sheet.py <tướng>:<bậc> ...`.
 
-Đã vẽ lại đủ 5 bậc của ba tướng này. Kael, Ngộ Không, Diệp Phàm, Megumi, quái (`hero-art/units`) và lính đã sạch viền nên giữ nguyên.
+Đã vẽ lại đủ 5 bậc của ba tướng này. Vân Long và Ngộ Không bậc I đến IV sau đó thay bằng tranh Gemini (mục dưới). Kael, Diệp Phàm, Megumi, quái (`hero-art/units`) và lính đã sạch viền nên giữ nguyên.
 Chạy `npm run civpacks` hoặc `npm run vanlong` sẽ ghi đè tranh mới bằng tranh cũ.
+
+## Đồng bộ tướng với chân dung bằng Gemini
+
+Ngộ Không (bậc I đến IV) và Vân Long (đủ 5 bậc) vẽ theo cách này. Tranh gốc ở `assets-src/heroes/gemini/`.
+
+1. Chọn một tấm tư thế làm gốc cho mọi bậc. Mỗi bậc gửi Gemini đúng tấm đó kèm chân dung của bậc, dặn giữ nguyên tư thế, vị trí, cỡ hình và chỉ đổi trang phục theo chân dung.
+2. Xin nền đen thuần, chừa trống lề phải và lề dưới để dấu ngôi sao của Gemini không đè lên hình. Vân Long: 24 tư thế nằm trong 90% bề ngang và 92% bề cao.
+3. Lưu thành `<tướng>_t<bậc>.png` rồi chạy `python tools/cut_gemini_heroes.py <tướng>:<bậc>` (không tham số thì cắt hết, khoảng 40 giây). Công cụ tách nền đen, giữ quầng phép trong mờ và căn chân.
+
+Ngộ Không giữ dáng đứng ngầu của `celestial.webp`, không dùng dáng ngồi xổm. Vân Long vẽ cùng cỡ ở mọi bậc, game tự phóng to dần bằng `growByTier`.
 
 ## Nền trận, bản đồ làng và biểu tượng Ân Điển
 

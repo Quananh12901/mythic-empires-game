@@ -93,6 +93,13 @@ export const LAVA_BG = COURTS.inferno.key;
 export const TAMING_BG = COURTS.shrine.key;
 /** Quái thuộc Chương 2: trận có chúng thì dùng nền hang nham thạch. */
 export const LAVA_UNITS: ReadonlySet<ForestUnitId> = new Set(['salamander', 'lavaGolem', 'infernoLord']);
+/** Hai dòng quái Chương 5 và 6: khi luyện tập với chúng thì dùng sân của vùng đó. */
+export const PACK_COURTS: readonly { court: Court; units: ReadonlySet<ForestUnitId> }[] = [
+  { court: 'frost', units: new Set(['snowWolf', 'iceSprite', 'yeti', 'frostQueen']) },
+  { court: 'desert', units: new Set(['scarab', 'mummy', 'scorpion', 'pharaoh']) },
+];
+export const packCourt = (units: readonly ForestUnitId[]): Court | null =>
+  PACK_COURTS.find((p) => units.length > 0 && units.every((u) => p.units.has(u)))?.court ?? null;
 export const ARENA_BG_SCALE = 1.9;
 
 /**

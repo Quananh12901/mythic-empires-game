@@ -12,14 +12,12 @@ import { animDuration, stepStart, WUKONG_ANIMS, WUKONG_TUNING, type AnimDef } fr
 import { bus } from '../core/EventBus';
 import { preloadKaelFrames, allFrames } from '../heroes/kaelArt';
 import {
-  allWukongFrames,
   cloudFlight,
   cloudPlan,
   frameAt,
-  preloadWukongFrames,
+  preloadWukongSheets,
   wukongFrameFor,
-  wukongArtTier,
-  wukongHasTierArt,
+  wukongSheetPath,
   type CloudPlan,
   type WukongState,
 } from '../heroes/wukongArt';
@@ -98,7 +96,7 @@ export class WukongLabScene extends Phaser.Scene {
   }
 
   preload(): void {
-    preloadWukongFrames(this, allWukongFrames());
+    preloadWukongSheets(this);
     // hình nhân dùng khung của Kael
     preloadKaelFrames(this, allFrames());
   }
@@ -598,9 +596,7 @@ export class WukongLabScene extends Phaser.Scene {
     for (const el of Array.from(this.ui.querySelectorAll('.lab-seg')) as (HTMLElement & { sync?: () => void })[]) el.sync?.();
     this.refs.playBtn.textContent = this.paused ? 'Phát' : 'Dừng';
     const def = HEROES.wukong;
-    this.refs.tierNote.textContent = wukongHasTierArt(this.tier)
-      ? `Bậc ${['I', 'II', 'III', 'IV', 'V'][this.tier - 1]}: ${def.tierNames[this.tier - 1]}. Có tranh chuyển động riêng.`
-      : `Bậc ${['I', 'II', 'III', 'IV', 'V'][this.tier - 1]}: ${def.tierNames[this.tier - 1]}. Chưa có tranh bậc này, đang hiện tranh bậc ${['I', 'II', 'III', 'IV', 'V'][wukongArtTier(this.tier) - 1]}.`;
+    this.refs.tierNote.textContent = `Bậc ${['I', 'II', 'III', 'IV', 'V'][this.tier - 1]}: ${def.tierNames[this.tier - 1]}.`;
   }
 
   private renderInfo(frame: string, t: number, inAction: boolean): void {
@@ -616,7 +612,7 @@ export class WukongLabScene extends Phaser.Scene {
       h('div', {}, h('span', {}, 'Trong khung'), h('strong', {}, `${Math.round(shownT - cur.from)} / ${Math.round(cur.to - cur.from)} ms`)),
       h('div', {}, h('span', {}, 'Thời điểm'), h('strong', {}, inAction ? `${Math.round(shownT)} / ${Math.round(dur)} ms` : 'Về thế chờ')),
     );
-    this.refs.frames.textContent = `Ảnh: public/assets/heroes/wukong/t${wukongArtTier(this.tier)}/${frame}.webp`;
+    this.refs.frames.textContent = `Ảnh: public/${wukongSheetPath(this.tier)}, khung ${frame}`;
     Array.from(this.refs.steps.children).forEach((li, i) => li.classList.toggle('now', inAction && i === idx));
   }
 }

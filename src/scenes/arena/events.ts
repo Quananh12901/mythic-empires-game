@@ -285,6 +285,16 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       }
       case 'revive': {
         const u = sim.unit(e.unit)!;
+        if (!sim.heroIdOf(u)) {
+          // Xác Ướp và Pharaoh gục lần đầu: cát xoáy quanh chỗ nằm rồi đứng dậy.
+          const big = isBossUnit(u);
+          scene.fx.groundRing(u.x, u.y + 2, big ? 2.4 : 1.3, 0xffc766, 0, 0.9);
+          scene.fx.dust(u.x, u.y, scene.fx.reduced ? 2 : big ? 10 : 5, 1.2, 0);
+          scene.fx.banner(u.x, u.y - enemyDraw.enemyHeight(u) - (big ? 90 : 30), big ? 'Bất Tử Chi Thân' : 'Hồi sinh', big ? `Đứng dậy với ${formatNumber(e.hp)} máu` : undefined);
+          if (big) sfx.roar();
+          else sfx.rumble();
+          break;
+        }
         // Kim Huyết Bất Diệt: máu vàng hồi sinh tại chỗ.
         sfx.roar();
         scene.fx.groundRing(u.x, u.y + 2, 2.2, 0xffc23a, 0, 0.95);
@@ -327,6 +337,10 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         }
         break;
       }
+      case 'enemyShot':
+        scene.fx.shard(e.x, e.y - 62 * BASE, e.toX, e.toY - 80 * BASE, e.travel);
+        sfx.whoosh();
+        break;
       case 'enemySkillHit':
         enemyDraw.forestSkillFx(scene, e.unit, e.skill, e.points, e.tick, sim);
         break;

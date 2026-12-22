@@ -6,7 +6,7 @@ import { probeForestSheets } from '../battle/SheetRig';
 import { allBuildingTextureKeys, buildingImageUrl } from '../config/buildings';
 import { RESOURCE_INFO } from '../config/resources';
 import { preloadKaelFrames, villageFrames } from '../heroes/kaelArt';
-import { preloadWukongFrames, wukongVillageFrames } from '../heroes/wukongArt';
+import { preloadWukongSheets } from '../heroes/wukongArt';
 import { createFxTextures, createWallTextures } from '../world/ProceduralTextures';
 
 /** Tải toàn bộ hình ảnh và tạo texture vẽ bằng code, rồi chuyển sang WorldScene. */
@@ -34,7 +34,7 @@ export class BootScene extends Phaser.Scene {
     // Tướng đi dạo trong làng: chỉ tải các tấm đứng chờ và chạy theo bậc (khung kỹ năng tải khi vào đấu trường).
     for (const id of game().heroes.owned()) {
       if (id === 'kael') preloadKaelFrames(this, villageFrames());
-      else if (id === 'wukong') preloadWukongFrames(this, wukongVillageFrames());
+      else if (id === 'wukong') preloadWukongSheets(this);
       else if (isSheetHero(id)) preloadSheetHero(this, id, [1, 2, 3, 4, 5], false);
     }
   }

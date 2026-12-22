@@ -199,7 +199,7 @@ export class VillageHero {
     const { key, index, ox, oy } = wukongPose(frame, tier);
     if (!this.scene.textures.exists(key)) return;
     if (this.im.texture.key !== key) this.im.setTexture(key, index);
-    else if (index !== undefined && String(index) !== this.im.frame.name) this.im.setFrame(index);
+    else if (String(index) !== this.im.frame.name) this.im.setFrame(index);
     const s = WUKONG_TUNING.scale.village;
     this.im.setOrigin(ox, oy);
     this.im.setPosition(this.x, this.y);

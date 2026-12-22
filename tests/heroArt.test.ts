@@ -16,13 +16,12 @@ describe('Hình ảnh tướng', () => {
     const at = WUKONG_TUNING.dainao.hitAt;
     for (const frame of allWukongFrames()) {
       for (const ms of [at - 1, at, at + 500]) {
-        for (let tier = 1; tier <= 4; tier++) {
-          expect(wukongPose(frame, tier, ms).key).not.toMatch(/-(ultimate1|ultimate2|cloud1)$/);
+        for (let tier = 1; tier <= 5; tier++) {
+          const pose = wukongPose(frame, tier, ms);
+          expect(pose).toMatchObject({ key: `wukong-t${tier}`, ox: 144 / 320, oy: 275 / 320 });
+          expect(pose.index).toBeGreaterThanOrEqual(0);
+          expect(pose.index).toBeLessThan(12);
         }
-        const pose = wukongPose(frame, 5, ms);
-        expect(pose).toMatchObject({ key: 'wk-celestial', ox: 144 / 320, oy: 275 / 320 });
-        expect(pose.index).toBeGreaterThanOrEqual(0);
-        expect(pose.index).toBeLessThan(12);
       }
     }
     expect(wukongPose('ultimate2', 5, at - 1).index).not.toBe(wukongPose('ultimate2', 5, at).index);

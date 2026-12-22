@@ -7,7 +7,7 @@ import { longchauMult, VANLONG_TUNING } from '../../../config/vanlong';
 import { ARENA, type Unit } from '../../arena/types';
 import { makeTriKit, triFoeThink, type ArenaHeroKit } from '../arenaKit';
 import { HEROES, heroTierOf } from '../../../config/heroes';
-import { vanlongGrow } from '../../../config/vanlong';
+import { vanlongBody } from '../../../config/vanlong';
 
 /** Đánh thường Thủy Tức: phun tia nước, trúng ở hitAt (tầm xa nên không lướt tới). */
 export function startVanlongBasic(sim: BattleSim, h: Unit, target: Unit): void {
@@ -132,7 +132,7 @@ export const arenaKit: ArenaHeroKit = {
   triKit: (sim, def) =>
     makeTriKit(def, (h, t) => startVanlongBasic(sim, h, t), () => startVanlongSkill1(sim), () => startVanlongSkill2(sim), () => startVanlongSkill3(sim)),
   // Vân Long lớn dần theo bậc nên thân rộng hơn người thường.
-  wideHalf: (level) => 52 * vanlongGrow(heroTierOf(level, HEROES.vanlong)),
+  wideHalf: (level) => 52 * vanlongBody(heroTierOf(level, HEROES.vanlong)),
   autoThink(sim, _h, d) {
     if (sim.canSkill3().ok) sim.requestSkill3();
     else if (d <= VANLONG_TUNING.longchau.range && (sim.pearlStacks() >= 2 || d <= 320) && sim.canSkill2().ok) sim.requestSkill2();

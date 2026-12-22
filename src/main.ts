@@ -16,7 +16,7 @@ import { showTitle } from './account/TitleScreen';
 import Phaser from 'phaser';
 import { setupGameAudio } from './audio/gameAudio';
 import { accountApi, ApiError, type RemoteSave } from './account/api';
-import { pickCiv, showFatal, signIn } from './account/AccountScreen';
+import { pickCiv, pickSave, showFatal, signIn } from './account/AccountScreen';
 import { planStartSave } from './account/startPlan';
 import { CloudSync } from './account/CloudSync';
 import { greetPvp } from './account/pvp';
@@ -41,6 +41,7 @@ import { setupEvolutionBanner } from './ui/EvolutionBanner';
 import { initDailyQuests } from './systems/DailyQuestManager';
 import { Hud } from './ui/Hud';
 import { closeAllModals } from './ui/Modal';
+import { showSyncStopped } from './ui/syncStopped';
 import { initHeroAwakening, openHeroes } from './ui/panels/HeroPanel';
 import { preloadHeroArt } from './ui/preloadImages';
 import { offerPrologue } from './ui/prologue';
@@ -98,13 +99,19 @@ async function openAccountSave(): Promise<OpenedSave> {
   const syncedBase = saves.syncedBase();
   let base = syncedBase;
   let notice: string | undefined;
+  let keepLocal = false;
   if (!session.offline) {
-    const plan = planStartSave({ localAt, syncedBase, remoteAt: remote.updatedAt, hasRemote: !!remote.save });
-    if (plan.useRemote && remote.save) {
+    const plan = planStartSave({ localAt, syncedBase, remoteAt: remote.updatedAt, hasRemote: !!remote.save, sent: saves.sentMarks() });
+    const local = plan.ask ? saves.stored() : null;
+    if (local && remote.save && (await pickSave(local, remote.save)) === 'local') {
+      // Giữ bản trên máy: bản trên máy chủ được sao lưu, rồi bị thay ở lần gửi đầu tiên.
+      saves.backup(remote.save);
+      keepLocal = true;
+    } else if (plan.useRemote && remote.save) {
       // Máy này có chơi thêm mà chưa gửi được: giữ lại ở khoá sao lưu thay vì xoá mất.
       if (plan.backupLocal && hadLocal) {
         saves.backupStored();
-        notice = 'Đã tải tiến trình mới hơn từ thiết bị khác. Phần chơi chưa lưu trên máy này được giữ ở bản sao lưu';
+        notice = 'Đã tải bản trên tài khoản. Bản trên máy này được sao lưu';
       }
       saves.seed(remote.save);
     }
@@ -126,10 +133,10 @@ async function openAccountSave(): Promise<OpenedSave> {
     }
     saves.saveNow();
   }
-  const sync = new CloudSync(session.token, saves, base);
+  const sync = new CloudSync(session.token, saves, base, undefined, showSyncStopped);
   setAccount({ username: session.username, token: session.token, sync, saves });
   // Bản trên máy mới hơn (chơi lúc mất mạng, vừa chọn phe, vừa bắt đầu lại): gửi lên ngay.
-  if (loaded.data.updatedAt > remote.updatedAt) sync.schedule(0);
+  if (keepLocal || loaded.data.updatedAt > remote.updatedAt) sync.schedule(0);
   return { saves, loaded, sync, notice };
 }
 
@@ -166,6 +173,10 @@ async function openSave(): Promise<OpenedSave> {
 
 async function boot(): Promise<void> {
   const { saves, loaded, sync, notice } = await openSave();
+  bus.on('save:otherTab', () => {
+    sync?.halt();
+    showSyncStopped('Trò chơi đang mở ở một thẻ khác. Thẻ này đã ngừng lưu. Đóng thẻ này, hoặc tải lại trang để chơi tiếp ở đây.');
+  });
   const ctx = new GameContext(saves, loaded);
   setGame(ctx);
   // Mở trên console để kiểm tra: __mythic.data, __mythic.resources.add({ gold: 1000 })

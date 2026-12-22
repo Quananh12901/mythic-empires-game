@@ -16,17 +16,26 @@ export class ApiError extends Error {
 }
 
 const API = 'api';
+/** Bản lưu nén gzip. Trình duyệt chỉ cho gửi 64 KB lúc rời trang, bản lưu JSON có thể nặng hơn. */
+const PACKED_TYPE = 'application/x-mythic-save+gzip';
 
-export async function request<T>(path: string, init: { method?: string; body?: unknown; token?: string; keepalive?: boolean } = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  init: { method?: string; body?: unknown; token?: string; keepalive?: boolean; packed?: { bytes: Uint8Array<ArrayBuffer>; base: number | null } } = {},
+): Promise<T> {
   const headers: Record<string, string> = {};
   if (init.body !== undefined) headers['content-type'] = 'application/json';
+  if (init.packed) {
+    headers['content-type'] = PACKED_TYPE;
+    if (init.packed.base !== null) headers['x-save-base'] = String(init.packed.base);
+  }
   if (init.token) headers.authorization = `Bearer ${init.token}`;
   let res: Response;
   try {
     res = await fetch(`${API}/${path}`, {
       method: init.method ?? 'GET',
       headers,
-      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      body: init.packed ? init.packed.bytes : init.body === undefined ? undefined : JSON.stringify(init.body),
       keepalive: init.keepalive,
       cache: 'no-store',
     });
@@ -70,6 +79,11 @@ export const accountApi = {
   logout: (token: string) => request<{ ok: boolean }>('logout', { method: 'POST', token }),
   getSave: (token: string) => request<RemoteSave>('save', { token }),
   /** `base`: mốc của bản trên máy chủ mà máy này đang dựa vào. Máy chủ trả 409 nếu thiết bị khác đã lưu sau mốc đó. null: so theo giờ như bản cũ. */
-  putSave: (token: string, save: SaveData, base: number | null, keepalive = false) =>
-    request<{ updatedAt: number }>('save', { method: 'PUT', token, body: { save, base }, keepalive }),
+  putSave: (token: string, save: SaveData, base: number | null, keepalive = false, packed?: Uint8Array<ArrayBuffer>) =>
+    request<{ updatedAt: number }>('save', {
+      method: 'PUT',
+      token,
+      keepalive,
+      ...(packed ? { packed: { bytes: packed, base } } : { body: { save, base } }),
+    }),
 };

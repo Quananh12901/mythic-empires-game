@@ -143,6 +143,27 @@ describe('Máy chủ tài khoản', () => {
     expect((await call(kv, 'PUT', '/save', { save: save(300) })).status).toBe(401);
   });
 
+  it('nhận bản lưu nén gzip lúc rời trang, vẫn xét mốc, từ chối gói phình quá lớn', async () => {
+    const kv = new MemoryKV();
+    const { data } = await register(kv);
+    const zip = async (text: string) =>
+      new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+    const put = async (text: string, base: number) =>
+      handle(
+        new Request('https://game.test/api/save', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/x-mythic-save+gzip', 'x-save-base': String(base), authorization: `Bearer ${data.token}` },
+          body: await zip(text),
+        }),
+        kv,
+      );
+    expect((await put(JSON.stringify(save(100)), 0)).status).toBe(200);
+    expect((await put(JSON.stringify(save(200)), 50)).status).toBe(409);
+    expect((await put(JSON.stringify({ ...save(200), x: 'a'.repeat(5_000_000) }), 100)).status).toBe(400);
+    const got = (await (await call(kv, 'GET', '/save', undefined, data.token)).json()) as { updatedAt: number };
+    expect(got.updatedAt).toBe(100);
+  });
+
   it('mỗi tài khoản có bản lưu riêng', async () => {
     const kv = new MemoryKV();
     const a = (await register(kv, 'nguoi_a', 'matkhau1')).data;

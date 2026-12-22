@@ -62,7 +62,7 @@ export function openSettings(): void {
                 synced ? ` Đã gửi lên máy chủ lúc ${synced}.` : '',
               )
             : h('p', {}, `Tiến trình lưu tự động trên trình duyệt này. Lần lưu gần nhất: ${updated}.`),
-          account?.sync.state === 'stopped' ? h('p.warn', {}, 'Đã ngừng gửi lên tài khoản. Tải lại trang để chơi tiếp bản mới nhất.') : null,
+          account?.sync.state === 'stopped' ? h('p.warn', {}, 'Đã ngừng gửi lên tài khoản. Tải lại trang để chọn bản muốn giữ.') : null,
           h('p.muted', {}, origin),
           ctx.saves.persistent ? null : h('p.warn', {}, 'Trình duyệt đang chặn lưu trữ, tiến trình sẽ mất khi đóng trang.'),
         ),

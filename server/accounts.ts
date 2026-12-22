@@ -73,6 +73,9 @@ export const PBKDF2_ITER = 10000;
 /** Bảng chữ của mã nhận tài khoản: bỏ I, O, 0, 1 cho dễ đọc. */
 export const CLAIM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
+/** Kiểu nội dung của bản lưu nén, khớp với `src/account/api.ts`. */
+const PACKED_TYPE = 'application/x-mythic-save+gzip';
+
 const enc = new TextEncoder();
 
 function toB64(bytes: Uint8Array): string {
@@ -150,6 +153,36 @@ async function readJson<T>(kv: KV, key: string): Promise<T | null> {
   if (text == null) return null;
   try {
     return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+/** Giải nén gzip, dừng ngay khi vượt giới hạn bản lưu để gói nén nhỏ không phình ra quá lớn. */
+async function gunzip(req: Request): Promise<string | null> {
+  if (!req.body) return null;
+  const reader = req.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > LIMITS.saveBytes * 2) {
+      await reader.cancel();
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
+/** Bản lưu gửi lúc rời trang: nội dung là bản lưu nén gzip, mốc `base` nằm ở tiêu đề. */
+async function packedSave(req: Request): Promise<Record<string, unknown> | null> {
+  try {
+    const save = JSON.parse((await gunzip(req)) ?? 'null');
+    const base = req.headers.get('x-save-base');
+    return { save, base: base === null ? null : Number(base) };
   } catch {
     return null;
   }
@@ -297,7 +330,7 @@ export async function handle(req: Request, kv: KV, now = Date.now(), db?: SqlDb)
   }
 
   if (path === '/save' && method === 'PUT') {
-    const b = await body(req);
+    const b = req.headers.get('content-type') === PACKED_TYPE ? await packedSave(req) : await body(req);
     const data = b?.save as Record<string, unknown> | undefined;
     if (!data || typeof data !== 'object' || data.version !== 2 || !Array.isArray(data.buildings))
       return fail(400, 'Bản lưu không đúng định dạng');

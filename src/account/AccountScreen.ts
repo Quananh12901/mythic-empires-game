@@ -293,6 +293,40 @@ export function pickCiv(username: string | null, deviceSave: SaveData | null): P
   });
 }
 
+function saveCard(title: string, save: SaveData, pick: () => void): HTMLElement {
+  const drills = Object.values(save.learning.drills);
+  const done = drills.reduce((n, d) => n + d.right.length + d.wrong.length, 0);
+  return h(
+    'div.save-choice',
+    {},
+    h('strong', {}, title),
+    h('p', {}, `Lưu lúc ${new Date(save.updatedAt).toLocaleString('vi-VN')}`),
+    h('p', {}, `${done} câu theo chương đã làm, ${save.learning.answered} câu hỏi khác`),
+    h('p', {}, `${save.player.xp.toLocaleString('vi-VN')} XP, ${save.resources.gold.toLocaleString('vi-VN')} vàng`),
+    button('Chơi bản này', { variant: 'gold', onClick: pick }),
+  );
+}
+
+/** Máy này và máy chủ đều có phần chơi riêng: người chơi chọn bản giữ lại. Bản kia được sao lưu trên máy. */
+export function pickSave(local: SaveData, remote: SaveData): Promise<'local' | 'remote'> {
+  return new Promise((resolve) => {
+    const done = (v: 'local' | 'remote') => () => {
+      unmount();
+      resolve(v);
+    };
+    const unmount = mount(
+      h(
+        'div.account-card',
+        {},
+        h('h2', {}, 'Chọn bản lưu'),
+        h('p', {}, 'Máy này có phần chơi chưa gửi lên, còn tài khoản đã được lưu ở nơi khác. Bản bạn không chọn sẽ được sao lưu trên máy này.'),
+        saveCard('Bản trên máy này', local, done('local')),
+        saveCard('Bản trên tài khoản', remote, done('remote')),
+      ),
+    );
+  });
+}
+
 /** Báo lỗi không vào được (ví dụ máy chủ lỗi khi tải bản lưu), có nút thử lại. */
 export function showFatal(message: string, retry: () => void): void {
   const isLocalHost =

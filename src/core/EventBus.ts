@@ -29,6 +29,8 @@ export interface GameEvents {
   /** Ô đất, sản xuất hoặc phản công của Viễn chinh lãnh thổ thay đổi. */
   'territory:changed': void;
   'save:written': { at: number };
+  /** Thẻ khác trên cùng trình duyệt đã ghi bản lưu, nên thẻ này ngừng ghi. */
+  'save:otherTab': void;
 
   // Giao diện -> thế giới
   'ui:startPlacement': { type: BuildingTypeId };

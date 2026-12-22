@@ -22,6 +22,9 @@ async function call(method: string, path: string, body?: unknown) {
   }
   return data;
 }
+/** Máy chủ nhận được nhưng phản hồi của lần gửi kế tiếp bị rớt. */
+const dropReply = { next: false };
+const sentPacked: Uint8Array[] = [];
 vi.mock('../src/ui/Toast', () => ({ toast: vi.fn() }));
 vi.mock('../src/account/api', async (orig) => {
   const actual = await orig<typeof import('../src/account/api')>();
@@ -29,7 +32,15 @@ vi.mock('../src/account/api', async (orig) => {
     ...actual,
     accountApi: {
       getSave: () => call('GET', 'save'),
-      putSave: (_t: string, save: unknown, base: number | null) => call('PUT', 'save', { save, base }),
+      putSave: async (_t: string, save: unknown, base: number | null, _keepalive?: boolean, packed?: Uint8Array) => {
+        if (packed) sentPacked.push(packed);
+        const r = await call('PUT', 'save', { save, base });
+        if (dropReply.next) {
+          dropReply.next = false;
+          throw new Error('mất phản hồi');
+        }
+        return r;
+      },
     },
   };
 });
@@ -58,7 +69,7 @@ async function open(store: Store) {
   const saves = new SaveManager(store, { key: KEY, migrateLegacy: false });
   const remote = (await call('GET', 'save')) as { save: unknown; updatedAt: number };
   const localAt = saves.storedUpdatedAt();
-  const plan = planStartSave({ localAt, syncedBase: saves.syncedBase(), remoteAt: remote.updatedAt, hasRemote: !!remote.save });
+  const plan = planStartSave({ localAt, syncedBase: saves.syncedBase(), remoteAt: remote.updatedAt, hasRemote: !!remote.save, sent: saves.sentMarks() });
   if (plan.useRemote) {
     if (plan.backupLocal) saves.backupStored();
     saves.seed(remote.save);
@@ -123,7 +134,7 @@ describe('đồng bộ bản lưu giữa hai thiết bị', () => {
     await phone.sync.flush();
     expect(serverGold()).toBe(gold(pc.saves));
     expect(phone.sync.state).toBe('stopped');
-    expect(vi.mocked(toast)).toHaveBeenCalledWith(expect.stringContaining('thiết bị khác'), 'error');
+    expect(vi.mocked(toast)).toHaveBeenCalledWith(expect.stringContaining('nơi khác'), 'error');
 
     // Tải lại trang trên điện thoại: dùng bản từ máy tính, phần chơi trên điện thoại vào bản sao lưu.
     tick();
@@ -154,13 +165,89 @@ describe('đồng bộ bản lưu giữa hai thiết bị', () => {
   });
 });
 
+describe('phản hồi bị rớt và mở nhiều thẻ', () => {
+  beforeEach(async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(1_000_000);
+    kv.map.clear();
+    sentPacked.length = 0;
+    const res = await handle(
+      new Request('https://game.test/api/register', { method: 'POST', body: JSON.stringify({ username: 'NgoKhong', password: 'matkhau123' }) }),
+      kv,
+    );
+    token = ((await res.json()) as { token: string }).token;
+  });
+  afterEach(() => vi.useRealTimers());
+  const serverGold = () => JSON.parse(kv.map.get('save/ngokhong')!).data.resources.gold as number;
+  const play = (s: InstanceType<typeof SaveManager>, n: number) => {
+    tick();
+    s.current()!.resources.gold += n;
+    s.saveNow();
+  };
+
+  it('máy chủ đã nhận mà phản hồi bị rớt: vẫn gửi tiếp được, không tự chặn mình', async () => {
+    const pc = await open(new Store());
+    await pc.sync.flush();
+    dropReply.next = true;
+    play(pc.saves, 78);
+    await pc.sync.flush();
+    expect(pc.sync.state).toBe('offline');
+    play(pc.saves, 1000);
+    await pc.sync.flush();
+    expect(pc.sync.state).toBe('idle');
+    expect(serverGold()).toBe(gold(pc.saves));
+  });
+
+  it('phản hồi bị rớt rồi tải lại trang: giữ phần chơi mới trên máy', async () => {
+    const store = new Store();
+    const pc = await open(store);
+    await pc.sync.flush();
+    dropReply.next = true;
+    play(pc.saves, 78);
+    await pc.sync.flush();
+    play(pc.saves, 1000);
+    pc.sync.halt();
+    const again = await open(store);
+    expect(gold(again.saves)).toBe(gold(pc.saves));
+  });
+
+  it('thẻ cũ trên cùng máy không đè bản của thẻ đang chơi', async () => {
+    const store = new Store();
+    const a = await open(store);
+    const b = await open(store);
+    play(b.saves, 500);
+    play(a.saves, 1);
+    expect(JSON.parse(store.getItem(KEY)!).resources.gold).toBe(gold(b.saves));
+    play(b.saves, 5);
+    expect(JSON.parse(store.getItem(KEY)!).resources.gold).toBe(gold(b.saves));
+  });
+
+  it('bản lưu lớn được nén dưới 64 KB khi rời trang', async () => {
+    // Nén cần hẹn giờ thật, chỉ giữ đồng hồ giả để phiên đăng nhập còn hạn.
+    vi.useRealTimers();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(1_060_000);
+    const pc = await open(new Store());
+    await pc.sync.flush();
+    pc.saves.current()!.learning.correctIds = Array.from({ length: 8000 }, (_, i) => `vm2lms${i}`);
+    pc.saves.saveNow();
+    pc.sync.flushOnLeave();
+    await pc.sync.flush();
+    expect(sentPacked).toHaveLength(1);
+    expect(sentPacked[0].byteLength).toBeLessThan(60 * 1024);
+  });
+});
+
 describe('chọn bản lưu khi mở game', () => {
+  it('bản trên máy chủ do chính máy này gửi: dùng bản trên máy', () => {
+    expect(planStartSave({ localAt: 900, syncedBase: 500, remoteAt: 600, hasRemote: true, sent: [500, 600] }).useRemote).toBe(false);
+  });
   it('máy chủ không đổi từ lần đồng bộ cuối: dùng bản trên máy', () => {
-    expect(planStartSave({ localAt: 900, syncedBase: 500, remoteAt: 500, hasRemote: true })).toEqual({ useRemote: false, backupLocal: false });
+    expect(planStartSave({ localAt: 900, syncedBase: 500, remoteAt: 500, hasRemote: true })).toEqual({ useRemote: false, backupLocal: false, ask: false });
   });
   it('máy chủ đã đổi: dùng bản máy chủ dù giờ trên máy mới hơn, sao lưu phần chưa gửi', () => {
-    expect(planStartSave({ localAt: 900, syncedBase: 500, remoteAt: 600, hasRemote: true })).toEqual({ useRemote: true, backupLocal: true });
-    expect(planStartSave({ localAt: 500, syncedBase: 500, remoteAt: 600, hasRemote: true })).toEqual({ useRemote: true, backupLocal: false });
+    expect(planStartSave({ localAt: 900, syncedBase: 500, remoteAt: 600, hasRemote: true })).toEqual({ useRemote: true, backupLocal: true, ask: true });
+    expect(planStartSave({ localAt: 500, syncedBase: 500, remoteAt: 600, hasRemote: true })).toEqual({ useRemote: true, backupLocal: false, ask: false });
   });
   it('máy chưa có mốc (bản game cũ): so theo giờ như trước', () => {
     expect(planStartSave({ localAt: 900, syncedBase: null, remoteAt: 600, hasRemote: true }).useRemote).toBe(false);

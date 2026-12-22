@@ -514,6 +514,9 @@ export function claimDeviceSave(username: string): void {
   detectStorage().storage.setItem(DEVICE_CLAIM_KEY, username.toLowerCase());
 }
 
+/** Số mốc đã gửi được nhớ lại. */
+const SENT_LIMIT = 10;
+
 export class SaveManager {
   readonly persistent: boolean;
   private storage: StorageLike;
@@ -521,6 +524,10 @@ export class SaveManager {
   private data: SaveData | null = null;
   /** Nội dung lần ghi gần nhất (không tính mốc `updatedAt`), để không đóng dấu giờ mới khi chẳng có gì thay đổi. */
   private lastBody: string | null = null;
+  /** Mốc của bản mà thẻ này nạp hoặc ghi lần cuối. Khoá lưu có mốc khác nghĩa là thẻ khác vừa ghi. */
+  private lastAt = 0;
+  /** Thẻ khác đã ghi khoá lưu: thẻ này không ghi nữa để khỏi đè bản của thẻ kia. */
+  private blocked = false;
   readonly key: string;
   private seedFrom?: string;
   private migrateLegacy: boolean;
@@ -610,10 +617,18 @@ export class SaveManager {
     if (!this.data) return;
     const body = bodyOf(this.data);
     if (!force && body === this.lastBody) return;
+    if (this.blocked) return;
+    const stored = this.storedUpdatedAt();
+    if (stored && this.lastAt && stored !== this.lastAt) {
+      this.blocked = true;
+      bus.emit('save:otherTab');
+      return;
+    }
     this.data.updatedAt = Date.now();
     try {
       this.storage.setItem(this.key, JSON.stringify(this.data));
       this.lastBody = body;
+      this.lastAt = this.data.updatedAt;
       bus.emit('save:written', { at: this.data.updatedAt });
     } catch (err) {
       console.error('[SaveManager] không ghi được dữ liệu', err);
@@ -635,6 +650,32 @@ export class SaveManager {
     } catch {
       // Không ghi được thì lần sau so theo giờ như cũ.
     }
+  }
+
+  /** Mốc của những bản máy này đã gửi đi gần đây, kể cả bản chưa nhận được phản hồi. */
+  sentMarks(): number[] {
+    const raw = this.read(`${this.key}.sent`);
+    return Array.isArray(raw) ? raw.filter((v): v is number => typeof v === 'number') : [];
+  }
+
+  /** Ghi trước khi gửi: phản hồi bị rớt thì lần sau vẫn biết bản trên máy chủ là của máy này. */
+  noteSent(updatedAt: number): void {
+    const marks = this.sentMarks().filter((v) => v !== updatedAt);
+    try {
+      this.storage.setItem(`${this.key}.sent`, JSON.stringify([...marks, updatedAt].slice(-SENT_LIMIT)));
+    } catch {
+      // Không ghi được thì chỉ mất khả năng nhận ra bản của mình sau khi tải lại trang.
+    }
+  }
+
+  /** Bản đang nằm ở khoá lưu, để cho người chơi so với bản trên máy chủ. */
+  stored(): SaveData | null {
+    return sanitizeV2(this.read(this.key));
+  }
+
+  /** Giữ một bản bất kỳ ở khoá sao lưu (bản trên máy chủ mà người chơi chọn thay). */
+  backup(data: unknown): void {
+    this.storage.setItem(this.backupKey(), JSON.stringify(data));
   }
 
   /** Chép bản đang nằm ở khoá lưu sang khoá sao lưu (trước khi thay bằng bản từ thiết bị khác). */
@@ -667,6 +708,7 @@ export class SaveManager {
   private bind(result: LoadResult): LoadResult {
     this.data = result.data;
     this.lastBody = bodyOf(result.data);
+    this.lastAt = this.storedUpdatedAt();
     return result;
   }
 

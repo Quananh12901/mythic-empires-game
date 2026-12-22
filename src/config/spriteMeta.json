@@ -184,9 +184,9 @@
   },
   "house_t2": {
     "width": 356,
-    "height": 368,
+    "height": 371,
     "anchorX": 176.7,
-    "anchorY": 362.0,
+    "anchorY": 365.0,
     "baseWidth": 345.0,
     "sheetBox": [
       456,
@@ -226,7 +226,7 @@
   },
   "house_t5": {
     "width": 400,
-    "height": 440,
+    "height": 441,
     "anchorX": 196.7,
     "anchorY": 436.0,
     "baseWidth": 390.0,
@@ -240,9 +240,9 @@
   },
   "sawmill_t1": {
     "width": 380,
-    "height": 260,
+    "height": 262,
     "anchorX": 187.8,
-    "anchorY": 256.0,
+    "anchorY": 258.0,
     "baseWidth": 372.0,
     "sheetBox": [
       20,
@@ -296,7 +296,7 @@
   },
   "sawmill_t5": {
     "width": 412,
-    "height": 408,
+    "height": 409,
     "anchorX": 204.8,
     "anchorY": 405.0,
     "baseWidth": 404.0,
@@ -352,9 +352,9 @@
   },
   "quarry_t4": {
     "width": 376,
-    "height": 396,
+    "height": 398,
     "anchorX": 187.8,
-    "anchorY": 388.0,
+    "anchorY": 390.0,
     "baseWidth": 366.0,
     "sheetBox": [
       20,
@@ -407,9 +407,9 @@
     "file": "goldvault_t2.webp"
   },
   "goldvault_t3": {
-    "width": 356,
+    "width": 357,
     "height": 364,
-    "anchorX": 174.9,
+    "anchorX": 175.9,
     "anchorY": 358.0,
     "baseWidth": 347.0,
     "sheetBox": [
@@ -436,9 +436,9 @@
   },
   "goldvault_t5": {
     "width": 400,
-    "height": 448,
+    "height": 466,
     "anchorX": 196.3,
-    "anchorY": 444.0,
+    "anchorY": 453.0,
     "baseWidth": 390.0,
     "sheetBox": [
       436,
@@ -505,10 +505,10 @@
     "file": "farm_t4.webp"
   },
   "farm_t5": {
-    "width": 404,
-    "height": 448,
-    "anchorX": 200.6,
-    "anchorY": 444.0,
+    "width": 407,
+    "height": 453,
+    "anchorX": 203.6,
+    "anchorY": 449.0,
     "baseWidth": 392.0,
     "sheetBox": [
       432,
@@ -520,9 +520,9 @@
   },
   "academy_t1": {
     "width": 340,
-    "height": 304,
+    "height": 307,
     "anchorX": 168.2,
-    "anchorY": 298.0,
+    "anchorY": 301.0,
     "baseWidth": 330.0,
     "sheetBox": [
       40,
@@ -575,9 +575,9 @@
     "file": "academy_t4.webp"
   },
   "academy_t5": {
-    "width": 400,
-    "height": 452,
-    "anchorX": 197.0,
+    "width": 402,
+    "height": 453,
+    "anchorX": 199.0,
     "anchorY": 449.0,
     "baseWidth": 390.0,
     "sheetBox": [
@@ -590,9 +590,9 @@
   },
   "herohall_t1": {
     "width": 376,
-    "height": 264,
+    "height": 265,
     "anchorX": 185.2,
-    "anchorY": 259.0,
+    "anchorY": 260.0,
     "baseWidth": 369.0,
     "sheetBox": [
       24,
@@ -618,9 +618,9 @@
   },
   "herohall_t3": {
     "width": 380,
-    "height": 376,
+    "height": 378,
     "anchorX": 187.6,
-    "anchorY": 371.0,
+    "anchorY": 373.0,
     "baseWidth": 370.0,
     "sheetBox": [
       868,
@@ -646,9 +646,9 @@
   },
   "herohall_t5": {
     "width": 400,
-    "height": 448,
+    "height": 452,
     "anchorX": 196.8,
-    "anchorY": 445.0,
+    "anchorY": 449.0,
     "baseWidth": 390.0,
     "sheetBox": [
       436,
@@ -870,7 +870,7 @@
   },
   "forge_t1": {
     "width": 700,
-    "height": 632,
+    "height": 639,
     "anchorX": 348.7,
     "anchorY": 626.0,
     "baseWidth": 691.0,
@@ -884,7 +884,7 @@
   },
   "forge_t2": {
     "width": 732,
-    "height": 716,
+    "height": 726,
     "anchorX": 365.8,
     "anchorY": 710.0,
     "baseWidth": 722.0,
@@ -898,7 +898,7 @@
   },
   "forge_t3": {
     "width": 732,
-    "height": 764,
+    "height": 771,
     "anchorX": 364.8,
     "anchorY": 758.0,
     "baseWidth": 722.0,
@@ -911,7 +911,7 @@
     "file": "forge_t3.webp"
   },
   "forge_t4": {
-    "width": 724,
+    "width": 728,
     "height": 792,
     "anchorX": 364.1,
     "anchorY": 785.0,
@@ -925,9 +925,9 @@
     "file": "forge_t4.webp"
   },
   "forge_t5": {
-    "width": 772,
+    "width": 781,
     "height": 860,
-    "anchorX": 382.1,
+    "anchorX": 385.1,
     "anchorY": 854.0,
     "baseWidth": 765.0,
     "sheetBox": [

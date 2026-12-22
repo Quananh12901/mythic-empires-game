@@ -57,3 +57,14 @@ Mỗi lượt vẽ xin một ảnh chứa 4 công trình để đỡ tốn lư�
 
 Đã vẽ lại đủ 5 bậc: Học viện, Nhà dân, Nông trại, Xưởng gỗ, Mỏ đá, Kho vàng, Lò rèn, Đại sảnh anh hùng. Chưa vẽ lại: Nhà chính các nền văn minh, tường thành, bản đồ.
 Chạy `npm run buildings` sẽ ghi đè các ảnh này bằng tranh cũ.
+
+## Vẽ lại tướng theo tấm 4x6
+
+Lữ Bố, Chú Cuội và Vân Long mỗi bậc có 24 tư thế. Một lượt vẽ xin một tấm 1024x1536, 4 cột x 6 hàng.
+
+1. Ghép tấm mẫu nền đen: 3 hàng đầu là `t<bậc>.webp`, 3 hàng sau là `skills_t<bậc>.webp` (bậc III là `skills.webp`). Kèm `assets-src/heroes/chatgpt/lubu_t3.png` làm mẫu phong cách.
+2. Dặn rõ: cả 24 ô mặc đúng trang phục của 3 hàng đầu. Tranh chiêu cũ của Lữ Bố và Chú Cuội dùng chung giáp bậc III cho mọi bậc.
+3. Lưu vào `assets-src/heroes/chatgpt/<tướng>_t<bậc>.png` rồi chạy `python tools/fit_hero_sheet.py <tướng>:<bậc> ...`.
+
+Đã vẽ lại đủ 5 bậc của ba tướng này. Kael, Ngộ Không, Diệp Phàm, Megumi, quái (`hero-art/units`) và lính đã sạch viền nên giữ nguyên.
+Chạy `npm run civpacks` hoặc `npm run vanlong` sẽ ghi đè tranh mới bằng tranh cũ.

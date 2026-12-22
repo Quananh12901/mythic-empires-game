@@ -1,0 +1,48 @@
+# Quy chuẩn đồ hoạ Mythic Empires
+
+Mọi tranh mới (tướng, lính, quái, công trình, hiệu ứng) theo bộ này để đồng bộ. Lấy bản đồ `public/assets/map.jpg` và công trình trong `public/assets/buildings/` làm chuẩn, vì chúng đang đồng bộ nhất.
+
+## Chỗ đang lệch
+
+Mỗi nhóm nhân vật đang theo một kiểu: Ngộ Không là chibi vẽ tay nhỏ, lính là chibi viền đậm, Mahoraga là anime mảng phẳng, Kael gần tỉ lệ người thật.
+
+## Quy chuẩn
+
+| Mục | Chuẩn |
+|---|---|
+| Phong cách | Fantasy chiến thuật vui tươi, tô khối mềm như dựng 3D, không tô phẳng kiểu anime |
+| Ánh sáng | Một nguồn từ trên bên trái, ấm; bóng đổ phía dưới bên phải |
+| Màu | Tươi, bão hoà cao: xanh cỏ, xanh lam mái nhà, vàng kim, đỏ tươi |
+| Viền | Viền mảnh màu nâu sẫm, không viền đen dày |
+| Tỉ lệ người | Cao khoảng 2,5 đầu; tay, vũ khí to vừa để đọc được khi thu nhỏ |
+| Góc nhìn | Nghiêng 3/4, hơi từ trên xuống, nhìn sang phải |
+| Nền | Trong suốt thật; không chữ, không kẻ lưới, không ô caro |
+
+## Đoạn chèn vào mọi câu lệnh vẽ (tiếng Anh)
+
+```text
+Art style: bright fantasy strategy game, soft volumetric shading like a stylised 3D render, not flat anime cel shading. One warm light from the upper left. Saturated colours. Thin dark-brown outline, no heavy black outline. About 2.5 heads tall. 3/4 view slightly from above, facing right. Real transparent background, no text, no grid lines, no checkerboard.
+```
+
+## Phân việc
+
+| Việc | Ai làm |
+|---|---|
+| Soạn câu lệnh, cắt khung, gắn vào game, viết code | Claude |
+| Vẽ tranh và khung hoạt cảnh (mô hình mạnh nhất, mức suy nghĩ tối đa) | ChatGPT Plus |
+| Chơi thử trên bản đã đưa lên mạng và nhận xét | ChatGPT |
+| Duyệt tranh và quyết định | Người dùng |
+
+## Mẫu thử: Ngộ Không bậc III, đánh thường 8 khung
+
+Đính kèm `assets-src/heroes/wukong_tier3.png`.
+
+```text
+The attached image is my current sprite sheet of Sun Wukong (4 columns x 6 rows). Keep exactly the same character: face, golden armour, red scarf, long feathers, tail and staff. Row 4 is his basic staff attack with only 4 frames. Draw a new, smoother version of that attack with 8 frames.
+
+Layout: one landscape image 1536 x 1024, an exact grid of 4 columns x 2 rows, every cell 384 x 512, frames read left to right then top to bottom: 1 ready stance, 2 wind-up begins, 3 full wind-up, 4 swing starts, 5 impact with the staff fully extended to the right, 6 follow-through, 7 recovering, 8 back to the ready stance.
+
+Same character size in every frame. Feet on the same ground line. Nothing crosses a cell border; keep at least 16 px margin. No slash effects, the game adds them.
+
+Art style: bright fantasy strategy game, soft volumetric shading like a stylised 3D render, not flat anime cel shading. One warm light from the upper left. Saturated colours. Thin dark-brown outline. About 2.5 heads tall. 3/4 view slightly from above, facing right. Real transparent background, no text, no grid lines, no checkerboard.
+```

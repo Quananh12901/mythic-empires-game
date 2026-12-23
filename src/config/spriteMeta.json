@@ -114,7 +114,8 @@
       58,
       459,
       471
-    ]
+    ],
+    "file": "townhall_t1.webp"
   },
   "townhall_t2": {
     "width": 424,
@@ -127,7 +128,8 @@
       19,
       980,
       471
-    ]
+    ],
+    "file": "townhall_t2.webp"
   },
   "townhall_t3": {
     "width": 426,
@@ -140,7 +142,8 @@
       20,
       1494,
       471
-    ]
+    ],
+    "file": "townhall_t3.webp"
   },
   "townhall_t4": {
     "width": 449,
@@ -153,7 +156,8 @@
       523,
       479,
       1014
-    ]
+    ],
+    "file": "townhall_t4.webp"
   },
   "townhall_t5": {
     "width": 480,
@@ -166,7 +170,8 @@
       478,
       1010,
       1024
-    ]
+    ],
+    "file": "townhall_t5.webp"
   },
   "house_t1": {
     "width": 340,
@@ -869,11 +874,11 @@
     "file": "nguyettoc_townhall_t5.webp"
   },
   "forge_t1": {
-    "width": 700,
-    "height": 639,
-    "anchorX": 348.7,
-    "anchorY": 626.0,
-    "baseWidth": 691.0,
+    "width": 350,
+    "height": 320,
+    "anchorX": 174.3,
+    "anchorY": 313.0,
+    "baseWidth": 345.5,
     "sheetBox": [
       60,
       132,
@@ -883,11 +888,11 @@
     "file": "forge_t1.webp"
   },
   "forge_t2": {
-    "width": 732,
-    "height": 726,
-    "anchorX": 365.8,
-    "anchorY": 710.0,
-    "baseWidth": 722.0,
+    "width": 366,
+    "height": 363,
+    "anchorX": 182.9,
+    "anchorY": 355.0,
+    "baseWidth": 361.0,
     "sheetBox": [
       876,
       48,
@@ -897,11 +902,11 @@
     "file": "forge_t2.webp"
   },
   "forge_t3": {
-    "width": 732,
-    "height": 771,
-    "anchorX": 364.8,
-    "anchorY": 758.0,
-    "baseWidth": 722.0,
+    "width": 366,
+    "height": 386,
+    "anchorX": 182.4,
+    "anchorY": 379.0,
+    "baseWidth": 361.0,
     "sheetBox": [
       1704,
       0,
@@ -911,11 +916,11 @@
     "file": "forge_t3.webp"
   },
   "forge_t4": {
-    "width": 728,
-    "height": 792,
-    "anchorX": 364.1,
-    "anchorY": 785.0,
-    "baseWidth": 716.0,
+    "width": 364,
+    "height": 396,
+    "anchorX": 182.1,
+    "anchorY": 392.5,
+    "baseWidth": 358.0,
     "sheetBox": [
       44,
       856,
@@ -925,11 +930,11 @@
     "file": "forge_t4.webp"
   },
   "forge_t5": {
-    "width": 781,
-    "height": 860,
-    "anchorX": 385.1,
-    "anchorY": 854.0,
-    "baseWidth": 765.0,
+    "width": 390,
+    "height": 430,
+    "anchorX": 192.6,
+    "anchorY": 427.0,
+    "baseWidth": 382.5,
     "sheetBox": [
       860,
       804,
@@ -939,11 +944,11 @@
     "file": "forge_t5.webp"
   },
   "forge": {
-    "width": 700,
-    "height": 632,
-    "anchorX": 348.7,
-    "anchorY": 626.0,
-    "baseWidth": 691.0,
+    "width": 350,
+    "height": 320,
+    "anchorX": 174.3,
+    "anchorY": 313.0,
+    "baseWidth": 345.5,
     "sheetBox": [
       60,
       132,

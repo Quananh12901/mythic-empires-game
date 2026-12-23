@@ -320,6 +320,8 @@ export type BattleEvent =
   | { type: 'item'; t: number; item: ItemId; owner: HeroId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
   /** Địa thế vừa tác động: các vòng và những người trúng (`amount` âm là hồi máu). */
   | { type: 'terrain'; t: number; terrain: TerrainId; points: { x: number; y: number }[]; hits: { x: number; y: number; amount: number; team: Team }[] }
+  /** Trí Chiến: tụ lực, giáng Trí Lực Nhất Kích, Khiên Tri Thức đỡ đòn, boss hồi máu. */
+  | { type: 'wits'; t: number; fx: 'charge' | 'strike' | 'shield' | 'heal'; unit: number; target: number; amount: number }
   | { type: 'end'; t: number; result: BattleResult };
 
 export interface BattleResult {
@@ -475,6 +477,8 @@ export interface BattleConfig {
   shikigami?: Partial<Record<ShikigamiId, boolean>>;
   /** Ải Thu Phục: đối thủ duy nhất là thức thần này (boss). */
   taming?: ShikigamiId;
+  /** Trí Chiến (battle/wits): đánh theo lượt, mỗi câu trả lời là một lượt. Đối thủ là quái đầu tiên trong `enemies`. */
+  wits?: boolean;
   /** Trang bị đặc biệt của các tướng trong đội (config/equipment.ts). Đối luyện không dùng. */
   items?: readonly ItemSpec[];
 }

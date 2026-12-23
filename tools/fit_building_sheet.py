@@ -2,10 +2,13 @@
 
 Cách dùng (chạy ở thư mục gốc repo):
   python tools/fit_building_sheet.py assets-src/buildings/chatgpt/academy_sheet_t1245.png:academy_t1,academy_t2,academy_t4,academy_t5 [tấm khác:tên,...]
-Thứ tự tên: trên trái, trên phải, dưới trái, dưới phải.
+Thứ tự tên: trên trái, trên phải, dưới trái, dưới phải. Ghi dấu - để bỏ qua một ô.
 
 Phần tranh mới nhô ra ngoài khung cũ (chóp tháp, cờ) thì nới khung và sửa điểm neo tương ứng trong spriteMeta.json.
 Sprite cũ làm khuôn lấy từ commit gốc (mặc định 3f1acd9), nên chạy lại nhiều lần vẫn ra cùng kết quả.
+
+Khuôn cũ của Lò Rèn to gấp đôi các nhà khác (nền cỏ rộng 691 px), trong khi mọi nhà hiện ra cùng cỡ trên bản đồ.
+Nền cỏ rộng hơn WIDE px thì thu nhỏ một nửa sau khi căn, để tải nhẹ và nét như nhau.
 """
 import io
 import json
@@ -20,6 +23,7 @@ from PIL import Image
 BASE_COMMIT = '3f1acd9'
 OUT = 'public/assets/buildings/'
 META = 'src/config/spriteMeta.json'
+WIDE = 500
 
 
 def old_meta():
@@ -101,7 +105,7 @@ def save(img, path):
 
 
 def fit_one(task):
-    path, i, name = task
+    path, i, name, s = task
     sheet = Image.open(path).convert('RGBA')
     w, h = sheet.width // 2, sheet.height // 2
     cell = sheet.crop((i % 2 * w, i // 2 * h, i % 2 * w + w, i // 2 * h + h))
@@ -111,24 +115,30 @@ def fit_one(task):
     w2, h2 = round(cell.width * k), round(cell.height * k)
     left, top = max(0, -dx), max(0, -dy)
     size = (left + max(old.width, dx + w2), top + max(old.height, dy + h2))
-    save(place(cell, k, dx + left, dy + top, size), f'{OUT}{name}.webp')
+    size = (round(size[0] * s), round(size[1] * s))
+    save(place(cell, k * s, round((dx + left) * s), round((dy + top) * s), size), f'{OUT}{name}.webp')
     print(f'{name}: khớp {iou:.3f}, khung {old.size} -> {size}', flush=True)
-    return name, size, left, top
+    return name, size, left, top, s
 
 
 def main():
+    base = old_meta()
     tasks = []
     for arg in sys.argv[1:]:
         path, names = arg.rsplit(':', 1)
-        tasks += [(path, i, n) for i, n in enumerate(names.split(','))]
+        tasks += [(path, i, n, 0.5 if base[n]['baseWidth'] > WIDE else 1) for i, n in enumerate(names.split(',')) if n != '-']
     with Pool(4) as pool:
         done = pool.map(fit_one, tasks, chunksize=1)
-    base = old_meta()
     with open(META, encoding='utf-8') as f:
         meta = json.load(f)
-    for name, size, left, top in done:
+    for name, size, left, top, s in done:
         meta[name].update(width=size[0], height=size[1],
-                          anchorX=round(base[name]['anchorX'] + left, 1), anchorY=round(base[name]['anchorY'] + top, 1))
+                          anchorX=round((base[name]['anchorX'] + left) * s, 1), anchorY=round((base[name]['anchorY'] + top) * s, 1),
+                          baseWidth=round(base[name]['baseWidth'] * s, 1))
+        # Khoá chung (không có số bậc) trỏ vào cùng tệp thì theo luôn, nếu không nó sẽ vẽ sai cỡ.
+        shared = meta.get(name.removesuffix('_t1'))
+        if name.endswith('_t1') and shared and shared.get('file') == meta[name]['file']:
+            shared.update({key: meta[name][key] for key in ('width', 'height', 'anchorX', 'anchorY', 'baseWidth')})
     with open(META, 'w', encoding='utf-8', newline='\n') as f:
         f.write(json.dumps(meta, indent=2, ensure_ascii=False) + '\n')
 

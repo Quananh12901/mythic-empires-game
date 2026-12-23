@@ -10,7 +10,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.8.0**, làm trong `/workspace/mythic-empires-game`, nhánh cục bộ `upgrade/spirit-art`, kế thừa 0.7.0 ở `49170e2`. Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Các thay đổi mới đang ở workspace. GitHub và bản phát hành có thể cũ hơn.
+- Phiên bản **0.9.0** (23/12/2026), làm trong thư mục dự án trên máy tính của chủ game, nhánh cục bộ `dot-pha-0.9`, tách từ `main` ở `319e182`. Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 23/12/2026 chủ game yêu cầu commit, đẩy GitHub và đăng lên Cloudflare.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.9.0" của README.md.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -21,6 +22,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 3. **Kael** (Keo) đánh boxing trái, phải rồi liên quyền. Giữ nhịp ra đòn và thu tay. Dùng sân thử để xem tướng, giữ nguyên quyền sở hữu tướng của tài khoản.
 4. **Megumi** cần rõ tư thế kết ấn, sáu thức thần dễ phân biệt và không che chủ tướng. **Diệp Phàm** dùng phong cách tu tiên, quyền cước và Thánh Thể ánh kim. Ngộ Không phải giữ tỉ lệ khi dùng chiêu.
 5. Giữ tiến trình cũ, các mốc mở kỹ năng, sát thương và hồi chiêu khi sửa hình ảnh. Ưu tiên điện thoại và chế độ Giảm hiệu ứng. Chưa đưa bản thử lên GitHub hay thay game đang phát hành.
+6. Bản 0.9.0 (22/12/2026): chủ game muốn người mới vào chơi là thấy ngay game đã khác, và giao Claude rà cả game rồi xử lý hết. Gemini bản web vẽ tranh. Claude viết mã, cắt và ghép tranh, kiểm tra trong game.
 
 ## Các mốc đã làm
 
@@ -30,6 +32,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | 0.5–0.6 | Chân dung, nhịp đánh, dấu hiệu tuyệt kỹ, sửa tỉ lệ Ngộ Không, sân thử tướng |
 | 0.7 | Thiên Long, Liên Nguyệt, Phượng Hoàng, cảnh Bảo vệ thành và hiệu ứng môi trường |
 | 0.8 | 35 chân dung theo bậc, làm lại bộ tranh Diệp Phàm và bốn bậc đầu Megumi, cập nhật sáu thức thần, chín loại quái và biểu tượng chiêu. Thêm Ảnh Điện, Hỏa Ngục, chọn bậc và đối thủ khi thử |
+| 0.8, sau khi gộp `main` | Sân ba ngả, công sự và ba điểm tranh chấp. Chương Băng Nguyên và Lăng Mộ. Đồng bộ bản lưu. Ngộ Không và Vân Long vẽ lại đủ bậc |
+| 0.9 | Hành trình 44 mục tiêu, phim mở đầu, lên cấp, Kỷ Nguyên. Làng có dân, thú nuôi, tường tự nối. Bản đồ Vượt ải có sao và rương. Chế độ Trí Chiến. Làm lại Đại sảnh tướng, Giếng Ước, Học tập, Quân đoàn, thẻ trước và sau trận. Lính và trang bị vẽ mới. Mọi màn dùng được khi điện thoại nằm ngang. Tải nhẹ và vẽ nhanh hơn |
 
 ## Bản đồ mã nguồn
 
@@ -40,6 +44,14 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Thức thần và Mahoraga | `src/battle/ShikigamiRenderer.ts`, `spiritPose.ts`, `guardianLight.ts`, `mahoragaFlurry.ts`, `src/config/megumiFrames.json` |
 | Quái và đòn đánh | `src/config/forest.ts`, `src/battle/SheetRig.ts` |
 | Sân và Thử chiêu | `src/config/courts.ts`, `src/scenes/arena/stage.ts`, `src/battle/BattleSky.ts`, `src/ui/dev/HeroTrial.ts` |
+| Phim mở đầu, Hành trình, Kỷ Nguyên, lên cấp | `src/config/introFilm.ts`, `journey.ts`, `ages.ts`, `playerLevels.ts`, `src/systems/journey.ts`, `src/ui/story/` |
+| Bản đồ Vượt ải, sao, rương, trang chế độ | `src/config/campaignMap.ts`, `campaignStars.ts`, `src/ui/campaign/` |
+| Trí Chiến | `src/config/wits.ts`, `src/battle/wits/`, `src/scenes/arena/wits.ts`, `src/ui/arena/WitsPanel.ts` |
+| Thủ thành, Công thành, Tử thủ | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/` |
+| Thẻ chuẩn bị, rèm chờ, thẻ kết quả | `src/ui/battle/` |
+| Dân làng, đồ trưng, tường | `src/world/VillageLife.ts`, `VillageDecor.ts`, `WallArt.ts`, `src/config/villagers.ts`, `src/systems/wallShape.ts` |
+| Tranh nào tải lúc nào | `src/systems/villageArt.ts`, `src/battle/heroArt.ts`, `src/battle/loadGuard.ts` |
+| Bố cục điện thoại đứng và nằm ngang | `src/styles/`, điều kiện màn hình ghi ở `docs/HUONG_DAN_KIEM_TRA.md` |
 | Bản lưu | `src/systems/SaveManager.ts`, `src/account/` |
 | Gói chơi riêng | `tools/portable/` và thư mục `dist/` sau khi chạy `npm run build` |
 
@@ -52,6 +64,16 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - [Diệp Phàm](http://localhost:5173/?dev&heroes=diepham&tier=5&court=inferno&foe=treantBoss) · bấm **3** rồi **2**. [Kael](http://localhost:5173/?dev&heroes=kael&tier=5&court=phoenix&foe=alphaWolf) · xem đánh thường, thử **1** rồi **3** và **2**.
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
+### Kết quả ở bản 0.9.0 (23/12/2026)
+
+- `npx tsc --noEmit` cho game và máy chủ không báo lỗi. Có 1163 bài đạt trong 87 tệp kiểm tra. Bản `main` trước đó có 1076 bài trong 78 tệp.
+- Đã đóng gói thử và mở chính bản đóng gói: màn tiêu đề, phim, chọn nền văn minh, gặp tướng, vào làng, đánh trận mở đầu. Không có lỗi JavaScript, không có ảnh nào thiếu.
+- Đã xem trong trình duyệt ở 1280×800, 375×812, 667×375, 844×390 và 640×340: làng, mọi bảng, từng loại trận, khung đăng nhập. Ở 360×640 và 640×320 đã đo bằng đoạn lệnh trong trang: các trang chế độ, Tướng, Quân đoàn, Xây dựng, Giếng Ước không tràn ngang, nút trong Đấu trường, Thủ thành và Công thành không đè nhau. Trang Đấu người chơi xem bằng dữ liệu giả trong trang và nút Đánh thử. Chưa đăng nhập bằng tài khoản thật trên bản này.
+- Khách mới tải 0,7 MB cho màn tiêu đề, 1,2 MB cho phim và chọn nền văn minh, 3,4 MB để vào làng, 1,6 MB cho trận đầu. Trước đây riêng làng đã hơn 8 MB.
+- Thời gian JavaScript mỗi khung hình, trước và sau: làng 1,42 và 0,96 ms, Đấu trường có lính 4,17 và 1,84 ms, Công thành 26 quân 8,27 và 2,53 ms, Tử thủ 5,57 và 1,35 ms. Đo trên máy tính, chưa đo trên điện thoại thật.
+- 56 trận mẫu trong `tests/simGolden.test.ts` giữ nguyên kết quả, trừ hai trận đổi vì đã sửa lỗi lướt của Chú Cuội và Lữ Bố.
+- Bản lưu chỉ thêm trường `campaignStars`. Bản lưu cũ mở được, có kiểm thử.
+
 ### Kết quả ở bản 0.8.0
 
 - Đóng gói TypeScript và Vite thành công. Có 974 bài đạt trong 71 tệp kiểm tra đã chạy. Không chạy hai tệp kiểm tra Giếng Ước và trang bị.
@@ -60,6 +82,10 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 ## Việc còn lại
 
-Ưu tiên phản hồi của chủ game sau khi xem Mahoraga, đặc biệt độ sáng của bánh xe và vệt quyền. Cần đo thêm độ mượt trên điện thoại thật khi nhiều thức thần cùng tung chiêu. Kiểm tra trình duyệt mô phỏng không đo được hiệu năng thiết bị thật. Chưa có yêu cầu phát hành.
+- Chủ game chơi thử bản 0.9.0 trên trang thật và cho biết chỗ cần chỉnh.
+- Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.
+- Phản hồi của chủ game về Mahoraga: độ sáng của bánh xe và vệt quyền.
+- Mười ba ảnh PNG cũ trong `public/assets/buildings/` không còn được dùng (`townhall_t1` đến `townhall_t5` và tám ảnh không đánh số bậc), nặng khoảng 2,6 MB. Chỉ xoá khi chủ game đồng ý.
+- Tranh còn thiếu xem bảng "Tài nguyên đồ hoạ còn thiếu" trong README.md.
 
 Khi kết thúc một mốc mới, thay phần bản hiện tại và việc còn lại, bổ sung một dòng vào bảng các mốc và ghi rõ kiểm tra nào đã chạy.

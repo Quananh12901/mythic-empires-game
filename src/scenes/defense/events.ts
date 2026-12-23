@@ -12,6 +12,7 @@ import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { COMMANDER_KIND, FIELD } from '../../config/defense';
 import { playItemCast } from '../../battle/itemFx';
 import { formatNumber } from '../../utils/format';
+import { NO_KEYS } from '../../utils/keyHint';
 import { shikiSource } from './shared';
 
 export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: DefenseEvent[]): void {
@@ -33,7 +34,7 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
         break;
       case 'pilot': {
         const u = sim.unit(ev.unit);
-        if (u && ev.on) scene.fx.banner(u.x, u.y - 260, 'Điều khiển Mahoraga', 'Q, W, E · F để về Megumi');
+        if (u && ev.on) scene.fx.banner(u.x, u.y - 260, 'Điều khiển Mahoraga', NO_KEYS ? 'Ba ô chiêu là đòn của Mahoraga' : 'Q, W, E · F để về Megumi');
         break;
       }
       case 'fort':
@@ -107,7 +108,7 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
         scene.fx.number(
           ev.x,
           FIELD.laneTop - (ev.target === 'bastion' ? 120 : 175),
-          ev.shielded ? `${formatNumber(ev.damage)} (Khiên)` : ev.ram ? `💥 ${formatNumber(ev.damage)}!` : formatNumber(ev.damage),
+          ev.shielded ? `${formatNumber(ev.damage)} (Khiên)` : ev.ram ? `${formatNumber(ev.damage)}!` : formatNumber(ev.damage),
           ev.ram ? 'big' : 'normal',
           ev.ram ? '#ffd76a' : ev.shielded ? '#9ad8ff' : '#ff9a8a',
         );
@@ -126,22 +127,22 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
         break;
       case 'bossAlert':
         music.play('boss');
-        scene.fx.banner(ev.x - 80, FIELD.laneTop - 92, `⚠️ ${ev.name} Xuất Kích!`);
+        scene.fx.banner(ev.x - 80, FIELD.laneTop - 92, `${ev.name} xuất kích!`);
         scene.fx.groundRing(ev.x, ev.y + 4, 2.6, 0xff3b5c, 0, 0.95);
         sfx.roar();
         shakeScreen(scene, SHAKE_PX.medium, 200);
         break;
       case 'warOrder':
         if (ev.kind === 'ram') {
-          scene.fx.banner(ev.x + 80, ev.y - 110, '🔨 Xe Công Thành Xuất Kích!');
+          scene.fx.banner(ev.x + 80, ev.y - 110, 'Xe Công Thành xuất kích!');
           scene.fx.groundRing(ev.x, ev.y + 4, 1.9, 0xffc94a, 0, 0.9);
           sfx.rumble();
         } else if (ev.kind === 'fortify') {
-          scene.fx.banner(FIELD.gateX + 60, FIELD.laneTop - 95, '🛡️ Gia Cố Thành Trì!');
+          scene.fx.banner(FIELD.gateX + 60, FIELD.laneTop - 95, 'Gia cố thành!');
           scene.fx.groundRing(FIELD.gateX, ev.y + 4, 2.5, 0x6ce0ff, 0, 0.92);
           sfx.shield(true);
         } else if (ev.kind === 'volley') {
-          scene.fx.banner(ev.x, FIELD.laneTop - 95, '🏹 Mưa Hỏa Tiễn!');
+          scene.fx.banner(ev.x, FIELD.laneTop - 95, 'Mưa Hỏa Tiễn!');
           sfx.whoosh();
           const rad = ev.radius ?? 220;
           for (let i = 0; i < 14; i++) {
@@ -156,7 +157,7 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
             shakeScreen(scene, SHAKE_PX.light, 150);
           });
         } else if (ev.kind === 'drum') {
-          scene.fx.banner(ev.x, ev.y - 155, '🎺 Trống Trận Tổng Công!');
+          scene.fx.banner(ev.x, ev.y - 155, 'Trống trận tổng công!');
           scene.fx.groundRing(ev.x, ev.y + 4, 3.0, 0xffd76a, 0, 0.95);
           sfx.roar();
         }

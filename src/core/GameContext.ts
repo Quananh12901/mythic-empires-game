@@ -1,4 +1,5 @@
 import { getDef } from '../config/buildings';
+import { levelReward, levelRewardId } from '../config/playerLevels';
 import { HeroManager } from '../heroes/HeroManager';
 import { BuildingManager } from '../systems/BuildingManager';
 import { ExamService } from '../systems/learning/ExamService';
@@ -18,7 +19,7 @@ import { TroopManager } from '../systems/TroopManager';
 import { GachaManager } from '../systems/GachaManager';
 import { EquipmentManager } from '../systems/EquipmentManager';
 import { bus } from './EventBus';
-import type { SaveData, SubjectId } from './types';
+import { RESOURCE_TYPES, type Resources, type SaveData, type SubjectId } from './types';
 
 /**
  * Gom các hệ thống của một ván chơi. Phaser (thế giới) và giao diện DOM đều đọc qua đây,
@@ -97,6 +98,17 @@ export class GameContext {
 
     this.exams = new ExamService(this.data, SUBJECTS, this.rewards, record);
     this.drills = new DrillService(this.data, SUBJECTS, this.rewards, (id, mult) => this.lessonsBySubject.ttnh.rewardFor(id, mult), record);
+
+    // Quà lên cấp: mỗi cấp một lần, cộng dồn khi nhảy nhiều cấp.
+    this.player.onLevelUp = (from, level) => {
+      const sum: Partial<Resources> = {};
+      for (let l = from + 1; l <= level; l++) {
+        const resources = levelReward(l);
+        if (!this.rewards.grant({ id: levelRewardId(l), source: 'level', resources }).granted) continue;
+        for (const t of RESOURCE_TYPES) sum[t] = (sum[t] ?? 0) + resources[t];
+      }
+      return sum;
+    };
 
     // XP khi hoàn thành xây dựng / nâng cấp.
     bus.on('building:taskComplete', ({ building }) => {

@@ -1,5 +1,5 @@
 /** Kiểu dữ liệu và hằng số dùng chung cho cảnh Đấu trường (ArenaScene và các module trong scenes/arena). */
-import { COURTS, type Court } from '../../config/courts';
+import type { Court } from '../../config/courts';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
 import { type ArenaRosterId, type ForestUnitId } from '../../config/forest';
 import { HeroSheetRig, type SheetHeroAnim } from '../../battle/HeroSheetRig';
@@ -30,6 +30,8 @@ export interface ArenaData {
   taming?: ShikigamiId;
   /** Đối luyện: tướng này của chính người chơi đứng phe đối thủ, máy điều khiển. Một đấu một, không tính thưởng. */
   duel?: { heroId: HeroId; level: number };
+  /** Trí Chiến: số thứ tự trận (config/wits.ts). Tướng dẫn đầu một mình đấu với boss bằng câu trả lời. */
+  wits?: number;
   /** Trận mở đầu cho người mới (config/prologue.ts): tướng của phe ở cấp 100, đánh ngay, không lưu gì. */
   prologue?: boolean;
   showcase?: boolean;
@@ -80,17 +82,11 @@ export const NARROW_BOTTOM_UI = 170;
 export const KNOCK_MS = 420;
 export const WIDE_BOTTOM_UI = 150;
 export const BOSS_INTRO_MS = 1500;
-/** Tranh nền đấu trường (gói tranh 06/12) và tỉ lệ phóng để sân đá trong tranh phủ vùng đứng của trận. */
-export const ARENA_BG = COURTS.dragon.key;
 /** Mỏ vàng và thợ mỏ dùng chung tranh với trận thủ thành. */
 export const LANE_MINE = 'lane-mine';
 export const LANE_MINER = 'lane-miner';
 export const ARENA_MINE_H = 112;
 export const ARENA_MINER_SCALE = 0.62;
-/** Nền Chương 2 · Hang Nham Thạch, cùng bố cục với nền đấu trường. */
-export const LAVA_BG = COURTS.inferno.key;
-/** Nền chung của mọi Ải Thu Phục. */
-export const TAMING_BG = COURTS.shrine.key;
 /** Quái thuộc Chương 2: trận có chúng thì dùng nền hang nham thạch. */
 export const LAVA_UNITS: ReadonlySet<ForestUnitId> = new Set(['salamander', 'lavaGolem', 'infernoLord']);
 /** Hai dòng quái Chương 5 và 6: khi luyện tập với chúng thì dùng sân của vùng đó. */
@@ -100,6 +96,7 @@ export const PACK_COURTS: readonly { court: Court; units: ReadonlySet<ForestUnit
 ];
 export const packCourt = (units: readonly ForestUnitId[]): Court | null =>
   PACK_COURTS.find((p) => units.length > 0 && units.every((u) => p.units.has(u)))?.court ?? null;
+/** Tỉ lệ phóng tranh nền để sân đá trong tranh phủ vùng đứng của trận. */
 export const ARENA_BG_SCALE = 1.9;
 
 /**

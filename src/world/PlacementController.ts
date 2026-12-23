@@ -6,13 +6,10 @@ import type { BuildingTypeId, GridPoint } from '../core/types';
 import { multiply, type BuildingManager } from '../systems/BuildingManager';
 import { axisLine, clampToGrid, footprintCorners } from '../systems/iso';
 import type { ResourceManager } from '../systems/ResourceManager';
-import {
-  createBuildingImage,
-  createWallPiece,
-  positionBuildingImage,
-  positionWallPiece,
-} from './BuildingArt';
+import { wallShape } from '../systems/wallShape';
+import { createBuildingImage, positionBuildingImage } from './BuildingArt';
 import type { GridOverlay } from './GridOverlay';
+import { createWallImage, positionWallImage, wallArmFrames, wallNodeFrame } from './WallArt';
 
 const GHOST_DEPTH_BONUS = 400_000;
 
@@ -159,6 +156,11 @@ export class PlacementController {
     };
   }
 
+  /** Tranh công trình vừa tải xong: vẽ lại bóng xây. */
+  refreshArt(): void {
+    if (this.type && !this.isWall) this.drawGhosts();
+  }
+
   // ---------- Nội bộ ----------
 
   private refresh(): void {
@@ -189,15 +191,15 @@ export class PlacementController {
     const set = new Set(this.tiles.map((t) => `${t.x},${t.y}`));
     this.tiles.forEach((t, i) => {
       const tint = this.valid[i] ? 0xd8ffe0 : 0xff9a9a;
-      const add = (part: 'post' | 'linkU' | 'linkV') => {
-        const img = createWallPiece(this.scene, part, 1);
-        positionWallPiece(img, part, t.x, t.y);
+      const shape = wallShape(t.x, t.y, (x, y) => set.has(`${x},${y}`) || this.buildings.isWallAt(x, y));
+      const add = (frame: string, isArm: boolean) => {
+        const img = createWallImage(this.scene, frame);
+        positionWallImage(img, t.x, t.y, isArm);
         img.setDepth(img.depth + GHOST_DEPTH_BONUS).setAlpha(0.85).setTint(tint);
         this.ghosts.push(img);
       };
-      add('post');
-      if (set.has(`${t.x + 1},${t.y}`) || this.buildings.isWallAt(t.x + 1, t.y)) add('linkU');
-      if (set.has(`${t.x},${t.y + 1}`) || this.buildings.isWallAt(t.x, t.y + 1)) add('linkV');
+      wallArmFrames(shape, 1).forEach((frame) => add(frame, true));
+      add(wallNodeFrame(shape, 1), false);
     });
   }
 

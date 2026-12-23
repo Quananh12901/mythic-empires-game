@@ -71,6 +71,18 @@ export function createFightTextures(scene: Phaser.Scene): void {
     ctx.closePath();
     ctx.fill();
   });
+  // quầng sáng tròn mềm, cùng cỡ với tia lóe: dùng cho hào quang đứng yên và kéo giãn được mà không lộ vệt
+  make('fx-glow', 128, 128, (ctx, w) => {
+    const c = w / 2;
+    const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+    g.addColorStop(0, 'rgba(255,255,255,0.95)');
+    g.addColorStop(0.18, 'rgba(255,255,255,0.6)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.22)');
+    g.addColorStop(0.75, 'rgba(255,255,255,0.05)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, w);
+  });
   // tia lóe hình chữ thập
   make('fx-flare', 128, 128, (ctx, w) => {
     const c = w / 2;

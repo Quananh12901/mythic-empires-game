@@ -1,4 +1,3 @@
-import { sfx } from '../../audio/Sfx';
 import { CIVS } from '../../config/civilizations';
 import {
   FREE_SPIN_CORRECT,
@@ -10,15 +9,19 @@ import {
   type WishBoxId,
   type WishRarity,
 } from '../../config/gacha';
-import { HEROES } from '../../config/heroes';
+import { heroFullArt } from '../../config/heroArt';
+import { HEROES, type HeroId } from '../../config/heroes';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
-import { rarityPercent, wishHeroPool, type WishResult } from '../../systems/GachaManager';
+import { rarityPercent, wishHeroPool } from '../../systems/GachaManager';
 import { formatNumber } from '../../utils/format';
-import { button, costRow, resourceIcon, rewardRow } from '../common';
+import { button, costRow, rewardRow } from '../common';
 import { h } from '../dom';
+import { showHeroJoin } from '../heroes/HeroJoin';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
+import { wishCard } from '../wish/cards';
+import { chestImage, playReveal } from '../wish/Reveal';
 import { renderEquipmentBanner } from './equipmentBanner';
 
 type WishTab = 'wish' | 'equipment' | 'market';
@@ -35,47 +38,12 @@ const RARITY_NOTE: Record<WishRarity, string> = {
 
 const percent = (r: WishRarity) => `${rarityPercent(r).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
 
-/** Thẻ kết quả của một lượt quay. */
-function resultCard(r: WishResult, index: number): HTMLElement {
-  const rw = r.reward;
-  let art: HTMLElement;
-  let title: string | HTMLElement;
-  let sub = '';
-  if (rw.kind === 'resources') {
-    const type = (Object.keys(rw.gain) as (keyof typeof rw.gain)[])[0];
-    art = resourceIcon(type, 'wish-res-art');
-    title = rewardRow(rw.gain);
-  } else if (rw.kind === 'heroXp') {
-    art = h('img.wish-res-art', { src: 'assets/icons/avatar.png', alt: '', draggable: 'false' });
-    title = `+${formatNumber(rw.amount)} XP tướng`;
-    sub = 'Chia cho đội hình';
-  } else {
-    const def = HEROES[rw.hero];
-    art = h('img.wish-hero-art', { src: def.portrait(1), alt: def.name, draggable: 'false' });
-    title = `${rw.amount} mảnh ${def.name}`;
-    sub = rw.unlocked
-      ? 'Mở khoá tướng mới!'
-      : rw.xp
-        ? `Đã có tướng: đổi thành ${formatNumber(rw.xp)} XP`
-        : `${game().gacha.shards(rw.hero)}/${SHARDS_TO_UNLOCK} mảnh`;
-  }
-  return h(
-    'div.wish-result',
-    { class: `r-${r.rarity}`, style: `--i:${index}` },
-    h('span.wish-rarity', {}, RARITY_LABEL[r.rarity]),
-    h('div.wish-result-art', {}, art),
-    h('div.wish-result-title', {}, title),
-    sub ? h('small', {}, sub) : null,
-  );
-}
-
 /** Giếng Ước: quay thưởng bằng gỗ hoặc đá, và Chợ đổi tài nguyên. */
 export function openWish(tab?: WishTab): void {
   if (tab) activeTab = tab;
   const ctx = game();
   const root = h('div.wish-hall');
   const offs: (() => void)[] = [];
-  let lastResults: WishResult[] = [];
 
   const tabBtn = (id: WishTab, label: string) =>
     h(
@@ -93,17 +61,28 @@ export function openWish(tab?: WishTab): void {
       label,
     );
 
-  const afterSpin = (res: WishResult[] | null, fail?: string) => {
+  /** Quay rồi mở màn thưởng. Nút "Quay tiếp" ở màn đó gọi lại chính hàm này. */
+  const spin = (id: WishBoxId, count: 1 | 10, free = false) => {
+    const res = free ? ctx.gacha.spinFree(id) : ctx.gacha.spin(id, count);
     if (!res) {
-      toast(fail ?? 'Chưa quay được', 'error');
+      toast(ctx.gacha.check(id, count).reason ?? 'Chưa quay được', 'error');
       return;
     }
-    lastResults = res;
-    sfx.ui();
-    const unlocked = res.filter((r) => r.reward.kind === 'shards' && r.reward.unlocked);
-    for (const r of unlocked) if (r.reward.kind === 'shards') toast(`Mở khoá tướng ${HEROES[r.reward.hero].name}!`, 'success');
-    if (res.some((r) => r.rarity === 'legendary')) toast('Huyền thoại! Một tướng đã về với bạn.', 'success');
     render();
+    const joined = res.flatMap((r) => (r.reward.kind === 'shards' && r.reward.unlocked ? [r.reward.hero] : []));
+    const next = ctx.gacha.check(id, count);
+    playReveal(res.map(wishCard), {
+      label: `Kết quả ${WISH_BOXES[id].name}`,
+      chest: id,
+      again: { label: `Quay tiếp ${count}`, cost: next.cost, ok: next.ok, reason: next.reason, run: () => spin(id, count) },
+      onShown: joined.length ? () => introduce(joined) : undefined,
+      onClose: render,
+    });
+  };
+
+  /** Ra mắt lần lượt từng tướng vừa mở khoá. */
+  const introduce = async (ids: HeroId[]) => {
+    for (const id of ids) await showHeroJoin(id);
   };
 
   const boxCard = (id: WishBoxId) => {
@@ -115,27 +94,27 @@ export function openWish(tab?: WishTab): void {
       'article.wish-box',
       { class: `box-${id}` },
       box.featured
-        ? h('div.wish-chest.featured', {}, h('img', { src: HEROES[box.featured].portrait(1), alt: HEROES[box.featured].name, draggable: 'false' }))
-        : h('div.wish-chest', {}, resourceIcon(id, 'wish-chest-icon')),
+        ? h('img.wish-banner', { src: heroFullArt(box.featured), alt: HEROES[box.featured].name, draggable: 'false' })
+        : h('div.wish-chest', {}, h('img', { src: chestImage(id), alt: '', draggable: 'false' })),
       h('h3', {}, box.name),
       h('p', {}, box.note),
       h(
         'div.wish-box-actions',
         {},
         free
-          ? button('Quay miễn phí', { variant: 'green', onClick: () => afterSpin(ctx.gacha.spinFree(id)) })
+          ? button('Quay miễn phí', { variant: 'green', onClick: () => spin(id, 1, true) })
           : null,
         button(h('span.wish-btn', {}, h('span', {}, 'Quay 1'), costRow(one.cost, ctx.resources.all, true)), {
           variant: 'blue',
           disabled: !one.ok,
           title: one.reason,
-          onClick: () => afterSpin(ctx.gacha.spin(id, 1), ctx.gacha.check(id, 1).reason),
+          onClick: () => spin(id, 1),
         }),
         button(h('span.wish-btn', {}, h('span', {}, 'Quay 10'), costRow(ten.cost, ctx.resources.all, true)), {
           variant: 'gold',
           disabled: !ten.ok,
           title: ten.reason ?? 'Chắc chắn có ít nhất một món Sử thi',
-          onClick: () => afterSpin(ctx.gacha.spin(id, 10), ctx.gacha.check(id, 10).reason),
+          onClick: () => spin(id, 10),
         }),
       ),
     );
@@ -157,9 +136,7 @@ export function openWish(tab?: WishTab): void {
       h('span', {}, 'Rương Vàng: chắc chắn ra Megumi sau ', h('strong', {}, `${ctx.gacha.pityLeft('gold')}`), ' lượt nữa'),
     );
 
-    const results = lastResults.length
-      ? h('section.wish-results', {}, ...lastResults.map(resultCard))
-      : h('p.wish-empty', {}, 'Chọn một rương để quay. Một lượt 1.000, mười lượt 10.000 và chắc chắn có ít nhất một món Sử thi.');
+    const note = h('p.wish-empty', {}, 'Một lượt 1.000, mười lượt 10.000 và chắc chắn có ít nhất một món Sử thi.');
 
     const rates = h(
       'section.wish-rates',
@@ -200,7 +177,7 @@ export function openWish(tab?: WishTab): void {
       ),
     );
 
-    return [status, h('div.wish-boxes', {}, boxCard('gold'), boxCard('wood'), boxCard('stone')), results, h('div.wish-info', {}, rates, shards)];
+    return [status, h('div.wish-boxes', {}, boxCard('gold'), boxCard('wood'), boxCard('stone')), note, h('div.wish-info', {}, rates, shards)];
   };
 
   const renderMarket = () => [
@@ -249,7 +226,8 @@ export function openWish(tab?: WishTab): void {
     content: () => root,
   });
   render();
-  // Kết quả đang hiện không bị vẽ lại theo tài nguyên để hiệu ứng lật thẻ chạy một lần.
+  // Tải trước hình rương để màn mở thưởng không phải chờ.
+  for (const c of ['wood', 'stone', 'gold', 'vault'] as const) for (const open of [false, true]) new Image().src = chestImage(c, open);
   offs.push(
     bus.on('resources:changed', () => {
       if (activeTab === 'wish') refreshButtonsOnly();

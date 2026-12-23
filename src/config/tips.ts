@@ -1,0 +1,38 @@
+/** Mẹo hiện trên màn chờ vào trận. Mỗi mẹo là một điều dùng được ngay trong trận sắp vào. */
+export type TipMode = 'arena' | 'defense' | 'wits';
+
+const COMMON = [
+  'Chạm khung tướng để tự điều khiển. Chạm lần nữa thì tướng lại tự đánh.',
+  'Trả lời đúng trong Học tập cũng cho tướng trong đội hình XP.',
+  'Trận khó quá thì nâng Lò rèn: lính mạnh lên ở mọi chế độ.',
+];
+
+export const TIPS: Record<TipMode, readonly string[]> = {
+  arena: [
+    ...COMMON,
+    'Bấm Đỡ ngay khi vòng quanh tướng chuyển vàng để phản đòn.',
+    'Hạ quái đánh xa trước, chúng đứng sau và bắn liên tục.',
+    'Mỗi ải Vượt ải có ba sao. Mốc nào đạt rồi thì giữ luôn, không cần đạt cả ba trong một trận.',
+    'Mỏ vàng trên sân cho vàng để gọi lính. Thuê thêm thợ mỏ sớm thì có nhiều lính hơn.',
+    'Boss tụ chiêu lâu hơn quái thường. Để dành Đỡ cho lúc đó.',
+  ],
+  defense: [
+    ...COMMON,
+    'Quái đi theo ba ngả. Mở Bố phòng để đặt tháp, nỏ và tường cho từng ngả.',
+    'Đặt nỏ và máy ném đá sau tường thì chúng bắn được lâu hơn.',
+    'Tướng gục sẽ trở lại sau một lúc. Lính giữ cổng trong thời gian đó.',
+  ],
+  wits: [
+    'Boss đứng chờ khi có câu hỏi. Đọc kỹ rồi hãy chọn.',
+    'Đúng câu thứ ba liên tiếp thì tướng tung tuyệt kỹ.',
+    'Đúng bốn câu liền thì có Khiên Tri Thức. Khiên đỡ thay một câu sai.',
+    'Câu trả lời sai sẽ được hỏi lại sau vài câu. Đọc lời giải để lần sau đúng.',
+    'Trả lời khi thanh vàng còn đầy thì đòn đánh mạnh thêm.',
+  ],
+};
+
+/** Chọn mẹo khác với mẹo vừa hiện. */
+export function pickTip(mode: TipMode, last = '', rand: () => number = Math.random): string {
+  const list = TIPS[mode].filter((t) => t !== last);
+  return list[Math.floor(rand() * list.length)] ?? TIPS[mode][0];
+}

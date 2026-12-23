@@ -270,7 +270,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
   wall: {
     id: 'wall',
     name: 'Tường thành',
-    description: 'Đoạn tường đá bảo vệ vương quốc. Kéo để đặt nhiều đoạn liên tiếp.',
+    description: 'Đoạn tường bao quanh vương quốc. Kéo để đặt nhiều đoạn liên tiếp.',
     category: 'defense',
     size: 1,
     texture: 'wall',
@@ -349,25 +349,10 @@ export function textureFor(type: BuildingTypeId, level: number, civ?: CivId | nu
   return def.tiers[idx];
 }
 
-/** Toàn bộ khoá texture của mọi công trình (kể cả Nhà chính riêng của các nền văn minh) để BootScene nạp sẵn. */
-export function allBuildingTextureKeys(): string[] {
-  const keys = new Set<string>();
-  for (const def of BUILDING_LIST) {
-    if (def.id === 'wall') continue;
-    keys.add(def.texture);
-    def.tiers?.forEach((k) => keys.add(k));
-  }
-  for (const c of Object.values(CIVS)) {
-    if (c.townhallPrefix) {
-      for (let t = 1; t <= 5; t++) keys.add(`${c.townhallPrefix}_t${t}`);
-    }
-  }
-  SCAFFOLD_STAGES.forEach((k) => keys.add(k));
-  return [...keys];
-}
-
 /** Bậc này có tranh riêng không (để giao diện nói rõ khi ngoại hình chưa đổi). */
 export function hasTierArt(type: BuildingTypeId, tier: number): boolean {
+  // Tường có bộ tranh ghép riêng (world/WallArt.ts), đủ mọi bậc.
+  if (type === 'wall') return true;
   const tiers = getDef(type).tiers;
   return !!tiers && tier <= tiers.length;
 }

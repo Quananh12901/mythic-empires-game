@@ -4,36 +4,38 @@ import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
 import { HitFeel } from '../battle/HitFeel';
 import { COURTS, homeCourt, type Court } from '../config/courts';
-import { campaignTerrain, chapterZone, TERRAINS, tileZone, towerTerrain, towerZone, type TerrainId } from '../config/terrain';
+import { campaignTerrain, chapterZone, tileZone, towerTerrain, towerZone, type TerrainId } from '../config/terrain';
 import { drawTerrainWarning } from './arena/terrainFx';
 import { PROLOGUE } from '../config/prologue';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
 import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../battle/BattleSim';
-import { preloadSubHeroes, SubHeroRenderer } from '../battle/SubHeroRenderer';
+import { SubHeroRenderer } from '../battle/SubHeroRenderer';
+import { preloadFighters } from '../battle/heroArt';
+import { loadThen } from '../battle/loadGuard';
 import type { TeamMemberSpec } from '../config/teamSynergy';
 import { EnemyRig } from '../battle/EnemyRig';
 import { ensureForestSheets, SheetRig } from '../battle/SheetRig';
 import { shakeScreen, SHAKE_PX } from '../battle/screenShake';
 import { fightSettings } from '../battle/fightSettings';
-import { ADVENTURE_MAX_STAGE, adventureEnemies, adventureStage, adventureStageLabel, adventureUnits } from '../config/campaign';
+import { ADVENTURE_MAX_STAGE, adventureEnemies, adventureStage, adventureUnits } from '../config/campaign';
 import { ARENA_ROSTERS, FOREST_UNITS, rosterUnits, type ArenaRosterId, type ForestUnitId } from '../config/forest';
 import { FightFx } from '../battle/FightFx';
 import { preloadSpells } from '../battle/SpellArt';
 import { HeroSignature } from '../battle/HeroSignature';
 import { createFightTextures } from '../battle/fightTextures';
 import { HeroPerformer, type PerformCtx } from '../battle/HeroPerformer';
-import { HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim, type SheetHeroId } from '../battle/HeroSheetRig';
+import { HeroSheetRig, isSheetHero, type SheetHeroAnim, type SheetHeroId } from '../battle/HeroSheetRig';
 import { preloadShikigami, ShikigamiRenderer } from '../battle/ShikigamiRenderer';
 import { SHIKIGAMI, TAMING_BOSS, type ShikigamiId } from '../config/megumi';
 import { KaelRig } from '../battle/KaelRig';
 import { WukongPerformer } from '../battle/WukongPerformer';
 import { WukongRig } from '../battle/WukongRig';
 import { type HeroId } from '../config/heroes';
-import { preloadWukongSheets, type WukongState } from '../heroes/wukongArt';
+import type { WukongState } from '../heroes/wukongArt';
 import { bus } from '../core/EventBus';
-import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
-import { ArenaHud } from '../ui/arena/ArenaHud';
+import { preloadKaelFrames, shadowFrames } from '../heroes/kaelArt';
+import { ArenaHud, type ArenaReward, type ArenaWitsResult } from '../ui/arena/ArenaHud';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { LanePanel } from '../ui/defense/LanePanel';
 import { laneTroopCost } from '../config/lane';
@@ -42,10 +44,15 @@ import LANE_ART from '../config/laneArt.json';
 import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
 import { adventureBest, adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
-import { TILE_WAVE_TIME_MS, tileArmy, tileEnemies, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
-import { TOWER_MAX_FLOOR, towerEnemies, towerFloorLabel, towerLevel, towerUnits } from '../config/tower';
+import { TILE_WAVE_TIME_MS, tileArmy, tileEnemies, tileReward, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
+import type { AfterBattle } from '../config/expedition';
+import { recordStage } from '../systems/campaignStars';
+import { TOWER_MAX_FLOOR, towerEnemies, towerLevel, towerReward, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
 import { ItemStrip } from '../ui/itemStrip';
+import { WITS_STAGES, witsStage } from '../config/wits';
+import { WITS_SPOTS } from '../battle/wits/WitsDuel';
+import { claimWits, witsOpen } from '../systems/wits';
 
 /**
  * Đấu trường PvE. Dữ liệu trận nằm trong BattleSim, tách khỏi vương quốc: không đọc hay ghi bản lưu
@@ -64,7 +71,6 @@ import {
   LANE_MINER,
   ARENA_MINE_H,
   type HeroView,
-  packCourt,
 } from './arena/shared';
 import * as heroDraw from './arena/heroDraw';
 import * as enemyDraw from './arena/enemyDraw';
@@ -73,7 +79,14 @@ import * as heroFx from './arena/heroFx';
 import * as stage from './arena/stage';
 import { incoming } from '../battle/arena/Guard';
 import { drawSignals } from './arena/deflect';
+import { WitsFlow } from './arena/wits';
+import { WITS_BOOK } from './arena/witsFx';
 export { type ArenaData } from './arena/shared';
+
+/** Trí Chiến không tính giờ: mốc này chỉ để mô phỏng có một giới hạn. */
+const WITS_TIME_MS = 6 * 3600_000;
+/** Boss Trí Chiến nói một câu lúc ra sân nên màn xuất hiện dài hơn. */
+const BOSS_TAUNT_MS = 2600;
 
 export class ArenaScene extends Phaser.Scene {
   sim: BattleSim | null = null;
@@ -93,8 +106,11 @@ export class ArenaScene extends Phaser.Scene {
   tile: TileDef | null = null;
   taming: ShikigamiId | null = null;
   duel: { heroId: HeroId; level: number } | null = null;
+  /** Trí Chiến: số thứ tự trận, và phần hỏi đáp trên sân. */
+  witsNo: number | null = null;
+  wits: WitsFlow | null = null;
   /** Ô trang bị đặc biệt trong trận (ô của Chủ tướng bấm được). */
-  itemStrip = new ItemStrip(() => this.useItem());
+  itemStrip = new ItemStrip('arena', () => this.useItem());
   shikiR: ShikigamiRenderer | null = null;
   autoStartTimer: Phaser.Time.TimerEvent | null = null;
   availableKinds: number[] = [];
@@ -132,6 +148,8 @@ export class ArenaScene extends Phaser.Scene {
   narrow = false;
   camX = NARROW_VIEW_W / 2 + 60;
   camY = 0;
+  /** Phần cảnh được nâng lên trong lúc bảng chuẩn bị che nửa dưới màn hình điện thoại dọc. */
+  prepLift = 0;
   drop = { x: 300, y: 470 };
   level = 1;
   realLevel = 1;
@@ -261,6 +279,16 @@ export class ArenaScene extends Phaser.Scene {
       this.trial = false;
       this.roster = 'training';
     }
+    this.witsNo = data.wits ?? null;
+    if (this.witsNo) {
+      // Trí Chiến: tướng dẫn đầu một mình, sân và boss theo trận.
+      this.tile = this.duel = null;
+      this.tower = this.campaign = this.taming = null;
+      this.trial = this.prologue = false;
+      this.allies = [];
+      this.squadOrder = [{ heroId: this.heroId, level: this.level }];
+      this.drop = { x: WITS_SPOTS.left, y: WITS_SPOTS.y };
+    }
     // Đối luyện dùng chung bộ vẽ tướng địch của Viễn chinh, chỉ khác là không có lính.
     this.tileForce = this.duel ? { hero: { ...this.duel, x: 860, y: 470, hpMult: 1, atkMult: 1 }, troops: [] } : this.tile ? tileArmy(this.tile) : null;
     this.foeView = null;
@@ -271,7 +299,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Vùng của trận: quyết định tranh nền. Luyện tập, Đối luyện, Ải Thu Phục và ô làng dùng sân nhà. */
   terrainZone(): TerrainId | null {
-    if (this.duel || this.taming || this.prologue) return null;
+    if (this.duel || this.taming || this.prologue || this.witsNo) return null;
     if (this.tile) return tileZone(this.tile);
     if (this.campaign) return chapterZone(adventureStage(this.campaign).chapter);
     return this.tower ? towerZone(this.tower) : null;
@@ -285,54 +313,40 @@ export class ArenaScene extends Phaser.Scene {
     return this.terrainZone();
   }
 
-  /** Tải tranh nền của vùng nếu chưa có (đi tiếp lên tầng hoặc ải thuộc vùng khác), rồi đổi nền. */
-  loadZoneArt(): void {
-    const zone = this.terrainZone();
-    // Luyện tập với quái Chương 5 hoặc 6 thì dùng sân của vùng đó.
-    const court = zone ? TERRAINS[zone].court : this.duel || this.taming || this.tile ? null : packCourt(this.neededUnits());
-    if (!court) return;
-    const { key, art } = COURTS[court];
-    if (this.textures.exists(key)) return;
-    this.load.once(`filecomplete-image-${key}`, () => this.sys.isActive() && stage.applyBg(this));
-    this.load.image(key, 'assets/backgrounds/' + art + '.webp');
-    this.load.start();
+  /** Đổi nền theo trận hiện tại, nạp tranh trước nếu chưa có (đi tiếp lên tầng hoặc ải thuộc vùng khác). */
+  loadCourt(): void {
+    loadThen(this, () => stage.queueCourt(this), () => this.sys.isActive() && stage.applyBg(this));
   }
 
   /** Quái cần tải tranh cho trận hiện tại. */
   neededUnits(): ForestUnitId[] {
     if (this.duel) return [];
+    if (this.witsNo) return [witsStage(this.witsNo).boss];
     if (this.tile) return this.tileForce ? [] : tileUnits(this.tile);
     if (this.campaign) return adventureUnits(this.campaign);
     return this.tower ? towerUnits(this.tower) : rosterUnits(this.roster);
   }
 
   preload(): void {
+    this.load.on(Phaser.Loader.Events.PROGRESS, this.reportLoading, this);
     preloadSpells(this);
-    preloadArmyAssets(this);
-    const stages = new Set<Court>(['dragon', this.court]);
-    const zone = this.terrainZone();
-    if (zone) stages.add(TERRAINS[zone].court);
-    else if (!this.showcase) stages.add('inferno');
-    if (this.taming) stages.add('shrine');
-    for (const id of stages) {
-      const { key, art } = COURTS[id];
-      if (!this.textures.exists(key)) this.load.image(key, 'assets/backgrounds/' + art + '.webp');
+    // Lính của mọi phe có tướng trong đội (đổi tướng điều khiển thì đổi phe lính), cộng lính giữ ô đất.
+    if (!this.duel && !this.witsNo) {
+      preloadArmyAssets(this, [
+        ...this.squadOrder.flatMap((m) => factionTroops(m.heroId).map((d) => d.kind)),
+        ...(this.tileForce?.troops ?? []).map((t) => t.kind),
+      ]);
     }
+    stage.queueCourt(this);
+    if (this.witsNo && !this.textures.exists(WITS_BOOK)) this.load.image(WITS_BOOK, 'assets/result/book.webp');
     if (this.squadOrder.some((m) => m.heroId === 'megumi') || this.tileForce?.hero.heroId === 'megumi' || this.taming) preloadShikigami(this);
     if (!this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
     if (!this.textures.exists(LANE_MINER)) {
       this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
     }
-    // Đối thủ bóng dùng khung của Kael, nên luôn tải Kael.
-    preloadKaelFrames(this, allFrames());
-    for (const m of this.squadOrder) {
-      if (m.heroId === 'wukong') preloadWukongSheets(this);
-      if (isSheetHero(m.heroId)) preloadSheetHero(this, m.heroId, [1, 2, 3, 4, 5], true);
-    }
-    preloadSubHeroes(this, this.allies);
-    const foe = this.tileForce?.hero.heroId;
-    if (foe === 'wukong' && this.heroId !== 'wukong') preloadWukongSheets(this);
-    if (foe && foe !== this.heroId && isSheetHero(foe)) preloadSheetHero(this, foe, [1, 2, 3, 4, 5], true);
+    preloadFighters(this, [...this.squadOrder, ...(this.tileForce ? [this.tileForce.hero] : [])]);
+    // Bóng tập luyện mượn khung của Kael.
+    if (!this.neededUnits().length && !this.tileForce && !this.taming) preloadKaelFrames(this, [...shadowFrames('t5'), ...shadowFrames('dragon')]);
   }
 
   create(): void {
@@ -392,12 +406,26 @@ export class ArenaScene extends Phaser.Scene {
           if (on && this.phase === 'deploy') this.scheduleAutoStart();
         },
         onSelectHero: (heroId) => this.selectControlledHero(heroId),
-        onLeave: () => this.leave(),
-        onReplay: () => this.resetDeploy(),
-        onTestLevel: (lv) => {
-          this.level = lv ?? this.realLevel;
-          this.hud.setLevel(this.level, lv !== null);
+        onLeave: (open) => this.leave(open),
+        onReplay: () => {
           this.resetDeploy();
+          if (this.witsNo) this.startFight();
+        },
+        onNextWits: () => {
+          if (!this.witsNo) return;
+          // Boss và sân khác hẳn: dựng lại cảnh để tải đúng tranh.
+          // Các câu vừa trả lời đúng đã cho tướng XP, nên lấy lại cấp hiện tại.
+          this.scene.restart({ level: game().heroes.level(this.heroId) || this.realLevel, dev: this.dev, heroId: this.heroId, wits: this.witsNo + 1 } satisfies ArenaData);
+        },
+        onTestLevel: (lv) => {
+          const level = lv ?? this.realLevel;
+          // Cấp thử có thể thuộc bậc khác: đợi đủ tranh bậc đó rồi mới đổi.
+          loadThen(this, () => preloadFighters(this, [{ heroId: this.heroId, level }]), () => {
+            if (!this.sys.isActive()) return;
+            this.level = level;
+            this.hud.setLevel(level, lv !== null);
+            this.resetDeploy();
+          });
         },
         onNextFloor: () => {
           if (!this.tower) return;
@@ -430,8 +458,7 @@ export class ArenaScene extends Phaser.Scene {
         onRoster: (id) => {
           this.roster = id;
           this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
-          stage.applyBg(this);
-          this.loadZoneArt();
+          this.loadCourt();
           this.resetDeploy();
           ensureForestSheets(this, rosterUnits(id), () => {
             if (this.roster === id && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
@@ -550,23 +577,30 @@ export class ArenaScene extends Phaser.Scene {
     this.hud.setTaming(this.taming ? { name: SHIKIGAMI[this.taming].name, level: TAMING_BOSS[this.taming].level, hint: TAMING_BOSS[this.taming].hint } : null);
     this.hud.setDuel(this.duel);
     this.hud.setPrologue(this.prologue, this.showcase);
+    this.hud.setWits(!!this.witsNo);
     this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
     this.loadEnemyArt();
+    this.wits = this.witsNo ? new WitsFlow(this, this.witsNo) : null;
     this.fit();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', () => this.cleanup());
     this.resetDeploy();
-    if (this.prologue) {
-      ensureForestSheets(this, this.neededUnits(), () => {
-        if (this.sys.isActive() && this.phase === 'deploy') this.startFight();
-      });
-    }
+    // Tranh quái tải sau tranh tướng: đủ cả hai mới mở màn chờ.
+    ensureForestSheets(this, this.neededUnits(), () => {
+      if (!this.sys.isActive()) return;
+      bus.emit('battle:loaded');
+      if ((this.prologue || this.witsNo) && this.phase === 'deploy') this.startFight();
+    });
+  }
+
+  /** Phần tranh đã tải, cho thanh tiến độ của màn chờ. */
+  private reportLoading(value: number): void {
+    bus.emit('battle:loading', { value });
   }
 
   /** Tải tranh quái của trận hiện tại (nếu chưa có), xong thì dựng lại sân chờ. */
   loadEnemyArt(): void {
-    stage.applyBg(this);
-    this.loadZoneArt();
+    this.loadCourt();
     const units = this.neededUnits();
     if (!units.length) return;
     const tag = `${this.campaign ?? ''}|${this.tower ?? ''}|${this.roster}`;
@@ -577,7 +611,7 @@ export class ArenaScene extends Phaser.Scene {
 
   trySummonKind(kind: number): boolean {
     const sim = this.sim;
-    if (this.duel || this.phase !== 'fight' || !sim || !sim.canSummon(kind)) return false;
+    if (this.duel || this.witsNo || this.phase !== 'fight' || !sim || !sim.canSummon(kind)) return false;
     if (!sim.crew && !this.trial && !game().troops.paySummon(kind)) return false;
     const ok = sim.summon(kind);
     if (ok) this.summonMenu.refreshCosts();
@@ -595,7 +629,7 @@ export class ArenaScene extends Phaser.Scene {
   scheduleAutoStart(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
-    if (this.duel || this.prologue) return;
+    if (this.duel || this.prologue || this.witsNo) return;
     if (fightSettings().autoAdvance && this.phase === 'deploy') {
       this.autoStartTimer = this.time.delayedCall(380, () => {
         if (this.sys.isActive() && this.phase === 'deploy' && fightSettings().autoAdvance) {
@@ -622,6 +656,8 @@ export class ArenaScene extends Phaser.Scene {
     this.mineImg = null;
     this.offBus.forEach((off) => off());
     this.offBus = [];
+    this.wits?.destroy();
+    this.wits = null;
     this.hud.destroy();
     this.itemStrip.destroy();
     this.fx.clear();
@@ -650,6 +686,11 @@ export class ArenaScene extends Phaser.Scene {
     const W = this.scale.width;
     const H = this.scale.height;
     const narrow = window.innerWidth < 760 && window.innerWidth / window.innerHeight < 1.35;
+    if (this.wits && this.sim) {
+      this.narrow = narrow;
+      this.wits.fit(this.sim);
+      return;
+    }
     // Màn hẹp (điện thoại dọc) theo tướng. Khi xoay ngang, giữ cả sân trong khung hình.
     const viewW = narrow ? NARROW_VIEW_W : ARENA.width;
     // chừa chỗ cho thanh trên và nút kỹ năng
@@ -753,6 +794,8 @@ export class ArenaScene extends Phaser.Scene {
         ? this.tile.level
         : this.prologue
         ? this.showcase ? Math.min(this.level, PROLOGUE.enemyLevel) : PROLOGUE.enemyLevel
+        : this.witsNo
+        ? witsStage(this.witsNo).level
         : this.campaign
           ? adventureStage(this.campaign).recommendedLevel
           : this.tower
@@ -766,6 +809,8 @@ export class ArenaScene extends Phaser.Scene {
         ? []
         : this.tile
         ? tileEnemies(this.tile).enemies.map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
+        : this.witsNo
+        ? [this.witsFoe(this.witsNo)]
         : this.campaign
         ? adventureEnemies(this.campaign)
         : this.tower
@@ -778,21 +823,30 @@ export class ArenaScene extends Phaser.Scene {
             }),
       // Lãnh thổ: quân giữ ô ra nhiều đợt, đợt sau ra khi đợt trước gục hết.
       waves: this.tile ? tileWaves(this.tile) : undefined,
-      timeLimit: this.tile ? TILE_WAVE_TIME_MS * (tileWaves(this.tile).length + 1) : undefined,
-      unlockAllSkills: this.trial,
-      startEnergy: this.trial ? 100 : undefined,
-      autoSkill: fs.autoSkill,
+      timeLimit: this.tile ? TILE_WAVE_TIME_MS * (tileWaves(this.tile).length + 1) : this.witsNo ? WITS_TIME_MS : undefined,
+      wits: !!this.witsNo,
+      // Trí Chiến: câu trả lời đúng gọi thẳng chiêu của tướng, kể cả chiêu chưa mở theo cấp.
+      unlockAllSkills: this.trial || !!this.witsNo,
+      startEnergy: this.trial || this.witsNo ? 100 : undefined,
+      autoSkill: fs.autoSkill && !this.witsNo,
       damageSpread: 0.08,
-      goldEconomy: !this.trial && !this.taming && !this.duel,
+      goldEconomy: !this.trial && !this.taming && !this.duel && !this.witsNo,
       duel: !!this.duel,
       shikigami: game().heroes.shikigami(),
       // Trang bị đặc biệt: không dùng ở Đối luyện, trận mở đầu và chế độ dùng thử.
-      items: this.duel || this.prologue || this.trial ? [] : game().equipment.specsFor([this.heroId, ...this.allies.map((a) => a.heroId)]),
+      items: this.duel || this.prologue || this.trial || this.witsNo ? [] : game().equipment.specsFor([this.heroId, ...this.allies.map((a) => a.heroId)]),
       ...(this.taming ? { taming: this.taming, enemyLevel: TAMING_BOSS[this.taming].level, enemies: [] } : {}),
     });
     sim.setSpeed(fs.speed);
     sim.on((e) => this.pending.push(e));
     return sim;
+  }
+
+  /** Boss của trận Trí Chiến, đứng sẵn ở chỗ của nó. */
+  private witsFoe(no: number) {
+    const unit = witsStage(no).boss;
+    const d = FOREST_UNITS[unit];
+    return { name: d.name, look: unit, forest: unit, hpMult: d.hpMult, atkMult: d.atkMult, x: WITS_SPOTS.right, y: WITS_SPOTS.y };
   }
 
   syncActiveHeroVisuals(nextHeroId: HeroId, nextLevel: number): void {
@@ -840,7 +894,7 @@ export class ArenaScene extends Phaser.Scene {
 
   selectControlledHero(heroId: HeroId): void {
     const sim = this.sim;
-    if (!sim || sim.ended) return;
+    if (!sim || sim.ended || this.witsNo) return;
     if (this.phase === 'deploy') {
       // Ải Thu Phục: Megumi luôn là tướng dẫn đầu lúc vào trận; đổi tướng điều khiển khi đã đánh.
       if (this.taming) return;
@@ -873,7 +927,7 @@ export class ArenaScene extends Phaser.Scene {
   /** Bật hoặc tắt điều khiển Mahoraga. Nắm Mahoraga thì cũng chuyển sang điều khiển tay. */
   togglePilotShiki(): void {
     const sim = this.sim;
-    if (this.phase !== 'fight' || !sim) return;
+    if (this.phase !== 'fight' || !sim || this.witsNo) return;
     if (!sim.togglePilotMahoraga()) return;
     sfx.ui();
     if (sim.pilotingShiki && !this.piloting) this.setPiloting(true);
@@ -892,7 +946,7 @@ export class ArenaScene extends Phaser.Scene {
 
   cycleControlledHero(): void {
     const sim = this.sim;
-    if (!sim || sim.ended) return;
+    if (!sim || sim.ended || this.witsNo) return;
     if (this.phase === 'deploy') {
       if (this.squadOrder.length <= 1) return;
       const idx = this.squadOrder.findIndex((m) => m.heroId === this.heroId);
@@ -914,6 +968,7 @@ export class ArenaScene extends Phaser.Scene {
     sfx.unlock();
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
     const sim = this.sim;
+    if (this.witsNo) return;
 
     if (this.phase === 'deploy') {
       if (w.x > ARENA.dropMaxX + 80 || w.y < ARENA.floorTop - 60) return;
@@ -962,7 +1017,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   guard(): void {
-    if (this.phase !== 'fight' || this.introLeft > 0 || this.scene.isPaused()) return;
+    if (this.phase !== 'fight' || this.witsNo || this.introLeft > 0 || this.scene.isPaused()) return;
     if (this.sim?.requestGuard()) {
       this.hud.setHint(null);
       sfx.ui();
@@ -970,7 +1025,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   pauseBattle(): void {
-    if (this.phase !== 'fight' || !this.sim || this.sim.ended || this.introLeft > 0 || this.scene.isPaused()) return;
+    if (this.phase !== 'fight' || this.witsNo || !this.sim || this.sim.ended || this.introLeft > 0 || this.scene.isPaused()) return;
     this.hud.panel.pause(this.sim, () => this.scene.resume());
     this.scene.pause();
   }
@@ -999,6 +1054,7 @@ export class ArenaScene extends Phaser.Scene {
     this.setPiloting(false);
     this.hud.setHint(this.guided && !fightSettings().autoSkill ? 'Bấm chiêu sáng để tấn công. Khi vòng chuyển vàng, bấm Đỡ.' : null);
     this.startBossIntro(this.sim);
+    this.wits?.start();
     if (this.sim.terrain && !this.introLeft) {
       const view = this.cameras.main.worldView;
       this.fx.banner(view.centerX, view.top + 150, this.sim.terrain.def.name, this.sim.terrain.def.hint);
@@ -1008,20 +1064,22 @@ export class ArenaScene extends Phaser.Scene {
   /** Trận có boss: dừng một nhịp, đưa camera tới boss và hiện tên. Đang tự đánh liên tiếp thì bỏ qua cho nhanh. */
   startBossIntro(sim: BattleSim): void {
     stage.resetFeel(this);
-    const boss = sim.enemies().find((e) => arenaEvents.isBossUnit(e));
+    const boss = sim.wits?.foe ?? sim.enemies().find((e) => arenaEvents.isBossUnit(e));
     music.play(boss ? 'boss' : 'battle');
-    if (!boss || fightSettings().autoAdvance) return;
-    this.introLeft = BOSS_INTRO_MS;
+    if (!boss || (fightSettings().autoAdvance && !this.witsNo)) return;
+    const taunt = this.witsNo ? witsStage(this.witsNo).taunt : null;
+    const ms = taunt ? BOSS_TAUNT_MS : BOSS_INTRO_MS;
+    this.introLeft = ms;
     this.hadIntro = true;
     if (!this.fx.reduced) this.camLook = { x: boss.x, y: boss.y - enemyDraw.enemyHeight(boss) * 0.5, k: 0.3 };
-    this.hud.showBossIntro(boss.name, BOSS_INTRO_MS);
+    this.hud.showBossIntro(boss.name, ms, taunt);
     sfx.roar();
     sfx.rumble();
     shakeScreen(this, SHAKE_PX.heavy, 150);
   }
 
   tickAutoSummon(sim: BattleSim): void {
-    if (this.duel || !fightSettings().autoSummon || this.phase !== 'fight' || sim.ended || !sim.hero.alive) return;
+    if (this.duel || this.witsNo || !fightSettings().autoSummon || this.phase !== 'fight' || sim.ended || !sim.hero.alive) return;
     const crew = sim.crew;
     // Có mỏ vàng: thuê thêm thợ mỏ khi đã có 2 lính, hoặc khi đủ quân mà vàng dư.
     if (crew?.canHire() && ((crew.miners.length < 3 && sim.troops.length >= 2) || (sim.troops.length >= MAX_TROOPS && crew.gold >= crew.minerCost + 120))) {
@@ -1044,10 +1102,19 @@ export class ArenaScene extends Phaser.Scene {
     if (pick !== null) this.trySummonKind(pick);
   }
 
-  leave(): void {
+  /** Về làng và mở lại bảng của chế độ vừa đánh, để chọn trận tiếp mà không phải tìm lại từ đầu. */
+  leave(open?: AfterBattle): void {
     this.autoStartTimer?.remove(false);
     if (this.sim && !this.sim.ended) this.sim.abort();
-    bus.emit('ui:leaveArena');
+    const here = this.prologue || this.trial ? undefined : this.witsNo ? 'wits' : this.campaign ? 'stages' : this.tower ? 'tower' : this.tile ? 'map' : this.duel ? 'duel' : undefined;
+    bus.emit('ui:leaveArena', { open: open ?? here });
+  }
+
+  /** Phần máu còn lại của cả đội, 0..1. Tướng đã gục tính là 0. */
+  private teamHealth(sim: BattleSim): number {
+    const team = [sim.hero, ...sim.allyHeroes];
+    const max = team.reduce((sum, u) => sum + u.maxHp, 0);
+    return max > 0 ? team.reduce((sum, u) => sum + (u.alive ? Math.max(0, u.hp) : 0), 0) / max : 0;
   }
 
   // ------------------------------------------------------------ vòng lặp
@@ -1056,7 +1123,8 @@ export class ArenaScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim) return;
     const real = Math.min(250, delta);
-    stage.followCamera(this, sim, real);
+    if (this.wits) this.wits.camera(sim, real);
+    else stage.followCamera(this, sim, real);
     stage.applyCamera(this, real);
     const intro = this.introLeft > 0;
     if (intro) {
@@ -1076,6 +1144,7 @@ export class ArenaScene extends Phaser.Scene {
       if (this.piloting) sim.setMoveVector(right - left, down - up);
       else sim.setMoveVector(0, 0);
       this.tickAutoSummon(sim);
+      this.wits?.update(sim, real);
       sim.advance(dt);
       this.vis = sim.time;
       if (sim.ended) {
@@ -1090,32 +1159,40 @@ export class ArenaScene extends Phaser.Scene {
           sfx.result(won);
           this.camLook = null;
           this.hud.setHint(null);
-          let campaignReward: { firstClear: boolean; resources?: Partial<Record<'gold' | 'wood' | 'stone' | 'knowledge', number>>; xp?: number; heroXp?: number } | null = null;
+          let reward: ArenaReward | null = null;
           let nextTile: TileDef | null = null;
+          let stars: { mask: number; fresh: number } | null = null;
+          let wits: ArenaWitsResult | null = null;
           if (won && !this.trial && this.tile) {
             const cq = game().territory.conquer(this.tile.id);
             if (cq) {
               bus.emit('battle:victory', { source: 'territory' });
-              toast(cq.firstTime ? `Đã chiếm ${this.tile.name}! Đã cộng thưởng lần đầu vào kho` : `Đã chiếm lại ${this.tile.name}`, 'success');
+              if (cq.firstTime) reward = { firstClear: true, ...tileReward(this.tile) };
             }
             nextTile = this.pickNextAttackableTile();
           } else if (won && !this.trial && this.campaign) {
             bus.emit('battle:victory', { source: 'campaign', stage: this.campaign });
             const st = adventureStage(this.campaign);
+            // Ghi sao trước khi cộng ải đã qua: sau đó mốc "Thắng trận" không còn là mới.
+            stars = recordStage(this.campaign, { won, seconds: sim.result!.time / 1000, health: this.teamHealth(sim) });
             const gr = grantAdventureStage(this.campaign);
             if (gr.firstClear) {
-              campaignReward = { firstClear: true, resources: st.reward.resources, xp: st.reward.xp, heroXp: st.reward.heroXp };
-              toast(`Vượt ${adventureStageLabel(this.campaign)}! Đã cộng thưởng vào kho`, 'success');
+              reward = { firstClear: true, ...st.reward };
             } else if (gr.repeatReward) {
-              campaignReward = { firstClear: false, resources: { gold: gr.repeatReward.gold }, heroXp: gr.repeatReward.heroXp };
+              reward = { firstClear: false, resources: { gold: gr.repeatReward.gold }, heroXp: gr.repeatReward.heroXp };
             }
           } else if (won && !this.trial && this.tower) {
             bus.emit('battle:victory', { source: 'tower', stage: this.tower });
-            if (grantTowerFloor(this.tower)) toast(`Qua ${towerFloorLabel(this.tower)}! Đã cộng thưởng lần đầu vào kho vương quốc`, 'success');
+            if (grantTowerFloor(this.tower)) reward = { firstClear: true, ...towerReward(this.tower) };
           } else if (won && this.taming) {
             const fresh = !game().heroes.shikigami()[this.taming];
             game().heroes.unlockShikigami(this.taming);
             toast(fresh ? `Đã thu phục ${SHIKIGAMI[this.taming].name}! Megumi có thể gọi thức thần này trong trận` : `Thắng lại ${SHIKIGAMI[this.taming].name}`, 'success');
+          } else if (this.wits && this.witsNo) {
+            if (won) bus.emit('battle:victory', { source: 'wits', stage: this.witsNo });
+            const first = won ? claimWits(this.witsNo) : null;
+            const next = won && this.witsNo < WITS_STAGES.length && witsOpen(this.witsNo + 1) ? witsStage(this.witsNo + 1) : null;
+            wits = { ...this.wits.summary(sim), first, next: next && FOREST_UNITS[next.boss].name };
           } else if (won && !this.trial && !this.duel) {
             bus.emit('battle:victory', { source: 'arena', roster: this.roster });
           }
@@ -1127,7 +1204,9 @@ export class ArenaScene extends Phaser.Scene {
             canClimb: !!this.tower && won && this.tower < TOWER_MAX_FLOOR && this.tower < towerNextFloor(),
             campaign: this.campaign,
             canNextStage: !!this.campaign && won && this.campaign < ADVENTURE_MAX_STAGE && this.campaign < adventureNextStage(),
-            campaignReward,
+            reward,
+            stars,
+            wits,
           });
         }
       }
@@ -1189,7 +1268,7 @@ export class ArenaScene extends Phaser.Scene {
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, this.vis, this.phase !== 'deploy');
     enemyDraw.drawZone(this);
     this.hud.update(sim);
-    const risk = this.phase === 'fight' ? incoming(sim) : null;
+    const risk = this.phase === 'fight' && !this.witsNo ? incoming(sim) : null;
     this.guardCue = !!risk && sim.guard.readyAt <= sim.time && (risk.skill || (this.guided && sim.guard.readyAt === 0 && sim.time < 5000));
     const body = heroDraw.heroBody(this, sim.hero);
     this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), !!risk,
@@ -1197,11 +1276,12 @@ export class ArenaScene extends Phaser.Scene {
     drawTerrainWarning(this, sim);
     drawSignals(this, sim, risk);
     this.hud.panel.update(sim, risk, this.phase === 'fight' && !intro && !sim.ended);
-    this.itemStrip.update(this.phase === 'deploy' ? [] : sim.itemStatus(), sim.heroId);
+    this.itemStrip.update(this.phase === 'fight' && !sim.ended ? sim.itemStatus() : [], sim.heroId);
     this.army.update(sim, this.vis);
     enemyDraw.drawGold(this, sim);
+    this.wits?.draw(sim, real);
     this.summonMenu.update({
-      visible: this.phase === 'fight' && !sim.ended && !this.duel && !this.prologue,
+      visible: this.phase === 'fight' && !sim.ended && !this.duel && !this.prologue && !this.witsNo,
       count: sim.troops.length,
       waitMs: Math.max(0, sim.summonAt - sim.time),
       blocked: this.phase !== 'fight' || sim.ended || !sim.hero.alive,

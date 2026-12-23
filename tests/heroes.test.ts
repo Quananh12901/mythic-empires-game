@@ -6,7 +6,7 @@ import { HERO_MAX_LEVEL, heroStats, heroTierOf, heroXpToNext, isAwakeningLevel, 
 import { bus } from '../src/core/EventBus';
 import type { SaveData } from '../src/core/types';
 import { COMBO, COMBO_CONFIG, sampleBasic, sampleCombo } from '../src/heroes/combo';
-import { FORMS, frameMeta, hasFrame, hasMotion, poseFrame, selectCombatFrame, villageFrames } from '../src/heroes/kaelArt';
+import { fightFrames, FORMS, frameMeta, hasFrame, hasMotion, poseFrame, selectCombatFrame, shadowFrames, villageFrames } from '../src/heroes/kaelArt';
 import { HeroManager } from '../src/heroes/HeroManager';
 import { BuildingManager } from '../src/systems/BuildingManager';
 import { RewardService } from '../src/systems/learning/RewardService';
@@ -423,7 +423,9 @@ describe('trận đấu', () => {
         expect(m.shoulderX, `${form}_${k} vai`).toBeLessThan(m.fistX!);
       }
       expect(frameMeta(`${form}_punch0`).glowX, `${form} tụ lực`).toBeGreaterThan(0);
-      expect(villageFrames()).toContain(`${form}_run0`);
+      // Mọi khung nạp cho làng, cho trận và cho bóng tập luyện đều có trong bộ tranh.
+      expect(villageFrames(form)).toContain(`${form}_run0`);
+      for (const f of [...villageFrames(form), ...fightFrames(form), ...shadowFrames(form)]) expect(hasFrame(f), f).toBe(true);
     }
     expect(poseFrame('t1', 'jabL', 0)).toBe('t1_punch1');
     expect(poseFrame('t3', 'crossR', 0)).toBe('t3_crossRm');

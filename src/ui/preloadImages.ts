@@ -3,6 +3,7 @@ import { BUILDING_LIST, buildingImageUrl } from '../config/buildings';
 import { CIVS } from '../config/civilizations';
 import { game } from '../core/GameContext';
 import { HEROES } from '../config/heroes';
+import { buildingThumb } from './common';
 
 /**
  * Giữ các ảnh đã giải mã trong bộ nhớ để thẻ <img> cùng địa chỉ hiện ngay,
@@ -32,8 +33,8 @@ export function preloadHeroArt(): Promise<void> {
     if (b.tiers?.length) {
       urls.add(buildingImageUrl(b.tiers[0]));
       if (b.tiers[1]) urls.add(buildingImageUrl(b.tiers[1]));
-    } else if (b.id !== 'wall') {
-      urls.add(buildingImageUrl(b.texture));
+    } else {
+      urls.add(buildingThumb(b.id));
     }
   }
   for (const c of Object.values(CIVS)) {

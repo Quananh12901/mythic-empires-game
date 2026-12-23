@@ -32,7 +32,7 @@ export class HeroSignature {
 
   constructor(private scene: Phaser.Scene) {
     this.reflection = scene.add.image(0, 0, '__DEFAULT').setDepth(0.1).setVisible(false);
-    this.glow = scene.add.image(0, 0, 'fx-flare').setBlendMode('SCREEN').setDepth(0.2).setVisible(false);
+    this.glow = scene.add.image(0, 0, 'fx-glow').setBlendMode('SCREEN').setDepth(0.2).setVisible(false);
     this.crest = scene.add.image(0, 0, '__DEFAULT').setVisible(false);
     this.trail = scene.add.graphics();
     this.impact = scene.add.graphics().setDepth(4700);

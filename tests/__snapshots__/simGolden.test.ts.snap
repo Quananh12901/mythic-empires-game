@@ -226,9 +226,9 @@ exports[`Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim) > wuko
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: Luyện tập, tự đánh 1`] = `
 {
-  "hash": "2308d496c4cc947bae45e6dc",
+  "hash": "17c475b2e1426310fd6440ef",
   "outcome": "victory",
-  "time": 11520,
+  "time": 10430,
 }
 `;
 
@@ -242,9 +242,9 @@ exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: bấm tay mọ
 
 exports[`Bản ghi vàng: Đấu trường (BattleSim) > chucuoi: đấu tướng địch có tiếp viện 1`] = `
 {
-  "hash": "5b564a68de584233f0994d74",
+  "hash": "a38eae8403f76821c83b6ce7",
   "outcome": "victory",
-  "time": 18750,
+  "time": 18160,
 }
 `;
 

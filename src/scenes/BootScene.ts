@@ -1,15 +1,41 @@
 import { activeKingdomCiv, villageMapUrl } from '../world/BuildingArt';
 import Phaser from 'phaser';
 import { game } from '../core/GameContext';
-import { isSheetHero, preloadSheetHero } from '../battle/HeroSheetRig';
+import { isSheetHero, sheetHeroUrl } from '../battle/HeroSheetRig';
 import { probeForestSheets } from '../battle/SheetRig';
-import { allBuildingTextureKeys, buildingImageUrl } from '../config/buildings';
+import { buildingImageUrl } from '../config/buildings';
+import type { CivId } from '../config/civilizations';
+import type { HeroId } from '../config/heroes';
 import { RESOURCE_INFO } from '../config/resources';
-import { preloadKaelFrames, villageFrames } from '../heroes/kaelArt';
-import { preloadWukongSheets } from '../heroes/wukongArt';
-import { createFxTextures, createWallTextures } from '../world/ProceduralTextures';
+import type { BuildingInstance } from '../core/types';
+import { wukongSheetPath } from '../heroes/wukongArt';
+import { villageArtNow } from '../systems/villageArt';
+import { createFxTextures } from '../world/ProceduralTextures';
+import { preloadWalkers } from '../world/VillageHero';
+import { addWallFrames, WALL_SHEET } from '../world/WallArt';
+import { AGE_SHEET, FOLK_SHEET, PROP_SHEET } from '../config/villageDecor';
 
-/** Tải toàn bộ hình ảnh và tạo texture vẽ bằng code, rồi chuyển sang WorldScene. */
+const GROVE_URL = 'assets/landing/grove.webp';
+const SHEETS = [FOLK_SHEET, PROP_SHEET, AGE_SHEET];
+
+/**
+ * Tải trước tranh làng vào bộ nhớ đệm của trình duyệt khi người chơi còn ở màn tiêu đề hoặc màn chào tướng,
+ * để lúc bấm vào là có làng ngay. Ưu tiên thấp, không giành đường truyền với tranh đang hiện.
+ */
+export function warmVillage(civ: CivId | null, buildings: readonly BuildingInstance[], newHero?: HeroId): void {
+  const urls = [villageMapUrl(civ), GROVE_URL, WALL_SHEET.url, ...SHEETS.map((s) => s.url), ...villageArtNow(buildings, civ).map(buildingImageUrl)];
+  if (newHero && newHero !== 'kael') urls.push(isSheetHero(newHero) ? sheetHeroUrl(newHero, 1) : wukongSheetPath(1));
+  for (const url of urls) {
+    const img = new Image();
+    img.fetchPriority = 'low';
+    img.src = url;
+  }
+}
+
+/**
+ * Tải đúng những hình đang hiện trong làng, tạo texture vẽ bằng code rồi chuyển sang WorldScene.
+ * Tranh chưa dùng tới (bậc khác, công trình chưa xây) do WorldScene nạp ngầm, tranh trận do sân đấu nạp.
+ */
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
@@ -26,23 +52,21 @@ export class BootScene extends Phaser.Scene {
       if (label) label.textContent = `Không tải được ${file.key}. Kiểm tra thư mục public/assets.`;
     });
 
-    this.load.image('map', villageMapUrl(activeKingdomCiv()));
-    this.registry.set('mapCiv', activeKingdomCiv());
-    this.load.spritesheet('grove', 'assets/landing/grove.webp', { frameWidth: 512, frameHeight: 512 });
-    for (const key of allBuildingTextureKeys()) this.load.image(key, buildingImageUrl(key));
+    const civ = activeKingdomCiv();
+    this.load.image('map', villageMapUrl(civ));
+    this.registry.set('mapCiv', civ);
+    this.load.spritesheet('grove', GROVE_URL, { frameWidth: 512, frameHeight: 512 });
+    for (const s of SHEETS) this.load.spritesheet(s.key, s.url, { frameWidth: s.w, frameHeight: s.h });
+    this.load.image(WALL_SHEET.key, WALL_SHEET.url);
+    for (const key of villageArtNow(game().buildings.list(), civ)) this.load.image(key, buildingImageUrl(key));
     for (const r of Object.values(RESOURCE_INFO)) this.load.image(`icon-${r.id}`, r.icon);
-    // Tướng đi dạo trong làng: chỉ tải các tấm đứng chờ và chạy theo bậc (khung kỹ năng tải khi vào đấu trường).
-    for (const id of game().heroes.owned()) {
-      if (id === 'kael') preloadKaelFrames(this, villageFrames());
-      else if (id === 'wukong') preloadWukongSheets(this);
-      else if (isSheetHero(id)) preloadSheetHero(this, id, [1, 2, 3, 4, 5], false);
-    }
+    preloadWalkers(this);
   }
 
   create(): void {
-    // Dò tranh quái chương rừng ở nền, để đấu trường chỉ tải tệp có thật.
-    void probeForestSheets();
-    createWallTextures(this);
+    // Dò tranh quái thả tay dạng PNG, chỉ cần lúc phát triển: bản phát hành luôn có đủ WebP (tests/artFiles.test.ts).
+    if (import.meta.env.DEV) void probeForestSheets();
+    addWallFrames(this);
     createFxTextures(this);
     // Bản đồ được phóng to khá nhiều, lọc tuyến tính cho mượt.
     this.textures.get('map').setFilter(Phaser.Textures.FilterMode.LINEAR);

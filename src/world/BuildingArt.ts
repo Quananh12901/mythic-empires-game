@@ -1,12 +1,13 @@
 import Phaser from 'phaser';
-import { getDef, textureFor } from '../config/buildings';
+import { askArt, hasOrQueued } from '../battle/loadGuard';
+import { buildingImageUrl, getDef, textureFor } from '../config/buildings';
 import type { CivId } from '../config/civilizations';
+import { tierOf, tierRange } from '../config/evolution';
 import { HEROES } from '../config/heroes';
 import spriteMeta from '../config/spriteMeta.json';
 import { game } from '../core/GameContext';
 import type { BuildingTypeId } from '../core/types';
-import { depthFor, footprintBottom, gridToWorld } from '../systems/iso';
-import { wallTextureKey } from './ProceduralTextures';
+import { depthFor, footprintBottom } from '../systems/iso';
 
 /** Nền văn minh hiển thị cho Nhà chính: theo phe của tài khoản, hoặc theo tướng dẫn đầu trong ?dev. */
 export function activeKingdomCiv(): CivId | null {
@@ -42,15 +43,36 @@ export function spriteScale(type: BuildingTypeId, texture = getDef(type).texture
   return (def.size * 32 * BASE_FIT) / meta.baseWidth;
 }
 
-/** Texture có sẵn trong scene cho công trình ở cấp này (bỏ qua tranh bậc chưa tải được). */
+/** Texture trong suốt có sẵn của Phaser, dùng khi chưa có tranh nào của công trình. */
+export const NO_ART = '__DEFAULT';
+
+/** Khoá này có phải tranh công trình không. */
+export const isBuildingArt = (key: string): boolean => key in META;
+
+/** Nạp thêm tranh công trình còn thiếu. Tải xong tấm nào, WorldScene thay ngay cho nhà đang chờ tấm đó. */
+export function fetchBuildingArt(scene: Phaser.Scene, keys: readonly string[]): void {
+  for (const key of keys) {
+    if (hasOrQueued(scene, key)) continue;
+    askArt(scene, key, () => scene.load.image(key, buildingImageUrl(key)));
+  }
+}
+
+/** Tranh đúng bậc của công trình. Chưa có thì xin nạp và tạm dùng bậc thấp hơn gần nhất đã có. */
 export function buildingTexture(scene: Phaser.Scene, type: BuildingTypeId, level: number): string {
-  const key = textureFor(type, level, activeKingdomCiv());
-  return scene.textures.exists(key) ? key : getDef(type).texture;
+  const civ = activeKingdomCiv();
+  const key = textureFor(type, level, civ);
+  if (scene.textures.exists(key)) return key;
+  fetchBuildingArt(scene, [key]);
+  for (let tier = tierOf(level) - 1; tier >= 1; tier--) {
+    const lower = textureFor(type, tierRange(tier).from, civ);
+    if (scene.textures.exists(lower)) return lower;
+  }
+  return NO_ART;
 }
 
 /** Tạo ảnh công trình (không gồm tường) đã đặt điểm neo ở đỉnh dưới của nền cỏ. */
 export function createBuildingImage(scene: Phaser.Scene, type: BuildingTypeId, level = 1): Phaser.GameObjects.Image {
-  const img = scene.add.image(0, 0, '__DEFAULT');
+  const img = scene.add.image(0, 0, NO_ART);
   applyBuildingTexture(img, type, buildingTexture(scene, type, level));
   return img;
 }
@@ -72,35 +94,9 @@ export function positionBuildingImage(img: Phaser.GameObjects.Image, type: Build
   img.setDepth(depthFor(x, y, size));
 }
 
-/** Đặt một mảnh tường (trụ hoặc đoạn nối) tại ô (x, y). */
-export function createWallPiece(
-  scene: Phaser.Scene,
-  part: 'post' | 'linkU' | 'linkV',
-  level: number,
-): Phaser.GameObjects.Image {
-  const key = wallTextureKey(part, level);
-  const img = scene.add.image(0, 0, key);
-  applyWallOrigin(img);
-  return img;
-}
-
-export function applyWallOrigin(img: Phaser.GameObjects.Image): void {
-  const data = img.texture.customData as { originX: number; originY: number; scale: number };
-  img.setOrigin(data.originX / img.width, data.originY / img.height);
-  img.setScale(1 / data.scale);
-}
-
-export function positionWallPiece(img: Phaser.GameObjects.Image, part: 'post' | 'linkU' | 'linkV', x: number, y: number): void {
-  const p = gridToWorld(x, y);
-  img.setPosition(p.x, p.y);
-  // Đoạn nối nằm giữa hai trụ theo chiều sâu.
-  img.setDepth(depthFor(x, y, 1) + (part === 'post' ? 0 : -5));
-}
-
-/** Chiều cao hiển thị của công trình, dùng để đặt thanh tiến độ phía trên. */
+/** Mép trên của tranh công trình (không gồm tường), dùng để đặt thanh tiến độ phía trên. */
 export function spriteTopY(type: BuildingTypeId, x: number, y: number, texture = getDef(type).texture): number {
   const def = getDef(type);
-  if (type === 'wall') return gridToWorld(x + 0.5, y + 0.5).y - 26;
   const meta = META[texture];
   const bottom = footprintBottom(x, y, def.size).y;
   if (!meta) return bottom - def.size * 30;

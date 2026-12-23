@@ -4,6 +4,7 @@ import type { DefenseMode } from '../config/defense';
 import type { CivId } from '../config/civilizations';
 import type { ArenaRosterId } from '../config/forest';
 import type { PvpBattle } from '../config/pvp';
+import type { AfterBattle } from '../config/expedition';
 import type { BuildingInstance, BuildingTypeId, Resources } from './types';
 
 /** Danh sách sự kiện giữa các hệ thống. Thêm sự kiện mới ở đây để có kiểm tra kiểu. */
@@ -17,6 +18,8 @@ export interface GameEvents {
   /** Công trình vừa lên bậc mới (cấp 6, 11, 16, ...). */
   'building:evolved': { building: BuildingInstance; fromTier: number; toTier: number };
   'player:changed': void;
+  /** Người chơi vừa lên cấp. `reward`: quà đã cộng cho các cấp vừa qua (GameContext). */
+  'player:levelUp': { from: number; level: number; reward: Partial<Resources> };
   /** Tiến độ hoặc đội hình tướng thay đổi. */
   'hero:changed': { id: string };
   /** Tướng vừa thức tỉnh lên bậc mới (cấp 21, 41, 61, 81). */
@@ -43,11 +46,14 @@ export interface GameEvents {
   /** Chạy lại hiệu ứng tiến hóa (chế độ nhà phát triển). */
   'ui:playEvolution': { id: string };
   /** Mở Đại sảnh tướng. */
-  'ui:openHeroes': void;
+  'ui:openHeroes': { focus?: HeroId } | void;
   /** Vào đấu trường PvE (Vượt ải, Tháp thử thách, Lãnh thổ, hoặc Luyện tập). */
-  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string; campaign?: number; taming?: ShikigamiId; duel?: { me: HeroId; foe: HeroId }; prologue?: boolean } | void;
+  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string; campaign?: number; taming?: ShikigamiId; duel?: { me: HeroId; foe: HeroId }; prologue?: boolean; wits?: number } | void;
+  /** Sân đấu báo phần tranh đã tải (0..1) cho màn chờ, và báo đã sẵn sàng (ui/battle/Curtain.ts). */
+  'battle:loading': { value: number };
+  'battle:loaded': void;
   /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành hoặc Công thành. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp'; roster?: string; stage?: number };
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
@@ -60,10 +66,10 @@ export interface GameEvents {
   /** Mở bảng Quân đoàn. */
   'ui:openArmy': void;
   /** Vào màn Bảo vệ thành, Tử thủ vô tận (`mode: 'endless'`) hoặc Công thành chiến (`mode: 'siege'`). */
-  /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). */
-  'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId; pvp?: PvpBattle };
-  /** Rời đấu trường về làng. */
-  'ui:leaveArena': void;
+  /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). `start`: vào là đánh luôn. */
+  'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId; pvp?: PvpBattle; start?: boolean };
+  /** Rời trận về làng. `open`: mở luôn bảng của chế độ vừa đánh, hoặc Đại sảnh tướng. */
+  'ui:leaveArena': { open?: AfterBattle } | void;
 
   // Thế giới -> giao diện
   'world:selected': { id: string | null };

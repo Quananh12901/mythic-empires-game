@@ -3,7 +3,7 @@ import { BattlePanel } from './BattlePanel';
 import type { BattleGuard } from '../../battle/arena/Guard';
 import type { ArenaSquadSlot, BattleResult, BattleSim } from '../../battle/BattleSim';
 import { fightSettings, setFightSetting, type FightSpeed } from '../../battle/fightSettings';
-import { adventureStage, adventureStageLabel } from '../../config/campaign';
+import { adventureStage } from '../../config/campaign';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { CIVS } from '../../config/civilizations';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
@@ -16,9 +16,13 @@ import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import type { Resources } from '../../core/types';
 import { formatNumber } from '../../utils/format';
-import { rewardRow } from '../common';
-import { h, icon } from '../dom';
+import type { AfterBattle } from '../../config/expedition';
+import type { WitsSummary } from '../../scenes/arena/wits';
 import { audioControls } from '../audioControls';
+import { prepCard } from '../battle/PrepCard';
+import { resultCard } from '../battle/ResultCard';
+import { h, icon } from '../dom';
+import { slotKey, withKey } from '../../utils/keyHint';
 
 export interface ArenaHudCallbacks {
   onStart: () => void;
@@ -36,7 +40,8 @@ export interface ArenaHudCallbacks {
   onAutoSummon?: (on: boolean) => void;
   onAutoAdvance?: (on: boolean) => void;
   onSelectHero?: (heroId: HeroId) => void;
-  onLeave: () => void;
+  /** Rời trận. `open`: bảng mở ra ở làng, bỏ trống thì mở bảng của chế độ vừa đánh. */
+  onLeave: (open?: AfterBattle) => void;
   onReplay: () => void;
   /** Chỉ có trong ?dev: chọn cấp thử (không lưu). */
   onTestLevel?: (level: number | null) => void;
@@ -48,6 +53,8 @@ export interface ArenaHudCallbacks {
   onNextFloor?: () => void;
   /** Vượt ải: sang ải kế tiếp sau khi thắng. */
   onNextStage?: () => void;
+  /** Trí Chiến: gặp boss kế tiếp sau khi thắng. */
+  onNextWits?: () => void;
   /** Lãnh thổ: sang ô kế tiếp đang mở khi tự động chinh phạt. */
   onNextTile?: () => void;
   /** Megumi: bấm nút một thức thần (gọi ra hoặc thu về). */
@@ -58,6 +65,20 @@ export interface ArenaHudCallbacks {
   onChannel?: () => void;
   /** Chiêu của Mahoraga khi đang điều khiển nó (phím 1, 2, 3). */
   onMahoragaSkill?: (slot: 1 | 2 | 3) => void;
+}
+
+/** Phần thưởng đã cộng vào kho khi thắng ải, tầng tháp hoặc ô lãnh thổ. */
+export interface ArenaReward {
+  firstClear: boolean;
+  resources?: Partial<Resources>;
+  xp?: number;
+  heroXp?: number;
+}
+
+/** Kết quả một trận Trí Chiến: điểm hỏi đáp, thưởng lần đầu và tên boss kế tiếp (nếu vừa mở). */
+export interface ArenaWitsResult extends WitsSummary {
+  first: { resources: Partial<Resources>; xp: number; heroXp: number } | null;
+  next: string | null;
 }
 
 const MEGUMI_ICON_DIR = 'assets/heroes/megumi';
@@ -95,6 +116,7 @@ export class ArenaHud {
   private own: HTMLElement[] = [];
   private prologue = false;
   private showcase = false;
+  private wits = false;
   private hint: HTMLElement | null = null;
   private autoTimer: number | null = null;
   private closePopoverHandler: ((e: MouseEvent) => void) | null = null;
@@ -160,6 +182,12 @@ export class ArenaHud {
     this.root.classList.toggle('in-prologue', on);
   }
 
+  /** Trí Chiến: ẩn chiêu, đỡ đòn, đồng hồ và bảng chuẩn bị. Bảng câu hỏi do WitsPanel dựng. */
+  setWits(on: boolean): void {
+    this.wits = on;
+    this.root.classList.toggle('wits-mode', on);
+  }
+
   /** Nhắc người mới bấm chiêu: nút sẵn sàng nhấp nháy kèm một dòng chữ. null thì tắt. */
   setHint(text: string | null): void {
     this.root.classList.toggle('guided', !!text);
@@ -169,8 +197,8 @@ export class ArenaHud {
   }
 
   /** Màn xuất hiện của boss: hai dải đen và tên boss. Tự gỡ khi hết giờ. */
-  showBossIntro(name: string, ms: number): void {
-    const el = h('div.boss-intro', { style: `--ms:${ms}ms` }, h('i'), h('div.bi-name', {}, h('span', {}, 'Boss xuất hiện'), h('strong', {}, name)), h('i'));
+  showBossIntro(name: string, ms: number, taunt: string | null = null): void {
+    const el = h('div.boss-intro', { style: `--ms:${ms}ms` }, h('i'), h('div.bi-name', {}, h('span', {}, 'Boss xuất hiện'), h('strong', {}, name), taunt ? h('q', {}, taunt) : null), h('i'));
     this.root.append(el);
     window.setTimeout(() => el.remove(), ms);
   }
@@ -248,17 +276,19 @@ export class ArenaHud {
     return { ids: ['nguyetanh', 'tramcanhda', 'caydalentrang'], cds: [CHUCUOI_TUNING.nguyetanh.cooldown, CHUCUOI_TUNING.tramcanhda.cooldown, CHUCUOI_TUNING.caydalentrang.cooldown], cost3: CHUCUOI_TUNING.caydalentrang.cost, casting: ['Đang lướt', 'Đang chém'] };
   }
 
-  private towerLevelTag(floor: number): HTMLElement {
-    return this.recTag(towerLevel(floor));
-  }
-
-  private recTag(rec: number): HTMLElement {
-    const low = this.level < rec;
-    return h(
-      low ? 'span.a-rec.warn' : 'span.a-rec',
-      { title: low ? `Tướng của bạn thấp hơn cấp đề xuất ${rec - this.level} cấp, trận sẽ khó.` : 'Quái cố định theo cấp đề xuất.' },
-      `Cấp đề xuất: ${rec}${low ? ` (tướng cấp ${this.level})` : ''}`,
-    );
+  /** Tên trận, cấp đề xuất và lời dặn trên bảng chuẩn bị. */
+  private prepNames(): { mode: string; title: string; note?: { text: string; low?: boolean }; goal: string } {
+    const rec = (no: number) => ({ text: `Cấp đề xuất ${no}`, low: this.level < no });
+    const move = `Chạm vùng sáng bên trái để đổi chỗ đứng của ${HEROES[this.heroId].name}.`;
+    if (this.duel) return { mode: 'Đối luyện', title: HEROES[this.duel.heroId].name, note: { text: `Cấp ${this.duel.level}` }, goal: move };
+    if (this.taming) return { mode: 'Ải Thu Phục', title: this.taming.name, note: rec(this.taming.level), goal: this.taming.hint };
+    if (this.tile) return { mode: 'Lãnh thổ', title: this.tile.name, note: rec(this.tile.level), goal: move };
+    if (this.campaign) {
+      const st = adventureStage(this.campaign);
+      return { mode: `Vượt ải · Ải ${st.id}`, title: st.title, note: rec(st.recommendedLevel), goal: move };
+    }
+    if (this.tower) return { mode: 'Tháp thử thách', title: towerFloorLabel(this.tower), note: rec(towerLevel(this.tower)), goal: move };
+    return { mode: 'Luyện tập', title: HEROES[this.heroId].name, goal: this.trial ? 'Đang dùng thử: đầy năng lượng, hồi nhanh, gọi lính miễn phí. Trận không lưu gì.' : move };
   }
 
   private cancelCountdown(): void {
@@ -294,7 +324,7 @@ export class ArenaHud {
         title: 'Ấn để điều khiển tướng này, ấn lần nữa để tướng tự đánh',
         onclick: () => this.cb.onSelectHero?.(this.heroId),
       },
-      h('div.a-portrait-wrap', {}, h('img.a-portrait', { src: def.portrait(tier), alt: def.name, draggable: 'false' }), h('span.d-pilot-tag', {}, '🎮')),
+      h('div.a-portrait-wrap', {}, h('img.a-portrait', { src: def.portrait(tier), alt: def.name, draggable: 'false' }), h('span.d-pilot-tag', {}, icon('pad'))),
       h('div.a-hero-main', {}, h('div.a-hero-name', {}, h('strong', {}, def.name), h('span', {}, `Cấp ${this.level} · ${def.tierNames[tier - 1]}`)), hp, en, status),
     );
 
@@ -335,7 +365,7 @@ export class ArenaHud {
     const autoMainBtn = h(
       'button.a-btn.auto-main',
       { type: 'button', title: 'Bật / tắt nhanh Tự động chiến đấu (Tự tung chiêu + Tự gọi lính)' },
-      '⚡ Tự động',
+      'Tự động',
       autoBadge,
     );
     const autoCaretBtn = h('button.a-btn.auto-caret', { type: 'button', title: 'Mở tùy chọn bật/tắt lẻ Tự động', 'aria-label': 'Tùy chọn tự động' }, '▾');
@@ -440,9 +470,9 @@ export class ArenaHud {
     const extraEls: Record<string, HTMLElement> = {};
     if (tri) {
       const spec = this.triSpec();
-      const sk1 = skill(spec.ids[0], 'Phím 1', () => this.cb.onSkill1?.());
-      const sk2 = skill(spec.ids[1], 'Phím 2', () => this.cb.onSkill2?.());
-      const sk3 = skill(spec.ids[2], this.heroId === 'diepham' ? 'Biến hình · Phím 3' : `${spec.cost3} NL · Phím 3`, () => (this.cb.onSkill3 ? this.cb.onSkill3() : this.cb.onUltimate()));
+      const sk1 = skill(spec.ids[0], slotKey(1), () => this.cb.onSkill1?.());
+      const sk2 = skill(spec.ids[1], slotKey(2), () => this.cb.onSkill2?.());
+      const sk3 = skill(spec.ids[2], withKey(this.heroId === 'diepham' ? 'Biến hình' : `${spec.cost3} NL`, 'Phím 3'), () => (this.cb.onSkill3 ? this.cb.onSkill3() : this.cb.onUltimate()));
       skills = h('div.a-skills', { 'data-hero': this.heroId }, sk1, sk2, sk3);
       this.shikiBtns.clear();
       if (this.heroId === 'megumi') {
@@ -466,7 +496,7 @@ export class ArenaHud {
           'button.a-shiki.a-pilot',
           { type: 'button', hidden: true, title: 'Điều khiển Mahoraga (phím E). Bấm lại để về Megumi.', onclick: () => this.cb.onPilotShiki?.() },
           h('span.pic.icon', { style: `background-image:url(assets/hero-art/spirits/mahoraga.webp)` }),
-          h('span.nm', {}, 'Điều khiển · E'),
+          h('span.nm', {}, withKey('Điều khiển', 'E')),
         );
         bar.append(pilot);
         extraEls.pilotBtn = pilot;
@@ -479,14 +509,14 @@ export class ArenaHud {
             { type: 'button', title: `${m.s.name}: ${m.desc}`, onclick: () => this.cb.onMahoragaSkill?.(m.slot) },
             h('img', { src: `${MEGUMI_ICON_DIR}/${m.icon}.webp`, alt: '', draggable: 'false' }),
             h('span.cd'),
-            h('span.lbl', {}, `Phím ${m.slot}`),
+            h('span.lbl', {}, slotKey(m.slot)),
           );
           extraEls[`msk${m.slot}`] = b;
           mskills.append(b);
         }
         // Trấn Bóng có ở cả hai hàng chiêu: vừa đứng kết ấn vừa điều khiển Mahoraga được.
-        const channel = skill(MEGUMI_CHANNEL.skillId, 'Phím 4', () => this.cb.onChannel?.());
-        const mChannel = skill(MEGUMI_CHANNEL.skillId, 'Phím 4', () => this.cb.onChannel?.());
+        const channel = skill(MEGUMI_CHANNEL.skillId, slotKey(4), () => this.cb.onChannel?.());
+        const mChannel = skill(MEGUMI_CHANNEL.skillId, slotKey(4), () => this.cb.onChannel?.());
         skills.append(channel);
         mskills.append(mChannel);
         extraEls.channel = channel;
@@ -499,11 +529,11 @@ export class ArenaHud {
     } else {
       const cloud = wk ? skill('candau', 'Tự động') : null;
       // Kael: Bách Liệt Quyền phải bấm (phím 1), Thiên Long phím 2, Long Hóa phím 3. Ngộ Không giữ nguyên.
-      const combo = wk ? skill('bienhoa', 'Tự động') : skill('bachliet', 'Phím 1', () => this.cb.onCombo?.());
+      const combo = wk ? skill('bienhoa', 'Tự động') : skill('bachliet', slotKey(1), () => this.cb.onCombo?.());
       const ult = wk
         ? skill('phanthan', `${WUKONG_TUNING.phanthan.cost} năng lượng`, () => this.cb.onUltimate())
-        : skill('thienlong', `${SKILL_TUNING.thienlong.cost} NL · Phím 2`, () => this.cb.onUltimate());
-      const tf = skill(wk ? 'dainao' : 'longhoa', wk ? 'Đầy 100' : 'Hóa rồng · Phím 3', () => this.cb.onTransform());
+        : skill('thienlong', withKey(`${SKILL_TUNING.thienlong.cost} NL`, 'Phím 2'), () => this.cb.onUltimate());
+      const tf = skill(wk ? 'dainao' : 'longhoa', wk ? 'Đầy 100' : withKey('Hóa rồng', 'Phím 3'), () => this.cb.onTransform());
       skills = h('div.a-skills', { 'data-hero': this.heroId }, cloud, combo, ult, tf);
       extraEls.combo = combo;
       extraEls.ult = ult;
@@ -519,76 +549,32 @@ export class ArenaHud {
     rosterSel.addEventListener('change', () => this.cb.onRoster?.(rosterSel.value as ArenaRosterId));
     const trialBox = h('input', { type: 'checkbox', checked: this.trial }) as HTMLInputElement;
     trialBox.addEventListener('change', () => this.cb.onTrial?.(trialBox.checked));
-    const isProgressionMode = !!(this.tile || this.tower || this.campaign || this.taming || this.duel);
-    const setup = h(
-      'div.a-setup',
-      {},
-      this.duel
-        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Đối luyện với'), h('strong', {}, HEROES[this.duel.heroId].name), h('small', {}, `Cấp ${this.duel.level}`))
-        : this.taming
-        ? h('div.a-roster.a-tower', { title: this.taming.hint }, h('span', {}, 'Ải Thu Phục'), h('strong', {}, this.taming.name), this.recTag(this.taming.level))
-        : this.tile
-        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Đánh chiếm'), h('strong', {}, this.tile.name), this.recTag(this.tile.level))
-        : this.campaign
-        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Chiến dịch vượt ải'), h('strong', {}, adventureStageLabel(this.campaign)), this.recTag(adventureStage(this.campaign).recommendedLevel))
-        : this.tower
-        ? h('div.a-roster.a-tower', {}, h('span', {}, 'Tháp thử thách'), h('strong', {}, towerFloorLabel(this.tower)), this.towerLevelTag(this.tower))
-        : h('label.a-roster', {}, h('span', {}, 'Đối thủ'), rosterSel),
-      isProgressionMode ? null : h('label.a-toggle.a-trial', { title: 'Mở mọi kỹ năng và hiệu ứng ở cấp hiện tại, đầy năng lượng. Không đổi tiến trình thật.' }, trialBox, h('span', {}, 'Dùng thử toàn bộ kỹ năng')),
-    );
-    const deploy = h(
-      'div.a-deploy.frame',
-      {},
-      h(
-        'p',
-        {},
-        this.duel
-          ? `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận, bấm khung tướng của bạn (hoặc Tab) để tự điều khiển.`
-          : `Chạm vào vùng sáng bên trái để chọn chỗ thả ${def.name}, rồi bấm Bắt đầu. Trong trận: ấn vào khung chọn tướng (hoặc Tab) để đổi tướng & dùng đủ chiêu!`,
-      ),
-      setup,
-      this.squadSpecs.length > 1
-        ? h(
-            'div.deploy-squad',
-            {},
-            h('span.deploy-squad-lbl', {}, 'Chọn tướng cầm lái đầu trận:'),
-            h(
-              'div.deploy-squad-list',
+    const practice = !(this.tile || this.tower || this.campaign || this.taming || this.duel);
+    const deploy = prepCard({
+      ...this.prepNames(),
+      squad: this.squadSpecs.map((sp) => (sp.heroId === this.heroId ? { ...sp, level: this.level } : sp)),
+      leader: this.heroId,
+      onHero: (id) => this.cb.onSelectHero?.(id),
+      extra: [
+        practice ? h('label.a-roster', {}, h('span', {}, 'Đối thủ'), rosterSel) : null,
+        practice ? h('label.a-toggle.a-trial', { title: 'Mở mọi kỹ năng và hiệu ứng ở cấp hiện tại, đầy năng lượng. Không đổi tiến trình thật.' }, trialBox, h('span', {}, 'Dùng thử toàn bộ kỹ năng')) : null,
+        this.dev
+          ? h(
+              'label.a-roster',
               {},
-              ...this.squadSpecs.map((sp) => {
-                const sd = HEROES[sp.heroId];
-                const sciv = CIVS[sd.civ];
-                return h(
-                  'button.deploy-hero-pick',
-                  {
-                    type: 'button',
-                    class: sp.heroId === this.heroId ? 'active' : undefined,
-                    style: `--civ:${sciv.color}`,
-                    onclick: () => this.cb.onSelectHero?.(sp.heroId),
-                  },
-                  h('img', { src: sd.portrait(heroTierOf(sp.level, sd)), alt: sd.name, draggable: 'false' }),
-                  h('span', {}, h('strong', {}, sd.name), h('small', {}, `Cấp ${sp.level}`)),
-                );
-              }),
-            ),
-          )
-        : null,
-      this.trial ? h('p.a-trial-note', {}, 'Dùng thử: đầy năng lượng, hồi nhanh, gọi lính miễn phí. Trận không lưu gì.') : null,
-      this.dev
-        ? h(
-            'label.a-test',
-            {},
-            h('span', {}, 'Cấp thử (không lưu)'),
-            (() => {
-              const sel = h('select', {}, h('option', { value: '' }, `Cấp thật (${this.realLevel})`), ...[1, 10, 21, 41, 61, 81, 100].map((l) => h('option', { value: String(l) }, `Cấp ${l}`))) as HTMLSelectElement;
-              sel.value = this.testing ? String(this.level) : '';
-              sel.addEventListener('change', () => this.cb.onTestLevel?.(sel.value ? Number(sel.value) : null));
-              return sel;
-            })(),
-          )
-        : null,
-      h('div.a-deploy-actions', {}, h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'), h('button.btn.btn-gold', { type: 'button', onclick: () => this.cb.onStart() }, '⚔️ Bắt đầu')),
-    );
+              h('span', {}, 'Cấp thử (không lưu)'),
+              (() => {
+                const sel = h('select', {}, h('option', { value: '' }, `Cấp thật (${this.realLevel})`), ...[1, 10, 21, 41, 61, 81, 100].map((l) => h('option', { value: String(l) }, `Cấp ${l}`))) as HTMLSelectElement;
+                sel.value = this.testing ? String(this.level) : '';
+                sel.addEventListener('change', () => this.cb.onTestLevel?.(sel.value ? Number(sel.value) : null));
+                return sel;
+              })(),
+            )
+          : null,
+      ],
+      back: () => this.cb.onLeave(),
+      go: { label: 'Bắt đầu', onClick: () => this.cb.onStart() },
+    }).el;
     const result = h('div.a-result');
     result.hidden = true;
 
@@ -604,7 +590,7 @@ export class ArenaHud {
   setPhase(phase: 'deploy' | 'fight' | 'result'): void {
     this.curPhase = phase;
     this.root.dataset.phase = phase;
-    this.els.deploy.hidden = phase !== 'deploy' || this.prologue;
+    this.els.deploy.hidden = phase !== 'deploy' || this.prologue || this.wits;
     this.els.result.hidden = phase !== 'result';
   }
 
@@ -660,8 +646,7 @@ export class ArenaHud {
     if (hero.dragon !== this.dragonShown) this.swapKaelSkills(hero.dragon);
 
     const alive = sim.enemies().filter((e) => e.alive).length;
-    (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
-    (this.els.timer.querySelector('.e') as HTMLElement).textContent = `Còn ${alive} đối thủ`;
+    this.showTimer(sim, alive);
 
     const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label?: string) => {
       const cd = btn.querySelector('.cd') as HTMLElement;
@@ -675,23 +660,32 @@ export class ArenaHud {
       const left = inCombo ? 0 : hero.cooldowns.combo - sim.time;
       const c = sim.canCombo();
       (this.els.combo as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : 'Phím 1');
+      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : slotKey(1));
     }
     if (this.has('kael', hero.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = hero.cooldowns.ultimate - sim.time;
       (this.els.ult as HTMLButtonElement).disabled = !c.ok;
       const ut = hero.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
-      setCd(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : `${ut.cost} NL · Phím 2`);
+      setCd(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : withKey(`${ut.cost} NL`, 'Phím 2'));
     }
     if (this.has('kael', hero.level, 'longhoa')) {
       const c = sim.canTransform();
       const changing = hero.action?.kind === 'transform';
       const left = changing ? 0 : hero.cooldowns.dragon - sim.time;
       (this.els.tf as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : hero.dragon ? 'Về người · Phím 3' : 'Hóa rồng · Phím 3');
+      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : withKey(hero.dragon ? 'Về người' : 'Hóa rồng', 'Phím 3'));
       this.els.tf.classList.toggle('active', hero.dragon);
     }
+  }
+
+  /** Đồng hồ và số đối thủ còn lại. Trận nhiều đợt ghi rõ đang ở đợt mấy, và báo trước đợt sau trong lúc nghỉ. */
+  private showTimer(sim: BattleSim, alive: number): void {
+    const { wave, total } = sim.waveInfo;
+    const foes = `Còn ${alive} đối thủ`;
+    const text = !alive && sim.waveLaunching && !sim.result ? `Đợt ${wave + 1}/${total} sắp tới` : total > 1 ? `Đợt ${wave}/${total} · ${foes}` : foes;
+    (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
+    (this.els.timer.querySelector('.e') as HTMLElement).textContent = text;
   }
 
   private updateShikiBar(sim: BattleSim): void {
@@ -707,7 +701,7 @@ export class ArenaHud {
       b.dataset.status = p.status;
       b.disabled = !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0);
       (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
-      (b.querySelector('.cd') as HTMLElement).textContent = locked ? '🔒' : p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
+      (b.querySelector('.cd') as HTMLElement).textContent = locked ? 'Khoá' : p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
     }
     const piloting = sim.pilotingShiki;
     this.root.classList.toggle('mahoraga-pilot', piloting);
@@ -727,7 +721,7 @@ export class ArenaHud {
       const cd = b.querySelector('.cd') as HTMLElement;
       cd.style.setProperty('--p', ch.left > 0 ? String(Math.min(1, ch.left / ch.total)) : '0');
       cd.textContent = ch.left > 0 ? String(Math.ceil(ch.left / 1000)) : '';
-      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? 'Ngừng · Phím 4' : ch.left > 0 ? 'Hồi chiêu' : 'Phím 4';
+      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? withKey('Ngừng', 'Phím 4') : ch.left > 0 ? 'Hồi chiêu' : slotKey(4);
     }
     const info = sim.mahoragaPilotInfo();
     if (!info) return;
@@ -739,7 +733,7 @@ export class ArenaHud {
       const cd = b.querySelector('.cd') as HTMLElement;
       cd.style.setProperty('--p', sk.left > 0 ? String(Math.min(1, sk.left / sk.total)) : '0');
       cd.textContent = sk.left > 0 ? String(Math.ceil(sk.left / 1000)) : '';
-      (b.querySelector('.lbl') as HTMLElement).textContent = sk.left > 0 ? 'Hồi chiêu' : `Phím ${sk.slot}`;
+      (b.querySelector('.lbl') as HTMLElement).textContent = sk.left > 0 ? 'Hồi chiêu' : slotKey(sk.slot);
     }
   }
 
@@ -777,8 +771,7 @@ export class ArenaHud {
     this.els.status.replaceChildren(...chips);
     this.updateShikiBar(sim);
 
-    (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
-    (this.els.timer.querySelector('.e') as HTMLElement).textContent = `Còn ${foes.length} đối thủ`;
+    this.showTimer(sim, foes.length);
 
     const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label: string) => {
       const cd = btn.querySelector('.cd') as HTMLElement;
@@ -800,7 +793,7 @@ export class ArenaHud {
       this.els.sk1.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
       (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : 'Phím 1');
+      setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : slotKey(1));
     }
 
     if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
@@ -810,7 +803,7 @@ export class ArenaHud {
       const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
       (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
       const pearl = this.heroId === 'vanlong' ? sim.pearlStacks() : -1;
-      setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : pearl >= 0 ? `${pearl} ngọc · Phím 2` : 'Phím 2');
+      setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : pearl >= 0 ? withKey(`${pearl} ngọc`, 'Phím 2') : slotKey(2));
     }
 
     if (this.els.sk3 && this.has(this.heroId, hero.level, id3)) {
@@ -826,11 +819,11 @@ export class ArenaHud {
             ? 'Hồi chiêu'
             : this.heroId === 'diepham'
               ? sim.isSaint()
-                ? 'Về người · Phím 3'
+                ? withKey('Về người', 'Phím 3')
                 : hero.energy < DIEPHAM_TUNING.hienhoa.minEnergy
                   ? 'Hết năng lượng'
-                  : 'Biến hình · Phím 3'
-              : `${cost3} NL · Phím 3`;
+                  : withKey('Biến hình', 'Phím 3')
+              : withKey(`${cost3} NL`, 'Phím 3');
       setCd(this.els.sk3, left, cd3, c.ok, lbl);
       this.els.sk3.classList.toggle('active', casting || (this.heroId === 'chucuoi' && sim.isMoonDomainActive()) || sim.isSaint());
     }
@@ -852,8 +845,7 @@ export class ArenaHud {
     }
     this.els.status.replaceChildren(...chips);
     const alive = sim.enemies().filter((e) => e.alive).length;
-    (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
-    (this.els.timer.querySelector('.e') as HTMLElement).textContent = `Còn ${alive} đối thủ`;
+    this.showTimer(sim, alive);
     const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label: string) => {
       const cd = btn.querySelector('.cd') as HTMLElement;
       cd.style.setProperty('--p', total > 0 && left > 0 ? String(Math.min(1, left / total)) : '0');
@@ -892,17 +884,27 @@ export class ArenaHud {
       canClimb?: boolean;
       campaign?: number | null;
       canNextStage?: boolean;
-      campaignReward?: { firstClear: boolean; resources?: Partial<Resources>; xp?: number; heroXp?: number } | null;
+      reward?: ArenaReward | null;
+      /** Vượt ải: mốc sao đã có và vừa đạt. */
+      stars?: { mask: number; fresh: number } | null;
       tile?: string | null;
       nextTileLabel?: string | null;
+      wits?: ArenaWitsResult | null;
     } = {},
   ): void {
     this.cancelCountdown();
+    if (opts.wits) {
+      this.els.result.replaceChildren(this.witsResult(r, opts.wits));
+      this.setPhase('result');
+      return;
+    }
     const name = HEROES[this.heroId].name;
     const win = r.outcome === 'victory';
     const title = win ? 'Chiến thắng' : r.outcome === 'timeout' ? 'Hết giờ' : r.outcome === 'aborted' ? 'Đã rời trận' : 'Thất bại';
     const duel = this.duel;
     const foeName = duel ? (duel.heroId === this.heroId ? `${HEROES[duel.heroId].name} phía đối thủ` : HEROES[duel.heroId].name) : '';
+    /** Trận có tiến trình thật: thua thì gợi ý nâng cấp tướng ngay. */
+    const real = !this.trial && !this.prologue && !duel;
     const note = this.prologue
       ? `Đây là ${name} ở cấp ${this.level}.`
       : duel && r.outcome !== 'aborted'
@@ -912,13 +914,18 @@ export class ArenaHud {
             ? 'Hết 3 phút mà chưa tướng nào gục.'
             : `${foeName} đã thắng ${name}.`
         : win
-        ? `${name} đã hạ mọi đối thủ.`
+        ? opts.tile
+          ? `Đã chiếm ${opts.tile}. Ô bắt đầu gửi tài nguyên về thành.`
+          : opts.tower
+            ? `Đã qua ${towerFloorLabel(opts.tower)}.`
+            : opts.campaign
+              ? `Đã qua ải ${opts.campaign}: ${adventureStage(opts.campaign).title}.`
+              : `${name} đã hạ mọi đối thủ.`
         : r.outcome === 'timeout'
-          ? 'Chưa hạ hết đối thủ trong 90 giây.'
+          ? 'Chưa hạ hết đối thủ trong thời gian cho phép.'
           : r.outcome === 'aborted'
             ? 'Trận đã dừng giữa chừng.'
-            : `${name} đã gục. Nâng cấp tướng ở Đại sảnh rồi thử lại.`;
-    const stat = (k: string, v: string) => h('div.r-stat', {}, h('span', {}, k), h('strong', {}, v));
+            : `${name} đã gục. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`;
 
     // Thua trận thì tự tắt chuỗi Tự vượt ải / Tự leo tháp để không đâm đầu lặp lại khi chưa đủ sức.
     if (!win && fightSettings().autoAdvance) {
@@ -942,70 +949,49 @@ export class ArenaHud {
     const autoOn = win && !!nextAction && fightSettings().autoAdvance;
     const autoBanner = autoOn ? h('div.auto-next-banner') : null;
 
-    const rw = opts.campaignReward;
-    const rewardBlock = rw
-      ? h(
-          'div.d-reward',
-          {},
-          h('span', {}, rw.firstClear ? `Thưởng lần đầu vượt Ải ${opts.campaign}: +${rw.xp ?? 0} XP, +${rw.heroXp ?? 0} XP tướng` : `Thưởng cày lại Ải ${opts.campaign}: +${rw.heroXp ?? 0} XP tướng`),
-          rw.resources ? rewardRow(rw.resources) : null,
-        )
-      : null;
+    const rw = opts.reward;
+    const act = (label: string, variant: string, run: () => void) =>
+      h('button.btn', { type: 'button', class: `btn-${variant}`, onclick: () => (this.cancelCountdown(), run()) }, label);
+    const home = opts.campaign ? 'Về bản đồ' : opts.tower ? 'Về tháp' : opts.tile ? 'Về lãnh thổ' : 'Về làng';
 
     this.els.result.replaceChildren(
-      h(
-        'div.a-result-card.frame',
-        { class: r.outcome },
-        h('h2', {}, title),
-        h('p', {}, note),
-        h(
-          'div.r-stats',
-          {},
-          stat('Thời gian', fmtTime(r.time)),
-          stat('Sát thương gây ra', formatNumber(Math.round(r.damage))),
-          stat('Số đòn trúng', formatNumber(r.hits)),
-          this.heroId === 'kael' && this.has('kael', this.level, 'bachliet') ? stat('Bách Liệt Quyền', `${r.maxComboHits}/13`) : null,
-          stat('Đối thủ bị hạ', String(r.enemiesDefeated)),
-          opts.stats ? stat('Liên kích cao nhất', String(opts.stats.best)) : null,
-          opts.stats ? stat('Đỡ / Phản công', opts.stats.blocked + ' / ' + opts.stats.counters) : null,
-        ),
-        rewardBlock,
-        h(
-          'p.r-note',
-          {},
-          this.showcase ? 'Trận thử không thay đổi tiến trình của bạn.' : this.prologue
+      resultCard({
+        tone: r.outcome,
+        title,
+        note,
+        stars: win && opts.campaign && opts.stars ? { id: opts.campaign, ...opts.stars } : null,
+        reward: rw
+          ? { label: rw.firstClear ? `Thưởng lần đầu: +${rw.xp ?? 0} XP, +${rw.heroXp ?? 0} XP tướng` : `Thưởng đánh lại: +${rw.heroXp ?? 0} XP tướng`, resources: rw.resources }
+          : null,
+        stats: [
+          ['Thời gian', fmtTime(r.time)],
+          ['Sát thương', formatNumber(Math.round(r.damage))],
+          ['Đòn trúng', formatNumber(r.hits)],
+          ['Hạ gục', String(r.enemiesDefeated)],
+          opts.stats ? ['Liên kích', String(opts.stats.best)] : null,
+          opts.stats ? ['Đỡ và phản', `${opts.stats.blocked} / ${opts.stats.counters}`] : null,
+        ],
+        foot: this.showcase
+          ? 'Trận thử không thay đổi tiến trình của bạn.'
+          : this.prologue
             ? `${name} của bạn bắt đầu từ cấp 1 và đã có sẵn một chiêu. Trả lời câu hỏi và vượt ải để lên cấp.`
             : duel
-            ? 'Trận Đối luyện không có thưởng và không đổi dữ liệu vương quốc.'
-            : this.trial
-            ? 'Chế độ dùng thử không đổi tiến trình thật.'
-            : opts.tile
-              ? win
-                ? `Đã chiếm ${opts.tile}. Ô bắt đầu sản xuất tài nguyên về thành.`
-                : `Chưa chiếm được ${opts.tile}. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`
-              : opts.campaign
-              ? win
-                ? `Đã hoàn thành Ải ${opts.campaign}.`
-                : `Chưa vượt được Ải ${opts.campaign}. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`
-              : opts.tower
-              ? win
-                ? `Đã qua tầng ${opts.tower}.`
-                : `Chưa qua tầng ${opts.tower}. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`
-              : this.taming
-              ? win
-                ? `Đã thu phục ${this.taming.name}. Megumi gọi được thức thần này trong mọi trận Đấu trường.`
-                : `Chưa thu phục được ${this.taming.name}. ${this.taming.hint}`
-              : 'Trận tập luyện không đổi dữ liệu vương quốc.',
-        ),
-        autoBanner,
-        h(
-          'div.r-actions',
-          {},
-          h('button.btn', { type: 'button', class: this.prologue ? 'btn-gold' : 'btn-ghost', onclick: () => (this.cancelCountdown(), this.cb.onLeave()) }, this.showcase ? 'Chọn tướng' : 'Về làng'),
-          this.prologue ? null : h('button.btn', { type: 'button', class: nextAction ? 'btn-ghost' : 'btn-gold', onclick: () => (this.cancelCountdown(), this.cb.onReplay()) }, opts.tile ? 'Đánh lại ô' : opts.campaign ? 'Đánh lại ải' : opts.tower ? 'Đánh lại tầng' : duel ? 'Đấu lại' : 'Chơi lại'),
-          nextAction ? h('button.btn.btn-gold', { type: 'button', onclick: () => (this.cancelCountdown(), nextAction!()) }, nextLabel) : null,
-        ),
-      ),
+              ? 'Trận Đối luyện không có thưởng và không đổi dữ liệu vương quốc.'
+              : this.trial
+                ? 'Chế độ dùng thử không đổi tiến trình thật.'
+                : this.taming
+                  ? win
+                    ? `Đã thu phục ${this.taming.name}. Megumi gọi được thức thần này trong mọi trận Đấu trường.`
+                    : `Chưa thu phục được ${this.taming.name}. ${this.taming.hint}`
+                  : null,
+        banner: autoBanner,
+        actions: [
+          act(this.showcase ? 'Chọn tướng' : home, this.prologue ? 'gold' : 'ghost', () => this.cb.onLeave()),
+          !win && real && r.outcome !== 'aborted' ? act('Nâng cấp tướng', 'blue', () => this.cb.onLeave('heroes')) : null,
+          this.prologue ? null : act(opts.tile || opts.campaign || opts.tower ? 'Đánh lại' : duel ? 'Đấu lại' : 'Chơi lại', nextAction ? 'ghost' : 'gold', () => this.cb.onReplay()),
+          nextAction ? act(nextLabel, 'gold', nextAction) : null,
+        ],
+      }),
     );
     this.setPhase('result');
     const optsPanel = this.root.querySelector<HTMLElement>('.a-opts');
@@ -1038,6 +1024,50 @@ export class ArenaHud {
         }
       }, 200);
     }
+  }
+
+  /** Kết quả Trí Chiến: đúng bao nhiêu câu, chuỗi dài nhất, và các câu sai để xem lại. */
+  private witsResult(r: BattleResult, w: ArenaWitsResult): HTMLElement {
+    const win = r.outcome === 'victory';
+    const total = w.score.right + w.score.wrong;
+    const name = HEROES[this.heroId].name;
+    const act = (label: string, variant: string, run: () => void) => h('button.btn', { type: 'button', class: `btn-${variant}`, onclick: run }, label);
+    const gained = w.score.right > 0;
+    const fromAnswers = `+${w.earned.xp} XP, +${w.earned.heroXp} XP tướng`;
+    return resultCard({
+      tone: win ? 'victory' : 'defeat',
+      title: win ? 'Chiến thắng' : 'Thất bại',
+      note: win
+        ? w.score.wrong
+          ? `${name} đã hạ ${w.bossName}.${w.next ? ` ${w.next} đang chờ.` : ''}`
+          : `${name} đã hạ ${w.bossName} mà không sai câu nào.${w.next ? ` ${w.next} đang chờ.` : ''}`
+        : `${name} đã gục khi ${w.bossName} còn ${Math.max(1, Math.round(w.bossLeft * 100))}% máu.`,
+      reward: w.first
+        ? { label: `Thưởng thắng lần đầu: +${w.first.xp} XP, +${w.first.heroXp} XP tướng`, resources: w.first.resources }
+        : gained
+          ? { label: `Nhận từ ${w.score.right} câu đúng: ${fromAnswers}`, resources: w.earned.resources }
+          : null,
+      stats: [
+        ['Trả lời đúng', `${w.score.right}/${total}`],
+        ['Tỉ lệ', `${total ? Math.round((w.score.right / total) * 100) : 0}%`],
+        ['Đúng liền nhiều nhất', String(w.score.best)],
+      ],
+      extra: w.missed.length
+        ? h(
+            'details.r-missed',
+            { open: !win },
+            h('summary', {}, `Xem lại ${w.missed.length} câu sai`),
+            ...w.missed.map((m) => h('div', {}, h('p', {}, m.prompt), h('strong', {}, m.answer), m.explanation ? h('p', {}, m.explanation) : null)),
+          )
+        : null,
+      foot: w.first && gained ? `${w.score.right} câu đúng trong trận cũng đã cho tài nguyên và ${fromAnswers}.` : null,
+      actions: [
+        act('Về Trí Chiến', 'ghost', () => this.cb.onLeave()),
+        win ? null : act('Ôn bài', 'blue', () => this.cb.onLeave('learning')),
+        act('Đánh lại', win && w.next ? 'ghost' : 'gold', () => this.cb.onReplay()),
+        w.next ? act('Boss tiếp theo', 'gold', () => this.cb.onNextWits?.()) : null,
+      ],
+    });
   }
 
   destroy(): void {

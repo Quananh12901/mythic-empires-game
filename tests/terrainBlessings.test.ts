@@ -6,7 +6,7 @@ import { BLESSING_IDS, BLESSING_MAX, type BlessingId } from '../src/config/bless
 import { CIV_ORDER } from '../src/config/civilizations';
 import { COURTS } from '../src/config/courts';
 import { fieldArt, fieldUrl } from '../src/config/fields';
-import { TERRAIN_FIRST_MS, TERRAINS, tileZone, towerTerrain, towerZone, type TerrainId } from '../src/config/terrain';
+import { chapterZone, TERRAIN_FIRST_MS, TERRAINS, tileZone, towerTerrain, towerZone, type TerrainId } from '../src/config/terrain';
 import { towerEnemies, towerLevel } from '../src/config/tower';
 
 const arena = (terrain?: TerrainId, floor = 12) =>
@@ -18,6 +18,7 @@ const arena = (terrain?: TerrainId, floor = 12) =>
 describe('Địa thế', () => {
   it('mỗi 10 tầng một vùng, hai tầng đầu chưa có hiện tượng', () => {
     expect([1, 11, 21, 31, 41, 51, 60].map(towerZone)).toEqual(['forest', 'mine', 'desert', 'frost', 'inferno', 'sky', 'sky']);
+    expect([1, 2, 3, 4, 5, 6].map(chapterZone)).toEqual(['forest', 'shadow', 'inferno', 'sky', 'frost', 'desert']);
     expect(towerTerrain(2)).toBeNull();
     expect(towerTerrain(3)).toBe('forest');
     expect(tileZone({ terrain: 'village', region: 'longtoc' })).toBeNull();

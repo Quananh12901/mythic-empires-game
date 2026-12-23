@@ -50,11 +50,21 @@ export function hasMotion(form: FormKey): boolean {
   return hasFrame(`${form}_idle0`);
 }
 
-/** Khung cần cho làng: tư thế đứng mọi bậc và chuỗi đứng chờ, chạy của các hình thái có tấm chuyển động. */
-export function villageFrames(): string[] {
-  const out = FORMS.map((f) => `${f}_stand`);
-  for (const f of FORMS) if (hasMotion(f)) for (let i = 0; i < 4; i++) out.push(`${f}_run${i}`, `${f}_idle${i}`);
+/** Khung cần cho làng ở một hình thái: tư thế đứng và chuỗi đứng chờ, chạy. */
+export function villageFrames(form: FormKey): string[] {
+  const out = [`${form}_stand`];
+  if (hasMotion(form)) for (let i = 0; i < 4; i++) out.push(`${form}_run${i}`, `${form}_idle${i}`);
   return out;
+}
+
+/** Khung cần cho trận ở một hình thái, kèm Long Hóa và vệt rồng bậc V mà chiêu lướt của mọi bậc dùng chung. */
+export function fightFrames(form: FormKey): string[] {
+  return allFrames().filter((f) => f.startsWith(`${form}_`) || f.startsWith('dragon_') || f === 't5_dragonfx');
+}
+
+/** Khung của bóng tập luyện (battle/EnemyRig.ts): đứng chờ, chạy, đấm. */
+export function shadowFrames(form: FormKey): string[] {
+  return ['idle', 'run', 'punch'].flatMap((a) => [0, 1, 2, 3].map((i) => `${form}_${a}${i}`));
 }
 
 export function allFrames(): string[] {

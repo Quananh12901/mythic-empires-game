@@ -427,7 +427,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 81,
         kind: 'transform',
         icon: `${DIEPHAM_DIR}/skill_hienhoa.webp`,
-        description: 'Phím 3 biến hình, bấm lại để trở về. Da hiện vân vàng, bóng thánh nhân khổng lồ hiện sau lưng. Khi biến hình: to gấp 1,4 lần, thêm 60% sát thương, thêm 40% phòng thủ, tốn 2 năng lượng mỗi 3 giây (không hồi năng lượng trong lúc này, hết năng lượng thì tự trở về), và đổi sang bộ chiêu Thánh Thể: mỗi cú đấm phóng sóng vàng, phím 1 Thánh Hư Đạp Bộ, phím 2 Lục Đạo Thánh Quyền Lâm.',
+        description: 'Bấm để biến hình, bấm lại để trở về. Da hiện vân vàng, bóng thánh nhân khổng lồ hiện sau lưng. Khi biến hình: to gấp 1,4 lần, thêm 60% sát thương, thêm 40% phòng thủ, tốn 2 năng lượng mỗi 3 giây (không hồi năng lượng trong lúc này, hết năng lượng thì tự trở về), và đổi sang bộ chiêu Thánh Thể: mỗi cú đấm phóng sóng vàng, chiêu 1 Thánh Hư Đạp Bộ, chiêu 2 Lục Đạo Thánh Quyền Lâm.',
       },
     ],
   },
@@ -535,7 +535,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'active',
         icon: `${MEGUMI_DIR}/icon_summon.webp`,
         description:
-          'Phím 1. Kết ấn gọi thức thần sẵn sàng kế tiếp ra sân. Có thể bấm từng thức thần ở thanh bóng để gọi đúng con mình muốn, bấm lại để thu về.',
+          'Kết ấn gọi thức thần sẵn sàng kế tiếp ra sân. Có thể bấm từng thức thần ở thanh bóng để gọi đúng con mình muốn, bấm lại để thu về.',
       },
       {
         id: 'hieulenh',
@@ -543,7 +543,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 21,
         kind: 'active',
         icon: `${MEGUMI_DIR}/icon_command.webp`,
-        description: 'Phím 2. Mọi thức thần trên sân tung ngay chiêu riêng và đánh nhanh hơn 40% trong 5 giây.',
+        description: 'Mọi thức thần trên sân tung ngay chiêu riêng và đánh nhanh hơn 40% trong 5 giây.',
       },
       {
         id: 'daitrieuhoi',
@@ -552,7 +552,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'ultimate',
         icon: `${MEGUMI_DIR}/icon_grand.webp`,
         description:
-          'Phím 3, tốn 60 năng lượng. Gọi Mahoraga nếu đã thu phục và đang sẵn sàng, rồi lấp đầy mọi ô còn trống. Mọi thức thần trên sân hồi 30% máu.',
+          'Tốn 60 năng lượng. Gọi Mahoraga nếu đã thu phục và đang sẵn sàng, rồi lấp đầy mọi ô còn trống. Mọi thức thần trên sân hồi 30% máu.',
       },
       {
         id: 'tranbong',
@@ -561,7 +561,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'active',
         icon: `${MEGUMI_DIR}/icon_channel.webp`,
         description:
-          'Phím 4 (Bảo vệ thành: phím G). Megumi đứng yên kết ấn, không giới hạn thời gian. Trong lúc đó mọi thức thần trên sân gây thêm 40% sát thương, đánh và chạy nhanh hơn 30%, hồi 2% máu mỗi giây. Di chuyển hoặc bấm lại để ngừng.',
+          'Megumi đứng yên kết ấn, không giới hạn thời gian. Trong lúc đó mọi thức thần trên sân gây thêm 40% sát thương, đánh và chạy nhanh hơn 30%, hồi 2% máu mỗi giây. Di chuyển hoặc bấm lại để ngừng.',
       },
       {
         id: 'ketthua',

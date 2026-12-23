@@ -117,6 +117,11 @@ export class LearningService {
     };
   }
 
+  /** Các đáp án sai được bỏ khi dùng gợi ý. Rỗng nếu nguồn câu hỏi không hỗ trợ hoặc câu chỉ có hai đáp án. */
+  eliminate(question: LearningQuestion, count = 2): number[] {
+    return (this.owner.get(question.id) ?? this.provider).eliminate?.(question.id, count) ?? [];
+  }
+
   async answer(question: LearningQuestion, choiceIndex: number): Promise<AnswerOutcome> {
     const provider = this.owner.get(question.id) ?? this.provider;
     this.owner.delete(question.id);

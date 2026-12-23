@@ -213,7 +213,6 @@
   .arena-ui .arena-gold { bottom: calc(110px + var(--safe-bottom)); }
   .arena-ui .army-menu { bottom: calc(110px + var(--safe-bottom)); }
   .arena-ui:not(.in-prologue) :is(.guard-call,.a-hint) { bottom: calc(163px + var(--safe-bottom)); padding: 4px 8px; }
-  .arena-ui .a-deploy { font-size: 12px; gap: 4px; padding: 7px; }
 }
 @media (max-height: 500px) and (min-aspect-ratio: 13/10) {
   .arena-ui .a-top { grid-template-columns: 1fr minmax(155px,32vw) auto; }
@@ -222,9 +221,6 @@
     font-size: 10px; padding: 3px 5px; min-width: 25px; min-height: 31px;
   }
   .arena-ui .a-top .a-command { padding: 5px 7px; }
-  .arena-ui .a-deploy { width: min(580px,94vw); gap: 4px; padding: 6px; bottom: 5px; font-size: 11px; }
-  .arena-ui .a-deploy p { display: none; }
-  .arena-ui .a-deploy-actions .btn { padding: 3px 12px; min-height: 32px; font-size: 13px; }
   .arena-ui .battle-chain { top: 19%; }
   .arena-ui .battle-chain strong { font-size: 24px; }
 }

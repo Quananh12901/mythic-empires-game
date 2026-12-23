@@ -32,6 +32,8 @@ export type WishReward =
       xp: number;
       /** Lượt này đủ mảnh và mở được tướng. */
       unlocked: boolean;
+      /** Số mảnh tích được sau lượt này. Không có khi tướng đã mở. */
+      total?: number;
     };
 
 export interface WishResult {
@@ -263,7 +265,7 @@ export class GachaManager {
       return { ...reward, unlocked: true, xp: extra * XP_PER_SHARD };
     }
     g.shards[reward.hero] = total;
-    return reward;
+    return { ...reward, total };
   }
 
   // ---------- Chợ đổi ----------

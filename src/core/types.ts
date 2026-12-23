@@ -227,6 +227,8 @@ export interface SaveData {
   equipment?: EquipmentSave;
   /** Đã xem hoặc bỏ qua trận mở đầu (config/prologue.ts). Bản lưu cũ không có trường này. */
   prologueSeen?: boolean;
+  /** Sao Vượt ải: số thứ tự ải -> tổng các mốc đã đạt (config/campaignStars.ts). Bản lưu cũ không có trường này. */
+  campaignStars?: Record<string, number>;
   /**
    * Nền văn minh tài khoản đã chọn, cố định từ lúc chọn. Chỉ có tướng và lính của phe này.
    * null: chưa chọn (bản lưu cũ, chế độ nhà phát triển); khi đó có đủ tướng của mọi phe.

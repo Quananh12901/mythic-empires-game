@@ -22,23 +22,21 @@ export function setupEvolutionBanner(parent: HTMLElement): void {
     clearTimeout(timer);
     const def = getDef(type);
     const color = tierColor(toTier);
-    const before = type === 'wall' ? null : buildingThumb(type, tierRange(fromTier).from);
-    const after = type === 'wall' ? null : buildingThumb(type, tierRange(toTier).from);
+    const before = buildingThumb(type, tierRange(fromTier).from);
+    const after = buildingThumb(type, tierRange(toTier).from);
     const el = h(
       'div.evo-banner',
       { role: 'status', style: `--tier:${color.css}` },
       h('div.evo-banner-rays', { 'aria-hidden': 'true' }),
       h('p.evo-banner-kicker', {}, 'Tiến hóa thành công'),
       h('h2.evo-banner-title', {}, def.name),
-      before && after
-        ? h(
-            'div.evo-banner-art',
-            {},
-            h('img.from', { src: before, alt: tierLabel(fromTier), draggable: 'false' }),
-            h('span.evo-banner-arrow', { 'aria-hidden': 'true' }, '→'),
-            h('img.to', { src: after, alt: tierLabel(toTier), draggable: 'false' }),
-          )
-        : null,
+      h(
+        'div.evo-banner-art',
+        {},
+        h('img.from', { src: before, alt: tierLabel(fromTier), draggable: 'false' }),
+        h('span.evo-banner-arrow', { 'aria-hidden': 'true' }, '→'),
+        h('img.to', { src: after, alt: tierLabel(toTier), draggable: 'false' }),
+      ),
       h('p.evo-banner-tier', {}, `Từ ${tierLabel(fromTier)} lên `, h('strong', {}, `${tierLabel(toTier)} hệ ${color.name}`)),
     );
     el.addEventListener('pointerdown', dismiss);
@@ -48,6 +46,8 @@ export function setupEvolutionBanner(parent: HTMLElement): void {
   };
 
   bus.on('building:evolved', ({ building, fromTier, toTier }) => {
+    // Nhà chính có màn chuyển kỷ nguyên riêng (ui/story/Ages.ts).
+    if (building.type === 'townhall') return;
     // Đợi cột sáng trong thế giới bùng lên rồi mới hiện băng rôn.
     setTimeout(() => show(building.type, fromTier, toTier), 650);
   });

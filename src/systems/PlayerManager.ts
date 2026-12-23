@@ -1,5 +1,5 @@
 import { bus } from '../core/EventBus';
-import type { SaveData } from '../core/types';
+import type { Resources, SaveData } from '../core/types';
 
 /** Tổng XP cần để đạt cấp `level`: 0, 100, 300, 600, 1000, ... */
 export function xpForLevel(level: number): number {
@@ -13,6 +13,9 @@ export function levelFromXp(xp: number): number {
 }
 
 export class PlayerManager {
+  /** Gọi khi lên cấp, trước khi báo giao diện. Trả về quà đã cộng (GameContext gắn vào sau khi có RewardService). */
+  onLevelUp: (from: number, level: number) => Partial<Resources> = () => ({});
+
   constructor(private data: SaveData) {}
 
   get name(): string {
@@ -41,7 +44,10 @@ export class PlayerManager {
     const before = this.level;
     this.data.player.xp += Math.floor(amount);
     bus.emit('player:changed');
-    return this.level > before;
+    const now = this.level;
+    if (now <= before) return false;
+    bus.emit('player:levelUp', { from: before, level: now, reward: this.onLevelUp(before, now) });
+    return true;
   }
 
   rename(name: string): void {

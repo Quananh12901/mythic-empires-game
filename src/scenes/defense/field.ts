@@ -19,9 +19,11 @@ import {
   CITY_EDGE,
   CITY_FOE,
   FIELD_LIGHT,
+  groundShadow,
   SIEGE_BASTION,
   BASTION_H,
   LANE_CASTLE_ALLY,
+  LANE_CASTLE_LEFT,
   LANE_MINE,
   FIELD_ART_H,
   FIELD_ROAD_MID,
@@ -36,12 +38,16 @@ export function fieldMaxX(scene: DefenseScene): number {
   return scene.wideField ? LANE_FIELD.width : FIELD.width;
 }
 
+/** Khoảng sân được phép nhìn thấy: dừng đúng ở mép tranh thành. */
+export function viewSpan(scene: DefenseScene): { from: number; to: number } {
+  const right = scene.laneFoe ? CITY_EDGE : scene.wideField ? 260 : 100;
+  return { from: scene.fortField ? -CITY_EDGE : LANE_CASTLE_LEFT, to: fieldMaxX(scene) + right };
+}
+
 export function clampCam(scene: DefenseScene, x: number): number {
   const half = scene.viewW / 2;
-  // Sân ba ngả: máy quay dừng đúng ở mép tranh thành.
-  const left = scene.fortField ? half - CITY_EDGE : half - 260;
-  const right = scene.laneFoe ? CITY_EDGE : scene.wideField ? 260 : 100;
-  return Math.min(fieldMaxX(scene) + right - half, Math.max(left, x));
+  const { from, to } = viewSpan(scene);
+  return Math.min(to - half, Math.max(from + half, x));
 }
 
 /** Chỗ máy quay tự đứng: màn hẹp thì chừa phần lớn khung cho công sự, muốn ngắm thành thì kéo tay. */
@@ -138,11 +144,13 @@ function placeCities(scene: DefenseScene): void {
   if (scene.laneFoe) scene.foeCastleImg = put(scene.fieldW - CITY.left, CITY_FOE, true);
 }
 
-/** Tử Thủ: sân một đường, chỉ có thành ta với tranh thành cũ. */
+/** Tử Thủ: sân một đường, chỉ có thành ta, tranh vẽ riêng dưới trăng đỏ. */
 function placeLaneCastle(scene: DefenseScene): void {
   const key = scene.textures.exists(LANE_CASTLE_ALLY) ? LANE_CASTLE_ALLY : CASTLE_GATE;
   scene.castleImg = scene.add.image(FIELD.gateX - 10, FIELD.laneBottom - 30, key).setOrigin(key === CASTLE_GATE ? 0.67 : LANE_GATE_ALLY, 1);
   scene.castleImg.setScale(LANE_CASTLE_H / scene.castleImg.height).setDepth(FIELD.laneTop - 20);
+  const w = scene.castleImg.displayWidth;
+  groundShadow(scene.add.graphics().setDepth(FIELD.laneTop - 21), scene.castleImg.x + (0.5 - scene.castleImg.originX) * w, scene.castleImg.y - 6, w * 0.72);
 }
 
 /** Vòng sáng trước cổng thành ta (đổi màu khi Gia Cố, Trống Trận). */
@@ -191,17 +199,17 @@ export function placeMine(scene: DefenseScene): void {
   img.setScale(LANE_MINE_H / img.height).setDepth(FIELD.laneTop - 30).setTint(FIELD_LIGHT[scene.art]);
 }
 
-/** Dải chuyển sang màu tối, che mép tranh nền. */
+/** Dải chuyển sang màu tối, che mép tranh nền. Chiều cao không là luỹ thừa của 2 để Phaser không lặp mép (sẽ hiện một vạch tối trên trời). */
 function valleyShadeTexture(scene: DefenseScene): void {
   if (!scene.textures.exists('valley-shade')) {
-    const tex = scene.textures.createCanvas('valley-shade', 4, 128);
+    const tex = scene.textures.createCanvas('valley-shade', 4, 120);
     if (tex) {
       const ctx = tex.getContext();
-      const shade = ctx.createLinearGradient(0, 0, 0, 128);
+      const shade = ctx.createLinearGradient(0, 0, 0, 120);
       shade.addColorStop(0, 'rgba(8,15,28,0)');
       shade.addColorStop(1, '#080f1c');
       ctx.fillStyle = shade;
-      ctx.fillRect(0, 0, 4, 128);
+      ctx.fillRect(0, 0, 4, 120);
       tex.refresh();
     }
   }

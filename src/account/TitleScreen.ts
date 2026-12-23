@@ -1,6 +1,8 @@
+import { version } from '../../package.json';
 import { sfx } from '../audio/Sfx';
 import { fightSettings, setFightSetting } from '../battle/fightSettings';
 import { h, icon } from '../ui/dom';
+import { NO_KEYS } from '../utils/keyHint';
 
 const shapes = {
   sound: '<path d="M11 4 5.5 9H2v6h3.5l5.5 5z" fill="currentColor"/><path d="M15 8a6 6 0 0 1 0 8M18 4a11 11 0 0 1 0 16"/>',
@@ -50,13 +52,14 @@ function utilityButtons(signal: AbortSignal): HTMLElement {
 const localOnly = document.documentElement.hasAttribute('data-local-game');
 
 function showBasics() {
+  const key = (k: string) => (NO_KEYS ? '' : ` (${k})`);
   const dialog = h('dialog.account-card.title-help', { 'aria-labelledby': 'basics' },
     h('button.title-tool.title-close', { type: 'button', 'aria-label': 'Đóng', onclick: () => dialog.close() }, icon('close')),
     h('h2#basics', {}, 'Hướng dẫn chơi'),
     ...[
-      ['knowledge', 'Học tập', 'Trả lời câu hỏi để nhận tài nguyên. Nhấn H để học, dùng các phím 1 đến 4 để chọn đáp án.'],
-      ['townhall', 'Xây dựng', 'Mở Xây dựng (B), chọn công trình rồi chạm vào ô trống. Thu hoạch khi biểu tượng tài nguyên hiện lên.'],
-      ['avatar', 'Viễn chinh', 'Chiêu mộ tướng, lập đội và mở Viễn chinh (V) để khám phá các vùng đất mới.'],
+      ['knowledge', 'Học tập', `Trả lời đúng để nhận tài nguyên xây làng và nuôi tướng.${NO_KEYS ? '' : ' Nhấn H để học, phím 1 đến 4 để chọn đáp án.'}`],
+      ['townhall', 'Xây dựng', `Mở Xây dựng${key('B')}, chọn công trình rồi chạm vào ô trống. Thu hoạch khi biểu tượng tài nguyên hiện lên.`],
+      ['avatar', 'Viễn chinh', `Lập đội tướng rồi mở Viễn chinh${key('V')} để vượt ải, leo tháp, thủ thành và đấu trí với boss bằng câu hỏi.`],
     ].map(([img, title, hint]) =>
       h('section', {}, h('img', { src: 'assets/icons/' + img + '.png', alt: '' }), h('p', {}, h('strong', {}, title), hint))),
     h('p.civ-note', {}, localOnly
@@ -95,7 +98,7 @@ export function showTitle(resume: boolean): Promise<'guest' | 'account'> {
         h('h1', {}, h('img', { alt: 'Mythic Empires', src: 'assets/landing/title.webp', draggable: 'false' })),
         start, localOnly ? null : login, guide,
       ),
-      h('small.title-version', {}, 'v0.8.0'),
+      h('small.title-version', {}, `v${version}`),
     );
     root.classList.add('at-title');
     root.append(menu);

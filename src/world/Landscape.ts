@@ -4,9 +4,16 @@ import type { CivId } from '../config/civilizations';
 import { getDef } from '../config/buildings';
 import { MAP_IMAGE_H as H, MAP_IMAGE_W as W } from '../config/constants';
 import type { BuildingInstance, GridPoint } from '../core/types';
-import { footprintCenter, footprintCorners } from '../systems/iso';
+import { footprintCenter, footprintCorners, worldToGrid } from '../systems/iso';
+import { standingDepth } from '../systems/villageLayout';
+import { wallShape } from '../systems/wallShape';
+import { VillageDecor, type TrailPoint } from './VillageDecor';
+import { VillageLife } from './VillageLife';
 
 const NIGHT_KEY = 'mythicEmpires.night';
+
+/** Khi đặt công trình, cây và dân làng mờ đi nhưng vẫn thấy dáng: bóng cây vẽ sẵn trên cỏ, ẩn hẳn cây thì chỉ còn vệt đen. */
+const PLACING_ALPHA = 0.42;
 
 export function nightPreference(): boolean {
   try { return localStorage.getItem(NIGHT_KEY) === '1'; } catch { return false; }
@@ -32,7 +39,8 @@ interface Site extends GridPoint { size: number; }
 
 // Mỗi công trình có một đường dẫn về công trình gần nhất đã nối với trung tâm.
 // Vẽ tất cả nét nền trước để không bị viền ngang tại các ngã rẽ.
-function drawTrails(ctx: CanvasRenderingContext2D, sites: Site[]) {
+function drawTrails(ctx: CanvasRenderingContext2D, sites: Site[]): TrailPoint[] {
+  const points: TrailPoint[] = [];
   const paths = new Path2D();
   const stones = new Path2D();
   let seed = 120;
@@ -47,6 +55,10 @@ function drawTrails(ctx: CanvasRenderingContext2D, sites: Site[]) {
     const mx = p.x + dx * .5 - dy * .14, my = p.y + dy * .5 + dx * .08;
     paths.moveTo(p.x, p.y);
     paths.quadraticCurveTo(mx, my, nearest.x, nearest.y);
+    for (let t = 0; t <= 1; t += .06) {
+      const u = 1 - t;
+      points.push({ x: u*u*p.x + 2*u*t*mx + t*t*nearest.x, y: u*u*p.y + 2*u*t*my + t*t*nearest.y });
+    }
     for (let i = 0; i < distance(nearest) * .45; i++) {
       const t = random(), u = 1 - t;
       const x = u*u*p.x + 2*u*t*mx + t*t*nearest.x + random()*20 - 10;
@@ -63,6 +75,7 @@ function drawTrails(ctx: CanvasRenderingContext2D, sites: Site[]) {
   }
   ctx.fillStyle = '#fff0c677';
   ctx.fill(stones);
+  return points;
 }
 
 function pool(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
@@ -78,7 +91,9 @@ export class Landscape {
   private ground: Phaser.Textures.CanvasTexture;
   private dusk: Phaser.Textures.CanvasTexture;
   private lights: Phaser.GameObjects.Image;
-  private trees: Phaser.GameObjects.Container;
+  private trees: Phaser.GameObjects.Image[] = [];
+  private decor: VillageDecor;
+  readonly life: VillageLife;
   private lastLayout: string | null = null;
   private tint = 0xffffff;
   private night = nightPreference();
@@ -89,7 +104,8 @@ export class Landscape {
     this.ground = scene.textures.createCanvas('village-ground', W, H)!;
     this.dusk = scene.textures.createCanvas('village-dusk', W, H)!;
     scene.add.image(0, 0, this.ground).setOrigin(0).setDepth(1);
-    this.trees = scene.add.container().setDepth(2);
+    this.decor = new VillageDecor(scene);
+    this.life = new VillageLife(scene, this.night);
     this.lights = scene.add.image(0, 0, this.dusk).setOrigin(0).setDepth(3000).setAlpha(+this.night);
     this.motes = scene.add.particles(0, 0, 'fx-dot', {
       x: { min: 100, max: W - 100 }, y: { min: 160, max: H },
@@ -107,13 +123,16 @@ export class Landscape {
 
   setNight(value: boolean) {
     this.night = value;
+    this.life.setNight(value);
     try { localStorage.setItem(NIGHT_KEY, value ? '1' : '0'); } catch { /* chỉ dùng trong phiên này */ }
     this.setPlacing(this.placing);
   }
 
   setPlacing(placing: boolean) {
     this.placing = placing;
-    this.trees.setAlpha(placing ? .18 : 1);
+    for (const t of this.trees) t.setAlpha(placing ? PLACING_ALPHA : 1);
+    this.decor.setAlpha(placing ? PLACING_ALPHA : 1);
+    this.life.setAlpha(placing ? PLACING_ALPHA : 1);
     this.motes.setVisible(!placing && !fightSettings().reducedFx);
     this.scene.tweens.killTweensOf(this.lights);
     this.scene.tweens.add({ targets: this.lights, alpha: this.night ? (placing ? .28 : 1) : 0, duration: fightSettings().reducedFx ? 0 : 450 });
@@ -122,7 +141,7 @@ export class Landscape {
   /** Nhuộm cây cho hợp mặt đất của nền văn minh. */
   setCiv(civ: CivId | null) {
     this.tint = (civ && TREE_TINT[civ]) || 0xffffff;
-    for (const t of this.trees.list as Phaser.GameObjects.Image[]) t.setTint(this.tint);
+    for (const t of this.trees) t.setTint(this.tint);
   }
 
   sync(buildings: readonly BuildingInstance[]) {
@@ -139,7 +158,7 @@ export class Landscape {
       return { ...footprintCenter(b.x,b.y,size), size };
     });
     const houses = sites.filter(s => s.size > 1);
-    drawTrails(ctx, houses);
+    const trails = drawTrails(ctx, houses);
     for (const b of buildings) {
       const corners = footprintCorners(b.x, b.y, getDef(b.type).size);
       ctx.beginPath();
@@ -152,7 +171,9 @@ export class Landscape {
     }
     ctx.shadowBlur = 0;
     ctx.shadowColor = 'transparent';
-    this.trees.removeAll(true);
+    this.trees.forEach(t => t.destroy());
+    this.trees = [];
+    const plots = buildings.map(b => ({ x: b.x, y: b.y, size: getDef(b.type).size }));
     for (const [dx,dy,frame,width] of SCENERY) {
       const x = W/2+dx, y = H/2+dy;
       if (sites.some(s => Math.abs(x-s.x)<width*.45+s.size*15 && Math.abs(y-s.y-width*.24)<width*.42+s.size*11)) continue;
@@ -161,15 +182,30 @@ export class Landscape {
       ctx.scale(1,.37);
       pool(ctx,0,0,width*.66,'#182604be');
       ctx.restore();
-      const tree = this.scene.add.image(x,y,'grove',frame).setOrigin(.5,.86).setDisplaySize(width,width);
+      const g = worldToGrid(x, y);
+      const tree = this.scene.add.image(x,y,'grove',frame).setOrigin(.5,.86).setDisplaySize(width,width).setDepth(standingDepth(g.x, g.y, plots));
       if (this.tint !== 0xffffff) tree.setTint(this.tint);
-      this.trees.add(tree);
+      if (this.placing) tree.setAlpha(PLACING_ALPHA);
+      this.trees.push(tree);
     }
-    this.trees.sort('y');
+    this.decor.sync(buildings, trails);
+    this.life.sync(buildings, this.decor.flowers);
     sky.globalCompositeOperation = 'destination-out';
     for (const s of houses) pool(sky,s.x,s.y-4*s.size,s.size*24,'#000c');
     sky.globalCompositeOperation = 'source-over';
     for (const s of houses) pool(sky,s.x+4*s.size,s.y,s.size*14,'#ffad3699');
+    // Đuốc trên tháp góc của tường.
+    const walls = new Set(buildings.filter((b) => b.type === 'wall').map((b) => `${b.x},${b.y}`));
+    const torches = buildings
+      .filter((b) => b.type === 'wall' && wallShape(b.x, b.y, (x, y) => walls.has(`${x},${y}`)).node === 'tower')
+      .map((b) => footprintCenter(b.x, b.y, 1))
+      .map((c) => ({ x: c.x, y: c.y - 10 }));
+    for (const l of [...this.decor.lamps, ...torches]) {
+      sky.globalCompositeOperation = 'destination-out';
+      pool(sky,l.x,l.y-10,44,'#000d');
+      sky.globalCompositeOperation = 'source-over';
+      pool(sky,l.x,l.y-12,34,'#ffb84a88');
+    }
     for (const [x,y] of [[1458,180],[290,786],[1380,812],[93,247]]) pool(sky,x,y,90,'#43eded66');
     this.ground.refresh();
     this.dusk.refresh();

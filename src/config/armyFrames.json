@@ -33,56 +33,56 @@
       "name": "Chiến Hầu",
       "anchorX": 76,
       "anchorY": 156,
-      "muzzleX": 150.0,
-      "muzzleY": 82.0,
+      "muzzleX": 148.3,
+      "muzzleY": 125.9,
       "flying": false
     },
     "2": {
       "name": "Đào Hầu",
       "anchorX": 76,
       "anchorY": 156,
-      "muzzleX": 113.7,
-      "muzzleY": 72.6,
+      "muzzleX": 132.1,
+      "muzzleY": 89.8,
       "flying": false
     },
     "3": {
       "name": "Linh Hầu",
       "anchorX": 76,
       "anchorY": 156,
-      "muzzleX": 112.9,
-      "muzzleY": 95.1,
+      "muzzleX": 103.6,
+      "muzzleY": 54.2,
       "flying": false
     },
     "4": {
       "name": "Long Vệ",
       "anchorX": 76,
       "anchorY": 156,
-      "muzzleX": 126.9,
-      "muzzleY": 110.5,
+      "muzzleX": 139.2,
+      "muzzleY": 98.7,
       "flying": false
     },
     "5": {
       "name": "Long Trảo",
       "anchorX": 76,
       "anchorY": 156,
-      "muzzleX": 133.2,
-      "muzzleY": 115.6,
+      "muzzleX": 137.9,
+      "muzzleY": 94.8,
       "flying": false
     },
     "6": {
       "name": "Hỏa Long",
       "anchorX": 76,
       "anchorY": 150,
-      "muzzleX": 106.1,
-      "muzzleY": 92.7,
+      "muzzleX": 103.7,
+      "muzzleY": 91.9,
       "flying": true
     },
     "7": {
       "name": "Long Pháp Sư",
       "anchorX": 76,
       "anchorY": 156,
-      "muzzleX": 126.0,
-      "muzzleY": 72.2,
+      "muzzleX": 128.6,
+      "muzzleY": 86.3,
       "flying": false
     },
     "8": {

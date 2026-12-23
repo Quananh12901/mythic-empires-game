@@ -38,6 +38,12 @@ export function terrainStrike(scene: ArenaScene, e: Extract<BattleEvent, { type:
       fx.rocks(p.x, p.y, fx.reduced ? 2 : 6, 1);
     } else if (e.terrain === 'frost') {
       shards(scene, p.x, p.y, def.color, def.radius, true);
+    } else if (e.terrain === 'shadow') {
+      const n = fx.reduced ? 3 : 7;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        tendril(scene, p.x + Math.cos(a) * def.radius * 0.62, p.y + Math.sin(a) * def.radius * 0.31, def.color, i * 35);
+      }
     }
     if (e.terrain !== 'forest' && e.terrain !== 'sky') fx.dust(p.x, p.y, fx.reduced ? 3 : 8, 1.3);
   }
@@ -55,6 +61,26 @@ function column(scene: ArenaScene, x: number, y: number, color: number, h: numbe
   g.fillStyle(color, 0.75).fillEllipse(0, -h / 2, w, h * 0.92);
   scene.tweens.add({ targets: g, scaleY: 1, duration: 150, delay, ease: 'Cubic.Out' });
   scene.tweens.add({ targets: g, alpha: 0, scaleX: 0.3, delay: delay + 170, duration: 330, onComplete: () => g.destroy() });
+}
+
+/** Dải bóng tối trồi lên khỏi sàn, uốn về một bên rồi rút xuống. */
+function tendril(scene: ArenaScene, x: number, y: number, color: number, delay: number): void {
+  const bend = (Math.random() < 0.5 ? -1 : 1) * (14 + Math.random() * 14);
+  const h = 74 + Math.random() * 40;
+  const left: { x: number; y: number }[] = [];
+  const right: { x: number; y: number }[] = [];
+  for (let i = 0; i <= 8; i++) {
+    const k = i / 8;
+    const cx = Math.sin(k * 2.4) * bend;
+    const half = 10 * (1 - k) ** 0.8;
+    left.push({ x: cx - half, y: -h * k });
+    right.unshift({ x: cx + half, y: -h * k });
+  }
+  const g = scene.add.graphics({ x, y }).setDepth(y + 2).setScale(1, 0.05);
+  g.fillStyle(0x140a24, 0.92).fillPoints([...left, ...right], true);
+  g.lineStyle(2.5, color, 0.95).strokePoints(left);
+  scene.tweens.add({ targets: g, scaleY: 1, duration: 190, delay, ease: 'Back.Out' });
+  scene.tweens.add({ targets: g, alpha: 0, scaleY: 0.3, delay: delay + 780, duration: 280, onComplete: () => g.destroy() });
 }
 
 function bolt(scene: ArenaScene, x: number, y: number, color: number): void {

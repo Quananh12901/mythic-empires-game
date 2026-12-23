@@ -1,4 +1,4 @@
-import { heroPortrait } from '../config/heroArt';
+import { heroFullArt, heroPortrait } from '../config/heroArt';
 /**
  * Màn hình trước khi vào game, vẽ trên lớp #loading: đăng nhập hoặc đăng ký, rồi chọn nền văn minh lần đầu.
  * Chỉ dùng DOM, chạy trước Phaser, nên không đọc GameContext.
@@ -227,6 +227,8 @@ export function pickCiv(username: string | null, deviceSave: SaveData | null): P
     let chosen: CivId | null = null;
     const cards = new Map<CivId, HTMLButtonElement>();
     const confirm = button('Chọn một nền văn minh', { variant: 'gold', cls: 'civ-confirm', disabled: true });
+    // Điện thoại xoay ngang: thẻ phe thu gọn, lời giới thiệu của phe đang chọn hiện ở chân bảng (title.css).
+    const pitch = h('p.civ-pitch', { 'aria-hidden': 'true' }, 'Chạm một phe để xem lời giới thiệu.');
 
     for (const id of CIV_ORDER) {
       const c = CIVS[id];
@@ -251,6 +253,9 @@ export function pickCiv(username: string | null, deviceSave: SaveData | null): P
         for (const [k, el] of cards) el.setAttribute('aria-pressed', String(k === id));
         confirm.disabled = false;
         confirm.textContent = `Theo ${c.name}`;
+        pitch.textContent = c.motto;
+        // Tải sẵn tranh toàn thân cho màn ra mắt tướng ngay sau bước này.
+        new Image().src = heroFullArt(lead.id);
       });
       cards.set(id, card);
     }
@@ -285,6 +290,7 @@ export function pickCiv(username: string | null, deviceSave: SaveData | null): P
       h('div.civ-grid', {}, ...cards.values()),
       importRow,
       h('div.civ-footer', {},
+        pitch,
         h('p.civ-note', {}, username ? 'Lựa chọn này gắn với vương quốc của bạn.' : 'Tiến trình chơi nhanh chỉ lưu trên trình duyệt này.'),
         confirm,
       ),
@@ -338,7 +344,7 @@ export function showFatal(message: string, retry: () => void): void {
     h('p.auth-error', { role: 'alert' }, message),
     button('Thử lại', { variant: 'gold', onClick: () => (unmount(), retry()) }),
     isLocalHost
-      ? button('⚡ Vào chế độ thử nghiệm (?dev)', {
+      ? button('Vào chế độ thử nghiệm (?dev)', {
           variant: 'ghost',
           onClick: () => {
             location.search = '?dev';

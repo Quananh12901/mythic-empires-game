@@ -2,9 +2,13 @@
 
 - *-court.png  (1536x1024, mép sàn ở 47%)  -> public/assets/backgrounds, kèm bản -small cho bảng chọn sân
 - *-field.png  (1774x887, đường ở 64%-93%) -> public/assets/backgrounds
-- village-*.png (1672x941, đúng hệ toạ độ bản đồ) -> public/assets/landing
+- village-*.png (1672x941, đúng hệ toạ độ bản đồ) -> public/assets/landing. Bỏ qua khi đã có bản nét hơn ở
+  assets-src/village/map_<nền văn minh>.png, vì bản đó do `python tools/cut_sheets.py maps` xuất
 - blessings.png (lưới 5x2, nền hồng) -> public/assets/blessings/<mã>.webp, 128x128
+
+Kèm tên thì chỉ xuất ảnh đó: python tools/apply_scenes.py shadow-court
 """
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -16,10 +20,14 @@ SIZE = {"court": (1536, 1024), "field": (1774, 887), "village": (1672, 941)}
 BLESSINGS = "steel wall arrows gold might blood horn execute frost spirit".split()
 
 
-def scenes():
+def scenes(only=()):
     for p in sorted(SRC.glob("*.png")):
+        if only and p.stem not in only:
+            continue
         kind = "village" if p.stem.startswith("village-") else p.stem.rsplit("-", 1)[-1]
         if kind not in SIZE:
+            continue
+        if kind == "village" and (ROOT / "assets-src/village" / f"map_{p.stem[8:]}.png").exists():
             continue
         im = Image.open(p).convert("RGB")
         if im.size != SIZE[kind]:
@@ -57,5 +65,7 @@ def blessings():
 
 
 if __name__ == "__main__":
-    scenes()
-    blessings()
+    names = sys.argv[1:]
+    scenes(names)
+    if not names or "blessings" in names:
+        blessings()

@@ -70,12 +70,8 @@ export interface ItemDef {
   /** Màu nhấn (CSS) và màu trong Phaser. */
   color: string;
   hex: number;
-  /**
-   * Hình tạm: mượn biểu tượng chiêu có sẵn, đổi màu bằng bộ lọc CSS `artFilter`.
-   * Khi có hình riêng thì thay `icon` và bỏ `artFilter`.
-   */
+  /** Hình vuông của trang bị, cắt bằng `tools/cut_sheets.py treasures`. */
   icon: string;
-  artFilter?: string;
   /** Khắc chế ai, hiện ở thẻ. */
   counters: string;
   desc: string;
@@ -134,8 +130,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     toughFirst: true,
     color: '#ff8fd0',
     hex: 0xff8fd0,
-    icon: 'assets/heroes/chucuoi/skill_nguyetphu.webp',
-    artFilter: 'hue-rotate(120deg) saturate(1.2)',
+    icon: 'assets/items/mongbotieu.webp',
     counters: 'Tướng địch và boss dựa vào chiêu, Kael hóa rồng',
     desc: 'Thổi sáo lên tối đa 3 đối thủ (ưu tiên kẻ nhiều máu): 50% công và Câm lặng 4 giây, không dùng được chiêu, không biến hình. Hồi 60 giây.',
   },
@@ -153,8 +148,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     pct: 0.4,
     color: '#ff7a3d',
     hex: 0xff7a3d,
-    icon: 'assets/heroes/lubu/skill_phuongthien.webp',
-    artFilter: 'hue-rotate(-20deg) saturate(1.5)',
+    icon: 'assets/items/phuonghoang.webp',
     counters: 'Trận dài, đối thủ hạ gục đồng đội',
     desc: 'Hồi sinh ngay một đồng đội vừa gục với 40% máu. Hồi 90 giây.',
   },
@@ -171,7 +165,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     dmgMult: 2,
     color: '#6fd0ff',
     hex: 0x6fd0ff,
-    icon: 'assets/heroes/vanlong/skill_cuuthienloivu.webp',
+    icon: 'assets/items/loichuy.webp',
     counters: 'Tướng lao vào áp sát, quái đông',
     desc: 'Giáng sét xuống 3 đối thủ gần nhất: 200% công và choáng 2 giây (boss không bị choáng). Hồi 30 giây.',
   },
@@ -188,8 +182,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     dmgMult: 0.8,
     color: '#9fe8ff',
     hex: 0x9fe8ff,
-    icon: 'assets/heroes/vanlong/skill_thuytuc.webp',
-    artFilter: 'hue-rotate(-20deg) brightness(1.2)',
+    icon: 'assets/items/bangphach.webp',
     counters: 'Tướng chạy nhanh, quái đông',
     desc: 'Thả hơi băng lên tối đa 6 đối thủ: 80% công và làm chậm 6 giây. Hồi 35 giây.',
   },
@@ -207,8 +200,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     toughFirst: true,
     color: '#8fe08a',
     hex: 0x8fe08a,
-    icon: 'assets/heroes/lubu/skill_vosong.webp',
-    artFilter: 'hue-rotate(90deg)',
+    icon: 'assets/items/xadoctien.webp',
     counters: 'Boss và tướng giáp dày (Kael hóa rồng, Diệp Phàm Thánh Thể)',
     desc: 'Bắn tên độc vào tối đa 4 đối thủ (ưu tiên kẻ nhiều máu): 100% công và Phá giáp 8 giây, mất 30% phòng thủ. Hồi 40 giây.',
   },
@@ -227,8 +219,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     belowHp: 0.7,
     color: '#7cf2b0',
     hex: 0x7cf2b0,
-    icon: 'assets/heroes/chucuoi/skill_hoithocayda.webp',
-    artFilter: 'hue-rotate(40deg)',
+    icon: 'assets/items/camlo.webp',
     counters: 'Trận dài, đối thủ dồn sát thương',
     desc: 'Khi có đồng đội dưới 70% máu: hồi 25% máu tối đa cho tối đa 6 đồng đội quanh tướng mang (bị Trọng thương thì hồi ít hơn). Hồi 50 giây.',
   },
@@ -245,7 +236,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     dmgMult: 0,
     color: '#ff6b5a',
     hex: 0xff6b5a,
-    icon: 'assets/heroes/lubu/skill_chienthan.webp',
+    icon: 'assets/items/chienco.webp',
     counters: 'Khi cần dồn sát thương nhanh',
     desc: 'Khi có đối thủ gần: đánh trống cho tối đa 8 đồng đội quanh tướng mang, gây thêm 25% sát thương và đánh nhanh hơn 20% trong 8 giây. Hồi 45 giây.',
   },
@@ -263,8 +254,7 @@ export const ITEMS: Record<ItemId, ItemDef> = {
     pct: 0.2,
     color: '#ffe39a',
     hex: 0xffe39a,
-    icon: 'assets/heroes/kael/skill_longlan.webp',
-    artFilter: 'hue-rotate(20deg) saturate(1.3)',
+    icon: 'assets/items/kimthuan.webp',
     counters: 'Boss tung chiêu lớn, đối thủ dồn sát thương',
     desc: 'Khi có đối thủ gần: phủ khiên bằng 20% máu tối đa cho tối đa 6 đồng đội quanh tướng mang, giữ 6 giây. Hồi 40 giây.',
   },

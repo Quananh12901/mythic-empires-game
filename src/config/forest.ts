@@ -22,7 +22,8 @@ export type ForestUnitId =
   | 'scarab'
   | 'mummy'
   | 'scorpion'
-  | 'pharaoh';
+  | 'pharaoh'
+  | 'voMinh';
 export type ForestSkillId =
   | 'root_prison'
   | 'ancient_root_slam'
@@ -36,7 +37,9 @@ export type ForestSkillId =
   | 'blizzard'
   | 'scarab_call'
   | 'sand_grasp'
-  | 'sun_curse';
+  | 'sun_curse'
+  | 'mind_orb'
+  | 'memory_tide';
 
 export const FOREST_DIR = 'assets/enemies/forest';
 export const DEFENSE_DIR = 'assets/enemies/defense';
@@ -195,6 +198,8 @@ const gestures: Record<ForestSkillId, readonly number[]> = {
   scarab_call: [0, 3, 3, 4, 6, 6, 7, 7, 7, 3, 3, 0],
   sand_grasp: [0, 0, 3, 4, 4, 4, 5, 5, 5, 3, 0, 0],
   sun_curse: [0, 3, 3, 4, 4, 6, 6, 6, 6, 4, 0, 0],
+  mind_orb: [0, 7, 7, 4, 4, 4, 5, 5, 5, 1, 0, 0],
+  memory_tide: [0, 1, 7, 7, 4, 4, 6, 6, 5, 5, 1, 0],
 };
 const skillClip = (id: ForestSkillId): ForestSkillDef['clip'] =>
   ({ sheet: 'base', start: 0, count: gestures[id].length, poses: gestures[id], fps: 11, loop: false });
@@ -446,6 +451,43 @@ const packClips = (idle: number, run: number, attack: number): ForestUnitDef['cl
   defeat: { sheet: 'extra', start: 4, count: 4, fps: 8, loop: false },
   spawn: { sheet: 'extra', start: 8, count: 4, fps: 10, loop: false },
 });
+
+/** Hai chiêu của Vô Minh (Trí Chiến). Không có tấm hiệu ứng riêng nên phần vẽ dùng vòng sóng màu `tint`. */
+export const VOID_SKILLS: ForestSkillDef[] = [
+  {
+    id: 'mind_orb',
+    name: 'Cầu Mê',
+    clip: skillClip('mind_orb'),
+    vfx: vfxClip('mind_orb', 15),
+    impactFrame: 6,
+    place: 'target',
+    damage: 1.6,
+    ticks: 1,
+    tickGap: 0,
+    radius: 110,
+    root: 0,
+    cooldown: 7000,
+    vfxScale: 0.9,
+    tint: 0x9d8cff,
+  },
+  {
+    id: 'memory_tide',
+    name: 'Triều Quên Lãng',
+    clip: skillClip('memory_tide'),
+    vfx: vfxClip('memory_tide', 15),
+    impactFrame: 6,
+    place: 'field',
+    damage: 1.9,
+    ticks: 1,
+    tickGap: 0,
+    radius: 150,
+    root: 0,
+    cooldown: 9000,
+    vfxScale: 1.2,
+    tint: 0x6fd6ff,
+    heavy: true,
+  },
+];
 
 export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
   wolf: {
@@ -754,6 +796,24 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     boss: true,
     glow: 0xffd45c,
     fallback: { form: 'dragon', tint: 0xe0b040, scale: 1.45 },
+  },
+  // ---- Boss cuối của Trí Chiến: bóng mờ nuốt ký ức. Hiệu ứng chiêu vẽ bằng code (enemyDraw.forestSkillFx). ----
+  voMinh: {
+    id: 'voMinh',
+    name: 'Vô Minh',
+    hpMult: 110,
+    atkMult: 0.3,
+    range: 116,
+    moveSpeed: 92,
+    attackInterval: 1600,
+    height: 1.78,
+    sheets: baseSheets('voMinh'),
+    clips: TREANT_CLIPS,
+    attack: { duration: 444, hitAt: 222 },
+    skills: VOID_SKILLS,
+    boss: true,
+    glow: 0x9d8cff,
+    fallback: { form: 'dragon', tint: 0x6d5bd0, scale: 1.5 },
   },
 };
 

@@ -1,7 +1,7 @@
-import { GUIDE_TABS, STARTER_STEPS, type GuideItem, type GuideProgress, type GuideTab, type GuideTarget } from '../../config/guide';
+import { GUIDE_TABS, STARTER_STEPS, type GuideItem, type GuideTab, type GuideTarget } from '../../config/guide';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
-import { adventureBest } from '../../systems/DailyQuestManager';
+import { guideProgress } from '../../systems/journey';
 import { button } from '../common';
 import { h, icon } from '../dom';
 import { closeAllModals, openModal } from '../Modal';
@@ -14,18 +14,6 @@ import { openWish } from './WishPanel';
 
 /** Thẻ đang xem, giữ trong phiên. */
 let lastTab: GuideTab['id'] = 'start';
-
-export function guideProgress(): GuideProgress {
-  const ctx = game();
-  return {
-    correct: ctx.data.learning.correct,
-    houses: ctx.buildings.count('house'),
-    townhallLevel: ctx.buildings.townhallLevel(),
-    bestHeroLevel: Math.max(0, ...ctx.heroes.owned().map((id) => ctx.heroes.level(id))),
-    bestStage: adventureBest(),
-    heldTiles: ctx.territory.heldCount,
-  };
-}
 
 /** Đóng hướng dẫn (và bảng Hồ sơ phía dưới nếu có) rồi mở nơi cần tới. */
 export function goToGuideTarget(target: GuideTarget): void {

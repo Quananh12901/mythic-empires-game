@@ -21,16 +21,14 @@ export function openEvolution(b: BuildingInstance): void {
     const reqs = tier > 1 ? ctx.buildings.requirementStatus(b.type, range.from) : [];
     // Chỉ số chính ở cấp cao nhất của bậc.
     const key = statsFor(b.type, range.to).slice(0, 2);
-    const art = b.type === 'wall' || hasTierArt(b.type, tier);
+    const art = hasTierArt(b.type, tier);
     return h(
       'article.evo-card',
       { class: state, style: `--tier:${tierColor(tier).css}` },
       h(
         'div.evo-art',
         {},
-        b.type === 'wall'
-          ? h('span.evo-wall', {}, tierColor(tier).name)
-          : h('img', { src: buildingThumb(b.type, range.from), alt: `${def.name} ${tierLabel(tier)}`, draggable: 'false', class: art ? undefined : 'no-art' }),
+        h('img', { src: buildingThumb(b.type, range.from), alt: `${def.name} ${tierLabel(tier)}`, draggable: 'false', class: art ? undefined : 'no-art' }),
         state === 'current' ? h('span.evo-badge', {}, 'Hiện tại') : null,
       ),
       h('div.evo-head', {}, tierChip(tier), h('span.evo-range', {}, `Cấp ${range.from} đến ${range.to}`)),

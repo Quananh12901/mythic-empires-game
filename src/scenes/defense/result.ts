@@ -65,7 +65,7 @@ export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
         const rep = civSiegeRepeatReward(r.stage);
         ctx.resources.add(rep.resources);
         ctx.heroes.addXp(rep.heroXp);
-        summary = { label: `Chiến lợi phẩm chinh phạt lại: +${rep.heroXp} XP tướng`, resources: rep.resources, heroXp: rep.heroXp };
+        summary = { label: `Chiến lợi phẩm: +${rep.heroXp} XP tướng`, resources: rep.resources, heroXp: rep.heroXp };
       }
     }
     scene.hud.showResult(r, summary, ctx.troops.maxPlayableCivSiege(civ));
@@ -88,7 +88,7 @@ export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
         });
         if (g.granted) {
           summary = {
-            label: `Thưởng phá đảo Pháo Đài ${r.stage}: +${rw.xp} XP, +${rw.heroXp} XP tướng`,
+            label: `Thưởng lần đầu phá Pháo đài ${r.stage}: +${rw.xp} XP, +${rw.heroXp} XP tướng`,
             resources: rw.resources,
             xp: rw.xp,
             heroXp: rw.heroXp,
@@ -99,7 +99,7 @@ export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
         ctx.resources.add(rep.resources);
         ctx.heroes.addXp(rep.heroXp);
         summary = {
-          label: `Chiến lợi phẩm chinh phạt lại: +${rep.heroXp} XP tướng`,
+          label: `Chiến lợi phẩm: +${rep.heroXp} XP tướng`,
           resources: rep.resources,
           heroXp: rep.heroXp,
         };
@@ -152,8 +152,8 @@ export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
       }
       summary = {
         label: newBest
-          ? `Thưởng Kỷ Lục Mới (${newBest} đợt) + Chiến lợi phẩm: +${totalXp} XP, +${totalHeroXp} XP tướng`
-          : `Chiến lợi phẩm Tử Thủ ${r.wavesCleared} đợt: +${totalHeroXp} XP tướng`,
+          ? `Thưởng kỷ lục mới và chiến lợi phẩm: +${totalXp} XP, +${totalHeroXp} XP tướng`
+          : `Chiến lợi phẩm: +${totalHeroXp} XP tướng`,
         resources: totalRes,
         xp: totalXp,
         heroXp: totalHeroXp,

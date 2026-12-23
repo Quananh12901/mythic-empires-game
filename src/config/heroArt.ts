@@ -6,6 +6,9 @@ export function heroPortrait(id: HeroId, dragon = false, tier = 5): string {
   return 'assets/hero-art/' + (id === 'kael' && dragon ? 'kael-dragon' : id) + '.webp';
 }
 
+/** Tranh toàn thân (3:4) cho Đại sảnh tướng và Giếng Ước. Mỗi tướng một tranh, không đổi theo bậc. */
+export const heroFullArt = (id: HeroId): string => `assets/hero-art/full/${id}.webp`;
+
 export const HERO_LIGHT: Record<HeroId, { edge: number; core: number }> = {
   vanlong: { edge: 0x22ceff, core: 0xc9ffff },
   lubu: { edge: 0xff3526, core: 0xffcc76 },

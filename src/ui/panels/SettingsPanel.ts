@@ -8,6 +8,8 @@ import { h } from '../dom';
 import { confirmDialog, openModal } from '../Modal';
 import { audioControls } from '../audioControls';
 import { startPrologue } from '../prologue';
+import { playIntroFilm } from '../story/IntroFilm';
+import { currentAge } from '../../systems/ages';
 import { toast } from '../Toast';
 import { openGuide } from './GuidePanel';
 
@@ -46,6 +48,7 @@ export function openSettings(): void {
           row('Câu trả lời đúng', `${s.correct}/${s.answered}`),
           row('Chuỗi đúng dài nhất', String(s.bestStreak)),
           row('Nhà chính', `Cấp ${ctx.buildings.townhallLevel()}`),
+          row('Kỷ nguyên', currentAge().name),
           row('Số công trình', String(ctx.buildings.list().length)),
           account ? row('Tài khoản', account.username) : null,
           civ ? row('Nền văn minh', civ.name) : null,
@@ -74,6 +77,13 @@ export function openSettings(): void {
             onClick: () => {
               m.close();
               openGuide();
+            },
+          }),
+          button('Phim mở đầu', {
+            variant: 'ghost',
+            onClick: () => {
+              m.close();
+              void playIntroFilm('Về vương quốc');
             },
           }),
           button('Trận mở đầu', {

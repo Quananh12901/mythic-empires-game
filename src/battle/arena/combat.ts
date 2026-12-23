@@ -132,6 +132,8 @@ export function noteMahoragaParried(sim: BattleSim, att: Unit): void {
 /** Sát thương được tính đúng lúc sự kiện trúng chạy, theo trạng thái hiện tại (đã Long Hóa hay chưa). */
 export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, kind: AnyHitKind, hand?: Hand, index?: number, lingering = false): 'guarded' | void {
   if (!tgt.alive || !att.alive) return;
+  // Trí Chiến: sát thương do câu trả lời quyết định, không tính theo công và thủ.
+  if (sim.wits) return sim.wits.hit(att, tgt, kind, hand, index, lingering);
   // Thao tác đỡ tay chặn một đòn trực tiếp, trước khi trừ khiên hoặc chia sát thương cho đồng đội.
   if (!lingering && tgt === sim.player.hero && att.team === 'enemy' && kind !== 'lubuBurn' && kind !== 'moonDot' && kind !== 'shikiBleed') {
     const block = sim.guard.intercept(sim.time);

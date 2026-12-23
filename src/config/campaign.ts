@@ -632,8 +632,3 @@ export function highestAdventureStage(hasClaimed: (id: string) => boolean): numb
   while (n < ADVENTURE_MAX_STAGE && hasClaimed(adventureRewardId(n + 1))) n++;
   return n;
 }
-
-export function adventureStageLabel(id: number): string {
-  const st = adventureStage(id);
-  return `Ải ${st.id} (Chương ${st.chapter}-${st.stageInChapter}) · ${st.title}`;
-}

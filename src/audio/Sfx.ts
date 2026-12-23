@@ -134,6 +134,12 @@ class Sfx {
     });
   }
 
+  /** Ngôi sao rơi vào chỗ ở bảng kết quả: ngôi sau cao hơn ngôi trước. */
+  star(index = 0): void {
+    const ctx = this.ready('star', 60);
+    if (ctx) this.chime(ctx, [784 * 2 ** (index / 3)], 0, 0.5, 0.15);
+  }
+
   /** Xây hoặc nâng cấp xong. */
   done(): void {
     const ctx = this.ready('done', 250);
@@ -146,6 +152,33 @@ class Sfx {
     if (!ctx) return;
     this.chime(ctx, [392, 494, 587, 784, 988, 1175], 0.11, 0.75, 0.14);
     this.tone(ctx, { from: 98, to: 96, dur: 1.2, gain: 0.35, type: 'triangle' });
+  }
+
+  /** Người chơi lên cấp. */
+  levelUp(): void {
+    const ctx = this.ready('levelUp', 400);
+    if (!ctx) return;
+    this.chime(ctx, [523, 659, 784, 1046, 1318], 0.075, 0.6, 0.13);
+  }
+
+  /** Tiếng nền ngắn của từng cảnh phim mở đầu. */
+  story(kind: 'chime' | 'storm' | 'ember' | 'dawn'): void {
+    const ctx = this.ready('story', 300);
+    if (!ctx) return;
+    if (kind === 'storm') {
+      this.burst(ctx, { dur: 2.6, freq: 120, q: 0.6, gain: 0.7, type: 'lowpass' });
+      this.tone(ctx, { from: 73, to: 49, dur: 3.2, gain: 0.3, type: 'triangle', attack: 0.5 });
+      this.burst(ctx, { dur: 1.2, freq: 2600, q: 0.5, gain: 0.05, delay: 0.7 });
+    } else if (kind === 'ember') {
+      for (let i = 0; i < 9; i++) this.burst(ctx, { dur: 0.07, freq: 1500 + Math.random() * 1800, q: 3, gain: 0.09, delay: 0.3 + i * (0.16 + Math.random() * 0.2) });
+      this.tone(ctx, { from: 196, to: 220, dur: 2.8, gain: 0.07, attack: 0.9 });
+    } else if (kind === 'dawn') {
+      this.chime(ctx, [294, 392, 494, 587, 784], 0.24, 1.7, 0.11);
+      this.tone(ctx, { from: 98, to: 98, dur: 3.4, gain: 0.2, type: 'triangle', attack: 0.7 });
+    } else {
+      this.chime(ctx, [392, 587, 784, 988], 0.3, 1.8, 0.09);
+      this.tone(ctx, { from: 131, to: 131, dur: 3.2, gain: 0.1, attack: 0.8 });
+    }
   }
 
   /** Trả lời đúng: chuỗi đúng càng dài thì càng cao. */

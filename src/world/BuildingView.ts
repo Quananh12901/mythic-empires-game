@@ -7,20 +7,16 @@ import {
   applyBuildingTexture,
   buildingTexture,
   createBuildingImage,
-  createWallPiece,
+  fetchBuildingArt,
+  NO_ART,
   positionBuildingImage,
-  positionWallPiece,
   spriteTopY,
 } from './BuildingArt';
+import { WALL_ALONE, type WallShape } from '../systems/wallShape';
 import type { Effects } from './Effects';
-import { wallTextureKey } from './ProceduralTextures';
+import { createWallImage, positionWallImage, wallArmFrames, wallNodeFrame } from './WallArt';
 
 const OVERLAY_DEPTH = 800_000;
-
-export interface WallLinks {
-  u: boolean;
-  v: boolean;
-}
 
 /** Phần hình ảnh của một công trình trên bản đồ. Dữ liệu thật nằm ở BuildingManager. */
 export class BuildingView {
@@ -32,8 +28,9 @@ export class BuildingView {
   y: number;
 
   private main: Phaser.GameObjects.Image;
-  private linkU?: Phaser.GameObjects.Image;
-  private linkV?: Phaser.GameObjects.Image;
+  /** Tường: cánh nối sang ô bên, nằm sau hình chính. */
+  private arms: Phaser.GameObjects.Image[] = [];
+  private shape: WallShape = WALL_ALONE;
   private overlay: Phaser.GameObjects.Container;
   private badge?: Phaser.GameObjects.Container;
   private badgeText?: Phaser.GameObjects.Text;
@@ -48,14 +45,13 @@ export class BuildingView {
   private fxClock = 0;
   private selected = false;
   private overlayScale = 1;
-  private links: WallLinks = { u: false, v: false };
   private dragging = false;
   private baseSX = 1;
   private baseSY = 1;
   /** Tranh đang hiện. Khác tranh theo cấp trong lúc chạy hiệu ứng tiến hóa. */
   private tex = '';
   private evolving = false;
-  private badgeTier = 0;
+  private badgeLook = 0;
   private badgeRing?: Phaser.GameObjects.Graphics;
 
   constructor(
@@ -70,7 +66,7 @@ export class BuildingView {
     this.x = building.x;
     this.y = building.y;
     this.main =
-      this.type === 'wall' ? createWallPiece(scene, 'post', 1) : createBuildingImage(scene, this.type, building.level);
+      this.type === 'wall' ? createWallImage(scene, wallNodeFrame(WALL_ALONE, building.level)) : createBuildingImage(scene, this.type, building.level);
     this.tex = this.main.texture.key;
     this.baseSX = this.main.scaleX;
     this.baseSY = this.main.scaleY;
@@ -82,43 +78,46 @@ export class BuildingView {
     return this.type === 'wall';
   }
 
-  /** Cập nhật hình ảnh theo dữ liệu mới nhất. */
-  sync(b: BuildingInstance, links?: WallLinks): void {
+  /** Cập nhật hình ảnh theo dữ liệu mới nhất. Tường kèm hình dáng suy từ các ô bên cạnh. */
+  sync(b: BuildingInstance, shape?: WallShape): void {
     this.building = b;
     this.x = b.x;
     this.y = b.y;
-    if (links) this.links = links;
-    const shownLevel = Math.max(1, b.level);
-    if (this.isWall && shownLevel !== this.level) this.main.setTexture(wallTextureKey('post', shownLevel));
-    this.level = shownLevel;
+    if (shape) this.shape = shape;
+    this.level = Math.max(1, b.level);
     if (!this.isWall && !this.evolving) this.setTexture(this.wantedTexture(Date.now()));
     this.layout();
     this.refreshState();
   }
 
+  /** Có tranh công trình vừa tải xong: thay hình tạm bằng tranh đúng bậc. */
+  refreshArt(): void {
+    if (this.isWall || this.evolving) return;
+    const next = this.wantedTexture(Date.now());
+    if (next === this.tex) return;
+    this.setTexture(next);
+    this.layout();
+    this.refreshState();
+  }
+
   /** Di chuyển hình ảnh (khi kéo) mà không đổi dữ liệu. */
-  setDisplayPosition(x: number, y: number): void {
+  setDisplayPosition(x: number, y: number, shape?: WallShape): void {
     this.x = x;
     this.y = y;
+    if (shape) this.shape = shape;
     this.layout();
   }
 
   setDragTint(valid: boolean | null): void {
-    const imgs = this.images();
     this.dragging = valid !== null;
     this.layout();
+    const imgs = this.images();
     if (valid === null) {
       imgs.forEach((i) => i.clearTint().setAlpha(this.fadedBuild() ? 0.72 : 1));
       this.refreshState();
       return;
     }
     imgs.forEach((i) => i.setTint(valid ? 0xc8ffd2 : 0xff9a9a).setAlpha(0.88));
-  }
-
-  /** Ẩn đoạn nối khi đang kéo một đoạn tường. */
-  setLinksVisible(visible: boolean): void {
-    this.linkU?.setVisible(visible && this.links.u);
-    this.linkV?.setVisible(visible && this.links.v);
   }
 
   setSelected(on: boolean): void {
@@ -143,15 +142,18 @@ export class BuildingView {
 
   /** Kiểm tra điểm thế giới có chạm vào công trình không (theo pixel ảnh, hoặc vùng nền). */
   hitTest(wx: number, wy: number): boolean {
-    if (this.pointInFootprint(wx, wy)) return true;
-    if (this.isWall) return false;
+    return this.pointInFootprint(wx, wy) || (!this.isWall && this.hitImage(wx, wy));
+  }
+
+  /** Điểm thế giới có rơi vào phần có hình của tranh chính không. */
+  hitImage(wx: number, wy: number): boolean {
     const img = this.main;
     const left = img.x - img.displayOriginX * img.scaleX;
     const top = img.y - img.displayOriginY * img.scaleY;
     const lx = (wx - left) / img.scaleX;
     const ly = (wy - top) / img.scaleY;
     if (lx < 0 || ly < 0 || lx >= img.width || ly >= img.height) return false;
-    const alpha = this.scene.textures.getPixelAlpha(Math.floor(lx), Math.floor(ly), img.texture.key);
+    const alpha = this.scene.textures.getPixelAlpha(Math.floor(lx), Math.floor(ly), img.texture.key, img.frame.name);
     return (alpha ?? 0) > 60;
   }
 
@@ -170,7 +172,8 @@ export class BuildingView {
   }
 
   topY(): number {
-    return spriteTopY(this.type, this.x, this.y, this.isWall ? undefined : this.tex);
+    if (this.isWall) return this.center().y - this.main.displayOriginY * this.baseSY;
+    return spriteTopY(this.type, this.x, this.y, this.tex);
   }
 
   /** Gọi mỗi khung hình. */
@@ -243,9 +246,10 @@ export class BuildingView {
       this.celebrate();
       return;
     }
-    const target = buildingTexture(this.scene, this.type, this.building.level);
+    // Xin tranh bậc mới ngay từ đầu, phòng khi chưa nạp kịp.
+    buildingTexture(this.scene, this.type, this.building.level);
     this.evolving = true;
-    if (fromTexture) this.setTexture(fromTexture);
+    if (fromTexture && this.scene.textures.exists(fromTexture)) this.setTexture(fromTexture);
     this.layout();
 
     // Lớp sáng phủ lên tranh cũ, cùng vị trí và điểm neo.
@@ -270,7 +274,7 @@ export class BuildingView {
 
     this.scene.time.delayedCall(560, () => {
       this.evolving = false;
-      this.setTexture(target);
+      this.setTexture(buildingTexture(this.scene, this.type, this.building.level));
       this.layout();
       glow.setTexture(this.tex).setOrigin(this.main.originX, this.main.originY).setScale(this.baseSX, this.baseSY);
       glow.setPosition(this.main.x, this.main.y).setDepth(this.main.depth + 1);
@@ -299,15 +303,15 @@ export class BuildingView {
 
   destroy(): void {
     this.main.destroy();
-    this.linkU?.destroy();
-    this.linkV?.destroy();
+    this.arms.forEach((a) => a.destroy());
     this.overlay.destroy();
   }
 
   // ---------- Nội bộ ----------
 
   private setTexture(key: string): void {
-    if (this.isWall || key === this.tex) return;
+    // Chưa có tranh nào hợp (vừa đổi nền văn minh): giữ tranh đang hiện tới khi tranh mới về.
+    if (this.isWall || key === this.tex || (key === NO_ART && this.tex)) return;
     this.scene.tweens.killTweensOf(this.main);
     const scale = applyBuildingTexture(this.main, this.type, key);
     this.baseSX = scale;
@@ -326,6 +330,7 @@ export class BuildingView {
     if (task?.kind === 'build') {
       const key = scaffoldFor((now - task.start) / Math.max(1, task.end - task.start));
       if (this.scene.textures.exists(key)) return key;
+      fetchBuildingArt(this.scene, [key]);
     }
     return buildingTexture(this.scene, this.type, Math.max(1, this.building.level));
   }
@@ -336,33 +341,28 @@ export class BuildingView {
   }
 
   private images(): Phaser.GameObjects.Image[] {
-    return [this.main, this.linkU, this.linkV].filter((i): i is Phaser.GameObjects.Image => !!i);
+    return [...this.arms, this.main];
   }
 
   private layout(): void {
-    if (this.isWall) {
-      positionWallPiece(this.main, 'post', this.x, this.y);
-      this.ensureLink('linkU', this.links.u);
-      this.ensureLink('linkV', this.links.v);
-    } else {
-      positionBuildingImage(this.main, this.type, this.x, this.y);
-    }
+    if (this.isWall) this.layoutWall();
+    else positionBuildingImage(this.main, this.type, this.x, this.y);
     // Khi đang kéo, công trình nổi lên trên mọi thứ để luôn nhìn thấy.
     if (this.dragging) for (const img of this.images()) img.setDepth(img.depth + 400_000);
     this.layoutOverlay();
   }
 
-  private ensureLink(part: 'linkU' | 'linkV', on: boolean): void {
-    let img = part === 'linkU' ? this.linkU : this.linkV;
-    if (on && !img) {
-      img = createWallPiece(this.scene, part, this.level);
-      if (part === 'linkU') this.linkU = img;
-      else this.linkV = img;
-    }
-    if (!img) return;
-    img.setTexture(wallTextureKey(part, this.level));
-    img.setVisible(on);
-    positionWallPiece(img, part, this.x, this.y);
+  /** Dựng ô tường theo hình dáng hiện tại: hình chính giữa ô, cánh tường nối sang ô bên ở phía sau. */
+  private layoutWall(): void {
+    this.main.setFrame(wallNodeFrame(this.shape, this.level));
+    positionWallImage(this.main, this.x, this.y);
+    const frames = wallArmFrames(this.shape, this.level);
+    while (this.arms.length > frames.length) this.arms.pop()?.destroy();
+    frames.forEach((frame, i) => {
+      const img = (this.arms[i] ??= createWallImage(this.scene, frame));
+      img.setFrame(frame);
+      positionWallImage(img, this.x, this.y, true);
+    });
   }
 
   private layoutOverlay(): void {
@@ -371,11 +371,12 @@ export class BuildingView {
     const depthBias = this.main.depth;
     this.overlay.setDepth(OVERLAY_DEPTH + depthBias);
     if (this.badge) {
+      // Bảng cấp gắn ở mũi nền phía trước, giữa công trình.
       const bottom = footprintBottom(this.x, this.y, this.size);
-      this.badge.setPosition(bottom.x - this.size * 9, bottom.y - this.size * 3.2);
+      this.badge.setPosition(bottom.x, bottom.y - 1);
     }
     if (this.progress) this.progress.box.setPosition(c.x, top - 4);
-    if (this.bubble) this.bubble.setPosition(c.x, top - 6);
+    if (this.bubble) this.bubble.setPosition(c.x, top - 10);
   }
 
   private refreshState(): void {
@@ -412,21 +413,27 @@ export class BuildingView {
   /** Viền huy hiệu mang màu của bậc: đồng, bạc, vàng, lam ngọc, tử tinh. */
   private refreshBadge(pop: boolean): void {
     const tier = tierOf(this.building.level);
-    if (!this.badgeRing || tier === this.badgeTier) return;
-    this.badgeTier = tier;
+    // Biển rộng theo số chữ số, nên cấp 9 lên 10 cũng phải vẽ lại.
+    const look = tier * 10 + String(this.building.level).length;
+    if (!this.badgeRing || look === this.badgeLook) return;
+    this.badgeLook = look;
     const col = tierColor(tier);
     const g = this.badgeRing;
+    // Biển gỗ sẫm viền kim loại, hai đầu nhọn, viên ngọc màu bậc ở giữa mép trên.
+    const w = 13 + Math.max(0, String(this.building.level).length - 1) * 2;
+    const h = 7;
+    const plate = (dx: number, dy: number, grow: number) =>
+      [[-w - 4 - grow, 0], [-w - grow, -h - grow], [w + grow, -h - grow], [w + 4 + grow, 0], [w + grow, h + grow], [-w - grow, h + grow]].map(
+        ([x, y]) => new Phaser.Math.Vector2(x + dx, y + dy),
+      );
     g.clear();
-    g.fillStyle(0x0d1a33, 1).fillCircle(0, 0, 9.5);
-    g.lineStyle(2, col.main, 1).strokeCircle(0, 0, 9.5);
-    g.lineStyle(1, 0x000000, 0.55).strokeCircle(0, 0, 11);
-    // Mỗi bậc thêm một chấm nhỏ dưới huy hiệu.
-    for (let i = 0; i < tier; i++) {
-      const x = (i - (tier - 1) / 2) * 4.4;
-      g.fillStyle(0x0d1a33, 1).fillCircle(x, 12.8, 2.1);
-      g.fillStyle(col.main, 1).fillCircle(x, 12.8, 1.4);
-    }
-    this.badgeText?.setColor(col.css);
+    g.fillStyle(0x000000, 0.35).fillPoints(plate(0, 1.8, 1.4), true);
+    g.fillStyle(col.main, 1).fillPoints(plate(0, 0, 1.5), true);
+    g.fillStyle(0x12233f, 1).fillPoints(plate(0, 0, 0), true);
+    g.fillStyle(0xffffff, 0.1).fillPoints([[-w, -h], [w, -h], [w + 4, 0], [-w - 4, 0]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    g.fillStyle(0x0a1528, 1).fillPoints([[0, -h - 5.4], [4.6, -h - 0.8], [0, -h + 3.8], [-4.6, -h - 0.8]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    g.fillStyle(col.main, 1).fillPoints([[0, -h - 3.9], [3.2, -h - 0.8], [0, -h + 2.4], [-3.2, -h - 0.8]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
+    g.fillStyle(0xffffff, 0.75).fillPoints([[-0.4, -h - 3], [-0.4, -h - 1], [-2.2, -h - 0.8]].map(([x, y]) => new Phaser.Math.Vector2(x, y)), true);
     if (pop && this.badge) {
       this.scene.tweens.add({
         targets: this.badge,
@@ -441,15 +448,15 @@ export class BuildingView {
     const g = this.scene.add.graphics();
     this.badgeRing = g;
     this.badgeText = this.scene.add
-      .text(0, 0, '1', {
+      .text(0, 0.8, '1', {
         fontFamily: '"Be Vietnam Pro", system-ui, sans-serif',
         fontStyle: '800',
-        fontSize: '20px',
-        color: '#ffe49a',
+        fontSize: '40px',
+        color: '#fff4d2',
         align: 'center',
       })
       .setOrigin(0.5, 0.5)
-      .setScale(0.5);
+      .setScale(0.25);
     this.badge = this.scene.add.container(0, 0, [g, this.badgeText]);
     this.overlay.add(this.badge);
   }
@@ -488,14 +495,15 @@ export class BuildingView {
 
   private createBubble(resource: string): void {
     const g = this.scene.add.graphics();
-    g.fillStyle(0x000000, 0.25).fillEllipse(0, 15, 16, 5);
-    g.fillStyle(0x0d1a33, 0.95).fillCircle(0, 0, 13);
-    g.lineStyle(2, 0xf2c14e, 1).strokeCircle(0, 0, 13);
-    g.fillTriangle(-4, 11, 4, 11, 0, 16);
-    const icon = this.scene.add.image(0, 0, `icon-${resource}`).setDisplaySize(20, 20);
+    g.fillStyle(0x000000, 0.28).fillCircle(0, 1.6, 15.2);
+    g.fillStyle(0xd99a2b, 1).fillCircle(0, 0, 14.6).fillTriangle(-6, 12, 6, 12, 0, 20);
+    g.fillStyle(0xffe9b0, 1).fillCircle(0, 0, 12.8).fillTriangle(-4, 11.4, 4, 11.4, 0, 17);
+    g.fillStyle(0xffffff, 0.7).fillEllipse(-1, -6.5, 16, 8);
+    const icon = this.scene.add.image(0, 0, `icon-${resource}`).setDisplaySize(21, 21);
     const inner = this.scene.add.container(0, 0, [g, icon]);
     this.bubble = this.scene.add.container(0, 0, [inner]).setVisible(false);
-    this.scene.tweens.add({ targets: inner, y: -4, duration: 800, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.scene.tweens.add({ targets: inner, y: -5, duration: 760, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    this.scene.tweens.add({ targets: icon, angle: { from: -7, to: 7 }, duration: 520, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     this.overlay.add(this.bubble);
   }
 

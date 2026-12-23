@@ -6,6 +6,21 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.9.0
+
+Chạy `npm run dev`, mở http://localhost:5173 và chọn **Chơi ngay**. Vương quốc mới đi qua đủ phần mở đầu: phim ngắn, chọn nền văn minh, gặp tướng đầu tiên, vào làng rồi đánh trận đầu.
+
+- **Hành trình:** thẻ mục tiêu dưới thẻ người chơi chỉ việc nên làm tiếp. Có 44 mục tiêu chia 5 chương, mỗi mục một phần quà. Lên cấp người chơi có màn chúc mừng và quà riêng.
+- **Làng sống:** dân làng, thú nuôi và tướng đi lại, chạm vào thì họ nói chuyện hoặc mở hồ sơ. Nhà chính sang bậc mới là vương quốc sang **Kỷ Nguyên** mới, có đồ trưng riêng. Các ô tường cạnh nhau tự nối thành dải, chỗ gấp khúc thành tháp.
+- **Viễn chinh:** sảnh mới có tranh cho từng chế độ. Vượt ải là bản đồ sáu vùng đất, mỗi ải ba sao, mỗi chương ba rương. Tháp, Thủ thành, Công thành và Tử thủ có trang riêng cùng nút **Tự đánh**.
+- **Trí Chiến:** chế độ mới, sáu boss chỉ thua câu trả lời đúng. Xem mục [Trí Chiến](#trí-chiến).
+- **Phế Thành:** sân đấu mới của Chương 2, có địa thế Vũng bóng.
+- **Trước và sau trận:** màn chờ kéo rèm có tên trận và mẹo, thẻ chuẩn bị chừa chỗ để thấy sân, thẻ kết quả ghi đủ phần thưởng.
+- **Các bảng làm lại:** Đại sảnh tướng có tranh toàn thân, Giếng Ước có màn mở rương, Học tập có thẻ câu hỏi lớn và chuỗi đúng, Quân đoàn, sân bày trận Đấu người chơi.
+- **Tranh mới:** 7 loại lính có dáng chạy và đánh riêng, 8 trang bị, rương, thẻ chế độ, tường 5 bậc, đồ trưng và dân làng.
+- **Điện thoại:** nút trong trận ghi "Chiêu 1" thay cho "Phím 1", nút chính của mỗi trang bám đáy màn hình. Cầm ngang máy thì từng bảng và từng trận có bố cục riêng, từ 640×320 trở lên.
+- **Nhẹ hơn:** làng mới tải khoảng 3,4 MB trước khi chơi được (trước đây hơn 8 MB). Xem mục [Tải tranh và tốc độ vẽ](#tải-tranh-và-tốc-độ-vẽ).
+
 ## Tướng, thức thần và quái trong bản 0.8.0
 
 - Trong `/?dev&heroes`, hãy chọn một trong bảy tướng, bậc I–V, đối thủ và sân. Sân thử dùng cấp cao nhất của bậc đã chọn. Chọn **Rời** để đổi. Bản lưu chơi chính được giữ riêng.
@@ -15,7 +30,7 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 ## Phong cảnh chiến đấu bản 0.7.0
 
-- Trong `/?dev&heroes`, chọn tướng rồi chọn một trong mười sân. Đổi tướng sẽ giữ nguyên sân đã chọn thủ công. Liên kết `/?dev&heroes=megumi&court=lotus` mở Liên Nguyệt. Dùng `phoenix` cho Phượng Hoàng hoặc `dragon` cho Thiên Long.
+- Trong `/?dev&heroes`, chọn tướng rồi chọn một trong mười một sân. Đổi tướng sẽ giữ nguyên sân đã chọn thủ công. Liên kết `/?dev&heroes=megumi&court=lotus` mở Liên Nguyệt. Dùng `phoenix` cho Phượng Hoàng hoặc `dragon` cho Thiên Long.
 - Đấu trường chọn cảnh theo chủ tướng đầu trận. Ải dung nham, Thu Phục và Lãnh Địa Mặt Trăng giữ cảnh riêng. Bảo vệ thành có tranh thung lũng mới.
 - Thêm bóng phản chiếu, cánh hoa, tàn lửa và ánh sáng trên sân. Chế độ **Giảm hiệu ứng** bỏ lớp chuyển động này. Số hạt trên máy cảm ứng giảm và bóng phản chiếu được tắt.
 
@@ -98,7 +113,7 @@ Thư mục `public/` đã có đủ hình ảnh cho game. Nếu muốn chạy l�
 | Huỷ | Esc | Nút Huỷ |
 | Hướng dẫn chơi | Nút ? hoặc phím ? | Nút ? |
 
-Khi đặt công trình, lưới hiện ra. Ô xanh là đặt được, ô đỏ là trùng công trình khác. Tường thành: kéo từ bóng tường để vẽ một đoạn thẳng, bấm Đặt tường, bóng tự chuyển sang ô kế tiếp để đặt tiếp.
+Khi đặt công trình, lưới hiện ra. Ô xanh là đặt được, ô đỏ là trùng công trình khác. Tường thành: kéo từ bóng tường để vẽ một đoạn thẳng, bấm Đặt tường, bóng tự chuyển sang ô kế tiếp để đặt tiếp. Hình mỗi ô suy ra từ các ô tường kề bên (`src/systems/wallShape.ts`), không lưu trong bản lưu.
 
 Công trình sản xuất (Nhà dân, Xưởng gỗ, Mỏ đá, Nông trại, Học viện) tích tài nguyên theo thời gian, kể cả khi đóng trang. Khi có bong bóng trên công trình, chạm để thu hoạch. Tri thức dùng để hoàn thành ngay công trình đang xây.
 
@@ -134,6 +149,14 @@ Bảng thông tin công trình hiện cấp và bậc, thanh 5 ô đến bậc s
 - Tranh mới lưu dạng WebP; tên tệp ghi ở trường `file` trong `spriteMeta.json`, và `buildingImageUrl()` đọc trường này.
 - Khi đang xây mới, công trình hiện giàn giáo theo tiến độ: 5 giai đoạn từ bãi đất trống tới gần xong (`scaffoldFor()` trong `config/buildings.ts`). Khi nâng cấp, công trình vẫn hiện tranh của mình kèm tia sáng.
 - Lên 50 cấp: đổi `MAX_LEVEL` thành 50. Tên bậc VI đến X và màu đã có sẵn. Điều kiện Nhà chính từ bậc VI tự tính theo công thức trong `evolution(tier)`.
+
+### Kỷ Nguyên
+
+Bậc Nhà chính cũng là kỷ nguyên của vương quốc: Sơ Khai, Bộ Lạc, Vương Quốc, Đế Chế, Thần Thoại (`src/config/ages.ts`). Sang kỷ nguyên mới thì làng đổi đồ trưng (`src/config/villageDecor.ts`), đông dân hơn (`src/config/villagers.ts`) và có một phần quà với mã `age:<số>`. Mở bảng bằng huy hiệu tròn cạnh thẻ người chơi.
+
+### Hành trình
+
+Danh sách mục tiêu ở `src/config/journey.ts`, logic ở `src/systems/journey.ts`, giao diện ở `src/ui/story/Journey.ts`. Tiến độ đọc từ trạng thái game nên không có trường lưu riêng; quà dùng mã `journey:<mã mục tiêu>`. Sáu mục tiêu đầu lấy từ `STARTER_STEPS` của bảng Hướng dẫn. Quà lên cấp người chơi ở `src/config/playerLevels.ts`, mã `level:<cấp>`.
 
 ## Tài khoản
 
@@ -489,7 +512,7 @@ Số liệu ở `src/config/fort.ts` (dùng chung với máy chủ), mô phỏng
 
 ### Màn bảo vệ thành
 
-Vào từ nút **Vào màn N** trong bảng Quân đoàn. Thành có cổng đứng bên trái, quái kéo tới từ bên phải theo 5 đợt. Lính ra từ cổng thành, đánh quái gần nhất, hết quái thì về điểm tập kết. Quái gặp lính trong tầm thì đánh lính, ưu tiên Khiên Hầu và Long Vệ. Không gặp lính thì quái đi thẳng tới cổng và đánh thành. Tháp tên trên thành tự bắn quái lại gần.
+Vào từ trang **Thủ thành** trong Viễn chinh. Thành có cổng đứng bên trái, quái kéo tới từ bên phải theo 5 đợt. Lính ra từ cổng thành, đánh quái gần nhất, hết quái thì về điểm tập kết. Quái gặp lính trong tầm thì đánh lính, ưu tiên Khiên Hầu và Long Vệ. Không gặp lính thì quái đi thẳng tới cổng và đánh thành. Tháp tên trên thành tự bắn quái lại gần.
 
 - Gọi lính bằng thanh dưới màn hình hoặc phím `1` đến `8`. Tối đa 10 lính sống cùng lúc, hồi chung 0,9 giây giữa hai lần gọi.
 - Máu thành, phòng thủ thành và sát thương tháp tên tăng theo cấp Thành chính.
@@ -504,7 +527,7 @@ Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 
 
 ### Công thành chiến
 
-Vào từ tab **Công thành** trong bảng Viễn chinh. Hàng nút trên cùng chọn mặt trận:
+Vào từ trang **Công thành** trong Viễn chinh. Hàng nút trên cùng chọn mặt trận:
 
 - **Hắc Ám**: 15 Pháo Đài Hắc Ám, quân thủ thành là quái rừng (Bóng tộc, Hỏa Tích Xà, Người Đá), boss Cổ Thụ Ma Thần và Viêm Ma Vương.
 - **Các nền văn minh khác** (trừ nền của người chơi): mỗi nền 5 pháo đài. Quân thủ thành là lính của phe đó, vẽ bằng tấm lính sẵn có, thanh máu đỏ. Khi thành địch còn 65% máu, tướng của phe ra trấn cổng (Ngộ Không, Kael, Lữ Bố, Chú Cuội, Diệp Phàm); còn 30% thì đội cấm vệ xông ra. Thành địch là Nhà chính bậc V của phe đó. Pháo đài k có độ khó bằng Pháo Đài Hắc Ám số 3, 6, 9, 12, 15. Thưởng lần đầu đi qua RewardService với mã `siege:<civ>:<k>`, tiến độ lưu ở `army.civSiege`.
@@ -529,7 +552,37 @@ Số liệu ở `src/config/defense.ts` (phần Công Thành Chiến) và `src/c
 
 ### Hình lính
 
-`npm run army` chạy `tools/extract_army.py` rồi `tools/army_icons.py`. Script đầu xuất 8 tấm hoạt ảnh 28 khung (`public/assets/army/troop_0..7.webp`) và đạo cụ `peach.webp`, `fire.webp`. Script sau xuất biểu tượng 96×96 `icon_0..7.webp` cho giao diện. Cả hai đọc ảnh gốc `assets-src/army/0..7.png`.
+`npm run army` chạy `tools/extract_army.py` rồi `tools/army_icons.py`. Script đầu xuất 8 tấm hoạt ảnh 28 khung (`public/assets/army/troop_0..7.webp`) và đạo cụ `peach.webp`, `fire.webp`. Script sau xuất biểu tượng 96×96 `icon_0..7.webp` cho giao diện. Cả hai đọc ảnh gốc `assets-src/army/0..7.png`. Loại lính đã có tấm vẽ tay trong `assets-src/army/sheets/` thì giữ tấm đó: Khiên Hầu do `npm run scenery` ghép, 7 loại còn lại do `python tools/cut_sheets.py troops` ghép.
+
+## Vượt ải: bản đồ, sao và rương
+
+30 ải chia sáu chương, 5 ải một chương, vẽ trên một bản đồ kéo ngang (`src/ui/campaign/CampaignMap.ts`, toạ độ ải ở `src/config/campaignMap.ts`). Mỗi chương có sân và địa thế riêng, địa thế bắt đầu từ ải 3:
+
+| Chương | Tên | Sân | Địa thế |
+| --- | --- | --- | --- |
+| 1 | Khu Rừng Bị Nguyền Rủa | Linh Lâm | Suối Linh Lâm: vòng xanh hồi máu |
+| 2 | Quân Đoàn Bóng Tối | Phế Thành | Vũng bóng: giữ chân người đứng trong vòng tím |
+| 3 | Hang Nham Thạch | Hỏa Ngục | Dung nham phun: sát thương lớn |
+| 4 | Đại Chiến Thần Thoại | Thiên Đài | Thiên lôi: ba vòng nhỏ |
+| 5 | Băng Nguyên Vĩnh Cửu | Băng Quan | Gió băng: đóng băng |
+| 6 | Lăng Mộ Sa Mạc | Sa Mạc Cổ | Hố cát lún: giữ chân |
+
+- **Ba sao mỗi ải:** thắng trận, cả đội còn từ 50% máu, thắng trong giờ mốc (`stageParSeconds`). Đạt ở lần đánh nào cũng được giữ, không cần đạt cả ba trong một trận.
+- **Ba rương mỗi chương:** ở 5, 10 và 15 sao. Mã thưởng `campaign:stars:<chương>:<mốc>`.
+- Số liệu ở `src/config/campaignStars.ts`, tiến độ ở `src/systems/campaignStars.ts`, kiểm thử ở `tests/progress.test.ts`.
+
+## Trí Chiến
+
+Trang **Trí Chiến** trong Viễn chinh. Sáu boss, đánh theo lượt: boss hỏi, người chơi trả lời. Đúng thì tướng ra đòn, sai thì boss đánh. Câu trả lời cũng tính cho Học tập (số câu đúng, mức thuộc, nhiệm vụ ngày).
+
+- **Sức đòn:** một câu đúng lấy 9% máu boss ở cấp đề xuất. Đúng liên tiếp cộng 15% mỗi câu, tối đa 5 bậc. Thanh tốc độ còn đầy cộng thêm 25%. Hơn cấp đề xuất thì đòn mạnh hơn.
+- **Khiên Tri Thức:** đúng 4 câu liền có một khiên, chặn đòn của một lần sai. Giữ được một khiên.
+- **Bỏ 2 đáp án sai:** một lần mỗi trận.
+- **Tật của boss:** hồi máu khi bạn sai, thanh tốc độ cạn nhanh, giáp, che đáp án, đứng dậy một lần. Danh sách ở `WITS_TRAITS`.
+- **Nguồn câu hỏi:** môn và phạm vi chọn ở trang chế độ. Chưa chọn thì lấy các bài đã học nếu đủ 12 câu, không thì lấy cả môn.
+- Thưởng lần đầu mỗi boss, mã `wits:<số>`. Mã này cũng là dấu đã thắng, nên không có trường lưu riêng.
+
+Luật thuần ở `src/battle/wits/rules.ts`, lượt đánh trên sân ở `src/battle/wits/WitsDuel.ts`, bộ đòn của từng tướng ở `moves.ts`, phần nối cảnh với bảng câu hỏi ở `src/scenes/arena/wits.ts`, số liệu ở `src/config/wits.ts`, kiểm thử ở `tests/wits.test.ts`. Mô phỏng cân bằng ở cấp đề xuất: trả lời đúng 25% số câu thì không thắng, 70% thắng khoảng 59 đến 80%, 80% thắng khoảng 88 đến 96%.
 
 ## Chương Khu rừng bị nguyền rủa
 
@@ -556,6 +609,8 @@ Tranh chỉ tải khi chọn đội hình rừng ở bảng chuẩn bị, không
 | `extra.png` | 4 × 3 | Hàng 1 trúng đòn (12 khung/giây). Hàng 2 gục (8 khung/giây, chạy một lần rồi ẩn). Hàng 3 xuất hiện (10 khung/giây, chạy khi vào trận) |
 | `skill_<mã kỹ năng>.png` | 4 × 3 | 12 khung liền mạch của boss, 11 khung/giây |
 | `vfx_<mã kỹ năng>.png` | 4 × 4, vuông | 16 khung hiệu ứng, 15 khung/giây |
+
+Tệp thả tay chỉ được dò khi chạy máy chủ phát triển (`probeForestSheets`). Bản đăng lên mạng không dò, nên trước khi đăng phải có bản WebP do `npm run forest` tạo.
 
 Mã kỹ năng của boss: `root_prison` (Địa Căn Trói Buộc), `ancient_root_slam` (Bạo Chùy Cổ Mộc), `cursed_spore_bloom` (Bào Tử Nguyền Rủa), `wrath_of_cursed_forest` (Cơn Thịnh Nộ Đại Ngàn).
 
@@ -602,7 +657,7 @@ Nhạc làng, nhạc trận và nhạc boss viết bằng nốt trong `src/audio
 
 ## Chương 2 · Hang Nham Thạch
 
-Mở sau khi hạ Boss Cổ Thụ ở Chương 1. Bảng **Viễn chinh** có tab riêng cho từng chương; chương còn khoá hiện biểu tượng ổ khoá. Ba ải:
+Nay là Chương 3 của Vượt ải (ải 11 đến 15). Bảng dưới ghi ba đội hình gốc:
 
 | Ải | Đối thủ | Cấp đề xuất |
 | --- | --- | --- |
@@ -651,7 +706,7 @@ Mã kỹ năng: `magma_slam` (Nham Chùy), `flame_chains` (Hỏa Xích), `meteor
 
 ## Tháp thử thách
 
-Tab **Tháp thử thách** trong bảng Viễn chinh. 60 tầng, mỗi tầng có cấp tướng đề xuất tăng đều từ cấp 1 (tầng 1) tới cấp 100 (tầng 60), tính bằng `towerLevel`. Chỉ số quái tính từ tướng ở cấp đề xuất (`BattleConfig.enemyLevel`), không theo cấp thật của người chơi, nên tướng cấp cao leo dễ hơn. Ngoài ra máu quái thêm 1% và sức đánh thêm 0,8% mỗi tầng. Màn chuẩn bị trận hiện cấp đề xuất, tô màu cảnh báo khi tướng thấp hơn. Tầng 5, 10, 15 và cứ thế tiếp là tầng boss: Cổ Thụ ở tầng 5, 15, 25 và tiếp theo, Viêm Ma Vương ở tầng 10, 20, 30 và tiếp theo; từ tầng 20 boss có thêm 2 quái hộ vệ. Tầng thường có từ 2 đến 11 quái chọn ngẫu nhiên theo số tầng (cùng tầng luôn ra cùng đội hình), có thêm quái tinh anh từ tầng 6.
+Trang **Tháp thử thách** trong Viễn chinh. 60 tầng, mỗi tầng có cấp tướng đề xuất tăng đều từ cấp 1 (tầng 1) tới cấp 100 (tầng 60), tính bằng `towerLevel`. Chỉ số quái tính từ tướng ở cấp đề xuất (`BattleConfig.enemyLevel`), không theo cấp thật của người chơi, nên tướng cấp cao leo dễ hơn. Ngoài ra máu quái thêm 1% và sức đánh thêm 0,8% mỗi tầng. Màn chuẩn bị trận hiện cấp đề xuất, tô màu cảnh báo khi tướng thấp hơn. Tầng 5, 10, 15 và cứ thế tiếp là tầng boss: Cổ Thụ ở tầng 5, 15, 25 và tiếp theo, Viêm Ma Vương ở tầng 10, 20, 30 và tiếp theo; từ tầng 20 boss có thêm 2 quái hộ vệ. Tầng thường có từ 2 đến 11 quái chọn ngẫu nhiên theo số tầng (cùng tầng luôn ra cùng đội hình), có thêm quái tinh anh từ tầng 6.
 
 - Mỗi tầng thưởng một lần, lần đầu qua. Tầng boss thưởng gấp đôi, thêm tri thức và kinh nghiệm tướng.
 - Thắng xong bấm **Lên tầng N** để đánh tiếp ngay, hoặc **Đánh lại tầng**.
@@ -661,7 +716,7 @@ Số liệu nằm trong `src/config/tower.ts`, phần thưởng trong `src/syste
 
 ## Đối luyện
 
-Tab **Đối luyện** trong bảng Viễn chinh. Chọn hai tướng đã có (được chọn cùng một tướng cho cả hai bên) để đấu một đấu một ở cấp hiện tại.
+Trang **Đối luyện** trong Viễn chinh. Chọn hai tướng đã có (được chọn cùng một tướng cho cả hai bên) để đấu một đấu một ở cấp hiện tại.
 
 - Hai bên cùng luật (`BattleConfig.duel`): tướng đối thủ không được tăng sức, dùng chung bộ não tự đánh và kho thức thần với tướng của người chơi.
 - Không lính, không Phó tướng, không mỏ vàng. Trận tối đa 3 phút (`DUEL_TIME_MS`).
@@ -669,9 +724,10 @@ Tab **Đối luyện** trong bảng Viễn chinh. Chọn hai tướng đã có (
 
 ## Đấu người chơi
 
-Tab **Đấu người chơi** trong bảng Viễn chinh. Mỗi người bày sẵn một trận thủ, người khác đánh vào trận đó. Bên thủ không cần đang mở game: máy điều khiển trận thủ. Trận đánh là trận đường thẳng của Công Thành Chiến, giới hạn 6 phút.
+Trang **Đấu người chơi** trong Viễn chinh. Mỗi người bày sẵn một trận thủ, người khác đánh vào trận đó. Bên thủ không cần đang mở game: máy điều khiển trận thủ. Trận đánh là trận đường thẳng của Công Thành Chiến, giới hạn 6 phút.
 
 - **Trận thủ:** sân 5×3 ô, tối đa 3 tướng và 8 lính, chỗ đặt Trụ Hộ Thành (xa cổng, giữa đường, gần cổng) và công sự ở ba ngả. Cấp tướng, lính và Thành chính lấy từ bản lưu trên máy chủ. Tài khoản chưa bày thì máy chủ tự xếp trận gợi ý (Chế độ cướp vẫn tắt), nên ai có bản lưu cũng hiện trong danh sách. Nút Đánh thử vào đánh trận của chính mình, không tính gì, dùng được cả khi chưa đăng nhập.
+- **Sân bày trận** (`src/ui/pvp/FormationField.ts`): vẽ trên đúng nền và toạ độ của trận. Lớp Quân đặt tướng và lính, lớp Công sự đặt tháp, tường, bẫy và Trụ Hộ Thành. Chọn thẻ rồi chạm ô đang sáng.
 - **Tướng trấn thủ:** dùng bộ chiêu thật như Phó tướng. Kael hóa rồng khi có địch, Megumi gọi các thức thần người thủ đã thu phục, Chú Cuội mở Lãnh Địa Mặt Trăng (hồi máu bên thủ, làm chậm và gây sát thương bên công). Sức mạnh bằng bản tự cầm, không giảm, nên đội thủ có Megumi cấp cao rất khó phá. Tướng trấn thủ ở Công Thành Chiến vẫn dùng bộ chiêu rút gọn `allyKitFor`.
 - **Tìm đối thủ:** người chơi gần điểm hạng nhất, thiếu người thì thêm đối thủ ghi rõ là Máy (nửa số điểm, không cướp được).
 - **Chế độ cướp:** mỗi người tự bật hoặc tắt. Chỉ khi cả hai bên cùng bật mới có nút Cướp tài nguyên. Mỗi lần cướp được 10% số vàng, gỗ, đá vượt mức 1.000, tối đa 5.000 mỗi loại, không lấy Tri thức. Bị cướp xong có khiên 8 giờ. Đi cướp xong phải để chế độ này bật thêm 24 giờ.
@@ -685,7 +741,7 @@ Chưa có: trả thù, bảng xếp hạng theo mùa, tranh riêng. Kết quả 
 
 ## Bản đồ lãnh thổ
 
-Tab "Lãnh thổ" trong bảng Viễn chinh vẽ bản đồ bằng SVG (`src/ui/territory/TerritoryView.ts`) phủ trên tranh Gemini (vẽ ngày 13/12):
+Trang "Lãnh thổ" trong Viễn chinh vẽ bản đồ bằng SVG (`src/ui/territory/TerritoryView.ts`) phủ trên tranh Gemini (vẽ ngày 13/12):
 
 - `assets-src/territory/world_map.png`: nền thế giới 2048×2048 nhìn từ trên xuống. Thành người chơi ở giữa, sáu vùng quanh thành theo thứ tự vòng của `buildTerritoryMap`: rừng ở trên, đồng ruộng trên phải, núi chùa dưới phải, núi lửa ở dưới, hồ bạch dương dưới trái, sa mạc phế tích trên trái. Đổi thứ tự vùng trong `src/config/territory.ts` thì nền không còn khớp.
 - `assets-src/territory/tile_icons.png`: lưới 3×2 nền hồng tím gồm rừng, mỏ, làng / đền, thủ phủ, thành người chơi.
@@ -709,7 +765,7 @@ Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng 
 
 ## Giếng Ước và Chợ đổi
 
-Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. Số liệu ở `src/config/gacha.ts`, logic ở `src/systems/GachaManager.ts`, giao diện ở `src/ui/panels/WishPanel.ts`, kiểm thử ở `tests/gacha.test.ts`.
+Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. Số liệu ở `src/config/gacha.ts`, logic ở `src/systems/GachaManager.ts`, giao diện ở `src/ui/panels/WishPanel.ts`, màn mở rương ở `src/ui/wish/`, kiểm thử ở `tests/gacha.test.ts` và `tests/wishReveal.test.ts`. Phần thưởng đã ghi vào bản lưu trước khi màn mở rương chạy, nên đóng trang giữa chừng không mất gì.
 
 **Quay thưởng.** Rương Gỗ tốn 1.000 gỗ một lượt, Rương Đá tốn 1.000 đá, Rương Vàng tốn 1.000 vàng. Mười lượt trả đủ giá 10 lượt và chắc chắn có ít nhất một món Hiếm. Huyền thoại ở Rương Vàng luôn là Megumi, với bộ đếm bảo hiểm riêng.
 
@@ -742,6 +798,13 @@ src/
     evolution.ts          Bậc tiến hóa, màu bậc, đường tăng chi phí và thời gian
     buildings.ts          Dữ liệu công trình: kích thước, chi phí gốc, chỉ số theo cấp, điều kiện, tranh theo bậc
     resources.ts          Tên và biểu tượng tài nguyên
+    journey.ts            Mục tiêu của Hành trình; ages.ts: Kỷ Nguyên; playerLevels.ts: quà lên cấp
+    campaignStars.ts      Sao và rương của Vượt ải; campaignMap.ts: toạ độ ải trên bản đồ
+    wits.ts               Boss, tật và số liệu của Trí Chiến
+    courts.ts, terrain.ts Mười một sân đấu và địa thế của từng vùng
+    guide.ts, tips.ts     Nội dung bảng Hướng dẫn và mẹo ở màn chờ
+    villagers.ts, villageDecor.ts  Dân làng và đồ trưng theo kỷ nguyên
+    wallFrames.json       Khung hình tường làng (do tools/cut_sheets.py tạo)
     spriteMeta.json       Điểm neo của từng sprite (do tools/extract_sprites.py tạo)
   core/
     types.ts              Kiểu dữ liệu dùng chung, gồm cấu trúc bản lưu
@@ -749,7 +812,11 @@ src/
     GameContext.ts        Gom các hệ thống của một ván chơi
   systems/                Logic thuần, không phụ thuộc Phaser, có kiểm thử
     iso.ts                Đổi toạ độ ô và toạ độ màn hình
-    villagePath.ts        Tìm đường cho tướng trong làng, né công trình
+    villagePath.ts        Tìm đường cho tướng và dân làng, né công trình
+    villageArt.ts         Tranh công trình nào phải có ngay, tranh nào tải ngầm
+    wallShape.ts          Hình của một ô tường, suy ra từ các ô kề bên
+    arcSteps.ts           Số đoạn của một cung tròn theo bán kính
+    journey.ts, ages.ts, campaignStars.ts, wits.ts  Tiến độ và nhận thưởng của bốn phần mới
     BuildingManager.ts    Đặt, di chuyển, nâng cấp, điều kiện tiến hóa, hẹn giờ, sản xuất, chống chồng lấn
     ResourceManager.ts    Cộng, trừ, kiểm tra tài nguyên
     PlayerManager.ts      Tên, kinh nghiệm, cấp người chơi
@@ -766,7 +833,8 @@ src/
     BootScene.ts          Tải ảnh, tạo texture tường và hiệu ứng
     WorldScene.ts         Bản đồ, công trình, thao tác chạm và kéo
     ArenaScene.ts         Đấu trường PvE: chọn chỗ thả, vòng đời cảnh, nối mô phỏng với hiệu ứng
-    arena/                Phần vẽ của Đấu trường: heroDraw, enemyDraw, events, heroFx, stage, shared
+    arena/                Phần vẽ của Đấu trường: heroDraw, enemyDraw, events, heroFx, stage, shared;
+                          wits, witsFx: Trí Chiến; terrainFx: địa thế
     DefenseScene.ts       Màn bảo vệ thành: vòng đời cảnh, gọi lính, nối DefenseSim với hình lính
     defense/              Phần vẽ của Bảo vệ thành: field, units, structures, events, heroFx, result, shared
     AnimLabScene.ts       Trình xem chuyển động Kael (chỉ ?dev)
@@ -784,6 +852,8 @@ src/
                           arena.ts / defense.ts là chiêu và bộ móc chiêu (arenaKit, defenseKit),
                           arenaFx.ts / defenseFx.ts là hiệu ứng lúc tung chiêu. arenaKit.ts, defenseKit.ts
                           khai báo các móc và bảng tướng.
+    wits/                 Trí Chiến: rules (luật thuần), WitsDuel (lượt đánh), moves (đòn của từng tướng)
+    loadGuard.ts          Tải thêm tranh khi cảnh đang chạy; heroArt.ts: tranh trận theo bậc tướng
     ArmyRenderer.ts       Vẽ lính, đạn bay, hiệu ứng triệu hồi (dùng cho cả hai chế độ)
     KaelRig.ts            Dựng Kael từ khung hình: co giãn, nghiêng, quầng tụ lực, hào quang rồng
     EnemyRig.ts           Đối thủ tập luyện
@@ -802,24 +872,37 @@ src/
     PlacementController.ts  Bóng xây dựng, xanh/đỏ, tường kéo liên tiếp
     GridOverlay.ts        Lưới, vùng chiếm chỗ, viền chọn
     Effects.ts            Bụi, tia sáng, chữ bay, cột sáng tiến hóa
-    ProceduralTextures.ts Tường thành tạm vẽ bằng code
+    ProceduralTextures.ts Hạt sáng, bóng và các hình nhỏ vẽ bằng code
+    WallArt.ts            Ghép tường làng từ các mảnh vẽ sẵn
     VillageHero.ts        Tướng đi dạo trong làng
+    VillageLife.ts        Dân làng, thú nuôi, mây, chim; VillageDecor.ts: đồ trưng theo kỷ nguyên
+    lightArcs.ts          Giảm số điểm của cung tròn (xem Tải tranh và tốc độ vẽ)
   ui/                     Giao diện HTML/CSS phủ trên canvas
     Hud.ts                Hồ sơ, thanh tài nguyên, nút chức năng, thanh đặt công trình
     panels/               Cửa hàng, thông tin công trình, xem tiến hóa, học tập, Đại sảnh tướng, hồ sơ
-    arena/ArenaHud.ts     Giao diện đấu trường
+    campaign/             Sảnh Viễn chinh, bản đồ Vượt ải, trang của từng chế độ (ModeStage, modePages)
+    battle/               Màn chờ kéo rèm, thẻ chuẩn bị, thẻ kết quả, dùng chung cho mọi trận
+    heroes/               Đại sảnh tướng, màn chào tướng mới
+    story/                Phim mở đầu, Kỷ Nguyên, Hành trình, màn lên cấp
+    wish/                 Màn mở rương của Giếng Ước
+    pvp/FormationField.ts Sân bày trận của Đấu người chơi
+    arena/ArenaHud.ts     Giao diện đấu trường; WitsPanel.ts: bảng câu hỏi của Trí Chiến
     army/SummonMenu.ts    Bảng nút gọi lính có cấp và giá, dùng chung hai chế độ
     defense/DefenseHud.ts Giao diện màn bảo vệ thành
     evolutionUi.ts        Chip bậc, thanh tiến trình, bảng so sánh chỉ số, danh sách điều kiện
     EvolutionBanner.ts    Băng rôn Tiến hóa thành công
     dev/DevPanel.ts       Bảng công cụ của chế độ nhà phát triển
-  styles/main.css         Khung vàng, nền xanh đậm, bố cục điện thoại
+  utils/keyHint.ts        Nhãn nút theo máy: "Phím 1" khi có bàn phím, "Chiêu 1" trên máy chạm
+  styles/                 main.css: khung vàng, nền xanh đậm, bố cục điện thoại; mỗi phần mới một tệp riêng
 public/assets/            Ảnh dùng khi chạy (sprite đã tách, bản đồ, biểu tượng)
 assets-src/               Ảnh gốc bạn cung cấp, không sửa
 legacy/                   Mã nguồn bản v1 để tham khảo
 tests/                    Kiểm thử bằng Vitest
 tools/extract_sprites.py  Script tách sprite công trình
 tools/extract_kael.py     Script tách khung hình Kael
+tools/cut_sheets.py       Cắt các tấm lưới của Gemini: thẻ chế độ, rương, trang bị, dân làng, tường, lính
+tools/export_story.py     Xuất tranh truyện mở đầu và bản đồ chiến dịch
+tools/apply_scenes.py     Xuất nền trận và biểu tượng Ân Điển
 tools/import_learning.mjs Script lấy câu hỏi từ trang web học tập
 tools/import_macro.mjs    Script lấy câu hỏi môn Kinh tế vĩ mô (kèm câu LMS)
 tools/build_subject.py    Script ghép dữ liệu môn Luật Hiến pháp và Triết học
@@ -848,6 +931,8 @@ Giai đoạn 3 thêm trường `heroes` (cấp, XP từng tướng và đội h�
 Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như `chienhau`, `hoalong`) và `bestStage`, màn bảo vệ thành cao nhất đã qua. Bản lưu cũ không có trường này nhận mọi lính cấp 1 và `bestStage` 0. Cấp hỏng bị kẹp trong 1 đến 30, khoá lạ bị bỏ.
 
 Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
+
+Trường `campaignStars` lưu các mốc sao đã đạt của từng ải (số thứ tự ải và tổng ba bit của mốc). Bản lưu cũ không có trường này; ải đã qua được tính sẵn sao "Thắng trận". `sanitizeStars` bỏ ải lạ và bit lạ. Trí Chiến, Hành trình, Kỷ Nguyên và quà lên cấp không thêm trường: dấu đã nhận là mã trong nhật ký thưởng (`wits:`, `journey:`, `age:`, `level:`), và nhật ký giữ các mã này mãi.
 
 Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí, số lượt quay trong ngày và số lượt kể từ lần Huyền thoại gần nhất (`sinceLegendary`). Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`.
 
@@ -884,6 +969,7 @@ Thẻ Ôn tập hỏi 251 câu của web học tập "Ôn thi Tiền tệ, Ngân
 - Câu được rút theo bộ bài đã xáo: hỏi hết một lượt mới lặp lại. Câu hay sai (hộp Leitner thấp) xuất hiện nhiều lần hơn trong bộ bài. Thứ tự đáp án được xáo mỗi lần hỏi.
 - Trả lời sai thì thấy đáp án đúng và lời giải thích, và câu đó được hỏi lại sau 6 câu.
 - Độ khó 1 đến 3 của web học tập giữ nguyên, nên câu khó vẫn được thưởng nhiều hơn.
+- Đúng liên tiếp cộng thêm 5% mỗi câu, tối đa 25%. Trả lời xong, thẻ đáp án hiện đúng sai, lời giải và phần thưởng; trên điện thoại danh sách tự cuộn để đáp án đúng không bị che.
 - Mỗi lần hỏi có mã riêng, nên trả lời đúng lại một câu cũ vẫn được thưởng. Câu toán mẫu (`LocalQuizProvider`) vẫn còn trong mã nhưng không dùng nữa.
 
 #### Cập nhật câu hỏi khi web học tập đổi
@@ -955,15 +1041,29 @@ Website cần hai API, mô tả trong `src/systems/learning/ApiLearningProvider.
 
 Khi có máy chủ, nên chuyển cả bản lưu lên máy chủ để người chơi không sửa được tài nguyên trên trình duyệt.
 
+## Tải tranh và tốc độ vẽ
+
+**Chỉ tải tranh đang cần.** Trước bản 0.9 game tải mọi bậc của mọi công trình và của các tướng đang có rồi mới vào làng.
+
+- Vào làng chỉ chờ tranh đang hiện (`villageArtNow` trong `src/systems/villageArt.ts`). Bậc kế tiếp và công trình chưa xây tải ngầm sau đó (`villageArtSoon`). Tranh chưa về thì nhà tạm dùng bậc thấp hơn đã có, chưa có bậc nào thì để trống. Tranh về thì `BuildingView.refreshArt()` thay vào.
+- Trận chỉ tải đúng bậc của tướng ra sân (`src/battle/heroArt.ts`), đúng lính được gọi và đúng sân. Đổi cảnh giữa trận thì dùng `askArt` hoặc `loadThen` trong `src/battle/loadGuard.ts`.
+- `warmVillage()` trong `BootScene.ts` tải trước tranh làng lúc người chơi còn ở màn tiêu đề và màn chào tướng.
+- Thêm tranh mới thì xếp vào đúng nơi cần nó. `tests/villageArt.test.ts` và `tests/artFiles.test.ts` báo khi thiếu tệp.
+
+Dung lượng đo trên máy chủ phát triển, khách mới, màn hình 375×812: màn tiêu đề 0,7 MB, phim và chọn nền văn minh 1,2 MB, vào làng 3,4 MB, trận đầu 1,6 MB.
+
+**Ba điều phải giữ ở phần vẽ (Phaser 3.90).**
+
+- `pixelArt: false` trong `src/main.ts`. Phaser tự bật `pixelArt` khi `zoom` khác 1, và game luôn đặt `zoom` bằng 1/dpr, nên thiếu dòng này thì mọi tranh bị răng cưa.
+- `useLightArcs()` (`src/world/lightArcs.ts`). Phaser chia mỗi cung tròn thành 100 đoạn ở từng khung hình, nên mỗi thanh máu bo góc tốn 400 điểm. Hàm này chia theo bán kính thật. Thời gian JavaScript mỗi khung hình ở trận Công thành có 26 quân giảm từ 8,3 ms xuống 2,5 ms.
+- Canvas vẽ dải màu không được có cả hai cạnh là luỹ thừa của 2. WebGL cho ảnh như vậy lặp ở mép, nên cạnh trong suốt dính một vệt màu.
+
 ## Tài nguyên đồ hoạ còn thiếu
 
-Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và biểu tượng tài nguyên vẽ riêng (gói tranh 06/12). Ảnh đại diện vẫn cắt từ tranh công trình. Gói tranh 06/12 (tấm lính Khiên Hầu vẽ tay, nền đấu trường, nền sân bảo vệ thành, thành có cổng) đã ghép vào game bằng `npm run scenery` ngày 12/12. Những phần dưới đây chưa có tranh trong game. Gửi thêm thì tôi thay vào, phong cách giống `buildings.png` (isometric, nền trong suốt, nền cỏ hình thoi ở đáy).
+Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và biểu tượng tài nguyên vẽ riêng (gói tranh 06/12). Ảnh đại diện vẫn cắt từ tranh công trình. Gói tranh 06/12 (tấm lính Khiên Hầu vẽ tay, nền đấu trường, nền sân bảo vệ thành, thành có cổng) đã ghép vào game bằng `npm run scenery` ngày 12/12. Đợt 22 và 23/12 Gemini vẽ thêm tường 5 bậc, 7 loại lính, 8 trang bị, rương, thẻ chế độ, bản đồ chiến dịch, dân làng, đồ trưng, tranh truyện và sân Phế Thành; các tấm lưới cắt bằng `python tools/cut_sheets.py`. Cách cắt từng loại tranh ghi ở `docs/QUY_CHUAN_DO_HOA.md`. Những phần dưới đây chưa có tranh trong game. Gửi thêm thì tôi thay vào, phong cách giống `buildings.png` (isometric, nền trong suốt, nền cỏ hình thoi ở đáy).
 
 | Ưu tiên | Tài nguyên | Hiện đang dùng | Yêu cầu |
 | --- | --- | --- | --- |
-| Cao | Tường thành: một trụ và hai đoạn nối (hướng xuống phải, hướng xuống trái), 5 bậc | Khối đá vẽ bằng code, 5 màu đá theo bậc | PNG nền trong suốt, góc nhìn giống tranh công trình, mỗi đoạn chiếm 1 ô. Tấm `assets-src/buildings/wall_tiers.png` (06/12) vẽ mỗi bậc thành một pháo đài vuông nên không ghép thành đường tường liền được; cần vẽ lại theo trụ và đoạn nối |
-| Thấp | Nền màn đăng nhập và chọn nền văn minh | Nền xanh đậm vẽ bằng CSS và biểu tượng Nhà chính | Tranh phong cảnh 1920×1080, chừa khoảng giữa cho khung đăng nhập |
-| Cao | Hình 8 trang bị đặc biệt còn thiếu (`src/config/equipment.ts`; Hắc Nha Trảo, Kim Cang Linh đã có hình Canva trong `assets-src/items/`) | Mượn biểu tượng chiêu của các tướng rồi đổi màu bằng bộ lọc CSS `artFilter` | Hình vuông 512×512, nền tối hoặc trong suốt. Có hình thì đổi `icon` và bỏ `artFilter` |
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
 | Trung bình | Megumi: biểu tượng kỹ năng (Cầu Bóng, Triệu Hồi, Hiệu Lệnh Bóng, Đại Triệu Hồi, Trấn Bóng, Kế Thừa), biểu tượng 6 thức thần, nút điều khiển và 3 chiêu Mahoraga (Lao Húc, Dậm Đất, Phán Xét Bánh Xe) | Cắt từ tấm nhân vật và tấm thức thần (`npm run megumi` tự tạo, `tools/extract_megumi.py`) | Câu lệnh trong `docs/TRANH_MEGUMI.md` mục biểu tượng |
 | Trung bình | Megumi: ảnh chân dung 2 trang phục | Cắt từ khung đứng của tấm t1/t2 | Câu lệnh portraits trong `docs/TRANH_MEGUMI.md` |
@@ -972,7 +1072,6 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |
 | Cao | Đối thủ trong đấu trường | Bóng của Kael bậc V và Long Hóa nhuộm tím | Ít nhất 2 loại đối thủ, mỗi loại đứng chờ, chạy, đánh, trúng đòn, gục |
 | Thấp | Ô cuối không có dấu ngôi sao cho 14 tấm chương rừng | Ô cuối tấm nhân vật thay bằng khung đứng đầu, ô cuối tấm hiệu ứng tô đen | Xuất lại từ công cụ vẽ không kèm dấu, giữ nguyên lưới |
-| Cao | Lính: hoạt ảnh vẽ tay cho 7 loại còn lại của Hoa Quả Sơn và Long Tộc (đứng, chạy, đánh). Khiên Hầu đã có | 28 khung uốn từ một ảnh tĩnh mỗi loại, chạy gần giống đứng | Mỗi loại một tấm khung nhìn sang phải, nền trong suốt |
 | Cao | Chú Cuội theo tỉ lệ người thật: bậc IV, V, tấm kỹ năng, chân dung, 6 biểu tượng kỹ năng | Bậc IV, V và tấm kỹ năng là tranh chibi cũ, nên lúc thức tỉnh lên bậc IV và lúc tung chiêu tướng đổi dáng người. Chân dung và biểu tượng cắt từ tấm chuyển động | Gói hướng dẫn và câu lệnh: `Ve-tiep-Chu-Cuoi.zip` (10/12). Lưu tranh Gemini vào `assets-src/nguyettoc/gemini/` với tên `chucuoi_tier<N>_base_4x3`, `chucuoi_skills_4x3`, `chucuoi_portrait_1x1`, `chucuoi_skill_icons_3x2` (đuôi `.png` hoặc `.jpg`), rồi chạy `npm run apply-redrawn` |
 | Trung bình | Biểu tượng nội tại cấp 81 mới: Long Mạch Tuần Hoàn (Kael) và Sát Thần Chiến Ý (Lữ Bố) | Mượn biểu tượng Huyết Mạch Long Đế và Vô Song Bá Khí | Hai ô vuông 256×256 cùng phong cách biểu tượng kỹ năng sẵn có, lưu thành `skill_longmach.webp` và `skill_satthan.webp` |
 | Thấp | Lữ Bố: tấm kỹ năng riêng cho từng bậc | Một tấm kỹ năng (giáp đồng đen, lửa) dùng chung cho cả 5 bậc | Tấm 4×3 như `assets-src/tamquoc/gemini/lubu_skills_4x3.jpg`, đổi trang phục theo bậc. Cần sửa thêm `extract_civ_packs.py` để đọc tấm riêng từng bậc |
@@ -985,11 +1084,9 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Trung bình | Bản gốc 1024 × 1536 của tấm Ngộ Không bậc II, IV, V | Bản 750 × 1125 phóng lên | Đặt vào `assets-src/heroes/wukong_tier2.png` (4, 5) rồi chạy `npm run wukong` |
 | Trung bình | Ảnh đại diện và 6 biểu tượng kỹ năng Ngộ Không | Cắt từ tấm chuyển động của từng bậc | PNG vuông 256×256 |
 | Trung bình | Ngộ Không: khung tuyệt kỹ không bị mép ô cắt | `ultimate1`, `ultimate2` cắt cụt mây | Để mỗi khung cách mép ô ít nhất 10 px |
-| Thấp | Giếng Ước: tranh giếng cho nút bên phải và hai rương (gỗ, đá) | Hai biểu tượng gỗ và đá xếp chồng; rương là biểu tượng tài nguyên phóng to | PNG vuông nền trong suốt, phong cách giống biểu tượng tài nguyên |
 | Thấp | Âm thanh trận | Tiếng đấm, gầm, nổ tổng hợp bằng WebAudio | MP3 hoặc OGG |
 | Thấp | Khung giao diện, nút, ruy băng tiêu đề vẽ tay | Khung vàng làm bằng CSS | PNG có thể co giãn 9 phần |
 | Thấp | Âm thanh: nhạc nền, tiếng xây, tiếng thu hoạch, trả lời đúng, sai | Tổng hợp bằng WebAudio | MP3 hoặc OGG |
-| Thấp | Bản đồ độ phân giải cao hơn | map.png 1672×941, hơi mờ khi phóng to tối đa | Cùng bố cục, rộng 3000 đến 3500 px |
 
 ## Sao lưu
 

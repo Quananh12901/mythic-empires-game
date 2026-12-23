@@ -1,282 +1,191 @@
-import { setFightSetting } from '../../battle/fightSettings';
+import { sfx } from '../../audio/Sfx';
+import { fightSettings } from '../../battle/fightSettings';
 import { civTroops, TROOP_MAX_LEVEL, type TroopDef } from '../../config/army';
-import { CIV_ORDER, CIVS } from '../../config/civilizations';
-import { SIEGE_MAX_STAGE, siegeFortress } from '../../config/defense';
+import { CIV_ORDER, CIVS, type CivId } from '../../config/civilizations';
+import { SIEGE_MAX_STAGE } from '../../config/defense';
+import type { CampaignMode } from '../../config/expedition';
+import { fieldArt } from '../../config/fields';
 import { HEROES } from '../../config/heroes';
 import { laneTroopCost } from '../../config/lane';
-import { heroesFor } from '../../systems/SaveManager';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
+import { heroesFor } from '../../systems/SaveManager';
 import { formatNumber } from '../../utils/format';
-import { troopIcon } from '../army/SummonMenu';
-import { button, costRow } from '../common';
+import { chipRow } from '../campaign/ModeStage';
+import { MODE_HEAD, modeArt } from '../campaign/Hub';
+import { button, costRow, resourceIcon } from '../common';
 import { h } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
+import { openCampaign } from './CampaignPanel';
 
 const RES_NAME = { wood: 'gỗ', stone: 'đá' } as const;
 
-/**
- * Mỗi nền văn minh một nhóm lính. Ghi chú nêu tướng dẫn quân và tài nguyên nâng cấp.
- * Tính lúc mở bảng (sau khi đăng nhập) để không nêu tướng độc quyền của người khác.
- */
-const civGroups = () => CIV_ORDER.map((civ) => {
-  const c = CIVS[civ];
-  const leaders = heroesFor(civ).map((id) => HEROES[id].name).join(', ');
+/** Phe đang xem, nhớ giữa các lần mở bảng. */
+let civPick: CivId | null = null;
+
+/** Thao trường của mỗi phe: mẩu nền chiến trường cỡ nhỏ do tools/cut_sheets.py cắt sẵn. */
+const groundOf = (civ: CivId): string => `/assets/army/ground_${fieldArt('siege', civ).replace('-lanes-field', '')}.webp`;
+
+interface SoldierCard {
+  el: HTMLElement;
+  /** Vẽ lại số liệu. Vừa lên cấp thì lính ra một đòn. */
+  refresh: () => void;
+}
+
+function soldierCard(def: TroopDef): SoldierCard {
+  const { troops, resources } = game();
+  const calm = fightSettings().reducedFx;
+  let shown = troops.level(def.kind);
+
+  const lv = h('b.sq-lv');
+  const fig = h('i.sq-fig', { style: `background-image:url(assets/army/troop_${def.kind}.webp)` });
+  const art = h(
+    'button.sq-art',
+    { type: 'button', class: calm ? 'calm' : undefined, style: `--ground:url(${groundOf(def.civ)})`, 'aria-label': `Xem ${def.name} ra đòn`, onclick: () => (sfx.ui(), strike()) },
+    fig,
+    lv,
+    h('span.sq-role', {}, def.role),
+  );
+  const bar = h('i');
+  const stats = h('dl.sq-stats');
+  const cost = h('div.sq-cost');
+
+  const strike = () => {
+    if (calm) return;
+    art.classList.remove('act');
+    void fig.offsetWidth;
+    art.classList.add('act');
+  };
+  fig.addEventListener('animationend', (e) => e.animationName === 'sq-act' && art.classList.remove('act'));
+
+  /** Nâng liền tối đa `times` cấp theo tài nguyên đang có. */
+  const raise = (times: number) => {
+    let n = 0;
+    while (n < times && troops.upgrade(def.kind)) n++;
+    if (n) toast(`${def.name} lên cấp ${troops.level(def.kind)}`, 'success');
+    else toast(troops.check(def.kind).reason ?? 'Chưa nâng được', 'error');
+  };
+  const up = button('', { variant: 'gold', cls: 'sq-up', onClick: () => raise(1) });
+  const up5 = button('+5', { variant: 'ghost', cls: 'sq-up5', title: 'Nâng nhanh tối đa 5 cấp theo tài nguyên hiện có', onClick: () => raise(5) });
+  up5.setAttribute('aria-label', `Nâng ${def.name} tối đa 5 cấp`);
+
+  const stat = (name: string, now: number, next?: number) =>
+    h('div', {}, h('dt', {}, name), h('dd', {}, formatNumber(now), next !== undefined && next > now ? h('small', {}, `+${formatNumber(next - now)}`) : null));
+
+  const refresh = () => {
+    const level = troops.level(def.kind);
+    const st = troops.stats(def.kind);
+    const check = troops.check(def.kind);
+    const next = check.next ?? undefined;
+    lv.textContent = `Cấp ${level}`;
+    bar.style.width = `${(level / TROOP_MAX_LEVEL) * 100}%`;
+    stats.replaceChildren(
+      stat('Máu', st.hp, next?.hp),
+      def.base.heal ? stat('Hồi máu', st.heal, next?.heal) : stat('Tấn công', st.atk, next?.atk),
+      stat('Phòng thủ', st.def, next?.def),
+    );
+    cost.replaceChildren(check.cost ? costRow(check.cost, resources.all, true) : h('span', {}, `Đã đạt cấp ${TROOP_MAX_LEVEL}`));
+    up.textContent = check.maxed ? 'Tối đa' : `Lên cấp ${level + 1}`;
+    up.title = check.reason ?? '';
+    up.disabled = up5.disabled = !check.ok;
+    up5.hidden = check.maxed || level + 1 >= TROOP_MAX_LEVEL;
+    if (level > shown) {
+      strike();
+      if (!calm) stats.animate([{ color: '#9dffb0', textShadow: '0 0 12px #5dff8a' }, { color: '#fff', textShadow: '0 0 0 #5dff8a00' }], 900);
+    }
+    shown = level;
+  };
+  refresh();
+
   return {
-    civ,
-    color: c.color,
-    title: `${c.troopName} · ${c.name}`,
-    note: `Đi theo ${leaders}. Nâng cấp tốn vàng và ${RES_NAME[c.troopResource]}.`,
-  };
-});
-
-/** Bảng Quân đoàn: chỉ số, cấp và giá của 8 loại lính, nút vào màn bảo vệ thành. */
-export function openArmy(): void {
-  const ctx = game();
-  const root = h('div.army-hall');
-  const offs: (() => void)[] = [];
-
-  const stat = (label: string, now: number, next: number | null) =>
-    h(
-      'div.troop-stat',
-      {},
-      h('span', {}, label),
-      h('strong', {}, formatNumber(now)),
-      next !== null && next > now ? h('small', {}, `+${formatNumber(next - now)}`) : null,
-    );
-
-  const card = (def: TroopDef) => {
-    const lv = ctx.troops.level(def.kind);
-    const st = ctx.troops.stats(def.kind);
-    const check = ctx.troops.check(def.kind);
-    const next = check.next;
-    const stats = h(
-      'div.troop-stats',
-      {},
-      stat('Máu', st.hp, next?.hp ?? null),
-      def.base.heal ? stat('Hồi máu', st.heal, next?.heal ?? null) : stat('Tấn công', st.atk, next?.atk ?? null),
-      stat('Phòng thủ', st.def, next?.def ?? null),
-    );
-    const up = button(check.maxed ? 'Đã tối đa' : `Lên cấp ${lv + 1}`, {
-      variant: 'gold',
-      disabled: !check.ok,
-      title: check.reason,
-      cls: 'troop-up',
-      onClick: () => {
-        if (ctx.troops.upgrade(def.kind)) toast(`${def.name} lên cấp ${ctx.troops.level(def.kind)}`, 'success');
-        else toast(ctx.troops.check(def.kind).reason ?? 'Chưa nâng được', 'error');
-      },
-    });
-    const up5 =
-      !check.maxed && lv + 1 < TROOP_MAX_LEVEL
-        ? button('+5 cấp', {
-            variant: 'ghost',
-            disabled: !check.ok,
-            title: 'Nâng nhanh tối đa 5 cấp liên tiếp theo tài nguyên hiện có',
-            onClick: () => {
-              let count = 0;
-              for (let i = 0; i < 5 && ctx.troops.upgrade(def.kind); i++) count++;
-              if (count > 0) toast(`${def.name} tăng +${count} cấp (lên cấp ${ctx.troops.level(def.kind)})`, 'success');
-              else toast(ctx.troops.check(def.kind).reason ?? 'Chưa nâng được', 'error');
-            },
-          })
-        : null;
-    return h(
-      'article.troop-card',
+    refresh,
+    el: h(
+      'article.sq-card',
       { 'data-kind': String(def.kind) },
+      art,
       h(
-        'header.troop-head',
+        'div.sq-body',
         {},
-        troopIcon(def.kind, 'troop-portrait'),
-        h(
-          'div.troop-name',
-          {},
-          h('h4', {}, def.name),
-          h('span', {}, `${def.role} · ${def.melee ? 'Cận chiến' : 'Tầm xa'}`),
-          h('span.troop-lv', {}, `Cấp ${lv}/${TROOP_MAX_LEVEL}`),
-        ),
+        h('h4', {}, def.name),
+        h('p.sq-kind', {}, def.melee ? 'Cận chiến' : 'Tầm xa', h('span', { title: 'Vàng trong trận để gọi một lính' }, 'Gọi', resourceIcon('gold', 'cost-icon'), String(laneTroopCost(def.kind)))),
+        h('div.sq-bar', { role: 'img', 'aria-label': `Cấp ${shown} trên ${TROOP_MAX_LEVEL}` }, bar),
+        stats,
+        cost,
+        h('div.sq-foot', {}, up, up5),
       ),
-      stats,
-      h('div.troop-row', {}, h('span.troop-label', {}, 'Gọi 1 lính (vàng trong trận)'), costRow({ gold: laneTroopCost(def.kind) }, undefined, true)),
-      check.cost
-        ? h('div.troop-row', {}, h('span.troop-label', {}, 'Nâng cấp'), costRow(check.cost, ctx.resources.all, true))
-        : null,
-      h('div.troop-up-row', {}, up, up5),
-    );
+    ),
   };
+}
 
-  let pickedStage: number | null = null;
-  let pickedSiege: number | null = null;
+/** Lối ra trận ở cuối bảng: ảnh của ba chế độ có dùng lính. */
+function battleRow(open: (mode: CampaignMode) => void): HTMLElement {
+  const { troops } = game();
+  const lines: [CampaignMode, string][] = [
+    ['defense', `Màn ${troops.maxPlayableStage}`],
+    ['siege', `Pháo đài ${troops.bestSiegeStage}/${SIEGE_MAX_STAGE}`],
+    ['endless', troops.bestEndlessWave ? `Kỷ lục ${troops.bestEndlessWave} đợt` : 'Chưa có kỷ lục'],
+  ];
+  return h(
+    'div.sq-wars',
+    { role: 'group', 'aria-label': 'Đem quân ra trận' },
+    ...lines.map(([id, line]) =>
+      h('button.sq-war', { type: 'button', style: `background-image:url(${modeArt(id)})`, onclick: () => (sfx.ui(), open(id)) }, h('span', {}, h('strong', {}, MODE_HEAD[id].title), line)),
+    ),
+  );
+}
+
+/**
+ * Bảng Quân đoàn: lính của phe mình và của các tướng đã mở, chỉ số, nâng cấp.
+ * `inBattlePage`: mở chồng lên một trang chế độ của Viễn chinh, khi đó bỏ hàng lối ra trận vì đóng bảng là về lại trang ấy.
+ */
+export function openArmy(inBattlePage = false): void {
+  const ctx = game();
+  const root = h('div.squad');
+  const offs: (() => void)[] = [];
+  let cards: SoldierCard[] = [];
+
+  // Tài khoản đã chọn nền văn minh thì chỉ thấy lính của phe mình và phe của tướng mở từ Giếng Ước.
+  const heroCivs = new Set(ctx.heroes.owned().map((id) => HEROES[id].civ));
+  const civs = CIV_ORDER.filter((c) => !ctx.data.civ || c === ctx.data.civ || heroCivs.has(c));
+
   const render = () => {
-    const best = ctx.troops.bestStage;
-    const maxStage = ctx.troops.maxPlayableStage;
-    const targetStage = Math.min(maxStage, Math.max(1, pickedStage ?? maxStage));
-    const bestSiege = ctx.troops.bestSiegeStage;
-    const maxSiege = ctx.troops.maxPlayableSiegeStage;
-    const targetSiege = Math.min(maxSiege, Math.max(1, pickedSiege ?? maxSiege));
-    const bestEndless = ctx.troops.bestEndlessWave;
-    const stageSelect =
-      maxStage > 1
-        ? (() => {
-            const sel = h(
-              'select.army-stage-sel',
-              { 'aria-label': 'Chọn màn bảo vệ thành' },
-              ...Array.from({ length: maxStage }, (_, idx) => {
-                const s = idx + 1;
-                return h('option', { value: String(s), selected: s === targetStage }, s <= best ? `Màn ${s} (Đã qua)` : `Màn ${s} (Mới)`);
-              }),
-            ) as HTMLSelectElement;
-            sel.addEventListener('change', () => {
-              pickedStage = Number(sel.value);
-              render();
-            });
-            return sel;
-          })()
-        : null;
-    const siegeSelect =
-      maxSiege > 1
-        ? (() => {
-            const sel = h(
-              'select.army-stage-sel',
-              { 'aria-label': 'Chọn pháo đài công thành' },
-              ...Array.from({ length: maxSiege }, (_, idx) => {
-                const s = idx + 1;
-                return h(
-                  'option',
-                  { value: String(s), selected: s === targetSiege },
-                  `PĐ ${s}: ${siegeFortress(s).name}${s <= bestSiege ? ' ✓' : ''}`,
-                );
-              }),
-            ) as HTMLSelectElement;
-            sel.addEventListener('change', () => {
-              pickedSiege = Number(sel.value);
-              render();
-            });
-            return sel;
-          })()
-        : null;
-
-    const modesStrip = h(
-      'div.army-modes-strip',
-      {},
-      h(
-        'section.army-mode-mini.defense',
-        {},
-        h(
-          'div.am-head',
-          {},
-          h('strong', {}, '🛡️ Bảo Vệ Thành'),
-          h('span.am-prog', {}, best ? `Đã qua Màn ${best}` : 'Màn 1'),
-        ),
-        h('p', {}, '5 đợt quái tấn công cổng thành.'),
-        h(
-          'div.am-actions',
-          {},
-          stageSelect,
-          button(`Màn ${targetStage}`, {
-            variant: 'blue',
-            onClick: () => {
-              setFightSetting('autoAdvance', false);
-              bus.emit('ui:enterDefense', { stage: targetStage });
-            },
-          }),
-          button('⚡ Tự vượt', {
-            variant: 'gold',
-            title: 'Tự bật Tự chiêu + Tự gọi lính + Tự qua màn',
-            onClick: () => {
-              setFightSetting('autoSkill', true);
-              setFightSetting('autoSummon', true);
-              setFightSetting('autoAdvance', true);
-              bus.emit('ui:enterDefense', { stage: targetStage, mode: 'defense' });
-            },
-          }),
-        ),
-      ),
-      h(
-        'section.army-mode-mini.siege',
-        {},
-        h(
-          'div.am-head',
-          {},
-          h('strong', {}, '🔥 Công Thành Chiến'),
-          h('span.am-prog', {}, `${bestSiege}/${SIEGE_MAX_STAGE} PĐ`),
-        ),
-        h('p', {}, `${siegeFortress(targetSiege).name} (Cấp ${siegeFortress(targetSiege).recommendedLevel}+)`),
-        h(
-          'div.am-actions',
-          {},
-          siegeSelect,
-          button(`Công PĐ ${targetSiege}`, {
-            variant: 'red',
-            onClick: () => {
-              setFightSetting('autoAdvance', false);
-              bus.emit('ui:enterDefense', { stage: targetSiege, mode: 'siege' });
-            },
-          }),
-          button('⚡ Tự công', {
-            variant: 'gold',
-            onClick: () => {
-              setFightSetting('autoSkill', true);
-              setFightSetting('autoSummon', true);
-              setFightSetting('autoAdvance', true);
-              bus.emit('ui:enterDefense', { stage: targetSiege, mode: 'siege' });
-            },
-          }),
-        ),
-      ),
-      h(
-        'section.army-mode-mini.endless',
-        {},
-        h(
-          'div.am-head',
-          {},
-          h('strong', {}, '💀 Tử Thủ Vô Tận'),
-          h('span.am-prog', {}, `Kỷ lục ${bestEndless} đợt`),
-        ),
-        h('p', {}, 'Đột biến mỗi đợt · Đại Boss mỗi 5 đợt.'),
-        h(
-          'div.am-actions',
-          {},
-          button('Vào Tử Thủ', {
-            variant: 'blue',
-            onClick: () => {
-              setFightSetting('autoAdvance', false);
-              bus.emit('ui:enterDefense', { stage: 1, mode: 'endless' });
-            },
-          }),
-          button('⚡ Tự đánh', {
-            variant: 'gold',
-            onClick: () => {
-              setFightSetting('autoSkill', true);
-              setFightSetting('autoSummon', true);
-              setFightSetting('autoAdvance', false);
-              bus.emit('ui:enterDefense', { stage: 1, mode: 'endless' });
-            },
-          }),
-        ),
-      ),
+    const civ = civPick && civs.includes(civPick) ? civPick : (ctx.data.civ ?? HEROES[ctx.heroes.leader()].civ);
+    const c = CIVS[civ];
+    // Hỏi lúc mở bảng (sau khi đăng nhập) để không nêu tướng độc quyền của người khác.
+    const leaders = heroesFor(civ).map((id) => HEROES[id].name);
+    cards = civTroops(civ).map(soldierCard);
+    root.replaceChildren(
+      ...(civs.length > 1
+        ? [
+            chipRow(
+              'Chọn phe',
+              civs.map((id) => ({
+                label: CIVS[id].name,
+                flag: `assets/territory/flag_${id}.webp`,
+                on: id === civ,
+                onPick: () => {
+                  civPick = id;
+                  render();
+                },
+              })),
+            ),
+          ]
+        : []),
+      h('p.sq-note', {}, h('strong', { style: `--civ:${c.color}` }, `${c.troopName} ${c.name}`), `${leaders.length ? ` theo ${leaders.join(', ')} ra trận.` : '.'} Nâng cấp tốn vàng và ${RES_NAME[c.troopResource]}.`),
+      h('div.sq-grid', { style: `--civ:${c.color}` }, ...cards.map((x) => x.el)),
+      ...(inBattlePage ? [] : [battleRow((mode) => (modal.close(), openCampaign(mode)))]),
     );
-    // Tài khoản đã chọn nền văn minh thì chỉ thấy lính của phe mình và phe của tướng mở từ Giếng Ước.
-    const heroCivs = new Set(ctx.heroes.owned().map((id) => HEROES[id].civ));
-    const groups = civGroups().filter((g) => !ctx.data.civ || g.civ === ctx.data.civ || heroCivs.has(g.civ)).map((g) =>
-      h(
-        'section.army-group',
-        { 'data-civ': g.civ, style: `--civ:${g.color}` },
-        h('div.army-group-head', {}, h('h3', {}, g.title), h('p', {}, g.note)),
-        h('div.troop-grid', {}, ...civTroops(g.civ).map(card)),
-      ),
-    );
-    root.replaceChildren(modesStrip, ...groups);
   };
 
-  openModal({
+  const modal = openModal({
     title: 'Quân đoàn',
-    subtitle: 'Lính có máu và sát thương riêng, mạnh lên theo cấp',
+    subtitle: 'Lính có máu và sức đánh riêng, mạnh lên theo cấp',
     className: 'modal-army',
     onClose: () => offs.forEach((off) => off()),
     content: () => root,
   });
   render();
-  offs.push(bus.on('army:changed', render), bus.on('resources:changed', render));
+  const refresh = () => cards.forEach((x) => x.refresh());
+  offs.push(bus.on('army:changed', refresh), bus.on('resources:changed', refresh));
 }

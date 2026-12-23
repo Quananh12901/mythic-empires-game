@@ -3,40 +3,22 @@ import { sfx } from '../audio/Sfx';
 import { allyKitSkillName } from '../config/allyKit';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
-import { formKey, hasSkill, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { MEGUMI_CHANNEL_POSE, MEGUMI_TUNING } from '../config/megumi';
-import { ASSIST_SKILL_INFO, type TeamMemberSpec } from '../config/teamSynergy';
+import { ASSIST_SKILL_INFO } from '../config/teamSynergy';
 import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
 import { actionPose, type ActionPose } from '../heroes/actions';
 import { restPose } from '../heroes/combo';
-import { allFrames, preloadKaelFrames } from '../heroes/kaelArt';
-import { preloadWukongSheets, wukongFrameFor, type WukongState } from '../heroes/wukongArt';
+import { wukongFrameFor, type WukongState } from '../heroes/wukongArt';
 import { formatNumber } from '../utils/format';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
 import type { FightFx } from './FightFx';
-import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, preloadSheetHero, type SheetHeroAnim } from './HeroSheetRig';
+import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, type SheetHeroAnim } from './HeroSheetRig';
 import { KaelRig } from './KaelRig';
 import { WukongRig } from './WukongRig';
 import { SHAKE_PX, shakeScreen } from './screenShake';
-
-/** Tải trước bộ khung hình & VFX cho các Phó tướng xuất chiến. */
-export function preloadSubHeroes(scene: Phaser.Scene, allies: readonly TeamMemberSpec[]): void {
-  if (!allies.length) return;
-  for (const m of allies) {
-    const tier = heroTierOf(m.level, HEROES[m.heroId]);
-    if (m.heroId === 'kael') {
-      const form = formKey(tier);
-      const dragon = hasSkill('kael', m.level, 'longhoa');
-      preloadKaelFrames(scene, allFrames().filter((f) => f.startsWith(`${form}_`) || (dragon && f.startsWith('dragon_'))));
-    } else if (m.heroId === 'wukong') {
-      preloadWukongSheets(scene, [tier]);
-    } else if (isSheetHero(m.heroId)) {
-      preloadSheetHero(scene, m.heroId, [...new Set([tier, 3])], true);
-    }
-  }
-}
 
 interface SubRigEntry {
   heroId: HeroId;

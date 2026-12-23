@@ -1,0 +1,229 @@
+/* Học tập: màn Ôn tập (câu hỏi, bảng kết quả bám đáy) và tổng kết lượt. */
+
+.modal-learn { --px: 20px; --pb: 20px; width: min(860px, 100%); max-height: min(95vh, 100%); }
+/* Lúc làm câu hỏi, khung giữ chiều cao cố định: đổi câu, hiện kết quả không làm khung nhảy. */
+.modal-learn:has(.learn-review) { height: min(660px, 95vh, 100%); }
+.modal-body:has(.learn-review), .learn:has(.learn-review), .learn-view:has(.learn-review) { display: flex; flex-direction: column; }
+.modal-body:has(.learn-review) { flex: 1; }
+.learn:has(.learn-review), .learn-view:has(.learn-review), .learn-review { flex: 1 0 auto; }
+.learn-review { display: flex; flex-direction: column; gap: 10px; }
+
+/* môn có 5 thẻ vẫn nằm cùng hàng với công tắc môn */
+@media (min-width: 761px) {
+  .learn-top { gap: 4px; }
+  .learn-tab { padding-inline: 11px; white-space: nowrap; }
+}
+
+/* ---------- Hàng trên: câu thứ mấy, chuỗi đúng ---------- */
+.qz-top { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; }
+.qz-pips { display: flex; align-items: center; gap: 5px; flex: 1 1 200px; max-width: 340px; color: var(--gold-200); font-size: 14.5px; white-space: nowrap; }
+.qz-pips strong { margin-right: 6px; font-variant-numeric: tabular-nums; }
+.qz-pips i { flex: 1; height: 9px; border-radius: 5px; background: #ffffff24; transition: background 0.25s; }
+.qz-pips .now { box-shadow: inset 0 0 0 2px var(--gold-400); }
+.qz-pips .past { background: linear-gradient(#ffe39a, #d99a35); }
+.qz-pips .right { background: linear-gradient(#8dffca, #3fcf92); }
+.qz-pips .wrong { background: linear-gradient(#ffb59f, #e46a4c); }
+.qz-stats { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.qz-streak { display: inline-flex; align-items: center; gap: 5px; padding: 3px 12px 3px 7px; border: 1px solid #ffffff2b; border-radius: 999px; background: #0004; color: #d8e2e8; }
+.qz-streak img { width: 24px; height: 24px; object-fit: contain; filter: grayscale(1) brightness(0.75); }
+.qz-streak em { font-style: normal; font-weight: 800; color: #9dffb0; }
+.qz-streak.hot { border-color: #ffb347; background: linear-gradient(90deg, #7d300bcc, #46190acc); color: #ffe9b8; }
+.qz-streak.hot img { filter: drop-shadow(0 0 5px #ff9a3c); }
+
+.learn-topics { display: flex; flex: none; gap: 6px; margin: 0 calc(var(--px) * -1); padding: 1px var(--px) 4px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: #ffffff30 transparent; }
+.topic-chip { flex: none; min-height: 32px; padding: 5px 12px; border: 1px solid rgba(227, 173, 69, 0.55); border-radius: 999px; background: rgba(0, 0, 0, 0.3); color: var(--gold-200); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.topic-chip:hover { border-color: var(--gold-300); }
+.topic-chip.on { background: linear-gradient(180deg, var(--gold-200), var(--gold-400)); color: #3a2306; border-color: var(--gold-700); }
+.topic-chip:disabled { cursor: default; opacity: 0.6; }
+
+/* ---------- Thẻ câu hỏi ---------- */
+.learn-review .question-card { flex: 1 0 auto; display: grid; grid-template-rows: auto 1fr; align-items: center; padding: 12px 18px 16px; }
+.question-card:focus { outline: none; }
+.learn-review .q-tags { align-items: center; justify-content: flex-start; gap: 6px 10px; }
+.learn-review .q-tags:empty { display: none; }
+.learn-review .question-card:has(.q-tags:empty) .q-prompt { grid-row: 1 / 3; }
+.q-topic { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; color: #6b5126; text-align: left; }
+.learn-review .answers { margin: 0; }
+.learn-review .answers.is-long { grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-learn .answer:not(.is-correct, .is-wrong, .is-picked) { background: linear-gradient(#1d485f, #123048); }
+.learn-review .answers.done .answer:not(.is-correct, .is-wrong) { opacity: 0.45; }
+.learn-review .answers.done .is-correct { animation: qz-right 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); box-shadow: 0 0 0 3px #b9ffc955, 0 0 26px #49e08a88; }
+@keyframes qz-right { 40% { transform: scale(1.035); } }
+
+/* ---------- Đáy: phần thưởng chờ sẵn, trả lời xong thành bảng kết quả ---------- */
+.qz-foot { display: grid; min-height: 118px; margin: 2px calc(var(--px) * -1) calc(var(--pb) * -1); overflow: clip; }
+/* khoảng đệm của khung cuộn bị trừ ra khi bám đáy, nên lùi xuống đúng bằng khoảng đệm đó */
+.qz-foot:has(.qz-sheet) { position: sticky; bottom: calc(var(--pb) * -1); z-index: 3; }
+.qz-prize {
+  display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: 6px 18px; padding: 12px var(--px);
+  border-top: 1px solid #ecc57840; background: #04141fcc; font-size: 13.5px; color: var(--muted);
+}
+.qz-prize > span:first-child { font: 700 17px var(--font-title); color: var(--gold-200); }
+.qz-prize .cost-row { gap: 6px 16px; }
+.qz-prize .cost { font-size: 16px; }
+.qz-prize .cost-icon { width: 28px; height: 28px; }
+.qz-xp { font-weight: 700; color: #ffd873; }
+.qz-prize small { flex-basis: 100%; font-size: 12.5px; color: #bfe6ff; }
+
+.qz-sheet {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 8px 18px; padding: 13px var(--px);
+  border-top: 2px solid #67eba6; background: linear-gradient(#11603f, #0a3b2b); animation: qz-sheet 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.qz-sheet.bad { border-color: #ff9d85; background: linear-gradient(#67271c, #3d1611); }
+@keyframes qz-sheet { from { transform: translateY(60%); opacity: 0; } }
+.qz-mark {
+  display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; border: 2px solid #d5ffe6;
+  background: radial-gradient(circle at 40% 30%, #7dffb6, #1f9a5b 75%); color: #06331d; font-size: 30px; box-shadow: 0 0 18px #49e08a77;
+}
+.bad .qz-mark { border-color: #ffd9cf; background: radial-gradient(circle at 40% 30%, #ff9d85, #b53a24 75%); color: #3b0d05; box-shadow: none; }
+.good .qz-mark { animation: qz-mark 0.45s 0.08s cubic-bezier(0.2, 1.7, 0.4, 1) both; }
+@keyframes qz-mark { from { transform: scale(0.2) rotate(-35deg); } }
+.qz-words { display: grid; gap: 3px; font-size: 14px; line-height: 1.42; color: #f3efe2; }
+.qz-words p { margin: 0; text-wrap: pretty; }
+.qz-words strong { font: 700 23px/1.15 var(--font-title); color: #c4ffd9; }
+.bad .qz-words strong { color: #ffd0c4; }
+.qz-right b { color: #a9ffc4; }
+.qz-words small { font-size: 12.5px; color: #ffd9b0; }
+.qz-gain { display: grid; gap: 7px; min-width: 214px; }
+.qz-gain .cost-row { flex-wrap: nowrap; justify-content: space-between; gap: 10px; }
+.qz-sheet.flying .cost:not(.in) { opacity: 0.25; }
+.qz-sheet .cost.in { animation: qz-pop 0.32s ease-out; }
+@keyframes qz-pop { 40% { transform: scale(1.32); } }
+.qz-fly { position: fixed; inset: 0; z-index: 70; pointer-events: none; }
+.qz-fly img { position: absolute; left: -15px; top: -15px; width: 30px; height: 30px; border-radius: 50%; }
+
+.qz-bar { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 8px; font-size: 12px; text-align: left; }
+.qz-bar img { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--gold-400); object-fit: cover; object-position: top; background: #12324a; }
+.qz-bar div { display: grid; gap: 3px; min-width: 0; }
+.qz-bar span { display: flex; justify-content: space-between; gap: 12px; color: #ffe08c; font-weight: 700; white-space: nowrap; }
+.qz-bar b { font-weight: 600; color: #e8f3ee; }
+.qz-bar i { display: block; height: 7px; overflow: hidden; border-radius: 4px; background: #0008; }
+.qz-bar u { display: block; width: var(--to); height: 100%; border-radius: 4px; background: linear-gradient(90deg, #ffc84f, #fff0b0); animation: qz-fill 0.9s 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+@keyframes qz-fill { from { width: var(--from); } }
+.qz-bar.ready span { color: #9dffb0; }
+.qz-bar.ready i { box-shadow: 0 0 9px #ffd86c99; }
+
+/* ---------- Tổng kết lượt ---------- */
+.qz-end { display: grid; justify-items: center; gap: 10px; margin-block: auto; padding-bottom: 4px; text-align: center; }
+.qz-chest { position: relative; width: 136px; height: 122px; }
+.qz-chest::before { content: ''; position: absolute; inset: -44px; background: radial-gradient(closest-side, #ffd97a4d, transparent); }
+.qz-chest img { position: relative; width: 100%; height: 100%; object-fit: contain; animation: qz-chest 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes qz-chest { from { transform: translateY(-20px) scale(0.6); opacity: 0; } }
+.qz-stars { display: flex; gap: 7px; margin-top: -8px; }
+.qz-stars .star { width: 38px; height: 38px; filter: drop-shadow(0 3px 3px #0009); }
+.qz-stars .star.on { animation: star-in 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) calc(0.35s + var(--i) * 0.24s) both; }
+.qz-end h3 { margin: 0; font: 700 28px/1.2 var(--font-title); color: var(--gold-200); }
+.qz-end > p { margin: 0; font-size: 14px; color: #e4e9ef; }
+.qz-end .cost-row { justify-content: center; gap: 6px 18px; }
+.qz-end .cost { font-size: 17px; }
+.qz-end .cost-icon { width: 27px; height: 27px; }
+.qz-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 250px)); justify-content: center; gap: 8px 26px; width: 100%; }
+.qz-end .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
+.learn-note { display: flex; align-items: center; gap: 6px; color: var(--muted) !important; }
+.note-icon { width: 18px; height: 18px; border-radius: 50%; object-fit: cover; }
+.exam-score-num { font: 700 46px/1 var(--font-title); color: #fff; }
+.exam-score-num small { font-size: 20px; color: var(--muted); }
+.exam-score-num.good { color: #9dffb0; }
+.exam-score-num.bad { color: #ffb3a6; }
+.quiz-name { min-width: 0; font: 700 18px/1.3 var(--font-title); color: var(--gold-200); }
+.qz-need { color: #dfe8ec; }
+.qz-missed h4 { margin: 6px 0 8px; }
+.qz-missed details { margin-bottom: 6px; padding: 12px 14px; border-radius: 10px; background: #020e1866; font-size: 14px; line-height: 1.55; }
+.qz-missed summary { font-weight: 600; cursor: pointer; }
+.qz-missed strong { display: block; margin-top: 8px; color: #8febbf; }
+.qz-missed p { margin: 4px 0 0; color: #e4e9ef; }
+
+@media (max-width: 760px) {
+  .modal-learn { --px: 12px; --pb: 14px; }
+  .modal-learn:has(.learn-review) { height: 100%; max-height: 780px; }
+  .learn-review { gap: 8px; }
+  .qz-stats > span:not(.qz-streak, .qz-need) { display: none; }
+  .learn-topics { scrollbar-width: none; }
+  .learn-review .question-card { padding: 10px 12px 13px; }
+  .exam-nav .btn { flex: 1; min-width: 0; padding-inline: 8px; }
+  .qz-foot { min-height: 0; }
+}
+
+/* Điện thoại cầm dọc: đáp án và bảng kết quả xếp một cột. */
+@media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
+  .learn-review .answers.is-text, .learn-review .answers.is-long { grid-template-columns: 1fr; gap: 8px; }
+  .qz-prize { justify-content: center; gap: 6px 14px; padding: 9px var(--px) 11px; text-align: center; }
+  .qz-prize > span:first-child { display: none; }
+  .qz-prize .cost-row { gap: 6px 10px; }
+  .qz-prize .cost { gap: 3px; font-size: 14.5px; }
+  .qz-prize .cost-icon { width: 23px; height: 23px; }
+  .qz-sheet { grid-template-columns: auto minmax(0, 1fr); gap: 9px 12px; padding: 12px var(--px) 14px; }
+  .qz-mark { align-self: start; width: 42px; height: 42px; font-size: 23px; }
+  .qz-gain { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; min-width: 0; }
+  .qz-gain .qz-bar b { display: none; }
+  .qz-gain .cost-row { grid-column: 1 / -1; justify-content: space-around; }
+  .qz-sheet .next-btn { grid-column: 1 / -1; width: 100%; margin: 0; }
+  .qz-end .cost-row { gap: 6px 10px; }
+  .qz-end .cost { gap: 3px; font-size: 15px; }
+  .qz-end .cost-icon { width: 23px; height: 23px; }
+  .qz-end .actions { align-self: stretch; width: 100%; }
+  .qz-end .actions .btn { flex: 1 1 0; font-size: 14.5px; }
+  .qz-end .actions .btn-gold { order: -1; flex-basis: 100%; }
+}
+
+/* Đang đọc bài hoặc làm bài kiểm tra trên điện thoại: nhường màn hình cho nội dung, quay ra bằng nút ở đầu trang. */
+@media (max-width: 760px), (max-height: 500px) {
+  .modal-learn.reading :is(.learn-top, .ribbon p) { display: none; }
+}
+
+/* điện thoại xoay ngang: bỏ tên bảng, dời hàng chương xuống dưới để câu hỏi và đáp án vừa một màn */
+@media (max-height: 500px) {
+  .modal-learn .modal-head { position: absolute; z-index: 4; inset: 0 0 auto auto; padding: 8px; }
+  .modal-learn .ribbon { display: none; }
+  .modal-learn .learn-top { padding-right: 40px; }
+  .modal-learn .reader-top { padding-right: 60px; }
+  .modal-learn .learn-top { margin-bottom: 8px; }
+  .learn-review { gap: 8px; }
+  .learn-review .question-card { padding: 8px 14px 12px; }
+  .learn-topics { order: 1; }
+  .qz-foot { order: 2; min-height: 0; }
+  .qz-prize { padding-block: 6px; }
+  .qz-prize small { flex-basis: auto; }
+  .qz-sheet { padding-block: 8px; }
+  .qz-chest { width: 84px; height: 76px; }
+}
+/* Môn và thẻ nằm chung một hàng, đáp án hai cột: câu hỏi cùng bốn đáp án thấy được ngay. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .modal-learn .learn-top { flex-wrap: nowrap; align-items: center; gap: 6px; margin-bottom: 6px; }
+  .modal-learn .subject-switch { flex: none; margin: 0 0 4px; }
+  .modal-learn .subject-btn { min-height: 32px; padding-inline: 8px; font-size: 13px; }
+  .modal-learn .learn-top .learn-tabs { flex: 1; width: auto; min-width: 0; gap: 0; }
+  .modal-learn .learn-tab { flex: 1 1 auto; padding-inline: 4px; font-size: 13.5px; white-space: nowrap; }
+  .learn-review { gap: 6px; }
+  /* Góc phải trên là nút đóng: chừa ra để lúc cuộn không đè lên chữ. */
+  .qz-top { padding-right: 46px; }
+  .q-topic { flex: 0 1 auto; }
+  .learn-review .question-card { padding: 7px 12px 9px; }
+  .learn-review .question-card.is-long .q-prompt { margin-top: 5px; font-size: 16px; line-height: 1.35; }
+  .modal-learn .answers.is-text, .modal-learn .answers.is-long { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .modal-learn .answers.is-text .answer { min-height: 44px; padding: 5px 10px; font-size: 14.5px; line-height: 1.28; }
+  .qz-sheet { gap: 6px 14px; }
+  .qz-mark { width: 44px; height: 44px; font-size: 24px; }
+  .qz-gain { min-width: 190px; }
+  /* Đang thi hoặc làm đề thì nhường cả màn cho câu hỏi. Bỏ bài thi bằng nút đóng (có hỏi lại), rời đề bằng nút ở đầu trang. */
+  .modal-learn:has(.exam-bar, .reader-top) .learn-top { display: none; }
+  .modal-learn .reader-top { padding-block: 4px; }
+  .modal-learn .reader-top .btn { min-height: 38px; }
+  .modal-learn .exam { gap: 7px; }
+  .modal-learn .exam-bar { padding-block: 5px; padding-right: 64px; }
+  .modal-learn .exam-bar .btn { min-height: 38px; }
+  .exam-q-head { margin-bottom: 4px; }
+  .exam-q .question-card { padding: 8px 12px; }
+  .exam-q .question-card.is-long .q-prompt { margin-top: 0; font-size: 16px; line-height: 1.35; }
+  .exam-q .answers { margin-top: 8px; }
+  .exam-nav { margin-top: 8px; }
+}
+@media (min-width: 560px) and (max-width: 700px) and (max-height: 500px) {
+  .modal-learn .subject-btn { padding-inline: 5px; font-size: 12.5px; }
+  .modal-learn .learn-tab { padding-inline: 2px; font-size: 13px; }
+}
+
+.modal-learn.calm :is(.is-correct, .qz-sheet, .qz-mark, .cost, .qz-bar u, .qz-chest img, .star) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .modal-learn :is(.is-correct, .qz-sheet, .qz-mark, .cost, .qz-bar u, .qz-chest img, .star) { animation: none; }
+}

@@ -7,15 +7,18 @@ import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
 import type { BuildingInstance, GridPoint } from '../core/types';
 import { clampToGrid, footprintCenter, worldToGrid, worldToTile } from '../systems/iso';
+import { villageArtSoon } from '../systems/villageArt';
+import { WALL_REACH, wallShape, type WallShape } from '../systems/wallShape';
 import { BuildingView } from '../world/BuildingView';
-import { activeKingdomCiv, villageMapUrl } from '../world/BuildingArt';
+import { activeKingdomCiv, fetchBuildingArt, isBuildingArt, villageMapUrl } from '../world/BuildingArt';
 import { CameraController } from '../world/CameraController';
 import { Landscape } from '../world/Landscape';
 import { Effects } from '../world/Effects';
 import { GridOverlay } from '../world/GridOverlay';
 import { PlacementController } from '../world/PlacementController';
-import { VillageHero } from '../world/VillageHero';
+import { VillageHero, walkingHeroes } from '../world/VillageHero';
 import type { HeroId } from '../config/heroes';
+import { sfx } from '../audio/Sfx';
 
 type DragKind = 'pending' | 'pan' | 'moveBuilding' | 'moveGhost' | 'wallLine';
 
@@ -34,6 +37,9 @@ interface PointerSession {
   onSelected: boolean;
   grab: { x: number; y: number };
 }
+
+/** Bề ngang (px CSS) bảng thông tin chiếm bên trái khi điện thoại xoay ngang, khớp với `.info-panel` trong kingdom.css. */
+const SHEET_LEFT_W = 320;
 
 /** Cảnh chính: bản đồ, công trình, camera và thao tác chạm/kéo. */
 export class WorldScene extends Phaser.Scene {
@@ -89,6 +95,8 @@ export class WorldScene extends Phaser.Scene {
     this.setupBus();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.onResize, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.unsubs.forEach((u) => u()));
+    this.load.on(Phaser.Loader.Events.FILE_COMPLETE, this.onArtLoaded, this);
+    this.fetchSoon();
     bus.emit('world:ready');
   }
 
@@ -98,6 +106,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.layoutChanged) {
       this.layoutChanged = false;
       this.landscape.sync(ctx.buildings.list());
+      this.fetchSoon();
     }
     this.tickClock += delta;
     if (this.tickClock >= 250) {
@@ -110,12 +119,24 @@ export class WorldScene extends Phaser.Scene {
       if (b) v.update(delta, now, ctx.buildings.readyToCollect(b));
     }
     for (const w of this.walkers.values()) w.update(delta);
+    this.landscape.life.update(delta);
   }
 
-  /** Đội hình đổi: thêm người đi dạo cho tướng mới vào đội, bỏ tướng đã rời, cập nhật bậc. */
+  /** Nạp ngầm tranh sắp cần, để đặt công trình mới hoặc lên bậc là có tranh ngay. */
+  private fetchSoon(): void {
+    fetchBuildingArt(this, villageArtSoon(game().buildings.list(), activeKingdomCiv()));
+  }
+
+  /** Tranh công trình về sau khi đã vào làng: thay cho nhà và bóng xây đang dùng hình tạm. */
+  private onArtLoaded(key: string): void {
+    if (!isBuildingArt(key)) return;
+    this.views.forEach((v) => v.refreshArt());
+    this.placement.refreshArt();
+  }
+
+  /** Đội hình đổi: thêm người đi dạo cho tướng mới vào đội, bỏ tướng đã rời. */
   private syncWalkers(): void {
-    const team = game().heroes.activeTeam();
-    const list = team.length ? team : [game().heroes.leader()];
+    const list = walkingHeroes();
     for (const [id, w] of this.walkers) {
       if (!list.includes(id)) {
         w.destroy();
@@ -123,9 +144,7 @@ export class WorldScene extends Phaser.Scene {
       }
     }
     list.forEach((id, i) => {
-      const w = this.walkers.get(id);
-      if (w) w.refreshForm();
-      else this.walkers.set(id, new VillageHero(this, id, i));
+      if (!this.walkers.has(id)) this.walkers.set(id, new VillageHero(this, id, i));
     });
   }
 
@@ -173,7 +192,7 @@ export class WorldScene extends Phaser.Scene {
       bus.on('building:updated', ({ building }) => {
         const v = this.views.get(building.id);
         if (!v) return;
-        v.sync(building, building.type === 'wall' ? this.wallLinks(building) : undefined);
+        v.sync(building, v.isWall ? this.wallShapeAt(building.x, building.y) : undefined);
         if (this.selectedId === building.id) this.overlay.showSelection(building, v.size, v.depth);
       }),
       bus.on('building:removed', ({ id }) => {
@@ -203,6 +222,7 @@ export class WorldScene extends Phaser.Scene {
         if (this.justEvolved.delete(building.id)) return;
         v.celebrate();
         const c = v.center();
+        this.landscape.life.cheer(c.x, c.y);
         const text = building.level <= 1 ? 'Hoàn thành!' : `Lên cấp ${building.level}!`;
         this.fx.floatText(c.x, v.topY() - 8, text, '#ffe48a', this.textScale());
       }),
@@ -214,7 +234,10 @@ export class WorldScene extends Phaser.Scene {
         this.fx.sparkleAt(c.x, v.topY(), 6);
         this.fx.floatText(c.x, v.topY() - 6, `+${amount} ${RESOURCE_INFO[prod.resource].name}`, RESOURCE_INFO[prod.resource].color, this.textScale());
       }),
-      bus.on('world:placementState', st => this.landscape.setPlacing(!!st)),
+      bus.on('world:placementState', st => {
+        this.landscape.setPlacing(!!st);
+        this.walkers.forEach((w) => w.setAlpha(st ? 0.25 : 1));
+      }),
       bus.on('ui:night', night => this.landscape.setNight(night)),
       bus.on('ui:camera', action => {
         this.cameraCtl.stop();
@@ -242,9 +265,9 @@ export class WorldScene extends Phaser.Scene {
         const b = ctx.buildings.get(id);
         if (!b) return;
         const c = footprintCenter(b.x, b.y, getDef(b.type).size);
-        if (this.isNarrow()) {
+        if (this.sheetSide()) {
           this.select(id);
-          this.keepVisibleAboveSheet(b, true);
+          this.keepClearOfSheet(b, true);
         } else {
           this.cameraCtl.centerOn(c.x, c.y, 400);
           this.select(id);
@@ -263,6 +286,7 @@ export class WorldScene extends Phaser.Scene {
     this.time.delayedCall(560, () => {
       this.cameras.main.shake(380, 0.0035);
       const c = v.center();
+      this.landscape.life.cheer(c.x, c.y);
       this.fx.floatText(c.x, v.topY() - 10, `Tiến hóa ${tierLabel(tier)}!`, tierColor(tier).css, this.textScale() * 1.25);
     });
   }
@@ -274,30 +298,24 @@ export class WorldScene extends Phaser.Scene {
     return v;
   }
 
-  private wallLinks(b: { x: number; y: number }) {
+  /** Hình dáng ô tường tại (x, y). Đoạn đang được kéo đi không còn tính là hàng xóm. */
+  private wallShapeAt(x: number, y: number): WallShape {
     const m = game().buildings;
-    return { u: m.isWallAt(b.x + 1, b.y), v: m.isWallAt(b.x, b.y + 1) };
+    const moving = this.moveTarget?.id;
+    return wallShape(x, y, (gx, gy) => m.isWallAt(gx, gy) && m.ownerAt(gx, gy) !== moving);
   }
 
   private refreshAllWalls(): void {
-    const m = game().buildings;
-    for (const b of m.list()) if (b.type === 'wall') this.views.get(b.id)?.sync(b, this.wallLinks(b));
+    for (const b of game().buildings.list()) if (b.type === 'wall') this.views.get(b.id)?.sync(b, this.wallShapeAt(b.x, b.y));
   }
 
-  /** Cập nhật đoạn nối của tường quanh ô (x, y). */
+  /** Dựng lại hình dáng của các ô tường chịu ảnh hưởng khi ô (x, y) thay đổi. */
   private refreshWallsAround(x: number, y: number): void {
     const m = game().buildings;
-    for (const [dx, dy] of [
-      [0, 0],
-      [-1, 0],
-      [0, -1],
-      [1, 0],
-      [0, 1],
-    ]) {
+    for (const [dx, dy] of WALL_REACH) {
       const id = m.ownerAt(x + dx, y + dy);
-      if (!id) continue;
-      const b = m.get(id);
-      if (b?.type === 'wall') this.views.get(id)?.sync(b, this.wallLinks(b));
+      const b = id ? m.get(id) : undefined;
+      if (b?.type === 'wall') this.views.get(b.id)?.sync(b, this.wallShapeAt(b.x, b.y));
     }
   }
 
@@ -312,7 +330,7 @@ export class WorldScene extends Phaser.Scene {
       const v = this.views.get(b.id);
       v?.setSelected(true);
       this.overlay.showSelection(b, getDef(b.type).size, v?.depth);
-      this.keepVisibleAboveSheet(b);
+      this.keepClearOfSheet(b);
     } else {
       this.selectedId = null;
       this.overlay.showSelection(null);
@@ -320,18 +338,31 @@ export class WorldScene extends Phaser.Scene {
     bus.emit('world:selected', { id: this.selectedId });
   }
 
-  /** Trên điện thoại bảng thông tin chiếm nửa dưới: đưa công trình lên phần trên màn hình. */
-  private keepVisibleAboveSheet(b: BuildingInstance, force = false): void {
-    if (!this.isNarrow()) return;
+  /** Trên điện thoại bảng thông tin chiếm nửa dưới (cầm dọc) hoặc cột bên trái (xoay ngang): đưa công trình sang phần còn trống. */
+  private keepClearOfSheet(b: BuildingInstance, force = false): void {
+    const sheet = this.sheetSide();
+    if (!sheet) return;
     const cam = this.cameras.main;
     const target = this.sheetFocusPoint(b);
     const screenY = (target.y - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2;
+    if (sheet === 'left') {
+      const covered = SHEET_LEFT_W * this.dpr;
+      const screenX = (target.x - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2;
+      const edge = 60 * this.dpr;
+      if (!force && screenX > covered + edge && screenX < cam.width - edge && screenY > cam.height * 0.2 && screenY < cam.height * 0.85) return;
+      this.cameraCtl.centerOn(target.x - covered / 2 / cam.zoom, target.y, 300);
+      return;
+    }
     if (!force && screenY > cam.height * 0.16 && screenY < cam.height * 0.42) return;
     this.cameraCtl.centerOn(target.x, target.y + (cam.height * 0.16) / cam.zoom, 300);
   }
 
-  private isNarrow(): boolean {
-    return this.scale.gameSize.width / this.dpr <= 760;
+  /** Bảng thông tin nằm phía nào trên điện thoại, khớp với `.info-panel` trong kingdom.css. Máy tính thì bảng ở góc, không cần dời cảnh. */
+  private sheetSide(): 'bottom' | 'left' | null {
+    const w = this.scale.gameSize.width / this.dpr;
+    const h = this.scale.gameSize.height / this.dpr;
+    if (h <= 500 && w > h) return 'left';
+    return w <= 760 ? 'bottom' : null;
   }
 
   /** Điểm giữa phần nhìn thấy của công trình (từ đỉnh tranh tới chân đế). */
@@ -344,7 +375,8 @@ export class WorldScene extends Phaser.Scene {
 
   private hitBuilding(wx: number, wy: number): BuildingView | null {
     const sorted = [...this.views.values()].sort((a, b) => b.depth - a.depth);
-    return sorted.find((v) => v.hitTest(wx, wy)) ?? null;
+    // Tháp và mặt tường cao hơn ô của nó: chỉ nhận chạm khi phía sau không có công trình nào.
+    return sorted.find((v) => v.hitTest(wx, wy)) ?? sorted.find((v) => v.isWall && v.hitImage(wx, wy)) ?? null;
   }
 
   private hitBubble(wx: number, wy: number): BuildingView | null {
@@ -519,6 +551,16 @@ export class WorldScene extends Phaser.Scene {
       ctx.buildings.collect(bubble.id);
       return;
     }
+    for (const [id, hero] of this.walkers) {
+      if (!hero.hit(wx, wy, 13 / this.cameraCtl.userZoom)) continue;
+      sfx.ui();
+      bus.emit('ui:openHeroes', { focus: id });
+      return;
+    }
+    if (this.landscape.life.tap(wx, wy)) {
+      sfx.ui();
+      return;
+    }
     const hit = this.hitBuilding(wx, wy);
     if (hit) {
       // Chạm công trình đang sản xuất mà đã có hàng: thu luôn, giống game chiến thuật quen thuộc.
@@ -539,7 +581,7 @@ export class WorldScene extends Phaser.Scene {
     this.moveTarget = { id, x: v.x, y: v.y, valid: true };
     this.overlay.show(game().buildings.list(), id);
     this.overlay.showSelection(null);
-    if (v.isWall) v.setLinksVisible(false);
+    if (v.isWall) this.refreshWallsAround(v.x, v.y);
     bus.emit('world:placementState', {
       type: v.type,
       mode: 'move',
@@ -561,7 +603,7 @@ export class WorldScene extends Phaser.Scene {
     t.x = c.x;
     t.y = c.y;
     t.valid = game().buildings.canPlace(v.type, c.x, c.y, t.id).ok;
-    v.setDisplayPosition(c.x, c.y);
+    v.setDisplayPosition(c.x, c.y, v.isWall ? this.wallShapeAt(c.x, c.y) : undefined);
     v.setDragTint(t.valid);
     this.overlay.drawFootprints([{ x: c.x, y: c.y, size: v.size, valid: t.valid }]);
   }
@@ -582,15 +624,14 @@ export class WorldScene extends Phaser.Scene {
     const moved = t.x !== b.x || t.y !== b.y;
     if (commit && moved && t.valid && ctx.buildings.move(t.id, t.x, t.y)) {
       v.drop();
-      if (b.type === 'wall') {
-        this.refreshWallsAround(oldX, oldY);
-        this.refreshWallsAround(b.x, b.y);
-      }
     } else {
       if (commit && moved && !t.valid) bus.emit('toast', { text: 'Vị trí không hợp lệ, công trình đã quay về chỗ cũ', kind: 'error' });
-      v.sync(b, b.type === 'wall' ? this.wallLinks(b) : undefined);
+      v.sync(b);
     }
-    if (b.type === 'wall') v.setLinksVisible(true);
+    if (v.isWall) {
+      this.refreshWallsAround(oldX, oldY);
+      this.refreshWallsAround(b.x, b.y);
+    }
     this.overlay.showSelection(b, v.size, v.depth);
   }
 
@@ -622,6 +663,7 @@ export class WorldScene extends Phaser.Scene {
   private applyOverlayScale(_z: number): void {
     const s = this.overlayScale();
     for (const v of this.views.values()) v.setOverlayScale(s);
+    this.landscape.life.setOverlayScale(s);
   }
 
   private onResize(): void {

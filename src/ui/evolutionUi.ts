@@ -61,7 +61,7 @@ export function statCompare(type: BuildingTypeId, from: number, to: number): HTM
 }
 
 /** Danh sách điều kiện, kèm tiến độ hiện có / cần. */
-export function requirementList(reqs: RequirementStatus[]): HTMLElement | null {
+export function requirementList(reqs: Pick<RequirementStatus, 'label' | 'met' | 'current' | 'target'>[]): HTMLElement | null {
   if (!reqs.length) return null;
   return h(
     'ul.req-list',
@@ -115,7 +115,7 @@ export function tierTrack(type: BuildingTypeId, level: number, onOpenEvolution?:
         title: art ? `Xem trước ${tierLabel(nextTier)}` : `${tierLabel(nextTier)} chưa có tranh riêng`,
         'aria-label': `Xem các bậc tiến hóa của ${def.name}`,
       },
-      type === 'wall' ? h('span.preview-wall', {}, TIER_NUMERALS[nextTier - 1]) : h('img', { src: buildingThumb(type, range.to + 1), alt: '', draggable: 'false', class: art ? undefined : 'no-art' }),
+      h('img', { src: buildingThumb(type, range.to + 1), alt: '', draggable: 'false', class: art ? undefined : 'no-art' }),
       h('span.preview-tag', {}, tierLabel(nextTier)),
     );
     if (onOpenEvolution) preview.addEventListener('click', onOpenEvolution);

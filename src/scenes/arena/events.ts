@@ -13,6 +13,7 @@ import { shakeScreen, SHAKE_PX } from '../../battle/screenShake';
 import { FOREST_UNITS, forestIdOf, skillDef } from '../../config/forest';
 import { type PerformCtx } from '../../battle/HeroPerformer';
 import { HERO_VFX_KEYS, isSheetHero } from '../../battle/HeroSheetRig';
+import { DIEPHAM_SAINT_SKILLS } from '../../config/diepham';
 import { SKILL_TUNING } from '../../config/heroes';
 import { type HitKind } from '../../heroes/combo';
 import { frameMeta, texKey } from '../../heroes/kaelArt';
@@ -22,6 +23,7 @@ import { BASE, PARRY_SNAP_MS, SLIP_FRAMES, mixHex, VIEW_KEYS } from './shared';
 import * as kaelArenaFx from '../../battle/heroes/kael/arenaFx';
 import * as diephamArenaFx from '../../battle/heroes/diepham/arenaFx';
 import * as vanlongArenaFx from '../../battle/heroes/vanlong/arenaFx';
+import { NO_KEYS, slotKey, withKey } from '../../utils/keyHint';
 
 export function handleEvents(scene: ArenaScene, sim: BattleSim, ctx: PerformCtx | null): void {
   const events = scene.pending;
@@ -275,7 +277,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       case 'saint': {
         const u = sim.unit(e.unit)!;
         if (e.on) {
-          scene.fx.banner(u.x, u.y - heroDraw.heroHeight(scene, u) - 40, 'Hoang Cổ Thánh Thể', 'Phím 3 để trở về', 'diepham');
+          scene.fx.banner(u.x, u.y - heroDraw.heroHeight(scene, u) - 40, 'Hoang Cổ Thánh Thể', sim.wits ? DIEPHAM_SAINT_SKILLS[1].name : `${slotKey(3)} để trở về`, 'diepham');
         } else {
           // Hết dạng Thánh Thể: ánh vàng tan ra.
           scene.fx.transformBurst(u.x, u.y, 120);
@@ -309,7 +311,12 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
           return u ? u.y - (sim.heroIdOf(u) ? heroDraw.heroHeight(scene, u) : enemyDraw.enemyHeight(u)) : null;
         });
         break;
+      case 'wits':
+        scene.wits?.onEvent(sim, e);
+        break;
       case 'heroHeal': {
+        // Trí Chiến: máu do câu trả lời quyết định, nên không hiện số hồi máu của chiêu.
+        if (sim.wits) break;
         const u = sim.unit(e.unit);
         if (u && e.amount > 0) {
           scene.fx.groundRing(u.x, u.y + 2, 1.1, 0x4fd1c5, 0, 0.8);
@@ -386,7 +393,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       }
       case 'pilot': {
         const u = sim.unit(e.unit);
-        if (u && e.on) scene.fx.banner(u.x, u.y - 300 * BASE, 'Điều khiển Mahoraga', 'Phím 1, 2, 3 · E để về Megumi');
+        if (u && e.on) scene.fx.banner(u.x, u.y - 300 * BASE, 'Điều khiển Mahoraga', NO_KEYS ? 'Ba ô chiêu là đòn của Mahoraga' : 'Phím 1, 2, 3 · E để về Megumi');
         break;
       }
       case 'shiki':
@@ -417,7 +424,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
           sfx.shield(false);
         } else {
           scene.fx.groundRing(u.x, u.y, 3, 0xffc94a);
-          scene.fx.banner(u.x, u.y - 180, 'Nguyên Thủy Long Hóa', 'Long Thần Nhất Quyền · Phím 2', 'kael');
+          scene.fx.banner(u.x, u.y - 180, 'Nguyên Thủy Long Hóa', sim.wits ? 'Long Thần Nhất Quyền' : withKey('Long Thần Nhất Quyền', 'Phím 2'), 'kael');
         }
         break;
       }

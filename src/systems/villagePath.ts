@@ -54,6 +54,15 @@ export function findPath(start: GridPoint, goal: GridPoint, blocked: BlockedFn, 
   return null;
 }
 
+/** Đi thẳng từ `a` tới `b` (toạ độ lưới, số thực) có trống suốt đường không. */
+export function clearLine(a: GridPoint, b: GridPoint, blocked: BlockedFn): boolean {
+  const steps = Math.max(1, Math.ceil(Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) * 4));
+  for (let i = 0; i <= steps; i++) {
+    if (blocked(Math.floor(a.x + ((b.x - a.x) * i) / steps), Math.floor(a.y + ((b.y - a.y) * i) / steps))) return false;
+  }
+  return true;
+}
+
 /** Ô trống ngẫu nhiên trong bán kính quanh một điểm. `rand` trả về số trong [0, 1). */
 export function randomFreeTile(
   center: GridPoint,

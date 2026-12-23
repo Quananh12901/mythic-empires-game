@@ -11,6 +11,7 @@ export const COURTS = {
   desert: { key: 'bg-desert', name: 'Sa Mạc Cổ', art: 'desert-court' },
   frost: { key: 'bg-frost', name: 'Băng Quan', art: 'frost-court' },
   sky: { key: 'bg-sky', name: 'Thiên Đài', art: 'sky-court' },
+  shadow: { key: 'bg-shadow', name: 'Phế Thành', art: 'shadow-court' },
 } as const;
 export type Court = keyof typeof COURTS;
 export const courtIds = Object.keys(COURTS) as Court[];

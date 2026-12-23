@@ -1,19 +1,24 @@
 import { ITEMS } from '../config/equipment';
 import { HEROES } from '../config/heroes';
 import { rarityOf } from '../config/rarity';
+import { game } from '../core/GameContext';
 import type { ItemStatus } from '../systems/itemSquad';
 import { h } from './dom';
 
 /**
  * Dải trang bị đặc biệt trong trận, có vòng hồi chiêu. Dùng chung cho Đấu trường và Bảo vệ thành / Công thành.
- * Ô của Chủ tướng là nút bấm (phím V); ô của Phó tướng chỉ để xem, trang bị đó tự dùng.
+ * Ô của Chủ tướng là nút bấm (phím V); ô nhỏ của Phó tướng chỉ để xem, trang bị đó tự dùng.
  */
 export class ItemStrip {
   private root: HTMLElement | null = null;
   private items: { el: HTMLElement; cd: HTMLElement; time: HTMLElement }[] = [];
   private key = '';
 
-  constructor(private onUse: () => void) {}
+  /** `place`: màn hình thấp của mỗi loại trận còn chỗ trống ở góc khác nhau. */
+  constructor(
+    private place: 'arena' | 'defense',
+    private onUse: () => void,
+  ) {}
 
   update(list: readonly ItemStatus[], leadId: string | null): void {
     const key = list.map((s) => `${s.id}:${s.owner}:${s.owner === leadId}`).join(',');
@@ -46,14 +51,20 @@ export class ItemStrip {
           style: `--itm:${def.color};--rar:${rarityOf(def.rarity).css}`,
           onclick: lead ? () => this.onUse() : undefined,
         },
-        h('img', { src: def.icon, alt: '', draggable: 'false', style: def.artFilter ? `filter:${def.artFilter}` : undefined }),
+        h('img', { src: def.icon, alt: '', draggable: 'false' }),
         cd,
         time,
-        lead ? h('span.itm-key', {}, 'V') : h('span.itm-owner', {}, HEROES[s.owner].name),
+        lead ? h('span.itm-key', {}, 'V') : h('img.itm-owner', { src: HEROES[s.owner].portrait(game().heroes.tier(s.owner)), alt: HEROES[s.owner].name, draggable: 'false' }),
       );
       return { el, cd, time };
     });
-    this.root = h('div.item-strip', { 'aria-label': 'Trang bị đặc biệt' }, ...this.items.map((i) => i.el));
+    const mates = this.items.filter((_, i) => list[i].owner !== leadId);
+    this.root = h(
+      'div.item-strip',
+      { class: this.place, 'aria-label': 'Trang bị đặc biệt' },
+      ...this.items.filter((it) => !mates.includes(it)).map((it) => it.el),
+      mates.length ? h('div.itm-mates', {}, ...mates.map((it) => it.el)) : null,
+    );
     document.body.appendChild(this.root);
   }
 

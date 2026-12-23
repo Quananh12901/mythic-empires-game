@@ -10,6 +10,9 @@ export class CameraController {
   private velocity = new Phaser.Math.Vector2();
   private pinch: { dist: number; midX: number; midY: number } | null = null;
   private zoomTween: Phaser.Tweens.Tween | null = null;
+  /** Cỡ khung nhìn ở lần tính trước. Phaser tự đổi cỡ camera trước khi báo tới đây nên phải tự nhớ. */
+  private viewW = 0;
+  private viewH = 0;
   minZoom = 1;
   maxZoom = 3;
   onZoomChanged?: (userZoom: number) => void;
@@ -38,10 +41,18 @@ export class CameraController {
     this.updateLimits();
   }
 
-  /** Tính lại giới hạn zoom: nhỏ nhất là vừa phủ kín màn hình để không lộ khoảng trống. */
+  /**
+   * Tính lại giới hạn zoom: nhỏ nhất là vừa phủ kín màn hình để không lộ khoảng trống.
+   * Điểm đang ở giữa màn hình vẫn ở giữa sau khi cửa sổ đổi cỡ hoặc xoay máy.
+   */
   updateLimits(): void {
     const { width, height } = this.scene.scale.gameSize;
+    const midX = this.cam.scrollX + (this.viewW || width) / 2;
+    const midY = this.cam.scrollY + (this.viewH || height) / 2;
+    this.viewW = width;
+    this.viewH = height;
     this.cam.setSize(width, height);
+    this.cam.setScroll(midX - width / 2, midY - height / 2);
     this.minZoom = Math.max(width / MAP_IMAGE_W, height / MAP_IMAGE_H);
     this.maxZoom = Math.max(this.minZoom * CAMERA.maxZoomFactor, 2.4 * this.dpr);
     this.setZoom(Phaser.Math.Clamp(this.cam.zoom, this.minZoom, this.maxZoom));

@@ -53,10 +53,36 @@ Mỗi lượt vẽ xin một ảnh chứa 4 công trình để đỡ tốn lư�
 
 1. Ghép 4 sprite cũ thành một tấm 2x2 nền trong suốt, kèm một công trình đã vẽ lại (ví dụ `academy_t3.webp`) làm mẫu phong cách.
 2. Lưu ảnh ChatGPT trả về vào `assets-src/buildings/chatgpt/`. Góc nào để trống thì xem kỹ: `sheet9.png` có một mảng sáng thừa ở góc dưới phải, `sheet9_clean.png` là bản đã xoá và là bản dùng để cắt.
-3. Cắt và căn: `python tools/fit_building_sheet.py <tấm.png>:<tên trên trái>,<trên phải>,<dưới trái>,<dưới phải> [tấm khác:...]`. Lệnh ghi ảnh vào `public/assets/buildings/` và sửa khung, điểm neo trong `spriteMeta.json`.
+3. Cắt và căn: `python tools/fit_building_sheet.py <tấm.png>:<tên trên trái>,<trên phải>,<dưới trái>,<dưới phải> [tấm khác:...]`. Lệnh ghi ảnh vào `public/assets/buildings/` và sửa khung, điểm neo trong `spriteMeta.json`. Ghi `-` thay cho tên để bỏ qua một ô.
 
-Đã vẽ lại đủ 5 bậc: Học viện, Nhà dân, Nông trại, Xưởng gỗ, Mỏ đá, Kho vàng, Lò rèn, Đại sảnh anh hùng. Chưa vẽ lại: Nhà chính Hoang Cổ, Nguyệt Tộc, Tam Quốc và tường thành.
+Khuôn cũ có nền cỏ rộng hơn 500 px (Lò rèn) thì lệnh thu ảnh còn một nửa. Mọi nhà hiện cùng cỡ trên bản đồ nên ảnh to hơn chỉ tốn dung lượng.
+
+Đã vẽ lại đủ 5 bậc: Học viện, Nhà dân, Nông trại, Xưởng gỗ, Mỏ đá, Kho vàng, Lò rèn, Đại sảnh anh hùng. Tường thành cũng đủ 5 bậc, cắt theo cách riêng ở mục dưới. Chưa vẽ lại: Nhà chính Hoang Cổ, Nguyệt Tộc, Tam Quốc.
 Chạy `npm run buildings` sẽ ghi đè các ảnh này bằng tranh cũ.
+
+## Tấm nhiều vật vẽ bằng Gemini
+
+Từ bản 0.9.0, đồ vật nhỏ được vẽ chung một tấm lưới rồi cắt bằng `python tools/cut_sheets.py <tên>`. Không kèm tên thì cắt mọi tấm.
+
+| Tên | Tấm gốc trong `assets-src/` | Nội dung |
+|---|---|---|
+| `modes` | `campaign/modes_sheet.png` | 8 thẻ chế độ, lưới 3×3 ngăn bằng vạch đen |
+| `vominh` | `campaign/vominh_sheet.png` | Boss Vô Minh của Trí Chiến, 4×2 nền đen |
+| `icons`, `hud`, `chests` | `result/` | Huy hiệu thắng thua và kỷ nguyên, nút của làng, 4 rương đóng và mở |
+| `treasures`, `xp` | `items/` | 8 trang bị, thẻ XP tướng |
+| `folk`, `props`, `ages` | `village/` | Dân làng, đồ trang trí và thú, đồ trưng của 5 kỷ nguyên |
+| `maps` | `village/map_*.png` | Nền làng của 5 nền văn minh, 2508×1412 |
+| `heroes` | `heroes/full/*.png` | Tranh toàn thân ở Đại sảnh tướng |
+| `troops` | `army/sheets/` | 7 loại lính, 12 tư thế mỗi loại, ghi `armyFrames.json` |
+| `walls` | `buildings/walls_sheet.png` | Tường 5 bậc: tháp, trụ, đoạn tường, ghi `wallFrames.json` |
+| `fortress` | `lane/castle_ally_night.png` | Thành ta dưới trăng đỏ ở Tử thủ |
+
+Quy ước khi xin tranh:
+
+- Nền hồng trơn cho vật rời. Nền đen cho vật có khói hoặc quầng phép. Vạch đen giữa các ô cho tranh có khung cảnh.
+- Để trống ô cuối, vì Gemini đóng dấu ngôi sao ở góc dưới phải. Vật không được lấn sang ô đó.
+- Mỗi vật cách vật bên cạnh một khoảng nền trống. Công cụ chia ô theo tâm của từng mảng hình, hai vật dính nhau sẽ bị coi là một.
+- Tấm nền hồng có quầng sáng thì bật `glow`. Tấm có vật màu hồng thật (hoa) thì không bật, vì hoa sẽ bị mờ.
 
 ## Vẽ lại tướng theo tấm 4x6
 
@@ -81,9 +107,9 @@ Ngộ Không giữ dáng đứng ngầu của `celestial.webp`, không dùng dá
 
 ## Nền trận, bản đồ làng và biểu tượng Ân Điển
 
-Ảnh gốc ở `assets-src/scenes/`, xuất sang `public/` bằng `python tools/apply_scenes.py`:
+Ảnh gốc ở `assets-src/scenes/`, xuất sang `public/` bằng `python tools/apply_scenes.py`. Kèm tên tệp (không có đuôi) thì chỉ xuất ảnh đó, ví dụ `python tools/apply_scenes.py shadow-court`:
 
 - `<vùng>-court.png`: nền Đấu trường, vùng lấy theo `src/config/terrain.ts`.
 - `<tên>-field.png`: nền Thủ thành, Tử Thủ, Công thành, chọn theo `src/config/fields.ts`.
-- `village-<nền văn minh>.png`: bản đồ làng. Bãi cỏ giữa phải khớp `meadow.webp`, vì lưới xây dựng cố định trên ảnh 1672x941.
+- `village-<nền văn minh>.png`: bản đồ làng cũ, 1672x941. Từ bản 0.9.0 game dùng bản nét hơn ở `assets-src/village/map_<nền văn minh>.png`, xuất bằng `python tools/cut_sheets.py maps`. Có bản đó thì `apply_scenes.py` bỏ qua bản cũ. Bãi cỏ giữa phải khớp `meadow.webp`, vì lưới xây dựng cố định theo toạ độ 1672x941.
 - `blessings.png`: 10 biểu tượng, tấm 5x2 nền hồng.

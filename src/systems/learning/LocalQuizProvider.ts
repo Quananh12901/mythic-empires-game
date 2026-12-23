@@ -1,4 +1,5 @@
 import { makeId } from '../../utils/id';
+import { pickWrong } from './pickWrong';
 import type { AnswerResult, LearningProvider, LearningQuestion } from './types';
 
 interface Pending {
@@ -76,6 +77,11 @@ export class LocalQuizProvider implements LearningProvider {
       choices: list.map(String),
       difficulty,
     };
+  }
+
+  eliminate(questionId: string, count: number): number[] {
+    const p = this.pending.get(questionId);
+    return p ? pickWrong(4, p.answer, count) : [];
   }
 
   async submit(questionId: string, choiceIndex: number): Promise<AnswerResult> {

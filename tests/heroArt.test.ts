@@ -47,10 +47,10 @@ describe('Hình ảnh tướng', () => {
     expect(existsSync('public/' + heroPortrait('kael', true))).toBe(true);
   });
 
-  it('năm sân có tranh chính, ảnh xem trước và mã riêng cho bộ nhớ hình ảnh', () => {
+  it('mỗi sân có tranh chính, ảnh xem trước và mã riêng cho bộ nhớ hình ảnh', () => {
     expect(new Set(courtIds.map(id => COURTS[id].key)).size).toBe(courtIds.length);
     expect(new Set(ids.map(homeCourt))).toEqual(new Set(['dragon', 'phoenix', 'lotus']));
-    expect(courtIds).toHaveLength(10);
+    expect(courtIds).toHaveLength(11);
     for (const court of Object.values(COURTS)) {
       for (const suffix of ['', '-small']) {
         expect(existsSync('public/assets/backgrounds/' + court.art + suffix + '.webp')).toBe(true);

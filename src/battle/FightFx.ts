@@ -142,7 +142,7 @@ export class FightFx {
       };
     }
     const c = this.counter;
-    c.hits.setText(`${hits} đòn`).setPosition(x, y).setColor(final ? '#fff3c4' : '#ffd76a');
+    c.hits.setText(hits > 1 ? `${hits} đòn` : '').setPosition(x, y).setColor(final ? '#fff3c4' : '#ffd76a');
     c.total.setText(total.toLocaleString('vi-VN')).setPosition(x, y + 2);
     c.last = this.now + (final ? 500 : 0);
     c.pop = this.now;
@@ -611,7 +611,7 @@ export class FightFx {
         delay,
       );
     }
-    const wash = this.img('fx-flare', (x0 + x1) / 2, y - 60, 0xffd76a);
+    const wash = this.img('fx-glow', (x0 + x1) / 2, y - 60, 0xffd76a);
     this.add([wash], life, (u) => wash.setScale(9, 3).setAlpha(0.12 * Math.sin(Math.min(1, u * 1.2) * Math.PI)));
   }
 
@@ -743,6 +743,9 @@ export class FightFx {
   /** Khi có thanh thông báo, gắn tên chiêu vào đó để tránh che nút điều khiển. */
   presentBanner?: (text: string, sub?: string, hero?: HeroId) => void;
 
+  /** Các dòng tên chiêu còn trên màn, để dòng mới tránh ra. */
+  private banners: { text: Phaser.GameObjects.Text; half: number }[] = [];
+
   /** Dòng chữ tên tuyệt kỹ, bật lên giữa màn. */
   banner(x: number, y: number, text: string, sub?: string, hero?: HeroId): void {
     if (this.presentBanner) return this.presentBanner(text, sub, hero);
@@ -753,7 +756,13 @@ export class FightFx {
     const fit = Math.min(1, (view.width - 32) / t.width);
     const half = (t.width * fit) / 2 + 16;
     x = view.width > half * 2 ? Math.min(view.right - half, Math.max(view.x + half, x)) : view.centerX;
-    t.setX(x);
+    // Hai tướng tung tuyệt kỹ cùng lúc: dòng sau đứng trên dòng trước, không đè chữ lên nhau.
+    this.banners = this.banners.filter((b) => b.text.active).sort((a, b) => b.text.y - a.text.y);
+    const tall = sub ? 98 : 54;
+    for (const b of this.banners) if (Math.abs(b.text.x - x) < b.half + half && Math.abs(b.text.y - y) < tall) y = b.text.y - tall;
+    y = Math.max(view.y + 34, y);
+    this.banners.push({ text: t, half });
+    t.setPosition(x, y);
     const objs: Phaser.GameObjects.GameObject[] = [t];
     let st: Phaser.GameObjects.Text | null = null;
     if (sub) {

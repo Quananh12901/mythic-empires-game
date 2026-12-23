@@ -6,6 +6,7 @@ import type { RewardGrant } from '../../../systems/learning/types';
 import { button, rewardRow } from '../../common';
 import { append, h } from '../../dom';
 import { confirmDialog } from '../../Modal';
+import { answerSheet, progressBars, progressNow, revealAnswer, scoreBoard } from './AnswerSheet';
 import type { TabView } from './ReviewTab';
 
 interface DrillTabOptions {
@@ -32,7 +33,9 @@ export function drillTab(opts: DrillTabOptions): TabView {
   const { kind, subject } = opts;
   const el = h('div.exam');
   let keyHandler: ((e: KeyboardEvent) => void) | null = null;
-  const fill = (...c: (Node | null)[]) => {
+  /** `quiz`: khung cao cố định như thẻ Ôn tập, dùng khi đang làm câu hỏi và xem kết quả. */
+  const fill = (quiz: boolean, ...c: (Node | null)[]) => {
+    el.className = quiz ? 'learn-review' : 'exam';
     el.replaceChildren();
     append(el, c);
     opts.scrollTop();
@@ -54,12 +57,10 @@ export function drillTab(opts: DrillTabOptions): TabView {
   };
 
   /** Nút làm tiếp, làm lại câu sai, làm lại từ đầu của một chương. */
-  const chapterActions = (chapter: number) => {
+  const chapterButtons = (chapter: number) => {
     const s = drills.status(kind, subject, chapter);
     const started = s.left < s.total;
-    return h(
-      'div.exam-actions',
-      {},
+    return [
       s.left ? button(started ? `Làm tiếp ${s.left} câu` : 'Bắt đầu làm', { variant: 'gold', onClick: () => run(chapter, 'rest') }) : null,
       s.wrong ? button(`Làm lại ${s.wrong} câu sai`, { variant: s.left ? 'blue' : 'gold', onClick: () => run(chapter, 'wrong') }) : null,
       started
@@ -78,13 +79,14 @@ export function drillTab(opts: DrillTabOptions): TabView {
               ),
           })
         : null,
-    );
+    ];
   };
 
   // ---------- Danh sách chương ----------
   const renderList = () => {
     keyHandler = null;
     fill(
+      false,
       h(
         'p.exam-intro',
         {},
@@ -109,7 +111,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
                 h('div.hero-xp-line', {}, `+${reward.heroXp} XP tướng, +${reward.xp} XP lãnh chúa`),
               ),
           formulaBox(c.id),
-          chapterActions(c.id),
+          h('div.exam-actions', {}, ...chapterButtons(c.id)),
         );
       }),
     );
@@ -120,14 +122,26 @@ export function drillTab(opts: DrillTabOptions): TabView {
     const items = mode === 'rest' ? drills.remaining(kind, subject, chapter) : drills.wrongItems(kind, subject, chapter);
     const missed: { it: DrillItem; pick: number }[] = [];
     let reward: RewardGrant | undefined;
-    let leveledUp = false;
+    const start = progressNow();
+    const prize = drills.rewardPreview(kind, subject, chapter);
 
     const showQuestion = (i: number) => {
       const it = items[i];
       const long = it.choices.some((c) => c.length > 18);
-      const footer = h('div.learn-footer', { 'aria-live': 'polite' });
-      const card = h('div.question-card.is-long', {}, h('div.q-prompt', {}, it.prompt));
       const s = drills.status(kind, subject, chapter);
+      const footer = h(
+        'div.qz-foot',
+        {},
+        h(
+          'div.qz-prize',
+          {},
+          h('span', {}, s.claimed ? 'Đã nhận thưởng lớn' : 'Đúng hết chương được'),
+          s.claimed ? null : rewardRow(prize.resources),
+          h('small', {}, 'Câu sai được gom lại để bạn làm lại.'),
+        ),
+      );
+      const source = it.src === 'LMS' || it.src === 'Soạn thêm' ? h('span.chip', {}, it.src) : null;
+      const card = h('div.question-card.is-long', {}, h('div.q-tags', {}, source), h('div.q-prompt', {}, it.prompt));
       const bar = h('div.drill-progress', {}, progressBar(s.right, s.wrong, s.total));
       let answered = false;
       const last = i === items.length - 1;
@@ -147,22 +161,21 @@ export function drillTab(opts: DrillTabOptions): TabView {
         }
         card.classList.add(out.correct ? 'correct' : 'wrong');
         reward ??= out.reward;
-        leveledUp ||= out.leveledUp;
+        answers.classList.add('done');
         const now = drills.status(kind, subject, chapter);
         bar.replaceChildren(progressBar(now.right, now.wrong, now.total));
         const go = button(last ? 'Xem kết quả' : 'Câu tiếp theo', { variant: 'gold', onClick: next, cls: 'next-btn' });
-        footer.replaceChildren(
-          h(
-            'div.feedback',
-            { class: out.correct ? 'good' : 'bad' },
-            h('strong', {}, out.correct ? 'Chính xác!' : 'Chưa đúng.'),
-            h('div.feedback-why', {}, out.correct ? null : h('b', {}, `Đáp án: ${it.choices[it.correctIndex]} `), it.explanation),
-            out.correct ? null : h('div.feedback-retry', {}, 'Câu này đã vào danh sách làm lại.'),
-          ),
-          go,
-        );
+        const sheet = answerSheet({
+          correct: out.correct,
+          title: out.correct ? 'Chính xác!' : 'Chưa đúng',
+          right: out.correct ? undefined : it.choices[it.correctIndex],
+          why: it.explanation,
+          note: out.correct ? undefined : 'Câu này đã vào danh sách làm lại.',
+          next: go,
+        });
+        footer.replaceChildren(sheet);
+        revealAnswer(btns[it.correctIndex], sheet);
         go.focus({ preventScroll: true });
-        footer.scrollIntoView({ block: 'nearest' });
       };
 
       const btns = it.choices.map((c, k) => {
@@ -170,7 +183,9 @@ export function drillTab(opts: DrillTabOptions): TabView {
         b.addEventListener('click', () => choose(k));
         return b;
       });
+      const answers = h('div.answers.is-text', { class: long ? 'is-long' : undefined }, ...btns);
       fill(
+        true,
         h(
           'div.reader-top',
           {},
@@ -179,7 +194,9 @@ export function drillTab(opts: DrillTabOptions): TabView {
         ),
         bar,
         formulaBox(chapter),
-        h('div', {}, it.src === 'LMS' || it.src === 'Soạn thêm' ? h('div.q-tags', {}, h('span.chip', {}, it.src)) : null, card, h('div.answers.is-text', { class: long ? 'is-long' : undefined }, ...btns), footer),
+        card,
+        answers,
+        footer,
       );
       keyHandler = (e) => {
         const n = Number(e.key);
@@ -194,27 +211,21 @@ export function drillTab(opts: DrillTabOptions): TabView {
       keyHandler = null;
       const s = drills.status(kind, subject, chapter);
       const ok = items.length - missed.length;
+      const stars = s.perfect ? 3 : ok / items.length >= 0.6 ? 2 : ok ? 1 : 0;
       fill(
-        h(
-          'div.exam-score',
-          { class: s.perfect ? 'good' : 'ok' },
-          h('div.exam-score-num', {}, String(ok), h('small', {}, ` / ${items.length}`)),
-          h('div.exam-score-sub', {}, s.perfect ? `Đúng hết ${s.total} câu chương ${chapter}` : `Chương ${chapter}: đúng ${s.right}/${s.total}, còn ${s.wrong} câu sai`),
-          reward
-            ? h(
-                'div.exam-reward',
-                {},
-                h('div.drill-big', {}, 'Thưởng lớn'),
-                rewardRow(reward.resources),
-                h('div.hero-xp-line', {}, `+${reward.heroXp} XP tướng, +${reward.xp} XP lãnh chúa`),
-              )
+        true,
+        scoreBoard({
+          stars,
+          title: s.perfect ? `Đúng hết ${s.total} câu chương ${chapter}` : `Đúng ${ok}/${items.length} câu`,
+          sub: reward
+            ? 'Bạn nhận thưởng lớn của chương này.'
             : s.perfect && s.claimed
-              ? h('div.muted', {}, 'Thưởng lớn của chương này đã nhận từ trước.')
-              : h('div.muted', {}, 'Làm lại đúng các câu sai để nhận thưởng lớn.'),
-          leveledUp ? h('div.exam-levelup', {}, `Bạn đã lên cấp ${game().player.level}`) : null,
-        ),
-        chapterActions(chapter),
-        button('Chọn chương khác', { variant: 'ghost', onClick: renderList }),
+              ? 'Thưởng lớn của chương này đã nhận từ trước.'
+              : `Cả chương: đúng ${s.right}/${s.total}, còn ${s.wrong} câu sai. Làm lại đúng các câu sai để nhận thưởng lớn.`,
+          resources: reward?.resources,
+          bars: reward ? progressBars(start, reward) : undefined,
+          actions: [button('Chọn chương khác', { variant: 'ghost', onClick: renderList }), ...chapterButtons(chapter)],
+        }),
         missed.length
           ? h(
               'div.exam-wrong',

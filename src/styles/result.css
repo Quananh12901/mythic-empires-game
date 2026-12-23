@@ -1,0 +1,106 @@
+/* Bảng kết quả trận, dùng chung cho Đấu trường và Bảo vệ thành (src/ui/battle/ResultCard.ts). */
+/* Tia sáng sau huy hiệu rộng hơn màn điện thoại nên chỉ cho cuộn dọc. */
+.a-result { padding: 14px; overflow: hidden auto; overscroll-behavior: contain; }
+.arena-ui .a-result-card {
+  position: relative; width: min(540px, 100%); max-height: none; margin: 62px auto 0; padding: 64px 26px 22px; overflow: visible; text-align: center;
+}
+.a-result-card > * { position: relative; }
+.r-head, .r-body { display: contents; }
+:is(.r-head, .r-body) > :not(.r-crest) { position: relative; }
+.a-result-card.frame::before, .a-result-card.frame::after { display: none; }
+.r-crest { position: absolute; top: -78px; left: 50%; width: 148px; height: 148px; margin-left: -74px; pointer-events: none; }
+.r-crest img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 10px #000b); }
+.r-rays {
+  position: absolute; inset: -118px; border-radius: 50%;
+  background: repeating-conic-gradient(#ffe39a4d 0 7deg, transparent 7deg 20deg);
+  mask-image: radial-gradient(circle, #000 18%, transparent 68%);
+}
+.arena-ui .a-result-card h2 { margin: 0; font: 700 40px/1.1 var(--font-title); }
+.arena-ui .a-result-card:is(.defeat, .timeout, .aborted) h2, .arena-ui .a-result-card.aborted h2 { color: #d7e0e6; text-shadow: 0 2px 0 #10202c; }
+.a-result-card .r-lead { margin: 6px auto 0; max-width: 46ch; font-size: 14.5px; line-height: 1.45; color: #cfdde4; text-wrap: balance; }
+
+.r-stars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.r-stars li { display: grid; justify-items: center; align-content: start; gap: 5px; font-size: 12.5px; line-height: 1.3; color: #9fb2bd; }
+.r-stars li:nth-child(2) .star { margin-top: -12px; margin-bottom: 12px; }
+.r-stars .star { width: 58px; height: 58px; filter: drop-shadow(0 4px 4px #0009); }
+.r-stars .got { color: #fff0c8; }
+.r-stars .fresh .star { filter: drop-shadow(0 0 12px #ffcf52); }
+.a-result-card .r-chest { display: inline-flex; align-items: center; gap: 7px; margin: 10px 0 0; padding: 4px 14px 4px 8px; border-radius: 20px; background: #3f2a0cc9; border: 1px solid #ffd98a88; font-size: 13px; font-weight: 600; color: #ffe6ab; }
+.r-chest img { width: 26px; height: 26px; object-fit: contain; }
+
+.a-result-card .d-reward { gap: 8px; margin-top: 14px; padding: 11px 12px 12px; border-radius: 12px; background: #04131fb8; border: 1px solid #ffe2a63d; }
+.a-result-card .d-reward > span { font-size: 13.5px; font-weight: 600; color: #ffe2a0; }
+.r-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 13px; }
+.r-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 19px; color: #fff6dc; font-variant-numeric: tabular-nums; }
+.r-chip-icon { width: 28px; height: 28px; object-fit: contain; }
+
+.a-result-card .r-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 22px; margin: 14px 0 0; padding: 0; }
+/* Sáu con số: chia đều hai hàng ba, không để lẻ hàng dưới. */
+.a-result-card .r-stats:has(> :nth-child(6):last-child) { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-evenly; }
+.a-result-card .r-stat { display: grid; gap: 0; padding: 0; border-radius: 0; background: none; text-align: center; }
+.r-stat dt { font-size: 12px; color: #9fb2bd; }
+.r-stat dd { margin: 0; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; color: #eef5f7; }
+.a-result-card .r-note { margin: 12px auto 0; max-width: 48ch; font-size: 13px; line-height: 1.45; color: #a9bbc5; }
+.a-result-card .auto-next-banner { margin: 14px 0 0; }
+.a-result-card .r-actions { gap: 9px; margin-top: 18px; }
+.a-result-card .r-actions .btn { flex: 1 1 128px; min-width: 0; min-height: 46px; padding-inline: 12px; white-space: normal; text-wrap: balance; line-height: 1.2; }
+.a-result-card .r-actions .btn-gold { flex-grow: 1.6; }
+
+.a-result-card:not(.calm) .r-crest { animation: crest-in 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) 0.08s both; }
+.a-result-card:not(.calm) .r-rays { animation: rays-turn 26s linear infinite; }
+.a-result-card.defeat:not(.calm) .r-crest img { animation: crest-shake 0.45s ease-out 0.5s; }
+.a-result-card:not(.calm) .r-stars .got .star { animation: star-in 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) var(--at) both; }
+@keyframes crest-in { from { transform: translateY(-36px) scale(0.4); opacity: 0; } }
+@keyframes crest-shake { 25% { transform: rotate(-4deg); } 60% { transform: rotate(3deg); } }
+@keyframes rays-turn { to { transform: rotate(1turn); } }
+@keyframes star-in { from { transform: scale(2.6) rotate(-40deg); opacity: 0; } 40% { opacity: 1; } }
+
+@media (max-width: 560px) {
+  .arena-ui .a-result-card { margin-top: 52px; padding: 52px 15px 16px; }
+  .r-crest { top: -64px; width: 122px; height: 122px; margin-left: -61px; }
+  .r-rays { inset: -84px; }
+  .arena-ui .a-result-card h2 { font-size: 33px; }
+  .r-stars .star { width: 48px; height: 48px; }
+  .a-result-card .r-stats { gap: 8px 18px; }
+  .a-result-card .r-stats:has(> :nth-child(6):last-child) { grid-template-columns: repeat(2, auto); }
+  .r-chip { font-size: 18px; }
+  .r-chips:has(> :nth-child(4):last-child) { display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 26px; }
+  .a-result-card .r-actions .btn { flex-basis: 40%; }
+  .a-result-card .r-actions .btn-gold { flex-basis: 100%; order: -1; }
+}
+@media (max-height: 560px) {
+  .arena-ui .a-result-card { margin-top: 34px; padding-top: 44px; }
+  .r-crest { top: -46px; width: 96px; height: 96px; margin-left: -48px; }
+}
+/* Điện thoại xoay ngang: kết quả và sao bên trái, thưởng và con số bên phải, hàng nút ở dưới luôn thấy ngay. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .a-result { padding: 8px 12px; }
+  .arena-ui .a-result-card {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 10px 20px;
+    width: min(720px, 100%); margin: auto; padding: 12px 16px 13px;
+  }
+  .r-head, .r-body { display: block; }
+  .a-result-card > :not(.r-head, .r-body) { grid-column: 1 / -1; }
+  .r-crest { position: relative; top: 0; left: auto; width: 66px; height: 66px; margin: 0 auto; }
+  .r-rays { inset: -48px; }
+  .arena-ui .a-result-card h2 { font-size: 29px; }
+  .a-result-card .r-lead { margin-top: 2px; font-size: 13.5px; line-height: 1.38; }
+  .r-stars { gap: 6px; margin-top: 12px; }
+  .r-stars li { gap: 3px; font-size: 12px; line-height: 1.25; }
+  .r-stars li:nth-child(2) .star { margin-top: -8px; margin-bottom: 8px; }
+  .r-stars .star { width: 38px; height: 38px; }
+  .a-result-card .r-chest { margin-top: 6px; padding-block: 2px; font-size: 12.5px; }
+  .a-result-card .d-reward { gap: 5px; margin-top: 0; padding: 8px 10px 9px; }
+  .r-chip { font-size: 17px; }
+  .r-chip-icon { width: 24px; height: 24px; }
+  .a-result-card .r-stats { gap: 5px 10px; margin-top: 10px; }
+  .r-stat dt { font-size: 11.5px; line-height: 1.3; text-wrap: balance; }
+  .r-stat dd { font-size: 14px; line-height: 1.3; }
+  .a-result-card .r-note { margin-top: 8px; font-size: 12.5px; line-height: 1.4; }
+  .a-result-card .auto-next-banner { margin-top: 8px; }
+  .a-result-card .r-actions { margin-top: 0; }
+  .a-result-card .r-actions .btn { min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .a-result-card .r-crest, .a-result-card .r-crest img, .r-rays, .r-stars .star { animation: none !important; }
+}

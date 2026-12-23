@@ -1,3 +1,4 @@
+import { fightSettings } from '../../battle/fightSettings';
 import { SUBJECT_IDS, SUBJECTS } from '../../config/learning/subjects';
 import { game } from '../../core/GameContext';
 import type { DrillKind } from '../../core/types';
@@ -165,7 +166,7 @@ export function openLearning(initialTab?: Tab): void {
   modal = openModal({
     title: 'Học tập',
     subtitle: subtitle(),
-    className: 'modal-learn',
+    className: fightSettings().reducedFx ? 'modal-learn calm' : 'modal-learn',
     beforeClose: (close) => {
       if (!exam?.inProgress()) return false;
       leaveExam(close);

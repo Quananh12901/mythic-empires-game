@@ -2,9 +2,10 @@ import { SUBJECTS } from '../../../config/learning/subjects';
 import { game } from '../../../core/GameContext';
 import type { SubjectId } from '../../../core/types';
 import { score10, type Exam, type ExamResult, type ExamScope } from '../../../systems/learning/ExamService';
-import { button, rewardRow } from '../../common';
+import { button } from '../../common';
 import { append, h } from '../../dom';
 import { confirmDialog } from '../../Modal';
+import { progressBars, progressNow, scoreBoard, type Progress } from './AnswerSheet';
 import type { TabView } from './ReviewTab';
 
 export interface ExamTabView extends TabView {
@@ -225,26 +226,33 @@ export function examTab(opts: ExamTabOptions): ExamTabView {
     const answers = picks;
     exam = null;
     stopTimer();
+    const before = progressNow();
     const res = exams.submit(done, answers);
-    renderResult(done, answers, res, timeUp);
+    renderResult(done, answers, res, timeUp, before);
   };
 
-  const renderResult = (done: Exam, answers: (number | null)[], res: ExamResult, timeUp: boolean) => {
+  const renderResult = (done: Exam, answers: (number | null)[], res: ExamResult, timeUp: boolean, before: Progress) => {
     keyHandler = null;
     const wrong = done.items.map((it, i) => ({ it, i, pick: answers[i] })).filter((x) => x.pick !== x.it.correctIndex);
     const weakest = [...res.byChapter].sort((a, b) => a.correct / a.total - b.correct / b.total)[0];
+    // Đúng 0 câu thì phần thưởng của ngày vẫn còn (ExamService.submit).
+    const note = res.reward
+      ? ''
+      : exams.rewardAvailable(opts.subject, done.scope)
+        ? ' Chưa đúng câu nào nên chưa có thưởng, hôm nay thi lại vẫn được nhận.'
+        : ' Đề này đã nhận thưởng hôm nay.';
     fill(
-      h(
-        'div.exam-score',
-        { class: res.score10 >= 8 ? 'good' : res.score10 >= 5 ? 'ok' : 'bad' },
-        timeUp ? h('div.exam-timeup', {}, 'Hết giờ, bài đã tự nộp') : null,
-        h('div.exam-score-num', {}, fmtScore(res.score10), h('small', {}, ' / 10')),
-        h('div.exam-score-sub', {}, `${scopeLabel(done.scope)}: đúng ${res.correct}/${res.total} câu`),
-        res.reward
-          ? h('div.exam-reward', {}, rewardRow(res.reward.resources), res.reward.heroXp ? h('div.hero-xp-line', {}, `+${res.reward.heroXp} XP tướng`) : null)
-          : h('div.exam-reward.muted', {}, 'Đề này đã nhận thưởng hôm nay.'),
-        res.leveledUp ? h('div.exam-levelup', {}, `Bạn đã lên cấp ${game().player.level}`) : null,
-      ),
+      scoreBoard({
+        stars: res.score10 >= 9 ? 3 : res.score10 >= 5 ? 2 : res.correct ? 1 : 0,
+        title: h('span.exam-score-num', { class: res.score10 >= 8 ? 'good' : res.score10 >= 5 ? undefined : 'bad' }, fmtScore(res.score10), h('small', {}, ' / 10')),
+        sub: `${timeUp ? 'Hết giờ, bài đã tự nộp. ' : ''}${scopeLabel(done.scope)}: đúng ${res.correct}/${res.total} câu.${note}`,
+        resources: res.reward?.resources,
+        bars: res.reward ? progressBars(before, res.reward) : undefined,
+        actions: [
+          wrong.length && weakest ? button(`Ôn chương ${weakest.chapter}`, { variant: 'blue', onClick: () => opts.review(weakest.chapter) }) : null,
+          button('Làm đề mới', { variant: 'gold', onClick: renderPick }),
+        ],
+      }),
       res.byChapter.length > 1
         ? h(
             'div.exam-bychap',
@@ -260,12 +268,6 @@ export function examTab(opts: ExamTabOptions): ExamTabView {
             ),
           )
         : null,
-      h(
-        'div.exam-actions',
-        {},
-        button('Làm đề mới', { variant: 'gold', onClick: renderPick }),
-        wrong.length && weakest ? button(`Ôn chương ${weakest.chapter}`, { variant: 'blue', onClick: () => opts.review(weakest.chapter) }) : null,
-      ),
       wrong.length
         ? h(
             'div.exam-wrong',
@@ -282,7 +284,7 @@ export function examTab(opts: ExamTabOptions): ExamTabView {
               ),
             ),
           )
-        : h('p.exam-perfect', {}, 'Đúng hết. Giỏi lắm!'),
+        : null,
     );
     opts.scrollTop();
   };

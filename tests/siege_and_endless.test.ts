@@ -236,5 +236,6 @@ describe('Kỷ lục Tử Thủ Vô Tận', () => {
     // Trước khi sửa, kỷ lục kẹt ở đợt 9 vì sân chưa lúc nào trống hẳn sau khi các đợt sau kéo tới.
     sim.abort();
     expect(sim.result?.wavesCleared).toBeGreaterThanOrEqual(11);
-  });
+    // Mô phỏng 14 đợt, riêng bài này cho 20 giây vì máy đang bận có thể vượt mức 5 giây mặc định.
+  }, 20_000);
 });

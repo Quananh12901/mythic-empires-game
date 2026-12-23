@@ -215,8 +215,8 @@ export class SheetRig {
     this.baseScale = heightPx / Math.max(1, b.refHeight);
     this.baseAnchor = { anchorX: b.anchorX, anchorY: b.anchorY };
     this.shadow = scene.add.image(0, 0, 'fx-shadow').setAlpha(0.55);
-    if (this.def.boss && scene.textures.exists('fx-flare')) {
-      this.backlight = scene.add.image(0, 0, 'fx-flare').setBlendMode('SCREEN').setVisible(false)
+    if (this.def.boss && scene.textures.exists('fx-glow')) {
+      this.backlight = scene.add.image(0, 0, 'fx-glow').setBlendMode('SCREEN').setVisible(false)
         .setDisplaySize(heightPx * 1.68, heightPx * 1.45).setTint(this.def.glow ?? 0xffd3a1);
     }
     this.im = scene.add.image(0, 0, sheetKey(unit, 'base'), '0');

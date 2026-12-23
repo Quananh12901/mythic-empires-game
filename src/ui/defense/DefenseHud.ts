@@ -27,11 +27,14 @@ import { WUKONG_TUNING } from '../../config/wukong';
 import { game } from '../../core/GameContext';
 import type { Resources } from '../../core/types';
 import { formatCompact, formatNumber } from '../../utils/format';
-import { rewardRow } from '../common';
+import type { AfterBattle } from '../../config/expedition';
+import { prepCard, type PrepInfo } from '../battle/PrepCard';
+import { resultCard, rewardBlock } from '../battle/ResultCard';
 import { h, icon } from '../dom';
 import { fortBoard } from '../fortBoard';
 import type { FortPiece } from '../../config/fort';
 import { audioControls } from '../audioControls';
+import { NO_KEYS, slotKey, withKey } from '../../utils/keyHint';
 
 /** Thông tin trận công thành cho giao diện. */
 export interface LaneHudInfo {
@@ -77,7 +80,8 @@ export interface DefenseHudCallbacks {
   onChannel?: () => void;
   /** Chiêu của Mahoraga khi đang điều khiển (Q/W/E). */
   onMahoragaSkill?: (slot: 1 | 2 | 3) => void;
-  onLeave: () => void;
+  /** Rời trận. `open`: bảng mở ra ở làng, bỏ trống thì mở bảng của chế độ vừa đánh. */
+  onLeave: (open?: AfterBattle) => void;
   onReplay: () => void;
   /** Chơi màn khác (chọn màn hoặc sang màn kế tiếp sau khi thắng). */
   onStage: (stage: number) => void;
@@ -165,17 +169,10 @@ export class DefenseHud {
 
     // 1. CỘT TRÁI: Thành chính + Tướng đang điều khiển + Dải đổi nhanh 5 tướng
     const hp = h('div.a-bar.hp', {}, h('div.fill'), h('span.txt'));
-    const modeSub = hold
-      ? `Giữ ô · Màn ${stage}`
-      : mode === 'siege'
-        ? `Cấp ${castleLevel}`
-        : mode === 'endless'
-          ? `Cấp ${castleLevel} · Kỷ lục ${bestRecord} đợt`
-          : `Cấp ${castleLevel} · Màn ${stage}`;
     const card = h(
       'div.d-castle.frame',
       {},
-      h('div.d-castle-name', {}, h('strong', {}, '🏰 Thành chính'), h('span', {}, modeSub)),
+      h('div.d-castle-name', {}, h('strong', {}, 'Thành chính'), h('span', {}, `Cấp ${castleLevel}`)),
       hp,
     );
 
@@ -192,24 +189,24 @@ export class DefenseHud {
     let wave: HTMLElement;
     const extraTopEls: Record<string, HTMLElement> = {};
     if (mode === 'siege') {
-      const timerTxt = h('strong.d-siege-time', {}, lane ? `⏱ ${fmtTime(lane.timeLimitMs ?? 0)}` : '6:00');
-      const countTxt = h('span.d-siege-counts', {}, lane ? 'Ta 0 · Địch 0' : '⚔️ 0 · 🔨 0');
-      const dangerTag = h('span.d-gate-alert', { hidden: true }, '⚠️ Cổng bị đánh!');
+      const timerTxt = h('strong.d-siege-time', {}, lane ? fmtTime(lane.timeLimitMs ?? 0) : '6:00');
+      const countTxt = h('span.d-siege-counts', {}, lane ? 'Ta 0 · Địch 0' : 'Địch 0 · Xe công 0');
+      const dangerTag = h('span.d-gate-alert', { hidden: true }, 'Cổng bị đánh!');
 
       const bastionPct = lane
         ? `${Math.round(((LANE_FIELD.width - (lane.towerFromEdge ?? LANE.towerFromEdge) - FIELD.gateX) / (LANE_FIELD.width - 2 * FIELD.gateX)) * 100)}%`
         : `${Math.round((SIEGE_FIELD.bastionX / SIEGE_FIELD.width) * 100)}%`;
       const mmFill = h('div.mm-fill');
-      const mmBastion = h('span.mm-mark.bastion', { style: `left:${bastionPct}`, title: lane ? 'Trụ Hộ Thành (còn đứng thì nhà chính địch chỉ nhận 35% ST)' : 'Trụ Hộ Thành (-65% ST)' }, '🛡️');
+      const mmBastion = h('span.mm-mark.bastion', { style: `left:${bastionPct}`, title: 'Trụ Hộ Thành: còn đứng thì thành địch chỉ nhận 35% sát thương' }, icon('shield'));
       const mmHero = h('span.mm-dot.hero', { title: 'Vị trí tướng đang điều khiển' });
       const mmRam = h('span.mm-dot.ram', { hidden: true, title: 'Xe Công Thành' });
       const mmFoe = h('span.mm-dot.foe', { hidden: true, title: 'Mũi nhọn quân địch' });
       const minimap = h(
         'div.siege-minimap',
-        { title: 'Thanh chiến tuyến Công Thành — Chạm vào để chuyển nhanh góc nhìn camera' },
-        h('span.mm-end.ally', {}, '🏰'),
+        { title: 'Thanh chiến tuyến: chạm vào để đưa góc nhìn tới chỗ đó' },
+        h('span.mm-end.ally', {}, icon('castle')),
         h('div.mm-track', {}, mmFill, mmBastion, mmFoe, mmRam, mmHero),
-        h('span.mm-end.enemy', {}, '🏯'),
+        h('span.mm-end.enemy', {}, icon('castle')),
       );
       minimap.addEventListener('click', (ev) => {
         const rect = minimap.getBoundingClientRect();
@@ -242,7 +239,7 @@ export class DefenseHud {
       extraTopEls.mmFoe = mmFoe;
       extraTopEls.minimap = minimap;
     } else {
-      const waveInit = mode === 'endless' ? 'Tử Thủ · Đợt 0 (Vô Tận)' : `Đợt 0/${this.waves}`;
+      const waveInit = mode === 'endless' ? 'Tử thủ' : `Đợt 0/${this.waves}`;
       wave = h('div.a-timer.frame.d-wave', {}, h('span.t', {}, waveInit), h('span.e', {}, ''));
     }
     const centerCol = h('div.d-top-center', {}, wave);
@@ -253,13 +250,13 @@ export class DefenseHud {
     if (mode === 'siege') {
       const fDef = this.fortress(stage);
       const eHp = h('div.a-bar.hp.d-enemy-hp', {}, h('div.fill'), h('span.txt'));
-      const bBar = h('div.a-bar.d-bastion-bar', {}, h('div.fill'), h('span.txt', {}, lane ? '🛡️ Trụ Hộ Thành' : '🛡️ Trụ Khiên (-65% ST)'));
+      const bBar = h('div.a-bar.d-bastion-bar', {}, h('div.fill'), h('span.txt', {}, lane ? 'Trụ Hộ Thành' : 'Trụ Khiên (-65% ST)'));
       enemyCard = h(
         'div.d-castle.d-enemy-castle.frame',
         {},
         lane
-          ? h('div.d-castle-name', {}, h('strong', {}, `🏯 ${lane.foe}`), h('span.d-rec-pill', {}, `Cấp ${lane.level}`))
-          : h('div.d-castle-name', {}, h('strong', {}, `🏯 ${fDef.name}`), h('span.d-rec-pill', {}, `Cấp ${fDef.recommendedLevel}+`)),
+          ? h('div.d-castle-name', {}, h('strong', {}, lane.pvp?.practice ? lane.name : lane.foe), h('span.d-rec-pill', {}, `Cấp ${lane.level}`))
+          : h('div.d-castle-name', {}, h('strong', {}, fDef.name), h('span.d-rec-pill', {}, `Cấp ${fDef.recommendedLevel}+`)),
         eHp,
         bBar,
       );
@@ -308,7 +305,7 @@ export class DefenseHud {
         type: 'button',
         title: 'Bật / tắt nhanh Tự động chiến đấu (Tự tung chiêu + Tự gọi lính)',
       },
-      '⚡',
+      icon('bolt'),
       h('span.auto-lbl', {}, ' Tự động'),
       autoBadge,
     );
@@ -494,7 +491,7 @@ export class DefenseHud {
           type: 'button',
           class: this.leader?.heroId === spec.heroId ? 'active' : undefined,
           style: `--civ:${civ.color}`,
-          title: `Điều khiển ${d.name} (Cấp ${spec.level}) — dùng toàn bộ chiêu Q/W/E & di chuyển`,
+          title: `Điều khiển ${d.name} (cấp ${spec.level}): di chuyển và dùng chiêu Q, W, E`,
           onclick: () => this.cb.onSelectHero?.(spec.heroId),
         },
         h('img', { src: d.portrait(heroTierOf(spec.level, d)), alt: d.name, draggable: 'false' }),
@@ -507,162 +504,72 @@ export class DefenseHud {
     container.append(h('kbd.sq-tab-hint', { title: 'Nhấn phím Tab để đổi nhanh qua các tướng trong đội hình' }, 'Tab'));
   }
 
+  /** Tên trận, việc phải làm và cách đánh trên bảng chuẩn bị. */
+  private prepNames(): Pick<PrepInfo, 'mode' | 'title' | 'note' | 'goal' | 'tips'> {
+    const lane = this.lane;
+    const pvp = lane?.pvp;
+    const orders = NO_KEYS ? 'Ra lệnh cho lính bằng ba nút Phòng thủ, Giữ vị trí, Tấn công.' : 'Ra lệnh cho lính: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).';
+    if (lane) {
+      const low = (this.leader?.level ?? 0) < lane.level;
+      return {
+        mode: pvp
+          ? pvp.practice ? 'Đánh thử trận hình' : pvp.raid ? 'Cướp tài nguyên' : 'Đấu điểm hạng'
+          : `${this.foeCiv ? civFrontTitle(this.foeCiv) : 'Công thành'} · ${this.stage}/${this.siegeMax}`,
+        title: lane.name,
+        note: pvp
+          ? { text: pvp.practice ? 'Không tính điểm' : `Thắng +${pvp.gain} điểm, thua -${pvp.loss} điểm` }
+          : { text: `Cấp đề xuất ${lane.level}`, low: !!this.leader && low },
+        goal: `Phá nhà chính của ${lane.foe} ở bên phải.${lane.timeLimitMs ? ` Bạn có ${lane.timeLimitMs / 60_000} phút.` : ''}`,
+        tips: [
+          `Nhìn bảng trinh sát, tìm ngả mỏng nhất rồi chọn Ngả đánh${NO_KEYS ? '' : ' (phím N)'}.`,
+          `Tướng đánh công sự rất yếu. Dùng khí tài${NO_KEYS ? '' : ' (U, I, O)'} để phá.`,
+          'Trụ Hộ Thành ở ngả giữa còn đứng thì nhà chính địch chỉ nhận 35% sát thương.',
+          'Chiếm ba điểm giữa sân: Tháp Canh cho vàng, Trại Lính cho ba lính, Làng góp lính đều.',
+          NO_KEYS ? `Chạm ô đếm quân cạnh hàng chiêu để mua lính. ${orders}` : `Mua lính bằng phím 1 tới 4. ${orders}`,
+          `Tướng tự đánh. Ấn khung tướng để tự dẫn, ấn lần nữa để trả lại.${NO_KEYS ? '' : ' Chiêu ở phím Q, W, E.'}`,
+        ],
+      };
+    }
+    const tips = [
+      NO_KEYS ? 'Chạm ô đếm quân cạnh hàng chiêu để gọi lính.' : 'Gọi lính bằng phím 1 tới 4. Chiêu của tướng ở phím Q, W, E.',
+      NO_KEYS ? 'Ba quân lệnh ở hàng dưới cùng dùng vàng kiếm trong trận.' : 'Quân lệnh: Gia Cố Thành (R), Mưa Hỏa Tiễn (T), Trống Trận (Y).',
+      `Trong trận, ấn khung tướng${NO_KEYS ? '' : ' hoặc phím Tab'} để đổi tướng cầm lái.`,
+    ];
+    if (this.mode === 'endless') {
+      return {
+        mode: 'Tử thủ',
+        title: 'Đêm Huyết Nguyệt',
+        note: { text: this.bestRecord ? `Kỷ lục ${this.bestRecord} đợt` : 'Chưa có kỷ lục' },
+        goal: 'Quái đông và mạnh dần, không có đợt cuối. Trụ càng lâu, thưởng càng nhiều.',
+        tips: ['Mỗi đợt quái có một đột biến. Cứ 5 đợt gặp một Đại Ma Thần.', ...tips, orders],
+      };
+    }
+    return {
+      mode: this.hold ? 'Giữ đất' : 'Thủ thành',
+      title: this.hold ? this.hold.tileName : `Màn ${this.stage}`,
+      note: { text: `${this.waves} đợt quái` },
+      goal: 'Quái đi theo ba ngả đường. Bày công sự ở Bố phòng rồi hãy vào trận.',
+      tips,
+    };
+  }
+
   private buildDeployCard(): HTMLElement {
-    const f = this.fortress(this.stage);
-    const stagePicker =
-      !this.hold && !this.lane?.pvp && this.mode !== 'endless' && this.maxStage > 1
-        ? h(
-            'label.a-roster',
-            {},
-            h('span', {}, this.mode === 'siege' ? 'Pháo đài:' : 'Chọn màn:'),
-            (() => {
-              const sel = h(
-                'select',
-                { 'aria-label': this.mode === 'siege' ? 'Chọn pháo đài công thành' : 'Chọn màn bảo vệ thành' },
-                ...Array.from({ length: this.maxStage }, (_, idx) => {
-                  const s = idx + 1;
-                  const label =
-                    this.mode === 'siege'
-                      ? `${s}. ${this.fortress(s).name}${s <= this.bestRecord ? ' ✓' : ' (Mới)'}`
-                      : s < this.maxStage
-                        ? `Màn ${s} ✓`
-                        : `Màn ${s} (Mới)`;
-                  return h('option', { value: String(s), selected: s === this.stage }, label);
-                }),
-              ) as HTMLSelectElement;
-              sel.addEventListener('change', () => this.cb.onStage(Number(sel.value)));
-              return sel;
-            })(),
-          )
-        : null;
-
-    const leadLv = this.leader?.level ?? 0;
-    const lowLv = this.mode === 'siege' && leadLv > 0 && leadLv < f.recommendedLevel;
-
-    const pvp = this.lane?.pvp;
-    const headerBadges = pvp
-      ? h(
-          'div.deploy-head-badges',
-          {},
-          h('span.campaign-badge.tier-boss', {}, pvp.practice ? 'Đánh thử' : pvp.raid ? 'Cướp tài nguyên' : 'Đấu điểm hạng'),
-          h('span.deploy-rec', {}, pvp.practice ? 'Không tính điểm, không có thưởng' : `Thắng +${pvp.gain} điểm, thua -${pvp.loss} điểm`),
-        )
-      : this.mode === 'siege'
-        ? h(
-            'div.deploy-head-badges',
-            {},
-            h('span.campaign-badge.tier-boss', {}, this.foeCiv ? `${civFrontTitle(this.foeCiv)} · ${this.stage}/${this.siegeMax}` : `Công Thành Chiến · ${this.stage}/${this.siegeMax}`),
-            h('span.deploy-rec', { class: lowLv ? 'warn' : undefined }, `Đề xuất Cấp ${f.recommendedLevel}+`),
-          )
-        : this.mode === 'endless'
-          ? h('div.deploy-head-badges', {}, h('span.campaign-badge.tier-elite', {}, `Tử Thủ Vô Tận · Kỷ lục ${this.bestRecord} đợt`))
-          : h('div.deploy-head-badges', {}, h('span.campaign-badge.tier-common', {}, this.hold ? `Giữ ô · ${this.hold.tileName}` : `Bảo Vệ Thành · Màn ${this.stage}`));
-
-    const titleText =
-      pvp
-        ? this.lane!.name
-        : this.mode === 'siege'
-        ? f.name
-        : this.mode === 'endless'
-          ? 'Huyết Chiến Tử Thủ'
-          : this.hold
-            ? `Bảo vệ ${this.hold.tileName}`
-            : `Phòng Thủ Cổng Thành · Màn ${this.stage}`;
-
-    const loreText =
-      this.mode === 'siege'
-        ? f.lore
-        : this.mode === 'endless'
-          ? 'Quái khởi đầu từ ngưỡng Endgame kèm Đột biến mỗi đợt và Đại Ma Thần mỗi 5 đợt. Chỉ huy quân và tướng đi cùng: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'
-          : `${this.waves} đợt quái chia nhau đi ba ngả đường. Bày công sự đúng ngả rồi hãy vào trận.`;
-
-    const chips =
-      this.mode === 'siege' && !pvp
-        ? h(
-            'div.deploy-chips',
-            {},
-            h('span.deploy-chip', {}, '🛡️ Phá Trụ gỡ khiên -65%'),
-            h('span.deploy-chip', {}, '💣 Né vòng đỏ Đại Pháo'),
-            h('span.deploy-chip', {}, '🔨 Xe Công [R] · Tên [T] · Trống [Y]'),
-          )
-        : h(
-            'div.deploy-chips',
-            {},
-            h('span.deploy-chip', {}, '⚔️ Gọi lính phím 1–4'),
-            h('span.deploy-chip', {}, '✨ Chiêu tướng Q · W · E'),
-            h('span.deploy-chip', {}, '🛡️ Gia Cố [R] · Tên [T] · Trống [Y]'),
-          );
-
-    this.deployHeroBtns.clear();
-    const squadBox = this.squadSpecs.length
-      ? h(
-          'div.deploy-squad',
-          {},
-          h('span.deploy-squad-lbl', {}, this.squadSpecs.length > 1 ? 'Chọn tướng cầm lái đầu trận (trong trận ấn vào khung chọn tướng để đổi):' : 'Tướng xuất trận:'),
-          h(
-            'div.deploy-squad-list',
-            {},
-            ...this.squadSpecs.map((sp) => {
-              const d = HEROES[sp.heroId];
-              const civ = CIVS[d.civ];
-              const b = h(
-                'button.deploy-hero-pick',
-                {
-                  type: 'button',
-                  class: this.leader?.heroId === sp.heroId ? 'active' : undefined,
-                  style: `--civ:${civ.color}`,
-                  onclick: () => this.cb.onSelectHero?.(sp.heroId),
-                },
-                h('img', { src: d.portrait(heroTierOf(sp.level, d)), alt: d.name, draggable: 'false' }),
-                h('span', {}, h('strong', {}, d.name), h('small', {}, `Cấp ${sp.level}`)),
-              ) as HTMLButtonElement;
-              this.deployHeroBtns.set(sp.heroId, b);
-              return b;
-            }),
-          ),
-        )
-      : h('p.a-trial-note', {}, 'Chưa xếp tướng vào đội hình ở Đại sảnh anh hùng nên trận này chỉ có quân đoàn.');
-
-    return h(
-      'div.a-deploy.d-deploy-card.frame',
-      {},
-      headerBadges,
-      h('h3.deploy-title', {}, titleText),
-      this.lane ? null : h('p.deploy-lore', {}, loreText),
-      this.lane
-        ? h(
-            'div.s-intro',
-            {},
-            h('p', {}, pvp ? null : h('strong', {}, `${this.foeCiv ? `${civFrontTitle(this.foeCiv)} · ` : ''}${this.lane.name}. `), `Phá nhà chính của ${this.lane.foe} ở cuối đường bên phải để thắng. Mất Thành chính là thua. ${this.lane.timeLimitMs ? `Hết ${this.lane.timeLimitMs / 60_000} phút mà thành địch còn đứng cũng là thua.` : 'Trận không giới hạn thời gian.'}`),
-            h(
-              'ul',
-              {},
-              h('li', {}, 'Tìm ngả mỏng nhất ở bảng trinh sát rồi chọn Ngả đánh (phím N). Tướng gây ít sát thương lên công sự, khí tài (U, I, O) phá nhanh hơn.'),
-              h('li', {}, 'Trụ Hộ Thành ở ngả giữa còn đứng thì nhà chính địch chỉ nhận 35% sát thương.'),
-              h('li', {}, 'Chiếm ba điểm giữa sân: Tháp Canh cho vàng, Trại Lính cho ba lính khi hạ xong, Làng góp lính đều. Hạ lính và phá công sự địch cũng có vàng.'),
-              h('li', {}, 'Mua lính bằng phím 1 tới 4, rồi ra lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).'),
-              h('li', {}, 'Tướng tự đánh. Ấn khung tướng để tự dẫn, ấn lần nữa để trả lại. Kỹ năng phím Q, W, E.'),
-            ),
-          )
+    const scout = this.lane?.scout;
+    const { el, heroes } = prepCard({
+      ...this.prepNames(),
+      plan: scout?.plan,
+      squad: this.squadSpecs,
+      leader: this.leader?.heroId ?? null,
+      onHero: (id) => this.cb.onSelectHero?.(id),
+      scout: scout
+        ? h('div', {}, h('small', {}, 'Trinh sát'), fortBoard({ list: scout.list, tower: scout.tower, gateRight: true, hideTraps: true }))
         : null,
-      this.lane?.scout
-        ? h('div.deploy-scout', {}, h('strong', {}, 'Trinh sát'), this.lane.scout.plan ? h('span', {}, ` ${this.lane.scout.plan}`) : null, fortBoard({ list: this.lane.scout.list, tower: this.lane.scout.tower, gateRight: true, hideTraps: true }))
-        : null,
-      this.lane ? null : chips,
-      squadBox,
-      stagePicker,
-      h(
-        'div.a-deploy-actions',
-        {},
-        h('button.btn.btn-ghost', { type: 'button', onclick: () => this.cb.onLeave() }, 'Về làng'),
-        this.mode === 'defense' ? h('button.btn.btn-blue', { type: 'button', onclick: () => this.cb.onFort?.() }, 'Bố phòng') : null,
-        h(
-          'button.btn.btn-gold',
-          { type: 'button', onclick: () => this.cb.onStart() },
-          this.mode === 'siege' ? '⚔️ Phát lệnh Công Thành' : this.mode === 'endless' ? '⚔️ Bắt đầu Tử Thủ' : '⚔️ Bắt đầu',
-        ),
-      ),
-    );
+      back: () => this.cb.onLeave(),
+      side: this.mode === 'defense' ? { label: 'Bố phòng', onClick: () => this.cb.onFort?.() } : null,
+      go: { label: this.mode === 'siege' && !this.lane?.pvp ? 'Công thành' : 'Bắt đầu', onClick: () => this.cb.onStart() },
+    });
+    this.deployHeroBtns = heroes;
+    return el;
   }
 
   /** Đang điều khiển tay (true) hay tướng tự đánh (false). */
@@ -683,6 +590,7 @@ export class DefenseHud {
     }
     for (const [id, btn] of this.deployHeroBtns) {
       btn.classList.toggle('active', id === heroId);
+      btn.setAttribute('aria-pressed', String(id === heroId));
     }
   }
 
@@ -700,7 +608,7 @@ export class DefenseHud {
         title: `${d.name} (Hào quang +${Math.round(COMMANDER.auraAtk * 100)}% công lính gần). Ấn để điều khiển, ấn lần nữa để tướng tự đánh.`,
         onclick: () => this.cb.onSelectHero?.(heroId),
       },
-      h('div.d-cmd-avatar', {}, h('img', { src: d.portrait(heroTierOf(level, d)), alt: d.name, draggable: 'false' }), h('span.d-pilot-tag', {}, '🎮')),
+      h('div.d-cmd-avatar', {}, h('img', { src: d.portrait(heroTierOf(level, d)), alt: d.name, draggable: 'false' }), h('span.d-pilot-tag', {}, icon('pad'))),
       h(
         'div.d-cmd-body',
         {},
@@ -762,7 +670,7 @@ export class DefenseHud {
       'button.a-shiki.a-pilot',
       { type: 'button', hidden: true, title: 'Điều khiển Mahoraga (phím F). Bấm lại để về Megumi.', onclick: () => this.cb.onPilotShiki?.() },
       h('span.pic.icon', { style: `background-image:url(assets/hero-art/spirits/mahoraga.webp)` }),
-      h('span.nm', {}, 'Điều khiển · F'),
+      h('span.nm', {}, withKey('Điều khiển', 'F')),
     );
     bar.append(pilot);
     this.els.pilotBtn = pilot;
@@ -836,7 +744,7 @@ export class DefenseHud {
     if (pb) {
       pb.hidden = !piloting && !sim.canPilotMahoraga();
       pb.classList.toggle('on', piloting);
-      (pb.querySelector('.nm') as HTMLElement).textContent = piloting ? 'Về Megumi · F' : 'Điều khiển · F';
+      (pb.querySelector('.nm') as HTMLElement).textContent = withKey(piloting ? 'Về Megumi' : 'Điều khiển', 'F');
       pb.disabled = !fighting;
     }
     const ch = sim.channelInfo();
@@ -848,7 +756,7 @@ export class DefenseHud {
       const cd = b.querySelector('.cd') as HTMLElement;
       cd.style.setProperty('--p', ch.left > 0 ? String(Math.min(1, ch.left / ch.total)) : '0');
       cd.textContent = ch.left > 0 ? String(Math.ceil(ch.left / 1000)) : '';
-      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? 'Ngừng · G' : 'G';
+      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? withKey('Ngừng', 'G') : slotKey(4, 'G');
     }
     const info = sim.mahoragaPilotInfo();
     if (!info) return;
@@ -866,7 +774,7 @@ export class DefenseHud {
 
   private buildOrdersBar(): HTMLElement {
     const specs = warOrdersForMode(this.lane ? 'defense' : this.mode);
-    const icons = [this.mode === 'siege' && !this.lane ? '🔨' : '🛡️', '🏹', '🎺'];
+    const icons = [this.mode === 'siege' && !this.lane ? 'hammer' : 'shield', 'bow', 'horn'] as const;
     this.orderBtns = specs.map((sp, i) => {
       const shortName = SHORT_ORDER_NAMES[sp.name] ?? sp.name;
       const btn = h(
@@ -877,7 +785,7 @@ export class DefenseHud {
           onclick: () => this.cb.onWarOrder?.(sp.slot),
         },
         h('kbd.d-ord-key', {}, sp.key),
-        h('span.d-ord-ico', {}, icons[i]),
+        h('span.d-ord-ico', {}, icon(icons[i])),
         h('span.d-ord-txt', {}, h('strong', {}, shortName), h('small.d-ord-gold', {}, h('span.s-coin'), String(sp.goldCost))),
         h('span.d-ord-cd', { hidden: true }),
       );
@@ -929,16 +837,16 @@ export class DefenseHud {
 
     if (this.isTriSkill(heroId)) {
       const spec = this.triSpec(heroId);
-      const sk1 = mkSkill(spec.ids[0], 'Q', () => this.cb.onSkill1?.());
-      const sk2 = mkSkill(spec.ids[1], 'W', () => this.cb.onSkill2?.());
-      const sk3 = mkSkill(spec.ids[2], heroId === 'diepham' ? 'Thánh · E' : `${spec.cost3}NL · E`, () => this.cb.onSkill3?.());
+      const sk1 = mkSkill(spec.ids[0], slotKey(1, 'Q'), () => this.cb.onSkill1?.());
+      const sk2 = mkSkill(spec.ids[1], slotKey(2, 'W'), () => this.cb.onSkill2?.());
+      const sk3 = mkSkill(spec.ids[2], withKey(heroId === 'diepham' ? 'Thánh' : `${spec.cost3}NL`, 'E'), () => this.cb.onSkill3?.());
       extraEls.sk1 = sk1;
       extraEls.sk2 = sk2;
       extraEls.sk3 = sk3;
       if (heroId === 'megumi') {
         // Trấn Bóng có ở cả hai hàng chiêu: vừa đứng kết ấn vừa điều khiển Mahoraga được (hàng kia ghép ở buildShikiBar).
-        extraEls.channel = mkSkill(MEGUMI_CHANNEL.skillId, 'G', () => this.cb.onChannel?.());
-        extraEls.mChannel = mkSkill(MEGUMI_CHANNEL.skillId, 'G', () => this.cb.onChannel?.());
+        extraEls.channel = mkSkill(MEGUMI_CHANNEL.skillId, slotKey(4, 'G'), () => this.cb.onChannel?.());
+        extraEls.mChannel = mkSkill(MEGUMI_CHANNEL.skillId, slotKey(4, 'G'), () => this.cb.onChannel?.());
         return h('div.a-skills.d-skills', { 'data-hero': heroId }, sk1, sk2, sk3, extraEls.channel);
       }
       return h('div.a-skills.d-skills', { 'data-hero': heroId }, sk1, sk2, sk3);
@@ -947,11 +855,11 @@ export class DefenseHud {
     const wk = heroId === 'wukong';
     const cloud = wk ? mkSkill('candau', 'Tự động') : null;
     // Kael: Bách Liệt Quyền phải bấm (Q), Thiên Long W, Long Hóa E. Ngộ Không giữ nguyên.
-    const combo = wk ? mkSkill('bienhoa', 'Tự động') : mkSkill('bachliet', 'Q', () => this.cb.onCombo?.());
+    const combo = wk ? mkSkill('bienhoa', 'Tự động') : mkSkill('bachliet', slotKey(1, 'Q'), () => this.cb.onCombo?.());
     const ult = wk
-      ? mkSkill('phanthan', `${WUKONG_TUNING.phanthan.cost}NL · Q`, () => this.cb.onUltimate?.())
-      : mkSkill('thienlong', `${SKILL_TUNING.thienlong.cost}NL · W`, () => this.cb.onUltimate?.());
-    const tf = mkSkill(wk ? 'dainao' : 'longhoa', wk ? '100NL · W' : 'Rồng · E', () => this.cb.onTransform?.());
+      ? mkSkill('phanthan', withKey(`${WUKONG_TUNING.phanthan.cost}NL`, 'Q'), () => this.cb.onUltimate?.())
+      : mkSkill('thienlong', withKey(`${SKILL_TUNING.thienlong.cost}NL`, 'W'), () => this.cb.onUltimate?.());
+    const tf = mkSkill(wk ? 'dainao' : 'longhoa', wk ? withKey('100NL', 'W') : withKey('Rồng', 'E'), () => this.cb.onTransform?.());
     extraEls.combo = combo;
     extraEls.ult = ult;
     extraEls.tf = tf;
@@ -1070,7 +978,7 @@ export class DefenseHud {
     }
 
     (this.els.hp.firstChild as HTMLElement).style.width = `${Math.max(0, (c.hp / c.maxHp) * 100)}%`;
-    this.els.hp.querySelector('.txt')!.textContent = `${formatNumber(c.hp)}/${formatNumber(c.maxHp)}${sim.isFortified() ? ' · 🛡️' : ''}`;
+    this.els.hp.querySelector('.txt')!.textContent = `${formatNumber(c.hp)}/${formatNumber(c.maxHp)}${sim.isFortified() ? ' · Gia cố' : ''}`;
 
     this.updateSquadStrip(sim.squadRoster());
 
@@ -1079,7 +987,7 @@ export class DefenseHud {
       const b = sim.bastion;
       const allyArmy = sim.army('ally');
       const foeArmy = sim.army('enemy');
-      if (this.els.timerTxt) this.els.timerTxt.textContent = `⏱ ${fmtTime(this.lane.timeLimitMs ? this.lane.timeLimitMs - sim.time : sim.time)}`;
+      if (this.els.timerTxt) this.els.timerTxt.textContent = fmtTime(this.lane.timeLimitMs ? this.lane.timeLimitMs - sim.time : sim.time);
       if (this.els.countTxt) this.els.countTxt.textContent = `Ta ${allyArmy.length} · Địch ${foeArmy.length}`;
       this.updateOutposts(sim);
       const fieldW = sim.fieldWidth;
@@ -1109,7 +1017,7 @@ export class DefenseHud {
         const txt = this.els.bastionBar.querySelector('.txt') as HTMLElement;
         const alive = !!b?.alive;
         fill.style.width = b && alive ? `${Math.max(0, (b.hp / b.maxHp) * 100)}%` : '0%';
-        txt.textContent = b && alive ? `🛡️ Trụ: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)} ` : '💥 Trụ đã sập · đánh thẳng nhà chính!';
+        txt.textContent = b && alive ? `Trụ: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)}` : 'Trụ đã sập, đánh thẳng nhà chính!';
         this.els.bastionBar.classList.toggle('broken', !alive);
       }
     } else if (this.mode === 'siege') {
@@ -1119,11 +1027,11 @@ export class DefenseHud {
       const leftMs = sim.siegeTimeLeftMs();
 
       if (this.els.timerTxt) {
-        this.els.timerTxt.textContent = `⏱ ${fmtTime(leftMs)}`;
+        this.els.timerTxt.textContent = fmtTime(leftMs);
         this.els.timerTxt.classList.toggle('urgent', leftMs <= 60_000);
       }
       if (this.els.countTxt) {
-        this.els.countTxt.textContent = `⚔️ ${foes.length} · 🔨 ${rams.length}`;
+        this.els.countTxt.textContent = `Địch ${foes.length} · Xe công ${rams.length}`;
       }
 
       // Cập nhật La bàn chiến tuyến Công Thành
@@ -1166,14 +1074,14 @@ export class DefenseHud {
         const txt = this.els.bastionBar.querySelector('.txt') as HTMLElement;
         fill.style.width = b.alive ? `${Math.max(0, (b.hp / b.maxHp) * 100)}%` : '0%';
         txt.textContent = b.alive
-          ? `🛡️ Trụ Khiên: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)} (-65% ST)`
-          : '💥 Trụ đã sập · Tấn công thẳng Pháo Đài!';
+          ? `Trụ Khiên: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)} (-65% ST)`
+          : 'Trụ đã sập, tấn công thẳng pháo đài!';
         this.els.bastionBar.classList.toggle('broken', !b.alive);
       }
     } else if (this.mode === 'endless') {
-      this.els.wave.querySelector('.t')!.textContent = sim.wave ? `Tử Thủ · Đợt ${sim.wave}` : 'Tử Thủ';
+      this.els.wave.querySelector('.t')!.textContent = sim.wave ? `Tử thủ · Đợt ${sim.wave}` : 'Tử thủ';
       this.els.wave.querySelector('.e')!.textContent = sim.currentAffix
-        ? `${sim.currentAffix.label} · Còn ${left} quái`
+        ? `Còn ${left} quái · ${sim.currentAffix.label}` // số quái đứng trước để màn hẹp không cắt mất
         : 'Đang dàn quân';
     } else {
       this.els.wave.querySelector('.t')!.textContent = `Đợt ${sim.wave}/${this.waves}`;
@@ -1219,7 +1127,7 @@ export class DefenseHud {
     if (st.dragon) chips.push(h('span.chip.dragon', {}, 'Long Hóa'));
     else if (st.saint) chips.push(h('span.chip.dragon', {}, 'Thánh Thể'));
     if (sim.isMoonDomainActive()) chips.push(h('span.chip.dragon', {}, `Trăng ${Math.max(1, Math.ceil((st.moonDomainUntil - sim.time) / 1000))}s`));
-    if (sim.isWarDrumActive()) chips.push(h('span.chip.dragon', {}, '🎺 +35% Tốc'));
+    if (sim.isWarDrumActive()) chips.push(h('span.chip.dragon', {}, 'Trống trận +35% tốc'));
     if (st.shield > 0 && chips.length < 3) chips.push(h('span.chip.shield', {}, `Khiên ${formatCompact(st.shield)}`));
     if (sim.clones.length && chips.length < 3) chips.push(h('span.chip.dragon', {}, `Phân thân ×${sim.clones.length}`));
     if (st.passiveStacks > 0 && !st.dragon && chips.length < 3) chips.push(h('span.chip.stack', {}, `Huyết ${st.passiveStacks}/15`));
@@ -1253,7 +1161,7 @@ export class DefenseHud {
         const casting = castKind === 'skill1' || castKind === 'saint1';
         const left = casting ? 0 : st.cooldowns.skill1 - sim.time;
         (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
-        setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : 'Q');
+        setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : slotKey(1, 'Q'));
       }
       if (hasSkill(heroId, st.level, id2)) {
         const c = sim.canSkill2();
@@ -1261,7 +1169,7 @@ export class DefenseHud {
         const left = casting ? 0 : st.cooldowns.skill2 - sim.time;
         (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
         const pearl = heroId === 'vanlong' ? st.pearl : -1;
-        setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : pearl >= 0 ? `${pearl}⚡ · W` : 'W');
+        setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : pearl >= 0 ? withKey(`Ngọc ${pearl}`, 'W') : slotKey(2, 'W'));
       }
       if (hasSkill(heroId, st.level, id3)) {
         const c = sim.canSkill3();
@@ -1274,11 +1182,11 @@ export class DefenseHud {
             ? 'Lãnh địa'
             : heroId === 'diepham'
               ? st.saint
-                ? 'Về người · E'
+                ? withKey('Về người', 'E')
                 : st.energy < DIEPHAM_TUNING.hienhoa.minEnergy
                   ? 'Thiếu NL'
-                  : 'Thánh · E'
-              : `${spec.cost3}NL · E`;
+                  : withKey('Thánh', 'E')
+              : withKey(`${spec.cost3}NL`, 'E');
         setCd(this.els.sk3, left, cd3, c.ok, lbl);
         this.els.sk3?.classList.toggle('active', casting || (heroId === 'chucuoi' && sim.isMoonDomainActive()) || st.saint);
       }
@@ -1299,12 +1207,12 @@ export class DefenseHud {
         const c = sim.canUltimate();
         const left = st.cooldowns.ultimate - sim.time;
         (this.els.ult as HTMLButtonElement).disabled = !c.ok;
-        setCd(this.els.ult, left, T.phanthan.cooldown, c.ok, `${T.phanthan.cost}NL · Q`);
+        setCd(this.els.ult, left, T.phanthan.cooldown, c.ok, withKey(`${T.phanthan.cost}NL`, 'Q'));
       }
       if (hasSkill('wukong', st.level, 'dainao')) {
         const c = sim.canTransform();
         (this.els.tf as HTMLButtonElement).disabled = !c.ok;
-        setCd(this.els.tf, 0, 1, c.ok, castKind === 'havoc' ? 'Đại Náo' : st.energy >= T.dainao.cost ? 'Sẵn sàng · W' : '100NL · W');
+        setCd(this.els.tf, 0, 1, c.ok, castKind === 'havoc' ? 'Đại Náo' : withKey(st.energy >= T.dainao.cost ? 'Sẵn sàng' : '100NL', 'W'));
         this.els.tf?.classList.toggle('active', castKind === 'havoc');
       }
       return;
@@ -1317,21 +1225,21 @@ export class DefenseHud {
       const left = inCombo ? 0 : st.cooldowns.combo - sim.time;
       const c = sim.canCombo();
       (this.els.combo as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : 'Q');
+      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : slotKey(1, 'Q'));
     }
     if (hasSkill('kael', st.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = st.cooldowns.ultimate - sim.time;
       (this.els.ult as HTMLButtonElement).disabled = !c.ok;
       const ut = st.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
-      setCd(this.els.ult, left, ut.cooldown, c.ok, castKind === 'godfist' ? 'Thi triển' : `${ut.cost}NL · W`);
+      setCd(this.els.ult, left, ut.cooldown, c.ok, castKind === 'godfist' ? 'Thi triển' : withKey(`${ut.cost}NL`, 'W'));
     }
     if (hasSkill('kael', st.level, 'longhoa')) {
       const c = sim.canTransform();
       const changing = castKind === 'transform';
       const left = changing ? 0 : st.cooldowns.transform - sim.time;
       (this.els.tf as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Biến hình' : st.dragon ? 'Về người · E' : 'Rồng · E');
+      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Biến hình' : withKey(st.dragon ? 'Về người' : 'Rồng', 'E'));
       this.els.tf?.classList.toggle('active', st.dragon);
     }
   }
@@ -1359,33 +1267,33 @@ export class DefenseHud {
         : `${holdName} đã rơi vào tay địch. Chiếm lại từ bản đồ Viễn chinh (không có thưởng lần đầu nữa).`;
     } else if (this.mode === 'siege') {
       const fName = this.fortress(r.stage).name;
-      title = win ? 'Công Thành Đại Thắng!' : r.outcome === 'aborted' ? 'Đã rút quân' : 'Công Thành Thất Bại';
+      title = win ? 'Công thành đại thắng' : r.outcome === 'aborted' ? 'Đã rút quân' : 'Công thành thất bại';
       note = this.lane
         ? win
-          ? `Nhà chính của ${this.lane.foe} ở ${fName} đã sụp đổ!`
+          ? `Nhà chính của ${this.lane.foe} ở ${fName} đã sụp đổ.`
           : r.outcome === 'aborted'
             ? 'Đã thu quân về thành.'
             : 'Thành chính đã thất thủ. Chiếm Tháp Canh sớm để có vàng, gom đủ quân rồi mới ra lệnh Tấn công.'
         : win
-        ? `Đại quân của bạn đã san phẳng Trụ Hộ Thành và đạp đổ ${fName}!`
+        ? `Quân của bạn đã hạ Trụ Hộ Thành và phá đổ ${fName}.`
         : r.outcome === 'aborted'
           ? 'Đã thu quân về thành. Tài nguyên gọi lính trong trận không hoàn lại.'
           : r.castleHp <= 0
-            ? `Quân phản kích của ${fName} đã phá vỡ Thành Chính của bạn. Hãy gọi Xe Công Thành kèm lính đỡ đòn và canh Mưa Hỏa Tiễn!`
-            : `Hết thời gian công thành mà ${fName} vẫn còn đứng vững. Hãy gọi Xe Công Thành (phím R) và Trống Trận (phím Y) để đục thành nhanh hơn!`;
+            ? `Quân phản kích của ${fName} đã phá Thành chính của bạn. Thử gọi Xe Công Thành kèm lính đỡ đòn và canh lúc có Mưa Hỏa Tiễn.`
+            : `Hết giờ mà ${fName} vẫn đứng vững. Xe Công Thành và Trống Trận giúp phá thành nhanh hơn.`;
     } else if (this.mode === 'endless') {
-      title = r.outcome === 'aborted' ? 'Kết thúc Tử Thủ' : `Tử Thủ Anh Dũng · ${r.wavesCleared} Đợt!`;
+      title = r.outcome === 'aborted' ? 'Dừng Tử thủ' : `Trụ được ${r.wavesCleared} đợt`;
       note =
         newEndlessBest !== undefined
-          ? `🏆 Kỷ lục mới! Bạn đã nâng kỷ lục Huyết Chiến Tử Thủ lên ${newEndlessBest} đợt!`
-          : `Quân đoàn đã chặn đứng ${r.wavesCleared} đợt quái tinh anh (Kỷ lục hiện tại: ${this.bestRecord} đợt).`;
+          ? `Kỷ lục mới: ${newEndlessBest} đợt.`
+          : `Kỷ lục của bạn vẫn là ${this.bestRecord} đợt.`;
     } else {
       title = win ? 'Giữ được thành' : r.outcome === 'aborted' ? 'Đã rời trận' : 'Thành đã thất thủ';
       note = win
         ? `Đã chặn đủ ${this.waves} đợt quái ở màn ${r.stage}.`
         : r.outcome === 'aborted'
           ? 'Trận đã dừng giữa chừng. Tài nguyên đã dùng để gọi lính không được hoàn lại.'
-          : `Quái phá được thành ở đợt ${Math.min(this.waves, r.wavesCleared + 1)}. Nâng cấp tướng/lính hoặc dùng Gia Cố Thành (phím R).`;
+          : `Quái phá được thành ở đợt ${Math.min(this.waves, r.wavesCleared + 1)}. Thử nâng cấp tướng, gọi thêm lính hoặc dùng Gia Cố Thành.`;
     }
 
     if (this.lane?.pvp) {
@@ -1397,7 +1305,6 @@ export class DefenseHud {
           : `${this.lane.name} vẫn đứng vững.`;
     }
 
-    const stat = (k: string, v: string) => h('div.r-stat', {}, h('span', {}, k), h('strong', {}, v));
     const canNextStage =
       !this.hold &&
       !this.lane?.pvp &&
@@ -1414,54 +1321,42 @@ export class DefenseHud {
     const autoBanner = canNextStage && this.autoAdvance ? h('div.auto-next-banner', {}) : null;
     const cardPositive = win || (this.mode === 'endless' && r.wavesCleared > 0);
 
+    const act = (label: string, variant: string, run: () => void) =>
+      h('button.btn', { type: 'button', class: `btn-${variant}`, onclick: () => (this.cancelCountdown(), run()) }, label);
+    const pvpReal = !!this.lane?.pvp && !this.lane.pvp.practice;
     this.els.result.replaceChildren(
-      h(
-        'div.a-result-card.frame',
-        { class: cardPositive ? 'victory' : 'defeat' },
-        h('h2', {}, title),
-        h('p', {}, note),
-        h(
-          'div.r-stats',
-          {},
-          stat('Thời gian', fmtTime(r.time)),
+      resultCard({
+        tone: cardPositive ? 'victory' : r.outcome === 'aborted' ? 'aborted' : 'defeat',
+        title,
+        note,
+        reward: reward && !this.hold ? reward : null,
+        stats: [
+          ['Thời gian', fmtTime(r.time)],
+          this.lane ? ['Vàng kiếm được', formatNumber(r.goldMined ?? 0)] : null,
           this.lane
-            ? stat('Vàng kiếm được', formatNumber(r.goldMined ?? 0))
-            : null,
-          this.lane
-            ? stat('Thành địch còn', `${formatNumber(Math.max(0, r.foeCastleHp ?? 0))}/${formatNumber(r.foeCastleMaxHp ?? 0)}`)
+            ? ['Thành địch còn', `${formatNumber(Math.max(0, r.foeCastleHp ?? 0))}/${formatNumber(r.foeCastleMaxHp ?? 0)}`]
             : this.mode === 'siege'
-            ? stat('Pháo đài địch còn', `${formatNumber(r.enemyCastleHp ?? 0)}/${formatNumber(r.enemyCastleMaxHp ?? 0)}`)
-            : stat('Đợt đã chặn', this.mode === 'endless' ? `${r.wavesCleared} đợt` : `${r.wavesCleared}/${this.waves}`),
-          stat('Máu thành ta', `${formatNumber(r.castleHp)}/${formatNumber(r.castleMaxHp)}`),
-          stat('Lính đã gọi', String(r.summoned)),
-          stat(this.lane?.pvp ? 'Địch bị hạ' : 'Quái bị hạ', String(r.defeated)),
-        ),
-        reward && !this.hold
-          ? h('div.d-reward', {}, h('span', {}, reward.label), rewardRow(reward.resources))
-          : win && this.mode === 'defense'
-            ? h('p.r-note', {}, 'Màn này đã nhận thưởng lần đầu trước đó.')
-            : null,
-        autoBanner,
-        h(
-          'div.r-actions',
-          {},
-          h('button.btn.btn-ghost', { type: 'button', onclick: () => (this.cancelCountdown(), this.cb.onLeave()) }, 'Về làng'),
-          this.hold || (this.lane?.pvp && !this.lane.pvp.practice) ? null : h('button.btn.btn-blue', { type: 'button', onclick: () => (this.cancelCountdown(), this.cb.onReplay()) }, this.mode === 'endless' ? 'Tử chiến lại' : 'Chơi lại'),
-          canNextStage
-            ? h(
-                'button.btn.btn-gold',
-                { type: 'button', onclick: () => (this.cancelCountdown(), this.cb.onStage(r.stage + 1)) },
-                this.mode === 'siege' ? `Công Pháo Đài ${r.stage + 1}` : `Màn ${r.stage + 1}`,
-              )
-            : null,
-        ),
-      ),
+              ? ['Pháo đài địch còn', `${formatNumber(r.enemyCastleHp ?? 0)}/${formatNumber(r.enemyCastleMaxHp ?? 0)}`]
+              : ['Đợt đã chặn', this.mode === 'endless' ? String(r.wavesCleared) : `${r.wavesCleared}/${this.waves}`],
+          ['Máu thành ta', `${formatNumber(r.castleHp)}/${formatNumber(r.castleMaxHp)}`],
+          ['Lính đã gọi', String(r.summoned)],
+          [this.lane?.pvp ? 'Địch bị hạ' : 'Quái bị hạ', String(r.defeated)],
+        ],
+        foot: win && !reward && !this.hold && this.mode === 'defense' ? 'Màn này đã nhận thưởng lần đầu trước đó.' : null,
+        banner: autoBanner,
+        actions: [
+          act(this.lane?.pvp ? 'Về Đấu người chơi' : this.hold ? 'Về lãnh thổ' : 'Chọn màn', this.hold || pvpReal ? 'gold' : 'ghost', () => this.cb.onLeave()),
+          !cardPositive && r.outcome !== 'aborted' && !this.hold && !this.lane?.pvp ? act('Nâng cấp tướng', 'blue', () => this.cb.onLeave('heroes')) : null,
+          this.hold || pvpReal ? null : act('Chơi lại', canNextStage ? 'ghost' : 'gold', () => this.cb.onReplay()),
+          canNextStage ? act(this.mode === 'siege' ? `Pháo đài ${r.stage + 1}` : `Màn ${r.stage + 1}`, 'gold', () => this.cb.onStage(r.stage + 1)) : null,
+        ],
+      }),
     );
     this.setPhase('result');
 
     if (autoBanner && canNextStage) {
       let leftMs = 1600;
-      const nextLabel = this.mode === 'siege' ? `Pháo Đài ${r.stage + 1}` : `Màn ${r.stage + 1}`;
+      const nextLabel = this.mode === 'siege' ? `Pháo đài ${r.stage + 1}` : `Màn ${r.stage + 1}`;
       const stopBtn = h(
         'button.btn.btn-ghost.auto-stop-btn',
         {
@@ -1492,7 +1387,7 @@ export class DefenseHud {
 
   /** Thay dòng thưởng trên bảng kết quả (đấu người chơi: chờ máy chủ ghi xong mới biết). */
   setReward(reward: DefenseRewardSummary): void {
-    this.els.result.querySelector('.d-reward')?.replaceChildren(h('span', {}, reward.label), rewardRow(reward.resources));
+    this.els.result.querySelector('.d-reward')?.replaceWith(rewardBlock(reward, 0));
   }
 
   destroy(): void {

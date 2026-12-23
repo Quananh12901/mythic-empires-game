@@ -1,5 +1,7 @@
+import { AGES } from './ages';
 import { BLESSING_AUTO_MS, BLESSING_DEFENSE_WAVE, BLESSING_EVERY, BLESSING_MAX } from './blessings';
 import { ADVENTURE_MAX_STAGE } from './campaign';
+import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
 import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
 import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_TO_UNLOCK } from './gacha';
@@ -7,6 +9,7 @@ import { PVP } from './pvp';
 import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
 import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
 import { TOWER_MAX_FLOOR } from './tower';
+import { WITS, WITS_STAGES } from './wits';
 
 /**
  * Nội dung bảng Hướng dẫn (src/ui/panels/GuidePanel.ts).
@@ -14,7 +17,7 @@ import { TOWER_MAX_FLOOR } from './tower';
  */
 
 /** Nơi nút trong hướng dẫn mở ra. */
-export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'defense' | 'map' | 'quests' | 'wish';
+export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
 
 /** Phần trạng thái game mà danh sách việc đầu tiên cần đọc. */
 export interface GuideProgress {
@@ -123,6 +126,12 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     id: 'start',
     label: 'Bắt đầu',
     intro: 'Trả lời câu hỏi để có tài nguyên, dùng tài nguyên xây làng và nuôi tướng, rồi đem tướng đi đánh. Làm lần lượt các việc dưới đây.',
+    items: [
+      {
+        title: 'Hành trình',
+        text: 'Ô mục tiêu dưới thẻ người chơi chỉ việc nên làm tiếp. Chạm vào để tới đúng chỗ, làm xong thì chạm lần nữa để nhận quà. Nút danh sách bên cạnh mở cả hành trình.',
+      },
+    ],
   },
   {
     id: 'village',
@@ -140,6 +149,10 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'townhall',
         button: 'Nhà chính',
       },
+      {
+        title: 'Kỷ Nguyên',
+        text: `Nhà chính sang bậc mới là vương quốc sang kỷ nguyên mới: làng thêm đồ trưng, thêm dân và bạn có một phần quà lớn. Chạm huy hiệu tròn cạnh thẻ người chơi để xem ${AGES.length} kỷ nguyên và nhận quà.`,
+      },
       { title: 'Đang xây mà muốn xong ngay', text: 'Chọn công trình rồi bấm Hoàn thành ngay. Nút này tốn tri thức.' },
       {
         title: 'Công trình nên có',
@@ -147,6 +160,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'shop',
         button: 'Xây dựng',
       },
+      { title: 'Tường làng', text: 'Mua trong Xây dựng, thẻ Phòng thủ. Các ô tường đặt cạnh nhau tự nối thành dải, chỗ gấp khúc tự thành tháp. Tường để trang trí, không dùng trong trận.' },
+      { title: 'Người trong làng', text: 'Tướng trong đội hình đi dạo quanh làng, chạm vào để mở hồ sơ. Chạm vào dân và thú nuôi thì họ nói chuyện với bạn.' },
     ],
   },
   {
@@ -160,8 +175,9 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'learning',
         button: 'Học tập',
       },
-      { title: 'Ôn tập', text: 'Mỗi câu đúng cho tài nguyên ngay. Sau 5 câu, xem tổng phần thưởng và mở từng câu sai để đọc lại đáp án. Đổi môn hoặc rời thẻ sẽ bắt đầu lượt mới.' },
+      { title: 'Ôn tập', text: 'Mỗi câu đúng cho tài nguyên ngay. Đúng liên tiếp thì phần thưởng tăng dần, thêm tới 25%. Sau 5 câu, xem tổng phần thưởng và mở từng câu sai để đọc lại đáp án. Đổi môn hoặc rời thẻ sẽ bắt đầu lượt mới.' },
       { title: 'Thi thử', text: 'Làm đề có giờ, chấm theo thang 10. Bỏ dở giữa chừng thì bài không được chấm.' },
+      { title: 'Ôn bằng cách đánh boss', text: 'Vào Trí Chiến: mỗi câu đúng là một đòn của tướng.', target: 'wits', button: 'Trí Chiến' },
       {
         title: 'Nhiệm vụ hằng ngày',
         text: 'Mỗi ngày có ba nhiệm vụ: học, xây và thắng trận. Nút Viễn chinh có chấm đỏ khi có thưởng chờ nhận.',
@@ -217,12 +233,32 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     label: 'Trận đấu',
     intro: 'Mọi chế độ nằm trong nút Viễn chinh. Mỗi ải ghi cấp đề xuất. Tướng thấp hơn nhiều cấp thì nên nâng trước khi đánh.',
     items: [
+      {
+        title: 'Trước trận',
+        text: 'Thẻ trước trận ghi mục tiêu, cấp đề xuất và đội hình. Chạm chân dung để đổi tướng cầm lái. Ở Vượt ải và Tháp, chạm vùng sáng trên sân để đổi chỗ đứng. Đồng hồ chỉ chạy khi bạn bấm Bắt đầu.',
+      },
+      {
+        title: 'Tự đánh',
+        text: 'Nút Tự đánh có ở Vượt ải, Tháp, Thủ thành, Công thành và Tử thủ. Tướng tự tung chiêu, thắng xong tự sang trận kế cho tới khi thua. Trong trận, tắt hoặc bật ở nút Tự động.',
+      },
       { title: 'Vàng trong trận', text: 'Lính và Quân lệnh mua bằng vàng kiếm ngay trong trận, không trừ vàng của làng. Phần lớn chế độ có thợ mỏ đào vàng. Công thành và Đấu người chơi không có mỏ: giữ Tháp Canh, hạ lính và phá công sự địch để có vàng.' },
       {
         title: 'Vượt ải',
         text: `${ADVENTURE_MAX_STAGE} ải nối tiếp nhau, thắng ải này mới mở ải sau. Người mới nên đánh chế độ này trước. Quái Chương 5 làm chậm và đóng băng tướng. Xác Ướp và Pharaoh ở Chương 6 gục một lần vẫn đứng dậy, nên đừng dồn hết chiêu vào lần đầu.`,
         target: 'stages',
         button: 'Vượt ải',
+      },
+      {
+        title: 'Sao và rương chương',
+        text: `Mỗi ải có ba sao: thắng trận, cả đội còn từ ${STAR_HEALTH_RATE * 100}% máu, thắng trong số giây ghi trên thẻ. Sao đạt ở lần đánh nào cũng được giữ. Đủ ${CHEST_STEPS.join(', ')} sao trong một chương thì mở được một rương.`,
+        target: 'stages',
+        button: 'Vượt ải',
+      },
+      {
+        title: 'Trí Chiến',
+        text: `${WITS_STAGES.length} boss chỉ thua câu trả lời đúng. Đúng thì tướng ra đòn, sai thì boss đánh lại. Đúng liên tiếp và đúng nhanh thì đòn mạnh hơn. Đúng ${WITS.shieldEvery} câu liền có Khiên Tri Thức chặn một lần sai. Mỗi trận được bỏ 2 đáp án sai một lần. Mỗi boss có một tật riêng ghi trên trang. Bạn chọn môn và phạm vi câu hỏi trước khi vào trận.`,
+        target: 'wits',
+        button: 'Trí Chiến',
       },
       { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần. Cứ 10 tầng đổi sang một vùng mới.` },
       {
@@ -246,7 +282,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một. Không có thưởng.' },
       {
         title: 'Đấu người chơi',
-        text: `Bày tướng, lính và công sự cho trận thủ của mình rồi đi đánh trận thủ của người khác. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Rời trận giữa chừng tính là thua.`,
+        text: `Bày trận thủ của mình rồi đi đánh trận thủ của người khác. Sân bày trận có hai lớp: lớp Quân đặt tướng và lính, lớp Công sự đặt tháp, tường, bẫy và Trụ Hộ Thành. Chọn thẻ rồi chạm vào ô đang sáng. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Rời trận giữa chừng tính là thua.`,
       },
     ],
   },
@@ -268,6 +304,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Thu tất cả', desktop: 'C', touch: 'Nút Thu tất cả' },
           { action: 'Mở Hướng dẫn', desktop: '?', touch: 'Nút ?' },
           { action: 'Trả lời câu hỏi', desktop: '1 đến 4', touch: 'Chạm đáp án' },
+          { action: 'Mở hồ sơ tướng', desktop: 'Bấm vào tướng đang đi dạo', touch: 'Chạm tướng đang đi dạo' },
           { action: 'Đóng bảng, huỷ đặt', desktop: 'Esc', touch: 'Nút X hoặc Huỷ' },
         ],
       },
@@ -282,6 +319,14 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },
           { action: 'Di chuyển tướng', desktop: 'Mũi tên hoặc W A S D', touch: 'Chạm mặt sân' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },
+        ],
+      },
+      {
+        title: 'Trí Chiến',
+        rows: [
+          { action: 'Chọn đáp án', desktop: '1 đến 4', touch: 'Chạm đáp án' },
+          { action: 'Bỏ 2 đáp án sai', desktop: '5', touch: 'Nút trên bảng câu hỏi' },
+          { action: 'Sang câu tiếp', desktop: 'Enter hoặc phím cách', touch: 'Nút Câu tiếp' },
         ],
       },
       {

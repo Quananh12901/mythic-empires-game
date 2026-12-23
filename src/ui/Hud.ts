@@ -10,13 +10,17 @@ import { h, icon } from './dom';
 import { anyModalOpen } from './Modal';
 import { BuildingInfoPanel } from './panels/BuildingInfoPanel';
 import { unclaimedQuestCount } from '../systems/DailyQuestManager';
+import { ageEmblem } from '../config/ages';
+import { currentAge, readyAges } from '../systems/ages';
+import { currentGoal, journeyViews } from '../systems/journey';
+import { readyChests } from '../systems/campaignStars';
+import { openAges } from './story/Ages';
+import { chapterLabel, collectJourney, goToGoal, openJourney } from './story/Journey';
 import { openArmy } from './panels/ArmyPanel';
 import { openCampaign } from './panels/CampaignPanel';
 import { mapControls } from './MapControls';
-import { STARTER_STEPS } from '../config/guide';
 import { HEROES, heroTierOf } from '../config/heroes';
-import { civTroops } from '../config/army';
-import { openGuide, guideProgress, goToGuideTarget } from './panels/GuidePanel';
+import { openGuide } from './panels/GuidePanel';
 import { openHeroes } from './panels/HeroPanel';
 import { openLearning } from './panels/LearningPanel';
 import { openSettings } from './panels/SettingsPanel';
@@ -35,11 +39,14 @@ export class Hud {
   private learnBtn!: HTMLElement;
   private sideButtons!: HTMLElement;
   private questDot!: HTMLElement;
+  private ageImg = h('img', { alt: '', draggable: 'false' });
+  private ageDot = h('span.side-dot', { hidden: true });
+  private ageBtn!: HTMLButtonElement;
   private collectAllBtn!: HTMLButtonElement;
   private collectBadge!: HTMLElement;
   private placementBar!: HTMLElement;
   private info: BuildingInfoPanel;
-  private starter = h('button.starter.frame', { type: 'button' });
+  private starter = h('div.starter.frame');
   private portrait = h('img', { alt: '', draggable: 'false' });
   private commander = h('img', { alt: '', draggable: 'false' });
 
@@ -79,8 +86,9 @@ export class Hud {
       h('span.side-label', {}, 'Thu tất cả'),
       this.collectBadge,
     ) as HTMLButtonElement;
+    this.ageBtn = h('button.age-medal', { type: 'button', onclick: () => openAges() }, this.ageImg, this.ageDot);
     // Thu tất cả nằm dưới thẻ người chơi để cột nút bên phải không quá cao, che thanh tài nguyên.
-    return h('div.hud-top-left', {}, card, this.starter, this.collectAllBtn);
+    return h('div.hud-top-left', {}, h('div.player-row', {}, card, this.ageBtn), this.starter, this.collectAllBtn);
   }
 
   private buildResources(): HTMLElement {
@@ -101,22 +109,27 @@ export class Hud {
   }
 
   private refreshGuide() {
-    const p = guideProgress();
-    const pending = STARTER_STEPS.filter(step => !step.done(p));
-    const step = pending[0];
-    this.starter.hidden = !step;
-    if (!step) return;
-    const count = STARTER_STEPS.length;
-    this.starter.replaceChildren(
-      h('span.starter-flag', {}, icon('flag')),
-      h('span.starter-info', {}, h('small', {}, `Khởi đầu · ${count - pending.length}/${count}`), h('strong', {}, step.title)),
-      icon('chevronDown', 'next-mark'),
+    const views = journeyViews();
+    const view = currentGoal(views);
+    this.starter.hidden = !view;
+    if (!view) return;
+    const { goal, state, now } = view;
+    const waiting = views.filter((v) => v.state === 'ready').length;
+    const ready = state === 'ready';
+    const go = h(
+      'button.starter-go',
+      { type: 'button', title: goal.text, onclick: () => (ready ? collectJourney() : goToGoal(goal)) },
+      h('span.starter-flag', {}, icon(ready ? 'gift' : 'flag')),
+      h(
+        'span.starter-info',
+        {},
+        h('small', {}, ready ? (waiting > 1 ? `Xong ${waiting} việc, chạm để nhận quà` : 'Đã xong, chạm để nhận quà') : chapterLabel(view, views)),
+        h('strong', {}, goal.title),
+        !ready && goal.need > 1 ? h('span.starter-bar', {}, h('i', { style: `width:${(now / goal.need) * 100}%` }), h('b', {}, `${now}/${goal.need}`)) : null,
+      ),
     );
-    this.starter.title = step.text;
-    this.starter.onclick = () => {
-      if (step.target === 'learning') openLearning('review');
-      else goToGuideTarget(step.target);
-    };
+    this.starter.classList.toggle('ready', ready);
+    this.starter.replaceChildren(go, h('button.starter-all', { type: 'button', title: 'Xem cả hành trình', 'aria-label': 'Xem cả hành trình', onclick: () => openJourney() }, icon('list')));
   }
 
   private refreshPortrait() {
@@ -128,15 +141,13 @@ export class Hud {
   }
 
   private buildSide(): HTMLElement {
-    const civ = game().data.civ;
-    const troop = civ ? civTroops(civ)[0].kind : 4;
     this.sideButtons = h(
       'div.hud-side',
       {},
       h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openShop(), 'aria-label': 'Xây dựng' },
-        h('div.side-art', {}, h('img', { src: buildingThumb('house'), alt: '', draggable: 'false' })),
+        h('div.side-art', {}, h('img', { src: 'assets/ui/build.webp', alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Xây dựng'),
       ),
       h(
@@ -148,20 +159,20 @@ export class Hud {
       h(
         'button.side-btn.frame.side-campaign',
         { type: 'button', onclick: () => openCampaign(), 'aria-label': 'Viễn chinh và Nhiệm vụ' },
-        h('div.side-art', {}, h('img', { src: 'assets/heroes/kael/skill_longquyen.webp', alt: '', draggable: 'false' })),
+        h('div.side-art', {}, h('img', { src: 'assets/ui/campaign.webp', alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Viễn chinh'),
-        (this.questDot = h('span.side-dot', { hidden: unclaimedQuestCount() === 0 })),
+        (this.questDot = h('span.side-dot', { hidden: true })),
       ),
       h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openArmy(), 'aria-label': 'Quân đoàn' },
-        h('div.side-art', {}, h('img', { src: `assets/army/icon_${troop}.webp`, alt: '', draggable: 'false' })),
+        h('div.side-art', {}, h('img', { src: 'assets/ui/army.webp', alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Quân đoàn'),
       ),
       h(
         'button.side-btn.frame',
         { type: 'button', onclick: () => openWish(), 'aria-label': 'Giếng Ước', title: 'Giếng Ước: quay thưởng và chợ đổi (Phím G)' },
-        h('div.side-art.wish-side-art', {}, h('img', { src: RESOURCE_INFO.wood.icon, alt: '', draggable: 'false' }), h('img', { src: RESOURCE_INFO.stone.icon, alt: '', draggable: 'false' })),
+        h('div.side-art', {}, h('img', { src: 'assets/ui/well.webp', alt: '', draggable: 'false' })),
         h('span.side-label', {}, 'Giếng Ước'),
       ),
     );
@@ -172,7 +183,7 @@ export class Hud {
     this.learnBtn = h(
       'button.learn-btn',
       { type: 'button', onclick: () => openLearning(), 'aria-label': 'Học tập' },
-      h('div.learn-gem', {}, h('img', { src: RESOURCE_INFO.knowledge.icon, alt: '', draggable: 'false' })),
+      h('div.learn-gem', {}, h('img', { src: 'assets/ui/learn.webp', alt: '', draggable: 'false' })),
       h('div.learn-text', {}, h('strong', {}, 'Học tập'), h('span', {}, 'Trả lời đúng, nhận tài nguyên')),
     );
     this.placementBar = h('div.placement-bar.frame');
@@ -221,9 +232,13 @@ export class Hud {
       if (e.key === '?') openGuide();
       if (e.key === 'c' || e.key === 'C') this.harvestEverything();
     });
+    // Chấm đỏ ở Viễn chinh: nhiệm vụ xong chưa nhận, hoặc rương sao trên bản đồ chờ mở.
     const syncDot = () => {
-      if (this.questDot) this.questDot.hidden = unclaimedQuestCount() === 0;
+      this.questDot.hidden = unclaimedQuestCount() + readyChests() === 0;
     };
+    syncDot();
+    bus.on('quest:changed', () => this.refreshPlayer());
+    bus.on('ui:leaveArena', syncDot);
     bus.on('quest:changed', syncDot);
     bus.on('learning:changed', syncDot);
 
@@ -256,10 +271,10 @@ export class Hud {
       sfx.ui();
       toast(
         hasTerr && village.count > 0
-          ? `Đã thu hoạch ${village.count} công trình & toàn bộ ô Lãnh thổ!`
+          ? `Đã thu ${village.count} công trình và các ô lãnh thổ`
           : hasTerr
-            ? 'Đã thu hoạch toàn bộ tài nguyên Lãnh thổ!'
-            : `Đã thu hoạch nhanh ${village.count} công trình!`,
+            ? 'Đã thu tài nguyên từ các ô lãnh thổ'
+            : `Đã thu ${village.count} công trình`,
         'success',
       );
     } else {
@@ -273,7 +288,13 @@ export class Hud {
     this.playerName.textContent = ctx.player.name;
     this.playerLevel.textContent = String(ctx.player.level);
     this.xpFill.style.width = `${Math.round(ctx.player.progress * 100)}%`;
-    this.thLevel.textContent = `Nhà chính cấp ${ctx.buildings.townhallLevel()}`;
+    const age = currentAge();
+    this.thLevel.replaceChildren(h('span.sub-age', {}, `${age.name} · `), `Nhà chính ${ctx.buildings.townhallLevel()}`);
+    this.ageImg.src = ageEmblem(age.no);
+    const ready = readyAges();
+    this.ageDot.hidden = ready === 0;
+    this.ageBtn.title = ready ? `${age.name}, có quà chờ nhận` : age.name;
+    this.ageBtn.setAttribute('aria-label', `Kỷ nguyên: ${this.ageBtn.title}`);
   }
 
   /** Hiện số tài nguyên, chạy số dần khi thay đổi. */

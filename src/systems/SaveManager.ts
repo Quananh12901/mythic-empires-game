@@ -2,6 +2,7 @@ import { TROOP_IDS, TROOP_MAX_LEVEL } from '../config/army';
 import { BUILDINGS, LEGACY_TYPE_ORDER } from '../config/buildings';
 import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
 import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
+import { sanitizeStars } from '../config/campaignStars';
 import { checkFort } from '../config/fort';
 import { heroUsable } from '../config/exclusive';
 import { anyCivHeroes, HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
@@ -410,6 +411,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     gacha,
     equipment: sanitizeEquipment(o.equipment),
     ...(o.prologueSeen === true ? { prologueSeen: true } : {}),
+    campaignStars: sanitizeStars(o.campaignStars),
     civ: sanitizeCiv(o.civ),
     origin: typeof o.origin === 'string' ? o.origin : 'v2',
   };

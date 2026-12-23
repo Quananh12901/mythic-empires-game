@@ -1,4 +1,4 @@
-import { setFightSetting } from '../../battle/fightSettings';
+import { fightSettings, setFightSetting } from '../../battle/fightSettings';
 import { CIVS } from '../../config/civilizations';
 import { RESOURCE_INFO } from '../../config/resources';
 import {
@@ -20,7 +20,8 @@ import { RESOURCE_TYPES, type Resources } from '../../core/types';
 import { formatNumber } from '../../utils/format';
 import { sfx } from '../../audio/Sfx';
 import { button, resourceIcon, rewardRow } from '../common';
-import { h } from '../dom';
+import { h, icon } from '../dom';
+import { dragScroll } from '../dragScroll';
 import { toast } from '../Toast';
 
 /**
@@ -97,27 +98,29 @@ export function territoryView(): TerritoryViewHandle {
         'div.terr-sum-main',
         {},
         h('div.terr-count', {}, h('span.muted', {}, 'Đang giữ'), h('strong', {}, `${terr.heldCount}/${Object.keys(map.tiles).length} ô`)),
-        h('div.terr-rates', {}, rateRow(terr.totalRates())),
+        terr.heldCount ? h('div.terr-rates', {}, rateRow(terr.totalRates())) : null,
       ),
       h(
         'div.terr-collect',
         {},
-        hasPend ? h('div.terr-pending', {}, h('span.muted', {}, 'Chờ thu:'), rewardRow(pend)) : h('span.muted', {}, 'Chưa có gì để thu'),
-        button('Thu tài nguyên', {
-          variant: 'green',
-          disabled: !hasPend,
-          onClick: () => {
-            const got = terr.collectAll();
-            if (Object.keys(got).length) {
-              sfx.ui();
-              toast('Đã thu tài nguyên từ các ô đất', 'success');
-            }
-          },
-        }),
+        terr.heldCount ? h('div.terr-pending', {}, h('span.muted', {}, hasPend ? 'Chờ thu' : 'Chưa có gì để thu'), hasPend ? rewardRow(pend) : null) : null,
+        terr.heldCount
+          ? button('Thu tài nguyên', {
+              variant: 'green',
+              disabled: !hasPend,
+              onClick: () => {
+                const got = terr.collectAll();
+                if (Object.keys(got).length) {
+                  sfx.ui();
+                  toast('Đã thu tài nguyên từ các ô đất', 'success');
+                }
+              },
+            })
+          : null,
         easiestAttackable
-          ? button(`⚡ Tự chinh phạt (${easiestAttackable.name})`, {
+          ? button(h('span.terr-auto', {}, icon('bolt'), 'Tự chinh phạt'), {
               variant: 'gold',
-              title: 'Tự động bật Tự chiêu và đánh liên tiếp các ô kề có cấp đề xuất thấp nhất đang mở',
+              title: `Bật Tự chiêu và đánh liên tiếp các ô cấp thấp nhất, bắt đầu từ ${easiestAttackable.name}`,
               onClick: () => {
                 setFightSetting('autoSkill', true);
                 setFightSetting('autoAdvance', true);
@@ -215,6 +218,8 @@ export function territoryView(): TerritoryViewHandle {
       const pick = () => {
         selected = t.id;
         render();
+        // Một cột (điện thoại): kéo bản đồ lên đầu khung để thẻ ô ở đáy không che mất nó.
+        if (matchMedia('(max-width: 960px)').matches) root.querySelector('.terr-map')?.scrollIntoView({ block: 'start', behavior: fightSettings().reducedFx ? 'auto' : 'smooth' });
       };
       g.addEventListener('click', pick);
       g.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), pick()));
@@ -229,7 +234,8 @@ export function territoryView(): TerritoryViewHandle {
       if (t.kind === 'elite') g.append(svg('text', { x: r * 0.8, y: -r * 0.55, class: 'terr-star' }, '★'));
       canvas.append(g);
     }
-    const scroller = h('div.terr-map', { tabindex: 0, 'aria-label': 'Bản đồ, cuộn để xem' }, canvas as unknown as Node);
+    const scroller = h('div.terr-map', { tabindex: 0, 'aria-label': 'Bản đồ, kéo hoặc cuộn để xem' }, canvas as unknown as Node);
+    dragScroll(scroller);
     // Mở ra thì căn giữa quanh thành.
     requestAnimationFrame(() => {
       for (const f of canvas.querySelectorAll<SVGImageElement>('.terr-flag')) {
@@ -319,6 +325,15 @@ export function territoryView(): TerritoryViewHandle {
     );
   };
 
+  const hint = () =>
+    h(
+      'div.terr-hint',
+      {},
+      h('strong', {}, 'Chạm vào một ô để xem và đánh chiếm'),
+      h('p', {}, `Vùng nhà ${CIVS[map.home].name} ở giữa bản đồ. Đánh được ô sát thành và ô kề với ô đang giữ.`),
+      h('p', {}, 'Ô đang giữ cho tài nguyên mỗi giờ. Địch có thể phản công ô ở biên: thua hoặc để quá hạn là mất ô.'),
+    );
+
   let ticks = 0;
   const tickCountdown = () => {
     // Sản lượng chờ thu tăng dần: vẽ lại nhẹ mỗi 30 giây.
@@ -340,13 +355,10 @@ export function territoryView(): TerritoryViewHandle {
     const keepScroll = root.querySelector('.terr-map');
     const sl = keepScroll?.scrollLeft;
     const st = keepScroll?.scrollTop;
+    // Máy tính: bản đồ bên trái, phần còn lại bên phải. Điện thoại: hai khung này tan ra thành một cột (xem .terr trong main.css).
     root.replaceChildren(
-      h('p.campaign-intro', {}, `Chiếm ô đất để tài nguyên chảy về thành. Chỉ đánh được ô kề ô đã có (hoặc ô sát thành). Địch phản công ô biên, thua hoặc quá hạn là mất ô. Vùng nhà ${CIVS[map.home].name} ở giữa.`),
-      summary(),
-      ...alerts(),
-      legend(),
-      mapEl(),
-      tile ? detail(tile) : h('p.muted.terr-hint', {}, 'Chạm vào một ô để xem chi tiết và đánh chiếm.'),
+      h('div.terr-main', {}, mapEl(), legend()),
+      h('div.terr-side', {}, summary(), ...alerts(), tile ? detail(tile) : hint()),
     );
     const sc = root.querySelector('.terr-map');
     if (sc && sl != null && st != null) {

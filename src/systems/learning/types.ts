@@ -51,6 +51,8 @@ export interface LearningProvider {
   readonly label: string;
   next(): Promise<LearningQuestion>;
   submit(questionId: string, choiceIndex: number): Promise<AnswerResult>;
+  /** Chọn ra tối đa `count` đáp án sai để bỏ (gợi ý ở Trí Chiến). Nguồn không hỗ trợ thì bỏ trống. */
+  eliminate?(questionId: string, count: number): number[];
   /** Nguồn có chia chủ đề (chương) thì cho chọn ôn riêng. */
   topics?(): LearningTopic[];
   readonly currentTopic?: string | null;

@@ -88,6 +88,7 @@ import * as enemies from './arena/enemies';
 import * as heroAi from './arena/heroAi';
 import * as combat from './arena/combat';
 import { arenaKitOf } from './heroes/arenaKit';
+import { WitsDuel } from './wits/WitsDuel';
 export {
   STEP_MS,
   MAX_FRAME_MS,
@@ -124,6 +125,8 @@ import { BattleGuard } from './arena/Guard';
 export class BattleSim {
   readonly guard = new BattleGuard();
   readonly terrain: TerrainField | null;
+  /** Trí Chiến: lớp điều khiển lượt. null ở mọi chế độ khác. */
+  readonly wits: WitsDuel | null;
 
   requestGuard(): boolean {
     if (this.ended || !this.player.hero.alive || this.time < this.cinematicUntil) return false;
@@ -368,6 +371,7 @@ export class BattleSim {
     else enemies.spawnEnemySpecs(this, cfg.enemies ?? (hasArmy ? [] : TRAINING_ENEMIES), cfg.enemies ? this.enemyBuff : { hpMult: 1, atkMult: 1 });
     if (cfg.enemyHero) this.foe = enemies.addFoeHero(this, cfg.enemyHero);
     for (const t of cfg.enemyTroops ?? []) enemies.addEnemyTroop(this, t.kind, t.level, t.x, t.y);
+    this.wits = cfg.wits ? new WitsDuel(this) : null;
     this.schedule(this.timeLimit, 0, () => this.finish('timeout'));
   }
 
@@ -1084,7 +1088,12 @@ export class BattleSim {
 
   /** Tầm đánh tới một mục tiêu cụ thể: cộng phần thân to hơn bình thường để vẫn đánh tới khi bị giãn ra. */
   reachTo(u: Unit, target: Unit): number {
-    return this.reach(u) + (u.team === target.team ? 0 : Math.max(0, this.bodyGap(u, target) - 58));
+    return this.reach(u) + (u.team === target.team ? 0 : this.bodyExtra(u, target));
+  }
+
+  /** Hai đơn vị khác phe bị giãn ra thêm bao nhiêu so với hai thân thường. Chiêu lướt cộng phần này vào vùng trúng. */
+  bodyExtra(a: Unit, b: Unit): number {
+    return Math.max(0, this.bodyGap(a, b) - 58);
   }
 
   reach(u: Unit): number {
@@ -1197,7 +1206,7 @@ export class BattleSim {
       } else {
         h.energy = Math.min(SKILL_TUNING.energy.max, h.energy + (regen * dt) / 1000);
       }
-      combat.autoShield(this);
+      if (!this.wits) combat.autoShield(this);
       if (this.pending.combo && (this.time > this.pending.comboUntil || !this.can(h.level, 'bachliet'))) this.pending.combo = false;
       // Hết lượt lướt Hành Tự Bí lần hai: tính hồi chiêu đầy đủ từ lần lướt đầu.
       if (h.dashRecastUntil > 0 && this.time >= h.dashRecastUntil) {
@@ -1247,7 +1256,9 @@ export class BattleSim {
     }
     if (this.ended) return;
     if (this.crew && !frozen) this.crew.tick(dt, this.time);
-    if (this.autoSkill && (!frozen || this.cinematicBy === this.hero.id)) heroAi.playerAutoThink(this);
+    this.wits?.tick();
+    if (this.ended) return;
+    if (this.autoSkill && !this.wits && (!frozen || this.cinematicBy === this.hero.id)) heroAi.playerAutoThink(this);
     this.heroTick(dt);
     if (!frozen && !this.ended) {
       this.itemTick();
@@ -1285,7 +1296,9 @@ export class BattleSim {
         continue;
       }
       if (u.shiki) {
-        shikiArena.shikiAct(this, u, dt);
+        // Trí Chiến: thức thần chỉ đánh trong lượt của Megumi.
+        if (this.wits && this.wits.phase !== 'hero') this.setMoving(u, false);
+        else shikiArena.shikiAct(this, u, dt);
         continue;
       }
       // Đang điều khiển Mahoraga: phím di chuyển dành cho Mahoraga, Megumi tự đánh.
@@ -1350,6 +1363,7 @@ export class BattleSim {
         this.setMoving(u, false);
         continue;
       }
+      if (this.wits?.hold(u, dt)) continue;
       const target = this.nearest(u);
       if (!target) {
         this.setMoving(u, false);
@@ -1402,6 +1416,7 @@ export class BattleSim {
       });
     }
     movement.separate(this);
+    this.wits?.settle();
   }
 
   setMoving(u: Unit, moving: boolean): void {

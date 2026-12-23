@@ -5,7 +5,7 @@
  */
 import type { Court } from './courts';
 
-export type TerrainId = 'forest' | 'mine' | 'desert' | 'frost' | 'inferno' | 'sky';
+export type TerrainId = 'forest' | 'mine' | 'desert' | 'frost' | 'inferno' | 'sky' | 'shadow';
 
 export interface TerrainDef {
   name: string;
@@ -36,6 +36,8 @@ export const TERRAINS: Record<TerrainId, TerrainDef> = {
   frost: { name: 'Gió băng', hint: 'Gió băng đóng băng mọi người đứng trong vòng.', court: 'frost', color: 0xa8ecff, spots: 1, radius: 100, warnMs: 1500, everyMs: 9500, hpPct: 0.03, stunMs: 1000, rootMs: 0 },
   inferno: { name: 'Dung nham phun', hint: 'Dung nham phun lên từ vòng đỏ, gây sát thương lớn.', court: 'inferno', color: 0xff7a3c, spots: 2, radius: 85, warnMs: 1400, everyMs: 9000, hpPct: 0.08, stunMs: 0, rootMs: 0 },
   sky: { name: 'Thiên lôi', hint: 'Ba tia sét đánh xuống ba vòng nhỏ. Để ý chỗ đứng.', court: 'sky', color: 0xc6b2ff, spots: 3, radius: 62, warnMs: 1200, everyMs: 8000, hpPct: 0.06, stunMs: 250, rootMs: 0 },
+  // Cùng số liệu với hố cát, chỉ khác tên và cảnh.
+  shadow: { name: 'Vũng bóng', hint: 'Bóng tối trồi lên từ vòng tím, giữ chân mọi người đứng trong đó.', court: 'shadow', color: 0xb08cff, spots: 1, radius: 125, warnMs: 1500, everyMs: 9000, hpPct: 0.03, stunMs: 0, rootMs: 1600 },
 };
 
 /** Tháp: mỗi 10 tầng một vùng. Hai tầng đầu chưa có địa thế để người mới làm quen. */
@@ -46,7 +48,7 @@ export function towerZone(floor: number): TerrainId {
 export const towerTerrain = (floor: number): TerrainId | null => (floor < 3 ? null : towerZone(floor));
 
 /** Vượt ải: theo chương. Ải 1, 2 chưa có địa thế. */
-const CHAPTER_ZONES: Record<number, TerrainId> = { 1: 'forest', 2: 'desert', 3: 'inferno', 4: 'sky', 5: 'frost', 6: 'desert' };
+const CHAPTER_ZONES: Record<number, TerrainId> = { 1: 'forest', 2: 'shadow', 3: 'inferno', 4: 'sky', 5: 'frost', 6: 'desert' };
 export const chapterZone = (chapter: number): TerrainId => CHAPTER_ZONES[chapter] ?? 'forest';
 export const campaignTerrain = (id: number, chapter: number): TerrainId | null => (id < 3 ? null : chapterZone(chapter));
 

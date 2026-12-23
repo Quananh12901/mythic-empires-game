@@ -31,6 +31,7 @@ export class BuildingInfoPanel {
   }
 
   show(id: string | null): void {
+    const fresh = id !== this.id;
     this.id = id;
     if (this.timer) {
       clearInterval(this.timer);
@@ -44,6 +45,7 @@ export class BuildingInfoPanel {
     this.root.hidden = false;
     requestAnimationFrame(() => this.root.classList.add('open'));
     this.render();
+    if (fresh) this.root.scrollTop = 0;
     // Cập nhật đồng hồ đếm ngược và sản lượng đang tích trữ.
     this.timer = window.setInterval(() => this.renderLive(), 500);
   }
@@ -116,7 +118,7 @@ export class BuildingInfoPanel {
         ? h('span.upgrade-name', {}, `Tiến hóa lên ${tierLabel(nextTier)}`)
         : h('span.upgrade-name', {}, `Nâng lên cấp ${info.nextLevel}`);
       next.append(h('div.upgrade-title', {}, title, h('span.muted', {}, icon('clock'), formatDuration(info.seconds))));
-      if (info.evolves && b.type !== 'wall') {
+      if (info.evolves) {
         const art = hasTierArt(b.type, nextTier);
         next.append(
           h(

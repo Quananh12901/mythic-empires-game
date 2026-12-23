@@ -1,4 +1,4 @@
-import { hasOrQueued } from './loadGuard';
+import { askArt, hasOrQueued } from './loadGuard';
 import Phaser from 'phaser';
 import { pickTroopFrame, TROOP_DEFS, troopDef } from '../config/army';
 import armyMetaJson from '../config/armyFrames.json';
@@ -43,8 +43,9 @@ interface TroopSlot {
   guardGlow: Phaser.GameObjects.Image;
 }
 
-export function preloadArmyAssets(scene: Phaser.Scene): void {
-  for (let i = 0; i < TROOP_DEFS.length; i++) {
+/** Xếp hàng tấm hình của các loại lính có mặt trong trận (`kinds`). Loại xuất hiện ngoài dự tính thì `update` tự xin nạp. */
+export function preloadArmyAssets(scene: Phaser.Scene, kinds: Iterable<number>): void {
+  for (const i of kinds) {
     if (!hasOrQueued(scene, `troop-sheet-${i}`)) {
       scene.load.spritesheet(`troop-sheet-${i}`, `assets/army/troop_${i}.webp`, {
         frameWidth: META.cellW,
@@ -150,6 +151,7 @@ export class ArmyRenderer {
       const palette = civTintOfKind(u.kind);
       const sheetKey = `troop-sheet-${u.kind}`;
       const hasSheet = this.scene.textures.exists(sheetKey);
+      if (!hasSheet) askArt(this.scene, sheetKey, () => preloadArmyAssets(this.scene, [u.kind]));
       const frame = pickTroopFrame(u, t);
 
       const age = Math.max(0, t - u.born);
@@ -171,12 +173,8 @@ export class ArmyRenderer {
         slot.sprite.setOrigin(m.anchorX / META.cellW, m.anchorY / META.cellH);
         slot.sprite.setFlipX(u.facing < 0);
         slot.sprite.setScale(sx, sy);
-      } else {
-        slot.sprite.setOrigin(0.5, 1);
-        slot.sprite.setFlipX(u.facing < 0);
-        slot.sprite.setDisplaySize(78 * pop, 78 * pop);
       }
-      slot.sprite.setPosition(px, py).setDepth(u.y + 0.2).setVisible(true);
+      slot.sprite.setPosition(px, py).setDepth(u.y + 0.2).setVisible(hasSheet);
 
       if (hurt > 0.04 && hasSheet) {
         slot.flash
@@ -347,9 +345,9 @@ export class ArmyRenderer {
     let s = this.slots.get(u.id);
     if (!s) {
       const shadow = this.scene.add.image(u.x, u.y, 'fx-shadow').setAlpha(0.48);
-      const sprite = this.scene.add.sprite(u.x, u.y, `troop-sheet-${u.kind}`, 0);
+      const sprite = this.scene.add.sprite(u.x, u.y, '__DEFAULT');
       const flash = this.scene.add
-        .sprite(u.x, u.y, `troop-sheet-${u.kind}`, 0)
+        .sprite(u.x, u.y, '__DEFAULT')
         .setBlendMode(Phaser.BlendModes.ADD)
         .setVisible(false);
       const guardGlow = this.scene.add

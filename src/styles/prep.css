@@ -1,0 +1,151 @@
+/* Bảng chuẩn bị trước trận, dùng chung cho mọi chế độ (src/ui/battle/PrepCard.ts).
+   Thấp và trải ngang ở đáy màn hình để còn thấy sân, chỗ đứng của tướng và đội hình địch. */
+.arena-ui[data-phase='deploy'] :is(.a-skills, .d-bottom-dock, .a-shiki-bar) { visibility: hidden; pointer-events: none; }
+.arena-ui[data-phase='deploy'] .a-timer { opacity: 0.4; pointer-events: none; }
+.arena-ui .prep {
+  position: absolute; z-index: 30; left: 50%; bottom: calc(14px + var(--safe-bottom)); translate: -50% 0;
+  display: grid; grid-template: "tips tips tips" "head squad act" / minmax(210px, 340px) auto auto; align-items: center; gap: 12px 26px;
+  width: max-content; max-width: calc(100vw - 28px); padding: 14px 20px; text-align: left;
+  animation: prep-in 0.34s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+}
+.arena-ui .prep.with-scout { grid-template: "tips tips tips tips" "head scout squad act" / minmax(200px, 290px) 292px auto auto; }
+.arena-ui .prep.with-extra { grid-template-areas: "tips tips tips" "head squad act" "extra extra extra"; }
+@keyframes prep-in { from { opacity: 0; translate: -50% 26px; } }
+
+.prep-head { grid-area: head; display: grid; justify-items: start; gap: 4px; }
+.prep-mode { font-size: 13px; font-weight: 700; color: #ffdb91; }
+.prep-head h3 { margin: 0; font: 700 26px/1.12 var(--font-title); color: #fff1cb; text-shadow: 0 2px 5px #000; text-wrap: balance; }
+.prep-note { padding: 2px 10px 3px; border-radius: 99px; background: #ffffff14; font-size: 13px; font-weight: 600; color: #dbe7ec; }
+.prep-note.low { background: #b8372a59; color: #ffc4b3; }
+.prep-head p { margin: 3px 0 0; font-size: 14px; font-weight: 500; line-height: 1.4; color: #c2d1d9; text-wrap: pretty; }
+.prep-extra { grid-area: extra; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 22px; padding-top: 10px; border-top: 1px solid #ffe2a626; font-size: 13px; }
+.prep-extra label > span { white-space: nowrap; }
+
+.prep-scout { grid-area: scout; position: relative; min-width: 0; }
+.prep-scout small, .prep-squad small { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #9fb2bd; }
+.prep-scout .fb-grid { grid-template-columns: 38px repeat(6, minmax(0, 1fr)); }
+.prep-scout .fb-cell { aspect-ratio: 1.36; }
+.prep-scout .fb-cell img { max-height: 26px; }
+.prep-scout .fb-gate { position: absolute; top: 1px; right: 0; padding: 0; font-size: 12.5px; color: #ffdb91; }
+.prep-scout .fb-note { margin: 2px 0 0; font-size: 12.5px; font-weight: 500; line-height: 1.3; color: #c2d1d9; }
+
+.prep-squad { grid-area: squad; min-width: 0; }
+.prep-squad > div { display: flex; flex-wrap: wrap; gap: 9px; }
+.prep-empty { grid-area: squad; max-width: 230px; margin: 0; font-size: 14px; color: #c2d1d9; }
+.prep-hero {
+  position: relative; display: grid; justify-items: center; gap: 3px; width: 74px; padding: 0; border: 0; background: none; color: #dbe7ec;
+  font: inherit; cursor: pointer; transition: transform 0.16s ease;
+}
+.prep-hero img { width: 62px; height: 62px; border-radius: 13px; border: 2px solid #86a3b380; background: #0a1d2b; object-fit: cover; object-position: 50% 15%; }
+.prep-hero b { position: absolute; top: 45px; right: 4px; min-width: 24px; padding: 0 5px; border-radius: 7px; background: #06141fe6; box-shadow: 0 0 0 1px #ffffff2e; font-size: 12.5px; line-height: 19px; text-align: center; font-variant-numeric: tabular-nums; }
+.prep-hero span { font-size: 12.5px; font-weight: 600; line-height: 1.2; text-align: center; text-wrap: balance; }
+.prep-hero:hover { transform: translateY(-2px); }
+.prep-hero.active { color: #ffe7a8; }
+.prep-hero.active img { border-color: #ffe08a; box-shadow: 0 0 0 2px #ffe08a59, 0 0 15px #ffc94a80; }
+.prep-hero:focus-visible { outline: 3px solid #a9fcff; outline-offset: 3px; border-radius: 13px; }
+
+.prep-act { grid-area: act; display: flex; flex-direction: column; gap: 9px; min-width: 210px; }
+.prep-act > .btn { min-height: 52px; font-size: 19px; }
+.prep-act > div { display: flex; gap: 7px; }
+.prep-act > div .btn { flex: 1 1 0; min-height: 36px; padding: 4px 11px; font-size: 13.5px; white-space: nowrap; }
+
+.prep-tips { grid-area: tips; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 7px 26px; margin: 0; padding: 0 0 12px 18px; border-bottom: 1px solid #ffdb9130; font-size: 14px; line-height: 1.4; color: #dbe7ec; }
+.prep-tips li::marker { color: #ffdb91; }
+
+/* Thẻ có bảng trinh sát trên máy tính nhỏ: thu ô tướng lại để đủ 5 người một hàng. */
+@media (min-width: 1081px) and (max-width: 1360px) {
+  .with-scout .prep-squad > div { gap: 6px; }
+  .with-scout .prep-hero { width: 62px; }
+  .with-scout .prep-hero img { width: 54px; height: 54px; }
+  .with-scout .prep-hero b { top: 38px; right: 2px; }
+}
+@media (max-width: 1080px) and (min-height: 501px) {
+  .arena-ui :is(.prep, .prep.with-scout) { grid-template: "tips tips" "head squad" "act act" / minmax(190px, 1fr) auto; gap: 10px 18px; }
+  .arena-ui .prep.with-scout { grid-template: "tips tips" "head scout" "squad act" / minmax(190px, 1fr) minmax(0, 300px); }
+  .arena-ui .prep.with-extra { grid-template: "tips tips" "head squad" "extra extra" "act act" / minmax(190px, 1fr) auto; }
+}
+/* Máy tính bảng: hai nút nằm một hàng cho thẻ thấp lại, chừa chỗ thấy sân. */
+@media (min-width: 621px) and (max-width: 1080px) and (min-height: 501px) {
+  .prep:not(.with-scout) .prep-act { flex-direction: row-reverse; }
+  .prep:not(.with-scout) .prep-act > .btn { flex: 1 1 58%; }
+  .prep:not(.with-scout) .prep-act > div { flex: 1 1 38%; }
+}
+@media (min-width: 621px) and (max-width: 760px) and (min-height: 501px) {
+  .prep-squad > div { gap: 6px; }
+  .prep-hero { width: 64px; }
+  .prep-hero img { width: 54px; height: 54px; }
+  .prep-hero b { top: 38px; right: 3px; }
+}
+
+/* Điện thoại dựng đứng: xếp chồng, nút ở dưới cùng cho vừa ngón cái. */
+@media (max-width: 620px) {
+  /* Khung thành địch nằm ngay trên đầu đội hình: thẻ này đã nói đủ, trận bắt đầu thì khung hiện lại. */
+  .arena-ui[data-phase='deploy'] .d-top-right { visibility: hidden; }
+  .arena-ui :is(.prep, .prep.with-scout) {
+    grid-template: "tips" "head" "squad" "act" / minmax(0, 1fr); gap: 10px; width: calc(100vw - 16px); max-width: none;
+    bottom: calc(8px + var(--safe-bottom)); max-height: calc(100dvh - 170px); overflow-y: auto; overscroll-behavior: contain; padding: 11px 13px 13px;
+  }
+  .arena-ui .prep.with-scout { grid-template: "tips" "head" "scout" "squad" "act" / minmax(0, 1fr); }
+  .arena-ui .prep.with-extra { grid-template: "tips" "head" "extra" "squad" "act" / minmax(0, 1fr); }
+  .arena-ui .prep::before, .arena-ui .prep::after, .prep-plan { display: none; }
+  .prep-head { grid-template-columns: minmax(0, 1fr) auto; gap: 1px 10px; }
+  .prep-head h3 { grid-row: 2; font-size: 22px; }
+  .prep-note { font-size: 12.5px; white-space: nowrap; }
+  .prep-head :is(h3, p) { grid-column: 1 / -1; }
+  .prep-head p { font-size: 13px; }
+  .prep-extra { gap: 6px 14px; padding: 0; border: 0; }
+  .prep-squad small { display: none; }
+  .prep-squad > div { flex-wrap: nowrap; justify-content: center; gap: 6px; }
+  .prep-hero { flex: 0 1 68px; min-width: 0; }
+  .prep-hero img { width: 52px; height: 52px; }
+  .prep-hero b { top: 36px; right: 5px; }
+  .prep-hero span { font-size: 12px; }
+  .prep-scout .fb-grid { gap: 3px; }
+  .prep-scout .fb-cell { aspect-ratio: 1.7; }
+  .prep-scout .fb-cell img { max-height: 25px; }
+  .prep-act { flex-direction: column-reverse; min-width: 0; }
+  .prep-tips { grid-template-columns: 1fr; font-size: 13px; }
+}
+
+/* Điện thoại xoay ngang: một dải mỏng. */
+@media (min-width: 621px) and (max-height: 500px) {
+  .arena-ui :is(.prep, .prep.with-scout) {
+    grid-template: "tips tips tips" "head squad act" / minmax(150px, 230px) auto auto; gap: 6px 16px;
+    bottom: calc(6px + var(--safe-bottom)); max-height: calc(100dvh - 66px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 14px;
+  }
+  .arena-ui .prep.with-scout { grid-template: "tips tips" "head scout" "squad act" / minmax(180px, 1fr) minmax(0, 270px); }
+  .arena-ui .prep.with-extra { grid-template-areas: "tips tips tips" "head squad act" "extra extra extra"; }
+  .arena-ui .prep::before, .arena-ui .prep::after { display: none; }
+  .prep-head { gap: 1px; }
+  .prep-mode { font-size: 12px; }
+  .prep-head h3 { font-size: 19px; }
+  .prep-note { padding: 0 8px 1px; font-size: 12px; }
+  .prep-head p { margin: 0; font-size: 12px; line-height: 1.3; }
+  .prep-squad small { display: none; }
+  .prep-squad > div { gap: 5px; flex-wrap: nowrap; }
+  .prep-hero { width: 54px; }
+  .prep-hero img { width: 44px; height: 44px; border-radius: 10px; }
+  .prep-hero b { top: 29px; right: 2px; min-width: 20px; font-size: 11.5px; line-height: 16px; }
+  .prep-hero span { font-size: 11.5px; }
+  .prep-act { min-width: 150px; gap: 6px; }
+  .prep-extra { gap: 4px 16px; padding-top: 6px; font-size: 12.5px; }
+  .prep-extra select { min-height: 32px; padding-block: 2px; }
+  .prep-act > .btn { min-height: 40px; padding-block: 3px; font-size: 16px; }
+  .prep-act > div { gap: 5px; }
+  .prep-act > div .btn { min-height: 34px; padding: 3px 8px; font-size: 12.5px; }
+  .prep-scout small, .prep-scout .fb-gate, .prep-plan { display: none; }
+  .prep-scout .fb-grid { gap: 3px; }
+  .prep-scout .fb-cell { aspect-ratio: 1.9; }
+  .prep-scout .fb-cell img { max-height: 20px; }
+  .prep-tips { font-size: 12.5px; gap: 3px 20px; padding-bottom: 7px; }
+}
+/* Điện thoại nhỏ xoay ngang: bỏ tên dưới chân dung để năm tướng và ba nút cùng nằm một hàng. */
+@media (min-width: 621px) and (max-width: 760px) and (max-height: 500px) {
+  .arena-ui .prep:not(.with-scout) { grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px 10px; width: calc(100vw - 12px); max-width: none; padding: 8px 11px; }
+  .prep:not(.with-scout) .prep-hero, .prep:not(.with-scout) .prep-hero img { width: 42px; }
+  .prep:not(.with-scout) .prep-hero img { height: 42px; }
+  .prep:not(.with-scout) .prep-hero b { top: 26px; right: 1px; }
+  .prep:not(.with-scout) .prep-hero span { display: none; }
+  .prep-act > div .btn { padding: 3px 6px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .arena-ui .prep { animation: none; } }

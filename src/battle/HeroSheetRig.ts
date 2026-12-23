@@ -78,6 +78,9 @@ export const HERO_VFX_KEYS = {
 
 // Một bộ tư thế duy nhất cho cả kết ấn lẫn di chuyển. Không tráo trang phục giữa chiêu.
 const painted = (id: SheetHeroId, tier: number) => 'assets/hero-art/units/' + id + '-' + tier + '.webp';
+/** Tấm hình đứng, chạy, đánh của một bậc: lưới 4 cột × 3 hàng, ô đầu là tư thế đứng chờ. */
+export const sheetHeroUrl = (id: SheetHeroId, tier: number): string =>
+  id === 'megumi' && tier === 5 ? 'assets/hero-art/shadow.webp' : id === 'megumi' || id === 'diepham' ? painted(id, tier) : `assets/heroes/${id}/t${tier}.webp`;
 const SHADOW_POSES: Partial<Record<SheetHeroAnim, readonly number[]>> = {
   basic: [2, 3, 9, 2],
   skill1: [2, 8, 11, 2],
@@ -85,30 +88,22 @@ const SHADOW_POSES: Partial<Record<SheetHeroAnim, readonly number[]>> = {
   skill3: [2, 8, 10, 11],
 };
 
-/** Tải trước các tấm bậc tiến hóa, kỹ năng và VFX cần thiết cho cảnh. */
-export function preloadSheetHero(
-  scene: Phaser.Scene,
-  id: SheetHeroId,
-  tiers: readonly number[] = [1, 2, 3, 4, 5],
-  withCombatAssets = true,
-): void {
+/** Xếp hàng tấm hình của các bậc cho trước; vào trận thì kèm tấm kỹ năng và hiệu ứng. */
+export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: readonly number[], withCombatAssets = true): void {
   const dir = `assets/heroes/${id}`;
   for (const rawTier of tiers) {
     const t = Math.min(5, Math.max(1, rawTier));
     const key = heroTierSheetKey(id, t);
     const m = META[id].tiers[String(t)];
     if (!hasOrQueued(scene, key)) {
-      const url = id === 'megumi' && t === 5 ? 'assets/hero-art/shadow.webp'
-        : id === 'megumi' || id === 'diepham' ? painted(id, t) : `${dir}/t${t}.webp`;
-      scene.load.spritesheet(key, url, { frameWidth: m.fw, frameHeight: m.fh });
+      scene.load.spritesheet(key, sheetHeroUrl(id, t), { frameWidth: m.fw, frameHeight: m.fh });
     }
   }
-  if (id === 'megumi') return;
+  if (id === 'megumi' || !withCombatAssets) return;
   const tfm = META[id].transform;
   if (tfm && !hasOrQueued(scene, heroTransformSheetKey(id))) {
     scene.load.spritesheet(heroTransformSheetKey(id), painted(id, 6), { frameWidth: tfm.fw, frameHeight: tfm.fh });
   }
-  if (!withCombatAssets) return;
 
   if (id !== 'diepham') {
     const sm = META[id].skills;
@@ -119,10 +114,6 @@ export function preloadSheetHero(
       if (!hasOrQueued(scene, skKey)) {
         scene.load.spritesheet(skKey, skFile, { frameWidth: sm.fw, frameHeight: sm.fh });
       }
-    }
-    const fallbackSkKey = heroSkillsSheetKey(id, 3);
-    if (!hasOrQueued(scene, fallbackSkKey)) {
-      scene.load.spritesheet(fallbackSkKey, `${dir}/skills.webp`, { frameWidth: sm.fw, frameHeight: sm.fh });
     }
   }
 
@@ -206,6 +197,9 @@ function paintedPose(id: 'megumi' | 'diepham', anim: SheetHeroAnim, ms: number, 
   }
 }
 
+/** Vòng đứng thở của Lữ Bố và Chú Cuội: ba ô đầu, đi rồi về. */
+const BREATH = [0, 1, 2, 1];
+
 /** Chọn khoá sheet và chỉ số khung (0..11) theo trạng thái động tác. */
 export function pickSheetHeroFrame(
   id: SheetHeroId,
@@ -233,7 +227,9 @@ export function pickSheetHeroFrame(
     return { texKey: baseKey, frame, meta: baseMeta };
   }
   if (anim === 'idle') {
-    const f = Math.floor(Math.max(0, elapsedMs) / 165) % 4;
+    const ms = Math.max(0, elapsedMs);
+    // Ô thứ tư của Lữ Bố và Chú Cuội là thế thủ khom người: cho vào vòng đứng thở thì tướng giật mỗi giây.
+    const f = id === 'vanlong' ? Math.floor(ms / 165) % 4 : BREATH[Math.floor(ms / 230) % BREATH.length];
     return { texKey: baseKey, frame: f, meta: baseMeta };
   }
   if (anim === 'run') {
@@ -299,7 +295,7 @@ export class HeroSheetRig {
     const initKey = heroTierSheetKey(heroId, 1);
     this.shadow = scene.add.image(0, 0, 'fx-shadow').setAlpha(0.54);
     this.auraGlow = scene.add
-      .image(0, 0, 'fx-flare')
+      .image(0, 0, 'fx-glow')
       .setTint(HERO_TINT[heroId].aura)
       .setBlendMode('ADD')
       .setVisible(false);

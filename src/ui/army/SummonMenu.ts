@@ -1,6 +1,7 @@
 import { sfx } from '../../audio/Sfx';
 import { troopDef } from '../../config/army';
 import { game } from '../../core/GameContext';
+import { NO_KEYS } from '../../utils/keyHint';
 import { costRow } from '../common';
 import { h, icon } from '../dom';
 
@@ -190,7 +191,7 @@ export class SummonMenu {
         const note = st.count >= this.opts.cap ? ' · đủ quân' : wait > 0 ? ` · ${wait}s` : '';
         this.summary.textContent = `Triệu hồi ${st.count}/${this.opts.cap}${note}`;
       } else {
-        const sub = st.count >= this.opts.cap ? 'Đủ quân' : wait > 0 ? `Hồi ${wait}s` : 'Gọi 1–4';
+        const sub = st.count >= this.opts.cap ? 'Đủ quân' : wait > 0 ? `Hồi ${wait}s` : NO_KEYS ? 'Gọi lính' : 'Gọi 1–4';
         this.summary.replaceChildren(h('strong', {}, `${st.count}/${this.opts.cap}`), h('small', {}, sub));
       }
     }

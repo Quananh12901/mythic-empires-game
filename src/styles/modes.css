@@ -1,0 +1,206 @@
+/* Trang của từng chế độ trong Viễn chinh: sân đấu, quân địch, thẻ thông tin và hàng ô chọn trận. */
+
+.modal-campaign:is([data-view='tower'], [data-view='defense'], [data-view='siege'], [data-view='endless'], [data-view='duel'], [data-view='wits']) { width: min(1060px, 100%); max-height: min(94vh, 100%); }
+.ms-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
+.ms-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ms-top p { margin: 0; font-size: 14px; color: #c2d1d9; }
+.ms-top .subject-switch { margin: 0; }
+.ms-from { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.ms-from select {
+  min-height: 42px; padding: 0 12px; border-radius: 21px; border: 1px solid #e3ad4573; background: #071722; color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.ms-top .btn { min-height: 36px; padding: 5px 15px; font-size: 14px; }
+.ms-chips .cmap-chip img { width: 17px; height: 24px; margin: -2px 1px -2px -3px; object-fit: contain; }
+
+/* ---------- Sân đấu ---------- */
+.ms-stage {
+  --zoom: 1;
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 390px); min-height: 392px; overflow: clip; border-radius: 15px; border: 1.5px solid #d9ad62;
+  background: linear-gradient(90deg, transparent 38%, #04101bd9 64%, #04101bf2), var(--court) 40% 46%/cover; box-shadow: inset 0 0 0 2px #06151fcc, 0 5px 14px #0008;
+}
+.ms-cast { position: absolute; z-index: 1; inset: 0 40% 0 0; }
+.ms-stage.has-keeper .ms-cast { left: 27%; right: 38%; }
+.ms-cast > span { position: absolute; width: calc(var(--h) * var(--zoom) * 1px); aspect-ratio: 1; transform: translateX(-50%); }
+.ms-cast > span::before { content: ''; position: absolute; left: 13%; right: 13%; bottom: 0; height: 11%; border-radius: 50%; background: radial-gradient(#000b, transparent 68%); }
+.ms-cast i { position: absolute; transform-origin: 50% 95%; animation: ms-breathe 2.6s ease-in-out var(--wait) infinite; }
+.ms-foe { inset: 0; background: 0 0/400% 200% no-repeat; scale: -1 1; filter: drop-shadow(0 0 1px #1a0d06); }
+/* Lính vẽ quay sẵn sang phải. Ô 184×168, bàn chân ở 41% ngang và 93% dọc. */
+.ms-soldier { left: 50%; bottom: 5%; width: 138%; aspect-ratio: 184/168; translate: -41% 7%; background: 0 0/700% 400% no-repeat; }
+.ms-cast.unknown i { filter: brightness(0.06); opacity: 0.85; animation: none; }
+@keyframes ms-breathe { 50% { transform: scaleY(1.018); } }
+.ms-castle { position: absolute; left: -3%; bottom: 7%; height: 90%; transform: scaleX(-1); filter: drop-shadow(0 6px 10px #000a); }
+.ms-keeper { position: absolute; left: 0; bottom: 0; width: 34%; height: 100%; margin: 0; }
+.ms-keeper i { position: absolute; inset: 0; background: 50% 10%/cover; -webkit-mask: linear-gradient(90deg, #000 66%, transparent); mask: linear-gradient(90deg, #000 66%, transparent); }
+.ms-keeper figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 1px; padding: 34px 14px 13px 16px; font-size: 13px; color: #dbe7ec; text-shadow: 0 1px 3px #000; background: radial-gradient(ellipse at 0 100%, #04101bf0, transparent 72%); }
+.ms-keeper strong { font: 700 21px/1.1 var(--font-title); color: #ffecc0; text-shadow: 0 2px 4px #000; }
+.ms-quote { position: absolute; left: 20px; top: 18px; max-width: 34ch; padding: 8px 14px; border-radius: 13px 13px 13px 3px; background: #0a1424d9; font-size: 14.5px; font-style: italic; line-height: 1.45; color: #fff0d2; quotes: '“' '”'; }
+
+/* ---------- Thẻ thông tin ---------- */
+.ms-info { position: relative; z-index: 2; grid-column: 2; display: flex; flex-direction: column; gap: 9px; padding: 18px 20px 17px 4px; }
+.ms-info > * { margin: 0; }
+.ms-info > small { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: #ffdb91; }
+.ms-info > small span { display: inline-flex; align-items: center; gap: 5px; color: #9dffb0; }
+.ms-info h3 { font: 700 30px/1.12 var(--font-title); color: #fff1cb; text-shadow: 0 2px 5px #000; text-wrap: balance; }
+.ms-sub { font-size: 15px; font-weight: 600; line-height: 1.4; color: #e6eef2; }
+.ms-lore { font-size: 14px; line-height: 1.45; color: #d3dfe5; }
+.ms-trait { padding: 9px 12px; border-radius: 11px; background: #3a1420b8; border: 1px solid #ff9d8359; font-size: 14px; line-height: 1.45; color: #ffe9df; }
+.ms-trait b { display: block; color: #ffb59c; }
+.ms-advice { font-size: 13.5px; line-height: 1.45; color: #c2d1d9; text-wrap: pretty; }
+.ms-advice.warn { color: #ffcf9d; }
+.ms-reward { display: grid; gap: 5px; margin-top: auto !important; font-size: 13.5px; color: #ffe2a0; }
+.ms-reward .cost-row { gap: 5px 12px; }
+.ms-go { display: flex; gap: 9px; }
+.ms-go .btn { min-height: 50px; padding-inline: 14px; }
+.ms-go .btn-gold { flex: 1.7; font-size: 18px; }
+.ms-go .btn-ghost { flex: 1; white-space: nowrap; }
+.ms-locked { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 11px; background: #04111cd0; font-size: 14.5px; color: #c2d1d9; }
+
+/* ---------- Hàng ô chọn trận ---------- */
+.ms-strip { display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 9px; }
+.ms-pick {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 5px 5px 8px; border-radius: 13px; border: 1.5px solid #86a3b355; cursor: pointer;
+  background: radial-gradient(circle at 50% 38%, #29536a, #0a1d2b 72%); color: #e6eef2; transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.ms-pick.boss { border-color: #ff9d8380; background: radial-gradient(circle at 50% 38%, #76303a, #250d16 74%); }
+.ms-pick i { width: min(84px, 100%); aspect-ratio: 1; background: 0 0/400% 200% no-repeat; }
+.ms-pick i.troop { width: min(92px, 108%); aspect-ratio: 184/168; background-size: 700% 400%; }
+.ms-pick i.face { background: center/cover; border-radius: 50%; scale: 0.84; }
+.ms-pick span { font-size: 13px; font-weight: 600; line-height: 1.25; text-align: center; text-wrap: balance; }
+.ms-pick b { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #06141fd9; font-size: 12.5px; color: #c2d1d9; }
+.ms-pick.done b { background: #1a7339; color: #fff; }
+.ms-pick:hover { transform: translateY(-2px); border-color: #ffe7a8; }
+.ms-pick.on { border-color: #ffe08a; box-shadow: 0 0 0 1px #ffe08a88, 0 0 16px #ffc94a52; }
+.ms-pick.locked i { filter: brightness(0.08); opacity: 0.8; }
+.ms-pick.locked i.face { filter: grayscale(1) brightness(0.5); }
+.ms-pick.locked span { color: #9fb2bd; }
+.ms-pick:focus-visible { outline: 3px solid #a9fcff; outline-offset: 3px; }
+
+/* ---------- Đối luyện ---------- */
+.duel {
+  display: grid; grid-template-columns: minmax(0, 1fr) 118px minmax(0, 1fr); padding: 16px; border-radius: 15px; border: 1.5px solid #d9ad62;
+  background: linear-gradient(#04101b73, #04101bd1), var(--court) center/cover; box-shadow: inset 0 0 0 2px #06151fcc, 0 5px 14px #0008;
+}
+.duel-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; min-width: 0; }
+.duel-art { position: relative; display: grid; align-items: end; height: clamp(230px, 92vh - 330px, 400px); overflow: hidden; border-radius: 14px; border: 2px solid var(--civ); box-shadow: 0 0 0 2px #06151fcc, 0 8px 20px #000a; }
+.duel-art i { position: absolute; inset: 0; background: 50% 14%/cover; animation: duel-in 0.36s ease-out; }
+.duel-side + .duel-mid + .duel-side .duel-art i { transform: scaleX(-1); }
+.duel-art span { position: relative; display: grid; gap: 1px; padding: 46px 16px 13px; background: linear-gradient(transparent, #04101be8); }
+.duel-side + .duel-mid + .duel-side .duel-art span { text-align: right; }
+.duel-art small { font-size: 13px; font-weight: 600; color: #ffdb91; }
+.duel-art strong { font: 700 29px/1.1 var(--font-title); color: #fff1cb; text-shadow: 0 2px 5px #000; }
+.duel-art em { font-style: normal; font-size: 14.5px; color: #dbe7ec; }
+@keyframes duel-in { from { opacity: 0.2; } }
+.duel-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.duel-pick { width: 50px; height: 50px; padding: 0; overflow: hidden; border-radius: 50%; border: 2px solid #86a3b380; background: #0a1d2b; cursor: pointer; transition: transform 0.16s ease; }
+.duel-pick img { width: 100%; height: 100%; object-fit: cover; }
+.duel-pick:hover { transform: translateY(-2px); }
+.duel-pick.on { border-color: #ffe08a; box-shadow: 0 0 0 2px #ffe08a66, 0 0 14px #ffc94a80; }
+.duel-pick:focus-visible { outline: 3px solid #a9fcff; outline-offset: 3px; }
+.duel-mid { display: grid; align-content: center; justify-items: center; gap: 16px; }
+.duel-vs { display: grid; place-items: center; width: 78px; height: 78px; border-radius: 50%; border: 2px solid #ffe08a; background: radial-gradient(#7c2f22, #2a0d12 74%); box-shadow: 0 0 0 5px #06151f99, 0 0 26px #ff9b4a66; font-size: 38px; color: #ffe6ab; }
+.duel-mid .btn { min-height: 36px; padding: 5px 13px; font-size: 13.5px; }
+.duel-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 20px; }
+.duel-foot p { margin: 0; font-size: 14px; line-height: 1.5; color: #c2d1d9; text-wrap: pretty; }
+.duel-foot .btn { min-width: 210px; min-height: 50px; font-size: 18px; }
+
+@media (max-width: 760px) {
+  .ms-top { flex-wrap: wrap; gap: 6px; }
+  .ms-from { flex: 1 1 100%; gap: 6px; }
+  .ms-top .subject-switch, .ms-from select { flex: 1 1 100%; }
+  .ms-stage { --zoom: 0.62; grid-template-columns: minmax(0, 1fr); grid-template-rows: 226px auto; min-height: 0; background: linear-gradient(180deg, transparent 130px, #04101bd9 226px, #04101bf7 262px), var(--court) 40% 0/auto 330px; }
+  .ms-cast { inset: 0 0 auto; height: 222px; }
+  .ms-stage.has-keeper .ms-cast { left: 36%; right: 0; }
+  .ms-castle { left: -5%; bottom: auto; top: 8px; height: 210px; }
+  .ms-keeper { width: 44%; height: 232px; bottom: auto; top: 0; }
+  .ms-keeper i { -webkit-mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 78%, transparent); mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 78%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .ms-keeper figcaption { padding: 24px 10px 14px 14px; font-size: 12px; }
+  .ms-keeper strong { font-size: 18px; }
+  .ms-quote { left: 10px; right: 10px; top: auto; position: relative; grid-row: 1; z-index: 3; align-self: end; justify-self: center; margin: 0 0 6px; padding: 6px 12px; font-size: 13px; text-align: center; border-radius: 12px; }
+  .ms-info { grid-column: 1; grid-row: 2; padding: 6px 14px 14px; gap: 8px; }
+  .ms-info h3 { font-size: 25px; }
+  /* Nút vào trận luôn nằm trong tầm mắt khi thẻ thông tin dài hơn màn hình. */
+  .ms-go { position: sticky; bottom: 0; z-index: 1; margin-top: 3px !important; }
+  .ms-go::before { content: ''; position: absolute; z-index: -1; inset: -12px -14px -14px; background: linear-gradient(transparent, #06131f 13px); }
+  .ms-strip { gap: 7px; }
+  .ms-strip[data-cols='10'] { --cols: 5 !important; }
+  .ms-strip[data-cols='6'], .ms-strip[data-cols='5'] { --cols: 3 !important; }
+  .ms-pick i { width: min(72px, 100%); }
+  .ms-strip[data-cols='10'] .ms-pick { padding: 3px 2px 6px; }
+  .ms-strip[data-cols='10'] .ms-pick span { font-size: 12px; }
+  .ms-strip[data-cols='10'] .ms-pick b { top: 3px; right: 3px; width: 18px; height: 18px; font-size: 11px; }
+
+  .duel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 8px; padding: 9px; }
+  .duel-side { align-content: start; }
+  /* Máy thấp thì tranh thấp lại để nút Vào đấu vẫn nằm trên màn hình. */
+  .duel-art { height: clamp(130px, 100dvh - 486px, 236px); }
+  .duel-art span { padding: 34px 10px 9px; }
+  .duel-art strong { font-size: 21px; }
+  .duel-art small, .duel-art em { font-size: 12.5px; }
+  .duel-mid { position: absolute; z-index: 2; left: 50%; top: 90px; transform: translateX(-50%); }
+  .duel { position: relative; }
+  .duel-vs { width: 50px; height: 50px; font-size: 25px; }
+  .duel-pick { width: min(44px, 11.2vw); height: auto; aspect-ratio: 1; }
+  .duel-picks { gap: 7px min(7px, 1.6vw); }
+  .duel-foot { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+}
+@media (min-width: 761px) and (max-height: 800px) {
+  .ms-page { gap: 9px; }
+  .ms-stage { --zoom: 0.9; min-height: 344px; }
+  .ms-info { gap: 7px; padding-block: 13px; }
+  .ms-info h3 { font-size: 27px; }
+  .ms-trait { padding: 7px 12px; }
+  .ms-info .enemy-face { width: 42px; height: 42px; }
+  .ms-info .enemy-face.boss { width: 50px; height: 50px; }
+  .ms-pick { padding-bottom: 6px; }
+  .ms-pick i { width: min(64px, 100%); }
+  .ms-pick i.troop { width: min(70px, 108%); }
+}
+/* Điện thoại xoay ngang: bỏ chữ phụ, nút vào trận ghim ở đáy. --seen là phần sân lọt vào màn hình khi chưa cuộn:
+   quân địch đứng gọn trong phần đó, thẻ thông tin dài hơn thì cuộn xem tiếp. */
+@media (min-width: 621px) and (max-height: 500px) {
+  .modal-campaign:is([data-view='tower'], [data-view='defense'], [data-view='siege'], [data-view='endless'], [data-view='duel'], [data-view='wits']) .ribbon p, .ms-top p, .ms-lore { display: none; }
+  .ms-page { gap: 7px; }
+  .ms-top { justify-content: flex-end; }
+  .ms-top .btn { min-height: 32px; }
+  .ms-from { flex: 1 1 auto; flex-wrap: nowrap; }
+  .ms-top .subject-switch { flex: 1 1 auto; }
+  .ms-from select { flex: 0 1 auto; min-width: 0; min-height: 36px; }
+  .ms-stage { --seen: calc(100dvh - 148px); --zoom: 0.6; grid-template-columns: minmax(0, 1fr) minmax(0, 372px); grid-template-rows: auto; min-height: var(--seen); background: linear-gradient(90deg, transparent 34%, #04101bd9 58%, #04101bf2), var(--court) 40% 46%/cover; }
+  .modal-campaign[data-view='siege'] .ms-stage { --seen: calc(100dvh - 190px); --zoom: 0.5; }
+  .modal-campaign:is([data-view='tower'], [data-view='wits']) .ms-stage { --seen: calc(100dvh - 158px); }
+  .ms-cast { inset: 0 48% auto 0; height: var(--seen); }
+  .ms-stage.has-keeper .ms-cast { left: 24%; right: 46%; }
+  .ms-castle { left: -5%; bottom: auto; top: 10px; height: calc(var(--seen) - 12px); }
+  .ms-keeper { top: 0; bottom: auto; width: 30%; height: calc(var(--seen) + 10px); }
+  .ms-keeper i { -webkit-mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 82%, transparent); mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 82%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+  .ms-keeper figcaption { padding: 20px 10px 9px 13px; font-size: 12px; }
+  .ms-keeper strong { font-size: 17px; }
+  .ms-quote { position: absolute; left: 10px; right: auto; top: 9px; max-width: 26ch; padding: 5px 11px; font-size: 13px; }
+  .ms-info { grid-column: 2; grid-row: 1; gap: 5px; padding: 9px 13px 11px 4px; }
+  .ms-info h3 { font-size: 22px; }
+  .ms-sub { font-size: 14px; }
+  .ms-trait { padding: 5px 10px; font-size: 13px; line-height: 1.35; }
+  .ms-advice, .ms-reward { font-size: 13px; }
+  .ms-info .enemy-face { width: 36px; height: 36px; }
+  .ms-info .enemy-face.boss { width: 40px; height: 40px; }
+  .ms-go { position: sticky; bottom: -12px; z-index: 1; }
+  .ms-go::before { content: ''; position: absolute; z-index: -1; inset: -9px -13px -11px -4px; background: linear-gradient(transparent, #06131f 10px); }
+  .ms-go .btn { min-height: 42px; }
+  .ms-pick i, .ms-pick i.troop { width: min(56px, 100%); }
+
+  .duel { padding: 9px; grid-template-columns: minmax(0, 1fr) 92px minmax(0, 1fr); }
+  .duel-side { gap: 7px; }
+  .duel-art { height: clamp(108px, 100dvh - 200px, 142px); }
+  .duel-art strong { font-size: 22px; }
+  .duel-mid { position: static; transform: none; gap: 9px; }
+  .duel-vs { width: 56px; height: 56px; font-size: 28px; }
+  .duel-picks { flex-wrap: nowrap; align-items: center; gap: 5px; }
+  .duel-pick { flex: 0 1 38px; width: auto; min-width: 0; height: auto; aspect-ratio: 1; }
+  .duel-foot { grid-template-columns: minmax(0, 1fr) auto; }
+  .duel-foot p { font-size: 13px; line-height: 1.4; }
+  .duel-foot .btn { min-width: 150px; min-height: 42px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-cast i, .duel-art i { animation: none; }
+}

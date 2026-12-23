@@ -229,10 +229,10 @@ export const SIEGE_FORTRESSES: readonly SiegeFortressDef[] = [
   { stage: 8, chapter: 2, chapterTitle: 'Mặt trận II · Thành Trì Dung Nham', name: 'Cửa Tử Lò Luyện Ngục', recommendedLevel: 86, lore: 'Quân thủ thành đông gấp bội; cần Xe Công Thành tông sập Trụ Hộ Thành thật nhanh.', bossGuard: 'infernoBoss' },
   { stage: 9, chapter: 2, chapterTitle: 'Mặt trận II · Thành Trì Dung Nham', name: 'Thành Hỏa Long Phản Nghịch', recommendedLevel: 90, lore: 'Hỏa lực tháp tên và đại pháo dày đặc thử thách sức chống chịu của đội hình 5 tướng.', bossGuard: 'dual' },
   { stage: 10, chapter: 2, chapterTitle: 'Mặt trận II · Thành Trì Dung Nham', name: 'Hoàng Thành Viêm Ngục', recommendedLevel: 93, lore: 'Pháo đài trung tâm núi lửa do song ma thần trấn thủ với lớp giáp đá dày kiên cố.', bossGuard: 'dual' },
-  { stage: 11, chapter: 3, chapterTitle: 'Mặt trận III · Đế Đô Vực Thẳm', name: 'Quỷ Môn Quan Vực Thẳm', recommendedLevel: 95, lore: 'Cánh cổng bước vào vùng đất tối thượng — mỗi đợt viện binh địch đều mang giáp tinh anh.', bossGuard: 'dual' },
+  { stage: 11, chapter: 3, chapterTitle: 'Mặt trận III · Đế Đô Vực Thẳm', name: 'Quỷ Môn Quan Vực Thẳm', recommendedLevel: 95, lore: 'Cánh cổng dẫn vào vùng đất tối thượng. Đợt viện binh nào của địch cũng mang giáp tinh anh.', bossGuard: 'dual' },
   { stage: 12, chapter: 3, chapterTitle: 'Mặt trận III · Đế Đô Vực Thẳm', name: 'Pháo Đài Huyết Nguyệt', recommendedLevel: 97, lore: 'Đại pháo bắn liên hoàn kèm quân đoàn Người Đá phản công dữ dội về thành chính của bạn.', bossGuard: 'dual' },
   { stage: 13, chapter: 3, chapterTitle: 'Mặt trận III · Đế Đô Vực Thẳm', name: 'Thiên La Hắc Thành', recommendedLevel: 99, lore: 'Chỉ những quân đoàn tinh nhuệ nhất kèm Trống Trận đúng nhịp mới xuyên thủng được tiền đồn.', bossGuard: 'dual' },
-  { stage: 14, chapter: 3, chapterTitle: 'Mặt trận III · Đế Đô Vực Thẳm', name: 'Nội Thành Hư Không', recommendedLevel: 100, lore: 'Pháo đài cận vệ cuối cùng trước Đế Đô — hai đợt Đại Ma Thần giữ cổng với sinh lực khổng lồ.', bossGuard: 'dual' },
+  { stage: 14, chapter: 3, chapterTitle: 'Mặt trận III · Đế Đô Vực Thẳm', name: 'Nội Thành Hư Không', recommendedLevel: 100, lore: 'Pháo đài cận vệ cuối cùng trước Đế Đô. Hai đợt Đại Ma Thần giữ cổng, con nào máu cũng rất dày.', bossGuard: 'dual' },
   { stage: 15, chapter: 3, chapterTitle: 'Mặt trận III · Đế Đô Vực Thẳm', name: 'Đế Đô Vực Thẳm · Thần Thoại', recommendedLevel: 100, lore: 'Thử thách tối thượng của toàn cõi: đạp đổ Đế Đô Hắc Ám để khắc tên bá chủ thiên hạ!', bossGuard: 'dual' },
 ];
 
@@ -338,7 +338,7 @@ export function endlessWaveAffix(wave: number): EndlessAffixDef {
   if (w % 5 === 0) {
     return {
       id: 'bloodmoon',
-      label: '🔥 Huyết Nguyệt Đại Boss',
+      label: 'Huyết Nguyệt Đại Boss',
       desc: 'Đại Ma Thần đích thân dẫn quân tinh anh công phá cổng thành! Toàn quân địch +15% Máu & Tốc chạy.',
       speedMult: 1.15,
       hpMult: 1.15,
@@ -348,7 +348,7 @@ export function endlessWaveAffix(wave: number): EndlessAffixDef {
   if (w % 4 === 2) {
     return {
       id: 'blitz',
-      label: '⚡ Cuồng Phong Đột Kích',
+      label: 'Cuồng Phong Đột Kích',
       desc: 'Quân tiên phong và Hỏa Tích Xà lao tới với tốc độ tăng +35%.',
       speedMult: 1.35,
       hpMult: 1,
@@ -358,7 +358,7 @@ export function endlessWaveAffix(wave: number): EndlessAffixDef {
   if (w % 4 === 3) {
     return {
       id: 'ironclad',
-      label: '🛡️ Thiết Giáp Phá Thành',
+      label: 'Thiết Giáp Phá Thành',
       desc: 'Người Đá Nham Thạch & Bóng Khổng Lồ khoác giáp sắt (+25% Máu, +35 Phòng thủ).',
       speedMult: 1,
       hpMult: 1.25,
@@ -367,7 +367,7 @@ export function endlessWaveAffix(wave: number): EndlessAffixDef {
   }
   return {
     id: 'onslaught',
-    label: '⚔️ Quân Đoàn Ám Ảnh',
+    label: 'Quân Đoàn Ám Ảnh',
     desc: 'Quân đoàn hỗn hợp cận chiến và phun lửa ép cổng liên hoàn.',
     speedMult: 1.05,
     hpMult: 1.05,

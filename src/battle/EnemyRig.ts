@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { FOREST_UNITS, forestIdOf } from '../config/forest';
-import { frameMeta, texKey } from '../heroes/kaelArt';
+import { frameMeta, preloadKaelFrames, shadowFrames, texKey } from '../heroes/kaelArt';
+import { askArt } from './loadGuard';
 
 /**
  * Đối thủ tập luyện. Dự án chưa có tranh quái, nên dùng bóng của Kael: chuỗi đứng chờ, chạy và
@@ -67,7 +68,13 @@ export class EnemyRig {
     } else if (s.moving) frame = `${f}_run${Math.floor(s.time / 110) % 4}`;
     else frame = `${f}_idle${[0, 1, 2, 3, 2, 1][Math.floor(s.time / 170) % 6]}`;
     const key = texKey(frame);
-    if (!this.scene.textures.exists(key)) return;
+    if (!this.scene.textures.exists(key)) {
+      // Quái có tranh riêng đang tải dở thì chờ tranh đó.
+      if (forestIdOf(s.look) && this.scene.load.isLoading()) return;
+      // Chỉ trận có bóng tập luyện mới nạp sẵn khung này. Quái thiếu tranh riêng thì xin nạp tại đây.
+      askArt(this.scene, `shadow-${f}`, () => preloadKaelFrames(this.scene, shadowFrames(f)));
+      return;
+    }
     const m = frameMeta(frame);
     const S = this.base * look.scale;
     // Mỗi đòn trúng đẩy lùi khoảng 8px rồi trở về; đòn mạnh cộng thêm `knock`.

@@ -1,5 +1,6 @@
 /** Sân và máy quay của Đấu trường: canh khung, theo tướng, rung khi trúng đòn, nền sân. */
-import { COURTS } from '../../config/courts';
+import { COURTS, type Court } from '../../config/courts';
+import { witsStage } from '../../config/wits';
 import { TERRAINS } from '../../config/terrain';
 import type { ArenaScene } from '../ArenaScene';
 import * as arenaEvents from './events';
@@ -7,7 +8,8 @@ import Phaser from 'phaser';
 import { impactOf } from '../../battle/HitFeel';
 import { ARENA, BattleSim, type BattleEvent } from '../../battle/BattleSim';
 import { HERO_VFX_KEYS } from '../../battle/HeroSheetRig';
-import { NARROW_VIEW_W, KNOCK_MS, ARENA_BG, LAVA_BG, TAMING_BG, LAVA_UNITS, packCourt, ARENA_BG_SCALE } from './shared';
+import { hasOrQueued } from '../../battle/loadGuard';
+import { NARROW_VIEW_W, KNOCK_MS, LAVA_UNITS, packCourt, ARENA_BG_SCALE } from './shared';
 
 /** Màn hẹp: camera trượt mềm theo điểm giữa tướng và đối thủ gần nhất, không ra ngoài sàn. */
 export function followCamera(scene: ArenaScene, sim: BattleSim, dt: number): void {
@@ -43,8 +45,23 @@ export function followCamera(scene: ArenaScene, sim: BattleSim, dt: number): voi
   scene.cameras.main.centerOn(scene.camX, scene.camY);
 }
 
+/** Nâng cảnh cho vùng chọn chỗ đứng nằm trên bảng chuẩn bị. Vào trận thì trả về chỗ cũ. */
+function aimPrepLift(scene: ArenaScene, dt: number): void {
+  let want = 0;
+  const dpr = (scene.registry.get('dpr') as number | undefined) ?? 1;
+  // Điện thoại nằm ngang quá thấp: nâng lên thì tướng chui xuống dưới thanh máu trên cùng.
+  const room = scene.narrow || scene.scale.height / dpr >= 600;
+  const card = room && !scene.wits && scene.phase === 'deploy' ? scene.hud.root.querySelector('.prep')?.getBoundingClientRect() : null;
+  if (card?.height) {
+    const seenBottom = scene.camY + (card.top * dpr - scene.scale.height / 2) / scene.camZoom;
+    want = Math.max(0, ARENA.floorBottom + 10 - seenBottom);
+  }
+  scene.prepLift += (want - scene.prepLift) * Math.min(1, dt / 160);
+}
+
 /** Camera phóng vào khi trúng đòn nặng, khi boss xuất hiện và ở đòn kết liễu. */
 export function applyCamera(scene: ArenaScene, dt: number): void {
+  aimPrepLift(scene, dt);
   scene.camKick *= Math.exp(-dt / 130);
   if (scene.camKick < 0.001) scene.camKick = 0;
   const want = scene.camLook ? 1 : 0;
@@ -61,7 +78,7 @@ export function applyCamera(scene: ArenaScene, dt: number): void {
   const room = bg ? Math.max(0, bg.displayWidth / 2 - scene.scale.width / cam.zoom / 2) : Infinity;
   const mid = bg?.x ?? scene.camX;
   const x = scene.camX + scene.duelOffset * (1 - k) + (look ? (look.x - scene.camX) * pull : 0);
-  cam.centerOn(Math.max(mid - room, Math.min(mid + room, x)), scene.camY + (look ? (look.y - scene.camY) * pull : 0));
+  cam.centerOn(Math.max(mid - room, Math.min(mid + room, x)), scene.camY + scene.prepLift + (look ? (look.y - scene.camY) * pull : 0));
 }
 
 export function resetFeel(scene: ArenaScene): void {
@@ -112,7 +129,7 @@ export function knockOf(scene: ArenaScene, id: number): number {
 export function drawArena(scene: ArenaScene): void {
   // Ngoài vùng vẽ là đá tối, không để lộ màu xanh rêu của canvas.
   scene.cameras.main.setBackgroundColor(0x0d0b0a);
-  if (scene.textures.exists(ARENA_BG)) {
+  if (scene.textures.exists(bgKey(scene))) {
     drawArenaPainting(scene);
     return;
   }
@@ -237,29 +254,36 @@ export function drawArena(scene: ArenaScene): void {
   }
 }
 
-/** Nền hợp với trận: hang nham thạch nếu đa số quái thuộc Chương 2, còn lại là đấu trường. */
-export function bgKey(scene: ArenaScene): string {
-  if (scene.showcase && scene.textures.exists(COURTS[scene.court].key)) return COURTS[scene.court].key;
-  if (scene.taming && scene.textures.exists(TAMING_BG)) return TAMING_BG;
+/**
+ * Sân hợp với trận hiện tại: sân của trận Trí Chiến, sân thử tướng, Ải Thu Phục, rồi tới vùng của ải hoặc tầng tháp.
+ * Trận không thuộc vùng nào thì theo dòng quái, còn lại là sân nhà của tướng dẫn đầu.
+ */
+export function courtOf(scene: ArenaScene): Court {
+  if (scene.witsNo) return witsStage(scene.witsNo).court;
+  if (scene.showcase) return scene.court;
+  if (scene.taming) return 'shrine';
   const zone = scene.terrainZone();
-  if (zone) {
-    const key = COURTS[TERRAINS[zone].court].key;
-    if (scene.textures.exists(key)) return key;
-  }
+  if (zone) return TERRAINS[zone].court;
   const units = scene.neededUnits();
-  const pack = packCourt(units);
-  if (pack && scene.textures.exists(COURTS[pack].key)) return COURTS[pack].key;
+  const pack = scene.tile ? null : packCourt(units);
+  if (pack) return pack;
   const lava = units.filter((u) => LAVA_UNITS.has(u)).length;
-  if (lava > 0 && lava * 2 >= units.length && scene.textures.exists(LAVA_BG)) return LAVA_BG;
-  const court = COURTS[scene.court];
-  return scene.textures.exists(court.key) ? court.key : ARENA_BG;
+  return lava > 0 && lava * 2 >= units.length ? 'inferno' : scene.court;
+}
+
+const bgKey = (scene: ArenaScene): string => COURTS[courtOf(scene)].key;
+
+/** Xếp hàng tranh sân của trận hiện tại nếu chưa có. */
+export function queueCourt(scene: ArenaScene): void {
+  const { key, art } = COURTS[courtOf(scene)];
+  if (!hasOrQueued(scene, key)) scene.load.image(key, `assets/backgrounds/${art}.webp`);
 }
 
 /** Đổi tranh nền khi đổi đối thủ (chỉ khi đang dùng nền vẽ tay). */
 export function applyBg(scene: ArenaScene): void {
   const bg = scene.arenaFloorImg;
-  if (!bg || !scene.textures.exists(ARENA_BG) || bg.texture.key === 'arena-floor') return;
   const key = bgKey(scene);
+  if (!bg || !scene.textures.exists(key) || bg.texture.key === 'arena-floor') return;
   if (bg.texture.key === key) return;
   bg.setTexture(key);
   fitBackdrop(scene);
@@ -267,7 +291,8 @@ export function applyBg(scene: ArenaScene): void {
 }
 
 /** Giữ mép sau của sân ngay phía trên vùng chiến đấu, cả khi xoay điện thoại. */
-export function fitBackdrop(scene: ArenaScene): void {
+/** `view`: phần cảnh phải phủ (toạ độ thế giới). Bỏ trống thì tính theo camera hiện tại. */
+export function fitBackdrop(scene: ArenaScene, view?: { top: number; bottom: number; width: number }): void {
   const bg = scene.arenaFloorImg;
   if (!bg || bg.texture.key === 'arena-floor') return;
   const zoom = scene.camZoom;
@@ -276,8 +301,10 @@ export function fitBackdrop(scene: ArenaScene): void {
   // La bàn ở giữa sàn, mặt trăng và mặt trời nằm phía trên lan can.
   // Dải tối dưới thanh kỹ năng đã che phần dưới tranh kể từ hàng 684.
   const edge = 312;
-  const height = Math.max((edge + 12 - scene.camY + halfH) / horizon, (686 - edge) / (1 - horizon));
-  const width = Math.max(1220, scene.scale.width / zoom + 16, height * 1.26);
+  const top = view?.top ?? scene.camY - halfH;
+  const bottom = view ? Math.max(686, view.bottom + 6) : 686;
+  const height = Math.max((edge + 12 - top) / horizon, (bottom - edge) / (1 - horizon));
+  const width = Math.max(1220, (view?.width ?? scene.scale.width / zoom) + 16, height * 1.26);
   bg.setOrigin(0.5, horizon).setY(edge).setDisplaySize(width, height);
 }
 
@@ -292,16 +319,17 @@ export function drawArenaPainting(scene: ArenaScene): void {
   dim.fillStyle(0x0b0a14, 0.14).fillRect(-1200, -1200, ARENA.width + 2400, bottom + 1200);
   // Sàn gần người xem tối dần để thanh nút kỹ năng phía dưới dễ đọc.
   // Canvas và WebGL cùng dùng dải chuyển sắc để không hiện đường cắt ở mép tranh.
+  // Chiều cao không được là luỹ thừa của 2: Phaser cho loại đó lặp mép, đầu trong suốt sẽ dính một vạch tối từ đầu kia.
   if (!scene.textures.exists('court-shade')) {
-    const tex = scene.textures.createCanvas('court-shade', 4, 256);
+    const tex = scene.textures.createCanvas('court-shade', 4, 250);
     if (tex) {
       const ctx = tex.getContext();
-      const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+      const gradient = ctx.createLinearGradient(0, 0, 0, 250);
       gradient.addColorStop(0, 'rgba(5,9,19,0)');
       gradient.addColorStop(0.65, 'rgba(5,9,19,0.4)');
       gradient.addColorStop(1, '#050913');
       ctx.fillStyle = gradient;
-      ctx.fillRect(0, 0, 4, 256);
+      ctx.fillRect(0, 0, 4, 250);
       tex.refresh();
     }
   }
@@ -323,7 +351,7 @@ export function drawArenaPainting(scene: ArenaScene): void {
   }
   scene.vignette = scene.add.image(0, 0, 'arena-vignette').setDepth(4700);
 
-  const moonKey = scene.textures.exists(HERO_VFX_KEYS.moonDomainBg) ? HERO_VFX_KEYS.moonDomainBg : ARENA_BG;
+  const moonKey = scene.textures.exists(HERO_VFX_KEYS.moonDomainBg) ? HERO_VFX_KEYS.moonDomainBg : bgKey(scene);
   scene.moonBg = scene.add.image(ARENA.width / 2, ARENA.floorTop + 60, moonKey).setDepth(-8.5).setAlpha(0).setVisible(false);
   scene.moonFloorOverlay = scene.add.graphics().setDepth(-8.2).setAlpha(0).setVisible(false);
   scene.moonFloorOverlay.fillGradientStyle(0x091628, 0x091628, 0x10283f, 0x10283f, 0.35, 0.35, 0.88, 0.88);

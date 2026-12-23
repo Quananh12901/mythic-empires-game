@@ -1,0 +1,189 @@
+/* Trí Chiến: bảng câu hỏi trong trận (ui/arena/WitsPanel.ts) và trang chọn boss (ui/campaign/WitsView.ts). */
+
+/* ---------- Trong trận: cất các nút đánh, chỉ còn máu hai bên và bảng câu hỏi ---------- */
+.arena-ui.wits-mode :is(.a-skills, .a-shiki-bar, .a-pause, .auto-btn-group, .squad-strip, .battle-chain, .guard-call, .arena-gold, .army-menu, .a-hint, .a-bar.energy) { display: none !important; }
+.arena-ui.wits-mode .a-command .a-timer { display: none; }
+/* Boss gục thì khung này trống, giấu luôn. */
+.arena-ui.wits-mode .a-command:has(> .foe-vitals[hidden]) { visibility: hidden; }
+
+.wits-panel {
+  position: absolute; left: 50%; bottom: calc(12px + var(--safe-bottom)); z-index: 30; width: min(860px, 100vw - 24px); max-height: 56dvh;
+  display: flex; flex-direction: column; gap: 9px; padding: 12px 16px 14px; transform: translateX(-50%); color: #fff3d6;
+  background: var(--enamel) padding-box, var(--bronze) border-box; border: 1.5px solid transparent; border-radius: 16px; box-shadow: var(--inset);
+  transition: transform 0.26s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.18s ease, visibility 0s;
+}
+.wits-panel.away { transform: translate(-50%, 28px); opacity: 0; visibility: hidden; pointer-events: none; transition: transform 0.2s ease-in, opacity 0.16s ease, visibility 0s 0.2s; }
+
+.wp-head { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; }
+.wp-streak { display: flex; align-items: center; gap: 8px; min-width: 104px; color: #b9c9d1; }
+.wp-streak b { font: 700 30px/1 var(--font-title); min-width: 1ch; color: #dbe6ec; font-variant-numeric: tabular-nums; }
+.wp-streak span { display: grid; font-size: 13px; line-height: 1.25; font-weight: 600; }
+.wp-streak small { font-size: 12px; color: #ffd98a; }
+.wp-streak.hot b { color: #ffcf52; text-shadow: 0 0 14px #ff9b2f; }
+.wp-streak.hot { color: #ffe9b8; }
+.wp-next { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.wp-next img { width: 38px; height: 38px; flex: none; border-radius: 9px; border: 1px solid #ecc578; object-fit: cover; }
+.wp-next span { display: grid; min-width: 0; line-height: 1.25; }
+.wp-next small { font-size: 12px; color: #b9c9d1; }
+.wp-next strong { font-size: 14.5px; color: #ffe6ad; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wp-shield { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; color: #7f97a4; }
+.wp-shield .svg-icon { font-size: 22px; }
+.wp-shield.on { color: #9df6ff; }
+.wp-shield.on .svg-icon { filter: drop-shadow(0 0 7px #53e8ff); }
+.wp-pips { display: flex; gap: 3px; }
+.wp-pips i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid #7f97a4; }
+.wp-pips i.on { background: #9df6ff; border-color: #d6fcff; }
+.wp-hint {
+  display: inline-flex; align-items: center; gap: 7px; margin-left: auto; min-height: 38px; padding: 4px 13px 4px 8px; border-radius: 20px;
+  border: 1px solid #8fd8ff8c; background: #12304a; color: #dff4ff; font: 600 13.5px var(--font-body); cursor: pointer;
+}
+.wp-hint img { width: 24px; height: 24px; object-fit: contain; }
+.wp-hint:hover:not(:disabled) { filter: brightness(1.2); }
+.wp-hint:disabled { opacity: 0.5; cursor: default; }
+.wp-hint:focus-visible, .wits-panel .answer:focus-visible, .wp-go:focus-visible { outline: 3px solid #a9fcff; outline-offset: 2px; }
+
+.wp-bar { flex: none; height: 9px; border-radius: 6px; overflow: hidden; background: #040a14; border: 1px solid #ebcc944a; }
+.wp-bar i { display: block; height: 100%; transform-origin: left; background: linear-gradient(#fff2a8, #f5b12a 55%, #c9781d); }
+.wp-bar.low { opacity: 0.45; }
+.wits-panel:not([data-state='ask']) .wp-bar { opacity: 0.35; }
+
+.wp-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; min-height: 0; margin-right: -9px; padding-right: 9px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b9904a transparent; }
+.wp-prompt { margin: 0; font-size: 19px; line-height: 1.42; font-weight: 600; color: #fffaf0; text-wrap: pretty; }
+.wp-question.short { text-align: center; }
+.wp-question.short .wp-prompt { font: 700 30px/1.2 var(--font-title); }
+.wp-topic { display: block; margin-top: 3px; font-size: 12px; color: #9fb4bf; }
+.wp-topic:empty { display: none; }
+.wp-answers { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.wits-panel .answer {
+  min-height: 48px; padding: 7px 13px 7px 10px; border-width: 1.5px; font-size: 16px; font-weight: 600; line-height: 1.32; text-align: left;
+  background: linear-gradient(#1f4966, #11293f); border-color: #d9ad6299; box-shadow: 0 2px 0 #0007;
+}
+.wp-answers.tall { grid-template-columns: 1fr; gap: 7px; }
+.wp-answers.tall .answer { min-height: 42px; font-size: 15px; }
+.wits-panel .answer.is-correct { background: linear-gradient(#3fb866, #1a7339); border-color: #c4ffd1; }
+.wits-panel .answer.is-wrong { background: linear-gradient(#d3543f, #872116); border-color: #ffc9bd; }
+.wits-panel .answer.is-out { opacity: 0.32; }
+.wits-panel .answer.is-out .val { text-decoration: line-through; }
+.wits-panel:is([data-state='right'], [data-state='wrong']) .answer:not(.is-correct, .is-wrong) { opacity: 0.45; }
+
+/* Băng hoặc sương che đáp án lúc đầu (Băng Hậu, Vô Minh). */
+.wp-answers.veiled .answer { color: transparent; }
+.wp-answers.veiled .answer .key { opacity: 0; }
+.wp-answers.veiled::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 13px; pointer-events: none;
+  background: repeating-linear-gradient(112deg, #ffffff40 0 2px, transparent 2px 34px), linear-gradient(160deg, #d9f6ffd9, #7fc4e6d9 55%, #c5efffd9);
+  animation: veil-out 0.5s ease-in 2.5s forwards;
+}
+.wp-answers.veiled.mist::after { background: radial-gradient(circle at 30% 40%, #b9a4f5d9, transparent 60%), radial-gradient(circle at 74% 62%, #8f78dcd9, transparent 62%), #4a3c7ad9; }
+@keyframes veil-out { to { opacity: 0.25; } }
+
+.wp-foot:empty { display: none; }
+.wp-foot { flex: none; display: flex; align-items: center; gap: 14px; min-height: 22px; }
+.wp-line { margin: 0; font-size: 15px; line-height: 1.45; color: #dce8ee; }
+.wp-line strong { margin-right: 7px; color: #9dffb0; }
+.wp-rule { font-size: 14px; color: #b9c9d1; }
+.wp-rule b { margin-right: 7px; color: #ffb59c; }
+[data-state='wrong'] .wp-line strong { color: #ffb3a6; }
+.wp-why { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.wp-why p { margin: 0; font-size: 14.5px; line-height: 1.5; color: #dce8ee; }
+.wp-why b { color: #a9ffbb; }
+.wp-go { flex: none; min-width: 128px; }
+.wits-panel[data-state='loading'] .wp-prompt { color: #9fb4bf; }
+
+.bi-name q { margin-top: 8px; font-size: clamp(15px, 2vw, 20px); font-style: italic; color: #fff0d2; text-shadow: 0 2px 6px #000, 0 0 2px #000; quotes: '“' '”'; }
+
+.r-missed { margin: 14px 0 0; text-align: left; border-radius: 12px; background: #04131fb8; border: 1px solid #ffe2a63d; }
+.r-missed summary { padding: 11px 14px; font-size: 14px; font-weight: 700; color: #ffe2a0; cursor: pointer; }
+.r-missed summary:focus-visible { outline: 3px solid #a9fcff; border-radius: 12px; }
+.r-missed > div { display: grid; gap: 3px; margin: 0 14px; padding: 10px 0; border-top: 1px solid #ffe2a626; }
+.r-missed p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #c6d5dc; }
+.r-missed p:first-child { color: #fff; font-weight: 600; }
+.r-missed strong { font-size: 14px; line-height: 1.45; color: #a9ffbb; }
+
+@media (max-width: 760px) {
+  /* Nút tốc độ, cài đặt, rời trận lên cạnh thẻ tướng, để khỏi đè lên đầu boss. */
+  .arena-ui.wits-mode .a-top { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'hero tools' 'command command'; }
+  .arena-ui.wits-mode .a-tools { align-self: center; }
+  .arena-ui.wits-mode .a-hero-name span { display: none; }
+  /* Sai thì chỉ giữ đáp án đã chọn và đáp án đúng, nhường chỗ cho lời giải. */
+  .wits-panel[data-state='wrong'] .answer:not(.is-correct, .is-wrong) { display: none; }
+  .wits-panel { bottom: calc(8px + var(--safe-bottom)); width: calc(100vw - 12px); max-height: 64dvh; gap: 8px; padding: 10px 11px 11px; border-radius: 14px; }
+  .wp-head { gap: 7px 12px; }
+  .wp-streak { min-width: 0; gap: 6px; }
+  .wp-streak b { font-size: 25px; }
+  .wp-streak span { font-size: 12px; }
+  .wp-next { flex: 1; }
+  .wp-next img { width: 32px; height: 32px; }
+  .wp-next strong { font-size: 13px; line-height: 1.2; white-space: normal; text-wrap: balance; }
+  .wp-line { font-size: 14px; }
+  .wp-shield { font-size: 12px; }
+  .wp-hint { flex: 1 1 100%; justify-content: center; margin: 0; min-height: 34px; }
+  .wp-prompt { font-size: 16.5px; line-height: 1.4; }
+  .wp-question.short .wp-prompt { font-size: 26px; }
+  .wp-answers.long { grid-template-columns: 1fr; gap: 6px; }
+  .wits-panel .answer { min-height: 46px; font-size: 14.5px; padding: 6px 10px 6px 8px; gap: 8px; }
+  .wits-panel .answer .key { width: 23px; height: 23px; font-size: 12px; }
+  .wp-foot { flex-wrap: wrap; gap: 9px; }
+  .wp-go { flex: 1 1 100%; }
+}
+/* Điện thoại xoay ngang: trận bên trái, câu hỏi thành một cột bên phải và đứng yên cả trận (WitsPanel.side). */
+@media (max-height: 500px) and (orientation: landscape) {
+  .arena-ui.wits-mode { --ask: clamp(300px, 52vw, 480px); }
+  .arena-ui.wits-mode .a-top {
+    right: calc(var(--ask) + 14px + var(--safe-right, 0px)); gap: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'hero command' 'tools tools';
+  }
+  .arena-ui.wits-mode .a-left-col { grid-area: hero; }
+  .arena-ui.wits-mode .a-command { grid-area: command; }
+  .arena-ui.wits-mode .a-tools { grid-area: tools; justify-self: start; }
+  .wits-panel {
+    --beside: 1;
+    left: auto; right: calc(6px + var(--safe-right, 0px)); top: calc(6px + var(--safe-top, 0px)); bottom: calc(6px + var(--safe-bottom)); transform: none;
+    width: var(--ask); max-height: none; gap: 6px; padding: 8px 11px 9px;
+  }
+  /* Trận không bị che nên tới lượt đánh bảng vẫn ở lại, người chơi đọc thêm được đáp án. */
+  .wits-panel.away { transform: none; opacity: 0.88; visibility: visible; transition: opacity 0.2s ease; }
+  .wits-panel:not([data-state]) { visibility: hidden; }
+  .wp-head { flex-wrap: nowrap; gap: 8px; }
+  .wp-streak { flex: none; min-width: 0; gap: 6px; }
+  .wp-streak b { font-size: 24px; }
+  .wp-streak span { font-size: 12px; line-height: 1.2; white-space: nowrap; }
+  .wp-streak small { font-size: 11.5px; }
+  .wp-shield { flex: none; gap: 5px; font-size: 12px; white-space: nowrap; }
+  .wp-shield .svg-icon { font-size: 18px; }
+  .wp-pips { gap: 2px; }
+  .wp-pips i { width: 7px; height: 7px; }
+  .wp-next { flex: none; }
+  .wp-next span, .wp-rule { display: none; }
+  .wp-next img { width: 30px; height: 30px; }
+  .wp-hint { flex: none; margin-left: auto; min-height: 32px; padding: 3px 10px 3px 6px; font-size: 12.5px; }
+  .wp-hint img { width: 20px; height: 20px; }
+  .wp-hint span { white-space: nowrap; }
+  .wp-body { gap: 8px; }
+  .wp-prompt { font-size: 15px; line-height: 1.36; }
+  .wp-question.short .wp-prompt { font-size: 24px; }
+  .wp-answers, .wp-answers.tall { gap: 6px; }
+  .wp-answers.long { grid-template-columns: 1fr; gap: 5px; }
+  .wits-panel .answer, .wp-answers.tall .answer { min-height: 38px; padding: 5px 9px 5px 7px; gap: 8px; font-size: 13.5px; }
+  .wits-panel .answer .key { width: 22px; height: 22px; font-size: 12px; }
+  .wp-line, .wp-why p { font-size: 13.5px; line-height: 1.42; }
+  /* Trả lời sai: chỉ giữ hai đáp án cần xem và lời giải, dài quá thì cả bảng cuộn, nút Câu tiếp dính đáy. */
+  .wits-panel[data-state='wrong'] { overflow: hidden auto; }
+  .wits-panel[data-state='wrong'] :is(.wp-head, .wp-bar), .wits-panel[data-state='wrong'] .answer:not(.is-correct, .is-wrong) { display: none; }
+  .wits-panel[data-state='wrong'] .wp-body { flex: none; overflow: visible; }
+  .wits-panel[data-state='wrong'] .wp-foot { margin-top: auto; }
+  .wp-foot { flex-wrap: wrap; gap: 8px; }
+  .wp-why { flex: 1 1 100%; }
+  .wp-go { position: sticky; bottom: 0; flex: 1 1 100%; min-height: 40px; }
+}
+@media (max-width: 760px) and (max-height: 500px) and (orientation: landscape) {
+  .wp-hint { padding: 3px 10px; }
+  .wp-hint img { display: none; }
+  .wp-prompt { font-size: 14.5px; }
+  .wp-body { gap: 6px; }
+  .wp-answers, .wp-answers.tall, .wp-answers.long { gap: 5px; }
+  .wits-panel .answer, .wp-answers.tall .answer { min-height: 36px; padding-block: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wits-panel, .wits-panel.away { transition: none; }
+}

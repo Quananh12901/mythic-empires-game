@@ -11,6 +11,17 @@ import './styles/title.css';
 import './styles/kingdom.css';
 import './styles/battle.css';
 import './styles/warRoom.css';
+import './styles/campaign.css';
+import './styles/result.css';
+import './styles/story.css';
+import './styles/wits.css';
+import './styles/hall.css';
+import './styles/wish.css';
+import './styles/quiz.css';
+import './styles/modes.css';
+import './styles/squad.css';
+import './styles/prep.css';
+import './styles/pvp.css';
 import { showTitle } from './account/TitleScreen';
 
 import Phaser from 'phaser';
@@ -21,31 +32,42 @@ import { planStartSave } from './account/startPlan';
 import { CloudSync } from './account/CloudSync';
 import { greetPvp } from './account/pvp';
 import { setAccount } from './account/session';
+import type { CivId } from './config/civilizations';
 import { DEV_SAVE_KEY, GUEST_SAVE_KEY, SAVE_KEY } from './config/constants';
 import { heroTrial } from './ui/dev/HeroTrial';
 import { PROLOGUE } from './config/prologue';
 import { setHeroViewer } from './config/exclusive';
 import { bus } from './core/EventBus';
 import { GameContext, setGame } from './core/GameContext';
+import type { SaveData } from './core/types';
 import type { TerritoryEvent } from './systems/TerritoryManager';
 import { AnimLabScene } from './scenes/AnimLabScene';
 import { WukongLabScene } from './scenes/WukongLabScene';
 import { ArenaScene, type ArenaData } from './scenes/ArenaScene';
-import { BootScene } from './scenes/BootScene';
+import { BootScene, warmVillage } from './scenes/BootScene';
 import { DefenseScene, type DefenseData } from './scenes/DefenseScene';
 import { WorldScene } from './scenes/WorldScene';
-import { accountSaveKey, applyCiv, claimDeviceSave, readDeviceSave, SaveManager, sessionStore, type LoadResult } from './systems/SaveManager';
-import { setWallThumb } from './ui/common';
+import { accountSaveKey, applyCiv, claimDeviceSave, heroesFor, readDeviceSave, SaveManager, sessionStore, type LoadResult } from './systems/SaveManager';
 import { setupDevPanel } from './ui/dev/DevPanel';
 import { setupEvolutionBanner } from './ui/EvolutionBanner';
+import { setupAgeMoments } from './ui/story/Ages';
+import { playIntroFilm } from './ui/story/IntroFilm';
+import { setupLevelUp } from './ui/story/LevelUp';
+import { blinkHome, CURTAIN_IN_MS, showCurtain, type CurtainInfo } from './ui/battle/Curtain';
+import { arenaCurtain, defenseCurtain } from './ui/battle/curtainInfo';
 import { initDailyQuests } from './systems/DailyQuestManager';
 import { Hud } from './ui/Hud';
 import { closeAllModals } from './ui/Modal';
+import { showHeroJoin } from './ui/heroes/HeroJoin';
 import { showSyncStopped } from './ui/syncStopped';
+import { openArmy } from './ui/panels/ArmyPanel';
+import { openCampaign } from './ui/panels/CampaignPanel';
 import { initHeroAwakening, openHeroes } from './ui/panels/HeroPanel';
+import { openLearning } from './ui/panels/LearningPanel';
 import { preloadHeroArt } from './ui/preloadImages';
 import { offerPrologue } from './ui/prologue';
 import { setupToasts, toast } from './ui/Toast';
+import { useLightArcs } from './world/lightArcs';
 
 const MAX_DPR = 2;
 const currentDpr = () => Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -122,7 +144,9 @@ async function openAccountSave(): Promise<OpenedSave> {
   if (!loaded.data.civ) {
     // Tài khoản mới: chưa có bản lưu nào thì hỏi có mang theo tiến trình đang chơi trên máy này không.
     const device = !remote.save && !hadLocal ? readDeviceSave() : null;
+    await playIntroFilm();
     const choice = await pickCiv(session.username, device);
+    if (!choice.importDevice) await welcomeHero(choice.civ, loaded.data);
     if (choice.importDevice && device) {
       device.origin = 'device-import';
       saves.seed(applyCiv(device, choice.civ));
@@ -140,6 +164,13 @@ async function openAccountSave(): Promise<OpenedSave> {
   return { saves, loaded, sync, notice };
 }
 
+/** Người chơi mới gặp tướng đầu tiên ngay sau khi chọn phe. Trong lúc họ đọc thì tranh làng tải sẵn ở nền. */
+const welcomeHero = (civ: CivId, village: SaveData) => {
+  const hero = heroesFor(civ)[0];
+  warmVillage(civ, village.buildings, hero);
+  return showHeroJoin(hero, { kicker: 'Tướng đầu tiên của bạn', done: 'Vào vương quốc' });
+};
+
 async function openSave(): Promise<OpenedSave> {
   if (!SHOW_MENU) {
     // ?dev không đăng nhập: bản lưu chỉ nằm trên máy, không gửi lên máy chủ, nên xem được mọi tướng.
@@ -149,12 +180,16 @@ async function openSave(): Promise<OpenedSave> {
   }
   if (!sessionStore.read() && !DEV_MODE) {
     const saves = new SaveManager(undefined, { key: GUEST_SAVE_KEY, migrateLegacy: false });
+    const kept = saves.stored();
+    if (kept) warmVillage(kept.civ ?? null, kept.buildings);
     const mode = await showTitle(saves.storedUpdatedAt() > 0);
     if (mode === 'guest') {
       setHeroViewer(null);
       const loaded = saves.load();
       if (!loaded.data.civ) {
+        await playIntroFilm();
         const choice = await pickCiv(null, null);
+        await welcomeHero(choice.civ, loaded.data);
         applyCiv(loaded.data, choice.civ);
         saves.saveNow();
       }
@@ -187,11 +222,16 @@ async function boot(): Promise<void> {
   initDailyQuests();
   new Hud();
   setupEvolutionBanner(document.getElementById('hud')!);
+  setupAgeMoments();
+  setupLevelUp();
   if (DEV_MODE && CHEATS_ALLOWED) setupDevPanel(document.getElementById('hud')!);
   initHeroAwakening();
   setupGameAudio();
-  bus.on('ui:openHeroes', () => openHeroes());
+  bus.on('ui:openHeroes', (e) => openHeroes(e?.focus));
+  // Chỉ các trang chế độ trong Viễn chinh phát sự kiện này, nên bảng mở chồng lên trang đang xem.
+  bus.on('ui:openArmy', () => openArmy(true));
 
+  useLightArcs();
   let dpr = currentDpr();
   const phaserGame = new Phaser.Game({
     type: Phaser.AUTO,
@@ -200,7 +240,17 @@ async function boot(): Promise<void> {
     width: Math.round(window.innerWidth * dpr),
     height: Math.round(window.innerHeight * dpr),
     scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr },
-    render: { antialias: true, powerPreference: 'high-performance', roundPixels: false },
+    render: {
+      // Phaser tự bật pixelArt khi zoom khác 1 (mọi màn hình có dpr khác 1): tranh bị răng cưa, chuyển động giật từng pixel. Phải tắt rõ ràng.
+      pixelArt: false,
+      antialias: true,
+      // Khử răng cưa cho nét vẽ. Màn hình dpr 2 đã đủ mịn nên bỏ cho nhẹ máy.
+      antialiasGL: dpr < 2,
+      roundPixels: false,
+      // Mipmap chỉ có ở ảnh cạnh luỹ thừa của 2: tranh thu nhỏ nhiều (dân làng, đồ vật) không bị rỗ khi phóng xa.
+      mipmapFilter: 'LINEAR_MIPMAP_NEAREST',
+      powerPreference: 'high-performance',
+    },
     input: { activePointers: 3 },
     banner: false,
     scene: [BootScene, WorldScene, ArenaScene, DefenseScene, AnimLabScene, WukongLabScene],
@@ -240,23 +290,34 @@ async function boot(): Promise<void> {
   window.visualViewport?.addEventListener('resize', resize);
 
   // Đấu trường và trình xem chuyển động: làng ngủ (giữ nguyên trạng thái), giao diện làng ẩn.
-  const leaveTo = (key: 'Arena' | 'Defense' | 'AnimLab' | 'WukongLab', data?: object) => {
+  let leaving = false;
+  const leaveTo = (key: 'Arena' | 'Defense' | 'AnimLab' | 'WukongLab', data?: object, curtain?: CurtainInfo) => {
+    if (leaving) return;
     closeAllModals();
-    document.body.classList.add('in-arena');
-    phaserGame.scene.sleep('World');
-    phaserGame.scene.start(key, data);
+    const go = () => {
+      leaving = false;
+      document.body.classList.add('in-arena');
+      phaserGame.scene.sleep('World');
+      phaserGame.scene.start(key, data);
+    };
+    if (!curtain) return go();
+    // Màn chờ phủ kín rồi mới dựng sân: việc tải tranh làm trình duyệt khựng, không được để lộ sân trống.
+    leaving = true;
+    showCurtain(curtain);
+    window.setTimeout(go, CURTAIN_IN_MS);
   };
   const showTrial = !SHOW_MENU && new URLSearchParams(location.search).has('heroes')
-    ? heroTrial((heroId, court, level, roster) => leaveTo('Arena', {
-        heroId, court, level, roster, dev: false, prologue: true, showcase: true,
-      } satisfies ArenaData))
+    ? heroTrial((heroId, court, level, roster) => {
+        const data: ArenaData = { heroId, court, level, roster, dev: false, prologue: true, showcase: true };
+        leaveTo('Arena', data, arenaCurtain(data));
+      })
     : null;
   bus.on('ui:enterArena', (opts) => {
     const team = ctx.heroes.activeTeam();
     // Ải Thu Phục: Megumi luôn dẫn đầu, các tướng khác trong đội hình vào trợ chiến.
     const lead = opts?.duel ? opts.duel.me : opts?.taming ? 'megumi' : (team[0] ?? ctx.heroes.leader());
-    // Đối luyện là trận một đấu một, không có Phó tướng.
-    const allies = opts?.duel || opts?.prologue ? [] : team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
+    // Đối luyện và Trí Chiến là trận một đấu một, không có Phó tướng.
+    const allies = opts?.duel || opts?.prologue || opts?.wits ? [] : team.filter((id) => id !== lead).map((id) => ({ heroId: id, level: ctx.heroes.level(id) || 1 }));
     const data: ArenaData = {
       level: opts?.prologue ? PROLOGUE.heroLevel : ctx.heroes.level(lead) || 1,
       prologue: opts?.prologue,
@@ -269,21 +330,26 @@ async function boot(): Promise<void> {
       tile: opts?.tile,
       campaign: opts?.campaign,
       taming: opts?.taming,
+      wits: opts?.wits,
       duel: opts?.duel ? { heroId: opts.duel.foe, level: ctx.heroes.level(opts.duel.foe) || 1 } : undefined,
     };
-    leaveTo('Arena', data);
+    leaveTo('Arena', data, arenaCurtain(data));
   });
-  bus.on('ui:enterDefense', ({ stage, tile, mode, foeCiv, pvp }) => {
-    const data: DefenseData = { stage, tile, mode, foeCiv, pvp };
-    leaveTo('Defense', data);
+  bus.on('ui:enterDefense', ({ stage, tile, mode, foeCiv, pvp, start }) => {
+    const data: DefenseData = { stage, tile, mode, foeCiv, pvp, start };
+    leaveTo('Defense', data, defenseCurtain(data));
   });
   bus.on('ui:openAnimLab', () => DEV_MODE && leaveTo('AnimLab'));
   bus.on('ui:openWukongLab', () => DEV_MODE && leaveTo('WukongLab'));
-  bus.on('ui:leaveArena', () => {
+  bus.on('ui:leaveArena', (after) => {
     for (const k of ['Arena', 'Defense', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
     document.body.classList.remove('in-arena');
     phaserGame.scene.wake('World');
-    showTrial?.();
+    blinkHome();
+    if (showTrial) showTrial();
+    else if (after?.open === 'heroes') openHeroes();
+    else if (after?.open === 'learning') openLearning('review');
+    else if (after?.open) openCampaign(after.open);
   });
 
   // Phản công của địch: kiểm tra mỗi phút để báo ngay khi có ô bị tấn công hoặc vừa mất ô.
@@ -299,9 +365,6 @@ async function boot(): Promise<void> {
   bus.on('world:ready', () => {
     // Ưu tiên bản đồ. Hình trong các bảng chỉ cần tải nền sau khi đã vào làng.
     void preloadHeroArt();
-    const tex = phaserGame.textures.get('wall-preview');
-    const src = tex?.getSourceImage() as HTMLCanvasElement | undefined;
-    if (src && 'toDataURL' in src) setWallThumb(src.toDataURL());
     document.getElementById('loading')?.classList.add('done');
     setTimeout(() => document.getElementById('loading')?.remove(), 600);
     if (loaded.source === 'migrated-v1') toast('Đã chuyển dữ liệu từ bản cũ. Tài nguyên và công trình được giữ nguyên', 'success');

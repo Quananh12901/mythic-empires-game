@@ -35,13 +35,17 @@ export function startLubuSkill1(sim: BattleSim): void {
   h.nextAttack = a.end + 80;
   sim.emit({ type: 'heroSkill', t: sim.time, unit: h.id, heroId: 'lubu', slot: 1, x: fromX, y: fromY, toX, toY, facing: h.facing });
 
+  // Mũi chiêu vươn xa hơn đuôi chiêu, tính theo hướng mặt lúc lướt.
+  const dir = h.facing;
   sim.schedule(a.start + c.hitAt, a.token, () => {
-    const minX = Math.min(fromX, toX) - 42;
-    const maxX = Math.max(fromX, toX) + 68;
+    const minX = Math.min(fromX, toX) - (dir > 0 ? 42 : 68);
+    const maxX = Math.max(fromX, toX) + (dir > 0 ? 68 : 42);
     let hitAny = false;
     for (const e of sim.foes(h)) {
       const midY = (fromY + toY) * 0.5;
-      if (e.x >= minX && e.x <= maxX && Math.abs(e.y - midY) <= c.corridorHalfY) {
+      // Thân boss to bị đẩy ra xa mũi chiêu hơn quái thường: tính tới mép thân, không thì lướt trúng boss mà không gây đòn.
+      const extra = sim.bodyExtra(h, e);
+      if (e.x >= minX - extra && e.x <= maxX + extra && Math.abs(e.y - midY) <= c.corridorHalfY) {
         hitAny = true;
         combat.dealDamage(sim, h, e, c.mult, 'lubuSkill1');
         if (e.alive) {

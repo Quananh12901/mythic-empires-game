@@ -5,6 +5,7 @@ import type { BattleSim } from '../../battle/BattleSim';
 import { GUARD, type Threat } from '../../battle/arena/Guard';
 import { isBoss } from '../../battle/arena/enemies';
 import { formatNumber } from '../../utils/format';
+import { withKey } from '../../utils/keyHint';
 import { h } from '../dom';
 
 const emblem = `<svg viewBox="0 0 64 66" fill="none" aria-hidden="true">
@@ -50,7 +51,7 @@ export class BattlePanel {
         type: 'button', 'aria-label': 'Đỡ đòn', 'aria-keyshortcuts': 'F',
         title: 'Đỡ đòn (F) · Chặn một đòn trong 0,8 giây. Đỡ đúng lúc để phản công.',
         onclick: onGuard,
-      }, h('span.guard-mark', { html: emblem }), h('span.guard-cd'), h('span.guard-key', {}, 'Đỡ · F'));
+      }, h('span.guard-mark', { html: emblem }), h('span.guard-cd'), h('span.guard-key', {}, withKey('Đỡ', 'F')));
       row.append(btn);
       return btn;
     });
@@ -145,7 +146,7 @@ export class BattlePanel {
     const modal = h('dialog.battle-pause.frame', { 'aria-label': 'Tạm dừng' },
       h('h2', {}, 'Tạm dừng'),
       h('div.r-stats', {}, stat('Sát thương', sim.player.hero.dealt), stat('Liên kích cao nhất', g.best), stat('Đã đỡ', g.blocked), stat('Phản công', g.counters)),
-      h('p', {}, h('strong', {}, 'Đỡ đòn · F'), '   Chạm khiên để chặn một đòn trong 0,8 giây. Khi vòng báo chuyển vàng, đỡ trong 0,4 giây cuối để phản công. Khiên hồi sau 4,5 giây.'),
+      h('p', {}, h('strong', {}, withKey('Đỡ đòn', 'F')), '   Chạm khiên để chặn một đòn trong 0,8 giây. Khi vòng báo chuyển vàng, đỡ trong 0,4 giây cuối để phản công. Khiên hồi sau 4,5 giây.'),
       h('p', {}, h('strong', {}, 'Điều khiển'), '   Chạm chân dung tướng để tự điều khiển. Chạm kẻ địch để chọn mục tiêu, chạm đất để di chuyển.'),
       h('button.btn.btn-gold', { type: 'button', onclick: () => modal.close() }, 'Tiếp tục'),
     );

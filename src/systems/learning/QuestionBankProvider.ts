@@ -1,4 +1,5 @@
 import { makeId } from '../../utils/id';
+import { pickWrong } from './pickWrong';
 import type { AnswerResult, LearningProvider, LearningQuestion, LearningTopic } from './types';
 
 /** Một câu trong ngân hàng, đúng cấu trúc của web học tập (xem tools/import_learning.mjs). */
@@ -173,6 +174,11 @@ export class QuestionBankProvider implements LearningProvider {
 
   async submit(questionId: string, choiceIndex: number): Promise<AnswerResult> {
     return this.check(questionId, choiceIndex);
+  }
+
+  eliminate(questionId: string, count: number): number[] {
+    const p = this.pending.get(questionId);
+    return p ? pickWrong(p.entry.q.options.length, p.answer, count, this.rng) : [];
   }
 
   /** Bản đồng bộ của `submit`, dùng cho kiểm thử. */

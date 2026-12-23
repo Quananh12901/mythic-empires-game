@@ -4,7 +4,7 @@ Chạy:  python tools/extract_sprites.py
 Kết quả:
   public/assets/buildings/<id>.png   sprite đã cắt sát, viền mờ được làm sạch
   public/assets/icons/<id>.png       biểu tượng tài nguyên, ảnh đại diện (cắt từ chính ảnh gốc)
-  public/assets/buildings/<id>_t<n>.png  sprite theo bậc tiến hóa (từ các ảnh trong TIER_SHEETS)
+  public/assets/buildings/<id>_t<n>.webp  sprite theo bậc tiến hóa (từ các ảnh trong TIER_SHEETS)
   src/config/spriteMeta.json         điểm neo (đỉnh dưới của nền cỏ) và bề rộng nền của từng sprite
 
 Script chỉ đọc ảnh gốc, không sửa nó.
@@ -48,14 +48,17 @@ def clean(img: Image.Image) -> Image.Image:
     return Image.fromarray(arr)
 
 
-def cut_sprite(cell: Image.Image, origin: tuple[int, int], out_id: str) -> dict:
-    """Cắt sát phần có hình trong `cell`, lưu PNG và trả về thông tin điểm neo."""
+def cut_sprite(cell: Image.Image, origin: tuple[int, int], out_id: str, webp: bool = False) -> dict:
+    """Cắt sát phần có hình trong `cell`, lưu PNG (hoặc WebP cho nhẹ) và trả về thông tin điểm neo."""
     alpha = np.array(cell)[..., 3]
     ys, xs = np.nonzero(alpha >= ALPHA_CUT)
     x0, x1 = max(0, xs.min() - PAD), min(cell.width, xs.max() + PAD + 1)
     y0, y1 = max(0, ys.min() - PAD), min(cell.height, ys.max() + PAD + 1)
     sprite = cell.crop((x0, y0, x1, y1))
-    sprite.save(OUT_BUILDINGS / f"{out_id}.png", optimize=True)
+    if webp:
+        sprite.save(OUT_BUILDINGS / f"{out_id}.webp", "WEBP", quality=90, method=6)
+    else:
+        sprite.save(OUT_BUILDINGS / f"{out_id}.png", optimize=True)
     ax, ay, bw = bottom_anchor(np.array(sprite)[..., 3])
     print(f"{out_id:12s} {sprite.size}  anchor=({ax:.0f},{ay:.0f}) base={bw:.0f}")
     return {
@@ -100,7 +103,7 @@ def main() -> None:
         tier_sheet = clean(Image.open(ROOT / "assets-src" / file))
         for n, box in enumerate(boxes, start=1):
             key = f"{bid}_t{n}"
-            meta[key] = cut_sprite(tier_sheet.crop(box), (box[0], box[1]), key)
+            meta[key] = {**cut_sprite(tier_sheet.crop(box), (box[0], box[1]), key, webp=True), "file": f"{key}.webp"}
 
     # Biểu tượng cắt từ chính tranh công trình, đặt trong khung tròn ở giao diện.
     icons = {

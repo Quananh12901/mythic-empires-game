@@ -162,19 +162,19 @@ export const DIEPHAM_SAINT_SKILLS = [
     id: 'thanhhu',
     name: 'Thánh Hư Đạp Bộ',
     icon: 'assets/heroes/diepham/skill_thanhhu.webp',
-    description: 'Phím 1 dạng Thánh Thể. Bật vọt lên cao rồi dậm xuống chỗ đông địch nhất, tạo hố vàng gây sát thương và làm choáng.',
+    description: 'Chiêu 1 ở dạng Thánh Thể. Bật vọt lên cao rồi dậm xuống chỗ đông địch nhất, tạo hố vàng gây sát thương và làm choáng.',
   },
   {
     id: 'quyenlam',
     name: 'Lục Đạo Thánh Quyền Lâm',
     icon: 'assets/heroes/diepham/skill_quyenlam.webp',
-    description: 'Phím 2 dạng Thánh Thể. Vung quyền gọi nhiều nắm đấm vàng khổng lồ trên không, lần lượt giáng xuống phía địch, mỗi nắm đấm gây sát thương vùng.',
+    description: 'Chiêu 2 ở dạng Thánh Thể. Vung quyền gọi nhiều nắm đấm vàng khổng lồ trên không, lần lượt giáng xuống phía địch, mỗi nắm đấm gây sát thương vùng.',
   },
   {
     id: 'hoihinh',
     name: 'Trở về hình người',
     icon: 'assets/heroes/diepham/skill_hoihinh.webp',
-    description: 'Phím 3 dạng Thánh Thể. Thu Thánh Thể về, trở lại hình người, ngừng tốn năng lượng.',
+    description: 'Chiêu 3 ở dạng Thánh Thể. Thu Thánh Thể về, trở lại hình người, ngừng tốn năng lượng.',
   },
 ] as const;
 

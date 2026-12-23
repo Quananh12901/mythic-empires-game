@@ -21,6 +21,8 @@ export interface DefenseData {
   foeCiv?: CivId;
   /** Đấu người chơi: đánh vào trận hình của người khác. */
   pvp?: PvpBattle;
+  /** Vào trận là đánh luôn, khỏi chờ bấm nút (nút Tự đánh). Chỉ tính cho trận đầu, chơi lại thì chờ như thường. */
+  start?: boolean;
 }
 
 export const ENEMY_BASE = 0.55;
@@ -81,9 +83,11 @@ export const LANE_BG_SCALE = 1.1;
 export const LANE_BG_SCALE_X = 1.24;
 /** Chiều cao khung nhìn (đơn vị sân) ở trận đường thẳng: thấy cả núi phía xa lẫn hết mặt đường. */
 export const LANE_VIEW_H = 780;
-/** Cổng trong ảnh thành (tỉ lệ theo chiều ngang ảnh). */
-export const LANE_GATE_ALLY = 0.8;
+/** Chỗ đặt cổng trong ảnh thành Tử thủ (tỉ lệ theo chiều ngang ảnh). */
+export const LANE_GATE_ALLY = 0.836;
 export const LANE_CASTLE_H = 390;
+/** Mép trái của ảnh thành Tử thủ trên sân (tường bị cắt thẳng ở đó), máy quay dừng ngay trước mép này. */
+export const LANE_CASTLE_LEFT = -110;
 export const LANE_MINE_H = 116;
 export const LANE_MINER_SCALE = 0.86;
 /** Máy tự phát Quân lệnh thì vẫn chừa chừng này vàng trong trận để gọi lính. */

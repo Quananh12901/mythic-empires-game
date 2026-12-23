@@ -187,6 +187,9 @@ def build_troop_28(src_png: Path, target_h: float) -> tuple[np.ndarray, float, f
 def save_army_sheets() -> None:
     meta = json.loads(ARMY_META_PATH.read_text(encoding="utf-8"))
     for src in sorted((SRC / "army" / "sheets").glob("army_*_sheet.png")):
+        # Tấm nền xanh (lính 1 đến 7) do tools/cut_sheets.py troops cắt, đừng ghi đè.
+        if np.asarray(Image.open(src).convert("RGB").crop((0, 0, 8, 8))).min() < 240:
+            continue
         kind = src.stem.split("_")[1]
         sheet, mx, my = build_troop_28(src, target_h=112.0)
         army = PUB / "army"

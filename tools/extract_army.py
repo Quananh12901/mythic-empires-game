@@ -484,6 +484,10 @@ def main() -> None:
         },
         "troops": {},
     }
+    # Lính đã vẽ lại theo tấm 12 tư thế (tools/cut_sheets.py troops) và lính của các gói sau: giữ nguyên thông số đang có.
+    if os.path.exists(META_PATH):
+        with open(META_PATH, encoding="utf-8") as fp:
+            meta["troops"] = json.load(fp)["troops"]
 
     muzzles_src = {
         0: (365, 255),
@@ -497,6 +501,8 @@ def main() -> None:
     }
 
     for kind in range(8):
+        if kind and os.path.exists(os.path.join(ROOT, "assets-src", "army", "sheets", f"army_{kind}_sheet.png")):
+            continue
         raw = load_rgba(os.path.join(SRC_DIR, f"{kind}.png"))
         clean, fire_full = clean_base_sprite(kind, raw)
         ys, xs = np.nonzero(clean[..., 3] > 30)

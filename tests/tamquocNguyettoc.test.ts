@@ -46,6 +46,9 @@ describe('Tam Quốc (Lữ Bố) & Nguyệt Tộc (Chú Cuội)', () => {
         expect(pickSheetHeroFrame(id, t, 'basic', 300, 520).frame).toBeGreaterThanOrEqual(8);
         expect(pickSheetHeroFrame(id, t, 'skill1', 200, 550).texKey).toBe(t === 3 ? `sh-${id}-skills` : `sh-${id}-skills-t${t}`);
       }
+      // Ô 3 là thế thủ khom người: không được lẫn vào vòng đứng thở.
+      const breath = new Set(Array.from({ length: 200 }, (_, i) => pickSheetHeroFrame(id, 5, 'idle', i * 37).frame));
+      expect([...breath].sort()).toEqual([0, 1, 2]);
       expect(pickSheetHeroFrame(id, 5, 'skill2', 350, 700).frame).toBeGreaterThanOrEqual(4);
       expect(pickSheetHeroFrame(id, 5, 'skill3', 600, 1120).frame).toBeGreaterThanOrEqual(8);
     }

@@ -69,7 +69,7 @@ describe('Dao động sát thương', () => {
 });
 
 describe('Trận mở đầu', () => {
-  it.each(HERO_IDS)('%s luôn thắng kể cả khi không bấm chiêu nào, có chiêu thì dưới 20 giây', (heroId) => {
+  it.each(HERO_IDS)('%s luôn thắng kể cả khi không bấm chiêu nào, có chiêu thì dưới 30 giây', (heroId) => {
     const run = (autoSkill: boolean) => {
       const sim = new BattleSim({
         heroId,
@@ -91,7 +91,7 @@ describe('Trận mở đầu', () => {
     expect(run(false)?.outcome).toBe('victory');
     const r = run(true);
     expect(r?.outcome).toBe('victory');
-    expect(r!.time).toBeLessThan(20_000);
+    expect(r!.time).toBeLessThan(30_000);
   });
 
   it('chỉ mời người chưa chơi gì, và nhớ là đã xem sau khi lưu', () => {

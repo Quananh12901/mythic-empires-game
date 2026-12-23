@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim, type BattleEvent, type EnemySpec } from '../src/battle/BattleSim';
+import { PHARAOH } from '../src/battle/arena/bosses/pharaoh';
 import { adventureEnemies, adventureUnits } from '../src/config/campaign';
 import { FOREST_UNITS, rosterUnits, type ForestUnitId } from '../src/config/forest';
 import type { HeroId } from '../src/config/heroes';
@@ -47,16 +48,17 @@ describe('Băng Nguyên Vĩnh Cửu', () => {
   it('Nữ Hoàng đóng băng tướng, dựng khiên rồi khiên tan', () => {
     const sim = watch([spec('frostQueen', 760)], 5);
     const boss = sim.enemies()[0];
-    expect(until(sim, () => sim.hero.stunnedUntil > sim.time)).toBe(true);
+    // Dính vài đòn liền thì đủ tầng lạnh để bị đóng băng.
+    expect(until(sim, () => sim.hero.stunnedUntil > sim.time, 60_000)).toBe(true);
     expect(until(sim, () => boss.shield > 0)).toBe(true);
     const end = boss.shieldUntil;
     sim.run(end - sim.time + 40);
     expect(boss.shield).toBe(0);
   });
 
-  it('chỉ gọi bão tuyết khi còn từ 60% máu trở xuống', () => {
+  it('chỉ gọi bão tuyết từ giai đoạn 2', () => {
     const sim = watch([spec('frostQueen', 760)], 5);
-    const casts = () => only(sim, 'enemySkill').filter((e) => e.skill === 'blizzard').length;
+    const casts = () => only(sim, 'bossMove').filter((e) => e.move === 'blizzardEye').length;
     sim.run(20000);
     expect(casts()).toBe(0);
     const boss = sim.enemies()[0];
@@ -117,7 +119,8 @@ describe('Lăng Mộ Sa Mạc', () => {
     sim.hero.atk = 1e7;
     expect(until(sim, () => only(sim, 'revive').length === 1)).toBe(true);
     expect(sim.ended).toBe(false);
-    expect(boss.hp).toBe(Math.round(boss.maxHp * FOREST_UNITS.pharaoh.rise!.hpPct));
+    // Gục khi chưa kịp dựng bình nào: chỉ còn phần máu gốc.
+    expect(boss.hp).toBe(Math.round(boss.maxHp * PHARAOH.riseBase));
   });
 });
 
@@ -127,7 +130,7 @@ describe('ải của Chương 5 và 6', () => {
     expect(rosterUnits('pharaoh')).toContain('scarab');
   });
 
-  it('đội ba tướng cấp 100 thắng được cả mười ải', () => {
+  it('đội ba tướng cấp 100 thắng được cả mười ải trong hai phút', () => {
     const team: HeroId[] = ['kael', 'wukong', 'lubu'];
     for (let id = 21; id <= 30; id++) {
       const sim = new BattleSim({

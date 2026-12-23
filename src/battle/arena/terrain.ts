@@ -71,6 +71,8 @@ export class TerrainField {
       // Đang né, lướt hay gạt đòn đúng lúc thì tránh được; suối hồi máu vẫn có tác dụng.
       const dodging = (sim.time >= u.dodgeFrom && sim.time <= u.dodgeUntil) || (u === sim.player.hero && sim.guard.until > sim.time);
       if (dodging && def.hpPct > 0) continue;
+      // Boss đang gồng hoặc có khiên thì địa thế không vào máu được.
+      if (u.boss && (u.shield > 0 || sim.time < u.boss.braceUntil)) continue;
       const tough = this.tough(sim, u);
       change(u, tough ? TERRAIN_BOSS_K : 1, u.team);
       if (tough) continue;

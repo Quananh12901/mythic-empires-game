@@ -7,6 +7,7 @@ import * as megumiArena from '../heroes/megumi/arena';
 import * as allies from './allies';
 import * as troops from './troops';
 import * as enemies from './enemies';
+import * as bosses from './bosses/core';
 import { troopDef, WEAKEN_ATK_MULT } from '../../config/army';
 import { ARENA_ECONOMY } from '../../config/battleGold';
 import { DIEPHAM_TUNING } from '../../config/diepham';
@@ -145,6 +146,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
         sim.ctxRun('player', () => sim.schedule(sim.time + 120, 0, () => {
           if (tgt.alive && att.alive && sim.player.heroId === heroId) dealDamage(sim, tgt, att, GUARD.counter, 'riposte');
         }));
+        if (att.boss) bosses.parried(sim, att, tgt);
       }
       return 'guarded';
     }
@@ -171,6 +173,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   const tune = SKILL_TUNING;
   let raw = att.atk * mult * rallyDamage(att, sim.time);
   if (sim.time < att.empowerUntil) raw *= 1 + MEGUMI_CHANNEL.dmg;
+  if (att.boss) raw *= bosses.outgoing(sim, att, { kind: 'unit', u: tgt });
   if (tc && att.team !== tgt.team) {
     if ((sim.weakened.get(att.id) ?? 0) > sim.time) raw *= WEAKEN_ATK_MULT;
     const hurt = arenaKitOf(tc.heroId).hurtRaw;
@@ -239,6 +242,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
     dmg = adaptedDamage(tgt, sim.time, dmg, ad.damage);
     if (ad.notch !== null) sim.emit({ type: 'adapt', t: sim.time, unit: tgt.id, key: kind, level: ad.notch });
   }
+  if (tgt.boss) dmg = bosses.armor(sim, tgt, dmg);
   // Khiên trang bị (Kim Thuẫn) chặn trước khiên của tướng.
   if (att.team !== tgt.team) dmg = absorbWard(tgt, dmg, sim.time);
   const absorbed = Math.min(tgt.shield, dmg);
@@ -288,8 +292,13 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   sim.emit({ type: 'hit', t: sim.time, attacker: att.id, target: tgt.id, damage: actual, absorbed, heal, kind, hand, index, killed, crit });
   if (killed) {
     kill(sim, tgt);
-    if (!tgt.alive && ac && !owner && att.alive && att.team !== tgt.team) arenaKitOf(ac.heroId).onKill?.(sim, ac, att);
+    if (!tgt.alive && ac && !owner && att.alive && att.team !== tgt.team && !tgt.prop) arenaKitOf(ac.heroId).onKill?.(sim, ac, att);
   }
+  if (tgt.boss) {
+    if (absorbed > 0 && tgt.shield <= 0 && tgt.alive) bosses.shieldBroken(sim, tgt);
+    if (!isDot && kind !== 'enemy') bosses.touched(sim, tgt, att, actual);
+  }
+  if (att.boss && !killed && att.team !== tgt.team) bosses.landed(sim, att, { kind: 'unit', u: tgt }, lingering);
 }
 
 export function kill(sim: BattleSim, u: Unit): void {
@@ -303,7 +312,8 @@ export function kill(sim: BattleSim, u: Unit): void {
   u.moving = false;
   sim.emit({ type: 'death', t: sim.time, unit: u.id });
   if (u.shiki) megumiArena.onShikiDeath(sim, u);
-  if (sim.crew && u.team === 'enemy' && u.ownerId === null) {
+  bosses.onDeath(sim, u);
+  if (sim.crew && u.team === 'enemy' && u.ownerId === null && !u.prop) {
     sim.crew.bounty(sim.foe?.hero === u ? ARENA_ECONOMY.heroKillGold : ARENA_ECONOMY.killGold, u.x, u.y);
   }
   if (u === sim.player.hero) {
@@ -315,7 +325,7 @@ export function kill(sim: BattleSim, u: Unit): void {
     for (const o of sim.units) if (o.ownerId === u.id) wukongArena.dismissClone(sim, o);
     sim.withCtx(kc, () => sim.endHeroState());
   }
-  if (!sim.enemies().some((e) => e.alive && e.ownerId === null)) enemies.nextWaveOrWin(sim);
+  if (!enemies.foesLeft(sim)) enemies.nextWaveOrWin(sim);
 }
 
 /** Sát thương của trang bị: không cộng năng lượng, tầng nội tại hay hút máu cho tướng mang. */
@@ -325,9 +335,11 @@ export function itemHurt(sim: BattleSim, att: Unit, tgt: Unit, raw: number): num
   let dmg = Math.max(1, Math.round((raw * 100) / (100 + def)));
   dmg = Math.round(dmg * exorciseDamageMult(tgt, sim.time, !!tgt.shiki));
   if (tgt.adapt) dmg = adaptedDamage(tgt, sim.time, dmg, applyAdapt(tgt.adapt, 'item', dmg).damage);
+  if (tgt.boss) dmg = bosses.armor(sim, tgt, dmg);
   dmg = absorbWard(tgt, dmg, sim.time);
   const absorbed = Math.min(tgt.shield, dmg);
   tgt.shield -= absorbed;
+  if (tgt.boss && absorbed > 0 && tgt.shield <= 0) bosses.shieldBroken(sim, tgt);
   const hpLoss = Math.min(tgt.hp, dmg - absorbed);
   tgt.hp -= hpLoss;
   tgt.hurtAt = sim.time;

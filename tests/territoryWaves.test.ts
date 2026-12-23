@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
 import { enemyBuffFor } from '../src/config/enemyBuff';
 import { heroStats } from '../src/config/heroes';
-import { buildTerritoryMap, TILE_WAVES, tileArmy, tileEnemies, tileUnits, tileWaves } from '../src/config/territory';
+import { BOSS_TILE, buildTerritoryMap, TILE_WAVES, tileArmy, tileBoss, tileEnemies, tileOpening, tileUnits, tileWaves } from '../src/config/territory';
 import { kill } from '../src/battle/arena/combat';
 
 const map = buildTerritoryMap('longtoc');
@@ -12,7 +12,7 @@ describe('Lãnh thổ: quân giữ ô ra nhiều đợt', () => {
   it('số đợt theo loại ô, đợt sau mạnh hơn đợt trước', () => {
     for (const t of tiles) {
       const w = tileWaves(t);
-      expect(w.length + 1).toBe(TILE_WAVES[t.kind]);
+      expect(w.length + 1).toBe(tileBoss(t) ? BOSS_TILE.waves : TILE_WAVES[t.kind]);
     }
     const wild = tiles.find((t) => t.faction === 'wild' && t.kind === 'normal')!;
     const [a, b] = tileWaves(wild);
@@ -24,6 +24,30 @@ describe('Lãnh thổ: quân giữ ô ra nhiều đợt', () => {
     const kinds = new Set(tileArmy(civ)!.troops.map((x) => x.kind));
     expect(cw[1].enemyTroops!.length).toBeGreaterThan(cw[0].enemyTroops!.length);
     for (const w of cw) for (const tr of w.enemyTroops!) expect(kinds.has(tr.kind)).toBe(true);
+  });
+
+  it('thủ phủ vùng hoang: boss ra ở đợt cuối, trước đó cả đội được hồi máu', () => {
+    const boss = tiles.filter((t) => tileBoss(t));
+    expect(boss.map((t) => tileBoss(t)).sort()).toEqual(['infernoLord', 'shadowLord', 'treantBoss']);
+    for (const t of boss) {
+      expect(tileOpening(t).every((e) => e.forest !== tileBoss(t))).toBe(true);
+      const w = tileWaves(t);
+      expect(w.at(-1)!.enemies!.some((e) => e.forest === tileBoss(t))).toBe(true);
+      expect(w.slice(0, -1).every((o) => !o.heal && o.enemies!.every((e) => e.forest !== tileBoss(t)))).toBe(true);
+      expect(tileUnits(t)).toContain(tileBoss(t));
+    }
+    const t = boss[0];
+    const sim = new BattleSim({ heroId: 'kael', level: 100, drop: { x: 320, y: 470 }, seed: 9, enemyLevel: t.level, enemies: tileOpening(t), waves: tileWaves(t), timeLimit: 999_000 });
+    const killAll = () => {
+      for (const e of sim.enemies()) if (e.alive) kill(sim, e);
+    };
+    killAll();
+    sim.run(2000);
+    killAll();
+    sim.hero.hp = 100;
+    sim.run(1600);
+    expect(sim.hero.hp).toBeGreaterThanOrEqual(sim.hero.maxHp * BOSS_TILE.heal);
+    expect(sim.hasBoss).toBe(true);
   });
 
   it('chỉ thắng khi đã hạ hết mọi đợt', () => {

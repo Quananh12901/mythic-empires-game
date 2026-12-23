@@ -5,8 +5,11 @@ import { HEROES, heroStats, type HeroId } from '../src/config/heroes';
 import { TRAINING_ENEMIES } from '../src/battle/BattleSim';
 import { towerEnemies, towerLevel, TOWER_MAX_FLOOR } from '../src/config/tower';
 
-/** Đánh một tầng tháp bằng người chơi máy: gọi lính luân phiên, dùng mọi kỹ năng khi được. */
-function fightTower(heroId: HeroId, level: number, floor: number) {
+/**
+ * Đánh một tầng tháp bằng người chơi máy: gọi lính luân phiên, bật Tự động (dùng mọi kỹ năng khi được và tự bước
+ * ra khỏi vùng chiêu của boss). `mate`: Phó tướng cùng cấp đi theo.
+ */
+function fightTower(heroId: HeroId, level: number, floor: number, mate?: HeroId) {
   const kinds = TROOP_DEFS.filter((d) => d.civ === HEROES[heroId].civ).map((d) => d.kind);
   const troopLevels = Array(20).fill(1);
   const tl = Math.max(1, Math.min(30, Math.round(level / 3)));
@@ -17,6 +20,8 @@ function fightTower(heroId: HeroId, level: number, floor: number) {
     drop: { x: 380, y: 470 },
     seed: 11,
     troopLevels,
+    autoSkill: true,
+    allies: mate ? [{ heroId: mate, level }] : undefined,
     enemyLevel: towerLevel(floor),
     enemies: towerEnemies(floor).map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y })),
   });
@@ -24,11 +29,6 @@ function fightTower(heroId: HeroId, level: number, floor: number) {
   while (!sim.ended) {
     sim.run(100);
     sim.summon(kinds[i++ % kinds.length]);
-    sim.requestSkill1();
-    sim.requestSkill2();
-    sim.requestSkill3();
-    sim.requestUltimate();
-    sim.requestTransform();
   }
   return { outcome: sim.result!.outcome, time: sim.result!.time, hpLeft: Math.max(0, sim.hero.hp) / sim.hero.maxHp };
 }
@@ -48,8 +48,8 @@ describe('cân bằng theo cấp tướng', () => {
       ['lubu', 10, 16, 31],
       ['chucuoi', 20, 33, 48],
     ] as const) {
-      const a = fightTower(hero, lo, floor);
-      const b = fightTower(hero, hi, floor);
+      const a = fightTower(hero, lo, floor, 'vanlong');
+      const b = fightTower(hero, hi, floor, 'vanlong');
       expect(a.outcome, `${hero} cấp ${lo} phải thắng`).toBe('victory');
       expect(b.outcome, `${hero} cấp ${hi} phải thắng`).toBe('victory');
       expect(b.time).toBeLessThan(a.time);
@@ -57,9 +57,9 @@ describe('cân bằng theo cấp tướng', () => {
     }
   });
 
-  it('tướng đúng cấp đề xuất thắng được trong 90 giây', () => {
+  it('đúng cấp đề xuất và có một Phó tướng thì hạ được boss tầng 20 trong 90 giây', () => {
     for (const hero of ['kael', 'wukong', 'lubu', 'chucuoi', 'diepham'] as const) {
-      const r = fightTower(hero, towerLevel(20), 20);
+      const r = fightTower(hero, towerLevel(20), 20, 'vanlong');
       expect(r.outcome, hero).toBe('victory');
       expect(r.time).toBeLessThanOrEqual(90_000);
     }

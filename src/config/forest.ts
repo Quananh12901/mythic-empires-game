@@ -12,6 +12,7 @@ export type ForestUnitId =
   | 'shadowSoldier'
   | 'shadowRunner'
   | 'shadowBrute'
+  | 'shadowLord'
   | 'salamander'
   | 'lavaGolem'
   | 'infernoLord'
@@ -145,6 +146,8 @@ export interface ForestUnitDef {
   skills: ForestSkillDef[];
   /** Boss: luôn nhắm tướng, đứng lùi vào trong sân, thanh máu rộng. */
   boss?: boolean;
+  /** Quái boss gọi ra ở Đấu trường (config/bosses.ts), để tranh của chúng được tải sẵn. */
+  calls?: readonly ForestUnitId[];
   /** Hình tạm khi thiếu base.png: dạng bóng Kael và màu nhuộm. */
   fallback: { form: 't5' | 'dragon'; tint: number; scale: number };
 }
@@ -605,6 +608,25 @@ export const FOREST_UNITS: Record<ForestUnitId, ForestUnitDef> = {
     boss: true,
     fallback: { form: 'dragon', tint: 0x4b2b63, scale: 1.35 },
   },
+  // Boss chương bóng tối. Chỉ có ở Đấu trường nên bộ chiêu nằm trong config/bosses.ts, không có chiêu Trí Chiến.
+  shadowLord: {
+    id: 'shadowLord',
+    name: 'Chúa Tể Hắc Ám',
+    hpMult: 80,
+    atkMult: 0.29,
+    range: 106,
+    moveSpeed: 86,
+    attackInterval: 1600,
+    height: 1.72,
+    sheets: baseSheets('shadowLord'),
+    clips: TREANT_CLIPS,
+    attack: { duration: 444, hitAt: 222 },
+    skills: [],
+    calls: ['shadowSoldier'],
+    boss: true,
+    glow: 0xb08cff,
+    fallback: { form: 'dragon', tint: 0x4b2b63, scale: 1.5 },
+  },
   salamander: {
     id: 'salamander',
     name: 'Thằn Lằn Hỏa Ngục',
@@ -828,7 +850,7 @@ export const clipMs = (c: ClipDef): number => (c.count / c.fps) * 1000;
 export const impactMs = (s: ForestSkillDef): number => (s.impactFrame / s.clip.fps) * 1000;
 
 /** Các đội hình chọn được trong đấu trường. */
-export type ArenaRosterId = 'training' | 'wolves' | 'alphaWolf' | 'treantBoss' | 'salamanders' | 'lavaGolem' | 'infernoLord' | 'snowPack' | 'yeti' | 'frostQueen' | 'tombGuards' | 'scorpion' | 'pharaoh';
+export type ArenaRosterId = 'training' | 'wolves' | 'alphaWolf' | 'treantBoss' | 'shadowLord' | 'salamanders' | 'lavaGolem' | 'infernoLord' | 'snowPack' | 'yeti' | 'frostQueen' | 'tombGuards' | 'scorpion' | 'pharaoh' | 'voMinh';
 
 export interface RosterEntry {
   unit: ForestUnitId;
@@ -856,6 +878,10 @@ export const ARENA_ROSTERS: Record<Exclude<ArenaRosterId, 'training'>, { label: 
   treantBoss: {
     label: 'Boss Cổ Thụ Ma Thần',
     units: [{ unit: 'treantBoss', x: 1020, y: 480 }],
+  },
+  shadowLord: {
+    label: 'Boss Chúa Tể Hắc Ám',
+    units: [{ unit: 'shadowLord', x: 1000, y: 480 }],
   },
   salamanders: {
     label: 'Thằn Lằn Hỏa Ngục',
@@ -919,6 +945,10 @@ export const ARENA_ROSTERS: Record<Exclude<ArenaRosterId, 'training'>, { label: 
     label: 'Boss Pharaoh Bất Tử',
     units: [{ unit: 'pharaoh', x: 1020, y: 480 }],
   },
+  voMinh: {
+    label: 'Boss Vô Minh',
+    units: [{ unit: 'voMinh', x: 1000, y: 480 }],
+  },
 };
 
 export const ROSTER_LABELS: Record<ArenaRosterId, string> = {
@@ -926,6 +956,7 @@ export const ROSTER_LABELS: Record<ArenaRosterId, string> = {
   wolves: ARENA_ROSTERS.wolves.label,
   alphaWolf: ARENA_ROSTERS.alphaWolf.label,
   treantBoss: ARENA_ROSTERS.treantBoss.label,
+  shadowLord: ARENA_ROSTERS.shadowLord.label,
   salamanders: ARENA_ROSTERS.salamanders.label,
   lavaGolem: ARENA_ROSTERS.lavaGolem.label,
   infernoLord: ARENA_ROSTERS.infernoLord.label,
@@ -935,6 +966,7 @@ export const ROSTER_LABELS: Record<ArenaRosterId, string> = {
   tombGuards: ARENA_ROSTERS.tombGuards.label,
   scorpion: ARENA_ROSTERS.scorpion.label,
   pharaoh: ARENA_ROSTERS.pharaoh.label,
+  voMinh: ARENA_ROSTERS.voMinh.label,
 };
 
 /** Kiểu hiển thị của quái rừng trong mô phỏng: 'forest:<mã>'. */
@@ -947,7 +979,7 @@ export const forestIdOf = (look: string): ForestUnitId | null => {
 
 /** Thêm những con boss có thể gọi ra giữa trận, để tranh của chúng được tải sẵn. */
 export function withSummons(units: readonly ForestUnitId[]): ForestUnitId[] {
-  const called = units.flatMap((u) => FOREST_UNITS[u].skills.flatMap((s) => (s.summon ? [s.summon.unit] : [])));
+  const called = units.flatMap((u) => [...FOREST_UNITS[u].skills.flatMap((s) => (s.summon ? [s.summon.unit] : [])), ...(FOREST_UNITS[u].calls ?? [])]);
   return [...new Set([...units, ...called])];
 }
 

@@ -4,6 +4,7 @@ import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { SKILL_TUNING } from '../../config/heroes';
 import { MEGUMI_CHANNEL, SHIKIGAMI } from '../../config/megumi';
 import { FOREST_UNITS, forestIdOf } from '../../config/forest';
+import { isBossId } from '../../config/bosses';
 import { ARENA, type DashMove, type Unit, SLOT_DY, WIDE_PUSH } from './types';
 
 /**
@@ -50,7 +51,7 @@ export function isRanged(u: Unit): boolean {
 export function edge(u: Unit): number {
   const fid = forestIdOf(u.look);
   // Boss cầm vũ khí dài (búa, gậy) nên phần tranh rộng hơn thân nhiều: 130 vẫn để lộ búa ra ngoài mép phải.
-  return 40 + (fid && FOREST_UNITS[fid].boss && FOREST_UNITS[fid].skills.length ? 150 : 0);
+  return 40 + (isBossId(fid) ? 150 : 0);
 }
 
 export function moveTo(sim: BattleSim, u: Unit, gx: number, gy: number, target: { x: number }, dt: number): void {
@@ -102,6 +103,8 @@ export function separate(sim: BattleSim): void {
     for (let j = i + 1; j < alive.length; j++) {
       const a = alive[i];
       const b = alive[j];
+      // Vật boss dựng thì đứng yên; boss đang tan vào bóng tối thì không xô ai.
+      if (a.prop || b.prop || (a.boss && a.untargetable) || (b.boss && b.untargetable)) continue;
       if (a.team !== b.team) {
         // Đối thủ không được đứng đè hay đi xuyên qua tướng: giữ khoảng cách ngang tối thiểu, chỉ đẩy đối thủ.
         const hero = sim.heroSide(a) && (a.team === 'hero' || !sim.heroSide(b)) ? a : b;

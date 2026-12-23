@@ -30,7 +30,8 @@ import { triSkillHero } from '../config/triSkillHeroes';
 import { longchauMult } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
 import { type Hand } from '../heroes/combo';
-import { healFactor, rallyAspd } from '../config/counters';
+import { healFactor, isSilenced, rallyAspd } from '../config/counters';
+import { BOSS_RULES, isBossId } from '../config/bosses';
 import { ItemSquad, type ItemHolder, type ItemStatus, type ItemUnitLike } from '../systems/itemSquad';
 import { FOREST_UNITS, forestIdOf } from '../config/forest';
 
@@ -87,6 +88,9 @@ import * as troops from './arena/troops';
 import * as enemies from './arena/enemies';
 import * as heroAi from './arena/heroAi';
 import * as combat from './arena/combat';
+import * as bosses from './arena/bosses/core';
+import { dodgesAlone, escapeSpot, evadeHero, stepsIntoZone } from './arena/bosses/zones';
+import type { BossZone, Shove } from './arena/bosses/types';
 import { arenaKitOf } from './heroes/arenaKit';
 import { WitsDuel } from './wits/WitsDuel';
 export {
@@ -121,6 +125,9 @@ export {
 } from './arena/types';
 
 import { BattleGuard } from './arena/Guard';
+
+/** Đòn thường của các tướng: bước đi hoặc né thì bỏ dở được. Chiêu thì phải đánh cho xong. */
+const BASIC_ACTS: ReadonlySet<string> = new Set(['basic', 'staff', 'lubuBasic', 'chucuoiBasic', 'diephamBasic', 'vanlongBasic', 'megumiBasic']);
 
 export class BattleSim {
   readonly guard = new BattleGuard();
@@ -180,6 +187,18 @@ export class BattleSim {
   /** Đơn vị duy nhất còn cử động trong lúc dừng hình. */
   cinematicBy = 0;
   readonly timeLimit: number;
+  /** Boss Đấu trường: vùng chiêu trên sàn, người đang bị đẩy hoặc kéo (battle/arena/bosses). */
+  bossZones: BossZone[] = [];
+  zoneSeq = 0;
+  shoves: Shove[] = [];
+  /** Chỗ mỗi người tự né đang chạy tới, theo mã tướng hoặc Phó tướng. */
+  fleeing = new Map<number, { x: number; y: number }>();
+
+  /** Trận có boss dùng bộ chiêu Đấu trường. */
+  get hasBoss(): boolean {
+    return this.bossCount > 0;
+  }
+  bossCount = 0;
 
   /** Tướng của ngữ cảnh đang chạy (bên ngoài bước mô phỏng: tướng người chơi). */
   get hero(): Unit {
@@ -290,7 +309,8 @@ export class BattleSim {
     this.rand = mulberry32(cfg.seed ?? 7);
     // Nguồn ngẫu nhiên riêng: bật dao động không làm đổi nhịp đánh và tỉ lệ chí mạng của cùng một hạt giống.
     this.spreadRand = mulberry32((cfg.seed ?? 7) ^ 0x5bd1e995);
-    this.timeLimit = cfg.timeLimit ?? (cfg.duel ? DUEL_TIME_MS : cfg.taming ? 150_000 : 90_000);
+    const bossFight = !cfg.wits && !!cfg.enemies?.some((e) => isBossId(e.forest));
+    this.timeLimit = cfg.timeLimit ?? (cfg.duel ? DUEL_TIME_MS : cfg.taming ? 150_000 : bossFight ? BOSS_RULES.timeMs : 90_000);
     this.autoSkill = !!cfg.autoSkill;
     this.terrain = cfg.terrain ? new TerrainField(cfg.terrain, cfg.seed ?? 7) : null;
     const s = heroStats(cfg.heroId, cfg.level);
@@ -495,6 +515,11 @@ export class BattleSim {
     return (this.triKit() ?? TRI_FALLBACK).ids;
   }
 
+  /** Tướng người chơi đang bị boss làm câm lặng (Chuông Lặng của Vô Minh). Tướng địch thì AI tự kiểm. */
+  hushed(): boolean {
+    return this.hasBoss && this.cur === this.player && isSilenced(this.hero, this.time);
+  }
+
   unlockText(skillId: string): string {
     const sk = HEROES[this.heroId].skills.find((k) => k.id === skillId);
     return `Mở ở cấp ${sk?.unlockLevel ?? '?'}`;
@@ -534,6 +559,7 @@ export class BattleSim {
     const h = this.hero;
     if (!this.isTriSkillHero) return { ok: false, reason: 'Không hỗ trợ' };
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
+    if (this.hushed()) return { ok: false, reason: 'Đang bị câm lặng' };
     const id = this.triSkillIds()[0];
     if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     if (this.busyWithHeroSkill() || this.time < h.stunnedUntil) return { ok: false, reason: 'Đang thi triển' };
@@ -547,6 +573,7 @@ export class BattleSim {
     const h = this.hero;
     if (!this.isTriSkillHero) return { ok: false, reason: 'Không hỗ trợ' };
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
+    if (this.hushed()) return { ok: false, reason: 'Đang bị câm lặng' };
     const id = this.triSkillIds()[1];
     if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     if (this.busyWithHeroSkill() || this.time < h.stunnedUntil) return { ok: false, reason: 'Đang thi triển' };
@@ -559,6 +586,7 @@ export class BattleSim {
     const h = this.hero;
     if (!this.isTriSkillHero) return { ok: false, reason: 'Không hỗ trợ' };
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
+    if (this.hushed()) return { ok: false, reason: 'Đang bị câm lặng' };
     const id = this.triSkillIds()[2];
     const cost = this.skill3Cost();
     if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
@@ -604,6 +632,7 @@ export class BattleSim {
     if (this.isTriSkillHero || this.isWukong) return { ok: false };
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
+    if (this.hushed()) return { ok: false, reason: 'Đang bị câm lặng' };
     if (!this.can(h.level, 'bachliet')) return { ok: false, reason: this.unlockText('bachliet') };
     const k = h.action?.kind;
     if (k === 'combo' || k === 'dragonRampage') return { ok: false, reason: 'Đang đánh' };
@@ -627,6 +656,7 @@ export class BattleSim {
   /** Nút Thiên Long Phá Giới (Kael) hoặc Phân Thân Thuật (Ngộ Không). */
   canUltimate(): { ok: boolean; reason?: string } {
     if (this.isTriSkillHero) return this.canSkill3();
+    if (this.hushed()) return { ok: false, reason: 'Đang bị câm lặng' };
     if (this.isWukong) return wukongArena.canPhanThan(this);
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
@@ -645,6 +675,7 @@ export class BattleSim {
    * Long Hóa là công tắc: khi đang là rồng, bấm lần nữa để trở về hình người.
    */
   canTransform(): { ok: boolean; reason?: string } {
+    if (this.hushed()) return { ok: false, reason: 'Đang bị câm lặng' };
     if (this.isWukong) return wukongArena.canDaiNao(this);
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
@@ -856,6 +887,7 @@ export class BattleSim {
     });
 
     const outAlive = ph.alive;
+    const outHex = ph.hex;
     const outRatio = outAlive ? Math.max(0.02, Math.min(1, ph.hp / Math.max(1, ph.maxHp))) : 0;
     const outX = ph.x;
     const outY = ph.y;
@@ -901,6 +933,11 @@ export class BattleSim {
       swings: 0,
       dragon: outAlive && outId === 'kael' && ph.dragon,
     };
+    // Tầng lạnh và ấn nguyền đi theo từng tướng, không ở lại với người điều khiển.
+    if (outHex || sub.hex) {
+      this.allyHeroes[subIdx].hex = outHex;
+      ph.hex = sub.hex;
+    }
 
     const inBase = heroStats(targetId, inLv);
     const heroMaxHp = Math.round(inBase.hp * (1 + this.synergy.hpBonusPct / 100));
@@ -1264,6 +1301,7 @@ export class BattleSim {
       this.itemTick();
       this.terrain?.tick(this);
     }
+    if (this.hasBoss && !this.ended) bosses.tick(this, dt, frozen);
     if (this.foe && !this.ended) {
       const foe = this.foe;
       // Tướng địch không suy tính khi chiến trường đang dừng hình vì chiêu của người khác.
@@ -1272,7 +1310,7 @@ export class BattleSim {
     }
     if (this.ended) return;
     for (const u of this.units) {
-      if (!u.alive) continue;
+      if (!u.alive || u.prop) continue;
       if (frozen && u.id !== this.cinematicBy) {
         // Dừng hình không phá thế Trấn Bóng.
         if (u.action && u.action.kind !== 'megumiChannel') {
@@ -1287,6 +1325,7 @@ export class BattleSim {
         if (u.action.dash) movement.dashPosition(u, u.action.dash, u.action.end - u.action.start);
         u.action = null;
       }
+      if (u.boss) bosses.steady(this, u);
       if (this.time < u.stunnedUntil) {
         if (u.action) {
           this.cancelToken(u.action.token);
@@ -1304,15 +1343,7 @@ export class BattleSim {
       // Đang điều khiển Mahoraga: phím di chuyển dành cho Mahoraga, Megumi tự đánh.
       if (u === this.player.hero && this.pilotShikiId === null) {
         const hasVec = Math.hypot(this.moveVec.x, this.moveVec.y) > 0.05;
-        const actKind = u.action?.kind;
-        const isBasicAct =
-          actKind === 'basic' ||
-          actKind === 'staff' ||
-          actKind === 'lubuBasic' ||
-          actKind === 'chucuoiBasic' ||
-          actKind === 'diephamBasic' ||
-          actKind === 'vanlongBasic' ||
-          actKind === 'megumiBasic';
+        const isBasicAct = !!u.action && BASIC_ACTS.has(u.action.kind);
         if (u.action?.kind === 'megumiChannel' && (hasVec || this.moveOrder) && this.time - u.action.start > MEGUMI_CHANNEL.moveGraceMs) megumiArena.stopMegumiChannel(this, u);
         if ((hasVec || this.moveOrder) && (!u.action || isBasicAct)) {
           if (this.time < u.rootedUntil && !u.frenzy) {
@@ -1357,6 +1388,12 @@ export class BattleSim {
           }
         }
       }
+      // Bật Tự động thì tướng tự bước ra khỏi vùng chiêu của boss, bỏ dở đòn thường như người chơi bấm đi.
+      const wary = dodgesAlone(this, u);
+      if (wary && u.action && BASIC_ACTS.has(u.action.kind) && this.time >= u.rootedUntil && escapeSpot(this, u, u.id)) {
+        this.cancelToken(u.action.token);
+        u.action = null;
+      }
       if (u.action) {
         if (u.action.cloud) wukongArena.cloudPosition(u, u.action.cloud, this.time - u.action.start);
         if (u.action.dash) movement.dashPosition(u, u.action.dash, this.time - u.action.start);
@@ -1364,6 +1401,8 @@ export class BattleSim {
         continue;
       }
       if (this.wits?.hold(u, dt)) continue;
+      if (u.boss && bosses.hold(this, u)) continue;
+      if (wary && evadeHero(this, u, dt)) continue;
       const target = this.nearest(u);
       if (!target) {
         this.setMoving(u, false);
@@ -1407,7 +1446,14 @@ export class BattleSim {
             this.setMoving(u, false);
             return;
           }
+          const from = { x: u.x, y: u.y };
           movement.moveToward(this, u, target, dt);
+          // Đang tự né thì không đi vào vùng boss vừa báo: đứng chờ ở mép.
+          if (wary && stepsIntoZone(this, from, u)) {
+            u.x = from.x;
+            u.y = from.y;
+            this.setMoving(u, false);
+          }
         } else {
           this.setMoving(u, false);
           this.face(u, target.x - u.x, 1);
@@ -1734,7 +1780,7 @@ export class BattleSim {
       damage: this.player.hero.dealt,
       hits: this.player.hero.hitsLanded,
       maxComboHits: this.maxComboHits,
-      enemiesDefeated: this.enemies().filter((e) => !e.alive && e.ownerId === null).length,
+      enemiesDefeated: this.enemies().filter((e) => !e.alive && e.ownerId === null && !e.prop).length,
     };
     this.emit({ type: 'end', t: this.time, result: this.result });
   }

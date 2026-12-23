@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { troopStats } from '../src/config/army';
+import { BOSS_IDS } from '../src/config/bosses';
 import { BUILDINGS, forgePower } from '../src/config/buildings';
-import { ALL_SKILLS, ARENA_ROSTERS, FOREST_UNITS, rosterUnits, skillDef } from '../src/config/forest';
+import { ALL_SKILLS, ARENA_ROSTERS, FOREST_UNITS, rosterUnits, skillDef, withSummons } from '../src/config/forest';
 import {
   highestTowerFloor,
   isBossFloor,
@@ -15,13 +16,20 @@ import {
 import { BattleSim } from '../src/battle/BattleSim';
 
 describe('Tháp thử thách', () => {
-  it('tầng chia hết cho 5 là tầng boss, xen kẽ hai boss', () => {
+  it('tầng chia hết cho 5 là tầng boss, đủ mặt sáu boss, đỉnh tháp là Vô Minh', () => {
     expect(isBossFloor(5)).toBe(true);
     expect(isBossFloor(7)).toBe(false);
     expect(towerBoss(5)).toBe('treantBoss');
-    expect(towerBoss(10)).toBe('infernoLord');
-    expect(towerBoss(15)).toBe('treantBoss');
-    expect(towerEnemies(10)[0].unit).toBe('infernoLord');
+    expect(towerBoss(10)).toBe('shadowLord');
+    expect(towerBoss(20)).toBe('infernoLord');
+    expect(towerBoss(30)).toBe('pharaoh');
+    expect(towerBoss(40)).toBe('frostQueen');
+    expect(towerBoss(60)).toBe('voMinh');
+    expect(towerEnemies(10)[0].unit).toBe('shadowLord');
+    const floors = Array.from({ length: TOWER_MAX_FLOOR / 5 }, (_, i) => towerBoss((i + 1) * 5));
+    expect(new Set(floors)).toEqual(new Set(BOSS_IDS));
+    // Hai tầng boss liền nhau không trùng boss.
+    for (let i = 1; i < floors.length; i++) expect(floors[i]).not.toBe(floors[i - 1]);
   });
 
   it('mỗi tầng luôn sinh cùng một đội hình', () => {
@@ -61,8 +69,9 @@ describe('Tháp thử thách', () => {
     expect(highestTowerFloor(() => true)).toBe(TOWER_MAX_FLOOR);
   });
 
-  it('chỉ tải tranh của các quái có trong tầng', () => {
-    expect(towerUnits(10)).toEqual(['infernoLord']);
+  it('chỉ tải tranh của các quái có trong tầng, kể cả quái boss gọi ra', () => {
+    expect(towerUnits(5)).toEqual(['treantBoss']);
+    expect(withSummons(towerUnits(10))).toEqual(['shadowLord', 'shadowSoldier']);
     for (const u of towerUnits(17)) expect(u in FOREST_UNITS).toBe(true);
   });
 
@@ -86,7 +95,7 @@ describe('Chương 2 · Hang Nham Thạch', () => {
     expect(new Set(ALL_SKILLS.map((s) => s.id)).size).toBe(ALL_SKILLS.length);
   });
 
-  it('boss Viêm Ma Vương tung kỹ năng và trói tướng bằng Hỏa Xích', () => {
+  it('boss Viêm Ma Vương ra đủ búa, xích và Phun Trào', () => {
     const d = FOREST_UNITS.infernoLord;
     const sim = new BattleSim({
       heroId: 'kael',
@@ -97,10 +106,11 @@ describe('Chương 2 · Hang Nham Thạch', () => {
     });
     const skills = new Set<string>();
     sim.on((e) => {
-      if (e.type === 'enemySkill') skills.add(e.skill);
+      if (e.type === 'bossMove') skills.add(e.move);
     });
-    for (let i = 0; i < 600 && !sim.ended; i++) sim.advance(100);
-    expect(skills.size).toBeGreaterThanOrEqual(2);
+    sim.hero.hp = sim.hero.maxHp = 1e9;
+    for (let i = 0; i < 300 && !sim.ended; i++) sim.advance(100);
+    for (const id of ['lavaHammer', 'fireChain', 'eruption']) expect(skills.has(id), id).toBe(true);
   });
 });
 

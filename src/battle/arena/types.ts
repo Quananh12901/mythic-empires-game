@@ -11,6 +11,8 @@ import { type ItemSpec } from '../../systems/itemSquad';
 import { type CloudPlan } from '../../heroes/wukongArt';
 import { type TerrainId } from '../../config/terrain';
 import { type ForestSkillId, type ForestUnitId } from '../../config/forest';
+import type { BossSkillId } from '../../config/bosses';
+import type { BossEvent, BossProp, BossState, HexState } from './bosses/types';
 
 
 /** Bộ chiêu của một tướng dùng 3 kỹ năng bấm. */
@@ -45,6 +47,8 @@ export type ActionKind =
   | 'clone'
   | 'havoc'
   | 'enemySkill'
+  /** Boss Đấu trường ra chiêu (battle/arena/bosses). */
+  | 'bossMove'
   | 'spawn'
   | 'lubuBasic'
   | 'lubuSkill1'
@@ -160,8 +164,10 @@ export interface UnitAction {
   cloud?: CloudMove;
   /** Đột kích / lướt / nhảy giáng đòn của Lữ Bố & Chú Cuội. */
   dash?: DashMove;
-  /** Kỹ năng của boss đang tung. */
+  /** Kỹ năng của boss đang tung (Trí Chiến). */
   skill?: ForestSkillId;
+  /** Chiêu của boss Đấu trường. */
+  move?: BossSkillId;
   /** Cú đánh thường dạng rồng là cú đấm móc (Bá Long Trảo Quyền). */
   variant?: 'upper';
 }
@@ -273,9 +279,16 @@ export interface Unit extends CounterMarks {
   empowerUntil: number;
   /** Quái do boss gọi ra: mã của boss. */
   calledBy?: number;
+  /** Boss Đấu trường: giai đoạn, thanh Thế, nội tại. Trí Chiến không có. */
+  boss?: BossState;
+  /** Vật boss dựng trên sân (Tâm Rễ, Bình Linh Hồn): đứng yên, không đánh, không tính là địch còn lại. */
+  prop?: BossProp;
+  /** Tầng lạnh và ấn nguyền do boss gây ra. */
+  hex?: HexState;
 }
 
 export type BattleEvent =
+  | BossEvent
   | { type: 'guard'; t: number; unit: number; attacker: number; perfect: boolean }
   | { type: 'hit'; t: number; attacker: number; target: number; damage: number; absorbed: number; heal: number; kind: AnyHitKind; hand?: Hand; index?: number; killed: boolean; crit?: boolean }
   | { type: 'dodge'; t: number; unit: number; attacker: number; parry?: boolean }
@@ -401,6 +414,10 @@ export interface AllyHeroUnit extends CounterMarks {
   hurtAt: number;
   deadAt: number;
   swings: number;
+  /** Boss trói chân hoặc làm choáng, đóng băng tới mốc này. */
+  rootedUntil?: number;
+  stunnedUntil?: number;
+  hex?: HexState;
 }
 
 export type AllyVisualEvent =
@@ -455,8 +472,9 @@ export interface BattleConfig {
   /**
    * Các đợt quân tiếp viện (Lãnh thổ): đợt sau ra khi quân của đợt trước đã gục hết, thắng khi hết mọi đợt.
    * Quái và lính địch ở đây cũng được tăng sức theo enemyBuffFor (config/enemyBuff).
+   * `heal`: cả đội hồi chừng này máu tối đa trước khi đợt đó ra.
    */
-  waves?: { enemies?: EnemySpec[]; enemyTroops?: { kind: number; level: number; x: number; y: number }[] }[];
+  waves?: { heal?: number; enemies?: EnemySpec[]; enemyTroops?: { kind: number; level: number; x: number; y: number }[] }[];
   /** Tự động tung kỹ năng chủ động và biến hình cho tướng người chơi. */
   autoSkill?: boolean;
   /**

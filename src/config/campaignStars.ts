@@ -15,11 +15,12 @@ export const STARS_PER_STAGE = STAR_BITS.length;
 export const STAR_HEALTH_RATE = 0.5;
 
 /**
- * Giờ mốc từng ải (giây trong trận). Lấy từ thời gian thắng của năm tướng khi đánh một mình, tự tung chiêu, đúng cấp đề xuất:
- * khoảng một nửa số tướng đạt được, nên cần thêm Phó tướng, lính hoặc vài cấp là chắc chắn đạt.
+ * Giờ mốc từng ải (giây trong trận). Ải thường lấy từ thời gian thắng của năm tướng khi đánh một mình, tự tung chiêu,
+ * đúng cấp đề xuất: khoảng một nửa số tướng đạt được, nên cần thêm Phó tướng, lính hoặc vài cấp là chắc chắn đạt.
+ * Ải boss lấy từ đội hai tướng kèm lính, ải 5 lấy từ một tướng kèm lính.
  */
 const PAR_SECONDS: readonly number[] = [
-  15, 18, 22, 32, 44, 12, 14, 26, 35, 45, 16, 24, 30, 30, 48, 36, 36, 45, 56, 50, 20, 23, 33, 40, 55, 16, 26, 30, 32, 57,
+  15, 18, 22, 32, 66, 12, 14, 26, 35, 62, 16, 24, 30, 30, 56, 36, 36, 58, 60, 62, 20, 23, 33, 40, 60, 16, 26, 30, 32, 64,
 ];
 
 export const stageParSeconds = (id: number): number => PAR_SECONDS[Math.min(PAR_SECONDS.length, Math.max(1, Math.floor(id))) - 1];

@@ -177,7 +177,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierClass: 'boss',
     recommendedLevel: 25,
     lore: 'Cổ thụ nghìn năm thức tỉnh với bốn kỹ năng đại ngàn và lồng rễ trói buộc.',
-    enemies: [{ unit: 'treantBoss', x: 1020, y: 480 }],
+    enemies: [{ unit: 'treantBoss', x: 1020, y: 480, hpScale: 0.95, atkScale: 0.9 }],
     reward: makeReward(5, 'boss'),
   },
 
@@ -257,10 +257,9 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     recommendedLevel: 50,
     lore: 'Đại thống lĩnh hắc ám mang sức mạnh khổng lồ cùng đội thân binh tốc ảnh tinh nhuệ.',
     enemies: [
-      { unit: 'shadowBrute', x: 1030, y: 480, hpScale: 1.85, atkScale: 1.2 },
-      { unit: 'shadowSoldier', x: 880, y: 410, hpScale: 1.2 },
-      { unit: 'shadowSoldier', x: 890, y: 550, hpScale: 1.2 },
-      { unit: 'shadowRunner', x: 950, y: 480, hpScale: 1.2 },
+      { unit: 'shadowLord', x: 1030, y: 480, atkScale: 0.92 },
+      { unit: 'shadowSoldier', x: 880, y: 410 },
+      { unit: 'shadowSoldier', x: 890, y: 550 },
     ],
     reward: makeReward(10, 'boss'),
   },
@@ -341,7 +340,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierClass: 'boss',
     recommendedLevel: 78,
     lore: 'Chúa tể lửa cầm búa nham thạch: đập vỡ mặt đất, trói hồn bằng xích lửa và gọi mưa thiên thạch.',
-    enemies: [{ unit: 'infernoLord', x: 1020, y: 480 }],
+    enemies: [{ unit: 'infernoLord', x: 1020, y: 480, hpScale: 1.5 }],
     reward: makeReward(15, 'boss'),
   },
 
@@ -388,7 +387,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     recommendedLevel: 90,
     lore: 'Cổ Thụ Ma Thần hồi sinh mạnh mẽ hơn xưa cùng cặp Sói Chúa hộ vệ.',
     enemies: [
-      { unit: 'treantBoss', x: 1030, y: 480, hpScale: 1.2 },
+      { unit: 'treantBoss', x: 1030, y: 480, hpScale: 1.55, atkScale: 1.1 },
       { unit: 'alphaWolf', x: 880, y: 415 },
       { unit: 'alphaWolf', x: 895, y: 545 },
     ],
@@ -404,7 +403,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     recommendedLevel: 95,
     lore: 'Viêm Ma Vương thức tỉnh hoả nộ tối thượng bên cạnh Người Đá Dung Nham.',
     enemies: [
-      { unit: 'infernoLord', x: 1030, y: 480, hpScale: 1.2 },
+      { unit: 'infernoLord', x: 1030, y: 480, hpScale: 1.6, atkScale: 1.1 },
       { unit: 'lavaGolem', x: 890, y: 430 },
       { unit: 'salamander', x: 900, y: 545 },
     ],
@@ -420,8 +419,8 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     recommendedLevel: 100,
     lore: 'Cổ Thụ Ma Thần và Viêm Ma Vương cùng giáng lâm trong trận quyết chiến cuối cùng!',
     enemies: [
-      { unit: 'treantBoss', x: 970, y: 425, hpScale: 0.92, atkScale: 0.95 },
-      { unit: 'infernoLord', x: 1045, y: 530, hpScale: 0.92, atkScale: 0.95 },
+      { unit: 'treantBoss', x: 970, y: 425, hpScale: 1.3, atkScale: 1.05 },
+      { unit: 'infernoLord', x: 1045, y: 530, hpScale: 1.3, atkScale: 1.05 },
     ],
     reward: makeReward(20, 'boss'),
   },
@@ -503,7 +502,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     recommendedLevel: 100,
     lore: 'Nữ Hoàng dựng tường băng che thân, đóng băng kẻ thù và gọi bão tuyết khi còn 60% máu.',
     enemies: [
-      { unit: 'frostQueen', x: 1020, y: 480, hpScale: 0.9, atkScale: 1.1 },
+      { unit: 'frostQueen', x: 1020, y: 480, hpScale: 2, atkScale: 1.25 },
       { unit: 'snowWolf', x: 870, y: 415, hpScale: 1.2, atkScale: 1.1 },
     ],
     reward: makeReward(25, 'boss'),
@@ -586,7 +585,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     recommendedLevel: 100,
     lore: 'Pharaoh gọi Bọ Hung, trói chân bằng cát lún và giáng lời nguyền mặt trời. Gục một lần, vẫn đứng dậy.',
     enemies: [
-      { unit: 'pharaoh', x: 1020, y: 480, hpScale: 1.0, atkScale: 1.15 },
+      { unit: 'pharaoh', x: 1020, y: 480, hpScale: 1.5, atkScale: 1.25 },
       { unit: 'mummy', x: 880, y: 480, hpScale: 1.0, atkScale: 1.1 },
     ],
     reward: makeReward(30, 'boss'),

@@ -1,4 +1,5 @@
 import { civTroops, TROOP_DEFS, TROOP_MAX_LEVEL } from './army';
+import type { BossId } from './bosses';
 import { CIVS, CIV_ORDER, type CivId } from './civilizations';
 import { HEROES, heroesOfCiv, type HeroId } from './heroes';
 import { FOREST_UNITS, type ForestUnitId } from './forest';
@@ -280,22 +281,39 @@ export function floorOfLevel(level: number): number {
   return Math.max(1, Math.min(TOWER_MAX_FLOOR, Math.round(1 + ((level - 1) * (TOWER_MAX_FLOOR - 1)) / 99)));
 }
 
+/** Boss giữ thủ phủ: rừng là Cổ Thụ, hang là Viêm Ma Vương. Thủ phủ vùng nhà đang bị Chúa Tể Hắc Ám chiếm. */
+const CAPITAL_BOSS: Partial<Record<RegionId, BossId>> = { rung: 'treantBoss', hang: 'infernoLord' };
+const HOME_BOSS: BossId = 'shadowLord';
+
+/** Boss giữ ô, chỉ có ở thủ phủ do quái hoang giữ. Boss ra ở đợt cuối của trận. */
+export function tileBoss(tile: Pick<TileDef, 'kind' | 'faction' | 'region'>): BossId | null {
+  return tile.kind === 'capital' && tile.faction === 'wild' ? (CAPITAL_BOSS[tile.region] ?? HOME_BOSS) : null;
+}
+
 /**
- * Đội quái của ô (Tháp thử thách). Ô của nền văn minh khác đánh bằng `tileArmy`; hàm này vẫn trả đội quái
- * cho mọi ô (màn giữ ô và nhãn cũ dùng). Thủ phủ vùng hoang gặp boss của vùng.
+ * Đội quái chính của ô (Tháp thử thách). Ô của nền văn minh khác đánh bằng `tileArmy`; hàm này vẫn trả đội quái
+ * cho mọi ô (màn giữ ô và nhãn cũ dùng). Thủ phủ vùng hoang: boss của vùng, ra ở đợt cuối.
  */
 export function tileEnemies(tile: TileDef): { enemies: TowerEnemy[]; floor: number } {
   let floor = floorOfLevel(tile.level);
-  if (tile.kind === 'capital') {
-    // Boss: bội số của 5. Rừng gặp Cổ Thụ (tầng 5, 15, ...), hang gặp Viêm Ma Vương (10, 20, ...).
+  const boss = tileBoss(tile);
+  if (boss) {
+    // Sức của boss theo tầng chia hết cho 5 gần cấp ô, còn boss nào thì theo vùng.
     floor = Math.max(5, Math.min(TOWER_MAX_FLOOR, Math.ceil(floor / 5) * 5));
-    if (tile.region === 'rung' && floor % 10 !== 5) floor = floor >= TOWER_MAX_FLOOR - 4 ? floor - 5 : floor + 5;
-    if (tile.region === 'hang' && floor % 10 !== 0) floor = floor + 5 <= TOWER_MAX_FLOOR ? floor + 5 : floor - 5;
-  } else {
-    if (tile.kind === 'elite') floor = Math.min(TOWER_MAX_FLOOR, floor + 2);
-    if (isBossFloor(floor)) floor = floor + 1 <= TOWER_MAX_FLOOR ? floor + 1 : floor - 1;
+    return { enemies: towerEnemies(floor, boss), floor };
   }
-  return { enemies: towerEnemies(floor), floor };
+  if (tile.kind !== 'normal') floor = Math.min(TOWER_MAX_FLOOR, floor + 2);
+  return { enemies: towerEnemies(plainFloor(floor)), floor: plainFloor(floor) };
+}
+
+/** Tầng quái thường gần nhất, tránh tầng boss. */
+const plainFloor = (floor: number): number => (isBossFloor(floor) ? (floor < TOWER_MAX_FLOOR ? floor + 1 : floor - 1) : floor);
+
+const asSpec = (e: TowerEnemy, hp = 1, atk = 1) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult * hp, atkMult: e.atkMult * atk, x: e.x, y: e.y });
+
+/** Đợt đầu của trận chiếm ô vùng hoang. Ô có boss thì đợt đầu là quân của nó. */
+export function tileOpening(tile: TileDef): NonNullable<TileWave['enemies']> {
+  return (tileBoss(tile) ? towerEnemies(waveFloor(tile)) : tileEnemies(tile).enemies).map((e) => asSpec(e));
 }
 
 /* ---------- Quân của nền văn minh khác ---------- */
@@ -374,12 +392,17 @@ export function tileUnits(tile: TileDef): ForestUnitId[] {
 
 /** Tổng số đợt quân giữ ô (kể cả đợt đầu) theo loại ô. */
 export const TILE_WAVES: Record<TileKind, number> = { normal: 3, elite: 4, capital: 5 };
+/** Ô có boss: ít đợt hơn vì riêng trận với boss đã dài. Đợt cuối là boss, trước đó cả đội được hồi chừng này máu. */
+export const BOSS_TILE = { waves: 3, heal: 0.5 };
+export const tileWaveCount = (tile: TileDef): number => (tileBoss(tile) ? BOSS_TILE.waves : TILE_WAVES[tile.kind]);
 /** Mỗi đợt tiếp viện mạnh hơn đợt đầu chừng này (máu, sức đánh) nhân với số thứ tự đợt. */
 export const TILE_WAVE_GROWTH = { hp: 0.12, atk: 0.08 };
 /** Thời gian cho mỗi đợt; tổng thời gian trận là số đợt nhân với chừng này. */
 export const TILE_WAVE_TIME_MS = 75_000;
 
 export interface TileWave {
+  /** Cả đội hồi chừng này máu tối đa trước khi đợt này ra (0..1). */
+  heal?: number;
   enemies?: { name: string; look: string; forest: ForestUnitId; hpMult: number; atkMult: number; x: number; y: number }[];
   enemyTroops?: { kind: number; level: number; x: number; y: number }[];
 }
@@ -387,9 +410,11 @@ export interface TileWave {
 /**
  * Các đợt tiếp viện sau đợt đầu khi chiếm ô. Vùng hoang: đội quái thường của tầng tương ứng, mạnh dần.
  * Ô của nền văn minh: lính phe đó, đông và cấp cao dần. Dùng lại quái và lính sẵn có nên không cần ảnh mới.
+ * Ô có boss: đợt cuối là boss.
  */
 export function tileWaves(tile: TileDef): TileWave[] {
-  const extra = TILE_WAVES[tile.kind] - 1;
+  const boss = tileBoss(tile);
+  const extra = tileWaveCount(tile) - (boss ? 2 : 1);
   const out: TileWave[] = [];
   const army = tileArmy(tile);
   if (army) {
@@ -407,24 +432,17 @@ export function tileWaves(tile: TileDef): TileWave[] {
     }
     return out;
   }
-  // Đợt tiếp viện dùng tầng quái thường gần cấp ô (không lặp lại boss của thủ phủ).
-  let floor = Math.min(TOWER_MAX_FLOOR, floorOfLevel(tile.level) + (tile.kind === 'normal' ? 0 : 2));
-  if (isBossFloor(floor)) floor = floor + 1 <= TOWER_MAX_FLOOR ? floor + 1 : floor - 1;
-  const base = towerEnemies(floor);
+  const base = towerEnemies(waveFloor(tile));
   for (let i = 1; i <= extra; i++) {
-    out.push({
-      enemies: base.map((e) => ({
-        name: e.name,
-        look: e.unit,
-        forest: e.unit,
-        hpMult: e.hpMult * (1 + TILE_WAVE_GROWTH.hp * i),
-        atkMult: e.atkMult * (1 + TILE_WAVE_GROWTH.atk * i),
-        x: e.x,
-        y: e.y,
-      })),
-    });
+    out.push({ enemies: base.map((e) => asSpec(e, 1 + TILE_WAVE_GROWTH.hp * i, 1 + TILE_WAVE_GROWTH.atk * i)) });
   }
+  if (boss) out.push({ enemies: tileEnemies(tile).enemies.map((e) => asSpec(e)), heal: BOSS_TILE.heal });
   return out;
+}
+
+/** Quái tiếp viện lấy ở tầng quái thường gần cấp ô, ô khó thì cao hơn hai tầng. */
+function waveFloor(tile: TileDef): number {
+  return plainFloor(Math.min(TOWER_MAX_FLOOR, floorOfLevel(tile.level) + (tile.kind === 'normal' ? 0 : 2)));
 }
 
 /** Tên phe hiện trên giao diện. */

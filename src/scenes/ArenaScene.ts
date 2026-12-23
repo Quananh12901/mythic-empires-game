@@ -44,7 +44,7 @@ import LANE_ART from '../config/laneArt.json';
 import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
 import { adventureBest, adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
-import { TILE_WAVE_TIME_MS, tileArmy, tileEnemies, tileReward, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
+import { TILE_WAVE_TIME_MS, tileArmy, tileOpening, tileReward, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
 import type { AfterBattle } from '../config/expedition';
 import { recordStage } from '../systems/campaignStars';
 import { TOWER_MAX_FLOOR, towerEnemies, towerLevel, towerReward, towerUnits } from '../config/tower';
@@ -808,7 +808,7 @@ export class ArenaScene extends Phaser.Scene {
       enemies: this.tileForce
         ? []
         : this.tile
-        ? tileEnemies(this.tile).enemies.map((e) => ({ name: e.name, look: e.unit, forest: e.unit, hpMult: e.hpMult, atkMult: e.atkMult, x: e.x, y: e.y }))
+        ? tileOpening(this.tile)
         : this.witsNo
         ? [this.witsFoe(this.witsNo)]
         : this.campaign

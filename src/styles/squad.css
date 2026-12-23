@@ -5,6 +5,7 @@
 .sq-note { margin: 0; font-size: 14px; line-height: 1.45; color: #c2d1d9; }
 .sq-note strong { font-size: 15px; color: color-mix(in oklab, var(--civ) 58%, #fff); }
 .sq-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.sq-grid.siege { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sq-card { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); overflow: hidden; border-radius: 15px; border: 1.5px solid #d9ad62; background: linear-gradient(#0c2638, #071724); box-shadow: inset 0 0 0 2px #06151fcc, 0 5px 14px #0008; }
 .sq-art { position: relative; display: block; width: 100%; height: 186px; padding: 0; overflow: hidden; border: 0; border-bottom: 2px solid var(--civ); background: linear-gradient(#04101b26, transparent 60%), var(--ground) 50% 78%/cover; cursor: pointer; }
 .sq-art:focus-visible { outline: 3px solid #a9fcff; outline-offset: -4px; }
@@ -19,6 +20,10 @@
 .sq-lv, .sq-role { position: absolute; z-index: 2; top: 9px; padding: 3px 10px; border-radius: 9px; background: #06141fd9; font: 700 13px/1.4 var(--font-body); color: #ffe2a0; }
 .sq-lv { left: 9px; border: 1px solid #ffdc9380; }
 .sq-role { right: 9px; font-weight: 600; color: #e6eef2; }
+.sq-card.locked .sq-fig { filter: brightness(0.16); opacity: 0.85; }
+.sq-lock { position: absolute; z-index: 2; left: 9px; right: 9px; bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px 10px; border-radius: 9px; background: #06141fe0; font: 600 13.5px/1.35 var(--font-body); color: #ffe2a0; }
+.sq-hint { font-size: 13.5px; line-height: 1.42; color: #c2d1d9; text-wrap: pretty; }
+.sq-grid.siege .sq-body { grid-template-rows: auto auto auto auto auto 1fr auto; }
 .sq-body { display: grid; grid-template: auto auto auto auto 1fr auto / minmax(0, 1fr); gap: 7px; padding: 10px 13px 13px; }
 .sq-body > * { margin: 0; }
 .sq-body h4 { font: 700 20px/1.15 var(--font-title); color: #fff1cb; }
@@ -40,7 +45,7 @@
 .sq-up5 { flex: none; min-width: 54px; }
 .sq-up5[hidden] { display: none; }
 
-.sq-wars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.sq-wars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .sq-war { display: grid; align-items: end; height: 88px; padding: 0; overflow: hidden; text-align: left; border-radius: 13px; border: 1.5px solid #d9ad62; background: 50% 34%/cover; color: #dfe9ee; font: 600 13px/1.35 var(--font-body); cursor: pointer; transition: transform 0.16s ease, border-color 0.16s ease; }
 .sq-war span { display: grid; padding: 26px 13px 9px; background: linear-gradient(transparent, #04101be6); text-shadow: 0 1px 3px #000; }
 .sq-war strong { font: 700 19px/1.15 var(--font-title); color: #ffe9b4; }
@@ -48,7 +53,7 @@
 .sq-war:focus-visible { outline: 3px solid #a9fcff; outline-offset: 3px; }
 
 @media (max-width: 860px) {
-  .sq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .sq-grid, .sq-grid.siege { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .sq-art { height: 132px; }
   .sq-fig { width: 152px; margin-left: -62px; bottom: 5px; }
   .sq-lv, .sq-role { top: 6px; padding: 2px 7px; font-size: 12px; }
@@ -64,16 +69,20 @@
   .sq-cost .cost-row { gap: 4px 7px; }
   .sq-cost .cost { gap: 3px; font-size: 13px; }
   .sq-cost .cost-icon { width: 17px; height: 17px; }
-  .sq-wars { gap: 8px; }
+  .sq-lock { left: 6px; right: 6px; bottom: 7px; padding: 3px 6px; font-size: 12px; }
+  .sq-hint { font-size: 12.5px; }
+  .sq-wars { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .sq-war { height: 84px; font-size: 12px; }
   .sq-war span { padding: 22px 8px 7px; }
   .sq-war strong { font-size: 15.5px; white-space: nowrap; }
 }
 /* Điện thoại xoay ngang: bốn thẻ một hàng, bỏ bớt chữ phụ để thấy trọn một thẻ. */
 @media (max-height: 500px) {
-  .modal-army .ribbon p, .sq-note, .sq-kind { display: none; }
+  .modal-army .ribbon p, .sq-note, .sq-kind, .sq-hint { display: none; }
   .squad { gap: 8px; }
   .sq-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sq-grid.siege { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sq-wars { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .sq-art { height: 80px; }
   .sq-fig { width: 98px; margin-left: -40px; bottom: 2px; }
   .sq-body { gap: 3px; padding-block: 3px 7px; }

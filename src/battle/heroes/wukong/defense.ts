@@ -99,7 +99,7 @@ export function castWukongHavoc(sim: DefenseSim): void {
   const cast = cmd.beginCast(sim, 'havoc', dur, c.x, c.y);
   sim.schedule(cfg.spawnAt, cast.token, () => spawnWukongClones(sim, cfg.count, cfg.life));
   sim.schedule(cfg.hitAt, cast.token, () => {
-    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'havocSlam', x: c.x + c.facing * 260, y: LANE_MID, facing: c.facing });
+    sim.events.push({ type: 'heroFx', t: sim.time, fx: 'havocSlam', x: c.x + c.facing * 260, y: sim.groundY(c.y), facing: c.facing });
     for (const e of sim.enemies()) {
       cmd.dealHeroDamage(sim, e, cfg.mult);
       e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + 1200);
@@ -116,6 +116,7 @@ export function tickClones(sim: DefenseSim, dt: number): void {
       continue;
     }
     cl.moving = false;
+    sim.lookFrom(cl);
     if (cl.impact && sim.time >= cl.impact) {
       cl.impact = 0;
       if (cl.target === BASTION_TARGET || cl.target === ENEMY_CASTLE_TARGET) {

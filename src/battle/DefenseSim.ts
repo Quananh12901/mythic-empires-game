@@ -115,7 +115,8 @@ export {
 
 export class DefenseSim {
   readonly mode: DefenseMode;
-  readonly fieldWidth: number;
+  /** Bề ngang và dải đi được của sân. Đánh làng (AssaultSim) đặt lại theo sân riêng của nó. */
+  fieldWidth: number;
   readonly stage: number;
   /** Độ khó dùng cho chỉ số Công Thành (bằng `stage`, trừ mặt trận văn minh). */
   readonly power: number;
@@ -258,8 +259,8 @@ export class DefenseSim {
   /** Trận dùng luật công sự. Tắt thì mọi thứ như cũ. */
   readonly fort: boolean;
   /** Dải đi được của sân. */
-  readonly laneTop: number;
-  readonly laneBottom: number;
+  laneTop: number;
+  laneBottom: number;
   readonly forts: FortBuild[] = [];
   fortSeq = 0;
   /** Chỗ đứng của mỗi đơn vị ở nhịp trước, để tường biết ai vừa vượt qua. */
@@ -401,6 +402,7 @@ export class DefenseSim {
 
   /** Chỉ số gốc của tướng. Sân có công sự nén chênh lệch cấp để cách bày trận quyết định nhiều hơn. */
   heroBase(id: HeroId, level: number): ReturnType<typeof heroStats> {
+    if (this.cfg.heroRef) return fortHeroStats(id, level, this.cfg.heroRef);
     if (!this.fort) return heroStats(id, level);
     return fortHeroStats(id, level, this.cfg.lane ? this.cfg.lane.level : stageHeroLevel(this.stage));
   }
@@ -703,6 +705,9 @@ export class DefenseSim {
   enemies(): DefenseUnit[] {
     return this.units.filter((u) => u.side === 'enemy' && u.alive);
   }
+
+  /** Báo ai sắp chọn mục tiêu. Trận đánh làng dùng để biết công trình nào ở gần người đó; các trận khác bỏ qua. */
+  lookFrom(_who: { x: number; y: number }): void {}
 
   /** Chỗ đứng của mục tiêu một đơn vị đang nhắm, kể cả khi đó là Phó tướng. */
   aimOf(target: number): { x: number; y: number } | undefined {
@@ -1644,6 +1649,11 @@ export class DefenseSim {
 
   sdist(a: { x: number; y: number }, b: { x: number; y: number }): number {
     return Math.hypot(b.x - a.x, (b.y - a.y) * 1.4);
+  }
+
+  /** Hàng đất để đặt hiệu ứng trùm sân: giữa đường ở mọi sân ngang, chỗ đang đứng khi đánh làng. */
+  groundY(_y: number): number {
+    return LANE_MID;
   }
 
   clampFieldX(x: number): number {

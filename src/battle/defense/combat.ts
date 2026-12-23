@@ -525,6 +525,8 @@ export function noteMahoragaParried(sim: DefenseSim, attacker: DefenseUnit): voi
 export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string): number {
   if (!v.alive || v.immune) return 0;
   if (v.struct) raw *= fortMode.structMult(attacker);
+  // Lính (mã kind từ 0) đánh công trình đủ sát thương, còn lại là tướng, phó tướng, phân thân, thức thần.
+  if (v.heroTaken !== undefined && !(attacker && attacker.kind >= 0)) raw *= v.heroTaken;
   if (v.guard?.dragon) {
     // Kael trấn thủ dạng rồng: giáp của Long Hóa, và Long Bộ Tá Lực gạt đòn rồi phản khi kẻ đánh ở gần.
     const m = dragonMods({ dragon: true, hp: v.hp, maxHp: v.maxHp });

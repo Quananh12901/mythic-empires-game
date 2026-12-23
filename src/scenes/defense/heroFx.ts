@@ -1,5 +1,5 @@
 /** Hiệu ứng chiêu của tướng thống lĩnh và Phó tướng ở Bảo vệ thành, Lãnh Địa Mặt Trăng và màn tối khi dừng hình. */
-import type { DefenseScene } from '../DefenseScene';
+import type { HeroFieldScene } from '../HeroFieldScene';
 import Phaser from 'phaser';
 import { sfx } from '../../audio/Sfx';
 import { DefenseSim, type DefenseEvent } from '../../battle/DefenseSim';
@@ -19,11 +19,11 @@ import * as lubuDefenseFx from '../../battle/heroes/lubu/defenseFx';
 import * as chucuoiDefenseFx from '../../battle/heroes/chucuoi/defenseFx';
 import type { HeroId } from '../../config/heroes';
 
-export function playCommanderSkillFx(scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
+export function playCommanderSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   playCommanderSkillFxByHero(e.heroId)?.(scene, e);
 }
 
-export function playCommanderSubFx(scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroFx' }>): void {
+export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroFx' }>): void {
   switch (e.fx) {
     case 'shield':
       if (e.on) scene.fx.shieldPop(e.x, e.y - 54, 0.92);
@@ -170,7 +170,7 @@ export function playCommanderSubFx(scene: DefenseScene, e: Extract<DefenseEvent,
 }
 
 /** Cross-fade nền sân sang Lãnh Địa Mặt Trăng trong suốt thời gian lãnh địa, kèm lá đa vàng rơi. */
-export function updateMoonDomain(scene: DefenseScene, sim: DefenseSim, dt: number): void {
+export function updateMoonDomain(scene: HeroFieldScene, sim: DefenseSim, dt: number): void {
   const target = sim.isMoonDomainActive() || sim.isFoeMoonActive() ? 1 : 0;
   if (target === 0 && scene.moonAlpha === 0) {
     scene.moonOverlay.setAlpha(0);
@@ -205,12 +205,12 @@ export function updateMoonDomain(scene: DefenseScene, sim: DefenseSim, dt: numbe
 }
 
 /** Tỉ lệ thân Kael hiện tại (Long Hóa to hơn). */
-export function kaelDragonScale(scene: DefenseScene): number {
+export function kaelDragonScale(scene: HeroFieldScene): number {
   return scene.sim?.cmdState?.dragon ? SKILL_TUNING.longhoa.scale * 0.85 : 1;
 }
 
 /** Lớp tối của Long Thần Nhất Quyền: hiện khi thời gian ngưng, tan khi cú đấm bùng ra. */
-export function updateCineDim(scene: DefenseScene, sim: DefenseSim, dt: number): void {
+export function updateCineDim(scene: HeroFieldScene, sim: DefenseSim, dt: number): void {
   const cast = sim.cmdState?.cast;
   if (sim.time >= sim.cinematicUntil && cast?.kind !== 'godfist') scene.cineDimTarget = 0;
   const cur = scene.cineDim.alpha;
@@ -225,7 +225,7 @@ export function updateCineDim(scene: DefenseScene, sim: DefenseSim, dt: number):
 }
 
 /** Hiệu ứng lúc tung chiêu riêng của từng tướng (battle/heroes/<tướng>/defenseFx.ts). */
-function playCommanderSkillFxByHero(id: HeroId): ((scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>) => void) | undefined {
+function playCommanderSkillFxByHero(id: HeroId): ((scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>) => void) | undefined {
   switch (id) {
     case 'kael':
       return kaelDefenseFx.playSkillFx;

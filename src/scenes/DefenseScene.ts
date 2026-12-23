@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { HeroFieldScene } from './HeroFieldScene';
 import { BattleSky } from '../battle/BattleSky';
 import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
@@ -7,25 +8,18 @@ import { pickAutoSummonKind } from '../battle/autoBattle';
 import type { FortSetup } from '../battle/defense/types';
 import { BASTION_TARGET, DefenseSim, ENEMY_CASTLE_TARGET, type DefenseUnit } from '../battle/DefenseSim';
 import { EnemyRig } from '../battle/EnemyRig';
-import { FightFx } from '../battle/FightFx';
 import { preloadSpells } from '../battle/SpellArt';
-import { HeroSignature } from '../battle/HeroSignature';
-import { preloadShikigami, ShikigamiRenderer } from '../battle/ShikigamiRenderer';
-import { MEGUMI_TUNING } from '../config/megumi';
+import { preloadShikigami } from '../battle/ShikigamiRenderer';
 import { fightSettings } from '../battle/fightSettings';
 import { createFightTextures } from '../battle/fightTextures';
-import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero } from '../battle/HeroSheetRig';
-import { KaelRig } from '../battle/KaelRig';
 import { ensureForestSheets, SheetRig } from '../battle/SheetRig';
 import { SubHeroRenderer } from '../battle/SubHeroRenderer';
 import { preloadFighters } from '../battle/heroArt';
-import { WukongRig } from '../battle/WukongRig';
 import { civTroops, TROOP_DEFS } from '../config/army';
 import { CIVS, type CivId } from '../config/civilizations';
 import { civSiegeFortress } from '../config/siegeCivs';
 import { DEFENSE_MAX_TROOPS, FIELD, SIEGE_FIELD, warOrdersForMode, type DefenseMode, type WarOrderSlot } from '../config/defense';
 import type { HeroId } from '../config/heroes';
-import type { TeamMemberSpec } from '../config/teamSynergy';
 import { LANE, laneTroopCost, type LaneFoe } from '../config/lane';
 import LANE_ART from '../config/laneArt.json';
 import { pvpFortSetup, type PvpBattle } from '../config/pvp';
@@ -34,14 +28,12 @@ import { fortOfSiege, fortPos, FORT_FIELD, type FortPiece, type FortRoute } from
 import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
-import type { WukongState } from '../heroes/wukongArt';
 import { SummonMenu } from '../ui/army/SummonMenu';
 import { DefenseHud } from '../ui/defense/DefenseHud';
 import { FortPanel } from '../ui/defense/FortPanel';
 import { LanePanel } from '../ui/defense/LanePanel';
 import { SiegePanel } from '../ui/defense/SiegePanel';
 import { toast } from '../ui/Toast';
-import { ItemStrip } from '../ui/itemStrip';
 import { BlessingPicker } from '../ui/defense/BlessingPicker';
 import { fieldArt, fieldKey, fieldUrl, type FieldArt } from '../config/fields';
 import { activeKingdomCiv } from '../world/BuildingArt';
@@ -71,13 +63,10 @@ import {
   LANE_VIEW_H,
   AUTO_ORDER_GOLD_RESERVE,
   FOE_TINT,
-  KAEL_BASE,
-  CINE_DIM_DEPTH,
   ArmyAdapter,
 } from './defense/shared';
 import * as field from './defense/field';
 import * as defenseEvents from './defense/events';
-import * as heroFx from './defense/heroFx';
 import * as unitDraw from './defense/units';
 import * as structures from './defense/structures';
 import * as fort from './defense/fort';
@@ -87,49 +76,20 @@ import { shikiSource } from './defense/shared';
 import type { AfterBattle } from '../config/expedition';
 export { type DefenseData } from './defense/shared';
 
-export class DefenseScene extends Phaser.Scene {
+export class DefenseScene extends HeroFieldScene {
   sim: DefenseSim | null = null;
   mode: DefenseMode = 'defense';
   foeCiv: CivId | null = null;
-  foeArmy: ArmyRenderer | null = null;
   foeHeroes: SubHeroRenderer | null = null;
   foeGone = new Set<number>();
   stage = 1;
   tile: TileDef | null = null;
   holdResolved = false;
   pvp: PvpBattle | null = null;
-  /** Ô trang bị đặc biệt trong trận (ô của tướng thống lĩnh bấm được). */
-  itemStrip = new ItemStrip('defense', () => this.useItem());
   /** Đã báo kết quả trận đấu người chơi cho máy chủ. */
   pvpReported = false;
   castleLevel = 1;
-  leader: { heroId: HeroId; level: number } | null = null;
-  allies: TeamMemberSpec[] = [];
-  subHeroes!: SubHeroRenderer;
-  /** Tướng trấn thủ của địch ở Công thành. */
-  guardHeroes: SubHeroRenderer | null = null;
-  kaelRig: KaelRig | null = null;
-  wkRig: WukongRig | null = null;
-  cloneRigs = new Map<number, WukongRig>();
-  cloneStates = new Map<number, { state: WukongState; since: number }>();
-  shRig: HeroSheetRig | null = null;
-  shRigs = new Map<HeroId, HeroSheetRig>();
-  activeRigHero: HeroId | null = null;
-  ctrlGfx!: Phaser.GameObjects.Graphics;
-  cursors: Phaser.Types.Input.Keyboard.CursorKeys | null = null;
-  auraRing!: Phaser.GameObjects.Image;
-  moonOverlay!: Phaser.GameObjects.Graphics;
-  /** Nền Lãnh Địa Mặt Trăng phủ cả trận khi Chú Cuội mở lãnh địa (giống Đấu trường). */
-  moonBg: Phaser.GameObjects.Image | null = null;
-  moonAlpha = 0;
   private sky!: BattleSky;
-  cineDim!: Phaser.GameObjects.Rectangle;
-  cineDimTarget = 0;
-  leafTimer = 0;
-  cmdState: { state: string; since: number } = { state: 'idle', since: 0 };
-  phase: 'deploy' | 'fight' | 'result' = 'deploy';
-  /** Người chơi đang trực tiếp điều khiển tướng. Tắt thì tướng tự đánh; ấn khung tướng để bật/tắt. */
-  piloting = false;
   /** Nút "Tướng theo quân" của trận đường thẳng (người chơi tự bật/tắt), dùng lại khi điều khiển tay. */
   followAuto = true;
   /** Tranh nền của trận. */
@@ -138,22 +98,14 @@ export class DefenseScene extends Phaser.Scene {
   hud!: DefenseHud;
   menu!: SummonMenu;
   availableKinds: number[] = [];
-  fx!: FightFx;
-  signature!: HeroSignature;
-  /** Thức thần của Megumi đứng trên sân (vẽ bằng bộ vẽ của Đấu trường). */
-  shikiR: ShikigamiRenderer | null = null;
-  army!: ArmyRenderer;
   adapter = new ArmyAdapter();
   enemyRigs = new Map<number, EnemyRig>();
   sheetRigs = new Map<number, SheetRig>();
-  bars!: Phaser.GameObjects.Graphics;
-  statusGfx!: Phaser.GameObjects.Graphics;
   arrowsGfx!: Phaser.GameObjects.Graphics;
   siegeGfx!: Phaser.GameObjects.Graphics;
   ramGfx!: Phaser.GameObjects.Graphics;
   arrows: { t: number; fromX: number; fromY: number; x: number; y: number; enemy?: boolean; fire?: boolean }[] = [];
   cannonBalls: { t: number; fromX: number; fromY: number; x: number; y: number; radius: number; flightMs: number }[] = [];
-  waterBolts: { t: number; fromX: number; fromY: number; x: number; y: number }[] = [];
   castleImg!: Phaser.GameObjects.Image;
   gateRing!: Phaser.GameObjects.Image;
   enemyCastleImg: Phaser.GameObjects.Image | null = null;
@@ -167,7 +119,6 @@ export class DefenseScene extends Phaser.Scene {
   camX = 0;
   camY = 0;
   dragFrom: { x: number; y: number; camX: number; moved: boolean; downAt: number } | null = null;
-  manualCamUntil = 0;
   offBus: (() => void)[] = [];
   /** Công Thành Chiến: phe địch đào vàng, mua quân và giữ nhà chính ở cuối đường. */
   laneFoe: LaneFoe | null = null;
@@ -221,11 +172,7 @@ export class DefenseScene extends Phaser.Scene {
     this.fortLayout = t.fortLayout(this.castleLevel);
     this.route = null;
     this.hoverCell = null;
-    const heroes = game().heroes;
-    const active = heroes.activeTeam();
-    const lead = active[0];
-    this.leader = lead ? { heroId: lead, level: heroes.level(lead) } : null;
-    this.allies = active.slice(1).map((id) => ({ heroId: id, level: heroes.level(id) || 1 }));
+    this.readTeam();
   }
 
   preload(): void {
@@ -251,7 +198,7 @@ export class DefenseScene extends Phaser.Scene {
     if (!this.laneFoe && !this.textures.exists(LANE_MINER)) {
       this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
     }
-    const squad = [...(this.leader ? [this.leader] : []), ...this.allies];
+    const squad = this.squad;
     preloadFighters(this, [...squad, ...(this.laneFoe?.guards ?? [])]);
     if (squad.some((m) => m.heroId === 'megumi')) preloadShikigami(this);
     else if (this.pvp?.defense.guards.some((g) => g.heroId === 'megumi')) preloadShikigami(this, this.pvp.defense.shikigami);
@@ -265,11 +212,6 @@ export class DefenseScene extends Phaser.Scene {
     preloadArmyAssets(this, [...(own ? civTroops(own) : TROOP_DEFS).map((d) => d.kind), ...foe, ...garrison]);
   }
 
-  /** Phần tranh đã tải, cho thanh tiến độ của màn chờ. */
-  private reportLoading(value: number): void {
-    bus.emit('battle:loading', { value });
-  }
-
   /** Tướng trấn thủ của mặt trận văn minh; cấp theo cấp đề xuất của pháo đài. */
   foeHeroSpec(): { heroId: HeroId; level: number } {
     const f = civSiegeFortress(this.foeCiv!, this.stage);
@@ -279,31 +221,15 @@ export class DefenseScene extends Phaser.Scene {
   create(): void {
     createFightTextures(this);
     field.drawField(this);
-    this.fx = new FightFx(this, 5000, 2);
-    this.signature = new HeroSignature(this);
     this.sky = new BattleSky(this);
-    this.shikiR = new ShikigamiRenderer(this, this.fx, MEGUMI_TUNING.scale.defense / MEGUMI_TUNING.scale.arena);
-    this.bars = this.add.graphics().setDepth(4800);
-    this.statusGfx = this.add.graphics().setDepth(4785);
     this.arrowsGfx = this.add.graphics().setDepth(4700);
     this.siegeGfx = this.add.graphics().setDepth(FIELD.laneTop - 8);
     this.plotGfx = this.add.graphics().setDepth(4);
     this.boltGfx = this.add.graphics().setDepth(4690);
     this.ramGfx = this.add.graphics().setDepth(FIELD.laneBottom + 4);
-    this.moonOverlay = this.add.graphics().setDepth(-5).setAlpha(0);
-    this.moonOverlay.fillStyle(0x0b223d, 0.42).fillRect(-1000, -800, field.fieldMaxX(this) + 2000, 2200);
-    this.cineDim = this.add.rectangle(0, 0, 10, 10, 0x05030a).setOrigin(0.5).setDepth(CINE_DIM_DEPTH).setAlpha(0).setVisible(false);
-    this.moonBg = this.textures.exists(HERO_VFX_KEYS.moonDomainBg)
-      ? this.add.image(0, 0, HERO_VFX_KEYS.moonDomainBg).setDepth(-9).setAlpha(0).setVisible(false)
-      : null;
-    this.army = new ArmyRenderer(this, this.fx);
+    this.createHeroLayers(field.fieldMaxX(this), 800);
     if (this.laneFoe) this.foeArmy = new ArmyRenderer(this, this.fx, FOE_TINT);
-    this.subHeroes = new SubHeroRenderer(this, this.fx, 'defense');
     if (this.laneFoe?.guards?.length) this.guardHeroes = new SubHeroRenderer(this, this.fx, 'defense');
-    this.auraRing = this.add.image(0, 0, 'fx-shock').setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setDepth(3);
-    this.ctrlGfx = this.add.graphics().setDepth(4);
-    this.activeRigHero = null;
-    if (this.leader) this.ensureCommanderRig(this.leader.heroId);
 
     const troops = game().troops;
     const civ = this.foeCiv;
@@ -317,7 +243,6 @@ export class DefenseScene extends Phaser.Scene {
         : this.mode === 'endless'
           ? troops.bestEndlessWave
           : troops.bestStage;
-    const squadSpecs = [...(this.leader ? [this.leader] : []), ...this.allies];
     this.hud = new DefenseHud(
       document.body,
       {
@@ -365,7 +290,7 @@ export class DefenseScene extends Phaser.Scene {
       this.mode,
       bestRec,
       this.foeCiv,
-      squadSpecs,
+      this.squad,
       field.laneInfo(this),
     );
 
@@ -419,42 +344,7 @@ export class DefenseScene extends Phaser.Scene {
     const refresh = () => this.menu.refreshCosts();
     this.offBus.push(bus.on('resources:changed', refresh), bus.on('army:changed', refresh));
 
-    // Phím Q/W/E động theo tướng đang điều khiển (hỗ trợ đổi tướng giữa trận!)
-    this.input.keyboard?.on('keydown-Q', () => {
-      if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(1);
-      else if (this.sim.isTriSkillCommander()) this.sim.requestSkill1();
-      else if (this.sim.isKaelCommander()) this.sim.requestCombo();
-      else this.sim.requestUltimate();
-    });
-    // Kael: Q Bách Liệt Quyền, W Thiên Long Phá Giới, E Long Hóa. Ngộ Không: Q Phân Thân, W Đại Náo.
-    this.input.keyboard?.on('keydown-W', () => {
-      if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(2);
-      else if (this.sim.isTriSkillCommander()) this.sim.requestSkill2();
-      else if (this.sim.isKaelCommander()) this.sim.requestUltimate();
-      else this.sim.requestTransform();
-    });
-    this.input.keyboard?.on('keydown-E', () => {
-      if (this.phase !== 'fight' || !this.sim) return;
-      if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(3);
-      else if (this.sim.isTriSkillCommander()) this.sim.requestSkill3();
-      else if (this.sim.isKaelCommander()) this.sim.requestTransform();
-    });
-    // Megumi: phím F nắm quyền Mahoraga (Q/W/E thành chiêu của Mahoraga), bấm lại để về Megumi.
-    this.input.keyboard?.on('keydown-F', () => this.togglePilotShiki());
-    // V: dùng trang bị đặc biệt của tướng thống lĩnh.
-    this.input.keyboard?.on('keydown-V', () => this.useItem());
-    // Megumi: phím G Trấn Bóng (đứng yên cường hóa thức thần), dùng được cả khi đang điều khiển Mahoraga.
-    this.input.keyboard?.on('keydown-G', () => {
-      if (this.phase === 'fight') this.sim?.requestChannel();
-    });
-    this.input.keyboard?.on('keydown-TAB', (ev: KeyboardEvent) => {
-      ev.preventDefault();
-      this.cycleControlledHero();
-    });
-    this.cursors = this.input.keyboard?.createCursorKeys() ?? null;
-
+    this.bindHeroKeys();
     // Phím R / T / Y cho 3 Quân Lệnh Chiến Thuật
     this.input.keyboard?.on('keydown-R', () => this.tryWarOrder(1, false));
     this.input.keyboard?.on('keydown-T', () => this.tryWarOrder(2, false));
@@ -493,98 +383,10 @@ export class DefenseScene extends Phaser.Scene {
     this.resetDeploy();
   }
 
-  ensureCommanderRig(heroId: HeroId): void {
-    if (this.activeRigHero === heroId) return;
-    this.kaelRig?.setVisible(false);
-    this.wkRig?.setVisible(false);
-    this.shRig?.setVisible(false);
-    if (this.activeRigHero === 'wukong' && heroId !== 'wukong') {
-      this.cloneRigs.forEach((r) => r.destroy());
-      this.cloneRigs.clear();
-      this.cloneStates.clear();
-    }
-    if (heroId === 'kael') {
-      if (!this.kaelRig) this.kaelRig = new KaelRig(this, KAEL_BASE);
-    } else if (heroId === 'wukong') {
-      if (!this.wkRig) this.wkRig = new WukongRig(this);
-    } else if (isSheetHero(heroId)) {
-      let rig = this.shRigs.get(heroId);
-      if (!rig) {
-        rig = new HeroSheetRig(this, heroId);
-        this.shRigs.set(heroId, rig);
-      }
-      this.shRig = rig;
-    }
-    this.activeRigHero = heroId;
-    this.cmdState = { state: 'idle', since: this.sim?.time ?? 0 };
-  }
-
-  selectControlledHero(heroId: HeroId): void {
-    const sim = this.sim;
-    if (!sim || sim.ended) return;
-    const prev = sim.cmdState?.heroId;
-    // Ấn lại khung của tướng đang điều khiển: thoát chế độ điều khiển, tướng tự đánh.
-    if (this.phase === 'fight' && this.piloting && heroId === prev) {
-      this.setPiloting(false);
-      sfx.unlock();
-      sfx.ui();
-      return;
-    }
-    if (!sim.selectHero(heroId)) return;
-    if (this.phase === 'fight') this.setPiloting(true);
-    const st = sim.cmdState;
-    if (!st) return;
-    this.leader = { heroId: st.heroId, level: st.level };
-    this.ensureCommanderRig(st.heroId);
-    this.hud.syncControlledHero(st.heroId, st.level);
-    this.hud.update(sim);
-    sfx.unlock();
-    sfx.ui();
-    if (prev !== st.heroId && sim.commander) {
-      this.fx.groundRing(sim.commander.x, sim.commander.y + 3, 1.5, unitDraw.leaderColor(this), 0, 0.9);
-      this.manualCamUntil = 0;
-    }
-  }
-
-  /** Bật hoặc tắt điều khiển Mahoraga. Nắm Mahoraga thì cũng chuyển sang điều khiển tay. */
-  togglePilotShiki(): void {
-    const sim = this.sim;
-    if (this.phase !== 'fight' || !sim) return;
-    if (!sim.togglePilotMahoraga()) return;
-    sfx.unlock();
-    sfx.ui();
-    if (sim.pilotingShiki && !this.piloting) this.setPiloting(true);
-    this.manualCamUntil = 0;
-  }
-
-  /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh tay, tướng tự dùng chiêu và (trận đường thẳng) tự theo quân. */
-  setPiloting(on: boolean): void {
-    this.piloting = on;
-    const sim = this.sim;
-    if (sim) {
-      if (!on) sim.releaseControl();
-      sim.setAutoSkill(on ? fightSettings().autoSkill : true);
-      if (sim.lane) sim.setCommanderAuto(on ? this.followAuto : true);
-    }
-    this.hud.setPiloting(on);
-  }
-
-  cycleControlledHero(): void {
-    const sim = this.sim;
-    if (!sim || sim.ended) return;
-    const next = sim.cycleHero();
-    if (!next || !sim.cmdState) return;
-    if (this.phase === 'fight') this.setPiloting(true);
-    this.leader = { heroId: sim.cmdState.heroId, level: sim.cmdState.level };
-    this.ensureCommanderRig(sim.cmdState.heroId);
-    this.hud.syncControlledHero(sim.cmdState.heroId, sim.cmdState.level);
-    this.hud.update(sim);
-    sfx.unlock();
-    sfx.ui();
-    if (sim.commander) {
-      this.fx.groundRing(sim.commander.x, sim.commander.y + 3, 1.5, unitDraw.leaderColor(this), 0, 0.9);
-      this.manualCamUntil = 0;
-    }
+  /** Trận đường thẳng còn có nút "Tướng theo quân": bỏ điều khiển tay thì tướng lại đi theo quân. */
+  override setPiloting(on: boolean): void {
+    super.setPiloting(on);
+    if (this.sim?.lane) this.sim.setCommanderAuto(on ? this.followAuto : true);
   }
 
   /** Xử lý chạm trực tiếp lên chiến trường: ấn địch/trụ để khóa mục tiêu, ấn đất để di chuyển. Đổi tướng chỉ qua khung chọn tướng (17/12). */
@@ -713,32 +515,18 @@ export class DefenseScene extends Phaser.Scene {
     }
   }
 
-  /** Dùng trang bị đặc biệt của tướng thống lĩnh (phím V hoặc chạm ô trang bị). */
-  useItem(): void {
-    if (this.phase !== 'fight' || !this.sim || this.sim.ended) return;
-    const r = this.sim.requestItem();
-    if (!r.ok) toast(r.reason, 'error');
-    else sfx.ui();
-  }
-
   cleanup(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
     this.scale.off('resize', this.fit, this);
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.sim = null;
-    this.itemStrip.destroy();
+    this.destroyHeroLayers();
     this.blessing?.destroy();
     this.blessing = null;
     this.offBus.forEach((off) => off());
     this.offBus = [];
-    this.army?.destroy();
-    this.subHeroes?.destroy();
-    this.foeArmy?.destroy();
     this.foeHeroes?.destroy();
-    this.guardHeroes?.destroy();
-    this.guardHeroes = null;
-    this.foeArmy = null;
     this.foeHeroes = null;
     this.foeGone.clear();
     this.menu?.destroy();
@@ -753,24 +541,10 @@ export class DefenseScene extends Phaser.Scene {
     this.minerSprites.forEach((sp) => sp.destroy());
     this.minerSprites.clear();
     this.hud?.destroy();
-    this.fx?.clear();
     this.enemyRigs.forEach((r) => r.destroy());
     this.enemyRigs.clear();
     this.sheetRigs.forEach((r) => r.destroy());
     this.sheetRigs.clear();
-    this.cloneRigs.forEach((r) => r.destroy());
-    this.cloneRigs.clear();
-    this.cloneStates.clear();
-    this.kaelRig?.destroy();
-    this.wkRig?.destroy();
-    this.shRigs.forEach((r) => r.destroy());
-    this.shRigs.clear();
-    this.shikiR?.destroy();
-    this.shikiR = null;
-    this.kaelRig = null;
-    this.wkRig = null;
-    this.shRig = null;
-    this.activeRigHero = null;
     this.enemyCastleImg = null;
     this.enemyGateRing = null;
     this.bastionImg = null;
@@ -907,13 +681,8 @@ export class DefenseScene extends Phaser.Scene {
 
   resetDeploy(): void {
     if (this.sim && !this.sim.ended) this.sim.abort();
-    this.fx.clear();
-    this.signature.clear();
-    this.army.reset();
-    this.subHeroes.reset();
-    this.foeArmy?.reset();
+    this.resetHeroLayers();
     this.foeHeroes?.reset();
-    this.guardHeroes?.reset();
     this.foeGone.clear();
     this.ramImgs.forEach((r) => r.destroy());
     this.ramImgs.clear();
@@ -921,36 +690,18 @@ export class DefenseScene extends Phaser.Scene {
     this.enemyRigs.clear();
     this.sheetRigs.forEach((r) => r.destroy());
     this.sheetRigs.clear();
-    this.cloneRigs.forEach((r) => r.destroy());
-    this.cloneRigs.clear();
-    this.cloneStates.clear();
-    this.shikiR?.destroy();
     fort.clearFort(this);
     outposts.clearOutposts(this);
     this.arrows = [];
     this.cannonBalls = [];
-    this.waterBolts = [];
     this.arrowsGfx.clear();
     this.siegeGfx.clear();
     this.ramGfx.clear();
-    this.ctrlGfx?.clear();
-    this.foeArmy?.reset();
     this.minerSprites.forEach((sp) => sp.destroy());
     this.minerSprites.clear();
     this.foeCastleImg?.clearTint().setAlpha(1).setAngle(0);
-    this.bars.clear();
-    this.statusGfx.clear();
-    this.moonOverlay.setAlpha(0);
-    this.moonAlpha = 0;
-    this.moonBg?.setAlpha(0).setVisible(false);
-    this.cineDimTarget = 0;
-    this.cineDim.setAlpha(0).setVisible(false);
     this.endedAt = -1;
-    const heroes = game().heroes;
-    const active = heroes.activeTeam();
-    const lead = active[0];
-    this.leader = lead ? { heroId: lead, level: heroes.level(lead) } : null;
-    this.allies = active.slice(1).map((id) => ({ heroId: id, level: heroes.level(id) || 1 }));
+    this.readTeam();
     if (this.leader) {
       this.ensureCommanderRig(this.leader.heroId);
       this.hud.syncControlledHero(this.leader.heroId, this.leader.level);
@@ -985,7 +736,7 @@ export class DefenseScene extends Phaser.Scene {
       economy: true,
       blessings: true,
       shikigami: game().heroes.shikigami(),
-      items: game().equipment.specsFor([...(this.leader ? [this.leader.heroId] : []), ...this.allies.map((a) => a.heroId)]),
+      items: game().equipment.specsFor(this.squad.map((m) => m.heroId)),
     });
     if (this.laneFoe) sim.setCommanderAuto(true);
     sim.setSpeed(fs.speed);
@@ -1072,14 +823,7 @@ export class DefenseScene extends Phaser.Scene {
     if (!sim) return;
     const dt = Math.min(250, delta);
     if (this.phase === 'fight') {
-      const dx = (this.cursors?.right.isDown ? 1 : 0) - (this.cursors?.left.isDown ? 1 : 0);
-      const dy = (this.cursors?.down.isDown ? 1 : 0) - (this.cursors?.up.isDown ? 1 : 0);
-      if (this.piloting) {
-        sim.setMoveVector(dx, dy);
-        if (dx !== 0 || dy !== 0) this.manualCamUntil = 0;
-      } else {
-        sim.setMoveVector(0, 0);
-      }
+      this.steerByKeys(sim);
       this.tickAutoSummon(sim);
       sim.advance(dt);
       if (sim.ended && this.endedAt < 0) this.endedAt = this.time.now;
@@ -1091,9 +835,7 @@ export class DefenseScene extends Phaser.Scene {
       this.ensureCommanderRig(sim.cmdState.heroId);
     }
 
-    // Lãnh Địa Mặt Trăng: cả trận được đưa lên cung trăng (nền trăng + lá đa rơi) như ở Đấu trường
-    heroFx.updateMoonDomain(this, sim, dt);
-    heroFx.updateCineDim(this, sim, dt);
+    this.updateScreenFx(sim, dt);
 
     if (this.time.now >= this.camYCheckAt) this.aimCamY();
     this.camY += (this.wantCamY - this.camY) * Math.min(1, dt / 160);
@@ -1116,7 +858,7 @@ export class DefenseScene extends Phaser.Scene {
     structures.drawRams(this, sim);
     structures.drawMiners(this, sim);
     unitDraw.drawCommander(this, sim);
-    unitDraw.drawControlIndicators(this, sim);
+    unitDraw.drawControlIndicators(this, sim, unitDraw.focusMark(this, sim));
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
     this.guardHeroes?.update(sim.guardHeroes(), sim.consumeGuardEvents(), null, sim.time, false);
     unitDraw.drawClones(this, sim);
@@ -1147,7 +889,5 @@ export class DefenseScene extends Phaser.Scene {
       blocked: this.phase !== 'fight' || sim.ended,
     });
   }
-
-  // ------------------------------------------------------------ hiệu ứng & âm thanh kỹ năng
 
 }

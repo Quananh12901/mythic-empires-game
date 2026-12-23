@@ -1,5 +1,5 @@
 /** Hiệu ứng hình ảnh và tiếng của Vân Long ở Bảo vệ thành và Công thành (chỉ phần vẽ, không đổi số liệu trận). */
-import type { DefenseScene } from '../../../scenes/DefenseScene';
+import type { HeroFieldScene } from '../../../scenes/HeroFieldScene';
 import { sfx } from '../../../audio/Sfx';
 import { type DefenseEvent } from '../../DefenseSim';
 import { HERO_VFX_KEYS } from '../../HeroSheetRig';
@@ -7,7 +7,7 @@ import { SHAKE_PX, shakeScreen } from '../../screenShake';
 import { VANLONG_TUNING } from '../../../config/vanlong';
 
 /** Hiệu ứng lúc tướng này tung chiêu ở Bảo vệ thành và Công thành. */
-export function playSkillFx(scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
+export function playSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   const reduced = scene.fx.reduced;
   if (e.slot === 1) {
     const c = VANLONG_TUNING.thuylongquyen;

@@ -1,0 +1,151 @@
+import { describe, expect, it } from 'vitest';
+import { troopDef } from '../src/config/army';
+import { ASSAULT, lootLeft, raidTraits, spaceUsed, starReward, VILLAGE_COUNT, villageLoot } from '../src/config/assault';
+import { SIEGE_TROOP_DEFS } from '../src/config/siegeTroops';
+import type { BuildingInstance } from '../src/core/types';
+import { HeroManager } from '../src/heroes/HeroManager';
+import { AssaultManager } from '../src/systems/AssaultManager';
+import { BuildingManager } from '../src/systems/BuildingManager';
+import { RewardService } from '../src/systems/learning/RewardService';
+import { PlayerManager } from '../src/systems/PlayerManager';
+import { ResourceManager } from '../src/systems/ResourceManager';
+import { applyCiv, createDefaultSave, defaultArmy, sanitizeArmy, sanitizeAssault, sanitizeV2 } from '../src/systems/SaveManager';
+import { TroopManager } from '../src/systems/TroopManager';
+
+const barracks = (level: number, id = 'dt1', x = 2): BuildingInstance => ({ id, type: 'barracks', x, y: 2, level }) as BuildingInstance;
+
+function setup(camps: number[] = []) {
+  const data = applyCiv(createDefaultSave(0), 'longtoc');
+  camps.forEach((lv, i) => data.buildings.push(barracks(lv, `dt${i}`, 2 + i * 5)));
+  const resources = new ResourceManager(data);
+  const buildings = new BuildingManager(data, resources, () => 0);
+  const troops = new TroopManager(data, resources, buildings);
+  const heroes = new HeroManager(data, resources, buildings);
+  const rewards = new RewardService(data, resources, new PlayerManager(data), heroes);
+  return { data, resources, troops, heroes, assault: new AssaultManager(data, resources, buildings, troops, heroes, rewards) };
+}
+
+describe('bản lưu Đánh làng', () => {
+  it('bản lưu cũ chưa có mục này vẫn mở được', () => {
+    const old = JSON.parse(JSON.stringify(createDefaultSave(0)));
+    delete old.army.assault;
+    delete old.army.levels.khonglo;
+    const s = sanitizeV2(old)!;
+    expect(s.army.assault).toEqual({ stars: {}, taken: {}, army: {} });
+    expect(s.army.levels.khonglo).toBe(1);
+  });
+
+  it('bỏ làng không có, kẹp số sao và phần của cải, bỏ loại lính lạ', () => {
+    expect(
+      sanitizeAssault({
+        stars: { 1: 9, 2: 2.7, 3: -4, 4: 'x', 26: 3, constructor: 2 },
+        taken: { 1: 4, 2: 0.35, 3: -1, 4: Number.NaN },
+        army: { khonglo: 3.9, daotac: 9999, phathanh: -2, robot: 5 },
+      }),
+    ).toEqual({ stars: { 1: 3, 2: 2 }, taken: { 1: 1, 2: 0.35 }, army: { khonglo: 3, daotac: ASSAULT.maxSpace } });
+    for (const bad of [null, 7, 'x', [], { stars: 3, taken: null, army: 'x' }]) expect(sanitizeAssault(bad)).toEqual({ stars: {}, taken: {}, army: {} });
+  });
+
+  it('đi qua sanitizeArmy không mất gì', () => {
+    const army = defaultArmy();
+    army.assault = { stars: { 1: 3, 2: 1 }, taken: { 1: 0.8 }, army: { khonglo: 2 } };
+    expect(sanitizeArmy(JSON.parse(JSON.stringify(army))).assault).toEqual(army.assault);
+  });
+});
+
+describe('quân công thành', () => {
+  it('mở theo cấp Doanh trại cao nhất, chưa mở thì không nâng cấp được', () => {
+    const none = setup();
+    expect(SIEGE_TROOP_DEFS.some((d) => none.troops.unlocked(d.kind))).toBe(false);
+    expect(none.troops.check(21)).toMatchObject({ ok: false, locked: true });
+    expect(none.troops.unlocked(4)).toBe(true);
+    const { troops, resources } = setup([1, 6]);
+    expect(SIEGE_TROOP_DEFS.filter((d) => troops.unlocked(d.kind)).map((d) => d.id)).toEqual(['phathanh', 'khonglo', 'daotac', 'khicau']);
+    resources.add({ gold: 1e6, wood: 1e6, stone: 1e6, knowledge: 1e4 });
+    expect(troops.check(21).ok).toBe(true);
+    expect(troops.check(25)).toMatchObject({ ok: false, locked: true });
+  });
+});
+
+describe('AssaultManager', () => {
+  it('làng sau mở khi làng trước có ít nhất một sao', () => {
+    const { data, assault } = setup();
+    expect(assault.maxPlayable).toBe(1);
+    data.army.assault!.stars = { 1: 1, 2: 3, 4: 3 };
+    expect(assault.maxPlayable).toBe(3);
+    data.army.assault!.stars = Object.fromEntries(Array.from({ length: VILLAGE_COUNT }, (_, i) => [i + 1, 1]));
+    expect(assault.maxPlayable).toBe(VILLAGE_COUNT);
+    expect(assault.totalStars).toBe(VILLAGE_COUNT);
+  });
+
+  it('thêm Doanh trại thì thêm chỗ quân, đội xếp sẵn dùng hết chỗ và chỉ gồm lính gọi được', () => {
+    const a = setup();
+    const b = setup([5, 5]);
+    expect(b.assault.space).toBeGreaterThan(a.assault.space);
+    for (const { assault } of [a, b]) {
+      const army = assault.army();
+      const used = spaceUsed(army);
+      expect(used).toBeLessThanOrEqual(assault.space);
+      expect(used).toBeGreaterThanOrEqual(assault.space - 1);
+      for (const k of Object.keys(army)) expect(assault.roster).toContain(Number(k));
+    }
+  });
+
+  it('lính của tướng trong đội hình cũng mang theo được', () => {
+    const { heroes, assault } = setup();
+    const before = assault.roster.length;
+    heroes.devGrant('lubu');
+    heroes.setTeamSlot(0, 'lubu');
+    expect(assault.roster.length).toBe(before + 4);
+  });
+
+  it('nhớ đội quân tự xếp, bỏ phần vượt chỗ và loại đã khoá', () => {
+    const { data, assault } = setup([3]);
+    assault.setArmy({ 21: 1, 22: 3 });
+    expect(assault.custom).toBe(true);
+    expect(assault.army()).toEqual({ 21: 1, 22: 3 });
+    assault.setArmy({ 22: 500 });
+    expect(spaceUsed(assault.army())).toBe(assault.space);
+    assault.setArmy({ 25: 1, 22: 2 });
+    expect(assault.army()).toEqual({ 22: 2 });
+    assault.setArmy(null);
+    expect(assault.custom).toBe(false);
+    expect(data.army.assault!.army).toEqual({});
+  });
+
+  it('thưởng mỗi sao đúng một lần, đánh lại chỉ được thưởng sao mới', () => {
+    const { assault, resources, data } = setup();
+    const gold0 = resources.all.gold;
+    const loot = { gold: 100, wood: 50, stone: 40 };
+    const first = assault.finish(1, { stars: 1, loot, lootShare: 0.5 });
+    expect(first.newStars).toEqual([1]);
+    expect(resources.all.gold - gold0).toBe(100 + (starReward(1, 1).resources.gold ?? 0));
+    const again = assault.finish(1, { stars: 3, loot, lootShare: 0 });
+    expect(again.newStars).toEqual([2, 3]);
+    const third = assault.finish(1, { stars: 3, loot, lootShare: 0 });
+    expect(third.newStars).toEqual([]);
+    expect(third.xp).toBe(0);
+    // Đánh kém hơn lần trước không làm mất sao.
+    assault.finish(1, { stars: 0, loot, lootShare: 0 });
+    expect(data.army.assault!.stars[1]).toBe(3);
+  });
+
+  it('trận thua vẫn mang của cải về, làng bị cướp vơi dần nhưng luôn còn một phần', () => {
+    const { assault, resources } = setup();
+    const full = villageLoot(1);
+    expect(assault.loot(1)).toEqual(full);
+    const wood0 = resources.all.wood;
+    const r = assault.finish(1, { stars: 0, loot: { gold: 10, wood: 20, stone: 5 }, lootShare: 0.4 });
+    expect(r.newStars).toEqual([]);
+    expect(resources.all.wood - wood0).toBe(20);
+    expect(assault.left(1)).toBeCloseTo(0.6);
+    for (let i = 0; i < 12; i++) assault.finish(1, { stars: 0, loot: { gold: 0, wood: 0, stone: 0 }, lootShare: 1 });
+    expect(assault.left(1)).toBe(lootLeft(1));
+    expect(assault.loot(1).gold).toBe(Math.round(full.gold * ASSAULT.lootFloor));
+  });
+
+  it('mỗi loại quân công thành có chỗ quân riêng và tên riêng', () => {
+    expect(new Set(SIEGE_TROOP_DEFS.map((d) => troopDef(d.kind).name)).size).toBe(6);
+    expect(raidTraits(25).space).toBeGreaterThan(raidTraits(20).space);
+  });
+});

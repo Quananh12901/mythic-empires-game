@@ -10,6 +10,7 @@ import {
   type Requirement,
 } from './evolution';
 import spriteMeta from './spriteMeta.json';
+import { campSpace, towerDamage, towerDps, TOWERS, type TowerId } from './towers';
 
 export type BuildingCategory = 'core' | 'resource' | 'utility' | 'defense';
 
@@ -26,8 +27,8 @@ export interface StatLine {
   key: string;
   label: string;
   value: number;
-  /** Cách hiện số: số thường, phần trăm, hoặc "/giờ". */
-  unit?: '' | '%' | '/giờ';
+  /** Cách hiện số: số thường, phần trăm, "/giờ", "/giây" hoặc số ô. */
+  unit?: '' | '%' | '/giờ' | '/giây' | ' ô';
   resource?: ResourceType;
 }
 
@@ -85,9 +86,36 @@ export function forgePower(level: number): number {
   return level <= 0 ? 0 : 3 * level + 5 * (tierOf(level) - 1);
 }
 
-/** Tổng số công trình (trừ tường) Nhà chính cấp `level` cho phép, để hiện trong bảng chỉ số. */
+/** Tổng số công trình (trừ tường và bẫy) Nhà chính cấp `level` cho phép, để hiện trong bảng chỉ số. */
 function totalBuildingLimit(level: number): number {
-  return BUILDING_LIST.filter((d) => d.buyable && d.id !== 'wall').reduce((s, d) => s + d.limit(level), 0);
+  return BUILDING_LIST.filter((d) => d.buyable && d.id !== 'wall' && d.id !== 'spiketrap').reduce((s, d) => s + d.limit(level), 0);
+}
+
+/** Số tháp Nhà chính cấp `th` cho xây: mở ở cấp `from`, cứ `every` cấp thêm một cái. */
+const towerLimit = (from: number, every: number, max: number) => (th: number) => (th < from ? 0 : Math.min(max, 1 + Math.floor((th - from) / every)));
+
+/** Phần khai báo giống nhau của mọi tháp phòng thủ: năm bậc tranh, chỉ số lấy từ config/towers.ts. */
+function tower(
+  id: TowerId,
+  o: Pick<BuildingDef, 'name' | 'description' | 'size' | 'baseCost' | 'baseSeconds' | 'baseDurability' | 'limit'>,
+): BuildingDef {
+  const t = TOWERS[id];
+  return {
+    id,
+    ...o,
+    category: 'defense',
+    texture: id,
+    tiers: [1, 2, 3, 4, 5].map((n) => `${id}_t${n}`),
+    maxLevel: MAX_LEVEL,
+    bonuses: (l) => [
+      t.everyMs
+        ? { key: 'dps', label: 'Sát thương', value: towerDps(id, l), unit: '/giây' }
+        : { key: 'hit', label: 'Sát thương khi sập', value: towerDamage(id, l) },
+      ...(t.everyMs ? [{ key: 'range', label: 'Tầm bắn', value: t.range, unit: ' ô' as const }] : []),
+    ],
+    summary: (l) => (t.everyMs ? `${towerDps(id, l)} sát thương/giây · tầm ${t.range.toLocaleString('vi-VN')} ô` : `${towerDamage(id, l)} sát thương khi sập`),
+    buyable: true,
+  };
 }
 
 export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
@@ -267,6 +295,86 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     summary: (l) => `+${forgePower(l)}% sức mạnh lính`,
     buyable: true,
   },
+  barracks: {
+    id: 'barracks',
+    name: 'Doanh trại',
+    description: 'Nơi đóng quân. Mỗi cấp cho mang thêm lính khi đi Đánh làng và mở thêm loại quân công thành.',
+    category: 'defense',
+    size: 4,
+    texture: 'barracks',
+    tiers: ['barracks_t1', 'barracks_t2', 'barracks_t3', 'barracks_t4', 'barracks_t5'],
+    maxLevel: MAX_LEVEL,
+    baseCost: r(120, 100, 60, 3),
+    baseSeconds: 10,
+    baseDurability: 700,
+    limit: towerLimit(1, 7, 4),
+    bonuses: (l) => [{ key: 'space', label: 'Chỗ quân', value: campSpace(l) }],
+    summary: (l) => `+${campSpace(l)} chỗ quân khi Đánh làng`,
+    buyable: true,
+  },
+  archertower: tower('archertower', {
+    name: 'Tháp Tên',
+    description: 'Xạ thủ trên cao bắn nhanh từng kẻ địch, cả quân đi bộ lẫn quân bay.',
+    size: 3,
+    baseCost: r(110, 90, 40, 2),
+    baseSeconds: 10,
+    baseDurability: 620,
+    limit: towerLimit(1, 5, 5),
+  }),
+  cannon: tower('cannon', {
+    name: 'Hỏa Pháo',
+    description: 'Đạn sắt đánh mạnh vào quân đi bộ. Không bắn được quân bay.',
+    size: 3,
+    baseCost: r(130, 30, 90, 2),
+    baseSeconds: 10,
+    baseDurability: 780,
+    limit: towerLimit(1, 5, 5),
+  }),
+  mortar: tower('mortar', {
+    name: 'Máy Ném Đá',
+    description: 'Ném đá thật xa, nổ lan vào chỗ đông quân. Kẻ áp sát trong 3 ô thì ném không tới.',
+    size: 3,
+    baseCost: r(180, 140, 100, 3),
+    baseSeconds: 14,
+    baseDurability: 640,
+    limit: towerLimit(4, 8, 3),
+  }),
+  frosttower: tower('frosttower', {
+    name: 'Trụ Băng',
+    description: 'Phun hơi lạnh làm cả nhóm địch đi chậm lại, để các tháp khác bắn được lâu hơn.',
+    size: 2,
+    baseCost: r(190, 40, 150, 4),
+    baseSeconds: 14,
+    baseDurability: 600,
+    limit: towerLimit(6, 8, 3),
+  }),
+  ballista: tower('ballista', {
+    name: 'Nỏ Thần',
+    description: 'Mũi tên khổng lồ nhắm vào kẻ nhiều máu nhất trong tầm và xuyên phần lớn giáp.',
+    size: 3,
+    baseCost: r(240, 180, 90, 4),
+    baseSeconds: 16,
+    baseDurability: 680,
+    limit: towerLimit(9, 8, 3),
+  }),
+  thundertower: tower('thundertower', {
+    name: 'Tháp Sấm',
+    description: 'Phóng sét lan sang những kẻ đứng gần nhau. Tầm ngắn nhưng rất đau.',
+    size: 3,
+    baseCost: r(260, 80, 200, 5),
+    baseSeconds: 18,
+    baseDurability: 700,
+    limit: towerLimit(11, 6, 3),
+  }),
+  spiketrap: tower('spiketrap', {
+    name: 'Bẫy Chông',
+    description: 'Nằm ẩn dưới đất. Kẻ đi bộ giẫm vào thì chông bật lên đâm cả nhóm. Bẫy tự gài lại sau mỗi trận.',
+    size: 1,
+    baseCost: r(60, 40, 30, 1),
+    baseSeconds: 4,
+    baseDurability: 100,
+    limit: (th) => Math.min(12, 1 + Math.ceil(th / 2)),
+  }),
   wall: {
     id: 'wall',
     name: 'Tường thành',

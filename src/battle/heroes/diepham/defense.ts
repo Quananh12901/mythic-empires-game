@@ -4,7 +4,6 @@ import * as cmd from '../../defense/commander';
 import * as combat from '../../defense/combat';
 import { DIEPHAM_TUNING } from '../../../config/diepham';
 import { FIELD } from '../../../config/defense';
-import { LANE_MID } from '../../defense/types';
 import type { DefenseHeroKit } from '../defenseKit';
 
 export function castDiephamSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
@@ -83,7 +82,7 @@ export function castDiephamSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
         const pool = sim.enemies().filter((e) => Math.abs(e.x - c.x) <= cfg.range + 120);
         const pick = pool.length ? pool[i % pool.length] : null;
         const tx = pick ? pick.x : c.x + c.facing * (180 + (i % 3) * 80);
-        const ty = pick ? pick.y : LANE_MID + ((i % 3) - 1) * 40;
+        const ty = pick ? pick.y : sim.groundY(c.y) + ((i % 3) - 1) * 40;
         sim.events.push({ type: 'heroFx', t: sim.time, fx: 'fist', x: tx, y: ty, toX: c.x, toY: c.y, facing: c.facing, delay: 0 });
         sim.schedule(cfg.flyMs, cast.token, () => {
           for (const e of sim.enemies()) {

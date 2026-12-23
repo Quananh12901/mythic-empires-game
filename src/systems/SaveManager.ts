@@ -1,6 +1,7 @@
-import { TROOP_IDS, TROOP_MAX_LEVEL } from '../config/army';
+import { ALL_TROOP_IDS, TROOP_MAX_LEVEL } from '../config/army';
 import { BUILDINGS, LEGACY_TYPE_ORDER } from '../config/buildings';
 import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
+import { ASSAULT, VILLAGE_COUNT } from '../config/assault';
 import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
 import { sanitizeStars } from '../config/campaignStars';
 import { checkFort } from '../config/fort';
@@ -13,6 +14,7 @@ import { bus } from '../core/EventBus';
 import {
   RESOURCE_TYPES,
   type ArmySave,
+  type AssaultSave,
   type BuildingInstance,
   type BuildingTypeId,
   type ChapterTestRecord,
@@ -163,7 +165,30 @@ export function applyCiv(save: SaveData, civ: CivId): SaveData {
 
 /** Mọi loại lính khởi đầu ở cấp 1, chưa qua màn bảo vệ thành nào. Bản lưu cũ đi qua sanitizeArmy nên tự có mục này. */
 export function defaultArmy(): ArmySave {
-  return { levels: Object.fromEntries(TROOP_IDS.map((id) => [id, 1])), bestStage: 0, bestEndlessWave: 0, bestSiegeStage: 0, civSiege: {} };
+  return { levels: Object.fromEntries(ALL_TROOP_IDS.map((id) => [id, 1])), bestStage: 0, bestEndlessWave: 0, bestSiegeStage: 0, civSiege: {}, assault: defaultAssault() };
+}
+
+/** Chưa đánh làng nào, đội quân để trống nên lúc vào trận dùng đội xếp sẵn. */
+export function defaultAssault(): AssaultSave {
+  return { stars: {}, taken: {}, army: {} };
+}
+
+/** Sửa tiến độ Đánh làng: bỏ làng không có, kẹp số sao và phần của cải, bỏ loại lính lạ. Hạn chỗ quân xét lại lúc vào trận. */
+export function sanitizeAssault(raw: unknown): AssaultSave {
+  const out = defaultAssault();
+  if (!isObj(raw)) return out;
+  const at = (v: unknown, key: string): unknown => (isObj(v) ? v[key] : undefined);
+  for (let no = 1; no <= VILLAGE_COUNT; no++) {
+    const stars = Math.min(3, int(at(raw.stars, String(no)), 0));
+    if (stars > 0) out.stars[no] = stars;
+    const taken = Math.min(1, num(at(raw.taken, String(no)), 0));
+    if (taken > 0) out.taken[no] = taken;
+  }
+  for (const id of ALL_TROOP_IDS) {
+    const n = Math.min(ASSAULT.maxSpace, int(at(raw.army, id), 0));
+    if (n > 0) out.army[id] = n;
+  }
+  return out;
 }
 
 export function sanitizeArmy(raw: unknown): ArmySave {
@@ -171,7 +196,7 @@ export function sanitizeArmy(raw: unknown): ArmySave {
   if (!raw || typeof raw !== 'object') return out;
   const o = raw as Partial<ArmySave>;
   if (o.levels && typeof o.levels === 'object') {
-    for (const id of TROOP_IDS) {
+    for (const id of ALL_TROOP_IDS) {
       const v = (o.levels as Record<string, unknown>)[id];
       out.levels[id] = Math.min(TROOP_MAX_LEVEL, Math.max(1, int(v, 1)));
     }
@@ -188,6 +213,7 @@ export function sanitizeArmy(raw: unknown): ArmySave {
   // Hạn điểm theo cấp Thành chính được xét lại lúc vào trận, ở đây chỉ loại bố phòng hỏng.
   const fort = o.fort === undefined ? '' : checkFort(o.fort, 25);
   if (typeof fort !== 'string') out.fort = fort;
+  out.assault = sanitizeAssault(o.assault);
   return out;
 }
 

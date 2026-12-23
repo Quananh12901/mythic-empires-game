@@ -312,6 +312,51 @@ class Sfx {
     notes.forEach((f, i) => this.tone(ctx, { from: f, to: f, dur: 0.45, gain: 0.16, type: 'triangle', delay: i * 0.13, attack: 0.02 }));
   }
 
+  // ------------------------------------------------------------ đánh làng
+
+  /** Tháp canh bắn. Cả chục tháp bắn cùng lúc nên âm nhỏ và mỗi loại đạn có khoảng nghỉ riêng. */
+  shot(kind: 'arrow' | 'ball' | 'stone' | 'frost' | 'bolt' | 'spark' | 'spikes'): void {
+    const ctx = this.ready(`shot:${kind}`, kind === 'arrow' ? 110 : 170);
+    if (!ctx) return;
+    if (kind === 'arrow') this.burst(ctx, { dur: 0.07, freq: 3200, q: 0.8, gain: 0.07, type: 'highpass' });
+    else if (kind === 'frost') this.tone(ctx, { from: 1500, to: 720, dur: 0.18, gain: 0.05, type: 'triangle' });
+    else if (kind === 'spark') {
+      this.burst(ctx, { dur: 0.16, freq: 3600, q: 0.7, gain: 0.14, type: 'highpass' });
+      this.tone(ctx, { from: 900, to: 180, dur: 0.12, gain: 0.05, type: 'sawtooth' });
+    } else {
+      const heavy = kind === 'stone' ? 0.3 : 0.16;
+      this.tone(ctx, { from: kind === 'bolt' ? 260 : 150, to: 48, dur: heavy, gain: 0.24 });
+      this.burst(ctx, { dur: heavy, freq: kind === 'bolt' ? 1500 : 620, q: 0.7, gain: 0.2, type: kind === 'bolt' ? 'bandpass' : 'lowpass' });
+    }
+  }
+
+  /** Tường vỡ, nhà sập. */
+  crumble(big: boolean): void {
+    const ctx = this.ready(big ? 'crumble' : 'crumbs', big ? 120 : 90);
+    if (!ctx) return;
+    this.burst(ctx, { dur: big ? 0.7 : 0.25, freq: big ? 420 : 800, q: 0.5, gain: big ? 0.55 : 0.2, type: 'lowpass' });
+    this.burst(ctx, { dur: big ? 0.3 : 0.12, freq: 1700, q: 0.9, gain: big ? 0.2 : 0.1, delay: 0.03 });
+    if (big) this.tone(ctx, { from: 95, to: 34, dur: 0.6, gain: 0.45 });
+  }
+
+  /** Một người lính nhảy xuống sân. */
+  drop(): void {
+    const ctx = this.ready('drop', 70);
+    if (!ctx) return;
+    this.tone(ctx, { from: 330, to: 150, dur: 0.1, gain: 0.13, type: 'triangle' });
+    this.burst(ctx, { dur: 0.08, freq: 900, q: 0.8, gain: 0.09 });
+  }
+
+  /** Tù và nổi lên khi người lính đầu tiên xuống sân. */
+  horn(): void {
+    const ctx = this.ready('horn', 800);
+    if (!ctx) return;
+    for (const [f, delay, dur] of [[147, 0, 0.5], [220, 0.34, 0.9]] as const) {
+      this.tone(ctx, { from: f, to: f * 1.01, dur, gain: 0.16, type: 'sawtooth', delay, attack: 0.07 });
+      this.tone(ctx, { from: f * 2, to: f * 2.02, dur, gain: 0.06, type: 'triangle', delay, attack: 0.07 });
+    }
+  }
+
   ui(): void {
     const ctx = this.ready('ui', 40);
     if (!ctx) return;

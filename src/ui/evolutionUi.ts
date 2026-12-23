@@ -17,11 +17,11 @@ export function tierChip(tier: number, small = false): HTMLElement {
   );
 }
 
-/** Giá trị chỉ số dạng chữ: 12%, 240/giờ, 1.500. */
+/** Giá trị chỉ số dạng chữ: 12%, 240/giờ, 6,5 ô, 1.500. */
 export function formatStat(s: StatLine): string {
   if (s.unit === '%') return `+${formatNumber(s.value)}%`;
-  if (s.unit === '/giờ') return `${formatNumber(s.value)}/giờ`;
-  return formatNumber(s.value);
+  if (s.unit === ' ô') return `${s.value.toLocaleString('vi-VN')} ô`;
+  return `${formatNumber(s.value)}${s.unit ?? ''}`;
 }
 
 function statLabel(s: StatLine): HTMLElement {

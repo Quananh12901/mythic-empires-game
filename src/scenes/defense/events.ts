@@ -1,5 +1,6 @@
 /** Biến sự kiện của trận Bảo vệ thành thành hình ảnh, tiếng và rung màn hình. */
 import type { DefenseScene } from '../DefenseScene';
+import type { HeroFieldScene } from '../HeroFieldScene';
 import * as heroFx from './heroFx';
 import * as unitDraw from './units';
 import * as fort from './fort';
@@ -7,7 +8,6 @@ import * as outposts from './outposts';
 import { sfx } from '../../audio/Sfx';
 import { music } from '../../audio/Music';
 import { DefenseSim, SHIKI_KIND, type DefenseEvent } from '../../battle/DefenseSim';
-import { type ShikiSource } from '../../battle/ShikigamiRenderer';
 import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { COMMANDER_KIND, FIELD } from '../../config/defense';
 import { playItemCast } from '../../battle/itemFx';
@@ -15,28 +15,69 @@ import { formatNumber } from '../../utils/format';
 import { NO_KEYS } from '../../utils/keyHint';
 import { shikiSource } from './shared';
 
-export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: DefenseEvent[]): void {
-  let shikiSrc: ShikiSource | null = null;
-  for (const ev of events) {
-    switch (ev.type) {
-      case 'shiki':
-      case 'shikiFx':
-      case 'adapt':
-      case 'totality':
-        shikiSrc ??= shikiSource(sim);
-        scene.shikiR?.handleEvent(shikiSrc, ev);
-        break;
-      case 'item':
-        playItemCast(scene, scene.fx, ev, (id) => {
-          const u = sim.unit(id);
-          return u ? u.y - 110 : null;
-        });
-        break;
-      case 'pilot': {
-        const u = sim.unit(ev.unit);
-        if (u && ev.on) scene.fx.banner(u.x, u.y - 260, 'Điều khiển Mahoraga', NO_KEYS ? 'Ba ô chiêu là đòn của Mahoraga' : 'Q, W, E · F để về Megumi');
-        break;
+/**
+ * Sự kiện của đội tướng, giống nhau ở mọi trận trên sân rộng: thức thần, trang bị, chiêu, đòn đánh của tướng thống lĩnh.
+ * Trả về false khi sự kiện không thuộc nhóm này để cảnh tự xử lý.
+ */
+export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: DefenseEvent): boolean {
+  switch (ev.type) {
+    case 'shiki':
+    case 'shikiFx':
+    case 'adapt':
+    case 'totality':
+      scene.shikiR?.handleEvent(shikiSource(sim), ev);
+      return true;
+    case 'item':
+      playItemCast(scene, scene.fx, ev, (id) => {
+        const u = sim.unit(id);
+        return u ? u.y - 110 : null;
+      });
+      return true;
+    case 'pilot': {
+      const u = sim.unit(ev.unit);
+      if (u && ev.on) scene.fx.banner(u.x, u.y - 260, 'Điều khiển Mahoraga', NO_KEYS ? 'Ba ô chiêu là đòn của Mahoraga' : 'Q, W, E · F để về Megumi');
+      return true;
+    }
+    case 'hit': {
+      if (ev.kind !== COMMANDER_KIND) return false;
+      const facing = ev.fromX <= ev.x ? 1 : -1;
+      if (ev.attacker === sim.commander?.id && scene.leader) scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, facing, !!(ev.strike || ev.crit));
+      scene.fx.number(
+        ev.x,
+        ev.y - 96,
+        ev.crit ? `${formatNumber(ev.damage)}!` : formatNumber(ev.damage),
+        ev.crit || ev.strike ? 'big' : 'normal',
+        ev.crit ? '#ff9a5a' : undefined,
+      );
+      scene.fx.spark(ev.x, ev.y - 52, facing > 0 ? 'R' : 'L', ev.strike ? 1.35 : 0.85, facing);
+      if (ev.strike) {
+        scene.fx.groundRing(ev.x, ev.y + 2, 1.4, unitDraw.leaderColor(scene));
+        sfx.punch('R', 'cross');
+      } else {
+        sfx.punch('L', 'jab');
       }
+      return true;
+    }
+    case 'heroSkill':
+      if (ev.unit === sim.commander?.id) scene.signature.cast(ev.heroId, ev.t, ev.kind, ev, { x: ev.toX, y: ev.toY });
+      heroFx.playCommanderSkillFx(scene, ev);
+      return true;
+    case 'heroFx':
+      heroFx.playCommanderSubFx(scene, ev);
+      return true;
+    case 'commander':
+      if (ev.state === 'down') scene.fx.groundRing(ev.x, ev.y + 2, 1.2, 0x8a6cc4, 0, 0.7);
+      else scene.fx.groundRing(ev.x, ev.y + 2, 1.4, unitDraw.leaderColor(scene));
+      return true;
+    default:
+      return false;
+  }
+}
+
+export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: DefenseEvent[]): void {
+  for (const ev of events) {
+    if (handleHeroEvent(scene, sim, ev)) continue;
+    switch (ev.type) {
       case 'fort':
       case 'engine':
         fort.onFortEvent(scene, ev);
@@ -45,42 +86,11 @@ export function handleEvents(scene: DefenseScene, sim: DefenseSim, events: Defen
         outposts.onOutpostEvent(scene, ev);
         break;
       case 'hit': {
-        if (ev.kind === COMMANDER_KIND) {
-          if (ev.attacker === sim.commander?.id && scene.leader) {
-            scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, ev.fromX <= ev.x ? 1 : -1, !!(ev.strike || ev.crit));
-          }
-          scene.fx.number(
-            ev.x,
-            ev.y - 96,
-            ev.crit ? `${formatNumber(ev.damage)}!` : formatNumber(ev.damage),
-            ev.crit || ev.strike ? 'big' : 'normal',
-            ev.crit ? '#ff9a5a' : undefined,
-          );
-          scene.fx.spark(ev.x, ev.y - 52, ev.fromX <= ev.x ? 'R' : 'L', ev.strike ? 1.35 : 0.85, ev.fromX <= ev.x ? 1 : -1);
-          if (ev.strike) {
-            scene.fx.groundRing(ev.x, ev.y + 2, 1.4, unitDraw.leaderColor(scene));
-            sfx.punch('R', 'cross');
-          } else {
-            sfx.punch('L', 'jab');
-          }
-          break;
-        }
         const ally = ev.kind === SHIKI_KIND ? sim.unit(ev.attacker)?.side !== 'enemy' : (scene.laneFoe ? sim.unit(ev.attacker)?.side === 'ally' : ev.kind >= 0);
         scene.fx.number(ev.x, ev.y - (ally ? 96 : 70), formatNumber(ev.damage), ally ? 'normal' : 'enemy');
         if (!ally) scene.fx.spark(ev.x, ev.y - 40, 'enemy', 0.6, -1);
         break;
       }
-      case 'heroSkill':
-        if (ev.unit === sim.commander?.id) scene.signature.cast(ev.heroId, ev.t, ev.kind, ev, { x: ev.toX, y: ev.toY });
-        heroFx.playCommanderSkillFx(scene, ev);
-        break;
-      case 'heroFx':
-        heroFx.playCommanderSubFx(scene, ev);
-        break;
-      case 'commander':
-        if (ev.state === 'down') scene.fx.groundRing(ev.x, ev.y + 2, 1.2, 0x8a6cc4, 0, 0.7);
-        else scene.fx.groundRing(ev.x, ev.y + 2, 1.4, unitDraw.leaderColor(scene));
-        break;
       case 'arrow':
         scene.arrows.push({ t: ev.t, fromX: ev.fromX, fromY: ev.fromY, x: ev.x, y: ev.y - 50 });
         break;

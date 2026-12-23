@@ -52,8 +52,8 @@ export interface GameEvents {
   /** Sân đấu báo phần tranh đã tải (0..1) cho màn chờ, và báo đã sẵn sàng (ui/battle/Curtain.ts). */
   'battle:loading': { value: number };
   'battle:loaded': void;
-  /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành hoặc Công thành. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits'; roster?: string; stage?: number };
+  /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành, Công thành hoặc Đánh làng. */
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits' | 'assault'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
@@ -68,6 +68,8 @@ export interface GameEvents {
   /** Vào màn Bảo vệ thành, Tử thủ vô tận (`mode: 'endless'`) hoặc Công thành chiến (`mode: 'siege'`). */
   /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). `start`: vào là đánh luôn. */
   'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId; pvp?: PvpBattle; start?: boolean };
+  /** Đánh làng số `village`. `auto`: máy tự thả quân và tướng tự tung chiêu ngay khi vào. */
+  'ui:enterAssault': { village: number; auto?: boolean };
   /** Rời trận về làng. `open`: mở luôn bảng của chế độ vừa đánh, hoặc Đại sảnh tướng. */
   'ui:leaveArena': { open?: AfterBattle } | void;
 

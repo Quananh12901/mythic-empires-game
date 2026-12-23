@@ -1,10 +1,10 @@
 /** Hiệu ứng hình ảnh và tiếng của Tôn Ngộ Không ở Bảo vệ thành và Công thành (chỉ phần vẽ, không đổi số liệu trận). */
-import type { DefenseScene } from '../../../scenes/DefenseScene';
+import type { HeroFieldScene } from '../../../scenes/HeroFieldScene';
 import { sfx } from '../../../audio/Sfx';
 import { type DefenseEvent } from '../../DefenseSim';
 
 /** Hiệu ứng lúc tướng này tung chiêu ở Bảo vệ thành và Công thành. */
-export function playSkillFx(scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
+export function playSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   if (e.kind === 'cloud') {
     sfx.whoosh();
     scene.fx.goldSmoke(e.x, e.y, 0.85);

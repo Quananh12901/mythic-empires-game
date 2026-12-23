@@ -16,6 +16,14 @@ export type BuildingTypeId =
   | 'academy'
   | 'herohall'
   | 'forge'
+  | 'barracks'
+  | 'archertower'
+  | 'cannon'
+  | 'mortar'
+  | 'frosttower'
+  | 'ballista'
+  | 'thundertower'
+  | 'spiketrap'
   | 'wall';
 
 export interface BuildingTask {
@@ -140,6 +148,18 @@ export interface ArmySave {
   civSiege?: Record<string, number>;
   /** Bố phòng công sự của thành mình (config/fort.ts). Thiếu nghĩa là chưa bày, lúc vào trận dùng bộ dựng sẵn. */
   fort?: FortPiece[];
+  /** Đánh làng (config/assault.ts). Bản lưu cũ thiếu mục này thì coi như chưa đánh làng nào. */
+  assault?: AssaultSave;
+}
+
+/** Tiến độ Đánh làng. Khoá của `stars` và `taken` là số thứ tự làng ('1'..'25'). */
+export interface AssaultSave {
+  /** Số sao cao nhất từng đạt ở làng đó (1..3). */
+  stars: Record<string, number>;
+  /** Phần của cải đã cướp (0..1). Làng bị cướp sạch vẫn còn một ít cho những lần sau. */
+  taken: Record<string, number>;
+  /** Đội quân tự xếp: TroopId → số lính. Trống nghĩa là dùng đội xếp sẵn. */
+  army: Record<string, number>;
 }
 
 /** Ô đất đang giữ. Mốc thời gian tuyệt đối (ms) để sản xuất chạy cả khi đóng trang. */

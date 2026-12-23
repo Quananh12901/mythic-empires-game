@@ -1,5 +1,5 @@
 import {
-  TROOP_DEFS,
+  ALL_TROOP_DEFS,
   TROOP_MAX_LEVEL,
   troopDef,
   troopStats,
@@ -11,6 +11,7 @@ import type { CivId } from '../config/civilizations';
 import { SIEGE_MAX_STAGE } from '../config/defense';
 import { checkFort, planFort, type FortPiece } from '../config/fort';
 import { CIV_SIEGE_FORTS } from '../config/siegeCivs';
+import { unlockLevel } from '../config/siegeTroops';
 import { bus } from '../core/EventBus';
 import type { Resources, SaveData } from '../core/types';
 import type { BuildingManager } from './BuildingManager';
@@ -21,6 +22,8 @@ export interface TroopUpgradeCheck {
   /** Lý do chưa nâng được, hiển thị cho người chơi. */
   reason?: string;
   maxed: boolean;
+  /** Quân công thành chưa mở vì Doanh trại chưa đủ cấp. */
+  locked?: boolean;
   cost: Partial<Resources> | null;
   next: TroopStats | null;
 }
@@ -33,7 +36,7 @@ export class TroopManager {
   constructor(
     private data: SaveData,
     private resources: ResourceManager,
-    private buildings?: Pick<BuildingManager, 'bonusTotal'>,
+    private buildings?: Pick<BuildingManager, 'bonusTotal' | 'highestLevel'>,
   ) {}
 
   private forgePower(): number {
@@ -44,9 +47,9 @@ export class TroopManager {
     return this.data.army.levels[troopDef(kind).id] ?? 1;
   }
 
-  /** Cấp của cả 8 loại lính, theo mã kind. Truyền vào mô phỏng trận. */
+  /** Cấp của mọi loại lính kể cả quân công thành, theo mã kind. Truyền vào mô phỏng trận. */
   levels(): number[] {
-    return TROOP_DEFS.map((d) => this.level(d.kind));
+    return ALL_TROOP_DEFS.map((d) => this.level(d.kind));
   }
 
   stats(kind: number): TroopStats {
@@ -66,11 +69,22 @@ export class TroopManager {
     return this.resources.spend(this.summonCost(kind));
   }
 
+  /** Cấp Doanh trại cao nhất, 0 khi chưa xây xong cái nào. */
+  get barracksLevel(): number {
+    return this.buildings?.highestLevel('barracks') ?? 0;
+  }
+
+  /** Lính của phe lúc nào cũng gọi được; quân công thành mở dần theo cấp Doanh trại. */
+  unlocked(kind: number): boolean {
+    return this.barracksLevel >= unlockLevel(kind);
+  }
+
   check(kind: number): TroopUpgradeCheck {
     const lv = this.level(kind);
     const cost = troopUpgradeCost(kind, lv);
     const maxed = lv >= TROOP_MAX_LEVEL || !cost;
     const next = maxed ? null : troopStats(kind, lv + 1, this.forgePower());
+    if (!this.unlocked(kind)) return { ok: false, reason: `Cần Doanh trại cấp ${unlockLevel(kind)}`, maxed: false, locked: true, cost, next };
     if (maxed) return { ok: false, reason: `Đã đạt cấp tối đa ${TROOP_MAX_LEVEL}`, maxed, cost: null, next };
     if (!this.resources.canAfford(cost)) return { ok: false, reason: 'Không đủ tài nguyên', maxed, cost, next };
     return { ok: true, maxed, cost, next };

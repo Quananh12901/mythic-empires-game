@@ -1,6 +1,7 @@
 import type { Resources } from '../core/types';
 import { CIVS, type CivId } from './civilizations';
 import { HEROES, type HeroId } from './heroes';
+import { SIEGE_TROOP_DEFS, SIEGE_TROOP_IDS, siegeTroopDef, type SiegeTroopId } from './siegeTroops';
 
 /** Mã ổn định của từng loại lính, dùng làm khoá trong bản lưu. Đừng đổi khi đã phát hành. */
 export type TroopId =
@@ -40,9 +41,9 @@ export interface TroopStats extends TroopBaseStats {
 
 export interface TroopDef {
   kind: number;
-  id: TroopId;
-  /** Nền văn minh. Trong đấu trường, tướng chỉ gọi được lính cùng nền văn minh. */
-  civ: CivId;
+  id: TroopId | SiegeTroopId;
+  /** Nền văn minh. Trong đấu trường, tướng chỉ gọi được lính cùng nền văn minh. Quân công thành không thuộc phe nào (null). */
+  civ: CivId | null;
   name: string;
   role: string;
   color: number;
@@ -391,7 +392,11 @@ export const TROOP_DEFS: readonly TroopDef[] = [
   },
 ];
 
-export const TROOP_IDS: readonly TroopId[] = TROOP_DEFS.map((d) => d.id);
+/** Lính của năm phe, theo mã kind 0..19. */
+export const TROOP_IDS = TROOP_DEFS.map((d) => d.id) as readonly TroopId[];
+/** Mọi loại lính có cấp trong bản lưu: lính của năm phe rồi tới quân công thành (kind 20 trở đi). */
+export const ALL_TROOP_DEFS: readonly TroopDef[] = [...TROOP_DEFS, ...SIEGE_TROOP_DEFS];
+export const ALL_TROOP_IDS: readonly (TroopId | SiegeTroopId)[] = [...TROOP_IDS, ...SIEGE_TROOP_IDS];
 
 const clampLevel = (level: number) => Math.min(TROOP_MAX_LEVEL, Math.max(1, Math.floor(level) || 1));
 const round5 = (v: number) => Math.max(5, Math.round(v / 5) * 5);
@@ -432,14 +437,14 @@ export function troopUpgradeCost(kind: number, level: number): Partial<Resources
   if (lv >= TROOP_MAX_LEVEL) return null;
   const def = troopDef(kind);
   const cost: Partial<Resources> = { gold: round10(120 * lv ** 1.2) };
-  cost[CIVS[def.civ].troopResource] = round10(60 * lv ** 1.2);
+  cost[def.civ ? CIVS[def.civ].troopResource : siegeTroopDef(kind)!.resource] = round10(60 * lv ** 1.2);
   const knowledge = Math.floor(lv / 4);
   if (knowledge) cost.knowledge = knowledge;
   return cost;
 }
 
 export function troopDef(kind: number): TroopDef {
-  const d = TROOP_DEFS[kind];
+  const d = TROOP_DEFS[kind] ?? siegeTroopDef(kind);
   if (!d) throw new Error(`Không có quân đoàn mã ${kind}`);
   return d;
 }

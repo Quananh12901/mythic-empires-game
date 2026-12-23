@@ -34,6 +34,8 @@ export class FightFx {
   private healStack = { at: -1e9, i: 0 };
   /** Bảng đếm combo: số đòn và tổng sát thương cộng dồn, thay cho từng số rời khi đánh liên hoàn. */
   private counter: { hits: Phaser.GameObjects.Text; total: Phaser.GameObjects.Text; last: number; pop: number } | null = null;
+  /** Hệ số cỡ chữ của số sát thương và dòng chữ lớn. Sân nhìn từ xa (Đánh làng) phóng chữ lên cho đọc được. */
+  textScale = 1;
   /** Lớp hiệu ứng nằm trên nhân vật; lớp đất nằm dưới. */
   constructor(
     private scene: Phaser.Scene,
@@ -753,12 +755,12 @@ export class FightFx {
     const t = this.scene.add.text(x, y, text, { ...style, fontSize: '46px' }).setOrigin(0.5).setDepth(this.depthTop + 80);
     // Giữ cả dòng chữ trong khung nhìn: thu nhỏ nếu rộng hơn khung (điện thoại), rồi đẩy vào trong mép.
     const view = this.scene.cameras.main.worldView;
-    const fit = Math.min(1, (view.width - 32) / t.width);
+    const fit = Math.min(this.textScale, (view.width - 32) / t.width);
     const half = (t.width * fit) / 2 + 16;
     x = view.width > half * 2 ? Math.min(view.right - half, Math.max(view.x + half, x)) : view.centerX;
     // Hai tướng tung tuyệt kỹ cùng lúc: dòng sau đứng trên dòng trước, không đè chữ lên nhau.
     this.banners = this.banners.filter((b) => b.text.active).sort((a, b) => b.text.y - a.text.y);
-    const tall = sub ? 98 : 54;
+    const tall = (sub ? 98 : 54) * this.textScale;
     for (const b of this.banners) if (Math.abs(b.text.x - x) < b.half + half && Math.abs(b.text.y - y) < tall) y = b.text.y - tall;
     y = Math.max(view.y + 34, y);
     this.banners.push({ text: t, half });
@@ -770,7 +772,7 @@ export class FightFx {
         .text(x, y + 44 * fit, sub, { ...style, fontStyle: '700', fontSize: '20px', color: '#fff3c4', strokeThickness: 5 })
         .setOrigin(0.5)
         .setDepth(this.depthTop + 80);
-      st.setScale(Math.min(1, (view.width - 32) / st.width));
+      st.setScale(Math.min(this.textScale, (view.width - 32) / st.width));
       objs.push(st);
     }
     this.add(objs, 1700, (u) => {
@@ -805,26 +807,27 @@ export class FightFx {
       })
       .setOrigin(0.5)
       .setDepth(this.depthTop + 50);
+    const k = this.textScale;
     if (kind === 'normal' || kind === 'big') {
       this.numStack.i = this.now - this.numStack.at < 180 ? (this.numStack.i + 1) % 4 : 0;
       this.numStack.at = this.now;
-      y -= this.numStack.i * 15;
-      x += (this.numStack.i % 2 ? 1 : -1) * this.numStack.i * 6;
+      y -= this.numStack.i * 15 * k;
+      x += (this.numStack.i % 2 ? 1 : -1) * this.numStack.i * 6 * k;
     } else if (kind === 'heal') {
       this.healStack.i = this.now - this.healStack.at < 400 ? (this.healStack.i + 1) % 4 : 0;
       this.healStack.at = this.now;
-      y -= this.healStack.i * 18;
-      x -= 26 + this.healStack.i * 4;
+      y -= this.healStack.i * 18 * k;
+      x -= (26 + this.healStack.i * 4) * k;
     }
     // giữ cả dòng chữ trong khung nhìn (chữ dài như "chí mạng" không bị cắt ở mép)
     const view = this.scene.cameras.main.worldView;
-    const half = (t.width * (kind === 'big' ? 1.26 : 1)) / 2 + 20;
+    const half = (t.width * k * (kind === 'big' ? 1.26 : 1)) / 2 + 20;
     if (view.width > half * 2) x = Math.min(view.right - half, Math.max(view.x + half, x));
     const dx = (Math.random() - 0.5) * 30;
     this.add([t], kind === 'big' ? 1000 : 700, (u) => {
       const pop = kind === 'big' ? 1 + 0.26 * Math.max(0, 1 - u * 6) : 1;
-      t.setPosition(x + dx * u, y - 46 * easeOut(u));
-      t.setScale(pop);
+      t.setPosition(x + dx * u, y - 46 * k * easeOut(u));
+      t.setScale(pop * k);
       t.setAlpha(u < 0.7 ? 1 : (1 - u) / 0.3);
     });
   }

@@ -1,5 +1,5 @@
 /** Hiệu ứng hình ảnh và tiếng của Diệp Phàm ở Bảo vệ thành và Công thành (chỉ phần vẽ, không đổi số liệu trận). */
-import type { DefenseScene } from '../../../scenes/DefenseScene';
+import type { HeroFieldScene } from '../../../scenes/HeroFieldScene';
 import Phaser from 'phaser';
 import { sfx } from '../../../audio/Sfx';
 import { type DefenseEvent } from '../../DefenseSim';
@@ -7,7 +7,7 @@ import { HERO_VFX_KEYS } from '../../HeroSheetRig';
 import { DIEPHAM_TUNING } from '../../../config/diepham';
 
 /** Hiệu ứng lúc tướng này tung chiêu ở Bảo vệ thành và Công thành. */
-export function playSkillFx(scene: DefenseScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
+export function playSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   if (e.kind === 'saint1') {
     scene.fx.groundRing(e.x, e.y + 2, 1.3, 0xffc23a, 0, 0.85);
     sfx.whoosh();

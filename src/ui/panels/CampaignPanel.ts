@@ -3,6 +3,7 @@ import type { CampaignMode } from '../../config/expedition';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { claimDailyQuest, getDailyQuestStatuses } from '../../systems/DailyQuestManager';
+import { assaultPage } from '../campaign/assaultPage';
 import { campaignMapView, type CampaignMapHandle } from '../campaign/CampaignMap';
 import { campaignHub, MODE_HEAD } from '../campaign/Hub';
 import { defensePage, duelPage, endlessPage, siegePage, towerPage } from '../campaign/modePages';
@@ -87,6 +88,8 @@ export function openCampaign(initialTab?: CampaignMode | 'campaign' | 'train'): 
         return [pvpHandle.el];
       case 'tower':
         return [towerPage(render)];
+      case 'assault':
+        return [assaultPage(render)];
       case 'defense':
         return [defensePage(render)];
       case 'siege':

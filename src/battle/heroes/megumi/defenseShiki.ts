@@ -135,6 +135,7 @@ export function tickShiki(sim: DefenseSim, dt: number): void {
     if (u.shiki.id === 'mahoraga' && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + mahoragaRegen(dt) * COMMANDER.hpMult * regen);
     const was = u.moving;
     u.moving = false;
+    sim.lookFrom(u);
     shikiAct(sim, u, dt);
     if (u.moving && !was) u.shiki.moveSince = sim.time;
   }

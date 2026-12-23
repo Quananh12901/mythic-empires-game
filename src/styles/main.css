@@ -450,6 +450,8 @@ button { font-family: inherit; color: inherit; }
 .modal-backdrop {
   position: absolute;
   inset: 0;
+  /* Hai bảng mở chồng nhau: lớp trong của bảng dưới không được trồi lên trên bảng mới. */
+  isolation: isolate;
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
@@ -2331,6 +2333,7 @@ body.in-arena #game { background: #0d1222; }
   color: #ece3cc;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   white-space: nowrap;
 }

@@ -1,4 +1,3 @@
-import { getDef } from '../config/buildings';
 import { levelReward, levelRewardId } from '../config/playerLevels';
 import { HeroManager } from '../heroes/HeroManager';
 import { BuildingManager } from '../systems/BuildingManager';
@@ -16,6 +15,7 @@ import { ResourceManager } from '../systems/ResourceManager';
 import { SaveManager, type LoadResult } from '../systems/SaveManager';
 import { TerritoryManager, type TerritoryEvent } from '../systems/TerritoryManager';
 import { TroopManager } from '../systems/TroopManager';
+import { AssaultManager } from '../systems/AssaultManager';
 import { GachaManager } from '../systems/GachaManager';
 import { EquipmentManager } from '../systems/EquipmentManager';
 import { bus } from './EventBus';
@@ -33,6 +33,8 @@ export class GameContext {
   readonly rewards: RewardService;
   readonly heroes: HeroManager;
   readonly troops: TroopManager;
+  /** Đánh làng: sao, của cải còn lại ở từng làng, đội quân mang theo. */
+  readonly assault: AssaultManager;
   readonly territory: TerritoryManager;
   /** Giếng Ước và Chợ đổi. */
   readonly gacha: GachaManager;
@@ -63,6 +65,7 @@ export class GameContext {
     this.heroes = new HeroManager(this.data, this.resources, this.buildings);
     this.troops = new TroopManager(this.data, this.resources, this.buildings);
     this.rewards = new RewardService(this.data, this.resources, this.player, this.heroes);
+    this.assault = new AssaultManager(this.data, this.resources, this.buildings, this.troops, this.heroes, this.rewards);
     this.territory = new TerritoryManager(this.data, this.resources, this.rewards);
     this.gacha = new GachaManager(this.data, this.resources, this.heroes);
     this.equipment = new EquipmentManager(this.data, this.resources, this.heroes);
@@ -112,7 +115,7 @@ export class GameContext {
 
     // XP khi hoàn thành xây dựng / nâng cấp.
     bus.on('building:taskComplete', ({ building }) => {
-      const xp = getDef(building.type).id === 'wall' ? 2 : 15 * building.level;
+      const xp = building.type === 'wall' ? 2 : (building.type === 'spiketrap' ? 3 : 15) * building.level;
       this.player.addXp(xp);
     });
 

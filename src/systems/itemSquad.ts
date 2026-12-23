@@ -115,6 +115,11 @@ export class ItemSquad {
     return this.members.length;
   }
 
+  /** Lùi mọi mốc hồi chiêu thêm `ms`: thời gian đứng xem trước trận không tính. */
+  delay(ms: number): void {
+    for (const m of this.members) m.readyAt += ms;
+  }
+
   status(now: number): ItemStatus[] {
     return this.members.map((m) => ({ id: m.id, owner: m.owner, stars: m.stars, readyIn: Math.max(0, m.readyAt - now), cooldownMs: m.cdMs, pending: m.pendingUntil > now }));
   }

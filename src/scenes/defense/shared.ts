@@ -104,6 +104,12 @@ export const WUKONG_SCALE = WUKONG_TUNING.scale.arena * 0.92;
 export class ArmyAdapter implements ArmySource {
   /** 'ally': lính phe ta; 'enemy': lính phe địch trong chế độ công thành (vẽ bằng bộ vẽ quân đoàn tô đỏ). */
   constructor(private side: 'ally' | 'enemy' = 'ally') {}
+
+  /** Điểm lính đang nhắm tới, để đạn bay đúng hướng. */
+  protected aimFor(sim: DefenseSim, u: DefenseUnit): { x: number; y: number } | undefined {
+    return sim.aimOf(u.target);
+  }
+
   time = 0;
   troops: TroopView[] = [];
   readonly weakened = new Map<number, number>();
@@ -125,7 +131,7 @@ export class ArmyAdapter implements ArmySource {
     const mine = this.side;
     const list = mine === 'ally' ? sim.troops() : sim.units.filter((u) => u.side === 'enemy' && u.alive && !u.hero && u.kind >= 0);
     this.troops = list.map((u) => {
-      const tgt = sim.aimOf(u.target);
+      const tgt = this.aimFor(sim, u);
       return {
         id: u.id,
         kind: u.kind,

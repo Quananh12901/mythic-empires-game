@@ -8,6 +8,7 @@ Chạy: python tools/cut_sheets.py            (mọi tấm có trong assets-src)
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -136,7 +137,10 @@ def fit(im, size, pad=0.02, foot=False):
 
 
 def modes():
-    """Tám thẻ chế độ, lưới 3×3 ngăn bằng vạch đen."""
+    """Tám thẻ chế độ, lưới 3×3 ngăn bằng vạch đen. Thẻ Đánh làng vẽ riêng một tấm."""
+    village = Image.open(SRC / 'campaign' / 'mode_assault.png').convert('RGB')
+    w = village.width * 0.93  # góc dưới phải có dấu của Gemini
+    save(village.resize((720, 393), Image.LANCZOS, (0, village.height * 0.02, w, village.height * 0.02 + w * 393 / 720)), OUT / 'campaign' / 'mode_assault.webp', 82)
     im = Image.open(SRC / 'campaign' / 'modes_sheet.png').convert('RGB')
     names = ['tower', 'defense', 'siege', 'endless', 'map', 'duel', 'pvp', 'wits']
     xs, ys = [10, 407, 804], [8, 231, 453.5]
@@ -465,58 +469,170 @@ TROOPS = {
     5: dict(k=0.239, ax=286, idle=[0, 3, 2, 3], run=[4, 6, 5, 7], act=[8, 8, 8, 9, 9, 10, 10, 10, 10, 9, 0, 0], tip=(545, 290)),
     6: dict(k=0.2128, ax=290, act=[8, 8, 9, 10, 10, 10, 10, 10, 9, 11, 11, 11], tip=(420, 265), fly=True),
     7: dict(k=0.2447, ax=315, act=[8, 9, 10, 10, 10, 10, 10, 10, 10, 0, 0, 0], tip=(530, 268)),
+    # Quân công thành (config/siegeTroops.ts)
+    20: dict(name='Lính Thuốc Nổ', k=0.232, ax=290, act=[8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 11, 11], tip=(468, 438)),
+    21: dict(name='Khổng Lồ', k=0.304, ax=300, act=[8, 8, 8, 9, 9, 9, 10, 10, 10, 11, 0, 0], tip=(400, 480)),
+    22: dict(name='Đạo Tặc', k=0.235, ax=275, act=[8, 8, 9, 9, 9, 10, 10, 10, 10, 11, 0, 0], tip=(540, 308)),
+    23: dict(name='Khinh Khí Cầu', k=0.285, ax=290, act=[8, 8, 9, 9, 10, 10, 11, 11, 11, 11, 0, 0], tip=(348, 440), fly=True),
+    24: dict(name='Pháp Sư Lửa', k=0.24, ax=262, act=[8, 8, 9, 9, 10, 10, 10, 10, 10, 11, 11, 11], tip=(518, 318)),
+    25: dict(name='Hỏa Phượng', k=0.298, ax=275, idle=[0, 1, 2, 1], act=[8, 8, 9, 9, 10, 10, 10, 10, 10, 11, 11, 11], tip=(458, 260), fly=True),
 }
 
 
-def troops():
-    """Lính Hoa Quả Sơn 1–3 và Long Tộc 4–7: 12 tư thế thành tấm 28 khung (7×4 ô 184×168) mà ArmyRenderer đọc."""
+def siege_bits(kind, im, got):
+    """Biểu tượng nhỏ của quân công thành; quả bom của Khinh Khí Cầu cắt riêng vì Hỏa Pháo cũng bắn bằng nó."""
+    save(fit(got[0][0], 96, 0.04, foot=True), OUT / 'army' / f'icon_{kind}.webp', 88)
+    if kind == 23:
+        ball = im.crop((1475, 1649, 1531, 1717))
+        ball = ball.crop(ball.getchannel('A').point(lambda v: 255 if v > 40 else 0).getbbox())
+        save(scaled(ball, 44, round(ball.height * 44 / ball.width)), OUT / 'army' / 'bomb.webp', 90)
+
+
+def cut_troop(kind):
+    """Một loại lính: 12 tư thế thành tấm 28 khung (7×4 ô 184×168) mà ArmyRenderer đọc. Trả về mục cho armyFrames.json."""
     cw, ch, foot, axis, side = 184, 168, 156, 76, 576
+    t = TROOPS[kind]
+    im = key_diff(Image.open(SRC / 'army' / 'sheets' / f'army_{kind}_sheet.png'))
+    k, fly = t['k'], t.get('fly', False)
+    base = 150 if fly else foot
+    got = objects(im, 4, 3)
+    # Mặt đất của mỗi hàng là điểm chân thấp nhất trong hàng. Quân bay canh theo thân nên lấy mốc cố định.
+    ground = [max(o[1][3] - r * side for o in got[r * 4:r * 4 + 4] if o) for r in range(3)]
+    if fly:
+        ground = [538, 519, 538]
+    # Đầu nhân vật lệch ngang so với các khung cùng hàng thì kéo về, để đứng chờ và chạy không bị giật.
+    slip = head_slip(im, got) if not fly else [0] * 12
+
+    def place(sheet, slot, i, lift=0.0, squash=1.0):
+        piece, box = got[i]
+        w, h = max(1, round(piece.width * k)), max(1, round(piece.height * k * squash))
+        small = scaled(piece, w, h)
+        x = axis + (box[0] - (i % 4) * side - t['ax'] - slip[i]) * k
+        y = base + (box[1] - (i // 4) * side - ground[i // 4]) * k * squash - lift
+        cell = Image.new('RGBA', (cw, ch))
+        ox, oy = round(x), round(y)
+        part = small.crop((max(0, -ox), max(0, -oy), min(w, cw - ox), min(h, ch - oy)))
+        cell.alpha_composite(part, (max(0, ox), max(0, oy)))
+        sheet.alpha_composite(cell, (slot % 7 * cw, slot // 7 * ch))
+
+    sheet = Image.new('RGBA', (cw * 7, ch * 4))
+    idle, run = t.get('idle', [0, 1, 2, 3]), t.get('run', [4, 5, 6, 7])
+    for n in range(8):
+        if fly:
+            place(sheet, n, idle[n // 2], [0, 0, 1, 2, 3, 3, 2, 1][n])
+            place(sheet, 8 + n, run[n // 2], [0, 0, 1, 2, 3, 3, 2, 1][n])
+        else:
+            place(sheet, n, idle[n // 2], 0, [1, 0.992, 0.985, 0.992, 1, 0.992, 0.985, 0.992][n])
+            place(sheet, 8 + n, run[n // 2], [0, 2, 3, 1][n % 4])
+    for n, i in enumerate(t['act']):
+        place(sheet, 16 + n, i)
+    save(sheet, OUT / 'army' / f'troop_{kind}.webp', 88)
+    if 'name' in t:
+        siege_bits(kind, im, got)
+    tx, ty = t['tip']
+    info = {'anchorX': axis, 'anchorY': base, 'muzzleX': round(axis + (tx - t['ax']) * k, 1), 'muzzleY': round(base + (ty - ground[2]) * k, 1), 'flying': fly}
+    return kind, {'name': t['name'], **info} if 'name' in t else info
+
+
+def troops(*only):
+    """Lính Hoa Quả Sơn 1–3, Long Tộc 4–7 và quân công thành 20–25. `troops:20,21` chỉ cắt lại hai loại đó."""
+    kinds = [k for k in (map(int, only) if only else TROOPS) if (SRC / 'army' / 'sheets' / f'army_{k}_sheet.png').exists()]
     meta_path = ROOT / 'src' / 'config' / 'armyFrames.json'
     meta = json.loads(meta_path.read_text(encoding='utf-8'))
-    for kind, t in TROOPS.items():
-        path = SRC / 'army' / 'sheets' / f'army_{kind}_sheet.png'
-        if not path.exists():
-            continue
-        im = key_diff(Image.open(path))
-        k, fly = t['k'], t.get('fly', False)
-        base = 150 if fly else foot
-        got = objects(im, 4, 3)
-        # Mặt đất của mỗi hàng là điểm chân thấp nhất trong hàng. Rồng bay canh theo thân nên lấy mốc cố định.
-        ground = [max(o[1][3] - r * side for o in got[r * 4:r * 4 + 4] if o) for r in range(3)]
-        if fly:
-            ground = [538, 519, 538]
-        # Đầu nhân vật lệch ngang so với các khung cùng hàng thì kéo về, để đứng chờ và chạy không bị giật.
-        slip = head_slip(im, got) if not fly else [0] * 12
+    with ProcessPoolExecutor(max_workers=min(4, len(kinds))) as pool:
+        for kind, info in pool.map(cut_troop, kinds):
+            meta['troops'].setdefault(str(kind), {}).update(info)
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding='utf-8')
 
-        def place(sheet, slot, i, lift=0.0, squash=1.0):
-            piece, box = got[i]
-            w, h = max(1, round(piece.width * k)), max(1, round(piece.height * k * squash))
-            small = scaled(piece, w, h)
-            x = axis + (box[0] - (i % 4) * side - t['ax'] - slip[i]) * k
-            y = base + (box[1] - (i // 4) * side - ground[i // 4]) * k * squash - lift
-            cell = Image.new('RGBA', (cw, ch))
-            ox, oy = round(x), round(y)
-            part = small.crop((max(0, -ox), max(0, -oy), min(w, cw - ox), min(h, ch - oy)))
-            cell.alpha_composite(part, (max(0, ox), max(0, oy)))
-            sheet.alpha_composite(cell, (slot % 7 * cw, slot // 7 * ch))
 
-        sheet = Image.new('RGBA', (cw * 7, ch * 4))
-        idle, run = t.get('idle', [0, 1, 2, 3]), t.get('run', [4, 5, 6, 7])
-        for n in range(8):
-            if fly:
-                place(sheet, n, idle[n // 2], [0, 0, 1, 2, 3, 3, 2, 1][n])
-                place(sheet, 8 + n, run[n // 2], [0, 0, 1, 2, 3, 3, 2, 1][n])
-            else:
-                place(sheet, n, idle[n // 2], 0, [1, 0.992, 0.985, 0.992, 1, 0.992, 0.985, 0.992][n])
-                place(sheet, 8 + n, run[n // 2], [0, 2, 3, 1][n % 4])
-        for n, i in enumerate(t['act']):
-            place(sheet, 16 + n, i)
-        save(sheet, OUT / 'army' / f'troop_{kind}.webp', 88)
-        tx, ty = t['tip']
-        info = meta['troops'][str(kind)]
-        info['anchorY'] = base
-        info['muzzleX'] = round(axis + (tx - t['ax']) * k, 1)
-        info['muzzleY'] = round(base + (ty - ground[2]) * k, 1)
+# Công trình phòng thủ và Doanh trại: mỗi loại một tấm 3×2 nền hồng, năm bậc, ô cuối để trống. Số là bề rộng nền cỏ (px) của
+# ảnh cắt ra: công trình chiếm ít ô thì ảnh nhỏ theo, để lúc thu vào làng không bị rỗ.
+DEFENSES = {'barracks': 345, 'archertower': 280, 'cannon': 280, 'mortar': 280, 'ballista': 280, 'thundertower': 280, 'frosttower': 210, 'spiketrap': 132}
+
+
+def key_magenta(im):
+    """Bỏ nền hồng thuần (#FF00FF). Phần đặc tách như `key_flat`; quầng sáng loang ra nền và lỗ hổng nhỏ thì tính lượng hồng
+    còn lẫn trong từng điểm rồi trừ ra. Đá tím, cờ tím và kim loại nằm trong thân giữ nguyên vì không nối với nền."""
+    rgb = np.asarray(im.convert('RGB')).astype(np.float32)
+    out = np.asarray(key_flat(im)).astype(np.float32).copy()
+    bg = np.median(rgb[:12].reshape(-1, 3), axis=0)
+    mix = np.clip((np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1]) / (min(bg[0], bg[2]) - bg[1]), 0, 1)
+    clear = out[..., 3] < 6
+    lab, n = label((mix > 0.28) | clear)
+    # Vùng ám hồng tính là nền khi nối với nền đã bỏ, hoặc là lỗ hổng có điểm gần như hồng thuần.
+    open_ = np.zeros(n + 1, bool)
+    open_[np.unique(lab[clear])] = True
+    open_[np.unique(lab[mix > 0.8])] = True
+    open_[0] = False
+    zone = np.asarray(Image.fromarray((open_[lab] * 255).astype(np.uint8), 'L').filter(ImageFilter.MaxFilter(7))) > 0
+    hit = zone & ~clear & (mix > 0.06)
+    a = np.clip(1 - (mix - 0.03) / 0.94, 0, 1)
+    c = np.clip((rgb - (1 - np.maximum(a, 0.1)[..., None]) * bg) / np.maximum(a, 0.1)[..., None], 0, 255)
+    out[..., :3] = np.where(hit[..., None], c, out[..., :3])
+    out[..., 3] = np.where(hit, np.minimum(out[..., 3], a * 255), out[..., 3])
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8), 'RGBA')
+
+
+def ground_of(alpha):
+    """Đỉnh dưới của nền cỏ và bề rộng nền: (x, y, rộng)."""
+    solid = alpha > 128
+    rows = np.where(solid.sum(axis=1) >= 3)[0]
+    bottom = int(rows.max())
+    _, xs = np.nonzero(solid[max(0, bottom - 6):bottom + 1])
+    low = np.where(solid[int(solid.shape[0] * 0.45):].any(axis=0))[0]
+    return float(xs.mean()), float(bottom + 1), float(low.max() - low.min() + 1)
+
+
+def cut_defense(name):
+    """Cắt năm bậc của một công trình, trả về các mục cho spriteMeta.json."""
+    got = objects(key_magenta(Image.open(SRC / 'buildings' / 'defense' / f'{name}_tiers.png')), 3, 2)
+    if any(o is None for o in got[:5]):
+        sys.exit(f'{name}: không đủ năm bậc')
+    meta = {}
+    for tier, (piece, box) in enumerate(got[:5], start=1):
+        _, _, base = ground_of(np.asarray(piece.getchannel('A')))
+        k = DEFENSES[name] / base
+        small = scaled(piece, round(piece.width * k), round(piece.height * k))
+        ax, ay, base = ground_of(np.asarray(small.getchannel('A')))
+        file = f'{name}_t{tier}.webp'
+        save(small, OUT / 'buildings' / file, 90)
+        meta[f'{name}_t{tier}'] = {
+            'width': small.width, 'height': small.height, 'anchorX': round(ax, 1), 'anchorY': round(ay, 1),
+            'baseWidth': round(base, 1), 'sheetBox': list(box), 'file': file,
+        }
+    return meta
+
+
+def defense():
+    """Công trình phòng thủ và Doanh trại: cắt năm bậc, ghi điểm neo vào spriteMeta.json. Mỗi tấm một tiến trình cho nhanh."""
+    todo = []
+    for name in DEFENSES:
+        path = SRC / 'buildings' / 'defense' / f'{name}_tiers.png'
+        done = OUT / 'buildings' / f'{name}_t5.webp'
+        # Tranh gốc không đổi thì bỏ qua; muốn cắt lại thì xoá ảnh cũ.
+        if path.exists() and not (done.exists() and done.stat().st_mtime > path.stat().st_mtime):
+            todo.append(name)
+    if not todo:
+        return
+    meta_path = ROOT / 'src' / 'config' / 'spriteMeta.json'
+    meta = json.loads(meta_path.read_text(encoding='utf-8'))
+    with ProcessPoolExecutor(max_workers=min(4, len(todo))) as pool:
+        for part in pool.map(cut_defense, todo):
+            meta.update(part)
+    meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding='utf-8')
+
+
+def rubble():
+    """Năm đống đổ nát thay chỗ công trình đã sập khi đánh làng: gỗ rơm, đá gạch, trụ tháp, kho xưởng, Nhà chính."""
+    got = objects(key_magenta(Image.open(SRC / 'buildings' / 'defense' / 'rubble_sheet.png')), 3, 2)
+    meta_path = ROOT / 'src' / 'config' / 'spriteMeta.json'
+    meta = json.loads(meta_path.read_text(encoding='utf-8'))
+    for i, (piece, box) in enumerate(got[:5], start=1):
+        k = 300 / ground_of(np.asarray(piece.getchannel('A')))[2]
+        small = scaled(piece, round(piece.width * k), round(piece.height * k))
+        ax, ay, base = ground_of(np.asarray(small.getchannel('A')))
+        save(small, OUT / 'buildings' / f'rubble_{i}.webp', 88)
+        meta[f'rubble_{i}'] = {'width': small.width, 'height': small.height, 'anchorX': round(ax, 1), 'anchorY': round(ay, 1), 'baseWidth': round(base, 1), 'sheetBox': list(box), 'file': f'rubble_{i}.webp'}
     meta_path.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding='utf-8')
 
 
@@ -704,8 +820,9 @@ def light():
 
 
 SHEETS = {'heroes': heroes, 'maps': maps, 'modes': modes, 'icons': icons, 'folk': folk, 'props': props, 'ages': ages,
-          'vominh': vominh, 'treasures': treasures, 'xp': xp, 'chests': chests, 'hud': hud, 'troops': troops, 'walls': walls, 'fortress': fortress, 'drill': drill, 'light': light}
+          'vominh': vominh, 'treasures': treasures, 'xp': xp, 'chests': chests, 'hud': hud, 'troops': troops, 'walls': walls, 'defense': defense, 'rubble': rubble, 'fortress': fortress, 'drill': drill, 'light': light}
 
 if __name__ == '__main__':
-    for key in sys.argv[1:] or SHEETS:
-        SHEETS[key]()
+    for arg in sys.argv[1:] or SHEETS:
+        key, _, only = arg.partition(':')
+        SHEETS[key](*filter(None, only.split(',')))

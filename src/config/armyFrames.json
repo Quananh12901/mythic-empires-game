@@ -180,6 +180,54 @@
       "muzzleX": 122.0,
       "muzzleY": 102.0,
       "flying": false
+    },
+    "20": {
+      "name": "Lính Thuốc Nổ",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 117.3,
+      "muzzleY": 134.4,
+      "flying": false
+    },
+    "21": {
+      "name": "Khổng Lồ",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 106.4,
+      "muzzleY": 137.2,
+      "flying": false
+    },
+    "22": {
+      "name": "Đạo Tặc",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 138.3,
+      "muzzleY": 105.5,
+      "flying": false
+    },
+    "23": {
+      "name": "Khinh Khí Cầu",
+      "anchorX": 76,
+      "anchorY": 150,
+      "muzzleX": 92.5,
+      "muzzleY": 122.1,
+      "flying": true
+    },
+    "24": {
+      "name": "Pháp Sư Lửa",
+      "anchorX": 76,
+      "anchorY": 156,
+      "muzzleX": 137.4,
+      "muzzleY": 106.3,
+      "flying": false
+    },
+    "25": {
+      "name": "Hỏa Phượng",
+      "anchorX": 76,
+      "anchorY": 150,
+      "muzzleX": 130.5,
+      "muzzleY": 67.2,
+      "flying": true
     }
   }
 }

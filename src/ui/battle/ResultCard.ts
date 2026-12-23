@@ -17,12 +17,15 @@ export interface ResultReward {
   resources?: Partial<Resources>;
 }
 
+/** Vượt ải ghi số ải ở `id` để tra ba mốc. Chế độ khác tự ghi ba mốc vào `goals`. */
+export type ResultStars = { mask: number; fresh: number } & ({ id: number; goals?: undefined } | { goals: readonly string[] });
+
 export interface ResultCardSpec {
   tone: 'victory' | 'defeat' | 'timeout' | 'aborted';
   title: string;
   note: string;
-  /** Vượt ải: các mốc đã có và các mốc vừa đạt lần đầu ở trận này. */
-  stars?: { id: number; mask: number; fresh: number } | null;
+  /** Ba sao của trận: các mốc đã có và các mốc vừa đạt lần đầu ở trận này. */
+  stars?: ResultStars | null;
   reward?: ResultReward | null;
   stats: ([label: string, value: string] | null)[];
   /** Phần riêng của chế độ (danh sách dài), nằm dưới hàng nút để nút luôn thấy ngay. */
@@ -68,9 +71,9 @@ export function rewardBlock(reward: ResultReward, delay = COUNT_AT): HTMLElement
   return h('div.d-reward', {}, h('span', {}, reward.label), chips.length ? h('div.r-chips', {}, ...chips) : null);
 }
 
-function starBlock(s: { id: number; mask: number; fresh: number }, calm: boolean): HTMLElement {
-  const goals = starGoals(s.id);
-  const chests = readyChests();
+function starBlock(s: ResultStars, calm: boolean): HTMLElement {
+  const goals = s.goals ?? starGoals(s.id);
+  const chests = s.goals ? 0 : readyChests();
   let order = 0;
   const items = STAR_BITS.map((bit, i) => {
     const got = !!(s.mask & bit);

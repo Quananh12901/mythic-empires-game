@@ -1,6 +1,17 @@
 import Phaser from 'phaser';
 import { CAMERA, MAP_IMAGE_H, MAP_IMAGE_W } from '../config/constants';
 
+/** Phần đất camera được nhìn (toạ độ thế giới). `maxZoom`: mức phóng to nhất theo px CSS, bỏ trống thì theo cỡ bản đồ làng. */
+export interface CameraArea {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  maxZoom?: number;
+}
+
+const VILLAGE_AREA: CameraArea = { x: 0, y: 0, w: MAP_IMAGE_W, h: MAP_IMAGE_H };
+
 /**
  * Điều khiển camera: kéo, quán tính, zoom bằng chuột và hai ngón tay, giới hạn trong bản đồ.
  * Mọi toạ độ màn hình ở đây là pixel của game (đã nhân devicePixelRatio).
@@ -20,9 +31,10 @@ export class CameraController {
   constructor(
     private scene: Phaser.Scene,
     private dpr: number,
+    private area: CameraArea = VILLAGE_AREA,
   ) {
     this.cam = scene.cameras.main;
-    this.cam.setBounds(0, 0, MAP_IMAGE_W, MAP_IMAGE_H);
+    this.cam.setBounds(area.x, area.y, area.w, area.h);
     this.cam.setRoundPixels(false);
     this.updateLimits();
   }
@@ -53,8 +65,9 @@ export class CameraController {
     this.viewH = height;
     this.cam.setSize(width, height);
     this.cam.setScroll(midX - width / 2, midY - height / 2);
-    this.minZoom = Math.max(width / MAP_IMAGE_W, height / MAP_IMAGE_H);
-    this.maxZoom = Math.max(this.minZoom * CAMERA.maxZoomFactor, 2.4 * this.dpr);
+    const { w, h, maxZoom } = this.area;
+    this.minZoom = Math.max(width / w, height / h);
+    this.maxZoom = maxZoom ? Math.max(this.minZoom, maxZoom * this.dpr) : Math.max(this.minZoom * CAMERA.maxZoomFactor, 2.4 * this.dpr);
     this.setZoom(Phaser.Math.Clamp(this.cam.zoom, this.minZoom, this.maxZoom));
   }
 
@@ -173,10 +186,11 @@ export class CameraController {
     const viewH = c.height / c.zoom;
     const offX = (c.width - viewW) / 2;
     const offY = (c.height - viewH) / 2;
-    const minX = -offX;
-    const minY = -offY;
-    const maxX = MAP_IMAGE_W - viewW - offX;
-    const maxY = MAP_IMAGE_H - viewH - offY;
+    const { x, y, w, h } = this.area;
+    const minX = x - offX;
+    const minY = y - offY;
+    const maxX = x + w - viewW - offX;
+    const maxY = y + h - viewH - offY;
     c.scrollX = maxX < minX ? (minX + maxX) / 2 : Phaser.Math.Clamp(c.scrollX, minX, maxX);
     c.scrollY = maxY < minY ? (minY + maxY) / 2 : Phaser.Math.Clamp(c.scrollY, minY, maxY);
   }

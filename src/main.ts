@@ -21,6 +21,7 @@ import './styles/quiz.css';
 import './styles/modes.css';
 import './styles/squad.css';
 import './styles/prep.css';
+import './styles/assault.css';
 import './styles/pvp.css';
 import { showTitle } from './account/TitleScreen';
 
@@ -44,6 +45,8 @@ import type { TerritoryEvent } from './systems/TerritoryManager';
 import { AnimLabScene } from './scenes/AnimLabScene';
 import { WukongLabScene } from './scenes/WukongLabScene';
 import { ArenaScene, type ArenaData } from './scenes/ArenaScene';
+import { AssaultScene } from './scenes/AssaultScene';
+import type { AssaultData } from './scenes/assault/shared';
 import { BootScene, warmVillage } from './scenes/BootScene';
 import { DefenseScene, type DefenseData } from './scenes/DefenseScene';
 import { WorldScene } from './scenes/WorldScene';
@@ -54,7 +57,7 @@ import { setupAgeMoments } from './ui/story/Ages';
 import { playIntroFilm } from './ui/story/IntroFilm';
 import { setupLevelUp } from './ui/story/LevelUp';
 import { blinkHome, CURTAIN_IN_MS, showCurtain, type CurtainInfo } from './ui/battle/Curtain';
-import { arenaCurtain, defenseCurtain } from './ui/battle/curtainInfo';
+import { arenaCurtain, assaultCurtain, defenseCurtain } from './ui/battle/curtainInfo';
 import { initDailyQuests } from './systems/DailyQuestManager';
 import { Hud } from './ui/Hud';
 import { closeAllModals } from './ui/Modal';
@@ -253,7 +256,7 @@ async function boot(): Promise<void> {
     },
     input: { activePointers: 3 },
     banner: false,
-    scene: [BootScene, WorldScene, ArenaScene, DefenseScene, AnimLabScene, WukongLabScene],
+    scene: [BootScene, WorldScene, ArenaScene, DefenseScene, AssaultScene, AnimLabScene, WukongLabScene],
     callbacks: {
       preBoot: (g) => g.registry.set('dpr', dpr),
       postBoot: ({ renderer }) => {
@@ -291,13 +294,14 @@ async function boot(): Promise<void> {
 
   // Đấu trường và trình xem chuyển động: làng ngủ (giữ nguyên trạng thái), giao diện làng ẩn.
   let leaving = false;
-  const leaveTo = (key: 'Arena' | 'Defense' | 'AnimLab' | 'WukongLab', data?: object, curtain?: CurtainInfo) => {
+  const leaveTo = (key: 'Arena' | 'Defense' | 'Assault' | 'AnimLab' | 'WukongLab', data?: object, curtain?: CurtainInfo) => {
     if (leaving) return;
     closeAllModals();
     const go = () => {
       leaving = false;
       document.body.classList.add('in-arena');
-      phaserGame.scene.sleep('World');
+      // Đánh lại hay sang làng kế thì làng mình đã ngủ sẵn.
+      if (phaserGame.scene.isActive('World')) phaserGame.scene.sleep('World');
       phaserGame.scene.start(key, data);
     };
     if (!curtain) return go();
@@ -339,10 +343,14 @@ async function boot(): Promise<void> {
     const data: DefenseData = { stage, tile, mode, foeCiv, pvp, start };
     leaveTo('Defense', data, defenseCurtain(data));
   });
+  bus.on('ui:enterAssault', ({ village, auto }) => {
+    const data: AssaultData = { village, auto };
+    leaveTo('Assault', data, assaultCurtain(data));
+  });
   bus.on('ui:openAnimLab', () => DEV_MODE && leaveTo('AnimLab'));
   bus.on('ui:openWukongLab', () => DEV_MODE && leaveTo('WukongLab'));
   bus.on('ui:leaveArena', (after) => {
-    for (const k of ['Arena', 'Defense', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
+    for (const k of ['Arena', 'Defense', 'Assault', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
     document.body.classList.remove('in-arena');
     phaserGame.scene.wake('World');
     blinkHome();

@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/Sfx';
+import { VILLAGE_COUNT, villageSpec } from '../../config/assault';
 import { ADVENTURE_MAX_STAGE, adventureStage } from '../../config/campaign';
 import { STARS_PER_STAGE } from '../../config/campaignStars';
 import { SIEGE_MAX_STAGE } from '../../config/defense';
@@ -26,6 +27,7 @@ interface ModeCard {
 export const MODE_HEAD: Record<CampaignMode, { title: string; text: string }> = {
   stages: { title: 'Vượt ải', text: 'Mỗi ải có ba sao, đủ sao thì mở rương của chương.' },
   tower: { title: 'Tháp thử thách', text: `${TOWER_MAX_FLOOR} tầng, quái mạnh dần từ cấp 1 đến cấp 100. Cứ 5 tầng gặp một boss.` },
+  assault: { title: 'Đánh làng', text: 'Thả quân quanh làng địch, phá công trình để lấy sao và của cải.' },
   defense: { title: 'Thủ thành', text: 'Giữ cổng qua 5 đợt quái đi theo ba ngả đường.' },
   siege: { title: 'Công thành', text: 'Phá Trụ Hộ Thành rồi đánh sập nhà chính địch. Không giới hạn thời gian.' },
   endless: { title: 'Tử thủ', text: 'Quái kéo tới không dứt. Trụ càng nhiều đợt thưởng càng lớn.' },
@@ -44,6 +46,11 @@ function modeCards(): ModeCard[] {
   const raid = ctx.territory.raid;
   const wits = witsBest();
   return [
+    {
+      id: 'assault',
+      title: MODE_HEAD.assault.title,
+      line: `Làng ${ctx.assault.maxPlayable}/${VILLAGE_COUNT}: ${villageSpec(ctx.assault.maxPlayable, ctx.data.civ).name}`,
+    },
     {
       id: 'wits',
       title: MODE_HEAD.wits.title,

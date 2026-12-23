@@ -32,6 +32,7 @@ export function setupGameAudio(): void {
 
   bus.on('ui:enterArena', () => music.play('battle'));
   bus.on('ui:enterDefense', () => music.play('battle'));
+  bus.on('ui:enterAssault', () => music.play('battle'));
   bus.on('ui:leaveArena', () => music.play('village'));
   music.play('village');
 }

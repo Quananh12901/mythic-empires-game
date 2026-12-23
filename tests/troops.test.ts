@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
-import { TROOP_DEFS, TROOP_IDS, TROOP_MAX_LEVEL, troopStats, troopSummonCost, troopUpgradeCost } from '../src/config/army';
+import { ALL_TROOP_IDS, TROOP_DEFS, TROOP_IDS, TROOP_MAX_LEVEL, troopStats, troopSummonCost, troopUpgradeCost } from '../src/config/army';
 import { heroStats } from '../src/config/heroes';
 import { createDefaultSave, migrateV1, sanitizeV2 } from '../src/systems/SaveManager';
 import { ResourceManager } from '../src/systems/ResourceManager';
@@ -138,6 +138,6 @@ describe('bản lưu quân đoàn', () => {
   it('bản v1 chuyển sang có quân đoàn mặc định', () => {
     const save = migrateV1({ r: [1, 2, 3, 4], b: [] }, 0)!;
     expect(save.army.bestStage).toBe(0);
-    expect(Object.keys(save.army.levels).sort()).toEqual([...TROOP_IDS].sort());
+    expect(Object.keys(save.army.levels).sort()).toEqual([...ALL_TROOP_IDS].sort());
   });
 });

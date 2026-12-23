@@ -1,5 +1,6 @@
 /** Vẽ quái, phân thân, tướng thống lĩnh, dấu điều khiển và tướng phe địch trên sân Bảo vệ thành. */
 import type { DefenseScene } from '../DefenseScene';
+import type { HeroFieldScene } from '../HeroFieldScene';
 import * as structures from './structures';
 import { triSheetScale, triSkillHero } from '../../config/triSkillHeroes';
 import { type TroopView } from '../../battle/ArmyRenderer';
@@ -104,7 +105,7 @@ export function drawEnemies(scene: DefenseScene, sim: DefenseSim): void {
   }
 }
 
-export function drawClones(scene: DefenseScene, sim: DefenseSim): void {
+export function drawClones(scene: HeroFieldScene, sim: DefenseSim): void {
   if (!scene.leader || scene.leader.heroId !== 'wukong') {
     if (scene.cloneRigs.size) {
       scene.cloneRigs.forEach((r) => r.destroy());
@@ -156,7 +157,7 @@ export function drawClones(scene: DefenseScene, sim: DefenseSim): void {
   }
 }
 
-export function leaderColor(scene: DefenseScene): number {
+export function leaderColor(scene: HeroFieldScene): number {
   if (scene.leader?.heroId === 'vanlong') return 0x3fd0c9;
   const civ = scene.leader ? HEROES[scene.leader.heroId].civ : 'longtoc';
   return parseInt(CIVS[civ].color.slice(1), 16);
@@ -181,7 +182,7 @@ export function mapSheetAnim(kind: CommanderSkillKind | undefined, acting: boole
 }
 
 /** Tướng thống lĩnh: hình đúng bậc & biến hình, hoạt ảnh kỹ năng đầy đủ, hào quang và thanh máu/năng lượng. */
-export function drawCommander(scene: DefenseScene, sim: DefenseSim): void {
+export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
   const c = sim.commander;
   const st = sim.cmdState;
   const lead = scene.leader;
@@ -304,8 +305,27 @@ export function drawCommander(scene: DefenseScene, sim: DefenseSim): void {
   }
 }
 
+/** Chỗ đặt vòng đỏ của mục tiêu đang khóa: tâm và bề ngang vòng. */
+export interface FocusMark {
+  x: number;
+  y: number;
+  w: number;
+}
+
+/** Mục tiêu đang khóa ở Thủ thành và Công thành: quái, Trụ Hộ Thành hoặc nhà chính địch. */
+export function focusMark(scene: DefenseScene, sim: DefenseSim): FocusMark | null {
+  const id = sim.focusedTargetId();
+  if (id === null) return null;
+  const mid = (FIELD.laneTop + FIELD.laneBottom) / 2 + 8;
+  if (id === BASTION_TARGET && sim.bastion?.alive) return { x: sim.bastion.x, y: structures.bastionBaseY() + 4, w: 96 };
+  if (id === ENEMY_CASTLE_TARGET && scene.laneFoe) return { x: scene.fieldW - FIELD.gateX, y: mid, w: 120 };
+  if (id === ENEMY_CASTLE_TARGET && sim.enemyCastle) return { x: sim.enemyCastle.gateX, y: mid, w: 110 };
+  const foe = sim.unit(id);
+  return foe?.alive ? { x: foe.x, y: foe.y + 4, w: 62 } : null;
+}
+
 /** Vòng sáng dưới chân tướng đang điều khiển, vòng gợi ý tướng đồng minh có thể ấn chọn, điểm đến di chuyển & tâm khóa mục tiêu. */
-export function drawControlIndicators(scene: DefenseScene, sim: DefenseSim): void {
+export function drawControlIndicators(scene: HeroFieldScene, sim: DefenseSim, focus: FocusMark | null): void {
   const g = scene.ctrlGfx;
   g.clear();
   const pulse = 0.5 + 0.5 * Math.sin(scene.time.now / 220);
@@ -333,38 +353,13 @@ export function drawControlIndicators(scene: DefenseScene, sim: DefenseSim): voi
     }
   }
 
-  const focusId = sim.focusedTargetId();
-  if (focusId !== null && scene.phase === 'fight') {
-    let fx = 0;
-    let fy = 0;
-    let rw = 62;
-    if (focusId === BASTION_TARGET && sim.bastion?.alive) {
-      fx = sim.bastion.x;
-      fy = structures.bastionBaseY() + 4;
-      rw = 96;
-    } else if (focusId === ENEMY_CASTLE_TARGET && scene.laneFoe) {
-      fx = scene.fieldW - FIELD.gateX;
-      fy = (FIELD.laneTop + FIELD.laneBottom) / 2 + 8;
-      rw = 120;
-    } else if (focusId === ENEMY_CASTLE_TARGET && sim.enemyCastle) {
-      fx = sim.enemyCastle.gateX;
-      fy = (FIELD.laneTop + FIELD.laneBottom) / 2 + 8;
-      rw = 110;
-    } else {
-      const foe = sim.unit(focusId);
-      if (foe?.alive) {
-        fx = foe.x;
-        fy = foe.y + 4;
-      }
-    }
-    if (fx > 0) {
-      g.lineStyle(2.5, 0xff4769, 0.75 + 0.22 * pulse).strokeEllipse(fx, fy, rw + 6 * pulse, (rw * 0.32) + 2 * pulse);
-    }
+  if (focus && focus.x > 0 && scene.phase === 'fight') {
+    g.lineStyle(2.5, 0xff4769, 0.75 + 0.22 * pulse).strokeEllipse(focus.x, focus.y, focus.w + 6 * pulse, focus.w * 0.32 + 2 * pulse);
   }
 }
 
 /** Thanh máu dưới chân và vòng trạng thái (choáng, cháy, chậm) của quân địch. */
-export function drawEnemyStatus(scene: DefenseScene, u: DefenseUnit, t: number, bw: number): void {
+export function drawEnemyStatus(scene: HeroFieldScene, u: DefenseUnit, t: number, bw: number): void {
   if (!u.alive) return;
   if (bw > 0) {
     const bx = u.x - bw / 2;

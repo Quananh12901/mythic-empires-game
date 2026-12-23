@@ -49,7 +49,7 @@ const range = (from: number, to: number) => Array.from({ length: Math.max(0, to 
 const courtUrl = (id: Court): string => `assets/backgrounds/${COURTS[id].art}.webp`;
 
 /** Câu so cấp tướng dẫn đầu với cấp nên có. */
-function adviceFor(level: number): { advice: string; low: boolean } {
+export function adviceFor(level: number): { advice: string; low: boolean } {
   const { heroes } = game();
   const lead = heroes.leader();
   const lv = heroes.level(lead);
@@ -89,7 +89,7 @@ function pageChips(label: string, unit: string, cur: number, last: number, next:
   );
 }
 
-const page = (...nodes: (Node | null)[]) => h('div.ms-page', {}, ...nodes);
+export const page = (...nodes: (Node | null)[]) => h('div.ms-page', {}, ...nodes);
 
 export function towerPage(render: () => void): HTMLElement {
   const best = towerBest();

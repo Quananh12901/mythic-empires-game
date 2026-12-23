@@ -1,6 +1,6 @@
 import { askArt, hasOrQueued } from './loadGuard';
 import Phaser from 'phaser';
-import { pickTroopFrame, TROOP_DEFS, troopDef } from '../config/army';
+import { pickTroopFrame, troopDef } from '../config/army';
 import armyMetaJson from '../config/armyFrames.json';
 import type { TroopUnit, TroopVisualEvent } from './BattleSim';
 import type { FightFx } from './FightFx';
@@ -55,6 +55,7 @@ export function preloadArmyAssets(scene: Phaser.Scene, kinds: Iterable<number>):
   }
   if (!hasOrQueued(scene, 'army-peach')) scene.load.image('army-peach', 'assets/army/peach.webp');
   if (!hasOrQueued(scene, 'army-fire')) scene.load.image('army-fire', 'assets/army/fire.webp');
+  if (!hasOrQueued(scene, 'army-bomb')) scene.load.image('army-bomb', 'assets/army/bomb.webp');
 }
 
 function civTintOfKind(kind: number): { flash: number; bar: number; ring: number } {
@@ -63,12 +64,14 @@ function civTintOfKind(kind: number): { flash: number; bar: number; ring: number
   if (civ === 'longtoc') return { flash: 0xff9470, bar: 0x52e59b, ring: 0xff5a36 };
   if (civ === 'tamquoc') return { flash: 0xff8a7a, bar: 0x4ade80, ring: 0xd9382e };
   if (civ === 'hoangco') return { flash: 0xffe08a, bar: 0x5ee08f, ring: 0xd4a62a };
+  if (!civ) return { flash: 0xffd9a0, bar: 0x5ee08f, ring: 0xffa63d }; // quân công thành
   return { flash: 0x9efcf2, bar: 0x4fd1c5, ring: 0x64f5e8 };
 }
 
 /**
  * Hiển thị toàn bộ quân đoàn của cả 5 nền văn minh (Hoa Quả Sơn, Long Tộc, Tam Quốc, Nguyệt Tộc, Thánh Địa Hoang Cổ):
  * - Sprite riêng 28 khung cho từng nhân vật, giữ đúng điểm neo chân và nền trong suốt.
+ * - Quân công thành (kind 20 trở lên, không thuộc phe nào) dùng chung màu cam lửa.
  * - Đạn bay đồng bộ thời điểm tác động (đào bay, hồ lô ngọc, lửa rồng, ấn chú, tên nỏ Tam Quốc, tên ánh trăng & cầu trăng Nguyệt Tộc, bùa vàng Phù Sư, đan dược Đan Sư).
  * - Hiệu ứng triệu hồi, đỡ đòn, trúng đòn và tan biến riêng cho từng phe.
  */
@@ -80,6 +83,7 @@ export class ArmyRenderer {
   private fireJets: Phaser.GameObjects.Image[] = [];
   private orbs: Phaser.GameObjects.Image[] = [];
   private bolts: Phaser.GameObjects.Image[] = [];
+  private bombs: Phaser.GameObjects.Image[] = [];
 
   constructor(
     private scene: Phaser.Scene,
@@ -103,6 +107,7 @@ export class ArmyRenderer {
     this.fireJets.forEach((p) => p.setVisible(false));
     this.orbs.forEach((p) => p.setVisible(false));
     this.bolts.forEach((p) => p.setVisible(false));
+    this.bombs.forEach((p) => p.setVisible(false));
     this.bars.clear();
     this.groundFx.clear();
   }
@@ -144,6 +149,7 @@ export class ArmyRenderer {
     let fireIdx = 0;
     let orbIdx = 0;
     let boltIdx = 0;
+    let bombIdx = 0;
 
     for (const u of sim.troops) {
       const slot = this.ensureSlot(u);
@@ -253,19 +259,42 @@ export class ArmyRenderer {
             .setAlpha(0.92)
             .setDepth(Math.max(u.y, u.aimY) + 2)
             .setVisible(true);
-        } else if (u.kind === 6 && p > 0.35) {
+        } else if ((u.kind === 6 || u.kind === 25) && p > 0.35) {
+          // Phi Long và Hỏa Phượng: luồng lửa phun dài dần
           const uFlight = (p - 0.35) / 0.65;
           const tx = u.aimX;
           const ty = u.aimY - 42;
           const ang = Math.atan2(ty - muzY, tx - muzX);
           const jet = this.getFireJet(fireIdx++);
           const dist = Math.hypot(tx - muzX, ty - muzY);
+          const big = u.kind === 25 ? 1.3 : 1;
           jet
             .setPosition(muzX + Math.cos(ang) * dist * 0.45 * uFlight, muzY + Math.sin(ang) * dist * 0.45 * uFlight)
             .setRotation(ang)
-            .setScale(0.7 + 0.95 * uFlight, 0.65 + 0.5 * uFlight)
+            .setScale((0.7 + 0.95 * uFlight) * big, (0.65 + 0.5 * uFlight) * big)
             .setAlpha(0.92)
             .setDepth(Math.max(u.y, u.aimY) + 3)
+            .setVisible(true);
+        } else if (u.kind === 24 && p > 0.5) {
+          // Pháp Sư Lửa: cầu lửa bay thẳng tới mục tiêu
+          const uFlight = (p - 0.5) / 0.5;
+          const tx = u.aimX;
+          const ty = u.aimY - 40;
+          this.getFireJet(fireIdx++)
+            .setPosition(muzX + (tx - muzX) * uFlight, muzY + (ty - muzY) * uFlight - Math.sin(uFlight * Math.PI) * 14)
+            .setRotation(Math.atan2(ty - muzY, tx - muzX))
+            .setScale(0.62 + 0.2 * uFlight, 0.78)
+            .setAlpha(0.96)
+            .setDepth(Math.max(u.y, u.aimY) + 3)
+            .setVisible(true);
+        } else if (u.kind === 23 && p > 0.62) {
+          // Khinh Khí Cầu: quả bom rơi nhanh dần
+          const uFlight = (p - 0.62) / 0.38;
+          this.getBomb(bombIdx++)
+            .setPosition(muzX + (u.aimX - muzX) * uFlight, muzY + (u.aimY - 12 - muzY) * uFlight * uFlight)
+            .setRotation(uFlight * 1.6 * u.facing)
+            .setScale(0.72)
+            .setDepth(Math.max(u.y, u.aimY) + 2)
             .setVisible(true);
         } else if (u.kind === 7 && p > 0.3) {
           const uFlight = (p - 0.3) / 0.7;
@@ -339,6 +368,7 @@ export class ArmyRenderer {
     for (let i = fireIdx; i < this.fireJets.length; i++) this.fireJets[i].setVisible(false);
     for (let i = orbIdx; i < this.orbs.length; i++) this.orbs[i].setVisible(false);
     for (let i = boltIdx; i < this.bolts.length; i++) this.bolts[i].setVisible(false);
+    for (let i = bombIdx; i < this.bombs.length; i++) this.bombs[i].setVisible(false);
   }
 
   private ensureSlot(u: TroopView): TroopSlot {
@@ -376,6 +406,15 @@ export class ArmyRenderer {
         .image(0, 0, this.scene.textures.exists('army-fire') ? 'army-fire' : 'fx-flare')
         .setBlendMode(Phaser.BlendModes.ADD);
       this.fireJets.push(im);
+    }
+    return im;
+  }
+
+  private getBomb(idx: number): Phaser.GameObjects.Image {
+    let im = this.bombs[idx];
+    if (!im) {
+      im = this.scene.add.image(0, 0, this.scene.textures.exists('army-bomb') ? 'army-bomb' : 'fx-dot');
+      this.bombs.push(im);
     }
     return im;
   }
@@ -418,6 +457,10 @@ export class ArmyRenderer {
           this.fx.groundRing(ev.x, ev.y + 2, 1.15, 0xd4a62a, 0, 0.9);
           this.fx.groundRing(ev.x, ev.y + 2, 0.7, 0xffe08a, 90, 0.7);
           this.spawnBurst(ev.x, ev.y - 36, 0xffe08a, 6, 30, -32);
+        } else if (!civ) {
+          // Quân công thành: bụi đất tung lên quanh chân
+          this.fx.groundRing(ev.x, ev.y + 2, 1.05, 0xffa63d, 0, 0.75);
+          this.fx.dust(ev.x, ev.y, 5, 0.8, 0);
         } else {
           // Nguyệt Tộc: vòng ánh trăng xanh ngọc + tinh tú bay lên
           this.fx.groundRing(ev.x, ev.y + 2, 1.15, 0x4fd1c5, 0, 0.9);
@@ -441,8 +484,22 @@ export class ArmyRenderer {
         break;
       }
       case 'impact': {
-        const def = TROOP_DEFS[ev.kind];
-        if (def.taunt) {
+        const def = troopDef(ev.kind);
+        if (ev.kind === 21) {
+          // Khổng Lồ nện hai nắm đấm xuống đất
+          this.fx.groundRing(ev.x, ev.y + 2, 1.25, 0xffa63d, 0, 0.7);
+          this.fx.dust(ev.x, ev.y, 4, 0.95, ev.facing);
+          this.fx.spark(ev.x - ev.facing * 6, ev.y - 34, 'R', 0.95, ev.facing);
+        } else if (ev.kind === 22) {
+          this.fx.trail(ev.x - ev.facing * 26, ev.y - 60, ev.x + ev.facing * 22, ev.y - 34, 'R', 0.6);
+          this.spawnBurst(ev.x, ev.y - 40, 0xffd54a, 4, 26, -26); // đồng vàng rơi
+        } else if (ev.kind === 23 || ev.kind === 24 || ev.kind === 25) {
+          const big = ev.kind === 24 ? 0.95 : 1.5;
+          this.fx.groundRing(ev.x, ev.y + 2, big, 0xff7a24, 0, 0.8);
+          this.spawnBurst(ev.x, ev.y - 30, 0xffa03a, ev.kind === 24 ? 5 : 8, 30 * big, -22);
+          if (ev.kind === 23) this.fx.rocks(ev.x, ev.y, 4, ev.facing, 0.7);
+          else this.fx.spark(ev.x, ev.y - 40, 'R', 0.8, ev.facing);
+        } else if (def.taunt) {
           this.fx.spark(ev.x - ev.facing * 8, ev.y - 46, def.civ === 'nguyettoc' ? 'L' : 'R', 0.72, ev.facing);
           this.fx.groundRing(ev.x, ev.y + 2, 0.78, def.color, 0, 0.68);
         } else if (ev.kind === 1 || ev.kind === 9) {
@@ -552,6 +609,8 @@ export class ArmyRenderer {
     this.fireJets.forEach((p) => p.destroy());
     this.orbs.forEach((p) => p.destroy());
     this.bolts.forEach((p) => p.destroy());
+    this.bombs.forEach((p) => p.destroy());
+    this.bombs = [];
     this.peachProj = [];
     this.fireJets = [];
     this.orbs = [];

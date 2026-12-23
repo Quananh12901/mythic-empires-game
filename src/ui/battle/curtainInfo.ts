@@ -1,3 +1,4 @@
+import { VILLAGE_COUNT, villageSpec } from '../../config/assault';
 import { adventureStage } from '../../config/campaign';
 import { COURTS, homeCourt, type Court } from '../../config/courts';
 import { civSiegeFortress } from '../../config/siegeCivs';
@@ -10,7 +11,9 @@ import { towerFloorLabel } from '../../config/tower';
 import { witsStage } from '../../config/wits';
 import { game } from '../../core/GameContext';
 import type { ArenaData } from '../../scenes/arena/shared';
+import type { AssaultData } from '../../scenes/assault/shared';
 import type { DefenseData } from '../../scenes/defense/shared';
+import { villageMapUrl } from '../../world/BuildingArt';
 import type { CurtainInfo } from './Curtain';
 
 const courtUrl = (id: Court): string => `assets/backgrounds/${COURTS[id].art}.webp`;
@@ -49,4 +52,9 @@ export function defenseCurtain(d: DefenseData): CurtainInfo {
   if (mode === 'siege') return info('Công thành', d.foeCiv ? civSiegeFortress(d.foeCiv, d.stage).name : siegeFortress(d.stage).name);
   if (mode === 'endless') return info('Tử thủ', 'Đêm Huyết Nguyệt');
   return info('Thủ thành', `Màn ${d.stage}`);
+}
+
+export function assaultCurtain(d: AssaultData): CurtainInfo {
+  const v = villageSpec(d.village, game().data.civ);
+  return { mode: `Đánh làng ${v.no}/${VILLAGE_COUNT}`, title: v.name, art: villageMapUrl(v.civ), tips: 'assault' };
 }

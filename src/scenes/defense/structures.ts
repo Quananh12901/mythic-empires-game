@@ -1,5 +1,6 @@
 /** Vẽ công trình và vật bay: xe phá thành, công trình địch, đạn, thợ mỏ và thành ta. */
 import type { DefenseScene } from '../DefenseScene';
+import type { HeroFieldScene } from '../HeroFieldScene';
 import * as field from './field';
 import { DefenseSim, type DefenseUnit } from '../../battle/DefenseSim';
 import { FIELD } from '../../config/defense';
@@ -216,7 +217,11 @@ export function drawProjectiles(scene: DefenseScene, sim: DefenseSim): void {
     g.fillStyle(0xffc266, 0.95).fillCircle(x - 2, y - 2, 4);
   }
 
-  // Đạn thủy tức tầm xa của Vân Long
+  drawWaterBolts(scene, g, t);
+}
+
+/** Đạn thủy tức tầm xa của Vân Long. */
+export function drawWaterBolts(scene: HeroFieldScene, g: Phaser.GameObjects.Graphics, t: number): void {
   scene.waterBolts = scene.waterBolts.filter((b) => t - b.t < WATER_BOLT_MS);
   for (const b of scene.waterBolts) {
     const p = Math.max(0, Math.min(1, (t - b.t) / WATER_BOLT_MS));

@@ -9,6 +9,7 @@ import { FOREST_UNITS, type ForestUnitId } from '../../config/forest';
 import type { Resources } from '../../core/types';
 import { button, rewardRow } from '../common';
 import { h, icon } from '../dom';
+import { starRow } from '../stars';
 import { enemyFace } from './CampaignMap';
 
 /** Quái của các trận giữ thành và công thành dùng chung tranh với quái ở đấu trường. */
@@ -54,6 +55,8 @@ const SPOTS: Record<number, readonly (readonly [number, number])[]> = {
 export interface StageInfo {
   /** Ảnh nền: đúng sân sẽ vào. */
   art: string;
+  /** Cảnh vẽ riêng phủ kín sân thay cho ảnh nền, ví dụ toàn cảnh ngôi làng. */
+  scene?: HTMLElement;
   cast: CastMember[];
   /** Tranh lớn đứng cạnh quân địch, ví dụ tướng giữ thành. */
   keeper?: HTMLElement;
@@ -62,6 +65,8 @@ export interface StageInfo {
   /** Dòng nhỏ trên tên trận, và dấu đã qua ở bên phải. */
   tag: string;
   done?: string;
+  /** Số sao đã có, hiện thay cho dấu đã qua. */
+  stars?: number;
   title: string;
   sub?: string;
   body?: (Node | null)[];
@@ -83,6 +88,7 @@ export function modeStage(o: StageInfo): HTMLElement {
   return h(
     'section.ms-stage',
     { style: `--court:url(/${o.art})`, class: o.keeper ? 'has-keeper' : undefined },
+    o.scene ?? null,
     o.keeper ?? null,
     h(
       'div.ms-cast',
@@ -93,7 +99,7 @@ export function modeStage(o: StageInfo): HTMLElement {
     h(
       'div.ms-info',
       {},
-      h('small', {}, o.tag, o.done ? h('span', {}, icon('check'), o.done) : null),
+      h('small', {}, o.tag, o.stars !== undefined ? starRow(o.stars) : o.done ? h('span', {}, icon('check'), o.done) : null),
       h('h3', {}, o.title),
       o.sub ? h('p.ms-sub', {}, o.sub) : null,
       ...(o.body ?? []),
@@ -185,6 +191,8 @@ export interface PickDef {
   state: 'done' | 'open' | 'locked';
   on: boolean;
   boss?: boolean;
+  /** Số sao đã có, hiện dưới tên. */
+  stars?: number;
   title: string;
   onPick: () => void;
 }
@@ -210,6 +218,7 @@ export function pickRow(label: string, cols: number, picks: PickDef[]): HTMLElem
         },
         p.pic,
         h('span', {}, p.label),
+        p.stars !== undefined && p.state !== 'locked' ? starRow(p.stars, 'ms-stars') : null,
         p.state === 'open' ? null : h('b', {}, icon(p.state === 'done' ? 'check' : 'lock')),
       ),
     ),

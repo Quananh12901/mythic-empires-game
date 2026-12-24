@@ -25,6 +25,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 6. Bản 0.9.0 (22/12/2026): chủ game muốn người mới vào chơi là thấy ngay game đã khác, và giao Claude rà cả game rồi xử lý hết. Gemini bản web vẽ tranh. Claude viết mã, cắt và ghép tranh, kiểm tra trong game.
 7. Boss (23/12/2026): chủ game thấy boss chỉ khác quái thường ở lượng máu, muốn mỗi boss có nội tại và chiêu riêng, mạnh hơn hẳn, và giao toàn quyền chỉnh.
 8. Từ 24/12/2026, các chế độ đánh làng là lối chơi chính: Đánh làng, Giữ làng, Đấu người chơi. Mỗi làng có tướng lĩnh và đội quân riêng, người chơi tự xếp quân giữ làng mình, và Đấu người chơi đánh thẳng vào làng của đối thủ. Thủ thành và Công thành ba ngả giữ nguyên trong mục **Lối chơi cũ**.
+9. Ngày 24/12/2026: chủ game muốn thay Tử thủ bằng kiểu thú triều, quái lẫn boss xông vào tấn công làng.
 
 ## Các mốc đã làm
 
@@ -39,6 +40,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Nhánh `boss-moi`, 24/12/2026, đã gộp vào `danh-lang` | Sáu boss Đấu trường có nội tại, ba giai đoạn, bộ chiêu riêng, thanh Thế và vùng báo đòn. Chúa Tể Hắc Ám giữ ải 10, Vô Minh giữ đỉnh Tháp và ra câu đố |
 | Nhánh `danh-lang`, 24/12/2026 | Sân làng 44×44 ô. 25 làng địch, ba đợt địch ở Giữ làng, xếp quân canh, Đánh thử. Tám công trình phòng thủ và quân sự, sáu loại quân công thành. Đấu người chơi và trận giữ ô chuyển sang sân làng. Thủ thành và Công thành vào mục Lối chơi cũ. Hành trình thành 50 mục tiêu |
 | Nhánh `sua-lang`, 24/12/2026, bản 0.11.0 | Chế độ Sửa làng: xếp trên bản nháp, khay công trình, dời và xoay cả dải tường, tầm bắn, Đánh thử bản nháp, ba mẫu bố cục (trường `layouts` trong bản lưu). |
+| Nhánh `thu-trieu`, 24/12/2026, bản 0.12.0 | Thú triều thay Tử thủ: 13 loài quái và sáu boss tràn từng đợt vào làng của người chơi, vùng báo chiêu trên sân làng, Ân Điển, thưởng từng đợt, kỷ lục mới (`army.assault.tide`). |
 
 ## Bản đồ mã nguồn
 
@@ -53,9 +55,10 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Phim mở đầu, Hành trình, Kỷ Nguyên, lên cấp | `src/config/introFilm.ts`, `journey.ts`, `ages.ts`, `playerLevels.ts`, `src/systems/journey.ts`, `src/ui/story/` |
 | Bản đồ Vượt ải, sao, rương, trang chế độ | `src/config/campaignMap.ts`, `campaignStars.ts`, `src/ui/campaign/` |
 | Trí Chiến | `src/config/wits.ts`, `src/battle/wits/`, `src/scenes/arena/wits.ts`, `src/ui/arena/WitsPanel.ts` |
+| Thú triều | `src/config/tide.ts`, `src/battle/assault/{tide,beasts,tideBoss,zones}.ts`, `src/scenes/assault/{beastView,bossZones,tideEvents}.ts`, `src/ui/assault/TideHud.ts`, `src/ui/campaign/tidePage.ts`, `tests/tide.test.ts`, `tests/tideBalance.test.ts` |
 | Đánh làng, Giữ làng, trận giữ ô | `src/config/assault.ts`, `hold.ts`, `towers.ts`, `siegeTroops.ts`, `src/battle/assault/`, `src/scenes/AssaultScene.ts`, `src/scenes/assault/`, `src/ui/assault/`, `src/systems/garrison.ts`, `villageGen.ts` |
 | Đấu người chơi | `src/config/pvp.ts`, `src/systems/pvpVillage.ts`, `server/pvp.ts`, `src/account/pvp.ts`, `src/ui/panels/PvpPanel.ts` |
-| Thủ thành, Công thành, Tử thủ | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/`, `src/ui/campaign/oldPages.ts` |
+| Thủ thành, Công thành | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/`, `src/ui/campaign/oldPages.ts` |
 | Thẻ chuẩn bị, rèm chờ, thẻ kết quả | `src/ui/battle/` |
 | Dân làng, đồ trưng, tường | `src/world/VillageLife.ts`, `VillageDecor.ts`, `WallArt.ts`, `src/config/villagers.ts`, `src/systems/wallShape.ts` |
 | Tranh nào tải lúc nào | `src/systems/villageArt.ts`, `src/battle/heroArt.ts`, `src/battle/loadGuard.ts` |
@@ -143,7 +146,8 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 ## Việc còn lại
 
 - Chủ game chơi thử các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
-- Đưa boss mới vào Tử thủ, Thủ thành và các chế độ làng khi chủ game yêu cầu. Hiện Thủ thành, Tử thủ và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại.
+- Thủ thành và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại. Đổi khi chủ game yêu cầu.
+- Mã của chế độ Tử thủ cũ (`mode: 'endless'` trong `DefenseSim`, `src/config/defense.ts`, `DefenseHud`) còn nguyên nhưng giao diện không còn lối vào. Gỡ ở một nhánh riêng, vì chín bộ kiểm thử còn mượn chế độ này.
 - Đấu người chơi chưa có xem lại trận, trả thù và bảng xếp hạng.
 - Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.
 - Phản hồi của chủ game về Mahoraga: độ sáng của bánh xe và vệt quyền.

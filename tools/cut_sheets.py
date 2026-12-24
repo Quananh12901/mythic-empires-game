@@ -137,10 +137,10 @@ def fit(im, size, pad=0.02, foot=False):
 
 
 def modes():
-    """Bảy thẻ chế độ cắt từ tấm lưới 3×3 ngăn bằng vạch đen. Ba thẻ đánh làng vẽ riêng mỗi thẻ một tấm.
+    """Bảy thẻ chế độ cắt từ tấm lưới 3×3 ngăn bằng vạch đen. Bốn thẻ trên sân làng vẽ riêng mỗi thẻ một tấm.
     Khung cắt (lề trái, lề trên, bề ngang) tính theo phần của ảnh gốc, tấm nào cũng tránh góc dưới phải có dấu của Gemini.
     Thẻ Đánh làng rộng gấp đôi thẻ khác nên giữ cỡ lớn hơn."""
-    for name, wide, left, top, part in (('assault', 1200, 0, 0.02, 0.93), ('hold', 720, 0, 0.02, 0.93), ('pvp', 720, 0.04, 0, 0.92)):
+    for name, wide, left, top, part in (('assault', 1200, 0, 0.02, 0.93), ('hold', 720, 0, 0.02, 0.93), ('tide', 720, 0.116, 0.1, 0.774), ('pvp', 720, 0.04, 0, 0.92)):
         one = Image.open(SRC / 'campaign' / f'mode_{name}.png').convert('RGB')
         x, y, w = one.width * left, one.height * top, one.width * part
         size = (wide, round(wide * 393 / 720))

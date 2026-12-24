@@ -31,7 +31,7 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
   - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
 - Chế độ chơi: Công Thành Chiến là trận đường thẳng (DefenseSim có `lane`: hai bên đào vàng, lệnh quân, Trụ Hộ Thành địch, phá nhà chính địch, không giới hạn thời gian), Đấu trường PvE (Vượt ải và Tháp), Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
-- Từ 24/12/2026 (bản 0.10.0), các chế độ chính là Đánh làng, Giữ làng và Đấu người chơi, cùng đánh trên sân làng (`AssaultSim`, README mục "Đánh làng và Giữ làng"). Người dùng muốn giữ Thủ thành và Công thành ba ngả trong mục "Lối chơi cũ": đừng xoá, đừng đưa lên thẻ lớn.
+- Từ 24/12/2026 (bản 0.10.0), các chế độ chính là Đánh làng, Giữ làng và Đấu người chơi, cùng đánh trên sân làng (`AssaultSim`, README mục "Đánh làng và Giữ làng"). Thú triều cũng dùng sân này, thay cho Tử thủ (README mục "Thú triều"). Người dùng muốn giữ Thủ thành và Công thành ba ngả trong mục "Lối chơi cũ": đừng xoá, đừng đưa lên thẻ lớn.
 
 ### Việc còn dở / chưa kiểm chứng
 

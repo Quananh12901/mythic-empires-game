@@ -2,20 +2,21 @@
  * Vẽ vùng chiêu của boss trên sàn: nền đỏ dâng dần tới lúc nổ, vòng an toàn, khe hở, vũng đọng, tia nắng.
  * Quy ước màu cho mọi boss: đỏ là sắp nổ, xanh lá là chỗ an toàn. Hình học lấy thẳng từ mô phỏng nên thấy sao thì trúng vậy.
  */
-import Phaser from 'phaser';
+import type Phaser from 'phaser';
 import type { BattleSim } from '../../battle/BattleSim';
 import { ARENA } from '../../battle/arena/types';
 import { PHARAOH } from '../../battle/arena/bosses/pharaoh';
 import type { BossZone, SafeSpot, ZoneShot } from '../../battle/arena/bosses/types';
 import type { BossId, BossSkillId } from '../../config/bosses';
 import type { ArenaScene } from '../ArenaScene';
-import { BOSS_FX, blend, burst, hasFx, ICICLE, LAVA_POOL, placeFx, throwChain, type BossFxId } from './bossArt';
+import { blend, burst, ICICLE, LAVA_POOL, throwChain } from './bossArt';
+import { FxPool } from './fxPool';
 
 /** Phần sàn được tô, rộng hơn chỗ đứng một chút cho kín mép sân. */
 export const FLOOR = { left: -110, right: ARENA.width + 110, top: ARENA.floorTop - 16, bottom: ARENA.floorBottom + 34 } as const;
 
-const RED = 0xff2a1c;
-const DEEP = 0x2c0408;
+export const RED = 0xff2a1c;
+export const DEEP = 0x2c0408;
 export const SAFE = 0x7dffa6;
 /** Viền vùng nguy hiểm theo boss. Cổ Thụ dùng vàng cam: xanh lá đã dành cho chỗ an toàn. */
 export const EDGE: Record<BossId, number> = {
@@ -153,9 +154,7 @@ export class BossFloor {
   private readonly air: Gfx;
   /** Mũi tên chỉ chỗ an toàn. */
   private readonly hints: Gfx;
-  private loops = new Map<string, Phaser.GameObjects.Image>();
-  private tags = new Map<string, Phaser.GameObjects.Text>();
-  private used = new Set<string>();
+  private readonly pool: FxPool;
   /** Vùng đã cho thiên thạch rơi hoặc phóng xích: hình bay phải bắt đầu trước lúc chạm. */
   private fired = new Set<number>();
 
@@ -163,104 +162,28 @@ export class BossFloor {
     this.g = scene.add.graphics().setDepth(1.45);
     this.air = scene.add.graphics().setDepth(4600);
     this.hints = scene.add.graphics().setDepth(4796);
+    this.pool = new FxPool(scene);
   }
 
   clear(): void {
     for (const x of [this.g, this.air, this.hints]) x.clear();
-    this.loops.forEach((im) => im.destroy());
-    this.loops.clear();
-    this.tags.forEach((t) => t.destroy());
-    this.tags.clear();
+    this.pool.clear();
     this.fired.clear();
   }
 
   update(sim: BattleSim, live: boolean): void {
     for (const x of [this.g, this.air, this.hints]) x.clear();
-    this.used.clear();
+    this.pool.begin();
     if (live) {
       // Vũng đọng nằm dưới, vùng sắp nổ vẽ sau cho nổi lên trên.
       for (const z of sim.bossZones) if (z.struck && this.shown(sim, z)) this.linger(sim, z);
       for (const z of sim.bossZones) if (!z.struck && this.shown(sim, z)) this.warn(sim, z);
     }
-    for (const [key, im] of this.loops) {
-      if (this.used.has(key)) continue;
-      im.destroy();
-      this.loops.delete(key);
-    }
-    for (const [key, t] of this.tags) {
-      if (this.used.has(key)) continue;
-      t.destroy();
-      this.tags.delete(key);
-    }
+    this.pool.sweep();
   }
 
   private shown(sim: BattleSim, z: BossZone): boolean {
     return !z.place && sim.time >= z.warnAt && !!sim.unit(z.by)?.boss;
-  }
-
-  // ------------------------------------------------------------ ảnh lặp và chữ
-
-  private loop(key: string, fx: BossFxId, frame: number, x: number, y: number, r: number, depth: number, alpha: number): Phaser.GameObjects.Image | null {
-    if (!hasFx(this.scene, fx)) return null;
-    let im = this.loops.get(key);
-    if (!im) {
-      const tex = BOSS_FX[fx].key;
-      this.scene.textures.get(tex).setFilter(Phaser.Textures.FilterMode.LINEAR);
-      im = this.scene.add.image(x, y, tex, frame).setBlendMode(Phaser.BlendModes.SCREEN);
-      this.loops.set(key, im);
-    }
-    this.used.add(key);
-    placeFx(im, fx, frame, x, y, r);
-    return im.setDepth(depth).setAlpha(alpha);
-  }
-
-  private glow(key: string, x: number, y: number, w: number, h: number, tint: number, alpha: number, depth: number): void {
-    let im = this.loops.get(key);
-    if (!im) {
-      im = this.scene.add.image(x, y, 'fx-glow').setBlendMode(Phaser.BlendModes.ADD);
-      this.loops.set(key, im);
-    }
-    this.used.add(key);
-    im.setPosition(x, y).setDisplaySize(w, h).setTint(tint).setAlpha(alpha).setDepth(depth);
-  }
-
-  /** Ánh sáng từ trời rọi xuống chân (x, y), hai mép mềm. */
-  private beam(key: string, x: number, y: number, w: number, tint: number, alpha: number, depth: number): void {
-    let im = this.loops.get(key);
-    if (!im) {
-      im = this.scene.add.image(x, y, 'fx-beam').setOrigin(0.5, 1).setBlendMode(Phaser.BlendModes.ADD);
-      this.loops.set(key, im);
-    }
-    this.used.add(key);
-    // Nửa trên của tranh mờ dần, nên kéo cao gấp đôi cho phần mờ nằm ngoài khung hình.
-    const tall = 2 * Math.max(80, y - this.scene.cameras.main.worldView.top);
-    im.setPosition(x, y).setDisplaySize(w, tall).setTint(tint).setAlpha(alpha).setDepth(depth);
-  }
-
-  /** Ảnh vẽ bình thường, không cộng sáng: vũng dung nham, mũi băng. */
-  private decal(key: string, tex: string, frame: number, x: number, y: number, w: number, h: number, alpha: number, depth: number): Phaser.GameObjects.Image | null {
-    if (!this.scene.textures.exists(tex)) return null;
-    let im = this.loops.get(key);
-    if (!im) {
-      this.scene.textures.get(tex).setFilter(Phaser.Textures.FilterMode.LINEAR);
-      im = this.scene.add.image(x, y, tex, frame);
-      this.loops.set(key, im);
-    }
-    this.used.add(key);
-    return im.setPosition(x, y).setDisplaySize(w, h).setAlpha(alpha).setDepth(depth);
-  }
-
-  private tag(key: string, text: string, x: number, y: number, size: number, color: string, depth: number): void {
-    let t = this.tags.get(key);
-    if (!t) {
-      t = this.scene.add
-        .text(x, y, text, { fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '900', fontSize: `${size}px`, color, stroke: '#150a2a', strokeThickness: Math.max(5, size * 0.2) })
-        .setOrigin(0.5);
-      this.tags.set(key, t);
-    }
-    this.used.add(key);
-    if (t.text !== text) t.setText(text);
-    t.setPosition(x, y).setDepth(depth);
   }
 
   // ------------------------------------------------------------ vùng sắp nổ
@@ -316,7 +239,7 @@ export class BossFloor {
       [6, 0x140206, 0.5],
       [2.6, edge, 0.35 + 0.6 * k],
     ] as const) this.g.lineStyle(w, color, a).lineBetween(x - r, FLOOR.top + 4, x - r, FLOOR.bottom - 6).lineBetween(x + r, FLOOR.top + 4, x + r, FLOOR.bottom - 6);
-    this.beam(`col${z.id}`, x, FLOOR.bottom, 3 * r, 0xffb63a, 0.08 + 0.42 * k * k, 1.62);
+    this.pool.beam(`col${z.id}`, x, FLOOR.bottom, 3 * r, 0xffb63a, 0.08 + 0.42 * k * k, 1.62);
   }
 
   /** Nét riêng của từng chiêu trong lúc báo trước. */
@@ -332,7 +255,7 @@ export class BossFloor {
         }
         break;
       case 'mindOrbs': {
-        const im = this.loop(`orb${z.id}`, 'mind', Math.min(2, Math.floor(k * 3)), x, y, r, y + 40, Math.min(1, 0.35 + k));
+        const im = this.pool.loop(`orb${z.id}`, 'mind', Math.min(2, Math.floor(k * 3)), x, y, r, y + 40, Math.min(1, 0.35 + k));
         if (im && left < 90) im.setAlpha(0.6);
         break;
       }
@@ -345,7 +268,7 @@ export class BossFloor {
         break;
       case 'iceCocoon': {
         const fall = 1 - Math.min(1, left / 240);
-        if (fall > 0) this.decal(`fall${z.id}`, ICICLE, 0, x, y - 340 * (1 - fall * fall) - 70, 42, 150, Math.min(1, fall * 5), 4600);
+        if (fall > 0) this.pool.decal(`fall${z.id}`, ICICLE, 0, x, y - 340 * (1 - fall * fall) - 70, 42, 150, Math.min(1, fall * 5), 4600);
         break;
       }
       case 'nightHunt':
@@ -435,7 +358,7 @@ export class BossFloor {
         g.fillStyle(i % 2 ? 0x3fd27a : 0xb9ffc9, 1).fillTriangle(px + c * w * 1.5, py + d * w * 1.5, px - d * w * 1.5, py + c * w * 0.45, px + d * w * 1.5, py - c * w * 0.45);
       }
     }
-    this.glow(`safe${key}`, s.x, s.y - 62, s.r * 1.5, 230, SAFE, 0.24 + 0.1 * beat, 1.62);
+    this.pool.glow(`safe${key}`, s.x, s.y - 62, s.r * 1.5, 230, SAFE, 0.24 + 0.1 * beat, 1.62);
     if (!s.onBoss) this.pointDown(s.x, s.y - 26 - 9 * beat, SAFE);
     this.edgeArrow(s.x, s.y, SAFE);
   }
@@ -448,7 +371,7 @@ export class BossFloor {
     g.fillStyle(SAFE, 0.12 + 0.06 * beat).fillRect(x - r, FLOOR.top, 2 * r, FLOOR.bottom - FLOOR.top);
     g.lineStyle(7, 0x052815, 0.6).lineBetween(x - r, FLOOR.top, x - r, FLOOR.bottom).lineBetween(x + r, FLOOR.top, x + r, FLOOR.bottom);
     g.lineStyle(3.5, SAFE, 1).lineBetween(x - r, FLOOR.top, x - r, FLOOR.bottom).lineBetween(x + r, FLOOR.top, x + r, FLOOR.bottom);
-    this.glow(`lane${z.id}`, x, FLOOR.top + 40, r * 2.4, 420, SAFE, 0.2 + 0.08 * beat, 1.62);
+    this.pool.glow(`lane${z.id}`, x, FLOOR.top + 40, r * 2.4, 420, SAFE, 0.2 + 0.08 * beat, 1.62);
     this.pointDown(x, 430 - 9 * beat, SAFE);
     this.edgeArrow(x, 465, SAFE);
   }
@@ -461,7 +384,7 @@ export class BossFloor {
       for (let i = 0; i < n; i++) {
         const y = FLOOR.top + ((i + 0.5) / n) * (FLOOR.bottom - FLOOR.top);
         const sway = 14 * Math.sin(t / 260 + i * 1.7 + side);
-        this.glow(`fog${z.id}${side}${i}`, edge + side * (34 + sway), y - 26, 190, 150, i % 2 ? 0x8f7bff : 0x5f4ad0, 0.5 * Math.min(1, k * 4), y);
+        this.pool.glow(`fog${z.id}${side}${i}`, edge + side * (34 + sway), y - 26, 190, 150, i % 2 ? 0x8f7bff : 0x5f4ad0, 0.5 * Math.min(1, k * 4), y);
       }
     }
   }
@@ -481,9 +404,9 @@ export class BossFloor {
       const b = ((j + 1) / n) * Math.PI * 2 - Math.PI / 2;
       g.lineBetween(s.x + Math.cos(a) * s.r * 0.87, s.y + Math.sin(a) * s.r * 0.435, s.x + Math.cos(b) * s.r * 0.87, s.y + Math.sin(b) * s.r * 0.435);
     }
-    this.tag(`ans${z.id}.${i}`, s.label!, s.x, s.y - 4, 46, '#fff6d8', 1.7);
+    this.pool.tag(`ans${z.id}.${i}`, s.label!, s.x, s.y - 4, 46, '#fff6d8', 1.7);
     // Số nhắc lại phía trên vòng: có người đứng che thì vẫn đọc được.
-    this.tag(`top${z.id}.${i}`, s.label!, s.x, s.y - s.r * 0.5 - 26, 26, '#ffe08a', 4786);
+    this.pool.tag(`top${z.id}.${i}`, s.label!, s.x, s.y - s.r * 0.5 - 26, 26, '#ffe08a', 4786);
     this.edgeArrow(s.x, s.y, 0xffe08a, s.label);
   }
 
@@ -502,7 +425,7 @@ export class BossFloor {
     const py = Math.min(FLOOR.bottom - 20, Math.max(FLOOR.top + 10, y - 40));
     this.hints.fillStyle(0x0a0a18, 0.8).fillTriangle(px + side * 8, py, px - side * 22, py - 24, px - side * 22, py + 24);
     this.hints.fillStyle(color, 1).fillTriangle(px + side * 4, py, px - side * 16, py - 17, px - side * 16, py + 17);
-    if (label) this.tag(`edge${label}`, label, px - side * 48, py, 30, '#ffe08a', 4797);
+    if (label) this.pool.tag(`edge${label}`, label, px - side * 48, py, 30, '#ffe08a', 4797);
   }
 
   /** Mặt trời treo trên đầu người bị nhắm, phình to tới lúc nổ. */
@@ -515,14 +438,14 @@ export class BossFloor {
     g.fillStyle(0xffd45c, 0.26).fillEllipse(x, y, 2 * r * k, r * k, 44);
     g.lineStyle(6, 0x1c0a02, 0.55).strokeEllipse(x, y, 2 * r, r, 44);
     g.lineStyle(3, 0xffe27a, 1).strokeEllipse(x, y, 2 * r, r, 44);
-    const im = this.loop(`sun${z.id}`, 'sunfall', 1, x, y, r, 4785, 1);
+    const im = this.pool.loop(`sun${z.id}`, 'sunfall', 1, x, y, r, 4785, 1);
     const top = y - 176;
     if (im) {
       const s = (0.55 + 0.5 * k) * (1 + 0.06 * beat);
       im.setOrigin(0.5, 0.275).setPosition(x, top).setScale(s);
     }
-    this.glow(`sunHalo${z.id}`, x, top, 150 + 90 * k, 150 + 90 * k, 0xffb63a, 0.45 + 0.3 * beat, 4784);
-    this.tag(`sunT${z.id}`, String(Math.max(1, Math.ceil(left / 1000))), x, top, 30, '#fff3c4', 4787);
+    this.pool.glow(`sunHalo${z.id}`, x, top, 150 + 90 * k, 150 + 90 * k, 0xffb63a, 0.45 + 0.3 * beat, 4784);
+    this.pool.tag(`sunT${z.id}`, String(Math.max(1, Math.ceil(left / 1000))), x, top, 30, '#fff3c4', 4787);
   }
 
   /** Hố đen: lòng tối, vòng xoáy, các vệt bị hút vào giữa. */
@@ -533,7 +456,7 @@ export class BossFloor {
     const grow = Math.min(1, age / 420);
     g.fillStyle(0x030008, 0.82).fillEllipse(x, y, 1.9 * r * grow, 0.95 * r * grow, 48);
     const f = age < 140 ? 0 : age < 280 ? 1 : 2 + (Math.floor((age - 280) / 76) % 11);
-    this.loop(`hole${z.id}`, 'hole', f, x, y, r * 1.02, 1.55, 1);
+    this.pool.loop(`hole${z.id}`, 'hole', f, x, y, r * 1.02, 1.55, 1);
     const reach = z.pull!.reach;
     const n = this.scene.fx.reduced ? 10 : 22;
     for (let i = 0; i < n; i++) {
@@ -552,7 +475,7 @@ export class BossFloor {
       [8, 0xff8a1e, 0.5],
       [4.6, 0xffd45c, 0.75],
       [2, 0xffffff, 1],
-    ] as const) this.beam(`ray${z.id}.${k}`, z.x, z.y + 8, w * k, color, Math.min(1, a * power), z.y + 30);
+    ] as const) this.pool.beam(`ray${z.id}.${k}`, z.x, z.y + 8, w * k, color, Math.min(1, a * power), z.y + 30);
   }
 
   /** Bão tuyết phủ sân, chừa mắt bão quanh Nữ Hoàng. */
@@ -564,7 +487,7 @@ export class BossFloor {
       const y = i % 2 ? 392 : 540;
       if (eye && Math.hypot(x - eye.x, (y - eye.y) * 2) < eye.r + 90) continue;
       const f = 4 + ((Math.floor(t / 84) + i * 2) % 6);
-      this.loop(`storm${z.id}.${i}`, 'blizzard', f, x, y, 118, y + 4, 0.85 * power);
+      this.pool.loop(`storm${z.id}.${i}`, 'blizzard', f, x, y, 118, y + 4, 0.85 * power);
     }
     // Tuyết quất ngang.
     const g = this.air;
@@ -591,17 +514,17 @@ export class BossFloor {
         g.fillStyle(0x16230c, 0.55 * fade).fillEllipse(x, y, 2 * r, r, 44);
         g.fillStyle(0x7ab82e, 0.2 * fade).fillEllipse(x, y, 1.8 * r, 0.9 * r, 44);
         this.rim(z, 0xffb648, fade * (0.55 + 0.3 * beat));
-        this.loop(`pool${z.id}`, 'spore', 5 + (Math.floor((t - z.hitAt) / 118) % 6), x, y, r, y + 2, 0.82 * fade);
+        this.pool.loop(`pool${z.id}`, 'spore', 5 + (Math.floor((t - z.hitAt) / 118) % 6), x, y, r, y + 2, 0.82 * fade);
         break;
       }
       case 'lavaHammer': {
         // Hai khung đổi qua lại chậm rãi nên thấy đá trôi trên dung nham. Vành đá lấn ra ngoài vùng một chút.
         const grow = 0.35 + 0.65 * Math.min(1, (t - z.hitAt) / 240);
         const w = 2.12 * r * grow;
-        this.decal(`poolA${z.id}`, LAVA_POOL, 0, x, y, w, w / 2, fade, 1.5);
-        this.decal(`poolB${z.id}`, LAVA_POOL, 1, x, y, w, w / 2, fade * (0.5 - 0.5 * Math.cos((t - z.hitAt) / 620)), 1.51);
+        this.pool.decal(`poolA${z.id}`, LAVA_POOL, 0, x, y, w, w / 2, fade, 1.5);
+        this.pool.decal(`poolB${z.id}`, LAVA_POOL, 1, x, y, w, w / 2, fade * (0.5 - 0.5 * Math.cos((t - z.hitAt) / 620)), 1.51);
         this.rim(z, 0xff7a2a, 0.45 * fade);
-        this.glow(`pool${z.id}`, x, y - 10, 2.6 * r, 1.5 * r, 0xff6a1e, (0.42 + 0.2 * beat) * fade, 1.52);
+        this.pool.glow(`pool${z.id}`, x, y - 10, 2.6 * r, 1.5 * r, 0xff6a1e, (0.42 + 0.2 * beat) * fade, 1.52);
         break;
       }
       case 'quicksand': {
@@ -619,7 +542,7 @@ export class BossFloor {
         }
         g.fillStyle(0x120902, 0.8 * fade).fillEllipse(x, y, 0.36 * r, 0.18 * r, 26);
         this.rim(z, 0xffd45c, fade * (0.6 + 0.3 * beat));
-        this.loop(`pool${z.id}`, 'sandGrasp', 1 + (Math.floor((t - z.hitAt) / 110) % 3), x, y, r, 1.55, 0.9 * fade);
+        this.pool.loop(`pool${z.id}`, 'sandGrasp', 1 + (Math.floor((t - z.hitAt) / 110) % 3), x, y, r, 1.55, 0.9 * fade);
         break;
       }
       case 'raBeam': {
@@ -629,8 +552,8 @@ export class BossFloor {
         this.rim(z, 0xffe27a, 0.95);
         this.sunShaft(z, 0.8, w);
         // Đĩa mặt trời treo phía trên, rọi thẳng xuống vòng cháy.
-        this.loop(`ra${z.id}`, 'sunfall', 5 + (Math.floor(t / 85) % 4), x, y, r * 1.45, y + 31, 1);
-        this.glow(`beam${z.id}`, x, y - 30, 330, 250, 0xffc04a, 0.45 + 0.2 * beat, y + 29);
+        this.pool.loop(`ra${z.id}`, 'sunfall', 5 + (Math.floor(t / 85) % 4), x, y, r * 1.45, y + 31, 1);
+        this.pool.glow(`beam${z.id}`, x, y - 30, 330, 250, 0xffc04a, 0.45 + 0.2 * beat, y + 29);
         if (!this.scene.fx.reduced && Math.random() < 0.35) this.scene.fx.spark(x + (Math.random() - 0.5) * r, y - 6, 'R', 0.55, 1);
         break;
       }

@@ -14,6 +14,7 @@ import {
 import { troopDef } from '../config/army';
 import { defenseReward } from '../config/defense';
 import { holdRewardId } from '../config/hold';
+import { tideLoot, tideReward, tideRewardId } from '../config/tide';
 import { bus } from '../core/EventBus';
 import { RESOURCE_TYPES, type AssaultSave, type Resources, type SaveData } from '../core/types';
 import type { HeroManager } from '../heroes/HeroManager';
@@ -44,7 +45,17 @@ export interface HoldPayout {
   heroXp: number;
 }
 
-/** Tiến độ Đánh làng và Giữ làng: sao, của cải còn lại, đội quân mang theo, màn đã giữ. Đọc và ghi `data.army.assault`, không có logic trận đấu. */
+/** Thưởng của một trận Thú triều. */
+export interface TidePayout {
+  /** Số đợt quét sạch lần đầu trong trận này. */
+  fresh: number;
+  /** Của nhặt được cộng với thưởng của các đợt mới. */
+  resources: Partial<Resources>;
+  xp: number;
+  heroXp: number;
+}
+
+/** Tiến độ Đánh làng, Giữ làng và Thú triều: sao, của cải còn lại, đội quân mang theo, màn đã giữ, kỷ lục. Đọc và ghi `data.army.assault`, không có logic trận đấu. */
 export class AssaultManager {
   constructor(
     private data: SaveData,
@@ -193,6 +204,34 @@ export class AssaultManager {
     const heroXp = raidHeroXp(stage, 2);
     this.heroes.addXp(heroXp);
     return { first: false, resources: {}, xp: 0, heroXp };
+  }
+
+  // ------------------------------------------------------------ Thú triều
+
+  /** Số đợt nhiều nhất đã quét sạch trong một trận. */
+  get bestTide(): number {
+    return this.save.tide ?? 0;
+  }
+
+  /** Khép sổ một trận Thú triều: trận nào cũng có của nhặt được, mỗi đợt quét sạch lần đầu có thêm thưởng riêng. */
+  endTide(cleared: number): TidePayout {
+    const had = this.bestTide;
+    const { heroXp, ...loot } = tideLoot(cleared);
+    const out: TidePayout = { fresh: Math.max(0, cleared - had), resources: { ...loot }, xp: 0, heroXp };
+    if (cleared <= 0) return out;
+    this.resources.add(loot);
+    this.heroes.addXp(heroXp);
+    if (!out.fresh) return out;
+    this.save.tide = cleared;
+    for (let n = had + 1; n <= cleared; n++) {
+      const w = tideReward(n);
+      if (!this.rewards.grant({ id: tideRewardId(n), source: 'tide', ...w }).granted) continue;
+      for (const t of RESOURCE_TYPES) if (w.resources[t]) out.resources[t] = (out.resources[t] ?? 0) + w.resources[t]!;
+      out.xp += w.xp;
+      out.heroXp += w.heroXp;
+    }
+    bus.emit('army:changed', { id: 'tide' });
+    return out;
   }
 
   /** Khép sổ một trận: cộng của cải, thưởng sao mới, kinh nghiệm tướng. */

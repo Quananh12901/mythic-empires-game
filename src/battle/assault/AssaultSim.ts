@@ -187,6 +187,12 @@ export class AssaultSim extends DefenseSim {
     return Math.max(0, this.endsAt - (this.raidResult ? this.startedAt + this.raidResult.timeMs : this.time));
   }
 
+  /** Trận đã chạy được bao lâu. */
+  get elapsedMs(): number {
+    if (this.phase === 'scout') return 0;
+    return this.raidResult ? this.raidResult.timeMs : this.time - this.startedAt;
+  }
+
   /** Số lính còn chưa thả. */
   get remaining(): number {
     return Object.values(this.left).reduce((s, n) => s + n, 0);

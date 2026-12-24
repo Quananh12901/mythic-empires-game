@@ -14,6 +14,8 @@ export class BlessingPicker {
   constructor(
     private parent: HTMLElement,
     private onPick: (id: BlessingId) => void,
+    /** Lời ghi trên thẻ khi chế độ này dùng khác bản gốc. */
+    private text: Partial<Record<BlessingId, string>> = {},
   ) {
     parent.append(this.owned);
     window.addEventListener('keydown', this.onKey, true);
@@ -26,7 +28,7 @@ export class BlessingPicker {
       this.ownedKey = key;
       this.owned.replaceChildren(
         ...BLESSING_IDS.filter((id) => stacks[id]).map((id) =>
-          h('span', { title: `${BLESSINGS[id].name}: ${BLESSINGS[id].desc}` }, h('img', { src: iconUrl(id), alt: BLESSINGS[id].name }), stacks[id]! > 1 ? h('b', {}, `×${stacks[id]}`) : null),
+          h('span', { title: `${BLESSINGS[id].name}: ${this.about(id)}` }, h('img', { src: iconUrl(id), alt: BLESSINGS[id].name }), stacks[id]! > 1 ? h('b', {}, `×${stacks[id]}`) : null),
         ),
       );
     }
@@ -35,6 +37,10 @@ export class BlessingPicker {
     this.left -= dt;
     if (this.bar) this.bar.style.transform = `scaleX(${Math.max(0, this.left / BLESSING_AUTO_MS)})`;
     if (this.left <= 0) this.pick(this.shown[0]);
+  }
+
+  private about(id: BlessingId): string {
+    return this.text[id] ?? BLESSINGS[id].desc;
   }
 
   destroy(): void {
@@ -65,7 +71,7 @@ export class BlessingPicker {
             'button.bless-card',
             { type: 'button', onclick: () => this.pick(id) },
             h('img', { src: iconUrl(id), alt: '' }),
-            h('span.bless-text', {}, h('strong', {}, BLESSINGS[id].name), h('span', {}, BLESSINGS[id].desc), h('small', {}, n ? `Đang có ${n}/${BLESSING_MAX} tầng` : 'Mới')),
+            h('span.bless-text', {}, h('strong', {}, BLESSINGS[id].name), h('span', {}, this.about(id)), h('small', {}, n ? `Đang có ${n}/${BLESSING_MAX} tầng` : 'Mới')),
             h('kbd', {}, String(i + 1)),
           );
         }),

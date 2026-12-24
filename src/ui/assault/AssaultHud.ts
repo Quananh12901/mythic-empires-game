@@ -6,6 +6,7 @@ import type { AssaultSim } from '../../battle/assault/AssaultSim';
 import type { DefenseSim } from '../../battle/DefenseSim';
 import { troopDef } from '../../config/army';
 import { RAID_GOALS, type RaidArmy, type RaidLoot } from '../../config/assault';
+import type { BlessingId } from '../../config/blessings';
 import { CIVS } from '../../config/civilizations';
 import { HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { RESOURCE_INFO } from '../../config/resources';
@@ -16,6 +17,7 @@ import { resultCard, rewardBlock, type ResultCardSpec, type ResultReward } from 
 import { resourceIcon } from '../common';
 import { fmtTime, HeroHud, type HeroHudCallbacks } from '../defense/HeroHud';
 import { h, icon } from '../dom';
+import { TideHud } from './TideHud';
 
 /** Thẻ đang cầm trên tay: một loại lính, hoặc một tướng chưa ra trận. */
 export type RaidPick = { kind: number } | { hero: HeroId };
@@ -31,6 +33,8 @@ export interface AssaultHudCallbacks extends HeroHudCallbacks {
   onAutoDeploy: (on: boolean) => void;
   /** Nút ở pha xếp quân giữ làng. */
   onDesk: (act: DeskAction) => void;
+  /** Thú triều: chọn một Ân Điển. */
+  onBless: (id: BlessingId) => void;
 }
 
 export interface RaidHudInfo {
@@ -44,6 +48,8 @@ export interface RaidHudInfo {
   /** Xếp quân giữ làng: những loại lính xếp được và tổng chỗ quân. */
   desk: { kinds: readonly number[]; space: number } | null;
   waves: number;
+  /** Thú triều: kỷ lục trước trận này (số đợt đã quét sạch). */
+  tide?: { best: number };
   /** Lúc vào trận nút Tự thả quân đang bật. */
   auto: boolean;
 }
@@ -85,6 +91,8 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
   /** Thẻ đang cầm, và người chơi có đang tự tay điều khiển tướng không. */
   private pick: RaidPick | null = null;
   private steering = false;
+  /** Phần riêng của Thú triều: thanh máu boss, lời báo lớn, bảng chọn Ân Điển. */
+  readonly tide: TideHud | null;
 
   constructor(
     parent: HTMLElement,
@@ -98,6 +106,8 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     this.root.dataset.role = info.role;
     this.autoDeploy = info.auto;
     const attack = info.role === 'attack';
+    this.tide = info.tide ? new TideHud(this.root, info.tide.best, cb.onBless, (text, ms, tone) => this.say(text, ms, tone)) : null;
+    this.root.classList.toggle('tide', !!info.tide);
 
     // 1. Góc trái: của cải đã cướp (hoặc chỗ quân giữ làng, số địch còn lại), thẻ tướng đang điều khiển
     const lootEls: Record<string, HTMLElement> = {};
@@ -168,7 +178,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     const result = h('div.a-result');
     result.hidden = true;
 
-    this.root.replaceChildren(h('div.rd-top', {}, h('div.rd-left', {}, loot, cmdWrap), score, h('div.rd-right', {}, tools)), note, pop, bottomDock, result);
+    this.root.replaceChildren(h('div.rd-top', {}, h('div.rd-left', {}, loot, cmdWrap, this.tide?.bars ?? null), score, h('div.rd-right', {}, tools)), note, pop, bottomDock, result, ...(this.tide ? [this.tide.owned] : []));
     this.watchDock(bottomDock);
     this.els = { cmdWrap, skillsSlot, deskRow, bottomDock, cardRow, hint, note, pop, result, score, haul, tally, time, wave, percent, fill, leave: tools.querySelector<HTMLElement>('.leave')!, ...lootEls };
     starEls.forEach((el, i) => (this.els[`star${i}`] = el));
@@ -280,6 +290,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     let text = '';
     if (sim.ended) text = '';
     else if (plan && pick) text = 'kind' in pick ? `${troopDef(pick.kind).name}: chạm chỗ trống để đặt, giữ để đặt nhiều` : `${HEROES[pick.hero].name}: chạm chỗ trống để đổi chỗ đứng`;
+    else if (plan && this.info.tide) text = 'Cờ đỏ là chỗ đợt quái đầu tiên tràn vào. Chọn thẻ để đặt quân chặn đường';
     else if (plan) text = this.info.waves ? 'Cờ đỏ là chỗ từng đợt địch đổ bộ. Chọn thẻ để đặt quân chặn đường' : 'Chọn một thẻ để đặt quân. Chạm người trên sân để dời chỗ';
     else if (pick && 'kind' in pick) text = `${troopDef(pick.kind).name}: chạm quanh làng để thả, giữ để thả nhiều`;
     else if (pick) text = `${HEROES[pick.hero].name}: chạm quanh làng để thả tướng`;
@@ -302,8 +313,18 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     this.root.dataset.phase = phase;
     this.els.result.hidden = phase !== 'result';
     const { role } = this.info;
-    this.els.leave.textContent = role === 'plan' ? 'Xong' : phase !== 'fight' ? 'Rời' : role === 'hold' ? 'Bỏ cuộc' : 'Rút quân';
-    this.els.leave.title = role === 'plan' ? 'Mọi thay đổi đã được lưu' : phase !== 'fight' ? 'Rời làng này' : role === 'hold' ? 'Bỏ trận này, tính là thua' : 'Kết thúc trận với số sao đang có';
+    const [label, title] =
+      role === 'plan'
+        ? ['Xong', 'Mọi thay đổi đã được lưu']
+        : phase !== 'fight'
+          ? ['Rời', 'Rời làng này']
+          : this.tide
+            ? ['Dừng', 'Kết thúc trận và nhận thưởng cho các đợt đã sạch']
+            : role === 'hold'
+              ? ['Bỏ cuộc', 'Bỏ trận này, tính là thua']
+              : ['Rút quân', 'Kết thúc trận với số sao đang có'];
+    this.els.leave.textContent = label;
+    this.els.leave.title = title;
   }
 
   /** Máy vừa ngừng hoặc bắt đầu tự thả quân từ phía cảnh. */
@@ -321,7 +342,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     const mid = score.getBoundingClientRect();
     const tops = [cardRow, skillsSlot, deskRow].map((el) => el.getBoundingClientRect()).filter((r) => r.height > 0).map((r) => r.top);
     return {
-      top: Math.max(0, (under.top >= mid.bottom - 4 ? under.bottom : mid.bottom) - root.top),
+      top: Math.max(0, (under.top >= mid.bottom - 4 ? under.bottom : mid.bottom) - root.top, (this.tide?.barsBottom() ?? 0) - root.top),
       bottom: Math.max(0, root.bottom - Math.min(root.bottom, ...tops)),
     };
   }
@@ -339,17 +360,20 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     if (onField) this.updateHeroCard(sim);
     else this.updateSkills(sim);
     this.updateHint(sim);
+    this.tide?.update(sim);
 
     const now = performance.now();
     if (now < this.slowAt) return;
     this.slowAt = now + SLOW_MS;
-    const left = sim.timeLeftMs;
-    this.put('time', fmtTime(Math.ceil(left / 1000) * 1000));
+    // Thú triều không giới hạn thời gian nên đồng hồ đếm lên.
+    const left = this.tide ? Infinity : sim.timeLeftMs;
+    this.put('time', fmtTime(this.tide ? sim.elapsedMs : Math.ceil(left / 1000) * 1000));
     this.els.time.classList.toggle('urgent', sim.phase === 'fight' && left <= 30_000);
     const pct = sim.hold ? 100 - sim.percent : sim.percent;
     this.put('percent', `${pct}%`);
     this.els.fill.style.width = `${pct}%`;
-    if (sim.hold) this.updateHold(sim);
+    if (sim.tide) this.updateTide(sim);
+    else if (sim.hold) this.updateHold(sim);
     else {
       const loot = sim.loot();
       for (const t of LOOT_TYPES) if (this.els[`loot_${t}`]) this.put(`loot_${t}`, formatNumber(loot[t]));
@@ -364,6 +388,18 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     if (sim.phase === 'scout') return;
     const foes = sim.raiders().length + sim.waves.queue.length;
     this.put('tally', foes ? `Địch trên sân: ${foes}` : sim.ended ? 'Hết địch' : 'Đang chờ địch');
+  }
+
+  /** Thú triều: đang ở đợt nào, trên sân còn bao nhiêu quái, đợt kế tiếp tới sau bao lâu. */
+  private updateTide(sim: AssaultSim): void {
+    const t = sim.tide!;
+    const best = Math.max(this.info.tide!.best, t.cleared);
+    this.put('wave', sim.phase === 'scout' ? (best ? `Kỷ lục ${best} đợt` : 'Chưa có kỷ lục') : t.wave ? `Đợt ${t.wave}` : 'Sắp có quái');
+    if (sim.phase === 'scout') return;
+    const foes = sim.defenders().filter((u) => u.alive).length + t.queue.length;
+    const secs = Math.max(0, Math.ceil((t.nextAt - sim.time) / 1000));
+    const next = `đợt ${t.next.n} sau ${secs} giây`;
+    this.put('tally', sim.ended ? `Đã quét sạch ${t.cleared} đợt` : foes ? `Quái trên sân: ${foes}, ${next}` : t.wave ? `Hết quái, ${next}` : `Đợt ${t.next.n} tới sau ${secs} giây`);
   }
 
   private put(key: string, text: string): void {
@@ -453,6 +489,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
 
   override destroy(): void {
     window.clearTimeout(this.noteTimer);
+    this.tide?.destroy();
     super.destroy();
   }
 }

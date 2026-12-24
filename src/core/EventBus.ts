@@ -57,7 +57,7 @@ export interface GameEvents {
   'battle:loading': { value: number };
   'battle:loaded': void;
   /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành, Công thành hoặc Đánh làng. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits' | 'assault' | 'hold'; roster?: string; stage?: number };
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits' | 'assault' | 'hold' | 'tide'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
@@ -74,7 +74,7 @@ export interface GameEvents {
   /** Vào màn Bảo vệ thành, Tử thủ vô tận (`mode: 'endless'`) hoặc Công thành chiến (`mode: 'siege'`). */
   /** `start`: vào là đánh luôn. */
   'ui:enterDefense': { stage: number; mode?: DefenseMode; foeCiv?: CivId; start?: boolean };
-  /** Vào sân làng: đánh làng, giữ làng, xếp quân giữ làng. `auto`: máy tự thả quân (hoặc tự bắt đầu) và tướng tự tung chiêu. */
+  /** Vào sân làng: đánh làng, giữ làng, Thú triều, xếp quân giữ làng. `auto`: máy tự thả quân (hoặc tự bắt đầu) và tướng tự tung chiêu. */
   'ui:enterAssault': RaidGoal & { auto?: boolean };
   /** Rời trận về làng. `open`: mở luôn bảng của chế độ vừa đánh, hoặc Đại sảnh tướng. */
   'ui:leaveArena': { open?: AfterBattle } | void;

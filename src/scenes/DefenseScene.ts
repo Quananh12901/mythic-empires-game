@@ -533,7 +533,7 @@ export class DefenseScene extends HeroFieldScene {
   /** Về làng và mở lại bảng của chế độ vừa đánh. */
   leave(open?: AfterBattle): void {
     this.autoStartTimer?.remove(false);
-    bus.emit('ui:leaveArena', { open: open ?? this.mode });
+    bus.emit('ui:leaveArena', { open: open ?? (this.mode === 'endless' ? 'tide' : this.mode) });
   }
 
   // ------------------------------------------------------------ camera

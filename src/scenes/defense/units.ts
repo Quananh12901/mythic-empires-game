@@ -359,7 +359,7 @@ export function drawControlIndicators(scene: HeroFieldScene, sim: DefenseSim, fo
 }
 
 /** Thanh máu dưới chân và vòng trạng thái (choáng, cháy, chậm) của quân địch. */
-export function drawEnemyStatus(scene: HeroFieldScene, u: DefenseUnit, t: number, bw: number): void {
+export function drawEnemyStatus(scene: HeroFieldScene, u: DefenseUnit, t: number, bw: number, head = u.enemyType === 'brute' ? 140 : 95): void {
   if (!u.alive) return;
   if (bw > 0) {
     const bx = u.x - bw / 2;
@@ -368,7 +368,7 @@ export function drawEnemyStatus(scene: HeroFieldScene, u: DefenseUnit, t: number
     scene.bars.fillStyle(0xe0566a, 1).fillRoundedRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 4, 1.5);
   }
   if (t < u.stunnedUntil) {
-    scene.statusGfx.lineStyle(2, 0xffe066, 0.85).strokeEllipse(u.x, u.y - (u.enemyType === 'brute' ? 140 : 95), 34, 11);
+    scene.statusGfx.lineStyle(2, 0xffe066, 0.85).strokeEllipse(u.x, u.y - head, 34, 11);
   }
   if (t < u.burnUntil) {
     scene.statusGfx.lineStyle(2, 0xff5a28, 0.75).strokeEllipse(u.x, u.y + 2, 42, 14);

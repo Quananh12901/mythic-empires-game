@@ -133,11 +133,11 @@ function soldierCard(def: TroopDef): SoldierCard {
 
 /** Lối ra trận ở cuối bảng: ảnh của các chế độ có dùng lính. */
 function battleRow(open: (mode: CampaignMode) => void): HTMLElement {
-  const { troops, assault } = game();
+  const { assault } = game();
   const lines: [CampaignMode, string][] = [
     ['assault', `Làng ${assault.maxPlayable}/${VILLAGE_COUNT}`],
     ['hold', `Màn ${assault.maxHold}`],
-    ['endless', troops.bestEndlessWave ? `Kỷ lục ${troops.bestEndlessWave} đợt` : 'Chưa có kỷ lục'],
+    ['tide', assault.bestTide ? `Kỷ lục ${assault.bestTide} đợt` : 'Chưa có kỷ lục'],
   ];
   return h(
     'div.sq-wars',

@@ -1,9 +1,8 @@
-/** Trang của Tháp, Tử thủ và Đối luyện trong bảng Viễn chinh, và vài mảnh dùng chung cho các trang khác. */
+/** Trang của Tháp và Đối luyện trong bảng Viễn chinh, và vài mảnh dùng chung cho các trang khác. */
 import { setFightSetting } from '../../battle/fightSettings';
 import { CIVS, type CivId } from '../../config/civilizations';
 import { COURTS, homeCourt, type Court } from '../../config/courts';
-import { ENDLESS_LEVEL, endlessWaveAffix, endlessWaveEnemies, endlessWaveMilestoneReward, type DefenseMode } from '../../config/defense';
-import { fieldUrl } from '../../config/fields';
+import type { DefenseMode } from '../../config/defense';
 import { FOREST_UNITS, type ForestUnitId } from '../../config/forest';
 import { heroFullArt } from '../../config/heroArt';
 import { HEROES, type HeroId } from '../../config/heroes';
@@ -15,11 +14,10 @@ import { towerBest, towerNextFloor } from '../../systems/DailyQuestManager';
 import { bossDetails, bossIn } from '../battle/BossSheet';
 import { button } from '../common';
 import { h, icon } from '../dom';
-import { chipRow, faceRow, foe, kindsOf, modeStage, pickRow, stageNote, unitPic, unitsOf, type ChipDef } from './ModeStage';
+import { chipRow, faceRow, foe, kindsOf, modeStage, pickRow, stageNote, unitPic, type ChipDef } from './ModeStage';
 
 /** Trận đang xem ở từng trang, nhớ giữa các lần mở bảng. null: trận kế tiếp chưa qua. */
 let floorPick: number | null = null;
-let wavePick: number | null = null;
 let duelMe: HeroId | null = null;
 let duelFoe: HeroId | null = null;
 
@@ -46,14 +44,13 @@ function fightTower(floor: number, auto: boolean): void {
   bus.emit('ui:enterArena', { tower: floor, trial: false });
 }
 
-/** Vào trận trên sân ba ngả: Tử thủ, và hai chế độ cũ Thủ thành, Công thành. */
+/** Vào trận trên sân ba ngả: hai chế độ cũ Thủ thành và Công thành. */
 export function fightWalls(d: { stage: number; mode: DefenseMode; foeCiv?: CivId }, auto: boolean): void {
   if (auto) {
     setFightSetting('autoSkill', true);
     setFightSetting('autoSummon', true);
   }
-  // Tử thủ không có màn kế tiếp, bật tự sang màn sẽ đánh lại mãi: chỉ cho trận đầu tự bắt đầu.
-  setFightSetting('autoAdvance', auto && d.mode !== 'endless');
+  setFightSetting('autoAdvance', auto);
   bus.emit('ui:enterDefense', { ...d, start: auto });
 }
 
@@ -131,62 +128,6 @@ export function towerPage(render: () => void): HTMLElement {
         on: f === floor,
         title: isBossFloor(f) ? `Tầng ${f}: ${FOREST_UNITS[towerBoss(f)].name}` : `Tầng ${f}`,
         onPick: () => pick(f),
-      })),
-    ),
-  );
-}
-
-export function endlessPage(render: () => void): HTMLElement {
-  const best = game().troops.bestEndlessWave;
-  const next = best + 1;
-  const wave = wavePick ?? next;
-  const affix = endlessWaveAffix(wave);
-  const units = unitsOf(endlessWaveEnemies(wave));
-  const rw = endlessWaveMilestoneReward(wave);
-  const pick = (w: number) => {
-    wavePick = w;
-    render();
-  };
-  const fight = (auto: boolean) => {
-    wavePick = null;
-    fightWalls({ stage: 1, mode: 'endless' }, auto);
-  };
-  const faceOf = (w: number): ForestUnitId => {
-    if (w % 5 === 0) return w % 10 === 0 ? 'infernoLord' : 'treantBoss';
-    const id = endlessWaveAffix(w).id;
-    return id === 'blitz' ? 'shadowRunner' : id === 'ironclad' ? 'lavaGolem' : 'shadowSoldier';
-  };
-
-  return page(
-    h('div.ms-top', {}, h('p', {}, best ? `Kỷ lục của bạn: ${best} đợt` : 'Bạn chưa có kỷ lục'), button('Nâng cấp lính', { variant: 'ghost', onClick: () => bus.emit('ui:openArmy') })),
-    pageChips('Chọn nhóm đợt', 'Đợt', wave, next, next, pick),
-    modeStage({
-      art: fieldUrl('blood-moon-field'),
-      cast: kindsOf(units).map(foe),
-      tag: `Đợt ${wave}`,
-      done: wave <= best ? 'Đã trụ qua' : undefined,
-      title: affix.label,
-      sub: affix.desc,
-      body: [
-        faceRow(units),
-        stageNote('Trận luôn bắt đầu từ đợt 1', 'Gia Cố Thành (R), Mưa Hỏa Tiễn (T) và Trống Trận (Y) có thời gian hồi, hãy để dành cho đợt có boss.'),
-      ],
-      ...adviceFor(ENDLESS_LEVEL),
-      reward: wave <= best ? { label: 'Đã nhận thưởng của đợt này' } : { label: `Thưởng khi trụ qua đợt ${wave}: +${rw.xp} XP, +${rw.heroXp} XP tướng`, resources: rw.resources },
-      go: { label: 'Vào Tử thủ', onClick: () => fight(false) },
-      auto: { title: 'Tướng tự tung chiêu, tự gọi lính và tự ra lệnh phòng thủ', onClick: () => fight(true) },
-    }),
-    pickRow(
-      'Xem trước từng đợt',
-      PAGE,
-      range(pageOf(wave) * PAGE + 1, pageOf(wave) * PAGE + PAGE).map((w) => ({
-        label: `Đợt ${w}`,
-        pic: unitPic(faceOf(w)),
-        boss: w % 5 === 0,
-        state: w <= best ? 'done' : 'open',
-        on: w === wave,
-        title: `Đợt ${w}: ${endlessWaveAffix(w).label}`,
-        onPick: () => pick(w),
       })),
     ),
   );

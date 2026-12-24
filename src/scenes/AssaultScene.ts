@@ -1,5 +1,5 @@
 /**
- * Cảnh trận trên sân làng: đi đánh làng khác, giữ làng mình trước các đợt địch, hoặc chỉ xếp quân giữ làng.
+ * Cảnh trận trên sân làng: đi đánh làng khác, giữ làng mình trước các đợt địch hoặc trước Thú triều, hoặc chỉ xếp quân giữ làng.
  * Trận nào thì `scenes/assault/job.ts` mô tả; dữ liệu trận nằm trong AssaultSim; làng, đạn, biến cố, xếp quân và
  * bảng kết quả ở các module trong scenes/assault.
  */
@@ -14,18 +14,23 @@ import { landingPoint } from '../battle/assault/waves';
 import type { DefenseUnit } from '../battle/DefenseSim';
 import { fightSettings } from '../battle/fightSettings';
 import { preloadFighters } from '../battle/heroArt';
+import { ensureForestSheets } from '../battle/SheetRig';
 import { preloadShikigami } from '../battle/ShikigamiRenderer';
 import { preloadSpells } from '../battle/SpellArt';
 import { SubHeroRenderer } from '../battle/SubHeroRenderer';
 import { CAMERA } from '../config/constants';
 import type { AfterBattle } from '../config/expedition';
+import { TIDE, tideUnits } from '../config/tide';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
 import { AssaultHud, samePick, type DeskAction, type RaidPick } from '../ui/assault/AssaultHud';
 import { closeAllModals, confirmDialog } from '../ui/Modal';
 import { toast } from '../ui/Toast';
 import { CameraController } from '../world/CameraController';
+import { queueBossArt } from './arena/bossArt';
 import { GuardArranger } from './assault/arrange';
+import { beastBar, beastHeight, BeastView, drawHexes, tapGap } from './assault/beastView';
+import { ZoneView } from './assault/bossZones';
 import { HeroMarks, preloadFaces, type HeroMark } from './assault/heroMarks';
 import { drawInfo, infoText } from './assault/info';
 import * as raidEvents from './assault/events';
@@ -74,6 +79,11 @@ export class AssaultScene extends HeroFieldScene {
   village!: VillageView;
   shots!: ShotView;
   landing!: LandingMark;
+  /** Thú triều: hình của quái và boss, và các vùng chiêu trên mặt đất. */
+  beasts: BeastView | null = null;
+  private zones: ZoneView | null = null;
+  /** Đã gọi tải tranh quái tới hết đợt này. */
+  private artTo = 0;
   private marks!: HeroMarks;
 
   private job!: RaidJob;
@@ -136,6 +146,9 @@ export class AssaultScene extends HeroFieldScene {
     this.endedAt = -1;
     this.outcome = null;
     this.waterBolts = [];
+    this.beasts = null;
+    this.zones = null;
+    this.artTo = 0;
   }
 
   preload(): void {
@@ -148,6 +161,18 @@ export class AssaultScene extends HeroFieldScene {
     preloadFighters(this, fighters);
     preloadFaces(this, (this.job.desk ? fighters : foes).map((m) => m.heroId));
     if (fighters.some((m) => m.heroId === 'megumi')) preloadShikigami(this);
+  }
+
+  /** Thú triều: tải trước tranh quái và boss tới hết chặng sau chặng có đợt `n`. */
+  loadAhead(n: number, done: () => void = () => {}): void {
+    const to = (Math.ceil(n / TIDE.legWaves) + 1) * TIDE.legWaves;
+    if (to <= this.artTo) return done();
+    const units = tideUnits(this.artTo + 1, to);
+    this.artTo = to;
+    queueBossArt(this, units);
+    ensureForestSheets(this, units, () => {
+      if (this.sys.isActive()) done();
+    });
   }
 
   private makeSim(): AssaultSim {
@@ -180,6 +205,12 @@ export class AssaultScene extends HeroFieldScene {
     this.shots = new ShotView(this);
     this.landing = new LandingMark(this);
     this.marks = new HeroMarks(this);
+    if (sim.tide) {
+      this.beasts = new BeastView(this);
+      this.zones = new ZoneView(this);
+    }
+    const auto = this.autoAt === 0;
+    this.autoAt = Infinity;
 
     this.hud = new AssaultHud(
       document.body,
@@ -206,30 +237,49 @@ export class AssaultScene extends HeroFieldScene {
         onCard: (card) => this.tapCard(card),
         onAutoDeploy: (on) => this.setAuto(on),
         onDesk: (act) => this.useDesk(act),
+        onBless: (id) => this.sim?.pickBlessing(id),
         onLeave: (open) => this.leave(open),
       },
-      { role: this.job.role, name: this.job.name, loot: sim.raid.loot, army: sim.raid.army, desk: this.job.desk, waves: sim.raid.waves?.length ?? 0, auto: this.autoAt === 0 },
+      {
+        role: this.job.role,
+        name: this.job.name,
+        loot: sim.raid.loot,
+        army: sim.raid.army,
+        desk: this.job.desk,
+        waves: sim.raid.waves?.length ?? 0,
+        tide: sim.tide ? { best: game().assault.bestTide } : undefined,
+        auto,
+      },
       this.leader,
       this.squad,
     );
     if (this.job.desk) {
       this.arranger = new GuardArranger(sim, this.job.desk);
       this.syncDesk();
-      this.landing.plan((sim.raid.waves ?? []).map((w) => landingPoint(sim, w.angle)));
+      this.landing.plan(this.landings(sim), sim.tide ? '1' : undefined);
     }
 
     this.lastDpr = this.dpr;
     this.ctl = new CameraController(this, this.lastDpr, RAID_AREA);
     this.frameVillage();
-    if (this.autoAt === 0) this.autoAt = this.time.now + AUTO_WAIT_MS;
-    this.setPick(this.autoAt < Infinity || this.arranger ? null : this.nextPick());
+    this.setPick(auto || this.arranger ? null : this.nextPick());
 
     this.bindHeroKeys();
     this.bindPicks();
     this.bindPointer();
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', this.cleanup, this);
-    bus.emit('battle:loaded');
+    const ready = () => {
+      if (auto) this.autoAt = this.time.now + AUTO_WAIT_MS;
+      bus.emit('battle:loaded');
+    };
+    if (sim.tide) this.loadAhead(1, ready);
+    else ready();
+  }
+
+  /** Chỗ các đợt địch sẽ đổ bộ. Thú triều chỉ cho biết trước đợt đầu. */
+  private landings(sim: AssaultSim): { x: number; y: number }[] {
+    return (sim.tide?.next.packs ?? sim.raid.waves ?? []).map((w) => landingPoint(sim, w.angle));
   }
 
   private cleanup(): void {
@@ -240,6 +290,8 @@ export class AssaultScene extends HeroFieldScene {
     this.arranger = null;
     this.landing?.destroy();
     this.marks?.destroy();
+    this.beasts?.destroy();
+    this.zones?.destroy();
     this.destroyHeroLayers();
     this.hud?.destroy();
   }
@@ -559,7 +611,7 @@ export class AssaultScene extends HeroFieldScene {
     let near = Math.max(62, 26 / this.ctl.userZoom);
     for (const e of sim.defenders()) {
       if (!e.alive) continue;
-      const d = Math.min(Math.hypot(e.x - x, (e.y - 46 - y) * 1.1), Math.hypot(e.x - x, (e.y - y) * 1.2));
+      const d = tapGap(e, x, y);
       if (d > near) continue;
       near = d;
       foe = e;
@@ -607,8 +659,7 @@ export class AssaultScene extends HeroFieldScene {
       box.y1 = Math.max(box.y1, toField(r.x + r.size, r.y + r.size).y);
     }
     // Giữ làng: thấy luôn cả những chỗ địch sẽ đổ bộ.
-    for (const w of sim.raid.waves ?? []) {
-      const p = landingPoint(sim, w.angle);
+    for (const p of this.landings(sim)) {
       box.x0 = Math.min(box.x0, p.x + 60);
       box.x1 = Math.max(box.x1, p.x - 60);
       box.y0 = Math.min(box.y0, p.y + 60);
@@ -713,7 +764,11 @@ export class AssaultScene extends HeroFieldScene {
     this.statusGfx.clear();
     this.village.update(dt, now, !!this.pick && !sim.ended && !sim.hold);
     this.village.drawBars(this.bars, this.statusGfx);
-    for (const u of sim.defenders()) unitDraw.drawEnemyStatus(this, u, sim.time, u.guard ? 72 : u.shiki ? 60 : 0);
+    // Boss đã có thanh máu lớn ở đầu màn.
+    for (const u of sim.defenders()) unitDraw.drawEnemyStatus(this, u, sim.time, u.beast ? beastBar(u.beast) : u.guard ? 72 : u.shiki ? 60 : 0, u.beast && beastHeight(u.beast));
+    this.beasts?.update(sim, dt);
+    this.zones?.update(sim);
+    if (sim.tide) drawHexes(this.statusGfx, sim);
     if (this.info && !drawInfo(this.infoGfx.clear(), sim.buildings[this.info.index], this.info.until - now, 1 / this.ctl.userZoom)) this.info = null;
 
     unitDraw.drawCommander(this, sim);
@@ -755,7 +810,7 @@ export class AssaultScene extends HeroFieldScene {
       return { x: b.x, y: b.y, w: b.rect.size * STEP_X * 1.7 };
     }
     const u = sim.unit(id);
-    return u?.alive ? { x: u.x, y: u.y + 4, w: 62 } : null;
+    return u?.alive ? { x: u.x, y: u.y + 4, w: u.beast ? Math.max(62, beastHeight(u.beast) * 0.62) : 62 } : null;
   }
 
   // ------------------------------------------------------------ kết trận

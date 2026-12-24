@@ -175,7 +175,7 @@ export function defaultAssault(): AssaultSave {
   return { stars: {}, taken: {}, army: {} };
 }
 
-/** Sửa tiến độ Đánh làng và Giữ làng: bỏ làng không có, kẹp số sao và phần của cải, bỏ loại lính lạ. Hạn chỗ quân xét lại lúc vào trận. */
+/** Sửa tiến độ Đánh làng, Giữ làng và Thú triều: bỏ làng không có, kẹp số sao và phần của cải, bỏ loại lính lạ. Hạn chỗ quân xét lại lúc vào trận. */
 export function sanitizeAssault(raw: unknown): AssaultSave {
   const out = defaultAssault();
   if (!isObj(raw)) return out;
@@ -194,6 +194,8 @@ export function sanitizeAssault(raw: unknown): AssaultSave {
   if (guard) out.guard = guard;
   const hold = int(raw.hold, 0);
   if (hold > 0) out.hold = hold;
+  const tide = int(raw.tide, 0);
+  if (tide > 0) out.tide = tide;
   return out;
 }
 

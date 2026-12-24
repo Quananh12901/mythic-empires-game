@@ -148,11 +148,11 @@ export interface ArmySave {
   civSiege?: Record<string, number>;
   /** Bố phòng công sự của thành mình (config/fort.ts). Thiếu nghĩa là chưa bày, lúc vào trận dùng bộ dựng sẵn. */
   fort?: FortPiece[];
-  /** Đánh làng và Giữ làng (config/assault.ts, config/hold.ts). Bản lưu cũ thiếu mục này thì coi như chưa đánh làng nào. */
+  /** Đánh làng, Giữ làng và Thú triều (config/assault.ts, hold.ts, tide.ts). Bản lưu cũ thiếu mục này thì coi như chưa đánh làng nào. */
   assault?: AssaultSave;
 }
 
-/** Tiến độ Đánh làng và Giữ làng. Khoá của `stars` và `taken` là số thứ tự làng ('1'..'25'). */
+/** Tiến độ Đánh làng, Giữ làng và Thú triều. Khoá của `stars` và `taken` là số thứ tự làng ('1'..'25'). */
 export interface AssaultSave {
   /** Số sao cao nhất từng đạt ở làng đó (1..3). */
   stars: Record<string, number>;
@@ -164,6 +164,8 @@ export interface AssaultSave {
   guard?: GuardSave;
   /** Màn Giữ làng cao nhất đã qua. Thiếu nghĩa là chưa qua màn nào. Không dính tới `bestStage` của Thủ thành. */
   hold?: number;
+  /** Số đợt Thú triều nhiều nhất đã quét sạch trong một trận. Thiếu nghĩa là chưa quét sạch đợt nào. */
+  tide?: number;
 }
 
 /** Ai đứng gác ở ô nào của làng (toạ độ ô lưới, chia tới nửa ô). Máy chủ Đấu người chơi cũng đọc phần này. */

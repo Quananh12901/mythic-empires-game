@@ -1,5 +1,7 @@
+import { TIDE } from './tide';
+
 /** Mẹo hiện trên màn chờ vào trận. Mỗi mẹo là một điều dùng được ngay trong trận sắp vào. */
-export type TipMode = 'arena' | 'defense' | 'assault' | 'hold' | 'wits';
+export type TipMode = 'arena' | 'defense' | 'assault' | 'hold' | 'tide' | 'wits';
 
 const COMMON = [
   'Chạm khung tướng để tự điều khiển. Chạm lần nữa thì tướng lại tự đánh.',
@@ -46,6 +48,16 @@ export const TIPS: Record<TipMode, readonly string[]> = {
     'Tướng của bạn ngã thì đứng dậy sau 20 giây. Lính ngã thì hết trận mới có lại.',
     'Để lính bắn xa đứng sau tường, lính đỡ đòn đứng trước cổng.',
     'Xây thêm tháp ở phía hay bị đánh. Tháp trong làng thật cũng bắn trong trận này.',
+  ],
+  tide: [
+    ...COMMON,
+    `Cứ ${TIDE.legWaves} đợt có một boss. Hạ xong boss, nhà còn đứng hồi ${Math.round(TIDE.restMend * 100)}% máu.`,
+    'Nhà đã sập thì tới hết trận mới có lại. Cứu nhà yếu máu trước khi đuổi theo quái.',
+    `Quét sạch ${TIDE.blessEvery} đợt thì được chọn một Ân Điển, dùng tới hết trận.`,
+    'Con to tìm tháp canh mà đập. Con nhanh chạy thẳng tới kho và mỏ.',
+    'Vùng đỏ trên đất sắp nổ. Phó tướng tự né, tướng dẫn đầu thì bạn phải tự điều khiển.',
+    'Dừng giữa chừng vẫn nhận thưởng của các đợt đã quét sạch.',
+    'Mỗi ngày bầy quái tới từ những hướng khác. Xem cờ đỏ trước khi bắt đầu.',
   ],
   wits: [
     'Boss đứng chờ khi có câu hỏi. Đọc kỹ rồi hãy chọn.',

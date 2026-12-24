@@ -18,26 +18,30 @@ const FLAG_NEAR = 170;
 export class LandingMark {
   private g: Phaser.GameObjects.Graphics;
   private flags: { at: Pt; beside: number; label: Phaser.GameObjects.Text }[] = [];
-  private at: { x: number; y: number; until: number } | null = null;
+  /** Các chỗ địch sắp xuống, và giờ xuống. */
+  private spots: readonly Pt[] = [];
+  private until = 0;
 
   constructor(private scene: Phaser.Scene) {
     this.g = scene.add.graphics().setDepth(4950);
   }
 
-  show(x: number, y: number, until: number): void {
-    this.at = { x, y, until };
+  /** Báo trước những chỗ địch sẽ xuống cùng một lúc. */
+  show(points: readonly Pt[], until: number): void {
+    this.spots = points.map(({ x, y }) => ({ x, y }));
+    this.until = until;
   }
 
-  /** Cắm cờ số ở chỗ từng đợt sẽ đổ bộ; danh sách rỗng là nhổ hết cờ. */
-  plan(points: readonly Pt[]): void {
+  /** Cắm cờ số ở chỗ từng đợt sẽ đổ bộ; danh sách rỗng là nhổ hết cờ. `label`: chữ trên cờ, bỏ trống thì đánh số theo thứ tự. */
+  plan(points: readonly Pt[], label?: string): void {
     for (const f of this.flags) f.label.destroy();
     this.flags = points.map((p, i) => {
       const beside = points.slice(0, i).filter((o) => Math.hypot(o.x - p.x, o.y - p.y) < FLAG_NEAR).length;
-      const label = this.scene.add
-        .text(0, 0, String(i + 1), { fontFamily: '"Be Vietnam Pro", system-ui, sans-serif', fontSize: '40px', fontStyle: '700', color: '#ffffff' })
+      const text = this.scene.add
+        .text(0, 0, label ?? String(i + 1), { fontFamily: '"Be Vietnam Pro", system-ui, sans-serif', fontSize: '40px', fontStyle: '700', color: '#ffffff' })
         .setOrigin(0.5)
         .setDepth(4951);
-      return { at: p, beside, label };
+      return { at: p, beside, label: text };
     });
   }
 
@@ -61,15 +65,15 @@ export class LandingMark {
 
   /** `now`: giờ trận. `band`: phần màn bị giao diện che ở trên và dưới (px CSS). */
   update(now: number, band: { top: number; bottom: number }, dpr: number): void {
-    const { g, at } = this;
-    g.clear();
+    this.g.clear();
     this.drawFlags(now, dpr);
-    if (!at) return;
     // Địch đã xuống rồi thì giữ dấu thêm một chút để kịp nhìn.
-    if (now > at.until + 900) {
-      this.at = null;
-      return;
-    }
+    if (now > this.until + 900) this.spots = [];
+    for (const at of this.spots) this.drawSpot(at, now, band, dpr);
+  }
+
+  private drawSpot(at: Pt, now: number, band: { top: number; bottom: number }, dpr: number): void {
+    const { g } = this;
     const cam = this.scene.cameras.main;
     const px = 1 / cam.zoom;
     const beat = 0.5 + 0.5 * Math.sin(now / 130);

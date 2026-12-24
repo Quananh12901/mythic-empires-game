@@ -1,4 +1,4 @@
-/* Trận trên sân làng (Đánh làng, Giữ làng, Đấu người chơi): trang chọn trận, bảng xếp quân và giao diện trong trận. */
+/* Trận trên sân làng (Đánh làng, Giữ làng, Thú triều, Đấu người chơi): trang chọn trận, bảng xếp quân và giao diện trong trận. */
 
 /* ---------- Toàn cảnh làng trên trang chọn làng ---------- */
 .vl-pic, .vl-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -167,6 +167,17 @@
 .rd-card.full:not(.picked) > img { filter: saturate(0.45) brightness(0.72); }
 .rd-card.empty .rd-count { color: #b7c6d0; }
 
+/* Thú triều: thanh máu từng boss ở cột trái, lời báo lớn, hàng Ân Điển đang có. */
+.td-bosses { display: grid; gap: 6px; width: min(352px, 100%); pointer-events: none; }
+.td-bosses:empty { display: none; }
+.raid-ui .td-boss { width: 100%; padding: 6px 13px 8px; gap: 4px; box-shadow: var(--rim), 0 0 20px color-mix(in srgb, var(--boss) 30%, transparent); }
+.td-boss .bb-head strong { font-size: 18px; }
+.td-hp { margin-right: 8px; font-weight: 600; color: #d9c3b5; }
+.raid-ui .td-boss .bb-life { height: 13px; }
+.raid-ui .td-title { top: 21%; }
+.raid-ui:has(.td-title) > .rd-note { visibility: hidden; }
+.raid-ui.tide .bless-owned { top: 34%; }
+
 /* Ba nút xếp quân nằm đúng chỗ hàng chiêu cho tới lúc vào trận. */
 .rd-desk { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border: 1.5px solid var(--edge); border-radius: 15px; background: var(--ink); box-shadow: var(--rim); }
 .rd-desk .btn { min-height: 48px; padding: 6px 15px; font-size: 15px; white-space: nowrap; }
@@ -197,11 +208,20 @@
 @media (max-width: 1080px) {
   .rd-score { min-width: 236px; padding-inline: 13px; }
   .rd-line { gap: 10px; }
+  .td-bosses { width: min(276px, 100%); }
+  .td-boss .bb-head strong { font-size: 16px; }
+  .td-hp { display: none; }
 }
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
   .rd-top { inset: calc(6px + var(--safe-top)) 6px auto; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 6px; }
   .rd-right { grid-column: 2; }
   .rd-score { grid-area: 2 / 1 / 3 / 3; min-width: 0; padding: 3px 13px 8px; }
+  .td-bosses { grid-area: 4 / 1 / 5 / 3; width: 100%; gap: 4px; }
+  .td-hp { display: inline; }
+  .raid-ui .td-boss { padding: 4px 11px 6px; gap: 3px; }
+  .td-boss .bb-head strong { font-size: 16px; }
+  .raid-ui .td-boss .bb-life { height: 11px; }
+  .raid-ui .td-title { top: 30%; }
   .rd-time { font-size: 21px; }
   .rd-stars { font-size: 22px; }
   .rd-pct { font-size: 16.5px; }
@@ -215,6 +235,9 @@
   .rd-res small { margin-left: -3px; font-size: 11.5px; }
   .rd-res-icon { width: 17px; height: 17px; }
   .arena-ui > .rd-note { top: calc(134px + var(--safe-top)); font-size: 13.5px; padding: 6px 12px; }
+  /* Thanh máu boss nằm giữa màn nên dòng báo ngắn xuống dưới nó. */
+  .raid-ui:has(.td-boss) > .rd-note { top: calc(208px + var(--safe-top)); }
+  .raid-ui:has(.td-boss + .td-boss) > .rd-note { top: calc(284px + var(--safe-top)); }
   .rd-dock .rd-hint { padding: 3px 11px; font-size: 12.5px; }
   .rd-cards { width: 100%; padding: 10px 7px 7px; gap: 5px; }
   .rd-card { --card: 54px; }
@@ -244,6 +267,11 @@
   .rd-res { font-size: 12.5px; gap: 3px; }
   .rd-res-icon { width: 16px; height: 16px; }
   .arena-ui > .rd-note { top: calc(56px + var(--safe-top)); font-size: 13px; padding: 5px 12px; }
+  .td-bosses { width: min(230px, 100%); gap: 3px; }
+  .raid-ui .td-boss { padding: 2px 9px 4px; gap: 2px; }
+  .td-boss .bb-head strong { font-size: 13.5px; }
+  .raid-ui .td-boss .bb-life { height: 8px; }
+  .raid-ui .td-title { top: 26%; }
   .defense-ui .rd-dock { --four: 204px; }
   .raid-ui .a-skills .a-skill:first-child .lbl { padding-inline: 0; white-space: normal; }
   .rd-dock .rd-hint { padding: 2px 11px; font-size: 12px; }

@@ -1,4 +1,4 @@
-/** Những hàng dùng chung ở trang Đánh làng, Giữ làng và Đấu người chơi: tướng, lính, tháp canh dưới dạng ô nhỏ. */
+/** Những hàng dùng chung ở trang Đánh làng, Giữ làng, Thú triều và Đấu người chơi: tướng, lính, tháp canh dưới dạng ô nhỏ. */
 import { troopDef } from '../../config/army';
 import type { RaidArmy } from '../../config/assault';
 import { BUILDINGS, buildingImageUrl, textureFor } from '../../config/buildings';

@@ -37,7 +37,7 @@ export const MODE_HEAD: Record<CampaignMode, { title: string; text: string }> = 
   tower: { title: 'Tháp thử thách', text: `${TOWER_MAX_FLOOR} tầng, quái mạnh dần từ cấp 1 đến cấp 100. Cứ 5 tầng gặp một boss.` },
   assault: { title: 'Đánh làng', text: 'Thả quân quanh làng địch, hạ lính canh và tướng lĩnh, phá công trình để lấy sao và của cải.' },
   hold: { title: 'Giữ làng', text: 'Xếp lính và tướng quanh làng mình, rồi giữ Nhà chính trước ba đợt địch.' },
-  endless: { title: 'Tử thủ', text: 'Quái kéo tới không dứt. Trụ càng nhiều đợt thưởng càng lớn.' },
+  tide: { title: 'Thú triều', text: 'Quái vật và boss tràn từng đợt vào làng bạn. Quét sạch càng nhiều đợt thưởng càng lớn.' },
   map: { title: 'Lãnh thổ', text: 'Chiếm ô đất để có thêm tài nguyên mỗi giờ, và giữ chúng khi địch đánh lại.' },
   duel: { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một.' },
   pvp: { title: 'Đấu người chơi', text: 'Xếp quân giữ làng mình, rồi đem quân đánh thẳng vào làng của người khác.' },
@@ -79,16 +79,16 @@ function mainCards(): MainCard[] {
 }
 
 function modeCards(): ModeCard[] {
-  const { assault, data, territory, troops } = game();
+  const { assault, data, territory } = game();
   const { raid } = territory;
   const wits = witsBest();
   return [
     { id: 'hold', line: `Màn ${assault.maxHold}: quân ${holdStage(assault.maxHold, data.civ).from.name}` },
+    { id: 'tide', line: assault.bestTide ? `Kỷ lục ${assault.bestTide} đợt` : 'Quái và boss tràn vào làng' },
     { id: 'pvp', line: 'Đánh làng của người khác' },
     { id: 'map', line: raid ? 'Địch đang đánh một ô' : `Đang giữ ${territory.heldCount} ô`, alert: raid ? 'Bị tấn công' : undefined },
     { id: 'wits', line: wits >= WITS_STAGES.length ? 'Đã thắng cả sáu boss' : `Boss ${wits + 1}/${WITS_STAGES.length}: ${FOREST_UNITS[witsStage(wits + 1).boss].name}` },
     { id: 'tower', line: `Tầng ${towerBest()}/${TOWER_MAX_FLOOR}` },
-    { id: 'endless', line: troops.bestEndlessWave ? `Kỷ lục ${troops.bestEndlessWave} đợt` : 'Chưa có kỷ lục' },
     { id: 'duel', line: 'Thử sức hai tướng' },
   ];
 }

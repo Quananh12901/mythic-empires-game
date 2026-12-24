@@ -3,8 +3,9 @@ import { homeGuardSpace, VILLAGE_COUNT, villageSpec, type RaidArmy, type RaidGoa
 import { HEROES } from '../../config/heroes';
 import type { AfterBattle } from '../../config/expedition';
 import { holdStage } from '../../config/hold';
+import { tideSeed } from '../../config/tide';
 import { game } from '../../core/GameContext';
-import { holdSide, pvpSide, tilePlan, tileSide, villageSide } from '../../battle/assault/setup';
+import { holdSide, pvpSide, tideSide, tilePlan, tileSide, villageSide } from '../../battle/assault/setup';
 import type { AssaultConfig } from '../../battle/assault/types';
 import { arrangeGuard, suggestGuard, type GuardLayout } from '../../systems/garrison';
 import { pvpSource } from '../../systems/pvpVillage';
@@ -74,6 +75,22 @@ function holdJob(goal: RaidGoal & { kind: 'hold' }): RaidJob {
   };
 }
 
+/** Thú triều đánh vào làng mình. Mỗi ngày bầy quái tới từ những hướng khác. */
+function tideJob(): RaidJob {
+  const { assault, heroes } = game();
+  const plan = assault.homePlan();
+  const top = Math.max(1, ...heroes.activeTeam().map((id) => heroes.level(id)));
+  return {
+    goal: { kind: 'tide' },
+    role: 'hold',
+    name: 'Làng của bạn',
+    plan,
+    raid: { role: 'hold', ...tideSide(top, tideSeed(Date.now())), ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
+    desk: homeDesk(plan),
+    back: 'tide',
+  };
+}
+
 /** Ô đất bị phản công. Ô đã hết hạn hoặc không còn bị đánh thì trả về null. */
 function tileJob(goal: RaidGoal & { kind: 'tile' }): RaidJob | null {
   const { assault, territory, heroes, data } = game();
@@ -126,6 +143,8 @@ export function raidJob(goal: RaidGoal): RaidJob {
       return villageJob(goal);
     case 'hold':
       return holdJob(goal);
+    case 'tide':
+      return tideJob();
     case 'tile':
       return tileJob(goal) ?? homeJob('map');
     case 'pvp':

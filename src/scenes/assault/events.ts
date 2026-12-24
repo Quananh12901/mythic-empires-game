@@ -9,14 +9,10 @@ import { TOWERS } from '../../config/towers';
 import { formatNumber } from '../../utils/format';
 import { handleHeroEvent } from '../defense/events';
 import type { AssaultScene } from '../AssaultScene';
+import { seen, sideOf } from './shared';
+import { onTideEvent } from './tideEvents';
 
 const LOOT_TINT = { gold: '#ffd86b', wood: '#e8b27a', stone: '#d5dee8' } as const;
-
-/** Chỗ này đang ở trong khung nhìn (chừa thêm một ít quanh mép). Ngoài khung thì khỏi phát tiếng, khỏi rung. */
-function seen(scene: AssaultScene, x: number, y: number): boolean {
-  const v = scene.cameras.main.worldView;
-  return x > v.x - 120 && x < v.right + 120 && y > v.y - 120 && y < v.bottom + 200;
-}
 
 /** Sự kiện của đội tướng, thức thần và lính. Số sát thương của lính bỏ bớt: cả chục người đánh một lúc thì số che kín sân. */
 export function handleEvents(scene: AssaultScene, sim: AssaultSim, events: readonly DefenseEvent[]): void {
@@ -33,20 +29,9 @@ export function handleRaidEvents(scene: AssaultScene, sim: AssaultSim): void {
   for (const ev of sim.consumeRaidEvents()) onRaidEvent(scene, sim, ev);
 }
 
-/** Hướng của một điểm so với giữa làng, nói theo màn hình người chơi đang nhìn. */
-function sideOf(sim: AssaultSim, x: number, y: number): string {
-  const { midX, midY } = sim;
-  const dx = x - midX;
-  const dy = (y - midY) * 1.7;
-  const flat = Math.abs(dy) < Math.abs(dx) * 0.42;
-  const tall = Math.abs(dx) < Math.abs(dy) * 0.42;
-  const v = dy < 0 ? 'trên' : 'dưới';
-  const h = dx < 0 ? 'trái' : 'phải';
-  return flat ? `bên ${h}` : tall ? `phía ${v}` : `góc ${v} bên ${h}`;
-}
-
 function onRaidEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent): void {
   const { fx, village } = scene;
+  if (sim.tide && onTideEvent(scene, sim, ev)) return;
   switch (ev.type) {
     case 'shot': {
       const i = sim.buildings.findIndex((b) => b.x === ev.x && b.y === ev.y);
@@ -89,7 +74,7 @@ function onRaidEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent): void 
       break;
     case 'waveSoon': {
       const who = ev.heroes.map((id) => HEROES[id].name).join(', ');
-      scene.landing.show(ev.x, ev.y, sim.time + ev.inMs);
+      scene.landing.show([ev], sim.time + ev.inMs);
       scene.hud.say(`Đợt ${ev.n}/${ev.of}: ${who ? `${who} kéo quân` : 'địch'} tới từ ${sideOf(sim, ev.x, ev.y)}`, ev.inMs + 600, 'bad');
       sfx.horn();
       break;

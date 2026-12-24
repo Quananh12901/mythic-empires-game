@@ -7,8 +7,9 @@ import { assaultPage } from '../campaign/assaultPage';
 import { campaignMapView, type CampaignMapHandle } from '../campaign/CampaignMap';
 import { campaignHub, MODE_HEAD } from '../campaign/Hub';
 import { holdPage } from '../campaign/holdPage';
-import { duelPage, endlessPage, towerPage } from '../campaign/modePages';
+import { duelPage, towerPage } from '../campaign/modePages';
 import { defensePage, siegePage } from '../campaign/oldPages';
+import { tidePage } from '../campaign/tidePage';
 import { witsView } from '../campaign/WitsView';
 import { button, rewardRow } from '../common';
 import { h } from '../dom';
@@ -94,8 +95,8 @@ export function openCampaign(initialTab?: CampaignMode | 'campaign' | 'train'): 
         return [assaultPage(render)];
       case 'hold':
         return [holdPage(render)];
-      case 'endless':
-        return [endlessPage(render)];
+      case 'tide':
+        return [tidePage(render)];
       case 'duel':
         return [duelPage(render)];
       case 'wits':

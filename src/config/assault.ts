@@ -40,6 +40,8 @@ export type RaidGoal =
   | { kind: 'village'; no: number }
   /** Giữ làng mình ở màn `stage`. */
   | { kind: 'hold'; stage: number }
+  /** Thú triều: giữ làng mình trước quái và boss, không có đợt cuối. */
+  | { kind: 'tide' }
   /** Giữ ô đất đang bị phản công. */
   | { kind: 'tile'; tile: string }
   /** Đánh làng của người chơi khác. */

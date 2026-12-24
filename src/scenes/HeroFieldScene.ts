@@ -33,8 +33,8 @@ export interface FieldHud {
 }
 
 /**
- * Phần chung của các trận đánh theo đội tướng trên sân rộng: Thủ thành, Công thành, Tử thủ (DefenseScene) và Đánh làng
- * (AssaultScene). Giữ dáng tướng, hiệu ứng chiêu, việc đổi tướng, điều khiển tay và phím tắt. Sân đấu, luồng trận và
+ * Phần chung của các trận đánh theo đội tướng trên sân rộng: Thủ thành, Công thành (DefenseScene) và các trận trên sân
+ * làng (AssaultScene). Giữ dáng tướng, hiệu ứng chiêu, việc đổi tướng, điều khiển tay và phím tắt. Sân đấu, luồng trận và
  * máy quay do cảnh con lo.
  */
 export abstract class HeroFieldScene extends Phaser.Scene {

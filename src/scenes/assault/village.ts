@@ -41,6 +41,8 @@ const RUBBLE: Partial<Record<BuildingTypeId, number>> = {
   goldvault: 4,
   townhall: 5,
 };
+/** Đống đổ nát nằm sát đất: người đi qua và vùng chiêu của boss luôn vẽ đè lên nó. */
+const RUBBLE_DEPTH = 0.2;
 const rubbleKey = (type: BuildingTypeId): string => `rubble_${RUBBLE[type] ?? 3}`;
 
 /** Xếp hàng tranh của làng sắp đánh: mặt đất, công trình đúng bậc, đống đổ nát, tường. */
@@ -144,7 +146,8 @@ export class VillageView {
     const b = this.sim.buildings[index];
     const h = this.houses[index];
     this.place(h.img, b.type, rubbleKey(b.type), b.rect);
-    h.img.setAlpha(1).clearTint();
+    // Cộng thêm một chút theo hàng để đống phía trước vẫn che đống phía sau.
+    h.img.setAlpha(1).clearTint().setDepth(RUBBLE_DEPTH + b.y * 1e-6);
     const full = h.img.scale;
     this.scene.tweens.add({ targets: h.img, scale: { from: full * 0.72, to: full }, duration: 260, ease: 'Back.easeOut' });
     const n = b.rect.size;

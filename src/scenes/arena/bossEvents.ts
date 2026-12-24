@@ -7,23 +7,17 @@ import { sfx } from '../../audio/Sfx';
 import type { BattleSim } from '../../battle/BattleSim';
 import { ARENA, type Unit } from '../../battle/arena/types';
 import { inZone } from '../../battle/arena/bosses/zones';
-import type { BossEvent, Pt, ZoneShot } from '../../battle/arena/bosses/types';
+import type { BossEvent, ZoneShot } from '../../battle/arena/bosses/types';
 import { shakeScreen, SHAKE_PX } from '../../battle/screenShake';
-import { BOSS_RULES, BOSSES, bossMove, type BossId, type BossSkillId } from '../../config/bosses';
+import { BOSS_RULES, BOSSES, bossMove, type BossSkillId } from '../../config/bosses';
 import { formatNumber } from '../../utils/format';
 import type { ArenaScene } from '../ArenaScene';
-import { blend, BOSS_PROPS, burst, ice, pillar, PROP_ART, PROP_FRAME, type BossFxId } from './bossArt';
+import { BLOWS, burst, easeOut, fallArt, FLASH, flashCam, ice, orb, pick, pillar, ringOf, rnd, roarArt, shatter, smoke } from './bossArt';
 import { fillShape, FLOOR, SAFE } from './bossZones';
 import { enemyHeight } from './enemyDraw';
 
 type Strike = Extract<BossEvent, { type: 'bossStrike' }>;
 type Fx = Extract<BossEvent, { type: 'bossFx' }>;
-
-const easeOut = (u: number) => 1 - (1 - u) ** 3;
-const rnd = (a: number, b: number) => a + Math.random() * (b - a);
-const pick = (scene: ArenaScene, full: number, light: number) => (scene.fx.reduced ? light : full);
-/** Cỡ của vòng `fx-ring` để mép vòng chạm đúng bán kính `r`. */
-const ringOf = (r: number) => r / 113;
 
 export function bossEvent(scene: ArenaScene, sim: BattleSim, e: BossEvent): void {
   const u = sim.unit(e.unit);
@@ -67,65 +61,6 @@ export function callout(scene: ArenaScene, x: number, y: number, text: string, c
   scene.fx.add([t], life, (u) => {
     t.setPosition(cx, cy - 24 * easeOut(u)).setScale(u < 0.12 ? 0.6 + 0.44 * easeOut(u / 0.12) : 1).setAlpha(u < 0.72 ? 1 : (1 - u) / 0.28);
   });
-}
-
-/** Đốm sáng (hoặc ngọn lửa hồn) bay cong từ chỗ này tới chỗ kia. */
-function orb(scene: ArenaScene, from: Pt, to: Pt, tint: number, o: { delay?: number; ms?: number; size?: number; lift?: number; soul?: boolean; fade?: boolean } = {}): void {
-  const { fx } = scene;
-  const size = o.size ?? 1;
-  const lift = o.lift ?? 60 + Math.abs(to.x - from.x) * 0.18;
-  const soul = o.soul && scene.textures.exists(BOSS_PROPS);
-  const core = soul ? scene.add.image(from.x, from.y, BOSS_PROPS, PROP_FRAME.soul).setDepth(4980) : fx.img('fx-dot', from.x, from.y, 0xffffff, true, 4980);
-  const glow = fx.img('fx-glow', from.x, from.y, tint, true, 4979);
-  const k = soul ? (44 * size) / PROP_ART.soul : 0.5 * size;
-  fx.add(
-    [glow, core],
-    o.ms ?? 560,
-    (u) => {
-      const e = u * u * (3 - 2 * u);
-      const x = from.x + (to.x - from.x) * e;
-      const y = from.y + (to.y - from.y) * e - lift * Math.sin(u * Math.PI);
-      const a = o.fade ? 1 - u : Math.min(1, u * 8, (1 - u) * 10);
-      core.setPosition(x, y).setScale(k).setAlpha(a);
-      glow.setPosition(x, y).setScale(0.62 * size).setAlpha(0.75 * a);
-    },
-    o.delay ?? 0,
-  );
-}
-
-/** Khói màu bốc lên quanh một điểm. */
-function smoke(scene: ArenaScene, x: number, y: number, tint: number, n: number, size = 1): void {
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + Math.random();
-    const r = rnd(8, 40) * size;
-    const [sx, sy] = [x + Math.cos(a) * r, y - rnd(6, 90) * size];
-    const d = scene.fx.img('fx-dust', sx, sy, tint, false, y + 4);
-    scene.fx.add([d], rnd(520, 860), (u) => {
-      const e = easeOut(u);
-      d.setPosition(sx + Math.cos(a) * 34 * size * e, sy - 38 * size * e).setScale((0.8 + 1.1 * e) * size).setAlpha(0.85 * (1 - u));
-    });
-  }
-}
-
-/** Mảnh vỡ bắn ra từ một điểm. */
-function shatter(scene: ArenaScene, x: number, y: number, ground: number, tints: readonly number[], n: number, power = 1): void {
-  for (let i = 0; i < n; i++) {
-    const s = scene.fx.img('fx-splinter', x, y, tints[i % tints.length], false, ground + 6);
-    const vx = rnd(-300, 300) * power;
-    const vy = rnd(-460, -110) * power;
-    const spin = rnd(-11, 11);
-    const [turn, tilt] = [rnd(9, 20), rnd(0, 6)];
-    // Vài mảnh lớn lẫn trong nhiều mảnh vụn.
-    const size = (i % 5 === 0 ? rnd(0.95, 1.3) : rnd(0.3, 0.75)) * power;
-    const lean = rnd(0.45, 0.85);
-    scene.fx.add([s], 760, (u) => {
-      const t = u * 0.76;
-      s.setPosition(x + vx * t, Math.min(ground + 6, y + vy * t + 900 * t * t))
-        .setRotation(tilt + spin * t)
-        .setScale(size * lean * Math.cos(tilt + turn * t), size)
-        .setAlpha(u > 0.72 ? (1 - u) / 0.28 : 1);
-    });
-  }
 }
 
 /** Loé sáng đúng hình vùng vừa nổ, để thấy rõ chỗ nào trúng. */
@@ -184,51 +119,6 @@ function begin(scene: ArenaScene, u: Unit, move: BossSkillId, ms: number): void 
 }
 
 // ------------------------------------------------------------ cú nổ
-
-interface Blow {
-  fx: BossFxId;
-  /** Nhân bán kính hình so với vùng. */
-  k?: number;
-  rate?: number;
-  /** Mức rung: 0 không, 1 vừa, 2 mạnh. */
-  shake: 0 | 1 | 2;
-  rocks?: number;
-  dust?: number;
-}
-
-/** Chiêu chỉ cần một tấm hiệu ứng phủ đúng vùng. */
-const BLOWS: Partial<Record<BossSkillId, Blow>> = {
-  rootSlam: { fx: 'rootBurst', k: 1.05, shake: 2, rocks: 8, dust: 6 },
-  rootCage: { fx: 'cage', k: 1.05, shake: 1, dust: 4 },
-  sporeField: { fx: 'spore', shake: 0, dust: 3 },
-  rootSpear: { fx: 'rootBurst', k: 1.45, rate: 1.5, shake: 0, rocks: 2 },
-  shadowStep: { fx: 'quake', k: 1.1, shake: 2, rocks: 6 },
-  nightHunt: { fx: 'quake', k: 1.1, shake: 1, rocks: 5 },
-  lavaHammer: { fx: 'magma', k: 1.05, shake: 2, rocks: 9, dust: 5 },
-  eruption: { fx: 'magma', k: 1.12, shake: 1, rocks: 2 },
-  iceWall: { fx: 'iceWall', shake: 1, dust: 4 },
-  iceBloom: { fx: 'frostStar', k: 1.1, shake: 1 },
-  scarabCall: { fx: 'scarab', shake: 1, dust: 6 },
-  quicksand: { fx: 'sandGrasp', shake: 1, dust: 6 },
-  sunMark: { fx: 'sunfall', k: 1.08, shake: 2, rocks: 6 },
-  raBeam: { fx: 'sunfall', k: 1.15, shake: 1 },
-  mindOrbs: { fx: 'mind', k: 1.08, shake: 1 },
-};
-
-const FLASH: Record<BossId, number> = {
-  treantBoss: 0xffd27a,
-  shadowLord: 0xb48cff,
-  infernoLord: 0xff8a3a,
-  frostQueen: 0xbfeaff,
-  pharaoh: 0xffd86a,
-  voMinh: 0xa994ff,
-};
-
-const rgb = (c: number): [number, number, number] => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
-
-function flashCam(scene: ArenaScene, color: number, ms: number): void {
-  if (!scene.fx.reduced) scene.cameras.main.flash(ms, ...rgb(color));
-}
 
 function strike(scene: ArenaScene, sim: BattleSim, u: Unit, e: Strike): void {
   const id = u.boss!.id;
@@ -449,12 +339,7 @@ function phaseUp(scene: ArenaScene, sim: BattleSim, u: Unit, e: Extract<BossEven
   sfx.roar();
   sfx.boom();
   shakeScreen(scene, SHAKE_PX.heavy, 150);
-  flashCam(scene, def.color, 420);
-  for (const [i, k] of [0.6, 1, 1.4].entries()) fx.groundRing(u.x, u.y + 2, ringOf(BOSS_RULES.roarRadius * k), i % 2 ? 0xffffff : def.color, i * 120, 0.95);
-  // Cột sáng để lọt bóng boss đang gầm bên trong.
-  pillar(scene, u.x, u.y, def.color, h * 2.8, h * 0.8, { life: 900, alpha: 0.8 });
-  fx.dust(u.x, u.y, pick(scene, 14, 4), 1.9);
-  fx.rocks(u.x, u.y, pick(scene, 12, 3), 0, 1.4);
+  roarArt(scene, u.x, u.y, h, BOSS_RULES.roarRadius, def.color);
   if (!fx.reduced) scene.lookAt({ x: u.x, y: u.y - h * 0.5, k: 0.2 }, 950);
   if (sim.speed === 1) scene.feel.slow(620, 0.35);
   scene.hud.showBossPhase(e.phase, e.name, e.cry, def.css);
@@ -480,23 +365,12 @@ function broken(scene: ArenaScene, sim: BattleSim, u: Unit, on: boolean): void {
   sfx.boom();
 }
 
-/** Boss gục: vòng sáng dồn dập, cột sáng và các đốm sáng bay lên trời. */
+/** Boss gục hẳn. */
 export function bossDown(scene: ArenaScene, u: Unit): void {
-  const { fx } = scene;
-  const def = BOSSES[u.boss!.id];
-  const h = enemyHeight(u);
   sfx.roar();
   sfx.boom();
   shakeScreen(scene, SHAKE_PX.heavy, 150);
-  flashCam(scene, 0xffffff, 320);
-  for (const [i, k] of [1, 1.7, 2.5].entries()) fx.groundRing(u.x, u.y + 2, ringOf(130 * k), i % 2 ? 0xffffff : def.color, i * 230, 0.95);
-  for (const [i, dx] of [0, -58, 62, -26].entries()) pillar(scene, u.x + dx, u.y + (i % 2) * 6, i ? def.color : 0xffffff, h * (3 - i * 0.35), 60, { delay: 260 + i * 210, life: 760 });
-  shatter(scene, u.x, u.y - h * 0.5, u.y, [def.color, 0xffffff, blend(def.color, 0x000000, 0.4)], pick(scene, 22, 7), 1.25);
-  const n = pick(scene, 18, 6);
-  for (let i = 0; i < n; i++) {
-    const x = u.x + rnd(-70, 70);
-    orb(scene, { x, y: u.y - rnd(10, h) }, { x: x + rnd(-60, 60), y: u.y - h - rnd(120, 280) }, def.color, { delay: 300 + i * 55, ms: 1100, size: rnd(0.5, 1), lift: 20, fade: true });
-  }
+  fallArt(scene, u.x, u.y, enemyHeight(u), BOSSES[u.boss!.id].color);
 }
 
 // ------------------------------------------------------------ nội tại

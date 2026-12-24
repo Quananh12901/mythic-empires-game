@@ -149,6 +149,45 @@ function holdOutcome(stage: number, sim: AssaultSim): RaidOutcome {
   };
 }
 
+/** Thú triều kết thúc vì đâu. */
+function tideEnd(sim: AssaultSim): string {
+  const { wave } = sim.tide!;
+  if (sim.townhallDown) return `Nhà chính sập ở đợt ${wave}.`;
+  return sim.fallen >= sim.buildings.length ? `Cả làng bị phá ở đợt ${wave}.` : `Bạn dừng trận ở đợt ${wave}.`;
+}
+
+function tideOutcome(sim: AssaultSim): RaidOutcome {
+  const { assault } = game();
+  const r = sim.raidResult!;
+  const { cleared, kills, bosses } = r.tide!;
+  const best = assault.bestTide;
+  const record = cleared > best;
+  const pay = assault.endTide(cleared);
+  if (cleared) bus.emit('battle:victory', { source: 'tide', stage: cleared });
+  return {
+    card: {
+      tone: cleared ? 'victory' : 'defeat',
+      title: !cleared ? 'Chưa quét sạch đợt nào' : record && best ? `Kỷ lục mới: ${cleared} đợt` : `Quét sạch ${cleared} đợt`,
+      note: `${tideEnd(sim)} Làng thật của bạn không mất gì.`,
+      reward: cleared
+        ? { label: pay.fresh ? `Của nhặt được và thưởng ${pay.fresh} đợt mới: +${pay.xp} XP, +${pay.heroXp} XP tướng` : `Của nhặt được: +${pay.heroXp} XP tướng`, resources: pay.resources }
+        : null,
+      stats: [
+        ['Thời gian', fmtTime(r.timeMs)],
+        ['Quái đã hạ', String(kills)],
+        ['Boss đã hạ', String(bosses)],
+        ['Công trình đã mất', `${sim.fallen}/${sim.buildings.length}`],
+      ],
+      foot: !cleared ? 'Đặt lính chặn phía có cờ đỏ, và xây thêm tháp canh ở phía đó.' : best ? `Kỷ lục ${record ? 'cũ' : 'của bạn'} là ${best} đợt.` : null,
+    },
+    actions: [
+      { label: 'Xem các đợt', variant: 'ghost', open: 'tide' },
+      NEW_FORCE,
+      { label: 'Chơi lại', variant: 'gold', goal: { kind: 'tide' } },
+    ],
+  };
+}
+
 function tileOutcome(tile: string, job: RaidJob, sim: AssaultSim): RaidOutcome {
   const win = sim.result!.outcome === 'victory';
   const counted = game().territory.resolveRaid(win, tile);
@@ -217,6 +256,10 @@ export function quitAsk(job: RaidJob, sim: AssaultSim, fighting: boolean): { tit
   if (!fighting || kind === 'drill') return null;
   if (kind === 'pvp') return { title: 'Rút quân?', text: sim.stars ? `Trận kết thúc ngay. Bạn thắng với ${sim.stars} sao.` : 'Trận kết thúc ngay. Bạn chưa có sao nào nên tính là thua.', yes: 'Rút quân' };
   if (job.role === 'attack') return { title: 'Rút quân?', text: `Trận kết thúc ngay. Bạn giữ ${sim.stars ? `${sim.stars} sao và số của cải đang có` : 'số của cải đang có, chưa có sao nào'}.`, yes: 'Rút quân' };
+  if (sim.tide) {
+    const n = sim.tide.cleared;
+    return { title: 'Dừng trận?', text: n ? `Trận kết thúc ngay. Bạn nhận thưởng cho ${n} đợt đã quét sạch.` : 'Trận kết thúc ngay. Bạn chưa quét sạch đợt nào nên không có thưởng.', yes: 'Dừng trận' };
+  }
   if (kind === 'tile') return { title: 'Bỏ ô này?', text: `Bỏ cuộc là mất ${job.name}.`, yes: 'Bỏ ô' };
   return { title: 'Bỏ cuộc?', text: 'Trận này tính là thua. Làng thật của bạn không mất gì.', yes: 'Bỏ cuộc' };
 }
@@ -229,6 +272,8 @@ export function settleRaid(job: RaidJob, sim: AssaultSim, squad: number): RaidOu
       return villageOutcome(goal.no, job, sim, squad);
     case 'hold':
       return holdOutcome(goal.stage, sim);
+    case 'tide':
+      return tideOutcome(sim);
     case 'tile':
       return tileOutcome(goal.tile, job, sim);
     case 'pvp':

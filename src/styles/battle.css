@@ -260,7 +260,7 @@
   }
 }
 
-/* Ân Điển: chọn 1 trong 3 thẻ giữa trận Tử Thủ và Thủ thành */
+/* Ân Điển: chọn 1 trong 3 thẻ giữa trận Thú triều và Thủ thành */
 .bless-overlay {
   position: fixed; inset: 0; z-index: 48; pointer-events: auto;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;

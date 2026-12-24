@@ -1,5 +1,5 @@
 import { AGES } from './ages';
-import { BLESSING_AUTO_MS, BLESSING_DEFENSE_WAVE, BLESSING_EVERY, BLESSING_MAX } from './blessings';
+import { BLESSING_AUTO_MS, BLESSING_DEFENSE_WAVE, BLESSING_MAX } from './blessings';
 import { ASSAULT, HOLD, VILLAGE_COUNT } from './assault';
 import { BOSS_RULES } from './bosses';
 import { ADVENTURE_MAX_STAGE } from './campaign';
@@ -10,6 +10,7 @@ import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_TO_UNLOCK } from './gacha';
 import { PVP } from './pvp';
 import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
 import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
+import { TIDE } from './tide';
 import { TOWER_MAX_FLOOR } from './tower';
 import { WITS, WITS_STAGES } from './wits';
 
@@ -19,7 +20,7 @@ import { WITS, WITS_STAGES } from './wits';
  */
 
 /** Nơi nút trong hướng dẫn mở ra. */
-export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hold' | 'pvp' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
+export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hold' | 'tide' | 'pvp' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
 
 /** Phần trạng thái game mà danh sách việc đầu tiên cần đọc. */
 export interface GuideProgress {
@@ -279,6 +280,20 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Giữ làng',
       },
       {
+        title: 'Thú triều',
+        text: `Quái và boss tràn từng đợt vào làng bạn. Cứ ${TIDE.legWaves} đợt có một boss. Đợt sau mạnh hơn đợt trước và không có đợt cuối. Nhà sập thì tới hết trận mới có lại. Nhà chính sập thì trận kết thúc. Quét sạch càng nhiều đợt thì thưởng càng nhiều, bấm Dừng giữa chừng vẫn nhận thưởng. Làng thật không mất gì.`,
+        target: 'tide',
+        button: 'Thú triều',
+      },
+      {
+        title: 'Boss ở Thú triều',
+        text: `Boss đánh cả người lẫn nhà. Vùng đỏ trên đất sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm thẻ tướng để tự điều khiển rồi đi ra. Hạ xong boss thì nhà còn đứng hồi ${Math.round(TIDE.restMend * 100)}% máu và bạn có ${TIDE.restMs / 1000} giây nghỉ.`,
+      },
+      {
+        title: 'Ân Điển',
+        text: `Ở Thú triều, cứ quét sạch ${TIDE.blessEvery} đợt thì trận tạm dừng để bạn chọn 1 trong 3 Ân Điển. Ân Điển có tác dụng tới hết trận và chồng được ${BLESSING_MAX} tầng. Sau ${BLESSING_AUTO_MS / 1000} giây không chọn, game lấy thẻ đầu tiên.`,
+      },
+      {
         title: 'Đấu người chơi',
         text: `Đánh thẳng vào làng của người khác. Người khác cũng đánh đúng ngôi làng bạn đã xây, với quân bạn đã xếp, kể cả lúc bạn không chơi. Có một sao là thắng, đủ ba sao được nhiều điểm nhất. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Bấm Đánh thử để tự đánh làng mình xem còn chỗ nào yếu.`,
         target: 'pvp',
@@ -314,11 +329,6 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       {
         title: 'Địa thế',
         text: 'Ở Tháp, Vượt ải và Lãnh thổ, mỗi vùng có hiện tượng riêng. Vòng tròn hiện trên sàn trước khi tác động. Vòng xanh lá ở rừng hồi máu, các vòng khác gây sát thương, choáng hoặc giữ chân. Quái đứng trong vòng cũng bị, nên bạn có thể dụ chúng vào. Đỡ đúng lúc thì tránh được. Địa thế bắt đầu có từ ải 3 và tầng 3.',
-      },
-      { title: 'Tử thủ', text: 'Đợt quái kéo tới không dứt, có boss mỗi 5 đợt. Trụ càng lâu thưởng càng nhiều.' },
-      {
-        title: 'Ân Điển',
-        text: `Ở Tử thủ, sau mỗi ${BLESSING_EVERY} đợt trận tạm dừng để bạn chọn 1 trong 3 Ân Điển. Ân Điển có tác dụng tới hết trận và chồng được ${BLESSING_MAX} tầng. Sau ${BLESSING_AUTO_MS / 1000} giây không chọn, game lấy thẻ đầu tiên.`,
       },
       {
         title: 'Lãnh thổ',
@@ -366,7 +376,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         ],
       },
       {
-        title: 'Đánh làng, Giữ làng, Đấu người chơi',
+        title: 'Đánh làng, Giữ làng, Thú triều, Đấu người chơi',
         rows: [
           { action: 'Cầm thẻ lính hoặc tướng', desktop: '1 đến 9', touch: 'Chạm thẻ' },
           { action: 'Thả một người', desktop: 'Bấm mặt sân ngoài vùng đỏ', touch: 'Chạm mặt sân ngoài vùng đỏ' },
@@ -377,7 +387,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm thẻ tướng khác' },
-          { action: 'Dời người đã xếp (Giữ làng)', desktop: 'Bấm người đó rồi bấm chỗ mới', touch: 'Chạm người đó rồi chạm chỗ mới' },
+          { action: 'Dời người đã xếp (Giữ làng, Thú triều)', desktop: 'Bấm người đó rồi bấm chỗ mới', touch: 'Chạm người đó rồi chạm chỗ mới' },
+          { action: 'Chọn Ân Điển (Thú triều)', desktop: '1, 2, 3', touch: 'Chạm thẻ' },
           { action: 'Xem tầm bắn của tháp', desktop: 'Bấm vào tháp', touch: 'Chạm vào tháp' },
           { action: 'Xem khắp sân, phóng to', desktop: 'Kéo chuột, con lăn chuột', touch: 'Kéo một ngón, chụm hai ngón' },
         ],
@@ -404,17 +415,17 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         ],
       },
       {
-        title: 'Tử thủ, Thủ thành, Công thành',
+        title: 'Thủ thành, Công thành',
         rows: [
           { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },
           { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Thanh lính ở dưới' },
-          { action: 'Chọn Ân Điển', desktop: '1, 2, 3', touch: 'Chạm thẻ' },
+          { action: 'Chọn Ân Điển (Thủ thành)', desktop: '1, 2, 3', touch: 'Chạm thẻ' },
           { action: 'Quân lệnh', desktop: 'R, T, Y', touch: 'Nút Quân lệnh' },
           { action: 'Mở Bố phòng (Thủ thành)', desktop: 'B', touch: 'Nút Bố phòng hoặc chạm công sự' },
           { action: 'Đổi ngả đánh (Công thành)', desktop: 'N', touch: 'Trên, Giữa, Dưới, Cả ba' },
           { action: 'Gọi Xe Công Thành, Máy Bắn Đá, Xe Khiên', desktop: 'U, I, O', touch: 'Nút khí tài' },
-          { action: 'Thuê thợ mỏ (Thủ thành, Tử thủ)', desktop: 'M', touch: 'Nút thợ mỏ' },
+          { action: 'Thuê thợ mỏ (Thủ thành)', desktop: 'M', touch: 'Nút thợ mỏ' },
           { action: 'Phòng thủ, giữ vị trí, tấn công', desktop: 'Z, X, C', touch: 'Ba nút lệnh quân' },
           { action: 'Di chuyển tướng', desktop: 'Mũi tên', touch: 'Chạm mặt sân' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },

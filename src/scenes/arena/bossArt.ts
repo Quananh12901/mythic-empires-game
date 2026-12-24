@@ -1,10 +1,13 @@
 /** Tranh riêng của boss Đấu trường: vật dựng trên sân, hiệu ứng chiêu, và số đo để vụ nổ khớp đúng vùng trên sàn. */
 import Phaser from 'phaser';
-import { isBossId, type BossId } from '../../config/bosses';
+import { isBossId, type BossId, type BossSkillId } from '../../config/bosses';
 import type { ForestUnitId } from '../../config/forest';
 import { hasOrQueued } from '../../battle/loadGuard';
 import { sheetKey } from '../../battle/SheetRig';
-import type { ArenaScene } from '../ArenaScene';
+import type { FightFx } from '../../battle/FightFx';
+
+/** Cảnh nào có bộ hiệu ứng trận thì vẽ được các hình ở đây: Đấu trường và sân làng. */
+export type ArtScene = Phaser.Scene & { fx: FightFx };
 
 /** Tấm vật dựng trên sân, 8 ô 340×420 cắt bằng `tools/extract_bosses.py`. */
 export const BOSS_PROPS = 'boss-props';
@@ -126,7 +129,7 @@ export interface BurstOpts {
 }
 
 /** Phát một tấm hiệu ứng sao cho vòng nổ phủ đúng bán kính `r` quanh (x, y) trên sàn. */
-export function burst(scene: ArenaScene, id: BossFxId, x: number, y: number, r: number, o: BurstOpts = {}): boolean {
+export function burst(scene: ArtScene, id: BossFxId, x: number, y: number, r: number, o: BurstOpts = {}): boolean {
   const s = BOSS_FX[id];
   if (!scene.textures.exists(s.key)) return false;
   scene.fx.sheetBurst(s.key, s.frames, s.fps * (o.rate ?? 1), x, y, (2 * r) / s.span, {
@@ -149,7 +152,7 @@ const BEAM_LAYERS = [
 ] as const;
 
 /** Cột sáng dâng lên từ chân (x, y) rồi tan, cao `h`, rộng `w`. */
-export function pillar(scene: ArenaScene, x: number, y: number, color: number, h: number, w: number, o: { delay?: number; life?: number; depth?: number; alpha?: number } = {}): void {
+export function pillar(scene: ArtScene, x: number, y: number, color: number, h: number, w: number, o: { delay?: number; life?: number; depth?: number; alpha?: number } = {}): void {
   const ims = BEAM_LAYERS.map(([, mix]) => scene.fx.img('fx-beam', x, y + 5, blend(color, 0xffffff, mix), true, o.depth ?? y + 3).setOrigin(0.5, 1));
   const a = (o.alpha ?? 1) * (scene.fx.reduced ? 0.6 : 1);
   scene.fx.add(
@@ -166,12 +169,12 @@ export function pillar(scene: ArenaScene, x: number, y: number, color: number, h
 }
 
 /** Cụm tinh thể băng đâm lên từ sàn rồi vỡ. */
-export function ice(scene: ArenaScene, x: number, y: number, r: number, delay = 0, rate = 1.6): void {
+export function ice(scene: ArtScene, x: number, y: number, r: number, delay = 0, rate = 1.6): void {
   burst(scene, 'iceWall', x, y, r, { from: 2, rate, delay });
 }
 
 /** Xích lửa quất từ `from` tới `to`, căng một nhịp rồi giật ngược về. `out` là thời gian bay tới nơi. */
-export function throwChain(scene: ArenaScene, from: { x: number; y: number }, to: { x: number; y: number }, ground: number, out: number): void {
+export function throwChain(scene: ArtScene, from: { x: number; y: number }, to: { x: number; y: number }, ground: number, out: number): void {
   if (!scene.textures.exists(FIRE_CHAIN)) return;
   const [dx, dy] = [to.x - from.x, to.y - from.y];
   const len = Math.hypot(dx, dy);
@@ -220,4 +223,145 @@ export function placeProp(im: Phaser.GameObjects.Image, frame: number, artH: num
 export function blend(a: number, b: number, k: number): number {
   const ch = (s: number) => Math.round(((a >> s) & 255) + (((b >> s) & 255) - ((a >> s) & 255)) * k);
   return (ch(16) << 16) | (ch(8) << 8) | ch(0);
+}
+
+// ------------------------------------------------------------ hình dùng chung cho Đấu trường và sân làng
+
+export const easeOut = (u: number) => 1 - (1 - u) ** 3;
+export const rnd = (a: number, b: number) => a + Math.random() * (b - a);
+export const pick = (scene: ArtScene, full: number, light: number) => (scene.fx.reduced ? light : full);
+/** Cỡ của vòng `fx-ring` để mép vòng chạm đúng bán kính `r`. */
+export const ringOf = (r: number) => r / 113;
+
+/** Đốm sáng (hoặc ngọn lửa hồn) bay cong từ chỗ này tới chỗ kia. */
+export function orb(scene: ArtScene, from: { x: number; y: number }, to: { x: number; y: number }, tint: number, o: { delay?: number; ms?: number; size?: number; lift?: number; soul?: boolean; fade?: boolean } = {}): void {
+  const { fx } = scene;
+  const size = o.size ?? 1;
+  const lift = o.lift ?? 60 + Math.abs(to.x - from.x) * 0.18;
+  const soul = o.soul && scene.textures.exists(BOSS_PROPS);
+  const core = soul ? scene.add.image(from.x, from.y, BOSS_PROPS, PROP_FRAME.soul).setDepth(4980) : fx.img('fx-dot', from.x, from.y, 0xffffff, true, 4980);
+  const glow = fx.img('fx-glow', from.x, from.y, tint, true, 4979);
+  const k = soul ? (44 * size) / PROP_ART.soul : 0.5 * size;
+  fx.add(
+    [glow, core],
+    o.ms ?? 560,
+    (u) => {
+      const e = u * u * (3 - 2 * u);
+      const x = from.x + (to.x - from.x) * e;
+      const y = from.y + (to.y - from.y) * e - lift * Math.sin(u * Math.PI);
+      const a = o.fade ? 1 - u : Math.min(1, u * 8, (1 - u) * 10);
+      core.setPosition(x, y).setScale(k).setAlpha(a);
+      glow.setPosition(x, y).setScale(0.62 * size).setAlpha(0.75 * a);
+    },
+    o.delay ?? 0,
+  );
+}
+
+/** Khói màu bốc lên quanh một điểm. */
+export function smoke(scene: ArtScene, x: number, y: number, tint: number, n: number, size = 1): void {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random();
+    const r = rnd(8, 40) * size;
+    const [sx, sy] = [x + Math.cos(a) * r, y - rnd(6, 90) * size];
+    const d = scene.fx.img('fx-dust', sx, sy, tint, false, y + 4);
+    scene.fx.add([d], rnd(520, 860), (u) => {
+      const e = easeOut(u);
+      d.setPosition(sx + Math.cos(a) * 34 * size * e, sy - 38 * size * e).setScale((0.8 + 1.1 * e) * size).setAlpha(0.85 * (1 - u));
+    });
+  }
+}
+
+/** Mảnh vỡ bắn ra từ một điểm. */
+export function shatter(scene: ArtScene, x: number, y: number, ground: number, tints: readonly number[], n: number, power = 1): void {
+  for (let i = 0; i < n; i++) {
+    const s = scene.fx.img('fx-splinter', x, y, tints[i % tints.length], false, ground + 6);
+    const vx = rnd(-300, 300) * power;
+    const vy = rnd(-460, -110) * power;
+    const spin = rnd(-11, 11);
+    const [turn, tilt] = [rnd(9, 20), rnd(0, 6)];
+    // Vài mảnh lớn lẫn trong nhiều mảnh vụn.
+    const size = (i % 5 === 0 ? rnd(0.95, 1.3) : rnd(0.3, 0.75)) * power;
+    const lean = rnd(0.45, 0.85);
+    scene.fx.add([s], 760, (u) => {
+      const t = u * 0.76;
+      s.setPosition(x + vx * t, Math.min(ground + 6, y + vy * t + 900 * t * t))
+        .setRotation(tilt + spin * t)
+        .setScale(size * lean * Math.cos(tilt + turn * t), size)
+        .setAlpha(u > 0.72 ? (1 - u) / 0.28 : 1);
+    });
+  }
+}
+
+// ------------------------------------------------------------ hình của từng chiêu
+
+export interface Blow {
+  fx: BossFxId;
+  /** Nhân bán kính hình so với vùng. */
+  k?: number;
+  rate?: number;
+  /** Mức rung: 0 không, 1 vừa, 2 mạnh. */
+  shake: 0 | 1 | 2;
+  rocks?: number;
+  dust?: number;
+}
+
+/** Chiêu chỉ cần một tấm hiệu ứng phủ đúng vùng. */
+export const BLOWS: Partial<Record<BossSkillId, Blow>> = {
+  rootSlam: { fx: 'rootBurst', k: 1.05, shake: 2, rocks: 8, dust: 6 },
+  rootCage: { fx: 'cage', k: 1.05, shake: 1, dust: 4 },
+  sporeField: { fx: 'spore', shake: 0, dust: 3 },
+  rootSpear: { fx: 'rootBurst', k: 1.45, rate: 1.5, shake: 0, rocks: 2 },
+  shadowStep: { fx: 'quake', k: 1.1, shake: 2, rocks: 6 },
+  nightHunt: { fx: 'quake', k: 1.1, shake: 1, rocks: 5 },
+  lavaHammer: { fx: 'magma', k: 1.05, shake: 2, rocks: 9, dust: 5 },
+  eruption: { fx: 'magma', k: 1.12, shake: 1, rocks: 2 },
+  iceWall: { fx: 'iceWall', shake: 1, dust: 4 },
+  iceBloom: { fx: 'frostStar', k: 1.1, shake: 1 },
+  scarabCall: { fx: 'scarab', shake: 1, dust: 6 },
+  quicksand: { fx: 'sandGrasp', shake: 1, dust: 6 },
+  sunMark: { fx: 'sunfall', k: 1.08, shake: 2, rocks: 6 },
+  raBeam: { fx: 'sunfall', k: 1.15, shake: 1 },
+  mindOrbs: { fx: 'mind', k: 1.08, shake: 1 },
+};
+
+/** Màu loé của cú nổ theo boss. */
+export const FLASH: Record<BossId, number> = {
+  treantBoss: 0xffd27a,
+  shadowLord: 0xb48cff,
+  infernoLord: 0xff8a3a,
+  frostQueen: 0xbfeaff,
+  pharaoh: 0xffd86a,
+  voMinh: 0xa994ff,
+};
+
+// ------------------------------------------------------------ khoảnh khắc lớn
+
+/** Loé cả khung hình một nhịp. */
+export function flashCam(scene: ArtScene, color: number, ms: number): void {
+  if (!scene.fx.reduced) scene.cameras.main.flash(ms, (color >> 16) & 255, (color >> 8) & 255, color & 255);
+}
+
+/** Boss gầm lúc sang giai đoạn: ba vòng sóng tới bán kính `r`, cột sáng quanh người cao `h`, đất đá bắn lên. */
+export function roarArt(scene: ArtScene, x: number, y: number, h: number, r: number, color: number): void {
+  const { fx } = scene;
+  flashCam(scene, color, 420);
+  for (const [i, k] of [0.6, 1, 1.4].entries()) fx.groundRing(x, y + 2, ringOf(r * k), i % 2 ? 0xffffff : color, i * 120, 0.95);
+  // Cột sáng để lọt bóng boss đang gầm bên trong.
+  pillar(scene, x, y, color, h * 2.8, h * 0.8, { life: 900, alpha: 0.8 });
+  fx.dust(x, y, pick(scene, 14, 4), 1.9);
+  fx.rocks(x, y, pick(scene, 12, 3), 0, 1.4);
+}
+
+/** Boss gục: vòng sáng dồn dập, cột sáng, mảnh vỡ và các đốm sáng bay lên trời. */
+export function fallArt(scene: ArtScene, x: number, y: number, h: number, color: number): void {
+  const { fx } = scene;
+  flashCam(scene, 0xffffff, 320);
+  for (const [i, k] of [1, 1.7, 2.5].entries()) fx.groundRing(x, y + 2, ringOf(130 * k), i % 2 ? 0xffffff : color, i * 230, 0.95);
+  for (const [i, dx] of [0, -58, 62, -26].entries()) pillar(scene, x + dx, y + (i % 2) * 6, i ? color : 0xffffff, h * (3 - i * 0.35), 60, { delay: 260 + i * 210, life: 760 });
+  shatter(scene, x, y - h * 0.5, y, [color, 0xffffff, blend(color, 0x000000, 0.4)], pick(scene, 22, 7), 1.25);
+  const n = pick(scene, 18, 6);
+  for (let i = 0; i < n; i++) {
+    const at = x + rnd(-70, 70);
+    orb(scene, { x: at, y: y - rnd(10, h) }, { x: at + rnd(-60, 60), y: y - h - rnd(120, 280) }, color, { delay: 300 + i * 55, ms: 1100, size: rnd(0.5, 1), lift: 20, fade: true });
+  }
 }

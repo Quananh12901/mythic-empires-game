@@ -320,6 +320,13 @@ export function setupDevPanel(parent: HTMLElement): void {
                   bus.emit('ui:enterAssault', { kind: 'hold', stage: 1 });
                 },
               }),
+              button('Thú triều', {
+                variant: 'gold',
+                onClick: () => {
+                  ctx.heroes.setTeamSlot(0, hid);
+                  bus.emit('ui:enterAssault', { kind: 'tide' });
+                },
+              }),
               button('Thủ thành', {
                 variant: 'ghost',
                 onClick: () => {

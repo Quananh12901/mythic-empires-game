@@ -76,7 +76,7 @@ interface SquadSlotRefs {
 }
 
 /**
- * Phần tướng của giao diện trận trên sân rộng (Bảo vệ thành, Công thành, Tử thủ, Đánh làng): thẻ tướng đang điều khiển,
+ * Phần tướng của giao diện trận trên sân rộng (Bảo vệ thành, Công thành và các trận trên sân làng): thẻ tướng đang điều khiển,
  * dải đổi tướng, hàng chiêu theo từng tướng, thanh thức thần của Megumi và cụm nút tự động, tốc độ, tùy chọn, rời trận.
  * Lớp con dựng khung, đặt `els.cmdWrap`, `els.skillsSlot`, `els.bottomDock` rồi gọi `rebuildCommanderAndSkills`.
  */

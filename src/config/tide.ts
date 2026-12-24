@@ -152,6 +152,13 @@ export const TIDE_BOSSES: Record<BossId, TideBossDef> = {
   },
 };
 
+/** Lời nhắc cách né khi sân làng khác Đấu trường. Chiêu không có ở đây thì dùng lời gốc ở config/bosses.ts. */
+export const TIDE_HINTS: Partial<Record<BossSkillId, string>> = {
+  sunMark: 'Mang mặt trời ra xa nhà!',
+  sunSweep: 'Bước vào tia vừa tắt!',
+  memoryTide: 'Đợi sóng qua rồi bước vào trong!',
+};
+
 /** Số liệu chung của boss trên sân làng. */
 export const TIDE_BOSS = {
   /** Tầm với và bán kính của cú đánh thường. */
@@ -230,6 +237,12 @@ export interface TideWave {
   leg: TideLeg;
   bosses: readonly BossId[];
   packs: TidePack[];
+}
+
+/** Số của ngày hôm nay theo giờ máy, làm `seed` cho hướng quái tới. */
+export function tideSeed(now: number): number {
+  const d = new Date(now);
+  return d.getMonth() * 31 + d.getDate();
 }
 
 /** Số chỗ quái của đợt `n`, chưa kể boss. Đo bằng người lái giả: làng mới trụ 4 đợt, làng Nhà chính cấp 10 khoảng 14, cuối game 25 tới 30. */

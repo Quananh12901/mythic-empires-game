@@ -3,6 +3,7 @@ import { troopDef } from '../src/config/army';
 import { ASSAULT, lootLeft, raidTraits, spaceUsed, starReward, VILLAGE_COUNT, villageLoot } from '../src/config/assault';
 import { defenseReward } from '../src/config/defense';
 import { SIEGE_TROOP_DEFS } from '../src/config/siegeTroops';
+import { tideLoot, tideReward } from '../src/config/tide';
 import type { BuildingInstance } from '../src/core/types';
 import { HeroManager } from '../src/heroes/HeroManager';
 import { AssaultManager } from '../src/systems/AssaultManager';
@@ -104,6 +105,68 @@ describe('tiến độ Giữ làng', () => {
     expect(assault.guard()).toEqual(moved);
     assault.setGuard(null);
     expect([assault.customGuard, assault.guard()]).toEqual([false, preset]);
+  });
+});
+
+describe('kỷ lục và thưởng Thú triều', () => {
+  const totals = (from: number, to: number) => {
+    const sum = { gold: 0, wood: 0, stone: 0, knowledge: 0, xp: 0, heroXp: 0 };
+    for (let n = from; n <= to; n++) {
+      const w = tideReward(n);
+      for (const t of ['gold', 'wood', 'stone', 'knowledge'] as const) sum[t] += w.resources[t] ?? 0;
+      sum.xp += w.xp;
+      sum.heroXp += w.heroXp;
+    }
+    return sum;
+  };
+
+  it('kỷ lục Tử thủ cũ vẫn nằm trong bản lưu nhưng không tính sang Thú triều', () => {
+    const { data, assault } = setup();
+    data.army.bestEndlessWave = 17;
+    expect(assault.bestTide).toBe(0);
+    assault.endTide(3);
+    expect([assault.bestTide, data.army.bestEndlessWave]).toEqual([3, 17]);
+  });
+
+  it('lần đầu quét sạch đợt nào thì nhận thưởng đợt đó, của nhặt được thì trận nào cũng có', () => {
+    const { assault, resources, data } = setup();
+    resources.add({ gold: -resources.all.gold, wood: -resources.all.wood, stone: -resources.all.stone, knowledge: -resources.all.knowledge });
+    const first = assault.endTide(6);
+    const loot = tideLoot(6);
+    const bonus = totals(1, 6);
+    expect(first).toEqual({
+      fresh: 6,
+      resources: { gold: loot.gold + bonus.gold, wood: loot.wood + bonus.wood, stone: loot.stone + bonus.stone, knowledge: bonus.knowledge },
+      xp: bonus.xp,
+      heroXp: loot.heroXp + bonus.heroXp,
+    });
+    expect({ ...resources.all }).toMatchObject(first.resources);
+    // Trận sau kém hơn: chỉ có của nhặt được, kỷ lục giữ nguyên.
+    const { heroXp, ...plain } = tideLoot(4);
+    expect(assault.endTide(4)).toEqual({ fresh: 0, resources: plain, xp: 0, heroXp });
+    expect(assault.bestTide).toBe(6);
+    // Phá kỷ lục thì chỉ cộng thêm các đợt mới, kể cả khi nhật ký thưởng đã bị đẩy hết mã cũ ra.
+    data.rewardLog.length = 0;
+    const next = assault.endTide(8);
+    expect(next.fresh).toBe(2);
+    expect(next.resources.gold).toBe(tideLoot(8).gold + totals(7, 8).gold);
+    expect(assault.bestTide).toBe(8);
+  });
+
+  it('chưa quét sạch đợt nào thì không có gì', () => {
+    const { assault, resources, heroes } = setup();
+    const before = [JSON.stringify(resources.all), heroes.owned().map((id) => heroes.get(id)!.xp)];
+    expect(assault.endTide(0)).toMatchObject({ fresh: 0, xp: 0, heroXp: 0 });
+    expect([JSON.stringify(resources.all), heroes.owned().map((id) => heroes.get(id)!.xp)]).toEqual(before);
+    expect(assault.bestTide).toBe(0);
+  });
+
+  it('bản lưu: giữ số đợt, bỏ số hỏng', () => {
+    const { data, assault } = setup();
+    assault.endTide(11);
+    expect(sanitizeArmy(JSON.parse(JSON.stringify(data.army))).assault!.tide).toBe(11);
+    expect(sanitizeAssault({ tide: 7.9 }).tide).toBe(7);
+    for (const tide of [0, -3, '5', Number.NaN, Infinity, null, {}]) expect(sanitizeAssault({ tide })).toEqual({ stars: {}, taken: {}, army: {} });
   });
 });
 

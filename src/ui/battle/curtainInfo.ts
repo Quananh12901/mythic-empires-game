@@ -8,6 +8,7 @@ import { holdStage } from '../../config/hold';
 import { HEROES } from '../../config/heroes';
 import { SHIKIGAMI } from '../../config/megumi';
 import { isBot } from '../../config/pvp';
+import { tideLeg } from '../../config/tide';
 import { chapterZone, TERRAINS, tileZone, towerZone, type TerrainId } from '../../config/terrain';
 import { towerFloorLabel } from '../../config/tower';
 import { witsStage } from '../../config/wits';
@@ -48,7 +49,6 @@ export function defenseCurtain(d: DefenseData): CurtainInfo {
   const art = fieldUrl(fieldArt(mode, d.foeCiv ?? null));
   const info = (name: string, title: string): CurtainInfo => ({ mode: name, title, art, tips: 'defense' });
   if (mode === 'siege') return info('Công thành', d.foeCiv ? civSiegeFortress(d.foeCiv, d.stage).name : siegeFortress(d.stage).name);
-  if (mode === 'endless') return info('Tử thủ', 'Đêm Huyết Nguyệt');
   return info('Thủ thành', `Màn ${d.stage}`);
 }
 
@@ -62,6 +62,8 @@ export function assaultCurtain(d: AssaultData): CurtainInfo {
     }
     case 'hold':
       return { mode: `Giữ làng · Màn ${d.stage}`, title: `Quân ${holdStage(d.stage, data.civ).from.name}`, art: home, tips: 'hold' };
+    case 'tide':
+      return { mode: 'Thú triều', title: tideLeg(1).name, art: home, tips: 'tide' };
     case 'tile':
       return { mode: 'Giữ đất', title: territory.tile(d.tile)?.name ?? 'Ô đất', art: home, tips: 'hold' };
     case 'pvp': {

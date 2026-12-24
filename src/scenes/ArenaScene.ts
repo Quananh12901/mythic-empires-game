@@ -6,6 +6,9 @@ import { HitFeel } from '../battle/HitFeel';
 import { COURTS, homeCourt, type Court } from '../config/courts';
 import { campaignTerrain, chapterZone, tileZone, towerTerrain, towerZone, type TerrainId } from '../config/terrain';
 import { drawTerrainWarning } from './arena/terrainFx';
+import { BossActors } from './arena/bossActors';
+import { queueBossArt } from './arena/bossArt';
+import { BossFloor } from './arena/bossZones';
 import { PROLOGUE } from '../config/prologue';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
@@ -44,6 +47,7 @@ import LANE_ART from '../config/laneArt.json';
 import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
 import { adventureBest, adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
+import { BOSSES, type BossId } from '../config/bosses';
 import { TILE_WAVE_TIME_MS, tileArmy, tileOpening, tileReward, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
 import type { AfterBattle } from '../config/expedition';
 import { recordStage } from '../systems/campaignStars';
@@ -66,7 +70,9 @@ import {
   NARROW_VIEW_W,
   NARROW_BOTTOM_UI,
   WIDE_BOTTOM_UI,
+  BOSS_AGAIN_MS,
   BOSS_INTRO_MS,
+  BOSS_MEET_MS,
   LANE_MINE,
   LANE_MINER,
   ARENA_MINE_H,
@@ -87,6 +93,8 @@ export { type ArenaData } from './arena/shared';
 const WITS_TIME_MS = 6 * 3600_000;
 /** Boss Trí Chiến nói một câu lúc ra sân nên màn xuất hiện dài hơn. */
 const BOSS_TAUNT_MS = 2600;
+/** Boss Đấu trường đã giới thiệu trong phiên này: lần sau màn xuất hiện ngắn lại. */
+const bossesMet = new Set<BossId>();
 
 export class ArenaScene extends Phaser.Scene {
   sim: BattleSim | null = null;
@@ -133,11 +141,16 @@ export class ArenaScene extends Phaser.Scene {
   camKick = 0;
   camLook: { x: number; y: number; k: number } | null = null;
   camLookK = 0;
+  /** Thời gian còn lại của một lần lia camera ngắn (ms thực); 0 là không hẹn giờ. */
+  private lookLeft = 0;
   vignette!: Phaser.GameObjects.Image;
   bars!: Phaser.GameObjects.Graphics;
   zone!: Phaser.GameObjects.Graphics;
   warning!: Phaser.GameObjects.Graphics;
   terrainGfx!: Phaser.GameObjects.Graphics;
+  /** Vùng chiêu của boss trên sàn, và các vật đi theo boss. */
+  bossFloor!: BossFloor;
+  bossActors!: BossActors;
   deflector!: Phaser.GameObjects.Graphics;
   dropMarker!: Phaser.GameObjects.Image;
   pending: BattleEvent[] = [];
@@ -362,6 +375,8 @@ export class ArenaScene extends Phaser.Scene {
     this.zone = this.add.graphics().setDepth(3);
     this.warning = this.add.graphics().setDepth(1.5);
     this.terrainGfx = this.add.graphics().setDepth(1.4);
+    this.bossFloor = new BossFloor(this);
+    this.bossActors = new BossActors(this);
     this.deflector = this.add.graphics().setDepth(4770);
     this.dropMarker = this.add.image(0, 0, 'fx-ring').setTint(0x7fe0ff).setBlendMode(Phaser.BlendModes.ADD).setDepth(4).setScale(0.55);
     this.cineDim = this.add.rectangle(0, 0, 10, 10, 0x05030a).setOrigin(0.5).setDepth(CINE_DIM_DEPTH).setAlpha(0).setVisible(false);
@@ -460,6 +475,7 @@ export class ArenaScene extends Phaser.Scene {
           this.hud.setSetup(this.trial, this.roster, this.tower, this.campaign);
           this.loadCourt();
           this.resetDeploy();
+          queueBossArt(this, rosterUnits(id));
           ensureForestSheets(this, rosterUnits(id), () => {
             if (this.roster === id && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
           });
@@ -586,6 +602,7 @@ export class ArenaScene extends Phaser.Scene {
     this.events.once('shutdown', () => this.cleanup());
     this.resetDeploy();
     // Tranh quái tải sau tranh tướng: đủ cả hai mới mở màn chờ.
+    if (!this.witsNo) queueBossArt(this, this.neededUnits());
     ensureForestSheets(this, this.neededUnits(), () => {
       if (!this.sys.isActive()) return;
       bus.emit('battle:loaded');
@@ -604,6 +621,7 @@ export class ArenaScene extends Phaser.Scene {
     const units = this.neededUnits();
     if (!units.length) return;
     const tag = `${this.campaign ?? ''}|${this.tower ?? ''}|${this.roster}`;
+    if (!this.witsNo) queueBossArt(this, units);
     ensureForestSheets(this, units, () => {
       if (`${this.campaign ?? ''}|${this.tower ?? ''}|${this.roster}` === tag && this.phase === 'deploy' && this.sys.isActive()) this.resetDeploy();
     });
@@ -661,6 +679,8 @@ export class ArenaScene extends Phaser.Scene {
     this.hud.destroy();
     this.itemStrip.destroy();
     this.fx.clear();
+    this.bossFloor.clear();
+    this.bossActors.clear();
     this.enemyRigs.forEach((r) => r.destroy());
     this.enemyRigs.clear();
     this.sheetRigs.forEach((r) => r.destroy());
@@ -741,6 +761,8 @@ export class ArenaScene extends Phaser.Scene {
     this.enemyRigs.clear();
     this.sheetRigs.forEach((r) => r.destroy());
     this.sheetRigs.clear();
+    this.bossFloor.clear();
+    this.bossActors.clear();
     this.knockAt.clear();
     this.knockAmp.clear();
     stage.resetFeel(this);
@@ -982,6 +1004,10 @@ export class ArenaScene extends Phaser.Scene {
     }
 
     if (this.phase !== 'fight' || !isDown || !sim || sim.ended) return;
+    if (this.introLeft > 0) {
+      this.skipBossIntro();
+      return;
+    }
     // Chưa ấn khung tướng thì tướng đang tự đánh: chạm sân không ra lệnh gì.
     if (!this.piloting) return;
 
@@ -1017,7 +1043,11 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   guard(): void {
-    if (this.phase !== 'fight' || this.witsNo || this.introLeft > 0 || this.scene.isPaused()) return;
+    if (this.phase !== 'fight' || this.witsNo || this.scene.isPaused()) return;
+    if (this.introLeft > 0) {
+      this.skipBossIntro();
+      return;
+    }
     if (this.sim?.requestGuard()) {
       this.hud.setHint(null);
       sfx.ui();
@@ -1038,6 +1068,8 @@ export class ArenaScene extends Phaser.Scene {
     heroFx.resetMoonDomainImmediate(this);
     this.sim = this.makeSim();
     this.pending = [];
+    this.bossFloor.clear();
+    this.bossActors.clear();
     this.army?.reset();
     this.subHeroes?.reset();
     this.foeArmy?.reset();
@@ -1053,29 +1085,59 @@ export class ArenaScene extends Phaser.Scene {
     this.guided = this.prologue || (!!this.campaign && this.campaign <= 3 && this.campaign > adventureBest());
     this.setPiloting(false);
     this.hud.setHint(this.guided && !fightSettings().autoSkill ? 'Bấm chiêu sáng để tấn công. Khi vòng chuyển vàng, bấm Đỡ.' : null);
-    this.startBossIntro(this.sim);
+    const met = this.startBossIntro(this.sim);
     this.wits?.start();
-    if (this.sim.terrain && !this.introLeft) {
+    if (this.sim.terrain && !met) {
       const view = this.cameras.main.worldView;
       this.fx.banner(view.centerX, view.top + 150, this.sim.terrain.def.name, this.sim.terrain.def.hint);
     }
   }
 
-  /** Trận có boss: dừng một nhịp, đưa camera tới boss và hiện tên. Đang tự đánh liên tiếp thì bỏ qua cho nhanh. */
-  startBossIntro(sim: BattleSim): void {
+  /** Trận có boss: dừng một nhịp, đưa camera tới boss và hiện tên. Đang tự đánh liên tiếp thì chỉ báo tên, không dừng. Trả về đã báo boss hay chưa. */
+  startBossIntro(sim: BattleSim): boolean {
     stage.resetFeel(this);
+    this.lookLeft = 0;
     const boss = sim.wits?.foe ?? sim.enemies().find((e) => arenaEvents.isBossUnit(e));
     music.play(boss ? 'boss' : 'battle');
-    if (!boss || (fightSettings().autoAdvance && !this.witsNo)) return;
-    const taunt = this.witsNo ? witsStage(this.witsNo).taunt : null;
-    const ms = taunt ? BOSS_TAUNT_MS : BOSS_INTRO_MS;
+    if (!boss) return false;
+    const def = boss.boss ? BOSSES[boss.boss.id] : null;
+    if (fightSettings().autoAdvance && !this.witsNo) {
+      if (!def) return false;
+      const view = this.cameras.main.worldView;
+      this.fx.banner(view.centerX, view.top + view.height * 0.3, def.name, def.title);
+      return true;
+    }
+    const taunt = def ? def.phases[0].cry : this.witsNo ? witsStage(this.witsNo).taunt : null;
+    const ms = def ? (bossesMet.has(def.id) ? BOSS_AGAIN_MS : BOSS_MEET_MS) : taunt ? BOSS_TAUNT_MS : BOSS_INTRO_MS;
+    if (def) bossesMet.add(def.id);
     this.introLeft = ms;
     this.hadIntro = true;
     if (!this.fx.reduced) this.camLook = { x: boss.x, y: boss.y - enemyDraw.enemyHeight(boss) * 0.5, k: 0.3 };
-    this.hud.showBossIntro(boss.name, ms, taunt);
+    this.hud.showBossIntro(boss.name, ms, taunt, def);
     sfx.roar();
     sfx.rumble();
     shakeScreen(this, SHAKE_PX.heavy, 150);
+    return true;
+  }
+
+  /** Chạm sân hoặc bấm phím Đỡ trong lúc boss đang ra mắt: vào trận luôn. */
+  private skipBossIntro(): void {
+    if (this.introLeft <= 350 || this.witsNo) return;
+    this.introLeft = 300;
+    this.camLook = null;
+    this.hud.hideBossIntro();
+  }
+
+  /** Lia camera về một chỗ trong chừng `ms` (thời gian thực) rồi tự trả về. */
+  lookAt(look: { x: number; y: number; k: number }, ms: number): void {
+    this.camLook = look;
+    this.lookLeft = ms;
+  }
+
+  /** Giữ camera ở một chỗ cho tới khi có lệnh khác (đòn kết liễu). */
+  holdLook(look: { x: number; y: number; k: number }): void {
+    this.camLook = look;
+    this.lookLeft = 0;
   }
 
   tickAutoSummon(sim: BattleSim): void {
@@ -1131,6 +1193,10 @@ export class ArenaScene extends Phaser.Scene {
       this.introLeft -= real;
       this.enemyVis += real;
       if (this.introLeft <= 350) this.camLook = null;
+    }
+    if (this.lookLeft > 0) {
+      this.lookLeft -= real;
+      if (this.lookLeft <= 0) this.camLook = null;
     }
     // Khựng hình và chậm lại chỉ có trong trận; màn boss xuất hiện thì trận đứng yên.
     // Chậm vừa đủ để nhìn ra đòn mở đầu và các chiêu lớn. Giữ nguyên tốc độ khi tự vượt ải.
@@ -1260,6 +1326,8 @@ export class ArenaScene extends Phaser.Scene {
       if (sim.heroIdOf(e) || e.troopKind !== null || e.shiki) continue;
       enemyDraw.drawEnemy(this, e, heroView.frozen || cine);
     }
+    const bossLive = this.phase === 'fight' && !sim.ended;
+    this.bossActors.update(sim, dtVis, bossLive);
     if (this.foeArmy) this.foeArmy.update(arenaEvents.foeArmySource(this, sim), this.vis);
     enemyDraw.drawEnemyStatuses(this, sim, dtVis);
     arenaEvents.handleEvents(this, sim, heroView.ctx);
@@ -1269,11 +1337,14 @@ export class ArenaScene extends Phaser.Scene {
     enemyDraw.drawZone(this);
     this.hud.update(sim);
     const risk = this.phase === 'fight' && !this.witsNo ? incoming(sim) : null;
-    this.guardCue = !!risk && sim.guard.readyAt <= sim.time && (risk.skill || (this.guided && sim.guard.readyAt === 0 && sim.time < 5000));
+    // Vùng chiêu của boss báo trước khá lâu: chỉ chậm lại ở đoạn cuối, lúc cần quyết định né hay đỡ.
+    const late = !risk?.zone || risk.remaining < 700;
+    this.guardCue = !!risk && late && sim.guard.readyAt <= sim.time && (risk.skill || (this.guided && sim.guard.readyAt === 0 && sim.time < 5000));
     const body = heroDraw.heroBody(this, sim.hero);
     this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), !!risk,
       this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined);
     drawTerrainWarning(this, sim);
+    this.bossFloor.update(sim, bossLive);
     drawSignals(this, sim, risk);
     this.hud.panel.update(sim, risk, this.phase === 'fight' && !intro && !sim.ended);
     this.itemStrip.update(this.phase === 'fight' && !sim.ended ? sim.itemStatus() : [], sim.heroId);

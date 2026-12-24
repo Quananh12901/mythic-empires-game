@@ -97,13 +97,19 @@ export function tick(sim: BattleSim, dt: number, frozen: boolean): void {
       s.start += dt;
       s.end += dt;
     }
+    const late = (t: number) => (t > sim.time ? t + dt : t);
     for (const u of sim.units) {
       if (!u.boss) continue;
       const b = u.boss;
       b.nextMove += dt;
-      if (b.hiddenUntil > sim.time) b.hiddenUntil += dt;
-      if (b.idleUntil > sim.time) b.idleUntil += dt;
-      if (b.braceUntil > sim.time) b.braceUntil += dt;
+      b.hiddenUntil = late(b.hiddenUntil);
+      b.idleUntil = late(b.idleUntil);
+      b.braceUntil = late(b.braceUntil);
+      b.brokenUntil = late(b.brokenUntil);
+      b.poiseLockUntil = late(b.poiseLockUntil);
+      u.shieldUntil = late(u.shieldUntil);
+      for (const k in b.memo) if (/(At|Until)$/.test(k)) b.memo[k] = late(b.memo[k]);
+      if (u.action) sim.delayAction(u.action, dt);
     }
     return;
   }
@@ -268,6 +274,14 @@ function hide(sim: BattleSim, u: Unit, dmg: number): number {
   const full = Math.min(dmg, Math.max(0, room * u.maxHp - b.flow));
   b.flow += full;
   return full + (dmg - full) * over;
+}
+
+/** Giáp Thế đang cản phần sát thương dồn thêm (bảng boss báo cho người chơi biết). */
+export function hiding(sim: BattleSim, u: Unit): boolean {
+  const b = u.boss;
+  if (!b || u.shield > 0 || exposed(sim, u)) return false;
+  const { perSec, room } = BOSS_RULES.hide;
+  return b.flow - (perSec * u.maxHp * (sim.time - b.flowAt)) / 1000 > room * u.maxHp * 0.8;
 }
 
 /** Sát thương vào boss sau khi tính gồng, vỡ thế, nội tại và giáp Thế (chưa trừ khiên). */

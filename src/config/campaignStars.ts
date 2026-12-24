@@ -20,7 +20,7 @@ export const STAR_HEALTH_RATE = 0.5;
  * Ải boss lấy từ đội hai tướng kèm lính, ải 5 lấy từ một tướng kèm lính.
  */
 const PAR_SECONDS: readonly number[] = [
-  15, 18, 22, 32, 66, 12, 14, 26, 35, 62, 16, 24, 30, 30, 56, 36, 36, 58, 60, 62, 20, 23, 33, 40, 60, 16, 26, 30, 32, 64,
+  15, 18, 22, 32, 68, 12, 14, 26, 35, 68, 16, 24, 30, 30, 58, 36, 36, 68, 64, 70, 20, 23, 33, 40, 84, 16, 26, 30, 32, 68,
 ];
 
 export const stageParSeconds = (id: number): number => PAR_SECONDS[Math.min(PAR_SECONDS.length, Math.max(1, Math.floor(id))) - 1];

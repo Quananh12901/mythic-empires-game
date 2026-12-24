@@ -1,7 +1,9 @@
 import { CIVS } from '../../config/civilizations';
 import { HEROES, heroTierOf, type HeroId } from '../../config/heroes';
+import type { BossDef } from '../../config/bosses';
 import { button } from '../common';
 import { h } from '../dom';
+import { bossPassives, bossSheet } from './BossSheet';
 
 export interface PrepInfo {
   /** Tên chế độ, trùng với tên ở sảnh Viễn chinh. */
@@ -15,6 +17,8 @@ export interface PrepInfo {
   plan?: string;
   /** Cách đánh, chỉ hiện khi bấm nút. */
   tips?: readonly string[];
+  /** Trận có boss Đấu trường: hiện hai nội tại, và nút mở ra cả bộ chiêu. */
+  boss?: BossDef | null;
   squad: readonly { heroId: HeroId; level: number }[];
   leader: HeroId | null;
   onHero: (id: HeroId) => void;
@@ -57,9 +61,13 @@ export function prepCard(o: PrepInfo): { el: HTMLElement; heroes: Map<HeroId, HT
     ? h('div.prep-squad', {}, h('small', {}, many ? 'Chọn tướng cầm lái' : 'Tướng ra trận'), h('div', {}, ...tiles))
     : h('p.prep-empty', {}, 'Chưa có tướng trong đội hình. Trận này chỉ có quân đoàn.');
 
-  const tips = o.tips?.length ? h('ul.prep-tips', { hidden: true }, ...o.tips.map((t) => h('li', {}, t))) : null;
+  const tips = o.boss
+    ? h('div.prep-tips.prep-boss', { hidden: true }, bossSheet(o.boss))
+    : o.tips?.length
+      ? h('ul.prep-tips', { hidden: true }, ...o.tips.map((t) => h('li', {}, t)))
+      : null;
   const how = tips
-    ? button('Cách đánh', {
+    ? button(o.boss ? 'Chiêu của boss' : 'Cách đánh', {
         variant: 'ghost',
         onClick: () => {
           tips.hidden = !tips.hidden;
@@ -81,6 +89,7 @@ export function prepCard(o: PrepInfo): { el: HTMLElement; heroes: Map<HeroId, HT
       h('h3', {}, o.title),
       o.note ? h('span.prep-note', { class: o.note.low ? 'low' : undefined }, o.note.text) : null,
       o.goal ? h('p', {}, o.goal) : null,
+      o.boss ? bossPassives(o.boss) : null,
       o.plan ? h('p.prep-plan', {}, o.plan) : null,
     ),
     extra.length ? h('div.prep-extra', {}, ...extra) : null,

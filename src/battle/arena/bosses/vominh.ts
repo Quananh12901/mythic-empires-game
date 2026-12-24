@@ -10,7 +10,7 @@ export const VO_MINH = {
   /** Ra câu hỏi mỗi khi mất chừng này máu. */
   riddleEvery: 0.2,
   answerR: 104,
-  /** Đáp đúng thì nó mất chừng này Thế. */
+  /** Mỗi đòn trúng: năng lượng tướng mất và phần máu nó hồi. */
   drainEnergy: 8,
   drainHeal: 0.006,
   orbs: [3, 4, 5],
@@ -132,7 +132,7 @@ export const voMinhKit: BossKit = {
           act: a,
           onStrike: () => {
             const inside = sim.player.hero.alive && Math.hypot(sim.player.hero.x - right.x, (sim.player.hero.y - right.y) * 2) <= right.r;
-            fx(sim, u, inside ? 'riddleRight' : 'riddleWrong', right);
+            fx(sim, u, inside ? 'riddleRight' : 'riddleWrong', right, { amount: q.answer });
           },
         });
         sim.emit({ type: 'bossRiddle', t: sim.time, unit: u.id, text: q.text, ms: m.windup });

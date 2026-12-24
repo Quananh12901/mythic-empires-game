@@ -458,6 +458,19 @@ export class BattleSim {
     return before - this.queue.length;
   }
 
+  /** Lùi một động tác cùng mọi mốc hẹn của nó. */
+  delayAction(a: UnitAction, ms: number): void {
+    a.start += ms;
+    a.end += ms;
+    let moved = false;
+    for (const e of this.queue) {
+      if (e.token !== a.token) continue;
+      e.t += ms;
+      moved = true;
+    }
+    if (moved) this.queue.sort((p, q) => p.t - q.t || p.seq - q.seq);
+  }
+
   /** Số sự kiện còn chờ (kiểm thử). */
   pendingEvents(): number {
     return this.queue.length;
@@ -1312,8 +1325,8 @@ export class BattleSim {
     for (const u of this.units) {
       if (!u.alive || u.prop) continue;
       if (frozen && u.id !== this.cinematicBy) {
-        // Dừng hình không phá thế Trấn Bóng.
-        if (u.action && u.action.kind !== 'megumiChannel') {
+        // Dừng hình không phá thế Trấn Bóng. Chiêu của boss chờ hết dừng hình rồi ra tiếp (bosses.tick lo).
+        if (u.action && !u.boss && u.action.kind !== 'megumiChannel') {
           this.cancelToken(u.action.token);
           u.action = null;
         }

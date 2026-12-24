@@ -9,6 +9,8 @@ import { TREANT } from '../src/battle/arena/bosses/treant';
 import { makeRiddle, VO_MINH } from '../src/battle/arena/bosses/vominh';
 import { escapeSpot, floorDist, inZone } from '../src/battle/arena/bosses/zones';
 import { dealDamage } from '../src/battle/arena/combat';
+import { startLubuSkill3 } from '../src/battle/heroes/lubu/arena';
+import { LUBU_TUNING } from '../src/config/lubu';
 import { BOSS_HEX, BOSS_IDS, BOSS_RULES, BOSSES, bossMove, type BossId, type BossSkillId } from '../src/config/bosses';
 import { FOREST_UNITS } from '../src/config/forest';
 
@@ -151,6 +153,19 @@ describe('luật chung', () => {
     expect(lost(sim, t)).toBe(0);
   });
 
+  it('cú nện gây choáng của Lữ Bố bào Thế chứ không cắt chiêu boss đang tung', () => {
+    const { sim, boss, hero, b } = watch('voMinh', { heroId: 'lubu', level: 100, startEnergy: 100 });
+    hero.x = 660;
+    cast(sim, boss, 'riddle');
+    const { action } = boss;
+    const poise = b.poise;
+    startLubuSkill3(sim);
+    sim.run(LUBU_TUNING.mathan.slamAt + 50);
+    expect(b.poise).toBeLessThan(poise);
+    expect(boss.action).toBe(action);
+    expect(sim.bossZones).toHaveLength(1);
+  });
+
   it('Đỡ chuẩn trừ Thế và xoá tầng lạnh', () => {
     const { sim, boss, hero, b } = watch('frostQueen');
     pin(hero, 660, 470);
@@ -159,6 +174,18 @@ describe('luật chung', () => {
     bosses.parried(sim, boss, hero);
     expect(b.poise).toBe(b.poiseMax - BOSS_RULES.parryPoise);
     expect(hero.hex!.cold).toBe(0);
+  });
+
+  it('bảng boss biết lúc giáp Thế đang cản đòn', () => {
+    const { sim, boss } = watch('treantBoss');
+    expect(bosses.hiding(sim, boss)).toBe(false);
+    bosses.armor(sim, boss, boss.maxHp * 0.1);
+    expect(bosses.hiding(sim, boss)).toBe(true);
+    sim.run(3000);
+    expect(bosses.hiding(sim, boss)).toBe(false);
+    bosses.armor(sim, boss, boss.maxHp * 0.1);
+    bosses.breakPoise(sim, boss, 3000);
+    expect(bosses.hiding(sim, boss)).toBe(false);
   });
 
   it('giáp Thế giảm phần sát thương dồn quá nhanh, vỡ thế thì hết giáp', () => {
@@ -216,6 +243,35 @@ describe('luật chung', () => {
     sim.cinematicBy = hero.id;
     sim.run(700);
     expect(z.endAt - sim.time).toBeCloseTo(left, -2);
+  });
+
+  it('dừng hình không làm mất chiêu: boss chờ rồi tung tiếp', () => {
+    const { sim, boss, hero } = watch('voMinh');
+    const freeze = (ms: number) => {
+      sim.cinematicUntil = sim.time + ms;
+      sim.cinematicBy = hero.id;
+      sim.run(ms);
+    };
+    cast(sim, boss, 'riddle');
+    sim.run(1000);
+    const left = sim.bossZones[0].hitAt - sim.time;
+    freeze(1500);
+    expect(boss.action?.move).toBe('riddle');
+    expect(sim.bossZones[0].hitAt - sim.time).toBeCloseTo(left, -2);
+    sim.run(left + 50);
+    expect(only(sim, 'bossStrike').some((e) => e.move === 'riddle')).toBe(true);
+
+    // Mốc hẹn trong chiêu cũng lùi theo: đang tan trong bóng tối thì hết dừng hình mới hiện ra.
+    const dark = watch('shadowLord');
+    cast(dark.sim, dark.boss, 'shadowStep');
+    dark.sim.run(200);
+    dark.sim.cinematicUntil = dark.sim.time + 900;
+    dark.sim.cinematicBy = dark.hero.id;
+    dark.sim.run(900);
+    expect(dark.b.hiddenUntil).toBeGreaterThan(dark.sim.time);
+    dark.sim.run(SHADOW.stepHideMs);
+    expect(dark.b.hiddenUntil).toBeLessThanOrEqual(dark.sim.time);
+    expect(dark.sim.bossZones).toHaveLength(1);
   });
 });
 

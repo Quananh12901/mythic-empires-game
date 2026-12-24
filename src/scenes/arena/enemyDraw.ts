@@ -11,6 +11,7 @@ import { FOREST_UNITS, forestIdOf, skillDef, type ForestUnitId } from '../../con
 import { shikiHeight } from '../../battle/ShikigamiRenderer';
 import { SKILL_TUNING } from '../../config/heroes';
 import LANE_ART from '../../config/laneArt.json';
+import { PROP_HEIGHT } from './bossArt';
 import { BASE, UPPER_LIFT, LANE_MINER, ARENA_MINER_SCALE } from './shared';
 
 /** Vẽ hiệu ứng choáng, thiêu đốt, làm chậm và lơ lửng trọng lực thấp trên kẻ địch. */
@@ -61,12 +62,18 @@ export function drawEnemyStatuses(scene: ArenaScene, sim: BattleSim, dtVis: numb
 /** Chiều cao hiển thị của đối thủ (px thế giới), dùng cho thanh máu và số sát thương. */
 export function enemyHeight(u: Unit): number {
   if (u.shiki) return shikiHeight(u);
+  if (u.prop) return PROP_HEIGHT[u.prop.kind] + 6;
   const fid = forestIdOf(u.look);
   if (fid) return 185 * BASE * (SheetRig.available(fid) ? FOREST_UNITS[fid].height : FOREST_UNITS[fid].fallback.scale);
   return 185 * BASE * (u.look === 'shadowBoss' ? 1.12 : 1);
 }
 
 export function drawEnemy(scene: ArenaScene, e: Unit, heroFrozen: boolean): void {
+  // Vật boss dựng trên sân (Tâm Rễ, bình linh hồn).
+  if (e.prop) {
+    scene.bossActors.drawProp(e);
+    return;
+  }
   const moonLift = e.alive && scene.moonAlpha > 0.05 ? scene.moonAlpha * (10 + 5 * Math.sin(scene.vis / 250 + e.id * 1.7)) : 0;
   const fid = forestIdOf(e.look);
   if (fid && SheetRig.available(fid)) {
@@ -136,6 +143,7 @@ export function drawSheetEnemy(scene: ArenaScene, e: Unit, fid: ForestUnitId, mo
     spawnT: e.calledBy !== undefined ? (a?.kind === 'spawn' ? scene.vis - a.start : 1e9) : scene.phase === 'deploy' || scene.hadIntro ? 1e9 : scene.vis,
     deadT: e.alive ? 0 : scene.vis - (scene.deadAt.get(e.id) ?? scene.vis),
     knock,
+    ...(e.boss && scene.sim ? scene.bossActors.look(scene.sim, e) : null),
   });
 }
 
@@ -179,7 +187,7 @@ export function drawBars(scene: ArenaScene, sim: BattleSim): void {
     const height = !isHero ? enemyHeight(u) : u.team === 'hero' ? heroDraw.heroHeight(scene, u) : arenaEvents.withFoeView(scene, sim, () => heroDraw.heroHeight(scene, u));
     const fid = forestIdOf(u.look);
     const big = fid ? FOREST_UNITS[fid] : null;
-    const w = isHero ? 64 : big?.boss && big.skills.length ? 96 : u.look === 'shadowBoss' || (big && big.hpMult >= 20) ? 70 : 54;
+    const w = isHero ? 64 : u.prop ? 60 : big?.boss && (big.skills.length || u.boss) ? 96 : u.look === 'shadowBoss' || (big && big.hpMult >= 20) ? 70 : 54;
     const body = u === sim.player.hero ? heroDraw.heroBody(scene, u)
       : u === sim.foeHero ? arenaEvents.withFoeView(scene, sim, () => heroDraw.heroBody(scene, u)) : undefined;
     const x = (body?.x ?? u.x) - w / 2;

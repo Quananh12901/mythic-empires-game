@@ -102,7 +102,7 @@ export interface BossState {
   gauge: number;
   /** Lần cuối từng người bị gai hoặc lửa của boss làm bị thương. */
   sting: Record<number, number>;
-  /** Biến riêng của từng boss. */
+  /** Biến riêng của từng boss. Mốc giờ trận phải có tên kết thúc bằng At hoặc Until: sân dừng hình thì chúng được lùi theo. */
   memo: Record<string, number>;
 }
 

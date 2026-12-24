@@ -56,7 +56,7 @@ export type BossSkillId =
   // Động tác chung lúc sang giai đoạn mới
   | 'phaseRoar';
 
-/** Hình trên huy hiệu nội tại và chiêu ở giao diện (vẽ trong ui/bossIcons.ts). */
+/** Hình trên huy hiệu nội tại: tệp `public/assets/enemies/props/icon_<mã>.webp`, cắt bằng `tools/extract_bosses.py icons`. */
 export type BossIcon = 'heart' | 'thorn' | 'soul' | 'blink' | 'heat' | 'burn' | 'cold' | 'cocoon' | 'jar' | 'curse' | 'memory' | 'riddle';
 
 export interface BossMoveDef {
@@ -64,6 +64,8 @@ export interface BossMoveDef {
   name: string;
   /** Chiêu làm gì và tránh thế nào, hiện ở bảng chuẩn bị. */
   text: string;
+  /** Lời nhắc ngắn lúc boss đang lấy đà. */
+  hint: string;
   /** Giai đoạn sớm nhất được dùng. */
   phase: 1 | 2 | 3;
   /** Thời gian báo trước (từ lúc vung tới lúc chạm) và thu chiêu. */
@@ -117,6 +119,8 @@ export interface BossDef {
   gauge?: BossGaugeDef;
   /** Lượng Thế. Một mili giây choáng trừ 1. */
   poise: number;
+  /** Tư thế gầm lúc sang giai đoạn mới (ô trong tấm 4×2). */
+  roar: number;
 }
 
 /** Số liệu chung. */
@@ -171,6 +175,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: 0x9be36a,
     css: '#9be36a',
     poise: 5200,
+    roar: 6,
     phases: [
       { at: 1, name: 'Thức Giấc', cry: 'Kẻ nào dẫm lên rễ của ta?' },
       { at: 0.6, name: 'Rừng Nổi Giận', cry: 'Cả khu rừng này là thân thể ta.' },
@@ -182,11 +187,11 @@ export const BOSSES: Record<BossId, BossDef> = {
     ],
     gauge: { label: 'Tâm Rễ', max: 4, color: '#7dff8a' },
     moves: [
-      { id: 'forestWrath', name: 'Cơn Thịnh Nộ Đại Ngàn', text: 'Cả sân nổ tung, trừ các vòng lá xanh. Chạy vào vòng lá trước khi nó gầm xong.', phase: 2, windup: 2600, recover: 700, cooldown: 21_000, first: 0, mult: 11, big: true, poses: [3, 6, 7, 3] },
-      { id: 'rootSlam', name: 'Bạo Chùy Cổ Mộc', text: 'Nện búa rễ xuống trước mặt. Từ giai đoạn 2, nó nện hai lần liền.', phase: 1, windup: 950, recover: 520, cooldown: 5200, first: 2200, mult: 6, poses: SLAM },
-      { id: 'rootCage', name: 'Địa Căn Trói Buộc', text: 'Rễ trồi lên dưới chân từng tướng và giữ chân 1,5 giây.', phase: 1, windup: 1000, recover: 420, cooldown: 9000, first: 5200, mult: 3, poses: [4, 5, 7, 3] },
-      { id: 'sporeField', name: 'Bào Tử Nguyền Rủa', text: 'Ba đám bào tử đọng trên sàn 5 giây. Đứng trong đó thì mất máu liên tục.', phase: 1, windup: 950, recover: 420, cooldown: 11_000, first: 8500, mult: 1.6, poses: CALL },
-      { id: 'rootSpear', name: 'Rễ Xuyên Tâm', text: 'Một hàng rễ nhọn đâm thẳng về phía tướng, trúng thì bị hất lên.', phase: 2, windup: 850, recover: 450, cooldown: 8000, first: 0, mult: 4.8, poses: THROW },
+      { id: 'forestWrath', name: 'Cơn Thịnh Nộ Đại Ngàn', text: 'Cả sân nổ tung, trừ các vòng lá xanh. Chạy vào vòng lá trước khi nó gầm xong.', hint: 'Chạy vào vòng lá xanh!', phase: 2, windup: 2600, recover: 700, cooldown: 21_000, first: 0, mult: 11, big: true, poses: [3, 6, 7, 3] },
+      { id: 'rootSlam', name: 'Bạo Chùy Cổ Mộc', text: 'Nện búa rễ xuống trước mặt. Từ giai đoạn 2, nó nện hai lần liền.', hint: 'Bước sang bên!', phase: 1, windup: 950, recover: 520, cooldown: 5200, first: 2200, mult: 6, poses: SLAM },
+      { id: 'rootCage', name: 'Địa Căn Trói Buộc', text: 'Rễ trồi lên dưới chân từng tướng và giữ chân 1,5 giây.', hint: 'Rời khỏi chỗ đang đứng!', phase: 1, windup: 1000, recover: 420, cooldown: 9000, first: 5200, mult: 3, poses: [4, 5, 7, 3] },
+      { id: 'sporeField', name: 'Bào Tử Nguyền Rủa', text: 'Ba đám bào tử đọng trên sàn 5 giây. Đứng trong đó thì mất máu liên tục.', hint: 'Đừng đứng trong bào tử!', phase: 1, windup: 950, recover: 420, cooldown: 11_000, first: 8500, mult: 1.6, poses: CALL },
+      { id: 'rootSpear', name: 'Rễ Xuyên Tâm', text: 'Một hàng rễ nhọn đâm thẳng về phía tướng, trúng thì bị hất lên.', hint: 'Tránh khỏi hàng rễ!', phase: 2, windup: 850, recover: 450, cooldown: 8000, first: 0, mult: 4.8, poses: THROW },
     ],
   },
   shadowLord: {
@@ -197,6 +202,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: 0xb08cff,
     css: '#b08cff',
     poise: 5600,
+    roar: 6,
     phases: [
       { at: 1, name: 'Áo Choàng Đêm', cry: 'Linh hồn của ngươi, ta đã đặt chỗ rồi.' },
       { at: 0.65, name: 'Dạ Hành', cry: 'Ngươi có thấy bóng mình vừa cử động không?' },
@@ -208,11 +214,11 @@ export const BOSSES: Record<BossId, BossDef> = {
     ],
     gauge: { label: 'Linh hồn', max: 8, color: '#c9a6ff' },
     moves: [
-      { id: 'blackHole', name: 'Hố Đen Nuốt Hồn', text: 'Hố đen hút mọi người vào giữa rồi phát nổ. Chạy ngược ra ngoài.', phase: 2, windup: 2700, recover: 700, cooldown: 21_000, first: 0, mult: 11, big: true, poses: [3, 6, 7, 3] },
-      { id: 'nightHunt', name: 'Dạ Hành Sát Trận', text: 'Nó biến mất rồi giáng búa liên tiếp xuống chỗ các tướng vừa đứng. Di chuyển liên tục để tránh.', phase: 2, windup: 500, recover: 2600, cooldown: 17_000, first: 0, mult: 3.4, big: true, poses: [3, 4, 7, 3] },
-      { id: 'darkHammer', name: 'Hắc Chùy Chấn Địa', text: 'Nện chùy trước mặt, rồi hai vòng chấn động lan ra. Bước vào chỗ vừa nổ để tránh vòng sau.', phase: 1, windup: 950, recover: 900, cooldown: 6000, first: 2400, mult: 5.6, poses: SLAM },
-      { id: 'shadowLegion', name: 'Quân Đoàn Bóng', text: 'Gọi thêm lính bóng, tối đa 4 con cùng lúc.', phase: 1, windup: 700, recover: 500, cooldown: 16_000, first: 9000, mult: 0, poses: CALL },
-      { id: 'shadowStep', name: 'Bước Bóng', text: 'Hiện ra sau lưng tướng yếu máu nhất và nện xuống.', phase: 1, windup: 620, recover: 420, cooldown: 9000, first: 6000, mult: 4.6, passive: true, poses: SLAM },
+      { id: 'blackHole', name: 'Hố Đen Nuốt Hồn', text: 'Hố đen hút mọi người vào giữa rồi phát nổ. Chạy ngược ra ngoài.', hint: 'Chạy ngược ra ngoài!', phase: 2, windup: 2700, recover: 700, cooldown: 21_000, first: 0, mult: 11, big: true, poses: [3, 6, 7, 3] },
+      { id: 'nightHunt', name: 'Dạ Hành Sát Trận', text: 'Nó biến mất rồi giáng búa liên tiếp xuống chỗ các tướng vừa đứng. Di chuyển liên tục để tránh.', hint: 'Di chuyển liên tục!', phase: 2, windup: 500, recover: 2600, cooldown: 17_000, first: 0, mult: 3.4, big: true, poses: [3, 4, 7, 3] },
+      { id: 'darkHammer', name: 'Hắc Chùy Chấn Địa', text: 'Nện chùy trước mặt, rồi hai vòng chấn động lan ra. Bước vào chỗ vừa nổ để tránh vòng sau.', hint: 'Đợi nổ rồi bước vào giữa!', phase: 1, windup: 950, recover: 900, cooldown: 6000, first: 2400, mult: 5.6, poses: SLAM },
+      { id: 'shadowLegion', name: 'Quân Đoàn Bóng', text: 'Gọi thêm lính bóng, tối đa 4 con cùng lúc.', hint: 'Dọn lính bóng!', phase: 1, windup: 700, recover: 500, cooldown: 16_000, first: 9000, mult: 0, poses: CALL },
+      { id: 'shadowStep', name: 'Bước Bóng', text: 'Hiện ra sau lưng tướng yếu máu nhất và nện xuống.', hint: 'Nó ở sau lưng!', phase: 1, windup: 620, recover: 420, cooldown: 9000, first: 6000, mult: 4.6, passive: true, poses: SLAM },
     ],
   },
   infernoLord: {
@@ -223,6 +229,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: 0xff7a3c,
     css: '#ff8a4c',
     poise: 6000,
+    roar: 6,
     phases: [
       { at: 1, name: 'Than Hồng', cry: 'Lại đây sưởi ấm nào.' },
       { at: 0.6, name: 'Bốc Cháy', cry: 'Lửa của ta mới chỉ bén thôi!' },
@@ -234,11 +241,11 @@ export const BOSSES: Record<BossId, BossDef> = {
     ],
     gauge: { label: 'Nhiệt', max: 100, color: '#ff8a3c' },
     moves: [
-      { id: 'eruption', name: 'Phun Trào', text: 'Dung nham phun lên từng đợt khắp sân khi nhiệt đầy. Đứng vào khoảng trống giữa các vòng.', phase: 1, windup: 1100, recover: 2300, cooldown: 0, first: 0, mult: 5, big: true, passive: true, poses: [3, 6, 6, 3] },
-      { id: 'meteorRain', name: 'Mưa Thiên Thạch', text: 'Thiên thạch rơi lần lượt xuống từng vòng đỏ.', phase: 2, windup: 900, recover: 1100, cooldown: 14_000, first: 0, mult: 4.4, big: true, poses: [3, 4, 6, 4] },
-      { id: 'fireRings', name: 'Vòng Lửa Khép', text: 'Ba vòng lửa nổ từ ngoài vào trong. Đợi vòng ngoài nổ xong rồi bước ra đó.', phase: 3, windup: 950, recover: 1300, cooldown: 13_000, first: 0, mult: 4.6, big: true, poses: [3, 6, 7, 3] },
-      { id: 'lavaHammer', name: 'Nham Chùy Phá Địa', text: 'Nện búa trước mặt và để lại vũng dung nham 5 giây.', phase: 1, windup: 950, recover: 520, cooldown: 5600, first: 2200, mult: 6, poses: SLAM },
-      { id: 'fireChain', name: 'Hỏa Xích Trói Hồn', text: 'Phóng xích thành đường thẳng. Trúng thì bị kéo về sát nó, ngay trước cú Nham Chùy kế tiếp.', phase: 1, windup: 850, recover: 420, cooldown: 10_000, first: 6200, mult: 2.4, poses: THROW },
+      { id: 'eruption', name: 'Phun Trào', text: 'Dung nham phun lên từng đợt khắp sân khi nhiệt đầy. Đứng vào khoảng trống giữa các vòng.', hint: 'Đứng vào khoảng trống!', phase: 1, windup: 1100, recover: 2300, cooldown: 0, first: 0, mult: 5, big: true, passive: true, poses: [3, 6, 6, 3] },
+      { id: 'meteorRain', name: 'Mưa Thiên Thạch', text: 'Thiên thạch rơi lần lượt xuống từng vòng đỏ.', hint: 'Tránh các vòng đỏ!', phase: 2, windup: 900, recover: 1100, cooldown: 14_000, first: 0, mult: 4.4, big: true, poses: [3, 4, 6, 4] },
+      { id: 'fireRings', name: 'Vòng Lửa Khép', text: 'Ba vòng lửa nổ từ ngoài vào trong. Đợi vòng ngoài nổ xong rồi bước ra đó.', hint: 'Vòng ngoài nổ trước!', phase: 3, windup: 950, recover: 1300, cooldown: 13_000, first: 0, mult: 4.6, big: true, poses: [3, 6, 7, 3] },
+      { id: 'lavaHammer', name: 'Nham Chùy Phá Địa', text: 'Nện búa trước mặt và để lại vũng dung nham 5 giây.', hint: 'Bước sang bên!', phase: 1, windup: 950, recover: 520, cooldown: 5600, first: 2200, mult: 6, poses: SLAM },
+      { id: 'fireChain', name: 'Hỏa Xích Trói Hồn', text: 'Phóng xích thành đường thẳng. Trúng thì bị kéo về sát nó, ngay trước cú Nham Chùy kế tiếp.', hint: 'Tránh khỏi đường xích!', phase: 1, windup: 850, recover: 420, cooldown: 10_000, first: 6200, mult: 2.4, poses: THROW },
     ],
   },
   frostQueen: {
@@ -249,6 +256,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: 0x8fdcff,
     css: '#9fe2ff',
     poise: 6000,
+    roar: 6,
     phases: [
       { at: 1, name: 'Sương Giá', cry: 'Quỳ xuống. Hoặc đông cứng mà quỳ.' },
       { at: 0.62, name: 'Kén Băng', cry: 'Không gì chạm được vào ta.' },
@@ -259,11 +267,11 @@ export const BOSSES: Record<BossId, BossDef> = {
       { icon: 'cocoon', name: 'Kén Băng', text: 'Mỗi lần sang giai đoạn, Nữ Hoàng bọc mình trong kén. Phá kén trong 9 giây thì Nữ Hoàng vỡ thế, không kịp thì cả sân bị đóng băng. Đánh cận chiến vào khiên băng bị dội lại sát thương.' },
     ],
     moves: [
-      { id: 'iceCocoon', name: 'Kén Băng', text: 'Nữ Hoàng đứng trong kén 9 giây, băng nhọn vẫn rơi xuống chỗ các tướng.', phase: 2, windup: 700, recover: 9000, cooldown: 0, first: 0, mult: 9, big: true, passive: true, poses: [3, 6, 6, 6] },
-      { id: 'blizzardEye', name: 'Bão Tuyết Vĩnh Hằng', text: 'Bão phủ cả sân gần 4 giây. Chỗ an toàn là vòng sáng sát bên Nữ Hoàng.', phase: 2, windup: 1500, recover: 2700, cooldown: 18_000, first: 0, mult: 2.2, big: true, poses: [3, 6, 6, 4] },
-      { id: 'iceLance', name: 'Thương Băng', text: 'Ba ngọn thương toả hình quạt. Đứng vào kẽ giữa hai ngọn.', phase: 1, windup: 900, recover: 450, cooldown: 6200, first: 2200, mult: 4.8, poses: THROW },
-      { id: 'iceBloom', name: 'Băng Hoa Phong Ấn', text: 'Hoa băng nở dưới chân từng tướng, phủ 3 tầng lạnh.', phase: 1, windup: 1000, recover: 420, cooldown: 8800, first: 5000, mult: 3.8, poses: [4, 5, 7, 3] },
-      { id: 'iceWall', name: 'Tường Băng Vĩnh Cửu', text: 'Dựng tường băng trước mặt và phủ khiên lên người.', phase: 1, windup: 900, recover: 480, cooldown: 11_000, first: 8200, mult: 4.8, poses: SLAM },
+      { id: 'iceCocoon', name: 'Kén Băng', text: 'Nữ Hoàng đứng trong kén 9 giây, băng nhọn vẫn rơi xuống chỗ các tướng.', hint: 'Phá kén trong 9 giây!', phase: 2, windup: 700, recover: 9000, cooldown: 0, first: 0, mult: 9, big: true, passive: true, poses: [3, 6, 6, 6] },
+      { id: 'blizzardEye', name: 'Bão Tuyết Vĩnh Hằng', text: 'Bão phủ cả sân gần 4 giây. Chỗ an toàn là vòng sáng sát bên Nữ Hoàng.', hint: 'Đứng sát Nữ Hoàng!', phase: 2, windup: 1500, recover: 2700, cooldown: 18_000, first: 0, mult: 2.2, big: true, poses: [3, 6, 6, 4] },
+      { id: 'iceLance', name: 'Thương Băng', text: 'Ba ngọn thương toả hình quạt. Đứng vào kẽ giữa hai ngọn.', hint: 'Đứng vào kẽ giữa hai ngọn!', phase: 1, windup: 900, recover: 450, cooldown: 6200, first: 2200, mult: 4.8, poses: THROW },
+      { id: 'iceBloom', name: 'Băng Hoa Phong Ấn', text: 'Hoa băng nở dưới chân từng tướng, phủ 3 tầng lạnh.', hint: 'Rời khỏi chỗ đang đứng!', phase: 1, windup: 1000, recover: 420, cooldown: 8800, first: 5000, mult: 3.8, poses: [4, 5, 7, 3] },
+      { id: 'iceWall', name: 'Tường Băng Vĩnh Cửu', text: 'Dựng tường băng trước mặt và phủ khiên lên người.', hint: 'Lùi ra!', phase: 1, windup: 900, recover: 480, cooldown: 11_000, first: 8200, mult: 4.8, poses: SLAM },
     ],
   },
   pharaoh: {
@@ -274,6 +282,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: 0xffd45c,
     css: '#ffd45c',
     poise: 6000,
+    roar: 6,
     phases: [
       { at: 1, name: 'Vua Của Cát', cry: 'Ba nghìn năm rồi mới có khách.' },
       { at: 0.55, name: 'Bình Linh Hồn', cry: 'Giết ta ư? Ta cất mạng mình ở chỗ khác.' },
@@ -285,11 +294,11 @@ export const BOSSES: Record<BossId, BossDef> = {
     ],
     gauge: { label: 'Bình linh hồn', max: 3, color: '#ffd45c' },
     moves: [
-      { id: 'raBeam', name: 'Thần Phạt Của Ra', text: 'Tia nắng đuổi theo tướng trong 4 giây. Chạy liên tục để nó không bắt kịp.', phase: 3, windup: 900, recover: 3600, cooldown: 15_000, first: 0, mult: 1.7, big: true, poses: [3, 6, 6, 4] },
-      { id: 'sunMark', name: 'Lời Nguyền Mặt Trời', text: 'Đặt mặt trời lên đầu tướng, 2,6 giây sau nổ tung. Mang nó ra xa đồng đội rồi Đỡ.', phase: 2, windup: 700, recover: 500, cooldown: 15_000, first: 0, mult: 7, big: true, poses: [3, 4, 6, 4] },
-      { id: 'sunSweep', name: 'Nhật Quang Trảm', text: 'Các cột nắng quét từ đầu sân tới cuối sân. Bước vào cột vừa tắt để tránh.', phase: 1, windup: 1000, recover: 900, cooldown: 11_000, first: 4800, mult: 4.6, poses: [3, 6, 5, 0] },
-      { id: 'quicksand', name: 'Lưu Sa Trói Chân', text: 'Hố cát lún hút tướng vào giữa và làm chậm bước chân.', phase: 1, windup: 950, recover: 420, cooldown: 9800, first: 2400, mult: 2.2, poses: [4, 5, 7, 3] },
-      { id: 'scarabCall', name: 'Hiệu Lệnh Bọ Hung', text: 'Nện gậy quanh mình và gọi 2 Bọ Hung, tối đa 4 con cùng lúc.', phase: 1, windup: 900, recover: 480, cooldown: 14_000, first: 8000, mult: 3.4, poses: SLAM },
+      { id: 'raBeam', name: 'Thần Phạt Của Ra', text: 'Tia nắng đuổi theo tướng trong 4 giây. Chạy liên tục để nó không bắt kịp.', hint: 'Chạy đừng dừng lại!', phase: 3, windup: 900, recover: 3600, cooldown: 15_000, first: 0, mult: 1.7, big: true, poses: [3, 6, 6, 4] },
+      { id: 'sunMark', name: 'Lời Nguyền Mặt Trời', text: 'Đặt mặt trời lên đầu tướng, 2,6 giây sau nổ tung. Mang nó ra xa đồng đội rồi Đỡ.', hint: 'Mang mặt trời ra xa đồng đội!', phase: 2, windup: 700, recover: 500, cooldown: 15_000, first: 0, mult: 7, big: true, poses: [3, 4, 6, 4] },
+      { id: 'sunSweep', name: 'Nhật Quang Trảm', text: 'Các cột nắng quét từ đầu sân tới cuối sân. Bước vào cột vừa tắt để tránh.', hint: 'Bước vào cột vừa tắt!', phase: 1, windup: 1000, recover: 900, cooldown: 11_000, first: 4800, mult: 4.6, poses: [3, 6, 5, 0] },
+      { id: 'quicksand', name: 'Lưu Sa Trói Chân', text: 'Hố cát lún hút tướng vào giữa và làm chậm bước chân.', hint: 'Chạy ngược ra khỏi hố cát!', phase: 1, windup: 950, recover: 420, cooldown: 9800, first: 2400, mult: 2.2, poses: [4, 5, 7, 3] },
+      { id: 'scarabCall', name: 'Hiệu Lệnh Bọ Hung', text: 'Nện gậy quanh mình và gọi 2 Bọ Hung, tối đa 4 con cùng lúc.', hint: 'Lùi ra!', phase: 1, windup: 900, recover: 480, cooldown: 14_000, first: 8000, mult: 3.4, poses: SLAM },
     ],
   },
   voMinh: {
@@ -300,6 +309,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     color: 0x9d8cff,
     css: '#a99bff',
     poise: 6600,
+    roar: 7,
     phases: [
       { at: 1, name: 'Sương Mờ', cry: 'Ngươi leo lên đây để tìm gì? Ngươi còn nhớ không?' },
       { at: 0.66, name: 'Trang Sách Trắng', cry: 'Từng trang một, ta xoá hết.' },
@@ -310,13 +320,16 @@ export const BOSSES: Record<BossId, BossDef> = {
       { icon: 'memory', name: 'Nuốt Ký Ức', text: 'Mỗi đòn trúng lấy 8 năng lượng của tướng và hồi máu cho nó.' },
     ],
     moves: [
-      { id: 'riddle', name: 'Câu Hỏi Của Vô Minh', text: 'Đứng vào vòng có đáp án đúng trước khi hết giờ, mọi chỗ khác đều nổ.', phase: 1, windup: 6500, recover: 700, cooldown: 0, first: 0, mult: 13, big: true, passive: true, poses: [3, 6, 5, 0] },
-      { id: 'memoryTide', name: 'Triều Quên Lãng', text: 'Sóng sương dồn từ hai mép sân vào, chừa một khe. Tìm khe đó mà đứng.', phase: 2, windup: 1500, recover: 900, cooldown: 13_000, first: 0, mult: 6.4, big: true, poses: [3, 6, 5, 0] },
-      { id: 'hushBell', name: 'Chuông Lặng', text: 'Vòng sóng quanh nó. Trúng thì không tung được chiêu trong 2,5 giây.', phase: 1, windup: 1000, recover: 450, cooldown: 11_000, first: 6000, mult: 3, poses: CALL },
-      { id: 'mindOrbs', name: 'Cầu Mê', text: 'Ba quả cầu rơi lần lượt xuống chỗ tướng đang đứng.', phase: 1, windup: 900, recover: 900, cooldown: 6200, first: 2400, mult: 3, poses: THROW },
+      { id: 'riddle', name: 'Câu Hỏi Của Vô Minh', text: 'Đứng vào vòng có đáp án đúng trước khi hết giờ, mọi chỗ khác đều nổ.', hint: 'Vào vòng có đáp án đúng!', phase: 1, windup: 6500, recover: 700, cooldown: 0, first: 0, mult: 13, big: true, passive: true, poses: [4, 4, 5, 0] },
+      { id: 'memoryTide', name: 'Triều Quên Lãng', text: 'Sóng sương dồn từ hai mép sân vào, chừa một khe. Tìm khe đó mà đứng.', hint: 'Tìm khe giữa hai bức sương!', phase: 2, windup: 1500, recover: 900, cooldown: 13_000, first: 0, mult: 6.4, big: true, poses: [7, 4, 5, 0] },
+      { id: 'hushBell', name: 'Chuông Lặng', text: 'Vòng sóng quanh nó. Trúng thì không tung được chiêu trong 2,5 giây.', hint: 'Ra khỏi vòng chuông!', phase: 1, windup: 1000, recover: 450, cooldown: 11_000, first: 6000, mult: 3, poses: [7, 4, 6, 0] },
+      { id: 'mindOrbs', name: 'Cầu Mê', text: 'Ba quả cầu rơi lần lượt xuống chỗ tướng đang đứng.', hint: 'Di chuyển liên tục!', phase: 1, windup: 900, recover: 900, cooldown: 6200, first: 2400, mult: 3, poses: [7, 4, 5, 0] },
     ],
   },
 };
+
+/** Tệp huy hiệu của một nội tại. */
+export const bossIconUrl = (icon: BossIcon): string => `assets/enemies/props/icon_${icon}.webp`;
 
 export const bossDef = (id: ForestUnitId | null | undefined): BossDef | null => (isBossId(id) ? BOSSES[id] : null);
 

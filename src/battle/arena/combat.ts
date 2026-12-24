@@ -301,6 +301,16 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   if (att.boss && !killed && att.team !== tgt.team) bosses.landed(sim, att, { kind: 'unit', u: tgt }, lingering);
 }
 
+/** Đòn choáng mạnh cắt luôn động tác đang dở. Riêng boss thì choáng chỉ bào Thế (`bosses.steady`), vỡ Thế mới ngắt được chiêu. */
+export function cutAction(sim: BattleSim, e: Unit): void {
+  if (e.boss) return;
+  if (e.action) {
+    sim.cancelToken(e.action.token);
+    e.action = null;
+  }
+  sim.setMoving(e, false);
+}
+
 export function kill(sim: BattleSim, u: Unit): void {
   const kc = sim.heroCtx(u);
   if (kc && !sim.ended && arenaKitOf(kc.heroId).preventDeath?.(sim, kc, u)) return;

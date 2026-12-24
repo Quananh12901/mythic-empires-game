@@ -17,6 +17,7 @@ import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { chestState, claimChest, stageMask, starsOfChapter, totalStars } from '../../systems/campaignStars';
 import { adventureBest, adventureNextStage } from '../../systems/DailyQuestManager';
+import { bossDetails, bossIn } from '../battle/BossSheet';
 import { button, rewardRow } from '../common';
 import { h, icon } from '../dom';
 import { dragScroll } from '../dragScroll';
@@ -90,6 +91,7 @@ export function campaignMapView(): CampaignMapHandle {
     const mask = stageMask(id, best);
     const rep = adventureRepeatReward(id);
     const goals = starGoals(id);
+    const boss = bossIn(st.enemies.map((e) => e.unit));
     card.dataset.tier = st.tierClass;
     card.replaceChildren(
       h(
@@ -101,6 +103,7 @@ export function campaignMapView(): CampaignMapHandle {
       h('h3.campaign-title', {}, st.title),
       h('p.campaign-lore', {}, st.lore),
       h('div.enemy-faces', {}, ...enemyFaces(st)),
+      ...(boss ? [h('p.boss-tip', {}, boss.tip), bossDetails(boss)] : []),
       h(
         'ul.star-goals',
         {},

@@ -71,6 +71,23 @@ export function createFightTextures(scene: Phaser.Scene): void {
     ctx.closePath();
     ctx.fill();
   });
+  // mảnh vỡ vát cạnh: bốn mặt sáng tối khác nhau để nhìn ra khối khi nó lộn vòng
+  make('fx-splinter', 28, 44, (ctx) => {
+    for (const [v, ...p] of [
+      [255, 16, 0, 28, 16, 17, 23],
+      [205, 16, 0, 17, 23, 3, 14],
+      [120, 3, 14, 17, 23, 11, 44],
+      [165, 28, 16, 11, 44, 17, 23],
+    ]) {
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.beginPath();
+      ctx.moveTo(p[0], p[1]);
+      ctx.lineTo(p[2], p[3]);
+      ctx.lineTo(p[4], p[5]);
+      ctx.closePath();
+      ctx.fill();
+    }
+  });
   // quầng sáng tròn mềm, cùng cỡ với tia lóe: dùng cho hào quang đứng yên và kéo giãn được mà không lộ vệt
   make('fx-glow', 128, 128, (ctx, w) => {
     const c = w / 2;
@@ -82,6 +99,27 @@ export function createFightTextures(scene: Phaser.Scene): void {
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, w);
+  });
+  // cột sáng: hai mép mềm, sáng nhất ở chân và mờ dần lên đỉnh
+  make('fx-beam', 64, 256, (ctx, w, h) => {
+    const side = ctx.createLinearGradient(0, 0, w, 0);
+    for (let i = 0; i <= 16; i++) {
+      const d = (i / 16 - 0.5) * 2;
+      side.addColorStop(i / 16, `rgba(255,255,255,${(Math.exp(-4 * d * d) * (1 - d ** 8)).toFixed(3)})`);
+    }
+    ctx.fillStyle = side;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'destination-in';
+    const up = ctx.createLinearGradient(0, 0, 0, h);
+    for (const [at, a] of [
+      [0, 0],
+      [0.2, 0.3],
+      [0.5, 0.85],
+      [0.93, 1],
+      [1, 0],
+    ]) up.addColorStop(at, `rgba(0,0,0,${a})`);
+    ctx.fillStyle = up;
+    ctx.fillRect(0, 0, w, h);
   });
   // tia lóe hình chữ thập
   make('fx-flare', 128, 128, (ctx, w) => {

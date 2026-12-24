@@ -1,0 +1,199 @@
+/* Boss ở Đấu trường: bảng máu (src/ui/arena/BossBar.ts), màn ra mắt, lời báo giai đoạn, thẻ thông tin boss
+   (src/ui/battle/BossSheet.ts). --boss là màu riêng của từng boss (config/bosses.ts). */
+
+/* ---------- Bảng máu ---------- */
+.boss-bar { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.arena-ui .a-top .a-command:has(.boss-bar:not([hidden])) { align-items: stretch; box-shadow: var(--inset), 0 0 22px color-mix(in srgb, var(--boss, #ff5a3c) 26%, transparent); }
+.arena-ui .a-command:has(.boss-bar:not([hidden])) .a-timer { align-self: center; }
+.bb-head { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.bb-head strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 700 clamp(17px, 1.55vw, 24px)/1.1 var(--font-title); color: #ffeccb; text-shadow: 0 1px 2px #000, 0 0 14px color-mix(in srgb, var(--boss) 60%, transparent); }
+.bb-icons { display: flex; flex: none; gap: 5px; }
+.bb-icons img { width: 27px; height: 27px; padding: 1px; border-radius: 50%; border: 1.5px solid #ffffff3d; background: #0b1524; filter: grayscale(0.75) brightness(0.72); pointer-events: auto; transition: filter 0.25s, box-shadow 0.25s; }
+.bb-icons img.on { filter: none; border-color: var(--boss); box-shadow: 0 0 9px var(--boss); }
+.bb-pct { margin-left: auto; font-size: 14px; font-weight: 800; color: #ffd9c4; font-variant-numeric: tabular-nums; }
+.arena-ui .bb-life { height: 17px; margin: 0; }
+.arena-ui .boss-bar[data-phase='2'] .bb-life i { background: linear-gradient(#ffd38a, #ff8a2c 28%, #d94a12 58%, #8a2408 86%, #ffa45a); }
+.arena-ui .boss-bar[data-phase='3'] .bb-life i { background: linear-gradient(#ffb3ea, #f0389a 28%, #b8145f 58%, #6a0b3a 86%, #ff7cc0); }
+.bb-life u { background: linear-gradient(#f2fbff, #8fd6ff 40%, #3f9be0); opacity: 0.82; }
+.bb-life em { pointer-events: none; }
+.bb-life s { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff3; }
+.bb-life s.phase { width: 3px; margin-left: -1.5px; background: #ffe9b0; box-shadow: 0 0 0 1px #1a0a10; }
+.bb-low { display: flex; align-items: center; gap: 14px; min-height: 13px; }
+.bb-low small { flex: none; font-size: 11.5px; font-weight: 700; color: #d9c9a4; }
+.bb-poise, .bb-gauge { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.bb-poise { flex: 1 1 0; }
+.bb-gauge { flex: 0 1 auto; }
+.bb-gauge:not(.pips) { flex: 1 1 0; }
+.bb-poise > div, .bb-gauge:not(.pips) > div { position: relative; flex: 1; height: 7px; border-radius: 4px; background: #040a14; box-shadow: 0 0 0 1px #ebcc943d; overflow: hidden; }
+.bb-poise i, .bb-gauge:not(.pips) i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.bb-poise i { background: linear-gradient(#fff6cf, #ffc94a 45%, #c47e16); }
+.bb-poise.locked i { background: linear-gradient(#e6e9ee, #9aa6b3 45%, #5e6b7a); }
+.bb-poise.low i { animation: bb-low 0.5s ease-in-out infinite alternate; }
+.bb-poise.guard small { color: #c4e4ff; }
+.bb-poise.guard > div { box-shadow: 0 0 0 1px #a9d8ff, 0 0 8px #6fb8ee; }
+.bb-poise.guard i { background: linear-gradient(#f0f9ff, #93bfdd 45%, #47708f); }
+@keyframes bb-low { to { filter: brightness(1.7); } }
+.bb-gauge:not(.pips) i { background: linear-gradient(#fff8, #fff0 45%), var(--gauge); }
+.bb-gauge.full:not(.pips) > div { box-shadow: 0 0 0 1px var(--gauge), 0 0 9px var(--gauge); }
+.bb-gauge.pips > div { display: flex; gap: 4px; }
+.bb-gauge.pips i { width: 10px; height: 10px; transform: rotate(45deg) scale(0.86); border-radius: 2px; background: #0a1220; box-shadow: 0 0 0 1px #ffffff40; transition: background 0.2s, box-shadow 0.2s; }
+.bb-gauge.pips i.on { background: var(--gauge); box-shadow: 0 0 0 1px #fff9, 0 0 7px var(--gauge); }
+
+/* Dòng cho biết boss đang làm gì: đầy vạch là chạm. */
+.bb-line { position: relative; display: flex; align-items: baseline; gap: 8px; min-height: 24px; padding: 3px 9px 4px; border-radius: 6px; overflow: hidden; background: #050b16; box-shadow: inset 0 0 0 1px #ffffff1c; white-space: nowrap; font-size: 13px; line-height: 17px; }
+.bb-line > * { position: relative; }
+.bb-line i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #7a1320, #d8321f); opacity: 0; }
+.bb-line strong { font-weight: 800; color: #cfd9e0; }
+.bb-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: #9fb0ba; }
+.bb-line:is([data-tone='cast'], [data-tone='big']) i { opacity: 0.95; }
+.bb-line:is([data-tone='cast'], [data-tone='big']) strong { color: #fff; text-shadow: 0 1px 2px #000; }
+.bb-line:is([data-tone='cast'], [data-tone='big']) span { color: #ffe2b8; text-shadow: 0 1px 2px #000; }
+.bb-line[data-tone='big'] { box-shadow: inset 0 0 0 1.5px #ffb03a, 0 0 13px #ff5a1f99; }
+.bb-line[data-tone='big'] i { background: linear-gradient(90deg, #a01616, #ff5a1f 75%, #ffb03a); }
+.bb-line[data-tone='open'] { box-shadow: inset 0 0 0 1.5px #ffe08a, 0 0 13px #ffc94a80; }
+.bb-line[data-tone='open'] i { opacity: 1; background: linear-gradient(90deg, #b9790f, #ffd45c); }
+.bb-line[data-tone='open'] :is(strong, span) { color: #2a1502; }
+.bb-line[data-tone='open'] { background: #6b4a12; }
+.bb-line[data-tone='ice'] { box-shadow: inset 0 0 0 1.5px #bfeaff, 0 0 13px #6fd0ff80; }
+.bb-line[data-tone='ice'] i { opacity: 0.9; background: linear-gradient(90deg, #14507e, #4ab4ee); }
+.bb-line[data-tone='ice'] :is(strong, span) { color: #f2fbff; text-shadow: 0 1px 2px #05233c; }
+
+/* ---------- Câu hỏi của Vô Minh ---------- */
+.boss-riddle {
+  position: absolute; left: 50%; top: calc(100% + 10px); transform: translateX(-50%); z-index: 3; pointer-events: none;
+  display: grid; justify-items: center; gap: 4px; min-width: 260px; padding: 9px 26px 12px; border-radius: 16px;
+  background: radial-gradient(ellipse at top, #3b2a86f2, #120c30f5 75%); border: 1.5px solid #c9b4ff; box-shadow: 0 0 0 3px #0a0620, 0 0 30px #8a74ff99;
+  text-align: center; animation: riddle-in 0.28s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.boss-riddle small { white-space: nowrap; font-size: 13px; font-weight: 700; color: #d9ccff; }
+.boss-riddle strong { font: 700 clamp(34px, 4vw, 54px)/1.05 var(--font-title); color: #fff; text-shadow: 0 2px 0 #1b1046, 0 0 18px #a994ff; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.boss-riddle > div { width: 100%; height: 7px; border-radius: 4px; overflow: hidden; background: #0a0620; }
+.boss-riddle > div i { display: block; height: 100%; transform-origin: left; background: linear-gradient(90deg, #ff7a6a, #ffd45c 40%, #8affc0); }
+.boss-riddle[data-state='right'] { border-color: #9dffb8; box-shadow: 0 0 0 3px #061a0e, 0 0 30px #4be38a99; background: radial-gradient(ellipse at top, #1d6b45f2, #0a2417f5 75%); }
+.boss-riddle[data-state='wrong'] { border-color: #ffa08a; box-shadow: 0 0 0 3px #1f0908, 0 0 30px #ff6a4a80; background: radial-gradient(ellipse at top, #7a2a24f2, #270c0cf5 75%); }
+.boss-riddle:is([data-state='right'], [data-state='wrong']) > div { visibility: hidden; }
+@keyframes riddle-in { from { opacity: 0; scale: 0.8; } }
+.arena-ui:has(.boss-riddle:not([hidden]), .boss-phase) .a-top .skill-announcement { display: none; }
+/* Vòng đáp án có thể nằm dưới hai bảng này: làm mờ chúng trong lúc phải chọn, vẫn bấm được. */
+.arena-ui:has(.boss-riddle[data-state='ask']:not([hidden])) :is(.army-menu:not([open]), .arena-gold, .battle-chain) { opacity: 0.28; transition: opacity 0.2s; }
+
+/* ---------- Màn ra mắt ---------- */
+.boss-intro.rich { background: radial-gradient(ellipse at 50% 100%, #05030ae6, #05030a80 45%, transparent 70%); }
+.boss-intro.rich .bi-name { gap: 3px; padding: 0 16px 18px; max-width: min(720px, 96vw); }
+.boss-intro.rich .bi-name strong { color: #fff3dc; text-shadow: 0 3px 0 #12060c, 0 0 30px var(--boss), 0 0 8px var(--boss); }
+.boss-intro.rich .bi-name em { font: 700 clamp(16px, 1.7vw, 22px) var(--font-title); color: var(--boss); text-shadow: 0 2px 3px #000; }
+.boss-intro.rich .bi-name q { margin: 5px 0 9px; font-size: clamp(14px, 1.35vw, 18px); font-style: italic; color: #f0e4d2; text-shadow: 0 1px 3px #000; }
+.boss-intro.rich .bi-name p { margin: 9px 0 0; font-size: clamp(14px, 1.2vw, 16.5px); font-weight: 600; line-height: 1.4; color: #ffe6b3; text-shadow: 0 1px 3px #000; text-wrap: balance; }
+.boss-intro.rich i { display: grid; place-items: center; font-style: normal; }
+.boss-intro i small { font-size: 13px; font-weight: 600; color: #a8b4bd; }
+.boss-intro.leave { animation: none; opacity: 0; transition: opacity 0.24s; }
+
+.boss-passives { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; padding: 0; }
+.boss-passives li { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; color: #fff1d6; }
+.boss-passives img { width: 34px; height: 34px; border-radius: 50%; background: #0b1524; box-shadow: 0 0 0 1.5px var(--boss), 0 0 9px color-mix(in srgb, var(--boss) 55%, transparent); }
+.boss-intro .boss-passives { justify-content: center; }
+.boss-intro .boss-passives img { width: 42px; height: 42px; }
+.boss-intro .boss-passives li { font-size: 15.5px; text-shadow: 0 1px 3px #000; }
+
+/* ---------- Sang giai đoạn mới ---------- */
+.boss-phase {
+  position: absolute; left: 0; right: 0; top: 24%; display: grid; justify-items: center; gap: 2px; padding: 12px 16px 14px; pointer-events: none; text-align: center; z-index: 12;
+  background: linear-gradient(90deg, transparent, #07040de0 28%, #07040de0 72%, transparent); animation: phase-in 2.6s both;
+}
+.boss-phase::before, .boss-phase::after { content: ''; position: absolute; left: 12%; right: 12%; height: 2px; top: 0; background: linear-gradient(90deg, transparent, var(--boss), transparent); }
+.boss-phase::after { top: auto; bottom: 0; }
+.boss-phase span { font-size: 15px; font-weight: 700; color: var(--boss); }
+.boss-phase strong { font: 700 clamp(28px, 4.2vw, 54px)/1.1 var(--font-title); color: #fff6e4; text-shadow: 0 2px 0 #14070c, 0 0 26px var(--boss); }
+.boss-phase q { font-size: clamp(14px, 1.4vw, 18px); font-style: italic; color: #f0e4d2; text-shadow: 0 1px 3px #000; }
+@keyframes phase-in { 0% { opacity: 0; transform: scaleY(0.2); } 9% { opacity: 1; transform: none; } 82% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ---------- Trạng thái boss đặt lên tướng ---------- */
+.arena-ui .chip.cold { background: #0f4a78e0; border-color: #8fdcff; color: #e6f8ff; }
+.arena-ui .chip.curse { background: #6a3c08e0; border-color: #ffc85a; color: #fff0cc; }
+.arena-ui .chip.hush { background: #3a2478e0; border-color: #c9b4ff; color: #f0eaff; }
+
+/* ---------- Thẻ thông tin boss ---------- */
+:is(.battle-pause, .prep-boss, .boss-more .boss-sheet) { scrollbar-width: thin; scrollbar-color: #c08a3e transparent; }
+.boss-sheet { display: grid; grid-template-columns: repeat(auto-fit, minmax(265px, 1fr)); gap: 8px 20px; text-align: left; }
+.boss-sheet p { margin: 0; font-size: 13.5px; font-weight: 500; line-height: 1.42; color: #d3dfe5; }
+.boss-sheet b { margin-right: 8px; color: #ffe3a8; }
+.boss-sheet small { font-size: 12px; font-weight: 600; color: #ffb59c; }
+.boss-sheet .bs-passive { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: start; }
+.boss-sheet .bs-passive img { width: 40px; height: 40px; border-radius: 50%; background: #0b1524; box-shadow: 0 0 0 1.5px var(--boss); }
+.boss-sheet .bs-passive small { color: var(--boss); }
+.boss-more { border-radius: 11px; background: #0a1522b8; border: 1px solid #ffe2a633; }
+.boss-more summary { padding: 9px 12px; font-size: 14px; font-weight: 700; color: #ffdb91; cursor: pointer; border-radius: 11px; }
+.boss-more summary:hover { background: #ffffff0d; }
+.boss-more summary:focus-visible { outline: 3px solid #a9fcff; outline-offset: 2px; }
+.boss-more .boss-sheet { padding: 2px 12px 12px; }
+@media (min-width: 761px) and (min-height: 501px) {
+  .ms-info .boss-more .boss-sheet { max-height: 210px; overflow-y: auto; overscroll-behavior: contain; }
+}
+.boss-tip { font-size: 14px; font-weight: 600; line-height: 1.42; color: #ffd9c4; }
+.arena-ui .prep-boss { display: block; padding: 0 0 12px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
+.prep-head .boss-passives { margin-top: 5px; }
+.prep-head .boss-passives li { font-size: 13.5px; }
+.prep-head .boss-passives img { width: 30px; height: 30px; }
+.pause-boss { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #0a1522b8; border: 1px solid #ffe2a633; text-align: left; }
+.pause-boss h3 { margin: 0 0 4px; font: 700 21px var(--font-title); color: #ffe5a1; }
+.pause-boss > p { margin: 0 0 10px; color: #ffd9c4; font-weight: 600; }
+.arena-ui .battle-pause:has(.pause-boss) { width: min(720px, 94vw); padding-bottom: 0; }
+/* Thẻ boss dài: nút Tiếp tục bám đáy để không phải cuộn mới bấm được. */
+.battle-pause:has(.pause-boss) .pause-foot { position: sticky; bottom: 0; margin: 0 -22px; padding: 20px 22px 16px; background: linear-gradient(transparent, #0a1c2c 42%); }
+
+/* ---------- Các cỡ màn hình ---------- */
+@media (min-width: 1081px) and (min-height: 580px) {
+  .arena-ui:not(.defense-ui) .a-top:has(.boss-bar:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(400px, 40vw) minmax(0, 1fr); }
+}
+@media (max-width: 1080px) {
+  .bb-low { gap: 10px; }
+  .bb-line { padding-inline: 7px; }
+}
+@media (max-width: 760px) and (min-height: 501px), (max-aspect-ratio: 13/10) and (max-width: 660px) {
+  .boss-bar { gap: 4px; }
+  .bb-head strong { font-size: 17px; }
+  .bb-icons img { width: 23px; height: 23px; }
+  .arena-ui .bb-life { height: 14px; }
+  .bb-line { min-height: 21px; padding-block: 2px 3px; font-size: 12px; line-height: 16px; gap: 6px; }
+  .bb-low small { font-size: 11px; }
+  .bb-gauge.pips i { width: 8px; height: 8px; }
+  .boss-riddle { min-width: 210px; padding: 7px 20px 10px; top: calc(100% + 6px); }
+  .boss-phase { top: 32%; }
+  .boss-intro.rich .bi-name { padding-bottom: 12px; }
+}
+/* Điện thoại nhỏ cầm dọc: câu hỏi nằm gọn một hàng để không che vòng đáp án phía trên. */
+@media (max-height: 700px) and (max-width: 470px) {
+  .boss-riddle { min-width: 0; padding: 5px 16px 8px; grid-template-columns: auto auto; column-gap: 10px; align-items: center; }
+  .boss-riddle strong { font-size: 25px; }
+  .boss-riddle > div { grid-column: 1 / -1; height: 5px; }
+  .arena-ui:has(.boss-bar:not([hidden])) .battle-chain { top: 212px; }
+}
+@media (max-height: 500px) {
+  /* Màn hình ngang thấp: nhường chỗ của thẻ tướng và dòng đếm đối thủ cho bảng boss. */
+  .arena-ui:not(.defense-ui) .a-top:has(.boss-bar:not([hidden])) { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.25fr) auto; }
+  .arena-ui .a-command:has(.boss-bar:not([hidden])) .a-timer .e { display: none; }
+  .arena-ui .a-command:has(.boss-bar:not([hidden])) .a-timer { align-self: flex-start; padding: 0; }
+  .boss-bar { gap: 2px; }
+  .bb-head { gap: 6px; }
+  .bb-head strong { font-size: 14px; }
+  .bb-icons img { width: 18px; height: 18px; }
+  .bb-pct { font-size: 12px; }
+  .arena-ui .bb-life { height: 10px; }
+  .bb-low { min-height: 9px; gap: 8px; }
+  .bb-low small { font-size: 10px; }
+  .bb-poise > div, .bb-gauge:not(.pips) > div { height: 5px; }
+  .bb-gauge.pips i { width: 7px; height: 7px; }
+  .bb-line { min-height: 17px; padding: 1px 6px 2px; font-size: 11px; line-height: 14px; gap: 5px; }
+  .boss-riddle { padding: 4px 18px 7px; top: calc(100% + 4px); grid-template-columns: auto auto; column-gap: 12px; align-items: center; }
+  .boss-riddle strong { font-size: 25px; }
+  .boss-riddle > div { grid-column: 1 / -1; height: 5px; }
+  .boss-phase { top: 30%; padding-block: 6px 8px; }
+  .boss-intro.rich i { height: 8vh; }
+  .boss-intro.rich .bi-name { padding-bottom: 6px; }
+  .boss-intro.rich .bi-name strong { font-size: 32px; }
+  .boss-intro .boss-passives img { width: 30px; height: 30px; }
+  .boss-intro.rich .bi-name q { margin: 2px 0 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-riddle, .bb-poise.low i { animation: none; }
+}

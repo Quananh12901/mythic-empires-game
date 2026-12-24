@@ -22,6 +22,7 @@ import './styles/modes.css';
 import './styles/squad.css';
 import './styles/prep.css';
 import './styles/pvp.css';
+import './styles/boss.css';
 import { showTitle } from './account/TitleScreen';
 
 import Phaser from 'phaser';

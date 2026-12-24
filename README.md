@@ -11,6 +11,7 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 Phát hành ngày 24/12/2026. Cách dùng ghi ở mục [Sửa làng](#sửa-làng).
 
 - **Sửa làng:** cất công trình vào khay rồi xếp lại, dời hoặc xoay cả dải tường, xem tầm bắn, đánh thử trước khi lưu, cất ba mẫu bố cục.
+- **Bản vá 0.11.1:** sửa lỗi bấm và kéo trên sân không ăn khi đang Sửa làng.
 
 ## Có gì mới trong bản 0.10.0
 

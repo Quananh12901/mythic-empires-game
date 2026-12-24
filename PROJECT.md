@@ -10,7 +10,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.11.0** (24/12/2026) trên nhánh `main`, thêm chế độ Sửa làng (nhánh `sua-lang`). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
+- Phiên bản **0.11.1** (24/12/2026): thêm chế độ Sửa làng (0.11.0) và vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân (0.11.1). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
 - Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.11.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.

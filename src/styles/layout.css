@@ -1,6 +1,7 @@
 /* Chế độ Sửa làng: thanh trên cùng, khay công trình ở đáy, bảng Mẫu bố cục. */
 #hud.editing > :not(.le) { display: none !important; }
-.le { position: absolute; inset: 0; pointer-events: none; }
+/* Khung phủ kín màn hình nên phải cho chạm lọt xuống sân. Viết kèm #hud để thắng luật `#hud > *` ở main.css. */
+#hud > .le { position: absolute; inset: 0; pointer-events: none; }
 .le[hidden], .le [hidden] { display: none !important; }
 .le-top { position: absolute; top: calc(var(--gap) + var(--safe-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); padding: 8px 10px 8px 18px; pointer-events: auto; }
 .le-title { display: flex; flex-direction: column; min-width: 128px; margin-right: 8px; }

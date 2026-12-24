@@ -23,6 +23,7 @@ import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
 import { AssaultHud, samePick, type DeskAction, type RaidPick } from '../ui/assault/AssaultHud';
 import { closeAllModals, confirmDialog } from '../ui/Modal';
+import { toast } from '../ui/Toast';
 import { CameraController } from '../world/CameraController';
 import { GuardArranger } from './assault/arrange';
 import { HeroMarks, preloadFaces, type HeroMark } from './assault/heroMarks';
@@ -30,7 +31,7 @@ import { drawInfo, infoText } from './assault/info';
 import * as raidEvents from './assault/events';
 import { jobFoes, jobKinds, raidJob, type RaidJob } from './assault/job';
 import { LandingMark } from './assault/landing';
-import { settleRaid, type RaidOutcome } from './assault/outcome';
+import { quitAsk, settleRaid, type RaidOutcome } from './assault/outcome';
 import { RaidAdapter, type AssaultData } from './assault/shared';
 import { ShotView } from './assault/shots';
 import { FIELD_H, FIELD_W, preloadVillage, RAID_AREA, VillageView } from './assault/village';
@@ -371,7 +372,7 @@ export class AssaultScene extends HeroFieldScene {
     sfx.unlock();
     sfx.ui();
     if (act === 'start') return this.beginHold();
-    if (act === 'drill') return bus.emit('ui:enterAssault', { kind: 'drill' });
+    if (act === 'drill') return bus.emit('ui:enterAssault', { kind: 'drill', back: this.job.back });
     if (act === 'preset') a.preset();
     else a.clear();
     this.setPick(null);
@@ -781,23 +782,20 @@ export class AssaultScene extends HeroFieldScene {
   /** Trả thưởng ngay khi trận khép lại, đúng một lần, kể cả khi người chơi rời đi trước lúc bảng kết quả hiện. */
   private settle(sim: AssaultSim): void {
     if (this.outcome || !sim.raidResult) return;
-    this.outcome = settleRaid(this.job, sim, this.squad.length);
+    const out = settleRaid(this.job, sim, this.squad.length);
+    this.outcome = out;
+    void out.late?.then((reward) => {
+      out.card.reward = reward;
+      // Người chơi đã rời sân trước khi máy chủ trả lời thì báo bằng dòng nhắc.
+      if (this.sim !== sim) toast(`${this.job.name}: ${reward.label}`);
+      else if (this.phase === 'result') this.hud.setReward(reward);
+    });
   }
 
   private leave(open?: AfterBattle): void {
     const sim = this.sim;
-    const { kind } = this.job.goal;
-    if (sim && this.phase === 'fight' && !sim.ended && kind !== 'drill') {
-      const have = sim.stars ? `${sim.stars} sao và số của cải đang có` : 'số của cải đang có, chưa có sao nào';
-      const [title, text, yes] =
-        this.job.role === 'attack'
-          ? ['Rút quân?', `Trận kết thúc ngay. Bạn giữ ${have}.`, 'Rút quân']
-          : kind === 'tile'
-            ? ['Bỏ ô này?', `Bỏ cuộc là mất ${this.job.name}.`, 'Bỏ ô']
-            : ['Bỏ cuộc?', 'Trận này tính là thua. Làng thật của bạn không mất gì.', 'Bỏ cuộc'];
-      confirmDialog(title, text, yes, () => this.sim?.surrender(), true);
-      return;
-    }
+    const ask = sim && !sim.ended ? quitAsk(this.job, sim, this.phase === 'fight') : null;
+    if (ask) return confirmDialog(ask.title, ask.text, ask.yes, () => this.sim?.surrender(), true);
     bus.emit('ui:leaveArena', { open: open ?? this.job.back });
   }
 }

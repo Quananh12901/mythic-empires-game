@@ -1,4 +1,4 @@
-/** Tướng giữ thành của phe địch trong Công thành: ra sân, chọn đối thủ, đánh, hồi sinh và Lãnh Địa Mặt Trăng của Chú Cuội phe địch. */
+/** Tướng phe địch: trấn thủ ở Công thành (ra sân, chọn đối thủ, đánh, hồi sinh), và phần ra đòn dùng chung với trận đánh làng. */
 import type { DefenseSim } from '../DefenseSim';
 import * as megumiDef from '../heroes/megumi/defense';
 import * as combat from './combat';
@@ -8,9 +8,7 @@ import { HEROES, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   allyKitFor,
-  canSubDragon,
   dragonMods,
-  subKitFor,
   allyKitTargets,
   engageOffset,
   settleMoving,
@@ -18,7 +16,7 @@ import {
 } from '../../config/allyKit';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD } from '../../config/defense';
-import { MINER_KIND, laneSide } from '../../config/lane';
+import { laneSide } from '../../config/lane';
 import { absorbWard, healFactor, isSilenced, rallyDamage } from '../../config/counters';
 import { type DefenseUnit, type GuardFoe, GUARD_ZONE, GUARD_REVIVE_MS, LANE_MID } from './types';
 import { defenseKitOf } from '../heroes/defenseKit';
@@ -121,9 +119,6 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
   const before = guards.map((u) => ({ x: u.x, y: u.y }));
   const castleUp = (sim.foeCastle?.hp ?? 0) > 0;
   const me = laneSide('enemy', sim.fieldWidth);
-  // Đấu người chơi: tướng trấn thủ dùng bộ chiêu thật như Phó tướng (hóa rồng, thức thần, Lãnh Địa Mặt Trăng).
-  const real = !!sim.lane.pvp;
-  tickFoeMoon(sim, guards);
   for (const u of guards) {
     const g = u.guard!;
     if (!u.alive) {
@@ -161,17 +156,14 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
       continue;
     }
     if (sim.time < u.actionEnd) continue;
-    if (g.action === 'transform') g.dragon = true;
     g.action = null;
     g.cast = null;
-    const body = { heroId: g.heroId, level: u.level, dragon: g.dragon, hp: u.hp, maxHp: u.maxHp };
-    const mods = dragonMods(body);
-    const range = u.range * mods.range;
+    const range = u.range;
 
     const foes = guardFoes(sim).filter(
       (f) => Math.hypot(f.x - g.homeX, (f.y - g.homeY) * 1.4) <= GUARD_ZONE || Math.hypot(f.x - u.x, (f.y - u.y) * 1.4) <= range + 60,
     );
-    const spd = u.speed * mods.move * (sim.time < u.slowedUntil ? 0.55 : 1);
+    const spd = u.speed * (sim.time < u.slowedUntil ? 0.55 : 1);
     const moveTo = (gx: number, gy: number, stop: number) => {
       const dx = gx - u.x;
       const dy = gy - u.y;
@@ -194,18 +186,8 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
     g.foe = target;
 
     // Câm lặng (trang bị Mộng Hồ Tiêu): tướng trấn thủ chỉ đánh thường.
-    const silenced = isSilenced(u, sim.time);
-    if (real && !silenced && canSubDragon(body)) {
-      g.action = 'transform';
-      u.actionStart = sim.time;
-      u.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;
-      sim.guardQueue.push({ type: 'transform', t: sim.time, allyId: u.id, heroId: g.heroId, x: u.x, y: u.y });
-      continue;
-    }
-
-    if (!silenced && sim.time >= g.nextAssist) {
-      const kit = real ? subKitFor(body) : allyKitFor(g.heroId, u.level);
-      const sk = kit.find((k) => sim.time >= (g.cd[k.slot] ?? 0) && dist <= k.range && (!k.summon || megumiDef.canSubSummon(sim, k.summon, 'enemy')));
+    if (!isSilenced(u, sim.time) && sim.time >= g.nextAssist) {
+      const sk = allyKitFor(g.heroId, u.level).find((k) => sim.time >= (g.cd[k.slot] ?? 0) && dist <= k.range);
       if (sk) {
         g.cast = sk;
         g.hitsLeft = sk.hits ?? 1;
@@ -230,7 +212,7 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
         u.actionStart = sim.time;
         u.impact = sim.time + u.windupMs;
         u.actionEnd = sim.time + u.actionMs;
-        u.next = sim.time + Math.round(u.cooldownMs / (mods.aspd + (sim.isFoeMoonActive() ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0)));
+        u.next = sim.time + Math.round(u.cooldownMs);
         u.swings++;
       }
     } else {
@@ -245,7 +227,7 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
   settleMoving(guards, before, 0.012 * dt);
 }
 
-/** Lãnh Địa Mặt Trăng của Chú Cuội trấn thủ: mỗi giây hồi máu bên thủ, ánh trăng làm mất máu quân công (trừ thợ mỏ). */
+/** Lãnh Địa Mặt Trăng của Chú Cuội phe địch: mỗi giây hồi máu phe địch, ánh trăng làm mất máu quân ta. */
 export function tickFoeMoon(sim: DefenseSim, guards: readonly DefenseUnit[]): void {
   if (!sim.isFoeMoonActive() || sim.time < sim.foeMoonTickAt) return;
   const cfg = CHUCUOI_TUNING.caydalentrang;
@@ -258,7 +240,6 @@ export function tickFoeMoon(sim: DefenseSim, guards: readonly DefenseUnit[]): vo
   const caster = guards.find((o) => o.guard!.heroId === 'chucuoi');
   if (!caster) return;
   for (const f of guardFoes(sim)) {
-    if ('kind' in f && f.kind === MINER_KIND) continue;
     const dealt = hurtGuardFoe(sim, f, caster.atk * cfg.moonDotMult, caster);
     if (dealt > 0) sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: caster.id, heroId: 'chucuoi', fromX: f.x, fromY: f.y, x: f.x, y: f.y, damage: dealt });
   }
@@ -294,7 +275,7 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
     g.hitsLeft--;
     u.impact = sim.time + (sk.hitGapMs ?? 200);
   }
-  if (sim.lane?.pvp && sk.skillId === 'caydalentrang') {
+  if (sim.cfg.foeFullKit && sk.skillId === 'caydalentrang') {
     const cfg = CHUCUOI_TUNING.caydalentrang;
     if (!sim.isFoeMoonActive()) sim.foeMoonTickAt = sim.time + cfg.tickEveryMs;
     sim.foeMoonUntil = sim.time + cfg.domainDuration;

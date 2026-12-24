@@ -22,7 +22,7 @@ function setup(camps: number[] = []) {
   const troops = new TroopManager(data, resources, buildings);
   const heroes = new HeroManager(data, resources, buildings);
   const rewards = new RewardService(data, resources, new PlayerManager(data), heroes);
-  return { data, resources, troops, heroes, assault: new AssaultManager(data, resources, buildings, troops, heroes, rewards) };
+  return { data, resources, troops, heroes, assault: new AssaultManager(data, resources, buildings, heroes, rewards) };
 }
 
 describe('bản lưu Đánh làng', () => {

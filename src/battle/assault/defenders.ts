@@ -1,14 +1,16 @@
 /** Quân và tướng giữ làng: lính đứng gác đúng chỗ đã xếp, địch tới gần thì xông ra; tướng lĩnh canh quanh Nhà chính. */
 import { troopDef, troopStats } from '../../config/army';
-import { ALLY_SKILL_GAP_MS, allyKitFor, dragonMods, settleMoving } from '../../config/allyKit';
+import { ALLY_SKILL_GAP_MS, allyKitFor, canSubDragon, dragonMods, settleMoving, subKitFor } from '../../config/allyKit';
 import { raidTraits } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { isSilenced } from '../../config/counters';
+import { SKILL_TUNING } from '../../config/heroes';
 import { heroSpots, type GuardLayout, type GuardPost } from '../../systems/garrison';
 import * as combat from '../defense/combat';
 import { chillMult } from '../defense/fort';
 import * as guards from '../defense/guards';
 import type { DefenseSide, DefenseUnit, GuardFoe } from '../defense/types';
+import * as megumiDef from '../heroes/megumi/defense';
 import type { AssaultSim } from './AssaultSim';
 import { tilesBetween, toField, toTile, type Pt } from './grid';
 import { guardWay, unstick, walkTo } from './move';
@@ -110,17 +112,21 @@ export function spawnSoldier(sim: AssaultSim, side: DefenseSide, kind: number, l
   return u;
 }
 
-/** Đêm trăng của Chú Cuội phe ta: phe ta ra đòn nhanh hơn, phe địch ra đòn và đi chậm lại. */
+/** Lãnh Địa Mặt Trăng của Chú Cuội phe này đang mở. */
+const moonOf = (sim: AssaultSim, side: DefenseSide): boolean => (side === 'ally' ? sim.isMoonDomainActive() : sim.isFoeMoonActive());
+const against = (side: DefenseSide): DefenseSide => (side === 'ally' ? 'enemy' : 'ally');
+
+/** Lãnh Địa Mặt Trăng: phe mở trăng ra đòn nhanh hơn, phe kia ra đòn và đi chậm lại. */
 export function moonCooldown(sim: AssaultSim, u: DefenseUnit, cd: number): number {
-  if (!sim.isMoonDomainActive()) return cd;
   const t = CHUCUOI_TUNING.caydalentrang;
-  return u.side === 'ally' ? Math.max(220, Math.round(cd / (1 + t.allyAspdBonus))) : Math.round(cd / t.enemyAtkSpeedMult);
+  if (moonOf(sim, u.side)) cd = Math.max(220, Math.round(cd / (1 + t.allyAspdBonus)));
+  return moonOf(sim, against(u.side)) ? Math.round(cd / t.enemyAtkSpeedMult) : cd;
 }
 
 /** Hệ số bước chân: bị làm chậm, nhiễm lạnh, đêm trăng của phe kia. */
 export function pace(sim: AssaultSim, u: DefenseUnit): number {
   const slow = sim.time < u.slowedUntil ? CHUCUOI_TUNING.tramcanhda.slowFactor : 1;
-  const moon = u.side === 'enemy' && sim.isMoonDomainActive() ? CHUCUOI_TUNING.caydalentrang.enemyMoveMult : 1;
+  const moon = moonOf(sim, against(u.side)) ? CHUCUOI_TUNING.caydalentrang.enemyMoveMult : 1;
   return slow * moon * chillMult(sim, u);
 }
 
@@ -206,6 +212,7 @@ export function heroReady(sim: AssaultSim, u: DefenseUnit): boolean {
     return false;
   }
   if (sim.time < u.actionEnd) return false;
+  if (g.action === 'transform') g.dragon = true;
   g.action = null;
   g.cast = null;
   return true;
@@ -217,8 +224,18 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
   const dist = Math.hypot(foe.x - u.x, (foe.y - u.y) * 1.4);
   if (Math.abs(foe.x - u.x) > 3) u.facing = foe.x >= u.x ? 1 : -1;
   g.foe = foe;
-  if (skills && !isSilenced(u, sim.time) && sim.time >= g.nextAssist) {
-    const sk = allyKitFor(g.heroId, u.level).find((k) => sim.time >= (g.cd[k.slot] ?? 0) && dist <= k.range && !k.summon);
+  const free = skills && !isSilenced(u, sim.time);
+  const body = { heroId: g.heroId, level: u.level, dragon: g.dragon };
+  if (free && sim.cfg.foeFullKit && canSubDragon(body)) {
+    g.action = 'transform';
+    u.actionStart = sim.time;
+    u.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;
+    sim.guardQueue.push({ type: 'transform', t: sim.time, allyId: u.id, heroId: g.heroId, x: u.x, y: u.y });
+    return true;
+  }
+  if (free && sim.time >= g.nextAssist) {
+    const kit = sim.cfg.foeFullKit ? subKitFor(body) : allyKitFor(g.heroId, u.level);
+    const sk = kit.find((k) => sim.time >= (g.cd[k.slot] ?? 0) && dist <= k.range && (!k.summon || megumiDef.canSubSummon(sim, k.summon, 'enemy')));
     if (sk) {
       g.cast = sk;
       g.hitsLeft = sk.hits ?? 1;
@@ -243,7 +260,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
   u.actionStart = sim.time;
   u.impact = sim.time + u.windupMs;
   u.actionEnd = sim.time + u.actionMs;
-  u.next = sim.time + Math.round(u.cooldownMs / aspd);
+  u.next = sim.time + Math.round(u.cooldownMs / (aspd + (sim.isFoeMoonActive() ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0)));
   u.swings++;
   return true;
 }
@@ -276,6 +293,7 @@ export function tickDefenders(sim: AssaultSim, dt: number): void {
   const list = sim.units.filter((u) => u.alive && u.side === sim.homeSide && !sim.structs.has(u.id) && (u.guard || (u.kind >= 0 && !u.shiki)));
   const heroes = list.filter((u) => u.guard);
   const before = heroes.map((u) => ({ x: u.x, y: u.y }));
+  if (sim.isFoeMoonActive()) guards.tickFoeMoon(sim, sim.units.filter((u) => u.guard));
   for (const u of list) {
     if (!u.alive) continue;
     if (u.guard) keeperAct(sim, u, dt);

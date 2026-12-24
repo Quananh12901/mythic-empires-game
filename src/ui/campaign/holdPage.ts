@@ -2,6 +2,7 @@
 import { setFightSetting } from '../../battle/fightSettings';
 import { spaceUsed } from '../../config/assault';
 import { defenseReward } from '../../config/defense';
+import type { AfterBattle } from '../../config/expedition';
 import { HEROES } from '../../config/heroes';
 import { holdArmy, holdStage } from '../../config/hold';
 import { bus } from '../../core/EventBus';
@@ -18,8 +19,8 @@ import { villagePicture } from './villagePicture';
 /** Màn đang xem, nhớ giữa các lần mở bảng. null: màn kế tiếp chưa qua. */
 let stagePick: number | null = null;
 
-/** Tướng, lính và tháp đang giữ làng của người chơi, kèm nút mở sân xếp quân. */
-export function ownGuardRows(): HTMLElement[] {
+/** Tướng, lính và tháp đang giữ làng của người chơi, kèm nút mở sân xếp quân. `back`: trang mở lại khi xếp xong. */
+export function ownGuardRows(back?: AfterBattle): HTMLElement[] {
   const { assault, heroes } = game();
   const plan = assault.homePlan();
   const guard = assault.guard(plan);
@@ -28,7 +29,7 @@ export function ownGuardRows(): HTMLElement[] {
   return [
     villageRow('Quân ta', 'Tướng và lính giữ làng của bạn', [...guard.heroes.map((p) => heroTile(p.heroId, heroes.level(p.heroId) || 1)), ...troopTiles(army)], {
       note: `${spaceUsed(army)}/${assault.guardSpace} chỗ`,
-      act: button('Xếp quân', { variant: 'ghost', cls: 'vl-edit', onClick: () => bus.emit('ui:enterAssault', { kind: 'home' }) }),
+      act: button('Xếp quân', { variant: 'ghost', cls: 'vl-edit', onClick: () => bus.emit('ui:enterAssault', { kind: 'home', back }) }),
     }),
     villageRow('Tháp canh', 'Tháp canh trong làng bạn', towers.length ? towers : [h('span.vl-none', {}, 'Chưa có. Xây ở mục Xây dựng.')]),
   ];

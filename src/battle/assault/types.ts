@@ -39,6 +39,10 @@ export interface AssaultConfig {
   keepers?: readonly (TeamMemberSpec & { x?: number; y?: number })[];
   /** Nhân máu và sức đánh của tướng địch. */
   keeperPower?: number;
+  /** Làng của người chơi: tướng giữ làng dùng đúng bộ chiêu thật (hóa rồng, thức thần, Lãnh Địa Mặt Trăng). */
+  keeperFullKit?: boolean;
+  /** Thức thần của Megumi khi Megumi giữ làng địch. Bỏ trống: chỉ có Ngọc Khuyển. */
+  keeperShiki?: readonly ShikigamiId[];
   /** Giữ làng: chỗ đứng của các tướng trong đội. */
   posts?: readonly HeroPost[];
   waves?: readonly RaidWave[];

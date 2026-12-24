@@ -36,10 +36,6 @@ export interface LaneHudInfo {
   towerFromEdge?: number;
   /** Bố phòng của địch mà trinh sát thấy trước trận. */
   scout?: { list: readonly FortPiece[]; tower: number; plan?: string };
-  /** Trận có giới hạn giờ: đồng hồ đếm ngược. */
-  timeLimitMs?: number;
-  /** Đấu người chơi. `practice`: đánh thử trận hình của mình, không tính điểm. */
-  pvp?: { practice: boolean; raid: boolean; gain: number; loss: number };
 }
 
 export interface DefenseHudCallbacks extends HeroHudCallbacks {
@@ -125,7 +121,7 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
     let wave: HTMLElement;
     const extraTopEls: Record<string, HTMLElement> = {};
     if (mode === 'siege') {
-      const timerTxt = h('strong.d-siege-time', {}, lane ? fmtTime(lane.timeLimitMs ?? 0) : '6:00');
+      const timerTxt = h('strong.d-siege-time', {}, lane ? fmtTime(0) : '6:00');
       const countTxt = h('span.d-siege-counts', {}, lane ? 'Ta 0 · Địch 0' : 'Địch 0 · Xe công 0');
       const dangerTag = h('span.d-gate-alert', { hidden: true }, 'Cổng bị đánh!');
 
@@ -191,7 +187,7 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
         'div.d-castle.d-enemy-castle.frame',
         {},
         lane
-          ? h('div.d-castle-name', {}, h('strong', {}, lane.pvp?.practice ? lane.name : lane.foe), h('span.d-rec-pill', {}, `Cấp ${lane.level}`))
+          ? h('div.d-castle-name', {}, h('strong', {}, lane.foe), h('span.d-rec-pill', {}, `Cấp ${lane.level}`))
           : h('div.d-castle-name', {}, h('strong', {}, fDef.name), h('span.d-rec-pill', {}, `Cấp ${fDef.recommendedLevel}+`)),
         eHp,
         bBar,
@@ -300,19 +296,14 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
   /** Tên trận, việc phải làm và cách đánh trên bảng chuẩn bị. */
   private prepNames(): Pick<PrepInfo, 'mode' | 'title' | 'note' | 'goal' | 'tips'> {
     const lane = this.lane;
-    const pvp = lane?.pvp;
     const orders = NO_KEYS ? 'Ra lệnh cho lính bằng ba nút Phòng thủ, Giữ vị trí, Tấn công.' : 'Ra lệnh cho lính: Phòng thủ (Z), Giữ vị trí (X), Tấn công (C).';
     if (lane) {
       const low = (this.leader?.level ?? 0) < lane.level;
       return {
-        mode: pvp
-          ? pvp.practice ? 'Đánh thử trận hình' : pvp.raid ? 'Cướp tài nguyên' : 'Đấu điểm hạng'
-          : `${this.foeCiv ? civFrontTitle(this.foeCiv) : 'Công thành'} · ${this.stage}/${this.siegeMax}`,
+        mode: `${this.foeCiv ? civFrontTitle(this.foeCiv) : 'Công thành'} · ${this.stage}/${this.siegeMax}`,
         title: lane.name,
-        note: pvp
-          ? { text: pvp.practice ? 'Không tính điểm' : `Thắng +${pvp.gain} điểm, thua -${pvp.loss} điểm` }
-          : { text: `Cấp đề xuất ${lane.level}`, low: !!this.leader && low },
-        goal: `Phá nhà chính của ${lane.foe} ở bên phải.${lane.timeLimitMs ? ` Bạn có ${lane.timeLimitMs / 60_000} phút.` : ''}`,
+        note: { text: `Cấp đề xuất ${lane.level}`, low: !!this.leader && low },
+        goal: `Phá nhà chính của ${lane.foe} ở bên phải.`,
         tips: [
           `Nhìn bảng trinh sát, tìm ngả mỏng nhất rồi chọn Ngả đánh${NO_KEYS ? '' : ' (phím N)'}.`,
           `Tướng đánh công sự rất yếu. Dùng khí tài${NO_KEYS ? '' : ' (U, I, O)'} để phá.`,
@@ -359,7 +350,7 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
         : null,
       back: () => this.cb.onLeave(),
       side: this.mode === 'defense' ? { label: 'Bố phòng', onClick: () => this.cb.onFort?.() } : null,
-      go: { label: this.mode === 'siege' && !this.lane?.pvp ? 'Công thành' : 'Bắt đầu', onClick: () => this.cb.onStart() },
+      go: { label: this.mode === 'siege' ? 'Công thành' : 'Bắt đầu', onClick: () => this.cb.onStart() },
     });
     this.deployHeroBtns = heroes;
     return el;
@@ -458,7 +449,7 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
       const b = sim.bastion;
       const allyArmy = sim.army('ally');
       const foeArmy = sim.army('enemy');
-      if (this.els.timerTxt) this.els.timerTxt.textContent = fmtTime(this.lane.timeLimitMs ? this.lane.timeLimitMs - sim.time : sim.time);
+      if (this.els.timerTxt) this.els.timerTxt.textContent = fmtTime(sim.time);
       if (this.els.countTxt) this.els.countTxt.textContent = `Ta ${allyArmy.length} · Địch ${foeArmy.length}`;
       this.updateOutposts(sim);
       const fieldW = sim.fieldWidth;
@@ -630,23 +621,13 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
           : `Quái phá được thành ở đợt ${Math.min(this.waves, r.wavesCleared + 1)}. Thử nâng cấp tướng, gọi thêm lính hoặc dùng Gia Cố Thành.`;
     }
 
-    if (this.lane?.pvp) {
-      title = win ? 'Phá được thành' : r.outcome === 'aborted' ? 'Đã rút quân' : 'Công thành thất bại';
-      note = win
-        ? `${this.lane.name} đã vỡ.`
-        : r.castleHp <= 0
-          ? 'Thành chính của bạn đã vỡ trước.'
-          : `${this.lane.name} vẫn đứng vững.`;
-    }
-
     const canNextStage =
       !this.hold &&
-      !this.lane?.pvp &&
       win &&
       ((this.mode === 'defense' && r.stage + 1 <= this.maxStage) ||
         (this.mode === 'siege' && r.stage < this.siegeMax && r.stage + 1 <= this.maxStage));
 
-    if (!win && this.autoAdvance && !this.hold && !this.lane?.pvp && this.mode !== 'endless') {
+    if (!win && this.autoAdvance && !this.hold && this.mode !== 'endless') {
       this.autoAdvance = false;
       setFightSetting('autoAdvance', false);
       this.syncAuto();
@@ -657,7 +638,6 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
 
     const act = (label: string, variant: string, run: () => void) =>
       h('button.btn', { type: 'button', class: `btn-${variant}`, onclick: () => (this.cancelCountdown(), run()) }, label);
-    const pvpReal = !!this.lane?.pvp && !this.lane.pvp.practice;
     this.els.result.replaceChildren(
       resultCard({
         tone: cardPositive ? 'victory' : r.outcome === 'aborted' ? 'aborted' : 'defeat',
@@ -674,14 +654,14 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
               : ['Đợt đã chặn', this.mode === 'endless' ? String(r.wavesCleared) : `${r.wavesCleared}/${this.waves}`],
           ['Máu thành ta', `${formatNumber(r.castleHp)}/${formatNumber(r.castleMaxHp)}`],
           ['Lính đã gọi', String(r.summoned)],
-          [this.lane?.pvp ? 'Địch bị hạ' : 'Quái bị hạ', String(r.defeated)],
+          ['Quái bị hạ', String(r.defeated)],
         ],
         foot: win && !reward && !this.hold && this.mode === 'defense' ? 'Màn này đã nhận thưởng lần đầu trước đó.' : null,
         banner: autoBanner,
         actions: [
-          act(this.lane?.pvp ? 'Về Đấu người chơi' : this.hold ? 'Về lãnh thổ' : 'Chọn màn', this.hold || pvpReal ? 'gold' : 'ghost', () => this.cb.onLeave()),
-          !cardPositive && r.outcome !== 'aborted' && !this.hold && !this.lane?.pvp ? act('Nâng cấp tướng', 'blue', () => this.cb.onLeave('heroes')) : null,
-          this.hold || pvpReal ? null : act('Chơi lại', canNextStage ? 'ghost' : 'gold', () => this.cb.onReplay()),
+          act(this.hold ? 'Về lãnh thổ' : 'Chọn màn', this.hold ? 'gold' : 'ghost', () => this.cb.onLeave()),
+          !cardPositive && r.outcome !== 'aborted' && !this.hold ? act('Nâng cấp tướng', 'blue', () => this.cb.onLeave('heroes')) : null,
+          this.hold ? null : act('Chơi lại', canNextStage ? 'ghost' : 'gold', () => this.cb.onReplay()),
           canNextStage ? act(this.mode === 'siege' ? `Pháo đài ${r.stage + 1}` : `Màn ${r.stage + 1}`, 'gold', () => this.cb.onStage(r.stage + 1)) : null,
         ],
       }),

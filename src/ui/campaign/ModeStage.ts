@@ -78,6 +78,8 @@ export interface StageInfo {
   locked?: string;
   go: { label: string; onClick: () => void };
   auto?: { title: string; onClick: () => void };
+  /** Nút thứ hai cạnh nút vào trận. */
+  extra?: HTMLElement;
 }
 
 export function modeStage(o: StageInfo): HTMLElement {
@@ -112,6 +114,7 @@ export function modeStage(o: StageInfo): HTMLElement {
             {},
             button(o.go.label, { variant: 'gold', onClick: o.go.onClick }),
             o.auto ? button(h('span', {}, icon('bolt'), ' Tự đánh'), { variant: 'ghost', title: o.auto.title, onClick: o.auto.onClick }) : null,
+            o.extra ?? null,
           ),
     ),
   );
@@ -185,8 +188,9 @@ export const troopPic = (kind: number): HTMLElement => h('i.troop', { style: `ba
 export const facePic = (src: string): HTMLElement => h('i.face', { style: `background-image:url(${src})` });
 
 export interface PickDef {
-  /** Chữ dưới hình: số tầng hoặc tên pháo đài. */
+  /** Chữ dưới hình: số tầng hoặc tên pháo đài, và một dòng nhỏ nếu cần. */
   label: string;
+  note?: string;
   pic: HTMLElement;
   state: 'done' | 'open' | 'locked';
   on: boolean;
@@ -218,6 +222,7 @@ export function pickRow(label: string, cols: number, picks: PickDef[]): HTMLElem
         },
         p.pic,
         h('span', {}, p.label),
+        p.note ? h('small', {}, p.note) : null,
         p.stars !== undefined && p.state !== 'locked' ? starRow(p.stars, 'ms-stars') : null,
         p.state === 'open' ? null : h('b', {}, icon(p.state === 'done' ? 'check' : 'lock')),
       ),

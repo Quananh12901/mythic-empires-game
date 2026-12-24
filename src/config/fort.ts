@@ -92,15 +92,13 @@ export const FORT = {
   heroPower: 0.7,
   /** Phần chênh lệch cấp tướng còn giữ lại (số mũ): 1 là nguyên vẹn, 0 là mọi cấp như nhau. */
   heroGap: 0.25,
-  /** Máu nhà chính và Trụ Hộ Thành nhân chừng này ở Công thành và đấu người chơi. */
+  /** Máu nhà chính và Trụ Hộ Thành nhân chừng này ở Công thành. */
   siegeCastleHp: 2,
-  pvpCastleHp: 3,
-  /** Sức quái Thủ thành và quân địch Công thành ở sân này (đấu người chơi thì hai bên đúng chỉ số của mình). */
+  /** Sức quái Thủ thành và quân địch Công thành ở sân này. */
   waveFoe: { hp: 2.5, atk: 2.5 },
   siegeFoe: { hp: 1.5, atk: 1.6 },
   /** Công sự phe địch mạnh thêm chừng này, vì máy không biết dựng thêm hay sửa chữa giữa trận như người. */
   siegeFort: { dmg: 2, hp: 1.5 },
-  pvpFort: { dmg: 2.6, hp: 1.8 },
   /** Quái nặng phá công trình nhanh, quái nhanh thì chậm. */
   foeVsStruct: { grunt: 1, runner: 0.6, brute: 2, salamander: 1, golem: 2.4, treantBoss: 2.4, infernoBoss: 2.4 } as Record<EnemyType, number>,
 };

@@ -22,9 +22,9 @@ import { DEAD_KEEP_MS, DEF_MAX_FRAME_MS, DEF_STEP_MS, type CommanderSkillCast, t
 import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as wukongDef from '../heroes/wukong/defense';
 import { setupGarrison, setupKeepers, tickDefenders } from './defenders';
-import { RaidGrid, STEP_X, STEP_Y, toField, toTile, type FlowField, type Pt } from './grid';
+import { RaidGrid, STEP_X, STEP_Y, tilesBetween, toField, toTile, type FlowField, type Pt } from './grid';
 import { commanderAct, deployHero, faceWall, setupHome, tickHandOver, tickRaidHeroes } from './heroes';
-import { newMind, slide, type Walk } from './move';
+import { guardWay, newMind, slide, type Walk } from './move';
 import { tickShots, tickTowers, tickTraps } from './towers';
 import { tickTroops } from './troops';
 import type { AssaultConfig, Mind, RaidBuilding, RaidEvent, RaidResult, RaidShot, RaidTrap, RaidWall } from './types';
@@ -35,6 +35,8 @@ export type RaidHero = AllyHeroUnit & { reviveAt: number };
 
 /** Tướng nhìn thấy công trình trong chừng này px (bề dọc nhân 1,4 như cách đo tầm đánh). */
 const VIEW_PX = 720;
+/** Thức thần của Megumi giữ làng địch đuổi người công tối đa chừng này ô quanh chỗ Megumi đứng gác. */
+const SHIKI_TILES = 12;
 /** Hết quân mà chưa phá xong thì chờ chừng này rồi khép trận. */
 const IDLE_END_MS = 1800;
 /** Các chiêu không quét trúng tường: gồng, biến hình, bay tới, gọi phân thân, đòn thứ tư của Kael. */
@@ -121,6 +123,8 @@ export class AssaultSim extends DefenseSim {
       seed: raid.seed,
       autoSkill: raid.autoSkill,
       shikigami: raid.shikigami,
+      foeFullKit: raid.keeperFullKit,
+      foeShikigami: raid.keeperShiki,
       items: raid.items ? [...raid.items] : undefined,
       heroRef: raid.heroRef,
     });
@@ -300,7 +304,20 @@ export class AssaultSim extends DefenseSim {
   }
 
   override lookFrom(who: { x: number; y: number }): void {
-    if (!this.hold) this.look(who, (who as Partial<DefenseUnit>).shiki?.id !== 'nue');
+    const u = who as Partial<DefenseUnit>;
+    if (!this.hold && u.side !== 'enemy') this.look(who, u.shiki?.id !== 'nue');
+  }
+
+  override shikiWay(u: DefenseUnit, x: number, y: number): { x: number; y: number } {
+    if (u.side !== this.homeSide || u.shiki!.id === 'nue') return { x, y };
+    const p = guardWay(this, toTile(u.x, u.y), toTile(x, y));
+    return toField(p.x, p.y);
+  }
+
+  override shikiPrey(u: DefenseUnit, pool: GuardFoe[]): GuardFoe[] {
+    const g = u.side === 'enemy' ? this.unit(u.shiki!.ownerId)?.guard : null;
+    if (!g) return pool;
+    return pool.filter((f) => tilesBetween(g.homeX, g.homeY, f.x, f.y) <= SHIKI_TILES || tilesBetween(u.x, u.y, f.x, f.y) <= 2);
   }
 
   override enemies(): DefenseUnit[] {
@@ -538,7 +555,7 @@ export class AssaultSim extends DefenseSim {
       this.onFoot(this.clones, () => wukongDef.tickClones(this, dt));
       tickRaidHeroes(this, dt);
       this.onFoot(
-        this.shikiUnits().filter((u) => u.shiki!.id !== 'nue'),
+        this.units.filter((u) => u.alive && u.shiki && u.shiki.id !== 'nue'),
         () => shikiDef.tickShiki(this, dt),
       );
       tickTroops(this, dt);
@@ -562,10 +579,10 @@ export class AssaultSim extends DefenseSim {
   }
 
   /** Chạy phần đi lại của các chế độ khác rồi giữ mọi người trên lối đi được. */
-  private onFoot(list: readonly { x: number; y: number }[], move: () => void): void {
+  private onFoot(list: readonly { x: number; y: number; side?: DefenseSide }[], move: () => void): void {
     const before = list.map((u) => ({ u, x: u.x, y: u.y }));
     move();
-    for (const b of before) if (b.u.x !== b.x || b.u.y !== b.y) slide(this, b.u, b);
+    for (const b of before) if (b.u.x !== b.x || b.u.y !== b.y) slide(this, b.u, b, (b.u.side ?? 'ally') === this.homeSide ? 'guard' : 'foot');
   }
 
   /** Tướng vừa tung chiêu quét: tường quanh đường quét cũng trúng đòn. */

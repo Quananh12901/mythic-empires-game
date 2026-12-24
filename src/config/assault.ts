@@ -8,7 +8,9 @@ import { troopDef, type TroopDef } from './army';
 import { BUILDINGS } from './buildings';
 import { CIV_ORDER, CIVS, type CivId } from './civilizations';
 import { durability, MAX_LEVEL } from './evolution';
+import type { AfterBattle } from './expedition';
 import type { HeroId } from './heroes';
+import type { PvpBattle } from './pvp';
 import { BASE_ARMY_SPACE, campSpace, isTower } from './towers';
 
 export const ASSAULT = {
@@ -40,10 +42,12 @@ export type RaidGoal =
   | { kind: 'hold'; stage: number }
   /** Giữ ô đất đang bị phản công. */
   | { kind: 'tile'; tile: string }
-  /** Xếp quân giữ làng, không có trận. */
-  | { kind: 'home' }
+  /** Đánh làng của người chơi khác. */
+  | { kind: 'pvp'; battle: PvpBattle }
+  /** Xếp quân giữ làng, không có trận. `back`: trang mở lại khi xong. */
+  | { kind: 'home'; back?: AfterBattle }
   /** Đem quân mình đánh thử làng mình. */
-  | { kind: 'drill' };
+  | { kind: 'drill'; back?: AfterBattle };
 
 /** Giữ làng: địch đổ bộ theo đợt, Nhà chính còn đứng tới hết giờ hoặc tới khi hết địch là giữ được. */
 export const HOLD = {
@@ -325,6 +329,20 @@ export function villageSpec(no: number, own: CivId | null): VillageSpec {
     guard: mixArmy(mix, villageGuardSpace(n)),
     mix,
   };
+}
+
+/** Đối thủ máy ở Đấu người chơi có làng to như làng số mấy: làng có cấp tướng gần `level` nhất. */
+export const botVillageNo = (level: number): number => Math.min(VILLAGE_COUNT, Math.max(1, Math.round((level - 2) / 3)));
+
+/** Làng của đối thủ máy: to và mạnh theo cấp, phe và quân chọn theo `seed`. */
+export function botSpec(level: number, seed: number): VillageSpec {
+  const no = botVillageNo(level);
+  const s = Math.abs(Math.floor(seed));
+  const civ = CIV_ORDER[s % CIV_ORDER.length];
+  // Kael là tướng độc quyền nên đối thủ máy không dùng.
+  const pool = CIV_VILLAGES[civ].filter((v) => v.hero !== 'kael');
+  const { hero, mix, lore } = pool[Math.floor(s / 5) % pool.length];
+  return { ...villageSpec(no, null), civ, name: '', lore, layout: LAYOUTS[Math.floor(s / 25) % LAYOUTS.length], seed: s, hero: { heroId: hero, level }, guard: mixArmy(mix, villageGuardSpace(no)), mix };
 }
 
 // ------------------------------------------------------------ sao, của cải, phần thưởng

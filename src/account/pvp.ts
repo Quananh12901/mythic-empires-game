@@ -1,12 +1,13 @@
 /**
- * Phía trò chơi của PvP bày trận: gọi `/api/pvp...` và cộng trừ kết quả vào bản lưu.
+ * Phía trò chơi của Đấu người chơi: gọi `/api/pvp/...` và cộng trừ kết quả vào bản lưu.
  * Mỗi kết quả có mã trận và đi qua `RewardService`, nên nhận hai lần cũng chỉ tính một lần.
  * Chỉ báo máy chủ "đã nhận" (`ack`) sau khi bản lưu đã lên tài khoản.
  */
-import type { Formation, PvpBattle, PvpMode } from '../config/pvp';
+import { PVP_PATH, type PvpBattle, type PvpMode, type PvpReport } from '../config/pvp';
 import { RESOURCE_INFO } from '../config/resources';
 import { game } from '../core/GameContext';
 import { RESOURCE_TYPES, type Resources } from '../core/types';
+import type { PvpVillage } from '../systems/pvpVillage';
 import { toast } from '../ui/Toast';
 import { formatNumber } from '../utils/format';
 import { ApiError, request } from './api';
@@ -27,6 +28,9 @@ export interface PvpLogItem {
   opponent: string;
   mode: PvpMode;
   at: number;
+  /** Số sao và phần làng bên công phá được. Trận từ trước khi có sao thì null. */
+  stars: number | null;
+  percent: number | null;
   points: number;
   loot: Partial<Resources>;
 }
@@ -39,7 +43,6 @@ export interface PvpOverview {
     raid: boolean;
     raidLockUntil: number;
     shieldUntil: number;
-    formation: Formation | null;
   };
   now: number;
   attacksLeft: number;
@@ -77,9 +80,9 @@ function token(): string {
   return a.token;
 }
 
-const call = <T>(path: string, method = 'GET', body?: unknown) => request<T>(`pvp${path}`, { method, body, token: token() });
+const call = <T>(path: string, method = 'GET', body?: unknown) => request<T>(`${PVP_PATH.slice(1)}${path}`, { method, body, token: token() });
 
-/** Đẩy bản lưu đang chờ lên trước, vì máy chủ lấy cấp tướng và lính từ đó. */
+/** Đẩy bản lưu đang chờ lên trước, vì máy chủ dựng làng của bạn từ đó. */
 async function pushSave(): Promise<boolean> {
   const a = currentAccount();
   if (!a) return false;
@@ -122,7 +125,7 @@ export async function loadOverview(): Promise<PvpOverview> {
   const robbed = (await settle(o.settle)).filter((s) => s.side === 'def');
   if (robbed.length) {
     const total = robbed.reduce<Partial<Resources>>((t, s) => sum(t, s.loot), {});
-    toast(`Thành bị cướp ${robbed.length} lần: mất ${resourceText(total)}`, 'error');
+    toast(`Làng bị cướp ${robbed.length} lần: mất ${resourceText(total)}`, 'error');
   }
   return o;
 }
@@ -130,16 +133,16 @@ export async function loadOverview(): Promise<PvpOverview> {
 export const findOpponents = () => call<{ opponents: PvpOpponent[] }>('/opponents').then((r) => r.opponents);
 export const startAttack = (target: string, mode: PvpMode) => call<{ battle: PvpBattle }>('/attack', 'POST', { target, mode }).then((r) => r.battle);
 
-export async function saveDefense(formation: Formation, raid: boolean): Promise<{ formation: Formation; raid: boolean }> {
-  await pushSave();
-  return call('/defense', 'PUT', { formation, raid });
-}
+/** Trinh sát làng của một người chơi. `loot`: số tài nguyên có thể cướp. */
+export const scoutVillage = (target: string) => call<{ village: PvpVillage; loot: Partial<Resources> }>('/scout', 'POST', { target });
+/** Bật hoặc tắt Chế độ cướp. */
+export const setRaidMode = (on: boolean) => call<{ on: boolean }>('/raid', 'PUT', { on });
 
 /** Báo kết quả trận cho máy chủ, thử lại khi mất mạng, rồi nhận thưởng. */
-export async function reportResult(battle: PvpBattle, won: boolean): Promise<PvpOutcome> {
+export async function reportResult(battle: PvpBattle, report: PvpReport): Promise<PvpOutcome> {
   for (let attempt = 1; ; attempt++) {
     try {
-      const r = await call<ResultReply>('/result', 'POST', { id: battle.id, won });
+      const r = await call<ResultReply>('/result', 'POST', { id: battle.id, ...report });
       const got = await settle(r.settle);
       const resources = got.reduce<Partial<Resources>>((t, s) => sum(t, sum(s.reward.resources, s.loot)), {});
       const heroXp = got.reduce((t, s) => t + s.reward.heroXp, 0);

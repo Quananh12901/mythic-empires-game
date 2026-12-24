@@ -24,7 +24,7 @@ function hands(sim: DefenseSim, o: Outpost, side: DefenseSide): number {
 }
 
 /** Hệ số vàng của phe địch. */
-export const foeShare = (sim: DefenseSim): number => laneFoeAi(sim.lane!.level).goldMult * (sim.lane!.pvp ? 1 : OUTPOST.siegeFoeShare);
+export const foeShare = (sim: DefenseSim): number => laneFoeAi(sim.lane!.level).goldMult * OUTPOST.siegeFoeShare;
 
 export function pay(sim: DefenseSim, side: DefenseSide, amount: number, x: number, y: number): void {
   const n = Math.round(side === 'ally' ? amount : amount * foeShare(sim));

@@ -65,7 +65,7 @@ export class GameContext {
     this.heroes = new HeroManager(this.data, this.resources, this.buildings);
     this.troops = new TroopManager(this.data, this.resources, this.buildings);
     this.rewards = new RewardService(this.data, this.resources, this.player, this.heroes);
-    this.assault = new AssaultManager(this.data, this.resources, this.buildings, this.troops, this.heroes, this.rewards);
+    this.assault = new AssaultManager(this.data, this.resources, this.buildings, this.heroes, this.rewards);
     this.territory = new TerritoryManager(this.data, this.resources, this.rewards);
     this.gacha = new GachaManager(this.data, this.resources, this.heroes);
     this.equipment = new EquipmentManager(this.data, this.resources, this.heroes);

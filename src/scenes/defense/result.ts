@@ -13,7 +13,6 @@ import {
   siegeReward,
   siegeRewardId,
 } from '../../config/defense';
-import { reportResult } from '../../account/pvp';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { type DefenseRewardSummary } from '../../ui/defense/DefenseHud';
@@ -29,19 +28,6 @@ export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
     scene.resolveHold(r.outcome === 'victory');
     scene.hud.showResult(r, null, ctx.troops.maxPlayableStage);
     scene.phase = 'result';
-    return;
-  }
-
-  if (scene.pvp) {
-    const won = r.outcome === 'victory';
-    scene.hud.showResult(r, scene.pvp.id ? { label: 'Đang ghi kết quả...', resources: {} } : null, 1);
-    scene.phase = 'result';
-    if (scene.pvp.id && !scene.pvpReported) {
-      scene.pvpReported = true;
-      if (won) bus.emit('battle:victory', { source: 'pvp' });
-      const hud = scene.hud;
-      void reportResult(scene.pvp, won).then((o) => hud.setReward({ label: o.text, resources: o.resources }));
-    }
     return;
   }
 

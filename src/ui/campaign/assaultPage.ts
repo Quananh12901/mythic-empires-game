@@ -36,7 +36,7 @@ function scout(spec: VillageSpec, own: CivId | null): Scouted {
 }
 
 /** Đội quân sẽ mang theo và nút mở bảng xếp quân. */
-function armyRow(): HTMLElement {
+export function armyRow(): HTMLElement {
   const { assault } = game();
   const army = assault.army();
   return villageRow('Quân ta', 'Quân mang theo', troopTiles(army), {

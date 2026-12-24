@@ -150,7 +150,7 @@ export function subSummon(sim: DefenseSim, a: AllyHeroUnit | DefenseUnit, sk: Al
 export function shikiRoster(sim: DefenseSim, side: DefenseSide = 'ally'): ShikiRoster {
   if (side === 'enemy') {
     const tier = heroTierOf(megumiBody(sim, 'enemy')?.level ?? 1, HEROES.megumi);
-    const owned = sim.lane?.pvp?.shikigami ?? [DEFAULT_SHIKIGAMI];
+    const owned = sim.cfg.foeShikigami ?? [DEFAULT_SHIKIGAMI];
     return (sim.foeRoster ??= createRoster(Object.fromEntries(owned.map((id) => [id, true])), tier));
   }
   if (!sim.megumiRoster) {

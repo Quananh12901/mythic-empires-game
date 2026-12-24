@@ -1,4 +1,4 @@
-import { VILLAGE_COUNT, villageSpec } from '../../config/assault';
+import { botSpec, VILLAGE_COUNT, villageSpec } from '../../config/assault';
 import { adventureStage } from '../../config/campaign';
 import { COURTS, homeCourt, type Court } from '../../config/courts';
 import { civSiegeFortress } from '../../config/siegeCivs';
@@ -7,6 +7,7 @@ import { fieldArt, fieldUrl } from '../../config/fields';
 import { holdStage } from '../../config/hold';
 import { HEROES } from '../../config/heroes';
 import { SHIKIGAMI } from '../../config/megumi';
+import { isBot } from '../../config/pvp';
 import { chapterZone, TERRAINS, tileZone, towerZone, type TerrainId } from '../../config/terrain';
 import { towerFloorLabel } from '../../config/tower';
 import { witsStage } from '../../config/wits';
@@ -44,11 +45,10 @@ export function arenaCurtain(d: ArenaData): CurtainInfo {
 
 export function defenseCurtain(d: DefenseData): CurtainInfo {
   const tile = d.tile ? game().territory.tile(d.tile) : undefined;
-  const mode = d.pvp ? 'siege' : tile ? 'defense' : (d.mode ?? 'defense');
+  const mode = tile ? 'defense' : (d.mode ?? 'defense');
   const raider = tile && tile.faction !== 'wild' ? tile.faction : null;
-  const art = fieldUrl(fieldArt(mode, d.pvp ? null : (d.foeCiv ?? raider), !!d.pvp));
+  const art = fieldUrl(fieldArt(mode, d.foeCiv ?? raider));
   const info = (name: string, title: string): CurtainInfo => ({ mode: name, title, art, tips: 'defense' });
-  if (d.pvp) return info('Đấu người chơi', d.pvp.id ? `Trận thủ của ${d.pvp.name}` : 'Đánh thử trận thủ của bạn');
   if (tile) return info('Giữ đất', tile.name);
   if (mode === 'siege') return info('Công thành', d.foeCiv ? civSiegeFortress(d.foeCiv, d.stage).name : siegeFortress(d.stage).name);
   if (mode === 'endless') return info('Tử thủ', 'Đêm Huyết Nguyệt');
@@ -67,6 +67,10 @@ export function assaultCurtain(d: AssaultData): CurtainInfo {
       return { mode: `Giữ làng · Màn ${d.stage}`, title: `Quân ${holdStage(d.stage, data.civ).from.name}`, art: home, tips: 'hold' };
     case 'tile':
       return { mode: 'Giữ đất', title: territory.tile(d.tile)?.name ?? 'Ô đất', art: home, tips: 'hold' };
+    case 'pvp': {
+      const { foe, mode, name } = d.battle;
+      return { mode: mode === 'raid' ? 'Đi cướp' : 'Đấu người chơi', title: `Làng của ${name}`, art: villageMapUrl(isBot(foe) ? botSpec(foe.level, foe.seed).civ : foe.civ), tips: 'assault' };
+    }
     case 'home':
       return { mode: 'Quân giữ làng', title: 'Làng của bạn', art: home, tips: 'hold' };
     case 'drill':

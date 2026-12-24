@@ -6,7 +6,6 @@ import { type CivId } from '../../config/civilizations';
 import { type DefenseMode, type EnemyType } from '../../config/defense';
 import type { FieldArt } from '../../config/fields';
 import type { ForestUnitId } from '../../config/forest';
-import { type PvpBattle } from '../../config/pvp';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { type ShikiSource, type ShikiUnitLike } from '../../battle/ShikigamiRenderer';
 
@@ -19,8 +18,6 @@ export interface DefenseData {
   mode?: DefenseMode;
   /** Công thành vào nền văn minh này (stage là pháo đài 1..5 của mặt trận đó). Bỏ trống là Pháo Đài Hắc Ám. */
   foeCiv?: CivId;
-  /** Đấu người chơi: đánh vào trận hình của người khác. */
-  pvp?: PvpBattle;
   /** Vào trận là đánh luôn, khỏi chờ bấm nút (nút Tự đánh). Chỉ tính cho trận đầu, chơi lại thì chờ như thường. */
   start?: boolean;
 }

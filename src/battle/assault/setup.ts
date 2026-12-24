@@ -1,23 +1,31 @@
 /** Dựng cấu hình trận từ dữ liệu làng: bên giữ của làng máy, bên đánh của màn Giữ làng, ô đất bị phản công. */
 import { civTroops, TROOP_MAX_LEVEL } from '../../config/army';
-import { keeperPower, villageHeroLevel, villageSpec, villageTroopLevel, type VillageSpec } from '../../config/assault';
+import { botSpec, keeperPower, villageHeroLevel, villageSpec, villageTroopLevel, type VillageSpec } from '../../config/assault';
 import type { CivId } from '../../config/civilizations';
+import { botName, isBot, type PvpBattle } from '../../config/pvp';
 import { holdSpace, holdWaves, type HoldStage } from '../../config/hold';
 import type { HeroId } from '../../config/heroes';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
 import { raidStage, tileArmy, type FactionId, type TileDef } from '../../config/territory';
 import { arrangeGuard, type GuardLayout } from '../../systems/garrison';
+import { guardOf, hallLevel } from '../../systems/ownVillage';
+import { topLevel } from '../../systems/pvpVillage';
 import { buildVillage, type VillagePlan } from '../../systems/villageGen';
 import type { AssaultConfig } from './types';
 
 /** Bên giữ làng của một trận đi đánh. */
-type HomeSide = Pick<AssaultConfig, 'plan' | 'heroRef' | 'garrison' | 'keepers' | 'keeperPower' | 'seed'>;
+export interface HomeSide extends Pick<AssaultConfig, 'plan' | 'heroRef' | 'garrison' | 'keeperPower' | 'keeperFullKit' | 'keeperShiki' | 'seed'> {
+  keepers: ReturnType<typeof keepersOf>;
+}
 /** Bên kéo quân tới của một trận giữ làng. */
 type RaidSide = Pick<AssaultConfig, 'heroRef' | 'waves' | 'waveLevel' | 'wavePower' | 'keeperPower' | 'seed'>;
 
 /** Tướng lĩnh kèm chỗ đứng. */
 export const keepersOf = (layout: GuardLayout, level: (id: HeroId) => number): (TeamMemberSpec & { x: number; y: number })[] =>
   layout.heroes.map((p) => ({ heroId: p.heroId, level: level(p.heroId), x: p.x, y: p.y }));
+
+/** Ai đứng ở đâu trong ngôi làng, để vẽ trước khi vào trận. */
+export const layoutOfSide = (s: HomeSide): GuardLayout => ({ heroes: s.keepers.map(({ heroId, x, y }) => ({ heroId, x, y })), troops: [...s.garrison.posts] });
 
 /** Làng máy: công trình, quân đứng gác và tướng lĩnh riêng của làng. */
 export function villageSide(spec: VillageSpec, plan: VillagePlan = buildVillage(spec)): HomeSide {
@@ -29,6 +37,31 @@ export function villageSide(spec: VillageSpec, plan: VillagePlan = buildVillage(
     keepers: keepersOf(layout, () => spec.hero.level),
     keeperPower: keeperPower(spec.no),
     seed: spec.seed,
+  };
+}
+
+/**
+ * Sức của các tướng giữ làng ở Đấu người chơi, theo số tướng trong đội. Đội càng đông thì bên công càng dồn được sức
+ * đánh từng người, nên bên thủ được cộng thêm để hai làng ngang nhau vẫn khó phá sạch.
+ */
+const rivalPower = (heroes: number): number => 1 + 0.08 * Math.max(0, heroes - 1);
+
+/** Làng của đối thủ ở Đấu người chơi: của người thật thì dựng từ bản lưu, của máy thì sinh theo cấp và mã. */
+export function pvpSide({ foe, name }: Pick<PvpBattle, 'foe' | 'name'>): HomeSide {
+  if (isBot(foe)) {
+    const spec = botSpec(foe.level, foe.seed);
+    return { ...villageSide(spec, { ...buildVillage(spec), name: botName(foe.seed) }), heroRef: foe.level };
+  }
+  const layout = guardOf(foe);
+  return {
+    plan: { civ: foe.civ, name, level: Math.max(1, hallLevel(foe.buildings)), buildings: foe.buildings },
+    heroRef: topLevel(foe),
+    garrison: { level: 1, levels: foe.troopLevels, power: foe.troopPower, posts: layout.troops },
+    keepers: keepersOf(layout, (id) => foe.levels[id] ?? 1),
+    keeperPower: rivalPower(layout.heroes.length),
+    keeperFullKit: true,
+    keeperShiki: foe.shikigami,
+    seed: 77,
   };
 }
 

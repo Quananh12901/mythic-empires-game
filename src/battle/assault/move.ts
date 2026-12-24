@@ -146,18 +146,18 @@ export function guardWay(sim: AssaultSim, at: Pt, goal: Pt): Pt {
 }
 
 /** Sau khi một người đi theo lối tính của các chế độ khác: kéo về đường đi được, trượt dọc tường thay vì xuyên qua. */
-export function slide(sim: AssaultSim, u: { x: number; y: number }, from: { x: number; y: number }): void {
+export function slide(sim: AssaultSim, u: { x: number; y: number }, from: { x: number; y: number }, walk: Walk = sim.walk): void {
   const b = toTile(u.x, u.y);
-  if (free(sim, sim.walk, b.x, b.y) && clampTile(b.x) === b.x && clampTile(b.y) === b.y) return;
+  if (free(sim, walk, b.x, b.y) && clampTile(b.x) === b.x && clampTile(b.y) === b.y) return;
   const a = toTile(from.x, from.y);
   const d = Math.hypot(b.x - a.x, b.y - a.y);
   // Lướt xa hay vừa được gọi ra thì đặt xuống chỗ trống gần nhất.
-  if (d < 0.5 && free(sim, sim.walk, a.x, a.y)) {
-    const p = stepTile(sim, a, b, d, sim.walk);
+  if (d < 0.5 && free(sim, walk, a.x, a.y)) {
+    const p = stepTile(sim, a, b, d, walk);
     const f = toField(p.x, p.y);
     u.x = f.x;
     u.y = f.y;
     return;
   }
-  unstick(sim, u, sim.hold);
+  unstick(sim, u, walk === 'guard');
 }

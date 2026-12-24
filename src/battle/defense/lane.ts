@@ -28,7 +28,6 @@ import {
   CAMP_TARGET,
   type DefenseSide,
   type DefenseUnit,
-  POST_ZONE,
   LANE_MID,
   TAUNT_PULL,
 } from './types';
@@ -113,11 +112,11 @@ export function foeSummon(sim: DefenseSim, pick: LaneFoeUnit): void {
   sim.events.push({ type: 'foeSummon', t: sim.time, unit: u.id, kind: pick.troop, x: u.x, y: u.y });
 }
 
-/** Thêm một lính phe địch tại (x, y). Đấu người chơi dùng cấp lính và Lò rèn của người thủ. */
+/** Thêm một lính phe địch tại (x, y). */
 export function foeTroop(sim: DefenseSim, kind: number, x: number, y: number): DefenseUnit {
   const lane = sim.lane!;
   const def = troopDef(kind);
-  const st = lane.pvp ? troopStats(kind, lane.pvp.troopLevels[kind] ?? 1, lane.pvp.troopPower) : troopStats(kind, laneFoeTroopLevel(lane.level));
+  const st = troopStats(kind, laneFoeTroopLevel(lane.level));
   const pureHeal = def.base.heal > 0 && def.base.atk === 0;
   const range = pureHeal ? TROOP_FIELD.healRange : def.melee ? TROOP_FIELD.meleeRange : def.flying ? TROOP_FIELD.flyingRange : TROOP_FIELD.rangedRange;
   const u = sim.add({
@@ -191,7 +190,7 @@ export function laneEconomy(sim: DefenseSim, dt: number): void {
   if (sim.time < sim.foeThinkAt) return;
   sim.foeThinkAt = sim.time + LANE.foeThinkMs;
   const me = laneSide('enemy', sim.fieldWidth);
-  const army = sim.army('enemy').filter((u) => !u.post);
+  const army = sim.army('enemy');
   const fighters = army.filter((u) => !(u.heal > 0 && u.atk === 0));
   // Kẻ địch (phe ta) đã vào sát nhà chính: dồn hết về phòng thủ.
   const threat = sim.allies().some((a) => (a.x - me.gateX) * me.dir <= LANE.defendZonePx);
@@ -276,12 +275,11 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   const foeSide: DefenseSide = u.side === 'ally' ? 'enemy' : 'ally';
   const me = laneSide(u.side, sim.fieldWidth);
   const them = laneSide(foeSide, sim.fieldWidth);
-  const post = u.post;
   // Phe địch chưa kéo quân đi đánh thì chia nhau ra giữ điểm tranh chấp trong ngả của mình.
-  const station = u.side === 'enemy' && !post && sim.foeOrder === 'defend' && !sim.foeThreat ? outpostMode.postOf(sim, u.routeY ?? u.y) : null;
-  const order = u.side === 'ally' ? sim.order : post || station ? 'hold' : sim.foeOrder;
+  const station = u.side === 'enemy' && sim.foeOrder === 'defend' && !sim.foeThreat ? outpostMode.postOf(sim, u.routeY ?? u.y) : null;
+  const order = u.side === 'ally' ? sim.order : station ? 'hold' : sim.foeOrder;
   /** Điểm còn phải chiếm trên đường đi: dừng lại đó cho tới khi chiếm xong. */
-  const claim = !post && (order === 'attack' || station) ? outpostMode.goalOf(sim, u.side, u.x, u.routeY ?? u.y) : null;
+  const claim = order === 'attack' || station ? outpostMode.goalOf(sim, u.side, u.x, u.routeY ?? u.y) : null;
   const holdX = u.side === 'ally' ? sim.holdX : sim.foeHoldX;
   const opp = sim.units.filter((o) => o.side === foeSide && o.alive && (!o.struct || fortMode.engagesStruct(u, o, order === 'attack' ? LANE.attackAggroPx : 0)));
   const pureHealer = u.heal > 0 && u.atk === 0;
@@ -298,8 +296,7 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
         .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
   } else {
     let pool: DefenseUnit[];
-    if (post) pool = opp.filter((o) => Math.hypot(o.x - post.x, (o.y - post.y) * 1.4) <= POST_ZONE || near(o) <= u.range);
-    else if (order === 'defend') pool = opp.filter((o) => (o.x - me.gateX) * me.dir <= LANE.defendZonePx);
+    if (order === 'defend') pool = opp.filter((o) => (o.x - me.gateX) * me.dir <= LANE.defendZonePx);
     else pool = opp.filter((o) => near(o) <= (order === 'hold' ? LANE.holdAggroPx : LANE.attackAggroPx) + u.range);
     const taunts = pool.filter((o) => o.taunt && near(o) <= TAUNT_PULL);
     target = combat.nearest(u, taunts.length ? taunts : pool) ?? null;
@@ -336,10 +333,7 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     const slot = (u.id % 4) * 34;
     const fighters = sim.army(u.side).filter((o) => !(o.heal > 0 && o.atk === 0));
     const front = fighters.sort((a, b) => (b.x - a.x) * me.dir)[0];
-    if (post) {
-      goalX = post.x;
-      goalY = post.y;
-    } else if (pureHealer && front) {
+    if (pureHealer && front) {
       goalX = front.x - me.dir * 140;
       goalY = front.y;
     } else if (claim) {
@@ -370,9 +364,6 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       if (sim.isMoonDomainActive()) {
         cd = u.side === 'ally' ? Math.round(u.cooldownMs / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus)) : Math.round(u.cooldownMs / CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult);
       }
-      if (sim.isFoeMoonActive()) {
-        cd = Math.round(cd / (u.side === 'enemy' ? 1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus : CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult));
-      }
       cd = Math.round(cd / rallyAspd(u, sim.time));
       u.impact = sim.time + u.windupMs;
       u.actionEnd = sim.time + Math.min(u.actionMs, cd);
@@ -385,7 +376,7 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   if (u.side === 'enemy') {
     if (sim.time < u.slowedUntil) sp *= CHUCUOI_TUNING.tramcanhda.slowFactor;
     if (sim.isMoonDomainActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
-  } else if (sim.isFoeMoonActive()) sp *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
+  }
   stepToward(sim, u, goalX, goalY, sp, dt);
 }
 

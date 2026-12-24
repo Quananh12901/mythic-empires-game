@@ -43,6 +43,12 @@ export function shikiFoes(sim: DefenseSim, u: DefenseUnit): GuardFoe[] {
   return u.side === 'enemy' ? guards.guardFoes(sim) : sim.enemies();
 }
 
+/** Bước về phía (x, y), vòng qua vật cản nếu sân có. */
+function stepTo(sim: DefenseSim, u: DefenseUnit, x: number, y: number, speed: number, dt: number): void {
+  const p = sim.shikiWay(u, x, y);
+  laneMode.stepToward(sim, u, p.x, p.y, speed, dt);
+}
+
 export function shikiSpeed(sim: DefenseSim, u: DefenseUnit): number {
   return u.speed * (sim.time < u.shiki!.empowerUntil ? 1 + MEGUMI_CHANNEL.move : 1);
 }
@@ -143,7 +149,7 @@ export function tickShiki(sim: DefenseSim, dt: number): void {
 
 /** Quái thức thần được đuổi: theo giới hạn đuổi của tướng (Bảo vệ thành), quanh Megumi (Công thành) hoặc trước tường. */
 export function shikiTarget(sim: DefenseSim, u: DefenseUnit, owner: DefenseUnit | AllyHeroUnit | undefined): GuardFoe | null {
-  let pool = shikiFoes(sim, u);
+  let pool = sim.shikiPrey(u, shikiFoes(sim, u));
   const holding = holdsHome(sim, u);
   if (sim.mode === 'siege') {
     const wall = sim.siegeWallX();
@@ -216,7 +222,7 @@ export function shikiAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     if (s) {
       u.facing = s.x >= u.x ? 1 : -1;
       if (!s.inReach) {
-        laneMode.stepToward(sim, u, s.x - Math.min(u.range * 0.8, u.range - 8), u.y, shikiSpeed(sim, u), dt);
+        stepTo(sim, u, s.x - Math.min(u.range * 0.8, u.range - 8), u.y, shikiSpeed(sim, u), dt);
         return;
       }
       if (sim.time < b.nextAttack) return;
@@ -229,7 +235,7 @@ export function shikiAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       });
       return;
     }
-    if (owner && owner.alive && sim.sdist(u, owner) > 140) laneMode.stepToward(sim, u, owner.x + owner.facing * 60, owner.y, shikiSpeed(sim, u), dt);
+    if (owner && owner.alive && sim.sdist(u, owner) > 140) stepTo(sim, u, owner.x + owner.facing * 60, owner.y, shikiSpeed(sim, u), dt);
     return;
   }
   if (sim.time >= b.specialAt && shikiSpecial(sim, u, target)) {
@@ -238,7 +244,7 @@ export function shikiAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   }
   if (sim.sdist(u, target) > u.range + shikiPad(u) - 4) {
     const side = Math.sign(u.x - target.x) || -1;
-    laneMode.stepToward(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u)), target.y, shikiSpeed(sim, u), dt);
+    stepTo(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u)), target.y, shikiSpeed(sim, u), dt);
     return;
   }
   if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
@@ -394,7 +400,7 @@ export function deerAct(sim: DefenseSim, u: DefenseUnit, owner: DefenseUnit | Al
   }
   if (hurt) {
     if (sim.sdist(u, hurt) > u.range) {
-      laneMode.stepToward(sim, u, hurt.x - (hurt.facing || 1) * Math.min(u.range * 0.6, 160), hurt.y, shikiSpeed(sim, u), dt);
+      stepTo(sim, u, hurt.x - (hurt.facing || 1) * Math.min(u.range * 0.6, 160), hurt.y, shikiSpeed(sim, u), dt);
       return;
     }
     if (Math.abs(hurt.x - u.x) > 2) u.facing = hurt.x >= u.x ? 1 : -1;
@@ -412,7 +418,7 @@ export function deerAct(sim: DefenseSim, u: DefenseUnit, owner: DefenseUnit | Al
   // Không ai cần hồi: đứng sau lưng Megumi.
   if (owner && owner.alive) {
     const gx = owner.x - owner.facing * 90;
-    if (Math.hypot(gx - u.x, owner.y - u.y) > 30) laneMode.stepToward(sim, u, gx, owner.y, shikiSpeed(sim, u), dt);
+    if (Math.hypot(gx - u.x, owner.y - u.y) > 30) stepTo(sim, u, gx, owner.y, shikiSpeed(sim, u), dt);
   }
 }
 
@@ -570,7 +576,7 @@ export function pilotShikiAct(sim: DefenseSim, u: DefenseUnit, dt: number): void
     // Vừa tự đi tới chỗ khác thì đứng yên chờ, hết lúc đó mới tự lao vào địch gần nhất (giống tướng).
     if (rooted || (sim.time < sim.pilotHoldUntil && sim.focusTargetId === null)) return;
     const side = Math.sign(u.x - target.x) || -1;
-    laneMode.stepToward(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u)), target.y, shikiSpeed(sim, u) * 1.12, dt);
+    stepTo(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u)), target.y, shikiSpeed(sim, u) * 1.12, dt);
     return;
   }
   if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;

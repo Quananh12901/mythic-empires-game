@@ -277,9 +277,8 @@ export class DefenseSim {
     this.laneBottom = this.fort ? FORT_FIELD.laneBottom : FIELD.laneBottom;
     this.itemSquad = new ItemSquad(cfg.items ?? [], 0);
     this.mode = cfg.mode ?? 'defense';
-    // Đấu người chơi: hai bên đúng chỉ số của mình, không tăng sức cho bên máy điều khiển.
     // Sân có công sự: sức địch theo màn, không theo cấp tướng thống lĩnh.
-    this.enemyBuff = cfg.lane?.pvp ? { hpMult: 1, atkMult: 1 } : this.fort ? fortFoeBuff(cfg.lane ? null : Math.max(1, Math.floor(cfg.stage))) : enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
+    this.enemyBuff = this.fort ? fortFoeBuff(cfg.lane ? null : Math.max(1, Math.floor(cfg.stage))) : enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
     // Tử Thủ mở trận ở lệnh Tấn công: lính và Phó tướng đánh mọi quái.
     if (this.mode === 'endless') this.order = 'attack';
     // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
@@ -359,7 +358,7 @@ export class DefenseSim {
     if (this.lane) {
       this.nextWaveAt = Infinity;
       this.castle.nextArrow = 0;
-      this.foeArrow = this.lane.pvp ? castleStats(this.lane.pvp.castleLevel) : laneFoeCastle(this.lane.level);
+      this.foeArrow = laneFoeCastle(this.lane.level);
       this.foeCastle = { hp: this.foeArrow.hp, maxHp: this.foeArrow.hp, def: this.foeArrow.def, hurtAt: -1e9, nextArrow: 0 };
       if (this.lane.tower) {
         const hp = Math.round(this.foeArrow.hp * LANE.towerHpRatio);
@@ -376,7 +375,7 @@ export class DefenseSim {
       }
       if (this.fort) {
         // Có khí tài phá thành nên hai nhà chính và trụ dày hơn sân cũ.
-        for (const c of [this.castle, this.foeCastle, this.bastion]) if (c) c.hp = c.maxHp = Math.round(c.maxHp * (this.lane.pvp ? FORT.pvpCastleHp : FORT.siegeCastleHp));
+        for (const c of [this.castle, this.foeCastle, this.bastion]) if (c) c.hp = c.maxHp = Math.round(c.maxHp * FORT.siegeCastleHp);
       }
       if (this.fort) this.outposts = makeOutposts(this.lane.level);
       this.gold = this.foeGold = this.outposts.length ? OUTPOST.startGold : LANE.startGold;
@@ -388,7 +387,6 @@ export class DefenseSim {
         laneMode.addMiner(this, 'enemy');
       }
       guards.spawnGuards(this, this.lane.guards ?? []);
-      for (const g of this.lane.pvp?.garrison ?? []) laneMode.foeTroop(this, g.kind, g.x, g.y).post = { x: g.x, y: g.y };
     } else if (cfg.economy && this.mode !== 'siege') {
       this.economy = DEFENSE_ECONOMY[this.mode];
       this.gold = this.economy.startGold;
@@ -767,7 +765,7 @@ export class DefenseSim {
     return !!triSkillHero(this.cmdState?.heroId);
   }
 
-  /** Lãnh Địa Mặt Trăng do Chú Cuội trấn thủ phe địch mở. */
+  /** Lãnh Địa Mặt Trăng do Chú Cuội phe địch mở. */
   isFoeMoonActive(): boolean {
     return this.time < this.foeMoonUntil;
   }
@@ -1527,8 +1525,6 @@ export class DefenseSim {
       else if (this.time >= SIEGE_FIELD.timeLimitMs) this.finish('defeat');
     } else if (this.foeCastle && this.foeCastle.hp <= 0) {
       this.finish('victory');
-    } else if (this.lane?.pvp && this.time >= this.lane.pvp.timeLimitMs) {
-      this.finish('defeat');
     } else if (this.mode === 'defense' && !this.lane && this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
       this.waveCleared = this.totalWaves;
       this.finish('victory');
@@ -1580,8 +1576,18 @@ export class DefenseSim {
   /** Bộ thức thần của Megumi, giữ nguyên khi đổi tướng điều khiển rồi đổi lại. */
   megumiRoster: ShikiRoster | null = null;
 
-  /** Bộ thức thần của Megumi trấn thủ phe địch. */
+  /** Bộ thức thần của Megumi phe địch. */
   foeRoster: ShikiRoster | null = null;
+
+  /** Điểm thức thần bước tới kế tiếp trên đường tới (x, y). Sân ngang trống nên đi thẳng; trận đánh làng phải vòng qua nhà. */
+  shikiWay(_u: DefenseUnit, x: number, y: number): { x: number; y: number } {
+    return { x, y };
+  }
+
+  /** Những đối thủ thức thần này được đuổi theo. Trận đánh làng giới hạn quanh chỗ Megumi giữ làng. */
+  shikiPrey(_u: DefenseUnit, pool: GuardFoe[]): GuardFoe[] {
+    return pool;
+  }
 
   /** Thức thần đang đứng trên sân. */
   shikiUnits(side: DefenseSide = 'ally'): DefenseUnit[] {

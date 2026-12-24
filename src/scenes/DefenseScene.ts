@@ -22,8 +22,6 @@ import { DEFENSE_MAX_TROOPS, FIELD, SIEGE_FIELD, warOrdersForMode, type DefenseM
 import type { HeroId } from '../config/heroes';
 import { LANE, laneTroopCost, type LaneFoe } from '../config/lane';
 import LANE_ART from '../config/laneArt.json';
-import { pvpFortSetup, type PvpBattle } from '../config/pvp';
-import { reportResult } from '../account/pvp';
 import { fortOfSiege, fortPos, FORT_FIELD, type FortPiece, type FortRoute } from '../config/fort';
 import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { bus } from '../core/EventBus';
@@ -85,9 +83,6 @@ export class DefenseScene extends HeroFieldScene {
   stage = 1;
   tile: TileDef | null = null;
   holdResolved = false;
-  pvp: PvpBattle | null = null;
-  /** Đã báo kết quả trận đấu người chơi cho máy chủ. */
-  pvpReported = false;
   castleLevel = 1;
   private sky!: BattleSky;
   /** Nút "Tướng theo quân" của trận đường thẳng (người chơi tự bật/tắt), dùng lại khi điều khiển tay. */
@@ -151,13 +146,11 @@ export class DefenseScene extends HeroFieldScene {
     const t = game().troops;
     const tile = data?.tile ? game().territory.tile(data.tile) : undefined;
     const raided = !!tile && game().territory.isRaided(tile.id);
-    this.pvp = data?.pvp ?? null;
-    this.pvpReported = false;
     this.startAtOnce = !!data?.start;
-    this.tile = raided && !this.pvp ? tile! : null;
+    this.tile = raided ? tile! : null;
     this.holdResolved = false;
-    this.mode = this.pvp ? 'siege' : this.tile ? 'defense' : (data?.mode ?? 'defense');
-    this.foeCiv = this.mode === 'siege' && !this.pvp && data?.foeCiv && CIVS[data.foeCiv] ? data.foeCiv : null;
+    this.mode = this.tile ? 'defense' : (data?.mode ?? 'defense');
+    this.foeCiv = this.mode === 'siege' && data?.foeCiv && CIVS[data.foeCiv] ? data.foeCiv : null;
     const maxPlayable =
       this.mode === 'siege' ? (this.foeCiv ? t.maxPlayableCivSiege(this.foeCiv) : t.maxPlayableSiegeStage) : t.maxPlayableStage;
     this.stage = this.tile
@@ -166,7 +159,7 @@ export class DefenseScene extends HeroFieldScene {
         ? 1
         : Math.min(maxPlayable, Math.max(1, Math.floor(data?.stage ?? 1)));
     const raider = this.tile && this.tile.faction !== 'wild' ? this.tile.faction : null;
-    this.art = fieldArt(this.mode, this.foeCiv ?? raider, !!this.pvp);
+    this.art = fieldArt(this.mode, this.foeCiv ?? raider);
     this.laneFoe = this.mode === 'siege' ? field.siegeLaneFoe(this) : null;
     this.castleLevel = Math.max(1, game().buildings.highestLevel('townhall'));
     this.fortLayout = t.fortLayout(this.castleLevel);
@@ -193,7 +186,7 @@ export class DefenseScene extends HeroFieldScene {
     } else if (this.wideField) {
       if (!this.textures.exists(LANE_CASTLE_ALLY)) this.load.image(LANE_CASTLE_ALLY, 'assets/lane/castle_ally_night.webp');
     }
-    // Thủ thành và Tử Thủ có mỏ vàng; Công thành và Đấu người chơi dùng điểm tranh chấp.
+    // Thủ thành và Tử Thủ có mỏ vàng; Công thành dùng điểm tranh chấp.
     if (!this.laneFoe && !this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
     if (!this.laneFoe && !this.textures.exists(LANE_MINER)) {
       this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
@@ -201,15 +194,13 @@ export class DefenseScene extends HeroFieldScene {
     const squad = this.squad;
     preloadFighters(this, [...squad, ...(this.laneFoe?.guards ?? [])]);
     if (squad.some((m) => m.heroId === 'megumi')) preloadShikigami(this);
-    else if (this.pvp?.defense.guards.some((g) => g.heroId === 'megumi')) preloadShikigami(this, this.pvp.defense.shikigami);
   }
 
   /** Lính của làng mình và lính phe địch có mặt trong trận. */
   private preloadArmies(): void {
     const own = activeKingdomCiv();
     const foe = (this.laneFoe?.roster ?? []).flatMap((u) => ('troop' in u ? [u.troop] : []));
-    const garrison = (this.laneFoe?.pvp?.garrison ?? []).map((g) => g.kind);
-    preloadArmyAssets(this, [...(own ? civTroops(own) : TROOP_DEFS).map((d) => d.kind), ...foe, ...garrison]);
+    preloadArmyAssets(this, [...(own ? civTroops(own) : TROOP_DEFS).map((d) => d.kind), ...foe]);
   }
 
   /** Tướng trấn thủ của mặt trận văn minh; cấp theo cấp đề xuất của pháo đài. */
@@ -506,7 +497,7 @@ export class DefenseScene extends HeroFieldScene {
     this.autoStartTimer = null;
     const atOnce = this.startAtOnce;
     this.startAtOnce = false;
-    if (!this.tile && !this.pvp && (atOnce || fightSettings().autoAdvance) && this.phase === 'deploy') {
+    if (!this.tile && (atOnce || fightSettings().autoAdvance) && this.phase === 'deploy') {
       this.autoStartTimer = this.time.delayedCall(380, () => {
         if (this.sys.isActive() && this.phase === 'deploy' && (atOnce || fightSettings().autoAdvance)) {
           this.startFight();
@@ -568,12 +559,7 @@ export class DefenseScene extends HeroFieldScene {
       if (this.sim.ended) this.resolveHold(this.sim.result?.outcome === 'victory');
       else if (this.phase === 'fight') this.resolveHold(false);
     }
-    // Trận đấu người chơi đã tính lượt từ lúc chọn đối thủ: rời khi chưa xong là thua, thành địch đã vỡ thì vẫn là thắng.
-    if (this.pvp?.id && !this.pvpReported) {
-      this.pvpReported = true;
-      void reportResult(this.pvp, this.sim?.result?.outcome === 'victory').then((o) => toast(`Đấu người chơi: ${o.text}`));
-    }
-    bus.emit('ui:leaveArena', { open: open ?? (this.pvp ? 'pvp' : this.tile ? 'map' : this.mode === 'siege' ? 'assault' : this.mode) });
+    bus.emit('ui:leaveArena', { open: open ?? (this.tile ? 'map' : this.mode === 'siege' ? 'assault' : this.mode) });
   }
 
   // ------------------------------------------------------------ camera
@@ -594,7 +580,6 @@ export class DefenseScene extends HeroFieldScene {
   fortSetup(): FortSetup | undefined {
     if (!this.fortField) return undefined;
     if (!this.laneFoe) return { ally: this.fortLayout };
-    if (this.pvp) return { ...pvpFortSetup(this.pvp.defense), route: this.route, militia: this.availableKinds };
     const f = field.siegeFort(this);
     const { enemy, enemyLevel } = fortOfSiege(f.level, f.power);
     return { enemy, enemyLevel, route: this.route, militia: this.availableKinds };

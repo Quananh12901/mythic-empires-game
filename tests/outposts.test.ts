@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DefenseSim, type DefenseUnit } from '../src/battle/DefenseSim';
 import { FORT_FIELD } from '../src/config/fort';
-import { laneFoeOfSiege, laneTroopCost } from '../src/config/lane';
+import { laneFoeAi, laneFoeOfSiege, laneTroopCost } from '../src/config/lane';
 import { OUTPOST, OUTPOST_DEFS, type OutpostKind } from '../src/config/outposts';
 
 const siege = (more: Partial<ConstructorParameters<typeof DefenseSim>[0]> = {}) => {
@@ -33,16 +33,11 @@ const stand = (sim: DefenseSim, side: 'ally' | 'enemy', kind: OutpostKind, over:
 };
 
 describe('Điểm tranh chấp', () => {
-  it('pháo đài máy thu vàng chậm hơn, Đấu người chơi thì hai bên như nhau', () => {
-    const lane = laneFoeOfSiege(10, 3, null);
-    const income = (l: typeof lane) => {
-      const sim = siege({ lane: l });
-      const [a, b] = [sim.gold, sim.foeGold];
-      run(sim, 2000);
-      return (sim.foeGold - b) / (sim.gold - a);
-    };
-    const pvp = { castleLevel: 6, troopLevels: {}, troopPower: 0, shikigami: [], garrison: [], timeLimitMs: 360_000 } as unknown as NonNullable<typeof lane.pvp>;
-    expect(income({ ...lane, pvp }) / income(lane)).toBeCloseTo(1 / OUTPOST.siegeFoeShare, 1);
+  it('pháo đài máy thu vàng chậm hơn phe ta', () => {
+    const sim = siege();
+    const [a, b] = [sim.gold, sim.foeGold];
+    run(sim, 2000);
+    expect((sim.foeGold - b) / (sim.gold - a)).toBeCloseTo(laneFoeAi(sim.lane!.level).goldMult * OUTPOST.siegeFoeShare, 2);
   });
 
   it('trận có công sự thì có ba điểm, mỗi ngả một điểm, và không có thợ mỏ', () => {

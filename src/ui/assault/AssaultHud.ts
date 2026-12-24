@@ -12,7 +12,7 @@ import { RESOURCE_INFO } from '../../config/resources';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { NO_KEYS } from '../../utils/keyHint';
-import { resultCard, type ResultCardSpec } from '../battle/ResultCard';
+import { resultCard, rewardBlock, type ResultCardSpec, type ResultReward } from '../battle/ResultCard';
 import { resourceIcon } from '../common';
 import { fmtTime, HeroHud, type HeroHudCallbacks } from '../defense/HeroHud';
 import { h, icon } from '../dom';
@@ -438,6 +438,11 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
       resultCard({ ...card, actions: actions.map((a) => h('button.btn', { type: 'button', class: `btn-${a.variant}`, onclick: a.run }, a.label)) }),
     );
     this.setPhase('result');
+  }
+
+  /** Thay dòng thưởng trên bảng kết quả khi máy chủ ghi xong trận. */
+  setReward(reward: ResultReward): void {
+    this.els.result.querySelector('.d-reward')?.replaceWith(rewardBlock(reward, 0));
   }
 
   override setPiloting(on: boolean): void {

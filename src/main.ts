@@ -339,8 +339,8 @@ async function boot(): Promise<void> {
     };
     leaveTo('Arena', data, arenaCurtain(data));
   });
-  bus.on('ui:enterDefense', ({ stage, tile, mode, foeCiv, pvp, start }) => {
-    const data: DefenseData = { stage, tile, mode, foeCiv, pvp, start };
+  bus.on('ui:enterDefense', ({ stage, tile, mode, foeCiv, start }) => {
+    const data: DefenseData = { stage, tile, mode, foeCiv, start };
     leaveTo('Defense', data, defenseCurtain(data));
   });
   bus.on('ui:enterAssault', (goal) => {

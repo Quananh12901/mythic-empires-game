@@ -1,4 +1,5 @@
 /** Khép sổ một trận trên sân làng: trả thưởng, ghi tiến độ, và viết bảng kết quả hợp với từng loại trận. */
+import { reportResult } from '../../account/pvp';
 import type { AssaultSim } from '../../battle/assault/AssaultSim';
 import { RAID_GOALS, raidHeroXp, VILLAGE_COUNT, type RaidGoal } from '../../config/assault';
 import { STAR_BITS } from '../../config/campaignStars';
@@ -6,9 +7,10 @@ import { defenseReward } from '../../config/defense';
 import type { AfterBattle } from '../../config/expedition';
 import { HEROES } from '../../config/heroes';
 import { holdStage } from '../../config/hold';
+import type { PvpBattle } from '../../config/pvp';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
-import type { ResultCardSpec } from '../../ui/battle/ResultCard';
+import type { ResultCardSpec, ResultReward } from '../../ui/battle/ResultCard';
 import { fmtTime } from '../../ui/defense/HeroHud';
 import type { RaidJob } from './job';
 
@@ -23,6 +25,8 @@ export interface OutcomeAction {
 export interface RaidOutcome {
   card: Omit<ResultCardSpec, 'actions'>;
   actions: OutcomeAction[];
+  /** Dòng thưởng tới sau, khi còn phải chờ máy chủ ghi kết quả. */
+  late?: Promise<ResultReward>;
 }
 
 const LOOT = ['gold', 'wood', 'stone'] as const;
@@ -163,7 +167,32 @@ function tileOutcome(tile: string, job: RaidJob, sim: AssaultSim): RaidOutcome {
   };
 }
 
-function drillOutcome(sim: AssaultSim, squad: number): RaidOutcome {
+function pvpOutcome(battle: PvpBattle, sim: AssaultSim, squad: number): RaidOutcome {
+  const r = sim.raidResult!;
+  const win = r.stars > 0;
+  if (win) bus.emit('battle:victory', { source: 'pvp' });
+  const late = reportResult(battle, { stars: r.stars, percent: r.percent, taken: r.loot }).then((o): ResultReward => ({ label: o.text, resources: o.resources }));
+  return {
+    card: {
+      tone: win ? 'victory' : 'defeat',
+      title: r.stars === 3 ? 'Phá sạch làng' : win ? 'Đánh thắng' : r.used || sim.downed.size ? 'Đánh thua' : 'Bạn đã rời làng',
+      note: attackNote(sim, `làng của ${battle.name}`),
+      stars: starsOf(sim, 3),
+      reward: { label: 'Đang ghi kết quả...' },
+      stats: attackStats(sim, squad),
+      foot: win && r.stars < 3 ? 'Càng nhiều sao thì càng được nhiều điểm hạng.' : null,
+    },
+    actions: [
+      { label: 'Xếp lại quân mình', variant: 'ghost', goal: { kind: 'home', back: 'pvp' } },
+      ...(win ? [] : [NEW_FORCE]),
+      { label: 'Tìm đối thủ khác', variant: 'gold', open: 'pvp' },
+    ],
+    late,
+  };
+}
+
+function drillOutcome(job: RaidJob, sim: AssaultSim, squad: number): RaidOutcome {
+  const { back } = job;
   const r = sim.raidResult!;
   return {
     card: {
@@ -175,11 +204,22 @@ function drillOutcome(sim: AssaultSim, squad: number): RaidOutcome {
       foot: r.stars > 0 ? 'Xem quân đã lọt vào từ phía nào rồi xếp lính chặn phía đó.' : null,
     },
     actions: [
-      { label: 'Về làng', variant: 'ghost', open: 'defense' },
-      { label: 'Đánh thử lại', variant: 'ghost', goal: { kind: 'drill' } },
-      { label: 'Xếp lại quân', variant: 'gold', goal: { kind: 'home' } },
+      { label: 'Về làng', variant: 'ghost', open: back },
+      { label: 'Đánh thử lại', variant: 'ghost', goal: { kind: 'drill', back } },
+      { label: 'Xếp lại quân', variant: 'gold', goal: { kind: 'home', back } },
     ],
   };
+}
+
+/** Câu hỏi lại trước khi bỏ ngang trận đang đánh. null: rời được ngay, không mất gì. */
+export function quitAsk(job: RaidJob, sim: AssaultSim, fighting: boolean): { title: string; text: string; yes: string } | null {
+  const { kind } = job.goal;
+  if (kind === 'pvp' && !fighting) return { title: 'Rời làng này?', text: 'Lượt đánh đã tính rồi, rời đi là thua trận này.', yes: 'Chịu thua' };
+  if (!fighting || kind === 'drill') return null;
+  if (kind === 'pvp') return { title: 'Rút quân?', text: sim.stars ? `Trận kết thúc ngay. Bạn thắng với ${sim.stars} sao.` : 'Trận kết thúc ngay. Bạn chưa có sao nào nên tính là thua.', yes: 'Rút quân' };
+  if (job.role === 'attack') return { title: 'Rút quân?', text: `Trận kết thúc ngay. Bạn giữ ${sim.stars ? `${sim.stars} sao và số của cải đang có` : 'số của cải đang có, chưa có sao nào'}.`, yes: 'Rút quân' };
+  if (kind === 'tile') return { title: 'Bỏ ô này?', text: `Bỏ cuộc là mất ${job.name}.`, yes: 'Bỏ ô' };
+  return { title: 'Bỏ cuộc?', text: 'Trận này tính là thua. Làng thật của bạn không mất gì.', yes: 'Bỏ cuộc' };
 }
 
 /** Gọi đúng một lần khi trận khép lại, kể cả khi người chơi rời đi trước lúc bảng kết quả hiện. */
@@ -192,7 +232,9 @@ export function settleRaid(job: RaidJob, sim: AssaultSim, squad: number): RaidOu
       return holdOutcome(goal.stage, sim);
     case 'tile':
       return tileOutcome(goal.tile, job, sim);
+    case 'pvp':
+      return pvpOutcome(goal.battle, sim, squad);
     default:
-      return drillOutcome(sim, squad);
+      return drillOutcome(job, sim, squad);
   }
 }

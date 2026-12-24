@@ -23,7 +23,6 @@ import {
 } from '../src/config/fort';
 import { heroStats } from '../src/config/heroes';
 import { laneFoeOfSiege } from '../src/config/lane';
-import { buildDefense, checkFormation, pvpFortSetup, pvpLaneFoe, pvpSource, suggestFormation, towerCell } from '../src/config/pvp';
 import { createDefaultSave, sanitizeArmy, sanitizeV2 } from '../src/systems/SaveManager';
 
 const TROOPS = Array(20).fill(10);
@@ -85,7 +84,7 @@ describe('Luật bố phòng', () => {
   it('mọi bộ dựng sẵn đều hợp lệ ở mọi cấp Thành chính', () => {
     for (const p of FORT_PLANS)
       for (let lv = 1; lv <= 25; lv++)
-        for (const blocked of [[], [towerCell('near')], [towerCell('mid')], [towerCell('far')]]) {
+        for (const blocked of [[], ...[0, 1, 2, 3].map((col) => [fortCell(col, 1)])]) {
           const list = planFort(p.id, lv, blocked);
           expect(checkFort(list, lv, blocked)).toEqual(list);
           expect(fortPoints(list)).toBeGreaterThan(fortBudget(lv) * 0.6);
@@ -312,26 +311,7 @@ describe('Nén sức tướng', () => {
   });
 });
 
-describe('Đấu người chơi và bản lưu', () => {
-  const src = pvpSource({ civ: 'tamquoc', heroes: { roster: { lubu: { level: 40, xp: 0 } } }, army: { levels: {} }, buildings: [{ type: 'townhall', level: 9 }] });
-
-  it('trận hình có công sự hợp lệ, đè lên trụ thì bị từ chối', () => {
-    const f = suggestFormation(src);
-    expect(checkFormation(f, src)).toEqual(f);
-    expect(typeof checkFormation({ ...f, fort: [{ type: 'wall', cell: towerCell('mid') }] }, src)).toBe('string');
-    expect(typeof checkFormation({ ...f, fort: [0, 1, 2, 3].map((cell) => ({ type: 'ballista', cell })).concat([4, 5].map((cell) => ({ type: 'catapult', cell }))) }, src)).toBe('string');
-  });
-
-  it('trận hình cũ thiếu công sự vẫn dựng được trận', () => {
-    const { fort: _bo, ...old } = suggestFormation(src);
-    expect(checkFormation(old, src)).toEqual(old);
-    const d = buildDefense(old, src);
-    expect(d.fort!.length).toBeGreaterThan(0);
-    const { fort: _bo2, ...oldServer } = d;
-    const sim = new DefenseSim({ mode: 'defense', stage: 1, castleLevel: 9, troopLevels: TROOPS, seed: 1, lane: pvpLaneFoe(oldServer), fort: pvpFortSetup(oldServer) });
-    expect(sim.forts.filter((b) => b.side === 'enemy').length).toBeGreaterThan(0);
-  });
-
+describe('Bản lưu', () => {
   it('bản lưu giữ bố phòng, bỏ bố phòng hỏng, bản cũ không có thì để trống', () => {
     const fort = planFort(2, 10);
     expect(sanitizeArmy({ levels: {}, bestStage: 0, fort }).fort).toEqual(fort);

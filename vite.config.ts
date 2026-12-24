@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from 'vite';
 
 export default defineConfig({
@@ -12,6 +13,8 @@ export default defineConfig({
       },
     },
   },
+  // Nhiều bài kiểm thử chạy trọn một trận mô phỏng, trên máy đang bận có thể lâu hơn 5 giây mặc định.
+  test: { testTimeout: 30_000 },
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 2000,

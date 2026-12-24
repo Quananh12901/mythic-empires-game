@@ -9,7 +9,6 @@ import { civSiegeFortress, civSiegeLevel } from '../../config/siegeCivs';
 import { FIELD, siegeFortress } from '../../config/defense';
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeOfSiege, laneSide, type LaneFoe } from '../../config/lane';
 import LANE_ART from '../../config/laneArt.json';
-import { pvpFortSetup, pvpLaneFoe, towerCell } from '../../config/pvp';
 import { FORT_FIELD, FORT_PLANS, fortCell, fortOfSiege } from '../../config/fort';
 import { type LaneHudInfo } from '../../ui/defense/DefenseHud';
 import {
@@ -79,7 +78,6 @@ export function followCamera(scene: DefenseScene, sim: DefenseSim, dt: number): 
 
 /** Điều trinh sát thấy trước trận: bố phòng địch và kiểu bày của pháo đài máy. */
 function scoutInfo(scene: DefenseScene): LaneHudInfo['scout'] {
-  if (scene.pvp) return { list: pvpFortSetup(scene.pvp.defense).enemy, tower: towerCell(scene.pvp.defense.tower) };
   const f = siegeFort(scene);
   const s = fortOfSiege(f.level, f.power);
   return { list: s.enemy, tower: fortCell(3, 1), plan: `${FORT_PLANS[s.plan].name}: ${FORT_PLANS[s.plan].note.toLowerCase()}.` };
@@ -94,8 +92,6 @@ export function laneInfo(scene: DefenseScene): LaneHudInfo | null {
     level: scene.laneFoe.level,
     towerFromEdge: scene.laneFoe.towerFromEdge,
     scout: scoutInfo(scene),
-    timeLimitMs: scene.laneFoe.pvp?.timeLimitMs,
-    pvp: scene.pvp ? { practice: !scene.pvp.id, raid: scene.pvp.mode === 'raid', gain: scene.pvp.gain, loss: scene.pvp.loss } : undefined,
   };
 }
 
@@ -266,10 +262,6 @@ export function tintEnemyCastle(scene: DefenseScene, hurt: boolean): void {
 
 /** Pháo đài đang đánh: tên, phe giữ thành, cấp đề xuất và bậc khó. */
 export function siegeFort(scene: DefenseScene): { name: string; foe: string; level: number; power: number } {
-  if (scene.pvp) {
-    const level = Math.max(1, ...scene.pvp.defense.guards.map((g) => g.level));
-    return { name: `Thành của ${scene.pvp.name}`, foe: scene.pvp.name, level, power: 1 };
-  }
   const civ = scene.foeCiv;
   if (civ) {
     const f = civSiegeFortress(civ, scene.stage);
@@ -280,7 +272,6 @@ export function siegeFort(scene: DefenseScene): { name: string; foe: string; lev
 }
 
 export function siegeLaneFoe(scene: DefenseScene): LaneFoe {
-  if (scene.pvp) return pvpLaneFoe(scene.pvp.defense);
   const f = siegeFort(scene);
   return { ...laneFoeOfSiege(f.level, f.power, scene.foeCiv), towerFromEdge: fortOfSiege(f.level, f.power).towerFromEdge };
 }

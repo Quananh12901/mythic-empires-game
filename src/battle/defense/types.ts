@@ -210,8 +210,6 @@ export interface DefenseUnit extends CounterMarks {
   eliteMult?: number;
   /** Tướng trấn thủ của địch ở Công thành: ra trận giữ cổng, dùng đủ bộ chiêu và hồi sinh khi thành còn đứng. */
   guard?: GuardState;
-  /** Lính đóng sẵn theo trận hình (đấu người chơi): giữ quanh chỗ này, hết kẻ địch thì quay về. */
-  post?: { x: number; y: number };
   /** Thức thần của Megumi (kind SHIKI_KIND): bộ não riêng, không đi qua act(). */
   shiki?: ShikiBrain;
   /** Công sự trên sân ba ngả (config/fort.ts): đứng yên, không đi qua act(). */
@@ -273,8 +271,6 @@ export type GuardFoe = DefenseUnit | (AllyHeroUnit & { reviveAt: number });
 /** Tướng trấn thủ: để ý kẻ địch trong chừng này quanh chỗ đứng, hồi sinh sau chừng này. */
 export const GUARD_ZONE = 620;
 export const GUARD_REVIVE_MS = 35_000;
-/** Lính đóng theo trận hình chỉ đánh kẻ địch trong chừng này quanh chỗ đứng. */
-export const POST_ZONE = 420;
 
 export interface DefenseResult {
   outcome: 'victory' | 'defeat' | 'aborted';
@@ -396,6 +392,10 @@ export interface DefenseConfig {
   blessings?: boolean;
   /** Thức thần Megumi đã thu phục (bỏ trống: chỉ có Ngọc Khuyển). */
   shikigami?: Partial<Record<ShikigamiId, boolean>>;
+  /** Tướng bên địch dùng đúng bộ chiêu thật như Phó tướng: Kael hóa rồng, Megumi gọi thức thần, Chú Cuội mở Lãnh Địa Mặt Trăng. */
+  foeFullKit?: boolean;
+  /** Thức thần của Megumi bên địch (bỏ trống: chỉ có Ngọc Khuyển). */
+  foeShikigami?: readonly ShikigamiId[];
   /** Trang bị đặc biệt của các tướng trong đội (config/equipment.ts). */
   items?: readonly ItemSpec[];
   /** Đánh làng: cấp tướng hợp với trận, chênh lệch cấp so với mức này bị nén như ở trận có công sự. */

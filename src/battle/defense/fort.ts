@@ -51,8 +51,7 @@ export function setupFort(sim: DefenseSim, cfg: FortSetup): void {
 function sideScale(sim: DefenseSim, side: DefenseSide): { dmg: number; hp: number } {
   if (side === 'ally') return fortScale(sim.cfg.castleLevel);
   const k = fortScale(sim.cfg.fort?.enemyLevel ?? sim.cfg.castleLevel);
-  const f = sim.cfg.lane?.pvp ? FORT.pvpFort : FORT.siegeFort;
-  return { dmg: k.dmg * f.dmg, hp: k.hp * f.hp };
+  return { dmg: k.dmg * FORT.siegeFort.dmg, hp: k.hp * FORT.siegeFort.hp };
 }
 
 export function fortMaxHp(sim: DefenseSim, side: DefenseSide, type: FortType, level: number): number {

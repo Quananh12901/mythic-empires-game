@@ -4,9 +4,10 @@ import { HEROES } from '../../config/heroes';
 import type { AfterBattle } from '../../config/expedition';
 import { holdStage } from '../../config/hold';
 import { game } from '../../core/GameContext';
-import { holdSide, keepersOf, tilePlan, tileSide, villageSide } from '../../battle/assault/setup';
+import { holdSide, pvpSide, tilePlan, tileSide, villageSide } from '../../battle/assault/setup';
 import type { AssaultConfig } from '../../battle/assault/types';
 import { arrangeGuard, suggestGuard, type GuardLayout } from '../../systems/garrison';
+import { pvpSource } from '../../systems/pvpVillage';
 import type { VillagePlan } from '../../systems/villageGen';
 
 /** Phần cấu hình riêng của trận; đội tướng, cấp lính và cài đặt của người chơi do cảnh thêm vào. */
@@ -86,23 +87,35 @@ function tileJob(goal: RaidGoal & { kind: 'tile' }): RaidJob | null {
   return { goal, role: 'hold', name: tile.name, plan, raid: { role: 'hold', ...tileSide(tile, raid.from), ...ownSide(preset()), army: {}, loot: NO_LOOT }, desk: { kinds, space, preset }, back: 'map' };
 }
 
-/** Làng của chính mình: chỉ xếp quân (`plan`), hoặc đem quân mình đánh thử. */
-function homeJob(drill: boolean): RaidJob {
-  const { assault, heroes, troops } = game();
+/** Làng của người chơi khác, hoặc của đối thủ máy. */
+function pvpJob(goal: RaidGoal & { kind: 'pvp' }): RaidJob {
+  const { battle } = goal;
+  const { plan, ...raid } = pvpSide(battle);
+  return { goal, role: 'attack', name: `Làng của ${battle.name}`, plan, raid: { ...raid, army: game().assault.army(), loot: { ...NO_LOOT, ...battle.loot } }, desk: null, back: 'pvp' };
+}
+
+/** Làng của chính mình, chỉ để xếp quân. */
+function homeJob(back: AfterBattle = 'defense'): RaidJob {
+  const { assault, heroes } = game();
   const plan = assault.homePlan();
-  const guard = assault.guard(plan);
-  const level = heroes.level(heroes.leader()) || 1;
-  const own = ownSide(guard);
-  if (!drill) return { goal: { kind: 'home' }, role: 'plan', name: 'Quân giữ làng', plan, raid: { role: 'hold', heroRef: level, seed: 1, ...own, army: {}, loot: NO_LOOT }, desk: homeDesk(plan), back: 'defense' };
   return {
-    goal: { kind: 'drill' },
-    role: 'attack',
-    name: 'Đánh thử làng mình',
+    goal: { kind: 'home' },
+    role: 'plan',
+    name: 'Quân giữ làng',
     plan,
-    raid: { heroRef: level, seed: 1, garrison: { ...own.garrison, level: troops.level(0) }, keepers: keepersOf(guard, (id) => heroes.level(id) || 1), army: assault.army(), loot: NO_LOOT },
-    desk: null,
-    back: 'defense',
+    raid: { role: 'hold', heroRef: heroes.level(heroes.leader()) || 1, seed: 1, ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
+    desk: homeDesk(plan),
+    back,
   };
+}
+
+/** Đem quân mình đánh thử làng mình. Làng dựng đúng như người chơi khác gặp ở Đấu người chơi. */
+function drillJob(back?: AfterBattle): RaidJob {
+  const { assault, data } = game();
+  const own = pvpSource(data, Date.now());
+  if (!own) return homeJob(back);
+  const { plan, ...raid } = pvpSide({ foe: own.village, name: data.player.name });
+  return { goal: { kind: 'drill' }, role: 'attack', name: 'Đánh thử làng mình', plan, raid: { ...raid, army: assault.army(), loot: NO_LOOT }, desk: null, back: back ?? 'defense' };
 }
 
 export function raidJob(goal: RaidGoal): RaidJob {
@@ -112,11 +125,13 @@ export function raidJob(goal: RaidGoal): RaidJob {
     case 'hold':
       return holdJob(goal);
     case 'tile':
-      return tileJob(goal) ?? homeJob(false);
+      return tileJob(goal) ?? homeJob('map');
+    case 'pvp':
+      return pvpJob(goal);
     case 'home':
-      return homeJob(false);
+      return homeJob(goal.back);
     case 'drill':
-      return homeJob(true);
+      return drillJob(goal.back);
   }
 }
 

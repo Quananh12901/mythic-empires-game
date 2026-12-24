@@ -305,7 +305,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     id: 'voMinh',
     name: 'Vô Minh',
     title: 'Kẻ nuốt ký ức',
-    tip: 'Khi nó ra phép tính, tính nhanh rồi đưa tướng vào vòng có đáp án đúng. Bật Tự động thì tướng chỉ đoán bừa.',
+    tip: 'Khi nó ra phép tính, tính nhanh rồi lái tướng vào vòng có đáp án đúng.',
     color: 0x9d8cff,
     css: '#a99bff',
     poise: 6600,

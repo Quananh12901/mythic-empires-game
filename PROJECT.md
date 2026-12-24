@@ -70,31 +70,33 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 ### Kết quả ở nhánh `boss-moi` (24/12/2026)
 
-- `npm run typecheck` cho game và máy chủ không báo lỗi. Có 1233 bài đạt trong 88 tệp kiểm tra, riêng `tests/bosses.test.ts` có 66 bài. 56 trận mẫu trong `tests/simGolden.test.ts` giữ nguyên kết quả.
+- `npm run typecheck` cho game và máy chủ không báo lỗi. Có 1235 bài đạt trong 88 tệp kiểm tra, riêng `tests/bosses.test.ts` có 68 bài. 56 trận mẫu trong `tests/simGolden.test.ts` giữ nguyên kết quả.
 - Đã xem trong trình duyệt: mọi chiêu, lúc chuyển giai đoạn, lúc vỡ thế và lúc gục của cả sáu boss ở cỡ máy tính. Thẻ trước trận, lời giới thiệu, thanh boss, bảng Tạm dừng, thẻ thắng và thẻ thua xem ở máy tính, điện thoại đứng và điện thoại nằm ngang. Đã thử chế độ Giảm hiệu ứng.
 - Trận thật, tướng tự ra chiêu, lính cấp 1, không trang bị:
   - Ải 10, Kael cấp 50: thua sau 1 phút 20 giây, boss còn 19% máu.
   - Ải 15, Lữ Bố cấp 78, không lính: thua sau 52 giây, boss còn 24% máu.
   - Ải 30, Vân Long và Lữ Bố cấp 100: thua sau 1 phút 7 giây, Pharaoh đã hồi sinh và còn 10% máu.
   - Trận mở đầu, Kael không bấm chiêu nào: thắng sau 37 giây.
-- Tỉ lệ thắng khi máy tự đánh: tướng đúng cấp đề xuất, tự ra chiêu, không bấm Đỡ, lính có cấp bằng một phần ba cấp tướng. Bảy tướng, mỗi tướng hai trận.
+- Các trận thật ở trên chơi trước khi bỏ tự né của tướng dẫn đầu. Chủ game chọn: chỉ Phó tướng tự né, tướng dẫn đầu thì người chơi phải lái.
+- Tỉ lệ thắng đo bằng mô phỏng sau khi đổi luật: tướng đúng cấp đề xuất, tự ra chiêu, không bấm Đỡ, lính có cấp bằng một phần ba cấp tướng. Bảy tướng, mỗi tướng một trận. Cột "Có lái" dùng người chơi giả né sau 0,42 giây và giải đúng câu đố. Hàng không ghi gì là hai tướng và lính.
 
-| Trận | Một tướng và lính | Hai tướng và lính |
+| Trận | Có lái | Không lái |
 | --- | --- | --- |
-| Ải 5 | 13/14 | |
-| Ải 10 | 5/14 | 13/14 |
-| Ải 15 | | 14/14 |
-| Ải 18 | | 13/14 |
-| Ải 20 | | 11/14 |
-| Ải 25 | | 13/14 |
-| Ải 30 | | 14/14 |
-| Tầng 5 | 14/14 | |
-| Tầng 10 | 10/14 | |
-| Tầng 25 | | 8/14 |
-| Tầng 40 | | 10/14 |
-| Tầng 45 | | 5/14 |
-| Tầng 50 | | 10/14 |
-| Tầng 60 | | 7/14 |
+| Ải 5, một tướng | 7/7 | 1/7 |
+| Ải 10, một tướng | 2/7 | 0/7 |
+| Tầng 5, một tướng | 6/7 | 1/7 |
+| Tầng 10, một tướng | 3/7 | 0/7 |
+| Ải 10 | 7/7 | 2/7 |
+| Ải 15 | 7/7 | 1/7 |
+| Ải 18 | 6/7 | 4/7 |
+| Ải 20 | 5/7 | 2/7 |
+| Ải 25 | 7/7 | 6/7 |
+| Ải 30 | 7/7 | 5/7 |
+| Tầng 25 | 5/7 | 0/7 |
+| Tầng 40 | 7/7 | 4/7 |
+| Tầng 45 | 4/7 | 3/7 |
+| Tầng 50 | 6/7 | 0/7 |
+| Tầng 60 | 6/7 | 2/7 |
 
 ### Kết quả ở bản 0.9.0 (23/12/2026)
 

@@ -1,10 +1,9 @@
 /**
  * Vùng chiêu của boss trên sàn: hiện cảnh báo, nổ, đọng lại, kéo người vào giữa. Vùng khoá chỗ từ lúc cảnh báo
- * nên bước ra là tránh được. Phó tướng và tướng đang bật Tự động cũng tự bước ra, nhưng phản xạ chậm hơn người.
+ * nên bước ra là tránh được. Phó tướng tự bước ra. Tướng dẫn đầu không tự né, kể cả lúc bật Tự động: người chơi phải lái.
  */
 import type { BattleSim } from '../../BattleSim';
 import * as combat from '../combat';
-import * as movement from '../movement';
 import * as troops from '../troops';
 import { HERO_SPACING } from '../../../config/allyKit';
 import { BOSS_RULES, type BossMoveDef } from '../../../config/bosses';
@@ -206,31 +205,26 @@ export function shiftZones(sim: BattleSim, ms: number): void {
 
 // ------------------------------------------------------------ tránh vùng
 
-/** Từ lúc vùng hiện tới lúc Phó tướng hoặc tướng tự động bắt đầu bước ra. */
+/** Từ lúc vùng hiện tới lúc Phó tướng bắt đầu bước ra. */
 export const REACT_MS = 420;
 
 const visible = (sim: BattleSim, z: BossZone, react: number) =>
   sim.time >= z.warnAt + react && !z.place && (z.struck ? !!z.every && sim.time < z.endAt : true);
 
 /**
- * Vòng an toàn theo điều người đó biết. Câu đố của Vô Minh thì chỉ người chơi tính ra vòng đúng: tướng tự động tin vòng
- * mình đang đứng, chưa đứng ở vòng nào thì đoán bừa một vòng. Phó tướng chạy theo tướng, nên không để lộ đáp án.
+ * Vòng an toàn mà mọi người tin. Câu đố của Vô Minh thì chỉ người chơi tính ra vòng đúng: Phó tướng chạy tới vòng
+ * gần tướng dẫn đầu nhất, nên không để lộ đáp án.
  */
-function trusted(sim: BattleSim, z: BossZone, self: number): readonly SafeSpot[] {
+function trusted(sim: BattleSim, z: BossZone): readonly SafeSpot[] {
   const all = z.safe ?? [];
   if (!all.some((s) => s.right === false)) return all;
   const { hero } = sim.player;
-  if (self !== hero.id && hero.alive) {
-    const lead = (dodgesAlone(sim, hero) && sim.fleeing.get(hero.id)) || hero;
-    return [all.reduce((a, b) => (floorDist(b, lead) < floorDist(a, lead) ? b : a))];
-  }
-  const at = self === hero.id ? all.find((s) => floorDist(s, hero) <= s.r) : undefined;
-  return [at ?? all[(z.guess ??= Math.floor(sim.rand() * all.length))]];
+  return [all.reduce((a, b) => (floorDist(b, hero) < floorDist(a, hero) ? b : a))];
 }
 
-/** Như `inZone`, nhưng theo điều người đó biết. */
-const feared = (sim: BattleSim, z: BossZone, p: Pt, pad: number, self: number): boolean =>
-  z.safe?.some((s) => s.right === false) ? !trusted(sim, z, self).some((s) => floorDist(s, p) <= s.r - pad) : inZone(z, p, pad);
+/** Như `inZone`, nhưng theo vòng mà mọi người tin. */
+const feared = (sim: BattleSim, z: BossZone, p: Pt, pad: number): boolean =>
+  z.safe?.some((s) => s.right === false) ? !trusted(sim, z).some((s) => floorDist(s, p) <= s.r - pad) : inZone(z, p, pad);
 
 /** Chỗ này sát người khác: Phó tướng đứng vào thì luật giữ khoảng cách (`spreadHeroes`) đẩy nó văng khỏi vòng. */
 function crowded(sim: BattleSim, at: Pt, self: number): boolean {
@@ -251,20 +245,20 @@ export const mustStay = (sim: BattleSim): boolean => sim.bossZones.some((z) => !
 export function escapeSpot(sim: BattleSim, p: Pt, self: number, react = REACT_MS): Pt | null {
   const list = sim.bossZones.filter((z) => visible(sim, z, react) && !(z.chase?.id === self && z.chase.speed === Infinity));
   const PAD = 12;
-  const now = list.filter((z) => feared(sim, z, p, z.pull ? 45 : PAD, self));
-  const clear = (s: Pt) => s.x >= 50 && s.x <= ARENA.width - 50 && s.y >= ARENA.floorTop && s.y <= ARENA.floorBottom && !list.some((z) => feared(sim, z, s, PAD, self));
+  const now = list.filter((z) => feared(sim, z, p, z.pull ? 45 : PAD));
+  const clear = (s: Pt) => s.x >= 50 && s.x <= ARENA.width - 50 && s.y >= ARENA.floorTop && s.y <= ARENA.floorBottom && !list.some((z) => feared(sim, z, s, PAD));
   // Chỉ còn vài vòng an toàn để đứng thì phải tới chỗ trống trong vòng, không dừng ở mép sát người khác.
   const tight = list.some((z) => z.safe && !z.struck);
   const kept = sim.fleeing.get(self);
   const good = !!kept && clear(kept) && Math.hypot(kept.x - p.x, kept.y - p.y) > 3 && !(tight && crowded(sim, kept, self));
-  if (good && (now.length || crowded(sim, p, self))) return kept;
+  if (good && (now.length || (tight && crowded(sim, p, self)))) return kept;
   if (!now.length) {
     sim.fleeing.delete(self);
     return null;
   }
   const spots: Pt[] = [];
   for (const z of now) {
-    for (const s of trusted(sim, z, self)) {
+    for (const s of trusted(sim, z)) {
       spots.push({ x: s.x, y: s.y });
       if (self !== sim.player.hero.id) for (let k = 0; k < 8; k++) spots.push({ x: s.x + Math.cos((k * Math.PI) / 4) * s.r * 0.75, y: s.y + (Math.sin((k * Math.PI) / 4) * s.r * 0.75) / 2 });
     }
@@ -292,9 +286,9 @@ export function escapeSpot(sim: BattleSim, p: Pt, self: number, react = REACT_MS
   return best;
 }
 
-/** Bước này đi vào một vùng đang báo trong khi hiện đang đứng ngoài: tướng tự động dừng lại ở mép. */
-export function stepsIntoZone(sim: BattleSim, self: number, from: Pt, to: Pt, react = REACT_MS): boolean {
-  return sim.bossZones.some((z) => visible(sim, z, react) && !z.chase && feared(sim, z, to, 8, self) && !feared(sim, z, from, 8, self));
+/** Bước này đi vào một vùng đang báo trong khi hiện đang đứng ngoài: Phó tướng dừng lại ở mép. */
+export function stepsIntoZone(sim: BattleSim, from: Pt, to: Pt, react = REACT_MS): boolean {
+  return sim.bossZones.some((z) => visible(sim, z, react) && !z.chase && feared(sim, z, to, 8) && !feared(sim, z, from, 8));
 }
 
 /** Phó tướng bước ra khỏi vùng nguy hiểm. Trả true nếu bước này đã dùng để né. */
@@ -315,24 +309,9 @@ export function evadeAlly(sim: BattleSim, a: AllyHeroUnit, idx: number, dt: numb
   return true;
 }
 
-/** Tướng người chơi có tự né vùng chiêu của boss lúc này không: đang bật Tự động và người chơi không tự đi. */
-export const dodgesAlone = (sim: BattleSim, u: Unit): boolean =>
-  u === sim.player.hero && sim.autoSkill && sim.bossZones.length > 0 && sim.pilotShikiId === null && sim.time >= sim.holdUntil;
-
-/** Tướng người chơi đang bật Tự động: tự bước ra khi không vướng động tác nào. */
-export function evadeHero(sim: BattleSim, u: Unit, dt: number): boolean {
-  if (!sim.bossZones.length || (sim.time < u.rootedUntil && !u.frenzy)) return false;
-  const to = escapeSpot(sim, u, u.id);
-  if (!to) return false;
-  const dx = to.x - u.x;
-  const dy = to.y - u.y;
-  const d = Math.hypot(dx, dy);
-  if (d < 1) return false;
-  const k = Math.min(1, (movement.effectiveMoveSpeed(sim, u) * 1.12 * dt) / 1000 / d);
-  const at = onFloor({ x: u.x + dx * k, y: u.y + dy * k });
-  u.x = at.x;
-  u.y = at.y;
-  sim.face(u, dx, 4);
-  sim.setMoving(u, true);
-  return true;
-}
+/**
+ * Người chơi đã lái tướng ra sau khi vùng hiện thì tướng không tự đuổi địch vào lại vùng đó. Chưa lái thì tướng cứ
+ * đánh như thường: đây là giữ lệnh của người chơi, không phải tự né.
+ */
+export const keepsOut = (sim: BattleSim, from: Pt, to: Pt): boolean =>
+  sim.bossZones.some((z) => sim.steeredAt >= z.warnAt && visible(sim, z, 0) && !z.chase && feared(sim, z, to, 8) && !feared(sim, z, from, 8));

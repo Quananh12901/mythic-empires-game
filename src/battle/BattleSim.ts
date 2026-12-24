@@ -89,7 +89,7 @@ import * as enemies from './arena/enemies';
 import * as heroAi from './arena/heroAi';
 import * as combat from './arena/combat';
 import * as bosses from './arena/bosses/core';
-import { dodgesAlone, escapeSpot, evadeHero, stepsIntoZone } from './arena/bosses/zones';
+import { keepsOut } from './arena/bosses/zones';
 import type { BossZone, Shove } from './arena/bosses/types';
 import { arenaKitOf } from './heroes/arenaKit';
 import { WitsDuel } from './wits/WitsDuel';
@@ -154,6 +154,8 @@ export class BattleSim {
   moveVec = { x: 0, y: 0 };
   moveOrder: { x: number; y: number } | null = null;
   holdUntil = 0;
+  /** Lần cuối người chơi tự lái tướng. */
+  steeredAt = -Infinity;
   focusTargetId: number | null = null;
   /** Tướng người chơi. */
   readonly player: HeroCtx;
@@ -191,7 +193,7 @@ export class BattleSim {
   bossZones: BossZone[] = [];
   zoneSeq = 0;
   shoves: Shove[] = [];
-  /** Chỗ mỗi người tự né đang chạy tới, theo mã tướng hoặc Phó tướng. */
+  /** Chỗ mỗi Phó tướng tự né đang chạy tới, theo mã Phó tướng. */
   fleeing = new Map<number, { x: number; y: number }>();
 
   /** Trận có boss dùng bộ chiêu Đấu trường. */
@@ -1026,6 +1028,7 @@ export class BattleSim {
     this.moveOrder = null;
     this.focusTargetId = null;
     this.holdUntil = this.time + 500;
+    this.steeredAt = -Infinity;
     return true;
   }
 
@@ -1056,6 +1059,12 @@ export class BattleSim {
     return this.selectHero(next.heroId) ? next.heroId : null;
   }
 
+  /** Người chơi vừa lái: tướng đứng lại đó một lát rồi mới tự đuổi địch. */
+  private noteSteer(): void {
+    this.holdUntil = this.time + 1500;
+    this.steeredAt = this.time;
+  }
+
   setMoveVector(dx: number, dy: number): void {
     this.moveVec.x = Math.abs(dx) < 0.05 ? 0 : dx;
     this.moveVec.y = Math.abs(dy) < 0.05 ? 0 : dy;
@@ -1071,6 +1080,7 @@ export class BattleSim {
     this.moveOrder = null;
     this.focusTargetId = null;
     this.holdUntil = 0;
+    this.steeredAt = -Infinity;
   }
 
   commandMoveTo(x: number, y: number): void {
@@ -1080,13 +1090,14 @@ export class BattleSim {
       y: Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, y)),
     };
     this.focusTargetId = null;
-    this.holdUntil = this.time + 1500;
+    this.noteSteer();
   }
 
   commandFocusTarget(unitId: number | null): void {
     this.focusTargetId = unitId;
     this.moveOrder = null;
     this.holdUntil = 0;
+    this.steeredAt = -Infinity;
   }
 
   manualMoveTarget(): { x: number; y: number } | null {
@@ -1376,7 +1387,7 @@ export class BattleSim {
             u.y = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, u.y + (this.moveVec.y / len) * spd * 0.85));
             this.face(u, this.moveVec.x, 0.08);
             this.setMoving(u, true);
-            this.holdUntil = this.time + 1500;
+            this.noteSteer();
             continue;
           }
           if (this.moveOrder) {
@@ -1391,21 +1402,15 @@ export class BattleSim {
               u.y += dy * r;
               this.face(u, dx, 1.5);
               this.setMoving(u, true);
-              this.holdUntil = this.time + 1500;
+              this.noteSteer();
               continue;
             }
             u.x = gx;
             u.y = gy;
             this.moveOrder = null;
-            this.holdUntil = this.time + 1500;
+            this.noteSteer();
           }
         }
-      }
-      // Bật Tự động thì tướng tự bước ra khỏi vùng chiêu của boss, bỏ dở đòn thường như người chơi bấm đi.
-      const wary = dodgesAlone(this, u);
-      if (wary && u.action && BASIC_ACTS.has(u.action.kind) && this.time >= u.rootedUntil && escapeSpot(this, u, u.id)) {
-        this.cancelToken(u.action.token);
-        u.action = null;
       }
       if (u.action) {
         if (u.action.cloud) wukongArena.cloudPosition(u, u.action.cloud, this.time - u.action.start);
@@ -1415,7 +1420,6 @@ export class BattleSim {
       }
       if (this.wits?.hold(u, dt)) continue;
       if (u.boss && bosses.hold(this, u)) continue;
-      if (wary && evadeHero(this, u, dt)) continue;
       const target = this.nearest(u);
       if (!target) {
         this.setMoving(u, false);
@@ -1461,8 +1465,8 @@ export class BattleSim {
           }
           const from = { x: u.x, y: u.y };
           movement.moveToward(this, u, target, dt);
-          // Đang tự né thì không đi vào vùng boss vừa báo: đứng chờ ở mép.
-          if (wary && stepsIntoZone(this, u.id, from, u)) {
+          // Người chơi vừa lái ra khỏi vùng của boss thì đừng tự đi vào lại: đứng chờ ở mép.
+          if (u === this.player.hero && this.pilotShikiId === null && keepsOut(this, from, u)) {
             u.x = from.x;
             u.y = from.y;
             this.setMoving(u, false);

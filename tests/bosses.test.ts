@@ -276,37 +276,46 @@ describe('luật chung', () => {
 });
 
 describe('tự né', () => {
-  it('bật Tự động thì tướng bước ra khỏi vũng dung nham rồi không đi vào lại', () => {
+  it.each([false, true])('tướng dẫn đầu không tự né (Tự động: %s)', (autoSkill) => {
+    const { sim, boss, hero } = watch('infernoLord', { autoSkill });
+    hero.x = 660;
+    hero.y = 470;
+    cast(sim, boss, 'lavaHammer');
+    const z = sim.bossZones[0];
+    sim.run(z.hitAt - sim.time - 20);
+    expect(inZone(z, hero)).toBe(true);
+    const from = sim.time;
+    sim.run(100);
+    expect(lost(sim, from)).toBeGreaterThan(0);
+  });
+
+  it('người chơi lái ra rồi thả tay thì tướng không tự đi vào lại vùng đó', () => {
     const { sim, boss, hero } = watch('infernoLord', { autoSkill: true });
     hero.x = 660;
     hero.y = 470;
     cast(sim, boss, 'lavaHammer');
-    sim.run(3200);
-    const pool = sim.bossZones.find((z) => z.every)!;
-    expect(inZone(pool, hero)).toBe(false);
-    for (let i = 0; i < 20; i++) {
+    const z = sim.bossZones[0];
+    sim.commandMoveTo(z.x - z.r - 40, 470);
+    sim.run(1200);
+    expect(inZone(z, hero)).toBe(false);
+    for (let i = 0; i < 40; i++) {
       sim.run(100);
-      if (sim.bossZones.includes(pool)) expect(inZone(pool, hero)).toBe(false);
+      for (const o of sim.bossZones) if (o.skill === 'lavaHammer') expect(inZone(o, hero)).toBe(false);
     }
   });
 
-  it('không bật Tự động thì tướng đứng đánh tiếp, người chơi phải tự né', () => {
-    const { sim, boss, hero } = watch('infernoLord');
-    hero.x = 660;
-    hero.y = 470;
-    cast(sim, boss, 'lavaHammer');
-    sim.run(1500);
-    expect(inZone(sim.bossZones[0], hero)).toBe(true);
-  });
-
-  it('chọn hướng né một lần rồi giữ, không giật qua giật lại', () => {
-    const { sim, boss, hero } = watch('infernoLord');
+  it('Phó tướng chọn hướng né một lần rồi giữ, không giật qua giật lại', () => {
+    const { sim, boss, hero } = watch('infernoLord', { allies: [{ heroId: 'lubu', level: 50 }] });
+    const a = sim.allyHeroes[0];
     pin(hero, 660, 470);
     cast(sim, boss, 'lavaHammer');
     sim.run(500);
-    const first = escapeSpot(sim, hero, hero.id)!;
-    hero.y += Math.sign(first.y - hero.y) * 2;
-    expect(escapeSpot(sim, hero, hero.id)).toEqual(first);
+    a.x = 660;
+    a.y = 470;
+    sim.fleeing.clear();
+    const first = escapeSpot(sim, a, a.id)!;
+    a.y += Math.sign(first.y - a.y) * 2;
+    expect(escapeSpot(sim, a, a.id)).toEqual(first);
   });
 
   it('Phó tướng cũng chạy khỏi vùng', () => {
@@ -319,6 +328,20 @@ describe('tự né', () => {
     const z = sim.bossZones.find((o) => floorDist(o, a) < 60)!;
     sim.run(980);
     expect(inZone(z, a)).toBe(false);
+  });
+
+  it('ra khỏi vùng rồi thì Phó tướng thôi chạy, dù đang đứng sát tướng', () => {
+    const { sim, boss, hero } = watch('infernoLord', { allies: [{ heroId: 'lubu', level: 50 }] });
+    const a = sim.allyHeroes[0];
+    pin(hero, 660, 470);
+    cast(sim, boss, 'lavaHammer');
+    sim.run(500);
+    pin(hero, 300, 470);
+    a.x = 320;
+    a.y = 470;
+    expect(sim.bossZones.some((z) => inZone(z, a))).toBe(false);
+    sim.fleeing.set(a.id, { x: 200, y: 470 });
+    expect(escapeSpot(sim, a, a.id)).toBeNull();
   });
 });
 
@@ -708,26 +731,27 @@ describe('Vô Minh', () => {
     return { ...w, zone: w.sim.bossZones[0] };
   };
 
-  it('Tự động không biết đáp án: tướng đoán bừa một vòng, lúc đúng lúc sai', () => {
-    const got = { riddleRight: 0, riddleWrong: 0 };
-    for (let seed = 1; seed <= 30; seed++) {
-      const { sim } = asked({ seed, autoSkill: true });
-      sim.run(bossMove('riddle')!.windup + 50);
-      for (const e of only(sim, 'bossFx')) if (e.fx === 'riddleRight' || e.fx === 'riddleWrong') got[e.fx]++;
-    }
-    expect(got.riddleRight).toBeGreaterThan(3);
-    expect(got.riddleWrong).toBeGreaterThan(got.riddleRight);
+  it('bật Tự động thì tướng không tự chạy vào vòng nào', () => {
+    const { sim, boss, hero, zone } = asked({ autoSkill: true });
+    // Đứng sát boss, ngoài mọi vòng: tướng chỉ đứng đánh tiếp.
+    hero.x = boss.x - 60;
+    hero.y = zone.safe!.some((s) => floorDist(s, { x: boss.x - 60, y: boss.y }) <= s.r) ? boss.y - 60 : boss.y;
+    const x = hero.x;
+    sim.run(3000);
+    expect(Math.abs(hero.x - x)).toBeLessThan(120);
+    expect(sim.fleeing.has(hero.id)).toBe(false);
   });
 
-  it('người chơi đã đưa tướng vào một vòng thì Tự động giữ tướng ở vòng đó', () => {
-    const { sim, hero, zone } = asked({ autoSkill: true });
-    sim.run(600);
-    expect(zone.guess).toBeDefined();
-    const s = zone.safe!.find((_, i) => i !== zone.guess)!;
-    hero.x = s.x;
-    hero.y = s.y;
-    sim.run(3000);
-    expect(floorDist(s, hero)).toBeLessThanOrEqual(s.r);
+  it('người chơi đưa tướng vào một vòng thì tướng ở lại vòng đó, đúng hay sai', () => {
+    for (const right of [true, false]) {
+      const { sim, hero, zone } = asked({ autoSkill: true });
+      const s = zone.safe!.find((o) => !!o.right === right)!;
+      hero.x = s.x;
+      hero.y = s.y;
+      sim.commandMoveTo(s.x + 12, s.y);
+      sim.run(4000);
+      expect(floorDist(s, hero)).toBeLessThanOrEqual(s.r);
+    }
   });
 
   it('Phó tướng chạy theo tướng, không để lộ đáp án', () => {

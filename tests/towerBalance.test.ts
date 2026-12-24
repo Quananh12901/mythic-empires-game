@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
+import { escapeSpot } from '../src/battle/arena/bosses/zones';
 import { TROOP_DEFS } from '../src/config/army';
 import { HEROES, heroStats, type HeroId } from '../src/config/heroes';
 import { TRAINING_ENEMIES } from '../src/battle/BattleSim';
 import { towerEnemies, towerLevel, TOWER_MAX_FLOOR } from '../src/config/tower';
 
 /**
- * Đánh một tầng tháp bằng người chơi máy: gọi lính luân phiên, bật Tự động (dùng mọi kỹ năng khi được và tự bước
- * ra khỏi vùng chiêu của boss). `mate`: Phó tướng cùng cấp đi theo.
+ * Đánh một tầng tháp bằng người chơi giả: gọi lính luân phiên, bật Tự động để dùng mọi kỹ năng, và lái tướng ra khỏi
+ * vùng chiêu của boss sau 0,42 giây (tướng dẫn đầu không tự né). `mate`: Phó tướng cùng cấp đi theo.
  */
-function fightTower(heroId: HeroId, level: number, floor: number, mate?: HeroId) {
+function fightTower(heroId: HeroId, level: number, floor: number, mate?: HeroId, seed = 11) {
   const kinds = TROOP_DEFS.filter((d) => d.civ === HEROES[heroId].civ).map((d) => d.kind);
   const troopLevels = Array(20).fill(1);
   const tl = Math.max(1, Math.min(30, Math.round(level / 3)));
@@ -18,7 +19,7 @@ function fightTower(heroId: HeroId, level: number, floor: number, mate?: HeroId)
     heroId,
     level,
     drop: { x: 380, y: 470 },
-    seed: 11,
+    seed,
     troopLevels,
     autoSkill: true,
     allies: mate ? [{ heroId: mate, level }] : undefined,
@@ -27,7 +28,13 @@ function fightTower(heroId: HeroId, level: number, floor: number, mate?: HeroId)
   });
   let i = 0;
   while (!sim.ended) {
-    sim.run(100);
+    for (let k = 0; k < 2; k++) {
+      sim.run(50);
+      const h = sim.player.hero;
+      const spot = escapeSpot(sim, h, h.id);
+      if (spot) sim.commandMoveTo(spot.x, spot.y);
+      else if (!sim.bossZones.length && sim.steeredAt > 0) sim.releaseControl();
+    }
     sim.summon(kinds[i++ % kinds.length]);
   }
   return { outcome: sim.result!.outcome, time: sim.result!.time, hpLeft: Math.max(0, sim.hero.hp) / sim.hero.maxHp };
@@ -48,10 +55,17 @@ describe('cân bằng theo cấp tướng', () => {
       ['lubu', 10, 16, 31],
       ['chucuoi', 20, 33, 48],
     ] as const) {
-      const a = fightTower(hero, lo, floor, 'vanlong');
-      const b = fightTower(hero, hi, floor, 'vanlong');
-      expect(a.outcome, `${hero} cấp ${lo} phải thắng`).toBe('victory');
-      expect(b.outcome, `${hero} cấp ${hi} phải thắng`).toBe('victory');
+      // Đúng cấp đề xuất thì trận boss sát nút, nên đo bốn trận thay vì một.
+      const four = (level: number) => {
+        const r = [9, 10, 11, 12].map((seed) => fightTower(hero, level, floor, 'vanlong', seed));
+        const won = r.filter((x) => x.outcome === 'victory');
+        const mean = (f: (x: (typeof r)[number]) => number) => won.reduce((s, x) => s + f(x), 0) / won.length;
+        return { wins: won.length, time: mean((x) => x.time), hpLeft: mean((x) => x.hpLeft) };
+      };
+      const a = four(lo);
+      const b = four(hi);
+      expect(a.wins, `${hero} cấp ${lo}`).toBeGreaterThanOrEqual(3);
+      expect(b.wins, `${hero} cấp ${hi}`).toBe(4);
       expect(b.time).toBeLessThan(a.time);
       expect(b.hpLeft).toBeGreaterThan(a.hpLeft);
     }

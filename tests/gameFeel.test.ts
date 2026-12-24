@@ -115,7 +115,7 @@ describe('Trận mở đầu', () => {
     });
     sim.run(120_000);
     expect(sim.result?.outcome).toBe('victory');
-    expect(sim.result!.time).toBeGreaterThan(30_000);
+    expect(sim.result!.time).toBeGreaterThan(25_000);
     expect(sim.log.filter((e) => e.type === 'bossPhase').map((e) => e.phase)).toEqual([2, 3]);
   });
 

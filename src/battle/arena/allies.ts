@@ -203,7 +203,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       if (d > 8 && sim.time >= (a.rootedUntil ?? 0) && !mustStay(sim)) {
         const step = (a.moveSpeed * mods.move * dt) / 1000;
         const r = Math.min(1, step / d);
-        if (sim.bossZones.length && stepsIntoZone(sim, a.id, a, { x: a.x + dx * r, y: a.y + dy * r })) continue;
+        if (sim.bossZones.length && stepsIntoZone(sim, a, { x: a.x + dx * r, y: a.y + dy * r })) continue;
         a.x = Math.max(30, Math.min(ARENA.width - 30, a.x + dx * r));
         a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + dy * r));
         a.moving = true;

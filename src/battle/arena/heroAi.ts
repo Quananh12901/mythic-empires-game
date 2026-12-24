@@ -3,7 +3,6 @@ import type { BattleSim } from '../BattleSim';
 import { isSilenced } from '../../config/counters';
 import { FOE_SKILL_RANGE } from './types';
 import { arenaKitOf } from '../heroes/arenaKit';
-import { dodgesAlone, escapeSpot } from './bosses/zones';
 
 /**
  * AI của tướng địch, chạy trong ngữ cảnh tướng địch: bấm đúng các nút người chơi có (`request*`),
@@ -34,8 +33,6 @@ export function playerAutoThink(sim: BattleSim): void {
     return;
   }
   if (!h.alive || h.action) return;
-  // Đang đứng trong vùng chiêu của boss thì bước ra trước, ra chiêu sau.
-  if (dodgesAlone(sim, h) && sim.time >= h.rootedUntil && escapeSpot(sim, h, h.id)) return;
   const target = sim.nearest(h);
   if (!target) return;
   arenaKitOf(sim.heroId).autoThink(sim, h, sim.dist(h, target));

@@ -264,7 +264,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần. Cứ 10 tầng đổi sang một vùng mới.` },
       {
         title: 'Boss',
-        text: `Boss ở Vượt ải, Tháp và Lãnh thổ có ba giai đoạn, hai nội tại và bộ chiêu riêng. Vùng đỏ trên sàn sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng và tướng bật Tự động tự bước ra, nhưng chậm hơn bạn. Bấm Chiêu của boss trước trận hoặc Tạm dừng giữa trận để xem cách né từng chiêu.`,
+        text: `Boss ở Vượt ải, Tháp và Lãnh thổ có ba giai đoạn, hai nội tại và bộ chiêu riêng. Vùng đỏ trên sàn sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm vào khung tướng để tự điều khiển rồi đi ra. Bấm Chiêu của boss trước trận hoặc Tạm dừng giữa trận để xem cách né từng chiêu.`,
       },
       {
         title: 'Thế của boss',

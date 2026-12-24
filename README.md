@@ -717,7 +717,7 @@ Sáu boss dùng chung một khung luật và mỗi boss có một tệp riêng. 
 | Viêm Ma Vương | Ải 15, 19, 20. Tầng 20, 35, 50 | Lõi Dung Nham: nhiệt đủ 100 thì Phun Trào, sau đó nguội đá 4,5 giây và nhận thêm 35% sát thương. Thân Lửa: nhiệt từ 50 thì đánh cận chiến bị bỏng | Nham Chùy Phá Địa, Hỏa Xích Trói Hồn, Mưa Thiên Thạch, Vòng Lửa Khép, Phun Trào |
 | Nữ Hoàng Băng | Ải 25. Tầng 40, 55 | Hàn Khí: đủ 5 tầng lạnh thì tướng bị đóng băng 1,5 giây. Kén Băng: phá trong 9 giây thì Nữ Hoàng vỡ thế, không kịp thì cả sân bị đóng băng | Thương Băng, Băng Hoa Phong Ấn, Tường Băng Vĩnh Cửu, Bão Tuyết Vĩnh Hằng |
 | Pharaoh Bất Tử | Ải 30. Tầng 30, 45 | Bình Linh Hồn: hồi sinh với 25% máu, thêm 12% cho mỗi bình còn nguyên. Ấn Nguyền: mỗi ấn làm tướng chịu thêm 6% sát thương, tối đa 5 ấn | Lưu Sa Trói Chân, Nhật Quang Trảm, Hiệu Lệnh Bọ Hung, Lời Nguyền Mặt Trời, Thần Phạt Của Ra |
-| Vô Minh | Tầng 60 | Câu Hỏi Của Vô Minh: cứ mất 20% máu thì ra một phép tính và ba vòng đáp án. Bật Tự động thì tướng chỉ đoán bừa một vòng, Phó tướng chạy theo tướng. Nuốt Ký Ức: mỗi đòn trúng lấy 8 năng lượng và hồi máu cho nó | Cầu Mê, Chuông Lặng, Triều Quên Lãng |
+| Vô Minh | Tầng 60 | Câu Hỏi Của Vô Minh: cứ mất 20% máu thì ra một phép tính và ba vòng đáp án. Người chơi lái tướng vào vòng đúng, Phó tướng chạy theo tướng. Nuốt Ký Ức: mỗi đòn trúng lấy 8 năng lượng và hồi máu cho nó | Cầu Mê, Chuông Lặng, Triều Quên Lãng |
 
 ### Luật chung
 
@@ -727,7 +727,7 @@ Số liệu nằm trong `BOSS_RULES` ở `src/config/bosses.ts`.
 - **Giáp Thế:** boss nhận trọn sát thương tới 1,6% máu tối đa mỗi giây, dồn được tối đa 4% cho một lượt chiêu. Phần vượt quá chỉ còn 35%. Luật này tắt khi boss vỡ thế, khi nguội đá và khi đòn đánh vào khiên. Thanh Thế chuyển xanh và ghi "Giáp Thế" trong lúc đó.
 - **Giai đoạn:** mỗi lần sang giai đoạn, boss gầm, đẩy tướng ra xa và gồng 1,3 giây. Nó đánh nhanh hơn và mở thêm chiêu.
 - **Vùng chiêu:** vùng đỏ là sắp nổ, vòng xanh lá là chỗ an toàn. Vùng khoá chỗ ngay khi hiện ra, trừ Lời Nguyền Mặt Trời (dính theo tướng) và Thần Phạt Của Ra (đuổi theo tướng).
-- **Tự né:** Phó tướng và tướng bật Tự động tự bước ra khỏi vùng sau 0,42 giây. Riêng câu đố của Vô Minh, tướng tự động chỉ đoán bừa một vòng và Phó tướng chạy theo tướng, nên không ai để lộ đáp án.
+- **Né:** tướng dẫn đầu không tự né, kể cả khi bật Tự động: người chơi bấm vào khung tướng rồi lái ra. Đã lái ra khỏi vùng thì tướng không tự đi vào lại vùng đó. Phó tướng tự bước ra sau 0,42 giây. Ở câu đố của Vô Minh, Phó tướng chạy tới vòng gần tướng nhất, nên không để lộ đáp án.
 - **Lính, Phó tướng và thức thần** trúng vùng của boss chịu 45%, 80% và 60% sát thương.
 - **Dừng hình:** Long Thần Nhất Quyền của Kael làm cả sân đứng lại. Mọi mốc giờ của boss được dời theo, nên boss không mất chiêu đang tụ.
 

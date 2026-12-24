@@ -15,7 +15,7 @@ export const PROLOGUE: { heroLevel: number; enemyLevel: number; roster: ArenaRos
 
 /**
  * Trang Thử chiêu (`?dev&heroes`): một tướng đủ chiêu, không lính. Đối thủ mang 60% cấp của tướng, nên boss đi hết
- * ba giai đoạn trong khoảng 35 đến 60 giây mà tướng một mình thường hạ được.
+ * ba giai đoạn trong khoảng 30 đến 50 giây mà tướng một mình thường hạ được.
  */
 export const showcaseEnemyLevel = (heroLevel: number): number => Math.max(1, Math.round(heroLevel * 0.6));
 

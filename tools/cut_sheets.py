@@ -137,15 +137,21 @@ def fit(im, size, pad=0.02, foot=False):
 
 
 def modes():
-    """Tám thẻ chế độ, lưới 3×3 ngăn bằng vạch đen. Thẻ Đánh làng vẽ riêng một tấm."""
-    village = Image.open(SRC / 'campaign' / 'mode_assault.png').convert('RGB')
-    w = village.width * 0.93  # góc dưới phải có dấu của Gemini
-    save(village.resize((720, 393), Image.LANCZOS, (0, village.height * 0.02, w, village.height * 0.02 + w * 393 / 720)), OUT / 'campaign' / 'mode_assault.webp', 82)
+    """Bảy thẻ chế độ cắt từ tấm lưới 3×3 ngăn bằng vạch đen. Ba thẻ đánh làng vẽ riêng mỗi thẻ một tấm.
+    Khung cắt (lề trái, lề trên, bề ngang) tính theo phần của ảnh gốc, tấm nào cũng tránh góc dưới phải có dấu của Gemini.
+    Thẻ Đánh làng rộng gấp đôi thẻ khác nên giữ cỡ lớn hơn."""
+    for name, wide, left, top, part in (('assault', 1200, 0, 0.02, 0.93), ('hold', 720, 0, 0.02, 0.93), ('pvp', 720, 0.04, 0, 0.92)):
+        one = Image.open(SRC / 'campaign' / f'mode_{name}.png').convert('RGB')
+        x, y, w = one.width * left, one.height * top, one.width * part
+        size = (wide, round(wide * 393 / 720))
+        save(one.resize(size, Image.LANCZOS, (x, y, x + w, y + w * 393 / 720)), OUT / 'campaign' / f'mode_{name}.webp', 82)
     im = Image.open(SRC / 'campaign' / 'modes_sheet.png').convert('RGB')
-    names = ['tower', 'defense', 'siege', 'endless', 'map', 'duel', 'pvp', 'wits']
+    names = ['tower', 'defense', 'siege', 'endless', 'map', 'duel', None, 'wits']
     xs, ys = [10, 407, 804], [8, 231, 453.5]
     k = im.width / 1200
     for i, name in enumerate(names):
+        if not name:
+            continue
         x, y = xs[i % 3] * k + 6, ys[i // 3] * k + 6
         card = im.crop((round(x), round(y), round(x + 386 * k - 12), round(y + 213 * k - 12)))
         save(card.resize((720, round(720 * card.height / card.width)), Image.LANCZOS), OUT / 'campaign' / f'mode_{name}.webp', 82)

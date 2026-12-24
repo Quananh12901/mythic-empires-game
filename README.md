@@ -6,6 +6,18 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới sau bản 0.9.0
+
+Phần này nằm trên nhánh `danh-lang` và chưa đăng lên trang thật. Cách chơi và cách code ghi ở mục [Đánh làng và Giữ làng](#đánh-làng-và-giữ-làng).
+
+- **Đánh làng:** 25 làng địch, làng nào cũng có tướng lĩnh, quân canh, tường và tháp riêng. Bạn thả quân quanh làng rồi phá công trình trong 3 phút để lấy sao và của cải. Tướng dùng đủ chiêu như ở các chế độ khác.
+- **Giữ làng:** bạn xếp lính và tướng đứng gác quanh làng mình, rồi giữ Nhà chính trước ba đợt địch đổ bộ.
+- **Đấu người chơi:** bạn đánh thẳng vào làng thật của người khác. Quân và tướng họ đã xếp sẽ tự giữ làng.
+- **Công trình mới:** Doanh trại, Tháp Tên, Hỏa Pháo, Máy Ném Đá, Trụ Băng, Nỏ Thần, Tháp Sấm và Bẫy Chông. Mỗi loại có tranh đủ 5 bậc.
+- **Quân công thành:** sáu loại lính mới, mở dần theo cấp Doanh trại.
+- **Lối chơi cũ:** Thủ thành và Công thành chuyển vào mục này trong Viễn chinh. Tiến độ và phần thưởng cũ còn nguyên.
+- **Hành trình:** có thêm các mốc đánh làng và giữ làng, tổng cộng 50 mục tiêu.
+
 ## Có gì mới trong bản 0.9.0
 
 Chạy `npm run dev`, mở http://localhost:5173 và chọn **Chơi ngay**. Vương quốc mới đi qua đủ phần mở đầu: phim ngắn, chọn nền văn minh, gặp tướng đầu tiên, vào làng rồi đánh trận đầu.
@@ -156,7 +168,7 @@ Bậc Nhà chính cũng là kỷ nguyên của vương quốc: Sơ Khai, Bộ L�
 
 ### Hành trình
 
-Danh sách mục tiêu ở `src/config/journey.ts`, logic ở `src/systems/journey.ts`, giao diện ở `src/ui/story/Journey.ts`. Tiến độ đọc từ trạng thái game nên không có trường lưu riêng; quà dùng mã `journey:<mã mục tiêu>`. Sáu mục tiêu đầu lấy từ `STARTER_STEPS` của bảng Hướng dẫn. Quà lên cấp người chơi ở `src/config/playerLevels.ts`, mã `level:<cấp>`.
+Danh sách mục tiêu ở `src/config/journey.ts`, logic ở `src/systems/journey.ts`, giao diện ở `src/ui/story/Journey.ts`. Tiến độ đọc từ trạng thái game nên không có trường lưu riêng; quà dùng mã `journey:<mã mục tiêu>`. Bảy mục tiêu đầu lấy từ `STARTER_STEPS` của bảng Hướng dẫn. Quà lên cấp người chơi ở `src/config/playerLevels.ts`, mã `level:<cấp>`.
 
 ## Tài khoản
 
@@ -251,6 +263,7 @@ Bảng công cụ có:
 - Xem hiệu ứng: chạy lại hiệu ứng tiến hóa của bậc hiện tại.
 - Đặt mọi công trình cùng một cấp, thêm tài nguyên, hoàn thành mọi việc, tua 1 giờ, thêm cấp người chơi, thêm câu đúng.
 - Mục Tướng Kael: mở trình xem chuyển động, vào đấu trường, đặt cấp tướng 1, 10, 21, 41, 61, 81, 100, thêm 1.000 XP tướng.
+- Mục của mỗi tướng khác: đặt cấp, cho dẫn đầu, rồi vào thẳng Đấu trường, Giữ làng hoặc Thủ thành với tướng đó.
 - Chép lại từ bản chơi thật, và Thoát để quay về chơi thường.
 
 Phím `[` và `]` giảm, tăng cấp công trình đang chọn.
@@ -478,7 +491,9 @@ Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh
 
 ## Quân đoàn và màn bảo vệ thành
 
-Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng thủ riêng, không lấy theo chỉ số tướng. Lính mạnh lên nhờ cấp của chính nó, nâng bằng tài nguyên ở bảng **Quân đoàn** (nút bên trái màn hình làng). Gọi lính tốn vàng đào được trong trận, không trừ tài nguyên của làng.
+Quân đoàn có 20 loại lính của năm nền văn minh, mỗi nền bốn loại, và sáu loại quân công thành chỉ ra trận ở các chế độ làng. Mỗi loại có máu, tấn công và phòng thủ riêng, không lấy theo chỉ số tướng. Lính mạnh lên nhờ cấp của chính nó, nâng bằng tài nguyên ở bảng **Quân đoàn** (nút bên trái màn hình làng). Ở trận có mua lính, gọi lính tốn vàng kiếm được trong trận, không trừ tài nguyên của làng.
+
+Bảng dưới là tám loại đầu. Mã `8` đến `11` là lính Tam Quốc, `12` đến `15` là Nguyệt Tộc, `16` đến `19` là Hoang Cổ, xem ở `src/config/army.ts`. Quân công thành là mã `20` đến `25`, xem mục [Đánh làng và Giữ làng](#đánh-làng-và-giữ-làng).
 
 | Mã | Lính | Vai trò | Máu | Tấn công | Phòng thủ | Giá gọi (vàng trong trận) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -498,21 +513,20 @@ Quân đoàn có 8 loại lính. Mỗi loại có máu, tấn công và phòng t
 
 ### Công sự và sân ba ngả
 
-Thủ thành, Công thành và Đấu người chơi dùng chung sân ba ngả đường (trên, giữa, dưới). Mỗi thành có 18 ô đặt công sự: 3 ngả × 6 cột. Tử Thủ vẫn dùng sân một đường, không có công sự.
+Thủ thành và Công thành dùng chung sân ba ngả đường (trên, giữa, dưới). Hai chế độ này nằm ở mục **Lối chơi cũ** của Viễn chinh. Mỗi thành có 18 ô đặt công sự: 3 ngả × 6 cột. Tử Thủ vẫn dùng sân một đường, không có công sự.
 
 - **Sáu loại công sự:** Tháp Tên, Nỏ Thần, Máy Ném Đá, Trụ Băng, Tường Lũy, Bẫy Chông. Mỗi loại có điểm, giá vàng, số lượng tối đa và điểm yếu riêng. Bốn cách ngắm: gần thành nhất, nhiều máu nhất, ít máu nhất, đám đông nhất.
 - **Thủ thành:** trước trận bày công sự theo điểm (Thành chính cao hơn thì nhiều điểm hơn), lưu ở `army.fort`. Trong trận dùng vàng để xây, nâng bậc, sửa. Khi mở Bố phòng, máy ngừng tự gọi lính để dành vàng. Bảng trinh sát ghi đợt sau có gì ở từng ngả.
-- **Công thành và bên công ở Đấu người chơi:** thấy trước bố phòng địch (bẫy chỉ báo số lượng), chọn ngả đánh, gọi khí tài: Xe Công Thành, Máy Bắn Đá, Xe Khiên. Tướng gây ít sát thương lên công sự.
-- **Ba điểm tranh chấp (Công thành, Đấu người chơi):** thay cho mỏ vàng và thợ mỏ. Tháp Canh (ngả trên) cho vàng đều, Trại Lính (ngả giữa) bắn cả hai bên và cho ba lính khi bị hạ, Làng (ngả dưới) góp lính miễn phí. Đứng gần để chiếm; hai bên cùng đứng thì không ai chiếm được. Hạ lính và phá công sự có vàng, hai bên đều có một ít vàng tự có mỗi giây. Pháo đài máy chỉ thu một nửa số vàng (`siegeFoeShare`), Đấu người chơi thì hai bên như nhau. Số liệu ở `src/config/outposts.ts`, luật ở `src/battle/defense/outposts.ts`, phần vẽ ở `src/scenes/defense/outposts.ts`, kiểm thử ở `tests/outposts.test.ts`. Tranh gốc ở `assets-src/outpost/`, cắt bằng `python tools/extract_outpost.py`.
-- **Thành hai bên (Công thành, Đấu người chơi):** mỗi thành là một tranh vẽ liền gồm thành ba cổng, tường lũy và mặt đường phía trước, không ghép từ nhiều tranh. Tranh gốc `assets-src/lane/city_{ally,foe}.png`, cắt bằng `python tools/extract_city.py`, đặt bằng `placeCities`. Thủ thành dùng cùng thành của ta, Tử Thủ giữ tranh thành cũ. Công sự, khí tài, Trụ Hộ Thành, mỏ vàng (`tools/extract_ram_mine.py`) và ba điểm giữa sân vẽ nhìn ngang, đế phẳng, có bóng chân và nhân màu theo từng sân (`FIELD_LIGHT`); tranh mới thêm vào sân này cũng phải nhìn ngang như vậy.
+- **Công thành:** thấy trước bố phòng địch (bẫy chỉ báo số lượng), chọn ngả đánh, gọi khí tài: Xe Công Thành, Máy Bắn Đá, Xe Khiên. Tướng gây ít sát thương lên công sự.
+- **Ba điểm tranh chấp (Công thành):** thay cho mỏ vàng và thợ mỏ. Tháp Canh (ngả trên) cho vàng đều, Trại Lính (ngả giữa) bắn cả hai bên và cho ba lính khi bị hạ, Làng (ngả dưới) góp lính miễn phí. Đứng gần để chiếm; hai bên cùng đứng thì không ai chiếm được. Hạ lính và phá công sự có vàng, hai bên đều có một ít vàng tự có mỗi giây. Pháo đài máy chỉ thu một nửa số vàng (`siegeFoeShare`). Số liệu ở `src/config/outposts.ts`, luật ở `src/battle/defense/outposts.ts`, phần vẽ ở `src/scenes/defense/outposts.ts`, kiểm thử ở `tests/outposts.test.ts`. Tranh gốc ở `assets-src/outpost/`, cắt bằng `python tools/extract_outpost.py`.
+- **Thành hai bên (Công thành):** mỗi thành là một tranh vẽ liền gồm thành ba cổng, tường lũy và mặt đường phía trước, không ghép từ nhiều tranh. Tranh gốc `assets-src/lane/city_{ally,foe}.png`, cắt bằng `python tools/extract_city.py`, đặt bằng `placeCities`. Thủ thành dùng cùng thành của ta, Tử Thủ giữ tranh thành cũ. Công sự, khí tài, Trụ Hộ Thành, mỏ vàng (`tools/extract_ram_mine.py`) và ba điểm giữa sân vẽ nhìn ngang, đế phẳng, có bóng chân và nhân màu theo từng sân (`FIELD_LIGHT`); tranh mới thêm vào sân này cũng phải nhìn ngang như vậy.
 - **Bớt phụ thuộc cấp tướng:** trong các trận này, khoảng cách sức mạnh giữa tướng mạnh và yếu được nén lại. Đấu trường, Tháp và Tử Thủ không đổi.
-- **Đấu người chơi:** trận thủ lưu thêm `fort`. Trận hình cũ chưa có thì game dùng bộ dựng sẵn. Máy chủ kiểm tra bằng `checkFort`, nên phải đăng cả game và máy chủ cùng lúc.
 
-Số liệu ở `src/config/fort.ts` (dùng chung với máy chủ), mô phỏng ở `src/battle/defense/fort.ts`, phần vẽ ở `src/scenes/defense/fort.ts`, giao diện ở `src/ui/defense/FortPanel.ts`, `SiegePanel.ts` và `src/ui/fortBoard.ts`. Kiểm thử ở `tests/fort.test.ts`. Tranh gốc ở `assets-src/fort/`, cắt bằng `python tools/extract_fort.py`; nền ba ngả của các nền văn minh ghép bằng `python tools/make_lane_fields.py <tên>`.
+Số liệu ở `src/config/fort.ts`, mô phỏng ở `src/battle/defense/fort.ts`, phần vẽ ở `src/scenes/defense/fort.ts`, giao diện ở `src/ui/defense/FortPanel.ts`, `SiegePanel.ts` và `src/ui/fortBoard.ts`. Kiểm thử ở `tests/fort.test.ts`. Tranh gốc ở `assets-src/fort/`, cắt bằng `python tools/extract_fort.py`; nền ba ngả của các nền văn minh ghép bằng `python tools/make_lane_fields.py <tên>`.
 
 ### Màn bảo vệ thành
 
-Vào từ trang **Thủ thành** trong Viễn chinh. Thành có cổng đứng bên trái, quái kéo tới từ bên phải theo 5 đợt. Lính ra từ cổng thành, đánh quái gần nhất, hết quái thì về điểm tập kết. Quái gặp lính trong tầm thì đánh lính, ưu tiên Khiên Hầu và Long Vệ. Không gặp lính thì quái đi thẳng tới cổng và đánh thành. Tháp tên trên thành tự bắn quái lại gần.
+Vào từ trang **Thủ thành**, mục Lối chơi cũ trong Viễn chinh. Thành có cổng đứng bên trái, quái kéo tới từ bên phải theo 5 đợt. Lính ra từ cổng thành, đánh quái gần nhất, hết quái thì về điểm tập kết. Quái gặp lính trong tầm thì đánh lính, ưu tiên Khiên Hầu và Long Vệ. Không gặp lính thì quái đi thẳng tới cổng và đánh thành. Tháp tên trên thành tự bắn quái lại gần.
 
 - Gọi lính bằng thanh dưới màn hình hoặc phím `1` đến `8`. Tối đa 10 lính sống cùng lúc, hồi chung 0,9 giây giữa hai lần gọi.
 - Máu thành, phòng thủ thành và sát thương tháp tên tăng theo cấp Thành chính.
@@ -527,12 +541,12 @@ Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 
 
 ### Công thành chiến
 
-Vào từ trang **Công thành** trong Viễn chinh. Hàng nút trên cùng chọn mặt trận:
+Vào từ trang **Công thành**, mục Lối chơi cũ trong Viễn chinh. Hàng nút trên cùng chọn mặt trận:
 
 - **Hắc Ám**: 15 Pháo Đài Hắc Ám, quân thủ thành là quái rừng (Bóng tộc, Hỏa Tích Xà, Người Đá), boss Cổ Thụ Ma Thần và Viêm Ma Vương.
 - **Các nền văn minh khác** (trừ nền của người chơi): mỗi nền 5 pháo đài. Quân thủ thành là lính của phe đó, vẽ bằng tấm lính sẵn có, thanh máu đỏ. Khi thành địch còn 65% máu, tướng của phe ra trấn cổng (Ngộ Không, Kael, Lữ Bố, Chú Cuội, Diệp Phàm); còn 30% thì đội cấm vệ xông ra. Thành địch là Nhà chính bậc V của phe đó. Pháo đài k có độ khó bằng Pháo Đài Hắc Ám số 3, 6, 9, 12, 15. Thưởng lần đầu đi qua RewardService với mã `siege:<civ>:<k>`, tiến độ lưu ở `army.civSiege`.
 
-Trận là đường thẳng hai nhà chính (`DefenseSim` với cấu hình `lane`, phe địch lấy từ `laneFoeOfSiege` trong `src/config/lane.ts`). Lãnh thổ vẫn dùng trận cũ.
+Trận là đường thẳng hai nhà chính (`DefenseSim` với cấu hình `lane`, phe địch lấy từ `laneFoeOfSiege` trong `src/config/lane.ts`).
 
 - Không giới hạn thời gian. Phá nhà chính địch ở cuối đường bên phải là thắng; Thành chính của ta sập là thua.
 - Vàng đến từ Tháp Canh, lính và công sự bị hạ, và một ít tự có mỗi giây (xem "Công sự và sân ba ngả"). Vàng trong trận dùng để mua lính (không trừ kho).
@@ -722,22 +736,82 @@ Trang **Đối luyện** trong Viễn chinh. Chọn hai tướng đã có (đư�
 - Không lính, không Phó tướng, không mỏ vàng. Trận tối đa 3 phút (`DUEL_TIME_MS`).
 - Không có thưởng và không tính vào nhiệm vụ hằng ngày.
 
+## Đánh làng và Giữ làng
+
+Hai chế độ này diễn ra trên một ngôi làng 44×44 ô, cùng lưới và cùng công trình với làng của người chơi. Đấu người chơi và trận giữ ô ở Lãnh thổ cũng dùng sân này.
+
+### Đánh làng
+
+Có 25 làng chia 5 chương (`src/config/assault.ts`). Mỗi làng có tên, lời kể, tướng lĩnh, đội quân canh, kiểu xếp nhà và cấp riêng. Nhà cửa dựng từ mã sinh ở `src/systems/villageGen.ts` nên lần nào mở ra cũng giống nhau. Kael chỉ giữ một làng của Long Tộc.
+
+- **Trận đấu:** đồng hồ 3 phút chạy từ lúc thả quân đầu tiên. Thả lính và tướng ở bất cứ đâu ngoài vùng đỏ quanh công trình. Lính tự tìm mục tiêu và phá tường khi bị chặn. Tướng thống lĩnh do người chơi điều khiển, Phó tướng tự đánh.
+- **Sao:** phá 50% làng, hạ Nhà chính, phá sạch làng. Sao đạt lần đầu có thưởng, mã `assault:<làng>:<sao>`. Có một sao thì mở làng kế.
+- **Của cải:** nằm trong mỏ, xưởng, nông trại, kho, nhà dân và Nhà chính. Phá tới đâu lấy tới đó, thua cũng mang về. Phần đã cướp không đầy lại, nhưng lần nào đánh cũng còn ít nhất 20% của cải ban đầu.
+- **Chỗ quân:** 12 chỗ có sẵn, cộng thêm theo từng Doanh trại, tối đa 80. Lính ra trận không tốn tài nguyên và không mất sau trận.
+- **Tướng và công trình:** tướng, Phó tướng và thức thần chỉ gây một nửa sát thương lên công trình, để lính vẫn có việc. Chênh lệch cấp tướng được nén lại như ở trận công sự (`heroRef`).
+- **Quân canh:** lính đứng đúng chỗ đã xếp, địch tới gần thì xông ra, đuổi xa quá thì quay về. Tướng lĩnh canh quanh Nhà chính và dùng bộ chiêu rút gọn. Ở những làng đầu tướng lĩnh còn yếu, tới làng 14 mới đủ sức (`keeperPower`).
+
+### Công trình phòng thủ và Doanh trại
+
+Số liệu ở `src/config/towers.ts`, dùng chung cho làng của người chơi và làng địch. Mỗi cấp thêm 13% sát thương gốc, mỗi bậc nhân thêm 1,08.
+
+| Công trình | Mở ở Nhà chính cấp | Tầm (ô) | Sát thương cấp 1 | Đặc điểm |
+| --- | --- | --- | --- | --- |
+| Doanh trại | 1 | | | Thêm chỗ quân, mở quân công thành |
+| Tháp Tên | 1 | 8 | 26 | Bắn nhanh, bắn được quân bay |
+| Hỏa Pháo | 1 | 7 | 62 | Chỉ bắn quân đi bộ |
+| Bẫy Chông | 1 | 1,1 | 150 | Nằm ẩn, sập một lần rồi tự gài lại sau trận |
+| Máy Ném Đá | 4 | 10 | 74 | Nổ lan, không bắn được kẻ áp sát trong 3 ô |
+| Trụ Băng | 6 | 6,5 | 15 | Làm chậm cả nhóm |
+| Nỏ Thần | 9 | 10,5 | 170 | Nhắm kẻ nhiều máu nhất, xuyên giáp |
+| Tháp Sấm | 11 | 6 | 58 | Sét lan, tầm ngắn |
+
+### Quân công thành
+
+Sáu loại lính này nền văn minh nào cũng dùng được (`src/config/siegeTroops.ts`). Chúng để riêng khỏi `TROOP_DEFS`, vì các trận khác đếm đúng 20 loại lính kia.
+
+| Mã | Lính | Mở ở Doanh trại cấp | Chỗ quân | Cách đánh |
+| --- | --- | --- | --- | --- |
+| `20` | Lính Thuốc Nổ | 1 | 2 | Chạy tới bức tường gần nhất rồi nổ, không đứng gác được |
+| `22` | Đạo Tặc | 1 | 1 | Nhanh nhất, tìm mỏ và kho, đánh nơi ấy đau gấp đôi |
+| `21` | Khổng Lồ | 3 | 5 | Nhiều máu, tìm công trình phòng thủ |
+| `23` | Khinh Khí Cầu | 6 | 5 | Bay, thả bom xuống công trình phòng thủ |
+| `24` | Pháp Sư Lửa | 10 | 4 | Đánh xa, nổ lan |
+| `25` | Hỏa Phượng | 15 | 15 | Bay, phun lửa cả vùng |
+
+### Giữ làng
+
+Màn số `n` là quân của làng địch số `n` kéo sang, cùng tướng lĩnh và cùng loại lính (`src/config/hold.ts`). Qua màn 25 thì quay lại từ làng đầu, mạnh hơn.
+
+- **Xếp quân:** chọn thẻ rồi chạm ô trống để đặt, chạm người đã đặt để nhấc lên. Bố trí lưu ở `army.assault.guard` và dùng luôn cho Đấu người chơi. Chưa xếp thì game dùng cách xếp sẵn (`src/systems/garrison.ts`). Chỗ quân canh bằng một nửa chỗ quân đi đánh cộng 3, tối đa 40.
+- **Trận đấu:** ba đợt địch tới từ ba hướng, đợt cuối có tướng lĩnh. Cờ đánh số chỉ chỗ đổ bộ. Nhà chính còn đứng khi hết địch hoặc hết 3 phút 30 giây là thắng. Tướng gục thì đứng dậy sau 20 giây với 60% máu.
+- **Thưởng:** lần đầu giữ được màn `n` nhận thưởng với mã `hold:stage:<n>`. Tiến độ tách khỏi Thủ thành cũ. Thua không mất gì.
+- **Đánh thử:** đem quân mình đánh làng mình. Làng dựng đúng như người khác gặp ở Đấu người chơi.
+
+### Trong mã
+
+- `AssaultSim` (`src/battle/assault/`) kế thừa `DefenseSim`, nên tướng, thức thần và trang bị dùng đúng bộ chiêu `defenseKit`. Phần riêng của làng gồm lưới đường đi, tường, tháp, quân canh và các đợt đổ bộ nằm ở các tệp cạnh đó.
+- `src/scenes/assault/job.ts` biến một `RaidGoal` thành bản mô tả trận. `AssaultScene` chỉ đọc bản này nên không hỏi đang ở chế độ nào.
+- Thêm làng hoặc đổi quân canh: sửa `BORDER` và `CIV_VILLAGES` trong `src/config/assault.ts`.
+- Kiểm thử: `assault`, `assaultSim`, `assaultManager`, `garrison` và `hold` trong `tests/`.
+- Thử nhanh ở `?dev`: `__bus.emit('ui:enterAssault', { kind: 'village', no: 1 })`, `{ kind: 'hold', stage: 1 }`, `{ kind: 'home' }` hoặc `{ kind: 'drill' }`.
+
 ## Đấu người chơi
 
-Trang **Đấu người chơi** trong Viễn chinh. Mỗi người bày sẵn một trận thủ, người khác đánh vào trận đó. Bên thủ không cần đang mở game: máy điều khiển trận thủ. Trận đánh là trận đường thẳng của Công Thành Chiến, giới hạn 6 phút.
+Trang **Đấu người chơi** trong Viễn chinh. Bạn đánh thẳng vào làng thật của người khác, trên sân và luật của Đánh làng. Bên thủ không cần đang mở game: tường, tháp, quân và tướng họ đã xếp tự giữ làng.
 
-- **Trận thủ:** sân 5×3 ô, tối đa 3 tướng và 8 lính, chỗ đặt Trụ Hộ Thành (xa cổng, giữa đường, gần cổng) và công sự ở ba ngả. Cấp tướng, lính và Thành chính lấy từ bản lưu trên máy chủ. Tài khoản chưa bày thì máy chủ tự xếp trận gợi ý (Chế độ cướp vẫn tắt), nên ai có bản lưu cũng hiện trong danh sách. Nút Đánh thử vào đánh trận của chính mình, không tính gì, dùng được cả khi chưa đăng nhập.
-- **Sân bày trận** (`src/ui/pvp/FormationField.ts`): vẽ trên đúng nền và toạ độ của trận. Lớp Quân đặt tướng và lính, lớp Công sự đặt tháp, tường, bẫy và Trụ Hộ Thành. Chọn thẻ rồi chạm ô đang sáng.
-- **Tướng trấn thủ:** dùng bộ chiêu thật như Phó tướng. Kael hóa rồng khi có địch, Megumi gọi các thức thần người thủ đã thu phục, Chú Cuội mở Lãnh Địa Mặt Trăng (hồi máu bên thủ, làm chậm và gây sát thương bên công). Sức mạnh bằng bản tự cầm, không giảm, nên đội thủ có Megumi cấp cao rất khó phá. Tướng trấn thủ ở Công Thành Chiến vẫn dùng bộ chiêu rút gọn `allyKitFor`.
-- **Tìm đối thủ:** người chơi gần điểm hạng nhất, thiếu người thì thêm đối thủ ghi rõ là Máy (nửa số điểm, không cướp được).
-- **Chế độ cướp:** mỗi người tự bật hoặc tắt. Chỉ khi cả hai bên cùng bật mới có nút Cướp tài nguyên. Mỗi lần cướp được 10% số vàng, gỗ, đá vượt mức 1.000, tối đa 5.000 mỗi loại, không lấy Tri thức. Bị cướp xong có khiên 8 giờ. Đi cướp xong phải để chế độ này bật thêm 24 giờ.
-- **Giới hạn:** 10 lượt đánh trong 24 giờ, cùng một người thì cách 12 giờ. Rời trận giữa chừng tính là thua.
+- **Làng của người thủ:** máy chủ đọc công trình, cấp tướng, cấp lính và chỗ đứng gác từ bản lưu của họ (`src/systems/pvpVillage.ts`). Công trình đang xây dở không tính. Ai có Nhà chính và một tướng thì đã có làng để đánh, chưa xếp quân thì dùng cách xếp sẵn.
+- **Tướng giữ làng:** dùng bộ chiêu thật, khác với tướng lĩnh của làng máy. Kael hóa rồng khi có địch, Megumi gọi các thức thần người thủ đã thu phục, Chú Cuội mở Lãnh Địa Mặt Trăng.
+- **Thắng thua:** từ một sao là thắng. Một, hai, ba sao nhận 60%, 80%, 100% điểm hạng và thưởng. Không có sao nào thì mất điểm.
+- **Tìm đối thủ:** người chơi gần điểm hạng nhất. Thiếu người thì game thêm đối thủ ghi rõ là Máy, được nửa số điểm và không cướp được. Trước khi đánh xem được làng của họ mà chưa mất lượt.
+- **Chế độ cướp:** mỗi người tự bật hoặc tắt. Chỉ khi cả hai bên cùng bật mới có nút Cướp tài nguyên. Mỗi lần cướp được tối đa 10% số vàng, gỗ, đá vượt mức 1.000, trần 5.000 mỗi loại, không lấy Tri thức. Số thật tính theo những công trình chứa của cải đã phá, và phải có ít nhất một sao mới mang về được. Bị cướp xong có khiên 8 giờ. Đi cướp xong phải để chế độ này bật thêm 24 giờ.
+- **Giới hạn:** 10 lượt đánh trong 24 giờ, cùng một người thì cách 12 giờ. Máy chủ trừ điểm ngay khi bắt đầu và trả lại khi thắng, nên rời trận giữa chừng tính là thua.
 
-Số liệu ở `src/config/pvp.ts`, dùng chung cho game và máy chủ. Máy chủ ở `server/pvp.ts` (đường dẫn `/api/pvp*`), hai bảng `pvp_players` và `pvp_matches` ở `migrations/0002_pvp.sql`. Máy chủ không sửa bản lưu: phần được và mất nằm chờ, game nhận khi mở lại, mỗi trận một lần. Kiểm thử ở `tests/pvp.test.ts` và `tests/pvpServer.test.ts`.
+Luật và số liệu ở `src/config/pvp.ts`, dùng chung cho game và máy chủ. Máy chủ ở `server/pvp.ts` (đường dẫn `/api/pvp/v2*`), hai bảng `pvp_players` và `pvp_matches` ở `migrations/0002_pvp.sql`. Máy chủ không sửa bản lưu: phần được và mất nằm chờ, game nhận khi mở lại, mỗi trận một lần. Kiểm thử ở `tests/pvp.test.ts` và `tests/pvpServer.test.ts`.
 
-Trước khi đăng bản có phần này lên Cloudflare, chạy `npx wrangler d1 migrations apply mythic-db --remote` để tạo hai bảng.
+Khi đăng bản này lên Cloudflare, phải đăng game và máy chủ cùng lúc. Kho dữ liệu dùng lại hai bảng cũ nên không cần migration mới. Trang còn mở từ bản cũ gọi đường dẫn cũ `/api/pvp` và nhận mã 426 kèm lời nhắc tải lại trang.
 
-Chưa có: trả thù, bảng xếp hạng theo mùa, tranh riêng. Kết quả trận do máy người đánh báo về. Máy chủ chỉ chặn trận thắng nhanh bất thường, nên người biết sửa code vẫn khai gian được.
+Chưa có: trả thù, xem lại trận, bảng xếp hạng theo mùa. Kết quả trận do máy người đánh báo về. Máy chủ chỉ chặn trận thắng nhanh bất thường và báo hai lần, nên người biết sửa code vẫn khai gian được.
 
 ## Bản đồ lãnh thổ
 
@@ -759,9 +833,13 @@ Trang "Lãnh thổ" trong Viễn chinh vẽ bản đồ bằng SVG (`src/ui/terr
 - Tướng địch dùng đủ kỹ năng đã mở theo cấp. `BattleSim` giữ trạng thái riêng của mỗi tướng trong một `HeroCtx`, nên mã kỹ năng chạy chung cho cả hai bên. AI ở `foeThink` bấm cùng các nút như người chơi.
 - `ArenaScene` vẽ tướng địch bằng chính các hàm vẽ tướng của người chơi, đổi trạng thái qua `withFoeView`. Lính địch dùng thêm một `ArmyRenderer`, thanh máu màu đỏ.
 
+### Giữ ô khi địch phản công
+
+Trận chiếm ô vẫn đánh ở Đấu trường. Trận giữ ô thì chơi như Giữ làng: ô có một ngôi làng nhỏ dựng theo cấp ô (`tilePlan` trong `src/battle/assault/setup.ts`), người chơi xếp quân rồi giữ Nhà chính trước ba đợt địch. Cách xếp quân ở đây chỉ dùng cho trận đó, không đổi bố trí của làng chính. Thắng thì giữ ô, thua thì mất ô.
+
 ## Lò rèn
 
-Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng một cái. Tăng máu, sát thương và lượng hồi máu của lính trong Đấu trường, Viễn chinh, Tháp và Bảo vệ thành: thêm 3% mỗi cấp và 5% mỗi lần lên bậc (cấp 25 là 95%). Thủ không đổi. Tranh 5 bậc ở `assets-src/buildings/forge_tiers.png`, cắt bằng `npm run buildings`.
+Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng một cái. Tăng máu, sát thương và lượng hồi máu của lính trong mọi trận, kể cả Đánh làng và lính đứng gác ở Giữ làng: thêm 3% mỗi cấp và 5% mỗi lần lên bậc (cấp 25 là 95%). Thủ không đổi. Tranh 5 bậc ở `assets-src/buildings/forge_tiers.png`, cắt bằng `npm run buildings`.
 
 ## Giếng Ước và Chợ đổi
 
@@ -801,6 +879,9 @@ src/
     journey.ts            Mục tiêu của Hành trình; ages.ts: Kỷ Nguyên; playerLevels.ts: quà lên cấp
     campaignStars.ts      Sao và rương của Vượt ải; campaignMap.ts: toạ độ ải trên bản đồ
     wits.ts               Boss, tật và số liệu của Trí Chiến
+    assault.ts            Đánh làng: luật, 25 làng địch, chỗ quân, của cải; hold.ts: các màn Giữ làng
+    towers.ts             Tháp canh, bẫy và Doanh trại; siegeTroops.ts: sáu loại quân công thành
+    pvp.ts                Luật Đấu người chơi, dùng chung với máy chủ
     courts.ts, terrain.ts Mười một sân đấu và địa thế của từng vùng
     guide.ts, tips.ts     Nội dung bảng Hướng dẫn và mẹo ở màn chờ
     villagers.ts, villageDecor.ts  Dân làng và đồ trưng theo kỷ nguyên
@@ -822,6 +903,10 @@ src/
     PlayerManager.ts      Tên, kinh nghiệm, cấp người chơi
     SaveManager.ts        localStorage, chuyển đổi dữ liệu v1, sửa bản lưu hỏng
     TroopManager.ts       Cấp lính, giá gọi, giá nâng cấp, màn bảo vệ thành đã qua
+    AssaultManager.ts     Sao, của cải, đội quân và màn Giữ làng đã qua
+    villageGen.ts         Dựng làng địch từ mã sinh
+    garrison.ts           Ai đứng gác ở ô nào; ownVillage.ts: làng và quân canh của người chơi
+    pvpVillage.ts         Đọc làng của đối thủ từ bản lưu (máy chủ dùng chung)
     learning/
       types.ts            Hợp đồng LearningProvider
       QuestionBankProvider.ts  Hỏi từ ngân hàng câu hỏi của web học tập (dùng hiện tại)
@@ -837,6 +922,9 @@ src/
                           wits, witsFx: Trí Chiến; terrainFx: địa thế
     DefenseScene.ts       Màn bảo vệ thành: vòng đời cảnh, gọi lính, nối DefenseSim với hình lính
     defense/              Phần vẽ của Bảo vệ thành: field, units, structures, events, heroFx, result, shared
+    AssaultScene.ts       Sân làng: Đánh làng, Giữ làng, giữ ô, Đấu người chơi, xếp quân, Đánh thử
+    assault/              job (mô tả trận), village, shots, landing, heroMarks, info, arrange (xếp quân), events, outcome
+    HeroFieldScene.ts     Phần điều khiển tướng dùng chung cho AssaultScene và DefenseScene
     AnimLabScene.ts       Trình xem chuyển động Kael (chỉ ?dev)
   heroes/
     HeroManager.ts        Cấp, XP, thức tỉnh, đội hình tướng
@@ -848,6 +936,8 @@ src/
     arena/                Các phần của BattleSim: combat, allies, troops, enemies, movement, heroAi, types
     DefenseSim.ts         Mô phỏng màn bảo vệ thành: đợt quái, lính, tháp tên, thắng thua
     defense/              Các phần của DefenseSim: commander, combat, subCommanders, guards, lane, siege, waves, types
+    assault/              Trận trên sân làng: AssaultSim, grid (lưới đường đi), village, towers, troops, defenders,
+                          heroes, waves (đợt đổ bộ), setup (dựng cấu hình), autoRaid (máy tự đánh)
     heroes/               Mỗi tướng một thư mục (kael, wukong, lubu, chucuoi, diepham, vanlong, megumi):
                           arena.ts / defense.ts là chiêu và bộ móc chiêu (arenaKit, defenseKit),
                           arenaFx.ts / defenseFx.ts là hiệu ứng lúc tung chiêu. arenaKit.ts, defenseKit.ts
@@ -880,15 +970,16 @@ src/
   ui/                     Giao diện HTML/CSS phủ trên canvas
     Hud.ts                Hồ sơ, thanh tài nguyên, nút chức năng, thanh đặt công trình
     panels/               Cửa hàng, thông tin công trình, xem tiến hóa, học tập, Đại sảnh tướng, hồ sơ
-    campaign/             Sảnh Viễn chinh, bản đồ Vượt ải, trang của từng chế độ (ModeStage, modePages)
+    campaign/             Sảnh Viễn chinh, bản đồ Vượt ải, trang của từng chế độ: assaultPage, holdPage, modePages,
+                          oldPages (Lối chơi cũ); raidArmy: chọn quân đi đánh; villagePicture: ảnh nhỏ của làng
     battle/               Màn chờ kéo rèm, thẻ chuẩn bị, thẻ kết quả, dùng chung cho mọi trận
     heroes/               Đại sảnh tướng, màn chào tướng mới
     story/                Phim mở đầu, Kỷ Nguyên, Hành trình, màn lên cấp
     wish/                 Màn mở rương của Giếng Ước
-    pvp/FormationField.ts Sân bày trận của Đấu người chơi
+    assault/AssaultHud.ts Giao diện trận trên sân làng
     arena/ArenaHud.ts     Giao diện đấu trường; WitsPanel.ts: bảng câu hỏi của Trí Chiến
     army/SummonMenu.ts    Bảng nút gọi lính có cấp và giá, dùng chung hai chế độ
-    defense/DefenseHud.ts Giao diện màn bảo vệ thành
+    defense/DefenseHud.ts Giao diện màn bảo vệ thành; HeroHud.ts: khung tướng và nút chiêu, AssaultHud dùng chung
     evolutionUi.ts        Chip bậc, thanh tiến trình, bảng so sánh chỉ số, danh sách điều kiện
     EvolutionBanner.ts    Băng rôn Tiến hóa thành công
     dev/DevPanel.ts       Bảng công cụ của chế độ nhà phát triển
@@ -900,7 +991,7 @@ legacy/                   Mã nguồn bản v1 để tham khảo
 tests/                    Kiểm thử bằng Vitest
 tools/extract_sprites.py  Script tách sprite công trình
 tools/extract_kael.py     Script tách khung hình Kael
-tools/cut_sheets.py       Cắt các tấm lưới của Gemini: thẻ chế độ, rương, trang bị, dân làng, tường, lính
+tools/cut_sheets.py       Cắt các tấm lưới của Gemini: thẻ chế độ, rương, trang bị, dân làng, tường, lính, công trình phòng thủ
 tools/export_story.py     Xuất tranh truyện mở đầu và bản đồ chiến dịch
 tools/apply_scenes.py     Xuất nền trận và biểu tượng Ân Điển
 tools/import_learning.mjs Script lấy câu hỏi từ trang web học tập
@@ -929,6 +1020,8 @@ Bản lưu cũ vẫn dùng được. Công trình cấp 1 đến 5 của bản c
 Giai đoạn 3 thêm trường `heroes` (cấp, XP từng tướng và đội hình). Bản lưu cũ không có trường này sẽ nhận Kael cấp 1 ở ô đầu. Dữ liệu tướng hỏng được sửa khi mở: cấp bị kẹp trong 1 đến 100, tướng lạ bị bỏ, tướng trùng trong đội hình bị xoá. Trận đấu không ghi gì vào bản lưu. Tùy chọn trong trận lưu riêng ở khoá `mythicEmpires.fightSettings`.
 
 Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như `chienhau`, `hoalong`) và `bestStage`, màn bảo vệ thành cao nhất đã qua. Bản lưu cũ không có trường này nhận mọi lính cấp 1 và `bestStage` 0. Cấp hỏng bị kẹp trong 1 đến 30, khoá lạ bị bỏ.
+
+Trường `army.assault` lưu phần Đánh làng và Giữ làng: `stars` là số sao cao nhất ở từng làng, `taken` là phần của cải đã cướp, `army` là đội quân tự xếp, `guard` là chỗ đứng gác của lính và tướng, `hold` là màn Giữ làng cao nhất đã qua. Bản lưu cũ không có trường này thì coi như chưa đánh làng nào. `sanitizeAssault` bỏ làng lạ, loại lính lạ và số ngoài khoảng. `hold` không dính tới `bestStage` của Thủ thành.
 
 Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
 
@@ -1077,7 +1170,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Thấp | Lữ Bố: tấm kỹ năng riêng cho từng bậc | Một tấm kỹ năng (giáp đồng đen, lửa) dùng chung cho cả 5 bậc | Tấm 4×3 như `assets-src/tamquoc/gemini/lubu_skills_4x3.jpg`, đổi trang phục theo bậc. Cần sửa thêm `extract_civ_packs.py` để đọc tấm riêng từng bậc |
 | Trung bình | Huy hiệu nền văn minh Hoa Quả Sơn và Long Tộc | Chữ tên nền văn minh tô màu riêng | PNG vuông 256×256 nền trong suốt |
 | Trung bình | Tướng thứ hai cho mỗi nền văn minh | Mỗi nền văn minh mới có một tướng | Tấm chuyển động 5 bậc như của Ngộ Không, kèm ảnh đại diện và biểu tượng kỹ năng |
-| Trung bình | Mũi tên tháp thành | Vạch sáng vẽ bằng code | PNG nhỏ nền trong suốt |
+| Trung bình | Mũi tên tháp thành, và đạn của tháp canh ở sân làng (tên, đá, băng, nỏ, sét) | Vẽ bằng code (`src/scenes/assault/shots.ts`) | PNG nhỏ nền trong suốt |
 | Trung bình | Kael trúng đòn, thắng, gục | Nháy sáng và mờ dần | Mỗi hình thái 1 đến 2 khung |
 | Trung bình | Tấm hiệu ứng riêng: đầu rồng Long Quyền, rồng Thiên Long, xung kích | Cắt từ tranh combo, vẽ bằng code | PNG nền trong suốt, tách khỏi nhân vật |
 | Trung bình | Kael đi trong làng theo góc isometric | Dùng khung nhìn ngang, lật trái phải | 4 hoặc 8 hướng đi |

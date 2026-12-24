@@ -12,6 +12,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 - Phiên bản **0.9.0** (23/12/2026), làm trong thư mục dự án trên máy tính của chủ game, nhánh cục bộ `dot-pha-0.9`, tách từ `main` ở `319e182`. Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 23/12/2026 chủ game yêu cầu commit, đẩy GitHub và đăng lên Cloudflare.
 - Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.9.0" của README.md.
+- Ngày 24/12/2026: nhánh cục bộ `danh-lang`, tách từ `main` ở `c004cbf` (bản 0.9.0 đã phát hành), thêm Đánh làng, Giữ làng và Đấu người chơi trên sân làng. Chưa đẩy GitHub, chưa đăng Cloudflare. `package.json` vẫn ghi 0.9.0, đổi số khi phát hành. Nội dung ở mục "Có gì mới sau bản 0.9.0" và "Đánh làng và Giữ làng" của README.md.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -23,6 +24,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 4. **Megumi** cần rõ tư thế kết ấn, sáu thức thần dễ phân biệt và không che chủ tướng. **Diệp Phàm** dùng phong cách tu tiên, quyền cước và Thánh Thể ánh kim. Ngộ Không phải giữ tỉ lệ khi dùng chiêu.
 5. Giữ tiến trình cũ, các mốc mở kỹ năng, sát thương và hồi chiêu khi sửa hình ảnh. Ưu tiên điện thoại và chế độ Giảm hiệu ứng. Chưa đưa bản thử lên GitHub hay thay game đang phát hành.
 6. Bản 0.9.0 (22/12/2026): chủ game muốn người mới vào chơi là thấy ngay game đã khác, và giao Claude rà cả game rồi xử lý hết. Gemini bản web vẽ tranh. Claude viết mã, cắt và ghép tranh, kiểm tra trong game.
+7. Từ 24/12/2026, các chế độ đánh làng là lối chơi chính: Đánh làng, Giữ làng, Đấu người chơi. Mỗi làng có tướng lĩnh và đội quân riêng, người chơi tự xếp quân giữ làng mình, và Đấu người chơi đánh thẳng vào làng của đối thủ. Thủ thành và Công thành ba ngả giữ nguyên trong mục **Lối chơi cũ**.
 
 ## Các mốc đã làm
 
@@ -34,6 +36,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | 0.8 | 35 chân dung theo bậc, làm lại bộ tranh Diệp Phàm và bốn bậc đầu Megumi, cập nhật sáu thức thần, chín loại quái và biểu tượng chiêu. Thêm Ảnh Điện, Hỏa Ngục, chọn bậc và đối thủ khi thử |
 | 0.8, sau khi gộp `main` | Sân ba ngả, công sự và ba điểm tranh chấp. Chương Băng Nguyên và Lăng Mộ. Đồng bộ bản lưu. Ngộ Không và Vân Long vẽ lại đủ bậc |
 | 0.9 | Hành trình 44 mục tiêu, phim mở đầu, lên cấp, Kỷ Nguyên. Làng có dân, thú nuôi, tường tự nối. Bản đồ Vượt ải có sao và rương. Chế độ Trí Chiến. Làm lại Đại sảnh tướng, Giếng Ước, Học tập, Quân đoàn, thẻ trước và sau trận. Lính và trang bị vẽ mới. Mọi màn dùng được khi điện thoại nằm ngang. Tải nhẹ và vẽ nhanh hơn |
+| Nhánh `danh-lang`, 24/12/2026 | Sân làng 44×44 ô. 25 làng địch, ba đợt địch ở Giữ làng, xếp quân canh, Đánh thử. Tám công trình phòng thủ và quân sự, sáu loại quân công thành. Đấu người chơi và trận giữ ô chuyển sang sân làng. Thủ thành và Công thành vào mục Lối chơi cũ. Hành trình thành 50 mục tiêu |
 
 ## Bản đồ mã nguồn
 
@@ -47,7 +50,9 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Phim mở đầu, Hành trình, Kỷ Nguyên, lên cấp | `src/config/introFilm.ts`, `journey.ts`, `ages.ts`, `playerLevels.ts`, `src/systems/journey.ts`, `src/ui/story/` |
 | Bản đồ Vượt ải, sao, rương, trang chế độ | `src/config/campaignMap.ts`, `campaignStars.ts`, `src/ui/campaign/` |
 | Trí Chiến | `src/config/wits.ts`, `src/battle/wits/`, `src/scenes/arena/wits.ts`, `src/ui/arena/WitsPanel.ts` |
-| Thủ thành, Công thành, Tử thủ | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/` |
+| Đánh làng, Giữ làng, trận giữ ô | `src/config/assault.ts`, `hold.ts`, `towers.ts`, `siegeTroops.ts`, `src/battle/assault/`, `src/scenes/AssaultScene.ts`, `src/scenes/assault/`, `src/ui/assault/`, `src/systems/garrison.ts`, `villageGen.ts` |
+| Đấu người chơi | `src/config/pvp.ts`, `src/systems/pvpVillage.ts`, `server/pvp.ts`, `src/account/pvp.ts`, `src/ui/panels/PvpPanel.ts` |
+| Thủ thành, Công thành, Tử thủ | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/`, `src/ui/campaign/oldPages.ts` |
 | Thẻ chuẩn bị, rèm chờ, thẻ kết quả | `src/ui/battle/` |
 | Dân làng, đồ trưng, tường | `src/world/VillageLife.ts`, `VillageDecor.ts`, `WallArt.ts`, `src/config/villagers.ts`, `src/systems/wallShape.ts` |
 | Tranh nào tải lúc nào | `src/systems/villageArt.ts`, `src/battle/heroArt.ts`, `src/battle/loadGuard.ts` |
@@ -63,6 +68,18 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - [Megumi và Mahoraga](http://localhost:5173/?dev&heroes=megumi&tier=5&court=shrine&foe=infernoLord) · chọn **Vào trận**, chọn ô Mahoraga ở cuối hàng sáu thức thần, rồi **E** hoặc **Điều khiển**. Xem chuỗi đấm, sau đó thử **1**, **2**, **3**. Bấm **E** để trở lại Megumi.
 - [Diệp Phàm](http://localhost:5173/?dev&heroes=diepham&tier=5&court=inferno&foe=treantBoss) · bấm **3** rồi **2**. [Kael](http://localhost:5173/?dev&heroes=kael&tier=5&court=phoenix&foe=alphaWolf) · xem đánh thường, thử **1** rồi **3** và **2**.
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
+
+- Đánh làng: mở `?dev`, vào Viễn chinh, chọn **Đánh làng**. Thả quân bằng tay ít nhất một trận, rồi bấm **Tự đánh**. Giữ làng: bấm **Xếp quân**, dời vài lính, tải lại trang xem còn nguyên không, rồi giữ một màn. Đấu người chơi: thử ở cổng 8788 (`npm run cf:dev`), không đăng nhập ở cổng 5173 vì máy chủ Vite chuyển `/api` tới trang thật.
+
+### Kết quả của nhánh `danh-lang` (24/12/2026)
+
+- Kiểm tra kiểu cho game và máy chủ không báo lỗi. Có 1242 bài đạt trong 92 tệp kiểm tra. 56 trận mẫu trong `tests/simGolden.test.ts` vẫn đạt.
+- Đã đóng gói và chạy chính bản đóng gói với máy chủ và kho D1 trên máy. Hai tài khoản thử đánh nhau đủ vòng: tìm đối thủ, xem làng, đánh, cướp, nhận nhật ký ở phía người thủ.
+- Đoạn **Kiểm tra nhanh** trong `docs/HUONG_DAN_KIEM_TRA.md` chạy ở 1280×800 và 375×812: không lỗi, không tràn ngang, tám loại trận đều mở được.
+- Đã xem các trang và trận trên sân làng ở 1280×800, 1366×625, 990×601, 812×375, 667×375 và 375×812.
+- Cân bằng thử bằng mô phỏng. Tướng đúng cấp đề xuất: 25 làng đều thắng, làng 1 đến 11 được ba sao, làng 12 đến 16 được hai hoặc ba sao, làng 17 đến 25 được hai sao. Giữ làng từ màn 4 đến 25 giữ được, còn 34% đến 82% làng. Tài khoản mới của mọi nền văn minh thắng được làng 1 đến 5.
+- Trận làng 25 có 114 quân tốn 4,2 ms JavaScript mỗi khung hình, làng nhà lúc đó tốn 4,6 ms. Máy đang bận khi đo nên chỉ dùng để so hai cảnh. Chưa đo trên điện thoại thật.
+- Bản lưu thêm trường `army.assault`. Bản lưu cũ mở được, có kiểm thử. Kho D1 không cần migration mới.
 
 ### Kết quả ở bản 0.9.0 (23/12/2026)
 
@@ -82,7 +99,9 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 ## Việc còn lại
 
-- Chủ game chơi thử bản 0.9.0 trên trang thật và cho biết chỗ cần chỉnh.
+- Chủ game chơi thử các chế độ làng và cho biết chỗ cần chỉnh. Sau đó mới gộp nhánh `danh-lang` vào `main`, đẩy GitHub và đăng Cloudflare. Game và máy chủ phải đăng cùng lúc vì Đấu người chơi đổi dạng dữ liệu.
+- Boss Đấu trường mới đang làm ở nhánh `boss-moi`. Đưa các boss đó vào Tử thủ và Thủ thành khi chủ game yêu cầu.
+- Đấu người chơi chưa có xem lại trận, trả thù và bảng xếp hạng.
 - Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.
 - Phản hồi của chủ game về Mahoraga: độ sáng của bánh xe và vệt quyền.
 - Mười ba ảnh PNG cũ trong `public/assets/buildings/` không còn được dùng (`townhall_t1` đến `townhall_t5` và tám ảnh không đánh số bậc), nặng khoảng 2,6 MB. Chỉ xoá khi chủ game đồng ý.

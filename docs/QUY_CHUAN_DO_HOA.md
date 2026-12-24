@@ -66,14 +66,16 @@ Từ bản 0.9.0, đồ vật nhỏ được vẽ chung một tấm lưới rồ
 
 | Tên | Tấm gốc trong `assets-src/` | Nội dung |
 |---|---|---|
-| `modes` | `campaign/modes_sheet.png` | 8 thẻ chế độ, lưới 3×3 ngăn bằng vạch đen |
+| `modes` | `campaign/modes_sheet.png`, `campaign/mode_{assault,hold,pvp}.png` | 7 thẻ chế độ, lưới 3×3 ngăn bằng vạch đen. Ba thẻ Đánh làng, Giữ làng, Đấu người chơi mỗi thẻ một tấm |
 | `vominh` | `campaign/vominh_sheet.png` | Boss Vô Minh của Trí Chiến, 4×2 nền đen |
 | `icons`, `hud`, `chests` | `result/` | Huy hiệu thắng thua và kỷ nguyên, nút của làng, 4 rương đóng và mở |
 | `treasures`, `xp` | `items/` | 8 trang bị, thẻ XP tướng |
 | `folk`, `props`, `ages` | `village/` | Dân làng, đồ trang trí và thú, đồ trưng của 5 kỷ nguyên |
 | `maps` | `village/map_*.png` | Nền làng của 5 nền văn minh, 2508×1412 |
 | `heroes` | `heroes/full/*.png` | Tranh toàn thân ở Đại sảnh tướng |
-| `troops` | `army/sheets/` | 7 loại lính, 12 tư thế mỗi loại, ghi `armyFrames.json` |
+| `troops` | `army/sheets/` | 7 loại lính và 6 loại quân công thành (20 đến 25), 12 tư thế mỗi loại, ghi `armyFrames.json`. `troops:20,21` chỉ cắt hai loại đó |
+| `defense` | `buildings/defense/*_tiers.png` | Sáu tháp, Bẫy Chông và Doanh trại, mỗi tấm 5 bậc, ghi `spriteMeta.json` |
+| `rubble` | `buildings/defense/rubble_sheet.png` | Năm đống đổ nát thay chỗ công trình đã sập khi đánh làng |
 | `walls` | `buildings/walls_sheet.png` | Tường 5 bậc: tháp, trụ, đoạn tường, ghi `wallFrames.json` |
 | `fortress` | `lane/castle_ally_night.png` | Thành ta dưới trăng đỏ ở Tử thủ |
 

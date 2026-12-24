@@ -18,7 +18,7 @@ export function followCamera(scene: ArenaScene, sim: BattleSim, dt: number): voi
     const h = sim.player.hero;
     const duel = scene.phase === 'fight' && !scene.piloting && !scene.fx.reduced &&
       scene.introLeft <= 0 && !sim.troops.length && !sim.allyHeroes.length;
-    const foes = duel ? sim.enemies().filter(e => e.alive) : [];
+    const foes = duel ? sim.enemies().filter(e => e.alive && !e.prop) : [];
     const foe = foes.length === 1 ? foes[0] : null;
     const closeness = foe ? Phaser.Math.Clamp((490 - Math.abs(h.x - foe.x)) / 270, 0, 1) : 0;
     const k = 1 - Math.exp(-dt / 310);
@@ -34,7 +34,7 @@ export function followCamera(scene: ArenaScene, sim: BattleSim, dt: number): voi
   let target = NARROW_VIEW_W / 2 + 60;
   if (scene.phase !== 'deploy') {
     const h = sim.pilotUnit() ?? sim.hero;
-    const foes = sim.enemies().filter((e) => e.alive);
+    const foes = sim.enemies().filter((e) => e.alive && !e.prop);
     const near = foes.sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
     // Chừa chỗ cho thân tướng và vòng phép khi kết ấn từ xa trên màn hình dọc.
     const reach = NARROW_VIEW_W / 2 - 98;

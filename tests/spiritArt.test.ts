@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { HEROES, heroTierEnd, heroTierOf } from '../src/config/heroes';
 import { FOREST_UNITS } from '../src/config/forest';
+import { isBossId } from '../src/config/bosses';
 import { SHIKIGAMI, SHIKIGAMI_IDS } from '../src/config/megumi';
 import { MAHORAGA_FLURRY, MAHORAGA_FLURRY_MS } from '../src/battle/mahoragaFlurry';
 import { lightGuardian } from '../src/battle/guardianLight';
@@ -54,7 +55,7 @@ describe('Đồ họa Thử chiêu', () => {
   });
   it('đúng khổ của quái, sáu thức thần và ảnh nút', () => {
     for (const def of Object.values(FOREST_UNITS)) {
-      const size = def.boss && def.skills.length ? 300 : 256;
+      const size = isBossId(def.id) ? 300 : 256;
       expect(dimensions(def.sheets.base.path + '.webp'), def.id).toEqual([size * 4, size * 2]);
     }
     for (const id of SHIKIGAMI_IDS) {

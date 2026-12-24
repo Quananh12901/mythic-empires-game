@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim, X1_TEMPO, type BattleEvent, type EnemySpec } from '../src/battle/BattleSim';
-import { ARENA_ROSTERS, FOREST_UNITS, impactMs, TREANT_SKILLS } from '../src/config/forest';
+import { bossMove } from '../src/config/bosses';
+import { ARENA_ROSTERS, FOREST_UNITS } from '../src/config/forest';
 
 const spec = (unit: keyof typeof FOREST_UNITS, x: number, y: number): EnemySpec => {
   const d = FOREST_UNITS[unit];
@@ -34,22 +35,21 @@ describe('giãn cách đối thủ', () => {
 });
 
 describe('boss Cổ Thụ Ma Thần', () => {
-  it('xuất hiện bằng động tác riêng rồi tung kỹ năng, đòn chạm đúng khung 7 đến 8', () => {
+  it('xuất hiện bằng động tác riêng rồi tung chiêu, đòn chạm đúng lúc vùng cảnh báo đầy', () => {
     const sim = new BattleSim({ heroId: 'kael', level: 30, drop: { x: 500, y: 470 }, enemies: [spec('treantBoss', 760, 470)], seed: 5 });
     sim.hero.hp = sim.hero.maxHp = 1e9;
     sim.hero.atk = 1;
     const boss = sim.enemies()[0];
     expect(boss.action?.kind).toBe('spawn');
     sim.run(20000);
-    const casts = sim.log.filter((e): e is Extract<BattleEvent, { type: 'enemySkill' }> => e.type === 'enemySkill');
-    const hits = sim.log.filter((e): e is Extract<BattleEvent, { type: 'enemySkillHit' }> => e.type === 'enemySkillHit');
+    const casts = sim.log.filter((e): e is Extract<BattleEvent, { type: 'bossMove' }> => e.type === 'bossMove');
+    const hits = sim.log.filter((e): e is Extract<BattleEvent, { type: 'bossStrike' }> => e.type === 'bossStrike');
     expect(casts.length).toBeGreaterThanOrEqual(3);
-    expect(new Set(casts.map((c) => c.skill)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(casts.map((c) => c.move)).size).toBeGreaterThanOrEqual(3);
     const first = casts[0];
-    const firstHit = hits.find((h) => h.skill === first.skill && h.tick === 0)!;
-    const sk = TREANT_SKILLS.find((s) => s.id === first.skill)!;
-    expect(firstHit.t - first.t).toBeCloseTo(impactMs(sk), 0);
-    expect(firstHit.points.length).toBeGreaterThan(0);
+    const firstHit = hits.find((h) => h.move === first.move && h.tick === 0)!;
+    expect(firstHit.t - first.t).toBeCloseTo(bossMove(first.move)!.windup, -1);
+    expect(firstHit.zone.r).toBeGreaterThan(0);
   });
 
   it('Địa Căn Trói Buộc giữ chân tướng', () => {
@@ -58,7 +58,7 @@ describe('boss Cổ Thụ Ma Thần', () => {
     sim.hero.atk = 1;
     let rootAt = -1;
     sim.on((e) => {
-      if (e.type === 'enemySkillHit' && e.skill === 'root_prison' && rootAt < 0) rootAt = e.t;
+      if (e.type === 'bossStrike' && e.move === 'rootCage' && e.hits > 0 && rootAt < 0) rootAt = e.t;
     });
     for (let i = 0; i < 2000 && rootAt < 0; i++) sim.run(10);
     expect(rootAt).toBeGreaterThan(0);

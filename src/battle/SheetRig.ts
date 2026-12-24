@@ -2,6 +2,7 @@ import { fightSettings } from './fightSettings';
 import { hasOrQueued } from './loadGuard';
 import Phaser from 'phaser';
 import { clipMs, FOREST_UNITS, SHEET_EXTS, type ForestSkillId, type ForestUnitDef, type ForestUnitId } from '../config/forest';
+import { isBossId } from '../config/bosses';
 import { hasBlackBackdrop, keyOutBlack, sheetAnchor } from '../systems/sprites/sheetPixels';
 
 /**
@@ -184,10 +185,18 @@ export interface SheetUnitState {
   knock: number;
   /** Quỵ xuống chờ đứng dậy: 1 là quỵ hẳn, 0 là đứng. */
   fallen?: number;
+  /** Boss Đấu trường: tư thế của chiêu đang tung (ô trong tấm 4×2). Thiếu thì tự chọn theo trạng thái. */
+  pose?: number;
+  /** Độ rõ của hình: 0 là đã tan vào bóng tối. */
+  seen?: number;
+  /** Phủ màu lên hình (nguội đá, đóng băng). */
+  tint?: number;
 }
 
 /** Thời gian nháy trắng khi trúng đòn (ms). */
 const FLASH_MS = 80;
+/** Boss gục: đứng khựng, rung lên rồi mới tan (ms). */
+export const BOSS_FALL_MS = 1900;
 
 export class SheetRig {
   private im: Phaser.GameObjects.Image;
@@ -195,6 +204,8 @@ export class SheetRig {
   private backlight?: Phaser.GameObjects.Image;
   readonly shadow: Phaser.GameObjects.Image;
   private def: ForestUnitDef;
+  /** Tấm 4×2 của boss: ô 3 là quỵ, chạy bằng ô 1 và 2. */
+  private boss: boolean;
   /** Cỡ chuẩn: chiều cao hiển thị chia chiều cao nhân vật trong sheet base. */
   private baseScale: number;
   private baseAnchor: { anchorX: number; anchorY: number };
@@ -211,6 +222,7 @@ export class SheetRig {
     readonly heightPx: number,
   ) {
     this.def = FOREST_UNITS[unit];
+    this.boss = this.def.skills.length > 0 || isBossId(unit);
     const b = info.get(sheetKey(unit, 'base'))!;
     this.baseScale = heightPx / Math.max(1, b.refHeight);
     this.baseAnchor = { anchorX: b.anchorX, anchorY: b.anchorY };
@@ -225,9 +237,10 @@ export class SheetRig {
 
   /** Các khung đều neo theo chân. Dùng đúng mốc va chạm của mô phỏng cho cả đòn nặng và chiêu. */
   private pose(s: SheetUnitState): number {
-    const boss = this.def.skills.length > 0;
+    const boss = this.boss;
     const recoil = boss ? 3 : 7;
     if (!s.alive || (s.fallen ?? 0) > 0) return recoil;
+    if (s.pose !== undefined) return s.pose;
     if (s.skill) {
       const sk = this.def.skills.find(k => k.id === s.skill!.id);
       if (sk) {
@@ -254,8 +267,10 @@ export class SheetRig {
       this.setVisible(false);
       return;
     }
-    const fade = Math.min(1, Math.max(0, s.deadT / (clipMs(this.def.clips.defeat) + 160)));
-    const alpha = s.alive ? Math.min(1, s.spawnT / 300) : 1 - fade;
+    // Boss lớn gục: khựng lại một nhịp rồi mới đổ và tan.
+    const fall = this.def.boss && this.boss ? Math.max(0, s.deadT - BOSS_FALL_MS * 0.42) / (BOSS_FALL_MS * 0.58) : s.deadT / (clipMs(this.def.clips.defeat) + 160);
+    const fade = Math.min(1, Math.max(0, fall));
+    const alpha = (s.alive ? Math.min(1, s.spawnT / 300) : 1 - fade) * (s.seen ?? 1);
     this.setVisible(alpha > 0.01);
     if (alpha <= 0.01) return;
 
@@ -263,7 +278,9 @@ export class SheetRig {
     const anchor = this.baseAnchor;
     const hurtK = Math.max(0, 1 - s.hurtAge / 140);
     const knock = s.alive ? -s.facing * (hurtK * 8 + s.knock) : 0;
-    const x = s.x + knock;
+    // Vừa gục: rung mạnh rồi tắt dần.
+    const shiver = !s.alive && this.boss && this.def.boss && !fightSettings().reducedFx ? 5 * Math.sin(s.deadT / 17) * Math.max(0, 1 - s.deadT / (BOSS_FALL_MS * 0.5)) : 0;
+    const x = s.x + knock + shiver;
     const frame = String(this.pose(s));
     const light = fightSettings().reducedFx;
     const phase = Math.min(1, s.attackT / this.def.attack.duration);
@@ -283,9 +300,11 @@ export class SheetRig {
       im.setDepth((s.alive ? s.y : s.y - 40) + (im === this.flash ? 0.01 : 0));
     }
     this.im.setAlpha(alpha * (1 - 0.35 * fallen));
+    if (s.tint === undefined) this.im.clearTint();
+    else this.im.setTint(s.tint);
     this.backlight?.setPosition(x, s.y - this.heightPx * .55).setDepth(-1)
       .setVisible(!fightSettings().reducedFx).setAlpha((.24 + .13 * hurtK) * alpha);
-    const flash = s.alive && s.hurtAge >= 0 && s.hurtAge < FLASH_MS ? 1 - s.hurtAge / FLASH_MS : 0;
+    const flash = s.alive ? (s.hurtAge >= 0 && s.hurtAge < FLASH_MS ? 1 - s.hurtAge / FLASH_MS : 0) : this.boss && this.def.boss ? Math.max(0, 1 - s.deadT / 260) : 0;
     // Tranh nhiều chi tiết: phủ trắng 60% là đủ thấy đòn trúng mà không xoá mất hình khi bị đánh liên hoàn.
     this.flash.setAlpha(0.6 * flash * alpha);
     const w = this.heightPx * 0.8;
@@ -294,6 +313,17 @@ export class SheetRig {
       .setScale(w / 128, (w * 0.32) / 48)
       .setDepth(s.y - 1)
       .setAlpha(0.55 * alpha);
+  }
+
+  /** Tàn ảnh của một tư thế đặt ở chỗ khác, đúng cỡ và đúng chỗ chạm chân. Người gọi tự gỡ. */
+  echo(scene: Phaser.Scene, frame: number, x: number, y: number, facing: 1 | -1): Phaser.GameObjects.Image {
+    const key = sheetKey(this.unit, 'base');
+    const meta = info.get(key)!;
+    return scene.add
+      .image(x, y, key, String(frame))
+      .setOrigin(this.baseAnchor.anchorX / meta.fw, this.baseAnchor.anchorY / meta.fh)
+      .setScale(this.baseScale * facing, this.baseScale)
+      .setDepth(y);
   }
 
   private setVisible(v: boolean): void {

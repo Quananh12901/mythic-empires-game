@@ -125,11 +125,7 @@ export function startLubuSkill3(sim: BattleSim): void {
         combat.dealDamage(sim, h, e, c.mult, 'lubuSkill3');
         if (e.alive) {
           e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + c.stunMs);
-          if (e.action) {
-            sim.cancelToken(e.action.token);
-            e.action = null;
-          }
-          sim.setMoving(e, false);
+          combat.cutAction(sim, e);
         }
       }
     }

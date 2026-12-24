@@ -1,5 +1,7 @@
 import type { BattleSim } from '../BattleSim';
 import { FOREST_UNITS, forestIdOf, impactMs, skillDef } from '../../config/forest';
+import { bossMove, type BossSkillId } from '../../config/bosses';
+import { inZone } from './bosses/zones';
 import { ENEMY_PUNCH, type Unit } from './types';
 import { skillAim } from './enemies';
 
@@ -48,6 +50,8 @@ export interface Threat {
   remaining: number;
   progress: number;
   skill: boolean;
+  /** Vùng chiêu của boss Đấu trường: sàn đã tự vẽ hình vùng. */
+  zone?: BossSkillId;
 }
 
 /** Chỉ báo đòn đang nhắm vào chủ tướng. Ưu tiên đòn sắp chạm trước. */
@@ -80,6 +84,15 @@ export function incoming(sim: BattleSim): Threat | null {
     const remaining = a.start + delay - sim.time;
     if (remaining <= 0 || (soonest && remaining >= soonest.remaining)) continue;
     soonest = { source: u, name, x, y, radius, remaining, progress: 1 - remaining / delay, skill: a.kind === 'enemySkill' };
+  }
+  // Vùng chiêu của boss Đấu trường đang phủ chỗ đứng của chủ tướng.
+  for (const z of sim.bossZones) {
+    if (z.struck || z.place || sim.time < z.warnAt || z.mult <= 0 || !inZone(z, hero)) continue;
+    const remaining = z.hitAt - sim.time;
+    const source = sim.unit(z.by);
+    if (!source || remaining <= 0 || (soonest && remaining >= soonest.remaining)) continue;
+    const total = Math.max(1, z.hitAt - z.warnAt);
+    soonest = { source, name: bossMove(z.skill)?.name ?? 'Chiêu của boss', x: hero.x, y: hero.y, radius: 62, remaining, progress: 1 - remaining / total, skill: true, zone: z.skill };
   }
   return soonest;
 }

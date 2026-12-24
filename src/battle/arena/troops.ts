@@ -4,6 +4,7 @@ import * as movement from './movement';
 import * as allies from './allies';
 import * as enemies from './enemies';
 import * as combat from './combat';
+import * as bosses from './bosses/core';
 import { troopDef, troopStats, WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { FOREST_UNITS, forestIdOf } from '../../config/forest';
@@ -63,8 +64,8 @@ export function march(sim: BattleSim, dt: number): void {
           for (const e of foes) {
             if (e !== victim && (!def.aoeRadius || Math.hypot(e.x - victim.x, e.y - victim.y) > def.aoeRadius)) continue;
             if (enemies.isRising(sim, e)) continue;
-            const dmg = Math.min(e.hp, Math.max(1, Math.round((u.atk * 100) / (100 + e.def))));
-            e.hp -= dmg;
+            const { hp, dealt: dmg } = bosses.soak(sim, e, Math.max(1, Math.round((u.atk * 100) / (100 + e.def))));
+            e.hp -= hp;
             h.dealt += dmg;
             e.hurtAt = sim.time;
             hitPositions.push({ x: e.x, y: e.y });
@@ -192,7 +193,14 @@ export function hitAlly(sim: BattleSim, u: Unit, g: AllyHeroUnit, mult: number, 
   if (!u.alive || !g.alive || sim.dist(u, g) > maxDist) return;
   let raw = u.atk * mult;
   if ((sim.weakened.get(u.id) ?? 0) > sim.time) raw *= WEAKEN_ATK_MULT;
-  allies.hurtAllyHero(sim, g, raw, u);
+  if (!u.boss) {
+    allies.hurtAllyHero(sim, g, raw, u);
+    return;
+  }
+  // Nội tại boss (ấn nguyền, tầng lạnh...) chỉ tính khi đòn thật sự trúng, không tính lúc bị gạt.
+  const before = g.hp;
+  allies.hurtAllyHero(sim, g, raw * bosses.outgoing(sim, u, { kind: 'ally', u: g }), u);
+  if (g.alive && g.hp < before) bosses.landed(sim, u, { kind: 'ally', u: g }, false);
 }
 
 /** Đối thủ đi tới đứng cạnh lính đỡ đòn rồi đánh nó. */
@@ -242,6 +250,7 @@ export function hurtTroop(sim: BattleSim, g: TroopUnit, raw: number): number {
   if (died) {
     sim.troopQueue.push({ type: 'dissolve', t: sim.time, troopId: g.id, kind: g.kind, x: g.x, y: g.y, facing: g.facing });
     sim.troops.splice(sim.troops.indexOf(g), 1);
+    bosses.deathNear(sim, g);
   }
   return blocked;
 }

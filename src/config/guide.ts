@@ -1,6 +1,7 @@
 import { AGES } from './ages';
 import { BLESSING_AUTO_MS, BLESSING_DEFENSE_WAVE, BLESSING_EVERY, BLESSING_MAX } from './blessings';
 import { ASSAULT, HOLD, VILLAGE_COUNT } from './assault';
+import { BOSS_RULES } from './bosses';
 import { ADVENTURE_MAX_STAGE } from './campaign';
 import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
@@ -301,6 +302,14 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Trí Chiến',
       },
       { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần. Cứ 10 tầng đổi sang một vùng mới.` },
+      {
+        title: 'Boss',
+        text: `Boss ở Vượt ải, Tháp và Lãnh thổ có ba giai đoạn, hai nội tại và bộ chiêu riêng. Vùng đỏ trên sàn sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm vào khung tướng để tự điều khiển rồi đi ra. Bấm Chiêu của boss trước trận hoặc Tạm dừng giữa trận để xem cách né từng chiêu.`,
+      },
+      {
+        title: 'Thế của boss',
+        text: `Thanh vàng dưới máu boss là Thế. Làm choáng boss hoặc Đỡ chuẩn thì Thế tụt. Đỡ chuẩn là bấm Đỡ khi vòng quanh tướng chuyển vàng. Hết Thế, boss đứng im ${String(BOSS_RULES.breakMs / 1000).replace('.', ',')} giây và nhận thêm ${Math.round(BOSS_RULES.breakTaken * 100)}% sát thương. Khi boss còn Thế, đánh dồn quá nhanh sẽ làm thanh chuyển xanh và phần dồn thêm chỉ còn ${Math.round(BOSS_RULES.hide.over * 100)}%. Vì vậy hãy giữ chiêu lớn cho lúc boss vỡ thế.`,
+      },
       {
         title: 'Địa thế',
         text: 'Ở Tháp, Vượt ải và Lãnh thổ, mỗi vùng có hiện tượng riêng. Vòng tròn hiện trên sàn trước khi tác động. Vòng xanh lá ở rừng hồi máu, các vòng khác gây sát thương, choáng hoặc giữ chân. Quái đứng trong vòng cũng bị, nên bạn có thể dụ chúng vào. Đỡ đúng lúc thì tránh được. Địa thế bắt đầu có từ ải 3 và tầng 3.',

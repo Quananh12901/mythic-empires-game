@@ -84,6 +84,8 @@ describe('bản đồ lãnh thổ', () => {
     const hang = map.tiles[map.regions.find((r) => r.id === 'hang')!.capital];
     expect(tileEnemies(rung).enemies.some((e) => e.unit === 'treantBoss')).toBe(true);
     expect(tileEnemies(hang).enemies.some((e) => e.unit === 'infernoLord')).toBe(true);
+    const nha = map.tiles[map.regions.find((r) => r.home)!.capital];
+    expect(tileEnemies(nha).enemies.some((e) => e.unit === 'shadowLord')).toBe(true);
     expect(map.tiles[map.regions.find((r) => r.id === 'tamquoc')!.tiles[0]].faction).toBe('tamquoc');
     expect(rung.faction).toBe('wild');
     // Vùng nhà do quái giữ, không phải phe của người chơi.

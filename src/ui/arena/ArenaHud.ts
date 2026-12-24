@@ -7,11 +7,13 @@ import { adventureStage } from '../../config/campaign';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { CIVS } from '../../config/civilizations';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
-import { ROSTER_LABELS, type ArenaRosterId } from '../../config/forest';
+import { BOSS_HEX, type BossDef } from '../../config/bosses';
+import { isSilenced } from '../../config/counters';
+import { ROSTER_LABELS, rosterUnits, type ArenaRosterId } from '../../config/forest';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
-import { towerFloorLabel, towerLevel } from '../../config/tower';
+import { towerEnemies, towerFloorLabel, towerLevel } from '../../config/tower';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import type { Resources } from '../../core/types';
@@ -19,6 +21,7 @@ import { formatNumber } from '../../utils/format';
 import type { AfterBattle } from '../../config/expedition';
 import type { WitsSummary } from '../../scenes/arena/wits';
 import { audioControls } from '../audioControls';
+import { bossIn, bossPassives } from '../battle/BossSheet';
 import { prepCard } from '../battle/PrepCard';
 import { resultCard } from '../battle/ResultCard';
 import { h, icon } from '../dom';
@@ -196,11 +199,59 @@ export class ArenaHud {
     if (this.hint) this.root.append(this.hint);
   }
 
-  /** Màn xuất hiện của boss: hai dải đen và tên boss. Tự gỡ khi hết giờ. */
-  showBossIntro(name: string, ms: number, taunt: string | null = null): void {
-    const el = h('div.boss-intro', { style: `--ms:${ms}ms` }, h('i'), h('div.bi-name', {}, h('span', {}, 'Boss xuất hiện'), h('strong', {}, name), taunt ? h('q', {}, taunt) : null), h('i'));
+  private intro: HTMLElement | null = null;
+
+  /** Màn xuất hiện của boss: hai dải đen và tên boss. Boss Đấu trường có thêm danh hiệu, nội tại và cách đánh. Tự gỡ khi hết giờ. */
+  showBossIntro(name: string, ms: number, taunt: string | null = null, def: BossDef | null = null): void {
+    this.intro?.remove();
+    const el = h(
+      'div.boss-intro',
+      { style: `--ms:${ms}ms;--boss:${def?.css ?? '#ff5a3c'}`, class: def ? 'rich' : undefined },
+      h('i'),
+      h(
+        'div.bi-name',
+        {},
+        h('span', {}, 'Boss xuất hiện'),
+        h('strong', {}, name),
+        def ? h('em', {}, def.title) : null,
+        taunt ? h('q', {}, taunt) : null,
+        def ? bossPassives(def) : null,
+        def ? h('p', {}, def.tip) : null,
+      ),
+      h('i', {}, def ? h('small', {}, 'Chạm để vào trận ngay') : null),
+    );
+    this.intro = el;
     this.root.append(el);
     window.setTimeout(() => el.remove(), ms);
+  }
+
+  /** Người chơi bỏ qua màn xuất hiện: mờ đi thật nhanh. */
+  hideBossIntro(): void {
+    const el = this.intro;
+    this.intro = null;
+    if (!el) return;
+    el.classList.add('leave');
+    window.setTimeout(() => el.remove(), 260);
+  }
+
+  /** Boss sang giai đoạn mới: số giai đoạn, tên và câu nó gầm lên. */
+  showBossPhase(phase: number, name: string, cry: string, css: string): void {
+    this.root.querySelector('.boss-phase')?.remove();
+    const el = h('div.boss-phase', { style: `--boss:${css}`, role: 'status' }, h('span', {}, `Giai đoạn ${phase}`), h('strong', {}, name), h('q', {}, cry));
+    this.root.append(el);
+    window.setTimeout(() => el.remove(), 2600);
+  }
+
+  /** Những gì boss đang đặt lên tướng đang điều khiển. */
+  private hexChips(sim: BattleSim): HTMLElement[] {
+    const { hero } = sim;
+    const chips: HTMLElement[] = [];
+    const { cold = 0, curse = 0 } = hero.hex ?? {};
+    if (cold) chips.push(h('span.chip.cold', { title: 'Đủ 5 tầng thì bị đóng băng. Đỡ chuẩn để xoá hết' }, `Lạnh ${cold}/${BOSS_HEX.cold.max}`));
+    if (curse) chips.push(h('span.chip.curse', { title: 'Đỡ chuẩn để xoá hết ấn' }, `Ấn nguyền ${curse} · chịu thêm ${Math.round(curse * BOSS_HEX.curse.taken * 100)}%`));
+    if (isSilenced(hero, sim.time)) chips.push(h('span.chip.hush', {}, 'Câm lặng'));
+    if (sim.hasBoss && sim.time < (hero.rootedUntil ?? 0)) chips.push(h('span.chip.curse', {}, 'Bị trói chân'));
+    return chips;
   }
 
   setSetup(trial: boolean, roster: ArenaRosterId, tower: number | null = null, campaign: number | null = null): void {
@@ -277,7 +328,7 @@ export class ArenaHud {
   }
 
   /** Tên trận, cấp đề xuất và lời dặn trên bảng chuẩn bị. */
-  private prepNames(): { mode: string; title: string; note?: { text: string; low?: boolean }; goal: string } {
+  private prepNames(): { mode: string; title: string; note?: { text: string; low?: boolean }; goal: string; boss?: BossDef | null } {
     const rec = (no: number) => ({ text: `Cấp đề xuất ${no}`, low: this.level < no });
     const move = `Chạm vùng sáng bên trái để đổi chỗ đứng của ${HEROES[this.heroId].name}.`;
     if (this.duel) return { mode: 'Đối luyện', title: HEROES[this.duel.heroId].name, note: { text: `Cấp ${this.duel.level}` }, goal: move };
@@ -285,10 +336,15 @@ export class ArenaHud {
     if (this.tile) return { mode: 'Lãnh thổ', title: this.tile.name, note: rec(this.tile.level), goal: move };
     if (this.campaign) {
       const st = adventureStage(this.campaign);
-      return { mode: `Vượt ải · Ải ${st.id}`, title: st.title, note: rec(st.recommendedLevel), goal: move };
+      const boss = bossIn(st.enemies.map((e) => e.unit));
+      return { mode: `Vượt ải · Ải ${st.id}`, title: st.title, note: rec(st.recommendedLevel), goal: boss?.tip ?? move, boss };
     }
-    if (this.tower) return { mode: 'Tháp thử thách', title: towerFloorLabel(this.tower), note: rec(towerLevel(this.tower)), goal: move };
-    return { mode: 'Luyện tập', title: HEROES[this.heroId].name, goal: this.trial ? 'Đang dùng thử: đầy năng lượng, hồi nhanh, gọi lính miễn phí. Trận không lưu gì.' : move };
+    if (this.tower) {
+      const boss = bossIn(towerEnemies(this.tower).map((e) => e.unit));
+      return { mode: 'Tháp thử thách', title: towerFloorLabel(this.tower), note: rec(towerLevel(this.tower)), goal: boss?.tip ?? move, boss };
+    }
+    const boss = bossIn(rosterUnits(this.roster));
+    return { mode: 'Luyện tập', title: HEROES[this.heroId].name, goal: this.trial ? 'Đang dùng thử: đầy năng lượng, hồi nhanh, gọi lính miễn phí. Trận không lưu gì.' : (boss?.tip ?? move), boss };
   }
 
   private cancelCountdown(): void {
@@ -581,7 +637,7 @@ export class ArenaHud {
     this.own.forEach((el) => el.remove());
     const command = this.panel.mount(timer, extraEls.mskills ? [skills, extraEls.mskills] : [skills], this.cb.onGuard);
     skills.style.setProperty('--light', lightCss(this.heroId));
-    this.own = [h('div.a-top', {}, leftHeroCol, command, tools, this.panel.banner), skills, ...(extraEls.shikiBar ? [extraEls.shikiBar, extraEls.mskills] : []), deploy, result];
+    this.own = [h('div.a-top', {}, leftHeroCol, command, tools, this.panel.boss.riddle, this.panel.banner), skills, ...(extraEls.shikiBar ? [extraEls.shikiBar, extraEls.mskills] : []), deploy, result];
     this.root.prepend(...this.own);
     this.els = { hp, en, status, timer, deploy, result, skills, tools, card, autoAdvBtn, ...extraEls };
     this.setPhase(this.curPhase);
@@ -642,10 +698,10 @@ export class ArenaHud {
       const aliveSubs = sim.allyHeroes.filter((a) => a.alive).length;
       chips.push(h('span.chip.shield', {}, `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công`));
     }
-    this.els.status.replaceChildren(...chips);
+    this.els.status.replaceChildren(...this.hexChips(sim), ...chips);
     if (hero.dragon !== this.dragonShown) this.swapKaelSkills(hero.dragon);
 
-    const alive = sim.enemies().filter((e) => e.alive).length;
+    const alive = sim.enemies().filter((e) => e.alive && !e.prop).length;
     this.showTimer(sim, alive);
 
     const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label?: string) => {
@@ -746,7 +802,7 @@ export class ArenaHud {
       const sec = Math.max(1, Math.ceil((sim.moonDomainUntil - sim.time) / 1000));
       chips.push(h('span.chip.dragon', {}, `Lãnh Địa Mặt Trăng · ${sec}s`));
     }
-    const foes = sim.enemies().filter((e) => e.alive);
+    const foes = sim.enemies().filter((e) => e.alive && !e.prop);
     const stunned = foes.filter((e) => sim.time < e.stunnedUntil).length;
     const burning = foes.filter((e) => sim.time < e.burnUntil).length;
     const slowed = foes.filter((e) => sim.time < e.slowedUntil).length;
@@ -768,7 +824,7 @@ export class ArenaHud {
       }
       if (sh.totality > 0) chips.unshift(h('span.chip.stack.full', {}, `Kế Thừa ${sh.totality} tầng · +${Math.round(sh.totality * 15)}%`));
     }
-    this.els.status.replaceChildren(...chips);
+    this.els.status.replaceChildren(...this.hexChips(sim), ...chips);
     this.updateShikiBar(sim);
 
     this.showTimer(sim, foes.length);
@@ -843,8 +899,8 @@ export class ArenaHud {
       const aliveSubs = sim.allyHeroes.filter((a) => a.alive).length;
       chips.push(h('span.chip.shield', {}, `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công`));
     }
-    this.els.status.replaceChildren(...chips);
-    const alive = sim.enemies().filter((e) => e.alive).length;
+    this.els.status.replaceChildren(...this.hexChips(sim), ...chips);
+    const alive = sim.enemies().filter((e) => e.alive && !e.prop).length;
     this.showTimer(sim, alive);
     const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label: string) => {
       const cd = btn.querySelector('.cd') as HTMLElement;
@@ -890,6 +946,8 @@ export class ArenaHud {
       tile?: string | null;
       nextTileLabel?: string | null;
       wits?: ArenaWitsResult | null;
+      /** Thua khi boss còn đứng: "Viêm Ma Vương còn 24% máu" và cách đánh nó. */
+      boss?: { text: string; tip: string } | null;
     } = {},
   ): void {
     this.cancelCountdown();
@@ -922,10 +980,14 @@ export class ArenaHud {
               ? `Đã qua ải ${opts.campaign}: ${adventureStage(opts.campaign).title}.`
               : `${name} đã hạ mọi đối thủ.`
         : r.outcome === 'timeout'
-          ? 'Chưa hạ hết đối thủ trong thời gian cho phép.'
+          ? opts.boss
+            ? `Hết giờ khi ${opts.boss.text}. ${opts.boss.tip}`
+            : 'Chưa hạ hết đối thủ trong thời gian cho phép.'
           : r.outcome === 'aborted'
             ? 'Trận đã dừng giữa chừng.'
-            : `${name} đã gục. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`;
+            : opts.boss
+              ? `${name} gục khi ${opts.boss.text}. ${opts.boss.tip}`
+              : `${name} đã gục. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`;
 
     // Thua trận thì tự tắt chuỗi Tự vượt ải / Tự leo tháp để không đâm đầu lặp lại khi chưa đủ sức.
     if (!win && fightSettings().autoAdvance) {

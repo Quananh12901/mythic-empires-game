@@ -3,6 +3,8 @@ import type { BattleSim } from '../BattleSim';
 import * as megumiArena from '../heroes/megumi/arena';
 import * as combat from './combat';
 import * as enemies from './enemies';
+import * as bosses from './bosses/core';
+import { evadeAlly, mustStay, stepsIntoZone } from './bosses/zones';
 import { parryChanceVs } from '../../systems/shikigami';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
@@ -88,6 +90,7 @@ export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, 
     a.actionKind = null;
     a.dragon = false;
     arenaKitOf(a.heroId).onAllyDown?.(sim, a);
+    bosses.deathNear(sim, a);
     // Ải Thu Phục là nghi lễ của Megumi: Megumi gục (kể cả khi đang là Phó tướng) thì thua.
     if (sim.cfg.taming && a.heroId === 'megumi') sim.finish('defeat');
   }
@@ -98,13 +101,14 @@ export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, 
 export function allyStrike(sim: BattleSim, a: AllyHeroUnit, e: Unit, mult: number, isAssist: boolean): void {
   if (!e.alive || enemies.isRising(sim, e)) return;
   const m = dragonMods(a);
-  const dmg = Math.min(e.hp, Math.max(1, Math.round((a.atk * m.atk * mult * rallyDamage(a, sim.time) * 100) / (100 + e.def * defFactor(e, sim.time)))));
-  e.hp -= dmg;
+  const { hp, dealt: dmg } = bosses.soak(sim, e, Math.max(1, Math.round((a.atk * m.atk * mult * rallyDamage(a, sim.time) * 100) / (100 + e.def * defFactor(e, sim.time)))));
+  e.hp -= hp;
   sim.player.hero.dealt += dmg;
   e.hurtAt = sim.time;
   if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dmg * m.lifesteal * healFactor(a, sim.time)));
   sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist });
   if (e.hp <= 0) combat.kill(sim, e);
+  else if (e.boss) bosses.touched(sim, e, a, dmg);
 }
 
 export function marchAllyHeroes(sim: BattleSim, dt: number): void {
@@ -125,6 +129,14 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.05)));
     }
     a.moving = false;
+    if (sim.time < (a.stunnedUntil ?? 0)) {
+      // Bị boss làm choáng hoặc đóng băng: bỏ đòn đang dở.
+      a.impact = 0;
+      a.actionKind = null;
+      a.castSkill = null;
+      a.actionEnd = sim.time;
+      continue;
+    }
 
     if (a.impact && sim.time >= a.impact) {
       a.impact = 0;
@@ -147,6 +159,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
     a.actionKind = null;
     a.castSkill = null;
 
+    if (evadeAlly(sim, a, idx, dt)) continue;
     const liveFoes = sim.enemies().filter((e) => e.alive && !enemies.isRising(sim, e));
     if (!liveFoes.length) continue;
     // Kael đủ cấp thì hóa rồng ngay khi gặp địch, giữ dạng rồng tới hết trận.
@@ -186,9 +199,11 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       const dx = goalX - a.x;
       const dy = goalY - a.y;
       const d = Math.hypot(dx, dy);
-      if (d > 8) {
+      // Đang đứng trong vòng an toàn thì chờ chiêu nổ xong mới đuổi theo địch.
+      if (d > 8 && sim.time >= (a.rootedUntil ?? 0) && !mustStay(sim)) {
         const step = (a.moveSpeed * mods.move * dt) / 1000;
         const r = Math.min(1, step / d);
+        if (sim.bossZones.length && stepsIntoZone(sim, a, { x: a.x + dx * r, y: a.y + dy * r })) continue;
         a.x = Math.max(30, Math.min(ARENA.width - 30, a.x + dx * r));
         a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + dy * r));
         a.moving = true;
@@ -196,7 +211,9 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
     }
   }
   // Giữ khoảng cách giữa các tướng cùng phe để hình không đè lên nhau.
-  spreadHeroes(h, sim.allyHeroes, { minX: 30, maxX: ARENA.width - 30, minY: ARENA.floorTop, maxY: ARENA.floorBottom });
+  // Đang chạy khỏi vùng chiêu của boss thì được đi xuyên qua đồng đội, không thì kẹt sau lưng nhau.
+  const settled = sim.bossZones.length ? sim.allyHeroes.filter((a) => !(a.moving && sim.fleeing.has(a.id))) : sim.allyHeroes;
+  spreadHeroes(h, settled, { minX: 30, maxX: ARENA.width - 30, minY: ARENA.floorTop, maxY: ARENA.floorBottom });
   settleMoving(sim.allyHeroes, before, 0.012 * dt);
 }
 
@@ -204,7 +221,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
 export function startAllyKitSkill(sim: BattleSim, a: AllyHeroUnit, target: Unit, dist: number): boolean {
   const cds = a.skillCd;
   if (!cds) return false;
-  const sk = subKitFor(a).find((k) => sim.time >= (cds[k.slot] ?? 0) && dist <= k.range && (!k.summon || megumiArena.canSubSummon(sim, a, k.summon)));
+  const sk = subKitFor(a).find((k) => sim.time >= (cds[k.slot] ?? 0) && dist <= k.range && !(k.dash && mustStay(sim)) && (!k.summon || megumiArena.canSubSummon(sim, a, k.summon)));
   if (!sk) return false;
   a.hitsLeft = sk.hits ?? 1;
   a.targetId = target.id;

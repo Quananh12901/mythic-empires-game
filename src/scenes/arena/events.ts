@@ -5,6 +5,7 @@ import * as heroDraw from './heroDraw';
 import * as enemyDraw from './enemyDraw';
 import * as heroFx from './heroFx';
 import * as stage from './stage';
+import { bossDown, bossEvent } from './bossEvents';
 import { formatNumber } from '../../utils/format';
 import { sfx } from '../../audio/Sfx';
 import { type ArmySource, type TroopView } from '../../battle/ArmyRenderer';
@@ -403,8 +404,23 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       case 'totality':
         scene.shikiR?.handleEvent(sim, e);
         break;
+      case 'bossMove':
+      case 'bossStrike':
+      case 'bossPhase':
+      case 'bossBreak':
+      case 'bossFx':
+      case 'bossRiddle':
+        bossEvent(scene, sim, e);
+        break;
       case 'death': {
         const u = sim.unit(e.unit)!;
+        // Tâm Rễ và bình vỡ có mảnh bắn ra riêng (bossFx).
+        if (u.prop) break;
+        if (u.boss) {
+          scene.deadAt.set(u.id, scene.vis);
+          bossDown(scene, u);
+          break;
+        }
         if (u.shiki) scene.shikiR?.markDead(u.id);
         scene.deadAt.set(u.id, scene.vis);
         scene.fx.deathPoof(u.x, u.y);
@@ -433,15 +449,17 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         break;
       case 'wave': {
         const view = scene.cameras.main.worldView;
-        scene.fx.banner(view.centerX, view.top + 150, `Đợt ${e.wave}/${e.total}`, 'Quân tiếp viện kéo tới');
+        // Đợt có boss: dừng một nhịp giới thiệu như lúc vào trận.
+        const met = scene.phase === 'fight' && sim.enemies().some((u) => u.boss && u.alive) && scene.startBossIntro(sim);
+        if (!met) scene.fx.banner(view.centerX, view.top + 150, `Đợt ${e.wave}/${e.total}`, 'Quân tiếp viện kéo tới');
         break;
       }
       case 'end': {
         if (e.result.outcome !== 'victory') break;
         // Đòn kết liễu: chậm lại và camera hướng về kẻ địch vừa gục.
-        const last = [...sim.enemies()].filter((u) => !u.alive).sort((a, b) => (scene.deadAt.get(b.id) ?? 0) - (scene.deadAt.get(a.id) ?? 0))[0];
+        const last = [...sim.enemies()].filter((u) => !u.alive && !u.prop).sort((a, b) => (scene.deadAt.get(b.id) ?? 0) - (scene.deadAt.get(a.id) ?? 0))[0];
         if (sim.speed === 1) scene.feel.slow(700, 0.25);
-        if (last && !scene.fx.reduced) scene.camLook = { x: last.x, y: last.y - 50, k: 0.16 };
+        if (last && !scene.fx.reduced) scene.holdLook({ x: last.x, y: last.y - 50, k: 0.16 });
         break;
       }
       default:

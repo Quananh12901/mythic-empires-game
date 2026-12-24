@@ -1,4 +1,5 @@
 import type { Resources } from '../core/types';
+import type { BossId } from './bosses';
 import { FOREST_UNITS, type ForestUnitId } from './forest';
 
 /**
@@ -6,7 +7,7 @@ import { FOREST_UNITS, type ForestUnitId } from './forest';
  *
  * - Tầng N mở khi đã qua tầng N-1. Mỗi tầng chỉ thưởng lần đầu (mã `tower:floor:N` qua RewardService),
  *   nên tiến trình tháp suy ra từ các phần thưởng đã nhận, bản lưu không cần trường mới.
- * - Tầng chia hết cho 5 là tầng boss: tầng 5, 15, 25… gặp Cổ Thụ Ma Thần, tầng 10, 20, 30… gặp Viêm Ma Vương.
+ * - Tầng chia hết cho 5 là tầng boss. Mỗi vùng 10 tầng có hai boss khác nhau, đỉnh tháp là Vô Minh (`TOWER_BOSSES`).
  * - Tầng thường có 2 đến 5 quái, chọn theo hạt giống của số tầng nên mỗi tầng luôn giống nhau.
  * - Mỗi tầng có cấp đề xuất (`towerLevel`). Quái cố định theo chỉ số của tướng ở cấp đó (BattleConfig.enemyLevel),
  *   không đổi khi tướng người chơi lên cấp. Hệ số tầng chỉ cộng nhẹ vì chỉ số mẫu đã tăng theo cấp.
@@ -65,8 +66,18 @@ const ELITES: { unit: ForestUnitId; from: number }[] = [
 
 export const isBossFloor = (floor: number): boolean => floor % 5 === 0;
 
-export function towerBoss(floor: number): ForestUnitId {
-  return floor % 10 === 5 ? 'treantBoss' : 'infernoLord';
+/** Boss của tầng 5, 10, 15… tới 60. Boss cuối mỗi vùng hợp với cảnh của vùng đó. */
+const TOWER_BOSSES: readonly BossId[] = [
+  'treantBoss', 'shadowLord', // Linh Lâm
+  'treantBoss', 'infernoLord', // Tinh Quáng
+  'shadowLord', 'pharaoh', // Sa Mạc Cổ
+  'infernoLord', 'frostQueen', // Băng Quan
+  'pharaoh', 'infernoLord', // Hỏa Ngục
+  'frostQueen', 'voMinh', // Thiên Đài
+];
+
+export function towerBoss(floor: number): BossId {
+  return TOWER_BOSSES[Math.max(0, Math.min(TOWER_BOSSES.length - 1, Math.ceil(floor / 5) - 1))];
 }
 
 /** Bộ sinh số giả ngẫu nhiên nhỏ (mulberry32) để tầng luôn giống nhau. */
@@ -81,21 +92,27 @@ function rng(seed: number): () => number {
   };
 }
 
+/**
+ * Boss tầng thấp nhẹ tay hơn vì lúc đó thường chỉ có một tướng. Từ tầng 20 trở lên người chơi đã có Phó tướng,
+ * boss trâu và đau dần tới đỉnh tháp.
+ */
+export const towerBossHpScale = (floor: number): number => 0.9 + 0.015 * Math.max(0, floor - 20);
+export const towerBossAtkScale = (floor: number): number => 0.86 + 0.0065 * Math.max(0, floor - 20);
 export const towerHpScale = (floor: number): number => 1 + TOWER_HP_STEP * (floor - 1);
 export const towerAtkScale = (floor: number): number => 1 + TOWER_ATK_STEP * (floor - 1);
 
 /** Danh sách quái của một tầng (đã nhân hệ số tầng). */
-export function towerEnemies(floor: number): TowerEnemy[] {
+export function towerEnemies(floor: number, boss: BossId = towerBoss(floor)): TowerEnemy[] {
   const f = Math.max(1, Math.min(TOWER_MAX_FLOOR, Math.floor(floor)));
   const hpK = towerHpScale(f);
   const atkK = towerAtkScale(f);
-  const make = (unit: ForestUnitId, spot: { x: number; y: number }, hpK2 = 1): TowerEnemy => {
+  const make = (unit: ForestUnitId, spot: { x: number; y: number }, hpK2 = 1, atkK2 = 1): TowerEnemy => {
     const d = FOREST_UNITS[unit];
-    return { unit, name: d.name, hpMult: d.hpMult * hpK * hpK2, atkMult: d.atkMult * atkK, x: spot.x, y: spot.y };
+    return { unit, name: d.name, hpMult: d.hpMult * hpK * hpK2, atkMult: d.atkMult * atkK * atkK2, x: spot.x, y: spot.y };
   };
   if (isBossFloor(f)) {
     // Boss đứng giữa; từ tầng 20 có thêm hai quái thường hộ vệ.
-    const list = [make(towerBoss(f), { x: 1020, y: 480 })];
+    const list = [make(boss, { x: 1020, y: 480 }, towerBossHpScale(f), towerBossAtkScale(f))];
     if (f >= 20) {
       const r = rng(f * 7919);
       const pool = REGULARS.filter((q) => q.from <= f);

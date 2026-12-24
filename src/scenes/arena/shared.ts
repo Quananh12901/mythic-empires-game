@@ -82,6 +82,10 @@ export const NARROW_BOTTOM_UI = 170;
 export const KNOCK_MS = 420;
 export const WIDE_BOTTOM_UI = 150;
 export const BOSS_INTRO_MS = 1500;
+/** Boss Đấu trường gặp lần đầu trong phiên: đủ lâu để đọc nội tại và cách đánh. Chạm để bỏ qua. */
+export const BOSS_MEET_MS = 5200;
+/** Gặp lại con boss đó. */
+export const BOSS_AGAIN_MS = 2200;
 /** Mỏ vàng và thợ mỏ dùng chung tranh với trận thủ thành. */
 export const LANE_MINE = 'lane-mine';
 export const LANE_MINER = 'lane-miner';

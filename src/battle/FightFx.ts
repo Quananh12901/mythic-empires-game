@@ -150,7 +150,8 @@ export class FightFx {
     c.pop = this.now;
   }
 
-  private add(objs: Phaser.GameObjects.GameObject[], life: number, step: Fx['step'], delay = 0): void {
+  /** Thêm một hiệu ứng tự vẽ: `step` nhận tiến độ 0..1, hết `life` thì các hình tự gỡ. */
+  add(objs: Phaser.GameObjects.GameObject[], life: number, step: Fx['step'], delay = 0): void {
     const f: Fx = { objs, born: this.now + delay, created: this.now, life, step };
     if (delay > 0) for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false);
     const inner = step;
@@ -162,7 +163,7 @@ export class FightFx {
     if (delay <= 0) f.step(0, this.now);
   }
 
-  private img(key: string, x: number, y: number, tint: number, additive = true, depth = this.depthTop): Phaser.GameObjects.Image {
+  img(key: string, x: number, y: number, tint: number, additive = true, depth = this.depthTop): Phaser.GameObjects.Image {
     const im = this.scene.add.image(x, y, key).setTint(tint).setDepth(depth);
     if (additive) im.setBlendMode(Phaser.BlendModes.ADD);
     return im;
@@ -287,7 +288,8 @@ export class FightFx {
    * Phát một chuỗi khung hiệu ứng từ sprite sheet (khung tên '0', '1', ...), một lần rồi biến mất.
    * Chế độ hoà màu Screen làm nền đen của tranh hiệu ứng trong suốt mà không cần tách nền.
    * `size` là bề rộng hiển thị (px thế giới); `ground` đặt đáy khung ở y thay vì tâm;
-   * `from` bỏ qua các khung nhen nhóm để hình bùng lên đúng lúc trúng đòn.
+   * `from` bỏ qua các khung nhen nhóm để hình bùng lên đúng lúc trúng đòn; `originY` là hàng của mặt đất
+   * trong khung (0..1) khi biết chính xác; `squash` ép dẹt tranh vẽ từ trên xuống cho nằm trên sàn.
    */
   sheetBurst(
     key: string,
@@ -296,16 +298,16 @@ export class FightFx {
     x: number,
     y: number,
     size: number,
-    opts: { delay?: number; ground?: boolean; depth?: number; alpha?: number; flipX?: boolean; blend?: Phaser.BlendModes; from?: number } = {},
+    opts: { delay?: number; ground?: boolean; depth?: number; alpha?: number; flipX?: boolean; blend?: Phaser.BlendModes; from?: number; originY?: number; squash?: number } = {},
   ): void {
     if (!this.scene.textures.exists(key)) return;
     this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.LINEAR);
     const from = opts.from ?? 0;
     const left = frames - from;
     const im = this.scene.add.image(x, y, key, from).setBlendMode(opts.blend ?? Phaser.BlendModes.SCREEN);
-    im.setOrigin(0.5, opts.ground ? 0.92 : 0.5).setDepth(opts.depth ?? this.depthTop);
+    im.setOrigin(0.5, opts.originY ?? (opts.ground ? 0.92 : 0.5)).setDepth(opts.depth ?? this.depthTop);
     const s = size / Math.max(1, im.frame.width);
-    im.setScale(opts.flipX ? -s : s, s);
+    im.setScale(opts.flipX ? -s : s, s * (opts.squash ?? 1));
     const alpha = opts.alpha ?? 1;
     const life = (left / fps) * 1000;
     this.add(

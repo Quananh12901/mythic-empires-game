@@ -6,7 +6,10 @@ import { GUARD, type Threat } from '../../battle/arena/Guard';
 import { isBoss } from '../../battle/arena/enemies';
 import { formatNumber } from '../../utils/format';
 import { withKey } from '../../utils/keyHint';
+import { bossMove, BOSSES } from '../../config/bosses';
+import { bossSheet } from '../battle/BossSheet';
 import { h } from '../dom';
+import { BossBar } from './BossBar';
 
 const emblem = `<svg viewBox="0 0 64 66" fill="none" aria-hidden="true">
   <path fill="#092e52" stroke="#effffe" stroke-width="2.4" d="M32 4Q20 13 7 13Q7 47 32 61Q57 47 57 13Q44 13 32 4Z"/>
@@ -35,6 +38,8 @@ export class BattlePanel {
   private message = h('div.guard-call', { role: 'status' });
   private buttons: HTMLButtonElement[] = [];
   readonly banner = h('div.skill-announcement', { hidden: true });
+  /** Bảng riêng của boss Đấu trường, thay cho dòng mục tiêu thường. */
+  readonly boss = new BossBar();
   private bannerUntil = 0;
   private notice = '';
   private noticeUntil = 0;
@@ -55,7 +60,7 @@ export class BattlePanel {
       row.append(btn);
       return btn;
     });
-    return h('div.a-command', {}, this.target, timer);
+    return h('div.a-command', {}, this.target, this.boss.el, timer);
   }
 
   announce(now: number, title: string, detail?: string, hero?: HeroId) {
@@ -81,9 +86,10 @@ export class BattlePanel {
       this.lastSim = sim;
       this.noticeUntil = this.bannerUntil = 0;
       this.lastTarget = -1;
+      this.boss.reset();
     }
     const hero = sim.player.hero;
-    const foe = sim.nearest(hero) ?? sim.enemies().find((e) => e.alive);
+    const foe = this.boss.update(sim, live) ? undefined : (sim.nearest(hero) ?? sim.enemies().find((e) => e.alive));
     const { guard, time } = sim;
     this.banner.hidden = !live || time >= this.bannerUntil;
     // Theo đồng hồ trận, kể cả khi tạm dừng hoặc đổi tốc độ.
@@ -132,7 +138,8 @@ export class BattlePanel {
       call = 'Đang đỡ';
       tone = 'held';
     } else if (risk && (ready || risk.skill)) {
-      call = risk.name + (perfect ? '  ·  Đỡ ngay!' : '');
+      const hint = risk.zone && bossMove(risk.zone)?.hint;
+      call = risk.name + (perfect ? '  ·  Đỡ ngay!' : hint ? `  ·  ${hint}` : '');
       tone = perfect ? 'perfect' : 'danger';
     }
     this.message.hidden = !call || !live;
@@ -142,13 +149,15 @@ export class BattlePanel {
 
   pause(sim: BattleSim, resume: () => void) {
     const g = sim.guard;
+    const boss = sim.enemies().find((e) => e.alive && e.boss)?.boss;
     const stat = (k: string, v: number) => h('div.r-stat', {}, h('span', {}, k), h('strong', {}, formatNumber(Math.round(v))));
     const modal = h('dialog.battle-pause.frame', { 'aria-label': 'Tạm dừng' },
       h('h2', {}, 'Tạm dừng'),
       h('div.r-stats', {}, stat('Sát thương', sim.player.hero.dealt), stat('Liên kích cao nhất', g.best), stat('Đã đỡ', g.blocked), stat('Phản công', g.counters)),
+      boss ? h('section.pause-boss', {}, h('h3', {}, BOSSES[boss.id].name), h('p', {}, BOSSES[boss.id].tip), bossSheet(BOSSES[boss.id])) : null,
       h('p', {}, h('strong', {}, withKey('Đỡ đòn', 'F')), '   Chạm khiên để chặn một đòn trong 0,8 giây. Khi vòng báo chuyển vàng, đỡ trong 0,4 giây cuối để phản công. Khiên hồi sau 4,5 giây.'),
       h('p', {}, h('strong', {}, 'Điều khiển'), '   Chạm chân dung tướng để tự điều khiển. Chạm kẻ địch để chọn mục tiêu, chạm đất để di chuyển.'),
-      h('button.btn.btn-gold', { type: 'button', onclick: () => modal.close() }, 'Tiếp tục'),
+      h('div.pause-foot', {}, h('button.btn.btn-gold', { type: 'button', onclick: () => modal.close() }, 'Tiếp tục')),
     );
     modal.addEventListener('keydown', e => {
       e.stopPropagation();
@@ -157,5 +166,7 @@ export class BattlePanel {
     modal.addEventListener('close', () => { modal.remove(); resume(); }, { once: true });
     this.root.append(modal);
     modal.showModal();
+    // Trình duyệt đưa tiêu điểm vào nút Tiếp tục ở cuối bảng: kéo về đầu để thấy tên và chiêu của boss trước.
+    modal.scrollTop = 0;
   }
 }

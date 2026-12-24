@@ -10,6 +10,7 @@ import { music } from '../../audio/Music';
 import { DefenseSim, SHIKI_KIND, type DefenseEvent } from '../../battle/DefenseSim';
 import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { COMMANDER_KIND, FIELD } from '../../config/defense';
+import { heroVfx } from '../../battle/heroes/heroVfx';
 import { playItemCast } from '../../battle/itemFx';
 import { formatNumber } from '../../utils/format';
 import { NO_KEYS } from '../../utils/keyHint';
@@ -41,7 +42,12 @@ export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: Defe
     case 'hit': {
       if (ev.kind !== COMMANDER_KIND) return false;
       const facing = ev.fromX <= ev.x ? 1 : -1;
-      if (ev.attacker === sim.commander?.id && scene.leader) scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, facing, !!(ev.strike || ev.crit));
+      const lead = ev.attacker === sim.commander?.id ? scene.leader : null;
+      const own = !!lead && !!heroVfx(lead.heroId).hit?.(scene.fx, {
+        kind: ev.strike ? 'strike' : 'basic', arena: false, x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h: 110, targetH: 90, crit: !!ev.crit, killed: false,
+      });
+      scene.fx.quiet = own;
+      if (!own && ev.attacker === sim.commander?.id && scene.leader) scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, facing, !!(ev.strike || ev.crit));
       scene.fx.number(
         ev.x,
         ev.y - 96,
@@ -56,10 +62,11 @@ export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: Defe
       } else {
         sfx.punch('L', 'jab');
       }
+      scene.fx.quiet = false;
       return true;
     }
     case 'heroSkill':
-      if (ev.unit === sim.commander?.id) scene.signature.cast(ev.heroId, ev.t, ev.kind, ev, { x: ev.toX, y: ev.toY });
+      if (ev.unit === sim.commander?.id) scene.signature.cast(ev.heroId, ev.t, ev.kind, ev, { x: ev.toX, y: ev.toY }, false);
       heroFx.playCommanderSkillFx(scene, ev);
       return true;
     case 'heroFx':

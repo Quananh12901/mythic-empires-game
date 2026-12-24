@@ -367,7 +367,7 @@ export class ArenaScene extends Phaser.Scene {
     createFightTextures(this);
     stage.drawArena(this);
     this.fx = new FightFx(this, 5000, 2);
-    this.signature = new HeroSignature(this);
+    this.signature = new HeroSignature(this, this.fx);
     this.sky = new BattleSky(this);
     this.fx.presentBanner = (title, detail, hero) => this.hud.panel.announce(this.vis, title, detail, hero);
     this.perf = new HeroPerformer(this);

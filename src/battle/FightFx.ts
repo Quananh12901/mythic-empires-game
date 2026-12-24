@@ -36,11 +36,13 @@ export class FightFx {
   private counter: { hits: Phaser.GameObjects.Text; total: Phaser.GameObjects.Text; last: number; pop: number } | null = null;
   /** Hệ số cỡ chữ của số sát thương và dòng chữ lớn. Sân nhìn từ xa (Đánh làng) phóng chữ lên cho đọc được. */
   textScale = 1;
+  /** Đang phát đòn mà tướng đã tự vẽ (heroVfx.hit): bỏ tia lửa, vòng đất, bụi, đá mặc định, giữ số sát thương. */
+  quiet = false;
   /** Lớp hiệu ứng nằm trên nhân vật; lớp đất nằm dưới. */
   constructor(
-    private scene: Phaser.Scene,
-    private depthTop = 5000,
-    private depthGround = 1,
+    readonly scene: Phaser.Scene,
+    readonly depthTop = 5000,
+    readonly depthGround = 1,
   ) {
     // Giữ vòng báo đòn và tư thế tướng luôn thấy được ngay cả khung đầu khi lóe sáng.
     scene.cameras.main.flashEffect.alpha = 0.16;
@@ -48,6 +50,11 @@ export class FightFx {
 
   get reduced(): boolean {
     return fightSettings().reducedFx;
+  }
+
+  /** Số hiệu ứng đang chạy: bộ hiệu ứng chiêu (battle/vfx) bớt hạt khi sân đã đông. */
+  get load(): number {
+    return this.list.length;
   }
 
   setNow(now: number): void {
@@ -186,6 +193,7 @@ export class FightFx {
 
   /** Tia va chạm ở điểm trúng. Tay trái xanh trắng, tay phải cam vàng. */
   spark(x: number, y: number, hand: 'L' | 'R' | 'enemy', power = 1, facing = 1): void {
+    if (this.quiet) return;
     const tint = hand === 'L' ? LEFT_TINT : hand === 'R' ? RIGHT_TINT : 0xc9a2ff;
     const flash = this.img('fx-flare', x, y, tint);
     const star = this.img('fx-star', x, y, HOT);
@@ -432,6 +440,7 @@ export class FightFx {
   }
 
   groundRing(x: number, y: number, size: number, tint = GOLD, delay = 0, alpha = 0.9): void {
+    if (this.quiet) return;
     const r = this.img('fx-ring', x, y, tint, true, this.depthGround + 2);
     this.add(
       [r],
@@ -444,6 +453,7 @@ export class FightFx {
   }
 
   dust(x: number, y: number, n: number, size = 1, facing = 0): void {
+    if (this.quiet) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI;
       const dir = facing ? -facing * (0.3 + Math.random()) : Math.cos(a);
@@ -461,6 +471,7 @@ export class FightFx {
   }
 
   rocks(x: number, y: number, n: number, facing: number, scale = 1): void {
+    if (this.quiet) return;
     for (let i = 0; i < n; i++) {
       const vx = (facing * (40 + Math.random() * 110) + (Math.random() - 0.5) * 60) * scale;
       const vy = -(120 + Math.random() * 160) * scale;

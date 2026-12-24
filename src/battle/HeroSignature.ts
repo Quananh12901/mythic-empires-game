@@ -2,6 +2,8 @@ import type Phaser from 'phaser';
 import type { HeroId } from '../config/heroes';
 import { HERO_LIGHT } from '../config/heroArt';
 import { fightSettings } from './fightSettings';
+import type { FightFx } from './FightFx';
+import { heroVfx } from './heroes/heroVfx';
 import { SpellArt } from './SpellArt';
 import { crestTexture } from './heroCrest';
 
@@ -29,8 +31,10 @@ export class HeroSignature {
   private vy = 0;
   private compact: boolean;
   private spells: SpellArt;
+  private body?: Body;
+  private size = 110;
 
-  constructor(private scene: Phaser.Scene) {
+  constructor(private scene: Phaser.Scene, private fx: FightFx) {
     this.reflection = scene.add.image(0, 0, '__DEFAULT').setDepth(0.1).setVisible(false);
     this.glow = scene.add.image(0, 0, 'fx-glow').setBlendMode('SCREEN').setDepth(0.2).setVisible(false);
     this.crest = scene.add.image(0, 0, '__DEFAULT').setVisible(false);
@@ -48,6 +52,7 @@ export class HeroSignature {
     this.impact.clear();
     this.trail.clear();
     this.actor = undefined;
+    this.body = undefined;
     this.strikes.length = 0;
     this.lastTime = this.castAt = -Infinity;
     this.vx = this.vy = 0;
@@ -61,10 +66,15 @@ export class HeroSignature {
     }
   }
 
-  cast(id: HeroId, t: number, action: string, user: { x: number; y: number; facing: number }, aim?: { x: number; y: number } | null) {
+  cast(id: HeroId, t: number, action: string, user: { x: number; y: number; facing: number }, aim?: { x: number; y: number } | null, arena = true) {
+    const face = user.facing < 0 ? -1 : 1;
+    const own = heroVfx(id).cast?.(this.fx, {
+      action, arena, x: user.x, y: user.y, facing: face, toX: aim?.x ?? user.x + face * 140, toY: aim?.y ?? user.y, h: this.size, body: this.body,
+    });
     if (fightSettings().reducedFx || /basic$|staff|revert/i.test(action)) return;
     this.select(id, t);
-    this.spells.cast(action, t, user, aim);
+    if (own) this.spells.clear();
+    else this.spells.cast(action, t, user, aim);
     this.grand = /skill3|havoc|transform|ultimate|godfist|diephamFists|saint2/i.test(action);
     this.duration = this.grand ? 1470 : 620;
     this.castAt = t;
@@ -85,11 +95,14 @@ export class HeroSignature {
       return;
     }
     this.select(id, t);
+    this.body = body;
+    this.size = Math.max(40, size);
     const { edge, core } = HERO_LIGHT[id];
     const h = Math.max(55, Math.min(size, 210));
     const x = body.x, y = body.y - 0.55 * h;
     this.spells.draw(id, t, body, h, warning);
     const dt = t - this.lastTime;
+    if (dt > 0 && dt < 200) heroVfx(id).frame?.(this.fx, { body, groundY: ground ?? body.y, h: this.size, t, dt });
     if (dt > 200 || Math.abs(x - this.lastX) > h) {
       this.vx = this.vy = 0;
     } else if (dt > 0) {

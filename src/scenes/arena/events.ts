@@ -21,6 +21,7 @@ import { frameMeta, texKey } from '../../heroes/kaelArt';
 import { troopDef } from '../../config/army';
 import { playItemCast } from '../../battle/itemFx';
 import { BASE, PARRY_SNAP_MS, SLIP_FRAMES, mixHex, VIEW_KEYS } from './shared';
+import { heroVfx } from '../../battle/heroes/heroVfx';
 import * as kaelArenaFx from '../../battle/heroes/kael/arenaFx';
 import * as diephamArenaFx from '../../battle/heroes/diepham/arenaFx';
 import * as vanlongArenaFx from '../../battle/heroes/vanlong/arenaFx';
@@ -32,6 +33,7 @@ export function handleEvents(scene: ArenaScene, sim: BattleSim, ctx: PerformCtx 
   for (const e of events) {
     if (scene.foeView && sim.foe && isFoeEvent(sim, e)) withFoeView(scene, sim, () => handleEvent(scene, sim, e, scene.foeCtx));
     else handleEvent(scene, sim, e, ctx);
+    scene.fx.quiet = false;
   }
 }
 
@@ -119,7 +121,12 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       case 'action':
         if (e.unit === sim.player.hero.id) {
           const user = sim.player.hero;
-          scene.signature.cast(scene.heroId, e.t, e.action, user, e.action === 'havoc' ? sim.nearest(user) : null);
+          scene.signature.cast(scene.heroId, e.t, e.action, user, sim.unit(user.action?.targetId ?? -1) ?? sim.nearest(user));
+        } else if (sim.foe && e.unit === sim.foe.hero.id) {
+          // Đang trong khung nhìn của tướng địch (withFoeView): vẽ chiêu của nó bằng bộ hiệu ứng riêng của nó.
+          const foe = sim.foe.hero;
+          const aim = sim.unit(foe.action?.targetId ?? -1) ?? sim.player.hero;
+          heroVfx(scene.heroId).cast?.(scene.fx, { action: e.action, arena: true, x: foe.x, y: foe.y, facing: foe.facing, toX: aim.x, toY: aim.y, h: heroDraw.heroHeight(scene, foe), body: heroDraw.heroBody(scene, foe) });
         }
         if (e.unit === sim.hero.id && /Skill|combo|ultimate|transform|clone|havoc/.test(e.action)) scene.hud.setHint(null);
         break;
@@ -143,7 +150,13 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         const att = sim.unit(e.attacker)!;
         const tgt = sim.unit(e.target)!;
         const top = tgt.y - (sim.heroIdOf(tgt) ? heroDraw.heroHeight(scene, tgt) : enemyDraw.enemyHeight(tgt));
-        if (att === sim.player.hero && e.kind !== 'lubuBurn' && e.kind !== 'moonDot') {
+        // Đòn của chính tướng hoặc phân thân (không tính lính, thức thần): tướng tự vẽ được thì bỏ hiệu ứng mặc định.
+        const own = !!sim.heroIdOf(att) && !!heroVfx(scene.heroId).hit?.(scene.fx, {
+          kind: e.kind, arena: true, x: tgt.x, y: (top + tgt.y) * 0.5, groundY: tgt.y, facing: tgt.x < att.x ? -1 : 1,
+          h: heroDraw.heroHeight(scene, att), targetH: tgt.y - top, crit: !!e.crit, killed: !!e.killed,
+        });
+        scene.fx.quiet = own;
+        if (!own && att === sim.player.hero && e.kind !== 'lubuBurn' && e.kind !== 'moonDot') {
           scene.signature.hit(scene.heroId, scene.vis, tgt.x, (top + tgt.y) * 0.5, tgt.x < att.x ? -1 : 1,
             !!e.crit || /skill|ultimate|slam|havoc|godfist|storm|bolt|stomp|heavy|final|finisher|riposte/i.test(e.kind));
         }

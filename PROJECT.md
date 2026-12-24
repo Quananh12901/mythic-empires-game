@@ -10,8 +10,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.10.0** (24/12/2026) trên nhánh `main`, gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
-- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.10.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
+- Phiên bản **0.11.0** (24/12/2026) trên nhánh `main`, thêm chế độ Sửa làng (nhánh `sua-lang`). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.11.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -38,7 +38,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | 0.9 | Hành trình 44 mục tiêu, phim mở đầu, lên cấp, Kỷ Nguyên. Làng có dân, thú nuôi, tường tự nối. Bản đồ Vượt ải có sao và rương. Chế độ Trí Chiến. Làm lại Đại sảnh tướng, Giếng Ước, Học tập, Quân đoàn, thẻ trước và sau trận. Lính và trang bị vẽ mới. Mọi màn dùng được khi điện thoại nằm ngang. Tải nhẹ và vẽ nhanh hơn |
 | Nhánh `boss-moi`, 24/12/2026, đã gộp vào `danh-lang` | Sáu boss Đấu trường có nội tại, ba giai đoạn, bộ chiêu riêng, thanh Thế và vùng báo đòn. Chúa Tể Hắc Ám giữ ải 10, Vô Minh giữ đỉnh Tháp và ra câu đố |
 | Nhánh `danh-lang`, 24/12/2026 | Sân làng 44×44 ô. 25 làng địch, ba đợt địch ở Giữ làng, xếp quân canh, Đánh thử. Tám công trình phòng thủ và quân sự, sáu loại quân công thành. Đấu người chơi và trận giữ ô chuyển sang sân làng. Thủ thành và Công thành vào mục Lối chơi cũ. Hành trình thành 50 mục tiêu |
-| Nhánh `sua-lang`, 24/12/2026, chưa gộp vào `main` | Chế độ Sửa làng: xếp trên bản nháp, khay công trình, dời và xoay cả dải tường, tầm bắn, Đánh thử bản nháp, ba mẫu bố cục (trường `layouts` trong bản lưu). |
+| Nhánh `sua-lang`, 24/12/2026, bản 0.11.0 | Chế độ Sửa làng: xếp trên bản nháp, khay công trình, dời và xoay cả dải tường, tầm bắn, Đánh thử bản nháp, ba mẫu bố cục (trường `layouts` trong bản lưu). |
 
 ## Bản đồ mã nguồn
 

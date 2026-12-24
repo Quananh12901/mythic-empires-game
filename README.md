@@ -6,6 +6,12 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.11.0
+
+Phát hành ngày 24/12/2026. Cách dùng ghi ở mục [Sửa làng](#sửa-làng).
+
+- **Sửa làng:** cất công trình vào khay rồi xếp lại, dời hoặc xoay cả dải tường, xem tầm bắn, đánh thử trước khi lưu, cất ba mẫu bố cục.
+
 ## Có gì mới trong bản 0.10.0
 
 Phát hành ngày 24/12/2026. Cách chơi và cách code ghi ở mục [Đánh làng và Giữ làng](#đánh-làng-và-giữ-làng).
@@ -13,7 +19,6 @@ Phát hành ngày 24/12/2026. Cách chơi và cách code ghi ở mục [Đánh l
 - **Đánh làng:** 25 làng địch, làng nào cũng có tướng lĩnh, quân canh, tường và tháp riêng. Bạn thả quân quanh làng rồi phá công trình trong 3 phút để lấy sao và của cải. Tướng dùng đủ chiêu như ở các chế độ khác.
 - **Giữ làng:** bạn xếp lính và tướng đứng gác quanh làng mình, rồi giữ Nhà chính trước ba đợt địch đổ bộ.
 - **Đấu người chơi:** bạn đánh thẳng vào làng thật của người khác. Quân và tướng họ đã xếp sẽ tự giữ làng.
-- **Sửa làng:** cất công trình vào khay rồi xếp lại, dời hoặc xoay cả dải tường, xem tầm bắn, đánh thử trước khi lưu, cất ba mẫu bố cục.
 - **Công trình mới:** Doanh trại, Tháp Tên, Hỏa Pháo, Máy Ném Đá, Trụ Băng, Nỏ Thần, Tháp Sấm và Bẫy Chông. Mỗi loại có tranh đủ 5 bậc.
 - **Quân công thành:** sáu loại lính mới, mở dần theo cấp Doanh trại.
 - **Lối chơi cũ:** Thủ thành và Công thành chuyển vào mục này trong Viễn chinh. Tiến độ và phần thưởng cũ còn nguyên.

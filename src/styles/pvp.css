@@ -15,7 +15,7 @@
   .pvp .ms-pick small { align-self: start; text-align: left; }
 }
 /* Trang này nhiều dòng hơn các chế độ khác, nên thẻ thông tin rộng hơn cho mỗi dòng đủ chỗ. */
-@media (min-width: 1000px) {
+@media (min-width: 900px) {
   .pvp .ms-stage { grid-template-columns: minmax(0, 1fr) minmax(0, 448px); }
   .pvp .vl-pic::after { background: linear-gradient(90deg, transparent 38%, #04101bd9 58%, #04101bf2); }
   .pvp .vl-pic i { right: 456px; }

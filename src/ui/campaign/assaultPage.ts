@@ -39,10 +39,12 @@ function scout(spec: VillageSpec, own: CivId | null): Scouted {
 export function armyRow(): HTMLElement {
   const { assault } = game();
   const army = assault.army();
-  return villageRow('Quân ta', 'Quân mang theo', troopTiles(army), {
+  const row = villageRow('Quân ta', 'Quân mang theo', troopTiles(army), {
     note: `${spaceUsed(army)}/${assault.space} chỗ`,
     act: button('Xếp quân', { variant: 'ghost', cls: 'vl-edit', onClick: openRaidArmy }),
   });
+  row.classList.add('army');
+  return row;
 }
 
 export function assaultPage(render: () => void): HTMLElement {

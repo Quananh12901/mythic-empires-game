@@ -76,6 +76,10 @@
 @media (min-width: 761px) and (max-height: 800px) {
   .vl-tile { width: 38px; height: 38px; }
 }
+/* Cửa sổ thấp: bỏ hàng ô quân mang theo, còn số chỗ và nút Xếp quân, để hàng chọn làng bên dưới lọt vào màn hình. */
+@media (min-width: 621px) and (max-height: 700px) {
+  .vl-row.army .vl-tiles { display: none; }
+}
 @media (min-width: 621px) and (max-height: 500px) {
   .vl-pic { inset: 0; height: 100%; }
   .vl-pic::after { background: linear-gradient(90deg, transparent 36%, #04101bd9 58%, #04101bf2); }

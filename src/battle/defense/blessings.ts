@@ -11,7 +11,11 @@ export class BlessingState {
   private owed = 0;
   private rand: () => number;
 
-  constructor(seed: number) {
+  /** `ids`: những phúc lành có thể rút được trong trận này. */
+  constructor(
+    seed: number,
+    private readonly ids: readonly BlessingId[] = BLESSING_IDS,
+  ) {
     this.rand = mulberry32((seed ^ 0x3c6ef372) >>> 0);
   }
 
@@ -27,10 +31,16 @@ export class BlessingState {
     if (!this.offer) this.draw(sim);
   }
 
+  /** Được thêm một lượt chọn. */
+  owe(sim: DefenseSim): void {
+    this.owed++;
+    if (!this.offer) this.draw(sim);
+  }
+
   private draw(sim: DefenseSim): void {
     if (this.owed <= 0) return;
     this.owed--;
-    const pool = BLESSING_IDS.filter((id) => this.stack(id) < BLESSING_MAX && (id !== 'gold' || !!sim.economy) && (sim.commander || !['might', 'blood', 'spirit'].includes(id)));
+    const pool = this.ids.filter((id) => this.stack(id) < BLESSING_MAX && (id !== 'gold' || !!sim.economy) && (sim.commander || !['might', 'blood', 'spirit'].includes(id)));
     const out: BlessingId[] = [];
     while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(this.rand() * pool.length), 1)[0]);
     this.offer = out.length ? out : null;

@@ -15,14 +15,14 @@ import { WUKONG_TUNING } from '../../config/wukong';
 import { cloudFlight } from '../../heroes/wukongArt';
 import { COMMANDER, COMMANDER_KIND, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';
 import { LANE } from '../../config/lane';
-import { healFactor, rallyDamage } from '../../config/counters';
+import { healFactor, isSilenced, rallyDamage } from '../../config/counters';
 import { type CommanderSkillKind, type CommanderSkillCast, type CommanderState, type DefenseUnit, LANE_MID } from './types';
 import { defenseKitOf, type HeroHit } from '../heroes/defenseKit';
 
 export function cmdReady(sim: DefenseSim): boolean {
   const c = sim.commander;
   const st = sim.cmdState;
-  return !!c && !!st && !sim.ended && c.alive && (!st.cast || st.cast.kind === 'channel') && sim.time >= c.stunnedUntil;
+  return !!c && !!st && !sim.ended && c.alive && (!st.cast || st.cast.kind === 'channel') && sim.time >= c.stunnedUntil && !isSilenced(c, sim.time);
 }
 
 export function heroWindupMs(heroId: HeroId): number {

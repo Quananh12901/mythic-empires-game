@@ -4,6 +4,7 @@ import * as combat from '../defense/combat';
 import * as guards from '../defense/guards';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
 import type { AssaultSim } from './AssaultSim';
+import { towerBoost } from './beasts';
 import { tilesBetween, toField, toTile } from './grid';
 import type { RaidBuilding } from './types';
 
@@ -80,8 +81,9 @@ export function tickShots(sim: AssaultSim): void {
     const def = t.def;
     const at = def.splash ? s.aim : { x: s.target.x, y: s.target.y };
     sim.raidQueue.push({ type: 'land', t: sim.time, tower: t.id, x: at.x, y: at.y, splash: def.splash ?? 0 });
-    if (def.splash) blast(sim, t.id, t.dmg, at, s.from.unit);
-    else if (s.target.alive) hurtRaider(sim, s.target, t.dmg, s.from.unit, `tower:${t.id}`, def.pierce ?? 0);
+    const dmg = t.dmg * towerBoost(sim);
+    if (def.splash) blast(sim, t.id, dmg, at, s.from.unit);
+    else if (s.target.alive) hurtRaider(sim, s.target, dmg, s.from.unit, `tower:${t.id}`, def.pierce ?? 0);
   }
 }
 

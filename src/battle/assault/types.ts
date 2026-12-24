@@ -1,5 +1,6 @@
 /** Kiểu dữ liệu của trận Đánh làng (AssaultSim và các module trong battle/assault). */
 import type { BuildingRole, RaidArmy, RaidLoot } from '../../config/assault';
+import type { BossId, BossSkillId } from '../../config/bosses';
 import type { HeroId } from '../../config/heroes';
 import type { ShikigamiId } from '../../config/megumi';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
@@ -10,6 +11,7 @@ import type { ItemSpec } from '../../systems/itemSquad';
 import type { VillagePlan } from '../../systems/villageGen';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
 import type { Pt, Rect } from './grid';
+import type { ZoneShape } from './tideTypes';
 
 export type Loot = RaidLoot;
 
@@ -48,6 +50,8 @@ export interface AssaultConfig {
   waves?: readonly RaidWave[];
   waveLevel?: number;
   wavePower?: number;
+  /** Thú triều (đi cùng role 'hold'): quái và boss tới từng đợt, không có đợt cuối. `seed` đổi hướng quái tới. */
+  tide?: { seed: number };
   loot: Loot;
   seed?: number;
   autoSkill?: boolean;
@@ -141,6 +145,20 @@ export type RaidEvent =
   | { type: 'wave'; t: number; n: number; of: number; x: number; y: number }
   | { type: 'captain'; t: number; heroId: HeroId; x: number; y: number }
   | { type: 'star'; t: number; stars: number }
+  // ---- Thú triều
+  | { type: 'tideSoon'; t: number; n: number; leg: string; bosses: BossId[]; points: Pt[]; inMs: number }
+  | { type: 'tideWave'; t: number; n: number; points: Pt[] }
+  /** Đợt `n` đã sạch. `rest`: vừa hạ boss, được nghỉ lâu hơn. */
+  | { type: 'tideClear'; t: number; n: number; rest: boolean }
+  | { type: 'mend'; t: number; x: number; y: number; amount: number }
+  | { type: 'guardBack' | 'rise' | 'bossShow' | 'bossHide' | 'bossCall'; t: number; unit: number; x: number; y: number }
+  | { type: 'venom'; t: number; x: number; y: number; amount: number }
+  | { type: 'bossEnter' | 'bossDown'; t: number; unit: number; boss: BossId; x: number; y: number }
+  | { type: 'bossPhase'; t: number; unit: number; boss: BossId; phase: number; x: number; y: number }
+  | { type: 'bossMove'; t: number; unit: number; boss: BossId; move: BossSkillId; inMs: number }
+  /** Một vùng vừa nổ; `tick` từ 1 trở lên là nhịp của vùng đọng. */
+  | { type: 'bossStrike'; t: number; unit: number; boss: BossId; move: BossSkillId; tick: number; hits: number; zone: ZoneShape }
+  | { type: 'pulled'; t: number; x: number; y: number; toX: number; toY: number }
   | { type: 'hero'; t: number; heroId: HeroId; state: 'enter' | 'down' | 'back'; x: number; y: number };
 
 export interface RaidResult {
@@ -154,4 +172,6 @@ export interface RaidResult {
   /** Số lính đã thả và số lính đã mất. */
   used: number;
   lost: number;
+  /** Thú triều: số đợt đã quét sạch, số quái và boss đã hạ. */
+  tide?: { cleared: number; kills: number; bosses: number };
 }

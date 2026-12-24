@@ -75,6 +75,13 @@ export const holdSide = (s: HoldStage): RaidSide => ({
   seed: 4000 + s.stage,
 });
 
+/** Thú triều: tướng tính theo cấp cao nhất trong đội nên càng lên cấp càng đánh được xa. `seed` đổi hướng quái tới. */
+export const tideSide = (topLevel: number, seed: number): Pick<AssaultConfig, 'heroRef' | 'tide' | 'seed'> => ({
+  heroRef: Math.max(1, topLevel),
+  tide: { seed },
+  seed: 7000 + seed,
+});
+
 const hash = (s: string): number => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);
 
 /** Đồn của phe mình dựng trên ô đất đang giữ, to nhỏ theo cấp ô. */

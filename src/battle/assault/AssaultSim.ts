@@ -8,28 +8,38 @@
  * - Tường không nằm trong danh sách mục tiêu. Ai bị tường chắn đường mới đánh tường.
  *
  * Hai vai (`raid.role`): 'attack' là người chơi đi đánh, làng thuộc phe 'enemy'; 'hold' là người chơi giữ làng mình,
- * công trình và quân gác thuộc phe 'ally', kẻ đổ bộ thuộc phe 'enemy'.
+ * công trình và quân gác thuộc phe 'ally', kẻ đổ bộ thuộc phe 'enemy'. Thú triều (`raid.tide`) là giữ làng trước quái và
+ * boss tới từng đợt không dứt, xem tide.ts.
  */
 import { troopDef } from '../../config/army';
 import { ASSAULT, HOLD, type RaidArmy } from '../../config/assault';
+import type { BlessingId } from '../../config/blessings';
+import { isBossId } from '../../config/bosses';
 import { MAP_TILES } from '../../config/constants';
 import type { HeroId } from '../../config/heroes';
+import { TIDE_BLESSINGS } from '../../config/tide';
 import type { AllyHeroUnit } from '../arena/types';
 import { DefenseSim } from '../DefenseSim';
+import { BlessingState } from '../defense/blessings';
 import * as combat from '../defense/combat';
 import * as cmd from '../defense/commander';
 import { DEAD_KEEP_MS, DEF_MAX_FRAME_MS, DEF_STEP_MS, type CommanderSkillCast, type CommanderSkillKind, type DefenseSide, type DefenseUnit, type GuardFoe, type SquadRosterSlot } from '../defense/types';
 import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as wukongDef from '../heroes/wukong/defense';
+import { willRise } from './beasts';
 import { setupGarrison, setupKeepers, tickDefenders } from './defenders';
 import { RaidGrid, STEP_X, STEP_Y, tilesBetween, toField, toTile, type FlowField, type Pt } from './grid';
 import { commanderAct, deployHero, faceWall, setupHome, tickHandOver, tickRaidHeroes } from './heroes';
 import { guardWay, newMind, slide, type Walk } from './move';
+import { beginTide, newTide, tickTide, tideBlessed } from './tide';
+import { shiftBosses, tickBosses } from './tideBoss';
+import type { TideState } from './tideTypes';
 import { tickShots, tickTowers, tickTraps } from './towers';
 import { tickTroops } from './troops';
 import type { AssaultConfig, Mind, RaidBuilding, RaidEvent, RaidResult, RaidShot, RaidTrap, RaidWall } from './types';
 import { canDrop, lootTaken, setupVillage, sweepVillage } from './village';
 import { newWaves, tickCaptains, tickWaves, type WaveState } from './waves';
+import { shiftZones, tickZones } from './zones';
 
 export type RaidHero = AllyHeroUnit & { reviveAt: number };
 
@@ -37,6 +47,8 @@ export type RaidHero = AllyHeroUnit & { reviveAt: number };
 const VIEW_PX = 720;
 /** Thức thần của Megumi giữ làng địch đuổi người công tối đa chừng này ô quanh chỗ Megumi đứng gác. */
 const SHIKI_TILES = 12;
+/** Boss gục còn nằm trên sân chừng này, cho kịp cảnh đổ xuống (BOSS_FALL_MS ở SheetRig). */
+const BOSS_BODY_MS = 2100;
 /** Hết quân mà chưa phá xong thì chờ chừng này rồi khép trận. */
 const IDLE_END_MS = 1800;
 /** Các chiêu không quét trúng tường: gồng, biến hình, bay tới, gọi phân thân, đòn thứ tư của Kael. */
@@ -59,6 +71,11 @@ export class AssaultSim extends DefenseSim {
   readonly midY = MID.y;
   /** Giữ làng: các đợt đổ bộ, chỗ gác của từng tướng, và lúc tướng địch đang ra đòn. */
   readonly waves: WaveState = newWaves();
+  /** Thú triều: đợt quái, boss, vùng chiêu. Trận khác thì null. */
+  readonly tide: TideState | null;
+  override readonly blessings: BlessingState | null;
+  /** Lần cuối người chơi tự tay lái tướng thống lĩnh. */
+  steeredAt = -1e9;
   readonly homeOf = new Map<HeroId, Pt>();
   foeTurn = false;
   readonly grid = new RaidGrid();
@@ -129,6 +146,8 @@ export class AssaultSim extends DefenseSim {
       heroRef: raid.heroRef,
     });
     this.hold = raid.role === 'hold';
+    this.tide = raid.tide ? newTide(raid.tide.seed) : null;
+    this.blessings = raid.tide ? new BlessingState(raid.seed ?? 11, TIDE_BLESSINGS) : null;
     this.homeSide = this.hold ? 'ally' : 'enemy';
     this.raidSide = this.hold ? 'enemy' : 'ally';
     this.walk = this.hold ? 'guard' : 'foot';
@@ -303,6 +322,16 @@ export class AssaultSim extends DefenseSim {
     return this.structs.has(u.id);
   }
 
+  override isBossUnit(e: DefenseUnit): boolean {
+    return super.isBossUnit(e) || isBossId(e.beast);
+  }
+
+  override pickBlessing(id: BlessingId): boolean {
+    if (!super.pickBlessing(id)) return false;
+    tideBlessed(this, id);
+    return true;
+  }
+
   override lookFrom(who: { x: number; y: number }): void {
     const u = who as Partial<DefenseUnit>;
     if (!this.hold && u.side !== 'enemy') this.look(who, u.shiki?.id !== 'nue');
@@ -460,6 +489,7 @@ export class AssaultSim extends DefenseSim {
     this.startedAt = this.time;
     this.endsAt = this.time + (this.hold ? HOLD.timeMs : ASSAULT.timeMs);
     this.waves.nextAt = this.time + HOLD.firstMs;
+    if (this.tide) beginTide(this);
     this.itemSquad.delay(this.time);
   }
 
@@ -503,6 +533,7 @@ export class AssaultSim extends DefenseSim {
       used: this.used,
       // Đi đánh: lính mình đã thả và đã mất. Giữ làng: địch đã đổ bộ và đã bị hạ.
       lost: Math.max(0, this.used - (this.hold ? this.raiders() : this.troops()).length),
+      ...(this.tide && { tide: { cleared: this.tide.cleared, kills: this.tide.kills, bosses: this.tide.bossKills } }),
     };
     for (const u of [...this.units, ...this.allyHeroes]) u.moving = false;
     super.finish(outcome);
@@ -529,7 +560,7 @@ export class AssaultSim extends DefenseSim {
   /** Chạy thẳng `ms` mô phỏng (kiểm thử, máy tự đánh). */
   override run(ms: number): void {
     const end = this.time + ms;
-    while (this.phase === 'fight' && this.time < end) this.tick(DEF_STEP_MS);
+    while (this.phase === 'fight' && this.time < end && !this.blessings?.offer) this.tick(DEF_STEP_MS);
   }
 
   override tick(dt: number): void {
@@ -544,7 +575,8 @@ export class AssaultSim extends DefenseSim {
     this.runScheduled();
     if (frozen) for (const u of this.units) u.moving = false;
     else {
-      if (this.hold) tickWaves(this);
+      if (this.tide) tickTide(this);
+      else if (this.hold) tickWaves(this);
       tickTowers(this);
       tickShots(this);
       tickTraps(this);
@@ -559,6 +591,10 @@ export class AssaultSim extends DefenseSim {
         () => shikiDef.tickShiki(this, dt),
       );
       tickTroops(this, dt);
+      if (this.tide) {
+        tickBosses(this, dt);
+        tickZones(this, dt);
+      }
     }
     commanderAct(this, dt);
     this.watchCast();
@@ -576,6 +612,11 @@ export class AssaultSim extends DefenseSim {
     for (const l of this.waves.queue) l.at += dt;
     for (const s of this.shots) s.at += dt;
     for (const t of this.traps) if (t.fireAt) t.fireAt += dt;
+    if (!this.tide) return;
+    this.tide.nextAt += dt;
+    for (const s of this.tide.queue) s.at += dt;
+    shiftZones(this, dt);
+    shiftBosses(this, dt);
   }
 
   /** Chạy phần đi lại của các chế độ khác rồi giữ mọi người trên lối đi được. */
@@ -612,7 +653,8 @@ export class AssaultSim extends DefenseSim {
   private sweepBodies(): void {
     for (let i = this.units.length - 1; i >= 0; i--) {
       const u = this.units[i];
-      if (u.alive || u.hero || u.guard || this.time - u.deadAt <= DEAD_KEEP_MS) continue;
+      if (u.alive || u.hero || u.guard || this.time - u.deadAt <= (isBossId(u.beast) ? BOSS_BODY_MS : DEAD_KEEP_MS)) continue;
+      if (this.tide && willRise(this, u)) continue;
       this.units.splice(i, 1);
       this.minds.delete(u.id);
     }
@@ -631,6 +673,8 @@ export class AssaultSim extends DefenseSim {
   private checkHold(): void {
     const { waves } = this;
     if (this.townhallDown || this.fallen >= this.buildings.length) return this.finish('defeat');
+    // Thú triều không có đợt cuối: đánh tới khi Nhà chính sập hoặc người chơi rút.
+    if (this.tide) return;
     if (this.time >= this.endsAt) return this.finish('victory');
     const more = waves.queue.length || waves.landed < (this.raid.waves?.length ?? 0) || this.raiders().length;
     if (more) this.idleAt = 0;

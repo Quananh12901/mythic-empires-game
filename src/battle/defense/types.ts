@@ -12,6 +12,7 @@ import { FIELD, type DefenseMode, type EnemyType, type WarOrderSlot } from '../.
 import { type LaneFoe, type LaneOrder } from '../../config/lane';
 import { type CounterMarks } from '../../config/counters';
 import type { FortBuild, FortEventAct, FortPiece, FortRoute, FortType } from '../../config/fort';
+import type { ForestUnitId } from '../../config/forest';
 import type { ItemId } from '../../config/equipment';
 import { type ItemSpec } from '../../systems/itemSquad';
 
@@ -220,6 +221,8 @@ export interface DefenseUnit extends CounterMarks {
   routeY?: number;
   /** Bị Cóc trói chân: đứng yên tới mốc này (vẫn đánh được). */
   rootedUntil?: number;
+  /** Quái và boss của Thú triều trên sân làng (config/tide.ts). */
+  beast?: ForestUnitId;
   /** Chảy máu do Ngọc Khuyển cắn: mốc hết, mốc tick kế tiếp và thức thần gây ra. */
   bleedUntil?: number;
   bleedNext?: number;

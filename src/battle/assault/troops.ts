@@ -1,12 +1,14 @@
-/** Quân đổ bộ trong trận Đánh làng: tự chọn mục tiêu, tìm đường, phá tường, đánh và chữa thương. Khoảng cách tính bằng ô lưới. */
+/** Quân đổ bộ trong trận Đánh làng và quái của Thú triều: tự chọn mục tiêu, tìm đường, phá tường, đánh và chữa thương. Khoảng cách tính bằng ô lưới. */
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { raidTraits, type BuildingRole, type RaidTraits } from '../../config/assault';
 import { healFactor } from '../../config/counters';
 import { COMMANDER } from '../../config/defense';
+import { BEASTS, isBeast, TIDE_BOSS } from '../../config/tide';
 import * as combat from '../defense/combat';
 import * as guards from '../defense/guards';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
 import type { AssaultSim } from './AssaultSim';
+import { beastBite, houseTaken, tidePace } from './beasts';
 import { moonCooldown, pace, targetId } from './defenders';
 import { rectDist, tilesBetween, toField, toTile, type Pt } from './grid';
 import { routeToBuilding, routeToFoe, stepTile, walkTo } from './move';
@@ -21,6 +23,9 @@ const FOE_TILES = 4.5;
 const SPACING = 0.55;
 /** Px trên một ô khi đổi bán kính nổ của lính phe sang ô. */
 const PX_PER_TILE = 68;
+
+/** Tính nết của một người bên tấn công: quái tra theo loài, lính tra theo loại. */
+const traitsOf = (u: DefenseUnit): RaidTraits => (u.beast && isBeast(u.beast) ? BEASTS[u.beast].traits : raidTraits(u.kind));
 
 const isHealer = (u: DefenseUnit): boolean => u.heal > 0 && u.atk === 0;
 const wants = (t: RaidTraits): ((role: BuildingRole) => boolean) | undefined => (t.prefer === 'defense' || t.prefer === 'resource' ? (role) => role === t.prefer : undefined);
@@ -40,7 +45,7 @@ interface Mark {
 }
 
 /** Thứ lính này có thể ra đòn ngay lúc này: kẻ đang nhắm, công trình trong tầm, hoặc đoạn tường chắn đường. */
-function mark(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at: Pt): Mark | null {
+export function mark(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at: Pt): Mark | null {
   // Đang đánh dở thì cho với xa hơn chút để không giật ra giật vào khi bị xô.
   const slack = (id: number) => (u.target === id && sim.time < u.next + 600 ? 0.6 : 0.12);
   if (m.foe?.alive) {
@@ -186,7 +191,7 @@ function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
     u.impact = 0;
     return;
   }
-  const t = raidTraits(u.kind);
+  const t = traitsOf(u);
   const m = sim.mind(u.id);
   if (u.impact) {
     if (sim.time >= u.impact) {
@@ -199,25 +204,28 @@ function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   const at = toTile(u.x, u.y);
   if (sim.time >= m.thinkAt) think(sim, u, t, m, at);
   const goal = mark(sim, u, t, m, at);
-  if (goal) {
-    if (Math.abs(goal.x - u.x) > 2) u.facing = goal.x >= u.x ? 1 : -1;
-    if (sim.time < u.next) return;
-    const cd = moonCooldown(sim, u, u.cooldownMs);
-    u.target = goal.id;
-    u.actionStart = sim.time;
-    u.impact = sim.time + u.windupMs;
-    u.actionEnd = sim.time + Math.min(u.actionMs, cd);
-    u.next = sim.time + cd;
-    m.hitX = goal.x;
-    m.hitY = goal.y;
-    return;
-  }
+  if (goal) return swing(sim, u, m, goal);
   if (!m.way || (u.rootedUntil !== undefined && sim.time < u.rootedUntil)) return;
-  if (walkTo(sim, u, at, m.way, (t.speed * pace(sim, u) * dt) / 1000, sim.flies(u.kind) ? 'fly' : 'foot') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
+  const speed = t.speed * pace(sim, u) * (u.beast ? tidePace(sim) : 1);
+  if (walkTo(sim, u, at, m.way, (speed * dt) / 1000, sim.flies(u.kind) ? 'fly' : 'foot') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
+}
+
+/** Quay về phía mục tiêu và vung đòn nếu đã hồi xong. */
+export function swing(sim: AssaultSim, u: DefenseUnit, m: Mind, goal: Mark): void {
+  if (Math.abs(goal.x - u.x) > 2) u.facing = goal.x >= u.x ? 1 : -1;
+  if (sim.time < u.next) return;
+  const cd = moonCooldown(sim, u, u.cooldownMs);
+  u.target = goal.id;
+  u.actionStart = sim.time;
+  u.impact = sim.time + u.windupMs;
+  u.actionEnd = sim.time + Math.min(u.actionMs, cd);
+  u.next = sim.time + cd;
+  m.hitX = goal.x;
+  m.hitY = goal.y;
 }
 
 /** Đòn của lính chạm mục tiêu. Lính bay và lính phép đánh lan quanh điểm nhắm. */
-function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind): void {
+export function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind): void {
   if (isHealer(u)) {
     const p = m.foe;
     if (p?.alive) mend(sim, u, p);
@@ -236,13 +244,16 @@ function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind): void {
   const splash = Math.max(t.splash, u.aoeRadius / PX_PER_TILE);
   const hits: { x: number; y: number }[] = [];
   let total = 0;
+  // Quái Thú triều: boss đập nhà rất mạnh, Ân Điển Vá Tường giảm bớt.
+  const house = u.beast ? houseTaken(sim) * (isBeast(u.beast) ? 1 : TIDE_BOSS.vsBuilding) : 1;
   const hurt = (o: GuardFoe, role: BuildingRole | null, x: number, y: number) => {
-    const force = raw * (role && role === t.prefer ? t.preferMult : 1);
+    const force = raw * (role ? house * (role === t.prefer ? t.preferMult : 1) : 1);
     const dealt = 'kind' in o ? combat.damageUnit(sim, o, force, undefined, u) : guards.hurtGuardFoe(sim, o, force, u);
     if (dealt <= 0) return;
     total += dealt;
     hits.push({ x, y });
     if (u.weakenMs && o.alive && 'kind' in o) o.weakenUntil = sim.time + u.weakenMs;
+    if (u.beast) beastBite(sim, u, o);
   };
   if (!splash) {
     const i = sim.buildingIds.get(u.target);
@@ -314,7 +325,7 @@ function spread(sim: AssaultSim, list: readonly DefenseUnit[]): void {
 }
 
 export function tickTroops(sim: AssaultSim, dt: number): void {
-  const list = sim.units.filter((u) => u.alive && u.side === sim.raidSide && u.kind >= 0);
+  const list = sim.units.filter((u) => u.alive && u.side === sim.raidSide && (u.kind >= 0 || (u.beast && isBeast(u.beast))));
   for (const u of list) act(sim, u, dt);
   if (sim.time < sim.spreadAt) return;
   sim.spreadAt = sim.time + 90;

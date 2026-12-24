@@ -60,8 +60,8 @@ function villageJob(goal: RaidGoal & { kind: 'village' }): RaidJob {
 }
 
 function holdJob(goal: RaidGoal & { kind: 'hold' }): RaidJob {
-  const { assault, troops, data } = game();
-  const stage = Math.max(1, Math.min(troops.maxPlayableStage, Math.floor(goal.stage) || 1));
+  const { assault, data } = game();
+  const stage = Math.max(1, Math.min(assault.maxHold, Math.floor(goal.stage) || 1));
   const plan = assault.homePlan();
   return {
     goal: { kind: 'hold', stage },
@@ -70,7 +70,7 @@ function holdJob(goal: RaidGoal & { kind: 'hold' }): RaidJob {
     plan,
     raid: { role: 'hold', ...holdSide(holdStage(stage, data.civ)), ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
     desk: homeDesk(plan),
-    back: 'defense',
+    back: 'hold',
   };
 }
 
@@ -95,7 +95,7 @@ function pvpJob(goal: RaidGoal & { kind: 'pvp' }): RaidJob {
 }
 
 /** Làng của chính mình, chỉ để xếp quân. */
-function homeJob(back: AfterBattle = 'defense'): RaidJob {
+function homeJob(back: AfterBattle = 'hold'): RaidJob {
   const { assault, heroes } = game();
   const plan = assault.homePlan();
   return {
@@ -115,7 +115,7 @@ function drillJob(back?: AfterBattle): RaidJob {
   const own = pvpSource(data, Date.now());
   if (!own) return homeJob(back);
   const { plan, ...raid } = pvpSide({ foe: own.village, name: data.player.name });
-  return { goal: { kind: 'drill' }, role: 'attack', name: 'Đánh thử làng mình', plan, raid: { ...raid, army: assault.army(), loot: NO_LOOT }, desk: null, back: back ?? 'defense' };
+  return { goal: { kind: 'drill' }, role: 'attack', name: 'Đánh thử làng mình', plan, raid: { ...raid, army: assault.army(), loot: NO_LOOT }, desk: null, back: back ?? 'hold' };
 }
 
 export function raidJob(goal: RaidGoal): RaidJob {

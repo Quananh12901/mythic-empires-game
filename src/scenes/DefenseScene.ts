@@ -559,7 +559,7 @@ export class DefenseScene extends HeroFieldScene {
       if (this.sim.ended) this.resolveHold(this.sim.result?.outcome === 'victory');
       else if (this.phase === 'fight') this.resolveHold(false);
     }
-    bus.emit('ui:leaveArena', { open: open ?? (this.tile ? 'map' : this.mode === 'siege' ? 'assault' : this.mode) });
+    bus.emit('ui:leaveArena', { open: open ?? (this.tile ? 'map' : this.mode) });
   }
 
   // ------------------------------------------------------------ camera

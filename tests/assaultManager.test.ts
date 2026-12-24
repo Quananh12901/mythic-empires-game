@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { troopDef } from '../src/config/army';
 import { ASSAULT, lootLeft, raidTraits, spaceUsed, starReward, VILLAGE_COUNT, villageLoot } from '../src/config/assault';
+import { defenseReward } from '../src/config/defense';
 import { SIEGE_TROOP_DEFS } from '../src/config/siegeTroops';
 import type { BuildingInstance } from '../src/core/types';
 import { HeroManager } from '../src/heroes/HeroManager';
@@ -50,6 +51,59 @@ describe('bản lưu Đánh làng', () => {
     const army = defaultArmy();
     army.assault = { stars: { 1: 3, 2: 1 }, taken: { 1: 0.8 }, army: { khonglo: 2 } };
     expect(sanitizeArmy(JSON.parse(JSON.stringify(army))).assault).toEqual(army.assault);
+  });
+});
+
+describe('tiến độ Giữ làng', () => {
+  it('đi riêng với Thủ thành: người đã qua nhiều màn ở lối chơi cũ vẫn bắt đầu từ màn 1', () => {
+    const { data, assault, troops } = setup();
+    data.army.bestStage = 14;
+    expect([assault.bestHold, assault.maxHold]).toEqual([0, 1]);
+    assault.held(1);
+    expect([assault.bestHold, assault.maxHold, troops.bestStage]).toEqual([1, 2, 14]);
+    expect(troops.recordClear(15)).toBe(true);
+    expect(assault.bestHold).toBe(1);
+  });
+
+  it('thưởng màn chỉ nhận một lần, giữ lại thì có kinh nghiệm tướng', () => {
+    const { assault, resources, heroes } = setup();
+    const gold = () => resources.all.gold;
+    const xp = () => heroes.owned().reduce((s, id) => s + heroes.get(id)!.xp, 0);
+    const [g0, x0] = [gold(), xp()];
+    const pay = assault.held(1);
+    expect(pay).toMatchObject({ first: true, ...defenseReward(1) });
+    expect(gold() - g0).toBe(defenseReward(1).resources.gold);
+    expect(xp()).toBeGreaterThan(x0);
+    const [g1, x1] = [gold(), xp()];
+    const again = assault.held(1);
+    expect(again).toMatchObject({ first: false, resources: {}, xp: 0 });
+    expect(gold()).toBe(g1);
+    expect(xp()).toBeGreaterThan(x1);
+  });
+
+  it('không nhảy cóc qua màn chưa mở', () => {
+    const { assault } = setup();
+    expect(assault.held(9).first).toBe(false);
+    expect(assault.bestHold).toBe(0);
+  });
+
+  it('bản lưu: giữ số màn, bỏ số hỏng', () => {
+    expect(sanitizeAssault({ hold: 7.9 }).hold).toBe(7);
+    for (const hold of [0, -3, '5', Number.NaN, Infinity, null, {}]) expect(sanitizeAssault({ hold })).toEqual({ stars: {}, taken: {}, army: {} });
+  });
+
+  it('bố trí tự xếp đi qua bản lưu còn nguyên, gỡ đi thì về cách xếp sẵn', () => {
+    const { assault, data } = setup([6]);
+    expect(assault.customGuard).toBe(false);
+    const preset = assault.guard();
+    const moved = { heroes: preset.heroes.map((p) => ({ ...p, x: 8, y: 30 })), troops: preset.troops.slice(0, 2) };
+    assault.setGuard(moved);
+    expect(assault.customGuard).toBe(true);
+    const saved = sanitizeArmy(JSON.parse(JSON.stringify(data.army))).assault!;
+    expect(saved.guard).toEqual(data.army.assault!.guard);
+    expect(assault.guard()).toEqual(moved);
+    assault.setGuard(null);
+    expect([assault.customGuard, assault.guard()]).toEqual([false, preset]);
   });
 });
 

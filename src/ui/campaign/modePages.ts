@@ -1,8 +1,8 @@
 /** Trang của Tháp, Tử thủ và Đối luyện trong bảng Viễn chinh, và vài mảnh dùng chung cho các trang khác. */
 import { setFightSetting } from '../../battle/fightSettings';
-import { CIVS } from '../../config/civilizations';
+import { CIVS, type CivId } from '../../config/civilizations';
 import { COURTS, homeCourt, type Court } from '../../config/courts';
-import { ENDLESS_LEVEL, endlessWaveAffix, endlessWaveEnemies, endlessWaveMilestoneReward } from '../../config/defense';
+import { ENDLESS_LEVEL, endlessWaveAffix, endlessWaveEnemies, endlessWaveMilestoneReward, type DefenseMode } from '../../config/defense';
 import { fieldUrl } from '../../config/fields';
 import { FOREST_UNITS, type ForestUnitId } from '../../config/forest';
 import { heroFullArt } from '../../config/heroArt';
@@ -45,13 +45,15 @@ function fightTower(floor: number, auto: boolean): void {
   bus.emit('ui:enterArena', { tower: floor, trial: false });
 }
 
-function fightEndless(auto: boolean): void {
+/** Vào trận trên sân ba ngả: Tử thủ, và hai chế độ cũ Thủ thành, Công thành. */
+export function fightWalls(d: { stage: number; mode: DefenseMode; foeCiv?: CivId }, auto: boolean): void {
   if (auto) {
     setFightSetting('autoSkill', true);
     setFightSetting('autoSummon', true);
   }
-  wavePick = null;
-  bus.emit('ui:enterDefense', { stage: 1, mode: 'endless', start: auto });
+  // Tử thủ không có màn kế tiếp, bật tự sang màn sẽ đánh lại mãi: chỉ cho trận đầu tự bắt đầu.
+  setFightSetting('autoAdvance', auto && d.mode !== 'endless');
+  bus.emit('ui:enterDefense', { ...d, start: auto });
 }
 
 /** Thẻ nhảy theo từng mười màn, chỉ cần khi đã có hơn một trang. */
@@ -142,6 +144,10 @@ export function endlessPage(render: () => void): HTMLElement {
     wavePick = w;
     render();
   };
+  const fight = (auto: boolean) => {
+    wavePick = null;
+    fightWalls({ stage: 1, mode: 'endless' }, auto);
+  };
   const faceOf = (w: number): ForestUnitId => {
     if (w % 5 === 0) return w % 10 === 0 ? 'infernoLord' : 'treantBoss';
     const id = endlessWaveAffix(w).id;
@@ -164,8 +170,8 @@ export function endlessPage(render: () => void): HTMLElement {
       ],
       ...adviceFor(ENDLESS_LEVEL),
       reward: wave <= best ? { label: 'Đã nhận thưởng của đợt này' } : { label: `Thưởng khi trụ qua đợt ${wave}: +${rw.xp} XP, +${rw.heroXp} XP tướng`, resources: rw.resources },
-      go: { label: 'Vào Tử thủ', onClick: () => fightEndless(false) },
-      auto: { title: 'Tướng tự tung chiêu, tự gọi lính và tự ra lệnh phòng thủ', onClick: () => fightEndless(true) },
+      go: { label: 'Vào Tử thủ', onClick: () => fight(false) },
+      auto: { title: 'Tướng tự tung chiêu, tự gọi lính và tự ra lệnh phòng thủ', onClick: () => fight(true) },
     }),
     pickRow(
       'Xem trước từng đợt',

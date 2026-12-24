@@ -40,7 +40,7 @@
 .hub-quest.ready:hover { filter: brightness(1.12); }
 .hub-quest.claimed { opacity: 0.6; }
 
-/* Thẻ Vượt ải chiếm nửa trái hai hàng, tám thẻ còn lại mỗi thẻ một phần tư. */
+/* Hàng đầu là hai thẻ lớn: Đánh làng và Vượt ải. Dưới là bảy chế độ và ô Lối chơi cũ, mỗi ô một phần tư. */
 .hub-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 168px; gap: 12px; }
 .hub-card {
   position: relative; display: flex; align-items: flex-end; min-width: 0; padding: 0; overflow: hidden; border-radius: 14px;
@@ -55,17 +55,31 @@
 .hub-card:hover { transform: translateY(-3px); border-color: #ffe7a8; box-shadow: inset 0 0 0 2px #06151fcc, 0 10px 22px #00101fb0; }
 .hub-card:active { transform: scale(0.985); }
 .hub-card:focus-visible { outline: 3px solid #a9fcff; outline-offset: 3px; }
-.hub-main { grid-column: span 2; grid-row: span 2; background-position: 16% center; }
+.hub-main { grid-column: span 2; background-position: 50% 58%; }
 .hub-text { position: relative; display: grid; gap: 2px; width: 100%; padding: 12px 14px 13px; }
 .hub-text strong { font: 700 21px/1.15 var(--font-title); color: #ffe9b4; text-shadow: 0 2px 4px #000c; }
 .hub-text > span:not(.hub-progress) { font-size: 13px; line-height: 1.35; color: #dfe9ee; text-shadow: 0 1px 3px #000; }
-.hub-main .hub-text { padding: 18px 20px 20px; gap: 5px; }
-.hub-main .hub-text strong { font-size: 34px; }
-.hub-main .hub-text > span:not(.hub-progress) { font-size: 15.5px; }
+.hub-main .hub-text { padding: 14px 18px 15px; gap: 3px; }
+.hub-main .hub-text strong { font-size: 31px; }
+.hub-main .hub-text > span:not(.hub-progress) { font-size: 15px; }
 .hub-main small { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: #f3e3b8; }
 .hub-main small .star { margin-left: 8px; }
 .hub-progress { height: 8px; margin: 4px 0 2px; border-radius: 6px; overflow: hidden; background: #02101bd0; border: 1px solid #ffe2a644; }
 .hub-progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb53b, #ffe58c); }
+/* Lối chơi cũ: một ô chứa hai thẻ mỏng, viền nhạt hơn thẻ chính. */
+.hub-old { display: grid; grid-template-rows: auto repeat(2, minmax(0, 1fr)); gap: 6px; min-width: 0; }
+.hub-old > span { font-size: 13px; font-weight: 700; line-height: 1.2; color: var(--gold-200); }
+.hub-old-card {
+  position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 0 12px; overflow: hidden; border-radius: 11px;
+  border: 1.5px solid #a98a5a; background: #0d2433 center/cover no-repeat; color: #fff; text-align: left; cursor: pointer;
+  transition: border-color 0.18s ease, filter 0.18s ease;
+}
+.hub-old-card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #04111cf0, #04111cb3 55%, #04111c80); }
+.hub-old-card > * { position: relative; }
+.hub-old-card strong { font: 700 17px/1.15 var(--font-title); color: #ffe9b4; text-shadow: 0 2px 4px #000c; }
+.hub-old-card span { font-size: 12.5px; line-height: 1.3; text-align: right; color: #dfe9ee; text-shadow: 0 1px 3px #000; }
+.hub-old-card:hover { border-color: #ffe7a8; filter: brightness(1.12); }
+.hub-old-card:focus-visible { outline: 3px solid #a9fcff; outline-offset: 2px; }
 .hub-alert {
   position: absolute; top: 10px; right: 10px; padding: 4px 10px; border-radius: 20px;
   background: #c8321f; border: 1px solid #ffc3a8; color: #fff; font-size: 12px; font-weight: 700;
@@ -235,14 +249,17 @@
 }
 @media (max-width: 860px) {
   .hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 118px; gap: 9px; }
-  .hub-main { grid-row: span 1; min-height: 176px; }
-  .hub-grid { grid-template-rows: 178px; }
+  .hub-grid { grid-template-rows: repeat(2, 146px); }
   .hub-main .hub-text { padding: 12px 14px 13px; gap: 3px; }
   .hub-main .hub-text strong { font-size: 26px; }
   .hub-main .hub-text > span:not(.hub-progress) { font-size: 13.5px; }
   .hub-text { padding: 9px 11px 10px; }
   .hub-text strong { font-size: 18px; }
   .hub-text > span:not(.hub-progress) { font-size: 12px; }
+  .hub-old { gap: 5px; }
+  .hub-old-card { padding: 0 10px; }
+  .hub-old-card strong { font-size: 15px; }
+  .hub-old-card span { font-size: 11.5px; }
   .hub-quests { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   .hub-quests-title { grid-column: 1 / -1; margin: 0; }
   .hub-quest { flex-direction: column; justify-content: center; gap: 2px; min-height: 56px; padding: 6px 8px; text-align: center; font-size: 12px; }

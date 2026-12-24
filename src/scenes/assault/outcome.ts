@@ -1,9 +1,8 @@
 /** Khép sổ một trận trên sân làng: trả thưởng, ghi tiến độ, và viết bảng kết quả hợp với từng loại trận. */
 import { reportResult } from '../../account/pvp';
 import type { AssaultSim } from '../../battle/assault/AssaultSim';
-import { RAID_GOALS, raidHeroXp, VILLAGE_COUNT, type RaidGoal } from '../../config/assault';
+import { RAID_GOALS, VILLAGE_COUNT, type RaidGoal } from '../../config/assault';
 import { STAR_BITS } from '../../config/campaignStars';
-import { defenseReward } from '../../config/defense';
 import type { AfterBattle } from '../../config/expedition';
 import { HEROES } from '../../config/heroes';
 import { holdStage } from '../../config/hold';
@@ -113,22 +112,17 @@ function holdLoss(sim: AssaultSim, foe: string): { title: string; note: string; 
 }
 
 function holdOutcome(stage: number, sim: AssaultSim): RaidOutcome {
-  const { troops, rewards, heroes, data } = game();
+  const { assault, data } = game();
   const from = holdStage(stage, data.civ).from;
   const captain = HEROES[from.hero.heroId].name;
   const win = sim.result!.outcome === 'victory';
   let reward: ResultCardSpec['reward'] = null;
   if (win) {
-    bus.emit('battle:victory', { source: 'defense', stage });
-    if (troops.recordClear(stage)) {
-      const rw = defenseReward(stage);
-      const { granted } = rewards.grant({ id: `defense:stage:${stage}`, source: 'defense', resources: rw.resources, xp: rw.xp, heroXp: rw.heroXp });
-      if (granted) reward = { label: `Thưởng lần đầu qua màn ${stage}: +${rw.xp} XP, +${rw.heroXp} XP tướng`, resources: rw.resources };
-    } else {
-      const heroXp = raidHeroXp(stage, 2);
-      heroes.addXp(heroXp);
-      reward = { label: `Giữ làng lần nữa: +${heroXp} XP tướng` };
-    }
+    bus.emit('battle:victory', { source: 'hold', stage });
+    const pay = assault.held(stage);
+    reward = pay.first
+      ? { label: `Thưởng lần đầu qua màn ${stage}: +${pay.xp} XP, +${pay.heroXp} XP tướng`, resources: pay.resources }
+      : { label: `Giữ làng lần nữa: +${pay.heroXp} XP tướng` };
   }
   const loss = holdLoss(sim, from.name);
   return {
@@ -145,7 +139,7 @@ function holdOutcome(stage: number, sim: AssaultSim): RaidOutcome {
       foot: win ? null : loss.foot,
     },
     actions: [
-      { label: 'Chọn màn', variant: 'ghost', open: 'defense' },
+      { label: 'Chọn màn', variant: 'ghost', open: 'hold' },
       ...(win ? [] : [NEW_FORCE]),
       { label: 'Chơi lại', variant: win ? 'ghost' : 'gold', goal: { kind: 'hold', stage } },
       ...(win ? [{ label: `Màn ${stage + 1}`, variant: 'gold' as const, goal: { kind: 'hold' as const, stage: stage + 1 } }] : []),

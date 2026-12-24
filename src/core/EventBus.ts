@@ -53,7 +53,7 @@ export interface GameEvents {
   'battle:loading': { value: number };
   'battle:loaded': void;
   /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành, Công thành hoặc Đánh làng. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits' | 'assault'; roster?: string; stage?: number };
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits' | 'assault' | 'hold'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */

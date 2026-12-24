@@ -22,7 +22,7 @@ export function guideProgress(): GuideProgress {
   };
 }
 
-/** Pháo đài đã phá ở cả hai mặt trận Công thành: bóng tối và các nền văn minh khác. */
+/** Pháo đài đã phá ở mọi mặt trận Công thành: bóng tối và các nền văn minh khác. */
 function siegeWins(): number {
   const { rewards, troops } = game();
   let wins = troops.bestSiegeStage;
@@ -37,6 +37,7 @@ export function journeyProgress(): JourneyProgress {
     stars: totalStars(),
     tower: towerBest(),
     wits: witsBest(),
+    hold: ctx.assault.bestHold,
     defense: ctx.troops.bestStage,
     villages: ctx.assault.beaten,
     siege: siegeWins(),

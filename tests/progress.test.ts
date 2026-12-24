@@ -147,7 +147,7 @@ describe('tiến trình Trí Chiến', () => {
 describe('Hành trình', () => {
   const maxed: JourneyProgress = {
     correct: 1000, houses: 5, townhallLevel: 25, bestHeroLevel: 100, bestStage: ADVENTURE_MAX_STAGE, heldTiles: 20,
-    stars: ADVENTURE_MAX_STAGE * 3, tower: TOWER_MAX_FLOOR, wits: WITS_STAGES.length, defense: 15, villages: 25, siege: 0, heroes: 6, teamSlots: 3,
+    stars: ADVENTURE_MAX_STAGE * 3, tower: TOWER_MAX_FLOOR, wits: WITS_STAGES.length, hold: 15, defense: 0, villages: 25, siege: 0, heroes: 6, teamSlots: 3,
   };
 
   it('mã không trùng, chương tăng dần, sáu việc đầu là của bảng Hướng dẫn', () => {

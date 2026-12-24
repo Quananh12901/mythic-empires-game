@@ -136,7 +136,7 @@ function battleRow(open: (mode: CampaignMode) => void): HTMLElement {
   const { troops, assault } = game();
   const lines: [CampaignMode, string][] = [
     ['assault', `Làng ${assault.maxPlayable}/${VILLAGE_COUNT}`],
-    ['defense', `Màn ${troops.maxPlayableStage}`],
+    ['hold', `Màn ${assault.maxHold}`],
     ['endless', troops.bestEndlessWave ? `Kỷ lục ${troops.bestEndlessWave} đợt` : 'Chưa có kỷ lục'],
   ];
   return h(

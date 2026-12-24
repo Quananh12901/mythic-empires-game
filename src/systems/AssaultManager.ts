@@ -12,6 +12,8 @@ import {
   type RaidLoot,
 } from '../config/assault';
 import { troopDef } from '../config/army';
+import { defenseReward } from '../config/defense';
+import { holdRewardId } from '../config/hold';
 import { bus } from '../core/EventBus';
 import { RESOURCE_TYPES, type AssaultSave, type Resources, type SaveData } from '../core/types';
 import type { HeroManager } from '../heroes/HeroManager';
@@ -33,7 +35,16 @@ export interface RaidPayout {
   heroXp: number;
 }
 
-/** Tiến độ Đánh làng: sao, của cải còn lại, đội quân mang theo. Đọc và ghi `data.army.assault`, không có logic trận đấu. */
+/** Thưởng của một trận giữ được làng. */
+export interface HoldPayout {
+  /** Lần đầu qua màn này. */
+  first: boolean;
+  resources: Partial<Resources>;
+  xp: number;
+  heroXp: number;
+}
+
+/** Tiến độ Đánh làng và Giữ làng: sao, của cải còn lại, đội quân mang theo, màn đã giữ. Đọc và ghi `data.army.assault`, không có logic trận đấu. */
 export class AssaultManager {
   constructor(
     private data: SaveData,
@@ -156,6 +167,32 @@ export class AssaultManager {
     if (layout) this.save.guard = guardSaveOf(layout);
     else delete this.save.guard;
     bus.emit('army:changed', { id: 'assault' });
+  }
+
+  // ------------------------------------------------------------ Giữ làng
+
+  /** Màn Giữ làng cao nhất đã qua. */
+  get bestHold(): number {
+    return this.save.hold ?? 0;
+  }
+
+  /** Màn Giữ làng xa nhất được chơi. */
+  get maxHold(): number {
+    return this.bestHold + 1;
+  }
+
+  /** Khép sổ một trận giữ được làng: lần đầu qua màn thì nhận thưởng màn, giữ lại thì chỉ có kinh nghiệm tướng. */
+  held(stage: number): HoldPayout {
+    if (stage === this.maxHold) {
+      this.save.hold = stage;
+      const { resources, xp, heroXp } = defenseReward(stage);
+      const first = this.rewards.grant({ id: holdRewardId(stage), source: 'hold', resources, xp, heroXp }).granted;
+      bus.emit('army:changed', { id: 'hold' });
+      if (first) return { first, resources, xp, heroXp };
+    }
+    const heroXp = raidHeroXp(stage, 2);
+    this.heroes.addXp(heroXp);
+    return { first: false, resources: {}, xp: 0, heroXp };
   }
 
   /** Khép sổ một trận: cộng của cải, thưởng sao mới, kinh nghiệm tướng. */

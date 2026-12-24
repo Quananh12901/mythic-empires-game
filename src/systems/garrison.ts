@@ -57,7 +57,9 @@ export function openSpot(blocked: Uint8Array, x: number, y: number, taken: reado
   let best: Spot | null = null;
   let bd = Infinity;
   const fits = (px: number, py: number) => isOpen(blocked, px, py) && !taken.some((t) => Math.hypot(t.x - px, t.y - py) < gap);
-  if (fits(x, y)) return { x: half(x), y: half(y) };
+  // Làm tròn trước rồi mới xét, vì chỗ trống sát tường nhà làm tròn xong có thể rơi vào trong nhà.
+  const at = { x: half(x), y: half(y) };
+  if (fits(at.x, at.y)) return at;
   for (let j = 0; j < MAP_TILES * 2; j++) {
     for (let i = 0; i < MAP_TILES * 2; i++) {
       const px = i / 2 + 0.5;

@@ -36,9 +36,9 @@ export function ownGuardRows(back?: AfterBattle): HTMLElement[] {
 }
 
 export function holdPage(render: () => void): HTMLElement {
-  const { data, troops, assault } = game();
-  const best = troops.bestStage;
-  const next = troops.maxPlayableStage;
+  const { data, assault } = game();
+  const best = assault.bestHold;
+  const next = assault.maxHold;
   const stage = stagePick ?? next;
   const s = holdStage(stage, data.civ);
   const army = holdArmy(s);

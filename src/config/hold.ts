@@ -66,6 +66,9 @@ export function holdStage(stage: number, own: CivId | null): HoldStage {
   };
 }
 
+/** Mã thưởng lần đầu giữ được làng ở màn `stage`. */
+export const holdRewardId = (stage: number): string => `hold:stage:${stage}`;
+
 /** Tổng số lính từng loại của cả màn. */
 export function holdArmy(s: Pick<HoldStage, 'waves'>): RaidArmy {
   const out: RaidArmy = {};

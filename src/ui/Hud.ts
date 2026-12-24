@@ -8,6 +8,7 @@ import { formatCompact, formatNumber } from '../utils/format';
 import { buildingThumb, button, costRow } from './common';
 import { h, icon } from './dom';
 import { anyModalOpen } from './Modal';
+import { LayoutBar } from './layout/LayoutBar';
 import { BuildingInfoPanel } from './panels/BuildingInfoPanel';
 import { unclaimedQuestCount } from '../systems/DailyQuestManager';
 import { ageEmblem } from '../config/ages';
@@ -54,6 +55,7 @@ export class Hud {
     this.root = document.getElementById('hud')!;
     this.root.append(this.buildPlayer(), this.buildResources(), this.buildSide(), this.buildBottom(), mapControls(openGuide, openSettings));
     this.info = new BuildingInfoPanel(this.root);
+    new LayoutBar(this.root);
     this.bind();
     this.refreshPlayer();
     for (const t of RESOURCE_TYPES) this.setResource(t, game().resources.get(t), false);
@@ -221,7 +223,7 @@ export class Hud {
 
     document.addEventListener('keydown', (e) => {
       if (document.body.classList.contains('in-arena') || anyModalOpen() || (e.target as HTMLElement)?.tagName === 'INPUT') return;
-      if (e.ctrlKey || e.metaKey || e.altKey || this.root.classList.contains('placing')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || this.root.classList.contains('placing') || this.root.classList.contains('editing')) return;
       if (e.key === 'Home') bus.emit('ui:camera', 'home');
       if (e.key === '+' || e.key === '=') bus.emit('ui:camera', 'in');
       if (e.key === '-') bus.emit('ui:camera', 'out');

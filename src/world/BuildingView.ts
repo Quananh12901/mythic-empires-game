@@ -120,6 +120,12 @@ export class BuildingView {
     imgs.forEach((i) => i.setTint(valid ? 0xc8ffd2 : 0xff9a9a).setAlpha(0.88));
   }
 
+  /** Chế độ Sửa làng: `false` là đang nằm trong khay. Bảng cấp và bong bóng luôn ẩn để nhìn rõ mặt bằng. */
+  setPlan(shown: boolean | null): void {
+    this.images().forEach((i) => i.setVisible(shown !== false));
+    this.overlay.setVisible(shown === null);
+  }
+
   setSelected(on: boolean): void {
     if (this.selected === on) return;
     this.selected = on;

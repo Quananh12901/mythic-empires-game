@@ -18,6 +18,7 @@ import { TroopManager } from '../systems/TroopManager';
 import { AssaultManager } from '../systems/AssaultManager';
 import { GachaManager } from '../systems/GachaManager';
 import { EquipmentManager } from '../systems/EquipmentManager';
+import type { LayoutEditor } from '../systems/layoutEditor';
 import { bus } from './EventBus';
 import { RESOURCE_TYPES, type Resources, type SaveData, type SubjectId } from './types';
 
@@ -36,6 +37,8 @@ export class GameContext {
   /** Đánh làng: sao, của cải còn lại ở từng làng, đội quân mang theo. */
   readonly assault: AssaultManager;
   readonly territory: TerritoryManager;
+  /** Bản nháp đang xếp ở chế độ Sửa làng. null: không sửa. Còn nguyên khi rời sang trận Đánh thử rồi quay lại. */
+  layout: LayoutEditor | null = null;
   /** Giếng Ước và Chợ đổi. */
   readonly gacha: GachaManager;
   /** Trang bị đặc biệt và Bảo Khố. */
@@ -133,6 +136,7 @@ export class GameContext {
     bus.on('quest:changed', persist);
     bus.on('gacha:changed', persist);
     bus.on('equipment:changed', persist);
+    bus.on('layouts:changed', persist);
 
     // Hoàn tất các việc đã xong khi trang đóng.
     this.buildings.tick();

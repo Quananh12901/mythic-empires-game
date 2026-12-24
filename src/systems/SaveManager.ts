@@ -33,6 +33,7 @@ import { trimRewardLog } from './learning/RewardService';
 import { defaultGacha, sanitizeGacha } from './GachaManager';
 import { defaultEquipment, sanitizeEquipment } from './EquipmentManager';
 import { readGuardSave } from './garrison';
+import { sanitizeLayouts } from './layoutEditor';
 
 export type LoadSource = 'v2' | 'migrated-v1' | 'new' | 'recovered';
 
@@ -423,6 +424,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
   }
   const learning = o.learning ?? base.learning;
   const gacha = sanitizeGacha(o.gacha);
+  const layouts = sanitizeLayouts(o.layouts);
   return {
     version: 2,
     createdAt: num(o.createdAt, now),
@@ -443,6 +445,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     equipment: sanitizeEquipment(o.equipment),
     ...(o.prologueSeen === true ? { prologueSeen: true } : {}),
     campaignStars: sanitizeStars(o.campaignStars),
+    ...(layouts ? { layouts } : {}),
     civ: sanitizeCiv(o.civ),
     origin: typeof o.origin === 'string' ? o.origin : 'v2',
   };

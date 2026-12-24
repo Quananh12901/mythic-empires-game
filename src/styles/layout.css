@@ -1,0 +1,87 @@
+/* Chế độ Sửa làng: thanh trên cùng, khay công trình ở đáy, bảng Mẫu bố cục. */
+#hud.editing > :not(.le) { display: none !important; }
+.le { position: absolute; inset: 0; pointer-events: none; }
+.le[hidden], .le [hidden] { display: none !important; }
+.le-top { position: absolute; top: calc(var(--gap) + var(--safe-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); padding: 8px 10px 8px 18px; pointer-events: auto; }
+.le-title { display: flex; flex-direction: column; min-width: 128px; margin-right: 8px; }
+.le-title strong { font-family: var(--font-title); font-size: 20px; line-height: 1.2; color: var(--gold-100); }
+.le-title span { font-size: 13px; color: #cfdae2; white-space: nowrap; }
+.le-title span.warn { color: #ffc98a; }
+.le-top .btn { min-height: 42px; }
+.le-dock { position: absolute; left: 50%; bottom: calc(10px + var(--safe-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 7px; width: max-content; max-width: calc(100vw - 16px); }
+.le-dock > :not(.le-hint) { pointer-events: auto; }
+.le-hint { margin: 0; padding: 4px 14px; border-radius: 999px; background: #071321d9; color: #fff1cf; font-size: 13.5px; font-weight: 600; line-height: 1.4; text-align: center; text-wrap: balance; }
+.le-picked, .le-tray, .le-tools { border: 1.5px solid #c99a4a; border-radius: 15px; background: linear-gradient(#10283af2, #08182af2); box-shadow: inset 0 0 0 1.5px #06121d, 0 6px 16px #0007; }
+.le-picked { display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 6px 8px 6px 14px; }
+.le-picked strong { margin-right: 4px; color: var(--gold-100); font-size: 14.5px; }
+.le-picked .btn { min-height: 38px; padding: 6px 12px; font-size: 13.5px; }
+.le-tray { display: flex; gap: 6px; max-width: min(100%, 860px); padding: 10px 9px 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.le-tray::-webkit-scrollbar { display: none; }
+.le-card { position: relative; flex: none; width: 70px; height: 78px; padding: 3px 3px 17px; border: 1.5px solid #8ba7b580; border-radius: 11px; background: radial-gradient(circle at 50% 36%, #316480, #0a1d2b 80%); color: #fff; font-family: var(--font-body); cursor: pointer; transition: translate .12s; }
+.le-card img { width: 100%; height: 100%; object-fit: contain; }
+.le-card b { position: absolute; right: -1px; top: -1px; min-width: 26px; padding: 0 5px; border-radius: 0 9px 0 9px; background: #06141ff0; color: #ffe9b4; font-size: 13.5px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.le-card small { position: absolute; left: 0; right: 0; bottom: 1px; font-size: 11.5px; line-height: 1.4; color: #dbe7ee; }
+.le-card:hover { filter: brightness(1.14); }
+.le-card.picked { translate: 0 -5px; border-color: #fff0b8; box-shadow: 0 0 0 2px #ffcf5a, 0 6px 16px #ffb93b66; }
+.le-tools { display: flex; gap: 2px; padding: 4px; }
+.le-tool { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 68px; min-height: 50px; padding: 6px 8px 5px; border: 0; border-radius: 11px; background: none; color: #f2e4c2; font: 600 12.5px/1.3 var(--font-body); white-space: nowrap; cursor: pointer; }
+.le-tool .svg-icon { width: 21px; height: 21px; }
+.le-tool:hover:not(:disabled) { background: #ffffff14; }
+.le-tool:disabled, .le-tool.off { opacity: .45; }
+.le-tool:disabled { cursor: default; }
+.le-tool[aria-pressed='true'] { background: #b7473a; color: #fff; }
+:is(.le-tool, .le-card):focus-visible { outline: 3px solid #a9fcff; outline-offset: 1px; }
+
+.modal-layouts { width: min(860px, calc(100vw - 20px)); }
+.le-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.le-slot { display: flex; flex-direction: column; gap: 9px; padding: 9px; border: 1px solid #c99a4a66; border-radius: 13px; background: #07182699; }
+.le-shot { position: relative; display: grid; place-items: center; aspect-ratio: 8 / 5; overflow: hidden; border-radius: 9px; background: #0b2433; }
+.le-shot p { margin: 0; color: #a9bac5; }
+.le-shot .vl-pic { position: absolute; inset: 0; height: 100%; }
+.le-shot .vl-pic::after { content: none; }
+.le-shot .vl-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.le-shot .vl-pic i { position: absolute; inset: 6%; height: auto; }
+.le-slot-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.le-slot-head strong { white-space: nowrap; color: var(--gold-100); font-size: 16px; }
+.le-slot-head small { color: #b9c8d1; font-size: 12.5px; }
+.le-slot-acts { display: flex; gap: 7px; margin-top: auto; }
+.le-slot-acts .btn { flex: 1; min-height: 42px; padding: 6px 8px; font-size: 14px; white-space: nowrap; }
+.le-note { margin: 0 0 10px; color: #ffc98a; }
+
+.shop-edit { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 8px 8px 8px 14px; border: 1px solid #c99a4a66; border-radius: 12px; background: #07182699; }
+.shop-edit p { margin: 0; font-size: 14px; }
+.shop-edit .btn { flex: none; }
+
+@media (max-width: 760px) and (min-height: 501px) {
+  .le-top { width: calc(100vw - 16px); padding-left: 14px; }
+  .le-title { flex: 1; min-width: 0; margin: 0; }
+  .le-tool { min-width: 0; flex: 1; padding-inline: 3px; font-size: 12px; }
+  .le-tools { width: calc(100vw - 16px); }
+  .le-hint { font-size: 12.5px; }
+  .le-card { width: 62px; height: 71px; }
+  .le-slots { grid-template-columns: 1fr; }
+  .le-slot { display: grid; grid-template-columns: 128px 1fr; align-items: center; }
+  .le-shot { grid-row: 1 / 3; }
+  .le-slot-head { flex-direction: column; gap: 0; }
+  .le-slot-acts { margin: 0; }
+}
+/* Điện thoại xoay ngang: thanh công cụ dựng ở mép phải để chừa sân. */
+@media (max-height: 500px) {
+  .le-top { left: calc(8px + var(--safe-left)); top: 6px; transform: none; padding: 4px 6px 4px 12px; gap: 6px; }
+  .le-title { min-width: 96px; margin-right: 2px; }
+  .le-title strong { font-size: 16px; }
+  .le-title span { font-size: 12px; }
+  .le-top .btn { min-height: 38px; padding: 5px 12px; }
+  /* Không dùng transform ở khay: thanh công cụ bên trong phải neo theo cả màn hình. */
+  .le-dock { left: calc(8px + var(--safe-left)); right: calc(84px + var(--safe-right)); bottom: 5px; width: auto; max-width: none; transform: none; gap: 4px; }
+  .le-tools { position: fixed; right: calc(6px + var(--safe-right)); top: 50%; transform: translateY(-50%); flex-direction: column; }
+  .le-tool { min-width: 62px; min-height: 44px; padding: 3px 5px; font-size: 11.5px; }
+  .le-card { width: 54px; height: 62px; }
+  .le-tray { padding: 8px 6px 5px; }
+  .le-hint { padding: 2px 11px; font-size: 12px; }
+}
+
+/* Nút mở Sửa làng: màn hẹp đứng riêng một hàng trên các nút bản đồ, kẻo đè lên nút Học tập. */
+@media (max-width: 760px), (orientation: landscape) and (max-height: 530px) {
+  .map-tool.edit-btn { position: absolute; right: 0; bottom: calc(100% + 6px); }
+}

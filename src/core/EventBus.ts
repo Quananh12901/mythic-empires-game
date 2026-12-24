@@ -41,6 +41,10 @@ export interface GameEvents {
   'ui:confirmPlacement': void;
   'ui:deselect': void;
   'ui:camera': 'home' | 'in' | 'out';
+  /** Vào chế độ Sửa làng. */
+  'ui:editVillage': void;
+  /** Thao tác trên thanh Sửa làng. */
+  'ui:layout': LayoutAction;
   'ui:night': boolean;
   'ui:focusBuilding': { id: string };
   /** Chạy lại hiệu ứng tiến hóa (chế độ nhà phát triển). */
@@ -59,6 +63,8 @@ export interface GameEvents {
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
   'gacha:changed': void;
   'equipment:changed': void;
+  /** Mẫu bố cục làng vừa được cất hoặc xoá. */
+  'layouts:changed': void;
   /** Mở trình xem chuyển động Kael (chỉ ?dev). */
   'ui:openAnimLab': void;
   /** Trình xem chuyển động Tôn Ngộ Không (chỉ ?dev). */
@@ -77,7 +83,30 @@ export interface GameEvents {
   'world:selected': { id: string | null };
   'world:placementState': PlacementState | null;
   'world:ready': void;
+  /** Chế độ Sửa làng vừa đổi. null: đã thoát. */
+  'world:layout': LayoutState | null;
   'toast': { text: string; kind?: 'info' | 'success' | 'error' };
+}
+
+export type LayoutAction =
+  /** Cầm hoặc buông một ô trong khay. */
+  | { do: 'pick'; key: string }
+  /** Cất phần đang chọn vào khay. */
+  | { do: 'store' }
+  /** Mở rộng phần đang chọn: một ô tường, cả dải thẳng, cả bức tường nối liền. */
+  | { do: 'more' }
+  | { do: 'rotate' | 'storeAll' | 'undo' | 'ranges' | 'drop' | 'save' | 'close' }
+  /** Xếp theo mẫu số `slot`. */
+  | { do: 'load'; slot: number };
+
+/** Khay đọc thẳng từ `game().layout`. */
+export interface LayoutState {
+  /** Ô khay đang cầm. */
+  armed: string | null;
+  /** Các công trình đang chọn trên sân. */
+  selected: readonly string[];
+  /** Đang hiện tầm bắn của mọi tháp. */
+  ranges: boolean;
 }
 
 export interface PlacementState {

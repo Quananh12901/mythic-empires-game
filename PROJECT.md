@@ -38,6 +38,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | 0.9 | Hành trình 44 mục tiêu, phim mở đầu, lên cấp, Kỷ Nguyên. Làng có dân, thú nuôi, tường tự nối. Bản đồ Vượt ải có sao và rương. Chế độ Trí Chiến. Làm lại Đại sảnh tướng, Giếng Ước, Học tập, Quân đoàn, thẻ trước và sau trận. Lính và trang bị vẽ mới. Mọi màn dùng được khi điện thoại nằm ngang. Tải nhẹ và vẽ nhanh hơn |
 | Nhánh `boss-moi`, 24/12/2026, đã gộp vào `danh-lang` | Sáu boss Đấu trường có nội tại, ba giai đoạn, bộ chiêu riêng, thanh Thế và vùng báo đòn. Chúa Tể Hắc Ám giữ ải 10, Vô Minh giữ đỉnh Tháp và ra câu đố |
 | Nhánh `danh-lang`, 24/12/2026 | Sân làng 44×44 ô. 25 làng địch, ba đợt địch ở Giữ làng, xếp quân canh, Đánh thử. Tám công trình phòng thủ và quân sự, sáu loại quân công thành. Đấu người chơi và trận giữ ô chuyển sang sân làng. Thủ thành và Công thành vào mục Lối chơi cũ. Hành trình thành 50 mục tiêu |
+| Nhánh `sua-lang`, 24/12/2026, chưa gộp vào `main` | Chế độ Sửa làng: xếp trên bản nháp, khay công trình, dời và xoay cả dải tường, tầm bắn, Đánh thử bản nháp, ba mẫu bố cục (trường `layouts` trong bản lưu). |
 
 ## Bản đồ mã nguồn
 
@@ -72,6 +73,11 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
 - Đánh làng: mở `?dev`, vào Viễn chinh, chọn **Đánh làng**. Thả quân bằng tay ít nhất một trận, rồi bấm **Tự đánh**. Giữ làng: bấm **Xếp quân**, dời vài lính, tải lại trang xem còn nguyên không, rồi giữ một màn. Đấu người chơi: thử ở cổng 8788 (`npm run cf:dev`), không đăng nhập ở cổng 5173 vì máy chủ Vite chuyển `/api` tới trang thật.
+
+### Kết quả của nhánh `sua-lang` (24/12/2026)
+
+- 1323 bài kiểm thử qua, `npm run typecheck` sạch, bản ghi vàng `simGolden` không đổi. Chạy ba phần song song cùng lúc với trình duyệt thì ba bài nặng quá 30 giây, chạy riêng lại thì qua.
+- Đã thử trên trình duyệt ở 1280×800, 375×812 và 667×375: dời nhà, dời và xoay dải tường, cất hết, đặt lại, vẽ dải tường, hoàn tác, mẫu, đánh thử rồi quay lại, huỷ, lưu và tải lại trang. Chưa thử bằng ngón tay trên điện thoại thật.
 
 ### Kết quả sau khi gộp `boss-moi` vào `danh-lang` (24/12/2026)
 

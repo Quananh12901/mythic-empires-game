@@ -13,6 +13,7 @@ Phát hành ngày 24/12/2026. Cách chơi và cách code ghi ở mục [Đánh l
 - **Đánh làng:** 25 làng địch, làng nào cũng có tướng lĩnh, quân canh, tường và tháp riêng. Bạn thả quân quanh làng rồi phá công trình trong 3 phút để lấy sao và của cải. Tướng dùng đủ chiêu như ở các chế độ khác.
 - **Giữ làng:** bạn xếp lính và tướng đứng gác quanh làng mình, rồi giữ Nhà chính trước ba đợt địch đổ bộ.
 - **Đấu người chơi:** bạn đánh thẳng vào làng thật của người khác. Quân và tướng họ đã xếp sẽ tự giữ làng.
+- **Sửa làng:** cất công trình vào khay rồi xếp lại, dời hoặc xoay cả dải tường, xem tầm bắn, đánh thử trước khi lưu, cất ba mẫu bố cục.
 - **Công trình mới:** Doanh trại, Tháp Tên, Hỏa Pháo, Máy Ném Đá, Trụ Băng, Nỏ Thần, Tháp Sấm và Bẫy Chông. Mỗi loại có tranh đủ 5 bậc.
 - **Quân công thành:** sáu loại lính mới, mở dần theo cấp Doanh trại.
 - **Lối chơi cũ:** Thủ thành và Công thành chuyển vào mục này trong Viễn chinh. Tiến độ và phần thưởng cũ còn nguyên.
@@ -827,6 +828,19 @@ Màn số `n` là quân của làng địch số `n` kéo sang, cùng tướng l
 - **Trận đấu:** ba đợt địch tới từ ba hướng, đợt cuối có tướng lĩnh. Cờ đánh số chỉ chỗ đổ bộ. Nhà chính còn đứng khi hết địch hoặc hết 3 phút 30 giây là thắng. Tướng gục thì đứng dậy sau 20 giây với 60% máu.
 - **Thưởng:** lần đầu giữ được màn `n` nhận thưởng với mã `hold:stage:<n>`. Tiến độ tách khỏi Thủ thành cũ. Thua không mất gì.
 - **Đánh thử:** đem quân mình đánh làng mình. Làng dựng đúng như người khác gặp ở Đấu người chơi.
+
+### Sửa làng
+
+Mở bằng nút **Sửa làng** cạnh nút phóng to, trong bảng Xây dựng, hoặc ở trang Giữ làng. Mọi thay đổi nằm trên bản nháp. Làng thật chỉ đổi khi bấm **Lưu**.
+
+- **Dời:** chạm công trình để chọn, rồi kéo. Chạm một ô tường rồi bấm **Cả dải** để chọn đoạn thẳng, bấm **Cả tường** để chọn mọi ô nối liền. Nút **Xoay** quay dải tường 90 độ.
+- **Khay:** **Cất vào khay** nhấc phần đang chọn, **Cất hết** dọn trống cả làng. Chọn thẻ trong khay rồi chạm sân để đặt. Cầm thẻ tường thì kéo trên sân để vẽ một dải. Phải đặt hết ra sân mới lưu được.
+- **Tầm bắn:** hiện vùng bắn của mọi tháp canh. Chọn một tháp thì luôn thấy vùng bắn của nó.
+- **Đánh thử:** đem quân mình đánh vào bản nháp. Đánh xong quay lại đúng chỗ đang sửa.
+- **Mẫu:** ba ô, lưu ở `layouts` trong bản lưu. Công trình xây sau khi cất mẫu sẽ vào khay khi dùng mẫu đó.
+- **Phím:** Ctrl+Z hoàn tác, R xoay, Delete cất vào khay, Esc bỏ chọn.
+
+Luật ở `src/systems/layoutEditor.ts` (không có Phaser, kiểm thử ở `tests/layoutEditor.test.ts`), phần bản đồ ở `src/world/LayoutController.ts`, giao diện ở `src/ui/layout/LayoutBar.ts`. Bản nháp nằm ở `game().layout`.
 
 ### Trong mã
 

@@ -179,6 +179,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Xây dựng',
       },
       { title: 'Tường làng', text: 'Mua trong Xây dựng, thẻ Phòng thủ. Các ô tường đặt cạnh nhau tự nối thành dải, chỗ gấp khúc tự thành tháp. Quân địch đi bộ phải phá tường hoặc vòng qua lối hở. Quân của bạn đi qua được tường nhà mình.' },
+      { title: 'Sửa làng', text: 'Bấm nút Sửa làng cạnh nút phóng to, hoặc trong bảng Xây dựng. Chạm một công trình rồi kéo để dời, hoặc cất vào khay để đặt lại sau. Chạm một ô tường rồi bấm Cả dải để dời hay xoay cả dải. Nút Tầm bắn hiện vùng bắn của mọi tháp. Nút Đánh thử đem quân của bạn đánh vào bố cục đang xếp. Nút Mẫu cất được ba bố cục. Làng thật chỉ đổi khi bạn bấm Lưu.' },
       { title: 'Người trong làng', text: 'Tướng trong đội hình đi dạo quanh làng, chạm vào để mở hồ sơ. Chạm vào dân và thú nuôi thì họ nói chuyện với bạn.' },
     ],
   },

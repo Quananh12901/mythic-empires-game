@@ -260,6 +260,8 @@ export interface SaveData {
   prologueSeen?: boolean;
   /** Sao Vượt ải: số thứ tự ải -> tổng các mốc đã đạt (config/campaignStars.ts). Bản lưu cũ không có trường này. */
   campaignStars?: Record<string, number>;
+  /** Các mẫu bố cục làng người chơi đã cất (systems/layoutEditor.ts). Bản lưu cũ không có trường này. */
+  layouts?: (LayoutSave | null)[];
   /**
    * Nền văn minh tài khoản đã chọn, cố định từ lúc chọn. Chỉ có tướng và lính của phe này.
    * null: chưa chọn (bản lưu cũ, chế độ nhà phát triển); khi đó có đủ tướng của mọi phe.
@@ -267,6 +269,12 @@ export interface SaveData {
   civ: CivId | null;
   /** Ghi lại nguồn dữ liệu: 'new' hoặc 'migrated-v1'. */
   origin: string;
+}
+
+/** Một mẫu bố cục làng: mã công trình -> ô đặt. */
+export interface LayoutSave {
+  at: number;
+  pos: Record<string, [number, number]>;
 }
 
 export interface GridPoint {

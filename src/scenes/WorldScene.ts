@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { getDef, textureFor } from '../config/buildings';
 import { LEVELS_PER_TIER, tierColor, tierLabel, tierOf } from '../config/evolution';
-import { CAMERA, MAP_IMAGE_H, MAP_IMAGE_W } from '../config/constants';
+import { CAMERA, MAP_IMAGE_H, MAP_IMAGE_W, MAP_TILES } from '../config/constants';
 import { RESOURCE_INFO } from '../config/resources';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
@@ -15,12 +15,13 @@ import { CameraController } from '../world/CameraController';
 import { Landscape } from '../world/Landscape';
 import { Effects } from '../world/Effects';
 import { GridOverlay } from '../world/GridOverlay';
+import { LayoutController } from '../world/LayoutController';
 import { PlacementController } from '../world/PlacementController';
 import { VillageHero, walkingHeroes } from '../world/VillageHero';
 import type { HeroId } from '../config/heroes';
 import { sfx } from '../audio/Sfx';
 
-type DragKind = 'pending' | 'pan' | 'moveBuilding' | 'moveGhost' | 'wallLine';
+type DragKind = 'pending' | 'pan' | 'moveBuilding' | 'moveGhost' | 'wallLine' | 'moveLayout' | 'layoutLine';
 
 interface PointerSession {
   id: number;
@@ -53,6 +54,7 @@ export class WorldScene extends Phaser.Scene {
   private fx!: Effects;
   private overlay!: GridOverlay;
   private placement!: PlacementController;
+  private layout!: LayoutController;
   private session: PointerSession | null = null;
   private selectedId: string | null = null;
   private moveTarget: { id: string; x: number; y: number; valid: boolean } | null = null;
@@ -77,6 +79,23 @@ export class WorldScene extends Phaser.Scene {
     this.overlay = new GridOverlay(this);
     this.placement = new PlacementController(this, this.overlay, ctx.buildings, ctx.resources, (st) =>
       bus.emit('world:placementState', st),
+    );
+
+    this.layout = new LayoutController(
+      this,
+      this.overlay,
+      this.views,
+      () => {
+        this.select(null);
+        this.placement.cancel();
+        this.setPlanning(true);
+        this.cameraCtl.stop();
+        this.cameraCtl.setZoom(this.cameraCtl.minZoom * CAMERA.startZoomFactor);
+        const mid = footprintCenter(0, 0, MAP_TILES);
+        this.cameraCtl.centerOn(mid.x, mid.y, 300);
+      },
+      () => this.setPlanning(false),
+      () => (this.layoutChanged = true),
     );
 
     this.cameraCtl = new CameraController(this, this.dpr);
@@ -105,7 +124,8 @@ export class WorldScene extends Phaser.Scene {
     this.cameraCtl.update(delta);
     if (this.layoutChanged) {
       this.layoutChanged = false;
-      this.landscape.sync(ctx.buildings.list());
+      // Đang sửa làng thì đường đi và cây cối theo bản nháp.
+      this.landscape.sync(ctx.layout?.arrange(ctx.buildings.list()) ?? ctx.buildings.list());
       this.fetchSoon();
     }
     this.tickClock += delta;
@@ -193,6 +213,7 @@ export class WorldScene extends Phaser.Scene {
         const v = this.views.get(building.id);
         if (!v) return;
         v.sync(building, v.isWall ? this.wallShapeAt(building.x, building.y) : undefined);
+        this.layout.onBuilding(building);
         if (this.selectedId === building.id) this.overlay.showSelection(building, v.size, v.depth);
       }),
       bus.on('building:removed', ({ id }) => {
@@ -234,10 +255,9 @@ export class WorldScene extends Phaser.Scene {
         this.fx.sparkleAt(c.x, v.topY(), 6);
         this.fx.floatText(c.x, v.topY() - 6, `+${amount} ${RESOURCE_INFO[prod.resource].name}`, RESOURCE_INFO[prod.resource].color, this.textScale());
       }),
-      bus.on('world:placementState', st => {
-        this.landscape.setPlacing(!!st);
-        this.walkers.forEach((w) => w.setAlpha(st ? 0.25 : 1));
-      }),
+      bus.on('world:placementState', st => this.setPlanning(!!st || this.layout.active)),
+      bus.on('ui:editVillage', () => this.layout.open()),
+      bus.on('ui:layout', (a) => this.layout.act(a)),
       bus.on('ui:night', night => this.landscape.setNight(night)),
       bus.on('ui:camera', action => {
         this.cameraCtl.stop();
@@ -277,6 +297,12 @@ export class WorldScene extends Phaser.Scene {
         if (this.placement.active) bus.emit('world:placementState', this.placement.state());
       }),
     );
+  }
+
+  /** Làm mờ cây cối và người đi dạo để nhìn rõ mặt bằng. */
+  private setPlanning(on: boolean): void {
+    this.landscape.setPlacing(on);
+    this.walkers.forEach((w) => w.setAlpha(on ? 0.25 : 1));
   }
 
   private playEvolution(id: string, tier: number, fromTexture?: string): void {
@@ -374,7 +400,9 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private hitBuilding(wx: number, wy: number): BuildingView | null {
-    const sorted = [...this.views.values()].sort((a, b) => b.depth - a.depth);
+    // Đang sửa làng thì công trình nằm trong khay không nhận chạm.
+    const draft = game().layout;
+    const sorted = [...this.views.values()].filter((v) => !draft || draft.spot(v.id)).sort((a, b) => b.depth - a.depth);
     // Tháp và mặt tường cao hơn ô của nó: chỉ nhận chạm khi phía sau không có công trình nào.
     return sorted.find((v) => v.hitTest(wx, wy)) ?? sorted.find((v) => v.isWall && v.hitImage(wx, wy)) ?? null;
   }
@@ -404,6 +432,7 @@ export class WorldScene extends Phaser.Scene {
     });
 
     this.input.keyboard?.on('keydown-ESC', () => {
+      if (this.layout.active) return;
       if (this.placement.active) this.placement.cancel();
       else this.select(null);
     });
@@ -427,7 +456,10 @@ export class WorldScene extends Phaser.Scene {
     const onGhost = this.placement.active && this.placement.contains(w.x, w.y);
     let onSelected = false;
     let grab = { x: 0, y: 0 };
-    if (onGhost && this.placement.anchor) {
+    if (this.layout.active) {
+      onSelected = this.layout.onSelected(w.x, w.y);
+      grab = g;
+    } else if (onGhost && this.placement.anchor) {
       grab = { x: g.x - this.placement.anchor.x, y: g.y - this.placement.anchor.y };
     } else if (!this.placement.active && this.selectedId) {
       const v = this.views.get(this.selectedId);
@@ -459,6 +491,10 @@ export class WorldScene extends Phaser.Scene {
       return;
     }
     const s = this.session;
+    if (this.layout.active && !p.isDown) {
+      const at = this.cameraCtl.screenToWorld(p.x, p.y);
+      this.layout.hover(at.x, at.y);
+    }
     if (!s || s.id !== p.id || !p.isDown) return;
     const now = performance.now();
     const dx = p.x - s.lastX;
@@ -467,7 +503,16 @@ export class WorldScene extends Phaser.Scene {
     if (s.kind === 'pending') {
       const dist = Phaser.Math.Distance.Between(p.x, p.y, s.startX, s.startY);
       if (dist < CAMERA.dragThreshold * this.dpr) return;
-      if (s.onGhost) {
+      if (this.layout.active && (this.layout.drawing || s.onSelected)) {
+        if (this.layout.drawing) {
+          s.kind = 'layoutLine';
+          const from = this.cameraCtl.screenToWorld(s.startX, s.startY);
+          this.layout.beginLine(from.x, from.y);
+        } else {
+          s.kind = 'moveLayout';
+          this.layout.beginDrag();
+        }
+      } else if (s.onGhost) {
         if (this.placement.isWall) {
           s.kind = 'wallLine';
           const sw = this.cameraCtl.screenToWorld(s.startX, s.startY);
@@ -496,6 +541,14 @@ export class WorldScene extends Phaser.Scene {
       case 'wallLine':
         this.placement.dragLine(worldToTile(w.x, w.y));
         break;
+      case 'layoutLine':
+        this.layout.lineTo(w.x, w.y);
+        break;
+      case 'moveLayout': {
+        const g = worldToGrid(w.x, w.y);
+        this.layout.dragTo(g.x - s.grab.x, g.y - s.grab.y);
+        break;
+      }
       case 'moveBuilding': {
         const g = worldToGrid(w.x, w.y);
         this.updateMove({ x: Math.round(g.x - s.grab.x), y: Math.round(g.y - s.grab.y) });
@@ -527,6 +580,12 @@ export class WorldScene extends Phaser.Scene {
       case 'moveBuilding':
         this.endMove(true);
         break;
+      case 'moveLayout':
+        this.layout.endDrag(true);
+        break;
+      case 'layoutLine':
+        this.layout.endLine(true);
+        break;
       default:
         break;
     }
@@ -534,11 +593,14 @@ export class WorldScene extends Phaser.Scene {
 
   private cancelSession(): void {
     if (this.session?.kind === 'moveBuilding') this.endMove(false);
+    if (this.session?.kind === 'moveLayout') this.layout.endDrag(false);
+    if (this.session?.kind === 'layoutLine') this.layout.endLine(false);
     this.session = null;
   }
 
   private onTap(wx: number, wy: number): void {
     const ctx = game();
+    if (this.layout.active) return this.layout.tap(wx, wy, this.hitBuilding(wx, wy));
     if (this.placement.active) {
       // Chạm vào đất: chuyển bóng tới đó.
       const g = worldToGrid(wx, wy);

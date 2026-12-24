@@ -217,6 +217,31 @@ export class BuildingManager {
     return true;
   }
 
+  /**
+   * Đổi chỗ cả làng một lần (Sửa làng). Mọi công trình phải có chỗ, nằm trong vùng xây và không chồng nhau;
+   * sai một cái là không đổi gì. Trả về số công trình đã dời, hoặc -1 khi bố cục không hợp lệ.
+   */
+  applyLayout(spots: ReadonlyMap<string, GridPoint | null>): number {
+    const used = new Set<number>();
+    for (const b of this.data.buildings) {
+      const p = spots.get(b.id);
+      const { size } = getDef(b.type);
+      if (!p || !inBounds(p.x, p.y, size)) return -1;
+      for (let yy = p.y; yy < p.y + size; yy++) {
+        for (let xx = p.x; xx < p.x + size; xx++) {
+          const i = yy * MAP_TILES + xx;
+          if (used.has(i)) return -1;
+          used.add(i);
+        }
+      }
+    }
+    const moved = this.data.buildings.filter((b) => spots.get(b.id)!.x !== b.x || spots.get(b.id)!.y !== b.y);
+    for (const b of moved) Object.assign(b, { x: spots.get(b.id)!.x, y: spots.get(b.id)!.y });
+    this.rebuildGrid();
+    for (const b of moved) bus.emit('building:updated', { building: b });
+    return moved.length;
+  }
+
   startUpgrade(id: string): CheckResult {
     const b = this.get(id);
     if (!b) return { ok: false, reason: 'Không tìm thấy công trình' };

@@ -33,6 +33,7 @@ export function mapControls(guide: () => void, settings: () => void) {
       onclick: () => bus.emit('ui:camera', action),
     }, mark(action));
   return h('div.map-tools', {},
+    h('button.map-tool.edit-btn', { type: 'button', onclick: () => bus.emit('ui:editVillage'), 'aria-label': 'Sửa làng', title: 'Sửa làng: xếp lại công trình và tường' }, icon('layout')),
     camera('out', 'Thu nhỏ'), camera('in', 'Phóng to'), camera('home', 'Về Nhà chính'), theme,
     h('button.map-tool.guide-btn', { type: 'button', onclick: guide, 'aria-label': 'Hướng dẫn chơi', title: 'Hướng dẫn chơi (?)' }, '?'),
     h('button.map-tool', { type: 'button', onclick: settings, 'aria-label': 'Hồ sơ và cài đặt', title: 'Hồ sơ và cài đặt' }, icon('gear')),

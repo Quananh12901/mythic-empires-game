@@ -111,8 +111,10 @@ function homeJob(back: AfterBattle = 'hold'): RaidJob {
 
 /** Đem quân mình đánh thử làng mình. Làng dựng đúng như người chơi khác gặp ở Đấu người chơi. */
 function drillJob(back?: AfterBattle): RaidJob {
-  const { assault, data } = game();
-  const own = pvpSource(data, Date.now());
+  const { assault, data, layout } = game();
+  // Đang sửa làng thì đánh thử vào bản nháp, làng thật chưa đổi.
+  const draft = layout ? { ...data, buildings: layout.arrange(data.buildings) } : data;
+  const own = pvpSource(draft, Date.now());
   if (!own) return homeJob(back);
   const { plan, ...raid } = pvpSide({ foe: own.village, name: data.player.name });
   return { goal: { kind: 'drill' }, role: 'attack', name: 'Đánh thử làng mình', plan, raid: { ...raid, army: assault.army(), loot: NO_LOOT }, desk: null, back: back ?? 'hold' };

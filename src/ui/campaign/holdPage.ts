@@ -11,6 +11,7 @@ import { guardArmy } from '../../systems/garrison';
 import { villageMapUrl } from '../../world/BuildingArt';
 import { button } from '../common';
 import { h } from '../dom';
+import { closeAllModals } from '../Modal';
 import { facePic, modeStage, pickRow } from './ModeStage';
 import { adviceFor, page, PAGE, pageChips, pageOf, range } from './modePages';
 import { heroTile, towerTiles, troopTiles, villageRow } from './villageBits';
@@ -31,7 +32,16 @@ export function ownGuardRows(back?: AfterBattle): HTMLElement[] {
       note: `${spaceUsed(army)}/${assault.guardSpace} chỗ`,
       act: button('Xếp quân', { variant: 'ghost', cls: 'vl-edit', onClick: () => bus.emit('ui:enterAssault', { kind: 'home', back }) }),
     }),
-    villageRow('Tháp canh', 'Tháp canh trong làng bạn', towers.length ? towers : [h('span.vl-none', {}, 'Chưa có. Xây ở mục Xây dựng.')]),
+    villageRow('Tháp canh', 'Tháp canh trong làng bạn', towers.length ? towers : [h('span.vl-none', {}, 'Chưa có. Xây ở mục Xây dựng.')], {
+      act: button('Sửa làng', {
+        variant: 'ghost',
+        cls: 'vl-edit',
+        onClick: () => {
+          closeAllModals();
+          bus.emit('ui:editVillage');
+        },
+      }),
+    }),
   ];
 }
 

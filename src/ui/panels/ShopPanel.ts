@@ -3,7 +3,7 @@ import { RESOURCE_INFO } from '../../config/resources';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { formatDuration } from '../../utils/format';
-import { buildingThumb, costRow } from '../common';
+import { button, buildingThumb, costRow } from '../common';
 import { h, icon } from '../dom';
 import { openModal } from '../Modal';
 
@@ -110,7 +110,19 @@ export function openShop(): void {
         }
       });
       obs.observe(document.getElementById('modal-root')!, { childList: true });
-      return h('div.shop', {}, tabs, grid);
+      const edit = h(
+        'div.shop-edit',
+        {},
+        h('p', {}, 'Muốn xếp lại nhà, tháp và tường đã có?'),
+        button('Sửa làng', {
+          variant: 'blue',
+          onClick: () => {
+            m.close();
+            bus.emit('ui:editVillage');
+          },
+        }),
+      );
+      return h('div.shop', {}, edit, tabs, grid);
     },
   });
 }

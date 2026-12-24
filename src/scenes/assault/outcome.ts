@@ -190,6 +190,8 @@ function pvpOutcome(battle: PvpBattle, sim: AssaultSim, squad: number): RaidOutc
 function drillOutcome(job: RaidJob, sim: AssaultSim, squad: number): RaidOutcome {
   const { back } = job;
   const r = sim.raidResult!;
+  /** Đang đánh thử bản nháp ở chế độ Sửa làng. */
+  const draft = !!game().layout;
   return {
     card: {
       tone: r.stars > 0 ? 'victory' : 'defeat',
@@ -197,12 +199,13 @@ function drillOutcome(job: RaidJob, sim: AssaultSim, squad: number): RaidOutcome
       note: `Quân của bạn phá được ${r.percent}% làng mình. Đây là trận thử nên không mất gì.`,
       stars: starsOf(sim, 3),
       stats: attackStats(sim, squad),
-      foot: r.stars > 0 ? 'Xem quân đã lọt vào từ phía nào rồi xếp lính chặn phía đó.' : null,
+      foot: r.stars > 0 ? `Xem quân đã lọt vào từ phía nào rồi ${draft ? 'dời tường và tháp' : 'xếp lính'} chặn phía đó.` : null,
     },
     actions: [
-      { label: 'Về làng', variant: 'ghost', open: back },
+      { label: draft ? 'Sửa làng tiếp' : 'Về làng', variant: draft ? 'gold' : 'ghost', open: back },
       { label: 'Đánh thử lại', variant: 'ghost', goal: { kind: 'drill', back } },
-      { label: 'Xếp lại quân', variant: 'gold', goal: { kind: 'home', back } },
+      // Quân canh xếp trên làng thật, nên phải lưu bố cục trước rồi mới xếp lại được.
+      ...(draft ? [] : [{ label: 'Xếp lại quân', variant: 'gold', goal: { kind: 'home', back } } as const]),
     ],
   };
 }

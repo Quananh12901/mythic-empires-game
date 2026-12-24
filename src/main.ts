@@ -24,6 +24,7 @@ import './styles/prep.css';
 import './styles/assault.css';
 import './styles/pvp.css';
 import './styles/boss.css';
+import './styles/layout.css';
 import { showTitle } from './account/TitleScreen';
 
 import Phaser from 'phaser';
@@ -356,6 +357,8 @@ async function boot(): Promise<void> {
     phaserGame.scene.wake('World');
     blinkHome();
     if (showTrial) showTrial();
+    // Vừa đánh thử bản nháp: quay lại đúng chỗ đang sửa.
+    else if (ctx.layout) return;
     else if (after?.open === 'heroes') openHeroes();
     else if (after?.open === 'learning') openLearning('review');
     else if (after?.open) openCampaign(after.open);

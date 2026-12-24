@@ -1462,7 +1462,7 @@ export class BattleSim {
           const from = { x: u.x, y: u.y };
           movement.moveToward(this, u, target, dt);
           // Đang tự né thì không đi vào vùng boss vừa báo: đứng chờ ở mép.
-          if (wary && stepsIntoZone(this, from, u)) {
+          if (wary && stepsIntoZone(this, u.id, from, u)) {
             u.x = from.x;
             u.y = from.y;
             this.setMoving(u, false);

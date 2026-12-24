@@ -59,6 +59,8 @@ export interface BossZone {
   place?: () => Pt | null;
   /** Bám theo mục tiêu tới lúc chạm (mã tướng hoặc Phó tướng), với tốc độ px/giây; Infinity là dính chặt. */
   chase?: { id: number; speed: number };
+  /** Câu đố: vòng mà tướng tự động đoán bừa (chỉ người chơi mới tính ra đáp án). */
+  guess?: number;
   /** Kéo người trong bán kính `reach` về tâm (px/giây) từ lúc cảnh báo tới lúc hết. */
   pull?: { speed: number; reach: number };
   /** Các vùng chung một lượt: mỗi người chỉ trúng một lần. */

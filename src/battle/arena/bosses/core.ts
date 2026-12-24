@@ -518,4 +518,16 @@ export function rising(sim: BattleSim, u: Unit, ms: number): void {
   });
 }
 
+// ------------------------------------------------------------ hết trận
+
+/** Boss còn đứng khi trận kết thúc: còn bao nhiêu máu và cách đánh, để thẻ kết quả nhắc người chơi. */
+export function standing(sim: BattleSim): { text: string; tip: string } | null {
+  const left = sim.enemies().filter((u) => u.boss && u.alive);
+  if (!left.length) return null;
+  return {
+    text: left.map((u) => `${u.name} còn ${Math.max(1, Math.round((u.hp / u.maxHp) * 100))}% máu`).join(', '),
+    tip: BOSSES[left[0].boss!.id].tip,
+  };
+}
+
 export type { BossState };

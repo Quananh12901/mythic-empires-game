@@ -12,6 +12,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 - Phiên bản **0.9.0** (23/12/2026), làm trong thư mục dự án trên máy tính của chủ game, nhánh cục bộ `dot-pha-0.9`, tách từ `main` ở `319e182`. Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 23/12/2026 chủ game yêu cầu commit, đẩy GitHub và đăng lên Cloudflare.
 - Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.9.0" của README.md.
+- Nhánh `boss-moi` (24/12/2026, tách từ 0.9.0 ở `c004cbf`) làm lại sáu boss Đấu trường. Nhánh chưa gộp vào `main`, chưa đẩy GitHub, chưa đăng. Luật và danh sách tệp ở mục "Boss Đấu trường" của README.md.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -23,6 +24,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 4. **Megumi** cần rõ tư thế kết ấn, sáu thức thần dễ phân biệt và không che chủ tướng. **Diệp Phàm** dùng phong cách tu tiên, quyền cước và Thánh Thể ánh kim. Ngộ Không phải giữ tỉ lệ khi dùng chiêu.
 5. Giữ tiến trình cũ, các mốc mở kỹ năng, sát thương và hồi chiêu khi sửa hình ảnh. Ưu tiên điện thoại và chế độ Giảm hiệu ứng. Chưa đưa bản thử lên GitHub hay thay game đang phát hành.
 6. Bản 0.9.0 (22/12/2026): chủ game muốn người mới vào chơi là thấy ngay game đã khác, và giao Claude rà cả game rồi xử lý hết. Gemini bản web vẽ tranh. Claude viết mã, cắt và ghép tranh, kiểm tra trong game.
+7. Boss (23/12/2026): chủ game thấy boss chỉ khác quái thường ở lượng máu, muốn mỗi boss có nội tại và chiêu riêng, mạnh hơn hẳn, và giao toàn quyền chỉnh. Boss ở Thủ thành, Tử thủ và Công thành để sau: một phiên khác đang làm lại các chế độ đó theo kiểu đánh làng, xong mới thêm boss vào.
 
 ## Các mốc đã làm
 
@@ -34,6 +36,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | 0.8 | 35 chân dung theo bậc, làm lại bộ tranh Diệp Phàm và bốn bậc đầu Megumi, cập nhật sáu thức thần, chín loại quái và biểu tượng chiêu. Thêm Ảnh Điện, Hỏa Ngục, chọn bậc và đối thủ khi thử |
 | 0.8, sau khi gộp `main` | Sân ba ngả, công sự và ba điểm tranh chấp. Chương Băng Nguyên và Lăng Mộ. Đồng bộ bản lưu. Ngộ Không và Vân Long vẽ lại đủ bậc |
 | 0.9 | Hành trình 44 mục tiêu, phim mở đầu, lên cấp, Kỷ Nguyên. Làng có dân, thú nuôi, tường tự nối. Bản đồ Vượt ải có sao và rương. Chế độ Trí Chiến. Làm lại Đại sảnh tướng, Giếng Ước, Học tập, Quân đoàn, thẻ trước và sau trận. Lính và trang bị vẽ mới. Mọi màn dùng được khi điện thoại nằm ngang. Tải nhẹ và vẽ nhanh hơn |
+| Sau 0.9, nhánh `boss-moi` | Sáu boss Đấu trường có nội tại, ba giai đoạn, bộ chiêu riêng, thanh Thế và vùng báo đòn. Chúa Tể Hắc Ám giữ ải 10, Vô Minh giữ đỉnh Tháp và ra câu đố |
 
 ## Bản đồ mã nguồn
 
@@ -43,6 +46,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Tư thế và chiêu | `src/battle/HeroSheetRig.ts`, `KaelRig.ts`, `HeroSignature.ts`, `FightFx.ts` |
 | Thức thần và Mahoraga | `src/battle/ShikigamiRenderer.ts`, `spiritPose.ts`, `guardianLight.ts`, `mahoragaFlurry.ts`, `src/config/megumiFrames.json` |
 | Quái và đòn đánh | `src/config/forest.ts`, `src/battle/SheetRig.ts` |
+| Boss Đấu trường | `src/config/bosses.ts`, `src/battle/arena/bosses/`, `src/scenes/arena/boss*.ts`, `src/ui/arena/BossBar.ts`, `tests/bosses.test.ts` |
 | Sân và Thử chiêu | `src/config/courts.ts`, `src/scenes/arena/stage.ts`, `src/battle/BattleSky.ts`, `src/ui/dev/HeroTrial.ts` |
 | Phim mở đầu, Hành trình, Kỷ Nguyên, lên cấp | `src/config/introFilm.ts`, `journey.ts`, `ages.ts`, `playerLevels.ts`, `src/systems/journey.ts`, `src/ui/story/` |
 | Bản đồ Vượt ải, sao, rương, trang chế độ | `src/config/campaignMap.ts`, `campaignStars.ts`, `src/ui/campaign/` |
@@ -64,6 +68,34 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - [Diệp Phàm](http://localhost:5173/?dev&heroes=diepham&tier=5&court=inferno&foe=treantBoss) · bấm **3** rồi **2**. [Kael](http://localhost:5173/?dev&heroes=kael&tier=5&court=phoenix&foe=alphaWolf) · xem đánh thường, thử **1** rồi **3** và **2**.
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
+### Kết quả ở nhánh `boss-moi` (24/12/2026)
+
+- `npm run typecheck` cho game và máy chủ không báo lỗi. Có 1233 bài đạt trong 88 tệp kiểm tra, riêng `tests/bosses.test.ts` có 66 bài. 56 trận mẫu trong `tests/simGolden.test.ts` giữ nguyên kết quả.
+- Đã xem trong trình duyệt: mọi chiêu, lúc chuyển giai đoạn, lúc vỡ thế và lúc gục của cả sáu boss ở cỡ máy tính. Thẻ trước trận, lời giới thiệu, thanh boss, bảng Tạm dừng, thẻ thắng và thẻ thua xem ở máy tính, điện thoại đứng và điện thoại nằm ngang. Đã thử chế độ Giảm hiệu ứng.
+- Trận thật, tướng tự ra chiêu, lính cấp 1, không trang bị:
+  - Ải 10, Kael cấp 50: thua sau 1 phút 20 giây, boss còn 19% máu.
+  - Ải 15, Lữ Bố cấp 78, không lính: thua sau 52 giây, boss còn 24% máu.
+  - Ải 30, Vân Long và Lữ Bố cấp 100: thua sau 1 phút 7 giây, Pharaoh đã hồi sinh và còn 10% máu.
+  - Trận mở đầu, Kael không bấm chiêu nào: thắng sau 37 giây.
+- Tỉ lệ thắng khi máy tự đánh: tướng đúng cấp đề xuất, tự ra chiêu, không bấm Đỡ, lính có cấp bằng một phần ba cấp tướng. Bảy tướng, mỗi tướng hai trận.
+
+| Trận | Một tướng và lính | Hai tướng và lính |
+| --- | --- | --- |
+| Ải 5 | 13/14 | |
+| Ải 10 | 5/14 | 13/14 |
+| Ải 15 | | 14/14 |
+| Ải 18 | | 13/14 |
+| Ải 20 | | 11/14 |
+| Ải 25 | | 13/14 |
+| Ải 30 | | 14/14 |
+| Tầng 5 | 14/14 | |
+| Tầng 10 | 10/14 | |
+| Tầng 25 | | 8/14 |
+| Tầng 40 | | 10/14 |
+| Tầng 45 | | 5/14 |
+| Tầng 50 | | 10/14 |
+| Tầng 60 | | 7/14 |
+
 ### Kết quả ở bản 0.9.0 (23/12/2026)
 
 - `npx tsc --noEmit` cho game và máy chủ không báo lỗi. Có 1163 bài đạt trong 87 tệp kiểm tra. Bản `main` trước đó có 1076 bài trong 78 tệp.
@@ -83,6 +115,8 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 ## Việc còn lại
 
 - Chủ game chơi thử bản 0.9.0 trên trang thật và cho biết chỗ cần chỉnh.
+- Chủ game chơi thử sáu boss ở nhánh `boss-moi` rồi quyết định gộp vào `main`.
+- Thêm boss vào các chế độ đánh làng và giữ làng khi nhánh `danh-lang` xong. Bản công thành, thủ thành cũ vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại.
 - Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.
 - Phản hồi của chủ game về Mahoraga: độ sáng của bánh xe và vệt quyền.
 - Mười ba ảnh PNG cũ trong `public/assets/buildings/` không còn được dùng (`townhall_t1` đến `townhall_t5` và tám ảnh không đánh số bậc), nặng khoảng 2,6 MB. Chỉ xoá khi chủ game đồng ý.

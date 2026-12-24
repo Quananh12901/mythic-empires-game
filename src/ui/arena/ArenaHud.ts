@@ -946,6 +946,8 @@ export class ArenaHud {
       tile?: string | null;
       nextTileLabel?: string | null;
       wits?: ArenaWitsResult | null;
+      /** Thua khi boss còn đứng: "Viêm Ma Vương còn 24% máu" và cách đánh nó. */
+      boss?: { text: string; tip: string } | null;
     } = {},
   ): void {
     this.cancelCountdown();
@@ -978,10 +980,14 @@ export class ArenaHud {
               ? `Đã qua ải ${opts.campaign}: ${adventureStage(opts.campaign).title}.`
               : `${name} đã hạ mọi đối thủ.`
         : r.outcome === 'timeout'
-          ? 'Chưa hạ hết đối thủ trong thời gian cho phép.'
+          ? opts.boss
+            ? `Hết giờ khi ${opts.boss.text}. ${opts.boss.tip}`
+            : 'Chưa hạ hết đối thủ trong thời gian cho phép.'
           : r.outcome === 'aborted'
             ? 'Trận đã dừng giữa chừng.'
-            : `${name} đã gục. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`;
+            : opts.boss
+              ? `${name} gục khi ${opts.boss.text}. ${opts.boss.tip}`
+              : `${name} đã gục. Nâng cấp tướng hoặc gọi thêm lính rồi thử lại.`;
 
     // Thua trận thì tự tắt chuỗi Tự vượt ải / Tự leo tháp để không đâm đầu lặp lại khi chưa đủ sức.
     if (!win && fightSettings().autoAdvance) {

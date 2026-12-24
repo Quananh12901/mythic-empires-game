@@ -6,9 +6,10 @@ import type { BattleSim } from '../../BattleSim';
 import * as combat from '../combat';
 import * as movement from '../movement';
 import * as troops from '../troops';
+import { HERO_SPACING } from '../../../config/allyKit';
 import { BOSS_RULES, type BossMoveDef } from '../../../config/bosses';
 import { ARENA, type AllyHeroUnit, type Unit } from '../types';
-import type { BossZone, Pt, Victim, ZoneShot } from './types';
+import type { BossZone, Pt, SafeSpot, Victim, ZoneShot } from './types';
 
 /** Khoảng cách trên sàn: chiều sâu nhân 2. */
 export const floorDist = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, (a.y - b.y) * 2);
@@ -212,6 +213,37 @@ const visible = (sim: BattleSim, z: BossZone, react: number) =>
   sim.time >= z.warnAt + react && !z.place && (z.struck ? !!z.every && sim.time < z.endAt : true);
 
 /**
+ * Vòng an toàn theo điều người đó biết. Câu đố của Vô Minh thì chỉ người chơi tính ra vòng đúng: tướng tự động tin vòng
+ * mình đang đứng, chưa đứng ở vòng nào thì đoán bừa một vòng. Phó tướng chạy theo tướng, nên không để lộ đáp án.
+ */
+function trusted(sim: BattleSim, z: BossZone, self: number): readonly SafeSpot[] {
+  const all = z.safe ?? [];
+  if (!all.some((s) => s.right === false)) return all;
+  const { hero } = sim.player;
+  if (self !== hero.id && hero.alive) {
+    const lead = (dodgesAlone(sim, hero) && sim.fleeing.get(hero.id)) || hero;
+    return [all.reduce((a, b) => (floorDist(b, lead) < floorDist(a, lead) ? b : a))];
+  }
+  const at = self === hero.id ? all.find((s) => floorDist(s, hero) <= s.r) : undefined;
+  return [at ?? all[(z.guess ??= Math.floor(sim.rand() * all.length))]];
+}
+
+/** Như `inZone`, nhưng theo điều người đó biết. */
+const feared = (sim: BattleSim, z: BossZone, p: Pt, pad: number, self: number): boolean =>
+  z.safe?.some((s) => s.right === false) ? !trusted(sim, z, self).some((s) => floorDist(s, p) <= s.r - pad) : inZone(z, p, pad);
+
+/** Chỗ này sát người khác: Phó tướng đứng vào thì luật giữ khoảng cách (`spreadHeroes`) đẩy nó văng khỏi vòng. */
+function crowded(sim: BattleSim, at: Pt, self: number): boolean {
+  const { hero } = sim.player;
+  if (self === hero.id) return false;
+  const near = (o: Pt) => Math.abs(o.x - at.x) < HERO_SPACING.x && Math.abs(o.y - at.y) < HERO_SPACING.y;
+  return (hero.alive && near(hero)) || sim.allyHeroes.some((a) => a.id !== self && a.alive && near(sim.fleeing.get(a.id) ?? a));
+}
+
+/** Đang phải đứng trong một vòng an toàn cho tới lúc chiêu nổ: Phó tướng không đuổi theo địch, không dùng chiêu lướt. */
+export const mustStay = (sim: BattleSim): boolean => sim.bossZones.some((z) => !!z.safe && !z.struck);
+
+/**
  * Chỗ gần nhất để bước ra khỏi các vùng đang phủ `p`. null nếu không cần tránh hoặc không có đường.
  * Đã chọn chỗ thì giữ tới khi ra khỏi vùng, trừ khi có vùng mới phủ lên: đổi ý mỗi bước là đứng giật tại chỗ.
  * `self`: người đang bị vùng bám theo thì không né vùng đó (nó đi theo mình).
@@ -219,17 +251,23 @@ const visible = (sim: BattleSim, z: BossZone, react: number) =>
 export function escapeSpot(sim: BattleSim, p: Pt, self: number, react = REACT_MS): Pt | null {
   const list = sim.bossZones.filter((z) => visible(sim, z, react) && !(z.chase?.id === self && z.chase.speed === Infinity));
   const PAD = 12;
-  const now = list.filter((z) => inZone(z, p, z.pull ? 45 : PAD));
+  const now = list.filter((z) => feared(sim, z, p, z.pull ? 45 : PAD, self));
+  const clear = (s: Pt) => s.x >= 50 && s.x <= ARENA.width - 50 && s.y >= ARENA.floorTop && s.y <= ARENA.floorBottom && !list.some((z) => feared(sim, z, s, PAD, self));
+  // Chỉ còn vài vòng an toàn để đứng thì phải tới chỗ trống trong vòng, không dừng ở mép sát người khác.
+  const tight = list.some((z) => z.safe && !z.struck);
+  const kept = sim.fleeing.get(self);
+  const good = !!kept && clear(kept) && Math.hypot(kept.x - p.x, kept.y - p.y) > 3 && !(tight && crowded(sim, kept, self));
+  if (good && (now.length || crowded(sim, p, self))) return kept;
   if (!now.length) {
     sim.fleeing.delete(self);
     return null;
   }
-  const clear = (s: Pt) => s.x >= 50 && s.x <= ARENA.width - 50 && s.y >= ARENA.floorTop && s.y <= ARENA.floorBottom && !list.some((z) => inZone(z, s, PAD));
-  const kept = sim.fleeing.get(self);
-  if (kept && clear(kept) && Math.hypot(kept.x - p.x, kept.y - p.y) > 3) return kept;
   const spots: Pt[] = [];
   for (const z of now) {
-    for (const s of z.safe ?? []) if (s.right !== false) spots.push({ x: s.x, y: s.y });
+    for (const s of trusted(sim, z, self)) {
+      spots.push({ x: s.x, y: s.y });
+      if (self !== sim.player.hero.id) for (let k = 0; k < 8; k++) spots.push({ x: s.x + Math.cos((k * Math.PI) / 4) * s.r * 0.75, y: s.y + (Math.sin((k * Math.PI) / 4) * s.r * 0.75) / 2 });
+    }
     if (z.gap) spots.push({ x: z.gap.x, y: p.y });
   }
   for (const d of [45, 80, 120, 170, 230, 300]) {
@@ -242,7 +280,8 @@ export function escapeSpot(sim: BattleSim, p: Pt, self: number, react = REACT_MS
   let cost = Infinity;
   for (const s of spots) {
     if (!clear(s)) continue;
-    const c = Math.hypot(s.x - p.x, (s.y - p.y) * 1.2);
+    // Hết chỗ trống thì vẫn chạy về phía vòng.
+    const c = Math.hypot(s.x - p.x, (s.y - p.y) * 1.2) + (tight && crowded(sim, s, self) ? 5000 : 0);
     if (c < cost) {
       cost = c;
       best = s;
@@ -254,12 +293,13 @@ export function escapeSpot(sim: BattleSim, p: Pt, self: number, react = REACT_MS
 }
 
 /** Bước này đi vào một vùng đang báo trong khi hiện đang đứng ngoài: tướng tự động dừng lại ở mép. */
-export function stepsIntoZone(sim: BattleSim, from: Pt, to: Pt, react = REACT_MS): boolean {
-  return sim.bossZones.some((z) => visible(sim, z, react) && !z.chase && inZone(z, to, 8) && !inZone(z, from, 8));
+export function stepsIntoZone(sim: BattleSim, self: number, from: Pt, to: Pt, react = REACT_MS): boolean {
+  return sim.bossZones.some((z) => visible(sim, z, react) && !z.chase && feared(sim, z, to, 8, self) && !feared(sim, z, from, 8, self));
 }
 
 /** Phó tướng bước ra khỏi vùng nguy hiểm. Trả true nếu bước này đã dùng để né. */
 export function evadeAlly(sim: BattleSim, a: AllyHeroUnit, idx: number, dt: number): boolean {
+  if (!sim.bossZones.length) sim.fleeing.delete(a.id);
   if (!sim.bossZones.length || sim.time < (a.rootedUntil ?? 0)) return false;
   const to = escapeSpot(sim, a, a.id, REACT_MS + idx * 60);
   if (!to) return false;

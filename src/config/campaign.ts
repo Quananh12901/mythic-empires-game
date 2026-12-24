@@ -66,7 +66,7 @@ export const ADVENTURE_CHAPTERS: readonly AdventureChapterDef[] = [
   {
     no: 5,
     title: 'Băng Nguyên Vĩnh Cửu',
-    intro: 'Đòn của quái băng làm chậm bước chân. Hạ Tinh Linh Băng đứng xa trước, và né khi Nữ Hoàng Băng nhắm vào bạn.',
+    intro: 'Đòn của quái băng làm chậm bước chân. Hạ Tinh Linh Băng đứng xa trước. Giữ chiêu lớn để phá Kén Băng của Nữ Hoàng.',
   },
   {
     no: 6,
@@ -176,7 +176,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss chương 1',
     tierClass: 'boss',
     recommendedLevel: 25,
-    lore: 'Cổ thụ nghìn năm thức tỉnh với bốn kỹ năng đại ngàn và lồng rễ trói buộc.',
+    lore: 'Gốc cây nghìn năm mở mắt. Rễ của nó chạy dưới cả khu rừng, chặt nhánh này thì nhánh khác mọc lên.',
     enemies: [{ unit: 'treantBoss', x: 1020, y: 480, hpScale: 0.95, atkScale: 0.9 }],
     reward: makeReward(5, 'boss'),
   },
@@ -255,7 +255,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss chương 2',
     tierClass: 'boss',
     recommendedLevel: 50,
-    lore: 'Đại thống lĩnh hắc ám mang sức mạnh khổng lồ cùng đội thân binh tốc ảnh tinh nhuệ.',
+    lore: 'Chúa Tể Hắc Ám ra trận để nhặt linh hồn. Ai gục trên sân cũng làm chiếc chùy của hắn nặng thêm.',
     enemies: [
       { unit: 'shadowLord', x: 1030, y: 480, atkScale: 0.92 },
       { unit: 'shadowSoldier', x: 880, y: 410 },
@@ -339,7 +339,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss chương 3',
     tierClass: 'boss',
     recommendedLevel: 78,
-    lore: 'Chúa tể lửa cầm búa nham thạch: đập vỡ mặt đất, trói hồn bằng xích lửa và gọi mưa thiên thạch.',
+    lore: 'Dung nham chảy trong người Viêm Ma Vương. Đánh càng lâu thì ngực nó càng nóng, đầy rồi thì cả hang phun lửa.',
     enemies: [{ unit: 'infernoLord', x: 1020, y: 480, hpScale: 1.5 }],
     reward: makeReward(15, 'boss'),
   },
@@ -385,7 +385,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss hộ pháp',
     tierClass: 'boss',
     recommendedLevel: 90,
-    lore: 'Cổ Thụ Ma Thần hồi sinh mạnh mẽ hơn xưa cùng cặp Sói Chúa hộ vệ.',
+    lore: 'Cổ Thụ Ma Thần mọc lại từ một mầm rễ còn sót. Lần này có hai Sói Chúa canh bên gốc.',
     enemies: [
       { unit: 'treantBoss', x: 1030, y: 480, hpScale: 1.55, atkScale: 1.1 },
       { unit: 'alphaWolf', x: 880, y: 415 },
@@ -401,7 +401,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss hộ pháp',
     tierClass: 'boss',
     recommendedLevel: 95,
-    lore: 'Viêm Ma Vương thức tỉnh hoả nộ tối thượng bên cạnh Người Đá Dung Nham.',
+    lore: 'Viêm Ma Vương quay lại với Người Đá Dung Nham đứng chắn phía trước.',
     enemies: [
       { unit: 'infernoLord', x: 1030, y: 480, hpScale: 1.6, atkScale: 1.1 },
       { unit: 'lavaGolem', x: 890, y: 430 },
@@ -417,7 +417,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss tối thượng',
     tierClass: 'boss',
     recommendedLevel: 100,
-    lore: 'Cổ Thụ Ma Thần và Viêm Ma Vương cùng giáng lâm trong trận quyết chiến cuối cùng!',
+    lore: 'Cổ Thụ Ma Thần và Viêm Ma Vương ra cùng một trận. Rễ giữ chân bạn lại cho lửa thiêu.',
     enemies: [
       { unit: 'treantBoss', x: 970, y: 425, hpScale: 1.3, atkScale: 1.05 },
       { unit: 'infernoLord', x: 1045, y: 530, hpScale: 1.3, atkScale: 1.05 },
@@ -500,7 +500,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss chương 5',
     tierClass: 'boss',
     recommendedLevel: 100,
-    lore: 'Nữ Hoàng dựng tường băng che thân, đóng băng kẻ thù và gọi bão tuyết khi còn 60% máu.',
+    lore: 'Băng Cung nằm trong bão tuyết quanh năm. Ba đoàn quân đã vào đó, chưa ai trở ra.',
     enemies: [
       { unit: 'frostQueen', x: 1020, y: 480, hpScale: 2, atkScale: 1.25 },
       { unit: 'snowWolf', x: 870, y: 415, hpScale: 1.2, atkScale: 1.1 },
@@ -583,7 +583,7 @@ export const ADVENTURE_STAGES: readonly AdventureStageDef[] = [
     tierLabel: 'Boss chương 6',
     tierClass: 'boss',
     recommendedLevel: 100,
-    lore: 'Pharaoh gọi Bọ Hung, trói chân bằng cát lún và giáng lời nguyền mặt trời. Gục một lần, vẫn đứng dậy.',
+    lore: 'Ba nghìn năm trước, Pharaoh cất mạng sống vào ba chiếc bình rồi nằm xuống chờ. Bình còn nguyên thì Pharaoh đứng dậy càng khoẻ.',
     enemies: [
       { unit: 'pharaoh', x: 1020, y: 480, hpScale: 1.5, atkScale: 1.25 },
       { unit: 'mummy', x: 880, y: 480, hpScale: 1.0, atkScale: 1.1 },

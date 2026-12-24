@@ -698,6 +698,65 @@ describe('Vô Minh', () => {
     }
   });
 
+  /** Vô Minh vừa ra câu hỏi, chưa làm gì khác. */
+  const asked = (more: Partial<BattleConfig>) => {
+    const w = watch('voMinh', more);
+    w.b.nextMove = 1e12;
+    w.boss.nextAttack = 1e12;
+    w.boss.hp = Math.round(w.boss.maxHp * 0.79);
+    w.sim.run(20);
+    return { ...w, zone: w.sim.bossZones[0] };
+  };
+
+  it('Tự động không biết đáp án: tướng đoán bừa một vòng, lúc đúng lúc sai', () => {
+    const got = { riddleRight: 0, riddleWrong: 0 };
+    for (let seed = 1; seed <= 30; seed++) {
+      const { sim } = asked({ seed, autoSkill: true });
+      sim.run(bossMove('riddle')!.windup + 50);
+      for (const e of only(sim, 'bossFx')) if (e.fx === 'riddleRight' || e.fx === 'riddleWrong') got[e.fx]++;
+    }
+    expect(got.riddleRight).toBeGreaterThan(3);
+    expect(got.riddleWrong).toBeGreaterThan(got.riddleRight);
+  });
+
+  it('người chơi đã đưa tướng vào một vòng thì Tự động giữ tướng ở vòng đó', () => {
+    const { sim, hero, zone } = asked({ autoSkill: true });
+    sim.run(600);
+    expect(zone.guess).toBeDefined();
+    const s = zone.safe!.find((_, i) => i !== zone.guess)!;
+    hero.x = s.x;
+    hero.y = s.y;
+    sim.run(3000);
+    expect(floorDist(s, hero)).toBeLessThanOrEqual(s.r);
+  });
+
+  it('Phó tướng chạy theo tướng, không để lộ đáp án', () => {
+    for (const right of [true, false]) {
+      const { sim, hero, zone } = asked({ allies: [{ heroId: 'lubu', level: 50 }] });
+      const a = sim.allyHeroes[0];
+      a.hp = a.maxHp = 1e9;
+      const s = zone.safe!.find((o) => !!o.right === right)!;
+      pin(hero, s.x, s.y);
+      sim.run(4000);
+      expect(floorDist(s, a)).toBeLessThanOrEqual(s.r);
+    }
+  });
+
+  it('tướng đứng chắn ở mép vòng thì cả đội Phó tướng vẫn vòng vào được', () => {
+    for (const side of [-1, 1]) {
+      const { sim, hero, zone } = asked({ allies: [{ heroId: 'lubu', level: 50 }, { heroId: 'chucuoi', level: 50 }, { heroId: 'wukong', level: 50 }] });
+      const s = zone.safe!.find((o) => o.right)!;
+      pin(hero, s.x + side * 88, s.y - 12);
+      sim.allyHeroes.forEach((a, i) => {
+        a.hp = a.maxHp = 1e9;
+        a.x = hero.x + side * (52 + 40 * i);
+        a.y = hero.y + 30 - 25 * i;
+      });
+      sim.run(5000);
+      for (const a of sim.allyHeroes) expect(floorDist(s, a)).toBeLessThanOrEqual(s.r);
+    }
+  });
+
   it('đòn trúng lấy năng lượng của tướng và hồi máu cho nó', () => {
     const { sim, boss, hero } = watch('voMinh');
     pin(hero, 660, 470);
@@ -720,5 +779,26 @@ describe('Vô Minh', () => {
     expect(sim.canSkill1()).toEqual({ ok: false, reason: 'Đang bị câm lặng' });
     sim.run(VO_MINH.silenceMs + 50);
     expect(sim.canSkill1().reason).not.toBe('Đang bị câm lặng');
+  });
+});
+
+describe('Thẻ thua trận boss', () => {
+  it('ghi boss còn bao nhiêu máu và cách đánh nó', () => {
+    const { sim, boss } = watch('infernoLord');
+    boss.hp = Math.round(boss.maxHp * 0.243);
+    expect(bosses.standing(sim)).toEqual({ text: 'Viêm Ma Vương còn 24% máu', tip: BOSSES.infernoLord.tip });
+    // Còn một chút máu thì ghi 1%, không ghi 0%.
+    boss.hp = 1;
+    expect(bosses.standing(sim)!.text).toBe('Viêm Ma Vương còn 1% máu');
+  });
+
+  it('hai boss thì ghi cả hai, boss đã hạ thì không nhắc nữa', () => {
+    const { sim } = watch('treantBoss', { enemies: [spec('treantBoss', 970, 425), spec('infernoLord', 1045, 530)] });
+    const [tree, fire] = sim.enemies().filter((u) => u.boss);
+    expect(bosses.standing(sim)!.text).toBe('Cổ Thụ Ma Thần còn 100% máu, Viêm Ma Vương còn 100% máu');
+    tree.alive = false;
+    expect(bosses.standing(sim)).toEqual({ text: 'Viêm Ma Vương còn 100% máu', tip: BOSSES.infernoLord.tip });
+    fire.alive = false;
+    expect(bosses.standing(sim)).toBeNull();
   });
 });

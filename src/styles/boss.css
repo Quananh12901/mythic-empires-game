@@ -131,7 +131,8 @@
 }
 .boss-tip { font-size: 14px; font-weight: 600; line-height: 1.42; color: #ffd9c4; }
 .arena-ui .prep-boss { display: block; padding: 0 0 12px; max-height: 46vh; overflow-y: auto; overscroll-behavior: contain; }
-.prep-head .boss-passives { margin-top: 5px; }
+/* Điện thoại đứng: đầu thẻ chia hai cột, hàng huy hiệu chiếm cả hai để hai nội tại nằm cạnh nhau. */
+.prep-head .boss-passives { grid-column: 1 / -1; margin-top: 5px; }
 .prep-head .boss-passives li { font-size: 13.5px; }
 .prep-head .boss-passives img { width: 30px; height: 30px; }
 .pause-boss { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #0a1522b8; border: 1px solid #ffe2a633; text-align: left; }

@@ -4,7 +4,7 @@ import { BattleSim } from '../src/battle/BattleSim';
 import { HitFeel, impactOf } from '../src/battle/HitFeel';
 import { ARENA_ROSTERS, FOREST_UNITS } from '../src/config/forest';
 import { HEROES, type HeroId } from '../src/config/heroes';
-import { PROLOGUE, shouldOfferPrologue } from '../src/config/prologue';
+import { PROLOGUE, shouldOfferPrologue, showcaseEnemyLevel } from '../src/config/prologue';
 import { createDefaultSave, sanitizeV2 } from '../src/systems/SaveManager';
 
 const HERO_IDS = Object.keys(HEROES) as HeroId[];
@@ -92,6 +92,31 @@ describe('Trận mở đầu', () => {
     const r = run(true);
     expect(r?.outcome).toBe('victory');
     expect(r!.time).toBeLessThan(30_000);
+  });
+
+  it.each([
+    ['kael', 'shadowLord', 100],
+    ['vanlong', 'pharaoh', 100],
+    ['lubu', 'voMinh', 60],
+  ] as const)('Thử chiêu: %s gặp %s thì boss đi hết ba giai đoạn rồi mới gục', (heroId, foe, level) => {
+    const sim = new BattleSim({
+      heroId,
+      level,
+      drop: { x: 300, y: 470 },
+      seed: 5,
+      unlockAllSkills: true,
+      startEnergy: 100,
+      autoSkill: true,
+      enemyLevel: showcaseEnemyLevel(level),
+      enemies: ARENA_ROSTERS[foe].units.map((u) => {
+        const d = FOREST_UNITS[u.unit];
+        return { name: d.name, look: u.unit, forest: u.unit, hpMult: d.hpMult, atkMult: d.atkMult, x: u.x, y: u.y };
+      }),
+    });
+    sim.run(120_000);
+    expect(sim.result?.outcome).toBe('victory');
+    expect(sim.result!.time).toBeGreaterThan(30_000);
+    expect(sim.log.filter((e) => e.type === 'bossPhase').map((e) => e.phase)).toEqual([2, 3]);
   });
 
   it('chỉ mời người chưa chơi gì, và nhớ là đã xem sau khi lưu', () => {

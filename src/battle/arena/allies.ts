@@ -4,7 +4,7 @@ import * as megumiArena from '../heroes/megumi/arena';
 import * as combat from './combat';
 import * as enemies from './enemies';
 import * as bosses from './bosses/core';
-import { evadeAlly, stepsIntoZone } from './bosses/zones';
+import { evadeAlly, mustStay, stepsIntoZone } from './bosses/zones';
 import { parryChanceVs } from '../../systems/shikigami';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
@@ -199,10 +199,11 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       const dx = goalX - a.x;
       const dy = goalY - a.y;
       const d = Math.hypot(dx, dy);
-      if (d > 8 && sim.time >= (a.rootedUntil ?? 0)) {
+      // Đang đứng trong vòng an toàn thì chờ chiêu nổ xong mới đuổi theo địch.
+      if (d > 8 && sim.time >= (a.rootedUntil ?? 0) && !mustStay(sim)) {
         const step = (a.moveSpeed * mods.move * dt) / 1000;
         const r = Math.min(1, step / d);
-        if (sim.bossZones.length && stepsIntoZone(sim, a, { x: a.x + dx * r, y: a.y + dy * r })) continue;
+        if (sim.bossZones.length && stepsIntoZone(sim, a.id, a, { x: a.x + dx * r, y: a.y + dy * r })) continue;
         a.x = Math.max(30, Math.min(ARENA.width - 30, a.x + dx * r));
         a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + dy * r));
         a.moving = true;
@@ -210,7 +211,9 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
     }
   }
   // Giữ khoảng cách giữa các tướng cùng phe để hình không đè lên nhau.
-  spreadHeroes(h, sim.allyHeroes, { minX: 30, maxX: ARENA.width - 30, minY: ARENA.floorTop, maxY: ARENA.floorBottom });
+  // Đang chạy khỏi vùng chiêu của boss thì được đi xuyên qua đồng đội, không thì kẹt sau lưng nhau.
+  const settled = sim.bossZones.length ? sim.allyHeroes.filter((a) => !(a.moving && sim.fleeing.has(a.id))) : sim.allyHeroes;
+  spreadHeroes(h, settled, { minX: 30, maxX: ARENA.width - 30, minY: ARENA.floorTop, maxY: ARENA.floorBottom });
   settleMoving(sim.allyHeroes, before, 0.012 * dt);
 }
 
@@ -218,7 +221,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
 export function startAllyKitSkill(sim: BattleSim, a: AllyHeroUnit, target: Unit, dist: number): boolean {
   const cds = a.skillCd;
   if (!cds) return false;
-  const sk = subKitFor(a).find((k) => sim.time >= (cds[k.slot] ?? 0) && dist <= k.range && (!k.summon || megumiArena.canSubSummon(sim, a, k.summon)));
+  const sk = subKitFor(a).find((k) => sim.time >= (cds[k.slot] ?? 0) && dist <= k.range && !(k.dash && mustStay(sim)) && (!k.summon || megumiArena.canSubSummon(sim, a, k.summon)));
   if (!sk) return false;
   a.hitsLeft = sk.hits ?? 1;
   a.targetId = target.id;

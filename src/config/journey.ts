@@ -109,7 +109,7 @@ export const JOURNEY: readonly JourneyGoal[] = [
   ...chapter(3, [
     ['wits-2', 'fight', 'Thắng 2 boss Trí Chiến', 'Kẻ gác hầm mỏ làm thanh tốc độ cạn gấp đôi. Chọn chắc trước, nhanh sau.', 'wits', 'Trí Chiến', 2, (p) => p.wits],
     ['hero-25', 'fight', 'Nâng một tướng lên cấp 25', 'Cấp 21 là lúc tướng thức tỉnh bậc II và đổi ngoại hình.', 'heroes', 'Tướng', 25, hero],
-    ['stage-5', 'fight', 'Hạ boss ở ải 5', 'Cổ Thụ Ma Thần giữ cửa chương đầu. Hạ xong thì bản đồ mở sang chương hai.', 'stages', 'Vượt ải', 5, stage],
+    ['stage-5', 'fight', 'Hạ boss ở ải 5', 'Cổ Thụ Ma Thần giữ cửa chương đầu. Phá Tâm Rễ trước, để sót thì nó hồi máu.', 'stages', 'Vượt ải', 5, stage],
     ['tower-15', 'fight', 'Qua tầng 15 của Tháp', 'Từ tầng 6 có quái tinh anh. Đánh con yếu trước để bớt bị vây.', 'tower', 'Tháp', 15, (p) => p.tower],
     ['heroes-2', 'fight', 'Có tướng thứ hai', `Quay ở Giếng Ước bằng gỗ, đá hoặc vàng. Đủ ${SHARDS_TO_UNLOCK} mảnh là mở khoá tướng.`, 'wish', 'Giếng Ước', 2, (p) => p.heroes],
     ['stars-12', 'fight', 'Gom 12 sao Vượt ải', 'Quay lại ải cũ khi tướng đã mạnh để lấy nốt sao còn thiếu.', 'stages', 'Vượt ải', 12, (p) => p.stars],
@@ -129,13 +129,13 @@ export const JOURNEY: readonly JourneyGoal[] = [
   ...chapter(5, [
     ['hero-80', 'fight', 'Nâng một tướng lên cấp 80', 'Cấp 61 mở bậc IV, cấp 81 mở bậc V là ngoại hình cuối.', 'heroes', 'Tướng', 80, hero],
     ['siege-1', 'fight', 'Phá một pháo đài ở Công thành', 'Hạ Trụ Hộ Thành trước, vì trụ còn đứng thì thành địch chịu ít sát thương.', 'siege', 'Công thành', 1, (p) => p.siege],
-    ['stage-15', 'fight', 'Hạ boss ở ải 15', 'Viêm Ma Vương đợi ở cuối Hang Nham Thạch.', 'stages', 'Vượt ải', 15, stage],
+    ['stage-15', 'fight', 'Hạ boss ở ải 15', 'Nhiệt đầy thì Viêm Ma Vương phun trào. Né xong thì dồn chiêu lúc nó nguội đá.', 'stages', 'Vượt ải', 15, stage],
     ['wits-6', 'fight', 'Thắng cả 6 boss Trí Chiến', 'Boss cuối phủ sương lên đáp án và hồi máu khi bạn sai.', 'wits', 'Trí Chiến', 6, (p) => p.wits],
     ['tower-40', 'fight', 'Qua tầng 40 của Tháp', 'Tháp có 60 tầng. Qua tầng 40 là đã đi hai phần ba đường.', 'tower', 'Tháp', 40, (p) => p.tower],
     ['heroes-3', 'fight', 'Có ba tướng', 'Tướng cùng phe hoặc đủ ba phe trong đội được cộng thêm chỉ số.', 'wish', 'Giếng Ước', 3, (p) => p.heroes],
     ['stars-50', 'fight', 'Gom 50 sao Vượt ải', 'Mỗi chương có 15 sao.', 'stages', 'Vượt ải', 50, (p) => p.stars],
     ['learn-500', 'learn', 'Trả lời đúng 500 câu hỏi', 'Ngọn Lửa Tri Thức cháy lại trên đỉnh tháp.', 'learning', 'Học tập', 500, correct],
-    ['stage-30', 'fight', 'Qua ải 30, ải cuối cùng', 'Pharaoh Bất Tử hồi sinh một lần. Giữ chiêu lớn cho lượt sau.', 'stages', 'Vượt ải', 30, stage],
+    ['stage-30', 'fight', 'Qua ải 30, ải cuối cùng', 'Pharaoh Bất Tử hồi sinh một lần. Đập ba bình linh hồn trước, giữ chiêu lớn cho lượt sau.', 'stages', 'Vượt ải', 30, stage],
     ['hall-25', 'age', 'Đưa Nhà chính lên cấp 25', 'Cấp cao nhất. Vương quốc của bạn đã hoàn thành.', 'townhall', 'Nhà chính', 25, hall],
   ]),
 ];

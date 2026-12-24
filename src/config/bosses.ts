@@ -305,7 +305,7 @@ export const BOSSES: Record<BossId, BossDef> = {
     id: 'voMinh',
     name: 'Vô Minh',
     title: 'Kẻ nuốt ký ức',
-    tip: 'Khi nó ra phép tính, tính nhanh rồi chạy vào vòng có đáp án đúng.',
+    tip: 'Khi nó ra phép tính, tính nhanh rồi đưa tướng vào vòng có đáp án đúng. Bật Tự động thì tướng chỉ đoán bừa.',
     color: 0x9d8cff,
     css: '#a99bff',
     poise: 6600,
@@ -321,9 +321,9 @@ export const BOSSES: Record<BossId, BossDef> = {
     ],
     moves: [
       { id: 'riddle', name: 'Câu Hỏi Của Vô Minh', text: 'Đứng vào vòng có đáp án đúng trước khi hết giờ, mọi chỗ khác đều nổ.', hint: 'Vào vòng có đáp án đúng!', phase: 1, windup: 6500, recover: 700, cooldown: 0, first: 0, mult: 13, big: true, passive: true, poses: [4, 4, 5, 0] },
-      { id: 'memoryTide', name: 'Triều Quên Lãng', text: 'Sóng sương dồn từ hai mép sân vào, chừa một khe. Tìm khe đó mà đứng.', hint: 'Tìm khe giữa hai bức sương!', phase: 2, windup: 1500, recover: 900, cooldown: 13_000, first: 0, mult: 6.4, big: true, poses: [7, 4, 5, 0] },
-      { id: 'hushBell', name: 'Chuông Lặng', text: 'Vòng sóng quanh nó. Trúng thì không tung được chiêu trong 2,5 giây.', hint: 'Ra khỏi vòng chuông!', phase: 1, windup: 1000, recover: 450, cooldown: 11_000, first: 6000, mult: 3, poses: [7, 4, 6, 0] },
-      { id: 'mindOrbs', name: 'Cầu Mê', text: 'Ba quả cầu rơi lần lượt xuống chỗ tướng đang đứng.', hint: 'Di chuyển liên tục!', phase: 1, windup: 900, recover: 900, cooldown: 6200, first: 2400, mult: 3, poses: [7, 4, 5, 0] },
+      { id: 'memoryTide', name: 'Triều Quên Lãng', text: 'Sóng sương dồn từ hai mép sân vào, chừa một khe. Tìm khe đó mà đứng.', hint: 'Tìm khe giữa hai bức sương!', phase: 2, windup: 1500, recover: 900, cooldown: 13_000, first: 0, mult: 8, big: true, poses: [7, 4, 5, 0] },
+      { id: 'hushBell', name: 'Chuông Lặng', text: 'Vòng sóng quanh nó. Trúng thì không tung được chiêu trong 2,5 giây.', hint: 'Ra khỏi vòng chuông!', phase: 1, windup: 1000, recover: 450, cooldown: 11_000, first: 6000, mult: 4, poses: [7, 4, 6, 0] },
+      { id: 'mindOrbs', name: 'Cầu Mê', text: 'Ba quả cầu rơi lần lượt xuống chỗ tướng đang đứng.', hint: 'Di chuyển liên tục!', phase: 1, windup: 900, recover: 900, cooldown: 6200, first: 2400, mult: 4, poses: [7, 4, 5, 0] },
     ],
   },
 };

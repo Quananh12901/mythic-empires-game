@@ -13,6 +13,12 @@ export const PROLOGUE: { heroLevel: number; enemyLevel: number; roster: ArenaRos
   roster: 'treantBoss',
 };
 
+/**
+ * Trang Thử chiêu (`?dev&heroes`): một tướng đủ chiêu, không lính. Đối thủ mang 60% cấp của tướng, nên boss đi hết
+ * ba giai đoạn trong khoảng 35 đến 60 giây mà tướng một mình thường hạ được.
+ */
+export const showcaseEnemyLevel = (heroLevel: number): number => Math.max(1, Math.round(heroLevel * 0.6));
+
 /** Chỉ mời người chưa chơi gì: chưa xem, chưa có kinh nghiệm, chưa trả lời câu nào. */
 export function shouldOfferPrologue(d: Pick<SaveData, 'prologueSeen' | 'player' | 'learning'>): boolean {
   return !d.prologueSeen && d.player.xp === 0 && d.learning.answered === 0;

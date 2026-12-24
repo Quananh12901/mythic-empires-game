@@ -6,6 +6,19 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Boss làm lại (24/12/2026)
+
+Sáu boss ở Vượt ải, Tháp, Lãnh thổ và Phòng thử chiêu có nội tại, ba giai đoạn và bộ chiêu riêng. Trước đó boss chỉ khác quái thường ở lượng máu. Luật đầy đủ ở mục [Boss Đấu trường](#boss-đấu-trường).
+
+- **Cổ Thụ Ma Thần** mọc Tâm Rễ để hồi máu. Còn Tâm Rễ thì vỏ nó mọc gai.
+- **Chúa Tể Hắc Ám** là boss mới. Người gục trên sân làm nó mạnh thêm. Nó tan vào bóng tối rồi đánh sau lưng tướng.
+- **Viêm Ma Vương** nóng dần rồi phun dung nham khắp sân. Phun xong nó nguội đá và nhận thêm sát thương.
+- **Nữ Hoàng Băng** bọc mình trong kén. Không phá kén kịp thì cả sân bị đóng băng.
+- **Pharaoh Bất Tử** cất mạng sống vào ba bình. Bình nào còn nguyên thì lúc hồi sinh Pharaoh được thêm máu.
+- **Vô Minh** từ Trí Chiến sang giữ tầng 60 của Tháp. Nó ra phép tính, chỉ vòng có đáp án đúng là an toàn.
+
+Boss ở Thủ thành, Tử thủ và Công thành chưa đổi. Trí Chiến giữ luật cũ.
+
 ## Có gì mới trong bản 0.9.0
 
 Chạy `npm run dev`, mở http://localhost:5173 và chọn **Chơi ngay**. Vương quốc mới đi qua đủ phần mở đầu: phim ngắn, chọn nền văn minh, gặp tướng đầu tiên, vào làng rồi đánh trận đầu.
@@ -53,8 +66,8 @@ Chạy `npm run dev`, mở http://localhost:5173 và chọn **Chơi ngay**. Vư�
 
 Chọn **Trận mở đầu** trong làng để thử tướng cấp 100. Nếu đã chơi, vào **Hồ sơ → Trận mở đầu** để đánh lại. Bạn cũng có thể chọn **Viễn chinh → Vượt ải** để chiến đấu bằng đội hình thật.
 
-- Chế độ dùng thử mở đủ kỹ năng riêng của từng tướng. Boss mở đầu được điều chỉnh từ cấp 60 về 45 sau khi loại các nội tại vốn bị cộng nhầm từ tướng khác. Thay đổi cấp này chỉ áp dụng cho trận giới thiệu.
-- Xem máu đối thủ ở giữa phía trên. Vòng dưới chân báo một đòn đánh của quái hoặc chiêu của boss rừng và hang nham thạch đang hướng vào chủ tướng. Chiêu nhắm theo mục tiêu có thể đổi vị trí đến khi chạm.
+- Chế độ dùng thử mở đủ kỹ năng riêng của từng tướng. Boss mở đầu là Cổ Thụ Ma Thần với bộ chiêu mới, chỉ mang sức cấp 13. Cấp này chỉ dùng cho trận giới thiệu. Ở trang Thử chiêu (`/?dev&heroes`), đối thủ mang 60% cấp của tướng.
+- Xem máu đối thủ ở giữa phía trên. Vòng dưới chân báo một đòn đánh của quái hoặc chiêu của boss rừng và hang nham thạch đang hướng vào chủ tướng. Chiêu nhắm theo mục tiêu có thể đổi vị trí đến khi chạm. Vùng chiêu của boss khoá chỗ ngay khi hiện ra, trừ Lời Nguyền Mặt Trời và Thần Phạt Của Ra của Pharaoh.
 - Bấm **F** hoặc chạm **Đỡ** để chặn một đòn trực tiếp trong 0,8 giây. Nếu đòn chạm trong 0,4 giây đầu của thế đỡ, tướng tự phản công với hệ số công 1,4. Vòng vàng báo thời điểm này. Kỹ năng vẫn dùng được khi tướng tự đánh.
 - Khiên hồi sau 4,5 giây kể từ lúc bấm. Đổi tướng sẽ hạ khiên và giữ nguyên thời gian hồi. Sát thương cháy, chảy máu và các đợt độc còn lại trên sân không tiêu hao thế đỡ.
 - Đánh trúng liên tiếp trong khoảng cách tối đa 2 giây để nối chuỗi. Xem kỷ lục liên kích, số lần đỡ và phản công trong kết quả trận hoặc nhấn **P** để tạm dừng.
@@ -622,14 +635,7 @@ Mã kỹ năng của boss: `root_prison` (Địa Căn Trói Buộc), `ancient_ro
 
 Mã liên quan: `src/battle/SheetRig.ts` (nạp, cắt khung, tách nền, vẽ), `src/systems/sprites/sheetPixels.ts` (xử lý điểm ảnh, có kiểm thử), `FightFx.sheetBurst` (phát hiệu ứng).
 
-### Boss Cổ Thụ Ma Thần
-
-Boss xoay vòng bốn kỹ năng, mỗi lần cách nhau khoảng 3 giây:
-
-- **Bạo Chùy Cổ Mộc** đập vùng trước mặt khi mục tiêu ở gần.
-- **Địa Căn Trói Buộc** trói chân mục tiêu 1,4 giây. Tướng vẫn đánh được nhưng không di chuyển.
-- **Bào Tử Nguyền Rủa** để lại vùng độc chạm 3 lần.
-- **Cơn Thịnh Nộ Đại Ngàn** đánh mọi mục tiêu trên sân, chỉ dùng khi boss còn dưới 60% máu.
+Nội tại và bộ chiêu của Cổ Thụ Ma Thần xem mục [Boss Đấu trường](#boss-đấu-trường).
 
 ### Chế độ dùng thử toàn bộ kỹ năng
 
@@ -640,7 +646,7 @@ Boss xoay vòng bốn kỹ năng, mỗi lần cách nhau khoảng 3 giây:
 - Đối thủ chia nhau chỗ đứng quanh mục tiêu: một chỗ ngang hàng, hai chỗ lệch sâu ±24 px, cách mục tiêu 58 đến 64 px theo tầm đánh (boss xa hơn). Hết chỗ thì sang phía bên kia.
 - Trúng đòn: nháy trắng khoảng 80 ms và lùi theo lực của đòn. Đòn thường 13 px, chiêu 24 px, đòn kết 36 px, boss chỉ lùi bằng 35% (`impactOf` trong `src/battle/HitFeel.ts`).
 - Đòn nặng khựng hình 45 đến 80 ms. Đòn hạ địch cuối cùng chạy chậm 0,7 giây ở nhịp x1, camera phóng vào. Các hiệu ứng này chỉ đổi thời gian đưa vào mô phỏng nên kết quả trận không đổi.
-- Trận có boss: dừng 1,5 giây để hiện tên boss, rồi đổi sang nhạc boss. Bật tự sang ải thì bỏ qua đoạn này.
+- Trận có boss: camera lia tới boss, hiện tên, danh hiệu và câu nói của nó trong 5,2 giây. Gặp lại boss đó thì còn 2,2 giây. Chạm sân để bỏ qua. Bật Tự đánh thì chỉ hiện một dòng tên, trận không dừng.
 - Sát thương mỗi đòn trong đấu trường lệch tối đa 8% (`damageSpread`). Kiểm thử và mô phỏng cân bằng không bật.
 - Ải 1 đến 3 ở lần vượt đầu: tướng tự chạy và đánh thường, người chơi bấm chiêu. Nút sẵn sàng nhấp nháy kèm một dòng nhắc.
 - Bật Giảm hiệu ứng thì camera không phóng.
@@ -665,11 +671,7 @@ Nay là Chương 3 của Vượt ải (ải 11 đến 15). Bảng dưới ghi ba
 | 2 | Người Đá Dung Nham và 2 thằn lằn (người đá chậm, rất trâu) | 38 |
 | 3 | Boss Viêm Ma Vương | 45 |
 
-Boss Viêm Ma Vương có ba kỹ năng:
-
-- **Nham Chùy** đập vùng trước mặt khi mục tiêu ở gần.
-- **Hỏa Xích** trói chân mục tiêu 1,6 giây và đốt 3 lần.
-- **Mưa Thiên Thạch** đánh mọi mục tiêu trên sân, chỉ dùng khi boss còn dưới 60% máu.
+Nội tại và bộ chiêu của Viêm Ma Vương xem mục [Boss Đấu trường](#boss-đấu-trường).
 
 Trận có từ một nửa số quái thuộc Chương 2 trở lên thì dùng nền hang nham thạch (`bg_lava.webp`) thay cho nền đấu trường.
 
@@ -694,19 +696,57 @@ Mã kỹ năng: `magma_slam` (Nham Chùy), `flame_chains` (Hỏa Xích), `meteor
 | Sói Tuyết | Nhanh, vết cắn làm chậm |
 | Tinh Linh Băng | Đứng xa bắn mảnh băng, làm chậm |
 | Người Tuyết | Đi chậm, rất trâu, cú đấm mạnh và làm chậm |
-| Nữ Hoàng Băng (boss) | Dựng tường băng kèm khiên, đóng băng tướng 1,1 giây, gọi bão tuyết khi còn từ 60% máu |
+| Nữ Hoàng Băng (boss) | Đòn trúng cộng tầng lạnh, đủ 5 tầng thì tướng bị đóng băng. Bọc mình trong Kén Băng khi sang giai đoạn |
 | Bọ Hung | Máu ít, đi theo bầy |
 | Xác Ướp | Gục lần đầu thì nằm 1,5 giây rồi đứng dậy với 45% máu |
 | Bọ Cạp Độc | Đòn đánh gây độc 3 giây, mất máu mỗi nửa giây |
-| Pharaoh Bất Tử (boss) | Gọi Bọ Hung (tối đa 4 con còn sống), trói chân bằng cát, giáng lời nguyền gây độc khi còn từ 60% máu, hồi sinh một lần với 30% máu |
+| Pharaoh Bất Tử (boss) | Dựng 3 bình linh hồn khi còn 55% máu, hồi sinh một lần với 25% máu và thêm 12% cho mỗi bình còn nguyên |
 
-- Chỉ số, kỹ năng và các trường `onHit`, `rise`, `summon`, `selfShield`, `stun`, `slow`, `poison` nằm trong `src/config/forest.ts`. Phần xử lý ở `src/battle/arena/enemies.ts`. Kiểm thử ở `tests/frostTomb.test.ts`.
+- Chỉ số, kỹ năng và các trường `onHit`, `rise`, `summon`, `selfShield`, `stun`, `slow`, `poison` của quái thường nằm trong `src/config/forest.ts`. Phần xử lý ở `src/battle/arena/enemies.ts`. Kiểm thử ở `tests/frostTomb.test.ts`. Hai boss xem mục [Boss Đấu trường](#boss-đấu-trường).
 - Quái đang nằm chờ đứng dậy không nhận sát thương và không bị nhắm.
 - Tranh gốc Gemini (vẽ ngày 22/12) nằm trong `assets-src/enemies/frost/` và `assets-src/enemies/tomb/`. `npm run packs` (`tools/extract_packs.py`) cắt 8 tấm quái vào `public/assets/hero-art/units/` và 6 tấm hiệu ứng boss vào `public/assets/enemies/frost|tomb/`. Thêm tên quái để chỉ cắt quái đó, ví dụ `npm run packs -- yeti`.
 
+## Boss Đấu trường
+
+Sáu boss dùng chung một khung luật và mỗi boss có một tệp riêng. Boss xuất hiện ở Vượt ải, Tháp, thủ phủ vùng hoang của Lãnh thổ, Phòng thử chiêu và trận mở đầu. Trận có boss dài tối đa 3 phút.
+
+| Boss | Gặp ở | Nội tại | Chiêu |
+| --- | --- | --- | --- |
+| Cổ Thụ Ma Thần | Ải 5, 18, 20. Tầng 5, 15 | Tâm Rễ: cứ mất 25% máu thì mọc 2 Tâm Rễ, mỗi cái hồi máu và giảm 12% sát thương cho nó. Vỏ Gai: còn Tâm Rễ thì đánh cận chiến bị đâm lại | Bạo Chùy Cổ Mộc, Địa Căn Trói Buộc, Bào Tử Nguyền Rủa, Rễ Xuyên Tâm, Cơn Thịnh Nộ Đại Ngàn |
+| Chúa Tể Hắc Ám | Ải 10. Tầng 10, 25 | Thu Hồn: mỗi người gục cho nó một linh hồn, tối đa 8, mỗi linh hồn thêm 4% sát thương. Bước Bóng: hiện ra sau lưng tướng yếu máu nhất | Hắc Chùy Chấn Địa, Quân Đoàn Bóng, Dạ Hành Sát Trận, Hố Đen Nuốt Hồn |
+| Viêm Ma Vương | Ải 15, 19, 20. Tầng 20, 35, 50 | Lõi Dung Nham: nhiệt đủ 100 thì Phun Trào, sau đó nguội đá 4,5 giây và nhận thêm 35% sát thương. Thân Lửa: nhiệt từ 50 thì đánh cận chiến bị bỏng | Nham Chùy Phá Địa, Hỏa Xích Trói Hồn, Mưa Thiên Thạch, Vòng Lửa Khép, Phun Trào |
+| Nữ Hoàng Băng | Ải 25. Tầng 40, 55 | Hàn Khí: đủ 5 tầng lạnh thì tướng bị đóng băng 1,5 giây. Kén Băng: phá trong 9 giây thì Nữ Hoàng vỡ thế, không kịp thì cả sân bị đóng băng | Thương Băng, Băng Hoa Phong Ấn, Tường Băng Vĩnh Cửu, Bão Tuyết Vĩnh Hằng |
+| Pharaoh Bất Tử | Ải 30. Tầng 30, 45 | Bình Linh Hồn: hồi sinh với 25% máu, thêm 12% cho mỗi bình còn nguyên. Ấn Nguyền: mỗi ấn làm tướng chịu thêm 6% sát thương, tối đa 5 ấn | Lưu Sa Trói Chân, Nhật Quang Trảm, Hiệu Lệnh Bọ Hung, Lời Nguyền Mặt Trời, Thần Phạt Của Ra |
+| Vô Minh | Tầng 60 | Câu Hỏi Của Vô Minh: cứ mất 20% máu thì ra một phép tính và ba vòng đáp án. Bật Tự động thì tướng chỉ đoán bừa một vòng, Phó tướng chạy theo tướng. Nuốt Ký Ức: mỗi đòn trúng lấy 8 năng lượng và hồi máu cho nó | Cầu Mê, Chuông Lặng, Triều Quên Lãng |
+
+### Luật chung
+
+Số liệu nằm trong `BOSS_RULES` ở `src/config/bosses.ts`.
+
+- **Thế:** choáng không làm boss đứng lại, nó trừ vào thanh Thế. Một mili giây choáng trừ 1 Thế, Đỡ chuẩn trừ 1300. Hết Thế thì boss vỡ thế: mất chiêu đang tụ, đứng im 3,4 giây và nhận thêm 30% sát thương. Sau khi đứng dậy, Thế không tụt trong 6 giây.
+- **Giáp Thế:** boss nhận trọn sát thương tới 1,6% máu tối đa mỗi giây, dồn được tối đa 4% cho một lượt chiêu. Phần vượt quá chỉ còn 35%. Luật này tắt khi boss vỡ thế, khi nguội đá và khi đòn đánh vào khiên. Thanh Thế chuyển xanh và ghi "Giáp Thế" trong lúc đó.
+- **Giai đoạn:** mỗi lần sang giai đoạn, boss gầm, đẩy tướng ra xa và gồng 1,3 giây. Nó đánh nhanh hơn và mở thêm chiêu.
+- **Vùng chiêu:** vùng đỏ là sắp nổ, vòng xanh lá là chỗ an toàn. Vùng khoá chỗ ngay khi hiện ra, trừ Lời Nguyền Mặt Trời (dính theo tướng) và Thần Phạt Của Ra (đuổi theo tướng).
+- **Tự né:** Phó tướng và tướng bật Tự động tự bước ra khỏi vùng sau 0,42 giây. Riêng câu đố của Vô Minh, tướng tự động chỉ đoán bừa một vòng và Phó tướng chạy theo tướng, nên không ai để lộ đáp án.
+- **Lính, Phó tướng và thức thần** trúng vùng của boss chịu 45%, 80% và 60% sát thương.
+- **Dừng hình:** Long Thần Nhất Quyền của Kael làm cả sân đứng lại. Mọi mốc giờ của boss được dời theo, nên boss không mất chiêu đang tụ.
+
+### Mã và tranh
+
+- `src/config/bosses.ts`: tên, lời thoại, giai đoạn, nội tại, chiêu, thời gian hồi và hệ số. Thẻ trước trận, trang chế độ và bảng Tạm dừng đọc thẳng từ đây.
+- `src/battle/arena/bosses/`: luật chạy trong mô phỏng, không có Phaser. `core.ts` là khung chung, `zones.ts` là vùng chiêu, `types.ts` khai báo các móc của `BossKit`, mỗi boss một tệp.
+- `src/scenes/arena/bossZones.ts`, `bossActors.ts`, `bossEvents.ts`, `bossArt.ts`: vẽ vùng chiêu, vật boss dựng trên sân, hiệu ứng từng chiêu và danh sách tranh cần tải.
+- `src/ui/arena/BossBar.ts`: thanh máu, thanh Thế, thanh riêng và huy hiệu nội tại. `src/ui/battle/BossSheet.ts`: bảng chiêu của boss. Kiểu dáng ở `src/styles/boss.css`.
+- Tranh gốc Gemini (vẽ ngày 23 và 24/12) nằm trong `assets-src/enemies/shadow/` và `assets-src/enemies/props/`. `npm run bosses` (`tools/extract_bosses.py`) cắt ra `public/assets/enemies/props/` và `public/assets/hero-art/units/shadowLord.webp`.
+- Kiểm thử ở `tests/bosses.test.ts`.
+
+Thêm chiêu: khai báo mã trong `BossSkillId` và một mục trong `moves` của boss, viết phần chạy trong tệp của boss, rồi thêm hiệu ứng vào `bossEvents.ts`. Mốc giờ lưu trong `memo` phải có tên kết thúc bằng `At` hoặc `Until` để lúc dừng hình được dời đúng.
+
+Bảo vệ thành (`config/defense.ts`) vẫn dùng bản boss cũ với vài chiêu đơn giản.
+
 ## Tháp thử thách
 
-Trang **Tháp thử thách** trong Viễn chinh. 60 tầng, mỗi tầng có cấp tướng đề xuất tăng đều từ cấp 1 (tầng 1) tới cấp 100 (tầng 60), tính bằng `towerLevel`. Chỉ số quái tính từ tướng ở cấp đề xuất (`BattleConfig.enemyLevel`), không theo cấp thật của người chơi, nên tướng cấp cao leo dễ hơn. Ngoài ra máu quái thêm 1% và sức đánh thêm 0,8% mỗi tầng. Màn chuẩn bị trận hiện cấp đề xuất, tô màu cảnh báo khi tướng thấp hơn. Tầng 5, 10, 15 và cứ thế tiếp là tầng boss: Cổ Thụ ở tầng 5, 15, 25 và tiếp theo, Viêm Ma Vương ở tầng 10, 20, 30 và tiếp theo; từ tầng 20 boss có thêm 2 quái hộ vệ. Tầng thường có từ 2 đến 11 quái chọn ngẫu nhiên theo số tầng (cùng tầng luôn ra cùng đội hình), có thêm quái tinh anh từ tầng 6.
+Trang **Tháp thử thách** trong Viễn chinh. 60 tầng, mỗi tầng có cấp tướng đề xuất tăng đều từ cấp 1 (tầng 1) tới cấp 100 (tầng 60), tính bằng `towerLevel`. Chỉ số quái tính từ tướng ở cấp đề xuất (`BattleConfig.enemyLevel`), không theo cấp thật của người chơi, nên tướng cấp cao leo dễ hơn. Ngoài ra máu quái thêm 1% và sức đánh thêm 0,8% mỗi tầng. Màn chuẩn bị trận hiện cấp đề xuất, tô màu cảnh báo khi tướng thấp hơn. Tầng chia hết cho 5 là tầng boss, từ tầng 20 boss có thêm 2 quái hộ vệ. Boss của từng tầng ghi ở mục [Boss Đấu trường](#boss-đấu-trường). Tầng thường có từ 2 đến 5 quái chọn ngẫu nhiên theo số tầng (cùng tầng luôn ra cùng đội hình), có thêm quái tinh anh từ tầng 6.
 
 - Mỗi tầng thưởng một lần, lần đầu qua. Tầng boss thưởng gấp đôi, thêm tri thức và kinh nghiệm tướng.
 - Thắng xong bấm **Lên tầng N** để đánh tiếp ngay, hoặc **Đánh lại tầng**.
@@ -801,6 +841,7 @@ src/
     journey.ts            Mục tiêu của Hành trình; ages.ts: Kỷ Nguyên; playerLevels.ts: quà lên cấp
     campaignStars.ts      Sao và rương của Vượt ải; campaignMap.ts: toạ độ ải trên bản đồ
     wits.ts               Boss, tật và số liệu của Trí Chiến
+    bosses.ts             Nội tại, giai đoạn, chiêu và luật chung của sáu boss Đấu trường
     courts.ts, terrain.ts Mười một sân đấu và địa thế của từng vùng
     guide.ts, tips.ts     Nội dung bảng Hướng dẫn và mẹo ở màn chờ
     villagers.ts, villageDecor.ts  Dân làng và đồ trưng theo kỷ nguyên
@@ -834,7 +875,7 @@ src/
     WorldScene.ts         Bản đồ, công trình, thao tác chạm và kéo
     ArenaScene.ts         Đấu trường PvE: chọn chỗ thả, vòng đời cảnh, nối mô phỏng với hiệu ứng
     arena/                Phần vẽ của Đấu trường: heroDraw, enemyDraw, events, heroFx, stage, shared;
-                          wits, witsFx: Trí Chiến; terrainFx: địa thế
+                          wits, witsFx: Trí Chiến; terrainFx: địa thế; bossZones, bossActors, bossEvents: boss
     DefenseScene.ts       Màn bảo vệ thành: vòng đời cảnh, gọi lính, nối DefenseSim với hình lính
     defense/              Phần vẽ của Bảo vệ thành: field, units, structures, events, heroFx, result, shared
     AnimLabScene.ts       Trình xem chuyển động Kael (chỉ ?dev)
@@ -845,7 +886,8 @@ src/
     kaelArt.ts            Tên khung hình, điểm neo, chọn khung theo tư thế
   battle/
     BattleSim.ts          Mô phỏng trận thuần, bước 10 ms, hàng đợi sự kiện có huỷ
-    arena/                Các phần của BattleSim: combat, allies, troops, enemies, movement, heroAi, types
+    arena/                Các phần của BattleSim: combat, allies, troops, enemies, movement, heroAi, types;
+                          bosses/: luật chung của boss và mỗi boss một tệp
     DefenseSim.ts         Mô phỏng màn bảo vệ thành: đợt quái, lính, tháp tên, thắng thua
     defense/              Các phần của DefenseSim: commander, combat, subCommanders, guards, lane, siege, waves, types
     heroes/               Mỗi tướng một thư mục (kael, wukong, lubu, chucuoi, diepham, vanlong, megumi):
@@ -886,7 +928,7 @@ src/
     story/                Phim mở đầu, Kỷ Nguyên, Hành trình, màn lên cấp
     wish/                 Màn mở rương của Giếng Ước
     pvp/FormationField.ts Sân bày trận của Đấu người chơi
-    arena/ArenaHud.ts     Giao diện đấu trường; WitsPanel.ts: bảng câu hỏi của Trí Chiến
+    arena/ArenaHud.ts     Giao diện đấu trường; BossBar.ts: thanh boss; WitsPanel.ts: bảng câu hỏi của Trí Chiến
     army/SummonMenu.ts    Bảng nút gọi lính có cấp và giá, dùng chung hai chế độ
     defense/DefenseHud.ts Giao diện màn bảo vệ thành
     evolutionUi.ts        Chip bậc, thanh tiến trình, bảng so sánh chỉ số, danh sách điều kiện
@@ -901,6 +943,7 @@ tests/                    Kiểm thử bằng Vitest
 tools/extract_sprites.py  Script tách sprite công trình
 tools/extract_kael.py     Script tách khung hình Kael
 tools/cut_sheets.py       Cắt các tấm lưới của Gemini: thẻ chế độ, rương, trang bị, dân làng, tường, lính
+tools/extract_bosses.py   Cắt tranh Chúa Tể Hắc Ám, vật boss dựng, hiệu ứng và huy hiệu nội tại
 tools/export_story.py     Xuất tranh truyện mở đầu và bản đồ chiến dịch
 tools/apply_scenes.py     Xuất nền trận và biểu tượng Ân Điển
 tools/import_learning.mjs Script lấy câu hỏi từ trang web học tập

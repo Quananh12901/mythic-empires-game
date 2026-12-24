@@ -9,7 +9,7 @@ import { drawTerrainWarning } from './arena/terrainFx';
 import { BossActors } from './arena/bossActors';
 import { queueBossArt } from './arena/bossArt';
 import { BossFloor } from './arena/bossZones';
-import { PROLOGUE } from '../config/prologue';
+import { PROLOGUE, showcaseEnemyLevel } from '../config/prologue';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
 import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../battle/BattleSim';
@@ -48,6 +48,7 @@ import { factionTroops, MAX_TROOPS } from '../config/army';
 import { game } from '../core/GameContext';
 import { adventureBest, adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../systems/DailyQuestManager';
 import { BOSSES, type BossId } from '../config/bosses';
+import { standing as bossStanding } from '../battle/arena/bosses/core';
 import { TILE_WAVE_TIME_MS, tileArmy, tileOpening, tileReward, tileUnits, tileWaves, type TileArmy, type TileDef } from '../config/territory';
 import type { AfterBattle } from '../config/expedition';
 import { recordStage } from '../systems/campaignStars';
@@ -815,7 +816,7 @@ export class ArenaScene extends Phaser.Scene {
       enemyLevel: this.tile
         ? this.tile.level
         : this.prologue
-        ? this.showcase ? Math.min(this.level, PROLOGUE.enemyLevel) : PROLOGUE.enemyLevel
+        ? this.showcase ? showcaseEnemyLevel(this.level) : PROLOGUE.enemyLevel
         : this.witsNo
         ? witsStage(this.witsNo).level
         : this.campaign
@@ -1273,6 +1274,7 @@ export class ArenaScene extends Phaser.Scene {
             reward,
             stars,
             wits,
+            boss: won ? null : bossStanding(sim),
           });
         }
       }

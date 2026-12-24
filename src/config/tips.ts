@@ -14,7 +14,10 @@ export const TIPS: Record<TipMode, readonly string[]> = {
     'Hạ quái đánh xa trước, chúng đứng sau và bắn liên tục.',
     'Mỗi ải Vượt ải có ba sao. Mốc nào đạt rồi thì giữ luôn, không cần đạt cả ba trong một trận.',
     'Mỏ vàng trên sân cho vàng để gọi lính. Thuê thêm thợ mỏ sớm thì có nhiều lính hơn.',
-    'Boss tụ chiêu lâu hơn quái thường. Để dành Đỡ cho lúc đó.',
+    'Vùng đỏ trên sàn sắp nổ, vòng xanh lá là chỗ an toàn.',
+    'Choáng và Đỡ lúc vòng chuyển vàng làm tụt thanh Thế của boss. Hết Thế thì boss đứng im 3,4 giây.',
+    'Thanh Thế chuyển xanh là boss đang cản đòn dồn. Giữ chiêu lớn cho lúc nó vỡ thế.',
+    'Bấm Chiêu của boss ở bảng trước trận để xem cách né từng chiêu.',
   ],
   defense: [
     ...COMMON,

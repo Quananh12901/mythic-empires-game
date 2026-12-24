@@ -38,6 +38,7 @@ export function journeyProgress(): JourneyProgress {
     tower: towerBest(),
     wits: witsBest(),
     defense: ctx.troops.bestStage,
+    villages: ctx.assault.beaten,
     siege: siegeWins(),
     heroes: ctx.heroes.owned().length,
     teamSlots: ctx.heroes.teamSlots(),

@@ -147,7 +147,7 @@ describe('tiến trình Trí Chiến', () => {
 describe('Hành trình', () => {
   const maxed: JourneyProgress = {
     correct: 1000, houses: 5, townhallLevel: 25, bestHeroLevel: 100, bestStage: ADVENTURE_MAX_STAGE, heldTiles: 20,
-    stars: ADVENTURE_MAX_STAGE * 3, tower: TOWER_MAX_FLOOR, wits: WITS_STAGES.length, defense: 15, siege: 15, heroes: 6, teamSlots: 3,
+    stars: ADVENTURE_MAX_STAGE * 3, tower: TOWER_MAX_FLOOR, wits: WITS_STAGES.length, defense: 15, villages: 25, siege: 0, heroes: 6, teamSlots: 3,
   };
 
   it('mã không trùng, chương tăng dần, sáu việc đầu là của bảng Hướng dẫn', () => {
@@ -164,6 +164,11 @@ describe('Hành trình', () => {
       const last = JOURNEY.filter((g) => g.chapter === a.no).at(-1)!;
       expect([last.target, last.need]).toEqual(['townhall', ageLevel(a.no + 1)]);
     }
+  });
+
+  it('ai từng phá pháo đài ở Công thành cũ vẫn nhận được quà của mục tiêu ấy', () => {
+    const goal = JOURNEY.find((g) => g.id === 'siege-1')!;
+    expect([goal.read({ ...maxed, villages: 0, siege: 1 }), goal.read({ ...maxed, villages: 3, siege: 0 })]).toEqual([goal.need, 3]);
   });
 
   it('chữ trong bảng không lọt giá trị hỏng', () => {

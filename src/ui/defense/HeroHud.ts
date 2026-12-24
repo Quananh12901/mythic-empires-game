@@ -215,14 +215,16 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     return h('div.a-tools.d-tools-compact', {}, autoGroup, speedBtn, optBtn, leave, opts);
   }
 
-  /** Ghi khoảng từ đáy màn tới mép trên dải dock vào biến CSS, để bảng lệnh công thành luôn nằm ngay trên dock dù dock cao thấp. */
+  /** Ghi khoảng từ đáy màn tới mép trên dải dock vào biến CSS, để thứ gì cần nằm ngay trên dock (cả dải trang bị ở ngoài khung này) luôn đúng chỗ. */
   protected watchDock(dock: HTMLElement): void {
     this.dockObserver?.disconnect();
     const apply = () => {
       const rootRect = this.root.getBoundingClientRect();
       const top = dock.getBoundingClientRect().top;
       if (!dock.offsetParent || rootRect.height === 0) return;
-      this.root.style.setProperty('--dock-top', `${Math.max(0, Math.round(rootRect.bottom - top))}px`);
+      const px = `${Math.max(0, Math.round(rootRect.bottom - top))}px`;
+      this.root.style.setProperty('--dock-top', px);
+      document.body.style.setProperty('--dock-top', px);
     };
     if (typeof ResizeObserver === 'undefined') return;
     this.dockObserver = new ResizeObserver(apply);
@@ -726,6 +728,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
   destroy(): void {
     this.dockObserver?.disconnect();
     this.dockObserver = null;
+    document.body.style.removeProperty('--dock-top');
     if (this.closePopoverHandler) {
       document.removeEventListener('click', this.closePopoverHandler);
       this.closePopoverHandler = null;

@@ -2,18 +2,21 @@ import { describe, expect, it } from 'vitest';
 import { AssaultSim } from '../src/battle/assault/AssaultSim';
 import { playOut } from '../src/battle/assault/autoRaid';
 import { RaidGrid, toField, toTile } from '../src/battle/assault/grid';
+import { villageSide } from '../src/battle/assault/setup';
 import type { AssaultConfig } from '../src/battle/assault/types';
-import { ASSAULT, villageLoot, villageSpec } from '../src/config/assault';
+import { civTroops } from '../src/config/army';
+import { armySpace, ASSAULT, suggestArmy, villageLoot, villageSpec } from '../src/config/assault';
+import type { CivId } from '../src/config/civilizations';
 import { ITEM_IDS, ITEMS } from '../src/config/equipment';
 import { HEROES, type HeroId } from '../src/config/heroes';
-import { buildVillage, type PlacedBuilding } from '../src/systems/villageGen';
+import type { PlacedBuilding } from '../src/systems/villageGen';
 
 const plan = (buildings: PlacedBuilding[]) => ({ civ: null, name: 'Làng thử', level: 5, buildings });
 const HALL: PlacedBuilding = { type: 'townhall', x: 19, y: 19, level: 5 };
 const LOOT = { gold: 1000, wood: 500, stone: 500 };
 
 function raid(buildings: PlacedBuilding[], more: Partial<AssaultConfig> = {}): AssaultSim {
-  return new AssaultSim({ plan: plan(buildings), heroRef: 20, army: { 1: 10, 20: 5, 21: 5, 22: 10, 23: 5 }, troopLevels: Array(30).fill(8), squad: [{ heroId: 'kael', level: 20 }], garrison: { level: 5, kinds: [] }, loot: LOOT, seed: 5, ...more });
+  return new AssaultSim({ plan: plan(buildings), heroRef: 20, army: { 1: 10, 20: 5, 21: 5, 22: 10, 23: 5 }, troopLevels: Array(30).fill(8), squad: [{ heroId: 'kael', level: 20 }], garrison: { level: 5, posts: [] }, loot: LOOT, seed: 5, ...more });
 }
 const at = (x: number, y: number): [number, number] => {
   const p = toField(x, y);
@@ -164,7 +167,7 @@ describe('quân đổ bộ', () => {
   });
 
   it('không ai đứng lọt vào trong lòng công trình', () => {
-    const sim = new AssaultSim({ plan: buildVillage(villageSpec(10, 'longtoc')), heroRef: 32, army: { 1: 8, 2: 8, 21: 2, 20: 3 }, troopLevels: Array(30).fill(11), squad: [{ heroId: 'kael', level: 32 }, { heroId: 'lubu', level: 32 }], garrison: { level: 11, kinds: [1, 2, 3] }, loot: LOOT, seed: 3, autoSkill: true });
+    const sim = new AssaultSim({ ...villageSide(villageSpec(10, 'longtoc')), army: { 1: 8, 2: 8, 21: 2, 20: 3 }, troopLevels: Array(30).fill(11), squad: [{ heroId: 'kael', level: 32 }, { heroId: 'lubu', level: 32 }], loot: LOOT, seed: 3, autoSkill: true });
     for (let i = 0; i < 8; i++) sim.deploy(1, ...at(2, 12 + i * 2));
     for (let i = 0; i < 8; i++) sim.deploy(2, ...at(1, 12 + i * 2));
     sim.deploy(21, ...at(2, 20));
@@ -215,25 +218,31 @@ describe('phòng thủ của làng', () => {
     expect(sim.units.find((o) => o.kind === 21)!.chillUntil ?? 0).toBeGreaterThan(sim.time);
   });
 
-  it('lính trong Doanh trại xông ra khi địch tới gần rồi đánh trả', () => {
-    const sim = raid([HALL, { type: 'barracks', x: 12, y: 20, level: 8 }], { garrison: { level: 8, kinds: [1, 2] } });
+  it('lính canh đứng sẵn trong làng, xông ra khi địch tới gần rồi đánh trả', () => {
+    const sim = raid([HALL], { garrison: { level: 8, posts: [{ kind: 1, x: 14, y: 21 }, { kind: 1, x: 14, y: 22 }, { kind: 2, x: 15, y: 23 }] } });
     sim.waiting.delete('kael');
+    expect(sim.defenders()).toHaveLength(3);
     sim.deploy(21, ...at(8, 21));
     sim.run(6000);
-    expect(sim.released).toBe(4);
     const u = sim.units.find((o) => o.kind === 21 && o.side === 'ally')!;
     expect(u.hp).toBeLessThan(u.maxHp);
   });
 
-  it('phá Doanh trại sớm thì lính bên trong không ra nữa', () => {
-    const sim = raid([HALL, { type: 'barracks', x: 12, y: 20, level: 20 }], { garrison: { level: 8, kinds: [1] } });
+  it('địch còn ở xa thì lính canh đứng yên tại chỗ, đuổi xa quá thì quay về', () => {
+    const sim = raid([HALL], { garrison: { level: 8, posts: [{ kind: 1, x: 32, y: 21 }] } });
     sim.waiting.delete('kael');
+    const guard = sim.defenders()[0];
+    const [px, py] = [guard.x, guard.y];
+    // Kho chứa ở góc xa để lính thả ra có việc làm mà không đi ngang qua người canh.
     sim.deploy(21, ...at(5, 40));
-    sim.run(10);
-    sim.buildings[1].unit.hp = 0;
-    sim.buildings[1].unit.alive = false;
-    sim.run(10_000);
-    expect(sim.released).toBe(0);
+    sim.run(1500);
+    expect(Math.hypot(guard.x - px, guard.y - py)).toBeLessThan(2);
+    guard.x -= 500;
+    sim.run(200);
+    expect(guard.x).toBeGreaterThan(px - 500);
+    sim.units.find((o) => o.kind === 21 && o.side === 'ally')!.alive = false;
+    sim.run(6000);
+    expect(Math.hypot(guard.x - px, guard.y - py)).toBeLessThan(40);
   });
 
   it('tướng giữ làng ra đón đánh', () => {
@@ -352,19 +361,28 @@ describe('tướng trong trận đánh làng', () => {
 });
 
 describe('máy tự đánh', () => {
-  it('đánh hết các làng mà không lỗi, làng đầu thắng được bằng quân cơ bản', () => {
-    const run = (no: number, lv: number) => {
-      const spec = villageSpec(no, 'longtoc');
-      return playOut(new AssaultSim({ plan: buildVillage(spec), heroRef: 2 + 3 * no, army: { 5: 2, 4: 5, 1: 1 }, troopLevels: Array(30).fill(lv), squad: [{ heroId: 'kael', level: 2 + 3 * no }], garrison: { level: lv, kinds: [1, 2] }, keepers: spec.hero ? [spec.hero] : [], loot: villageLoot(no), seed: 1, autoSkill: true }));
-    };
-    expect(run(1, 1).raidResult!.stars).toBeGreaterThanOrEqual(2);
-    for (const no of [10, 25]) expect(run(no, no).ended).toBe(true);
+  it('người mới ở phe nào cũng thắng được làng đầu, làng khó thì trận vẫn khép lại đàng hoàng', () => {
+    const run = (own: CivId, heroId: HeroId, no: number, lv: number, heroLevel: number) =>
+      playOut(
+        new AssaultSim({
+          ...villageSide(villageSpec(no, own)),
+          army: suggestArmy(civTroops(own).map((d) => d.kind), armySpace([1])),
+          troopLevels: Array(30).fill(lv),
+          squad: [{ heroId, level: heroLevel }],
+          loot: villageLoot(no),
+          autoSkill: true,
+        }),
+      );
+    for (const [own, heroId] of [['longtoc', 'vanlong'], ['hoaquason', 'wukong'], ['tamquoc', 'lubu'], ['nguyettoc', 'chucuoi'], ['hoangco', 'diepham']] as const) {
+      expect(run(own, heroId, 1, 1, 1).raidResult!.stars, own).toBeGreaterThanOrEqual(2);
+    }
+    for (const no of [10, 25]) expect(run('longtoc', 'vanlong', no, no, 2 + 3 * no).ended).toBe(true);
   });
 
   it('cùng một trận chạy lại ra cùng kết quả', () => {
     const once = () => {
       const spec = villageSpec(6, 'longtoc');
-      return playOut(new AssaultSim({ plan: buildVillage(spec), heroRef: 20, army: { 21: 3, 1: 8 }, troopLevels: Array(30).fill(6), squad: [{ heroId: 'megumi', level: 20 }, { heroId: 'chucuoi', level: 20 }], garrison: { level: 6, kinds: [1, 2] }, loot: LOOT, seed: 9, autoSkill: true })).raidResult;
+      return playOut(new AssaultSim({ ...villageSide(spec), heroRef: 20, army: { 21: 3, 1: 8 }, troopLevels: Array(30).fill(6), squad: [{ heroId: 'megumi', level: 20 }, { heroId: 'chucuoi', level: 20 }], loot: LOOT, seed: 9, autoSkill: true })).raidResult;
     };
     expect(once()).toEqual(once());
   });

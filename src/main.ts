@@ -343,8 +343,8 @@ async function boot(): Promise<void> {
     const data: DefenseData = { stage, tile, mode, foeCiv, pvp, start };
     leaveTo('Defense', data, defenseCurtain(data));
   });
-  bus.on('ui:enterAssault', ({ village, auto }) => {
-    const data: AssaultData = { village, auto };
+  bus.on('ui:enterAssault', (goal) => {
+    const data: AssaultData = goal;
     leaveTo('Assault', data, assaultCurtain(data));
   });
   bus.on('ui:openAnimLab', () => DEV_MODE && leaveTo('AnimLab'));

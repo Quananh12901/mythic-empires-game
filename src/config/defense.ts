@@ -18,6 +18,8 @@ export const FIELD = {
 
 export const DEFENSE_WAVES = 5;
 export const ENDLESS_UNLIMITED = 1_000_000_000;
+/** Cấp tướng nên có trước khi vào Tử thủ. */
+export const ENDLESS_LEVEL = 55;
 /** Số lính còn sống tối đa cùng lúc. */
 export const DEFENSE_MAX_TROOPS = 10;
 /** Hồi chung giữa hai lần gọi lính (ms mô phỏng). */

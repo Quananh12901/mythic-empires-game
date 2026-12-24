@@ -1,64 +1,48 @@
 /** Trang Đánh làng trong bảng Viễn chinh: chọn làng, trinh sát, xếp quân rồi xuất quân. */
 import { setFightSetting } from '../../battle/fightSettings';
-import { troopDef } from '../../config/army';
-import { ASSAULT, chapterCivs, chapterTitle, spaceUsed, starReward, VILLAGE_COUNT, villageHeroLevel, villageSpec } from '../../config/assault';
-import { BUILDINGS, buildingImageUrl, textureFor } from '../../config/buildings';
+import { ASSAULT, chapterCivs, chapterTitle, spaceUsed, starReward, VILLAGE_COUNT, villageHeroLevel, villageSpec, type VillageSpec } from '../../config/assault';
 import type { CivId } from '../../config/civilizations';
 import { HEROES } from '../../config/heroes';
-import { isTower } from '../../config/towers';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
-import { buildVillage, villageCounts, type VillagePlan } from '../../systems/villageGen';
+import { arrangeGuard, type GuardLayout } from '../../systems/garrison';
+import { buildVillage, type VillagePlan } from '../../systems/villageGen';
 import { villageMapUrl } from '../../world/BuildingArt';
 import { button, rewardRow } from '../common';
 import { h } from '../dom';
 import { chipRow, facePic, modeStage, pickRow, type ChipDef } from './ModeStage';
 import { adviceFor, page } from './modePages';
 import { openRaidArmy } from './raidArmy';
+import { heroTile, towerTiles, troopTiles, villageRow } from './villageBits';
 import { villagePicture } from './villagePicture';
 
 /** Làng đang xem, nhớ giữa các lần mở bảng. null: làng kế tiếp chưa có sao. */
 let villagePick: number | null = null;
 
-const plans = new Map<string, VillagePlan>();
-function planOf(no: number, own: CivId | null): VillagePlan {
-  const key = `${own}:${no}`;
-  let p = plans.get(key);
-  if (!p) plans.set(key, (p = buildVillage(villageSpec(no, own))));
-  return p;
+interface Scouted {
+  plan: VillagePlan;
+  guard: GuardLayout;
 }
-
-const pic = (src: string, title: string, n?: number, cls = ''): HTMLElement =>
-  h('span.vl-tile', { class: cls || undefined, title: n === undefined ? title : `${n} ${title}` }, h('img', { src, alt: title, draggable: 'false' }), n === undefined ? null : h('b', {}, `×${n}`));
-
-/** Hàng phòng thủ của làng: tướng giữ làng, rồi từng loại tháp kèm số lượng, sau cùng là Doanh trại. */
-function guards(plan: VillagePlan, keeper: { heroId: keyof typeof HEROES; level: number } | undefined): HTMLElement {
-  const counts = [...villageCounts(plan)].filter(([type]) => isTower(type) || type === 'barracks');
-  const levelOf = (type: string) => Math.max(...plan.buildings.filter((b) => b.type === type).map((b) => b.level));
-  return h(
-    'div.vl-row',
-    { role: 'group', 'aria-label': 'Phòng thủ của làng' },
-    h('span.vl-label', {}, 'Phòng thủ'),
-    h(
-      'div.vl-tiles',
-      {},
-      keeper ? pic(HEROES[keeper.heroId].portrait(3), `${HEROES[keeper.heroId].name} cấp ${keeper.level}`, undefined, 'hero') : null,
-      ...counts.map(([type, n]) => pic(buildingImageUrl(textureFor(type, levelOf(type), plan.civ)), BUILDINGS[type].name, n)),
-    ),
-  );
+const plans = new Map<string, Scouted>();
+/** Làng và chỗ đứng của quân canh, đúng như lúc vào trận. */
+function scout(spec: VillageSpec, own: CivId | null): Scouted {
+  const key = `${own}:${spec.no}`;
+  let p = plans.get(key);
+  if (!p) {
+    const plan = buildVillage(spec);
+    plans.set(key, (p = { plan, guard: arrangeGuard(plan.buildings, spec.guard, [spec.hero.heroId], spec.seed) }));
+  }
+  return p;
 }
 
 /** Đội quân sẽ mang theo và nút mở bảng xếp quân. */
 function armyRow(): HTMLElement {
   const { assault } = game();
   const army = assault.army();
-  return h(
-    'div.vl-row',
-    { role: 'group', 'aria-label': 'Quân mang theo' },
-    h('span.vl-label', {}, 'Quân ta', h('small', {}, `${spaceUsed(army)}/${assault.space} chỗ`)),
-    h('div.vl-tiles', {}, ...Object.entries(army).map(([k, n]) => pic(`assets/army/icon_${k}.webp`, troopDef(Number(k)).name, n, 'troop'))),
-    button('Xếp quân', { variant: 'ghost', cls: 'vl-edit', onClick: openRaidArmy }),
-  );
+  return villageRow('Quân ta', 'Quân mang theo', troopTiles(army), {
+    note: `${spaceUsed(army)}/${assault.space} chỗ`,
+    act: button('Xếp quân', { variant: 'ghost', cls: 'vl-edit', onClick: openRaidArmy }),
+  });
 }
 
 export function assaultPage(render: () => void): HTMLElement {
@@ -67,7 +51,8 @@ export function assaultPage(render: () => void): HTMLElement {
   const next = assault.maxPlayable;
   const no = Math.min(VILLAGE_COUNT, villagePick ?? next);
   const spec = villageSpec(no, own);
-  const plan = planOf(no, own);
+  const { plan, guard } = scout(spec, own);
+  const towers = towerTiles(plan);
   const stars = assault.stars(no);
   const left = assault.left(no);
   const pick = (n: number) => {
@@ -77,7 +62,7 @@ export function assaultPage(render: () => void): HTMLElement {
   const raid = (auto: boolean) => {
     if (auto) setFightSetting('autoSkill', true);
     villagePick = null;
-    bus.emit('ui:enterAssault', { village: no, auto });
+    bus.emit('ui:enterAssault', { kind: 'village', no, auto });
   };
   const firstOf = (chapter: number) => (chapter - 1) * ASSAULT.perChapter + 1;
   const villagesOf = (chapter: number) => Array.from({ length: ASSAULT.perChapter }, (_, i) => firstOf(chapter) + i);
@@ -102,14 +87,15 @@ export function assaultPage(render: () => void): HTMLElement {
     ),
     modeStage({
       art: villageMapUrl(spec.civ),
-      scene: villagePicture(plan),
+      scene: villagePicture(plan, guard),
       cast: [],
       tag: `Làng ${no}/${VILLAGE_COUNT}`,
       stars,
       title: spec.name,
       body: [
         h('p.ms-lore', {}, spec.lore),
-        guards(plan, spec.hero),
+        villageRow('Quân địch', 'Tướng lĩnh và quân canh của làng', [heroTile(spec.hero.heroId, spec.hero.level, true), ...troopTiles(spec.guard)]),
+        towers.length ? villageRow('Tháp canh', 'Tháp canh của làng', towers) : null,
         armyRow(),
         h('div.vl-row', {}, h('span.vl-label', {}, 'Của cải', left < 1 ? h('small', {}, `còn ${Math.round(left * 100)}%`) : null), rewardRow({ ...assault.loot(no) })),
       ],
@@ -127,15 +113,14 @@ export function assaultPage(render: () => void): HTMLElement {
       ASSAULT.perChapter,
       villagesOf(spec.chapter).map((n) => {
         const v = villageSpec(n, own);
-        const got = assault.stars(n);
         return {
           label: v.name,
-          pic: v.hero ? facePic(HEROES[v.hero.heroId].portrait(3)) : h('i.house', { style: `background-image:url(${buildingImageUrl(textureFor('townhall', v.level, v.civ))})` }),
-          boss: !!v.hero,
+          pic: facePic(HEROES[v.hero.heroId].portrait(3)),
+          boss: n % ASSAULT.perChapter === 0,
           state: n > next ? ('locked' as const) : ('open' as const),
-          stars: got,
+          stars: assault.stars(n),
           on: n === no,
-          title: `Làng ${n}: ${v.name}`,
+          title: `Làng ${n}: ${v.name}, tướng lĩnh ${HEROES[v.hero.heroId].name}`,
           onPick: () => pick(n),
         };
       }),

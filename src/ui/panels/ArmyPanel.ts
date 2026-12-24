@@ -3,7 +3,6 @@ import { fightSettings } from '../../battle/fightSettings';
 import { civTroops, TROOP_MAX_LEVEL, type TroopDef } from '../../config/army';
 import { raidTraits, VILLAGE_COUNT } from '../../config/assault';
 import { CIV_ORDER, CIVS, type CivId } from '../../config/civilizations';
-import { SIEGE_MAX_STAGE } from '../../config/defense';
 import type { CampaignMode } from '../../config/expedition';
 import { fieldArt } from '../../config/fields';
 import { HEROES } from '../../config/heroes';
@@ -132,13 +131,12 @@ function soldierCard(def: TroopDef): SoldierCard {
   };
 }
 
-/** Lối ra trận ở cuối bảng: ảnh của bốn chế độ có dùng lính. */
+/** Lối ra trận ở cuối bảng: ảnh của các chế độ có dùng lính. */
 function battleRow(open: (mode: CampaignMode) => void): HTMLElement {
   const { troops, assault } = game();
   const lines: [CampaignMode, string][] = [
     ['assault', `Làng ${assault.maxPlayable}/${VILLAGE_COUNT}`],
     ['defense', `Màn ${troops.maxPlayableStage}`],
-    ['siege', `Pháo đài ${troops.bestSiegeStage}/${SIEGE_MAX_STAGE}`],
     ['endless', troops.bestEndlessWave ? `Kỷ lục ${troops.bestEndlessWave} đợt` : 'Chưa có kỷ lục'],
   ];
   return h(
@@ -185,7 +183,7 @@ export function openArmy(inBattlePage = false): void {
       const camp = ctx.troops.barracksLevel;
       note = [
         h('strong', { style: `--civ:${SIEGE_COLOR}` }, 'Quân công thành'),
-        document.createTextNode(` ra trận khi đánh làng, phe nào cũng dùng được. ${camp ? `Doanh trại của bạn cấp ${camp}.` : 'Xây Doanh trại để gọi loại đầu tiên.'}`),
+        document.createTextNode(` ra trận khi đánh làng và giữ làng, phe nào cũng dùng được. ${camp ? `Doanh trại của bạn cấp ${camp}.` : 'Xây Doanh trại để gọi loại đầu tiên.'}`),
       ];
     }
     root.replaceChildren(

@@ -573,7 +573,7 @@ export class DefenseScene extends HeroFieldScene {
       this.pvpReported = true;
       void reportResult(this.pvp, this.sim?.result?.outcome === 'victory').then((o) => toast(`Đấu người chơi: ${o.text}`));
     }
-    bus.emit('ui:leaveArena', { open: open ?? (this.pvp ? 'pvp' : this.tile ? 'map' : this.mode) });
+    bus.emit('ui:leaveArena', { open: open ?? (this.pvp ? 'pvp' : this.tile ? 'map' : this.mode === 'siege' ? 'assault' : this.mode) });
   }
 
   // ------------------------------------------------------------ camera

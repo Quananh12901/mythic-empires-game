@@ -1,13 +1,13 @@
 /**
- * Máy tự đánh làng: chọn hướng ít tháp nhất, thả lính đỡ đòn trước, mở tường, rồi tới lính đánh, tướng và lính hồi máu.
- * Dùng cho nút Tự đánh, cho đội quân tấn công ở màn Giữ làng, và để cân bằng độ khó trong kiểm thử.
+ * Máy tự đánh làng: chọn hướng ít tháp và ít lính canh nhất, thả lính đỡ đòn trước, mở tường, rồi tới lính đánh, tướng và lính hồi máu.
+ * Dùng cho nút Tự đánh và để cân bằng độ khó trong kiểm thử. Chỗ đổ bộ của địch ở màn Giữ làng cũng tính ở đây.
  */
 import { troopDef } from '../../config/army';
 import { raidTraits } from '../../config/assault';
 import { MAP_TILES } from '../../config/constants';
 import type { HeroId } from '../../config/heroes';
 import type { AssaultSim } from './AssaultSim';
-import { toField, type Pt } from './grid';
+import { toField, toTile, type Pt } from './grid';
 import { threatAt } from './towers';
 import { canDrop } from './village';
 
@@ -23,21 +23,37 @@ interface Drop {
 }
 
 const DIRECTIONS = 28;
+/** Lính canh đứng gần đường đi chừng này ô thì tính là chắn đường. */
+const GUARD_TILES = 5;
 /** Bề ngang của hàng quân lúc thả (ô, mỗi bên). */
 const SPREAD = 5;
 
+/** Thả được cả ở bốn phía sát điểm này: toạ độ đổi qua sân rồi đổi lại lệch một chút vẫn không rơi vào vùng cấm. */
+const roomy = (sim: AssaultSim, p: Pt): boolean => [-0.02, 0.02].every((dx) => [-0.02, 0.02].every((dy) => canDrop(sim, { x: p.x + dx, y: p.y + dy })));
+
 /** Chỗ thả được gần làng nhất khi đi từ ngoài vào theo góc `a`. */
-function edgeAt(sim: AssaultSim, a: number): Pt | null {
+export function edgeAt(sim: AssaultSim, a: number): Pt | null {
   const c = MAP_TILES / 2;
   const dx = Math.cos(a);
   const dy = Math.sin(a);
   let last: Pt | null = null;
   for (let r = MAP_TILES * 0.75; r > 3; r -= 0.5) {
     const p = { x: c + dx * r, y: c + dy * r };
-    if (canDrop(sim, p)) last = p;
+    if (roomy(sim, p)) last = p;
     else if (last) return last;
   }
   return last;
+}
+
+/** Một chỗ trên hàng ngang vuông góc với hướng `a`, lệch `side` ô; vướng thì lùi dần ra ngoài. */
+export function dropLine(sim: AssaultSim, a: number, side: number): Pt | null {
+  const edge = edgeAt(sim, a);
+  if (!edge) return null;
+  for (let back = 0; back <= 8; back += 0.5) {
+    const p = { x: edge.x + Math.cos(a) * back - Math.sin(a) * side, y: edge.y + Math.sin(a) * back + Math.cos(a) * side };
+    if (roomy(sim, p)) return p;
+  }
+  return edge;
 }
 
 export class AutoRaid {
@@ -51,11 +67,13 @@ export class AutoRaid {
     this.line();
   }
 
-  /** Chọn hướng vào: ít sát thương tháp nhất trên đường tới Nhà chính, bớt điểm khi phải đi xa. */
+  /** Chọn hướng vào: ít sát thương của tháp và lính canh nhất trên đường tới Nhà chính, bớt điểm khi phải đi xa. */
   private aim(): void {
     const { sim } = this;
     const hall = sim.buildings.find((b) => b.role === 'townhall' && !b.gone) ?? sim.buildings.find((b) => !b.gone);
     if (!hall) return;
+    const guards = sim.homeFolk().map((g) => ({ ...toTile(g.x, g.y), dps: (g.atk * 1000) / ('cooldownMs' in g ? g.cooldownMs : 1000) }));
+    const guardAt = (x: number, y: number) => guards.reduce((s, g) => (Math.hypot(g.x - x, g.y - y) < GUARD_TILES ? s + g.dps : s), 0);
     let best = Infinity;
     let rich = -Infinity;
     for (let i = 0; i < DIRECTIONS; i++) {
@@ -64,7 +82,11 @@ export class AutoRaid {
       if (!p) continue;
       const d = Math.hypot(hall.cx - p.x, hall.cy - p.y);
       let threat = 0;
-      for (let s = 0; s < d; s += 1.5) threat += threatAt(sim, p.x + ((hall.cx - p.x) * s) / d, p.y + ((hall.cy - p.y) * s) / d);
+      for (let s = 0; s < d; s += 1.5) {
+        const x = p.x + ((hall.cx - p.x) * s) / d;
+        const y = p.y + ((hall.cy - p.y) * s) / d;
+        threat += threatAt(sim, x, y) + guardAt(x, y);
+      }
       const score = threat * (1 + d * 0.03);
       if (score < best) {
         best = score;
@@ -120,19 +142,12 @@ export class AutoRaid {
   }
 
   private drop(d: Drop): void {
-    const a = d.loot ? this.lootAngle : this.angle;
-    const edge = edgeAt(this.sim, a);
-    if (!edge) return;
-    // Hàng ngang vuông góc với hướng đánh; chỗ nào vướng thì lùi dần ra ngoài.
-    for (let back = 0; back <= 8; back += 0.5) {
-      const p = { x: edge.x + Math.cos(a) * back - Math.sin(a) * d.side, y: edge.y + Math.sin(a) * back + Math.cos(a) * d.side };
-      if (!canDrop(this.sim, p)) continue;
+    for (const side of [d.side, 0]) {
+      const p = dropLine(this.sim, d.loot ? this.lootAngle : this.angle, side);
+      if (!p) return;
       const f = toField(p.x, p.y);
       if (d.hero ? this.sim.deployHero(d.hero, f.x, f.y) : this.sim.deploy(d.kind!, f.x, f.y)) return;
     }
-    const f = toField(edge.x, edge.y);
-    if (d.hero) this.sim.deployHero(d.hero, f.x, f.y);
-    else this.sim.deploy(d.kind!, f.x, f.y);
   }
 }
 

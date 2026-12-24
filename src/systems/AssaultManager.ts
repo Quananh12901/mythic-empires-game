@@ -1,7 +1,9 @@
 import {
   armySpace,
   ASSAULT,
+  canGuard,
   fitArmy,
+  homeGuardSpace,
   lootLeft,
   raidHeroXp,
   starReward,
@@ -15,14 +17,16 @@ import {
 import { civTroops, troopDef } from '../config/army';
 import type { CivId } from '../config/civilizations';
 import { HEROES } from '../config/heroes';
-import { SIEGE_TROOP_DEFS } from '../config/siegeTroops';
+import { SIEGE_TROOP_DEFS, siegeTroopDef } from '../config/siegeTroops';
 import { bus } from '../core/EventBus';
 import { RESOURCE_TYPES, type AssaultSave, type Resources, type SaveData } from '../core/types';
 import type { HeroManager } from '../heroes/HeroManager';
+import { arrangeGuard, fitLayout, guardSaveOf, layoutOf, suggestGuard, type GuardLayout } from './garrison';
 import type { RewardService } from './learning/RewardService';
 import type { BuildingManager } from './BuildingManager';
 import type { ResourceManager } from './ResourceManager';
 import type { TroopManager } from './TroopManager';
+import type { VillagePlan } from './villageGen';
 
 /** Những gì một trận đánh làng mang về. */
 export interface RaidPayout {
@@ -57,6 +61,11 @@ export class AssaultManager {
 
   get totalStars(): number {
     return Object.values(this.save.stars).reduce((s, n) => s + n, 0);
+  }
+
+  /** Số làng đã có ít nhất một sao. */
+  get beaten(): number {
+    return Object.values(this.save.stars).filter((n) => n > 0).length;
   }
 
   /** Làng xa nhất được đánh: phải có ít nhất một sao ở mọi làng trước đó. */
@@ -112,6 +121,51 @@ export class AssaultManager {
         .filter(([, n]) => n > 0)
         .map(([k, n]) => [troopDef(Number(k)).id, Math.min(ASSAULT.maxSpace, Math.floor(n))]),
     );
+    bus.emit('army:changed', { id: 'assault' });
+  }
+
+  // ------------------------------------------------------------ quân giữ làng của người chơi
+
+  /** Làng của người chơi dưới dạng một làng để đánh: những công trình đã xây xong, đúng chỗ, đúng cấp. */
+  homePlan(): VillagePlan {
+    const buildings = this.buildings
+      .list()
+      .filter((b) => b.level > 0)
+      .map(({ type, x, y, level }) => ({ type, x, y, level }));
+    return { civ: this.data.civ, name: this.data.player.name, level: Math.max(1, ...buildings.filter((b) => b.type === 'townhall').map((b) => b.level)), buildings };
+  }
+
+  /** Chỗ quân giữ làng, tăng theo Doanh trại. */
+  get guardSpace(): number {
+    return homeGuardSpace(this.space);
+  }
+
+  /** Loại lính xếp giữ làng được: lính các phe trước, quân công thành sau. */
+  get guardKinds(): number[] {
+    const kinds = this.roster.filter(canGuard);
+    return [...kinds.filter((k) => !siegeTroopDef(k)), ...kinds.filter((k) => siegeTroopDef(k))];
+  }
+
+  /** Người chơi đã tự xếp quân giữ làng hay đang dùng cách xếp sẵn. */
+  get customGuard(): boolean {
+    return !!this.save.guard;
+  }
+
+  /** Cách xếp sẵn theo ngôi làng hiện tại. */
+  presetGuard(plan: VillagePlan = this.homePlan()): GuardLayout {
+    return arrangeGuard(plan.buildings, suggestGuard(this.guardKinds, this.guardSpace), this.heroes.activeTeam());
+  }
+
+  /** Ai đang đứng gác ở đâu. Bản tự xếp luôn được chỉnh lại cho hợp với công trình và đội tướng lúc này. */
+  guard(plan: VillagePlan = this.homePlan()): GuardLayout {
+    const mine = this.save.guard;
+    return mine ? fitLayout(layoutOf(mine), plan.buildings, this.guardKinds, this.guardSpace, this.heroes.activeTeam()) : this.presetGuard(plan);
+  }
+
+  /** Nhớ bố trí tự xếp; đưa `null` để quay về cách xếp sẵn. */
+  setGuard(layout: GuardLayout | null): void {
+    if (layout) this.save.guard = guardSaveOf(layout);
+    else delete this.save.guard;
     bus.emit('army:changed', { id: 'assault' });
   }
 

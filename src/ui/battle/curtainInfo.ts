@@ -4,6 +4,7 @@ import { COURTS, homeCourt, type Court } from '../../config/courts';
 import { civSiegeFortress } from '../../config/siegeCivs';
 import { siegeFortress } from '../../config/defense';
 import { fieldArt, fieldUrl } from '../../config/fields';
+import { holdStage } from '../../config/hold';
 import { HEROES } from '../../config/heroes';
 import { SHIKIGAMI } from '../../config/megumi';
 import { chapterZone, TERRAINS, tileZone, towerZone, type TerrainId } from '../../config/terrain';
@@ -55,6 +56,20 @@ export function defenseCurtain(d: DefenseData): CurtainInfo {
 }
 
 export function assaultCurtain(d: AssaultData): CurtainInfo {
-  const v = villageSpec(d.village, game().data.civ);
-  return { mode: `Đánh làng ${v.no}/${VILLAGE_COUNT}`, title: v.name, art: villageMapUrl(v.civ), tips: 'assault' };
+  const { data, territory } = game();
+  const home = villageMapUrl(data.civ);
+  switch (d.kind) {
+    case 'village': {
+      const v = villageSpec(d.no, data.civ);
+      return { mode: `Đánh làng ${v.no}/${VILLAGE_COUNT}`, title: v.name, art: villageMapUrl(v.civ), tips: 'assault' };
+    }
+    case 'hold':
+      return { mode: `Giữ làng · Màn ${d.stage}`, title: `Quân ${holdStage(d.stage, data.civ).from.name}`, art: home, tips: 'hold' };
+    case 'tile':
+      return { mode: 'Giữ đất', title: territory.tile(d.tile)?.name ?? 'Ô đất', art: home, tips: 'hold' };
+    case 'home':
+      return { mode: 'Quân giữ làng', title: 'Làng của bạn', art: home, tips: 'hold' };
+    case 'drill':
+      return { mode: 'Đánh thử', title: 'Làng của bạn', art: home, tips: 'assault' };
+  }
 }

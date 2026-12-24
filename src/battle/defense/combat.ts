@@ -68,7 +68,7 @@ export function foeTower(sim: DefenseSim): void {
 /** Đơn vị bị thương nặng nhất của một phe (trừ người chỉ biết hồi máu). */
 export function weakestOf(sim: DefenseSim, side: DefenseSide): DefenseUnit | undefined {
   return sim.units
-    .filter((a) => a.side === side && a.alive && !a.struct && a.hp < a.maxHp && !(a.heal > 0 && a.atk === 0))
+    .filter((a) => a.side === side && a.alive && !a.struct && !sim.isBuilding(a) && a.hp < a.maxHp && !(a.heal > 0 && a.atk === 0))
     .sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
 }
 

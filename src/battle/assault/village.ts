@@ -1,5 +1,5 @@
 /** Làng trong trận Đánh làng: dựng công trình, tường, bẫy; vùng cấm thả quân; của cải; theo dõi thứ gì vừa sập. */
-import { ASSAULT, buildingRole, garrisonSize, raidHp, starsFor, type BuildingRole } from '../../config/assault';
+import { ASSAULT, buildingRole, HOLD, raidHp, starsFor, type BuildingRole } from '../../config/assault';
 import { BUILDINGS } from '../../config/buildings';
 import { MAP_TILES } from '../../config/constants';
 import { TOWERS, towerDamage, type TowerId } from '../../config/towers';
@@ -19,7 +19,7 @@ const LOOT_SPOTS: Record<keyof Loot, Partial<Record<BuildingTypeId, number>>> = 
 function structure(sim: AssaultSim, type: BuildingTypeId, level: number, rect: Rect): DefenseUnit {
   const p = toField(rect.x + rect.size / 2, rect.y + rect.size / 2);
   const u = sim.add({
-    side: 'enemy',
+    side: sim.homeSide,
     kind: -1,
     hero: null,
     enemyType: null,
@@ -80,8 +80,6 @@ export function setupVillage(sim: AssaultSim): void {
         y,
         loot: { gold: 0, wood: 0, stone: 0 },
         tower: role === 'defense' ? { id, def: TOWERS[id], dmg: towerDamage(id, b.level), next: 0, shotAt: -1e9, aimX: x, aimY: y + 60 } : null,
-        camp: b.type === 'barracks' && sim.raid.garrison.kinds.length ? garrisonSize(b.level) : 0,
-        campAt: 0,
         gone: false,
       });
       sim.structs.set(unit.id, unit);
@@ -95,9 +93,9 @@ export function setupVillage(sim: AssaultSim): void {
   }
 }
 
-/** Cộng hoặc trừ vùng cấm thả quân quanh một công trình hay đoạn tường. */
+/** Cộng hoặc trừ vùng cấm thả quân (hoặc cấm địch đổ bộ) quanh một công trình hay đoạn tường. */
 function markZone(sim: AssaultSim, r: Rect, d: 1 | -1): void {
-  const n = ASSAULT.noDeploy;
+  const n = sim.hold ? HOLD.landGap : ASSAULT.noDeploy;
   for (let y = Math.max(0, r.y - n); y < Math.min(MAP_TILES, r.y + r.size + n); y++) {
     for (let x = Math.max(0, r.x - n); x < Math.min(MAP_TILES, r.x + r.size + n); x++) sim.noDrop[y * MAP_TILES + x] += d;
   }
@@ -152,7 +150,6 @@ export function nearestBuilding(sim: AssaultSim, gx: number, gy: number, want?: 
 
 function fell(sim: AssaultSim, b: RaidBuilding, index: number): void {
   b.gone = true;
-  b.camp = 0;
   sim.grid.setBuilding(b.rect, false);
   sim.grid.forget(b.unit.id);
   markZone(sim, b.rect, -1);
@@ -179,6 +176,6 @@ export function sweepVillage(sim: AssaultSim): void {
   const stars = starsFor(sim.percent, sim.townhallDown);
   while (sim.stars < stars) {
     sim.stars++;
-    sim.raidQueue.push({ type: 'star', t: sim.time, stars: sim.stars });
+    if (!sim.hold) sim.raidQueue.push({ type: 'star', t: sim.time, stars: sim.stars });
   }
 }

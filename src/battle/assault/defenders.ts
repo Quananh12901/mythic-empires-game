@@ -1,71 +1,90 @@
-/** Quân và tướng giữ làng: lính chạy ra từ Doanh trại khi địch tới gần, tướng trấn thủ đứng trước Nhà chính. */
+/** Quân và tướng giữ làng: lính đứng gác đúng chỗ đã xếp, địch tới gần thì xông ra; tướng lĩnh canh quanh Nhà chính. */
 import { troopDef, troopStats } from '../../config/army';
 import { ALLY_SKILL_GAP_MS, allyKitFor, dragonMods, settleMoving } from '../../config/allyKit';
-import { garrisonSize, raidTraits } from '../../config/assault';
+import { raidTraits } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { isSilenced } from '../../config/counters';
+import { heroSpots, type GuardLayout, type GuardPost } from '../../systems/garrison';
 import * as combat from '../defense/combat';
+import { chillMult } from '../defense/fort';
 import * as guards from '../defense/guards';
-import type { DefenseUnit, GuardFoe } from '../defense/types';
+import type { DefenseSide, DefenseUnit, GuardFoe } from '../defense/types';
 import type { AssaultSim } from './AssaultSim';
 import { tilesBetween, toField, toTile, type Pt } from './grid';
 import { guardWay, unstick, walkTo } from './move';
 import { isAirborne } from './towers';
 
-/** Lính trong Doanh trại xông ra khi có kẻ địch trong chừng này ô. */
-const ALARM_TILES = 9;
-/** Hai lính ra khỏi trại cách nhau chừng này ms. */
-const RELEASE_MS = 350;
-/** Lính giữ làng đuổi kẻ địch tối đa chừng này ô quanh trại, tướng trấn thủ quanh Nhà chính. */
-const CHASE_TILES = 13;
-const KEEPER_TILES = 10;
+/** Lính giữ làng đuổi kẻ địch tối đa chừng này ô quanh chỗ gác, tướng lĩnh quanh chỗ đứng của mình. */
+const CHASE_TILES = 9;
+const KEEPER_TILES = 11;
 
-/** Đặt tướng giữ làng trước Nhà chính. */
+/** Đặt toàn bộ quân giữ làng vào chỗ đã xếp. */
+export function setupGarrison(sim: AssaultSim): void {
+  for (const p of sim.raid.garrison.posts) placeGuard(sim, p);
+}
+
+/** Đặt một lính gác. Chỗ đó vướng công trình thì đứng ở ô trống gần nhất. */
+export function placeGuard(sim: AssaultSim, p: GuardPost): DefenseUnit {
+  const at = sim.flies(p.kind) ? { x: p.x, y: p.y } : sim.grid.nearestOpen(p.x, p.y);
+  const g = sim.raid.garrison;
+  const u = spawnSoldier(sim, sim.homeSide, p.kind, g.levels?.[p.kind] ?? g.level, g.power ?? 0, at);
+  sim.mind(u.id).home = at;
+  u.facing = u.x >= sim.midX ? 1 : -1;
+  return u;
+}
+
+/** Nhấc một lính gác khỏi sân (lúc đang xếp quân). */
+export function removeGuard(sim: AssaultSim, id: number): void {
+  const i = sim.units.findIndex((u) => u.id === id);
+  if (i >= 0) sim.units.splice(i, 1);
+  sim.forgetMind(id);
+}
+
+/** Ai đang đứng gác ở đâu, theo chỗ đã xếp. */
+export function layoutNow(sim: AssaultSim): GuardLayout {
+  const troops: GuardPost[] = [];
+  for (const u of sim.units) {
+    if (!u.alive || u.side !== sim.homeSide || u.kind < 0 || u.shiki || sim.structs.has(u.id)) continue;
+    const p = sim.mind(u.id).home ?? toTile(u.x, u.y);
+    troops.push({ kind: u.kind, x: p.x, y: p.y });
+  }
+  return { heroes: [...sim.homeOf].map(([heroId, p]) => ({ heroId, x: p.x, y: p.y })), troops };
+}
+
+/** Đặt tướng giữ làng của làng địch: đứng theo chỗ đã xếp, không có thì vây quanh Nhà chính. */
 export function setupKeepers(sim: AssaultSim): void {
   const list = sim.raid.keepers ?? [];
   if (!list.length) return;
-  const hall = sim.buildings.find((b) => b.role === 'townhall') ?? sim.buildings[0];
-  const r = hall.rect;
-  const spots: Pt[] = [
-    { x: r.x + r.size + 1, y: r.y + r.size + 1 },
-    { x: r.x + r.size + 1.2, y: r.y + r.size / 2 - 1 },
-    { x: r.x + r.size / 2 - 1, y: r.y + r.size + 1.2 },
-  ];
-  guards.spawnGuards(
-    sim,
-    list.slice(0, 3).map((k, i) => ({ heroId: k.heroId, level: k.level, ...toField(...xy(sim.grid.nearestOpen(spots[i].x, spots[i].y))) })),
-  );
-  for (const u of sim.units) if (u.guard) u.name = u.name.replace('trấn thủ', 'giữ làng');
-}
-
-const xy = (p: Pt): [number, number] => [p.x, p.y];
-
-function release(sim: AssaultSim): void {
-  const kinds = sim.raid.garrison.kinds;
-  for (const b of sim.buildings) {
-    if (!b.camp || b.gone || sim.time < b.campAt) continue;
-    if (!sim.raiders().some((f) => f.alive && tilesBetween(b.x, b.y, f.x, f.y) <= ALARM_TILES)) {
-      b.campAt = sim.time + 200;
-      continue;
-    }
-    const n = sim.released++;
-    const kind = kinds[n % kinds.length];
-    const door = sim.grid.nearestOpen(b.rect.x + b.rect.size + 0.3, b.rect.y + b.rect.size - 0.6);
-    const u = spawnDefender(sim, kind, door);
-    sim.mind(u.id).home = { x: door.x + ((n % 3) - 1) * 0.6, y: door.y + (n % 2) * 0.6 };
-    if (b.camp === garrisonSize(b.level)) sim.raidQueue.push({ type: 'garrison', t: sim.time, x: b.x, y: b.y, n: b.camp });
-    b.camp--;
-    b.campAt = sim.time + RELEASE_MS;
+  const spots = heroSpots(sim.raid.plan.buildings, list.length);
+  const from = sim.units.length;
+  // spawnGuards nhận tối đa ba người một lần.
+  for (let i = 0; i < list.length; i += 3) {
+    guards.spawnGuards(
+      sim,
+      list.slice(i, i + 3).map((k, j) => {
+        const p = sim.grid.nearestOpen(k.x ?? spots[i + j].x, k.y ?? spots[i + j].y);
+        return { heroId: k.heroId, level: k.level, ...toField(p.x, p.y) };
+      }),
+    );
+  }
+  const power = sim.raid.keeperPower ?? 1;
+  for (const u of sim.units.slice(from)) {
+    u.name = u.name.replace('trấn thủ', 'giữ làng');
+    u.facing = u.x >= sim.midX ? 1 : -1;
+    if (power === 1) continue;
+    u.maxHp = Math.round(u.maxHp * power);
+    u.hp = u.maxHp;
+    u.atk = Math.round(u.atk * power);
   }
 }
 
-function spawnDefender(sim: AssaultSim, kind: number, at: Pt): DefenseUnit {
+/** Dựng một lính của phe `side` tại ô `at`. */
+export function spawnSoldier(sim: AssaultSim, side: DefenseSide, kind: number, level: number, power: number, at: Pt): DefenseUnit {
   const def = troopDef(kind);
-  const g = sim.raid.garrison;
-  const st = troopStats(kind, g.level, g.power ?? 0);
+  const st = troopStats(kind, level, power);
   const p = toField(at.x, at.y);
   const u = sim.add({
-    side: 'enemy',
+    side,
     kind,
     hero: null,
     enemyType: null,
@@ -88,15 +107,28 @@ function spawnDefender(sim: AssaultSim, kind: number, at: Pt): DefenseUnit {
     taunt: !!def.taunt,
   });
   u.next = sim.time + 350;
-  sim.events.push({ type: 'foeSummon', t: sim.time, unit: u.id, kind, x: u.x, y: u.y });
   return u;
 }
 
+/** Đêm trăng của Chú Cuội phe ta: phe ta ra đòn nhanh hơn, phe địch ra đòn và đi chậm lại. */
+export function moonCooldown(sim: AssaultSim, u: DefenseUnit, cd: number): number {
+  if (!sim.isMoonDomainActive()) return cd;
+  const t = CHUCUOI_TUNING.caydalentrang;
+  return u.side === 'ally' ? Math.max(220, Math.round(cd / (1 + t.allyAspdBonus))) : Math.round(cd / t.enemyAtkSpeedMult);
+}
+
+/** Hệ số bước chân: bị làm chậm, nhiễm lạnh, đêm trăng của phe kia. */
+export function pace(sim: AssaultSim, u: DefenseUnit): number {
+  const slow = sim.time < u.slowedUntil ? CHUCUOI_TUNING.tramcanhda.slowFactor : 1;
+  const moon = u.side === 'enemy' && sim.isMoonDomainActive() ? CHUCUOI_TUNING.caydalentrang.enemyMoveMult : 1;
+  return slow * moon * chillMult(sim, u);
+}
+
 /** Mã mục tiêu trong `DefenseUnit.target`: Phó tướng là số âm. */
-const targetId = (f: GuardFoe): number => ('kind' in f ? f.id : -f.id);
+export const targetId = (f: GuardFoe): number => ('kind' in f ? f.id : -f.id);
 
 /** Kẻ tấn công gần nhất mà người này đánh được, trong `leash` ô quanh chỗ gác. */
-function nearestRaider(sim: AssaultSim, u: DefenseUnit, home: Pt, leash: number, reach: number, hitsAir: boolean): GuardFoe | null {
+export function nearestRaider(sim: AssaultSim, u: { x: number; y: number }, home: Pt, leash: number, reach: number, hitsAir: boolean): GuardFoe | null {
   let best: GuardFoe | null = null;
   let bd = Infinity;
   const h = toField(home.x, home.y);
@@ -131,8 +163,8 @@ function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   const walk = sim.flies(u.kind) ? 'fly' : 'guard';
   if (sim.time >= m.thinkAt) {
     m.thinkAt = sim.time + 240 + (u.id % 5) * 14;
-    const home = m.home ?? at;
-    if (healer) m.foe = sim.army('enemy').filter((o) => o !== u && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
+    const home = (m.home ??= at);
+    if (healer) m.foe = sim.army(u.side).filter((o) => o !== u && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
     else m.foe = nearestRaider(sim, u, home, CHASE_TILES, t.range, walk === 'fly' || t.range > 2);
     const goal = m.foe ? toTile(m.foe.x, m.foe.y) : home;
     m.way = walk === 'fly' ? goal : guardWay(sim, at, goal);
@@ -143,7 +175,7 @@ function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
     if (tilesBetween(u.x, u.y, f.x, f.y) <= t.range + slack) {
       if (Math.abs(f.x - u.x) > 2) u.facing = f.x >= u.x ? 1 : -1;
       if (sim.time < u.next) return;
-      const cd = sim.isMoonDomainActive() ? Math.round(u.cooldownMs / CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult) : u.cooldownMs;
+      const cd = moonCooldown(sim, u, u.cooldownMs);
       u.target = targetId(f);
       u.actionStart = sim.time;
       u.impact = sim.time + u.windupMs;
@@ -156,13 +188,11 @@ function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   }
   if (!m.way || (u.rootedUntil !== undefined && sim.time < u.rootedUntil)) return;
   if (!f && Math.hypot(m.way.x - at.x, m.way.y - at.y) < 0.2) return;
-  let speed = t.speed * (sim.time < u.slowedUntil ? CHUCUOI_TUNING.tramcanhda.slowFactor : 1);
-  if (sim.isMoonDomainActive()) speed *= CHUCUOI_TUNING.caydalentrang.enemyMoveMult;
-  if (walkTo(sim, u, at, m.way, (speed * dt) / 1000, walk) < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
+  if (walkTo(sim, u, at, m.way, (t.speed * pace(sim, u) * dt) / 1000, walk) < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
 }
 
-/** Tướng giữ làng: cùng bộ chiêu với tướng trấn thủ ở Công thành, gục là hết trận. */
-function keeperAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
+/** Đòn đang vung và trạng thái choáng của một tướng địch. Trả về true khi nhịp này tướng rảnh tay. */
+export function heroReady(sim: AssaultSim, u: DefenseUnit): boolean {
   const g = u.guard!;
   u.moving = false;
   if (u.impact && sim.time >= u.impact) {
@@ -173,31 +203,21 @@ function keeperAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
     u.impact = 0;
     u.actionEnd = 0;
     g.action = null;
-    return;
+    return false;
   }
-  if (sim.time < u.actionEnd) return;
+  if (sim.time < u.actionEnd) return false;
   g.action = null;
   g.cast = null;
-  const m = sim.mind(u.id);
-  const at = toTile(u.x, u.y);
-  const home = toTile(g.homeX, g.homeY);
-  const mods = dragonMods({ dragon: g.dragon, hp: u.hp, maxHp: u.maxHp });
-  const range = u.range * mods.range;
-  if (sim.time >= m.thinkAt) {
-    m.thinkAt = sim.time + 200;
-    m.foe = nearestRaider(sim, u, home, KEEPER_TILES, (range + 60) / 68, true);
-    m.way = guardWay(sim, at, m.foe ? toTile(m.foe.x, m.foe.y) : home);
-  }
-  const foe = m.foe?.alive ? m.foe : null;
-  const speed = u.speed * mods.move * (sim.time < u.slowedUntil ? 0.55 : 1) * sim.tilesPerPx;
-  if (!foe) {
-    if (m.way && Math.hypot(home.x - at.x, home.y - at.y) > 0.3) walkTo(sim, u, at, m.way, speed * dt, 'guard');
-    return;
-  }
+  return true;
+}
+
+/** Tướng địch đánh `foe`: tung chiêu khi hồi xong, không thì đánh thường. Trả về false khi còn phải đi tới. */
+export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range: number, aspd: number, skills = true): boolean {
+  const g = u.guard!;
   const dist = Math.hypot(foe.x - u.x, (foe.y - u.y) * 1.4);
   if (Math.abs(foe.x - u.x) > 3) u.facing = foe.x >= u.x ? 1 : -1;
   g.foe = foe;
-  if (!isSilenced(u, sim.time) && sim.time >= g.nextAssist) {
+  if (skills && !isSilenced(u, sim.time) && sim.time >= g.nextAssist) {
     const sk = allyKitFor(g.heroId, u.level).find((k) => sim.time >= (g.cd[k.slot] ?? 0) && dist <= k.range && !k.summon);
     if (sk) {
       g.cast = sk;
@@ -212,33 +232,54 @@ function keeperAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
         const gap = Math.max(40, Math.abs(foe.x - u.x) - sk.dash);
         u.x = foe.x - u.facing * gap;
         u.y += (foe.y - u.y) * 0.5;
-        unstick(sim, u, true);
+        unstick(sim, u, u.side === sim.homeSide);
       }
-      return;
+      return true;
     }
   }
-  if (dist <= range + 14) {
-    if (sim.time < u.next) return;
-    g.action = 'basic';
-    u.actionStart = sim.time;
-    u.impact = sim.time + u.windupMs;
-    u.actionEnd = sim.time + u.actionMs;
-    u.next = sim.time + Math.round(u.cooldownMs / mods.aspd);
-    u.swings++;
+  if (dist > range + 14) return false;
+  if (sim.time < u.next) return true;
+  g.action = 'basic';
+  u.actionStart = sim.time;
+  u.impact = sim.time + u.windupMs;
+  u.actionEnd = sim.time + u.actionMs;
+  u.next = sim.time + Math.round(u.cooldownMs / aspd);
+  u.swings++;
+  return true;
+}
+
+/** Tướng giữ làng: cùng bộ chiêu với Phó tướng, gục là hết trận. */
+function keeperAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
+  if (!heroReady(sim, u)) return;
+  const g = u.guard!;
+  const m = sim.mind(u.id);
+  const at = toTile(u.x, u.y);
+  const home = toTile(g.homeX, g.homeY);
+  const mods = dragonMods({ dragon: g.dragon, hp: u.hp, maxHp: u.maxHp });
+  const range = u.range * mods.range;
+  if (sim.time >= m.thinkAt) {
+    m.thinkAt = sim.time + 200;
+    m.foe = nearestRaider(sim, u, home, KEEPER_TILES, (range + 60) / 68, true);
+    m.way = guardWay(sim, at, m.foe ? toTile(m.foe.x, m.foe.y) : home);
+  }
+  const foe = m.foe?.alive ? m.foe : null;
+  const step = u.speed * mods.move * (sim.time < u.slowedUntil ? 0.55 : 1) * sim.tilesPerPx * dt;
+  if (!foe) {
+    if (m.way && Math.hypot(home.x - at.x, home.y - at.y) > 0.3) walkTo(sim, u, at, m.way, step, 'guard');
     return;
   }
-  if (m.way && walkTo(sim, u, at, m.way, speed * dt, 'guard') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
+  if (heroStrike(sim, u, foe, range, mods.aspd)) return;
+  if (m.way && walkTo(sim, u, at, m.way, step, 'guard') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
 }
 
 export function tickDefenders(sim: AssaultSim, dt: number): void {
-  release(sim);
-  const list = sim.defenders();
-  const heroes = list.filter((u) => u.guard && u.alive);
+  const list = sim.units.filter((u) => u.alive && u.side === sim.homeSide && !sim.structs.has(u.id) && (u.guard || (u.kind >= 0 && !u.shiki)));
+  const heroes = list.filter((u) => u.guard);
   const before = heroes.map((u) => ({ x: u.x, y: u.y }));
   for (const u of list) {
     if (!u.alive) continue;
     if (u.guard) keeperAct(sim, u, dt);
-    else if (u.kind >= 0) garrisonAct(sim, u, dt);
+    else garrisonAct(sim, u, dt);
   }
   settleMoving(heroes, before, 0.012 * dt);
 }

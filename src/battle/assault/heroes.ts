@@ -1,5 +1,6 @@
 /** Tướng trong trận Đánh làng: thả từng tướng, điều khiển tướng thống lĩnh đi quanh tường, Phó tướng tự đánh. */
 import { canSubDragon, dragonMods, settleMoving, spreadHeroes } from '../../config/allyKit';
+import { HOLD } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { COMMANDER } from '../../config/defense';
 import { SKILL_TUNING, type HeroId } from '../../config/heroes';
@@ -9,8 +10,9 @@ import * as guards from '../defense/guards';
 import * as subCmd from '../defense/subCommanders';
 import type { DefenseUnit } from '../defense/types';
 import type { AssaultSim, RaidHero } from './AssaultSim';
+import { nearestRaider } from './defenders';
 import { rectDist, STEP_X, STEP_Y, toField, toTile, type Pt } from './grid';
-import { heroReach, routeToBuilding, routeToFoe, slide, stepTile, unstick, walkTo } from './move';
+import { guardWay, heroReach, routeToBuilding, routeToFoe, slide, stepTile, unstick, walkTo } from './move';
 import { nearestDefender } from './troops';
 import type { Mind } from './types';
 import { canDrop, nearestBuilding } from './village';
@@ -18,6 +20,8 @@ import { canDrop, nearestBuilding } from './village';
 const THINK_MS = 180;
 /** Tướng quay sang đánh quân giữ làng trong chừng này ô trước khi phá nhà. */
 const FOE_TILES = 6;
+/** Giữ làng: tướng rời chỗ gác tối đa chừng này ô để chặn địch. */
+const HOME_TILES = 17;
 /** Tướng đang điều khiển gục thì chừng này sau mới chuyển sang tướng kế tiếp, để kịp thấy cảnh gục. */
 const SWAP_MS = 900;
 /** Mã giả của điểm người chơi vừa chạm, dùng để nhớ đường đi tới đó. */
@@ -34,15 +38,25 @@ export function faceWall(sim: AssaultSim, index: number, at: Pt): DefenseUnit {
 }
 
 /** Đoạn tường chắn đường đã nằm trong tầm đánh chưa. */
-function wallInReach(sim: AssaultSim, m: Mind, at: Pt, range: number): number {
+export function wallInReach(sim: AssaultSim, m: Mind, at: Pt, range: number): number {
   if (m.wall < 0) return -1;
   const w = sim.walls[m.wall];
   if (!w.unit.alive) return -1;
   return rectDist(w.rect, at.x, at.y) <= Math.min(2.5, heroReach(range)) + 0.1 ? m.wall : -1;
 }
 
-/** Chọn việc cho một tướng: mục tiêu người chơi chỉ, quân giữ làng ở gần, rồi tới công trình gần nhất. */
-function think(sim: AssaultSim, m: Mind, who: { id: number; x: number; y: number }, at: Pt, range: number, focus: DefenseUnit | null): void {
+/** Giữ làng: chọn kẻ địch gần nhất quanh chỗ gác, không có ai thì về chỗ. Tường nhà mình thì đi qua được. */
+function thinkHome(sim: AssaultSim, m: Mind, who: { x: number; y: number }, at: Pt, range: number, focus: DefenseUnit | null): void {
+  const home = (m.home ??= at);
+  m.thinkAt = sim.time + THINK_MS;
+  m.aim = -1;
+  m.wall = -1;
+  m.foe = focus ?? nearestRaider(sim, who, home, HOME_TILES, heroReach(range), true);
+  m.way = guardWay(sim, at, m.foe ? toTile(m.foe.x, m.foe.y) : home);
+}
+
+/** Chọn việc cho một tướng đi đánh làng: mục tiêu người chơi chỉ, quân giữ làng ở gần, rồi tới công trình gần nhất. */
+export function thinkRaid(sim: AssaultSim, m: Mind, who: { id: number; x: number; y: number }, at: Pt, range: number, focus: DefenseUnit | null): void {
   const reach = heroReach(range);
   m.thinkAt = sim.time + THINK_MS;
   m.foe = null;
@@ -75,7 +89,7 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
   // Vừa xong một chiêu lướt hay nhảy: đáp xuống chỗ trống gần nhất.
   if (sim.castGround) {
     sim.castGround = false;
-    unstick(sim, c);
+    unstick(sim, c, sim.hold);
     m.thinkAt = 0;
     m.aim = -1;
   }
@@ -91,7 +105,7 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
     const b = sim.moveVec.y / STEP_Y;
     const v = { x: (a + b) / 2, y: (b - a) / 2 };
     const len = Math.hypot(v.x, v.y) || 1;
-    steerTo(sim, c, stepTile(sim, at, { x: at.x + v.x / len, y: at.y + v.y / len }, manualStep(sim, dt), 'foot'));
+    steerTo(sim, c, stepTile(sim, at, { x: at.x + v.x / len, y: at.y + v.y / len }, manualStep(sim, dt), sim.walk));
     if (Math.abs(sim.moveVec.x) > 0.08) c.facing = sim.moveVec.x >= 0 ? 1 : -1;
     sim.moveOrder = null;
     m.aim = -1;
@@ -107,7 +121,8 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
       m.thinkAt = sim.time + 120;
       m.aim = -1;
       m.foe = null;
-      if (!routeToFoe(sim, m, at, { id: ORDER_ID, x: order.x, y: order.y }, 0.6, true)) m.way = goal;
+      if (sim.hold) m.way = guardWay(sim, at, goal);
+      else if (!routeToFoe(sim, m, at, { id: ORDER_ID, x: order.x, y: order.y }, 0.6, true)) m.way = goal;
     }
     sim.heroWall = wallInReach(sim, m, at, range);
     if (sim.heroWall < 0) {
@@ -118,7 +133,7 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
         m.thinkAt = 0;
         return;
       }
-      if (walkTo(sim, c, at, m.way, manualStep(sim, dt), 'foot') < 0.08) m.thinkAt = 0;
+      if (walkTo(sim, c, at, m.way, manualStep(sim, dt), sim.walk) < 0.08) m.thinkAt = 0;
       c.impact = 0;
       c.actionEnd = 0;
       sim.holdUntil = sim.time + 1600;
@@ -127,7 +142,7 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
   } else if (!stunned && !c.impact && sim.time >= c.actionEnd && sim.time >= m.thinkAt) {
     const id = sim.focusTargetId;
     const focus = id !== null ? (sim.unit(id) ?? null) : null;
-    think(sim, m, c, at, range, focus?.alive ? focus : null);
+    (sim.hold ? thinkHome : thinkRaid)(sim, m, c, at, range, focus?.alive ? focus : null);
   }
   const holding = !order && sim.time < sim.holdUntil && sim.focusedTargetId() === null;
   if (!order && !holding) sim.heroWall = wallInReach(sim, m, at, range);
@@ -142,12 +157,20 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
   combat.act(sim, c, dt);
   sim.acting = false;
   sim.moveOrder = order;
+  // Giữ làng mà hết việc: tướng tự đánh thì quay về chỗ gác, tướng đang được lái thì đứng yên.
+  const idle = sim.hold && !order && !holding && !m.foe && !c.impact && sim.autoSkill && sim.time >= c.actionEnd;
+  if (idle && m.home && m.way && Math.hypot(m.home.x - at.x, m.home.y - at.y) > 0.35) {
+    c.x = px;
+    c.y = py;
+    walkTo(sim, c, at, m.way, c.speed * chillMult(sim, c) * dt * sim.tilesPerPx, sim.walk);
+    return;
+  }
   if (!c.moving) return;
   const step = Math.hypot(c.x - px, c.y - py) * sim.tilesPerPx;
   c.x = px;
   c.y = py;
   c.moving = false;
-  if (m.way && walkTo(sim, c, at, m.way, step, 'foot') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
+  if (m.way && walkTo(sim, c, at, m.way, step, sim.walk) < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
 }
 
 /** Quãng đường (ô) tướng đi được trong một nhịp khi người chơi tự lái. */
@@ -214,16 +237,18 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
     const range = a.range * mods.range;
     const m = sim.mind(a.id);
     const at = toTile(a.x, a.y);
-    if (sim.time >= m.thinkAt) think(sim, m, a, at, range, null);
+    if (sim.time >= m.thinkAt) (sim.hold ? thinkHome : thinkRaid)(sim, m, a, at, range, null);
+    const step = a.moveSpeed * mods.move * chillMult(sim, a) * dt * sim.tilesPerPx;
     const wall = wallInReach(sim, m, at, range);
     const target = wall >= 0 ? faceWall(sim, wall, at) : m.foe && 'kind' in m.foe && m.foe.alive ? m.foe : m.aim >= 0 ? sim.buildings[m.aim].unit : null;
     if (!target?.alive) {
-      m.thinkAt = Math.min(m.thinkAt, sim.time);
+      if (!sim.hold) m.thinkAt = Math.min(m.thinkAt, sim.time);
+      else if (m.home && m.way && Math.hypot(m.home.x - at.x, m.home.y - at.y) > 0.35) walkTo(sim, a, at, m.way, step, sim.walk);
       continue;
     }
     const dist = sim.sdist(a, target);
     if (wall < 0 && sim.time >= a.nextAssist && subCmd.startSubCommanderKitSkill(sim, a, target, dist, sim.maxUnitX())) {
-      unstick(sim, a);
+      unstick(sim, a, sim.hold);
       m.thinkAt = 0;
       continue;
     }
@@ -240,8 +265,7 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       continue;
     }
     if (!m.way) continue;
-    const step = a.moveSpeed * mods.move * chillMult(sim, a) * dt * sim.tilesPerPx;
-    if (walkTo(sim, a, at, m.way, step, 'foot') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
+    if (walkTo(sim, a, at, m.way, step, sim.walk) < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
   }
   const spots = list.map((a) => ({ x: a.x, y: a.y }));
   spreadHeroes(sim.commander, list, { minX: 220, maxX: sim.maxUnitX(), minY: sim.laneTop, maxY: sim.laneBottom });
@@ -249,6 +273,68 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
     if (a.alive) slide(sim, a, spots[i]);
   });
   settleMoving(list, before, 0.012 * dt);
+}
+
+// ------------------------------------------------------------ giữ làng: đứng gác, đứng dậy sau khi gục
+
+/** Đặt các tướng của người chơi vào chỗ gác. */
+export function setupHome(sim: AssaultSim): void {
+  const posts = sim.raid.posts ?? [];
+  const at = (id: HeroId): Pt => {
+    const p = posts.find((o) => o.heroId === id);
+    const hall = sim.buildings.find((b) => b.role === 'townhall')?.rect;
+    return p ? sim.grid.nearestOpen(p.x, p.y) : sim.grid.nearestOpen((hall?.x ?? 19) + (hall?.size ?? 6) + 1, (hall?.y ?? 19) + (hall?.size ?? 6) + 1);
+  };
+  const c = sim.commander!;
+  for (const [id, u] of [[sim.cmdState!.heroId, c] as const, ...sim.allyHeroes.map((a) => [a.heroId, a] as const)]) {
+    const p = at(id);
+    const f = toField(p.x, p.y);
+    sim.homeOf.set(id, p);
+    u.x = f.x;
+    u.y = f.y;
+    u.facing = f.x >= sim.midX ? 1 : -1;
+    sim.mind(u.id).home = p;
+  }
+}
+
+/** Dời chỗ gác của một tướng (lúc đang xếp quân). */
+export function moveHome(sim: AssaultSim, id: HeroId, p: Pt): void {
+  const u = sim.cmdState!.heroId === id ? sim.commander! : sim.allyHeroes.find((a) => a.heroId === id);
+  if (!u) return;
+  const f = toField(p.x, p.y);
+  sim.homeOf.set(id, p);
+  u.x = f.x;
+  u.y = f.y;
+  u.facing = f.x >= sim.midX ? 1 : -1;
+  sim.mind(u.id).home = p;
+}
+
+/** Tướng gục đứng dậy ở chỗ gác sau một lúc. */
+function reviveHome(sim: AssaultSim): void {
+  const c = sim.commander!;
+  const lead = sim.cmdState!.heroId;
+  const place = (id: HeroId, u: { x: number; y: number; id: number }) => {
+    const p = sim.homeOf.get(id);
+    if (!p) return;
+    const f = toField(p.x, p.y);
+    u.x = f.x;
+    u.y = f.y;
+    sim.forgetMind(u.id);
+    sim.mind(u.id).home = p;
+  };
+  for (const a of sim.allyHeroes) {
+    if (a.alive || sim.time - a.deadAt < HOLD.reviveMs) continue;
+    place(a.heroId, a);
+    ready(sim, a, a.x, a.y);
+    sim.mind(a.id).home = sim.homeOf.get(a.heroId) ?? null;
+    a.hp = Math.round(a.maxHp * HOLD.reviveHp);
+  }
+  if (c.alive || sim.time - c.deadAt < HOLD.reviveMs) return;
+  place(lead, c);
+  c.alive = true;
+  c.hp = Math.round(c.maxHp * HOLD.reviveHp);
+  c.next = sim.time + 300;
+  sim.events.push({ type: 'commander', t: sim.time, unit: c.id, state: 'enter', x: c.x, y: c.y });
 }
 
 // ------------------------------------------------------------ thả tướng, chuyển tướng
@@ -296,7 +382,7 @@ function ready(sim: AssaultSim, a: RaidHero, x: number, y: number): void {
 export function handOver(sim: AssaultSim, id: HeroId): boolean {
   const out = sim.cmdState!.heroId;
   if (!sim.selectHero(id)) return false;
-  sim.forgetMind(sim.commander!.id);
+  sim.syncHomes();
   if (sim.waiting.has(out)) {
     const i = sim.allyHeroes.findIndex((a) => a.heroId === out);
     const [a] = sim.allyHeroes.splice(i, 1);
@@ -316,6 +402,7 @@ export function tickHandOver(sim: AssaultSim): void {
     sim.raidQueue.push({ type: 'hero', t: sim.time, heroId: id, state: 'down', x, y });
   };
   for (const a of sim.allyHeroes) if (!a.alive) fell(a.heroId, a.x, a.y);
+  if (sim.hold) reviveHome(sim);
   if (c.alive || sim.waiting.has(lead)) return;
   c.reviveAt = Infinity;
   fell(lead, c.x, c.y);

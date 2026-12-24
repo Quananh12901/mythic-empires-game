@@ -17,7 +17,7 @@ import { WITS, WITS_STAGES } from './wits';
  */
 
 /** Nơi nút trong hướng dẫn mở ra. */
-export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
+export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'defense' | 'map' | 'quests' | 'wish';
 
 /** Phần trạng thái game mà danh sách việc đầu tiên cần đọc. */
 export interface GuideProgress {

@@ -16,9 +16,11 @@ export interface JourneyProgress extends GuideProgress {
   tower: number;
   /** Số boss Trí Chiến đã thắng. */
   wits: number;
-  /** Màn Thủ thành cao nhất đã qua. */
+  /** Màn Giữ làng cao nhất đã qua (trước 24/12/2026 là màn Thủ thành). */
   defense: number;
-  /** Pháo đài Công thành cao nhất đã phá. */
+  /** Số làng địch đã có ít nhất một sao. */
+  villages: number;
+  /** Số pháo đài đã phá ở chế độ Công thành cũ, đã gỡ. Giữ để ai xong mục tiêu cũ vẫn nhận được quà. */
   siege: number;
   heroes: number;
   /** Số ô đội hình đang mở. */
@@ -100,7 +102,8 @@ export const JOURNEY: readonly JourneyGoal[] = [
     ['stage-3', 'fight', 'Qua ải 3 ở Vượt ải', 'Ải 3 vừa sức tướng cấp 10. Né khi quái giơ tay, đánh khi nó hụt đòn.', 'stages', 'Vượt ải', 3, stage],
     ['tower-5', 'fight', 'Qua tầng 5 của Tháp', 'Tầng 5 có boss đầu tiên. Mỗi tầng thưởng một lần.', 'tower', 'Tháp', 5, (p) => p.tower],
     ['slots-2', 'build', 'Mở ô đội hình thứ hai', 'Nâng Đại sảnh anh hùng lên bậc II để có Phó tướng đánh cùng.', 'heroes', 'Đội hình', 2, (p) => p.teamSlots],
-    ['defense-1', 'fight', 'Giữ thành ở màn 1 Thủ thành', 'Đặt lính theo ngả đường rồi giữ cổng tới hết đợt.', 'defense', 'Thủ thành', 1, (p) => p.defense],
+    ['raid-1', 'fight', 'Đánh thắng làng địch đầu tiên', 'Thả lính quanh làng rồi thả tướng. Phá nửa làng hoặc hạ Nhà chính là có sao đầu tiên.', 'assault', 'Đánh làng', 1, (p) => p.villages],
+    ['defense-1', 'fight', 'Qua màn 1 ở Giữ làng', 'Xếp lính quanh Nhà chính rồi đỡ ba đợt địch. Nhà chính còn đứng khi hết địch là thắng.', 'defense', 'Giữ làng', 1, (p) => p.defense],
     ['tiles-3', 'build', 'Giữ 3 ô lãnh thổ cùng lúc', `Ô đã chiếm tạo tài nguyên mỗi giờ. Giữ từ ${RAID_MIN_HELD} ô thì địch bắt đầu phản công.`, 'map', 'Lãnh thổ', 3, (p) => p.heldTiles],
     ['stars-5', 'fight', 'Gom 5 sao Vượt ải', 'Mỗi ải có ba sao: thắng, còn nửa máu, thắng nhanh. Đủ 5 sao mở được rương trên bản đồ.', 'stages', 'Vượt ải', 5, (p) => p.stars],
     ['learn-50', 'learn', 'Trả lời đúng 50 câu hỏi', 'Mỗi ngày vài câu là đủ. Ôn lại câu sai cũng được tính.', 'learning', 'Học tập', 50, correct],
@@ -128,7 +131,7 @@ export const JOURNEY: readonly JourneyGoal[] = [
   ]),
   ...chapter(5, [
     ['hero-80', 'fight', 'Nâng một tướng lên cấp 80', 'Cấp 61 mở bậc IV, cấp 81 mở bậc V là ngoại hình cuối.', 'heroes', 'Tướng', 80, hero],
-    ['siege-1', 'fight', 'Phá một pháo đài ở Công thành', 'Hạ Trụ Hộ Thành trước, vì trụ còn đứng thì thành địch chịu ít sát thương.', 'siege', 'Công thành', 1, (p) => p.siege],
+    ['siege-1', 'fight', 'Đánh thắng 15 làng địch', 'Trinh sát trước để biết làng có tháp gì và lính gì, rồi chọn quân khắc lại.', 'assault', 'Đánh làng', 15, (p) => (p.siege > 0 ? 15 : p.villages)],
     ['stage-15', 'fight', 'Hạ boss ở ải 15', 'Viêm Ma Vương đợi ở cuối Hang Nham Thạch.', 'stages', 'Vượt ải', 15, stage],
     ['wits-6', 'fight', 'Thắng cả 6 boss Trí Chiến', 'Boss cuối phủ sương lên đáp án và hồi máu khi bạn sai.', 'wits', 'Trí Chiến', 6, (p) => p.wits],
     ['tower-40', 'fight', 'Qua tầng 40 của Tháp', 'Tháp có 60 tầng. Qua tầng 40 là đã đi hai phần ba đường.', 'tower', 'Tháp', 40, (p) => p.tower],

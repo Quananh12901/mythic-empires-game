@@ -544,6 +544,11 @@ export class DefenseSim {
     return out;
   }
 
+  /** Công trình của ngôi làng (chỉ có ở màn làng): không tính là lính khi tìm người để hồi máu. */
+  isBuilding(_u: { id: number }): boolean {
+    return false;
+  }
+
   /** Phe ta còn sống, kể cả tướng thống lĩnh. */
   allies(): DefenseUnit[] {
     return this.units.filter((u) => u.side === 'ally' && u.alive);

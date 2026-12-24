@@ -9,7 +9,6 @@ import { BUILDINGS } from './buildings';
 import { CIV_ORDER, CIVS, type CivId } from './civilizations';
 import { durability, MAX_LEVEL } from './evolution';
 import type { HeroId } from './heroes';
-import { CIV_SIEGE_HERO } from './siegeCivs';
 import { BASE_ARMY_SPACE, campSpace, isTower } from './towers';
 
 export const ASSAULT = {
@@ -32,6 +31,36 @@ export const ASSAULT = {
 } as const;
 
 export const VILLAGE_COUNT = ASSAULT.chapters * ASSAULT.perChapter;
+
+/** Một trận trên sân làng. */
+export type RaidGoal =
+  /** Đánh làng máy số `no`. */
+  | { kind: 'village'; no: number }
+  /** Giữ làng mình ở màn `stage`. */
+  | { kind: 'hold'; stage: number }
+  /** Giữ ô đất đang bị phản công. */
+  | { kind: 'tile'; tile: string }
+  /** Xếp quân giữ làng, không có trận. */
+  | { kind: 'home' }
+  /** Đem quân mình đánh thử làng mình. */
+  | { kind: 'drill' };
+
+/** Giữ làng: địch đổ bộ theo đợt, Nhà chính còn đứng tới hết giờ hoặc tới khi hết địch là giữ được. */
+export const HOLD = {
+  timeMs: 210_000,
+  /** Đợt đầu tới sau chừng này kể từ lúc bấm bắt đầu. */
+  firstMs: 5000,
+  /** Báo hướng đổ bộ trước chừng này. */
+  warnMs: 4500,
+  /** Hai đợt cách nhau tối đa chừng này; hết địch thì đợt sau tới sau `clearMs`. */
+  gapMs: 34_000,
+  clearMs: 6000,
+  /** Địch đổ bộ cách công trình ít nhất chừng này ô, để lính canh và tháp kịp chặn. */
+  landGap: 5,
+  /** Tướng gục thì chừng này sau đứng dậy ở chỗ gác với một phần máu. */
+  reviveMs: 20_000,
+  reviveHp: 0.6,
+} as const;
 
 // ------------------------------------------------------------ quân trong trận đánh làng
 
@@ -85,8 +114,11 @@ export function armySpace(barracks: readonly number[]): number {
   return Math.min(ASSAULT.maxSpace, BASE_ARMY_SPACE + barracks.reduce((s, l) => s + campSpace(l), 0));
 }
 
-/** Số lính giữ làng ở trong một Doanh trại, chạy ra khi địch tới gần. */
-export const garrisonSize = (level: number): number => 2 + Math.floor(level / 4);
+/** Chỗ quân giữ làng của người chơi: một nửa chỗ quân cộng thêm vài chỗ cho người mới, có trần để sân không quá đông. */
+export const homeGuardSpace = (army: number): number => Math.min(40, Math.round(army / 2) + 3);
+
+/** Lính Thuốc Nổ chỉ biết nổ tường nên không đứng gác. */
+export const canGuard = (kind: number): boolean => !raidTraits(kind).blast;
 
 /** Đội quân mang theo: mã loại lính → số lính. */
 export type RaidArmy = Record<number, number>;
@@ -170,60 +202,92 @@ export interface VillageSpec {
   level: number;
   layout: VillageLayout;
   seed: number;
-  /** Tướng giữ làng cuối mỗi chương. */
-  hero?: { heroId: HeroId; level: number };
+  /** Tướng lĩnh giữ làng. */
+  hero: { heroId: HeroId; level: number };
+  /** Quân giữ làng: mã loại lính → số lính. */
+  guard: RaidArmy;
+  /** Đội quân của làng gồm những loại lính nào, mỗi loại mấy phần. */
+  mix: Readonly<Record<number, number>>;
 }
 
-interface VillageName {
+/** Tên, lời kể, tướng lĩnh và quân riêng của một làng. `mix`: mỗi loại lính chiếm mấy phần chỗ quân giữ làng. */
+interface VillageText {
   name: string;
   lore: string;
+  hero: HeroId;
+  mix: Readonly<Record<number, number>>;
 }
 
-const BORDER: readonly VillageName[] = [
-  { name: 'Trại Tiều Phu', lore: 'Vài nóc nhà ven rừng, một chòi tên và một khẩu pháo cũ.' },
-  { name: 'Làng Chài Bến Vắng', lore: 'Dân chài dựng tường quanh Nhà chính, còn mỏ và nhà dân để trống.' },
-  { name: 'Xóm Đá Xanh', lore: 'Thợ đá xây những khoang tường nhỏ, mỗi khoang giữ một góc làng.' },
-  { name: 'Đồn Gác Biên Thùy', lore: 'Máy ném đá đặt giữa đồn, đừng dồn quân vào một chỗ.' },
-  { name: 'Sơn Trại Hắc Phong', lore: 'Sào huyệt của giặc núi, hai lớp tường bọc quanh kho của.' },
+const BORDER: readonly VillageText[] = [
+  { name: 'Trại Tiều Phu', lore: 'Vân Long dạy dân đốn củi cầm thương giữ trại. Cả trại chỉ có một chòi tên và một khẩu pháo cũ.', hero: 'vanlong', mix: { 9: 2, 10: 1 } },
+  { name: 'Làng Chài Bến Vắng', lore: 'Diệp Phàm giữ làng cùng hàng nỏ nấp sau khiên lớn. Mỏ và nhà dân nằm ngoài tường.', hero: 'diepham', mix: { 10: 2, 8: 1 } },
+  { name: 'Xóm Đá Xanh', lore: 'Thợ đá cầm khiên chặn từng khoang tường. Chú Cuội đang nghỉ chân ở đây.', hero: 'chucuoi', mix: { 8: 2, 17: 1 } },
+  { name: 'Đồn Gác Biên Thùy', lore: 'Lữ Bố giữ đồn với đủ khiên, thương và nỏ. Máy ném đá đặt giữa đồn, đừng dồn quân vào một chỗ.', hero: 'lubu', mix: { 8: 1, 9: 1, 10: 2 } },
+  { name: 'Sơn Trại Hắc Phong', lore: 'Tôn Ngộ Không làm chúa trại, dưới tay là Đạo Tặc nhanh chân và vài gã Khổng Lồ.', hero: 'wukong', mix: { 22: 3, 21: 3, 17: 1 } },
 ];
 
-const CIV_VILLAGES: Record<CivId, readonly VillageName[]> = {
+const CIV_VILLAGES: Record<CivId, readonly VillageText[]> = {
   hoaquason: [
-    { name: 'Bản Hầu Nhi', lore: 'Bầy khỉ nhỏ canh bản, chạy ra từ Doanh trại ngay khi thấy người lạ.' },
-    { name: 'Xóm Cầu Mây', lore: 'Nhà cửa trải dài theo suối, tháp canh nằm hai đầu xóm.' },
-    { name: 'Vườn Đào Cấm', lore: 'Mỗi vườn đào có tường riêng và một ổ phòng thủ.' },
-    { name: 'Thôn Suối Bạc', lore: 'Bốn khoang tường chụm vào giữa, phá đúng khoang là tới Nhà chính.' },
-    { name: 'Kinh Trại Mỹ Hầu', lore: 'Tôn Ngộ Không ở nhà. Tường dày, tháp dày, đánh từ từ.' },
+    { name: 'Bản Hầu Nhi', lore: 'Bầy Chiến Hầu lao ra ngay khi thấy người lạ, Chú Cuội đi sau hô hào.', hero: 'chucuoi', mix: { 1: 3, 2: 1 } },
+    { name: 'Xóm Cầu Mây', lore: 'Đào Hầu ngồi hai đầu xóm ném đào đá. Vân Long canh cây cầu giữa.', hero: 'vanlong', mix: { 2: 3, 0: 1 } },
+    { name: 'Vườn Đào Cấm', lore: 'Khiên Hầu đứng trước, Linh Hầu chữa thương phía sau. Diệp Phàm giữ vườn.', hero: 'diepham', mix: { 0: 2, 2: 2, 3: 1 } },
+    { name: 'Thôn Suối Bạc', lore: 'Lữ Bố thuê Khổng Lồ về giữ suối. Hạ Linh Hầu trước thì chúng mới gục.', hero: 'lubu', mix: { 1: 2, 3: 1, 21: 2 } },
+    { name: 'Kinh Trại Mỹ Hầu', lore: 'Tôn Ngộ Không ở nhà với đủ bốn loại Hầu binh. Tường dày, tháp dày, đánh từ từ.', hero: 'wukong', mix: { 0: 1, 1: 2, 2: 2, 3: 1 } },
   ],
   longtoc: [
-    { name: 'Làng Vảy Đồng', lore: 'Long Vệ đi tuần quanh Doanh trại, giáp dày khó hạ.' },
-    { name: 'Xóm Hang Lửa', lore: 'Nhà dựng dọc khe núi, Hỏa Pháo chặn hai đầu khe.' },
-    { name: 'Bến Long Giang', lore: 'Kho của nằm trong các khoang tường sát bờ sông.' },
-    { name: 'Thôn Nanh Rồng', lore: 'Nỏ Thần nhắm kẻ to nhất. Đừng để Khổng Lồ đi một mình.' },
-    { name: 'Kinh Trại Long Vương', lore: 'Kael giữ trại. Hai lớp tường và đủ mọi loại tháp.' },
+    { name: 'Làng Vảy Đồng', lore: 'Long Vệ giáp dày đứng kín các lối vào. Vân Long chỉ huy từ sân Nhà chính.', hero: 'vanlong', mix: { 4: 3, 5: 1 } },
+    { name: 'Xóm Hang Lửa', lore: 'Hỏa Long bay trên mái nhà, lính cận chiến với không tới. Lữ Bố giữ cửa hang.', hero: 'lubu', mix: { 6: 3, 7: 1 } },
+    { name: 'Bến Long Giang', lore: 'Long Trảo phục hai bên bến, Long Pháp Sư yểm bùa từ trong tường. Tôn Ngộ Không giữ bến.', hero: 'wukong', mix: { 5: 2, 7: 2 } },
+    { name: 'Thôn Nanh Rồng', lore: 'Nỏ Thần nhắm kẻ to nhất, bầy Long Trảo lo phần còn lại. Diệp Phàm giữ thôn.', hero: 'diepham', mix: { 5: 3, 6: 1, 21: 1 } },
+    { name: 'Kinh Trại Long Vương', lore: 'Kael giữ trại với Long Vệ, Long Pháp Sư và một đàn Hỏa Long.', hero: 'kael', mix: { 4: 1, 5: 1, 6: 2, 7: 1 } },
   ],
   tamquoc: [
-    { name: 'Đồn Điền Hứa Xương', lore: 'Ruộng lúa bao quanh đồn, kho lương nằm sau tường.' },
-    { name: 'Thôn Đào Viên', lore: 'Ba dãy nhà song song, tháp tên rải đều từng dãy.' },
-    { name: 'Trại Lương Ô Sào', lore: 'Lương thảo chất trong các khoang tường, Đạo Tặc rất thích.' },
-    { name: 'Bến Xích Bích', lore: 'Máy ném đá giữ bến, quân đông mà đi chậm là lãnh đủ.' },
-    { name: 'Kinh Trại Lạc Dương', lore: 'Lữ Bố trấn giữ. Phá lớp tường ngoài trước khi mất hết quân.' },
+    { name: 'Đồn Điền Hứa Xương', lore: 'Trường Thương đứng quanh ruộng, Quân Sư hồi sức cho họ. Diệp Phàm coi kho lương.', hero: 'diepham', mix: { 9: 3, 11: 1 } },
+    { name: 'Thôn Đào Viên', lore: 'Khiên và thương xếp thành ba hàng giữa ba dãy nhà. Chú Cuội giữ thôn.', hero: 'chucuoi', mix: { 8: 2, 9: 2 } },
+    { name: 'Trại Lương Ô Sào', lore: 'Liên Nỏ Thủ bắn từ sau hàng khiên. Lương chất trong khoang tường, Vân Long đứng canh.', hero: 'vanlong', mix: { 8: 2, 10: 2 } },
+    { name: 'Bến Xích Bích', lore: 'Nỏ và Pháp Sư Lửa giữ bến, quân đông mà đi chậm là lãnh đủ. Tôn Ngộ Không cầm quân.', hero: 'wukong', mix: { 10: 3, 24: 2 } },
+    { name: 'Kinh Trại Lạc Dương', lore: 'Lữ Bố trấn giữ cùng đủ bốn loại quân. Phá lớp tường ngoài trước khi mất hết quân.', hero: 'lubu', mix: { 8: 1, 9: 2, 10: 2, 11: 1 } },
   ],
   nguyettoc: [
-    { name: 'Xóm Vườn Quế', lore: 'Xóm nhỏ dưới gốc quế, Trụ Băng làm quân đi chậm lại.' },
-    { name: 'Làng Đèn Sao', lore: 'Đèn thắp sáng ba dãy phố, bẫy chông giấu dưới đất.' },
-    { name: 'Thôn Thỏ Ngọc', lore: 'Mỗi khoang tường có một tháp canh và một bầy thỏ kiếm sĩ.' },
-    { name: 'Bến Sông Ngân', lore: 'Tháp Sấm giữ bến, quân đứng gần nhau dễ trúng sét lan.' },
-    { name: 'Kinh Trại Quảng Hàn', lore: 'Chú Cuội ngồi dưới gốc đa giữ trại. Mang theo lính hồi máu.' },
+    { name: 'Xóm Vườn Quế', lore: 'Cổ Đa Hộ Vệ chắn lối, Tiên Nữ chữa thương phía sau. Lữ Bố canh gốc quế.', hero: 'lubu', mix: { 12: 2, 15: 1 } },
+    { name: 'Làng Đèn Sao', lore: 'Nguyệt Cung Thủ đứng dọc ba dãy phố, bẫy chông giấu dưới đất. Diệp Phàm giữ làng.', hero: 'diepham', mix: { 14: 3, 13: 1 } },
+    { name: 'Thôn Thỏ Ngọc', lore: 'Bầy Thỏ Ngọc Kiếm Sĩ đông và nhanh. Tôn Ngộ Không dẫn chúng đi tuần.', hero: 'wukong', mix: { 13: 4, 15: 1 } },
+    { name: 'Bến Sông Ngân', lore: 'Khinh Khí Cầu lơ lửng trên bến, mang theo cung thủ mà bắn. Vân Long giữ bến.', hero: 'vanlong', mix: { 14: 2, 23: 2, 15: 1 } },
+    { name: 'Kinh Trại Quảng Hàn', lore: 'Chú Cuội ngồi dưới gốc đa, đủ bốn loại quân đứng quanh. Mang theo lính hồi máu.', hero: 'chucuoi', mix: { 12: 1, 13: 2, 14: 2, 15: 1 } },
   ],
   hoangco: [
-    { name: 'Làng Dược Cốc', lore: 'Vườn thuốc ở ngoài, lò luyện đan ở trong lớp tường.' },
-    { name: 'Thôn Kiếm Trủng', lore: 'Ba dãy mộ kiếm, tháp dựng xen giữa các dãy.' },
-    { name: 'Trại Đan Lô', lore: 'Mỗi khoang tường giữ một lò đan, tháp canh đặt sát lò.' },
-    { name: 'Đồi Phù Văn', lore: 'Tháp Sấm và Trụ Băng đứng cạnh nhau, vào là chậm, chậm là trúng sét.' },
-    { name: 'Kinh Trại Thánh Địa', lore: 'Diệp Phàm thủ trại. Đây là làng khó nhất, hãy đem hết quân.' },
+    { name: 'Làng Dược Cốc', lore: 'Đan Sư vừa đánh vừa chữa thương cho nhau, phải hạ thật nhanh. Tôn Ngộ Không giữ vườn thuốc.', hero: 'wukong', mix: { 19: 3, 16: 1 } },
+    { name: 'Thôn Kiếm Trủng', lore: 'Kiếm Tu đứng giữa ba dãy mộ kiếm. Chú Cuội trông coi khu mộ.', hero: 'chucuoi', mix: { 17: 4, 18: 1 } },
+    { name: 'Trại Đan Lô', lore: 'Pháp Sư Lửa đứng cạnh lò đan, Thể Tu chắn phía trước. Lữ Bố giữ trại.', hero: 'lubu', mix: { 16: 2, 19: 1, 24: 2 } },
+    { name: 'Đồi Phù Văn', lore: 'Phù Sư, Tháp Sấm và Trụ Băng đứng cạnh nhau, vào là chậm, chậm là trúng sét. Vân Long giữ đồi.', hero: 'vanlong', mix: { 18: 3, 17: 1 } },
+    { name: 'Kinh Trại Thánh Địa', lore: 'Diệp Phàm thủ trại với đủ bốn loại quân. Đây là làng khó nhất, hãy đem hết quân.', hero: 'diepham', mix: { 16: 1, 17: 2, 18: 2, 19: 1 } },
   ],
 };
+
+/** Chỗ quân giữ làng của làng số `no`. */
+export const villageGuardSpace = (no: number): number => Math.round(5 + 1.2 * no);
+
+/** Chia `space` chỗ quân theo tỉ lệ `mix`; phần lẻ dồn cho loại lính nhiều phần nhất còn vừa chỗ. */
+export function mixArmy(mix: Readonly<Record<number, number>>, space: number): RaidArmy {
+  const kinds = Object.keys(mix).map(Number).sort((a, b) => mix[b] - mix[a]);
+  const total = kinds.reduce((s, k) => s + mix[k], 0);
+  const out: RaidArmy = {};
+  let left = space;
+  for (const k of kinds) {
+    const n = Math.min(Math.floor(left / raidTraits(k).space), Math.floor((space * mix[k]) / total / raidTraits(k).space));
+    if (n > 0) out[k] = n;
+    left -= n * raidTraits(k).space;
+  }
+  for (const k of kinds) {
+    const n = Math.floor(left / raidTraits(k).space);
+    if (n > 0) out[k] = (out[k] ?? 0) + n;
+    left -= n * raidTraits(k).space;
+  }
+  return out;
+}
+
+/** Tướng lĩnh ở những làng đầu còn yếu, tới làng 14 mới đủ sức. */
+export const keeperPower = (no: number): number => Math.min(1, 0.42 + 0.042 * no);
 
 const CHAPTER_NAMES = ['Biên giới', 'Nước láng giềng', 'Vùng tranh chấp', 'Đất địch', 'Kinh kỳ'] as const;
 export const chapterTitle = (chapter: number, civ: CivId | null): string => (civ ? CIVS[civ].name : CHAPTER_NAMES[chapter - 1]);
@@ -247,20 +311,26 @@ export function villageSpec(no: number, own: CivId | null): VillageSpec {
   const chapter = Math.ceil(n / ASSAULT.perChapter);
   const idx = (n - 1) % ASSAULT.perChapter;
   const civ = chapterCivs(own)[chapter - 1];
-  const text = (civ ? CIV_VILLAGES[civ] : BORDER)[idx];
+  const { hero, mix, name, lore } = (civ ? CIV_VILLAGES[civ] : BORDER)[idx];
   return {
     no: n,
     chapter,
     civ,
-    ...text,
+    name,
+    lore,
     level: villageLevel(n),
     layout: LAYOUTS[idx],
     seed: 1000 + n * 37 + (civ ? CIV_ORDER.indexOf(civ) * 7 : 0),
-    ...(civ && idx === ASSAULT.perChapter - 1 ? { hero: { heroId: CIV_SIEGE_HERO[civ], level: villageHeroLevel(n) } } : {}),
+    hero: { heroId: hero, level: villageHeroLevel(n) },
+    guard: mixArmy(mix, villageGuardSpace(n)),
+    mix,
   };
 }
 
 // ------------------------------------------------------------ sao, của cải, phần thưởng
+
+/** Ba mốc sao của một trận đánh làng. */
+export const RAID_GOALS = ['Phá 50% làng', 'Hạ Nhà chính', 'Phá sạch làng'] as const;
 
 /** Số sao: phá từ nửa làng, phá Nhà chính, phá sạch. */
 export function starsFor(percent: number, townhallDown: boolean): number {

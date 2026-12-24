@@ -1,13 +1,13 @@
 /** Quân đổ bộ trong trận Đánh làng: tự chọn mục tiêu, tìm đường, phá tường, đánh và chữa thương. Khoảng cách tính bằng ô lưới. */
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { raidTraits, type BuildingRole, type RaidTraits } from '../../config/assault';
-import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { healFactor } from '../../config/counters';
 import { COMMANDER } from '../../config/defense';
 import * as combat from '../defense/combat';
-import { chillMult } from '../defense/fort';
+import * as guards from '../defense/guards';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
 import type { AssaultSim } from './AssaultSim';
+import { moonCooldown, pace, targetId } from './defenders';
 import { rectDist, tilesBetween, toField, toTile, type Pt } from './grid';
 import { routeToBuilding, routeToFoe, stepTile, walkTo } from './move';
 import { isAirborne } from './towers';
@@ -44,7 +44,7 @@ function mark(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at: Pt): 
   // Đang đánh dở thì cho với xa hơn chút để không giật ra giật vào khi bị xô.
   const slack = (id: number) => (u.target === id && sim.time < u.next + 600 ? 0.6 : 0.12);
   if (m.foe?.alive) {
-    const id = 'kind' in m.foe ? m.foe.id : -m.foe.id;
+    const id = targetId(m.foe);
     const dist = tilesBetween(u.x, u.y, m.foe.x, m.foe.y);
     if (dist <= t.range + 0.35 + slack(id)) return { id, dist, x: m.foe.x, y: m.foe.y };
     if (isHealer(u)) return null;
@@ -63,10 +63,10 @@ function mark(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at: Pt): 
 }
 
 /** Quân giữ làng gần nhất mà lính này đánh tới được mà không phải vòng qua tường. */
-export function nearestDefender(sim: AssaultSim, from: { x: number; y: number }, at: Pt, reach: number, within: number, hitsAir: boolean): DefenseUnit | null {
-  let best: DefenseUnit | null = null;
+export function nearestDefender(sim: AssaultSim, from: { x: number; y: number }, at: Pt, reach: number, within: number, hitsAir: boolean): GuardFoe | null {
+  let best: GuardFoe | null = null;
   let bd = within;
-  for (const e of sim.defenders()) {
+  for (const e of sim.homeFolk()) {
     if (!e.alive || (!hitsAir && isAirborne(sim, e))) continue;
     const d = tilesBetween(from.x, from.y, e.x, e.y);
     if (d >= bd) continue;
@@ -202,8 +202,7 @@ function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   if (goal) {
     if (Math.abs(goal.x - u.x) > 2) u.facing = goal.x >= u.x ? 1 : -1;
     if (sim.time < u.next) return;
-    let cd = u.cooldownMs;
-    if (sim.isMoonDomainActive()) cd = Math.max(220, Math.round(cd / (1 + CHUCUOI_TUNING.caydalentrang.allyAspdBonus)));
+    const cd = moonCooldown(sim, u, u.cooldownMs);
     u.target = goal.id;
     u.actionStart = sim.time;
     u.impact = sim.time + u.windupMs;
@@ -214,8 +213,7 @@ function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
     return;
   }
   if (!m.way || (u.rootedUntil !== undefined && sim.time < u.rootedUntil)) return;
-  const speed = t.speed * chillMult(sim, u) * (sim.time < u.slowedUntil ? CHUCUOI_TUNING.tramcanhda.slowFactor : 1);
-  if (walkTo(sim, u, at, m.way, (speed * dt) / 1000, sim.flies(u.kind) ? 'fly' : 'foot') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
+  if (walkTo(sim, u, at, m.way, (t.speed * pace(sim, u) * dt) / 1000, sim.flies(u.kind) ? 'fly' : 'foot') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
 }
 
 /** Đòn của lính chạm mục tiêu. Lính bay và lính phép đánh lan quanh điểm nhắm. */
@@ -225,7 +223,8 @@ function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind): void {
     if (p?.alive) mend(sim, u, p);
     return;
   }
-  const v = sim.unit(u.target);
+  // Mã âm là Phó tướng của người chơi, chỉ có khi địch đánh vào làng mình.
+  const v: GuardFoe | undefined = u.target < 0 ? sim.allyHeroes.find((a) => a.id === -u.target) : sim.unit(u.target);
   if (!v?.alive && !t.blast) return;
   if (u.heal > 0) {
     // Lính vừa đánh vừa hồi máu: chữa cho người yếu nhất đứng gần.
@@ -237,12 +236,13 @@ function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind): void {
   const splash = Math.max(t.splash, u.aoeRadius / PX_PER_TILE);
   const hits: { x: number; y: number }[] = [];
   let total = 0;
-  const hurt = (o: DefenseUnit, role: BuildingRole | null, x: number, y: number) => {
-    const dealt = combat.damageUnit(sim, o, raw * (role && role === t.prefer ? t.preferMult : 1), undefined, u);
+  const hurt = (o: GuardFoe, role: BuildingRole | null, x: number, y: number) => {
+    const force = raw * (role && role === t.prefer ? t.preferMult : 1);
+    const dealt = 'kind' in o ? combat.damageUnit(sim, o, force, undefined, u) : guards.hurtGuardFoe(sim, o, force, u);
     if (dealt <= 0) return;
     total += dealt;
     hits.push({ x, y });
-    if (u.weakenMs && o.alive) o.weakenUntil = sim.time + u.weakenMs;
+    if (u.weakenMs && o.alive && 'kind' in o) o.weakenUntil = sim.time + u.weakenMs;
   };
   if (!splash) {
     const i = sim.buildingIds.get(u.target);
@@ -250,7 +250,7 @@ function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind): void {
   } else {
     const at = toTile(m.hitX, m.hitY);
     for (const b of sim.buildings) if (b.unit.alive && rectDist(b.rect, at.x, at.y) <= splash) hurt(b.unit, b.role, ...xy(facePoint(b.rect, at)));
-    for (const e of sim.defenders()) if (e.alive && tilesBetween(m.hitX, m.hitY, e.x, e.y) <= splash) hurt(e, null, e.x, e.y);
+    for (const e of sim.homeFolk()) if (e.alive && tilesBetween(m.hitX, m.hitY, e.x, e.y) <= splash) hurt(e, null, e.x, e.y);
     // Chỉ đòn nhắm vào tường mới làm vỡ tường quanh đó.
     if (t.blast || (sim.structs.has(u.target) && !sim.buildingIds.has(u.target))) {
       for (const w of sim.walls) if (w.unit.alive && rectDist(w.rect, at.x, at.y) <= splash) hurt(w.unit, 'wall', ...xy(facePoint(w.rect, at)));
@@ -262,7 +262,7 @@ function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind): void {
     u.hp = 0;
     u.alive = false;
     u.deadAt = sim.time;
-    sim.events.push({ type: 'death', t: sim.time, unit: u.id, side: 'ally', x: u.x, y: u.y });
+    sim.events.push({ type: 'death', t: sim.time, unit: u.id, side: u.side, x: u.x, y: u.y });
   }
 }
 
@@ -314,7 +314,7 @@ function spread(sim: AssaultSim, list: readonly DefenseUnit[]): void {
 }
 
 export function tickTroops(sim: AssaultSim, dt: number): void {
-  const list = sim.units.filter((u) => u.alive && u.side === 'ally' && u.kind >= 0);
+  const list = sim.units.filter((u) => u.alive && u.side === sim.raidSide && u.kind >= 0);
   for (const u of list) act(sim, u, dt);
   if (sim.time < sim.spreadAt) return;
   sim.spreadAt = sim.time + 90;

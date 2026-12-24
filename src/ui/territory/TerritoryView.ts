@@ -4,7 +4,6 @@ import { RESOURCE_INFO } from '../../config/resources';
 import {
   factionName,
   KIND_LABEL,
-  raidStage,
   RAID_MIN_HELD,
   TERRAIN_LABEL,
   TILE_WAVES,
@@ -143,7 +142,7 @@ export function territoryView(): TerritoryViewHandle {
           'div.terr-alert.raid',
           {},
           h('div.terr-alert-text', {}, h('strong', {}, `${factionName(raid.from)} đang tấn công ${tile.name}!`), h('span', {}, 'Còn ', left, ' để giữ ô. Thua hoặc quá hạn là mất ô.')),
-          button('Giữ ô', { variant: 'red', onClick: () => bus.emit('ui:enterDefense', { stage: raidStage(tile.level), tile: tile.id }) }),
+          button('Giữ ô', { variant: 'red', onClick: () => bus.emit('ui:enterAssault', { kind: 'tile', tile: tile.id }) }),
         ),
       );
     } else if (terr.heldCount >= RAID_MIN_HELD && terr.nextRaidAt > Date.now()) {
@@ -285,7 +284,7 @@ export function territoryView(): TerritoryViewHandle {
       actions = h(
         'div.campaign-actions',
         {},
-        raided ? button('Giữ ô', { variant: 'red', onClick: () => bus.emit('ui:enterDefense', { stage: raidStage(t.level), tile: t.id }) }) : null,
+        raided ? button('Giữ ô', { variant: 'red', onClick: () => bus.emit('ui:enterAssault', { kind: 'tile', tile: t.id }) }) : null,
         button('Thu', {
           variant: 'green',
           disabled: pend <= 0,

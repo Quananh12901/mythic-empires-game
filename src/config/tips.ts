@@ -1,5 +1,5 @@
 /** Mẹo hiện trên màn chờ vào trận. Mỗi mẹo là một điều dùng được ngay trong trận sắp vào. */
-export type TipMode = 'arena' | 'defense' | 'assault' | 'wits';
+export type TipMode = 'arena' | 'defense' | 'assault' | 'hold' | 'wits';
 
 const COMMON = [
   'Chạm khung tướng để tự điều khiển. Chạm lần nữa thì tướng lại tự đánh.',
@@ -28,10 +28,21 @@ export const TIPS: Record<TipMode, readonly string[]> = {
     'Trước khi thả quân, chạm vào một tháp để xem tầm bắn của nó.',
     'Máy Ném Đá không bắn được kẻ đứng sát chân tháp. Lao thẳng vào nó.',
     'Thả lính đỡ đòn trước để hút đạn, rồi mới thả lính bắn xa ở phía sau.',
+    'Lính canh chỉ xông ra khi có người tới gần. Kéo từng tốp ra ngoài mà đánh thì đỡ bị vây.',
+    'Tướng lĩnh của làng đứng gần Nhà chính. Để dành chiêu mạnh nhất cho người đó.',
     'Lính Thuốc Nổ chạy thẳng tới tường. Thả vài người cùng một chỗ để mở lối vào.',
     'Hỏa Pháo và Máy Ném Đá không bắn được lính bay.',
     'Phá Nhà chính là chắc một sao, dù phần còn lại của làng vẫn đứng.',
     'Thua trận vẫn giữ được của cải đã cướp.',
+  ],
+  hold: [
+    ...COMMON,
+    'Chạm vào một người lính trên sân để nhấc lên, rồi chạm chỗ khác để đặt lại.',
+    'Mỗi đợt địch tới từ một hướng. Vòng đỏ trên đất báo chỗ chúng sắp đổ bộ.',
+    'Tướng địch chỉ tới ở đợt cuối. Để dành chiêu mạnh nhất cho lúc đó.',
+    'Tướng của bạn ngã thì đứng dậy sau 20 giây. Lính ngã thì hết trận mới có lại.',
+    'Để lính bắn xa đứng sau tường, lính đỡ đòn đứng trước cổng.',
+    'Xây thêm tháp ở phía hay bị đánh. Tháp trong làng thật cũng bắn trong trận này.',
   ],
   wits: [
     'Boss đứng chờ khi có câu hỏi. Đọc kỹ rồi hãy chọn.',

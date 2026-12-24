@@ -1,9 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { armySpace, ASSAULT, buildingRole, chapterCivs, fitArmy, lootLeft, raidTraits, spaceUsed, starReward, starsFor, suggestArmy, VILLAGE_COUNT, villageLoot, villageSpec } from '../src/config/assault';
+import {
+  armySpace,
+  ASSAULT,
+  buildingRole,
+  canGuard,
+  chapterCivs,
+  fitArmy,
+  lootLeft,
+  raidTraits,
+  spaceUsed,
+  starReward,
+  starsFor,
+  suggestArmy,
+  VILLAGE_COUNT,
+  villageGuardSpace,
+  villageHeroLevel,
+  villageLoot,
+  villageSpec,
+} from '../src/config/assault';
 import { ALL_TROOP_DEFS, civTroops } from '../src/config/army';
 import { BUILDINGS } from '../src/config/buildings';
 import { CIV_ORDER } from '../src/config/civilizations';
 import { MAP_TILES } from '../src/config/constants';
+import { HEROES } from '../src/config/heroes';
 import { SIEGE_TROOP_DEFS } from '../src/config/siegeTroops';
 import { buildVillage, countedBuildings, DEPLOY_BAND } from '../src/systems/villageGen';
 
@@ -49,8 +68,24 @@ describe('25 làng địch', () => {
     }
   });
 
-  it('làng cuối chương của mỗi phe có tướng giữ làng', () => {
-    for (const no of all) expect(!!villageSpec(no, 'longtoc').hero).toBe(no > 5 && no % 5 === 0);
+  it('làng nào cũng có tướng lĩnh và quân riêng, làng sau đông quân hơn làng trước', () => {
+    for (const own of [null, ...CIV_ORDER]) {
+      const specs = all.map((no) => villageSpec(no, own));
+      for (const s of specs) {
+        expect(HEROES[s.hero.heroId], s.name).toBeDefined();
+        expect(s.hero.level).toBe(villageHeroLevel(s.no));
+        expect(spaceUsed(s.guard), s.name).toBeGreaterThan(villageGuardSpace(s.no) - 5);
+        expect(spaceUsed(s.guard), s.name).toBeLessThanOrEqual(villageGuardSpace(s.no));
+        for (const k of Object.keys(s.guard)) expect(canGuard(Number(k)), s.name).toBe(true);
+      }
+      // Năm làng của một chương: năm tướng khác nhau, không hai làng nào dàn quân giống nhau.
+      for (let c = 0; c < ASSAULT.chapters; c++) {
+        const five = specs.slice(c * 5, c * 5 + 5);
+        expect(new Set(five.map((s) => s.hero.heroId)).size).toBe(5);
+        expect(new Set(five.map((s) => JSON.stringify(s.mix))).size).toBe(5);
+      }
+      expect(spaceUsed(specs[24].guard)).toBeGreaterThan(spaceUsed(specs[12].guard));
+    }
   });
 
   it('tường và bẫy không tính vào phần trăm phá hủy', () => {

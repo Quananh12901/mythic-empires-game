@@ -5,6 +5,7 @@ import type { CivId } from '../config/civilizations';
 import type { ArenaRosterId } from '../config/forest';
 import type { PvpBattle } from '../config/pvp';
 import type { AfterBattle } from '../config/expedition';
+import type { RaidGoal } from '../config/assault';
 import type { BuildingInstance, BuildingTypeId, Resources } from './types';
 
 /** Danh sách sự kiện giữa các hệ thống. Thêm sự kiện mới ở đây để có kiểm tra kiểu. */
@@ -68,8 +69,8 @@ export interface GameEvents {
   /** Vào màn Bảo vệ thành, Tử thủ vô tận (`mode: 'endless'`) hoặc Công thành chiến (`mode: 'siege'`). */
   /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). `start`: vào là đánh luôn. */
   'ui:enterDefense': { stage: number; tile?: string; mode?: DefenseMode; foeCiv?: CivId; pvp?: PvpBattle; start?: boolean };
-  /** Đánh làng số `village`. `auto`: máy tự thả quân và tướng tự tung chiêu ngay khi vào. */
-  'ui:enterAssault': { village: number; auto?: boolean };
+  /** Vào sân làng: đánh làng, giữ làng, xếp quân giữ làng. `auto`: máy tự thả quân (hoặc tự bắt đầu) và tướng tự tung chiêu. */
+  'ui:enterAssault': RaidGoal & { auto?: boolean };
   /** Rời trận về làng. `open`: mở luôn bảng của chế độ vừa đánh, hoặc Đại sảnh tướng. */
   'ui:leaveArena': { open?: AfterBattle } | void;
 

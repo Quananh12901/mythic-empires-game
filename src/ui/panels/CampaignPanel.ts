@@ -6,7 +6,8 @@ import { claimDailyQuest, getDailyQuestStatuses } from '../../systems/DailyQuest
 import { assaultPage } from '../campaign/assaultPage';
 import { campaignMapView, type CampaignMapHandle } from '../campaign/CampaignMap';
 import { campaignHub, MODE_HEAD } from '../campaign/Hub';
-import { defensePage, duelPage, endlessPage, siegePage, towerPage } from '../campaign/modePages';
+import { holdPage } from '../campaign/holdPage';
+import { duelPage, endlessPage, towerPage } from '../campaign/modePages';
 import { witsView } from '../campaign/WitsView';
 import { button, rewardRow } from '../common';
 import { h } from '../dom';
@@ -91,9 +92,7 @@ export function openCampaign(initialTab?: CampaignMode | 'campaign' | 'train'): 
       case 'assault':
         return [assaultPage(render)];
       case 'defense':
-        return [defensePage(render)];
-      case 'siege':
-        return [siegePage(render)];
+        return [holdPage(render)];
       case 'endless':
         return [endlessPage(render)];
       case 'duel':

@@ -6,9 +6,12 @@
  * - Công trình là `DefenseUnit` nhưng to, nên trước khi ai đó chọn mục tiêu thì `look()` dời điểm đứng của từng công trình
  *   về mép gần người đó nhất. Muốn biết tâm công trình thì đọc `RaidBuilding.x/y`.
  * - Tường không nằm trong danh sách mục tiêu. Ai bị tường chắn đường mới đánh tường.
+ *
+ * Hai vai (`raid.role`): 'attack' là người chơi đi đánh, làng thuộc phe 'enemy'; 'hold' là người chơi giữ làng mình,
+ * công trình và quân gác thuộc phe 'ally', kẻ đổ bộ thuộc phe 'enemy'.
  */
 import { troopDef } from '../../config/army';
-import { ASSAULT, type RaidArmy } from '../../config/assault';
+import { ASSAULT, HOLD, type RaidArmy } from '../../config/assault';
 import { MAP_TILES } from '../../config/constants';
 import type { HeroId } from '../../config/heroes';
 import type { AllyHeroUnit } from '../arena/types';
@@ -18,14 +21,15 @@ import * as cmd from '../defense/commander';
 import { DEAD_KEEP_MS, DEF_MAX_FRAME_MS, DEF_STEP_MS, type CommanderSkillCast, type CommanderSkillKind, type DefenseSide, type DefenseUnit, type GuardFoe, type SquadRosterSlot } from '../defense/types';
 import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as wukongDef from '../heroes/wukong/defense';
-import { setupKeepers, tickDefenders } from './defenders';
+import { setupGarrison, setupKeepers, tickDefenders } from './defenders';
 import { RaidGrid, STEP_X, STEP_Y, toField, toTile, type FlowField, type Pt } from './grid';
-import { commanderAct, deployHero, faceWall, tickHandOver, tickRaidHeroes } from './heroes';
-import { newMind, slide } from './move';
+import { commanderAct, deployHero, faceWall, setupHome, tickHandOver, tickRaidHeroes } from './heroes';
+import { newMind, slide, type Walk } from './move';
 import { tickShots, tickTowers, tickTraps } from './towers';
 import { tickTroops } from './troops';
 import type { AssaultConfig, Mind, RaidBuilding, RaidEvent, RaidResult, RaidShot, RaidTrap, RaidWall } from './types';
 import { canDrop, lootTaken, setupVillage, sweepVillage } from './village';
+import { newWaves, tickCaptains, tickWaves, type WaveState } from './waves';
 
 export type RaidHero = AllyHeroUnit & { reviveAt: number };
 
@@ -43,6 +47,18 @@ export class AssaultSim extends DefenseSim {
   phase: 'scout' | 'fight' | 'end' = 'scout';
   startedAt = 0;
   endsAt: number = ASSAULT.timeMs;
+  readonly hold: boolean;
+  /** Phe của ngôi làng và phe tới đánh. */
+  readonly homeSide: DefenseSide;
+  readonly raidSide: DefenseSide;
+  /** Kiểu đi của tướng người chơi: giữ làng thì qua được tường nhà mình. */
+  readonly walk: Walk;
+  readonly midX = MID.x;
+  readonly midY = MID.y;
+  /** Giữ làng: các đợt đổ bộ, chỗ gác của từng tướng, và lúc tướng địch đang ra đòn. */
+  readonly waves: WaveState = newWaves();
+  readonly homeOf = new Map<HeroId, Pt>();
+  foeTurn = false;
   readonly grid = new RaidGrid();
   readonly buildings: RaidBuilding[] = [];
   readonly walls: RaidWall[] = [];
@@ -70,7 +86,6 @@ export class AssaultSim extends DefenseSim {
   trapAt = 0;
   trapSource!: DefenseUnit;
   spreadAt = 0;
-  released = 0;
   readonly tilesPerPx = 1 / 64;
 
   /** Tướng thống lĩnh đang trong lượt tự đánh: lúc đó mục tiêu là tường chắn đường, chỗ người chơi chỉ, rồi tới mục tiêu tự chọn. */
@@ -109,24 +124,32 @@ export class AssaultSim extends DefenseSim {
       items: raid.items ? [...raid.items] : undefined,
       heroRef: raid.heroRef,
     });
+    this.hold = raid.role === 'hold';
+    this.homeSide = this.hold ? 'ally' : 'enemy';
+    this.raidSide = this.hold ? 'enemy' : 'ally';
+    this.walk = this.hold ? 'guard' : 'foot';
     this.enemyBuff = { hpMult: 1, atkMult: 1 };
     this.laneTop = toField(-2, -2).y;
     this.laneBottom = toField(MAP_TILES + 2, MAP_TILES + 2).y;
     this.fieldWidth = toField(MAP_TILES + 2, -2).x + 10;
     this.events = [];
     for (const [k, n] of Object.entries(raid.army)) if (n > 0) this.left[Number(k)] = n;
-    // Chưa ai ra trận: tướng thống lĩnh nằm chờ ngoài sân, Phó tướng ở hàng dự bị.
-    for (const m of this.squadOrder) this.waiting.add(m.heroId);
-    for (const a of this.allyHeroes.splice(0)) this.reserve.set(a.heroId, a);
     const c = this.commander!;
-    c.alive = false;
-    c.reviveAt = Infinity;
-    c.deadAt = -1e9;
     setupVillage(this);
-    setupKeepers(this);
-    this.trapSource = { ...c, id: -1, side: 'enemy', hero: null, kind: -1, alive: false };
-    c.x = MID.x;
-    c.y = MID.y;
+    setupGarrison(this);
+    if (this.hold) setupHome(this);
+    else {
+      // Chưa ai ra trận: tướng thống lĩnh nằm chờ ngoài sân, Phó tướng ở hàng dự bị.
+      for (const m of this.squadOrder) this.waiting.add(m.heroId);
+      for (const a of this.allyHeroes.splice(0)) this.reserve.set(a.heroId, a);
+      c.alive = false;
+      c.reviveAt = Infinity;
+      c.deadAt = -1e9;
+      setupKeepers(this);
+      c.x = MID.x;
+      c.y = MID.y;
+    }
+    this.trapSource = { ...c, id: -1, side: this.homeSide, hero: null, kind: -1, alive: false };
     this.look(c);
   }
 
@@ -137,7 +160,7 @@ export class AssaultSim extends DefenseSim {
   }
 
   get timeLeftMs(): number {
-    if (this.phase === 'scout') return ASSAULT.timeMs;
+    if (this.phase === 'scout') return this.hold ? HOLD.timeMs : ASSAULT.timeMs;
     return Math.max(0, this.endsAt - (this.raidResult ? this.startedAt + this.raidResult.timeMs : this.time));
   }
 
@@ -170,15 +193,25 @@ export class AssaultSim extends DefenseSim {
     return cmd.commanderDef(this);
   }
 
-  /** Mọi người bên tấn công đang ở trên sân. */
-  raiders(): GuardFoe[] {
+  /** Người của phe `side` đang ở trên sân, kể cả Phó tướng của người chơi. */
+  private folk(side: DefenseSide): GuardFoe[] {
     const out: GuardFoe[] = [];
-    for (const u of this.units) if (u.alive && u.side === 'ally') out.push(u);
-    for (const a of this.allyHeroes) if (a.alive) out.push(a);
+    for (const u of this.units) if (u.alive && u.side === side && !this.structs.has(u.id)) out.push(u);
+    if (side === 'ally') for (const a of this.allyHeroes) if (a.alive) out.push(a);
     return out;
   }
 
-  /** Lính và tướng giữ làng. Danh sách dùng chung trong một nhịp nên có thể còn người vừa gục, nhớ xét `alive`. */
+  /** Mọi người bên tấn công đang ở trên sân. */
+  raiders(): GuardFoe[] {
+    return this.folk(this.raidSide);
+  }
+
+  /** Mọi người giữ làng. */
+  homeFolk(): readonly GuardFoe[] {
+    return this.hold ? this.folk('ally') : this.defenders();
+  }
+
+  /** Lính và tướng phe địch trên sân. Danh sách dùng chung trong một nhịp nên có thể còn người vừa gục, nhớ xét `alive`. */
   defenders(): readonly DefenseUnit[] {
     if (this.guardAt !== this.time || this.guardSeq !== this.seq) {
       this.guardAt = this.time;
@@ -254,11 +287,24 @@ export class AssaultSim extends DefenseSim {
 
   // ------------------------------------------------------------ ghi đè phần chung
 
+  /** Trong `allies()` của phe giữ làng có cả công trình ở gần khi tướng địch đang ra đòn, để chiêu của họ quét trúng nhà. */
+  override allies(): DefenseUnit[] {
+    if (!this.hold) return super.allies();
+    const out = super.allies().filter((u) => !this.structs.has(u.id));
+    if (this.foeTurn) for (const u of this.near) if (u.alive) out.push(u);
+    return out;
+  }
+
+  override isBuilding(u: { id: number }): boolean {
+    return this.structs.has(u.id);
+  }
+
   override lookFrom(who: { x: number; y: number }): void {
-    this.look(who, (who as Partial<DefenseUnit>).shiki?.id !== 'nue');
+    if (!this.hold) this.look(who, (who as Partial<DefenseUnit>).shiki?.id !== 'nue');
   }
 
   override enemies(): DefenseUnit[] {
+    if (this.hold) return super.enemies();
     const out = this.defenders().filter((u) => u.alive);
     for (const u of this.near) if (u.alive) out.push(u);
     if (this.frontWall?.alive) out.push(this.frontWall);
@@ -304,7 +350,7 @@ export class AssaultSim extends DefenseSim {
 
   /** Việc hẹn giờ của một chiêu chạy sau lúc tung chiêu, khi công trình đã dời theo người khác: nhìn lại từ chỗ người tung chiêu. */
   override schedule(delayMs: number, token: number, fn: () => void): void {
-    const who = this.viewer;
+    const who = this.hold ? null : this.viewer;
     const walls = this.viewWalls;
     super.schedule(
       delayMs,
@@ -327,8 +373,31 @@ export class AssaultSim extends DefenseSim {
         const hp = a?.maxHp ?? this.commander!.maxHp;
         return { heroId: m.heroId, level: m.level, hp, maxHp: hp, energy: s?.energy ?? this.heroBank.get(m.heroId)?.state.energy ?? 0, alive: false, reviveLeftMs: 0, active: false, waiting: true, x: 0, y: 0 };
       }
-      return { ...s!, reviveLeftMs: 0 };
+      return { ...s!, reviveLeftMs: this.hold && !s!.alive ? Math.max(1, this.reviveIn(m.heroId)) : 0 };
     });
+  }
+
+  /** Giữ làng: còn bao lâu nữa tướng này đứng dậy. */
+  private reviveIn(id: HeroId): number {
+    const dead = this.cmdState!.heroId === id ? this.commander!.deadAt : (this.allyHeroes.find((a) => a.heroId === id)?.deadAt ?? this.time);
+    return HOLD.reviveMs - (this.time - dead);
+  }
+
+  /** Vừa đổi tướng cầm lái: việc đang nghĩ dở bỏ đi, chỗ gác đi theo từng người. */
+  syncHomes(): void {
+    this.forgetMind(this.commander!.id);
+    if (!this.hold) return;
+    this.mind(this.commander!.id).home = this.homeOf.get(this.cmdState!.heroId) ?? null;
+    for (const a of this.allyHeroes) {
+      this.forgetMind(a.id);
+      this.mind(a.id).home = this.homeOf.get(a.heroId) ?? null;
+    }
+  }
+
+  override selectHero(id: HeroId): boolean {
+    const ok = super.selectHero(id);
+    if (ok) this.syncHomes();
+    return ok;
   }
 
   override itemTick(): void {
@@ -372,7 +441,8 @@ export class AssaultSim extends DefenseSim {
     if (this.phase !== 'scout') return;
     this.phase = 'fight';
     this.startedAt = this.time;
-    this.endsAt = this.time + ASSAULT.timeMs;
+    this.endsAt = this.time + (this.hold ? HOLD.timeMs : ASSAULT.timeMs);
+    this.waves.nextAt = this.time + HOLD.firstMs;
     this.itemSquad.delay(this.time);
   }
 
@@ -396,9 +466,9 @@ export class AssaultSim extends DefenseSim {
     return deployHero(this, id, x, y);
   }
 
-  /** Rút quân: khép trận với số sao đang có. */
+  /** Rút quân: khép trận với số sao đang có. Giữ làng mà bỏ cuộc là thua. */
   surrender(): void {
-    if (!this.ended) this.finish(this.stars > 0 ? 'victory' : 'defeat');
+    if (!this.ended) this.finish(!this.hold && this.stars > 0 ? 'victory' : 'defeat');
   }
 
   override finish(outcome: 'victory' | 'defeat' | 'aborted'): void {
@@ -414,7 +484,8 @@ export class AssaultSim extends DefenseSim {
       lootShare: Math.min(1, (share('gold') + share('wood') + share('stone')) / 3),
       timeMs: this.time - this.startedAt,
       used: this.used,
-      lost: Math.max(0, this.used - this.troops().length),
+      // Đi đánh: lính mình đã thả và đã mất. Giữ làng: địch đã đổ bộ và đã bị hạ.
+      lost: Math.max(0, this.used - (this.hold ? this.raiders() : this.troops()).length),
     };
     for (const u of [...this.units, ...this.allyHeroes]) u.moving = false;
     super.finish(outcome);
@@ -456,10 +527,12 @@ export class AssaultSim extends DefenseSim {
     this.runScheduled();
     if (frozen) for (const u of this.units) u.moving = false;
     else {
+      if (this.hold) tickWaves(this);
       tickTowers(this);
       tickShots(this);
       tickTraps(this);
       tickDefenders(this, dt);
+      if (this.hold) tickCaptains(this, dt);
       this.look(c);
       cmd.tickStatuses(this, dt);
       this.onFoot(this.clones, () => wukongDef.tickClones(this, dt));
@@ -481,10 +554,9 @@ export class AssaultSim extends DefenseSim {
   /** Thời gian ngưng (tuyệt kỹ của Kael): lùi mọi đồng hồ của làng và đồng hồ trận. */
   private holdClocks(dt: number): void {
     this.endsAt += dt;
-    for (const b of this.buildings) {
-      if (b.tower) b.tower.next += dt;
-      b.campAt += dt;
-    }
+    for (const b of this.buildings) if (b.tower) b.tower.next += dt;
+    this.waves.nextAt += dt;
+    for (const l of this.waves.queue) l.at += dt;
     for (const s of this.shots) s.at += dt;
     for (const t of this.traps) if (t.fireAt) t.fireAt += dt;
   }
@@ -530,11 +602,23 @@ export class AssaultSim extends DefenseSim {
   }
 
   private checkEnd(): void {
+    if (this.hold) return this.checkHold();
     if (this.fallen >= this.buildings.length) this.finish('victory');
     else if (this.time >= this.endsAt) this.surrender();
     else if (this.canFight()) this.idleAt = 0;
     else if (!this.idleAt) this.idleAt = this.time;
     else if (this.time - this.idleAt > IDLE_END_MS) this.surrender();
+  }
+
+  /** Giữ làng: Nhà chính sập là thua; hết giờ hoặc mọi đợt đã bị quét sạch là giữ được. */
+  private checkHold(): void {
+    const { waves } = this;
+    if (this.townhallDown || this.fallen >= this.buildings.length) return this.finish('defeat');
+    if (this.time >= this.endsAt) return this.finish('victory');
+    const more = waves.queue.length || waves.landed < (this.raid.waves?.length ?? 0) || this.raiders().length;
+    if (more) this.idleAt = 0;
+    else if (!this.idleAt) this.idleAt = this.time;
+    else if (this.time - this.idleAt > IDLE_END_MS / 2) this.finish('victory');
   }
 
   /** Còn ai đánh được hoặc còn quân trong tay không. */

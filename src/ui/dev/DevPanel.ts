@@ -313,11 +313,11 @@ export function setupDevPanel(parent: HTMLElement): void {
                   bus.emit('ui:enterArena');
                 },
               }),
-              button('Bảo vệ thành', {
+              button('Giữ làng', {
                 variant: 'gold',
                 onClick: () => {
                   ctx.heroes.setTeamSlot(0, hid);
-                  bus.emit('ui:enterDefense', { stage: 1 });
+                  bus.emit('ui:enterAssault', { kind: 'hold', stage: 1 });
                 },
               }),
             ),

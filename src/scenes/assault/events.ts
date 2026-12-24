@@ -4,7 +4,6 @@ import type { AssaultSim } from '../../battle/assault/AssaultSim';
 import type { RaidEvent } from '../../battle/assault/types';
 import { SHIKI_KIND, type DefenseEvent } from '../../battle/DefenseSim';
 import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
-import { BUILDINGS } from '../../config/buildings';
 import { HEROES } from '../../config/heroes';
 import { TOWERS } from '../../config/towers';
 import { formatNumber } from '../../utils/format';
@@ -32,6 +31,18 @@ export function handleEvents(scene: AssaultScene, sim: AssaultSim, events: reado
 
 export function handleRaidEvents(scene: AssaultScene, sim: AssaultSim): void {
   for (const ev of sim.consumeRaidEvents()) onRaidEvent(scene, sim, ev);
+}
+
+/** Hướng của một điểm so với giữa làng, nói theo màn hình người chơi đang nhìn. */
+function sideOf(sim: AssaultSim, x: number, y: number): string {
+  const { midX, midY } = sim;
+  const dx = x - midX;
+  const dy = (y - midY) * 1.7;
+  const flat = Math.abs(dy) < Math.abs(dx) * 0.42;
+  const tall = Math.abs(dx) < Math.abs(dy) * 0.42;
+  const v = dy < 0 ? 'trên' : 'dưới';
+  const h = dx < 0 ? 'trái' : 'phải';
+  return flat ? `bên ${h}` : tall ? `phía ${v}` : `góc ${v} bên ${h}`;
 }
 
 function onRaidEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent): void {
@@ -76,9 +87,22 @@ function onRaidEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent): void 
     case 'down':
       onCollapse(scene, sim, ev.index);
       break;
-    case 'garrison':
-      fx.number(ev.x, ev.y - 150, `${BUILDINGS.barracks.name} thả ${ev.n} lính!`, 'shield', '#ffb3a6');
-      fx.groundRing(ev.x, ev.y, 1.7, 0xe0525a, 0, 0.8);
+    case 'waveSoon': {
+      const who = ev.heroes.map((id) => HEROES[id].name).join(', ');
+      scene.landing.show(ev.x, ev.y, sim.time + ev.inMs);
+      scene.hud.say(`Đợt ${ev.n}/${ev.of}: ${who ? `${who} kéo quân` : 'địch'} tới từ ${sideOf(sim, ev.x, ev.y)}`, ev.inMs + 600, 'bad');
+      sfx.horn();
+      break;
+    }
+    case 'wave':
+      fx.groundRing(ev.x, ev.y, 3.4, 0xff5a4a, 0, 0.95);
+      fx.dust(ev.x, ev.y, fx.reduced ? 5 : 14, 1.5);
+      if (seen(scene, ev.x, ev.y)) shakeScreen(scene, SHAKE_PX.light, 140);
+      sfx.whoosh();
+      break;
+    case 'captain':
+      fx.groundRing(ev.x, ev.y + 3, 2.2, 0xff6a55, 0, 0.95);
+      fx.banner(ev.x, ev.y - 210, `${HEROES[ev.heroId].name} dẫn quân tới!`);
       break;
     case 'star':
       scene.hud.popStar(ev.stars, fx.reduced);
@@ -117,7 +141,7 @@ function onCollapse(scene: AssaultScene, sim: AssaultSim, index: number): void {
     fx.goldSmoke(b.x, b.y, 2.6);
     fx.groundRing(b.x, b.y, 5.2, 0xffd76a, 0, 0.95);
     fx.groundRing(b.x, b.y, 3.4, 0xfff3c4, 160, 0.8);
-    fx.banner(b.x, top - 40, 'Nhà chính sụp đổ!');
+    fx.banner(b.x, top - 40, sim.hold ? 'Nhà chính của bạn đã sập!' : 'Nhà chính sụp đổ!');
     sfx.rumble();
   }
   if (!hall && !seen(scene, b.x, b.y)) return;

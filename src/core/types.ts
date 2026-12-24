@@ -160,6 +160,15 @@ export interface AssaultSave {
   taken: Record<string, number>;
   /** Đội quân tự xếp: TroopId → số lính. Trống nghĩa là dùng đội xếp sẵn. */
   army: Record<string, number>;
+  /** Bố trí quân giữ làng tự xếp. Thiếu nghĩa là dùng cách xếp sẵn. */
+  guard?: GuardSave;
+}
+
+/** Ai đứng gác ở ô nào của làng (toạ độ ô lưới, chia tới nửa ô). Máy chủ Đấu người chơi cũng đọc phần này. */
+export interface GuardSave {
+  heroes: { id: string; x: number; y: number }[];
+  /** `id` là TroopId. */
+  troops: { id: string; x: number; y: number }[];
 }
 
 /** Ô đất đang giữ. Mốc thời gian tuyệt đối (ms) để sản xuất chạy cả khi đóng trang. */

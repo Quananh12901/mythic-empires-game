@@ -7,15 +7,14 @@ import { towerDps } from '../../config/towers';
 import { formatNumber } from '../../utils/format';
 import { groundEllipse } from './shots';
 
-export function infoText(b: RaidBuilding): string {
+export function infoText(b: RaidBuilding, own = false): string {
   const name = `${BUILDINGS[b.type].name} cấp ${b.level}`;
   if (b.tower) {
     const { range, minRange, air } = b.tower.def;
     const reach = minRange ? `tầm từ ${minRange} đến ${range} ô` : `tầm ${range} ô`;
     return `${name}: ${reach}, ${air ? 'bắn được lính bay' : 'không bắn được lính bay'}, ${formatNumber(towerDps(b.tower.id, b.level))} sát thương mỗi giây`;
   }
-  if (b.role === 'townhall') return `${name}: hạ được là có một sao`;
-  if (b.camp) return `${name}: ${b.camp} lính giữ làng đang ở bên trong`;
+  if (b.role === 'townhall') return own ? `${name}: sập là mất làng` : `${name}: hạ được là có một sao`;
   const loot = (['gold', 'wood', 'stone'] as const)
     .filter((k) => b.loot[k] >= 1)
     .map((k) => `${formatNumber(Math.round(b.loot[k]))} ${RESOURCE_INFO[k].name.toLowerCase()}`);

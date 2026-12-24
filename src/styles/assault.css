@@ -1,4 +1,4 @@
-/* Đánh làng: trang chọn làng, bảng xếp quân và giao diện trong trận. */
+/* Trận trên sân làng (Đánh làng, Giữ làng, Đấu người chơi): trang chọn trận, bảng xếp quân và giao diện trong trận. */
 
 /* ---------- Toàn cảnh làng trên trang chọn làng ---------- */
 .vl-pic, .vl-pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -10,11 +10,17 @@
 .vl-label { font-size: 13px; font-weight: 600; line-height: 1.3; color: #ffdb91; }
 .vl-label small { display: block; font-size: 12.5px; font-weight: 600; color: #c2d1d9; font-variant-numeric: tabular-nums; }
 .vl-tiles { display: flex; flex-wrap: wrap; gap: 7px 8px; }
+/* Hàng có nút: tên và nút nằm một dòng, ô tướng lính chiếm trọn dòng dưới. */
+.vl-row.acts { grid-template-columns: minmax(0, 1fr) auto; row-gap: 5px; }
+.vl-row.acts .vl-label small { display: inline-block; margin-left: 8px; }
+.vl-row.acts .vl-tiles { grid-column: 1 / -1; grid-row: 2; }
 .vl-row > .cost-row { gap: 4px 13px; }
 .vl-tile { position: relative; width: 42px; height: 42px; border-radius: 10px; border: 1px solid #8ba7b566; background: radial-gradient(circle at 50% 40%, #29536a, #0a1d2b 78%); }
 .vl-tile img { width: 100%; height: 100%; padding: 2px; object-fit: contain; }
 .vl-tile.troop img { padding: 0; }
-.vl-tile.hero { border-color: #ff9d83; background: #250d16; }
+.vl-tile.hero { border-color: #7fd4ff; background: #0b2136; }
+.vl-tile.hero.foe { border-color: #ff9d83; background: #250d16; }
+.vl-none { align-self: center; font-size: 13.5px; line-height: 1.4; color: #c2d1d9; }
 .vl-tile.hero img { padding: 0; border-radius: 9px; object-fit: cover; object-position: 50% 15%; }
 .vl-tile b { position: absolute; right: -5px; bottom: -5px; padding: 0 5px; border-radius: 8px; background: #06141f; border: 1px solid #ffdc93; color: #ffe6b3; font-size: 11.5px; line-height: 1.45; }
 .vl-edit.btn { min-height: 38px; padding: 5px 13px; font-size: 14px; }
@@ -57,7 +63,7 @@
   .vl-pic { bottom: auto; height: 264px; }
   .vl-pic::after { background: linear-gradient(180deg, transparent 58%, #04101bd9 86%, #04111cf7); }
   .vl-pic i { inset: 6px 6px auto; height: 212px; }
-  .vl-row { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; }
+  .vl-row:not(.acts) { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; }
   .vl-tile { width: 38px; height: 38px; }
   .ra-list { grid-template-columns: minmax(0, 1fr); }
   .ra-row { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 9px; padding: 6px 7px 6px 6px; }
@@ -75,7 +81,7 @@
   .vl-pic::after { background: linear-gradient(90deg, transparent 36%, #04101bd9 58%, #04101bf2); }
   .vl-pic i { inset: 6px 366px auto 6px; height: calc(var(--seen) - 12px); }
   .vl-tile { width: 34px; height: 34px; }
-  .vl-row { grid-template-columns: 74px minmax(0, 1fr) auto; }
+  .vl-row:not(.acts) { grid-template-columns: 74px minmax(0, 1fr) auto; }
   .vl-edit.btn { min-height: 32px; padding: 3px 11px; font-size: 13px; }
   .ra-note, .ra-text p { display: none; }
   .ra-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -91,7 +97,8 @@
 .rd-top { position: absolute; inset: calc(10px + var(--safe-top)) calc(10px + var(--safe-right)) auto calc(10px + var(--safe-left)); z-index: 9; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; gap: 12px; pointer-events: none; }
 .rd-top:has(.a-opts:not([hidden]), .auto-popover:not([hidden])) { z-index: 45; }
 .rd-left { display: grid; justify-items: start; gap: 8px; min-width: 0; }
-.rd-right { display: flex; justify-content: flex-end; }
+/* Ghim ở cột phải: lúc xếp quân không có thanh điểm ở giữa. */
+.rd-right { grid-column: 3; display: flex; justify-content: flex-end; }
 .rd-loot, .rd-score, .rd-right > *, .rd-left .d-cmd-wrap > * { pointer-events: auto; }
 .rd-loot { max-width: 100%; padding: 7px 15px 8px; }
 .rd-name { display: block; font: 700 16.5px/1.15 var(--font-title); color: #ffe9b4; }
@@ -147,6 +154,24 @@
 .rd-card.active { border-color: #ffe9a8; box-shadow: 0 0 0 1.5px #ffcf5a99; }
 .rd-card.active.steer .rd-pad { display: grid; }
 
+/* Giữ làng: chỗ quân đã dùng lúc xếp, số địch trên sân lúc đánh. */
+.rd-tally { font-size: 14.5px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #d5e2e8; }
+.rd-tally b { color: #fff; }
+.rd-wave { font-size: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; color: #ffd0c2; }
+.raid-ui[data-role='hold'] .rd-fill i { background: linear-gradient(90deg, #35b57a, #a8f0b4); }
+/* Hết chỗ quân thì thẻ lính mờ đi, vẫn bấm được để nhấc lính đang đứng. */
+.rd-card.full:not(.picked) > img { filter: saturate(0.45) brightness(0.72); }
+.rd-card.empty .rd-count { color: #b7c6d0; }
+
+/* Ba nút xếp quân nằm đúng chỗ hàng chiêu cho tới lúc vào trận. */
+.rd-desk { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border: 1.5px solid var(--edge); border-radius: 15px; background: var(--ink); box-shadow: var(--rim); }
+.rd-desk .btn { min-height: 48px; padding: 6px 15px; font-size: 15px; white-space: nowrap; }
+.rd-desk:empty, .raid-ui:not([data-phase='scout']) .rd-desk { display: none; }
+/* Chỉ xếp quân thì không có trận để tự đánh hay tua nhanh. */
+.raid-ui[data-role='plan'] :is(.auto-btn-group, .speed, .d-cmd-wrap) { display: none; }
+.raid-ui:not([data-role='attack'])[data-phase='scout'] .d-skills-slot { display: none; }
+.raid-ui[data-role='hold']:not([data-phase='scout']) :is(.rd-row.troops, .rd-gap) { display: none; }
+
 .rd-dock .d-skills-slot { transition: opacity .25s, filter .25s; }
 .rd-dock .d-skills-slot[data-idle] { opacity: .5; filter: saturate(.35); pointer-events: none; }
 .rd-dock .d-skills-slot[data-idle] .cd { visibility: hidden; }
@@ -171,6 +196,7 @@
 }
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
   .rd-top { inset: calc(6px + var(--safe-top)) 6px auto; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 6px; }
+  .rd-right { grid-column: 2; }
   .rd-score { grid-area: 2 / 1 / 3 / 3; min-width: 0; padding: 3px 13px 8px; }
   .rd-time { font-size: 21px; }
   .rd-stars { font-size: 22px; }
@@ -195,7 +221,11 @@
   .split .rd-card { --card: min(51px, calc((100vw - 58px) / 6)); }
   .split .rd-card.hero { width: 57px; height: 50px; }
   .split .rd-card.hero > img { object-position: 50% 20%; }
-  .defense-ui[data-mode='assault'] ~ .item-strip { bottom: calc(196px + var(--safe-bottom, 0px)); }
+  .defense-ui[data-mode='assault'] ~ .item-strip { bottom: calc(var(--dock-top, 236px) + 7px); }
+  .rd-tally { font-size: 13px; }
+  .rd-wave { font-size: 14.5px; }
+  .rd-desk { width: 100%; padding: 6px 7px; gap: 6px; }
+  .rd-desk .btn { flex: 1; min-height: 42px; padding: 4px 8px; font-size: 14px; }
 }
 @media (min-width: 560px) and (max-height: 500px) {
   .rd-top { inset: calc(5px + var(--safe-top)) calc(6px + var(--safe-right)) auto calc(6px + var(--safe-left)); gap: 7px; }
@@ -211,11 +241,16 @@
   .rd-res-icon { width: 16px; height: 16px; }
   .arena-ui > .rd-note { top: calc(56px + var(--safe-top)); font-size: 13px; padding: 5px 12px; }
   .defense-ui .rd-dock { --four: 204px; }
+  .raid-ui .a-skills .a-skill:first-child .lbl { padding-inline: 0; white-space: normal; }
   .rd-dock .rd-hint { padding: 2px 11px; font-size: 12px; }
   .rd-cards { padding: 8px 6px 5px; gap: 4px; }
   .rd-card { --card: 45px; border-radius: 9px; }
   .rd-count { font-size: 12px; min-width: 22px; padding: 0 3px; }
   .rd-tag { font-size: 11px; }
+  .rd-tally { font-size: 12.5px; }
+  .rd-wave { font-size: 13.5px; }
+  .rd-desk { padding: 5px 6px; gap: 5px; }
+  .rd-desk .btn { min-height: 40px; padding: 3px 10px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .rd-time.urgent { animation: none; }

@@ -5,6 +5,7 @@ import type { ShikigamiId } from '../../config/megumi';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
 import type { TowerDef, TowerId } from '../../config/towers';
 import type { BuildingTypeId } from '../../core/types';
+import type { GuardPost, HeroPost } from '../../systems/garrison';
 import type { ItemSpec } from '../../systems/itemSquad';
 import type { VillagePlan } from '../../systems/villageGen';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
@@ -12,7 +13,16 @@ import type { Pt, Rect } from './grid';
 
 export type Loot = RaidLoot;
 
+/** Một đợt địch đổ bộ ở màn Giữ làng. `angle`: hướng tới, tính từ tâm làng (radian, theo ô lưới). */
+export interface RaidWave {
+  angle: number;
+  army: RaidArmy;
+  heroes?: readonly TeamMemberSpec[];
+}
+
 export interface AssaultConfig {
+  /** 'attack': người chơi đi đánh làng. 'hold': người chơi giữ làng mình, địch đổ bộ theo `waves`. */
+  role?: 'attack' | 'hold';
   plan: VillagePlan;
   /** Cấp tướng hợp với trận; tướng cao hơn hay thấp hơn mức này chỉ mạnh yếu hơn một phần. */
   heroRef: number;
@@ -23,10 +33,17 @@ export interface AssaultConfig {
   troopPower?: number;
   /** Đội tướng, người đầu là tướng thống lĩnh. */
   squad: readonly TeamMemberSpec[];
-  /** Lính giữ làng chạy ra từ Doanh trại. */
-  garrison: { level: number; power?: number; kinds: readonly number[] };
-  /** Tướng giữ làng. */
-  keepers?: readonly TeamMemberSpec[];
+  /** Quân giữ làng và chỗ đứng của từng người. `levels`: cấp theo mã loại lính, thiếu thì dùng `level`. */
+  garrison: { level: number; levels?: readonly number[]; power?: number; posts: readonly GuardPost[] };
+  /** Tướng giữ làng của làng địch. */
+  keepers?: readonly (TeamMemberSpec & { x?: number; y?: number })[];
+  /** Nhân máu và sức đánh của tướng địch. */
+  keeperPower?: number;
+  /** Giữ làng: chỗ đứng của các tướng trong đội. */
+  posts?: readonly HeroPost[];
+  waves?: readonly RaidWave[];
+  waveLevel?: number;
+  wavePower?: number;
   loot: Loot;
   seed?: number;
   autoSkill?: boolean;
@@ -60,9 +77,6 @@ export interface RaidBuilding {
   y: number;
   loot: Loot;
   tower: TowerBrain | null;
-  /** Doanh trại: số lính còn chờ bên trong và lúc thả người kế tiếp. */
-  camp: number;
-  campAt: number;
   gone: boolean;
 }
 
@@ -103,7 +117,7 @@ export interface Mind {
   way: Pt | null;
   /** Đoạn tường chắn đường (số thứ tự trong AssaultSim.walls); -1 không có. */
   wall: number;
-  /** Lính giữ làng: chỗ đứng gác. */
+  /** Người giữ làng: chỗ đứng gác. */
   home: Pt | null;
   /** Kẻ đang bị nhắm (lính, tướng); lính hồi máu thì là đồng đội đang được chữa. */
   foe: GuardFoe | null;
@@ -119,7 +133,9 @@ export type RaidEvent =
   | { type: 'blast'; t: number; x: number; y: number }
   | { type: 'wallDown'; t: number; index: number; x: number; y: number }
   | { type: 'down'; t: number; index: number; role: BuildingRole; x: number; y: number; size: number }
-  | { type: 'garrison'; t: number; x: number; y: number; n: number }
+  | { type: 'waveSoon'; t: number; n: number; of: number; x: number; y: number; inMs: number; heroes: HeroId[] }
+  | { type: 'wave'; t: number; n: number; of: number; x: number; y: number }
+  | { type: 'captain'; t: number; heroId: HeroId; x: number; y: number }
   | { type: 'star'; t: number; stars: number }
   | { type: 'hero'; t: number; heroId: HeroId; state: 'enter' | 'down' | 'back'; x: number; y: number };
 

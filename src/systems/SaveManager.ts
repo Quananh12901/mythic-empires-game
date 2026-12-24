@@ -32,6 +32,7 @@ import { makeId } from '../utils/id';
 import { trimRewardLog } from './learning/RewardService';
 import { defaultGacha, sanitizeGacha } from './GachaManager';
 import { defaultEquipment, sanitizeEquipment } from './EquipmentManager';
+import { readGuardSave } from './garrison';
 
 export type LoadSource = 'v2' | 'migrated-v1' | 'new' | 'recovered';
 
@@ -188,6 +189,8 @@ export function sanitizeAssault(raw: unknown): AssaultSave {
     const n = Math.min(ASSAULT.maxSpace, int(at(raw.army, id), 0));
     if (n > 0) out.army[id] = n;
   }
+  const guard = readGuardSave(raw.guard);
+  if (guard) out.guard = guard;
   return out;
 }
 

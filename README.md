@@ -6,9 +6,9 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
-## Có gì mới sau bản 0.9.0
+## Có gì mới trong bản 0.10.0
 
-Phần này nằm trên nhánh `danh-lang` và chưa đăng lên trang thật. Cách chơi và cách code ghi ở mục [Đánh làng và Giữ làng](#đánh-làng-và-giữ-làng).
+Phát hành ngày 24/12/2026. Cách chơi và cách code ghi ở mục [Đánh làng và Giữ làng](#đánh-làng-và-giữ-làng).
 
 - **Đánh làng:** 25 làng địch, làng nào cũng có tướng lĩnh, quân canh, tường và tháp riêng. Bạn thả quân quanh làng rồi phá công trình trong 3 phút để lấy sao và của cải. Tướng dùng đủ chiêu như ở các chế độ khác.
 - **Giữ làng:** bạn xếp lính và tướng đứng gác quanh làng mình, rồi giữ Nhà chính trước ba đợt địch đổ bộ.

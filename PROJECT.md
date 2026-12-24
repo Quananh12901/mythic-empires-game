@@ -10,9 +10,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.9.0** (23/12/2026), làm trong thư mục dự án trên máy tính của chủ game, nhánh cục bộ `dot-pha-0.9`, tách từ `main` ở `319e182`. Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 23/12/2026 chủ game yêu cầu commit, đẩy GitHub và đăng lên Cloudflare.
-- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.9.0" của README.md.
-- Ngày 24/12/2026: nhánh cục bộ `danh-lang`, tách từ `main` ở `c004cbf` (bản 0.9.0 đã phát hành), thêm Đánh làng, Giữ làng và Đấu người chơi trên sân làng. Chưa đẩy GitHub, chưa đăng Cloudflare. `package.json` vẫn ghi 0.9.0, đổi số khi phát hành. Nội dung ở mục "Có gì mới sau bản 0.9.0" và "Đánh làng và Giữ làng" của README.md. Nhánh `boss-moi` (sáu boss Đấu trường làm lại) đã gộp vào nhánh này cùng ngày, luật và danh sách tệp ở mục "Boss Đấu trường".
+- Phiên bản **0.10.0** (24/12/2026) trên nhánh `main`, gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.10.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -137,7 +136,7 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 ## Việc còn lại
 
-- Chủ game chơi thử các chế độ làng và cho biết chỗ cần chỉnh. Sau đó mới gộp nhánh `danh-lang` vào `main`, đẩy GitHub và đăng Cloudflare. Game và máy chủ phải đăng cùng lúc vì Đấu người chơi đổi dạng dữ liệu.
+- Chủ game chơi thử các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
 - Đưa boss mới vào Tử thủ, Thủ thành và các chế độ làng khi chủ game yêu cầu. Hiện Thủ thành, Tử thủ và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại.
 - Đấu người chơi chưa có xem lại trận, trả thù và bảng xếp hạng.
 - Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.

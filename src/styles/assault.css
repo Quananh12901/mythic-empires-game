@@ -176,6 +176,8 @@
 .raid-ui .td-boss .bb-life { height: 13px; }
 .raid-ui .td-title { top: 21%; }
 .raid-ui:has(.td-title) > .rd-note { visibility: hidden; }
+/* Thanh máu boss chiếm cột trái, nên dòng báo ngắn đứng bên phải nó, gần giữa màn nhất có thể. */
+.raid-ui:has(.td-boss) > .rd-note { --bar: 370px; --lane: 280px; left: max(50% - var(--lane), var(--bar) + var(--safe-left)); right: max(50% - var(--lane), 8px + var(--safe-right)); translate: none; width: fit-content; margin-inline: auto; text-wrap: balance; }
 .raid-ui.tide .bless-owned { top: 34%; }
 
 /* Ba nút xếp quân nằm đúng chỗ hàng chiêu cho tới lúc vào trận. */
@@ -211,6 +213,7 @@
   .td-bosses { width: min(276px, 100%); }
   .td-boss .bb-head strong { font-size: 16px; }
   .td-hp { display: none; }
+  .raid-ui:has(.td-boss) > .rd-note { --bar: 294px; --lane: 340px; }
 }
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
   .rd-top { inset: calc(6px + var(--safe-top)) 6px auto; grid-template-columns: minmax(0, 1fr) auto; gap: 7px 6px; }
@@ -236,7 +239,7 @@
   .rd-res-icon { width: 17px; height: 17px; }
   .arena-ui > .rd-note { top: calc(134px + var(--safe-top)); font-size: 13.5px; padding: 6px 12px; }
   /* Thanh máu boss nằm giữa màn nên dòng báo ngắn xuống dưới nó. */
-  .raid-ui:has(.td-boss) > .rd-note { top: calc(208px + var(--safe-top)); }
+  .raid-ui:has(.td-boss) > .rd-note { --bar: 8px; top: calc(208px + var(--safe-top)); }
   .raid-ui:has(.td-boss + .td-boss) > .rd-note { top: calc(284px + var(--safe-top)); }
   .rd-dock .rd-hint { padding: 3px 11px; font-size: 12.5px; }
   .rd-cards { width: 100%; padding: 10px 7px 7px; gap: 5px; }
@@ -268,6 +271,7 @@
   .rd-res-icon { width: 16px; height: 16px; }
   .arena-ui > .rd-note { top: calc(56px + var(--safe-top)); font-size: 13px; padding: 5px 12px; }
   .td-bosses { width: min(230px, 100%); gap: 3px; }
+  .raid-ui:has(.td-boss) > .rd-note { --bar: 243px; }
   .raid-ui .td-boss { padding: 2px 9px 4px; gap: 2px; }
   .td-boss .bb-head strong { font-size: 13.5px; }
   .raid-ui .td-boss .bb-life { height: 8px; }

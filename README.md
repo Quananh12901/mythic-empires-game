@@ -8,7 +8,7 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 ## Có gì mới trong bản 0.12.0
 
-Cách chơi và cách code ghi ở mục [Thú triều](#thú-triều).
+Phát hành ngày 24/12/2026. Cách chơi và cách code ghi ở mục [Thú triều](#thú-triều).
 
 - **Thú triều:** chế độ mới thay cho Tử thủ. Quái và boss tràn từng đợt vào chính làng của bạn. Bạn xếp lính và tướng đứng gác, rồi giữ Nhà chính qua càng nhiều đợt càng tốt.
 - **Sáu boss xông vào làng:** cứ 5 đợt có một boss. Mỗi boss có ba giai đoạn và bộ chiêu riêng, đánh cả người lẫn nhà. Vùng đỏ trên đất hiện ra trước khi nổ.

@@ -51,7 +51,7 @@ export function tidePage(render: () => void): HTMLElement {
     h(
       'div.ms-top',
       {},
-      h('p', {}, `${best ? `Kỷ lục của bạn: ${best} đợt` : 'Bạn chưa có kỷ lục'}. Trận luôn bắt đầu từ đợt 1.`),
+      h('p', {}, `${best ? `Kỷ lục: ${best} đợt` : 'Bạn chưa có kỷ lục'}. Trận luôn bắt đầu từ đợt 1.`),
       button('Nâng cấp lính', { variant: 'ghost', onClick: () => bus.emit('ui:openArmy') }),
     ),
     pageChips('Chọn nhóm đợt', 'Đợt', n, next, next, pick),

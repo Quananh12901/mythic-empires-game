@@ -76,8 +76,6 @@ export const RAID_GAP_MIN_MS = 8 * 3_600_000;
 export const RAID_GAP_SPAN_MS = 8 * 3_600_000;
 /** Chờ từ lúc đủ điều kiện phản công đến lần đầu. */
 export const RAID_FIRST_DELAY_MS = 6 * 3_600_000;
-/** Số đợt quái của trận giữ ô (DefenseSim rút gọn). */
-export const RAID_WAVES = 3;
 /** Sức chứa tối đa của một ô, tính theo giờ sản xuất. */
 export const TILE_CAPACITY_HOURS = 4;
 /** Thủ phủ giữ được thì mọi ô còn lại của vùng sản xuất thêm tỉ lệ này. */

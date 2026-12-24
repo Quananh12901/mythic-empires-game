@@ -150,9 +150,9 @@ describe('Hành trình', () => {
     stars: ADVENTURE_MAX_STAGE * 3, tower: TOWER_MAX_FLOOR, wits: WITS_STAGES.length, hold: 15, defense: 0, villages: 25, siege: 0, heroes: 6, teamSlots: 3,
   };
 
-  it('mã không trùng, chương tăng dần, sáu việc đầu là của bảng Hướng dẫn', () => {
+  it('mã không trùng, chương tăng dần, các việc đầu là của bảng Hướng dẫn', () => {
     expect(new Set(JOURNEY.map((g) => g.id)).size).toBe(JOURNEY.length);
-    expect(JOURNEY.slice(0, 6).map((g) => g.id)).toEqual(STARTER_STEPS.map((s) => s.id));
+    expect(JOURNEY.slice(0, STARTER_STEPS.length).map((g) => g.id)).toEqual(STARTER_STEPS.map((s) => s.id));
     const chapters = JOURNEY.map((g) => g.chapter);
     expect([...chapters].sort((a, b) => a - b)).toEqual(chapters);
     expect(new Set(chapters)).toEqual(new Set(AGES.map((a) => a.no)));
@@ -169,6 +169,22 @@ describe('Hành trình', () => {
   it('ai từng phá pháo đài ở Công thành cũ vẫn nhận được quà của mục tiêu ấy', () => {
     const goal = JOURNEY.find((g) => g.id === 'siege-1')!;
     expect([goal.read({ ...maxed, villages: 0, siege: 1 }), goal.read({ ...maxed, villages: 3, siege: 0 })]).toEqual([goal.need, 3]);
+  });
+
+  it('mục tiêu Giữ làng đầu tiên tính cả màn đã qua ở Thủ thành cũ, các mục tiêu sau chỉ tính Giữ làng', () => {
+    const [first, ...later] = JOURNEY.filter((g) => g.target === 'hold');
+    expect(first.id).toBe('defense-1');
+    expect([first.read({ ...maxed, hold: 0, defense: 4 }), first.read({ ...maxed, hold: 2, defense: 0 })]).toEqual([4, 2]);
+    for (const g of later) expect(g.read({ ...maxed, hold: 0, defense: 15 })).toBe(0);
+  });
+
+  it('thắng làng địch đầu tiên và qua màn Giữ làng đầu tiên thì mục tiêu xong ngay', () => {
+    hallTo(ctx, 6);
+    const now = (id: string) => journeyViews().find((v) => v.goal.id === id)!.state;
+    expect([now('raid-1'), now('defense-1')]).toEqual(['open', 'open']);
+    ctx.assault.finish(1, { stars: 1, loot: { gold: 0, wood: 0, stone: 0 }, lootShare: 0 });
+    ctx.assault.held(1);
+    expect([now('raid-1'), now('defense-1')]).toEqual(['ready', 'ready']);
   });
 
   it('chữ trong bảng không lọt giá trị hỏng', () => {

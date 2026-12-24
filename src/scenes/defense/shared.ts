@@ -12,8 +12,6 @@ import { type ShikiSource, type ShikiUnitLike } from '../../battle/ShikigamiRend
 
 export interface DefenseData {
   stage: number;
-  /** Mã ô đang bị phản công: trận giữ ô 3 đợt, thắng thì giữ ô, thua hoặc rút lui thì mất ô. */
-  tile?: string;
   /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'endless' (Tử thủ vô tận), 'siege' (Công thành chiến 2 thành). */
   mode?: DefenseMode;
   /** Công thành vào nền văn minh này (stage là pháo đài 1..5 của mặt trận đó). Bỏ trống là Pháo Đài Hắc Ám. */

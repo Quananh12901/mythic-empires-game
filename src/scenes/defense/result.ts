@@ -24,12 +24,6 @@ export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
   music.duck(3200);
   const r = sim.result!;
   const ctx = game();
-  if (scene.tile) {
-    scene.resolveHold(r.outcome === 'victory');
-    scene.hud.showResult(r, null, ctx.troops.maxPlayableStage);
-    scene.phase = 'result';
-    return;
-  }
 
   if (scene.mode === 'siege' && scene.foeCiv) {
     const civ = scene.foeCiv;

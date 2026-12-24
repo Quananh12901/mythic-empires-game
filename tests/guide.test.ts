@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GUIDE_TABS, STARTER_STEPS, type GuideProgress } from '../src/config/guide';
 
-const fresh: GuideProgress = { correct: 0, houses: 1, townhallLevel: 1, bestHeroLevel: 1, bestStage: 0, heldTiles: 0 };
+const fresh: GuideProgress = { correct: 0, houses: 1, townhallLevel: 1, bestHeroLevel: 1, bestStage: 0, villages: 0, heldTiles: 0 };
 
 describe('hướng dẫn chơi', () => {
   it('vương quốc mới chưa xong việc nào', () => {
@@ -15,6 +15,7 @@ describe('hướng dẫn chơi', () => {
       townhall: { townhallLevel: 2 },
       hero: { bestHeroLevel: 2 },
       stage: { bestStage: 1 },
+      'raid-1': { villages: 1 },
       tile: { heldTiles: 1 },
     };
     for (const [id, p] of Object.entries(only)) {

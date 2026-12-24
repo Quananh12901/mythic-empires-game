@@ -23,7 +23,6 @@ import type { HeroId } from '../config/heroes';
 import { LANE, laneTroopCost, type LaneFoe } from '../config/lane';
 import LANE_ART from '../config/laneArt.json';
 import { fortOfSiege, fortPos, FORT_FIELD, type FortPiece, type FortRoute } from '../config/fort';
-import { raidStage, RAID_WAVES, type TileDef } from '../config/territory';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
 import { SummonMenu } from '../ui/army/SummonMenu';
@@ -81,8 +80,6 @@ export class DefenseScene extends HeroFieldScene {
   foeHeroes: SubHeroRenderer | null = null;
   foeGone = new Set<number>();
   stage = 1;
-  tile: TileDef | null = null;
-  holdResolved = false;
   castleLevel = 1;
   private sky!: BattleSky;
   /** Nút "Tướng theo quân" của trận đường thẳng (người chơi tự bật/tắt), dùng lại khi điều khiển tay. */
@@ -144,22 +141,13 @@ export class DefenseScene extends HeroFieldScene {
 
   init(data: DefenseData): void {
     const t = game().troops;
-    const tile = data?.tile ? game().territory.tile(data.tile) : undefined;
-    const raided = !!tile && game().territory.isRaided(tile.id);
     this.startAtOnce = !!data?.start;
-    this.tile = raided ? tile! : null;
-    this.holdResolved = false;
-    this.mode = this.tile ? 'defense' : (data?.mode ?? 'defense');
+    this.mode = data?.mode ?? 'defense';
     this.foeCiv = this.mode === 'siege' && data?.foeCiv && CIVS[data.foeCiv] ? data.foeCiv : null;
     const maxPlayable =
       this.mode === 'siege' ? (this.foeCiv ? t.maxPlayableCivSiege(this.foeCiv) : t.maxPlayableSiegeStage) : t.maxPlayableStage;
-    this.stage = this.tile
-      ? raidStage(this.tile.level)
-      : this.mode === 'endless'
-        ? 1
-        : Math.min(maxPlayable, Math.max(1, Math.floor(data?.stage ?? 1)));
-    const raider = this.tile && this.tile.faction !== 'wild' ? this.tile.faction : null;
-    this.art = fieldArt(this.mode, this.foeCiv ?? raider);
+    this.stage = this.mode === 'endless' ? 1 : Math.min(maxPlayable, Math.max(1, Math.floor(data?.stage ?? 1)));
+    this.art = fieldArt(this.mode, this.foeCiv);
     this.laneFoe = this.mode === 'siege' ? field.siegeLaneFoe(this) : null;
     this.castleLevel = Math.max(1, game().buildings.highestLevel('townhall'));
     this.fortLayout = t.fortLayout(this.castleLevel);
@@ -277,7 +265,6 @@ export class DefenseScene extends HeroFieldScene {
       maxStageForHud,
       this.castleLevel,
       this.leader,
-      this.tile ? { tileName: this.tile.name, waves: RAID_WAVES } : null,
       this.mode,
       bestRec,
       this.foeCiv,
@@ -497,7 +484,7 @@ export class DefenseScene extends HeroFieldScene {
     this.autoStartTimer = null;
     const atOnce = this.startAtOnce;
     this.startAtOnce = false;
-    if (!this.tile && (atOnce || fightSettings().autoAdvance) && this.phase === 'deploy') {
+    if ((atOnce || fightSettings().autoAdvance) && this.phase === 'deploy') {
       this.autoStartTimer = this.time.delayedCall(380, () => {
         if (this.sys.isActive() && this.phase === 'deploy' && (atOnce || fightSettings().autoAdvance)) {
           this.startFight();
@@ -543,23 +530,10 @@ export class DefenseScene extends HeroFieldScene {
     this.ramImgs.clear();
   }
 
-  resolveHold(victory: boolean): void {
-    if (!this.tile || this.holdResolved) return;
-    this.holdResolved = true;
-    const t = game().territory;
-    const name = this.tile.name;
-    if (!t.resolveRaid(victory, this.tile.id)) return;
-    toast(victory ? `Giữ được ${name}!` : `Đã mất ${name}`, victory ? 'success' : 'error');
-  }
-
   /** Về làng và mở lại bảng của chế độ vừa đánh. */
   leave(open?: AfterBattle): void {
     this.autoStartTimer?.remove(false);
-    if (this.tile && !this.holdResolved && this.sim) {
-      if (this.sim.ended) this.resolveHold(this.sim.result?.outcome === 'victory');
-      else if (this.phase === 'fight') this.resolveHold(false);
-    }
-    bus.emit('ui:leaveArena', { open: open ?? (this.tile ? 'map' : this.mode) });
+    bus.emit('ui:leaveArena', { open: open ?? this.mode });
   }
 
   // ------------------------------------------------------------ camera
@@ -713,7 +687,6 @@ export class DefenseScene extends HeroFieldScene {
       commander: this.leader ?? undefined,
       allies: this.allies,
       seed: (Math.random() * 1e9) | 0,
-      waves: this.tile ? RAID_WAVES : undefined,
       autoSkill: fs.autoSkill,
       megumiHold: fs.megumiHold,
       lane: this.laneFoe ?? undefined,

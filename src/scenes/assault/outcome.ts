@@ -111,6 +111,12 @@ function holdLoss(sim: AssaultSim, foe: string): { title: string; note: string; 
   return { title: 'Bạn đã bỏ cuộc', note: `Trận này tính là thua trước quân ${foe}. ${tail}`, foot: null };
 }
 
+/** Giữ được làng: địch bị hạ hết, hoặc hết giờ nên phải rút. */
+function holdWin(sim: AssaultSim, captain: string): string {
+  const how = sim.raiders().length ? `Hết giờ nên ${captain} phải rút quân.` : `Quân của ${captain} đã bị hạ hết.`;
+  return `${how} ${sim.fallen ? `Làng còn ${100 - sim.percent}% công trình.` : 'Làng không mất công trình nào.'}`;
+}
+
 function holdOutcome(stage: number, sim: AssaultSim): RaidOutcome {
   const { assault, data } = game();
   const from = holdStage(stage, data.civ).from;
@@ -129,11 +135,7 @@ function holdOutcome(stage: number, sim: AssaultSim): RaidOutcome {
     card: {
       tone: win ? 'victory' : 'defeat',
       title: win ? 'Giữ được làng' : loss.title,
-      note: !win
-        ? loss.note
-        : sim.fallen
-          ? `${captain} rút quân. Làng còn ${100 - sim.percent}% công trình.`
-          : `${captain} rút quân mà chưa phá được công trình nào.`,
+      note: win ? holdWin(sim, captain) : loss.note,
       reward,
       stats: holdStats(sim),
       foot: win ? null : loss.foot,

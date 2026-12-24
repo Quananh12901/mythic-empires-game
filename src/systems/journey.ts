@@ -18,6 +18,7 @@ export function guideProgress(): GuideProgress {
     townhallLevel: ctx.buildings.townhallLevel(),
     bestHeroLevel: Math.max(0, ...ctx.heroes.owned().map((id) => ctx.heroes.level(id))),
     bestStage: adventureBest(),
+    villages: ctx.assault.beaten,
     heldTiles: ctx.territory.heldCount,
   };
 }
@@ -39,7 +40,6 @@ export function journeyProgress(): JourneyProgress {
     wits: witsBest(),
     hold: ctx.assault.bestHold,
     defense: ctx.troops.bestStage,
-    villages: ctx.assault.beaten,
     siege: siegeWins(),
     heroes: ctx.heroes.owned().length,
     teamSlots: ctx.heroes.teamSlots(),

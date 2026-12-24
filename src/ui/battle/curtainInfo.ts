@@ -44,12 +44,9 @@ export function arenaCurtain(d: ArenaData): CurtainInfo {
 }
 
 export function defenseCurtain(d: DefenseData): CurtainInfo {
-  const tile = d.tile ? game().territory.tile(d.tile) : undefined;
-  const mode = tile ? 'defense' : (d.mode ?? 'defense');
-  const raider = tile && tile.faction !== 'wild' ? tile.faction : null;
-  const art = fieldUrl(fieldArt(mode, d.foeCiv ?? raider));
+  const mode = d.mode ?? 'defense';
+  const art = fieldUrl(fieldArt(mode, d.foeCiv ?? null));
   const info = (name: string, title: string): CurtainInfo => ({ mode: name, title, art, tips: 'defense' });
-  if (tile) return info('Giữ đất', tile.name);
   if (mode === 'siege') return info('Công thành', d.foeCiv ? civSiegeFortress(d.foeCiv, d.stage).name : siegeFortress(d.stage).name);
   if (mode === 'endless') return info('Tử thủ', 'Đêm Huyết Nguyệt');
   return info('Thủ thành', `Màn ${d.stage}`);

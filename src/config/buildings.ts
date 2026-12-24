@@ -378,7 +378,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
   wall: {
     id: 'wall',
     name: 'Tường thành',
-    description: 'Đoạn tường bao quanh vương quốc. Kéo để đặt nhiều đoạn liên tiếp.',
+    description: 'Chặn quân địch đi bộ khi làng bị đánh. Kéo để đặt nhiều đoạn liên tiếp.',
     category: 'defense',
     size: 1,
     texture: 'wall',

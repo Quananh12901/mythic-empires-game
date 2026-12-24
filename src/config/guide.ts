@@ -1,5 +1,6 @@
 import { AGES } from './ages';
 import { BLESSING_AUTO_MS, BLESSING_DEFENSE_WAVE, BLESSING_EVERY, BLESSING_MAX } from './blessings';
+import { ASSAULT, HOLD, VILLAGE_COUNT } from './assault';
 import { ADVENTURE_MAX_STAGE } from './campaign';
 import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
@@ -26,6 +27,8 @@ export interface GuideProgress {
   townhallLevel: number;
   bestHeroLevel: number;
   bestStage: number;
+  /** Số làng địch đã có ít nhất một sao. */
+  villages: number;
   heldTiles: number;
 }
 
@@ -79,6 +82,14 @@ export const STARTER_STEPS: readonly StarterStep[] = [
     target: 'stages',
     button: 'Vượt ải',
     done: (p) => p.bestStage >= 1,
+  },
+  {
+    id: 'raid-1',
+    title: 'Đánh thắng làng địch đầu tiên',
+    text: 'Trong Viễn chinh, mở Đánh làng. Thả lính quanh làng rồi thả tướng. Phá nửa làng hoặc hạ Nhà chính là có sao đầu tiên.',
+    target: 'assault',
+    button: 'Đánh làng',
+    done: (p) => p.villages >= 1,
   },
   {
     id: 'tile',
@@ -156,11 +167,17 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { title: 'Đang xây mà muốn xong ngay', text: 'Chọn công trình rồi bấm Hoàn thành ngay. Nút này tốn tri thức.' },
       {
         title: 'Công trình nên có',
-        text: 'Kho vàng tăng vàng khi học. Học viện tăng mọi phần thưởng học tập. Đại sảnh anh hùng mở thêm ô đội hình. Lò rèn làm lính khỏe hơn, mở khi Nhà chính cấp 3.',
+        text: 'Kho vàng tăng vàng khi học. Học viện tăng mọi phần thưởng học tập. Đại sảnh anh hùng mở thêm ô đội hình. Lò rèn làm lính khỏe hơn, mở khi Nhà chính cấp 3. Doanh trại cho bạn mang thêm lính khi đi Đánh làng và mở thêm loại quân công thành.',
         target: 'shop',
         button: 'Xây dựng',
       },
-      { title: 'Tường làng', text: 'Mua trong Xây dựng, thẻ Phòng thủ. Các ô tường đặt cạnh nhau tự nối thành dải, chỗ gấp khúc tự thành tháp. Tường để trang trí, không dùng trong trận.' },
+      {
+        title: 'Tháp canh và bẫy',
+        text: 'Mua trong Xây dựng, thẻ Phòng thủ. Tháp canh tự bắn khi địch vào làng. Hỏa Pháo và Máy Ném Đá không bắn được quân bay, nên hãy xây thêm Tháp Tên. Trụ Băng làm địch đi chậm. Bẫy Chông nằm ẩn dưới đất và tự gài lại sau mỗi trận.',
+        target: 'shop',
+        button: 'Xây dựng',
+      },
+      { title: 'Tường làng', text: 'Mua trong Xây dựng, thẻ Phòng thủ. Các ô tường đặt cạnh nhau tự nối thành dải, chỗ gấp khúc tự thành tháp. Quân địch đi bộ phải phá tường hoặc vòng qua lối hở. Quân của bạn đi qua được tường nhà mình.' },
       { title: 'Người trong làng', text: 'Tướng trong đội hình đi dạo quanh làng, chạm vào để mở hồ sơ. Chạm vào dân và thú nuôi thì họ nói chuyện với bạn.' },
     ],
   },
@@ -239,9 +256,32 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Tự đánh',
-        text: 'Nút Tự đánh có ở Vượt ải, Tháp, Thủ thành, Công thành và Tử thủ. Tướng tự tung chiêu, thắng xong tự sang trận kế cho tới khi thua. Trong trận, tắt hoặc bật ở nút Tự động.',
+        text: 'Bấm Tự đánh thì tướng tự tung chiêu. Ở Đánh làng, máy thả quân giúp bạn. Ở Vượt ải, Tháp, Thủ thành và Công thành, thắng xong tự sang trận kế cho tới khi thua. Trong trận, tắt hoặc bật ở nút Tự động.',
       },
-      { title: 'Vàng trong trận', text: 'Lính và Quân lệnh mua bằng vàng kiếm ngay trong trận, không trừ vàng của làng. Phần lớn chế độ có thợ mỏ đào vàng. Công thành và Đấu người chơi không có mỏ: giữ Tháp Canh, hạ lính và phá công sự địch để có vàng.' },
+      {
+        title: 'Đánh làng',
+        text: `${VILLAGE_COUNT} làng địch, làng nào cũng có tướng lĩnh, quân canh, tường và tháp riêng. Thả lính và tướng ở rìa làng rồi phá công trình trong ${ASSAULT.timeMs / 60_000} phút. Phá nửa làng được một sao, hạ Nhà chính được một sao, phá sạch được thêm một sao. Lính ra trận không tốn tài nguyên. Của cải cướp được vẫn mang về khi thua.`,
+        target: 'assault',
+        button: 'Đánh làng',
+      },
+      {
+        title: 'Chọn quân đi đánh',
+        text: 'Bấm Xếp quân ở trang Đánh làng. Khổng Lồ và Khinh Khí Cầu tìm tháp canh trước. Lính Thuốc Nổ mở tường. Đạo Tặc tìm nơi cất của cải. Tướng chỉ gây nửa sát thương lên công trình, nên hãy cho tướng hạ quân canh và để lính phá nhà.',
+        target: 'assault',
+        button: 'Đánh làng',
+      },
+      {
+        title: 'Giữ làng',
+        text: `Địch kéo tới làng bạn theo ba đợt, đợt cuối có tướng lĩnh. Bấm Xếp quân để đặt lính và tướng quanh làng. Cờ đánh số chỉ nơi từng đợt sẽ tới. Nhà chính còn đứng tới hết trận là thắng. Tướng gục thì đứng dậy sau ${HOLD.reviveMs / 1000} giây. Thua cũng không mất gì.`,
+        target: 'hold',
+        button: 'Giữ làng',
+      },
+      {
+        title: 'Đấu người chơi',
+        text: `Đánh thẳng vào làng của người khác. Người khác cũng đánh đúng ngôi làng bạn đã xây, với quân bạn đã xếp, kể cả lúc bạn không chơi. Có một sao là thắng, đủ ba sao được nhiều điểm nhất. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Bấm Đánh thử để tự đánh làng mình xem còn chỗ nào yếu.`,
+        target: 'pvp',
+        button: 'Đấu người chơi',
+      },
       {
         title: 'Vượt ải',
         text: `${ADVENTURE_MAX_STAGE} ải nối tiếp nhau, thắng ải này mới mở ải sau. Người mới nên đánh chế độ này trước. Quái Chương 5 làm chậm và đóng băng tướng. Xác Ướp và Pharaoh ở Chương 6 gục một lần vẫn đứng dậy, nên đừng dồn hết chiêu vào lần đầu.`,
@@ -265,9 +305,6 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         title: 'Địa thế',
         text: 'Ở Tháp, Vượt ải và Lãnh thổ, mỗi vùng có hiện tượng riêng. Vòng tròn hiện trên sàn trước khi tác động. Vòng xanh lá ở rừng hồi máu, các vòng khác gây sát thương, choáng hoặc giữ chân. Quái đứng trong vòng cũng bị, nên bạn có thể dụ chúng vào. Đỡ đúng lúc thì tránh được. Địa thế bắt đầu có từ ải 3 và tầng 3.',
       },
-      { title: 'Thủ thành', text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái đi theo ba ngả đường. Bấm Bố phòng để bày tháp, nỏ, máy ném đá, tường và bẫy trước trận. Trong trận, dùng vàng để xây thêm, nâng bậc và sửa. Cổng hết máu là thua. Sau đợt ${BLESSING_DEFENSE_WAVE}, bạn chọn một Ân Điển.`, target: 'defense', button: 'Thủ thành' },
-      { title: 'Công thành', text: `${SIEGE_MAX_STAGE} pháo đài Hắc Ám và thành của các nền văn minh khác. Xem trinh sát để tìm ngả mỏng rồi chọn Ngả đánh. Tướng gây ít sát thương lên công sự, nên hãy gọi Xe Công Thành, Máy Bắn Đá và Xe Khiên. Trụ Hộ Thành còn đứng thì thành địch nhận ít sát thương.` },
-      { title: 'Ba điểm giữa sân', text: 'Có trong Công thành và Đấu người chơi. Tháp Canh ở ngả trên cho vàng đều. Trại Lính ở ngả giữa phải hạ, xong thì ba lính trong trại theo bạn. Làng ở ngả dưới góp lính đều. Cho quân hoặc tướng đứng gần để chiếm, địch chiếm lại được.' },
       { title: 'Tử thủ', text: 'Đợt quái kéo tới không dứt, có boss mỗi 5 đợt. Trụ càng lâu thưởng càng nhiều.' },
       {
         title: 'Ân Điển',
@@ -275,15 +312,25 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Lãnh thổ',
-        text: `Ô đã chiếm chứa tối đa ${TILE_CAPACITY_HOURS} giờ sản xuất. Giữ thủ phủ thì các ô khác trong vùng tạo thêm ${Math.round(CAPITAL_REGION_BONUS * 100)}%. Khi bạn giữ từ ${RAID_MIN_HELD} ô, địch sẽ phản công. Bạn có ${hours(RAID_WINDOW_MS)} giờ để đánh giữ ô, quá hạn hoặc thua thì mất ô.`,
+        text: `Ô đã chiếm chứa tối đa ${TILE_CAPACITY_HOURS} giờ sản xuất. Giữ thủ phủ thì các ô khác trong vùng tạo thêm ${Math.round(CAPITAL_REGION_BONUS * 100)}%. Khi bạn giữ từ ${RAID_MIN_HELD} ô, địch sẽ phản công. Bạn có ${hours(RAID_WINDOW_MS)} giờ để đánh giữ ô, quá hạn hoặc thua thì mất ô. Trận giữ ô chơi giống Giữ làng.`,
         target: 'map',
         button: 'Lãnh thổ',
       },
       { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một. Không có thưởng.' },
       {
-        title: 'Đấu người chơi',
-        text: `Bày trận thủ của mình rồi đi đánh trận thủ của người khác. Sân bày trận có hai lớp: lớp Quân đặt tướng và lính, lớp Công sự đặt tháp, tường, bẫy và Trụ Hộ Thành. Chọn thẻ rồi chạm vào ô đang sáng. Mỗi 24 giờ có ${PVP.attacksPerDay} lượt. Rời trận giữa chừng tính là thua.`,
+        title: 'Lối chơi cũ: Thủ thành',
+        text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái đi theo ba ngả đường. Bấm Bố phòng để bày tháp, nỏ, máy ném đá, tường và bẫy trước trận. Trong trận, dùng vàng để xây thêm, nâng bậc và sửa. Cổng hết máu là thua. Sau đợt ${BLESSING_DEFENSE_WAVE}, bạn chọn một Ân Điển.`,
+        target: 'defense',
+        button: 'Thủ thành',
       },
+      {
+        title: 'Lối chơi cũ: Công thành',
+        text: `${SIEGE_MAX_STAGE} pháo đài Hắc Ám và thành của các nền văn minh khác. Xem trinh sát để tìm ngả mỏng rồi chọn Ngả đánh. Tướng gây ít sát thương lên công sự, nên hãy gọi Xe Công Thành, Máy Bắn Đá và Xe Khiên. Trụ Hộ Thành còn đứng thì thành địch nhận ít sát thương.`,
+        target: 'siege',
+        button: 'Công thành',
+      },
+      { title: 'Ba điểm giữa sân Công thành', text: 'Tháp Canh ở ngả trên cho vàng đều. Trại Lính ở ngả giữa phải hạ, xong thì ba lính trong trại theo bạn. Làng ở ngả dưới góp lính đều. Cho quân hoặc tướng đứng gần để chiếm, địch chiếm lại được.' },
+      { title: 'Vàng trong trận', text: 'Ở các chế độ có mua lính trong trận, bạn dùng vàng kiếm ngay tại sân, không trừ vàng của làng. Phần lớn chế độ này có thợ mỏ đào vàng. Công thành không có mỏ: giữ Tháp Canh, hạ lính và phá công sự địch để có vàng.' },
     ],
   },
   {
@@ -309,6 +356,23 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         ],
       },
       {
+        title: 'Đánh làng, Giữ làng, Đấu người chơi',
+        rows: [
+          { action: 'Cầm thẻ lính hoặc tướng', desktop: '1 đến 9', touch: 'Chạm thẻ' },
+          { action: 'Thả một người', desktop: 'Bấm mặt sân ngoài vùng đỏ', touch: 'Chạm mặt sân ngoài vùng đỏ' },
+          { action: 'Thả nhiều lính liền tay', desktop: 'Giữ chuột trên sân', touch: 'Giữ ngón tay trên sân' },
+          { action: 'Cất thẻ đang cầm', desktop: 'Esc', touch: 'Chạm lại thẻ' },
+          { action: 'Điều khiển tướng đã ra sân', desktop: 'Bấm thẻ tướng', touch: 'Chạm thẻ tướng' },
+          { action: 'Di chuyển, chọn mục tiêu cho tướng', desktop: 'Mũi tên hoặc bấm mặt sân', touch: 'Chạm mặt sân' },
+          { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
+          { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị' },
+          { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm thẻ tướng khác' },
+          { action: 'Dời người đã xếp (Giữ làng)', desktop: 'Bấm người đó rồi bấm chỗ mới', touch: 'Chạm người đó rồi chạm chỗ mới' },
+          { action: 'Xem tầm bắn của tháp', desktop: 'Bấm vào tháp', touch: 'Chạm vào tháp' },
+          { action: 'Xem khắp sân, phóng to', desktop: 'Kéo chuột, con lăn chuột', touch: 'Kéo một ngón, chụm hai ngón' },
+        ],
+      },
+      {
         title: 'Vượt ải, Tháp, Lãnh thổ, Đối luyện',
         rows: [
           { action: 'Tung chiêu', desktop: '1, 2, 3', touch: 'Nút chiêu' },
@@ -330,7 +394,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         ],
       },
       {
-        title: 'Thủ thành, Công thành, Tử thủ',
+        title: 'Tử thủ, Thủ thành, Công thành',
         rows: [
           { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },

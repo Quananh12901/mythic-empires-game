@@ -74,6 +74,9 @@ export const PBKDF2_ITER = 10000;
 export const CLAIM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 /** Kiểu nội dung của bản lưu nén, khớp với `src/account/api.ts`. */
+/** Bản lưu đã theo lưới làng rộng (src/systems/widerVillage.ts). */
+const isWide = (data: unknown): boolean => typeof (data as { grid?: unknown } | null)?.grid === 'number';
+
 const PACKED_TYPE = 'application/x-mythic-save+gzip';
 
 const enc = new TextEncoder();
@@ -344,7 +347,9 @@ export async function handle(req: Request, kv: KV, now = Date.now(), db?: SqlDb)
     // Máy chưa gửi `base` (bản game cũ) thì so theo giờ như trước.
     const base = typeof b?.base === 'number' && Number.isFinite(b.base) ? b.base : null;
     const conflict = old && (base !== null ? old.updatedAt !== base : old.updatedAt > updatedAt);
-    if (conflict && b?.force !== true)
+    // Thẻ mở từ trước bản 0.13.0 không biết lưới 60 ô: ghi đè lên bản đã rộng sẽ làm lệch cả làng. Bắt tải lại trang, kể cả khi `force`.
+    const narrow = old && isWide(old.data) && !isWide(data);
+    if (old && (narrow || (conflict && b?.force !== true)))
       return json(409, { error: 'Có tiến trình mới hơn trên thiết bị khác', updatedAt: old.updatedAt });
     await kv.set(`save/${auth.key}`, JSON.stringify({ updatedAt, data } satisfies SaveRecord));
     return json(200, { ok: true, updatedAt });

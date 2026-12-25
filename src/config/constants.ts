@@ -1,20 +1,22 @@
 /**
- * Hằng số dùng chung. Hệ toạ độ thế giới (world) trùng với pixel của map.png,
- * giữ nguyên công thức lưới của bản v1 để vị trí công trình trong dữ liệu cũ vẫn đúng.
+ * Hằng số dùng chung. Lưới của bản v1 rộng 44 ô; từ 25/12/2026 làng rộng 60 ô, thêm `MAP_GROW` ô ở mỗi phía.
+ * Bản lưu cũ được dời theo bằng `systems/widerVillage.ts`. Đổi các số này thì phải thêm một bước dời mới.
  */
-export const MAP_TILES = 44;
+export const MAP_TILES = 60;
+/** Số ô thêm ở mỗi phía so với lưới 44 ô cũ. */
+export const MAP_GROW = 8;
 
-/** Kích thước ảnh map.png. */
-export const MAP_IMAGE_W = 1672;
-export const MAP_IMAGE_H = 941;
+/** Kích thước tranh nền làng tính theo toạ độ thế giới (1672×941 của lưới cũ, phóng theo số ô). */
+export const MAP_IMAGE_W = 2280;
+export const MAP_IMAGE_H = 1283;
 
 /** Nửa chiều rộng / nửa chiều cao của một ô isometric, theo pixel thế giới. */
 export const TILE_HALF_W = 16;
 export const TILE_HALF_H = 9;
 
-/** Tâm lưới (ô 22,22) nằm ở tâm ảnh bản đồ. */
+/** Tâm lưới (ô 30,30) nằm ở tâm ảnh bản đồ. */
 export const GRID_ORIGIN_X = MAP_IMAGE_W / 2;
-export const GRID_ORIGIN_Y = 470;
+export const GRID_ORIGIN_Y = 641;
 
 // Không để tiến trình của khách ghi đè vương quốc cũ trên máy chờ nhập vào tài khoản.
 export const GUEST_SAVE_KEY = 'mythicEmpires.guest.v2';
@@ -27,9 +29,9 @@ export const LEGACY_SAVE_KEY = 'mythic1';
 
 export const CAMERA = {
   /** Phóng to tối đa so với mức vừa khít màn hình. */
-  maxZoomFactor: 3.2,
+  maxZoomFactor: 4.36,
   /** Mức zoom ban đầu so với mức vừa khít. */
-  startZoomFactor: 1.02,
+  startZoomFactor: 1.39,
   /** Quãng kéo tối thiểu (px CSS) để coi là kéo thay vì chạm. */
   dragThreshold: 7,
   /** Hệ số ma sát cho quán tính khi thả tay (mỗi khung 60fps). */

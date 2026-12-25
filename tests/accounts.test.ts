@@ -126,6 +126,16 @@ describe('Máy chủ tài khoản', () => {
     expect((await call(kv, 'GET', '/me', undefined, data.token)).status).toBe(401);
   });
 
+  it('thẻ mở từ bản game cũ không ghi đè được bản lưu đã theo lưới làng rộng, kể cả khi ép', async () => {
+    const kv = new MemoryKV();
+    const { data } = await register(kv);
+    const put = (body: unknown) => call(kv, 'PUT', '/save', body, data.token);
+    expect((await put({ save: save(100), base: 0 })).status).toBe(200);
+    expect((await put({ save: { ...save(200), grid: 60 }, base: 100 })).status).toBe(200);
+    expect((await put({ save: save(300), base: 200, force: true })).status).toBe(409);
+    expect((await put({ save: { ...save(300), grid: 60 }, base: 200 })).status).toBe(200);
+  });
+
   it('lưu và đọc tiến trình, chặn bản cũ ghi đè bản mới', async () => {
     const kv = new MemoryKV();
     const { data } = await register(kv);

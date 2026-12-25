@@ -49,6 +49,8 @@ const VILLAGE = [
   { type: 'barracks', x: 12, y: 19, level: 6 },
   { type: 'cannon', x: 15, y: 26, level: 3 },
 ];
+/** Bản lưu mẫu theo lưới 44 ô cũ, máy chủ trả về theo lưới rộng (systems/widerVillage.ts). */
+const SEEN = VILLAGE.map((b) => ({ ...b, x: b.x + 8, y: b.y + 8 }));
 
 /** Đăng ký rồi gửi bản lưu. `open`: có mở trang Đấu người chơi, `raid`: bật Chế độ cướp. */
 async function join(who: string, { raid = false, open = true, buildings = VILLAGE as unknown[] } = {}) {
@@ -110,13 +112,13 @@ describe('Máy chủ PvP', () => {
     const { foe, loot, name } = a.data.battle;
     expect(name).toBe('binh');
     expect(loot).toEqual({});
-    expect(foe).toMatchObject({ civ: 'tamquoc', team: ['lubu', 'diepham'], levels: { lubu: 40, diepham: 35 }, buildings: VILLAGE });
+    expect(foe).toMatchObject({ civ: 'tamquoc', team: ['lubu', 'diepham'], levels: { lubu: 40, diepham: 35 }, buildings: SEEN });
     expect(foe.resources).toBeUndefined();
   });
 
   it('trinh sát được làng trước khi đánh, chưa bật cướp thì không báo tài nguyên', async () => {
     const r = await api('anh', 'POST', `${PATH}/scout`, { target: 'binh' });
-    expect(r.data.village.buildings).toEqual(VILLAGE);
+    expect(r.data.village.buildings).toEqual(SEEN);
     expect(r.data.loot).toEqual({});
     await raidMode('binh', true);
     expect((await api('anh', 'POST', `${PATH}/scout`, { target: 'binh' })).data.loot).toEqual({ gold: 1000, wood: 400 });

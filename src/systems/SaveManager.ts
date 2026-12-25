@@ -1,6 +1,6 @@
 import { ALL_TROOP_IDS, TROOP_MAX_LEVEL } from '../config/army';
 import { BUILDINGS, LEGACY_TYPE_ORDER } from '../config/buildings';
-import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
+import { LEGACY_SAVE_KEY, MAP_GROW, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config/constants';
 import { ASSAULT, VILLAGE_COUNT } from '../config/assault';
 import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
 import { sanitizeStars } from '../config/campaignStars';
@@ -33,6 +33,7 @@ import { trimRewardLog } from './learning/RewardService';
 import { defaultGacha, sanitizeGacha } from './GachaManager';
 import { defaultEquipment, sanitizeEquipment } from './EquipmentManager';
 import { readGuardSave } from './garrison';
+import { widenSave } from './widerVillage';
 import { sanitizeLayouts } from './layoutEditor';
 
 export type LoadSource = 'v2' | 'migrated-v1' | 'new' | 'recovered';
@@ -58,14 +59,15 @@ const DEFAULT_LAYOUT: [number, number, number][] = [
 export function createDefaultSave(now = Date.now(), civ: CivId | null = null): SaveData {
   return {
     version: 2,
+    grid: MAP_TILES,
     createdAt: now,
     updatedAt: now,
     resources: { ...STARTING_RESOURCES },
     buildings: DEFAULT_LAYOUT.map(([t, x, y]) => ({
       id: makeId(),
       type: LEGACY_TYPE_ORDER[t],
-      x,
-      y,
+      x: x + MAP_GROW,
+      y: y + MAP_GROW,
       level: 1,
       lastCollect: now,
     })),
@@ -377,14 +379,14 @@ export function migrateV1(raw: unknown, now = Date.now()): SaveData | null {
     buildings.push({
       id: makeId(),
       type,
-      x: clampCoord(int(o.x, 0), def.size),
-      y: clampCoord(int(o.y, 0), def.size),
+      x: clampCoord(int(o.x, 0) + MAP_GROW, def.size),
+      y: clampCoord(int(o.y, 0) + MAP_GROW, def.size),
       level: Math.min(def.maxLevel, Math.max(1, int(o.l, 1))),
       lastCollect: now,
     });
   }
   if (!buildings.some((b) => b.type === 'townhall')) {
-    buildings.unshift({ id: makeId(), type: 'townhall', x: 19, y: 19, level: 1, lastCollect: now });
+    buildings.unshift({ id: makeId(), type: 'townhall', x: 19 + MAP_GROW, y: 19 + MAP_GROW, level: 1, lastCollect: now });
   }
   save.buildings = buildings;
   save.origin = 'migrated-v1';
@@ -398,7 +400,7 @@ function clampCoord(v: number, size: number) {
 /** Kiểm tra và sửa dữ liệu v2. Trường hỏng được thay bằng giá trị mặc định thay vì bỏ cả bản lưu. */
 export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
   if (!raw || typeof raw !== 'object') return null;
-  const o = raw as Partial<SaveData> & Record<string, unknown>;
+  const o = widenSave(raw) as Partial<SaveData> & Record<string, unknown>;
   if (o.version !== 2 || !Array.isArray(o.buildings)) return null;
   const base = createDefaultSave(now);
   const resources = {} as Resources;
@@ -429,6 +431,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
   const layouts = sanitizeLayouts(o.layouts);
   return {
     version: 2,
+    grid: MAP_TILES,
     createdAt: num(o.createdAt, now),
     updatedAt: num(o.updatedAt, now),
     resources,

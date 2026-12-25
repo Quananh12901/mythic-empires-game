@@ -7,6 +7,7 @@ import { damageUnit } from '../src/battle/defense/combat';
 import { ALL_TROOP_IDS, troopStats } from '../src/config/army';
 import { spaceUsed } from '../src/config/assault';
 import { BUILDINGS } from '../src/config/buildings';
+import { MAP_TILES } from '../src/config/constants';
 import type { HeroId } from '../src/config/heroes';
 import type { ShikigamiId } from '../src/config/megumi';
 import { gainFor, lootOf, lootTaken, PVP, pvpReward, ratingStakes, starShare } from '../src/config/pvp';
@@ -79,7 +80,7 @@ describe('Đọc làng của người khác từ bản lưu', () => {
     expect(village.troopLevels.slice(0, 3)).toEqual([7, 30, 1]);
     expect(village.troopPower).toBe(23);
     const house = village.buildings.find((b) => b.type === 'house')!;
-    expect(house).toEqual({ type: 'house', x: 44 - BUILDINGS.house.size, y: 0, level: BUILDINGS.house.maxLevel });
+    expect(house).toEqual({ type: 'house', x: MAP_TILES - BUILDINGS.house.size, y: 4, level: BUILDINGS.house.maxLevel });
     expect(village.buildings.some((b) => (b.type as string) === 'nhala')).toBe(false);
   });
 
@@ -114,7 +115,7 @@ describe('Đọc làng của người khác từ bản lưu', () => {
     const open = blockedTiles(v.buildings);
     for (const p of [...layout.heroes, ...layout.troops]) expect(isOpen(open, p.x, p.y)).toBe(true);
     expect(layout.heroes.map((p) => p.heroId).sort()).toEqual(['chucuoi', 'lubu']);
-    expect(layout.heroes.find((p) => p.heroId === 'lubu')).toMatchObject({ x: 30, y: 21 });
+    expect(layout.heroes.find((p) => p.heroId === 'lubu')).toMatchObject({ x: 38, y: 29 });
   });
 });
 

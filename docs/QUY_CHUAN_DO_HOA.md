@@ -113,5 +113,5 @@ Ngộ Không giữ dáng đứng ngầu của `celestial.webp`, không dùng dá
 
 - `<vùng>-court.png`: nền Đấu trường, vùng lấy theo `src/config/terrain.ts`.
 - `<tên>-field.png`: nền Thủ thành và Công thành, chọn theo `src/config/fields.ts`.
-- `village-<nền văn minh>.png`: bản đồ làng cũ, 1672x941. Từ bản 0.9.0 game dùng bản nét hơn ở `assets-src/village/map_<nền văn minh>.png`, xuất bằng `python tools/cut_sheets.py maps`. Có bản đó thì `apply_scenes.py` bỏ qua bản cũ. Bãi cỏ giữa phải khớp `meadow.webp`, vì lưới xây dựng cố định theo toạ độ 1672x941.
+- `village-<nền văn minh>.png`: bản đồ làng cũ, 1672x941. Từ bản 0.9.0 game dùng bản nét hơn ở `assets-src/village/map_<nền văn minh>.png`, xuất bằng `python tools/cut_sheets.py maps`. Có bản đó thì `apply_scenes.py` bỏ qua bản cũ. Bãi cỏ giữa phải khớp `meadow.webp`, vì lưới xây dựng phủ đúng khung ảnh (game kéo ảnh ra 2280x1283).
 - `blessings.png`: 10 biểu tượng, tấm 5x2 nền hồng.

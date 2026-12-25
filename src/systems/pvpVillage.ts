@@ -13,6 +13,7 @@ import type { BuildingTypeId, Resources } from '../core/types';
 import { readGuardSave } from './garrison';
 import { hallLevel, type OwnVillage } from './ownVillage';
 import type { PlacedBuilding } from './villageGen';
+import { widenSave } from './widerVillage';
 
 /** Làng của một người chơi, đủ để người khác dựng thành trận. Cấp luôn lấy từ bản lưu, không nhận từ người gửi. */
 export interface PvpVillage extends OwnVillage {
@@ -61,7 +62,7 @@ const highest = (buildings: readonly PlacedBuilding[], type: BuildingTypeId): nu
 
 /** Đọc bản lưu của một người chơi. Chưa có Nhà chính hoặc chưa có tướng nào thì trả về null: chưa có làng để đánh. */
 export function pvpSource(save: unknown, now: number): PvpSource | null {
-  const s = obj(save);
+  const s = obj(widenSave(save));
   const heroes = obj(s.heroes);
   const roster = obj(heroes.roster);
   const owned: Partial<Record<HeroId, number>> = {};

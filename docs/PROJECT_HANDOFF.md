@@ -26,7 +26,7 @@
 ## 2. Những việc đã hoàn thành
 
 ### Giai đoạn 1 & 2 (Nền tảng vương quốc & Tiến hóa)
-- Bản đồ Isometric `44×44` (`1672×941 px`), kéo thả camera có quán tính, zoom con lăn & chụm hai ngón, sắc nét theo `dpr`.
+- Bản đồ Isometric `60×60` (`2280×1283 px`, trước bản 0.13.0 là 44×44), kéo thả camera có quán tính, zoom con lăn & chụm hai ngón, sắc nét theo `dpr`.
 - Xây dựng, di chuyển công trình, kéo tường liên tiếp, thu hoạch tài nguyên theo mốc thời gian thực (`lastCollect`, `task.start/end`).
 - Hệ thống câu hỏi học tập (`LearningProvider`, `LocalQuizProvider`, khung chờ `ApiLearningProvider`) và `RewardService` chống nhận thưởng trùng theo mã `id`.
 - Tiến hóa công trình 25 cấp (5 bậc I–V), điều kiện nâng cấp theo Nhà chính / cấp người chơi / số câu đúng, hiệu ứng cột sáng tiến hóa và `DevPanel`.

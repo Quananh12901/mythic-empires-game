@@ -178,7 +178,7 @@ export class VillageLife {
   }
 
   private makeFolk(def: VillagerDef, i: number): Folk {
-    const start = this.destination(def) ?? { x: 22, y: 28 };
+    const start = this.destination(def) ?? { x: MAP_TILES / 2, y: MAP_TILES / 2 + 6 };
     const p = gridToWorld(start.x + 0.5, start.y + 0.5);
     const home = this.night && !NIGHT_ROLES.has(def.role);
     return {
@@ -206,7 +206,7 @@ export class VillageLife {
       if (front.length) return front[Math.floor(Math.random() * Math.min(5, front.length))];
     }
     const hall = this.buildings.find((v) => v.type === 'townhall');
-    return randomFreeTile(hall ? { x: hall.x + 3, y: hall.y + 3 } : { x: 22, y: 22 }, 11, this.blocked);
+    return randomFreeTile(hall ? { x: hall.x + 3, y: hall.y + 3 } : { x: MAP_TILES / 2, y: MAP_TILES / 2 }, 11, this.blocked);
   }
 
   private send(f: Folk): void {

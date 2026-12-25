@@ -1,4 +1,5 @@
 import { MEGUMI_TUNING } from '../config/megumi';
+import { MAP_TILES } from '../config/constants';
 import Phaser from 'phaser';
 import { heroTierSheetKey, isSheetHero, pickSheetHeroFrame, preloadSheetHero, type SheetHeroId } from '../battle/HeroSheetRig';
 import { askArt } from '../battle/loadGuard';
@@ -150,7 +151,7 @@ export class VillageHero {
   private home(): GridPoint {
     const list = game().buildings.list();
     const b = list.find((v) => v.type === 'herohall' && v.level > 0) ?? list.find((v) => v.type === 'townhall');
-    if (!b) return { x: 22, y: 22 };
+    if (!b) return { x: MAP_TILES / 2, y: MAP_TILES / 2 };
     const size = getDef(b.type).size;
     // Đứng trước cửa (phía dưới vùng chiếm chỗ).
     return { x: b.x + Math.floor(size / 2), y: b.y + size };

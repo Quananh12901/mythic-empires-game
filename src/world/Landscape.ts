@@ -33,6 +33,18 @@ const SCENERY = [
   [-93,102,2,58],[178,104,2,70],[91,-128,0,61],[-96,-94,1,50],
 ] as const;
 
+/** Vành cảnh vật ngoài cùng, phủ phần đất thêm từ khi lưới rộng 60 ô. */
+const OUTER = [
+  [-735,-34,0,122],[-690,14,2,88],[-640,-82,0,96],[-668,92,3,64],[-560,-138,2,84],
+  [-452,-205,0,112],[-398,-228,1,84],[-318,-262,0,98],[-236,-318,2,86],[-128,-352,0,118],
+  [-58,-338,5,66],[52,-372,0,104],[122,-330,1,82],[238,-318,0,120],[296,-272,3,72],
+  [398,-228,0,102],[470,-186,2,86],[566,-128,0,118],[640,-92,1,84],[724,-22,0,108],
+  [690,36,3,70],[628,104,0,114],[548,150,2,86],[462,196,0,98],[398,236,5,76],
+  [306,282,0,118],[232,322,1,84],[118,372,0,106],[34,398,2,88],[-74,366,0,114],
+  [-176,336,3,68],[-262,296,0,104],[-352,238,1,86],[-446,196,0,116],[-528,146,2,84],
+  [-588,118,5,72],
+] as const;
+
 const TREE_TINT: Partial<Record<CivId, number>> = { hoaquason: 0xffe3ee, tamquoc: 0xffe9b0, nguyettoc: 0x9fc4ff, hoangco: 0xffd27a };
 
 interface Site extends GridPoint { size: number; }
@@ -174,7 +186,7 @@ export class Landscape {
     this.trees.forEach(t => t.destroy());
     this.trees = [];
     const plots = buildings.map(b => ({ x: b.x, y: b.y, size: getDef(b.type).size }));
-    for (const [dx,dy,frame,width] of SCENERY) {
+    for (const [dx,dy,frame,width] of [...SCENERY, ...OUTER]) {
       const x = W/2+dx, y = H/2+dy;
       if (sites.some(s => Math.abs(x-s.x)<width*.45+s.size*15 && Math.abs(y-s.y-width*.24)<width*.42+s.size*11)) continue;
       ctx.save();
@@ -206,7 +218,7 @@ export class Landscape {
       sky.globalCompositeOperation = 'source-over';
       pool(sky,l.x,l.y-12,34,'#ffb84a88');
     }
-    for (const [x,y] of [[1458,180],[290,786],[1380,812],[93,247]]) pool(sky,x,y,90,'#43eded66');
+    for (const [x,y] of [[1988,245],[395,1072],[1882,1107],[127,337]]) pool(sky,x,y,90,'#43eded66');
     this.ground.refresh();
     this.dusk.refresh();
   }

@@ -6,6 +6,14 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.15.0
+
+Phát hành ngày 25/12/2026.
+
+- **Tóm tắt chương:** học xong mọi bài của một chương thì mở bản tóm tắt các ý cần nhớ của chương đó, có ở cả bốn môn. Môn Vĩ mô kèm bảng công thức.
+- **Hoàn thành nhanh:** trong bảng Nâng hàng loạt, trả tri thức để mọi công trình cùng loại đang thi công xong ngay. Không đủ cho tất cả thì xong trước những cái rẻ nhất.
+- **Mahoraga:** chuỗi đấm hai tay có thêm mưa nắm đấm, cú cuối là một nắm đấm lớn. Sát thương và nhịp đánh giữ nguyên.
+
 ## Có gì mới trong bản 0.14.0
 
 Phát hành ngày 25/12/2026.
@@ -195,7 +203,7 @@ Vùng chiếm chỗ trên lưới không đổi khi tiến hóa. Tranh mỗi b�
 
 Mỗi lần nâng cấp tăng chỉ số: sản lượng, sức chứa, phần trăm thưởng học tập, số ô tướng, độ bền. Chi phí và thời gian tăng theo cấp và tăng mạnh hơn ở mỗi lần tiến hóa. Nâng cấp cần vàng, gỗ, đá và tri thức.
 
-Nâng hàng loạt: nút trong bảng Xây dựng, hoặc trong bảng của công trình có từ hai cái trở lên (tiện nhất cho tường). Công trình cùng loại, cùng cấp gộp thành một dòng, chọn số lượng rồi nâng chung, mỗi cái lên một cấp. Code ở `BuildingManager.upgradeGroups()`, `startUpgrades()` và `ui/panels/BulkUpgradePanel.ts`.
+Nâng hàng loạt: nút trong bảng Xây dựng, hoặc trong bảng của công trình có từ hai cái trở lên (tiện nhất cho tường). Công trình cùng loại, cùng cấp gộp thành một dòng, chọn số lượng rồi nâng chung, mỗi cái lên một cấp. Nút **Hoàn thành nhanh** ở đầu mỗi loại trả tri thức để mọi công trình loại đó đang thi công xong ngay. Giá bằng tổng giá hoàn thành từng cái, giảm dần theo thời gian còn lại. Không đủ cho tất cả thì xong những cái rẻ nhất trước. Code ở `BuildingManager.upgradeGroups()`, `startUpgrades()`, `finishPlan()`, `finishAll()` và `ui/panels/BulkUpgradePanel.ts`.
 
 Điều kiện nâng cấp:
 
@@ -1164,6 +1172,7 @@ Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` ho�
 - Danh sách bài nằm trong `src/config/learning/curriculum.json`: 56 bài, 6 chương, đánh số theo slide bài giảng. Nội dung từng bài là file Markdown trong `src/content/learning/ch<N>/<mã bài>.md`. Bài chưa có file hiện "Đang soạn".
 - Đã soạn đủ 56 bài của cả 6 chương, kèm 15 câu kiểm tra cuối mỗi chương. Mỗi bài khoảng 900 đến 1.600 chữ, viết lại bằng lời riêng từ giáo trình HUB và slide, không chép nguyên đoạn. File PDF giáo trình không đưa vào repo.
 - Học tuần tự: xong một bài mới mở bài sau. Bài kiểm tra có tối đa 5 câu, cần đúng 70%. Lần đầu qua bài được thưởng lớn (40 lần mức thưởng một câu). Học xong cả chương thì mở bài kiểm tra cuối chương 15 câu, cần đúng 10, thưởng 80 lần. Mỗi phần thưởng chỉ nhận một lần (`lesson:<mã>`, `chapter:<số>`).
+- Học xong mọi bài của chương thì mở **Tóm tắt chương** (`ui/panels/learning/ChapterSummary.ts`), có ở cả bốn môn. Bản này tự ghép hộp `> [!nho] Ý cần nhớ` của từng bài, môn Vĩ mô kèm bảng công thức. Vì vậy mỗi bài phải có đúng một hộp `[!nho]`, và sửa hộp đó là sửa luôn bản tóm tắt.
 - Câu kiểm tra bài lấy từ ngân hàng `ttnh.json` theo cột `src`, hoặc theo danh sách `ids` trong `curriculum.json` nếu có. Bài nào ngân hàng có ít hơn 3 câu thì thêm câu vào `extraQuestions.json` (mã `x<chương>q<số>`) và ghi mã vào `extraChecks` của bài. Câu kiểm tra cuối chương nằm trong `chapterTests.json` (mã `t<chương>q<số>`).
 - Tiến độ lưu trong `learning.lessons`, `learning.tests` và `learning.qbox` của bản lưu. `qbox` là hộp Leitner 0 đến 4 của từng câu: trả lời sai về hộp 0, đúng lên một hộp.
 - Chế độ dev có nút "Mở khoá mọi bài" để xem bài chưa tới lượt.

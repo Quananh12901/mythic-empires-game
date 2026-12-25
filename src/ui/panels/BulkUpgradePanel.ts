@@ -5,7 +5,7 @@ import { game } from '../../core/GameContext';
 import type { BuildingTypeId } from '../../core/types';
 import { multiply, type UpgradeGroup } from '../../systems/BuildingManager';
 import { formatDuration, formatNumber } from '../../utils/format';
-import { button, buildingThumb, costRow } from '../common';
+import { button, buildingThumb, costRow, resourceIcon } from '../common';
 import { h, icon } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
@@ -25,12 +25,14 @@ export function openBulkUpgrade(first?: BuildingTypeId): void {
   const picked = new Map<string, number>();
   const offs: (() => void)[] = [];
   let frame = 0;
+  let clock = 0;
   openModal({
     title: 'Nâng hàng loạt',
     subtitle: 'Mỗi công trình lên một cấp. Tất cả thi công cùng lúc.',
     className: 'modal-bulk',
     onClose: () => {
       cancelAnimationFrame(frame);
+      window.clearInterval(clock);
       offs.forEach((off) => off());
     },
     content: (m) => {
@@ -47,6 +49,7 @@ export function openBulkUpgrade(first?: BuildingTypeId): void {
               'section.bulk-type',
               { 'data-type': type },
               h('h3', {}, getDef(type).name, busy.has(type) ? h('small', {}, icon('hammer'), `${busy.get(type)} đang thi công`) : null),
+              busy.has(type) ? finishBar(type) : null,
               ...groups.filter((g) => g.type === type).map((g) => row(g, picked)),
             ),
           ),
@@ -76,9 +79,45 @@ export function openBulkUpgrade(first?: BuildingTypeId): void {
       });
       offs.push(bus.on('resources:changed', refresh), bus.on('building:updated', refresh));
       render();
+      // Giá hoàn thành nhanh giảm dần theo thời gian còn lại.
+      clock = window.setInterval(() => list.querySelectorAll<HTMLElement>('.bulk-finish').forEach((el) => paintFinish(el, el.dataset.type as BuildingTypeId)), 1000);
       return list;
     },
   });
+}
+
+/** Dòng Hoàn thành nhanh: trả tri thức để mọi công trình `type` đang thi công xong ngay. */
+function finishBar(type: BuildingTypeId): HTMLElement {
+  const go = button('', {
+    variant: 'blue',
+    cls: 'bulk-finish-go',
+    onClick: () => {
+      if (performance.now() - lastGo < 450) return;
+      lastGo = performance.now();
+      const done = game().buildings.finishAll(type);
+      if (done) toast(`Đã hoàn thành ${done} ${getDef(type).name}`, 'success');
+      else toast('Không đủ tri thức', 'error');
+    },
+  });
+  const el = h('div.bulk-finish', { 'data-type': type }, h('span.bulk-finish-text'), go);
+  paintFinish(el, type);
+  return el;
+}
+
+function paintFinish(el: HTMLElement, type: BuildingTypeId): void {
+  const p = game().buildings.finishPlan(type);
+  const n = p.ids.length;
+  const all = n === p.total;
+  el.querySelector('.bulk-finish-text')!.textContent = all
+    ? 'Trả tri thức để xong ngay, không phải chờ.'
+    : `Xong hết ${p.total} cái cần ${formatNumber(p.totalCost)} tri thức.${n ? ` Bạn đủ cho ${n} cái.` : ''}`;
+  const go = el.querySelector<HTMLButtonElement>('.bulk-finish-go')!;
+  go.disabled = !n;
+  go.replaceChildren(
+    icon('bolt'),
+    n ? (all ? 'Hoàn thành nhanh' : `Xong ngay ${n} cái`) : 'Thiếu tri thức',
+    h('span.inline-cost', {}, resourceIcon('knowledge', 'cost-icon'), formatNumber(n ? p.cost : p.totalCost)),
+  );
 }
 
 function row(g: UpgradeGroup, picked: Map<string, number>): HTMLElement {

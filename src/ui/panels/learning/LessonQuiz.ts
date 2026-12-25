@@ -80,17 +80,24 @@ export function lessonQuiz(target: Target, nav: LessonNav): TabView {
     const r: QuizResult = target.kind === 'lesson' ? lessons.finishLesson(target.lessonId, picks, items) : lessons.finishChapter(target.chapterId, picks, items);
     const next = target.kind === 'lesson' ? cur.following(target.lessonId) : undefined;
     const nextOpen = next && cur.stateOf(next.id, game().data.learning) === 'open';
+    // Vừa học xong bài cuối của chương, hoặc vừa làm kiểm tra chương: mời xem bản tóm tắt.
+    const chapter = target.kind === 'lesson' ? cur.chapterOf(target.lessonId) : cur.chapters().find((c) => c.id === target.chapterId);
+    const sumOpen = !!chapter && cur.summaryOpen(chapter.id, game().data.learning) && (target.kind === 'chapter' || (r.passed && chapter.lessons.at(-1)?.id === target.lessonId));
+    const sumGold = sumOpen && (target.kind === 'lesson' || !r.passed);
     const stars = !r.score ? 0 : !r.passed ? 1 : r.score / r.total >= 0.9 ? 3 : 2;
     const actions = [
       button('Danh sách bài', { variant: 'ghost', onClick: () => nav.list() }),
       button('Làm lại', { variant: 'ghost', onClick: () => (target.kind === 'lesson' ? nav.quiz(target.lessonId) : nav.chapterQuiz(target.chapterId)) }),
       target.kind === 'lesson' ? button('Đọc lại bài', { variant: r.passed ? 'ghost' : 'gold', onClick: () => nav.read(target.lessonId) }) : null,
-      r.passed && nextOpen ? button(`Bài tiếp theo: ${lessonNo(next!.id)}`, { variant: 'gold', onClick: () => nav.read(next!.id) }) : null,
+      sumOpen ? button(`Tóm tắt chương ${chapter!.id}`, { variant: sumGold ? 'gold' : 'ghost', onClick: () => nav.summary(chapter!.id) }) : null,
+      r.passed && nextOpen ? button(`Bài tiếp theo: ${lessonNo(next!.id)}`, { variant: sumGold ? 'blue' : 'gold', onClick: () => nav.read(next!.id) }) : null,
     ].filter((b): b is HTMLButtonElement => !!b);
     const summary = r.passed
       ? r.firstPass
         ? target.kind === 'lesson'
-          ? `Bạn đã học xong bài này.${nextOpen ? ' Bài sau đã mở.' : ''}`
+          ? sumOpen
+            ? `Bạn đã học xong chương ${chapter!.id}. Bản tóm tắt chương đã mở.`
+            : `Bạn đã học xong bài này.${nextOpen ? ' Bài sau đã mở.' : ''}`
           : 'Bạn đã qua kiểm tra chương này.'
         : 'Phần thưởng của bài này đã nhận từ lần trước.'
       : `Cần đúng ${need} câu để qua. Đọc lại phần bị sai rồi làm lại nhé.`;

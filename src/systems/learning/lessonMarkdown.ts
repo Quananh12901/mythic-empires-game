@@ -121,6 +121,11 @@ export function parseLesson(md: string): LessonDoc {
   return { title, blocks: parseBlocks(lines) };
 }
 
+/** Các ý trong hộp "Ý cần nhớ" của bài, dùng để ghép bản tóm tắt chương. */
+export function keyPoints(doc: LessonDoc): Block[] {
+  return doc.blocks.flatMap((b) => (b.t === 'box' && b.kind === 'nho' ? b.body : []));
+}
+
 /** Số chữ (từ) của bài, dùng để kiểm tra độ dài. */
 export function wordCount(md: string): number {
   return md.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;

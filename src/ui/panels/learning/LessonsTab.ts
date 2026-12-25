@@ -10,6 +10,7 @@ export interface LessonNav {
   read: (lessonId: string) => void;
   quiz: (lessonId: string) => void;
   chapterQuiz: (chapterId: number) => void;
+  summary: (chapterId: number) => void;
 }
 
 const STATE_LABEL: Record<LessonState, string> = { done: 'Đã học', open: 'Học ngay', locked: 'Chưa mở', soon: 'Đang soạn' };
@@ -69,6 +70,17 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
       h('span.lesson-meta', {}, testMeta),
     );
     testBtn.addEventListener('click', () => nav.chapterQuiz(ch.id));
+    // Học xong chương thì bản tóm tắt lên đầu danh sách, để lần sau ôn lại mở được ngay.
+    const sumOpen = cur.summaryOpen(ch.id, stats);
+    const sumBtn = h(
+      'button.lesson-row.chapter-test',
+      { type: 'button', class: sumOpen ? 'st-open' : 'st-locked', disabled: !sumOpen },
+      h('span.lesson-mark', { 'aria-hidden': 'true' }, sumOpen ? '★' : ''),
+      h('span.lesson-name', {}, 'Tóm tắt chương'),
+      h('span.lesson-meta', {}, sumOpen ? 'Xem để ôn lại' : 'Học xong chương để mở'),
+    );
+    sumBtn.addEventListener('click', () => nav.summary(ch.id));
+    const rows = ch.lessons.map(row);
     const details = h(
       'details.lesson-chapter',
       { open: hasOpen || (next ? cur.chapterOf(next.id)?.id === ch.id : false) },
@@ -78,7 +90,7 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
         h('span.chapter-title', {}, `Chương ${ch.id}. ${ch.title}`),
         h('span.chapter-progress', { class: done === ch.lessons.length ? 'full' : undefined }, `${done}/${ch.lessons.length}`),
       ),
-      h('div.lesson-list', {}, ...ch.lessons.map(row), testBtn),
+      h('div.lesson-list', {}, ...(sumOpen ? [sumBtn, ...rows] : [...rows, sumBtn]), testBtn),
     );
     if (hasTest && test?.passedAt === undefined) {
       details.querySelector('.lesson-list')!.append(h('div.chapter-reward', {}, h('span', {}, 'Qua kiểm tra chương lần đầu được'), rewardRow(chapterReward.resources)));

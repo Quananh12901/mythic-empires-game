@@ -94,6 +94,9 @@
 .bulk-type h3 { display: flex; align-items: baseline; gap: 12px; margin: 0; color: var(--gold-100); font: 700 19px var(--font-title); }
 .bulk-type h3 small, .bulk-name small, .bulk-name small span, .bulk-lock { display: inline-flex; align-items: center; gap: 5px; }
 .bulk-type h3 small { color: #a9c7dc; font: 500 13px var(--font-body); }
+.bulk-finish { display: flex; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 12px; border: 1px solid #6cc6ff55; border-radius: 12px; background: #0d2f4a99; }
+.bulk-finish-text { color: #cfe6f5; font-size: 14px; }
+.bulk-finish-go { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding-inline: 14px; font-size: 15px; font-variant-numeric: tabular-nums; }
 .bulk svg { width: 15px; height: 15px; flex: none; }
 .bulk-row { display: grid; grid-template: 'thumb name pick go' auto 'thumb cost cost go' auto / 64px 1fr minmax(180px, 1.2fr) 136px; align-items: center; gap: 6px 14px; padding: 10px 12px; border: 1px solid #c99a4a55; border-radius: 12px; background: #07182699; }
 .bulk-thumb { grid-area: thumb; display: grid; place-items: center; width: 64px; height: 60px; border-radius: 10px; background: radial-gradient(circle, color-mix(in srgb, var(--tier) 30%, transparent), transparent 70%); }
@@ -115,6 +118,7 @@
 .bulk-none { margin: 20px 0; text-align: center; color: #b9c8d1; }
 @media (max-width: 640px) {
   .bulk-row { grid-template: 'thumb name' auto 'pick pick' auto 'cost cost' auto 'go go' auto / 56px 1fr; }
+  .bulk-finish { flex-direction: column; align-items: stretch; }
   .bulk-row.locked { grid-template: 'thumb name' auto 'lock lock' auto / 56px 1fr; }
   .bulk-thumb { width: 56px; height: 52px; }
   .bulk-step { width: 42px; height: 42px; }

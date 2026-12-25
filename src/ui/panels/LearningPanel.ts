@@ -5,6 +5,7 @@ import type { DrillKind } from '../../core/types';
 import { h } from '../dom';
 import { confirmDialog, openModal, type ModalHandle } from '../Modal';
 import { examTab, type ExamTabView } from './learning/ExamTab';
+import { chapterSummary } from './learning/ChapterSummary';
 import { lessonQuiz } from './learning/LessonQuiz';
 import { lessonReader } from './learning/LessonReader';
 import { drillTab } from './learning/DrillTab';
@@ -115,6 +116,10 @@ export function openLearning(initialTab?: Tab): void {
       setTab('lessons', true);
       const q = lessonQuiz({ kind: 'chapter', chapterId: id }, nav);
       show(q.el, q.onKey);
+    },
+    summary: (id) => {
+      setTab('lessons', true);
+      show(chapterSummary(id, nav, modal!.body));
     },
   };
 

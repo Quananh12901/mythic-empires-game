@@ -16,6 +16,7 @@ import { MAHORAGA_FLURRY } from '../../mahoragaFlurry';
 import { SHAKE_PX, shakeScreen } from '../../screenShake';
 import { at, clamp01, dim, easeIn, easeOut, envelope, groundWave, motes, pick, qty, rand, smoke, sparks, sprite, stroke, type LayerOpts, type SparkOpts } from '../../vfx/kit';
 import { texRays, texWave } from '../../vfx/textures';
+import { fistShot, type FistLook } from '../kael/forms';
 import * as T from './shikiTex';
 
 type Body = Phaser.GameObjects.Sprite;
@@ -243,15 +244,31 @@ function mahoragaPunch(fx: FightFx, a: ShikiAct): void {
   });
 }
 
-/** Đấm liên hoàn: mỗi cú để lại một vết nứt treo giữa không trung, cú cuối làm cả mảng vỡ tung. */
+const PALE_FIST: FistLook = { art: 'fxart-mahoraga_fist', trail: 0xd9c08a, glow: GOLD };
+
+/**
+ * Đấm liên hoàn: mưa nắm đấm như Kael dạng rồng, bằng tay trắng quấn băng của Mahoraga. Mỗi nhịp một quyền lớn đúng lúc trúng,
+ * ba quyền nhỏ nối đuôi lấp khoảng giữa hai nhịp. Cứ hai cú để lại một vết nứt treo giữa không trung, cú cuối làm cả mảng vỡ tung.
+ */
 function mahoragaFlurry(fx: FightFx, a: ShikiAct): void {
   const last = MAHORAGA_FLURRY[MAHORAGA_FLURRY.length - 1].at;
   MAHORAGA_FLURRY.forEach((hit, i) => at(fx, hit.at, () => {
     if (!a.still()) return;
     const f = fist(a), end = i === MAHORAGA_FLURRY.length - 1;
     const x = f.x + a.facing * a.h * (0.1 + 0.07 * (i % 3)), y = f.y + a.h * [0.02, 0.2, -0.13, 0.31, 0.09, -0.02, 0.24, 0.08][i % 8];
-    stroke(fx, x - a.facing * a.h * 0.5, y + (hit.hand === 'L' ? 8 : -8), x, y, a.h * 0.07, IVORY, 130, { additive: false, alpha: 0.85 });
-    if (!end) return glass(fx, x, y, a.h * 0.36, i % 2 ? 1 : 0, last - hit.at + 50, 2, { alpha: 0.92 });
+    const from = a.body.x + a.facing * a.h * 0.16, mid = a.body.y - a.h * 0.55;
+    // Quyền lớn bật ra ngay trước nắm đấm thật.
+    fistShot(fx, f.x - a.facing * a.h * 0.12, f.y, a.facing, a.h, { size: end ? 0.62 : 0.34 + 0.03 * (i % 3), reach: end ? 0.8 : 0.62, life: end ? 300 : 210, tilt: hit.hand === 'L' ? -0.08 : 0.1, look: PALE_FIST });
+    if (!end) {
+      const gap = MAHORAGA_FLURRY[i + 1].at - hit.at, small = fx.reduced ? 1 : 3;
+      for (let j = 0; j < small; j++) {
+        const lane = (((i * small + j) * 0.618) % 1) - 0.5;
+        fistShot(fx, from, mid + lane * a.h * 0.62, a.facing, a.h, { size: rand(0.2, 0.28), reach: rand(0.78, 1.05), tilt: lane * 0.5, delay: ((j + 1) * gap) / (small + 1), life: 170, look: PALE_FIST });
+      }
+      sparks(fx, f.x, f.y, 3, a.h * 3.4, [IVORY, GOLD], { angle: a.facing > 0 ? -0.2 : Math.PI + 0.2, spread: 0.8, size: a.h / 210, gravity: a.h * 3, life: 360, additive: false });
+      if (i % 2 === 0) glass(fx, x, y, a.h * 0.36, i % 4 ? 1 : 0, last - hit.at + 50, 2, { alpha: 0.8, depth: fx.depthTop - 6 });
+      return;
+    }
     glass(fx, f.x + a.facing * a.h * 0.12, f.y + a.h * 0.1, a.h * 0.98, 0, 90, 14);
     slabs(fx, a.aim().x, a.y, 5, a.h * 0.3, a.h * 0.24, { life: 800 });
     clods(fx, a.aim().x, a.y, 7, 380, 0.55);

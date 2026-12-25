@@ -162,7 +162,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'townhall',
         button: 'Nhà chính',
       },
-      { title: 'Nâng hàng loạt', text: 'Mở Xây dựng rồi bấm Nâng hàng loạt, hoặc bấm nút cùng tên khi đang chọn tường. Các công trình cùng loại, cùng cấp nằm chung một dòng. Kéo thanh để chọn số lượng, bấm Nâng là tất cả thi công cùng lúc.' },
+      { title: 'Nâng hàng loạt', text: 'Mở Xây dựng rồi bấm Nâng hàng loạt, hoặc bấm nút cùng tên khi đang chọn tường. Các công trình cùng loại, cùng cấp nằm chung một dòng. Kéo thanh để chọn số lượng, bấm Nâng là tất cả thi công cùng lúc. Muốn xong ngay thì bấm Hoàn thành nhanh ở đầu mỗi loại và trả tri thức. Thời gian còn lại càng ít thì giá càng rẻ.' },
       {
         title: 'Kỷ Nguyên',
         text: `Nhà chính sang bậc mới là vương quốc sang kỷ nguyên mới: làng thêm đồ trưng, thêm dân và bạn có một phần quà lớn. Chạm huy hiệu tròn cạnh thẻ người chơi để xem ${AGES.length} kỷ nguyên và nhận quà.`,
@@ -196,6 +196,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'learning',
         button: 'Học tập',
       },
+      { title: 'Tóm tắt chương', text: 'Học xong mọi bài của một chương thì bản tóm tắt chương mở ra, nằm ở đầu chương đó. Mở lại lúc nào cũng được để ôn các ý cần nhớ.' },
       { title: 'Ôn tập', text: 'Mỗi câu đúng cho tài nguyên ngay. Đúng liên tiếp thì phần thưởng tăng dần, thêm tới 25%. Sau 5 câu, xem tổng phần thưởng và mở từng câu sai để đọc lại đáp án. Đổi môn hoặc rời thẻ sẽ bắt đầu lượt mới.' },
       { title: 'Thi thử', text: 'Làm đề có giờ, chấm theo thang 10. Bỏ dở giữa chừng thì bài không được chấm.' },
       { title: 'Ôn bằng cách đánh boss', text: 'Vào Trí Chiến: mỗi câu đúng là một đòn của tướng.', target: 'wits', button: 'Trí Chiến' },

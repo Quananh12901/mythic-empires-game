@@ -35,6 +35,15 @@ export interface UpgradeInfo extends CheckResult {
 }
 
 /** Các công trình cùng loại, cùng cấp, đang rảnh và chưa đạt cấp tối đa. Nâng chung một lần được. */
+/** Hoàn thành nhanh nhiều công trình: `ids` và `cost` là phần đủ tri thức để trả ngay. */
+export interface FinishPlan {
+  ids: string[];
+  cost: number;
+  /** Số công trình đang thi công và giá để xong hết. */
+  total: number;
+  totalCost: number;
+}
+
 export interface UpgradeGroup {
   type: BuildingTypeId;
   level: number;
@@ -351,6 +360,33 @@ export class BuildingManager {
     b.task.end = this.now();
     this.tick();
     return { ok: true };
+  }
+
+  /**
+   * Hoàn thành nhanh mọi công trình `type` đang thi công. Giá bằng tổng giá từng cái (`speedUpCost`).
+   * Không đủ tri thức cho tất cả thì chọn những cái sắp xong nhất trước.
+   */
+  finishPlan(type: BuildingTypeId): FinishPlan {
+    const busy = this.data.buildings.filter((b) => b.type === type && b.task).map((b) => ({ id: b.id, cost: this.speedUpCost(b) }));
+    busy.sort((a, b) => a.cost - b.cost);
+    const ids: string[] = [];
+    let cost = 0;
+    for (const b of busy) {
+      if (!this.resources.canAfford({ knowledge: cost + b.cost })) break;
+      cost += b.cost;
+      ids.push(b.id);
+    }
+    return { ids, cost, total: busy.length, totalCost: busy.reduce((n, b) => n + b.cost, 0) };
+  }
+
+  /** Trả tri thức một lần rồi hoàn thành các công trình trong `finishPlan`. Trả về số công trình đã xong. */
+  finishAll(type: BuildingTypeId): number {
+    const { ids, cost } = this.finishPlan(type);
+    if (!ids.length || !this.resources.spend({ knowledge: cost })) return 0;
+    const now = this.now();
+    for (const id of ids) this.get(id)!.task!.end = now;
+    this.tick();
+    return ids.length;
   }
 
   /** Hoàn tất các việc đã hết giờ. Gọi đều đặn từ vòng lặp game và khi tải dữ liệu. */

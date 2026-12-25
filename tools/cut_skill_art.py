@@ -60,9 +60,23 @@ def dragon_fist() -> None:
     print("dragon_fist", im.size)
 
 
+def mahoraga_fist() -> None:
+    """Cánh tay trắng quấn băng của Mahoraga, cắt từ khung vươn tay của tấm đấm liên hoàn (nền đen). Dùng cho mưa nắm đấm."""
+    im = Image.open(ROOT / "assets-src/megumi/mahoraga_combo.png").convert("RGB").crop((976, 194, 1128, 270))
+    im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+    rgb = np.asarray(im).astype(np.float32)
+    # Giữ thêm một viền than quanh tay để nắm đấm trắng nổi trên nền sáng.
+    core = Image.fromarray((body_mask(rgb.max(axis=2), 70) * 255).astype(np.uint8))
+    a = np.asarray(core.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(0.8))).astype(np.float32)
+    a *= np.clip(np.arange(im.width) / (im.width * 0.42), 0, 1)[None, :] ** 1.3
+    Image.fromarray(np.dstack([rgb, a]).astype(np.uint8), "RGBA").save(OUT / "mahoraga_fist.webp", quality=92, method=6)
+    print("mahoraga_fist", im.size)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     dragon_fist()
+    mahoraga_fist()
     for sheet, names in SHEETS.items():
         path = SRC / f"{sheet}.png"
         if not path.exists():

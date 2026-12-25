@@ -58,6 +58,38 @@ describe('nâng hàng loạt', () => {
     expect(v.buildings.startUpgrades(v.ids)).toBe(0);
   });
 
+  it('hoàn thành nhanh: trả tri thức một lần bằng tổng giá từng cái, cả loạt xong ngay', () => {
+    const v = village();
+    v.buildings.startUpgrades(v.ids);
+    const mill = v.buildings.list().find((b) => b.type === 'sawmill')!;
+    v.buildings.startUpgrade(mill.id);
+    const plan = v.buildings.finishPlan('wall');
+    expect(plan).toMatchObject({ total: 10, cost: plan.totalCost });
+    expect(plan.totalCost).toBe(v.walls.reduce((n, w) => n + v.buildings.speedUpCost(w), 0));
+    const { knowledge } = v.resources.all;
+    let spent = 0;
+    const off = bus.on('resources:changed', () => spent++);
+    expect(v.buildings.finishAll('wall')).toBe(10);
+    off();
+    expect(spent).toBe(1);
+    expect(v.resources.all.knowledge).toBe(knowledge - plan.cost);
+    expect(v.walls.every((w) => w.level === 2 && !w.task)).toBe(true);
+    expect(mill.task).toBeDefined();
+    expect(v.buildings.finishAll('wall')).toBe(0);
+  });
+
+  it('hoàn thành nhanh khi thiếu tri thức: xong những cái rẻ nhất, không để âm', () => {
+    const v = village(3);
+    v.buildings.startUpgrades(v.ids);
+    v.walls.forEach((w, i) => (w.task!.end = v.now.t + (3 - i) * 150_000)); // giá 30, 20, 10
+    v.data.resources.knowledge = 35;
+    expect(v.buildings.finishPlan('wall')).toMatchObject({ ids: [v.ids[2], v.ids[1]], total: 3 });
+    expect(v.buildings.finishAll('wall')).toBe(2);
+    expect(v.walls.map((w) => w.level)).toEqual([1, 2, 2]);
+    expect(v.resources.all.knowledge).toBeGreaterThanOrEqual(0);
+    expect(v.buildings.finishAll('wall')).toBe(0);
+  });
+
   it('chưa đủ cấp Nhà chính thì khoá, id lặp hoặc không có thì bỏ qua', () => {
     const v = village(2);
     v.walls[0].level = 4;

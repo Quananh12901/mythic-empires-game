@@ -40,6 +40,10 @@ function block(b: Block): HTMLElement {
   }
 }
 
+export function renderBlocks(blocks: Block[]): HTMLElement[] {
+  return blocks.map(block);
+}
+
 export function renderLesson(doc: LessonDoc): HTMLElement {
   return h('article.lesson-body', {}, ...doc.blocks.map(block));
 }

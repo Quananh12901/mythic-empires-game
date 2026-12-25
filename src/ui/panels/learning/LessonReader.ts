@@ -7,12 +7,28 @@ import { h } from '../../dom';
 import type { LessonNav } from './LessonsTab';
 import { renderLesson } from './renderLesson';
 
+/** Vạch cho biết đã đọc tới đâu. Tự gỡ khi `root` bị thay. Gọi `update` khi nội dung vừa hiện ra. */
+export function readProgress(root: () => HTMLElement, scroller: HTMLElement): { bar: HTMLElement; update: () => void } {
+  const fill = h('span');
+  const update = () => {
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    fill.style.width = `${max > 0 ? Math.min(100, (scroller.scrollTop / max) * 100) : 100}%`;
+  };
+  scroller.addEventListener('scroll', update, { passive: true });
+  new MutationObserver((_, obs) => {
+    if (root().isConnected) return;
+    scroller.removeEventListener('scroll', update);
+    obs.disconnect();
+  }).observe(scroller, { childList: true, subtree: true });
+  return { bar: h('div.read-progress', { 'aria-hidden': 'true' }, fill), update };
+}
+
 /** Trang đọc một bài. `scroller` là phần tử cuộn của bảng (modal-body). */
 export function lessonReader(lessonId: string, nav: LessonNav, scroller: HTMLElement): HTMLElement {
   const { lessons } = game();
   const lesson = lessons.curriculum.lesson(lessonId)!;
   const chapter = lessons.curriculum.chapterOf(lessonId)!;
-  const bar = h('div.read-progress', { 'aria-hidden': 'true' }, h('span'));
+  const { bar, update } = readProgress(() => root, scroller);
   const body = h('div.lesson-loading', {}, 'Đang mở bài');
   const done = !!game().data.learning.lessons[lessonId];
 
@@ -24,27 +40,14 @@ export function lessonReader(lessonId: string, nav: LessonNav, scroller: HTMLEle
     h('p', {}, done ? 'Bạn đã học bài này. Làm lại kiểm tra để ôn, không nhận thêm thưởng.' : 'Đọc xong rồi thì làm bài kiểm tra ngắn để mở bài sau và nhận thưởng.'),
     button('Làm bài kiểm tra', { variant: 'gold', onClick: () => nav.quiz(lessonId) }),
   );
-  const root = h('div.lesson-reader', {}, top, h('h2.lesson-title', {}, `${lessonNo(lesson.id)} ${lesson.title}`), body, end);
-
-  const onScroll = () => {
-    const max = scroller.scrollHeight - scroller.clientHeight;
-    (bar.firstChild as HTMLElement).style.width = `${max > 0 ? Math.min(100, (scroller.scrollTop / max) * 100) : 100}%`;
-  };
-  scroller.addEventListener('scroll', onScroll, { passive: true });
-  // gỡ khi trang đọc bị thay
-  new MutationObserver((_, obs) => {
-    if (!root.isConnected) {
-      scroller.removeEventListener('scroll', onScroll);
-      obs.disconnect();
-    }
-  }).observe(scroller, { childList: true, subtree: true });
+  const root: HTMLElement = h('div.lesson-reader', {}, top, h('h2.lesson-title', {}, `${lessonNo(lesson.id)} ${lesson.title}`), body, end);
 
   loadLesson(lesson.file)
     .then((md) => {
       const doc = parseLesson(md);
       body.replaceWith(renderLesson(doc));
       scroller.scrollTop = 0;
-      onScroll();
+      update();
     })
     .catch((err) => {
       console.error(err);

@@ -98,21 +98,25 @@ export function phantomFist(fx: FightFx, x: number, y: number, facing: Facing, h
   }, { additive: false, depth: fx.depthTop - 2, delay }).setOrigin(0.8, 0.5).setRotation(tilt * facing);
 }
 
+/** Tranh và màu của một nắm đấm bay. */
+export interface FistLook { art: string; trail: number; glow: number }
+const DRAGON_FIST: FistLook = { art: 'fxart-dragon_fist', trail: 0xff6a20, glow: 0xff7a2a };
+
 /**
  * Một nắm đấm quấn băng của mưa quyền dạng rồng: bật ra từ (x, y), phình to dần, khựng ở cuối tầm rồi nổ một chớp nhỏ.
- * `size`, `reach` tính theo h.
+ * `size`, `reach` tính theo h. Mahoraga dùng chung với tranh tay và màu riêng qua `look`.
  */
-export function fistShot(fx: FightFx, x: number, y: number, facing: Facing, h: number, o: { tilt?: number; size?: number; reach?: number; delay?: number; life?: number } = {}): void {
-  const { tilt = 0, size = 0.4, reach = 0.8, delay = 0, life = 190 } = o, fly = 0.5;
-  const art = fx.scene.textures.exists('fxart-dragon_fist'), key = art ? 'fxart-dragon_fist' : texFist(fx.scene), s = (h * size) / (art ? 152 : 160);
+export function fistShot(fx: FightFx, x: number, y: number, facing: Facing, h: number, o: { tilt?: number; size?: number; reach?: number; delay?: number; life?: number; look?: FistLook } = {}): void {
+  const { tilt = 0, size = 0.4, reach = 0.8, delay = 0, life = 190, look = DRAGON_FIST } = o, fly = 0.5;
+  const art = fx.scene.textures.exists(look.art), key = art ? look.art : texFist(fx.scene), s = (h * size) / (art ? 152 : 160);
   const tip = { x: x + facing * Math.cos(tilt) * h * reach, y: y + Math.sin(tilt) * h * reach };
   // Vệt đuôi lửa kéo sau nắm đấm, rồi tới nắm đấm đặc.
-  for (const trail of [true, false]) sprite(fx, key, x, y, trail ? 0xff6a20 : 0xffffff, life, (im, u) => {
+  for (const trail of [true, false]) sprite(fx, key, x, y, trail ? look.trail : 0xffffff, life, (im, u) => {
     const go = easeOut(clamp01((u - (trail ? 0.1 : 0)) / fly)), k = s * (0.55 + 0.45 * go);
     im.setPosition(x + (tip.x - x) * go, y + (tip.y - y) * go).setScale(facing * k * (trail ? 1.9 : 1), k * (trail ? 0.8 : 1))
       .setAlpha((trail ? 0.5 : 1) * clamp01(u * 9) * clamp01((1 - u) * 3.2));
   }, { additive: trail, depth: fx.depthTop - (trail ? 3 : 1), delay }).setOrigin(0.8, 0.5).setRotation(tilt * facing);
-  pop(fx, tip.x, tip.y, h * size * 1.5, delay + life * fly * 0.8);
+  pop(fx, tip.x, tip.y, h * size * 1.5, delay + life * fly * 0.8, look.glow);
 }
 
 /** Ba rãnh móng xé qua điểm (x, y). `rot` khi quay phải; 0 là bổ chéo xuống. */
@@ -202,8 +206,8 @@ export const soot = (fx: FightFx, x: number, y: number, h: number, n: number, o:
 export const scorch = (fx: FightFx, x: number, y: number, radius: number, life = 1300, delay = 0) => crack(fx, x, y, radius, 0xff5a1c, life, { delay });
 
 /** Khung chạm rất ngắn: chớp cam gắt dưới 80 ms, không để thành đốm trắng. */
-export function pop(fx: FightFx, x: number, y: number, size: number, delay = 0): void {
-  sprite(fx, 'fx-glow', x, y, 0xff7a2a, 130, (im, u) => im.setScale((size / 128) * (0.6 + 0.6 * easeOut(u))).setAlpha(0.7 * (1 - u)), { delay, depth: fx.depthTop - 5 });
+export function pop(fx: FightFx, x: number, y: number, size: number, delay = 0, glow = 0xff7a2a): void {
+  sprite(fx, 'fx-glow', x, y, glow, 130, (im, u) => im.setScale((size / 128) * (0.6 + 0.6 * easeOut(u))).setAlpha(0.7 * (1 - u)), { delay, depth: fx.depthTop - 5 });
   sprite(fx, 'fx-star', x, y, 0xfff0c8, 70, (im, u) => im.setDisplaySize(size * (0.5 + 0.5 * u), size * (0.4 + 0.3 * u)).setAlpha(0.9 * (1 - u)), { delay, depth: fx.depthTop + 6 });
 }
 

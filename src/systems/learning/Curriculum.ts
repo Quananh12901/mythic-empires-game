@@ -137,6 +137,11 @@ export class Curriculum {
     return this.testPool(chapterId).length > 0 && (this.unlockAll || this.chapterDone(chapterId, stats));
   }
 
+  /** Bản tóm tắt mở khi đã học hết bài của chương. */
+  summaryOpen(chapterId: number, stats: LearningStats): boolean {
+    return this.unlockAll || this.chapterDone(chapterId, stats);
+  }
+
   /** Bài đang mở đầu tiên có nội dung, theo thứ tự lộ trình. */
   nextLesson(stats: LearningStats): LessonDef | null {
     for (const ch of this.def.chapters) {

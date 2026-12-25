@@ -1606,6 +1606,13 @@ body.in-arena #game { background: #0d1222; }
 .lesson-id { color: var(--gold-300); font-weight: 800; margin-right: 8px; }
 .lesson-meta { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .chapter-test .lesson-name { font-weight: 800; }
+.chapter-sum section + section { margin-top: 1.1em; padding-top: 1.1em; border-top: 1px solid rgba(227, 173, 69, 0.22); }
+.chapter-sum section h2 { margin-top: 0; font-size: 19px; }
+.sum-read { min-height: 40px; padding: 0; border: 0; background: none; color: var(--gold-300); font: 700 14px var(--font-body); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sum-read:hover { color: var(--gold-100); }
+.sum-formulas { margin: 0; display: grid; grid-template-columns: minmax(130px, 1fr) 2fr; gap: 8px 16px; font-size: 15.5px; line-height: 1.45; }
+.sum-formulas dt { color: var(--muted); }
+.sum-formulas dd { margin: 0; color: #fff; font-weight: 600; }
 .modal-learn.reading { width: min(900px, 100%); }
 .reader-top { position: sticky; top: -8px; z-index: 2; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-inline: -20px; padding: 8px 20px; background: var(--navy-900); }
 .reader-chapter { font-size: 13px; color: var(--muted); }

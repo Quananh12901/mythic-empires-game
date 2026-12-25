@@ -34,6 +34,19 @@ export interface UpgradeInfo extends CheckResult {
   requirements: RequirementStatus[];
 }
 
+/** Các công trình cùng loại, cùng cấp, đang rảnh và chưa đạt cấp tối đa. Nâng chung một lần được. */
+export interface UpgradeGroup {
+  type: BuildingTypeId;
+  level: number;
+  ids: string[];
+  /** Giá, thời gian và điều kiện của một công trình trong nhóm. */
+  info: UpgradeInfo;
+  /** Điều kiện chưa đạt. Không tính việc thiếu tài nguyên. */
+  locked?: string;
+  /** Số công trình trong nhóm mà tài nguyên hiện có đủ nâng. */
+  affordable: number;
+}
+
 /** Số tri thức để hoàn thành ngay: 1 tri thức cho mỗi 15 giây còn lại. */
 export const SECONDS_PER_KNOWLEDGE = 15;
 
@@ -173,6 +186,32 @@ export class BuildingManager {
     return { ...base, ok: true };
   }
 
+  /** Chia công trình theo loại và cấp để nâng hàng loạt, cấp thấp đứng trước. */
+  upgradeGroups(): UpgradeGroup[] {
+    const groups = new Map<string, BuildingInstance[]>();
+    for (const b of this.data.buildings) {
+      if (b.task || b.level < 1 || b.level >= getDef(b.type).maxLevel) continue;
+      const key = `${b.type}:${b.level}`;
+      const list = groups.get(key);
+      if (list) list.push(b);
+      else groups.set(key, [b]);
+    }
+    return [...groups.values()]
+      .map((list) => {
+        const info = this.upgradeInfo(list[0]);
+        const locked = info.requirements.find((r) => !r.met)?.reason;
+        return {
+          type: list[0].type,
+          level: list[0].level,
+          ids: list.map((b) => b.id),
+          info,
+          locked,
+          affordable: locked ? 0 : Math.min(list.length, this.resources.times(info.cost)),
+        };
+      })
+      .sort((a, b) => a.level - b.level);
+  }
+
   // ---------- Thay đổi ----------
 
   /** Xây mới một công trình. Trừ tài nguyên và bắt đầu hẹn giờ. */
@@ -248,8 +287,13 @@ export class BuildingManager {
     const info = this.upgradeInfo(b);
     if (!info.ok) return info;
     if (!this.resources.spend(info.cost)) return { ok: false, reason: 'Không đủ tài nguyên' };
-    this.collect(id); // thu hoạch trước khi nâng cấp để không mất sản lượng
-    const now = this.now();
+    this.beginUpgrade(b, info);
+    return { ok: true };
+  }
+
+  /** Bắt đầu nâng một công trình đã trả đủ tài nguyên. */
+  private beginUpgrade(b: BuildingInstance, info: UpgradeInfo, now = this.now()): void {
+    this.collect(b.id); // thu hoạch trước khi nâng cấp để không mất sản lượng
     if (info.seconds <= 0) {
       this.applyLevel(b, info.nextLevel);
       bus.emit('building:taskComplete', { building: b });
@@ -257,7 +301,30 @@ export class BuildingManager {
       b.task = { kind: 'upgrade', start: now, end: now + info.seconds * 1000 };
     }
     bus.emit('building:updated', { building: b });
-    return { ok: true };
+  }
+
+  /**
+   * Nâng nhiều công trình một lần, mỗi cái lên một cấp. Cái nào chưa đủ điều kiện thì bỏ qua,
+   * hết tài nguyên thì dừng. Trừ tài nguyên một lượt để thanh tài nguyên chỉ nhảy một lần. Trả về số công trình đã bắt đầu nâng.
+   */
+  startUpgrades(ids: readonly string[]): number {
+    const total: Resources = { gold: 0, wood: 0, stone: 0, knowledge: 0 };
+    const picked: { b: BuildingInstance; info: UpgradeInfo }[] = [];
+    for (const id of new Set(ids)) {
+      const b = this.get(id);
+      if (!b || b.level < 1) continue;
+      const info = this.upgradeInfo(b);
+      if (info.maxed || b.task || info.requirements.some((r) => !r.met)) continue;
+      const next = plus(total, info.cost);
+      if (!this.resources.canAfford(next)) break;
+      Object.assign(total, next);
+      picked.push({ b, info });
+    }
+    if (!picked.length || !this.resources.spend(total)) return 0;
+    // Cả lượt chung một mốc giờ để xong cùng lúc.
+    const now = this.now();
+    for (const { b, info } of picked) this.beginUpgrade(b, info, now);
+    return picked.length;
   }
 
   /** Dỡ bỏ (hiện chỉ cho tường thành). Không hoàn tài nguyên. */
@@ -438,6 +505,10 @@ export class BuildingManager {
       }
     }
   }
+}
+
+function plus(a: Resources, b: Resources): Resources {
+  return { gold: a.gold + b.gold, wood: a.wood + b.wood, stone: a.stone + b.stone, knowledge: a.knowledge + b.knowledge };
 }
 
 export function multiply(cost: Resources, n: number): Resources {

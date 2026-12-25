@@ -9,6 +9,7 @@ import type { BuildingInstance, GridPoint } from '../core/types';
 import { clampToGrid, footprintCenter, worldToGrid, worldToTile } from '../systems/iso';
 import { villageArtSoon } from '../systems/villageArt';
 import { WALL_REACH, wallShape, type WallShape } from '../systems/wallShape';
+import { wallsShowingTimer } from '../systems/wallTimers';
 import { BuildingView } from '../world/BuildingView';
 import { activeKingdomCiv, fetchBuildingArt, isBuildingArt, villageMapUrl } from '../world/BuildingArt';
 import { CameraController } from '../world/CameraController';
@@ -48,6 +49,8 @@ export class WorldScene extends Phaser.Scene {
   private views = new Map<string, BuildingView>();
   /** Công trình vừa tiến hóa, để bỏ hiệu ứng "Lên cấp" thường. */
   private justEvolved = new Set<string>();
+  private crowdAt = 0;
+  private crowdSize = 0;
   private landscape!: Landscape;
   private ground!: Phaser.GameObjects.Image;
   private layoutChanged = false;
@@ -127,6 +130,8 @@ export class WorldScene extends Phaser.Scene {
       // Đang sửa làng thì đường đi và cây cối theo bản nháp.
       this.landscape.sync(ctx.layout?.arrange(ctx.buildings.list()) ?? ctx.buildings.list());
       this.fetchSoon();
+      const timed = wallsShowingTimer(ctx.buildings.list());
+      for (const v of this.views.values()) if (v.isWall) v.showTimer(timed.has(v.id));
     }
     this.tickClock += delta;
     if (this.tickClock >= 250) {
@@ -227,7 +232,7 @@ export class WorldScene extends Phaser.Scene {
       }),
       bus.on('building:evolved', ({ building, toTier }) => {
         this.justEvolved.add(building.id);
-        this.playEvolution(building.id, toTier);
+        if (this.crowd() <= 4) this.playEvolution(building.id, toTier);
       }),
       bus.on('ui:playEvolution', ({ id }) => {
         const b = ctx.buildings.get(id);
@@ -241,7 +246,10 @@ export class WorldScene extends Phaser.Scene {
         if (!v) return;
         // Tiến hóa đã có hiệu ứng riêng.
         if (this.justEvolved.delete(building.id)) return;
+        const nth = this.crowd();
+        if (nth > 16) return;
         v.celebrate();
+        if (nth > 3) return;
         const c = v.center();
         this.landscape.life.cheer(c.x, c.y);
         const text = building.level <= 1 ? 'Hoàn thành!' : `Lên cấp ${building.level}!`;
@@ -303,6 +311,17 @@ export class WorldScene extends Phaser.Scene {
   private setPlanning(on: boolean): void {
     this.landscape.setPlacing(on);
     this.walkers.forEach((w) => w.setAlpha(on ? 0.25 : 1));
+  }
+
+  /**
+   * Thứ tự của công trình này trong lượt xong cùng lúc. Nâng cả trăm đoạn tường một lần thì vài đoạn đầu
+   * có hiệu ứng là đủ, làm hết sẽ giật hình và chữ chồng lên nhau.
+   */
+  private crowd(): number {
+    const now = this.time.now;
+    if (now - this.crowdAt > 300) this.crowdSize = 0;
+    this.crowdAt = now;
+    return ++this.crowdSize;
   }
 
   private playEvolution(id: string, tier: number, fromTexture?: string): void {

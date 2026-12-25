@@ -183,6 +183,8 @@ Vùng chiếm chỗ trên lưới không đổi khi tiến hóa. Tranh mỗi b�
 
 Mỗi lần nâng cấp tăng chỉ số: sản lượng, sức chứa, phần trăm thưởng học tập, số ô tướng, độ bền. Chi phí và thời gian tăng theo cấp và tăng mạnh hơn ở mỗi lần tiến hóa. Nâng cấp cần vàng, gỗ, đá và tri thức.
 
+Nâng hàng loạt: nút trong bảng Xây dựng, hoặc trong bảng của công trình có từ hai cái trở lên (tiện nhất cho tường). Công trình cùng loại, cùng cấp gộp thành một dòng, chọn số lượng rồi nâng chung, mỗi cái lên một cấp. Code ở `BuildingManager.upgradeGroups()`, `startUpgrades()` và `ui/panels/BulkUpgradePanel.ts`.
+
 Điều kiện nâng cấp:
 
 - Công trình khác không vượt cấp Nhà chính.

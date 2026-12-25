@@ -50,7 +50,7 @@
 .le-note { margin: 0 0 10px; color: #ffc98a; }
 
 .shop-edit { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; padding: 8px 8px 8px 14px; border: 1px solid #c99a4a66; border-radius: 12px; background: #07182699; }
-.shop-edit p { margin: 0; font-size: 14px; }
+.shop-edit p { margin: 0 auto 0 0; font-size: 14px; }
 .shop-edit .btn { flex: none; }
 
 @media (max-width: 760px) and (min-height: 501px) {
@@ -85,4 +85,38 @@
 /* Nút mở Sửa làng: màn hẹp đứng riêng một hàng trên các nút bản đồ, kẻo đè lên nút Học tập. */
 @media (max-width: 760px), (orientation: landscape) and (max-height: 530px) {
   .map-tool.edit-btn { position: absolute; right: 0; bottom: calc(100% + 6px); }
+}
+
+/* Bảng Nâng hàng loạt */
+.modal-bulk { width: min(720px, 100%); }
+.bulk { display: grid; gap: 18px; }
+.bulk-type { display: grid; gap: 8px; }
+.bulk-type h3 { display: flex; align-items: baseline; gap: 12px; margin: 0; color: var(--gold-100); font: 700 19px var(--font-title); }
+.bulk-type h3 small, .bulk-name small, .bulk-name small span, .bulk-lock { display: inline-flex; align-items: center; gap: 5px; }
+.bulk-type h3 small { color: #a9c7dc; font: 500 13px var(--font-body); }
+.bulk svg { width: 15px; height: 15px; flex: none; }
+.bulk-row { display: grid; grid-template: 'thumb name pick go' auto 'thumb cost cost go' auto / 64px 1fr minmax(180px, 1.2fr) 136px; align-items: center; gap: 6px 14px; padding: 10px 12px; border: 1px solid #c99a4a55; border-radius: 12px; background: #07182699; }
+.bulk-thumb { grid-area: thumb; display: grid; place-items: center; width: 64px; height: 60px; border-radius: 10px; background: radial-gradient(circle, color-mix(in srgb, var(--tier) 30%, transparent), transparent 70%); }
+.bulk-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.bulk-name { grid-area: name; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.bulk-name strong { font-size: 16px; }
+.bulk-name small { flex-basis: 100%; gap: 14px; color: #b9c8d1; font-size: 13px; }
+.bulk-pick { grid-area: pick; display: flex; align-items: center; gap: 8px; }
+.bulk-pick input { flex: 1; min-width: 0; height: 32px; accent-color: var(--gold-300); }
+.bulk-pick output { min-width: 58px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.bulk-step { flex: none; width: 34px; height: 34px; border: 1px solid #c99a4a88; border-radius: 9px; background: #14304a; color: var(--gold-100); font: 700 19px/1 var(--font-body); cursor: pointer; }
+.bulk-step:disabled { opacity: 0.4; cursor: default; }
+.bulk-cost { grid-area: cost; }
+.bulk-cost .cost-row { margin: 0; }
+.bulk-go { grid-area: go; min-height: 46px; padding-inline: 10px; font-size: 15px; }
+.bulk-row.locked { grid-template: 'thumb name lock' auto / 64px 1fr 1fr; }
+.bulk-row.locked .bulk-thumb { filter: grayscale(0.7); opacity: 0.7; }
+.bulk-lock { grid-area: lock; margin: 0; color: #ffc98a; font-size: 14px; }
+.bulk-none { margin: 20px 0; text-align: center; color: #b9c8d1; }
+@media (max-width: 640px) {
+  .bulk-row { grid-template: 'thumb name' auto 'pick pick' auto 'cost cost' auto 'go go' auto / 56px 1fr; }
+  .bulk-row.locked { grid-template: 'thumb name' auto 'lock lock' auto / 56px 1fr; }
+  .bulk-thumb { width: 56px; height: 52px; }
+  .bulk-step { width: 42px; height: 42px; }
+  .shop-edit { flex-wrap: wrap; }
 }

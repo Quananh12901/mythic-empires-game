@@ -8,6 +8,7 @@ import { buildingThumb, button, costRow, resourceIcon } from '../common';
 import { h, icon } from '../dom';
 import { requirementList, statCompare, statList, tierTrack } from '../evolutionUi';
 import { confirmDialog } from '../Modal';
+import { openBulkUpgrade } from './BulkUpgradePanel';
 import { openEvolution } from './EvolutionPanel';
 import { toast } from '../Toast';
 
@@ -154,6 +155,10 @@ export class BuildingInfoPanel {
       body.append(statList(b.type, b.level), h('div.maxed', {}, 'Đã đạt cấp tối đa'));
     }
 
+    // Có từ hai cái cùng loại còn nâng được thì cho nâng chung.
+    if (ctx.buildings.list().filter((o) => o.type === b.type && o.level < def.maxLevel).length > 1) {
+      actions.append(button('Nâng hàng loạt', { variant: 'blue', cls: 'bulk-open', onClick: () => openBulkUpgrade(b.type) }));
+    }
     if (prod && b.level > 0) {
       actions.append(
         button(h('span', {}, resourceIcon(prod.resource, 'btn-res'), ' Thu hoạch'), {

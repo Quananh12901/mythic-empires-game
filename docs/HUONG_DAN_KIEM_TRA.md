@@ -63,6 +63,7 @@ for (const [ev, arg, key] of [
 | Sửa ở | Xem trong game | Kết quả đúng |
 | --- | --- | --- |
 | `systems/BuildingManager`, `config/buildings`, `config/evolution` | Xây một nhà, nâng cấp, bảng dev bấm Ranh giới bậc tới rồi +1 có hiệu ứng | Trừ đúng giá, đổi tranh ở cấp 6, 11, 16, 21, công trình không lệch khỏi ô |
+| `ui/panels/BulkUpgradePanel`, `systems/wallTimers` | Xây một dải tường, mở Xây dựng rồi Nâng hàng loạt, đổi số lượng, bấm đúp nút Nâng, đóng bảng rồi chờ xong | Số trên nút bằng số được nâng, bấm đúp không nâng nhầm dòng dưới, mỗi dải tường chỉ vài thanh đếm giờ, xong cùng lúc và hiện một băng rôn |
 | `world/`, `systems/iso` | Kéo và phóng bản đồ, dời công trình, đặt tường, chạm tướng và dân làng, đổi đêm | Ô xanh đỏ khớp nền công trình, tướng đi vòng sau công trình bị che đúng, chạm tướng mở hồ sơ |
 | `systems/learning`, `ui/panels/learning` | Ôn tập một câu đúng và một câu sai, mở một bài học, vào Thi thử rồi thoát | Câu đúng cộng tài nguyên một lần, câu sai hiện đáp án, thoát giữa bài thi thì hỏi lại |
 | `battle/BattleSim`, `scenes/ArenaScene`, `ui/arena` | Vượt ải, Tháp, một ô Lãnh thổ, Đối luyện. Đánh hết ít nhất một trận | Thắng hiện thưởng và nút đi tiếp, Chơi lại chạy được, vàng của làng không bị trừ khi gọi lính. Tháp từ tầng 3: vòng báo Địa thế hiện trước khi đòn rơi |

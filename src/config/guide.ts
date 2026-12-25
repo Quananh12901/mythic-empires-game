@@ -162,6 +162,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'townhall',
         button: 'Nhà chính',
       },
+      { title: 'Nâng hàng loạt', text: 'Mở Xây dựng rồi bấm Nâng hàng loạt, hoặc bấm nút cùng tên khi đang chọn tường. Các công trình cùng loại, cùng cấp nằm chung một dòng. Kéo thanh để chọn số lượng, bấm Nâng là tất cả thi công cùng lúc.' },
       {
         title: 'Kỷ Nguyên',
         text: `Nhà chính sang bậc mới là vương quốc sang kỷ nguyên mới: làng thêm đồ trưng, thêm dân và bạn có một phần quà lớn. Chạm huy hiệu tròn cạnh thẻ người chơi để xem ${AGES.length} kỷ nguyên và nhận quà.`,

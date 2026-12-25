@@ -8,6 +8,7 @@ import { h } from './dom';
 export function setupEvolutionBanner(parent: HTMLElement): void {
   let current: HTMLElement | null = null;
   let timer = 0;
+  const waiting = new Set<string>();
 
   const dismiss = () => {
     if (!current) return;
@@ -48,7 +49,14 @@ export function setupEvolutionBanner(parent: HTMLElement): void {
   bus.on('building:evolved', ({ building, fromTier, toTier }) => {
     // Nhà chính có màn chuyển kỷ nguyên riêng (ui/story/Ages.ts).
     if (building.type === 'townhall') return;
+    // Nâng hàng loạt: nhiều cái cùng loại lên bậc một lúc chỉ hiện một băng rôn.
+    const key = `${building.type}:${toTier}`;
+    if (waiting.has(key)) return;
+    waiting.add(key);
     // Đợi cột sáng trong thế giới bùng lên rồi mới hiện băng rôn.
-    setTimeout(() => show(building.type, fromTier, toTier), 650);
+    setTimeout(() => {
+      waiting.delete(key);
+      show(building.type, fromTier, toTier);
+    }, 650);
   });
 }

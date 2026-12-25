@@ -182,10 +182,15 @@ export class BuildingView {
     return spriteTopY(this.type, this.x, this.y, this.tex);
   }
 
+  /** Ẩn hoặc hiện thanh đếm giờ. Tường nâng cả dải chỉ để vài đoạn hiện (systems/wallTimers.ts). */
+  showTimer(on: boolean): void {
+    this.progress?.box.setVisible(on);
+  }
+
   /** Gọi mỗi khung hình. */
   update(delta: number, now: number, readyToCollect: boolean): void {
     const task = this.building.task;
-    if (task && this.progress) {
+    if (task && this.progress?.box.visible) {
       const total = Math.max(1, task.end - task.start);
       const done = Phaser.Math.Clamp((now - task.start) / total, 0, 1);
       this.drawProgress(done);

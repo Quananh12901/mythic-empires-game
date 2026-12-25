@@ -20,6 +20,11 @@ export class ResourceManager {
     return RESOURCE_TYPES.every((t) => (cost[t] ?? 0) <= this.data.resources[t]);
   }
 
+  /** Số lần trả được `cost` bằng tài nguyên hiện có. */
+  times(cost: Partial<Resources>): number {
+    return Math.min(...RESOURCE_TYPES.map((t) => (cost[t] ? Math.floor(this.data.resources[t] / cost[t]) : Infinity)));
+  }
+
   /** Danh sách tài nguyên còn thiếu để trả `cost`. */
   missing(cost: Partial<Resources>): Partial<Resources> {
     const out: Partial<Resources> = {};

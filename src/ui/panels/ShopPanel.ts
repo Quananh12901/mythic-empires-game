@@ -6,6 +6,7 @@ import { formatDuration } from '../../utils/format';
 import { button, buildingThumb, costRow } from '../common';
 import { h, icon } from '../dom';
 import { openModal } from '../Modal';
+import { openBulkUpgrade } from './BulkUpgradePanel';
 
 const TABS: BuildingCategory[] = ['resource', 'utility', 'defense'];
 let lastTab: BuildingCategory = 'resource';
@@ -113,7 +114,14 @@ export function openShop(): void {
       const edit = h(
         'div.shop-edit',
         {},
-        h('p', {}, 'Muốn xếp lại nhà, tháp và tường đã có?'),
+        h('p', {}, 'Sửa sang những công trình đã có'),
+        button('Nâng hàng loạt', {
+          variant: 'gold',
+          onClick: () => {
+            m.close();
+            openBulkUpgrade();
+          },
+        }),
         button('Sửa làng', {
           variant: 'blue',
           onClick: () => {

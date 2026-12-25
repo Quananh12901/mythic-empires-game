@@ -235,5 +235,95 @@
       "anchorY": 286.0,
       "refHeight": 260.0
     }
+  },
+  "nguumavuong": {
+    "tiers": {
+      "1": {
+        "fw": 300,
+        "fh": 276,
+        "anchorX": 142,
+        "anchorY": 270,
+        "refHeight": 262
+      }
+    },
+    "skills": {
+      "fw": 300,
+      "fh": 276,
+      "anchorX": 142,
+      "anchorY": 270,
+      "refHeight": 262
+    }
+  },
+  "nhaiti": {
+    "tiers": {
+      "1": {
+        "fw": 334,
+        "fh": 256,
+        "anchorX": 162,
+        "anchorY": 252,
+        "refHeight": 246
+      }
+    },
+    "skills": {
+      "fw": 334,
+      "fh": 256,
+      "anchorX": 162,
+      "anchorY": 252,
+      "refHeight": 246
+    }
+  },
+  "giacatluong": {
+    "tiers": {
+      "1": {
+        "fw": 262,
+        "fh": 270,
+        "anchorX": 107,
+        "anchorY": 266,
+        "refHeight": 252
+      }
+    },
+    "skills": {
+      "fw": 262,
+      "fh": 270,
+      "anchorX": 107,
+      "anchorY": 266,
+      "refHeight": 252
+    }
+  },
+  "hangnga": {
+    "tiers": {
+      "1": {
+        "fw": 272,
+        "fh": 264,
+        "anchorX": 113,
+        "anchorY": 260,
+        "refHeight": 250
+      }
+    },
+    "skills": {
+      "fw": 272,
+      "fh": 264,
+      "anchorX": 113,
+      "anchorY": 260,
+      "refHeight": 250
+    }
+  },
+  "thanhsuong": {
+    "tiers": {
+      "1": {
+        "fw": 330,
+        "fh": 268,
+        "anchorX": 136,
+        "anchorY": 264,
+        "refHeight": 250
+      }
+    },
+    "skills": {
+      "fw": 330,
+      "fh": 268,
+      "anchorX": 136,
+      "anchorY": 264,
+      "refHeight": 250
+    }
   }
 }

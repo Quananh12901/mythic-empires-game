@@ -5,12 +5,16 @@ Tách nền đen và cắt tranh tướng do Gemini vẽ (assets-src/heroes/gemi
   cùng cỡ với assets/hero-art/celestial.webp (bậc V, tranh ChatGPT).
 - vanlong: 24 tư thế 4×6 -> public/assets/heroes/vanlong/t<bậc>.webp và skills_t<bậc>.webp (bậc III là skills.webp),
   ô 300×300, mây đặt tại (146, 286).
+- Năm tướng một bậc (ONE_LOOK): 24 tư thế 4×6 trên nền một màu -> t1.webp và skills_t1.webp. Ô rộng vừa đủ tư thế
+  xoải nhất của từng tướng; cỡ ô và điểm đặt chân ghi vào src/config/sheetHeroes.json.
 
 Phần tranh chỉ chiếm góc trên trái của tấm gốc (lề phải và dưới để trống cho dấu của Gemini), nên cắt theo LAYOUT.
 
 Chạy: python tools/cut_gemini_heroes.py            (mọi tấm)
       python tools/cut_gemini_heroes.py vanlong:3  (một tấm)
+      python tools/cut_gemini_heroes.py nhaiti:1   (tướng một bậc)
 """
+import json
 import os
 import sys
 from multiprocessing import Pool
@@ -26,6 +30,10 @@ OUT = os.path.join(ROOT, 'public', 'assets', 'heroes')
 WK = dict(col=620, left=20, row=462, foot=452, cell=320, scale=0.55)
 # Vân Long: phần tranh chiếm 0,9 × 0,92 tấm.
 VL = dict(w=0.9, h=0.92, cell=300, ax=146, ay=286)
+
+
+# Tướng một bậc: chiều cao thế đứng trong ô (px).
+ONE_LOOK = {'nguumavuong': 262, 'nhaiti': 246, 'giacatluong': 252, 'hangnga': 250, 'thanhsuong': 250}
 
 
 # Ngưỡng nền: (độ sáng tối đa, cỡ và độ sáng trung bình của khoảng nền lọt giữa thân). Quần tối của Ngộ Không
@@ -224,13 +232,135 @@ def vanlong(tier):
     return f'vanlong {tier}: ' + (', '.join(log) or 'không khung nào bị cắt')
 
 
+def clear_star(rgb):
+    """Trả lại màu gốc dưới dấu sao mờ của Gemini: sao phủ trắng với độ mờ biết trước, đo trên tấm có sao nằm gọn giữa nền trơn."""
+    ref = np.asarray(Image.open(os.path.join(SRC, 'thanhsuong_t1.png')).convert('RGB')).astype(np.float32)
+    h, w, _ = rgb.shape
+    if ref.shape != rgb.shape:
+        sys.exit('clear_star: tấm khác cỡ 1752×2336, dấu sao không còn ở chỗ đã đo')
+    area = np.s_[int(h * .925):int(h * .975), int(w * .905):int(w * .957)]
+    a = np.clip((ref[area][..., 1:2] - 4) / 251, 0, 1)
+    out = rgb.copy()
+    out[area] = np.clip((rgb[area] - 255 * a) / (1 - a), 0, 255)
+    return out
+
+
+def rosy(c):
+    """Dải lụa trong mờ của Hằng Nga vẽ đè lên nền xanh lá nên ngả vàng xanh: kéo về hồng phấn, giữ độ sáng.
+    Tấm này không có vật màu vàng; da (đỏ hơn hẳn xanh lá) và ngọc (đỏ thấp hơn xanh dương) không bị đụng tới."""
+    r, g, b = c[..., 0], c[..., 1], c[..., 2]
+    top = np.maximum(c.max(axis=-1), 1)
+    k = np.clip((g - b) / top / 0.05 - 0.2, 0, 1) * np.clip((g - r + 26) / 16, 0, 1) * np.clip((r - b + 8) / 12, 0, 1)
+    light = (0.3 * r + 0.59 * g + 0.11 * b)[..., None]
+    pink = light * np.array([1.11, 0.945, 1.0], np.float32)
+    return np.clip(c + (pink - c) * k[..., None], 0, 255)
+
+
+def key_colour(im, lo=0.05, hi=0.94):
+    """Tách nền một màu (hồng, hoặc xanh lá cho Hằng Nga vì áo hồng) theo lượng màu nền lẫn trong từng điểm,
+    rồi trừ màu nền khỏi mép để không còn viền hồng hay viền xanh."""
+    rgb = clear_star(np.asarray(im.convert('RGB')).astype(np.float32))
+    bg = np.median(np.concatenate([rgb[:6].reshape(-1, 3), rgb[:, -10:].reshape(-1, 3)]), axis=0)
+    high, low = ([1], [0, 2]) if bg[1] > 200 else ([0, 2], [1])
+
+    def amount(c):
+        return c[..., high].min(axis=-1) - c[..., low].max(axis=-1)
+
+    mix = np.clip((amount(rgb) / amount(bg) - lo) / (hi - lo), 0, 1)
+    alpha = 1 - mix
+    color = np.clip((rgb - mix[..., None] * bg) / np.maximum(alpha, 0.08)[..., None], 0, 255)
+    # Vành sát nền còn ám màu nền thì hạ kênh nền về ngang các kênh kia.
+    near = np.asarray(Image.fromarray(((mix > 0.5) * 255).astype(np.uint8), 'L').filter(ImageFilter.MaxFilter(9))) > 0
+    cast = np.clip(amount(color), 0, None) * near
+    for c in high:
+        color[..., c] -= cast
+    if bg[1] > 200:
+        color = rosy(color)
+    return Image.fromarray(np.dstack([np.clip(color, 0, 255), alpha * 255]).astype(np.uint8), 'RGBA')
+
+
+def spans(line, least=20):
+    """Các đoạn liền nhau có hình trên một hàng (cột) đã gộp, bỏ vụn ngắn hơn `least`."""
+    d = np.diff(np.concatenate([[0], line.astype(np.int8), [0]]))
+    return [(int(a), int(b)) for a, b in zip(np.nonzero(d == 1)[0], np.nonzero(d == -1)[0]) if b - a >= least]
+
+
+def trunk(im):
+    """Hoành độ giữa thân: bào mòn hình tới khi tay, đuôi, dải lụa và vũ khí mất hết, chỉ còn khối thân dày."""
+    small = im.getchannel('A').resize((im.width // 4, im.height // 4), Image.BOX).point(lambda v: 255 if v > 128 else 0)
+    core = Image.new('L', (small.width + 8, small.height + 8))
+    core.paste(small, (4, 4))
+    full = np.count_nonzero(np.asarray(core))
+    while True:
+        thin = core.filter(ImageFilter.MinFilter(3))
+        if np.count_nonzero(np.asarray(thin)) < full * 0.3:
+            break
+        core = thin
+    return (np.nonzero(np.asarray(core))[1].mean() - 4) * 4 + 2
+
+
+def one_look(hero):
+    im = key_colour(Image.open(os.path.join(SRC, f'{hero}_t1.png')))
+    ink = np.asarray(im.getchannel('A')) > 90
+    rows = spans(ink.any(axis=1), 120)
+    poses = []
+    for r, (t, b) in enumerate(rows):
+        cols = spans(ink[t:b].any(axis=0), 60)
+        if len(rows) != 6 or len(cols) != 4:
+            sys.exit(f'{hero}: hàng {r} có {len(cols)} hình, cả tấm có {len(rows)} hàng; cần 4 hình × 6 hàng')
+        cut = []
+        for x0, x1 in cols:
+            ys = np.nonzero(ink[t:b, x0:x1].any(axis=1))[0]
+            box = (x0 - 3, max(0, t + int(ys[0]) - 3), x1 + 3, min(im.height, t + int(ys[-1]) + 4))
+            piece = im.crop(box)
+            cut.append((piece, box, box[0] + trunk(piece)))
+        ground = max(box[3] for _, box, _ in cut) - 3
+        poses += [(piece, mid - box[0], ground - box[1]) for piece, box, mid in cut]
+    k = ONE_LOOK[hero] / (poses[0][2] - 3)
+    # (ảnh đã thu, từ mép trái tới giữa thân, từ mép trên tới mặt đất)
+    small = [(scaled(p, round(p.width * k), round(p.height * k)), round(mx * k), round(gy * k)) for p, mx, gy in poses]
+    ax = max(mx for _, mx, _ in small) + 2
+    ay = max(gy for _, _, gy in small) + 2
+    fw = ax + max(p.width - mx for p, mx, _ in small) + 2
+    fh = ay + max(p.height - gy for p, _, gy in small) + 2
+    fw, fh = fw + fw % 2, fh + fh % 2
+    folder = os.path.join(OUT, hero)
+    os.makedirs(folder, exist_ok=True)
+    for name, part in (('t1', small[:12]), ('skills_t1', small[12:])):
+        out = Image.new('RGBA', (fw * 4, fh * 3))
+        for i, (p, mx, gy) in enumerate(part):
+            out.paste(p, (i % 4 * fw + ax - mx, i // 4 * fh + ay - gy))
+        out.save(os.path.join(folder, f'{name}.webp'), quality=90, method=6)
+    cell = dict(fw=fw, fh=fh, anchorX=ax, anchorY=ay, refHeight=ONE_LOOK[hero])
+    return hero, cell
+
+
+def write_meta(cells):
+    """Ghi cỡ ô của các tướng một bậc vào sheetHeroes.json, giữ nguyên phần của tướng khác."""
+    path = os.path.join(ROOT, 'src', 'config', 'sheetHeroes.json')
+    with open(path, encoding='utf-8') as f:
+        meta = json.load(f)
+    for hero, cell in cells.items():
+        meta[hero] = {'tiers': {'1': cell}, 'skills': cell}
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(meta, f, indent=2)
+        f.write('\n')
+
+
 def job(arg):
     hero, tier = arg.split(':')
+    if hero in ONE_LOOK:
+        return one_look(hero)
     return (wukong if hero == 'wukong' else vanlong)(int(tier))
 
 
 if __name__ == '__main__':
-    jobs = sys.argv[1:] or [f'wukong:{t}' for t in (1, 2, 3, 4)] + [f'vanlong:{t}' for t in (1, 2, 3, 4, 5)]
+    jobs = sys.argv[1:] or [f'wukong:{t}' for t in (1, 2, 3, 4)] + [f'vanlong:{t}' for t in (1, 2, 3, 4, 5)] + [f'{h}:1' for h in ONE_LOOK]
+    cells = {}
     with Pool(min(4, len(jobs))) as pool:
         for line in pool.imap_unordered(job, jobs):
             print(line)
+            if isinstance(line, tuple):
+                cells[line[0]] = line[1]
+    if cells:
+        write_meta({h: cells[h] for h in ONE_LOOK if h in cells})

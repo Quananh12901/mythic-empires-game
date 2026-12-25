@@ -18,6 +18,7 @@ import './styles/wits.css';
 import './styles/hall.css';
 import './styles/wish.css';
 import './styles/quiz.css';
+import './styles/figures.css';
 import './styles/modes.css';
 import './styles/squad.css';
 import './styles/prep.css';

@@ -580,7 +580,7 @@ Thủ thành và Công thành dùng chung sân ba ngả đường (trên, giữa
 - **Công thành:** thấy trước bố phòng địch (bẫy chỉ báo số lượng), chọn ngả đánh, gọi khí tài: Xe Công Thành, Máy Bắn Đá, Xe Khiên. Tướng gây ít sát thương lên công sự.
 - **Ba điểm tranh chấp (Công thành):** thay cho mỏ vàng và thợ mỏ. Tháp Canh (ngả trên) cho vàng đều, Trại Lính (ngả giữa) bắn cả hai bên và cho ba lính khi bị hạ, Làng (ngả dưới) góp lính miễn phí. Đứng gần để chiếm; hai bên cùng đứng thì không ai chiếm được. Hạ lính và phá công sự có vàng, hai bên đều có một ít vàng tự có mỗi giây. Pháo đài máy chỉ thu một nửa số vàng (`siegeFoeShare`). Số liệu ở `src/config/outposts.ts`, luật ở `src/battle/defense/outposts.ts`, phần vẽ ở `src/scenes/defense/outposts.ts`, kiểm thử ở `tests/outposts.test.ts`. Tranh gốc ở `assets-src/outpost/`, cắt bằng `python tools/extract_outpost.py`.
 - **Thành hai bên (Công thành):** mỗi thành là một tranh vẽ liền gồm thành ba cổng, tường lũy và mặt đường phía trước, không ghép từ nhiều tranh. Tranh gốc `assets-src/lane/city_{ally,foe}.png`, cắt bằng `python tools/extract_city.py`, đặt bằng `placeCities`. Thủ thành dùng cùng thành của ta. Công sự, khí tài, Trụ Hộ Thành, mỏ vàng (`tools/extract_ram_mine.py`) và ba điểm giữa sân vẽ nhìn ngang, đế phẳng, có bóng chân và nhân màu theo từng sân (`FIELD_LIGHT`); tranh mới thêm vào sân này cũng phải nhìn ngang như vậy.
-- **Bớt phụ thuộc cấp tướng:** trong các trận này, khoảng cách sức mạnh giữa tướng mạnh và yếu được nén lại. Đấu trường và Tháp không đổi.
+- **Tướng dùng chỉ số thật:** máu, tấn công và phòng thủ đúng bằng bảng Tướng. Công sự, Trụ Hộ Thành và nhà chính địch có gấp `FORT.structHp` lần máu; lính, quái và khí tài đánh công trình được nhân `FORT.troopVsStruct`, còn tướng đánh đúng sức.
 
 Số liệu ở `src/config/fort.ts`, mô phỏng ở `src/battle/defense/fort.ts`, phần vẽ ở `src/scenes/defense/fort.ts`, giao diện ở `src/ui/defense/FortPanel.ts`, `SiegePanel.ts` và `src/ui/fortBoard.ts`. Kiểm thử ở `tests/fort.test.ts`. Tranh gốc ở `assets-src/fort/`, cắt bằng `python tools/extract_fort.py`; nền ba ngả của các nền văn minh ghép bằng `python tools/make_lane_fields.py <tên>`.
 
@@ -593,11 +593,11 @@ Vào từ trang **Thủ thành**, mục Lối chơi cũ trong Viễn chinh. Thà
 - Có 3 loại quái: Bóng lính, Bóng tốc (nhanh, ít máu), Bóng khổng lồ (đợt cuối). Mỗi màn sau quái mạnh thêm 35% và đông hơn.
 - Thắng khi chặn hết 5 đợt, thua khi thành hết máu. Lần đầu qua màn N nhận `300·N` vàng, `150·N` gỗ, `120·N` đá, `3+N` tri thức và `25·N` XP, đi qua RewardService với mã `defense:stage:N`. Qua màn N thì mở màn N+1.
 - Vàng trong trận đến từ thợ mỏ, vàng tự có mỗi giây và quái bị hạ. Hết trận thì vàng này mất.
-- Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính, vẽ bằng đúng tranh bậc hiện tại. Máu bằng 60% và tấn công bằng 40% chỉ số đấu trường của tướng ở cấp hiện tại. Lính đứng trong bán kính 240 quanh tướng đánh mạnh thêm 15%. Cứ 4 đòn thường thì đòn thứ 5 là đòn thống lĩnh, gấp 2,4 lần và đánh lan bán kính 120. Tướng gục thì về thành, 12 giây sau trở lại ở cổng với đầy máu. Tướng chỉ đuổi quái trong vòng 560 px tính từ cổng, hoặc tới 220 px trước lính đi đầu nếu lính đã tiến xa hơn. Lúc rảnh, tướng đứng ngay sau lính đi đầu. Camera luôn giữ tướng trong khung nhìn. Tướng không chiếm chỗ trong giới hạn 10 lính. Chưa xếp tướng vào đội hình thì trận chỉ có lính. Số liệu ở `COMMANDER` trong `src/config/defense.ts`, kiểm thử ở `tests/defenseCommander.test.ts`.
+- Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính, vẽ bằng đúng tranh bậc hiện tại. Máu, tấn công và phòng thủ đúng bằng bảng Tướng, cộng thưởng đội hình. Lính đứng trong bán kính 240 quanh tướng đánh mạnh thêm 15%. Cứ 4 đòn thường thì đòn thứ 5 là đòn thống lĩnh, gấp 2,4 lần và đánh lan bán kính 120. Tướng gục thì về thành, 12 giây sau trở lại ở cổng với đầy máu. Tướng chỉ đuổi quái trong vòng 560 px tính từ cổng, hoặc tới 220 px trước lính đi đầu nếu lính đã tiến xa hơn. Lúc rảnh, tướng đứng ngay sau lính đi đầu. Camera luôn giữ tướng trong khung nhìn. Tướng không chiếm chỗ trong giới hạn 10 lính. Chưa xếp tướng vào đội hình thì trận chỉ có lính. Số liệu ở `COMMANDER` trong `src/config/defense.ts`, kiểm thử ở `tests/defenseCommander.test.ts`.
 - Mô phỏng thuần nằm ở `src/battle/DefenseSim.ts` (bước 10 ms, có kiểm thử trong `tests/defense.test.ts`). Số liệu màn chơi ở `src/config/defense.ts`. Cảnh Phaser là `src/scenes/DefenseScene.ts`, giao diện là `src/ui/defense/DefenseHud.ts`.
 - Thử nhanh trên console ở `?dev` (`__mythic` chỉ có khi chạy `npm run dev` hoặc `?dev` không đăng nhập): `__mythic.troops.devSetLevel(1, 20)` đặt Chiến Hầu cấp 20, `__bus.emit('ui:enterDefense', { stage: 1 })` vào màn 1.
 
-Tướng thống lĩnh đi một mình, không gọi lính (Thành chính cấp 1): cấp 1 thua màn 1, cấp 10 qua màn 1, cấp 20 thua màn 3, cấp 40 qua màn 3. Cân bằng thử bằng mô phỏng (Thành chính cấp 3, gọi lính đều tay, trước khi có tướng thống lĩnh): màn 1 thắng với lính cấp 1 sau khoảng 15 lần gọi. Màn 3 cần lính khoảng cấp 5. Màn 5 cần lính khoảng cấp 10. Đây là số liệu giả định, chỉnh trong `src/config/defense.ts`.
+Cân bằng thử bằng mô phỏng (Thành chính cấp 3, gọi lính đều tay, trước khi có tướng thống lĩnh): màn 1 thắng với lính cấp 1 sau khoảng 15 lần gọi. Màn 3 cần lính khoảng cấp 5. Màn 5 cần lính khoảng cấp 10. Đây là số liệu giả định, chỉnh trong `src/config/defense.ts`.
 
 ### Công thành chiến
 
@@ -847,7 +847,7 @@ Có 25 làng chia 5 chương (`src/config/assault.ts`). Mỗi làng có tên, l�
 - **Sao:** phá 50% làng, hạ Nhà chính, phá sạch làng. Sao đạt lần đầu có thưởng, mã `assault:<làng>:<sao>`. Có một sao thì mở làng kế.
 - **Của cải:** nằm trong mỏ, xưởng, nông trại, kho, nhà dân và Nhà chính. Phá tới đâu lấy tới đó, thua cũng mang về. Phần đã cướp không đầy lại, nhưng lần nào đánh cũng còn ít nhất 20% của cải ban đầu.
 - **Chỗ quân:** 12 chỗ có sẵn, cộng thêm theo từng Doanh trại, tối đa 80. Lính ra trận không tốn tài nguyên và không mất sau trận.
-- **Tướng và công trình:** tướng, Phó tướng và thức thần chỉ gây một nửa sát thương lên công trình, để lính vẫn có việc. Chênh lệch cấp tướng được nén lại như ở trận công sự (`heroRef`).
+- **Tướng và công trình:** tướng, Phó tướng, tướng lĩnh địch và thức thần đánh bằng đúng chỉ số ở bảng Tướng trong mọi trận. Máu công trình bằng Độ bền ghi ở bảng công trình (`baseDurability` và `durability`). Lính và quái phá công trình mạnh gấp `ASSAULT.troopVsBuilding` lần, tường thì `troopVsWall` lần, để lính vẫn có việc. Hàng **Tướng ta** trên trang chọn trận tính bằng `squadFieldStats` (`battle/defense/heroField.ts`), cũng là hàm mà trận dùng.
 - **Quân canh:** lính đứng đúng chỗ đã xếp, địch tới gần thì xông ra, đuổi xa quá thì quay về. Tướng lĩnh canh quanh Nhà chính và dùng bộ chiêu rút gọn. Ở những làng đầu tướng lĩnh còn yếu, tới làng 14 mới đủ sức (`keeperPower`).
 
 ### Công trình phòng thủ và Doanh trại
@@ -1177,11 +1177,27 @@ Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` ho�
 - Tiến độ lưu trong `learning.lessons`, `learning.tests` và `learning.qbox` của bản lưu. `qbox` là hộp Leitner 0 đến 4 của từng câu: trả lời sai về hộp 0, đúng lên một hộp.
 - Chế độ dev có nút "Mở khoá mọi bài" để xem bài chưa tới lượt.
 
+#### Hình minh họa và mô hình 3D
+
+Cả 134 bài của bốn môn đều có hình. Hình khai báo bằng dữ liệu trong `src/content/learning/figures/<môn>.ts`, mỗi hình ghi loại, mục `##` nó nằm trong (`at`, đếm từ 1) và các ô `"tranh|nhãn|chú thích"`. `ui/panels/learning/figures/renderFigure.ts` vẽ ra và chèn sau đoạn đầu của mục.
+
+- Loại hình: các bước, vòng lặp, so sánh cột, mốc thời gian, tầng, vòng lồng nhau, trung tâm và nhánh, hai bên cân, thanh số liệu, đồ thị cung cầu kéo được (`chartFigure.ts`) và mô hình 3D.
+- Sáu mô hình 3D nằm trong `ui/panels/learning/figures/models/`: tạo tiền, đun nước qua điểm nút, đường xoáy ốc, bộ máy nhà nước, ba tầng xã hội, chuỗi khối. Kéo để xoay, có thanh trượt hoặc nút đi kèm. Phần tính toán ở `systems/learning/modelMath.ts` và `curves.ts`.
+- Three.js nằm trong file riêng và chỉ tải khi người học cuộn tới gần một mô hình. Máy không mở được WebGL thì hiện một dòng báo, bài vẫn đọc được.
+- Tranh nhỏ trong ô vẽ bằng SVG ở `figures/pictures.ts`.
+
+#### Câu sai dẫn về bài học
+
+Trả lời sai ở Ôn tập, kiểm tra bài, kiểm tra chương, Thi thử, Đề LMS hay Tính toán thì dưới câu đó có nút "Xem lại bài". Nút mở bài đúng mục nói về câu ấy, kể cả bài chưa tới lượt. Nút "Về câu vừa làm" trả về đúng màn cũ, lượt đang làm còn nguyên.
+
+Bảng nối câu với mục là `src/config/learning/lessonRefs.json`, do `node tools/link_questions.mjs` ghi ra bằng cách so từ của câu với từng mục. **Chạy lại lệnh này mỗi khi thêm câu, thêm bài hoặc đổi tên mục.** Câu nào máy chọn chưa đúng thì ghi vào `tools/link_overrides.json`. Thêm `--show 40` để in một mẫu ra xem.
+
 **Thêm bài cho một chương:**
 
 1. Viết file `src/content/learning/ch<N>/<mã bài>.md`. Dòng đầu `# <mã bài> <tên bài>` đúng như trong `curriculum.json`. Dùng `##` cho mục, bảng Markdown, và hộp `> [!vidu] Tiêu đề`, `> [!luuy] Tiêu đề`, `> [!nho] Ý cần nhớ`. Mỗi bài có đúng một hộp `[!nho]` gồm 3 đến 5 ý, dòng cuối bắt đầu bằng `Nguồn:`. Không dùng thẻ HTML.
 2. Thêm câu bổ sung nếu bài có dưới 3 câu kiểm tra, và 15 câu kiểm tra cuối chương vào `chapterTests.json`.
-3. Chạy `npm test`. `tests/lessonContent.test.ts` kiểm tra tiêu đề, hộp ý cần nhớ, dòng nguồn, độ dài 800 đến 2.000 chữ và câu hỏi hợp lệ.
+3. Thêm ít nhất một hình cho bài trong `src/content/learning/figures/`, rồi chạy `node tools/link_questions.mjs`.
+4. Chạy `npm test`. `tests/lessonFigures.test.ts` và `tests/lessonRefs.test.ts` báo bài thiếu hình và câu chưa nối. `tests/lessonContent.test.ts` kiểm tra tiêu đề, hộp ý cần nhớ, dòng nguồn, độ dài 800 đến 2.000 chữ và câu hỏi hợp lệ.
 
 ### Ôn tập
 
@@ -1286,6 +1302,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 
 | Ưu tiên | Tài nguyên | Hiện đang dùng | Yêu cầu |
 | --- | --- | --- | --- |
+| Thấp | 59 tranh nhỏ trong hình minh họa bài học (ngân hàng, đồng xu, bản hiến pháp, cây lúa...) | Vẽ bằng SVG trong `src/ui/panels/learning/figures/pictures.ts` | PNG vuông 256×256 nền trong suốt, đặt tên theo khoá trong file đó |
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
 | Trung bình | Megumi: biểu tượng kỹ năng (Cầu Bóng, Triệu Hồi, Hiệu Lệnh Bóng, Đại Triệu Hồi, Trấn Bóng, Kế Thừa), biểu tượng 6 thức thần, nút điều khiển và 3 chiêu Mahoraga (Lao Húc, Dậm Đất, Phán Xét Bánh Xe) | Cắt từ tấm nhân vật và tấm thức thần (`npm run megumi` tự tạo, `tools/extract_megumi.py`) | Câu lệnh trong `docs/TRANH_MEGUMI.md` mục biểu tượng |
 | Trung bình | Megumi: ảnh chân dung 2 trang phục | Cắt từ khung đứng của tấm t1/t2 | Câu lệnh portraits trong `docs/TRANH_MEGUMI.md` |

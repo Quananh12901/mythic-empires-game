@@ -205,7 +205,7 @@ describe('Tướng thống lĩnh dùng kỹ năng trong chế độ Quân đoàn
 
     // 3. Diệp Phàm bị hạ lần đầu sẽ tự hồi sinh tại chỗ nhờ Kim Huyết Bất Diệt
     const dp = new DefenseSim({
-      stage: 8,
+      stage: 25,
       castleLevel: 5,
       commander: { heroId: 'diepham', level: 70 },
       seed: 21,

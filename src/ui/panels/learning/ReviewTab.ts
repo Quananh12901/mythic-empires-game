@@ -8,6 +8,7 @@ import { ReviewRound, ROUND_SIZE } from '../../../systems/learning/ReviewRound';
 import { button, resourceIcon, rewardRow } from '../../common';
 import { h } from '../../dom';
 import { openHeroes } from '../HeroPanel';
+import { lessonLink, type OpenRef } from './lessonLink';
 import { answerSheet, flyRewards, progressBars, progressNow, revealAnswer, scoreBoard } from './AnswerSheet';
 
 const DIFFICULTY = { 1: 'Dễ', 2: 'Vừa', 3: 'Khó' } as const;
@@ -24,7 +25,7 @@ export interface TabView {
 }
 
 /** Thẻ Ôn tập: trả lời câu hỏi để nhận tài nguyên. */
-export function reviewTab(close: () => void): TabView {
+export function reviewTab(close: () => void, openRef: OpenRef): TabView {
   const ctx = game();
   const learning = ctx.learning;
   let question: LearningQuestion | null = null;
@@ -137,7 +138,7 @@ export function reviewTab(close: () => void): TabView {
               'section.qz-missed',
               {},
               h('h4', {}, 'Câu cần xem lại'),
-              ...missed.map((item) => h('details', {}, h('summary', {}, item.prompt), h('strong', {}, item.answer), item.explanation ? h('p', {}, item.explanation) : null)),
+              ...missed.map((item) => h('details', {}, h('summary', {}, item.prompt), h('strong', {}, item.answer), item.explanation ? h('p', {}, item.explanation) : null, lessonLink(item.sourceId, openRef))),
             ),
           ]
         : []),
@@ -234,6 +235,7 @@ export function reviewTab(close: () => void): TabView {
         right: r.correct ? undefined : r.showAnswer ? right : (r.explanation ?? right),
         why: r.showAnswer ? r.explanation : undefined,
         note: !r.correct && r.showAnswer ? 'Câu này sẽ được hỏi lại sau vài câu.' : undefined,
+        link: r.correct ? null : lessonLink(question.sourceId, openRef),
         gain: out.reward ? [rewardRow(out.reward.resources), ...progressBars(before, out.reward)] : undefined,
         next,
       });

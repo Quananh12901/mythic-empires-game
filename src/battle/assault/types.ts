@@ -26,8 +26,6 @@ export interface AssaultConfig {
   /** 'attack': người chơi đi đánh làng. 'hold': người chơi giữ làng mình, địch đổ bộ theo `waves`. */
   role?: 'attack' | 'hold';
   plan: VillagePlan;
-  /** Cấp tướng hợp với trận; tướng cao hơn hay thấp hơn mức này chỉ mạnh yếu hơn một phần. */
-  heroRef: number;
   /** Quân mang theo: mã loại lính → số lính. */
   army: RaidArmy;
   troopLevels: readonly number[];

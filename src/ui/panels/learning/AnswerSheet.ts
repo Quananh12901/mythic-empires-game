@@ -59,6 +59,8 @@ export interface AnswerSheetInfo {
   why?: string;
   /** Dòng nhắc nhỏ ở cuối. */
   note?: string;
+  /** Đường dẫn về bài học của câu sai, xem `lessonLink`. */
+  link?: HTMLElement | null;
   /** Phần thưởng và thanh XP. */
   gain?: (Node | null)[];
   next: HTMLButtonElement;
@@ -79,6 +81,7 @@ export function answerSheet(o: AnswerSheetInfo): HTMLElement {
       o.right ? h('p.qz-right', {}, 'Đáp án: ', h('b', {}, o.right)) : null,
       o.why ? h('p.qz-why', {}, o.why) : null,
       o.note ? h('small', {}, o.note) : null,
+      o.link,
     ),
     o.gain ? h('div.qz-gain', {}, ...o.gain) : null,
     o.next,

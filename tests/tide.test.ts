@@ -21,7 +21,7 @@ function tide(more: Partial<AssaultConfig> = {}, buildings = [HALL, HOUSE, TOWER
   return new AssaultSim({
     plan: { civ: 'tamquoc', name: 'Làng thử', level: 10, buildings },
     role: 'hold',
-    ...tideSide(level, 5),
+    ...tideSide(5),
     army: {},
     loot: { gold: 0, wood: 0, stone: 0 },
     garrison: { level: 10, posts: [] },

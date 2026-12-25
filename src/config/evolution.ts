@@ -94,7 +94,7 @@ export function levelSeconds(baseSeconds: number, level: number): number {
   return Math.round(baseSeconds * curve(level, TIME_CURVE));
 }
 
-/** Độ bền công trình, tăng mỗi cấp. Dùng cho hệ thống chiến đấu sau này. */
+/** Độ bền công trình, tăng mỗi cấp. Trong trận trên sân làng, máu công trình đúng bằng số này. */
 export function durability(base: number, level: number): number {
   return Math.round(base * (1 + 0.22 * (Math.max(1, level) - 1)) * Math.pow(1.15, tierOf(level) - 1));
 }

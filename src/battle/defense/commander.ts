@@ -6,7 +6,7 @@ import * as siegeMode from './siege';
 import * as combat from './combat';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
-import { SKILL_TUNING, type HeroId } from '../../config/heroes';
+import { heroStats, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { basicHitAt } from '../../config/triSkillHeroes';
 import { MEGUMI_CHANNEL } from '../../config/megumi';
 import { type TeamSynergySummary } from '../../config/teamSynergy';
@@ -17,6 +17,7 @@ import { COMMANDER, COMMANDER_KIND, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from 
 import { LANE } from '../../config/lane';
 import { healFactor, isSilenced, rallyDamage } from '../../config/counters';
 import { type CommanderSkillKind, type CommanderSkillCast, type CommanderState, type DefenseUnit, LANE_MID } from './types';
+import { fieldHeroStats } from './heroField';
 import { defenseKitOf, type HeroHit } from '../heroes/defenseKit';
 
 export function cmdReady(sim: DefenseSim): boolean {
@@ -69,7 +70,8 @@ export function makeCommanderState(heroId: HeroId, level: number, energy: number
 
 /** Tướng thống lĩnh đứng trước cổng ngay từ đầu trận. */
 export function addCommander(sim: DefenseSim, heroId: HeroId, level: number, syn: TeamSynergySummary): DefenseUnit {
-  const st = sim.heroBase(heroId, level);
+  const st = heroStats(heroId, level);
+  const field = fieldHeroStats(st, syn);
   const u = sim.add({
     side: 'ally',
     kind: COMMANDER_KIND,
@@ -79,9 +81,9 @@ export function addCommander(sim: DefenseSim, heroId: HeroId, level: number, syn
     name: '',
     x: FIELD.gateX + 120,
     y: LANE_MID,
-    hp: Math.round(st.hp * COMMANDER.hpMult * (1 + syn.hpBonusPct / 100)),
-    atk: Math.round(st.atk * COMMANDER.atkMult * (1 + syn.atkBonusPct / 100)),
-    def: Math.round(st.def * (1 + syn.defBonusPct / 100)),
+    hp: field.hp,
+    atk: field.atk,
+    def: field.def,
     heal: 0,
     level: Math.max(1, Math.floor(level)),
     speed: st.moveSpeed * COMMANDER.speedMult,

@@ -24,7 +24,7 @@ import { armyRow } from '../campaign/assaultPage';
 import { ownGuardRows } from '../campaign/holdPage';
 import { chipRow, modeStage, pickRow } from '../campaign/ModeStage';
 import { adviceFor } from '../campaign/modePages';
-import { heroTile, towerTiles, troopTiles, villageRow } from '../campaign/villageBits';
+import { heroStatRow, heroTile, towerTiles, troopTiles, villageRow } from '../campaign/villageBits';
 import { villagePicture } from '../campaign/villagePicture';
 import { button, rewardRow } from '../common';
 import { h, icon } from '../dom';
@@ -178,6 +178,7 @@ export function pvpView(): PvpViewHandle {
         ? [
             villageRow('Quân địch', 'Tướng và lính giữ làng', [...village.side.keepers.map((k) => heroTile(k.heroId, k.level, true)), ...troopTiles(guardArmy(village.guard))]),
             towers.length ? villageRow('Tháp canh', 'Tháp canh của làng', towers) : null,
+            heroStatRow(),
             armyRow(),
             canRob ? h('div.vl-row', {}, h('span.vl-label', {}, 'Cướp được'), rewardRow(village.loot)) : null,
             stakes(o),

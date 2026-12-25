@@ -6,6 +6,7 @@ import { button } from '../../common';
 import { append, h } from '../../dom';
 import { confirmDialog } from '../../Modal';
 import { progressBars, progressNow, scoreBoard, type Progress } from './AnswerSheet';
+import { lessonLink, type OpenRef } from './lessonLink';
 import type { TabView } from './ReviewTab';
 
 export interface ExamTabView extends TabView {
@@ -19,6 +20,7 @@ interface ExamTabOptions {
   subject: SubjectId;
   /** Chuyển sang Ôn tập, chọn sẵn chương yếu nhất. */
   review: (chapter: number) => void;
+  openRef: OpenRef;
   /** Cuộn bảng lên đầu khi đổi màn. */
   scrollTop: () => void;
 }
@@ -281,6 +283,7 @@ export function examTab(opts: ExamTabOptions): ExamTabView {
                 h('div.exam-wrong-pick', {}, pick === null ? 'Bỏ trống' : `Bạn chọn: ${it.choices[pick]}`),
                 h('div.exam-wrong-right', {}, `Đáp án: ${it.choices[it.correctIndex]}`),
                 it.explanation ? h('div.feedback-why', {}, it.explanation) : null,
+                lessonLink(it.sourceId, opts.openRef),
               ),
             ),
           )

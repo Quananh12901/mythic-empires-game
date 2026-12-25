@@ -145,7 +145,6 @@ export class AssaultSim extends DefenseSim {
       foeFullKit: raid.keeperFullKit,
       foeShikigami: raid.keeperShiki,
       items: raid.items ? [...raid.items] : undefined,
-      heroRef: raid.heroRef,
     });
     this.hold = raid.role === 'hold';
     this.tide = raid.tide ? newTide(raid.tide.seed) : null;

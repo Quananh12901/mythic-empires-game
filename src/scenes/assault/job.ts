@@ -77,15 +77,14 @@ function holdJob(goal: RaidGoal & { kind: 'hold' }): RaidJob {
 
 /** Thú triều đánh vào làng mình. Mỗi ngày bầy quái tới từ những hướng khác. */
 function tideJob(): RaidJob {
-  const { assault, heroes } = game();
+  const { assault } = game();
   const plan = assault.homePlan();
-  const top = Math.max(1, ...heroes.activeTeam().map((id) => heroes.level(id)));
   return {
     goal: { kind: 'tide' },
     role: 'hold',
     name: 'Làng của bạn',
     plan,
-    raid: { role: 'hold', ...tideSide(top, tideSeed(Date.now())), ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
+    raid: { role: 'hold', ...tideSide(tideSeed(Date.now())), ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
     desk: homeDesk(plan),
     back: 'tide',
   };
@@ -113,14 +112,14 @@ function pvpJob(goal: RaidGoal & { kind: 'pvp' }): RaidJob {
 
 /** Làng của chính mình, chỉ để xếp quân. */
 function homeJob(back: AfterBattle = 'hold'): RaidJob {
-  const { assault, heroes } = game();
+  const { assault } = game();
   const plan = assault.homePlan();
   return {
     goal: { kind: 'home' },
     role: 'plan',
     name: 'Quân giữ làng',
     plan,
-    raid: { role: 'hold', heroRef: heroes.level(heroes.leader()) || 1, seed: 1, ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
+    raid: { role: 'hold', seed: 1, ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
     desk: homeDesk(plan),
     back,
   };

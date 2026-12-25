@@ -6,8 +6,9 @@ import * as laneMode from './lane';
 import * as siegeMode from './siege';
 import * as cmd from './commander';
 import * as fortMode from './fort';
+import { fieldHeroStats } from './heroField';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
-import { SKILL_TUNING } from '../../config/heroes';
+import { heroStats, SKILL_TUNING } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   canSubDragon,
@@ -31,8 +32,9 @@ import { SUB_ID_BASE, BASTION_TARGET, ENEMY_CASTLE_TARGET, type DefenseUnit, LAN
 export function spawnSubCommanders(sim: DefenseSim, list: readonly TeamMemberSpec[], syn: TeamSynergySummary): void {
   const offsetsY = [-44, 46, -24, 28];
   list.slice(0, 4).forEach((m, idx) => {
-    const st = sim.heroBase(m.heroId, m.level);
-    const hp = Math.round(st.hp * COMMANDER.hpMult * 0.8 * (1 + syn.hpBonusPct / 100));
+    const st = heroStats(m.heroId, m.level);
+    const field = fieldHeroStats(st, syn);
+    const hp = field.hp;
     sim.allyHeroes.push({
       id: SUB_ID_BASE + idx,
       heroId: m.heroId,
@@ -42,8 +44,8 @@ export function spawnSubCommanders(sim: DefenseSim, list: readonly TeamMemberSpe
       facing: 1,
       hp,
       maxHp: hp,
-      atk: Math.round(st.atk * COMMANDER.atkMult * 0.78 * (1 + syn.atkBonusPct / 100)),
-      def: Math.round(st.def * (1 + syn.defBonusPct / 100)),
+      atk: field.atk,
+      def: field.def,
       range: st.range,
       moveSpeed: st.moveSpeed * COMMANDER.speedMult,
       attackInterval: st.attackInterval,

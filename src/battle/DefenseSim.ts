@@ -17,6 +17,7 @@ import {
   type ShikiStatus,
 } from '../systems/shikigami';
 import { dragonMods } from '../config/allyKit';
+import { fieldHeroStats } from './defense/heroField';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
 import {
@@ -42,7 +43,7 @@ import {
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeCastle, laneTroopCost, type LaneFoe, type LaneFoeUnit, type LaneOrder } from '../config/lane';
 import { DEFENSE_ECONOMY, WAR_ORDER_GOLD, type BattleEconomy } from '../config/battleGold';
 import { healFactor } from '../config/counters';
-import { FORT, FORT_FIELD, fortFoeBuff, fortHeroStats, stageHeroLevel, type EngineType, type FortAim, type FortBuild, type FortRoute, type FortType } from '../config/fort';
+import { FORT, FORT_FIELD, fortFoeBuff, type EngineType, type FortAim, type FortBuild, type FortRoute, type FortType } from '../config/fort';
 import { ItemSquad, type ItemHolder, type ItemStatus, type ItemUnitLike } from '../systems/itemSquad';
 
 /**
@@ -377,7 +378,8 @@ export class DefenseSim {
       }
       if (this.fort) {
         // Có khí tài phá thành nên hai nhà chính và trụ dày hơn sân cũ.
-        for (const c of [this.castle, this.foeCastle, this.bastion]) if (c) c.hp = c.maxHp = Math.round(c.maxHp * FORT.siegeCastleHp);
+        this.castle.hp = this.castle.maxHp = Math.round(this.castle.maxHp * FORT.siegeCastleHp);
+        for (const c of [this.foeCastle, this.bastion]) if (c) c.hp = c.maxHp = Math.round(c.maxHp * FORT.siegeCastleHp * FORT.structHp);
       }
       if (this.fort) this.outposts = makeOutposts(this.lane.level);
       this.gold = this.foeGold = this.outposts.length ? OUTPOST.startGold : LANE.startGold;
@@ -400,12 +402,6 @@ export class DefenseSim {
     }
   }
 
-  /** Chỉ số gốc của tướng. Sân có công sự nén chênh lệch cấp để cách bày trận quyết định nhiều hơn. */
-  heroBase(id: HeroId, level: number): ReturnType<typeof heroStats> {
-    if (this.cfg.heroRef) return fortHeroStats(id, level, this.cfg.heroRef);
-    if (!this.fort) return heroStats(id, level);
-    return fortHeroStats(id, level, this.cfg.lane ? this.cfg.lane.level : stageHeroLevel(this.stage));
-  }
 
   // ------------------------------------------------------------ công sự và khí tài (giao diện gọi vào đây)
 
@@ -1056,8 +1052,9 @@ export class DefenseSim {
     const inFacing = sub.facing;
     const inLv = sub.level;
 
-    const outBase = this.heroBase(outId, outSt.level);
-    const subMaxHp = Math.round(outBase.hp * COMMANDER.hpMult * 0.8 * (1 + this.synergy.hpBonusPct / 100));
+    const outBase = heroStats(outId, outSt.level);
+    const out = fieldHeroStats(outBase, this.synergy);
+    const subMaxHp = out.hp;
     this.allyHeroes[subIdx] = {
       id: sub.id,
       heroId: outId,
@@ -1067,8 +1064,8 @@ export class DefenseSim {
       facing: outFacing,
       hp: outAlive ? Math.max(1, Math.round(subMaxHp * outRatio)) : 0,
       maxHp: subMaxHp,
-      atk: Math.round(outBase.atk * COMMANDER.atkMult * 0.78 * (1 + this.synergy.atkBonusPct / 100)),
-      def: Math.round(outBase.def * (1 + this.synergy.defBonusPct / 100)),
+      atk: out.atk,
+      def: out.def,
       range: outBase.range,
       moveSpeed: outBase.moveSpeed * COMMANDER.speedMult,
       attackInterval: outBase.attackInterval,
@@ -1090,8 +1087,9 @@ export class DefenseSim {
       dragon: outAlive && outId === 'kael' && outSt.dragon,
     };
 
-    const inBase = this.heroBase(targetId, inLv);
-    const cmdMaxHp = Math.round(inBase.hp * COMMANDER.hpMult * (1 + this.synergy.hpBonusPct / 100));
+    const inBase = heroStats(targetId, inLv);
+    const lead = fieldHeroStats(inBase, this.synergy);
+    const cmdMaxHp = lead.hp;
     c.hero = targetId;
     c.level = inLv;
     c.x = inX;
@@ -1099,8 +1097,8 @@ export class DefenseSim {
     c.facing = inFacing;
     c.maxHp = cmdMaxHp;
     c.hp = Math.max(1, Math.round(cmdMaxHp * inRatio));
-    c.atk = Math.round(inBase.atk * COMMANDER.atkMult * (1 + this.synergy.atkBonusPct / 100));
-    c.def = Math.round(inBase.def * (1 + this.synergy.defBonusPct / 100));
+    c.atk = lead.atk;
+    c.def = lead.def;
     c.speed = inBase.moveSpeed * COMMANDER.speedMult;
     c.range = inBase.range;
     c.cooldownMs = inBase.attackInterval;

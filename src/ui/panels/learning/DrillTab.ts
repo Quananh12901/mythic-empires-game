@@ -7,11 +7,13 @@ import { button, rewardRow } from '../../common';
 import { append, h } from '../../dom';
 import { confirmDialog } from '../../Modal';
 import { answerSheet, progressBars, progressNow, revealAnswer, scoreBoard } from './AnswerSheet';
+import { lessonLink, type OpenRef } from './lessonLink';
 import type { TabView } from './ReviewTab';
 
 interface DrillTabOptions {
   kind: DrillKind;
   subject: SubjectId;
+  openRef: OpenRef;
   /** Cuộn bảng lên đầu khi đổi màn. */
   scrollTop: () => void;
 }
@@ -171,6 +173,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
           right: out.correct ? undefined : it.choices[it.correctIndex],
           why: it.explanation,
           note: out.correct ? undefined : 'Câu này đã vào danh sách làm lại.',
+          link: out.correct ? null : lessonLink(it.sourceId, opts.openRef),
           next: go,
         });
         footer.replaceChildren(sheet);
@@ -239,6 +242,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
                   h('div.exam-wrong-pick', {}, `Bạn chọn: ${it.choices[pick]}`),
                   h('div.exam-wrong-right', {}, `Đáp án: ${it.choices[it.correctIndex]}`),
                   h('div.feedback-why', {}, it.explanation),
+                  lessonLink(it.sourceId, opts.openRef),
                 ),
               ),
             )

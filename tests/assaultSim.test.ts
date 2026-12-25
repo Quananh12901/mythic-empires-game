@@ -16,7 +16,7 @@ const HALL: PlacedBuilding = { type: 'townhall', x: 19, y: 19, level: 5 };
 const LOOT = { gold: 1000, wood: 500, stone: 500 };
 
 function raid(buildings: PlacedBuilding[], more: Partial<AssaultConfig> = {}): AssaultSim {
-  return new AssaultSim({ plan: plan(buildings), heroRef: 20, army: { 1: 10, 20: 5, 21: 5, 22: 10, 23: 5 }, troopLevels: Array(30).fill(8), squad: [{ heroId: 'kael', level: 20 }], garrison: { level: 5, posts: [] }, loot: LOOT, seed: 5, ...more });
+  return new AssaultSim({ plan: plan(buildings), army: { 1: 10, 20: 5, 21: 5, 22: 10, 23: 5 }, troopLevels: Array(30).fill(8), squad: [{ heroId: 'kael', level: 20 }], garrison: { level: 5, posts: [] }, loot: LOOT, seed: 5, ...more });
 }
 const at = (x: number, y: number): [number, number] => {
   const p = toField(x, y);
@@ -261,7 +261,7 @@ describe('tướng trong trận đánh làng', () => {
 
   it('tướng nào cũng ra sân, tung được từng chiêu và làm công trình mất máu', () => {
     for (const id of heroes) {
-      const sim = raid([HALL, { type: 'house', x: 14, y: 20, level: 25 }, { type: 'academy', x: 26, y: 20, level: 25 }], { squad: [{ heroId: id, level: 100 }], heroRef: 100 });
+      const sim = raid([HALL, { type: 'house', x: 14, y: 20, level: 25 }, { type: 'academy', x: 26, y: 20, level: 25 }], { squad: [{ heroId: id, level: 100 }] });
       expect(sim.deployHero(id, ...at(12.4, 21.5))).toBe(true);
       sim.run(800);
       const casts = new Set<string>();
@@ -281,7 +281,7 @@ describe('tướng trong trận đánh làng', () => {
   });
 
   it('chiêu của tướng quét vỡ được tường', () => {
-    const sim = raid([HALL, ...ring(16, 16, 27, 27)], { squad: [{ heroId: 'lubu', level: 40 }], heroRef: 40 });
+    const sim = raid([HALL, ...ring(16, 16, 27, 27)], { squad: [{ heroId: 'lubu', level: 40 }] });
     sim.deployHero('lubu', ...at(14.6, 21.5));
     sim.run(300);
     const hp = () => sim.walls.reduce((s, w) => s + Math.max(0, w.unit.hp), 0);
@@ -382,7 +382,7 @@ describe('máy tự đánh', () => {
   it('cùng một trận chạy lại ra cùng kết quả', () => {
     const once = () => {
       const spec = villageSpec(6, 'longtoc');
-      return playOut(new AssaultSim({ ...villageSide(spec), heroRef: 20, army: { 21: 3, 1: 8 }, troopLevels: Array(30).fill(6), squad: [{ heroId: 'megumi', level: 20 }, { heroId: 'chucuoi', level: 20 }], loot: LOOT, seed: 9, autoSkill: true })).raidResult;
+      return playOut(new AssaultSim({ ...villageSide(spec), army: { 21: 3, 1: 8 }, troopLevels: Array(30).fill(6), squad: [{ heroId: 'megumi', level: 20 }, { heroId: 'chucuoi', level: 20 }], loot: LOOT, seed: 9, autoSkill: true })).raidResult;
     };
     expect(once()).toEqual(once());
   });

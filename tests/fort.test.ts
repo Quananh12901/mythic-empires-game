@@ -10,7 +10,6 @@ import {
   FORT_PLANS,
   fortBudget,
   fortCell,
-  fortHeroStats,
   fortOfSiege,
   fortPoints,
   fortPos,
@@ -293,19 +292,11 @@ describe('Bên công: ngả đánh và khí tài', () => {
   });
 });
 
-describe('Nén sức tướng', () => {
-  it('tướng cấp cao vẫn mạnh hơn nhưng chênh lệch nhỏ đi nhiều', () => {
-    const lo = fortHeroStats('kael', 10, 30);
-    const hi = fortHeroStats('kael', 90, 30);
-    const raw = heroStats('kael', 90).atk / heroStats('kael', 10).atk;
-    expect(hi.atk).toBeGreaterThan(lo.atk);
-    expect(hi.atk / lo.atk).toBeLessThan(raw ** 0.4);
-  });
-
+describe('Sức tướng', () => {
   it('trận không bật công sự giữ nguyên chỉ số cũ', () => {
     const sim = new DefenseSim({ mode: 'defense', stage: 3, castleLevel: 6, seed: 5, commander: { heroId: 'kael', level: 40 } });
     expect(sim.fort).toBe(false);
-    expect(sim.heroBase('kael', 40)).toEqual(heroStats('kael', 40));
+    expect(sim.commander!.maxHp).toBe(heroStats('kael', 40).hp);
     expect(sim.buildBlock('arrow')).toBeTruthy();
     expect(sim.engineBlock('ram')).toBeTruthy();
   });

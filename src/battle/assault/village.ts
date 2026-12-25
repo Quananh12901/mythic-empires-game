@@ -1,5 +1,6 @@
 /** Làng trong trận Đánh làng: dựng công trình, tường, bẫy; vùng cấm thả quân; của cải; theo dõi thứ gì vừa sập. */
-import { ASSAULT, buildingRole, HOLD, raidHp, starsFor, type BuildingRole } from '../../config/assault';
+import { durability } from '../../config/evolution';
+import { ASSAULT, buildingRole, HOLD, starsFor, type BuildingRole } from '../../config/assault';
 import { BUILDINGS } from '../../config/buildings';
 import { MAP_TILES } from '../../config/constants';
 import { TOWERS, towerDamage, type TowerId } from '../../config/towers';
@@ -27,7 +28,7 @@ function structure(sim: AssaultSim, type: BuildingTypeId, level: number, rect: R
     name: BUILDINGS[type].name,
     x: p.x,
     y: p.y,
-    hp: raidHp(type, level),
+    hp: durability(BUILDINGS[type].baseDurability, level),
     atk: 0,
     def: 0,
     heal: 0,
@@ -41,8 +42,7 @@ function structure(sim: AssaultSim, type: BuildingTypeId, level: number, rect: R
     weakenMs: 0,
     taunt: false,
   });
-  // Tướng đánh nhà yếu hơn đánh lính, còn tường thì phá đủ sức để tự mở đường được.
-  if (type !== 'wall') u.heroTaken = ASSAULT.heroVsBuilding;
+  u.troopTaken = type === 'wall' ? ASSAULT.troopVsWall : ASSAULT.troopVsBuilding;
   return u;
 }
 

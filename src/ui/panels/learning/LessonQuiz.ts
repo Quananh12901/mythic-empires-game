@@ -4,6 +4,7 @@ import { CHAPTER_PASS, LessonService, type QuizItem, type QuizResult } from '../
 import { button, rewardRow } from '../../common';
 import { h } from '../../dom';
 import { progressBars, progressNow, scoreBoard } from './AnswerSheet';
+import { lessonLink } from './lessonLink';
 import type { LessonNav } from './LessonsTab';
 import type { TabView } from './ReviewTab';
 
@@ -123,6 +124,7 @@ export function lessonQuiz(target: Target, nav: LessonNav): TabView {
               ? h('div.qr-line', {}, h('b', {}, 'Đúng: '), q.choices[q.correctIndex])
               : h('div.qr-line', {}, h('b', {}, 'Bạn chọn: '), q.choices[picks[i]], h('br'), h('b', {}, 'Đáp án: '), q.choices[q.correctIndex]),
             q.explanation ? h('div.qr-why', {}, q.explanation) : null,
+            ok ? null : lessonLink(q.sourceId, nav.openRef),
           );
         }),
       ),

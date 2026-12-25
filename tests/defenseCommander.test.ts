@@ -28,8 +28,8 @@ describe('tướng thống lĩnh trong màn bảo vệ thành', () => {
     const st = heroStats('kael', 50);
     expect(c.hero).toBe('kael');
     expect(c.kind).toBe(COMMANDER_KIND);
-    expect(c.maxHp).toBe(Math.round(st.hp * COMMANDER.hpMult));
-    expect(c.atk).toBe(Math.round(st.atk * COMMANDER.atkMult));
+    expect(c.maxHp).toBe(st.hp);
+    expect(c.atk).toBe(st.atk);
     expect(c.x).toBeGreaterThan(FIELD.gateX);
     expect(s.consumeEvents().some((e) => e.type === 'commander' && e.state === 'enter')).toBe(true);
   });

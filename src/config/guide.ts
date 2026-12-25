@@ -192,11 +192,12 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     items: [
       {
         title: 'Bài học',
-        text: 'Đọc bài rồi làm bài kiểm tra ngắn. Lần đầu qua một bài hoặc một chương được thưởng lớn.',
+        text: 'Đọc bài rồi làm bài kiểm tra ngắn. Bài nào cũng có hình minh họa. Một số hình là mô hình 3D: kéo để xoay, kéo thanh trượt để xem điều gì thay đổi. Lần đầu qua một bài hoặc một chương được thưởng lớn.',
         target: 'learning',
         button: 'Học tập',
       },
       { title: 'Tóm tắt chương', text: 'Học xong mọi bài của một chương thì bản tóm tắt chương mở ra, nằm ở đầu chương đó. Mở lại lúc nào cũng được để ôn các ý cần nhớ.' },
+      { title: 'Xem lại bài khi sai', text: 'Dưới câu sai có nút Xem lại bài. Nút này mở bài học ngay mục nói về câu đó, kể cả khi bài chưa tới lượt. Đọc xong bấm Về câu vừa làm để làm tiếp.' },
       { title: 'Ôn tập', text: 'Mỗi câu đúng cho tài nguyên ngay. Đúng liên tiếp thì phần thưởng tăng dần, thêm tới 25%. Sau 5 câu, xem tổng phần thưởng và mở từng câu sai để đọc lại đáp án. Đổi môn hoặc rời thẻ sẽ bắt đầu lượt mới.' },
       { title: 'Thi thử', text: 'Làm đề có giờ, chấm theo thang 10. Bỏ dở giữa chừng thì bài không được chấm.' },
       { title: 'Ôn bằng cách đánh boss', text: 'Vào Trí Chiến: mỗi câu đúng là một đòn của tướng.', target: 'wits', button: 'Trí Chiến' },
@@ -271,7 +272,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Chọn quân đi đánh',
-        text: 'Bấm Xếp quân ở trang Đánh làng. Khổng Lồ và Khinh Khí Cầu tìm tháp canh trước. Lính Thuốc Nổ mở tường. Đạo Tặc tìm nơi cất của cải. Tướng chỉ gây nửa sát thương lên công trình, nên hãy cho tướng hạ quân canh và để lính phá nhà.',
+        text: 'Bấm Xếp quân ở trang Đánh làng. Khổng Lồ và Khinh Khí Cầu tìm tháp canh trước. Lính Thuốc Nổ mở tường. Đạo Tặc tìm nơi cất của cải. Tướng ra trận với đúng chỉ số ở bảng Tướng. Công trình có nhiều máu, lính và quái phá nhanh hơn tướng, nên hãy cho tướng hạ quân canh và để lính phá nhà.',
         target: 'assault',
         button: 'Đánh làng',
       },

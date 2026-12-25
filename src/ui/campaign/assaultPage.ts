@@ -13,7 +13,7 @@ import { h } from '../dom';
 import { chipRow, facePic, modeStage, pickRow, type ChipDef } from './ModeStage';
 import { adviceFor, page } from './modePages';
 import { openRaidArmy } from './raidArmy';
-import { heroTile, towerTiles, troopTiles, villageRow } from './villageBits';
+import { heroStatRow, heroTile, towerTiles, troopTiles, villageRow } from './villageBits';
 import { villagePicture } from './villagePicture';
 
 /** Làng đang xem, nhớ giữa các lần mở bảng. null: làng kế tiếp chưa có sao. */
@@ -98,6 +98,7 @@ export function assaultPage(render: () => void): HTMLElement {
         h('p.ms-lore', {}, spec.lore),
         villageRow('Quân địch', 'Tướng lĩnh và quân canh của làng', [heroTile(spec.hero.heroId, spec.hero.level, true), ...troopTiles(spec.guard)]),
         towers.length ? villageRow('Tháp canh', 'Tháp canh của làng', towers) : null,
+        heroStatRow(),
         armyRow(),
         h('div.vl-row', {}, h('span.vl-label', {}, 'Của cải', left < 1 ? h('small', {}, `còn ${Math.round(left * 100)}%`) : null), rewardRow({ ...assault.loot(no) })),
       ],

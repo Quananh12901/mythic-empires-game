@@ -9,6 +9,7 @@ import { chapterSummary } from './learning/ChapterSummary';
 import { lessonQuiz } from './learning/LessonQuiz';
 import { lessonReader } from './learning/LessonReader';
 import { drillTab } from './learning/DrillTab';
+import type { OpenRef } from './learning/lessonLink';
 import { lessonsTab, type LessonNav } from './learning/LessonsTab';
 import { reviewTab, type TabView } from './learning/ReviewTab';
 
@@ -98,7 +99,27 @@ export function openLearning(initialTab?: Tab): void {
     if (modal) modal.body.scrollTop = 0;
   };
 
+  /**
+   * Mở bài đúng mục của câu sai. Màn đang xem (kết quả, câu vừa trả lời) được giữ nguyên phần tử,
+   * nên quay lại là thấy y như trước, không phải làm lại.
+   */
+  const openRef: OpenRef = (ref) => {
+    const kept = [...view.childNodes];
+    const keptKey = keyHandler;
+    const top = modal!.body.scrollTop;
+    const wasReading = modal!.panel.classList.contains('reading');
+    const back = () => {
+      modal!.panel.classList.toggle('reading', wasReading);
+      view.replaceChildren(...kept);
+      keyHandler = keptKey;
+      modal!.body.scrollTop = top;
+    };
+    modal!.panel.classList.add('reading');
+    show(lessonReader(ref.lessonId, nav, modal!.body, { section: ref.section, back }));
+  };
+
   const nav: LessonNav = {
+    openRef,
     list: () => {
       setTab('lessons');
       show(lessonsTab(nav));
@@ -125,13 +146,14 @@ export function openLearning(initialTab?: Tab): void {
 
   const showReview = () => {
     setTab('review');
-    const r = reviewTab(() => modal?.close());
+    const r = reviewTab(() => modal?.close(), openRef);
     show(r.el, r.onKey);
   };
 
   const showExam = () => {
     setTab('exam');
     exam = examTab({
+      openRef,
       subject: learning.subject,
       review: (chapter) => {
         exam?.dispose();
@@ -149,6 +171,7 @@ export function openLearning(initialTab?: Tab): void {
   const showDrill = (kind: DrillKind) => {
     setTab(kind);
     const d = drillTab({
+      openRef,
       kind,
       subject: learning.subject,
       scrollTop: () => {

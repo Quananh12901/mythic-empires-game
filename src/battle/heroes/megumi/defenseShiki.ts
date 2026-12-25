@@ -11,7 +11,7 @@ import { CHUCUOI_TUNING } from '../../../config/chucuoi';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, MEGUMI_TUNING, SHIKIGAMI } from '../../../config/megumi';
 import { mahoragaRegen } from '../../../systems/shikigami';
 import type { AllyHeroUnit, ShikiFxKind } from '../../BattleSim';
-import { COMMANDER, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../../config/defense';
+import { SIEGE_FIELD, WAR_ORDER_TUNING } from '../../../config/defense';
 import { healFactor } from '../../../config/counters';
 import {
   DEFENSE_SHIKI_SIZE,
@@ -135,10 +135,10 @@ export function tickShiki(sim: DefenseSim, dt: number): void {
       if (!u.alive) continue;
     }
     if (!u.shiki) continue;
-    // Hồi máu cố định của Mahoraga theo tỉ lệ máu tướng ở sân này (tướng thống lĩnh có COMMANDER.hpMult máu so với Đấu trường).
+    // Mahoraga hồi máu cố định như ở Đấu trường.
     const regen = healFactor(u, sim.time, true);
     if (sim.time < u.shiki.empowerUntil) u.hp = Math.min(u.maxHp, u.hp + (u.maxHp * MEGUMI_CHANNEL.regenPerSec * dt * regen) / 1000);
-    if (u.shiki.id === 'mahoraga' && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + mahoragaRegen(dt) * COMMANDER.hpMult * regen);
+    if (u.shiki.id === 'mahoraga' && u.hp < u.maxHp) u.hp = Math.min(u.maxHp, u.hp + mahoragaRegen(dt) * regen);
     const was = u.moving;
     u.moving = false;
     sim.lookFrom(u);

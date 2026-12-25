@@ -9,6 +9,8 @@ interface RoundAnswer {
   correct: boolean;
   answer: string;
   explanation?: string;
+  /** Mã câu trong ngân hàng, để tìm bài học của câu sai. */
+  sourceId?: string;
 }
 
 /** Chỉ thống kê phần thưởng đã cấp, không cấp lại khi xem kết quả. */
@@ -28,6 +30,7 @@ export class ReviewRound {
       correct: result.correct,
       answer: q.choices[result.correctIndex],
       explanation: result.explanation,
+      sourceId: q.sourceId,
     });
     if (!reward) return;
     for (const key of RESOURCE_TYPES) this.resources[key] += reward.resources[key] ?? 0;

@@ -23,6 +23,13 @@
 .vl-none { align-self: center; font-size: 13.5px; line-height: 1.4; color: #c2d1d9; }
 .vl-tile.hero img { padding: 0; border-radius: 9px; object-fit: cover; object-position: 50% 15%; }
 .vl-tile b { position: absolute; right: -5px; bottom: -5px; padding: 0 5px; border-radius: 8px; background: #06141f; border: 1px solid #ffdc93; color: #ffe6b3; font-size: 11.5px; line-height: 1.45; }
+.vl-hero { display: grid; grid-template-columns: 38px auto; align-items: center; gap: 7px; padding-right: 9px; border-radius: 10px; border: 1px solid #7fd4ff80; background: #0b2136; }
+.vl-hero img { width: 38px; height: 38px; border-radius: 9px; object-fit: cover; object-position: 50% 15%; }
+.vl-hero > span { display: grid; line-height: 1.25; }
+.vl-hero b { display: flex; align-items: center; gap: 4px; font-size: 13px; font-variant-numeric: tabular-nums; color: #fff; }
+.vl-hero .svg-icon svg { display: block; width: 12px; height: 12px; }
+.vl-hero .hp .svg-icon { color: #7fe39a; }
+.vl-hero .atk .svg-icon { color: #ffb27a; }
 .vl-edit.btn { min-height: 38px; padding: 5px 13px; font-size: 14px; }
 
 .ms-pick i.house { background: center/contain no-repeat; scale: 0.9; }
@@ -64,6 +71,9 @@
   .vl-pic::after { background: linear-gradient(180deg, transparent 58%, #04101bd9 86%, #04111cf7); }
   .vl-pic i { inset: 6px 6px auto; height: 212px; }
   .vl-row:not(.acts) { grid-template-columns: 76px minmax(0, 1fr) auto; gap: 8px; }
+  .vl-row.stats { grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .vl-row.stats .vl-label small { display: inline; margin-left: 6px; }
+  .vl-row.stats .vl-tiles { display: grid; grid-template-columns: 1fr 1fr; }
   .vl-tile { width: 38px; height: 38px; }
   .ra-list { grid-template-columns: minmax(0, 1fr); }
   .ra-row { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 9px; padding: 6px 7px 6px 6px; }

@@ -14,7 +14,7 @@ import { h } from '../dom';
 import { closeAllModals } from '../Modal';
 import { facePic, modeStage, pickRow } from './ModeStage';
 import { adviceFor, page, PAGE, pageChips, pageOf, range } from './modePages';
-import { heroTile, towerTiles, troopTiles, villageRow } from './villageBits';
+import { heroStatRow, heroTile, towerTiles, troopTiles, villageRow } from './villageBits';
 import { villagePicture } from './villagePicture';
 
 /** Màn đang xem, nhớ giữa các lần mở bảng. null: màn kế tiếp chưa qua. */
@@ -77,7 +77,7 @@ export function holdPage(render: () => void): HTMLElement {
       done: done ? 'Đã qua' : undefined,
       title: `Quân ${s.from.name}`,
       sub: `${captain.name} dẫn ${count} lính, chia ${s.waves.length} đợt`,
-      body: [villageRow('Quân địch', 'Tướng và lính sắp kéo tới', [heroTile(captain.id, s.heroLevel, true), ...troopTiles(army)]), ...ownGuardRows()],
+      body: [villageRow('Quân địch', 'Tướng và lính sắp kéo tới', [heroTile(captain.id, s.heroLevel, true), ...troopTiles(army)]), heroStatRow(), ...ownGuardRows()],
       ...adviceFor(s.heroLevel),
       reward: done ? { label: 'Đã nhận thưởng lần đầu. Thắng lại vẫn có XP tướng.' } : { label: `Thưởng lần đầu: +${rw.xp} XP, +${rw.heroXp} XP tướng`, resources: rw.resources },
       locked: stage > next ? `Qua màn ${stage - 1} để mở` : undefined,

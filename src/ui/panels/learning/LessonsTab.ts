@@ -4,6 +4,7 @@ import type { LessonDef, LessonState } from '../../../systems/learning/Curriculu
 import { CHAPTER_PASS } from '../../../systems/learning/LessonService';
 import { button, rewardRow } from '../../common';
 import { h } from '../../dom';
+import type { OpenRef } from './lessonLink';
 
 export interface LessonNav {
   list: () => void;
@@ -11,6 +12,8 @@ export interface LessonNav {
   quiz: (lessonId: string) => void;
   chapterQuiz: (chapterId: number) => void;
   summary: (chapterId: number) => void;
+  /** Mở bài đúng mục của câu sai, có nút quay lại màn đang xem. */
+  openRef: OpenRef;
 }
 
 const STATE_LABEL: Record<LessonState, string> = { done: 'Đã học', open: 'Học ngay', locked: 'Chưa mở', soon: 'Đang soạn' };

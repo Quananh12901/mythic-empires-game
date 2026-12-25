@@ -157,7 +157,7 @@ describe('Dựng làng đối thủ thành trận', () => {
 
 /** Trận đánh vào một bên giữ làng cho trước. */
 function battle(side: Pick<AssaultConfig, 'plan' | 'garrison'> & Partial<AssaultConfig>, more: Partial<AssaultConfig> = {}): AssaultSim {
-  return new AssaultSim({ heroRef: 100, army: { 1: 200 }, troopLevels: Array(30).fill(20), squad: [{ heroId: 'lubu', level: 100 }], loot: { gold: 0, wood: 0, stone: 0 }, seed: 9, ...side, ...more });
+  return new AssaultSim({ army: { 1: 200 }, troopLevels: Array(30).fill(20), squad: [{ heroId: 'lubu', level: 100 }], loot: { gold: 0, wood: 0, stone: 0 }, seed: 9, ...side, ...more });
 }
 
 describe('Tướng giữ làng của người chơi dùng bộ chiêu thật', () => {

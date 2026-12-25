@@ -127,16 +127,14 @@ export const ENEMY_TYPES: Record<EnemyType, EnemyTypeDef> = {
 };
 
 /**
- * Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính. Chỉ số lấy theo cấp tướng (heroStats) rồi nhân hệ số dưới đây
- * để quái của các màn đầu vẫn có sức ép.
+ * Tướng thống lĩnh: tướng dẫn đầu đội hình ra trận cùng lính. Máu, tấn công và phòng thủ đúng bằng bảng Tướng (heroStats),
+ * cộng thêm thưởng đội hình, không trận nào giảm.
  * - Hào quang: lính đứng gần tướng đánh mạnh hơn.
  * - Cứ mỗi `strikeEvery` đòn, đòn kế tiếp là đòn thống lĩnh đánh lan.
  * - Gục thì về thành, sau `reviveMs` trở lại ở cổng với đầy máu.
  * - Không chạy quá xa hàng lính để hào quang còn tác dụng và vẫn nằm trong khung nhìn.
  */
 export const COMMANDER = {
-  hpMult: 0.6,
-  atkMult: 0.4,
   /** Tốc chạy đấu trường (đơn vị/giây) đổi sang px/ms của sân này. */
   speedMult: 0.0009,
   /** Thời lượng tối đa một đòn đánh thường (ms mô phỏng). Lúc trúng đòn lấy theo hoạt ảnh của từng tướng. */

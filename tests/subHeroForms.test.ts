@@ -48,7 +48,7 @@ describe('Megumi làm Phó tướng', () => {
     const [hp, max] = [u.hp, u.maxHp];
     expect(s.selectHero('megumi')).toBe(true);
     expect(u.alive).toBe(true);
-    expect(u.maxHp).toBeGreaterThan(max);
+    expect(Math.abs(u.maxHp - max)).toBeLessThanOrEqual(2);
     expect(u.hp / u.maxHp).toBeCloseTo(hp / max, 2);
     expect(s.selectHero('lubu')).toBe(true);
     expect(u.alive).toBe(true);

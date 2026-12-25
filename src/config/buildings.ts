@@ -51,7 +51,7 @@ export interface BuildingDef {
   baseCost: Resources;
   /** Thời gian gốc (giây) ở cấp 1. */
   baseSeconds: number;
-  /** Độ bền gốc. */
+  /** Độ bền ở cấp 1, cũng là máu của công trình trong trận trên sân làng. */
   baseDurability: number;
   /** Số lượng tối đa theo cấp Nhà chính. */
   limit: (townhallLevel: number) => number;
@@ -130,7 +130,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(400, 250, 200, 8),
     baseSeconds: 20,
-    baseDurability: 1500,
+    baseDurability: 22500,
     limit: () => 1,
     bonuses: (l) => [
       { key: 'maxLevel', label: 'Cấp tối đa công trình khác', value: l },
@@ -161,7 +161,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(100, 50, 30, 2),
     baseSeconds: 6,
-    baseDurability: 400,
+    baseDurability: 4000,
     limit: (th) => 1 + Math.ceil(th / 3),
     production: produce('gold', 60, 2),
     buyable: true,
@@ -178,7 +178,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(120, 20, 40, 2),
     baseSeconds: 10,
-    baseDurability: 500,
+    baseDurability: 5000,
     limit: (th) => Math.min(6, Math.ceil(th / 4)),
     production: produce('wood', 90, 2),
     buyable: true,
@@ -195,7 +195,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(120, 60, 10, 2),
     baseSeconds: 10,
-    baseDurability: 600,
+    baseDurability: 6000,
     limit: (th) => Math.min(6, Math.ceil(th / 4)),
     production: produce('stone', 60, 2.3),
     buyable: true,
@@ -212,7 +212,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(80, 60, 60, 3),
     baseSeconds: 8,
-    baseDurability: 900,
+    baseDurability: 9000,
     limit: (th) => Math.min(4, Math.ceil(th / 6)),
     bonuses: (l) => [{ key: 'goldBonus', label: 'Vàng khi học tập', value: 5 * l + 5 * (tierOf(l) - 1), unit: '%' }],
     summary: (l) => `+${5 * l}% vàng khi học tập`,
@@ -230,7 +230,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(90, 70, 20, 2),
     baseSeconds: 10,
-    baseDurability: 450,
+    baseDurability: 4500,
     limit: (th) => Math.min(6, Math.ceil(th / 4)),
     production: produce('gold', 100, 2.2),
     buyable: true,
@@ -247,7 +247,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(150, 80, 80, 5),
     baseSeconds: 15,
-    baseDurability: 800,
+    baseDurability: 8000,
     limit: () => 1,
     production: produce('knowledge', 2, 3),
     bonuses: (l) => [{ key: 'learnBonus', label: 'Mọi phần thưởng học tập', value: 4 * l + 5 * (tierOf(l) - 1), unit: '%' }],
@@ -266,7 +266,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(200, 120, 120, 6),
     baseSeconds: 15,
-    baseDurability: 1000,
+    baseDurability: 10000,
     limit: () => 1,
     bonuses: (l) => [
       { key: 'heroSlots', label: 'Ô đội hình tướng', value: tierOf(l) },
@@ -288,7 +288,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(180, 140, 160, 6),
     baseSeconds: 14,
-    baseDurability: 950,
+    baseDurability: 9500,
     // Mở khi Nhà chính cấp 3.
     limit: (th) => (th >= 3 ? 1 : 0),
     bonuses: (l) => [{ key: 'troopPower', label: 'Máu, đánh và hồi máu của lính', value: forgePower(l), unit: '%' }],
@@ -306,7 +306,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(120, 100, 60, 3),
     baseSeconds: 10,
-    baseDurability: 700,
+    baseDurability: 7000,
     limit: towerLimit(1, 7, 4),
     bonuses: (l) => [{ key: 'space', label: 'Chỗ quân', value: campSpace(l) }],
     summary: (l) => `+${campSpace(l)} chỗ quân khi Đánh làng`,
@@ -318,7 +318,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     size: 3,
     baseCost: r(110, 90, 40, 2),
     baseSeconds: 10,
-    baseDurability: 620,
+    baseDurability: 7200,
     limit: towerLimit(1, 5, 5),
   }),
   cannon: tower('cannon', {
@@ -327,7 +327,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     size: 3,
     baseCost: r(130, 30, 90, 2),
     baseSeconds: 10,
-    baseDurability: 780,
+    baseDurability: 9000,
     limit: towerLimit(1, 5, 5),
   }),
   mortar: tower('mortar', {
@@ -336,7 +336,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     size: 3,
     baseCost: r(180, 140, 100, 3),
     baseSeconds: 14,
-    baseDurability: 640,
+    baseDurability: 7300,
     limit: towerLimit(4, 8, 3),
   }),
   frosttower: tower('frosttower', {
@@ -345,7 +345,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     size: 2,
     baseCost: r(190, 40, 150, 4),
     baseSeconds: 14,
-    baseDurability: 600,
+    baseDurability: 6900,
     limit: towerLimit(6, 8, 3),
   }),
   ballista: tower('ballista', {
@@ -354,7 +354,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     size: 3,
     baseCost: r(240, 180, 90, 4),
     baseSeconds: 16,
-    baseDurability: 680,
+    baseDurability: 7800,
     limit: towerLimit(9, 8, 3),
   }),
   thundertower: tower('thundertower', {
@@ -363,7 +363,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     size: 3,
     baseCost: r(260, 80, 200, 5),
     baseSeconds: 18,
-    baseDurability: 700,
+    baseDurability: 8100,
     limit: towerLimit(11, 6, 3),
   }),
   spiketrap: tower('spiketrap', {
@@ -372,7 +372,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     size: 1,
     baseCost: r(60, 40, 30, 1),
     baseSeconds: 4,
-    baseDurability: 100,
+    baseDurability: 1200,
     limit: (th) => Math.min(12, 1 + Math.ceil(th / 2)),
   }),
   wall: {
@@ -385,7 +385,7 @@ export const BUILDINGS: Record<BuildingTypeId, BuildingDef> = {
     maxLevel: MAX_LEVEL,
     baseCost: r(10, 0, 15, 0),
     baseSeconds: 0,
-    baseDurability: 300,
+    baseDurability: 2200,
     limit: (th) => 20 + 10 * th,
     buyable: true,
   },

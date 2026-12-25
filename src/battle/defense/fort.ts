@@ -55,7 +55,7 @@ function sideScale(sim: DefenseSim, side: DefenseSide): { dmg: number; hp: numbe
 }
 
 export function fortMaxHp(sim: DefenseSim, side: DefenseSide, type: FortType, level: number): number {
-  return Math.round(FORT_DEFS[type].hp * sideScale(sim, side).hp * FORT.levelMult[level - 1]);
+  return Math.round(FORT_DEFS[type].hp * FORT.structHp * sideScale(sim, side).hp * FORT.levelMult[level - 1]);
 }
 
 export function fortDamage(sim: DefenseSim, b: Pick<FortBuild, 'side' | 'type' | 'level'>): number {
@@ -119,13 +119,12 @@ const emit = (sim: DefenseSim, b: FortBuild, act: 'build' | 'upgrade' | 'repair'
 
 // ---------------------------------------------------------------- sát thương lên công trình, làm chậm, chắn tường
 
-/** Hệ số sát thương lên công trình theo kẻ đánh: khí tài và quái nặng phá nhanh, tướng thì không. */
+/** Hệ số sát thương lên công trình theo kẻ đánh. Công trình nhiều máu nên lính, quái và khí tài được nhân thêm; tướng đánh đúng sức thật. */
 export function structMult(attacker: DefenseUnit | null | undefined): number {
-  if (!attacker) return FORT.heroVsStruct;
-  if (attacker.kind === SIEGE_RAM_KIND) return WAR_ORDER_TUNING.ram.buildingMult;
-  if (attacker.enemyType) return FORT.foeVsStruct[attacker.enemyType];
-  if (attacker.hero || attacker.shiki || attacker.guard) return FORT.heroVsStruct;
-  return 1;
+  if (!attacker || attacker.hero || attacker.shiki || attacker.guard) return 1;
+  if (attacker.kind === SIEGE_RAM_KIND) return WAR_ORDER_TUNING.ram.buildingMult * FORT.troopVsStruct;
+  if (attacker.enemyType) return FORT.foeVsStruct[attacker.enemyType] * FORT.troopVsStruct;
+  return FORT.troopVsStruct;
 }
 
 export function chillMult(sim: DefenseSim, u: CounterMarks): number {

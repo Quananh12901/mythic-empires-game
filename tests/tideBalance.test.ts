@@ -22,7 +22,7 @@ function run(no: number, team: HeroId[]): { cleared: number; minutes: number } {
   const sim = new AssaultSim({
     plan,
     role: 'hold',
-    ...tideSide(level, 1),
+    ...tideSide(1),
     army: {},
     loot: { gold: 0, wood: 0, stone: 0 },
     garrison: { level: villageTroopLevel(no), posts: layout.troops },

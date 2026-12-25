@@ -5,7 +5,10 @@ import { BUILDINGS, buildingImageUrl, textureFor } from '../../config/buildings'
 import { HEROES, type HeroId } from '../../config/heroes';
 import { isTower } from '../../config/towers';
 import { villageCounts, type VillagePlan } from '../../systems/villageGen';
-import { h } from '../dom';
+import { squadFieldStats } from '../../battle/defense/heroField';
+import { game } from '../../core/GameContext';
+import { formatNumber } from '../../utils/format';
+import { h, icon } from '../dom';
 
 const tile = (src: string, title: string, n?: number, cls?: string): HTMLElement =>
   h('span.vl-tile', { class: cls, title: n === undefined ? title : `${n} ${title}` }, h('img', { src, alt: title, draggable: 'false' }), n === undefined ? null : h('b', {}, `×${n}`));
@@ -21,6 +24,27 @@ export const troopTiles = (army: RaidArmy): HTMLElement[] =>
 export function towerTiles(plan: VillagePlan): HTMLElement[] {
   const levelOf = (type: string) => Math.max(...plan.buildings.filter((b) => b.type === type).map((b) => b.level));
   return [...villageCounts(plan)].filter(([type]) => isTower(type)).map(([type, n]) => tile(buildingImageUrl(textureFor(type, levelOf(type), plan.civ)), BUILDINGS[type].name, n));
+}
+
+/** Máu và sức đánh của cả đội tướng trong đúng trận này, chưa tính trang bị và Ân Điển. */
+export function heroStatRow(): HTMLElement {
+  const { heroes } = game();
+  const squad = heroes.activeTeam().map((heroId) => ({ heroId, level: heroes.level(heroId) || 1 }));
+  const row = villageRow(
+    'Tướng ta',
+    'Chỉ số tướng của bạn trong trận này',
+    squadFieldStats(squad).map((s) =>
+      h(
+        'span.vl-hero',
+        { title: `${HEROES[s.heroId].name} cấp ${s.level}: ${formatNumber(s.hp)} máu, ${formatNumber(s.atk)} tấn công trong trận này` },
+        h('img', { src: HEROES[s.heroId].portrait(3), alt: HEROES[s.heroId].name, draggable: 'false' }),
+        h('span', { 'aria-label': `${formatNumber(s.hp)} máu, ${formatNumber(s.atk)} tấn công` }, h('b.hp', {}, icon('heart'), formatNumber(s.hp)), h('b.atk', {}, icon('swords'), formatNumber(s.atk))),
+      ),
+    ),
+    { note: 'trong trận' },
+  );
+  row.classList.add('stats');
+  return row;
 }
 
 export function villageRow(label: string, about: string, tiles: readonly HTMLElement[], more: { note?: string; act?: HTMLElement } = {}): HTMLElement {

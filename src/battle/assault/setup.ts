@@ -1,6 +1,6 @@
 /** Dựng cấu hình trận từ dữ liệu làng: bên giữ của làng máy, bên đánh của màn Giữ làng, ô đất bị phản công. */
 import { civTroops, TROOP_MAX_LEVEL } from '../../config/army';
-import { botSpec, keeperPower, villageHeroLevel, villageSpec, villageTroopLevel, type VillageSpec } from '../../config/assault';
+import { botSpec, keeperPower, villageSpec, villageTroopLevel, type VillageSpec } from '../../config/assault';
 import type { CivId } from '../../config/civilizations';
 import { botName, isBot, type PvpBattle } from '../../config/pvp';
 import { holdSpace, holdWaves, type HoldStage } from '../../config/hold';
@@ -9,16 +9,15 @@ import type { TeamMemberSpec } from '../../config/teamSynergy';
 import { raidStage, tileArmy, type FactionId, type TileDef } from '../../config/territory';
 import { arrangeGuard, type GuardLayout } from '../../systems/garrison';
 import { guardOf, hallLevel } from '../../systems/ownVillage';
-import { topLevel } from '../../systems/pvpVillage';
 import { buildVillage, type VillagePlan } from '../../systems/villageGen';
 import type { AssaultConfig } from './types';
 
 /** Bên giữ làng của một trận đi đánh. */
-export interface HomeSide extends Pick<AssaultConfig, 'plan' | 'heroRef' | 'garrison' | 'keeperPower' | 'keeperFullKit' | 'keeperShiki' | 'seed'> {
+export interface HomeSide extends Pick<AssaultConfig, 'plan' | 'garrison' | 'keeperPower' | 'keeperFullKit' | 'keeperShiki' | 'seed'> {
   keepers: ReturnType<typeof keepersOf>;
 }
 /** Bên kéo quân tới của một trận giữ làng. */
-type RaidSide = Pick<AssaultConfig, 'heroRef' | 'waves' | 'waveLevel' | 'wavePower' | 'keeperPower' | 'seed'>;
+type RaidSide = Pick<AssaultConfig, 'waves' | 'waveLevel' | 'wavePower' | 'keeperPower' | 'seed'>;
 
 /** Tướng lĩnh kèm chỗ đứng. */
 export const keepersOf = (layout: GuardLayout, level: (id: HeroId) => number): (TeamMemberSpec & { x: number; y: number })[] =>
@@ -32,7 +31,6 @@ export function villageSide(spec: VillageSpec, plan: VillagePlan = buildVillage(
   const layout = arrangeGuard(plan.buildings, spec.guard, [spec.hero.heroId], spec.seed);
   return {
     plan,
-    heroRef: villageHeroLevel(spec.no),
     garrison: { level: villageTroopLevel(spec.no), posts: layout.troops },
     keepers: keepersOf(layout, () => spec.hero.level),
     keeperPower: keeperPower(spec.no),
@@ -50,12 +48,11 @@ const rivalPower = (heroes: number): number => 1 + 0.08 * Math.max(0, heroes - 1
 export function pvpSide({ foe, name }: Pick<PvpBattle, 'foe' | 'name'>): HomeSide {
   if (isBot(foe)) {
     const spec = botSpec(foe.level, foe.seed);
-    return { ...villageSide(spec, { ...buildVillage(spec), name: botName(foe.seed) }), heroRef: foe.level };
+    return villageSide(spec, { ...buildVillage(spec), name: botName(foe.seed) });
   }
   const layout = guardOf(foe);
   return {
     plan: { civ: foe.civ, name, level: Math.max(1, hallLevel(foe.buildings)), buildings: foe.buildings },
-    heroRef: topLevel(foe),
     garrison: { level: 1, levels: foe.troopLevels, power: foe.troopPower, posts: layout.troops },
     keepers: keepersOf(layout, (id) => foe.levels[id] ?? 1),
     keeperPower: rivalPower(layout.heroes.length),
@@ -67,7 +64,6 @@ export function pvpSide({ foe, name }: Pick<PvpBattle, 'foe' | 'name'>): HomeSid
 
 /** Đội quân kéo tới ở một màn Giữ làng. */
 export const holdSide = (s: HoldStage): RaidSide => ({
-  heroRef: s.heroLevel,
   waves: s.waves,
   waveLevel: s.troopLevel,
   wavePower: s.troopPower,
@@ -75,9 +71,8 @@ export const holdSide = (s: HoldStage): RaidSide => ({
   seed: 4000 + s.stage,
 });
 
-/** Thú triều: tướng tính theo cấp cao nhất trong đội nên càng lên cấp càng đánh được xa. `seed` đổi hướng quái tới. */
-export const tideSide = (topLevel: number, seed: number): Pick<AssaultConfig, 'heroRef' | 'tide' | 'seed'> => ({
-  heroRef: Math.max(1, topLevel),
+/** Thú triều. `seed` đổi hướng quái tới. */
+export const tideSide = (seed: number): Pick<AssaultConfig, 'tide' | 'seed'> => ({
   tide: { seed },
   seed: 7000 + seed,
 });
@@ -99,7 +94,6 @@ export function tileSide(tile: TileDef, from: FactionId): RaidSide {
   const mix = from === 'wild' ? border.mix : Object.fromEntries(civTroops(from).map((d, i) => [d.kind, [1, 2, 2, 1][i]]));
   const captain = { heroId: army?.hero.heroId ?? border.hero.heroId, level: tile.level };
   return {
-    heroRef: tile.level,
     waves: holdWaves(mix, holdSpace(stage), captain, seed % 997),
     waveLevel: Math.max(1, Math.min(TROOP_MAX_LEVEL, villageTroopLevel(stage))),
     wavePower: 0,

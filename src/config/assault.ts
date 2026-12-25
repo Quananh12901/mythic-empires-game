@@ -7,7 +7,7 @@ import type { BuildingTypeId, Resources } from '../core/types';
 import { troopDef, type TroopDef } from './army';
 import { BUILDINGS } from './buildings';
 import { CIV_ORDER, CIVS, type CivId } from './civilizations';
-import { durability, MAX_LEVEL } from './evolution';
+import { MAX_LEVEL } from './evolution';
 import type { AfterBattle } from './expedition';
 import type { HeroId } from './heroes';
 import type { PvpBattle } from './pvp';
@@ -24,10 +24,9 @@ export const ASSAULT = {
   noDeploy: 1,
   /** Làng đã bị cướp thì những lần sau vẫn còn chừng này của cải. */
   lootFloor: 0.2,
-  /** Máu công trình trong trận so với Độ bền ghi ở bảng công trình. */
-  hp: { townhall: 1.5, defense: 1.15, wall: 1.5, other: 1 },
-  /** Tướng, phó tướng và thức thần đánh công trình chỉ tính chừng này sát thương, để lính vẫn có việc. */
-  heroVsBuilding: 0.5,
+  /** Lính (hai bên) và quái đánh công trình đau hơn chừng này lần, để lính vẫn có việc khi công trình nhiều máu. Tướng đánh đúng sức thật. */
+  troopVsBuilding: 10,
+  troopVsWall: 5,
   /** Chiêu của tướng quét trúng tường gần đó, tính chừng này sát thương của một đòn. */
   skillVsWall: 1.6,
 } as const;
@@ -182,12 +181,6 @@ export function buildingRole(type: BuildingTypeId): BuildingRole {
   // Đạo Tặc nhắm nơi có của: mỏ, kho, nhà dân. Học viện chỉ có sách.
   const made = BUILDINGS[type].production?.resource;
   return (made && made !== 'knowledge') || type === 'goldvault' ? 'resource' : 'other';
-}
-
-export function raidHp(type: BuildingTypeId, level: number): number {
-  const role = buildingRole(type);
-  const mult = role === 'townhall' ? ASSAULT.hp.townhall : role === 'defense' ? ASSAULT.hp.defense : role === 'wall' ? ASSAULT.hp.wall : ASSAULT.hp.other;
-  return Math.round(durability(BUILDINGS[type].baseDurability, level) * mult);
 }
 
 // ------------------------------------------------------------ 25 làng

@@ -110,6 +110,8 @@ export function castWukongHavoc(sim: DefenseSim): void {
 
 export function tickClones(sim: DefenseSim, dt: number): void {
   for (let i = sim.clones.length - 1; i >= 0; i--) {
+    // Phân thân trước vừa ra đòn kết thúc trận thì danh sách đã bị xóa.
+    if (sim.ended) return;
     const cl = sim.clones[i];
     if (sim.time >= cl.expireAt) {
       sim.clones.splice(i, 1);

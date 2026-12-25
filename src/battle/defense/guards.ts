@@ -13,6 +13,7 @@ import {
   engageOffset,
   settleMoving,
   spreadHeroes, hitGapOf, hitSkill } from '../../config/allyKit';
+import { heroStats } from '../../config/heroes';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD } from '../../config/defense';
 import { laneSide } from '../../config/lane';
@@ -25,7 +26,7 @@ export function spawnGuards(sim: DefenseSim, list: readonly { heroId: HeroId; le
   const me = laneSide('enemy', sim.fieldWidth);
   const dy = [0, -50, 50];
   list.slice(0, 3).forEach((g, i) => {
-    const st = sim.heroBase(g.heroId, g.level);
+    const st = heroStats(g.heroId, g.level);
     const homeX = g.x ?? me.gateX - 150 - i * 70;
     const homeY = g.y ?? LANE_MID + (dy[i] ?? 0);
     const u = sim.add({
@@ -37,8 +38,8 @@ export function spawnGuards(sim: DefenseSim, list: readonly { heroId: HeroId; le
       name: `${HEROES[g.heroId].name} trấn thủ`,
       x: homeX,
       y: homeY,
-      hp: Math.round(st.hp * COMMANDER.hpMult * 0.8 * sim.enemyBuff.hpMult),
-      atk: Math.round(st.atk * COMMANDER.atkMult * 0.78 * sim.enemyBuff.atkMult),
+      hp: Math.round(st.hp * sim.enemyBuff.hpMult),
+      atk: Math.round(st.atk * sim.enemyBuff.atkMult),
       def: st.def,
       heal: 0,
       level: g.level,

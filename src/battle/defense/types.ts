@@ -215,8 +215,8 @@ export interface DefenseUnit extends CounterMarks {
   shiki?: ShikiBrain;
   /** Công sự trên sân ba ngả (config/fort.ts): đứng yên, không đi qua act(). */
   struct?: FortBuild;
-  /** Công trình trong trận đánh làng: đòn của tướng, phó tướng, thức thần chỉ tính chừng này sát thương. */
-  heroTaken?: number;
+  /** Công trình trên sân làng: đòn của lính và quái nhân chừng này. Tướng, phó tướng, thức thần đánh đúng sức thật. */
+  troopTaken?: number;
   /** Sân ba ngả: đường đang đi theo (toạ độ y của ngả). */
   routeY?: number;
   /** Bị Cóc trói chân: đứng yên tới mốc này (vẫn đánh được). */
@@ -401,8 +401,6 @@ export interface DefenseConfig {
   foeShikigami?: readonly ShikigamiId[];
   /** Trang bị đặc biệt của các tướng trong đội (config/equipment.ts). */
   items?: readonly ItemSpec[];
-  /** Đánh làng: cấp tướng hợp với trận, chênh lệch cấp so với mức này bị nén như ở trận có công sự. */
-  heroRef?: number;
   /**
    * Sân ba ngả có công sự (config/fort.ts). Thủ thành: `ally` là công sự phe ta và quái đi theo ngả.
    * Trận có `lane`: `enemy` là công sự phe địch, phe ta chọn ngả và gọi khí tài. Bỏ trống là luật cũ.

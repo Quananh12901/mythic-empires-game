@@ -5,7 +5,6 @@
  * File dùng chung cho trò chơi và máy chủ nên không import Phaser hay thứ gì chỉ có ở trình duyệt.
  */
 import { packEndlessWave, waveEnemies, type EnemyType } from './defense';
-import { heroStats, type HeroId, type HeroStats } from './heroes';
 
 export type FortType = 'arrow' | 'ballista' | 'catapult' | 'frost' | 'wall' | 'trap';
 export type FortAim = 'front' | 'strong' | 'weak' | 'crowd';
@@ -86,12 +85,10 @@ export const FORT = {
   firstWaveMs: 6000,
   waveGapMs: 8000,
   spawnGapMs: 850,
-  /** Tướng, Phó tướng và thức thần gây chừng này phần sát thương lên công trình. */
-  heroVsStruct: 0.3,
-  /** Sức tướng trong trận có công sự, sau khi nén chênh lệch cấp. */
-  heroPower: 0.7,
-  /** Phần chênh lệch cấp tướng còn giữ lại (số mũ): 1 là nguyên vẹn, 0 là mọi cấp như nhau. */
-  heroGap: 0.25,
+  /** Lính, quái và khí tài đánh công sự, thành đau hơn chừng này lần. Tướng đánh đúng sức thật. */
+  troopVsStruct: 10,
+  /** Máu công sự, Trụ Hộ Thành và nhà chính địch nhân chừng này, vì tướng đánh bằng chỉ số thật. */
+  structHp: 10,
   /** Máu nhà chính và Trụ Hộ Thành nhân chừng này ở Công thành. */
   siegeCastleHp: 2,
   /** Sức quái Thủ thành và quân địch Công thành ở sân này. */
@@ -270,17 +267,6 @@ export function fortFoeBuff(stage: number | null): { hpMult: number; atkMult: nu
 /** Cấp tướng chuẩn của một màn Thủ thành, dùng để nén chênh lệch cấp. */
 export function stageHeroLevel(stage: number): number {
   return Math.max(1, Math.min(100, 8 + (Math.max(1, Math.floor(stage)) - 1) * 6));
-}
-
-/**
- * Chỉ số tướng trong trận có công sự: phần hơn (hoặc kém) so với cấp chuẩn của trận bị nén theo FORT.heroGap,
- * rồi nhân FORT.heroPower. Tướng gấp 4 lần sức chuẩn chỉ còn mạnh khoảng gấp 1,4.
- */
-export function fortHeroStats(id: HeroId, level: number, refLevel: number): HeroStats {
-  const s = heroStats(id, level);
-  const r = heroStats(id, refLevel);
-  const mix = (a: number, b: number) => b * (a / Math.max(1, b)) ** FORT.heroGap;
-  return { ...s, hp: Math.round(mix(s.hp, r.hp) * FORT.heroPower), atk: Math.round(mix(s.atk, r.atk) * FORT.heroPower), def: Math.round(mix(s.def, r.def)) };
 }
 
 export interface FortSpawn {

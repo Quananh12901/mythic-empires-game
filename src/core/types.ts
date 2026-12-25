@@ -239,6 +239,8 @@ export interface EquipmentSave {
 
 export interface SaveData {
   version: 2;
+  /** Số ô mỗi cạnh của lưới mà toạ độ trong bản này tính theo. Thiếu là lưới 44 ô cũ (systems/widerVillage.ts). */
+  grid?: number;
   createdAt: number;
   updatedAt: number;
   resources: Resources;

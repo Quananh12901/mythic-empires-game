@@ -6,7 +6,7 @@
 import { ASSAULT, buildingRole, type VillageLayout, type VillageSpec } from '../config/assault';
 import { BUILDINGS } from '../config/buildings';
 import type { CivId } from '../config/civilizations';
-import { MAP_TILES } from '../config/constants';
+import { MAP_GROW, MAP_TILES } from '../config/constants';
 import { isTower } from '../config/towers';
 import type { BuildingTypeId } from '../core/types';
 
@@ -26,7 +26,9 @@ export interface VillagePlan {
 }
 
 /** Làng nằm gọn trong vùng này, chừa một dải quanh rìa để thả quân. */
-const MARGIN = 4;
+const BAND = 4;
+/** Làng máy vẫn to như trước khi lưới rộng ra: đất thêm nằm ngoài dải này. */
+const MARGIN = BAND + MAP_GROW;
 const MID = MAP_TILES / 2;
 
 function rng(seed: number): () => number {
@@ -329,4 +331,4 @@ export function villageCounts(plan: VillagePlan): Map<BuildingTypeId, number> {
   return out;
 }
 
-export const DEPLOY_BAND = MARGIN - ASSAULT.noDeploy;
+export const DEPLOY_BAND = BAND - ASSAULT.noDeploy;

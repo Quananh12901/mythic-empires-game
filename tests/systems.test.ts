@@ -44,8 +44,8 @@ describe('lưới isometric', () => {
     }
   });
 
-  it('giữ đúng công thức của bản v1: ô (22,22) ở tâm ảnh', () => {
-    expect(gridToWorld(22, 22)).toEqual({ x: 836, y: 470 });
+  it('giữ đúng công thức của bản v1: ô giữa lưới ở tâm ảnh', () => {
+    expect(gridToWorld(30, 30)).toEqual({ x: 1140, y: 641 });
   });
 
   it('kéo tường tạo đoạn thẳng theo trục chính', () => {
@@ -55,7 +55,7 @@ describe('lưới isometric', () => {
 });
 
 describe('dữ liệu lưu', () => {
-  it('chuyển dữ liệu v1 và giữ nguyên tài nguyên, vị trí, cấp', () => {
+  it('chuyển dữ liệu v1, giữ tài nguyên và cấp, dời vị trí theo lưới rộng', () => {
     const v1 = {
       r: [1234, 567, 89, 12],
       b: [
@@ -67,9 +67,9 @@ describe('dữ liệu lưu', () => {
     const save = migrateV1(v1, 1000)!;
     expect(save.resources).toEqual({ gold: 1234, wood: 567, stone: 89, knowledge: 12 });
     expect(save.buildings.map((b) => [b.type, b.x, b.y, b.level])).toEqual([
-      ['townhall', 19, 19, 3],
-      ['house', 26, 21, 2],
-      ['herohall', 27, 27, 1],
+      ['townhall', 27, 27, 3],
+      ['house', 34, 29, 2],
+      ['herohall', 35, 35, 1],
     ]);
     expect(save.origin).toBe('migrated-v1');
   });
@@ -110,8 +110,8 @@ describe('công trình', () => {
   });
 
   it('không cho đặt chồng lên công trình khác hoặc ra ngoài lưới', () => {
-    expect(ctx.buildings.canPlace('house', 19, 19).ok).toBe(false); // Nhà chính ở 19..24
-    expect(ctx.buildings.canPlace('house', 42, 42).ok).toBe(false);
+    expect(ctx.buildings.canPlace('house', 27, 27).ok).toBe(false); // Nhà chính ở 27..32
+    expect(ctx.buildings.canPlace('house', 58, 58).ok).toBe(false);
     expect(ctx.buildings.canPlace('house', 2, 2).ok).toBe(true);
   });
 

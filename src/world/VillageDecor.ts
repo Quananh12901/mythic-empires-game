@@ -17,7 +17,7 @@ export interface Lamp {
 }
 
 /** Số cụm hoa cỏ rải trên đồng khi làng còn trống. */
-const MEADOW_COUNT = 74;
+const MEADOW_COUNT = 133;
 
 /**
  * Đồ trang trí đứng yên trong làng: vật dụng cạnh công trình, đồ trưng theo kỷ nguyên, hoa cỏ trên đồng.

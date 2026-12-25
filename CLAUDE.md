@@ -54,7 +54,7 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 
 ## Kiến trúc và bất biến
 
-- **Hệ toạ độ:** toạ độ thế giới là pixel của ảnh bản đồ (1672×941). Công thức lưới trong `src/systems/iso.ts` và hằng số `TILE_HALF_*`, `GRID_ORIGIN_*` giống hệt bản v1. Đổi chúng sẽ làm lệch vị trí công trình trong mọi bản lưu cũ.
+- **Hệ toạ độ:** toạ độ thế giới là pixel của ảnh bản đồ (2280×1283, lưới 60×60 ô). Công thức lưới trong `src/systems/iso.ts` và hằng số `TILE_HALF_*`, `GRID_ORIGIN_*` quyết định chỗ đứng của mọi công trình đã lưu. Bản lưu cũ theo lưới 44 ô được `src/systems/widerVillage.ts` dời 8 ô khi mở và đánh dấu `grid`. Đổi kích thước lưới lần nữa thì phải thêm bước dời tương tự.
 - **Ba tầng tách biệt:**
   - `src/systems/` là logic thuần, không import Phaser, có kiểm thử Vitest.
   - `src/scenes/`, `src/world/`, `src/battle/` là phần hiển thị Phaser. Mô phỏng trận (`BattleSim.ts`, `DefenseSim.ts`) tách khỏi phần vẽ.

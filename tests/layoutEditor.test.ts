@@ -42,7 +42,7 @@ describe('LayoutEditor', () => {
     expect(e.run('h1')).toEqual(['h1']);
     expect(e.move(e.wholeWall('w1'), 1, 0)).toBe(true);
     expect(e.spot('w6')).toEqual({ x: 35, y: 32 });
-    expect(e.clampMove(e.wholeWall('w1'), 40, -40)).toEqual({ x: 8, y: -30 });
+    expect(e.clampMove(e.wholeWall('w1'), 40, -40)).toEqual({ x: 24, y: -30 });
   });
 
   it('xoay dải tường 90 độ quanh ô đang chọn, vướng thì dời nhẹ', () => {
@@ -112,7 +112,7 @@ describe('lưu bố cục', () => {
     const { mgr } = manager([b('a', 'house', 5, 5), b('c', 'house', 10, 10)]);
     expect(mgr.applyLayout(new Map([['a', { x: 5, y: 5 }], ['c', { x: 6, y: 6 }]]))).toBe(-1);
     expect(mgr.applyLayout(new Map([['a', { x: 5, y: 5 }]]))).toBe(-1);
-    expect(mgr.applyLayout(new Map([['a', { x: 5, y: 5 }], ['c', { x: 42, y: 6 }]]))).toBe(-1);
+    expect(mgr.applyLayout(new Map([['a', { x: 5, y: 5 }], ['c', { x: 58, y: 6 }]]))).toBe(-1);
   });
 
   it('bản lưu: giữ mẫu hợp lệ, bỏ phần hỏng, bản cũ không có trường này', () => {

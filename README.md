@@ -813,7 +813,7 @@ Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và móng cào, Tôn
 
 ## Đánh làng và Giữ làng
 
-Hai chế độ này diễn ra trên một ngôi làng 44×44 ô, cùng lưới và cùng công trình với làng của người chơi. Thú triều, Đấu người chơi và trận giữ ô ở Lãnh thổ cũng dùng sân này.
+Hai chế độ này diễn ra trên một ngôi làng 60×60 ô, cùng lưới và cùng công trình với làng của người chơi. Thú triều, Đấu người chơi và trận giữ ô ở Lãnh thổ cũng dùng sân này.
 
 ### Đánh làng
 
@@ -973,7 +973,7 @@ src/
     heroes.ts             Dữ liệu tướng, kỹ năng, thông số cân bằng
     civilizations.ts      Nền văn minh: tên, màu, tên lính, tài nguyên nâng cấp lính
     kaelFrames.json       Điểm neo, nắm tay, vai của khung Kael (do tools/extract_kael.py tạo)
-    constants.ts          Kích thước lưới 44×44, ô 32×18, khoá lưu, thông số camera
+    constants.ts          Kích thước lưới 60×60, ô 32×18, khoá lưu, thông số camera
     evolution.ts          Bậc tiến hóa, màu bậc, đường tăng chi phí và thời gian
     buildings.ts          Dữ liệu công trình: kích thước, chi phí gốc, chỉ số theo cấp, điều kiện, tranh theo bậc
     resources.ts          Tên và biểu tượng tài nguyên

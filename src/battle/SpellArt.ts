@@ -20,7 +20,6 @@ const enum Art {
 /** Tranh lớn dùng trong chiêu, cắt bằng `tools/cut_skill_art.py`. Khoá texture: `fxart-<tên>`. */
 export const SKILL_ART: Partial<Record<HeroId, readonly string[]>> = {
   lubu: ['horse', 'halberd'],
-  wukong: ['staff'],
   diepham: ['cauldron'],
 };
 

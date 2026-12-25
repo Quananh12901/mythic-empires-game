@@ -66,7 +66,7 @@ Từ bản 0.9.0, đồ vật nhỏ được vẽ chung một tấm lưới rồ
 
 | Tên | Tấm gốc trong `assets-src/` | Nội dung |
 |---|---|---|
-| `modes` | `campaign/modes_sheet.png`, `campaign/mode_{assault,hold,pvp}.png` | 7 thẻ chế độ, lưới 3×3 ngăn bằng vạch đen. Ba thẻ Đánh làng, Giữ làng, Đấu người chơi mỗi thẻ một tấm |
+| `modes` | `campaign/modes_sheet.png`, `campaign/mode_{assault,hold,tide,pvp}.png` | 7 thẻ chế độ, lưới 3×3 ngăn bằng vạch đen. Bốn thẻ Đánh làng, Giữ làng, Thú triều, Đấu người chơi mỗi thẻ một tấm |
 | `vominh` | `campaign/vominh_sheet.png` | Boss Vô Minh của Trí Chiến, 4×2 nền đen |
 | `icons`, `hud`, `chests` | `result/` | Huy hiệu thắng thua và kỷ nguyên, nút của làng, 4 rương đóng và mở |
 | `treasures`, `xp` | `items/` | 8 trang bị, thẻ XP tướng |
@@ -77,7 +77,7 @@ Từ bản 0.9.0, đồ vật nhỏ được vẽ chung một tấm lưới rồ
 | `defense` | `buildings/defense/*_tiers.png` | Sáu tháp, Bẫy Chông và Doanh trại, mỗi tấm 5 bậc, ghi `spriteMeta.json` |
 | `rubble` | `buildings/defense/rubble_sheet.png` | Năm đống đổ nát thay chỗ công trình đã sập khi đánh làng |
 | `walls` | `buildings/walls_sheet.png` | Tường 5 bậc: tháp, trụ, đoạn tường, ghi `wallFrames.json` |
-| `fortress` | `lane/castle_ally_night.png` | Thành ta dưới trăng đỏ ở Tử thủ |
+| `fortress` | `lane/castle_ally_night.png` | Thành ta dưới trăng đỏ, vẽ cho chế độ Tử thủ đã bỏ |
 
 Quy ước khi xin tranh:
 
@@ -112,6 +112,6 @@ Ngộ Không giữ dáng đứng ngầu của `celestial.webp`, không dùng dá
 Ảnh gốc ở `assets-src/scenes/`, xuất sang `public/` bằng `python tools/apply_scenes.py`. Kèm tên tệp (không có đuôi) thì chỉ xuất ảnh đó, ví dụ `python tools/apply_scenes.py shadow-court`:
 
 - `<vùng>-court.png`: nền Đấu trường, vùng lấy theo `src/config/terrain.ts`.
-- `<tên>-field.png`: nền Thủ thành, Tử Thủ, Công thành, chọn theo `src/config/fields.ts`.
+- `<tên>-field.png`: nền Thủ thành và Công thành, chọn theo `src/config/fields.ts`.
 - `village-<nền văn minh>.png`: bản đồ làng cũ, 1672x941. Từ bản 0.9.0 game dùng bản nét hơn ở `assets-src/village/map_<nền văn minh>.png`, xuất bằng `python tools/cut_sheets.py maps`. Có bản đó thì `apply_scenes.py` bỏ qua bản cũ. Bãi cỏ giữa phải khớp `meadow.webp`, vì lưới xây dựng cố định theo toạ độ 1672x941.
 - `blessings.png`: 10 biểu tượng, tấm 5x2 nền hồng.

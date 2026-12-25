@@ -10,8 +10,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.11.1** (24/12/2026): thêm chế độ Sửa làng (0.11.0) và vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân (0.11.1). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
-- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.11.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
+- Phiên bản **0.12.0** (24/12/2026): Thú triều thay Tử thủ, quái và boss tràn từng đợt vào làng của người chơi. Cùng ngày có bản 0.11.0 (chế độ Sửa làng) và 0.11.1 (vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.12.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -25,6 +25,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 6. Bản 0.9.0 (22/12/2026): chủ game muốn người mới vào chơi là thấy ngay game đã khác, và giao Claude rà cả game rồi xử lý hết. Gemini bản web vẽ tranh. Claude viết mã, cắt và ghép tranh, kiểm tra trong game.
 7. Boss (23/12/2026): chủ game thấy boss chỉ khác quái thường ở lượng máu, muốn mỗi boss có nội tại và chiêu riêng, mạnh hơn hẳn, và giao toàn quyền chỉnh.
 8. Từ 24/12/2026, các chế độ đánh làng là lối chơi chính: Đánh làng, Giữ làng, Đấu người chơi. Mỗi làng có tướng lĩnh và đội quân riêng, người chơi tự xếp quân giữ làng mình, và Đấu người chơi đánh thẳng vào làng của đối thủ. Thủ thành và Công thành ba ngả giữ nguyên trong mục **Lối chơi cũ**.
+9. Ngày 24/12/2026: chủ game muốn thay Tử thủ bằng kiểu thú triều, quái lẫn boss xông vào tấn công làng.
 
 ## Các mốc đã làm
 
@@ -39,6 +40,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Nhánh `boss-moi`, 24/12/2026, đã gộp vào `danh-lang` | Sáu boss Đấu trường có nội tại, ba giai đoạn, bộ chiêu riêng, thanh Thế và vùng báo đòn. Chúa Tể Hắc Ám giữ ải 10, Vô Minh giữ đỉnh Tháp và ra câu đố |
 | Nhánh `danh-lang`, 24/12/2026 | Sân làng 44×44 ô. 25 làng địch, ba đợt địch ở Giữ làng, xếp quân canh, Đánh thử. Tám công trình phòng thủ và quân sự, sáu loại quân công thành. Đấu người chơi và trận giữ ô chuyển sang sân làng. Thủ thành và Công thành vào mục Lối chơi cũ. Hành trình thành 50 mục tiêu |
 | Nhánh `sua-lang`, 24/12/2026, bản 0.11.0 | Chế độ Sửa làng: xếp trên bản nháp, khay công trình, dời và xoay cả dải tường, tầm bắn, Đánh thử bản nháp, ba mẫu bố cục (trường `layouts` trong bản lưu). |
+| Nhánh `thu-trieu`, 24/12/2026, bản 0.12.0 | Thú triều thay Tử thủ: 13 loài quái và sáu boss tràn từng đợt vào làng của người chơi, vùng báo chiêu trên sân làng, Ân Điển, thưởng từng đợt, kỷ lục mới (`army.assault.tide`). |
 
 ## Bản đồ mã nguồn
 
@@ -53,9 +55,10 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Phim mở đầu, Hành trình, Kỷ Nguyên, lên cấp | `src/config/introFilm.ts`, `journey.ts`, `ages.ts`, `playerLevels.ts`, `src/systems/journey.ts`, `src/ui/story/` |
 | Bản đồ Vượt ải, sao, rương, trang chế độ | `src/config/campaignMap.ts`, `campaignStars.ts`, `src/ui/campaign/` |
 | Trí Chiến | `src/config/wits.ts`, `src/battle/wits/`, `src/scenes/arena/wits.ts`, `src/ui/arena/WitsPanel.ts` |
+| Thú triều | `src/config/tide.ts`, `src/battle/assault/{tide,beasts,tideBoss,zones}.ts`, `src/scenes/assault/{beastView,bossZones,tideEvents}.ts`, `src/ui/assault/TideHud.ts`, `src/ui/campaign/tidePage.ts`, `tests/tide.test.ts`, `tests/tideBalance.test.ts` |
 | Đánh làng, Giữ làng, trận giữ ô | `src/config/assault.ts`, `hold.ts`, `towers.ts`, `siegeTroops.ts`, `src/battle/assault/`, `src/scenes/AssaultScene.ts`, `src/scenes/assault/`, `src/ui/assault/`, `src/systems/garrison.ts`, `villageGen.ts` |
 | Đấu người chơi | `src/config/pvp.ts`, `src/systems/pvpVillage.ts`, `server/pvp.ts`, `src/account/pvp.ts`, `src/ui/panels/PvpPanel.ts` |
-| Thủ thành, Công thành, Tử thủ | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/`, `src/ui/campaign/oldPages.ts` |
+| Thủ thành, Công thành | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/`, `src/ui/campaign/oldPages.ts` |
 | Thẻ chuẩn bị, rèm chờ, thẻ kết quả | `src/ui/battle/` |
 | Dân làng, đồ trưng, tường | `src/world/VillageLife.ts`, `VillageDecor.ts`, `WallArt.ts`, `src/config/villagers.ts`, `src/systems/wallShape.ts` |
 | Tranh nào tải lúc nào | `src/systems/villageArt.ts`, `src/battle/heroArt.ts`, `src/battle/loadGuard.ts` |
@@ -73,6 +76,13 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
 - Đánh làng: mở `?dev`, vào Viễn chinh, chọn **Đánh làng**. Thả quân bằng tay ít nhất một trận, rồi bấm **Tự đánh**. Giữ làng: bấm **Xếp quân**, dời vài lính, tải lại trang xem còn nguyên không, rồi giữ một màn. Đấu người chơi: thử ở cổng 8788 (`npm run cf:dev`), không đăng nhập ở cổng 5173 vì máy chủ Vite chuyển `/api` tới trang thật.
+
+### Kết quả của nhánh `thu-trieu` (24/12/2026)
+
+- 1366 bài kiểm thử qua, `npm run typecheck` và `npm run build` sạch, bản ghi vàng `simGolden` không đổi.
+- Số đợt quét sạch khi máy tự chơi và có người lái giả né vùng đỏ: làng cỡ làng 1 được 4 đợt, làng 5 được 8, làng 9 được 14 tới 17, làng 16 được 23, làng 20 được 25 tới 29. Trong một trận ở làng 25, năm boss đầu đều dùng đủ bộ chiêu.
+- Đã chơi bằng chuột và phím ở 1280×800 và 375×812: xếp quân, bắt đầu, điều khiển tướng, chọn Ân Điển, dừng trận, xem kết quả. Đã xem giao diện trận ở 990×601, 844×390 và 667×375. Chưa thử bằng ngón tay trên điện thoại thật.
+- Phần vẽ boss của Đấu trường tách ra dùng chung với sân làng. Đã mở lại sáu boss Đấu trường và đánh trọn một trận Đánh làng, không có lỗi JavaScript.
 
 ### Kết quả của nhánh `sua-lang` (24/12/2026)
 
@@ -142,8 +152,10 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 ## Việc còn lại
 
-- Chủ game chơi thử các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
-- Đưa boss mới vào Tử thủ, Thủ thành và các chế độ làng khi chủ game yêu cầu. Hiện Thủ thành, Tử thủ và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại.
+- Chủ game chơi thử Thú triều, các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
+- Nhánh `chieu-dac-sac` (làm lại hiệu ứng chiêu của các tướng, thư mục `Mythic-Empires-chieu`) tách ra trước commit cuối của bản 0.12.0. Gộp `main` vào nhánh đó trước khi đăng.
+- Thủ thành và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại. Đổi khi chủ game yêu cầu.
+- Mã của chế độ Tử thủ cũ (`mode: 'endless'` trong `DefenseSim`, `src/config/defense.ts`, `DefenseHud`) còn nguyên nhưng giao diện không còn lối vào. Gỡ ở một nhánh riêng, vì chín bộ kiểm thử còn mượn chế độ này.
 - Đấu người chơi chưa có xem lại trận, trả thù và bảng xếp hạng.
 - Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.
 - Phản hồi của chủ game về Mahoraga: độ sáng của bánh xe và vệt quyền.

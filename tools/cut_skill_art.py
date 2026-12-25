@@ -15,7 +15,7 @@ MAX = 640  # cạnh dài nhất của ảnh dùng trong game
 
 # Tên bốn ô: trên trái, trên phải, dưới trái, dưới phải.
 SHEETS = {
-    "vu_khi": ["horse", "halberd", "staff", "cauldron"],
+    "vu_khi": ["horse", "halberd", None, "cauldron"],
     "linh_anh": ["water_dragon", "moon_banyan", "wheel", "fire_dragon"],
 }
 

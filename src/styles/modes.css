@@ -3,7 +3,7 @@
 .modal-campaign:is([data-view='tower'], [data-view='assault'], [data-view='hold'], [data-view='defense'], [data-view='siege'], [data-view='tide'], [data-view='duel'], [data-view='wits']) { width: min(1060px, 100%); max-height: min(94vh, 100%); }
 .ms-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 11px; }
 .ms-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ms-top p { margin: 0; font-size: 14px; color: #c2d1d9; }
+.ms-top p { margin: 0; font-size: 14px; color: #c2d1d9; text-wrap: pretty; }
 .ms-top .subject-switch { margin: 0; }
 .ms-from { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .ms-from select {

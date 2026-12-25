@@ -399,7 +399,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     const foes = sim.defenders().filter((u) => u.alive).length + t.queue.length;
     const secs = Math.max(0, Math.ceil((t.nextAt - sim.time) / 1000));
     const next = `đợt ${t.next.n} sau ${secs} giây`;
-    this.put('tally', sim.ended ? `Đã quét sạch ${t.cleared} đợt` : foes ? `Quái trên sân: ${foes}, ${next}` : t.wave ? `Hết quái, ${next}` : `Đợt ${t.next.n} tới sau ${secs} giây`);
+    this.put('tally', sim.ended ? `Đã quét sạch ${t.cleared} đợt` : foes ? `Còn ${foes} quái, ${next}` : t.wave ? `Hết quái, ${next}` : `Đợt ${t.next.n} tới sau ${secs} giây`);
   }
 
   private put(key: string, text: string): void {

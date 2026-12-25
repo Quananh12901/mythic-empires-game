@@ -6,7 +6,8 @@ import { sampleMahoragaFlurry } from './mahoragaFlurry';
 import { hasOrQueued } from './loadGuard';
 import { preloadGuardian } from './guardianLight';
 import { guardianPose, spiritPose } from './spiritPose';
-import { fightSettings } from './fightSettings';
+import { shadowOrb } from './heroes/megumi/ink';
+import * as vfx from './heroes/megumi/shikiVfx';
 import type { FightFx } from './FightFx';
 
 /**
@@ -21,10 +22,6 @@ const FRAMES = megumiFrames as Record<string, FrameMeta>;
 
 const DIR = 'assets/hero-art/units';
 const sheetKey = (art: string, sheet = 'base') => 'shiki-' + art + (sheet === 'base' ? '' : '-' + sheet);
-const ELEMENTS = 'spirit-elements';
-const enum Glyph {
-  Seal, Orb, Claw, Storm, Jet, Splash, Stag, Lotus, Wheel, Rush, Fault, Judgement,
-}
 
 /** Những gì bộ vẽ cần biết về một thức thần (đơn vị Đấu trường có sẵn mọi trường này). */
 export interface ShikiUnitLike {
@@ -43,7 +40,7 @@ export interface ShikiUnitLike {
   hurtAt: number;
   /** Trấn Bóng của Megumi đang cường hóa tới mốc này (vẽ hào quang tím). */
   empowerUntil: number;
-  action: { kind: string; start: number; end: number; hand?: string } | null;
+  action: { kind: string; start: number; end: number; hand?: string; targetId?: number } | null;
 }
 
 export interface ShikiSource {
@@ -59,7 +56,7 @@ export interface ShikiSource {
 export type ShikiEvent =
   | { type: 'shiki'; unit: number; shiki: ShikigamiId; on: boolean }
   | { type: 'orb'; x: number; y: number; toX: number; toY: number; travel: number }
-  | { type: 'shikiFx'; shiki: ShikigamiId; fx: ShikiFxKind; points: { x: number; y: number }[] }
+  | { type: 'shikiFx'; unit: number; shiki: ShikigamiId; fx: ShikiFxKind; points: { x: number; y: number }[] }
   | { type: 'adapt'; unit: number; level: number; parry?: boolean }
   | { type: 'totality'; unit: number; stacks: number };
 
@@ -69,9 +66,6 @@ const FLIGHT_HEIGHT = 116;
 const VANISH_MS = 320;
 
 export function preloadShikigami(scene: Phaser.Scene, only?: readonly ShikigamiId[]): void {
-  if (!hasOrQueued(scene, ELEMENTS)) {
-    scene.load.spritesheet(ELEMENTS, 'assets/hero-art/spirits/elements.webp', { frameWidth: 256, frameHeight: 256 });
-  }
   for (const id of only ?? SHIKIGAMI_IDS) {
     const art = SHIKIGAMI[id].art;
     const m = FRAMES[art];
@@ -104,21 +98,17 @@ interface View {
   goneAt: number;
   dead: boolean;
   wheelPulse: number;
-  /** Lúc tạo bóng mờ gần nhất khi Mahoraga lao (Lao Húc). */
-  ghostAt: number;
-}
-
-interface Streak {
-  g: Phaser.GameObjects.Graphics;
-  born: number;
-  life: number;
-  draw: (g: Phaser.GameObjects.Graphics, u: number) => void;
+  /** Động tác đã phát hiệu ứng, và số thứ tự của nó. */
+  actStart: number;
+  acts: number;
+  /** Động tác đó còn đang chạy ở khung vừa vẽ. */
+  acting: boolean;
+  /** Thân đang vẽ, dưới dạng bộ hiệu ứng cần. */
+  last: vfx.ShikiBody;
 }
 
 export class ShikigamiRenderer {
   private views = new Map<number, View>();
-  private streaks: Streak[] = [];
-  private marks: { im: Phaser.GameObjects.Image; born: number; duration: number; width: number; height: number; spin: number }[] = [];
   private now = 0;
 
   /** `sizeMult`: cỡ so với Đấu trường (Bảo vệ thành vẽ tướng nhỏ hơn một chút). */
@@ -132,35 +122,38 @@ export class ShikigamiRenderer {
   markDead(id: number): void {
     const v = this.views.get(id);
     if (v) {
-      this.glow(Glyph.Seal, v.ring.x, v.ring.y, 172, 54, DEATH_MS);
       v.dead = true;
       v.goneAt = this.now;
+      vfx.fall(this.fx, v.last, DEATH_MS);
     }
   }
 
   handleEvent(sim: ShikiSource, e: ShikiEvent): void {
     switch (e.type) {
       case 'shiki': {
-        const u = sim.unit(e.unit);
-        if (!u) break;
-        const color = SHIKIGAMI[e.shiki].color;
-        this.fx.groundRing(u.x, u.y + 2, e.on ? 1.2 : 0.8, e.on ? 0x2a1d55 : color, 0, 0.9);
-        if (e.on) this.glow(Glyph.Seal, u.x, u.y, 205, 75, 575);
-        if (e.on) this.fx.groundRing(u.x, u.y + 2, 0.7, 0x7a5cff, 60, 0.8);
+        // Lúc hiện ra vẽ khi dựng hình (makeView). Ở đây chỉ còn lúc thu về bóng.
+        const v = this.views.get(e.unit);
+        if (v && !e.on) vfx.recall(this.fx, v.last);
         break;
       }
       case 'orb':
         this.orb(e.x, e.y, e.toX, e.toY, e.travel);
         break;
       case 'shikiFx':
-        this.playFx(e);
+        {
+          const v = this.views.get(e.unit);
+          if (v) vfx.strike(this.fx, v.last, e.fx, e.points, sim.unit(e.unit)?.action?.kind === 'shikiSpecial');
+        }
         break;
       case 'adapt': {
         const u = sim.unit(e.unit);
         if (!u) break;
         const v = this.views.get(u.id);
-        if (v) v.wheelPulse = this.now;
-        this.fx.groundRing(u.x, u.y + 2, 1.3, 0xffd36a, 0, 0.9);
+        if (v) {
+          // Nhiều nấc tới dồn một lúc: chỉ dựng một bánh xe.
+          if (this.now - v.wheelPulse > 700 || this.now < v.wheelPulse) vfx.adapt(this.fx, v.last);
+          v.wheelPulse = this.now;
+        }
         this.fx.number(u.x, u.y - shikiHeight(u) - 34, `${e.parry ? 'Thích nghi Tá Lực' : 'Thích nghi'} ${Math.round(e.level * 100)}%`, 'shield', '#ffd36a');
         break;
       }
@@ -172,148 +165,13 @@ export class ShikigamiRenderer {
     }
   }
 
-  /** Tái sử dụng các lớp sáng và chạy theo đồng hồ trận, kể cả khi tạm dừng. */
-  private glow(frame: Glyph, x: number, y: number, width: number, height: number, duration: number, spin = 0) {
-    if (this.fx.reduced || !this.scene.textures.exists(ELEMENTS)) return;
-    let mark = this.marks.find(m => !m.im.visible);
-    if (!mark) {
-      if (this.marks.length >= (this.scene.scale.width < 820 ? 5 : 9)) return;
-      const im = this.scene.add.image(x, y, ELEMENTS, frame).setBlendMode('SCREEN');
-      mark = { im, born: this.now, duration, width, height, spin };
-      this.marks.push(mark);
-    }
-    Object.assign(mark, { born: this.now, duration, width, height, spin });
-    mark.im.setFrame(frame).setPosition(x, y).setAlpha(0).setVisible(true).setFlipX(width < 0)
-      .setDepth(frame === Glyph.Seal || frame === Glyph.Wheel ? -2 : 4650);
-  }
-
-  private playFx(e: Extract<ShikiEvent, { type: 'shikiFx' }>): void {
-    const p = e.points;
-    const color = SHIKIGAMI[e.shiki].color;
-    if (!p.length) return;
-    const { x, y } = p[0];
-    const dir = p[1] && p[1].x < x ? -1 : 1;
-    switch (e.fx) {
-      case 'chain':
-        for (const q of p.slice(1)) this.glow(Glyph.Storm, q.x, q.y, 98, 98, 340, .66);
-        this.line(p, 0xbfe4ff, 4, 260, true);
-        this.line(p, 0xffffff, 1.5, 200, true);
-        for (const q of p.slice(1)) this.fx.groundRing(q.x, q.y + 60, 0.5, 0x8fc8ff, 0, 0.8);
-        break;
-      case 'tongue':
-        this.glow(Glyph.Lotus, p[1].x, p[1].y, 76, 68, 320);
-        this.line(p, 0xe27a8e, 6, 300, false);
-        break;
-      case 'water':
-        this.glow(Glyph.Jet, (x + p[1].x) / 2, y, dir * (Math.abs(x - p[1].x) + 65), 145, 490);
-        this.glow(Glyph.Splash, p[1].x, p[1].y - 8, 160, 148, 560);
-        this.line(p, 0xbfe0ff, this.fx.reduced ? 8 : 2, 380, false);
-        break;
-      case 'wave':
-        this.glow(Glyph.Lotus, x, y - 54, 187, 148, 615);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 1.6, color, 0, 0.9);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 1.1, 0x2a1d55, 80, 0.8);
-        break;
-      case 'stomp':
-        this.glow(Glyph.Splash, x, y - 68, 215, 175, 490);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 1.3, 0x5b8bd6, 0, 0.9);
-        this.fx.dust(p[0].x, p[0].y, 6, 1, 0);
-        break;
-      case 'howl':
-        this.glow(Glyph.Claw, x, y - 95, 155, 142, 425);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 1.5, 0xdfe6f2, 0, 0.7);
-        break;
-      case 'heal':
-        this.glow(Glyph.Stag, x, y - 115, 166, 157, 650);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 1.2, 0x9ff0c0, 0, 0.85);
-        break;
-      case 'rush':
-        this.glow(Glyph.Rush, (x + p[1].x) / 2, y - 76, dir * Math.max(220, Math.abs(x - p[1].x)), 156, 340);
-        this.line(p, 0xffd36a, 10, 300, false);
-        this.fx.dust(p[0].x, p[0].y, 5, 1, -Math.sign(p[1].x - p[0].x));
-        this.fx.dust(p[1].x, p[1].y, 6, 1.1, Math.sign(p[1].x - p[0].x));
-        break;
-      case 'slam':
-        this.glow(Glyph.Fault, x, y - 88, 319, 225, 480);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 2.0, 0xffd36a, 0, 0.9);
-        this.fx.groundCrack(p[0].x - 160, p[0].x + 160, p[0].y - 10, p[0].y + 10, 1);
-        this.fx.rocks(p[0].x, p[0].y, 8, 0, 1.2);
-        this.fx.dust(p[0].x, p[0].y, 10, 1.4, 0);
-        if (!this.fx.reduced && fightSettings().shake) this.scene.cameras.main.shake(200, 0.008);
-        break;
-      case 'charge':
-        this.glow(Glyph.Wheel, x, y - 118, 310, 310, 810, 1.3);
-        // Gồng Phán Xét: vòng vàng co dần về chân, tia sáng tụ quanh thân.
-        this.fx.groundRing(p[0].x, p[0].y + 2, 2.2, 0xffd36a, 0, 0.8);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 1.5, 0xfff1b0, 220, 0.8);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 0.9, 0xffffff, 440, 0.9);
-        break;
-      case 'judgement':
-        this.glow(Glyph.Judgement, x, y - 158, 215, 385, 555);
-        this.fx.groundRing(p[0].x, p[0].y + 2, 1.6, 0xfff1b0, 0, 1);
-        this.fx.spark(p[0].x, p[0].y - 80, 'R', 2.2, 1);
-        if (!this.fx.reduced && fightSettings().shake) this.scene.cameras.main.shake(160, 0.006);
-        break;
-    }
-  }
-
   /** Cầu bóng của Megumi: viên tối viền tím bay tới mục tiêu. */
   private orb(x: number, y: number, toX: number, toY: number, travel: number): void {
-    const core = this.scene.add.image(x, y, 'fx-flare').setTint(0x2a1d55).setScale(0.32).setDepth(4700);
-    const rim = this.scene.add.image(x, y, ELEMENTS, Glyph.Orb).setBlendMode('SCREEN').setOrigin(.84, .5)
-      .setRotation(Math.atan2(toY - y, toX - x)).setDisplaySize(this.fx.reduced ? 55 : 108, 58).setDepth(4699);
-    this.scene.tweens.add({
-      targets: [core, rim],
-      x: toX,
-      y: toY,
-      duration: Math.max(60, travel),
-      onComplete: () => {
-        core.destroy();
-        rim.destroy();
-        this.fx.groundRing(toX, toY + 70, 0.45, 0x7a5cff, 0, 0.8);
-      },
-    });
-  }
-
-  private line(p: { x: number; y: number }[], color: number, width: number, life: number, jagged: boolean): void {
-    if (p.length < 2) return;
-    const g = this.scene.add.graphics().setDepth(4700).setBlendMode('ADD');
-    const pts: { x: number; y: number }[] = [];
-    for (let i = 0; i < p.length - 1; i++) {
-      pts.push(p[i]);
-      if (jagged) {
-        for (let k = 1; k < 4; k++) {
-          const t = k / 4;
-          pts.push({ x: p[i].x + (p[i + 1].x - p[i].x) * t + (Math.random() - 0.5) * 26, y: p[i].y + (p[i + 1].y - p[i].y) * t + (Math.random() - 0.5) * 26 });
-        }
-      }
-    }
-    pts.push(p[p.length - 1]);
-    this.streaks.push({
-      g,
-      born: this.now,
-      life,
-      draw: (gr, u) => {
-        gr.clear();
-        gr.lineStyle(width * (1 - u * 0.5), color, 1 - u);
-        gr.beginPath();
-        gr.moveTo(pts[0].x, pts[0].y);
-        for (const q of pts.slice(1)) gr.lineTo(q.x, q.y);
-        gr.strokePath();
-      },
-    });
+    shadowOrb(this.fx, x, y, toX, toY, travel, 115 * this.sizeMult);
   }
 
   update(sim: ShikiSource, vis: number): void {
     this.now = vis;
-    for (const m of this.marks) {
-      if (!m.im.visible) continue;
-      const t = (vis - m.born) / m.duration;
-      if (t < 0 || t >= 1 || this.fx.reduced) { m.im.setVisible(false); continue; }
-      const scale = 1 - .53 * (1 - t) ** 4;
-      m.im.setDisplaySize(Math.abs(m.width) * scale, m.height * scale).setRotation(m.spin * t)
-        .setAlpha(.86 * Math.min(1, t * 9, (1 - t) * 1.75));
-    }
     const seen = new Set<number>();
     for (const u of sim.units) {
       if (!u.shiki) continue;
@@ -338,15 +196,6 @@ export class ShikigamiRenderer {
         this.views.delete(id);
       }
     }
-    this.streaks = this.streaks.filter((s) => {
-      const u = (vis - s.born) / s.life;
-      if (u >= 1 || u < 0) {
-        s.g.destroy();
-        return false;
-      }
-      s.draw(s.g, u);
-      return true;
-    });
   }
 
   private makeView(u: ShikiUnitLike, vis: number): View {
@@ -361,7 +210,8 @@ export class ShikigamiRenderer {
       .setAlpha(0.35);
     const wheel = u.shiki === 'mahoraga' ? this.scene.add.image(u.x, u.y, 'fx-flare').setTint(0xffbd43).setBlendMode('ADD') : null;
     const aura = this.scene.add.image(u.x, u.y, 'fx-flare').setTint(0x8f6bff).setBlendMode('ADD').setAlpha(0);
-    return { sprite, shadow, ring, wheel, aura, spawnAt: vis, goneAt: -1, dead: false, wheelPulse: -1e9, ghostAt: -1e9 };
+    const last: vfx.ShikiBody = { id: u.shiki!, x: u.x, y: u.y, facing: u.facing < 0 ? -1 : 1, h: 0, scale: 1, body: sprite };
+    return { sprite, shadow, ring, wheel, aura, spawnAt: vis, goneAt: -1, dead: false, wheelPulse: -1e9, actStart: -1, acts: 0, acting: false, last };
   }
 
   private drawUnit(sim: ShikiSource, u: ShikiUnitLike, v: View, vis: number): void {
@@ -379,7 +229,6 @@ export class ShikigamiRenderer {
     const live = u.action && vis < u.action.end ? u.action : null;
     const ms = live ? Math.max(0, vis - live.start) : 0;
     const ext = live?.kind === 'shikiFlurry' ? sampleMahoragaFlurry(ms).ext : 0;
-    const rush = live?.kind === 'mahoRush' && ms >= 300 && ms < 460;
     const jump = live?.kind === 'mahoSlam' && ms >= 250 && ms < 560 ? 110 * Math.sin(Math.PI * (ms - 250) / 310) : 0;
     const bound = id === 'toad' && u.moving && !live ? 19 * Math.max(0, Math.sin((vis - u.moveSince - 55) * Math.PI / 220)) : 0;
     const spawnT = Math.min(1, (vis - v.spawnAt) / 420);
@@ -394,8 +243,6 @@ export class ShikigamiRenderer {
     const owner = u.ownerId === null ? undefined : sim.unit(u.ownerId);
     const behind = owner && Math.abs(u.x - owner.x) < (id === 'maxElephant' ? 140 : 92);
     const depth = d.flying ? 1120 : behind ? Math.min(owner.y - .4, u.y + .2) : u.y + .2;
-    const contact = guardian?.sheet === 'combo' && (frame === 2 || frame === 6);
-    const newContact = contact && (v.sprite.texture.key !== key || Number(v.sprite.frame.name) !== frame);
     if (v.sprite.texture.key !== key) v.sprite.setTexture(key, frame);
     else if (Number(v.sprite.frame.name) !== frame) v.sprite.setFrame(frame);
     v.sprite
@@ -406,20 +253,17 @@ export class ShikigamiRenderer {
       .setRotation((.04 * ext - (guardian ? 0 : falling * .29)) * (u.facing < 0 ? -1 : 1))
       .setAlpha(alpha)
       .setDepth(depth);
-    // Lao Húc: để lại bóng mờ vàng dọc đường lao.
-    if (rush && !this.fx.reduced && vis - v.ghostAt > 35) {
-      v.ghostAt = vis;
-      const g = this.scene.add
-        .image(u.x, u.y - lift, key, frame)
-        .setOrigin(m.anchorX / m.fw, m.anchorY / m.fh)
-        .setScale(scale)
-        .setFlipX(u.facing < 0)
-        .setRotation(v.sprite.rotation)
-        .setTint(0xffd36a)
-        .setBlendMode('ADD')
-        .setAlpha(0.55)
-        .setDepth(u.y + 0.1);
-      this.scene.tweens.add({ targets: g, alpha: 0, duration: 260, onComplete: () => g.destroy() });
+    const full = d.scale * this.sizeMult * (boss ? BOSS_SCALE : 1);
+    Object.assign(v.last, { x: u.x, y: u.y, facing: u.facing < 0 ? -1 : 1, scale: full, h: m.refHeight * full });
+    if (v.acts === 0 && v.actStart < 0) {
+      v.actStart = 0;
+      vfx.appear(this.fx, v.last);
+    }
+    v.acting = !!live;
+    if (live && live.start !== v.actStart && live.kind !== 'shikiSpawn') {
+      v.actStart = live.start;
+      v.acts++;
+      this.beginAct(sim, u, v, live, d.body);
     }
     const hurt = vis - u.hurtAt;
     // Loé nhẹ khi trúng đòn: ngắn để con bị đánh liên tục (boss) không đổi màu suốt trận.
@@ -460,11 +304,22 @@ export class ShikigamiRenderer {
         .setDisplaySize((122 + pulse * 65) * scale, (63 + pulse * 45) * scale)
         .setAlpha((.32 + .19 * level + .05 * Math.sin(vis / 250) + .39 * pulse) * alpha)
         .setDepth(depth + .01);
-      if (newContact) {
-        this.glow(Glyph.Rush, v.sprite.x + dir * 105 * scale, v.sprite.y - (frame === 2 ? 150 : 144) * scale,
-          dir * 132 * scale, 58 * scale, 135);
-      }
     }
+  }
+
+  /** Báo cho bộ hiệu ứng một động tác mới. Sân nào không cho biết mục tiêu thì nhắm ngay trước mặt. */
+  private beginAct(sim: ShikiSource, u: ShikiUnitLike, v: View, a: NonNullable<ShikiUnitLike['action']>, reach: number): void {
+    const { id } = u;
+    vfx.act(this.fx, {
+      ...v.last,
+      kind: a.kind,
+      n: v.acts,
+      aim: () => {
+        const t = a.targetId !== undefined && a.targetId >= 0 ? sim.unit(a.targetId) : undefined;
+        return t ? { x: t.x, y: t.y } : { x: v.last.x + v.last.facing * (reach + (u.shiki === 'toad' ? 150 : 45) * this.sizeMult), y: v.last.y };
+      },
+      still: () => this.views.get(id) === v && v.goneAt < 0 && v.actStart === a.start && v.acting,
+    });
   }
 
   destroy(): void {
@@ -476,9 +331,5 @@ export class ShikigamiRenderer {
       v.aura.destroy();
     }
     this.views.clear();
-    for (const mark of this.marks) mark.im.destroy();
-    this.marks = [];
-    for (const s of this.streaks) s.g.destroy();
-    this.streaks = [];
   }
 }

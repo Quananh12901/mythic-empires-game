@@ -84,6 +84,11 @@
   .signature .skill-caption strong { font-size: 15px; }
   .signature .skill-caption span { display: none; }
 }
+/* Tên chiêu của tướng nằm dưới thẻ tướng bên trái, chừa giữa sân cho hiệu ứng chiêu. */
+.arena-ui .a-top .skill-announcement.signature { left: 0; transform: none; width: min(340px, 62vw); min-height: 54px; }
+.signature .skill-caption { padding-right: 9%; justify-items: start; text-align: left; }
+.signature .skill-caption strong { font-size: clamp(15px, 1.6vw, 21px); }
+.signature .skill-caption span { font-size: clamp(10px, .9vw, 12px); }
 .arena-ui .a-timer::before,.arena-ui .a-timer::after { display: none; }
 .arena-ui .a-timer .e { font-size: 10px; color: #c5dce4; }
 .arena-ui .a-timer .t { font-size: 22px; line-height: 1.1; }

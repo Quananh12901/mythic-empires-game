@@ -35,7 +35,6 @@ export const POST_END_MS = 1400;
 export const NARROW_VIEW_W = 580;
 export const WIDE_VIEW_W = 1250;
 export const ARROW_FLIGHT_MS = 260;
-export const WATER_BOLT_MS = 240;
 export const CASTLE_GATE = 'castle-gate';
 export const SIEGE_BASTION = 'siege-bastion';
 export const SIEGE_RAM = 'siege-ram';

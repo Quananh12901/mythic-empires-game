@@ -4,6 +4,7 @@ import { stepStart, WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import type { CloudPlan, WukongState } from '../heroes/wukongArt';
 import type { WukongHitKind } from './BattleSim';
 import type { FightFx } from './FightFx';
+import { landCloud } from './heroes/wukong/vfx';
 import { legacyShakePx, shakeScreen } from './screenShake';
 
 /** Mốc nghe nhìn trong một động tác của Ngộ Không (không gây sát thương). */
@@ -60,6 +61,8 @@ export interface WkPerformCtx {
   view: { left: number; right: number; centerX: number; top: number; groundY: number };
   /** Các đối thủ còn sống (cho gậy khổng lồ). */
   foes: { x: number; y: number }[];
+  /** Chiều cao tướng khi hình đã do heroes/wukong/vfx.ts vẽ (Đấu trường): ở đây chỉ còn tiếng, rung và chữ. */
+  artH?: number;
 }
 
 /**
@@ -86,24 +89,29 @@ export class WukongPerformer {
         sfx.whoosh();
         break;
       case 'takeoff':
-        p.fx.goldSmoke(p.x, p.y, 0.7 * k);
+        if (!p.artH) p.fx.goldSmoke(p.x, p.y, 0.7 * k);
         sfx.whoosh();
         break;
       case 'land': {
-        p.fx.groundRing(p.x, p.y, 1.2 * k);
-        p.fx.dust(p.x, p.y, 6, 1.1 * k, 0);
+        if (p.artH) landCloud(p.fx, p.x, p.y, p.artH, p.facing);
+        else {
+          p.fx.groundRing(p.x, p.y, 1.2 * k);
+          p.fx.dust(p.x, p.y, 6, 1.1 * k, 0);
+        }
         sfx.punch('R', 'cross');
         this.shake(140, 0.004);
         break;
       }
       case 'whirl':
-        p.fx.whirl(p.x, p.y, k);
+        if (!p.artH) p.fx.whirl(p.x, p.y, k);
         sfx.charge(480);
         break;
       case 'slam':
-        p.fx.groundRing(p.x, p.y, 2.2 * k);
-        p.fx.dust(p.x, p.y, 10, 1.3 * k, 0);
-        p.fx.rocks(p.x, p.y, 7, 0, k);
+        if (!p.artH) {
+          p.fx.groundRing(p.x, p.y, 2.2 * k);
+          p.fx.dust(p.x, p.y, 10, 1.3 * k, 0);
+          p.fx.rocks(p.x, p.y, 7, 0, k);
+        }
         sfx.boom();
         this.shake(260, 0.01);
         break;
@@ -111,7 +119,7 @@ export class WukongPerformer {
         sfx.shield(true);
         break;
       case 'clouds':
-        p.fx.goldClouds(p.view.left, p.view.right, p.view.groundY + 20);
+        if (!p.artH) p.fx.goldClouds(p.view.left, p.view.right, p.view.groundY + 20);
         sfx.roar();
         this.shake(500, 0.003);
         break;
@@ -119,10 +127,11 @@ export class WukongPerformer {
         p.fx.banner(p.view.centerX, p.view.top, 'Đại Náo Thiên Cung', 'Tề Thiên Đại Thánh', 'wukong');
         break;
       case 'giantStaff': {
-        for (const f of p.foes) p.fx.finisher(f.x, f.y - 50 * k, p.facing, f.y, null, 0.8 * k);
-        if (!p.foes.length) p.fx.finisher(p.x + p.facing * 140 * k, p.y - 50 * k, p.facing, p.y, null, 0.8 * k);
         sfx.ultimate();
         this.shake(310, 0.009);
+        if (p.artH) break;
+        for (const f of p.foes) p.fx.finisher(f.x, f.y - 50 * k, p.facing, f.y, null, 0.8 * k);
+        if (!p.foes.length) p.fx.finisher(p.x + p.facing * 140 * k, p.y - 50 * k, p.facing, p.y, null, 0.8 * k);
         if (!p.fx.reduced) this.scene.cameras.main.flash(105, 138, 90, 30);
         break;
       }

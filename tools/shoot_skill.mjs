@@ -105,6 +105,31 @@ try {
     const scene = window.__phaser.scene.getScene(k), sim = scene.sim;
     if (skill === 'basic') return 'basic';
     const n = Number(skill);
+    if (k === 'Assault') {
+      // Thả tướng sát làng, cầm lái, chờ tới gần địch rồi bấm chiêu.
+      const id = scene.leader.heroId;
+      const mid = sim.homes?.[0] ?? { x: 836, y: 470 };
+      let spot = null;
+      for (let r = 60; r < 1400 && !spot; r += 30) for (let d = 0; d < 24 && !spot; d++) {
+        const x = mid.x + Math.cos((d / 24) * 6.283) * r, y = mid.y + Math.sin((d / 24) * 6.283) * r * 0.6;
+        if (sim.canDrop(x, y)) spot = { x, y };
+      }
+      if (!spot || !sim.deployHero(id, spot.x, spot.y)) return 'KHÔNG THẢ ĐƯỢC TƯỚNG ' + JSON.stringify(spot);
+      window.__step(2600);
+      const st = () => sim.cmdState, c = sim.commander;
+      sim.setAutoSkill?.(false);
+      scene.setPiloting?.(true);
+      if (c) { c.maxHp *= 50; c.hp = c.maxHp; }
+      const ask = { kael: ['requestCombo', 'requestUltimate', 'requestTransform'], wukong: ['requestUltimate', 'requestTransform', 'requestTransform'] }[id]?.[n - 1] ?? `requestSkill${n}`;
+      const box = scene.cameras.main;
+      for (let i = 0; i < 400; i++) {
+        if (i === 0 && c) { box.setZoom(Math.max(box.zoom, 1.1)); box.centerOn(c.x, c.y - 40); }
+        if (!st()?.cast) { st().energy = 100; for (const key of Object.keys(st().cooldowns ?? {})) st().cooldowns[key] = 0; sim[ask]?.(); }
+        window.__step(16);
+        if (st()?.cast) return String(st().cast.kind);
+      }
+      return 'KHÔNG BẤM ĐƯỢC ' + JSON.stringify([ask, typeof sim[ask], Object.keys(st() ?? {})]);
+    }
     const code = n ? null : skill;
     if (code) return JSON.stringify(new Function('sim', 'scene', `return (${code})`)(sim, scene) ?? 'ok');
     // Mỗi tướng một cách gọi chiêu: tướng 3 nút dùng requestSkill, Kael và Ngộ Không có tên riêng.

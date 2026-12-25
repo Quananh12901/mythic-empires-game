@@ -44,7 +44,7 @@ export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: Defe
       const facing = ev.fromX <= ev.x ? 1 : -1;
       const lead = ev.attacker === sim.commander?.id ? scene.leader : null;
       const own = !!lead && !!heroVfx(lead.heroId).hit?.(scene.fx, {
-        kind: ev.strike ? 'strike' : 'basic', arena: false, x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h: 110, targetH: 90, crit: !!ev.crit, killed: false,
+        kind: ev.strike ? 'strike' : 'basic', arena: false, x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h: scene.signature.height, targetH: scene.signature.height * 0.8, crit: !!ev.crit, killed: false,
       });
       scene.fx.quiet = own;
       if (!own && ev.attacker === sim.commander?.id && scene.leader) scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, facing, !!(ev.strike || ev.crit));

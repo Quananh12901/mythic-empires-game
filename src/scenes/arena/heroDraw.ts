@@ -12,7 +12,8 @@ import { chucuoiAscendLift } from '../../config/chucuoi';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from '../../config/diepham';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING } from '../../config/heroes';
 import { lubuLeapLift } from '../../config/lubu';
-import { WUKONG_TUNING } from '../../config/wukong';
+import { stepStart, WUKONG_ANIMS, WUKONG_TUNING } from '../../config/wukong';
+import { dismissPuff } from '../../battle/heroes/wukong/vfx';
 import { cloudFlight, wukongFrameFor, type WukongState } from '../../heroes/wukongArt';
 import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../../heroes/actions';
 import { restPose } from '../../heroes/combo';
@@ -169,7 +170,48 @@ export function wkCtx(scene: ArenaScene, sim: BattleSim, u: Unit): WkPerformCtx 
     target: target ? { x: target.x, groundY: target.y } : null,
     view: { left: v.x, right: v.x + v.width, centerX: v.centerX, top: v.y + Math.min(140, v.height * 0.22), groundY: (ARENA.floorTop + ARENA.floorBottom) / 2 },
     foes: sim.enemies().filter((e) => e.alive).map((e) => ({ x: e.x, y: e.y })),
+    artH: 205 * wkScale(),
   };
+}
+
+/** Chỗ đứng vẽ của phân thân quanh địch (lệch so với địch, x tính theo phía bản thể đứng). */
+const WK_CLONE_SLOTS = [[-118, -4], [138, -40], [-84, 48], [-74, -52], [122, 48]] as const;
+/** Độ lệch đang vẽ của từng phân thân, đuổi dần theo chỗ đứng. */
+const wkCloneShift = new WeakMap<WukongRig, { x: number; y: number }>();
+
+/**
+ * Trong mô phỏng các phân thân dồn về cùng một điểm. Chỉ ở phần vẽ, toả chúng ra vây quanh địch để thấy rõ từng con.
+ * Trả về vị trí vẽ, hướng mặt và cờ còn đang chạy tới chỗ.
+ */
+function spreadClone(sim: BattleSim, u: Unit, rig: WukongRig, dtVis: number): { x: number; y: number; facing: 1 | -1; going: boolean } {
+  const cur = wkCloneShift.get(rig) ?? { x: 0, y: 0 };
+  wkCloneShift.set(rig, cur);
+  let foe: Unit | null = null, best = 165;
+  for (const e of sim.enemies()) {
+    const d = e.alive ? Math.hypot(e.x - u.x, (e.y - u.y) * 2) : Infinity;
+    if (d < best) { best = d; foe = e; }
+  }
+  let tx = 0, ty = 0;
+  if (foe && !u.moving) {
+    const slot = WK_CLONE_SLOTS[sim.units.filter((o) => o.ownerId === u.ownerId && o.id < u.id && o.alive).length % WK_CLONE_SLOTS.length];
+    const side = sim.hero.x < foe.x ? -1 : 1;
+    tx = Math.min(ARENA.width - 40, Math.max(40, foe.x + side * slot[0])) - u.x;
+    ty = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, foe.y + slot[1])) - u.y;
+  }
+  const k = 1 - Math.exp(-Math.max(0, dtVis) / 130);
+  cur.x += (tx - cur.x) * k;
+  cur.y += (ty - cur.y) * k;
+  const x = u.x + cur.x;
+  return { x, y: u.y + cur.y, facing: foe && Math.abs(foe.x - x) > 6 ? (foe.x < x ? -1 : 1) : u.facing, going: Math.hypot(tx - cur.x, ty - cur.y) > 14 };
+}
+
+/** Thất Thập Nhị Biến: thân bật khỏi đất và quay mặt liên tục trong lúc hoá lốc. */
+function spinPose(t: number, facing: 1 | -1): { lift: number; facing: 1 | -1 } {
+  const from = stepStart(WUKONG_ANIMS.spin, 1), whirl = stepStart(WUKONG_ANIMS.spin, 2), slam = WUKONG_TUNING.bienhoa.slamAt;
+  if (t < from || t > slam) return { lift: 0, facing };
+  const up = Math.min(1, (t - from) / 160), down = Math.min(1, Math.max(0, (slam - t) / 70));
+  const flip = t >= whirl && t < slam - 40 && Math.floor((t - whirl) / 70) % 2 === 1;
+  return { lift: 26 * Math.sin((up * Math.PI) / 2) * down, facing: flip ? (-facing as 1 | -1) : facing };
 }
 
 /** Vẽ Ngộ Không và các phân thân. Mỗi đơn vị một lớp hình đặc, khung chọn theo nhịp trong config/wukong.ts. */
@@ -179,10 +221,11 @@ export function drawWukong(scene: ArenaScene, sim: BattleSim, dtVis: number): { 
     // Chỉ Ngộ Không của tướng đang vẽ và phân thân của nó (hai phe có thể cùng là Ngộ Không).
     if (u !== sim.hero && u.ownerId !== sim.hero.id) continue;
     const isClone = u.ownerId !== null;
-    // phân thân tan khi hết giờ hoặc khi trận kết thúc: khói vàng rồi mờ dần
+    // phân thân tan khi hết giờ hoặc khi trận kết thúc: nổ cụm mây, rơi vài sợi lông rồi mờ dần
     if (isClone && (!u.alive || sim.ended) && !scene.wkGone.has(u.id)) {
       scene.wkGone.set(u.id, scene.vis);
-      scene.fx.goldSmoke(u.x, u.y, 0.8);
+      const old = scene.wkRigs.get(u.id)?.body;
+      dismissPuff(scene.fx, old?.x ?? u.x, old?.y ?? u.y, 205 * scale);
     }
     const goneAt = scene.wkGone.get(u.id);
     const fade = goneAt === undefined ? 1 : Math.max(0, 1 - (scene.vis - goneAt) / WK_FADE_MS);
@@ -211,9 +254,12 @@ export function drawWukong(scene: ArenaScene, sim: BattleSim, dtVis: number): { 
     }
     if (a && state === a.kind) scene.wkState.set(u.id, { state, since: scene.vis });
     const plan = state === 'cloud' ? a?.cloud?.plan : undefined;
-    const lift = plan ? cloudFlight(plan, t).lift : 0;
-    let depthY = u.y;
-    if (state !== 'idle' && state !== 'run')
+    const spin = state === 'spin' && !scene.fx.reduced ? spinPose(t, u.facing) : null;
+    const lift = plan ? cloudFlight(plan, t).lift : spin?.lift ?? 0;
+    const at = isClone ? spreadClone(sim, u, rig, dtVis) : { x: u.x, y: u.y, facing: spin?.facing ?? u.facing, going: false };
+    if (at.going && state === 'idle') state = 'run';
+    let depthY = at.y;
+    if (!isClone && state !== 'idle' && state !== 'run')
       for (const e of sim.enemies()) if (e.alive && Math.abs(e.x - u.x) < 170) depthY = Math.max(depthY, e.y + 0.5);
     const hurtAge = scene.vis - u.hurtAt;
     const heroDead = !isClone && !u.alive;
@@ -222,19 +268,18 @@ export function drawWukong(scene: ArenaScene, sim: BattleSim, dtVis: number): { 
       pose: state, elapsed: t, duration: a ? a.end - a.start : undefined,
       // phân thân dùng cùng bộ tranh với bản thể
       tier: heroTierOf(scene.level),
-      x: u.x,
-      y: u.y,
-      facing: u.facing,
+      x: at.x,
+      y: at.y,
+      facing: at.facing,
       scale,
       lift,
-      alpha: (heroDead ? Math.max(0, 1 - (scene.vis - (scene.deadAt.get(u.id) ?? scene.vis)) / 900) : 1) * (isClone ? WUKONG_TUNING.clone.alpha : 1) * fade,
+      alpha: (heroDead ? Math.max(0, 1 - (scene.vis - (scene.deadAt.get(u.id) ?? scene.vis)) / 900) : 1) * (isClone ? (at.y < sim.hero.y - 12 ? 1.25 : 1.75) : 1) * fade, // rig nhân 0,55 cho phân thân: bù lại để hiện gần đặc, con đứng sau mờ hơn
       hurt: !isClone && hurtAge < 120 ? 1 - hurtAge / 120 : 0,
       tint: isClone ? WUKONG_TUNING.clone.tint : undefined,
       aura: isClone ? 1 : state === 'havoc' ? 1 : 0,
       time: scene.vis + u.id * 211,
       depthY,
     });
-    if (plan && t > plan.takeoff && t < plan.takeoff + plan.ride) scene.fx.cloudTrail(u.x, u.y - lift + 4, u.facing, dtVis, 1);
     // mốc nghe nhìn của bản thể (phân thân không phát tiếng để trận đỡ ồn)
     if (!isClone && a && state === a.kind && !sim.ended) {
       if (a.token !== scene.actionToken) {

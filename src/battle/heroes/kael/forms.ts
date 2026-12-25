@@ -1,0 +1,265 @@
+/**
+ * Khối hiệu ứng riêng của Kael (Thái Cổ Long Quyền), dùng chung cho đấu trường và sân nhìn từ xa.
+ * Nét nhận ra: vòng khí nén hình nón ở đầu nắm đấm, đầu rồng ngoạm, móng ba vệt, vảy sừng văng, đất trồi phiến.
+ * Mọi cỡ tính theo `h` (chiều cao Kael). Lớp hoà thường làm thân hình, hoà cộng chỉ nhấn trong chớp mắt.
+ */
+import Phaser from 'phaser';
+import type { FightFx } from '../../FightFx';
+import { frameMeta, hasFrame, shoulderOf } from '../../../heroes/kaelArt';
+import type { Hand } from '../../../heroes/combo';
+import { at, clamp01, crack, easeIn, easeOut, envelope, qty, rand, smoke, sparks, sprite, type LayerOpts } from '../../vfx/kit';
+import { HEAD, texArmL, texArmR, texBody, texClaw, texCone, texFire, texFist, texHead, texHorn, texJaw, texRing, texScale, texSlab } from './art';
+import type { HeroBody } from '../heroVfx';
+
+export type Facing = 1 | -1;
+export interface Pt { x: number; y: number }
+
+export const EMBERS = [0xff8a2a, 0xe8481a, 0xffc45a, 0xb42412] as const;
+const SOOT = 0x2a1512;
+
+// ------------------------------------------------------------------ bám theo thân tướng
+
+/** Điểm (fx, fy) của khung đang vẽ, tính ra toạ độ sân. */
+function bodyPoint(body: HeroBody, frame: string, fx: number, fy: number): Pt {
+  const m = frameMeta(frame);
+  const lx = (fx - (m.anchorX ?? m.w / 2)) * body.scaleX, ly = (fy - (m.anchorY ?? m.h)) * body.scaleY;
+  const c = Math.cos(body.rotation), s = Math.sin(body.rotation);
+  return { x: body.x + lx * c - ly * s, y: body.y + lx * s + ly * c };
+}
+const frameOf = (body: HeroBody): string | null => {
+  const f = body.texture.key.replace(/^kael-/, '');
+  return hasFrame(f) ? f : null;
+};
+/** Nắm đấm và vai của khung đang vẽ; null khi Kael không trong tư thế đấm. */
+export function armOf(body: HeroBody | undefined): { fist: Pt; shoulder: Pt } | null {
+  const f = body?.active ? frameOf(body) : null;
+  if (!body || !f) return null;
+  const m = frameMeta(f);
+  if (m.fistX === undefined || m.fistY === undefined) return null;
+  const sh = shoulderOf(f);
+  const fist = bodyPoint(body, f, m.fistX, m.fistY);
+  return { fist, shoulder: sh ? bodyPoint(body, f, sh.x, sh.y) : { x: body.x, y: fist.y } };
+}
+/** Mắt rồng ở khung thu quyền; khung khác thì lấy chỗ đầu ước lượng. */
+export function eyeOf(body: HeroBody | undefined, x: number, y: number, facing: Facing, h: number): Pt {
+  const f = body?.active ? frameOf(body) : null;
+  if (body && f === 'dragon_punch0') return bodyPoint(body, f, 121, 37);
+  if (body && f === 'dragon_charge') return bodyPoint(body, f, 133, 53);
+  return { x: x + facing * h * 0.24, y: y - h * 0.72 };
+}
+
+// ------------------------------------------------------------------ nón khí nén
+
+/** Vỏ nón khí ôm đầu nắm đấm, giật tới rồi rách. `rot` tính khi quay phải. */
+export function cone(fx: FightFx, x: number, y: number, facing: Facing, size: number, o: LayerOpts & { rot?: number; life?: number; push?: number } = {}): void {
+  const { rot = 0, life = 240, push = 0.35 } = o, s = size / 384;
+  const dx = Math.cos(rot) * facing, dy = Math.sin(rot);
+  const step = (k: number, a: number) => (im: Phaser.GameObjects.Image, u: number) => {
+    const e = easeOut(u), q = (push * e - 0.02) * size;
+    im.setPosition(x + dx * q, y + dy * q).setRotation(rot * facing);
+    im.setScale(facing * s * k * (0.62 + 0.5 * e), s * k * (0.5 + 0.75 * e)).setAlpha(a * (1 - easeIn(u)) * (o.alpha ?? 1));
+  };
+  const key = texCone(fx.scene), d = o.depth ?? fx.depthTop + 2;
+  sprite(fx, key, x, y, 0xffffff, life, step(1, 1), { ...o, additive: false, depth: d }).setOrigin(0.9, 0.5);
+  sprite(fx, key, x, y, 0xffb060, Math.min(90, life * 0.4), step(1.03, 0.55), { ...o, additive: true, depth: d + 0.1 }).setOrigin(0.9, 0.5);
+}
+
+/** Chuỗi vòng nén bắn dọc hướng đấm, vòng sau to và chậm hơn: cái phễu của cú đấm nặng. */
+export function rings(fx: FightFx, x: number, y: number, facing: Facing, size: number, n: number, reach: number, o: LayerOpts & { rot?: number; life?: number; gap?: number } = {}): void {
+  const { rot = 0, life = 420, gap = 46 } = o, key = texRing(fx.scene);
+  for (let i = 0; i < (fx.reduced ? 1 : n); i++) {
+    const k = n > 1 ? i / (n - 1) : 0, sz = size * (0.55 + 0.75 * k), far = reach * (0.25 + 0.75 * k);
+    sprite(fx, key, x, y, 0xffffff, life * (0.8 + 0.4 * k), (im, u) => {
+      const e = easeOut(u);
+      im.setPosition(x + Math.cos(rot) * facing * far * e, y + Math.sin(rot) * far * e).setRotation(rot * facing);
+      im.setScale((facing * sz * (0.3 + 0.6 * e)) / 512, (sz * (0.25 + 0.85 * e)) / 512).setAlpha((o.alpha ?? 0.95) * (1 - u) ** 1.2);
+    }, { ...o, additive: false, depth: (o.depth ?? fx.depthTop + 1) - i * 0.05, delay: (o.delay ?? 0) + i * gap });
+  }
+}
+
+// ------------------------------------------------------------------ tay, móng
+
+/** Vệt cánh tay từ vai tới nắm đấm: trái là ba vệt vuốt, phải là khối sao chổi. */
+export function arm(fx: FightFx, from: Pt, to: Pt, hand: Hand, h: number, life = 150): void {
+  const key = hand === 'L' ? texArmL(fx.scene) : texArmR(fx.scene);
+  const d = Math.hypot(to.x - from.x, to.y - from.y), len = Math.max(d * 1.25, h * 0.5);
+  const rot = Math.atan2(to.y - from.y, to.x - from.x);
+  const flip = to.x < from.x ? -1 : 1, thick = (h * (hand === 'L' ? 0.36 : 0.3)) / 192;
+  sprite(fx, key, to.x, to.y, 0xffffff, life, (im, u) => {
+    im.setScale((len / 512) * (1 - 0.45 * easeIn(u)), flip * thick * (1 - 0.6 * u)).setAlpha(0.9 * (1 - easeIn(u)));
+  }, { additive: false, depth: fx.depthTop - 10 }).setOrigin(0.97, 0.5).setRotation(rot);
+}
+
+/** Bóng nắm đấm phụ lao cạnh cú đấm thật: mưa quyền của Bách Liệt. */
+export function phantomFist(fx: FightFx, x: number, y: number, facing: Facing, h: number, tilt: number, delay = 0): void {
+  const s = (h * 0.27) / 160;
+  sprite(fx, texFist(fx.scene), x, y, 0xffffff, 150, (im, u) => {
+    const q = h * (-0.34 + 0.5 * easeOut(u));
+    im.setPosition(x + facing * Math.cos(tilt) * q, y + Math.sin(tilt) * q).setScale(facing * s * (0.8 + 0.3 * u), s * (0.8 + 0.3 * u)).setAlpha(0.92 * clamp01(u * 6) * (1 - easeIn(u)));
+  }, { additive: false, depth: fx.depthTop - 2, delay }).setOrigin(0.8, 0.5).setRotation(tilt * facing);
+}
+
+/** Ba rãnh móng xé qua điểm (x, y). `rot` khi quay phải; 0 là bổ chéo xuống. */
+export function claw(fx: FightFx, x: number, y: number, facing: Facing, size: number, o: LayerOpts & { rot?: number; life?: number; flip?: boolean } = {}): void {
+  const { rot = 0, life = 300 } = o, s = size / 512, key = texClaw(fx.scene), fy = o.flip ? -1 : 1;
+  const dir = Math.atan2(fy * 0.79, 0.61) + rot;
+  const step = (im: Phaser.GameObjects.Image, u: number) => {
+    const e = easeOut(clamp01(u / 0.3)), q = (e - 1) * size * 0.2;
+    im.setPosition(x + facing * Math.cos(dir) * q, y + Math.sin(dir) * q);
+    im.setScale(facing * s * (0.62 + 0.38 * e), fy * s * (0.4 + 0.6 * e)).setAlpha(clamp01((1 - u) * 1.9));
+  };
+  const d = o.depth ?? fx.depthTop + 3;
+  sprite(fx, key, x, y, 0xffffff, life, step, { ...o, additive: false, depth: d }).setRotation(rot * facing);
+  sprite(fx, key, x, y, 0xff9a50, 110, step, { ...o, additive: true, depth: d + 0.1, alpha: 0.6 }).setRotation(rot * facing);
+}
+
+// ------------------------------------------------------------------ mảnh văng, đất, lửa
+
+/** Vảy rồng và sừng gãy văng theo hướng đấm. */
+export function shards(fx: FightFx, x: number, y: number, facing: Facing, h: number, scalesN: number, hornsN = 0, o: { angle?: number; spread?: number; speed?: number; life?: number; delay?: number } = {}): void {
+  const { angle = -0.35, spread = 0.75, speed = 3.4, life = 620 } = o, a = facing > 0 ? angle : Math.PI - angle;
+  const base = { angle: a, spread, additive: false, tumble: true, life, delay: o.delay, depth: fx.depthTop + 1 };
+  sparks(fx, x, y, scalesN, h * speed, [0xffffff, 0xffd0a0], { ...base, tex: texScale(fx.scene), size: (h * 0.115) / 72, gravity: h * 5 });
+  if (hornsN) sparks(fx, x, y, hornsN, h * speed * 1.1, [0xffffff], { ...base, tex: texHorn(fx.scene), size: (h * 0.24) / 128, gravity: h * 6 });
+}
+/** Tàn than kéo vệt. */
+export function cinders(fx: FightFx, x: number, y: number, facing: Facing, h: number, n: number, o: { angle?: number; spread?: number; speed?: number; delay?: number } = {}): void {
+  const { angle = -0.2, spread = 0.8, speed = 4.2 } = o;
+  sparks(fx, x, y, n, h * speed, EMBERS, { angle: facing > 0 ? angle : Math.PI - angle, spread, size: h / 190, gravity: h * 3.4, life: 420, additive: false, delay: o.delay });
+}
+
+/** Một phiến đá trồi nghiêng khỏi đất rồi lún xuống. */
+export function slab(fx: FightFx, x: number, y: number, size: number, tilt: number, life: number, delay = 0): void {
+  const i = Math.floor(Math.random() * 3), s = size / 192, flip = Math.random() < 0.5 ? -1 : 1;
+  sprite(fx, texSlab(fx.scene, i), x, y, 0xffffff, life, (im, u) => {
+    const up = u < 0.12 ? easeOut(u / 0.12) * 1.08 : 1.08 - 0.08 * clamp01((u - 0.12) / 0.1), sink = easeIn(clamp01((u - 0.6) / 0.4));
+    im.setPosition(x, y + size * 0.24 * sink).setScale(flip * s, s * Math.max(0.02, up * (1 - 0.7 * sink))).setAlpha(clamp01((1 - u) * 4));
+  }, { additive: false, depth: y + 1, delay }).setOrigin(0.5, 0.96).setRotation(tilt);
+}
+/** Hàng phiến đá trồi lần lượt từ x0 tới x1, ngả theo hướng quyền; nhỏ to xen kẽ hai bên đường đấm. */
+export function trench(fx: FightFx, x0: number, x1: number, y: number, h: number, n: number, ms: number, o: { size?: number; life?: number; delay?: number } = {}): void {
+  const dir = Math.sign(x1 - x0) || 1, count = qty(fx, n);
+  for (let i = 0; i < count; i++) {
+    const k = (i + 0.5) / count, back = i % 2 ? -1 : 1, sz = h * (o.size ?? 0.42) * (0.62 + 0.55 * k) * rand(0.75, 1.15);
+    slab(fx, x0 + (x1 - x0) * k + rand(-0.08, 0.08) * h, y + back * h * 0.13 + rand(0, 0.05) * h, sz, dir * rand(0.2, 0.55), (o.life ?? 900) * rand(0.85, 1.2), (o.delay ?? 0) + ms * k);
+  }
+}
+/** Vành phiến đá trồi quanh chân, ngả ra ngoài. */
+export function slabRing(fx: FightFx, x: number, y: number, radius: number, size: number, n: number, life: number, delay = 0): void {
+  for (let i = 0; i < qty(fx, n); i++) {
+    const a = (i / n) * Math.PI * 2 + rand(-0.2, 0.2), cx = Math.cos(a), sy = Math.sin(a);
+    slab(fx, x + cx * radius, y + sy * radius * 0.4, size * rand(0.7, 1.15) * (0.85 + 0.25 * sy), cx * 0.5, life * rand(0.85, 1.15), delay + rand(0, 60));
+  }
+}
+
+/** Lửa than liếm lên từ đất. */
+export function fire(fx: FightFx, x: number, y: number, n: number, height: number, spread: number, life = 560, o: LayerOpts = {}): void {
+  for (let i = qty(fx, n); i > 0; i--) {
+    const sx = x + rand(-1, 1) * spread, k = rand(0.55, 1.1), ph = Math.random() * 6, f = Math.random() < 0.5 ? -1 : 1;
+    sprite(fx, texFire(fx.scene, i), sx, y, 0xffffff, life * rand(0.65, 1.1), (im, u) => {
+      const s = (height / 240) * k;
+      im.setScale(f * s * (1.05 - 0.4 * u), s * easeOut(clamp01(u / 0.25)) * (1 + 0.14 * Math.sin(u * 20 + ph)) * (1 - 0.35 * u)).setAlpha(clamp01((1 - u) * 2.4) * (o.alpha ?? 1));
+      im.setRotation(0.12 * Math.sin(u * 13 + ph));
+    }, { ...o, additive: false, depth: o.depth ?? y + 2, delay: (o.delay ?? 0) + rand(0, life * 0.25) }).setOrigin(0.5, 0.95);
+  }
+}
+
+/** Hơi thở nóng phụt theo hướng `rot`: lưỡi lửa ngắn cuốn thành khói than. */
+export function breath(fx: FightFx, x: number, y: number, facing: Facing, h: number, n: number, reach: number, o: { rot?: number; life?: number; delay?: number } = {}): void {
+  const { rot = 0, life = 380 } = o;
+  for (let i = qty(fx, n); i > 0; i--) {
+    const a = rot + rand(-0.26, 0.26), far = reach * rand(0.5, 1.05), k = rand(0.6, 1.1);
+    sprite(fx, texFire(fx.scene, i), x, y, 0xffffff, life * rand(0.7, 1.1), (im, u) => {
+      const e = easeOut(u);
+      im.setPosition(x + facing * Math.cos(a) * far * e, y + Math.sin(a) * far * e).setRotation(facing * (a + Math.PI / 2));
+      im.setScale((h * 0.3 * k * (0.4 + 0.9 * e)) / 160, (h * 0.42 * k * (0.5 + 0.6 * e)) / 240).setAlpha(0.95 * clamp01((1 - u) * 1.8));
+    }, { additive: false, depth: fx.depthTop - 3, delay: (o.delay ?? 0) + i * 16 }).setOrigin(0.5, 0.7);
+  }
+  smoke(fx, x + facing * reach * 0.6 * Math.cos(rot), y + reach * 0.6 * Math.sin(rot), Math.ceil(n / 3), h * 0.42, SOOT, { alpha: 0.4, drift: facing * h * 0.3, life: 700, depth: fx.depthTop - 4, delay: (o.delay ?? 0) + life * 0.4 });
+}
+
+/** Khói than thấp lan quanh chân đòn. */
+export const soot = (fx: FightFx, x: number, y: number, h: number, n: number, o: LayerOpts & { spread?: number; drift?: number; life?: number } = {}) =>
+  smoke(fx, x, y, n, h * 0.55, SOOT, { alpha: 0.42, rise: h * 0.28, spread: h * 0.5, life: 950, depth: y + 3, ...o });
+
+/** Đất nứt than hồng. */
+export const scorch = (fx: FightFx, x: number, y: number, radius: number, life = 1300, delay = 0) => crack(fx, x, y, radius, 0xff5a1c, life, { delay });
+
+/** Khung chạm rất ngắn: chớp cam gắt dưới 80 ms, không để thành đốm trắng. */
+export function pop(fx: FightFx, x: number, y: number, size: number, delay = 0): void {
+  sprite(fx, 'fx-glow', x, y, 0xff7a2a, 130, (im, u) => im.setScale((size / 128) * (0.6 + 0.6 * easeOut(u))).setAlpha(0.7 * (1 - u)), { delay, depth: fx.depthTop - 5 });
+  sprite(fx, 'fx-star', x, y, 0xfff0c8, 70, (im, u) => im.setDisplaySize(size * (0.5 + 0.5 * u), size * (0.4 + 0.3 * u)).setAlpha(0.9 * (1 - u)), { delay, depth: fx.depthTop + 6 });
+}
+
+// ------------------------------------------------------------------ đầu rồng, thân rồng
+
+interface HeadRig { root: Phaser.GameObjects.Container; set(x: number, y: number, facing: Facing, size: number, rot: number, open: number, alpha: number): void }
+
+/** Đầu rồng có hàm rời. `open`: 0 ngậm, 1 há hết. Gốc đặt ở chỗ nối cổ. */
+export function headRig(fx: FightFx, depth: number): HeadRig {
+  const sc = fx.scene, ox = -HEAD.neckX * 512, oy = -HEAD.neckY * 512;
+  const jaw = sc.add.image(ox + HEAD.jawX * 512, oy + HEAD.jawY * 512, texJaw(sc)).setOrigin(HEAD.jawX, HEAD.jawY);
+  const skull = sc.add.image(ox, oy, texHead(sc)).setOrigin(0);
+  const root = sc.add.container(0, 0, [jaw, skull]).setDepth(depth);
+  return {
+    root,
+    set(x, y, facing, size, rot, open, alpha) {
+      const s = size / 512;
+      root.setPosition(x, y).setScale(facing * s, s).setRotation(facing * rot).setAlpha(alpha);
+      jaw.setRotation(-0.5 * (1 - open));
+      skull.setRotation(-0.1 * open);
+    },
+  };
+}
+
+/**
+ * Đầu rồng ngoạm tới: há to lúc rời nắm đấm, tới đích thì sập hàm, rồi tan thành vảy.
+ * `reach` là quãng lao; `size` là cỡ cả đầu lẫn bờm.
+ */
+export function bite(fx: FightFx, x: number, y: number, facing: Facing, size: number, reach: number, o: { rot?: number; life?: number; delay?: number; depth?: number; snap?: number } = {}): void {
+  const { rot = 0, life = 520, snap = 0.34 } = o;
+  const head = headRig(fx, o.depth ?? fx.depthTop - 1);
+  fx.add([head.root], life, (u) => {
+    const e = easeOut(clamp01(u / (snap * 1.25))), q = reach * e;
+    const open = u < snap * 0.7 ? 0.55 + 0.45 * easeOut(u / (snap * 0.7)) : u < snap ? 1 - easeIn((u - snap * 0.7) / (snap * 0.3)) * 0.95 : 0.05 + 0.12 * Math.sin((u - snap) * 9);
+    const grow = 0.62 + 0.38 * e + (u > snap ? 0.05 * (1 - clamp01((u - snap) / 0.1)) : 0);
+    head.set(x + facing * Math.cos(rot) * q, y + Math.sin(rot) * q, facing, size * grow, rot, open, clamp01(u * 14) * clamp01((1 - u) * 2.6));
+  }, o.delay ?? 0);
+  const tx = x + facing * Math.cos(rot) * (reach + size * 0.3), ty = y + Math.sin(rot) * (reach + size * 0.3);
+  at(fx, (o.delay ?? 0) + life * snap, () => cinders(fx, tx, ty, facing, size * 0.6, 8, { spread: 2.4 }));
+}
+
+/**
+ * Thân rồng dài uốn theo đường `path(s)` (s: quãng đường px từ gốc, có thể âm; toạ độ khi quay phải, gốc ở `x`, `y`).
+ * `drive(u)` trả về vị trí đầu, chiều dài thân, cỡ bề dày, độ há miệng, độ đậm.
+ */
+export function longBody(
+  fx: FightFx, x: number, y: number, facing: Facing, life: number, depth: number,
+  path: (s: number, u: number) => Pt,
+  drive: (u: number) => { head: number; length: number; thick: number; open: number; alpha: number; start?: number },
+  headScale = 2.75,
+): void {
+  const sc = fx.scene, N = fx.reduced ? 18 : 40;
+  const pts = Array.from({ length: N }, () => new Phaser.Math.Vector2());
+  const webgl = sc.game.renderer.type === Phaser.WEBGL;
+  const rope = webgl ? sc.add.rope(x, y, texBody(sc), undefined, pts, true).setDepth(depth) : null;
+  const head = headRig(fx, depth + 0.02);
+  fx.add(rope ? [rope, head.root] : [head.root], life, (u) => {
+    const d = drive(u), s = d.thick / 256;
+    if (rope) {
+      for (let i = 0; i < N; i++) {
+        const p = path(Math.max(d.start ?? -1e9, d.head - d.length * (1 - i / (N - 1))), u);
+        // nhích từng chút để hai điểm không trùng nhau (Rope chia cho độ dài đoạn)
+        pts[i].set(p.x / s + i * 0.02, p.y / s);
+      }
+      rope.setScale(facing * s, s).setAlpha(d.alpha);
+      rope.setDirty();
+    }
+    const a = path(d.head, u), b = path(d.head - d.thick * 0.35, u);
+    head.set(x + facing * a.x, y + a.y, facing, d.thick * headScale * 0.62, Math.atan2(a.y - b.y, a.x - b.x), d.open, d.alpha);
+  });
+}
+
+/** Tốc độ sáng dần rồi tắt, dùng cho quầng hâm nóng quanh điểm tụ. */
+export const heat = (fx: FightFx, x: number, y: number, size: number, ms: number, alpha = 0.5, delay = 0) =>
+  sprite(fx, 'fx-glow', x, y, 0xff5a1c, ms, (im, u) => im.setScale((size / 128) * (0.7 + 0.5 * u)).setAlpha(alpha * envelope(u, 0.5, 0.2)), { delay, depth: fx.depthTop - 8 });

@@ -8,6 +8,7 @@ import * as megumiArenaFx from '../../battle/heroes/megumi/arenaFx';
 import * as vanlongArenaFx from '../../battle/heroes/vanlong/arenaFx';
 import * as diephamArenaFx from '../../battle/heroes/diepham/arenaFx';
 import * as lubuArenaFx from '../../battle/heroes/lubu/arenaFx';
+import { moonAmbient } from '../../battle/heroes/chucuoi/domain';
 import * as chucuoiArenaFx from '../../battle/heroes/chucuoi/arenaFx';
 import type { HeroId } from '../../config/heroes';
 
@@ -28,11 +29,17 @@ export function resetMoonDomainImmediate(scene: ArenaScene): void {
   for (const t of scene.torchObjs) t.setVisible(true);
 }
 
+/** Mặt trống đồng nằm giữa sàn đấu trong lãnh địa. */
+const MOON_COURT = { center: { x: ARENA.width / 2, y: (ARENA.floorTop + ARENA.floorBottom) / 2, r: 390 }, squash: 0.27, night: 0, drum: 0.34, depth: -8.1 };
+
 /** Cross-fade mượt nền đấu trường sang Lãnh Địa Mặt Trăng trong suốt thời gian lãnh địa kèm lá đa vàng rơi nhẹ. */
 export function updateMoonDomain(scene: ArenaScene, sim: BattleSim, realDt: number, dtVis: number): void {
   const active = scene.phase === 'fight' && (sim.isMoonDomainActive() || (!!sim.foe && sim.ctxRun('foe', () => sim.isMoonDomainActive())));
   const target = active ? 1 : 0;
-  if (scene.moonAlpha === target && target === 0) return;
+  if (scene.moonAlpha === target && target === 0) {
+    moonAmbient(scene, scene.fx, 0, 0, MOON_COURT);
+    return;
+  }
   const step = realDt / CHUCUOI_TUNING.caydalentrang.fadeMs;
   if (scene.moonAlpha < target) scene.moonAlpha = Math.min(target, scene.moonAlpha + step);
   else if (scene.moonAlpha > target) scene.moonAlpha = Math.max(target, scene.moonAlpha - step);
@@ -66,16 +73,7 @@ export function updateMoonDomain(scene: ArenaScene, sim: BattleSim, realDt: numb
   const cb = 255;
   scene.arenaFloorImg.setTint((cr << 16) | (cg << 8) | cb);
 
-  // Lá đa vàng rơi nhẹ trong Lãnh Địa Mặt Trăng
-  if (scene.moonAlpha > 0.25 && !scene.fx.reduced) {
-    scene.leafTimer += dtVis;
-    while (scene.leafTimer >= 135) {
-      scene.leafTimer -= 135;
-      const lx = view.x + Math.random() * view.width;
-      const ly = view.y + 30 + Math.random() * 90;
-      scene.fx.banyanLeaf(lx, ly, -45 + Math.random() * 90, 210 + Math.random() * 120, 2100);
-    }
-  }
+  moonAmbient(scene, scene.fx, k, dtVis, MOON_COURT);
 }
 
 /** Hiệu ứng lúc tung chiêu riêng của từng tướng (battle/heroes/<tướng>/arenaFx.ts). */

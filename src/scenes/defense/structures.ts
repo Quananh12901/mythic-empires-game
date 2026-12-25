@@ -1,12 +1,11 @@
 /** Vẽ công trình và vật bay: xe phá thành, công trình địch, đạn, thợ mỏ và thành ta. */
 import type { DefenseScene } from '../DefenseScene';
-import type { HeroFieldScene } from '../HeroFieldScene';
 import * as field from './field';
 import { DefenseSim, type DefenseUnit } from '../../battle/DefenseSim';
 import { FIELD } from '../../config/defense';
 import { MINER_KIND } from '../../config/lane';
 import LANE_ART from '../../config/laneArt.json';
-import { ARROW_FLIGHT_MS, WATER_BOLT_MS, SIEGE_RAM, BASTION_CRYSTAL, CITY_LIGHT, FIELD_LIGHT, groundShadow, RAM_W, LANE_MINER, LANE_MINER_SCALE } from './shared';
+import { ARROW_FLIGHT_MS, SIEGE_RAM, BASTION_CRYSTAL, CITY_LIGHT, FIELD_LIGHT, groundShadow, RAM_W, LANE_MINER, LANE_MINER_SCALE } from './shared';
 
 /** Xe Công Thành bằng tranh: nhún khi lăn bánh, giật tới khi húc, loé đỏ khi trúng đòn. */
 export function drawRamSprites(scene: DefenseScene, rams: readonly DefenseUnit[], t: number): void {
@@ -215,22 +214,6 @@ export function drawProjectiles(scene: DefenseScene, sim: DefenseSim): void {
     g.fillStyle(0x28091a, 1).fillCircle(x, y, 10.5);
     g.lineStyle(2.5, 0xff6b8b, 0.95).strokeCircle(x, y, 10.5);
     g.fillStyle(0xffc266, 0.95).fillCircle(x - 2, y - 2, 4);
-  }
-
-  drawWaterBolts(scene, g, t);
-}
-
-/** Đạn thủy tức tầm xa của Vân Long. */
-export function drawWaterBolts(scene: HeroFieldScene, g: Phaser.GameObjects.Graphics, t: number): void {
-  scene.waterBolts = scene.waterBolts.filter((b) => t - b.t < WATER_BOLT_MS);
-  for (const b of scene.waterBolts) {
-    const p = Math.max(0, Math.min(1, (t - b.t) / WATER_BOLT_MS));
-    const x = b.fromX + (b.x - b.fromX) * p;
-    const y = b.fromY + (b.y - b.fromY) * p - Math.sin(p * Math.PI) * 18;
-    const ang = Math.atan2(b.y - b.fromY, b.x - b.fromX);
-    g.lineStyle(5, 0x3fd0c9, 0.85);
-    g.lineBetween(x - Math.cos(ang) * 24, y - Math.sin(ang) * 24, x, y);
-    g.fillStyle(0xc8fffb, 0.95).fillCircle(x, y, 5);
   }
 }
 

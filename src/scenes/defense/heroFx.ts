@@ -1,9 +1,7 @@
 /** Hiệu ứng chiêu của tướng thống lĩnh và Phó tướng ở Bảo vệ thành, Lãnh Địa Mặt Trăng và màn tối khi dừng hình. */
 import type { HeroFieldScene } from '../HeroFieldScene';
-import Phaser from 'phaser';
 import { sfx } from '../../audio/Sfx';
 import { DefenseSim, type DefenseEvent } from '../../battle/DefenseSim';
-import { HERO_VFX_KEYS } from '../../battle/HeroSheetRig';
 import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
@@ -11,13 +9,19 @@ import { SKILL_TUNING } from '../../config/heroes';
 import { frameMeta, poseFrame, texKey } from '../../heroes/kaelArt';
 import { formatNumber } from '../../utils/format';
 import { KAEL_BASE, CINE_SPIRIT_DEPTH } from './shared';
+import { eyeOf } from '../../battle/heroes/kael/forms';
+import * as kaelVfx from '../../battle/heroes/kael/vfx';
 import * as kaelDefenseFx from '../../battle/heroes/kael/defenseFx';
 import * as wukongDefenseFx from '../../battle/heroes/wukong/defenseFx';
 import * as vanlongDefenseFx from '../../battle/heroes/vanlong/defenseFx';
+import * as vanlongVfx from '../../battle/heroes/vanlong/vfx';
 import * as diephamDefenseFx from '../../battle/heroes/diepham/defenseFx';
+import { saintEnd, saintWave, skyFist, stompCrater } from '../../battle/heroes/diepham/vfx';
+import { at } from '../../battle/vfx/kit';
 import * as lubuDefenseFx from '../../battle/heroes/lubu/defenseFx';
 import * as chucuoiDefenseFx from '../../battle/heroes/chucuoi/defenseFx';
 import type { HeroId } from '../../config/heroes';
+import { moonAmbient } from '../../battle/heroes/chucuoi/domain';
 
 export function playCommanderSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   playCommanderSkillFxByHero(e.heroId)?.(scene, e);
@@ -48,8 +52,8 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
       if (e.on) shakeScreen(scene, SHAKE_PX.medium, 150);
       break;
     case 'saint':
-      if (e.on && !scene.fx.reduced) scene.cameras.main.flash(200, 255, 214, 120);
-      scene.fx.groundRing(e.x, e.y + 2, 2.2, 0xffc23a, 0, 0.9);
+      // Lúc hiện Thánh Thể đã có hình ở chiêu 3; ở đây chỉ vẽ lúc trở về hình người.
+      if (!e.on) saintEnd(scene.fx, e.x, e.y, scene.signature.height);
       break;
     case 'revive':
       scene.fx.banner(e.x, e.y - 150, 'Kim Huyết Bất Diệt');
@@ -65,34 +69,18 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
     case 'godStill':
       // Tĩnh: chiến trường tối lại và đứng yên, chỉ còn Kael sáng.
       scene.cineDimTarget = scene.fx.reduced ? 0.45 : 0.7;
-      scene.fx.groundRing(e.x, e.y + 2, 1.3, 0xffc94a, 0, 0.6);
+      kaelVfx.godStill(scene.fx, e.x, e.y, e.facing ?? 1, kaelHeight(scene));
       break;
     case 'godEyes': {
-      const size = KAEL_BASE * kaelDragonScale(scene);
-      const height = scene.kaelRig?.height(kaelDragonScale(scene)) ?? 180;
-      scene.fx.dragonEyes(e.x + (e.facing ?? 1) * 34 * size, e.y - height * 0.9, 16 * size, size / 0.62);
+      const f = e.facing ?? 1, h = kaelHeight(scene);
+      kaelVfx.godEyes(scene.fx, eyeOf(scene.kaelRig?.body, e.x, e.y, f, h), f, h);
       sfx.rumble();
       shakeScreen(scene, SHAKE_PX.medium, 160);
       break;
     }
     case 'godDash': {
       // Lướt: tàn ảnh dọc đường, mặt đất nứt theo.
-      const f = e.facing ?? 1;
-      const size = KAEL_BASE * kaelDragonScale(scene);
-      const toX = e.toX ?? e.x;
-      const toY = e.toY ?? e.y;
-      scene.fx.groundCrack(e.x, toX, e.y, toY, kaelDragonScale(scene) * 0.6);
-      const frame = 'dragon_punch3';
-      if (scene.textures.exists(texKey(frame))) {
-        const m = frameMeta(frame);
-        const ox = (m.anchorX ?? m.w / 2) / m.w;
-        const oy = (m.anchorY ?? m.h) / m.h;
-        const n = scene.fx.reduced ? 2 : 4;
-        for (let i = 0; i < n; i++) {
-          const k = i / n;
-          scene.fx.ghost(texKey(frame), e.x + (toX - e.x) * k, e.y + (toY - e.y) * k, size * f, size, ox, oy, 0xffc94a, 0.5 - 0.08 * i, 420, CINE_SPIRIT_DEPTH, 40 * i);
-        }
-      }
+      kaelVfx.godDash(scene.fx, scene.kaelRig?.body, e.x, e.y, e.toX ?? e.x, e.toY ?? e.y, e.facing ?? 1, kaelHeight(scene));
       sfx.whoosh();
       break;
     }
@@ -106,10 +94,10 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
         const ox = (m.anchorX ?? m.w / 2) / m.w;
         const oy = (m.anchorY ?? m.h) / m.h;
         const big = size * 2.6;
-        scene.fx.dragonSpirit(texKey(frame), e.x - f * 70 * size, e.y + 8, big * f, big, ox, oy, f, SKILL_TUNING.longthan.freeze, CINE_SPIRIT_DEPTH);
+        kaelVfx.godSpirit(scene.fx, texKey(frame), e.x - f * 70 * size, e.y + 8, big * f, big, ox, oy, f, CINE_SPIRIT_DEPTH);
       }
       const fist = scene.kaelRig?.fist();
-      if (fist) scene.fx.spark(fist.x, fist.y, 'R', 1.2, f);
+      if (fist) kaelVfx.godFreeze(scene.fx, fist, f, kaelHeight(scene));
       scene.fx.banner(e.x, e.y + 70, 'Long Thần Nhất Quyền');
       break;
     }
@@ -118,44 +106,36 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
       shakeScreen(scene, SHAKE_PX.light, 140);
       break;
     case 'bolt':
-      scene.fx.sheetBurst(HERO_VFX_KEYS.vanlongLightning, 16, 32, e.x, e.y + 6, 230, { ground: true });
+      vanlongVfx.chainBolt(scene.fx, e.x, e.y - scene.signature.height * 0.32, e.y);
       sfx.boom();
       break;
     case 'storm':
-      scene.fx.sheetBurst(HERO_VFX_KEYS.vanlongStorm, 16, 30, e.x, e.y + 8, 240, { ground: true });
+      vanlongVfx.stormStrike(scene.fx, e.x, e.y);
       break;
-    case 'crater': {
-      const size = (DIEPHAM_TUNING.thanhhu.radius * 2) / 0.7;
-      scene.fx.sheetBurst(HERO_VFX_KEYS.diephamCrater, 16, 20, e.x, e.y - size * 0.24, size, { blend: Phaser.BlendModes.SCREEN, depth: 5 });
-      scene.fx.groundRing(e.x, e.y + 2, 2.4, 0xffc23a, 0, 0.95);
+    case 'crater':
+      stompCrater(scene.fx, e.x, e.y, scene.signature.height, e.facing ?? 1);
       sfx.boom();
       shakeScreen(scene, SHAKE_PX.heavy, 180);
       break;
-    }
-    case 'fist': {
-      const c = DIEPHAM_TUNING.quyenlam;
-      const fromX = (e.toX ?? e.x - 180) - (e.facing ?? 1) * 50;
-      const fromY = (e.toY ?? e.y) - 220;
-      scene.fx.flyingSheetBurst(HERO_VFX_KEYS.diephamFist, 16, 6, 24, fromX, fromY, e.x, e.y + 14, c.radius * 2.0, c.flyMs);
-      scene.fx.groundRing(e.x, e.y + 2, 1.9, 0xffc23a, c.flyMs, 0.9);
-      scene.time.delayedCall(c.flyMs, () => {
-        if (scene.sys.isActive()) sfx.boom();
-      });
+    case 'fist':
+      skyFist(scene.fx, e.x, e.y, scene.signature.height, e.facing ?? 1, e.toX ?? e.x - 180, e.toY ?? e.y, 0, Math.floor(e.t / DIEPHAM_TUNING.quyenlam.interval));
+      at(scene.fx, DIEPHAM_TUNING.quyenlam.flyMs, () => sfx.boom());
       break;
-    }
     case 'wave':
-      scene.fx.travelingSheetWave(HERO_VFX_KEYS.diephamWheel, 8, 25, e.x, e.y - 72, e.toX ?? e.x + 260, 115, e.facing ?? 1, {
-        blend: Phaser.BlendModes.SCREEN,
-      });
+      saintWave(scene.fx, e.x, e.y, e.toX ?? e.x + 260, scene.signature.height, e.facing ?? 1);
       break;
     case 'waterJet':
-      scene.waterBolts.push({ t: e.t, fromX: e.x + (e.facing ?? 1) * 34, fromY: e.y - 54, x: e.toX ?? e.x + 200, y: (e.toY ?? e.y) - 44 });
+      vanlongVfx.fieldJet(scene.fx, e.x, e.y, e.toX ?? e.x + 200, e.toY ?? e.y, (e.toX ?? e.x) < e.x ? -1 : 1, scene.signature.height);
       break;
     case 'dragonWave':
-      // Bùng: lớp tối tan, sóng quyền xuyên qua hàng quái.
-      if (scene.cineDimTarget > 0 && !scene.fx.reduced) scene.cameras.main.flash(200, 255, 250, 235);
+      // Bùng: lớp tối tan, sóng quyền xuyên qua hàng quái. Thiên Long (dạng người) dùng chung sự kiện này.
       scene.cineDimTarget = 0;
-      scene.fx.fistWave(e.x, e.y - 68, e.facing ?? 1, Math.abs((e.toX ?? e.x + 520) - e.x), e.y, 1.15);
+      {
+        const f = e.facing ?? 1, h = kaelHeight(scene), len = Math.abs((e.toX ?? e.x + 520) - e.x);
+        const fist = scene.kaelRig?.fist() ?? { x: e.x + f * h * 0.5, y: e.y - h * 0.6 };
+        if (scene.sim?.cmdState?.dragon) kaelVfx.godBurst(scene.fx, fist, f, len, e.y, h);
+        else kaelVfx.skyDragon(scene.fx, fist, f, len, e.y, h, (scene.kaelRig?.body.depth ?? e.y) - 0.2);
+      }
       sfx.ultimate();
       sfx.boom();
       shakeScreen(scene, SHAKE_PX.heavy, 220);
@@ -169,44 +149,26 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
   }
 }
 
-/** Cross-fade nền sân sang Lãnh Địa Mặt Trăng trong suốt thời gian lãnh địa, kèm lá đa vàng rơi. */
+/**
+ * Lãnh Địa Mặt Trăng trên sân nhìn từ trên: cả sân chìm vào đêm xanh, mặt trống đồng quay chậm ở chỗ mở chiêu, tia trăng và lá rơi.
+ * Không dùng tranh phong cảnh có đường chân trời: công trình sẽ như trôi trên trời sao.
+ */
 export function updateMoonDomain(scene: HeroFieldScene, sim: DefenseSim, dt: number): void {
   const target = sim.isMoonDomainActive() || sim.isFoeMoonActive() ? 1 : 0;
-  if (target === 0 && scene.moonAlpha === 0) {
-    scene.moonOverlay.setAlpha(0);
-    return;
-  }
   const step = dt / CHUCUOI_TUNING.caydalentrang.fadeMs;
-  if (scene.moonAlpha < target) scene.moonAlpha = Math.min(target, scene.moonAlpha + step);
-  else if (scene.moonAlpha > target) scene.moonAlpha = Math.max(target, scene.moonAlpha - step);
-  if (scene.moonAlpha <= 0.005) scene.moonAlpha = 0;
-  scene.moonOverlay.setAlpha(scene.moonAlpha * (scene.moonBg ? 0.35 : 1));
-  if (!scene.moonBg && scene.textures.exists(HERO_VFX_KEYS.moonDomainBg)) {
-    scene.moonBg = scene.add.image(0, 0, HERO_VFX_KEYS.moonDomainBg).setDepth(-9).setAlpha(0);
-  }
-  const bg = scene.moonBg;
-  if (!bg) return;
-  if (scene.moonAlpha === 0) {
-    bg.setAlpha(0).setVisible(false);
-    return;
-  }
-  const view = scene.cameras.main.worldView;
-  const scale = Math.max((view.width * 1.08) / Math.max(1, bg.width), (view.height * 1.08) / Math.max(1, bg.height));
-  bg.setPosition(view.centerX, view.centerY - 10).setScale(scale).setAlpha(scene.moonAlpha).setVisible(true);
-  if (scene.moonAlpha > 0.25 && !scene.fx.reduced) {
-    scene.leafTimer += dt;
-    while (scene.leafTimer >= 135) {
-      scene.leafTimer -= 135;
-      const lx = view.x + Math.random() * view.width;
-      const ly = view.y + 30 + Math.random() * 90;
-      scene.fx.banyanLeaf(lx, ly, -45 + Math.random() * 90, 210 + Math.random() * 120, 2100);
-    }
-  }
+  scene.moonAlpha = scene.moonAlpha < target ? Math.min(target, scene.moonAlpha + step) : Math.max(target, scene.moonAlpha - step);
+  scene.moonOverlay.setAlpha(scene.moonAlpha * 0.7);
+  moonAmbient(scene, scene.fx, scene.moonAlpha, dt, { squash: 0.42, night: 0.26, drum: 0.6, depth: -4.9 });
 }
 
 /** Tỉ lệ thân Kael hiện tại (Long Hóa to hơn). */
 export function kaelDragonScale(scene: HeroFieldScene): number {
   return scene.sim?.cmdState?.dragon ? SKILL_TUNING.longhoa.scale * 0.85 : 1;
+}
+
+/** Chiều cao Kael đang vẽ (px thế giới). */
+function kaelHeight(scene: HeroFieldScene): number {
+  return 190 * KAEL_BASE * kaelDragonScale(scene);
 }
 
 /** Lớp tối của Long Thần Nhất Quyền: hiện khi thời gian ngưng, tan khi cú đấm bùng ra. */

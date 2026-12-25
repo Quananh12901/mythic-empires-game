@@ -44,6 +44,11 @@ export class HeroSignature {
     this.spells = new SpellArt(scene, this.compact);
   }
 
+  /** Chiều cao tướng đang vẽ (px thế giới), để hiệu ứng trúng đòn đúng cỡ ở mọi sân. */
+  get height(): number {
+    return this.size;
+  }
+
   clear() {
     this.spells.clear();
     this.crest.setVisible(false);

@@ -7,7 +7,6 @@ import { type DefenseEvent } from '../../DefenseSim';
 export function playSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   if (e.kind === 'ultimate') {
     scene.fx.banner(e.x, e.y - 165, 'Thiên Long Phá Giới');
-    scene.fx.groundRing(e.x, e.y + 2, 2.2, 0xffc94a, 0, 0.9);
     sfx.roar();
   } else if (e.kind === 'godfist') {
     // Tên chiêu hiện ở nhịp Ngưng (godFreeze) cùng bóng rồng, như ở Đấu trường.
@@ -17,6 +16,5 @@ export function playSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { ty
     sfx.roar();
   } else if (e.kind === 'rampage') {
     sfx.roar();
-    scene.fx.groundRing(e.x, e.y + 2, 1.8, 0xff6a3a, 0, 0.85);
   }
 }

@@ -2,9 +2,11 @@ import type Phaser from 'phaser';
 import { SKILL_TUNING } from '../config/heroes';
 import type { Cue } from '../heroes/actions';
 import type { Hand, HitKind } from '../heroes/combo';
-import { texKey, type FormKey } from '../heroes/kaelArt';
+import type { FormKey } from '../heroes/kaelArt';
 import { sfx } from '../audio/Sfx';
 import type { FightFx } from './FightFx';
+import { soot } from './heroes/kael/forms';
+import { dragonBurst, finisher, skyDragon, strike } from './heroes/kael/vfx';
 import type { KaelRig } from './KaelRig';
 import { legacyShakePx, shakeScreen } from './screenShake';
 
@@ -21,6 +23,9 @@ export interface PerformCtx {
   /** Điểm giữa thân mục tiêu và mặt đất dưới nó, nếu có. */
   target: { x: number; y: number; groundY: number } | null;
 }
+
+/** Chiều cao Kael trên màn (px thế giới), đơn vị cỡ của mọi hiệu ứng. */
+const bodyH = (p: PerformCtx) => 190 * p.size;
 
 /**
  * Phần nghe nhìn của mỗi mốc hành động: vệt tay, tia va chạm, tụ lực, Long Quyền, dư chấn.
@@ -47,7 +52,7 @@ export class HeroPerformer {
         break;
       case 'aftershock': {
         const gx = p.target ? p.target.x - p.facing * 30 : p.x + p.facing * 60 * p.size;
-        p.fx.aftershock(gx, p.target?.groundY ?? p.y, p.size / 0.62);
+        soot(p.fx, gx, p.target?.groundY ?? p.y, bodyH(p), 3);
         sfx.rumble();
         break;
       }
@@ -56,7 +61,7 @@ export class HeroPerformer {
         this.shake(500, 0.004);
         break;
       case 'transformBurst':
-        p.fx.transformBurst(p.x, p.y, 190 * p.size);
+        dragonBurst(p.fx, p.x, p.y, p.facing, bodyH(p), p.rig.body.depth);
         this.shake(380, 0.012);
         break;
       case 'dragonDash': {
@@ -65,11 +70,9 @@ export class HeroPerformer {
         const view = this.scene.cameras.main.worldView;
         const room = p.facing > 0 ? view.right - 110 - f.x : f.x - (view.x + 110);
         const len = Math.max(220, Math.min(SKILL_TUNING.thienlong.length * (p.size / 0.62), room));
-        p.fx.dragonDash(f.x, f.y, p.facing, len, texKey(`${p.form === 'dragon' ? 'dragon' : 't5'}_dragonfx`), p.y);
+        skyDragon(p.fx, f, p.facing, len, p.y, bodyH(p), p.rig.body.depth - 0.2);
         sfx.ultimate();
         this.shake(450, 0.01);
-        // Lóe vàng toàn màn hình lúc rồng xuất hiện (bỏ khi giảm hiệu ứng).
-        if (!p.fx.reduced) this.scene.cameras.main.flash(240, 255, 214, 120);
         break;
       }
       case 'impact':
@@ -87,12 +90,10 @@ export class HeroPerformer {
       this.finisher(p);
       return;
     }
-    const fist = p.rig.fist();
-    const sh = p.rig.shoulder();
-    if (fist && sh) p.fx.trail(sh.x, sh.y, fist.x, fist.y, hand, p.size / 0.62);
-    const pt = fist ? { x: fist.x + p.facing * 8 * p.size, y: fist.y } : p.target ?? { x: p.x + p.facing * 70, y: p.y - 100 * p.size };
-    const power = kind === 'flurry' ? 0.75 : kind === 'cross' ? 1.15 : 0.95;
-    p.fx.spark(pt.x, pt.y, hand, power * (p.size / 0.62), p.facing);
+    const h = bodyH(p), dragon = p.form === 'dragon';
+    const fist = p.rig.fist() ?? p.target ?? { x: p.x + p.facing * 0.5 * h, y: p.y - 0.55 * h };
+    const sh = p.rig.shoulder() ?? { x: p.x, y: fist.y };
+    strike(p.fx, sh, fist, p.facing, dragon ? h * 0.8 : h, hand, kind, index, dragon);
     sfx.punch(hand, kind === 'flurry' ? 'flurry' : kind, index);
   }
 
@@ -100,7 +101,7 @@ export class HeroPerformer {
   finisher(p: PerformCtx): void {
     const fist = p.rig.fist() ?? { x: p.x + p.facing * 100 * p.size, y: p.y - 90 * p.size };
     const ground = p.target?.groundY ?? p.y;
-    p.fx.finisher(fist.x + p.facing * 6, fist.y, p.facing, ground, texKey(`${p.form}_dragonfx`), p.size / 0.62);
+    finisher(p.fx, fist, p.facing, ground, bodyH(p));
     sfx.boom();
     this.shake(160, 0.006);
   }

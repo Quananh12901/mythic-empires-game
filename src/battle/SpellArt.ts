@@ -17,7 +17,18 @@ const enum Art {
   Raven, Portal, Flare, Wolf,
 }
 
+/** Tranh lớn dùng trong chiêu, cắt bằng `tools/cut_skill_art.py`. Khoá texture: `fxart-<tên>`. */
+export const SKILL_ART: Partial<Record<HeroId, readonly string[]>> = {
+  lubu: ['horse', 'halberd'],
+  wukong: ['staff'],
+  diepham: ['cauldron'],
+};
+
 export function preloadSpells(scene: Phaser.Scene) {
+  for (const name of Object.values(SKILL_ART).flat()) {
+    const key = `fxart-${name}`;
+    if (!hasOrQueued(scene, key)) scene.load.image(key, `assets/hero-art/fx/${name}.webp`);
+  }
   if (!hasOrQueued(scene, SHEET)) {
     scene.load.spritesheet(SHEET, 'assets/hero-art/spells.webp', { frameWidth: 256, frameHeight: 256 });
   }

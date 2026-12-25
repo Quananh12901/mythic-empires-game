@@ -84,7 +84,6 @@ export abstract class HeroFieldScene extends Phaser.Scene {
   cineDim!: Phaser.GameObjects.Rectangle;
   cineDimTarget = 0;
   leafTimer = 0;
-  waterBolts: { t: number; fromX: number; fromY: number; x: number; y: number }[] = [];
 
   /** Phần tranh đã tải, cho thanh tiến độ của màn chờ. */
   protected reportLoading(value: number): void {
@@ -135,7 +134,6 @@ export abstract class HeroFieldScene extends Phaser.Scene {
     this.guardHeroes?.reset();
     this.dropClones();
     this.shikiR?.destroy();
-    this.waterBolts = [];
     this.ctrlGfx.clear();
     this.bars.clear();
     this.statusGfx.clear();

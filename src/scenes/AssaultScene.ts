@@ -41,7 +41,6 @@ import { RaidAdapter, type AssaultData } from './assault/shared';
 import { ShotView } from './assault/shots';
 import { FIELD_H, FIELD_W, preloadVillage, RAID_AREA, VillageView } from './assault/village';
 import { FOE_TINT, POST_END_MS, shikiSource } from './defense/shared';
-import { drawWaterBolts } from './defense/structures';
 import * as unitDraw from './defense/units';
 import { HeroFieldScene } from './HeroFieldScene';
 
@@ -91,7 +90,6 @@ export class AssaultScene extends HeroFieldScene {
   private ctl!: CameraController;
   private adapter = new RaidAdapter();
   private foeAdapter = new RaidAdapter('enemy');
-  private boltGfx!: Phaser.GameObjects.Graphics;
   private infoGfx!: Phaser.GameObjects.Graphics;
 
   private pick: RaidPick | null = null;
@@ -145,7 +143,6 @@ export class AssaultScene extends HeroFieldScene {
     this.zoomHome = 0;
     this.endedAt = -1;
     this.outcome = null;
-    this.waterBolts = [];
     this.beasts = null;
     this.zones = null;
     this.artTo = 0;
@@ -197,7 +194,6 @@ export class AssaultScene extends HeroFieldScene {
     this.moonOverlay.clear().fillStyle(0x0b223d, 0.42).fillRect(RAID_AREA.x, RAID_AREA.y, RAID_AREA.w, RAID_AREA.h);
     this.foeArmy = new ArmyRenderer(this, this.fx, FOE_TINT);
     this.guardHeroes = new SubHeroRenderer(this, this.fx, 'defense');
-    this.boltGfx = this.add.graphics().setDepth(4690);
     this.infoGfx = this.add.graphics().setDepth(2);
     const sim = this.makeSim();
     this.sim = sim;
@@ -778,7 +774,6 @@ export class AssaultScene extends HeroFieldScene {
     unitDraw.drawClones(this, sim);
     this.shikiR?.update(shikiSource(sim), sim.time);
     this.shots.update(sim.time);
-    drawWaterBolts(this, this.boltGfx.clear(), sim.time);
     this.landing.update(sim.time, this.band, this.dpr);
     this.marks.update(this.heroMarks(sim), this.dpr);
 

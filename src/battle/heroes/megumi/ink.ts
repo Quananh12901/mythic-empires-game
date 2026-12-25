@@ -425,3 +425,9 @@ export function shadowOrb(fx: FightFx, x: number, y: number, toX: number, toY: n
     g.fillStyle(0xefe9ff, 1).fillEllipse(p.x + (dx / len) * r * 0.35, p.y - r * 0.12, r * 0.75, r * 0.26);
   });
 }
+
+/** Mọi tranh mực, để vẽ sẵn trước trận (heroes/warmArt.ts). */
+export const warmInk = (): ((s: Phaser.Scene) => unknown)[] => [
+  ...(['hound', 'houndOpen', 'toad', 'owl', 'elephant', 'deer'] as const).map((b) => (s: Phaser.Scene) => texBeast(s, b)),
+  (s) => texBlot(s, 0), (s) => texBlot(s, 1), texRipple, texEye, texSeal, texDrop,
+];

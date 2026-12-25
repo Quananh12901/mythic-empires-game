@@ -1,7 +1,7 @@
 /**
  * Đánh làng: kéo quân sang làng địch, thả quân quanh rìa rồi phá công trình để lấy sao và của cải.
  * File này giữ luật, danh sách 25 làng, chỗ quân và phần thưởng. Cách dựng một làng ở systems/villageGen.ts,
- * mô phỏng trận ở battle/assault. Khoảng cách tính bằng ô lưới của làng (44×44), tốc độ bằng ô mỗi giây.
+ * mô phỏng trận ở battle/assault. Khoảng cách tính bằng ô lưới của làng (60×60), tốc độ bằng ô mỗi giây.
  */
 import type { BuildingTypeId, Resources } from '../core/types';
 import { troopDef, type TroopDef } from './army';

@@ -6,6 +6,7 @@
  *        [--at 0,80,160,...] [--crop] [--foe wukong] [--out tệp.png] [--url http://localhost:5176]
  *
  * <chiêu>: 1 2 3 (nút chiêu), basic, hoặc biểu thức JS nhận `sim` (ví dụ "sim.castTransform()").
+ * Thêm --perf thì đo thời gian vẽ mỗi khung thay cho chụp ảnh.
  * Tham số --pre là biểu thức JS chạy trước chiêu, --wait số ms trận chạy trước chiêu.
  */
 import { createRequire } from 'node:module';
@@ -108,7 +109,7 @@ try {
     if (k === 'Assault') {
       // Thả tướng sát làng, cầm lái, chờ tới gần địch rồi bấm chiêu.
       const id = scene.leader.heroId;
-      const mid = sim.homes?.[0] ?? { x: 836, y: 470 };
+      const mid = sim.homes?.[0] ?? { x: 1140, y: 641 };
       let spot = null;
       for (let r = 60; r < 1400 && !spot; r += 30) for (let d = 0; d < 24 && !spot; d++) {
         const x = mid.x + Math.cos((d / 24) * 6.283) * r, y = mid.y + Math.sin((d / 24) * 6.283) * r * 0.6;
@@ -149,6 +150,22 @@ try {
     }
     return 'KHÔNG BẤM ĐƯỢC: ' + JSON.stringify([scene.phase, sim.heroId, sim.time, asked, sim.hero.action?.kind, sim[ask.replace('request', 'can')]?.()]);
   }, { k: sceneKey, skill });
+  if (argv.includes('--perf')) {
+    // Đo thời gian mỗi khung (CPU và GPU) trong 2 giây từ lúc bấm chiêu, thay cho chụp ảnh.
+    const ms = await page.evaluate(() => {
+      const gl = window.__phaser.renderer.gl, px = new Uint8Array(4), out = []; gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // chờ hết việc vẽ còn tồn
+      for (let i = 0; i < 120; i++) {
+        const t = performance.now();
+        window.__step(16);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        out.push(performance.now() - t);
+      }
+      return out;
+    });
+    const sorted = [...ms].sort((x, y) => x - y), at = (q) => +sorted[Math.floor(q * (sorted.length - 1))].toFixed(1);
+    console.log(JSON.stringify({ hero, skill, cast, trungVi: at(0.5), p95: at(0.95), caoNhat: at(1), khungCham: ms.map((v, i) => [i * 17, +v.toFixed(0)]).filter(([, v]) => v > 33), errors: errors.slice(0, 3) }));
+    process.exitCode = 0;
+  } else {
   const shots = [];
   let now = 0;
   for (const t of times) {
@@ -161,6 +178,7 @@ try {
   await sheet.setContent(`<body style="margin:0;background:#000;display:grid;grid-template-columns:repeat(${cols},${w}px);font:700 18px sans-serif;color:#fff">${shots.map((s, i) => `<div style="position:relative;height:${h}px"><img src="data:image/jpeg;base64,${s}" width="${w}" height="${h}"><b style="position:absolute;left:6px;top:4px;text-shadow:0 0 4px #000">${times[i]} ms</b></div>`).join('')}</body>`);
   await sheet.screenshot({ path: out });
   console.log(JSON.stringify({ out, cast, errors: errors.slice(0, 5) }));
+  }
 } finally {
   clearTimeout(timer);
   await browser.close();

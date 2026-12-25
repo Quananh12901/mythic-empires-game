@@ -413,3 +413,5 @@ export const texShard = (s: Scene) => makeTex(s, 'vl-shard', 64, 40, (ctx) => {
   ctx.fillStyle = '#5a3be0'; ctx.fill(); ctx.strokeStyle = '#150a4a'; ctx.lineWidth = 4; ctx.stroke();
   ctx.beginPath(); ctx.moveTo(10, 21); ctx.lineTo(36, 8); ctx.lineTo(44, 18); ctx.closePath(); ctx.fillStyle = '#c4f8ff'; ctx.fill();
 });
+
+export const DRAGON_KINDS = Object.keys(SKINS) as DragonKind[];

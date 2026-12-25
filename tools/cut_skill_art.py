@@ -13,14 +13,14 @@ SRC = ROOT / "assets-src/effects/chieu"
 OUT = ROOT / "public/assets/hero-art/fx"
 MAX = 640  # cạnh dài nhất của ảnh dùng trong game
 
-# Tên bốn ô: trên trái, trên phải, dưới trái, dưới phải.
+# Tên bốn ô: trên trái, trên phải, dưới trái, dưới phải. None: ô không dùng.
 SHEETS = {
     "vu_khi": ["horse", "halberd", None, "cauldron"],
     "linh_anh": ["water_dragon", "moon_banyan", "wheel", "fire_dragon"],
 }
 
 # Độ sáng tính là thân hình. Đồ tối không có quầng cần ngưỡng thấp, hình có quầng lửa cần ngưỡng cao.
-BODY = {"cauldron": 20, "staff": 30, "halberd": 52, "wheel": 40}
+BODY = {"cauldron": 20, "halberd": 52, "wheel": 40}
 
 
 def body_mask(lum: np.ndarray, limit: int) -> np.ndarray:
@@ -60,6 +60,8 @@ def main() -> None:
         im = Image.open(path)
         w, h = im.width // 2, im.height // 2
         for i, name in enumerate(names):
+            if not name:
+                continue
             x, y = (i % 2) * w, (i // 2) * h
             cell = im.crop((x, y, x + w, y + h))
             if i == 3:  # xoá dấu sao của Gemini ở góc dưới phải

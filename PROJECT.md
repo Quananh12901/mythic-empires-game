@@ -10,8 +10,9 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.12.0** (24/12/2026): Thú triều thay Tử thủ, quái và boss tràn từng đợt vào làng của người chơi. Cùng ngày có bản 0.11.0 (chế độ Sửa làng) và 0.11.1 (vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
-- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.12.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
+- Phiên bản **0.13.0** (25/12/2026): làm lại hiệu ứng chiêu của bảy tướng và sáu thức thần (nhánh `chieu-dac-sac`), làng rộng 60×60 ô (nhánh `lang-rong`, bản lưu cũ dời bằng `src/systems/widerVillage.ts`).
+- Phiên bản 0.12.0 (24/12/2026): Thú triều thay Tử thủ, quái và boss tràn từng đợt vào làng của người chơi. Cùng ngày có bản 0.11.0 (chế độ Sửa làng) và 0.11.1 (vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.13.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -153,7 +154,6 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 ## Việc còn lại
 
 - Chủ game chơi thử Thú triều, các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
-- Nhánh `chieu-dac-sac` (làm lại hiệu ứng chiêu của các tướng, thư mục `Mythic-Empires-chieu`) tách ra trước commit cuối của bản 0.12.0. Gộp `main` vào nhánh đó trước khi đăng.
 - Thủ thành và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại. Đổi khi chủ game yêu cầu.
 - Mã của chế độ Tử thủ cũ (`mode: 'endless'` trong `DefenseSim`, `src/config/defense.ts`, `DefenseHud`) còn nguyên nhưng giao diện không còn lối vào. Gỡ ở một nhánh riêng, vì chín bộ kiểm thử còn mượn chế độ này.
 - Đấu người chơi chưa có xem lại trận, trả thù và bảng xếp hạng.

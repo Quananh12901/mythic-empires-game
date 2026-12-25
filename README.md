@@ -13,6 +13,7 @@ Phát hành ngày 25/12/2026.
 - **Chiêu tướng làm lại hình:** cả bảy tướng có hiệu ứng mới, mỗi tướng một lối vẽ. Kael giữ nguyên chiêu và động tác. Số liệu trận không đổi. Cách code ghi ở mục [Hiệu ứng chiêu tướng](#hiệu-ứng-chiêu-tướng).
 - **Sáu thức thần của Megumi** có hiệu ứng riêng khi hiện ra, đánh và gục.
 - **Làng rộng hơn:** đất xây tăng từ 44×44 lên 60×60 ô, thêm 8 ô trống ở cả bốn phía. Làng đang có đứng yên ở giữa. Làng địch, Giữ làng, Thú triều và Đấu người chơi dùng cùng cỡ sân.
+
 ## Có gì mới trong bản 0.12.0
 
 Phát hành ngày 24/12/2026. Cách chơi và cách code ghi ở mục [Thú triều](#thú-triều).

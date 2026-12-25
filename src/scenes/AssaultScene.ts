@@ -181,7 +181,7 @@ export class AssaultScene extends HeroFieldScene {
       troopLevels: troops.levels(),
       troopPower: buildings.bonusTotal('forge', 'troopPower'),
       squad: this.squad,
-      autoSkill: true,
+      autoSkill: fs.autoSkill,
       shikigami: heroes.shikigami(),
       items: equipment.specsFor(this.squad.map((m) => m.heroId)),
     });
@@ -213,7 +213,10 @@ export class AssaultScene extends HeroFieldScene {
       {
         onSpeed: (s) => this.sim?.setSpeed(s),
         onAutoSkill: (on) => {
-          if (this.piloting) this.sim?.setAutoSkill(on);
+          this.sim?.setAutoSkill(on);
+        },
+        onAutoSub: (on) => {
+          this.sim?.setAutoSub(on);
         },
         onSelectHero: (heroId) => this.selectControlledHero(heroId),
         onCombo: () => this.sim?.requestCombo(),
@@ -687,6 +690,7 @@ export class AssaultScene extends HeroFieldScene {
   override setPiloting(on: boolean): void {
     const was = this.piloting;
     super.setPiloting(on);
+    if (this.sim) this.sim.steered = on;
     const { zoom } = this.cameras.main;
     if (on) {
       if (this.pick) this.setPick(null);

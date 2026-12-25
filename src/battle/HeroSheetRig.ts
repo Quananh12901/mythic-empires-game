@@ -60,16 +60,8 @@ const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
 };
 
 export const HERO_VFX_KEYS = {
-  lubuCrescent: 'vfx-lubu-crescent',
-  lubuUltimate: 'vfx-lubu-ultimate',
-  chucuoiCrescent: 'vfx-chucuoi-crescent',
-  chucuoiAscension: 'vfx-chucuoi-ascension',
   chucuoiPillar: 'vfx-chucuoi-pillar',
   moonDomainBg: 'bg-moon-domain',
-  diephamWheel: 'vfx-diepham-wheel',
-  diephamAwaken: 'vfx-diepham-awaken',
-  vanlongLightning: 'vfx-vanlong-lightning',
-  vanlongStorm: 'vfx-vanlong-storm',
 } as const;
 
 // Một bộ tư thế duy nhất cho cả kết ấn lẫn di chuyển. Không tráo trang phục giữa chiêu.
@@ -113,36 +105,7 @@ export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: re
     }
   }
 
-  if (id === 'diepham') {
-    const sheets: [string, string][] = [
-      [HERO_VFX_KEYS.diephamWheel, 'vfx_wheel.webp'],
-      [HERO_VFX_KEYS.diephamAwaken, 'vfx_awaken.webp'],
-    ];
-    for (const [key, file] of sheets) {
-      if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
-    }
-  } else if (id === 'vanlong') {
-    const sheets: [string, string][] = [
-      [HERO_VFX_KEYS.vanlongLightning, 'vfx_lightning.webp'],
-      [HERO_VFX_KEYS.vanlongStorm, 'vfx_storm.webp'],
-    ];
-    for (const [key, file] of sheets) {
-      if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
-    }
-  } else if (id === 'lubu') {
-    if (!hasOrQueued(scene, HERO_VFX_KEYS.lubuCrescent)) {
-      scene.load.spritesheet(HERO_VFX_KEYS.lubuCrescent, `${dir}/vfx_crescent.webp`, { frameWidth: 256, frameHeight: 256 });
-    }
-    if (!hasOrQueued(scene, HERO_VFX_KEYS.lubuUltimate)) {
-      scene.load.spritesheet(HERO_VFX_KEYS.lubuUltimate, `${dir}/vfx_ultimate.webp`, { frameWidth: 256, frameHeight: 256 });
-    }
-  } else if (id === 'chucuoi') {
-    if (!hasOrQueued(scene, HERO_VFX_KEYS.chucuoiCrescent)) {
-      scene.load.spritesheet(HERO_VFX_KEYS.chucuoiCrescent, `${dir}/vfx_crescent.webp`, { frameWidth: 256, frameHeight: 256 });
-    }
-    if (!hasOrQueued(scene, HERO_VFX_KEYS.chucuoiAscension)) {
-      scene.load.spritesheet(HERO_VFX_KEYS.chucuoiAscension, `${dir}/vfx_ascension.webp`, { frameWidth: 256, frameHeight: 256 });
-    }
+  if (id === 'chucuoi') {
     if (!hasOrQueued(scene, HERO_VFX_KEYS.chucuoiPillar)) {
       scene.load.spritesheet(HERO_VFX_KEYS.chucuoiPillar, `${dir}/vfx_pillar.webp`, { frameWidth: 256, frameHeight: 256 });
     }

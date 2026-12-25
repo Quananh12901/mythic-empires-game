@@ -246,7 +246,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
       g.cd[sk.slot] = sim.time + sk.cooldownMs;
       g.nextAssist = sim.time + sk.castMs + ALLY_SKILL_GAP_MS;
       if (sk.dash) {
-        const gap = Math.max(40, Math.abs(foe.x - u.x) - sk.dash);
+        const gap = Math.max(sk.dashGap ?? 40, Math.abs(foe.x - u.x) - sk.dash);
         u.x = foe.x - u.facing * gap;
         u.y += (foe.y - u.y) * 0.5;
         unstick(sim, u, u.side === sim.homeSide);

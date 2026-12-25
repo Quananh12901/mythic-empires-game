@@ -29,6 +29,8 @@ export interface CastFx {
   /** Chỗ chiêu nhắm tới (mặt đất). */
   toX: number;
   toY: number;
+  /** Chiêu rơi đúng `toX`, `toY`, không tính lại chỗ rơi theo mô phỏng của tướng chính (Phó tướng, tướng gác). */
+  aimed?: boolean;
   /** Chiều cao tướng trên màn (px thế giới): lấy làm đơn vị cỡ hiệu ứng để đúng ở mọi bậc và mọi sân. */
   h: number;
   /** Hình tướng đang vẽ, để làm tàn ảnh hoặc bám theo khi đang lướt. */
@@ -37,7 +39,7 @@ export interface CastFx {
 
 /** Một đòn của tướng vừa trúng. */
 export interface HitFx {
-  /** Đấu trường: `kind` của sự kiện hit (`lubuSkill2`, `lubuBurn`, `spin`…). Sân nhìn từ xa: `strike` hoặc `basic`. */
+  /** Đấu trường: `kind` của sự kiện hit (`lubuSkill2`, `lubuBurn`, `spin`…). Sân nhìn từ xa: `strike` hoặc `basic` (`dragonBasic`: Kael phó tướng dạng rồng). */
   kind: string;
   arena: boolean;
   /** Giữa thân mục tiêu. */

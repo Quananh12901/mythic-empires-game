@@ -383,14 +383,16 @@ function gateSlam(fx: FightFx, x: number, y: number, h: number, depth: number): 
 
 function castHavoc(fx: FightFx, c: CastFx, h: number): void {
   const hit = WUKONG_TUNING.dainao.hitAt, v = fx.scene.cameras.main.worldView;
-  const tx = c.arena ? c.toX : c.x + c.facing * 260, ty = c.arena ? c.toY : c.y;
+  const aimed = c.arena || c.aimed;
+  const tx = aimed ? c.toX : c.x + c.facing * 260, ty = aimed ? c.toY : c.y;
   const topY = ty - Phaser.Math.Clamp(ty - v.y - h * 1.4, h * 2.6, h * 5), depth = ty - 0.6;
   dim(fx, 0x22080c, 0.7, 2500);
   skyClouds(fx, tx, topY, h, hit);
   skyGate(fx, tx, ty, topY, h, 260, hit, hit + 560, depth);
+  // Phó tướng không gọi phân thân ở chiêu này nên không thổi lông.
   // Ngộ Không: vòng mây dưới chân lúc lấy đà, lông thổi thành phân thân
   cloudRing(fx, c.x, c.y, h * 1.1, 9, h * 0.5, 620, 60);
-  blowHairs(fx, c, h, cloneSpots(c, WUKONG_TUNING.dainao.count), WUKONG_TUNING.dainao.spawnAt);
+  if (!c.aimed) blowHairs(fx, c, h, cloneSpots(c, WUKONG_TUNING.dainao.count), WUKONG_TUNING.dainao.spawnAt);
   swing(fx, c.x, c.y - h * 0.7, c.facing, h * 1.1, 0.3, -1.7, h * 0.22, 300, { delay: stepStart(WUKONG_ANIMS.havoc, 2) });
   giantStaff(fx, c, tx, ty, topY, h, hit, depth);
   at(fx, hit, () => gateSlam(fx, tx, ty, h, depth));

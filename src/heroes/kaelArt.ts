@@ -93,27 +93,12 @@ export function runFrame(form: FormKey, t: number): string {
   return `${form}_run${Math.floor(t / RUN_FRAME_MS) % 4}`;
 }
 
-/**
- * Tên khung cho một tư thế chính của combo.
- * Với bậc V và Long Hóa (đã có tấm chuyển động đồng bộ motion5 / motionDragon),
- * toàn bộ tư thế chiến đấu dùng khung punch0..3 cùng nét vẽ với đứng chờ và chạy
- * để giữ nguyên khuôn mặt, tỷ lệ cơ thể và tách sạch hiệu ứng kỹ năng khỏi nhân vật.
- */
+const POSE: Record<Exclude<PoseFrame, 'idle'>, string> = { jabL: 'punch1', crossR: 'crossRm', charge: 'punch0', finisher: 'crossRm' };
+
+/** Tên khung cho một tư thế chính của combo. Mọi hình thái đấm bằng khung punch0..3 cùng nét vẽ với đứng chờ và chạy. */
 export function poseFrame(form: FormKey, frame: PoseFrame, t: number, moving = false): string {
   if (frame === 'idle') return moving ? runFrame(form, t) : idleFrame(form, t);
-  if (hasMotion(form)) {
-    switch (frame) {
-      case 'jabL':
-        return `${form}_punch1`;
-      case 'crossR':
-        return `${form}_crossRm`;
-      case 'charge':
-        return `${form}_punch0`;
-      case 'finisher':
-        return `${form}_crossRm`;
-    }
-  }
-  return `${form}_${frame}`;
+  return `${form}_${POSE[frame]}`;
 }
 
 /** Khung thu tay trung gian khi chuyển vai ở hình thái có tấm motion riêng. */

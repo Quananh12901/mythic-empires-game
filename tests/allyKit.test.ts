@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
 import { DefenseSim } from '../src/battle/DefenseSim';
-import { ALLY_KIT, HERO_SPACING, allyKitFor, spreadHeroes } from '../src/config/allyKit';
+import { ALLY_KIT, HERO_SPACING, allyKitFor, spreadHeroes, subKitFor } from '../src/config/allyKit';
+import { CHUCUOI_TUNING } from '../src/config/chucuoi';
+import { SKILL_TUNING } from '../src/config/heroes';
+import { LUBU_TUNING } from '../src/config/lubu';
+import { VANLONG_TUNING } from '../src/config/vanlong';
+import { WUKONG_TUNING } from '../src/config/wukong';
+import { COMBO_CONFIG } from '../src/heroes/combo';
 import { FIELD } from '../src/config/defense';
 import { LANE_FIELD } from '../src/config/lane';
 
@@ -93,5 +99,18 @@ describe('Sân Tử Thủ Vô Tận', () => {
     expect(farthest).toBeGreaterThan(FIELD.width + 500);
     const normal = new DefenseSim({ stage: 1, castleLevel: 10, commander: { heroId: 'kael', level: 50 }, seed: 5 });
     expect(normal.fieldWidth).toBe(FIELD.width);
+  });
+
+  it('chiêu của Phó tướng gây sát thương đúng mốc hình của tướng chính, nhịp cuối nằm trong thời gian ra đòn', () => {
+    const at = (id: 'kael' | 'lubu' | 'wukong' | 'vanlong' | 'chucuoi', skill: string) => ALLY_KIT[id].find((k) => k.skillId === skill)!;
+    expect(at('kael', 'thienlong').impactMs).toBe(SKILL_TUNING.thienlong.hitAt);
+    expect(at('lubu', 'mathan').impactMs).toBe(LUBU_TUNING.mathan.slamAt);
+    expect(at('wukong', 'dainao').impactMs).toBe(WUKONG_TUNING.dainao.hitAt);
+    expect(at('chucuoi', 'caydalentrang').impactMs).toBe(CHUCUOI_TUNING.caydalentrang.ascendStartAt);
+    expect(at('vanlong', 'cuuthienloivu').hits).toBe(VANLONG_TUNING.cuuthienloivu.strikes);
+    const combo = at('kael', 'bachliet');
+    expect(combo.impactMs + (combo.hits! - 1) * combo.hitGapMs!).toBe(COMBO_CONFIG.finisher.hitAt);
+    for (const k of [...Object.values(ALLY_KIT).flat(), ...subKitFor({ heroId: 'kael', level: 100, dragon: true })])
+      expect(k.impactMs + ((k.hits ?? 1) - 1) * (k.hitGapMs ?? 0), k.skillId).toBeLessThan(k.castMs);
   });
 });

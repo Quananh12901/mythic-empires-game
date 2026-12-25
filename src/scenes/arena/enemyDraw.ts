@@ -12,7 +12,7 @@ import { shikiHeight } from '../../battle/ShikigamiRenderer';
 import { SKILL_TUNING } from '../../config/heroes';
 import LANE_ART from '../../config/laneArt.json';
 import { PROP_HEIGHT } from './bossArt';
-import { BASE, UPPER_LIFT, LANE_MINER, ARENA_MINER_SCALE } from './shared';
+import { BASE, LANE_MINER, ARENA_MINER_SCALE } from './shared';
 
 /** Vẽ hiệu ứng choáng, thiêu đốt, làm chậm và lơ lửng trọng lực thấp trên kẻ địch. */
 export function drawEnemyStatuses(scene: ArenaScene, sim: BattleSim, dtVis: number): void {
@@ -92,7 +92,7 @@ export function drawEnemy(scene: ArenaScene, e: Unit, heroFrozen: boolean): void
   rig.update({
     look: e.look,
     x: e.x,
-    y: e.y - moonLift - upperLift(scene, e),
+    y: e.y - moonLift,
     facing: e.facing,
     time: scene.enemyVis + e.id * 137,
     moving: e.moving,
@@ -102,15 +102,6 @@ export function drawEnemy(scene: ArenaScene, e: Unit, heroFrozen: boolean): void
     alive: e.alive,
     deadT: e.alive ? 0 : scene.vis - (scene.deadAt.get(e.id) ?? scene.vis),
   });
-}
-
-/** Bá Long Trảo Quyền: địch bị móc bay lên rồi rơi xuống trong thời gian bị hất. */
-export function upperLift(scene: ArenaScene, e: Unit): number {
-  const at = scene.liftAt.get(e.id);
-  if (at === undefined) return 0;
-  const u = (scene.vis - at) / SKILL_TUNING.balongtrao.airMs;
-  if (u < 0 || u >= 1) return 0;
-  return UPPER_LIFT * Math.sin(u * Math.PI) * (u < 0.5 ? 1 : 1 - 0.15 * (u - 0.5));
 }
 
 export function drawSheetEnemy(scene: ArenaScene, e: Unit, fid: ForestUnitId, moonLift = 0): void {
@@ -131,7 +122,7 @@ export function drawSheetEnemy(scene: ArenaScene, e: Unit, fid: ForestUnitId, mo
   const rise = a?.kind === 'spawn' && e.reviveUsed ? (scene.vis - a.start) / (a.end - a.start) : -1;
   rig.update({
     x: e.x,
-    y: e.y - moonLift - upperLift(scene, e),
+    y: e.y - moonLift,
     facing: e.facing,
     time: scene.enemyVis + e.id * 137,
     moving: e.moving,

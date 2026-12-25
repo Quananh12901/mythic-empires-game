@@ -21,6 +21,7 @@ const enum Art {
 export const SKILL_ART: Partial<Record<HeroId, readonly string[]>> = {
   lubu: ['horse', 'halberd'],
   diepham: ['cauldron'],
+  kael: ['dragon_fist'],
 };
 
 export function preloadSpells(scene: Phaser.Scene) {

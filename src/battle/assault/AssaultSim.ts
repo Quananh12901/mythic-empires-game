@@ -107,6 +107,8 @@ export class AssaultSim extends DefenseSim {
   spreadAt = 0;
   readonly tilesPerPx = 1 / 64;
 
+  /** Người chơi đang cầm tướng thống lĩnh. */
+  steered = false;
   /** Tướng thống lĩnh đang trong lượt tự đánh: lúc đó mục tiêu là tường chắn đường, chỗ người chơi chỉ, rồi tới mục tiêu tự chọn. */
   acting = false;
   heroWall = -1;

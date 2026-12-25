@@ -51,8 +51,6 @@ export const POST_END_MS = 2600;
 export const CINE_DIM_DEPTH = 4740;
 export const CINE_SPIRIT_DEPTH = 4750;
 export const CINE_HERO_DEPTH = 4760;
-/** Độ cao địch bị đấm móc hất lên (px ở cỡ gốc). */
-export const UPPER_LIFT = 70;
 /**
  * Long Bộ Tá Lực né kiểu boxer: giật đầu vào thế slip thật nhanh (PARRY_SNAP_MS), giữ thế cho tới cú phản,
  * đấm phản (COUNTER_SHOW_MS), rồi về thế thủ. Thứ tự slip luân phiên: ra ngoài, vào trong, cúi luồn.

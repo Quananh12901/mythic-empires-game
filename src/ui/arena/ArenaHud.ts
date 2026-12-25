@@ -40,6 +40,7 @@ export interface ArenaHudCallbacks {
   onSkill3?: () => void;
   onSpeed: (s: FightSpeed) => void;
   onAutoSkill?: (on: boolean) => void;
+  onAutoSub?: (on: boolean) => void;
   onAutoSummon?: (on: boolean) => void;
   onAutoAdvance?: (on: boolean) => void;
   onSelectHero?: (heroId: HeroId) => void;
@@ -428,7 +429,7 @@ export class ArenaHud {
     const autoPopover = h('div.auto-popover.frame');
     autoPopover.hidden = true;
 
-    const mkAutoRow = (label: string, desc: string, key: 'autoSkill' | 'autoSummon' | 'autoAdvance', onChange?: (on: boolean) => void) => {
+    const mkAutoRow = (label: string, desc: string, key: 'autoSkill' | 'autoSub' | 'autoSummon' | 'autoAdvance', onChange?: (on: boolean) => void) => {
       const box = h('input', { type: 'checkbox', checked: fightSettings()[key] }) as HTMLInputElement;
       box.addEventListener('change', () => {
         setFightSetting(key, box.checked);
@@ -440,30 +441,34 @@ export class ArenaHud {
       return { row, sync: () => (box.checked = fightSettings()[key]) };
     };
 
-    const rSkill = mkAutoRow('Tự chiêu tướng', 'Tự tung kỹ năng & biến hình', 'autoSkill', (on) => this.cb.onAutoSkill?.(on));
+    const rSkill = mkAutoRow('Tự chiêu tướng', 'Tướng dẫn đầu tự tung chiêu, tự biến hình', 'autoSkill', (on) => this.cb.onAutoSkill?.(on));
+    const rSub = mkAutoRow('Tự chiêu Phó tướng', 'Tắt thì Phó tướng chỉ đánh thường', 'autoSub', (on) => this.cb.onAutoSub?.(on));
     const rSummon = mkAutoRow('Tự gọi lính', 'Tự triệu hồi đội hình quân đoàn', 'autoSummon', (on) => this.cb.onAutoSummon?.(on));
     const rAdv = mkAutoRow(advLabel, 'Thắng tự qua ải / tầng kế', 'autoAdvance', (on) => this.cb.onAutoAdvance?.(on));
-    autoPopover.append(rSkill.row, rSummon.row, rAdv.row);
+    autoPopover.append(rSkill.row, rSub.row, rSummon.row, rAdv.row);
 
     const syncAutoUi = () => {
       const curFs = fightSettings();
       rSkill.sync();
+      rSub.sync();
       rSummon.sync();
       rAdv.sync();
-      const cnt = (curFs.autoSkill ? 1 : 0) + (curFs.autoSummon ? 1 : 0) + (curFs.autoAdvance ? 1 : 0);
+      const cnt = (curFs.autoSkill ? 1 : 0) + (curFs.autoSub ? 1 : 0) + (curFs.autoSummon ? 1 : 0) + (curFs.autoAdvance ? 1 : 0);
       autoMainBtn.classList.toggle('on', cnt > 0);
       autoCaretBtn.classList.toggle('on', cnt > 0);
-      autoBadge.textContent = cnt > 0 ? `${cnt}/3` : '';
+      autoBadge.textContent = cnt > 0 ? `${cnt}/4` : '';
       autoBadge.hidden = cnt === 0;
     };
     syncAutoUi();
 
     autoMainBtn.addEventListener('click', () => {
       const curFs = fightSettings();
-      const next = !(curFs.autoSkill && curFs.autoSummon);
+      const next = !(curFs.autoSkill && curFs.autoSub && curFs.autoSummon);
       setFightSetting('autoSkill', next);
+      setFightSetting('autoSub', next);
       setFightSetting('autoSummon', next);
       this.cb.onAutoSkill?.(next);
+      this.cb.onAutoSub?.(next);
       this.cb.onAutoSummon?.(next);
       syncAutoUi();
     });

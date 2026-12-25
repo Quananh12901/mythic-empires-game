@@ -8,15 +8,16 @@ import { COMBO, COMBO_CONFIG, type Hand, type HitKind } from '../../../heroes/co
 import type { FightFx } from '../../FightFx';
 import { afterimages, at, clamp01, dim, easeIn, easeOut, groundWave, implode, motes, rand, speedLines, sprite } from '../../vfx/kit';
 import { texNeedle, texWave } from '../../vfx/textures';
+import { SHAKE_PX, shakeScreen } from '../../screenShake';
 import { texScale } from './art';
 import type { CastFx, HeroBody, HeroVfx } from '../heroVfx';
-import { arm, armOf, bite, breath, cinders, claw, cone, eyeOf, fire, heat, longBody, phantomFist, pop, rings, scorch, shards, slab, slabRing, soot, trench, EMBERS, type Facing, type Pt } from './forms';
+import { arm, armOf, bite, breath, cinders, claw, cone, eyeOf, fire, fistShot, heat, longBody, phantomFist, pop, rings, scorch, shards, slab, slabRing, soot, trench, EMBERS, type Facing, type Pt } from './forms';
 
 const EMBER = 0xe8481a;
 
 // ------------------------------------------------------------------ quyền
 
-/** Một cú đấm: vệt tay, nón nén, vảy văng. Dạng rồng thêm vết móng. */
+/** Một cú đấm: vệt tay, nón nén, vảy văng. Dạng rồng thêm một nắm đấm lửa phóng tới. */
 export function strike(fx: FightFx, sh: Pt, fist: Pt, facing: Facing, h: number, hand: Hand, kind: Exclude<HitKind, 'finisher'>, index: number, dragon: boolean): void {
   const flurry = kind === 'flurry', power = flurry ? 0.62 + 0.03 * Math.min(10, index) : kind === 'cross' ? 1 : 0.82;
   arm(fx, sh, fist, hand, h, flurry ? 120 : 170);
@@ -30,7 +31,7 @@ export function strike(fx: FightFx, sh: Pt, fist: Pt, facing: Facing, h: number,
     phantomFist(fx, fist.x - facing * h * 0.02, fist.y + lane * h * rand(-0.02, 0.1) - h * 0.16, facing, h * 0.8, lane * 0.1, 26);
     if (index % 3 === 0) shards(fx, fist.x, fist.y, facing, h * 0.85, 2);
   } else shards(fx, fist.x, fist.y, facing, h * 0.9, kind === 'cross' ? 4 : 2);
-  if (dragon && !flurry) claw(fx, fist.x + facing * h * 0.12, fist.y, facing, h * 0.72, { flip: hand === 'L', life: 240 });
+  if (dragon && !flurry) fistShot(fx, fist.x, fist.y, facing, h, { size: 0.42, reach: 0.45, life: 200 });
   cinders(fx, fist.x, fist.y, facing, h, flurry ? 2 : 5);
 }
 
@@ -168,44 +169,62 @@ export function dragonBurst(fx: FightFx, x: number, y: number, facing: Facing, h
   shards(fx, x, mid, 1, h * 1.2, 16, 5, { angle: -Math.PI / 2, spread: 1.7, speed: 3.6, life: 850 });
 }
 
-/** Cuồng Long Loạn Vũ: gầm phun lửa, rồi mỗi nhịp một đường vuốt; cứ ba nhịp thì đất trồi một mảng. */
+/**
+ * Cuồng Long Loạn Vũ: gầm phun lửa, rồi mưa nắm đấm. Mỗi nhịp một quyền lớn, bốn quyền nhỏ nối đuôi lấp kín khoảng giữa hai nhịp.
+ * Sau cú thứ chín thì lặng: than và khí hút về nắm đấm. Rồi cú cuối nổ một lần thật lớn.
+ */
 function rampage(fx: FightFx, c: CastFx): void {
-  const t = SKILL_TUNING.cuonglong, { h, body } = c, u = h * 0.78;
+  const t = SKILL_TUNING.cuonglong, { h, body } = c, u = h * 0.78, flurry = t.hits - 1, pause = t.firstAt + (flurry - 1) * t.gap + 130;
   scorch(fx, c.x, c.y, h * 0.85, t.duration);
   const eye = eyeOf(body, c.x, c.y, c.facing, h);
   breath(fx, eye.x + c.facing * h * 0.08, eye.y + h * 0.06, c.facing, u, 6, h * 0.55, { rot: 0.1 });
-  for (let i = 0; i < t.hits; i++) {
+  const side = (): Facing => (body && body.scaleX < 0 ? -1 : 1);
+  for (let i = 0; i < flurry; i++) {
     const hand: Hand = i % 2 ? 'R' : 'L';
     at(fx, t.firstAt + i * t.gap, () => {
       const a = armOf(body);
       if (!a || !body) return;
-      const f: Facing = body.scaleX < 0 ? -1 : 1, { fist } = a;
+      const f = side(), { fist } = a, from = { x: body.x + f * h * 0.22, y: body.y - h * 0.5 };
       arm(fx, a.shoulder, fist, hand, u, 150);
-      claw(fx, fist.x + f * h * 0.1, fist.y + h * 0.1, f, h * (0.85 + 0.12 * (i % 3)), { flip: hand === 'R', rot: rand(-0.25, 0.25), life: 270 });
-      cone(fx, fist.x + f * h * 0.06, fist.y, f, h * 0.55, { life: 170, rot: hand === 'L' ? 0.18 : -0.12 });
-      cinders(fx, fist.x, fist.y, f, u, 5);
-      if (i % 2 === 0) shards(fx, fist.x, fist.y, f, u, 3, i % 4 === 0 ? 1 : 0);
-      if (i % 3 === 2 || i === t.hits - 1) {
-        slabRing(fx, c.x + f * h * 0.25, body.y, h * 0.62, h * 0.27, 6, 520);
-        groundWave(fx, c.x + f * h * 0.2, body.y, h * 0.8, EMBER, 340, { additive: false, alpha: 0.7 });
-        soot(fx, c.x + f * h * 0.3, body.y, u, 3, { life: 700 });
+      fistShot(fx, from.x, fist.y, f, h, { size: 0.42 + 0.03 * (i % 3), reach: 0.95, life: 210, tilt: hand === 'L' ? -0.08 : 0.1 });
+      const small = fx.reduced ? 1 : i === flurry - 1 ? 2 : 4;
+      for (let j = 0; j < small; j++) {
+        const lane = (((i * 4 + j) * 0.618) % 1) - 0.5;
+        fistShot(fx, from.x - f * h * 0.06, from.y + lane * h * 0.72, f, h, { size: rand(0.24, 0.34), reach: rand(0.72, 1.05), tilt: lane * 0.5, delay: ((j + 1) * t.gap) / (small + 1), life: 170 });
       }
-      if (i === t.hits - 1) {
-        const m = eyeOf(body, body.x, body.y, f, h);
-        breath(fx, m.x + f * h * 0.1, m.y + h * 0.06, f, u, 8, h * 0.8, { rot: 0.2, delay: 160 });
+      cone(fx, fist.x + f * h * 0.06, fist.y, f, h * 0.5, { life: 150, rot: hand === 'L' ? 0.18 : -0.12 });
+      cinders(fx, fist.x, fist.y, f, u, 4);
+      if (i % 3 === 2) {
+        slabRing(fx, c.x + f * h * 0.25, body.y, h * 0.5, h * 0.22, 5, 480);
+        soot(fx, c.x + f * h * 0.3, body.y, u, 2, { life: 600 });
       }
     });
   }
+  at(fx, pause, () => {
+    if (body?.active) gatherFist(fx, { x: body.x - side() * h * 0.2, y: body.y - h * 0.46 }, side(), h * 1.15, t.finalAt - pause - 40);
+  });
+  // Nắm đấm lớn rời tay sớm một chút để chạm đích đúng lúc địch mất máu.
+  at(fx, t.finalAt - 50, () => {
+    if (body?.active) fistShot(fx, body.x + side() * h * 0.2, body.y - h * 0.5, side(), h, { size: 0.95, reach: 1.15, life: 420 });
+  });
+  at(fx, t.finalAt, () => {
+    if (!body?.active) return;
+    const f = side(), y = body.y - h * 0.5, x = body.x + f * h * 0.95;
+    heavy(fx, x, y, body.y, f, h * 1.25);
+    trench(fx, body.x + f * h * 0.4, body.x + f * h * 1.9, body.y, h, 6, 140);
+    groundWave(fx, x, body.y, h * 1.5, EMBER, 460, { additive: false, alpha: 0.8 });
+    shakeScreen(fx.scene, fx.soft ? SHAKE_PX.medium : SHAKE_PX.heavy, 220);
+  });
 }
 
-/** Đấm móc: vuốt xé dựng đứng từ đất lên, phễu nén chĩa trời. */
-function upper(fx: FightFx, x: number, y: number, groundY: number, facing: Facing, h: number): void {
-  pop(fx, x, y, h * 0.8);
-  claw(fx, x, y - h * 0.18, facing, h * 1.15, { rot: -1.75, life: 380 });
-  cone(fx, x, y - h * 0.15, facing, h * 0.9, { rot: -1.25, life: 320, push: 0.7 });
-  rings(fx, x, y, facing, h * 0.62, 3, h * 0.95, { rot: -1.3, life: 380 });
-  slabRing(fx, x, groundY, h * 0.36, h * 0.32, 5, 700);
-  shards(fx, x, y, facing, h, 7, 2, { angle: -1.3, spread: 0.5, speed: 4 });
+/** Cú đấm thẳng dồn cả thân: phễu nén, ba vòng khí, mảnh vỡ và phiến đất trồi quanh chỗ trúng. */
+export function heavy(fx: FightFx, x: number, y: number, groundY: number, facing: Facing, h: number): void {
+  pop(fx, x, y, h * 0.95);
+  cone(fx, x + facing * h * 0.1, y, facing, h, { life: 300, push: 0.6 });
+  rings(fx, x + facing * h * 0.2, y, facing, h * 0.75, 3, h * 0.85, { life: 360 });
+  slabRing(fx, x, groundY, h * 0.42, h * 0.3, 5, 640);
+  shards(fx, x, y, facing, h, 8, 2, { speed: 4.2 });
+  cinders(fx, x, y, facing, h, 9, { speed: 5 });
   soot(fx, x, groundY, h * 0.8, 4);
 }
 
@@ -291,7 +310,7 @@ export function godSpirit(fx: FightFx, key: string, x: number, y: number, sx: nu
 /** Bùng: nền than loé đỏ một nhịp, đầu rồng khổng lồ gầm xuyên đích, phễu nén nổ dây chuyền, đất rẽ đôi. */
 export function godBurst(fx: FightFx, fist: Pt, facing: Facing, length: number, groundY: number, h: number): void {
   const { x, y } = fist;
-  if (!fx.reduced) {
+  if (!fx.reduced && !fx.soft) {
     // Nền đỏ gắt sau lưng Kael: dáng tướng thành bóng rõ trong đúng khoảnh khắc chạm.
     const v = fx.scene.cameras.main.worldView, bg = fx.scene.add.rectangle(v.centerX, v.centerY, v.width * 1.2, v.height * 1.2, 0xb52a0c).setDepth(4745);
     fx.add([bg], 130, (u) => bg.setAlpha(0.6 * (1 - u)));
@@ -354,7 +373,7 @@ export const vfx: HeroVfx = {
   hit(fx, e) {
     const { x, y, groundY, facing, h } = e;
     if (e.arena) {
-      if (e.kind === 'dragonUpper') upper(fx, x, y, groundY, facing, h);
+      if (e.kind === 'dragonUpper') heavy(fx, x, y, groundY, facing, h);
       else if (e.kind === 'ultimate' || e.kind === 'dragonGodFist' || e.kind === 'dragonGodWave') {
         // Phễu nén và đầu rồng đã chiếm chỗ: chỉ thêm mảnh vỡ ở đích.
         shards(fx, x, y, facing, h, 5, 1);
@@ -362,13 +381,13 @@ export const vfx: HeroVfx = {
       } else if (e.kind === 'dragonCounter') rings(fx, x, y, facing, h * 0.6, 2, h * 0.5);
       return true;
     }
-    if (e.kind === 'basic') {
+    if (e.kind === 'basic' || e.kind === 'dragonBasic') {
       swing ^= 1;
       const u = Math.min(h, 130), fist = { x: x - facing * u * 0.14, y };
-      strike(fx, { x: fist.x - facing * u * 0.42, y: y - u * 0.04 }, fist, facing, u, swing ? 'L' : 'R', swing ? 'jab' : 'cross', 0, false);
+      strike(fx, { x: fist.x - facing * u * 0.42, y: y - u * 0.04 }, fist, facing, u, swing ? 'L' : 'R', swing ? 'jab' : 'cross', 0, e.kind === 'dragonBasic');
     } else {
       cinders(fx, x, y, facing, Math.min(h, 130), 4);
-      if (e.crit) claw(fx, x, y, facing, e.targetH * 0.9, { life: 260 });
+      if (e.crit) pop(fx, x, y, e.targetH * 0.7);
     }
     return true;
   },

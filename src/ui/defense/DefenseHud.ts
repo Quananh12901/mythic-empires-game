@@ -227,7 +227,7 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
 
   private buildDefenseTools(): HTMLElement {
     const switches: AutoSwitch[] = [
-      this.skillSwitch(),
+      ...this.skillSwitches(),
       {
         label: 'Tự gọi lính & lệnh',
         desc: 'Tự gọi quân & phát Quân lệnh',

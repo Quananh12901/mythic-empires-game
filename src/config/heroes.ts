@@ -600,11 +600,12 @@ export const SKILL_TUNING = {
   // 17/12: chạy nhanh hơn 25% (moveMult), tốc đánh +45% (trước +30%), hút máu 5% sát thương (trước 15%).
   longhoa: { toggleCooldown: 1500, castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.45, moveMult: 1.25, lifesteal: 0.05 },
   // ---- Bộ chiêu dạng rồng: thay bộ chiêu hình người khi Long Hóa đang bật (xem KAEL_DRAGON_SKILLS).
-  // Bá Long Trảo Quyền: cứ 4 cú đánh thường thì cú thứ 4 là đấm móc, hất địch thường lên không (không làm gì được).
+  // Bá Long Trảo Quyền: cứ 4 cú đánh thường thì cú thứ 4 là đấm thẳng thật nặng, địch thường choáng `airMs`.
   balongtrao: { every: 4, mult: 1.6, hitAt: 180, duration: 460, airMs: 550 },
   // Cuồng Long Loạn Vũ: thay Bách Liệt Quyền, cùng hồi chiêu. Mỗi nhịp đánh mọi địch quanh thân;
   // mỗi địch đứng quanh thêm 15% sát thương (tính tối đa 5 địch).
-  cuonglong: { cooldown: 5000, duration: 2500, hits: 10, firstAt: 160, gap: 230, mult: 0.5, crowdBonus: 0.15, crowdMax: 5, radius: 1.35 },
+  // Chín cú dồn dập, khựng lại tụ lực, rồi cú cuối ở `finalAt` nặng `finalMult`. Mốc từng cú lấy từ `rampageBeats`.
+  cuonglong: { cooldown: 5000, duration: 2550, hits: 10, firstAt: 160, gap: 190, mult: 0.4, finalAt: 2150, finalMult: 1.4, crowdBonus: 0.15, crowdMax: 5, radius: 1.35 },
   // Long Bộ Tá Lực: thay Long Lân Hộ Thể, luôn bật suốt dạng rồng. Né theo xác suất, mỗi lần né phản một cú.
   taluc: { chance: 0.6, counterMult: 0.9, counterDelay: 120 },
   // Dã Long Huyết: theo phần máu đã mất, tối đa +40% tốc đánh. Dưới 30% máu: Cuồng Bạo, không bị khống chế,
@@ -641,14 +642,14 @@ export const KAEL_DRAGON_SKILLS = [
     replaces: 'longquyen',
     name: 'Bá Long Trảo Quyền',
     icon: `${KAEL_DIR}/skill_balongtrao.webp`,
-    description: 'Đánh thường dạng rồng. Hai tay vuốt đấm xen kẽ, cú thứ 4 là cú đấm móc hất địch bay lên không.',
+    description: 'Đánh thường dạng rồng. Hai tay đấm xen kẽ, cú thứ 4 là cú đấm thẳng thật nặng, làm địch choáng.',
   },
   {
     id: 'cuonglong',
     replaces: 'bachliet',
     name: 'Cuồng Long Loạn Vũ',
     icon: `${KAEL_DIR}/skill_cuonglong.webp`,
-    description: 'Bấm để dùng, hồi chiêu 5 giây. Đánh loạn 2,5 giây vào mọi địch quanh thân; càng đông địch, mỗi đòn càng nặng.',
+    description: 'Bấm để dùng, hồi chiêu 5 giây. Đấm dồn dập chín cú vào mọi địch quanh thân, khựng lại lấy đà rồi tung cú cuối thật nặng. Càng đông địch, mỗi đòn càng nặng.',
   },
   {
     id: 'taluc',

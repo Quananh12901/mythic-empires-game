@@ -229,7 +229,10 @@ export class DefenseScene extends HeroFieldScene {
         onFort: () => this.fortPanel?.setOpen(true),
         onSpeed: (s) => this.sim?.setSpeed(s),
         onAutoSkill: (on) => {
-          if (this.piloting) this.sim?.setAutoSkill(on);
+          this.sim?.setAutoSkill(on);
+        },
+        onAutoSub: (on) => {
+          this.sim?.setAutoSub(on);
         },
         onAutoSummon: () => {},
         onMegumiHold: (on) => this.sim?.setMegumiHold(on),

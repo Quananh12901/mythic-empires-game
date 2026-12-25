@@ -8,9 +8,6 @@ Cắt tranh tướng Vân Long (rồng phương Đông, Long Tộc) do Gemini v�
 Tranh gốc khác đọc thẳng từ assets-src/longtoc/gemini/:
 - vanlong_portraits_3x2.png      chân dung 5 bậc (ô 6 trống)
 - vanlong_skill_icons_3x2.png    6 biểu tượng kỹ năng
-- vfx_vanlong_vortex_4x4.png     vòi nước xoáy Thủy Long Quyển
-- vfx_vanlong_lightning_4x4.png  tia sét Long Châu Lôi Kích
-- vfx_vanlong_storm_4x4.png      mưa sấm Cửu Thiên Lôi Vũ
 
 Đầu ra: public/assets/heroes/vanlong/* và mục `vanlong` trong src/config/sheetHeroes.json.
 
@@ -40,7 +37,6 @@ RAW = SRC / "gemini"
 HERO_DIR = cp.PUB / "heroes" / "vanlong"
 ANCHOR = {"fw": 300, "fh": 300, "anchorX": 146.0, "anchorY": 286.0}
 ICONS = ["thuytuc", "thuylongquyen", "longchau", "vanlonghothe", "cuuthienloivu", "thanlongchiuy"]
-VFX = {"vortex": "vfx_vanlong_vortex_4x4.png", "lightning": "vfx_vanlong_lightning_4x4.png", "storm": "vfx_vanlong_storm_4x4.png"}
 
 
 def grid_cells(path: Path, cols: int, rows: int, trim: float) -> list[np.ndarray]:
@@ -90,10 +86,6 @@ def main() -> None:
     for name, cell in zip(ICONS, grid_cells(RAW / "vanlong_skill_icons_3x2.png", 3, 2, 0.06)):
         Image.fromarray(cell, "RGB").resize((160, 160), Image.LANCZOS).save(HERO_DIR / f"skill_{name}.webp", "WEBP", quality=90)
     print("  vanlong/skill_*.webp", flush=True)
-
-    for name, src in VFX.items():
-        Image.fromarray(dp.clean_vfx(RAW / src), "RGB").save(HERO_DIR / f"vfx_{name}.webp", "WEBP", quality=90, method=4)
-        print(f"  vanlong/vfx_{name}.webp", flush=True)
 
     all_meta = json.loads(cp.HERO_META_PATH.read_text(encoding="utf-8"))
     all_meta["vanlong"] = meta

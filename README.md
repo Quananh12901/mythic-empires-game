@@ -6,6 +6,18 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.14.0
+
+Phát hành ngày 25/12/2026.
+
+- **Nâng cấp hàng loạt:** chọn một loại công trình rồi nâng nhiều cái cùng lúc, hợp nhất với tường thành. Nút nằm trong bảng Xây dựng và trong bảng của từng công trình.
+- **Phó tướng dùng chiêu mới:** Phó tướng và tướng gác vẽ chiêu bằng đúng hiệu ứng của tướng chính. Trước đây họ còn vẽ hiệu ứng cũ. Thời gian ra chiêu của Phó tướng đổi theo hình, nên lúc hình chạm đích là lúc địch mất máu.
+- **Kael làm Phó tướng:** từ cấp 100 Kael tự hóa rồng, rồi đánh Cuồng Long Loạn Vũ và Long Thần Nhất Quyền. Bản cũ vẽ hai chiêu này giống chiêu dạng người.
+- **Cuồng Long Loạn Vũ:** Kael rồng đấm chín cú thành mưa nắm đấm, khựng lại nửa giây rồi tung một cú cuối nặng gấp 3,5 lần. Tổng sát thương giữ nguyên. Vết cào cũ đã bỏ.
+- **Bá Long Trảo Quyền:** đòn thường thứ 4 của Kael rồng là cú đấm thẳng làm địch choáng, thay cho cú móc.
+- **Tắt tự chiêu:** nút Tự động có hai công tắc, Tự chiêu tướng và Tự chiêu Phó tướng. Tắt thì tướng chỉ đánh thường, kể cả khi bạn không cầm tướng. Trước đây tướng vẫn tự tung chiêu lúc bạn không cầm.
+- **Dọn tranh cũ:** xoá 24 khung đấm cũ của Kael và 12 tấm hiệu ứng cũ của Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long. Ảnh gốc còn trong `assets-src/`.
+
 ## Có gì mới trong bản 0.13.0
 
 Phát hành ngày 25/12/2026.
@@ -805,12 +817,13 @@ Trang **Đối luyện** trong Viễn chinh. Chọn hai tướng đã có (đư�
 
 ## Hiệu ứng chiêu tướng
 
-Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và móng cào, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng.
+Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấm, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng.
 
 - `src/battle/heroes/heroVfx.ts` khai báo ba móc `cast`, `hit`, `frame` và bảng tướng. Hình của từng tướng nằm trong `src/battle/heroes/<tướng>/vfx.ts` cùng các tệp tranh cạnh nó.
 - `src/battle/vfx/kit.ts` và `textures.ts` là đồ nghề chung. Hiệu ứng chạy theo đồng hồ hiển thị (`at()`), không dùng `scene.time` hay tween, để dừng hình lúc trúng đòn vẫn khớp.
 - Hiệu ứng chỉ là phần nhìn. `tests/simGolden.test.ts` so 56 trận mẫu, nên sửa hình mà kết quả trận đổi là có lỗi.
 - `node tools/shoot_skill.mjs <tướng> <chiêu> [--scene arena|assault]` chụp một chiêu thành tấm nhiều khung.
+- Thêm `--sub <tướng>` để chụp chiêu của Phó tướng, `--scene tide` để chụp trong Thú triều.
 - `python tools/cut_skill_art.py` cắt tranh vẽ tay trong `assets-src/effects/chieu/` ra `public/assets/hero-art/fx/`.
 - Lửa trong tranh Lữ Bố đã đổi màu bằng `tools/recolor_lubu_fire.py`. Script này chỉ chạy trên tranh gốc.
 

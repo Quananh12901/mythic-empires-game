@@ -6,19 +6,26 @@ import { DIEPHAM_TUNING } from '../config/diepham';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { MEGUMI_CHANNEL_POSE, MEGUMI_TUNING } from '../config/megumi';
-import { ASSIST_SKILL_INFO } from '../config/teamSynergy';
+import { triSkillHero } from '../config/triSkillHeroes';
 import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
 import { actionPose, type ActionPose } from '../heroes/actions';
 import { restPose } from '../heroes/combo';
-import { wukongFrameFor, type WukongState } from '../heroes/wukongArt';
+import { godFistBeats } from '../heroes/dragonMoves';
+import { frameMeta, poseFrame, texKey } from '../heroes/kaelArt';
+import { cloudFlight, cloudPlan, wukongFrameFor, type CloudPlan, type WukongState } from '../heroes/wukongArt';
 import { formatNumber } from '../utils/format';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
 import type { FightFx } from './FightFx';
-import { HERO_VFX_KEYS, HeroSheetRig, isSheetHero, type SheetHeroAnim } from './HeroSheetRig';
+import { HeroSheetRig, isSheetHero, type SheetHeroAnim } from './HeroSheetRig';
+import { heroVfx, type HeroBody } from './heroes/heroVfx';
+import { eyeOf } from './heroes/kael/forms';
+import * as kaelVfx from './heroes/kael/vfx';
+import * as vanlongVfx from './heroes/vanlong/vfx';
 import { KaelRig } from './KaelRig';
 import { WukongRig } from './WukongRig';
 import { SHAKE_PX, shakeScreen } from './screenShake';
+import { at, clamp01, softly } from './vfx/kit';
 
 interface SubRigEntry {
   heroId: HeroId;
@@ -27,6 +34,44 @@ interface SubRigEntry {
   sh?: HeroSheetRig;
   state: string;
   since: number;
+  /** Chiêu đang ra: mốc bắt đầu, chỗ đứng lúc bắt đầu và lộ trình mây của Ngộ Không. */
+  castAt: number;
+  fromX: number;
+  fromY: number;
+  plan: CloudPlan | null;
+  /** Chỗ đang vẽ và chiều cao trên màn. */
+  x: number;
+  y: number;
+  h: number;
+  /** Lần cuối vẽ, để tính quãng thời gian giữa hai khung. */
+  seenAt: number;
+}
+
+/** Khoảng thời gian lướt trong chiêu (ms từ lúc bắt đầu). Mô phỏng dời Phó tướng ngay lúc ra chiêu, hình thì lướt theo đúng nhịp này. */
+function dashSpan(u: AllyHeroUnit, plan: CloudPlan | null): readonly [number, number] | null {
+  if (!u.castSkill?.dash) return null;
+  if (plan) return [plan.takeoff, plan.takeoff + plan.ride];
+  if (u.heroId === 'kael') {
+    const b = godFistBeats();
+    return [b.dash, b.contact];
+  }
+  const t = u.heroId === 'lubu' ? LUBU_TUNING.xichtho : u.heroId === 'chucuoi' ? CHUCUOI_TUNING.nguyetanh : u.heroId === 'diepham' ? DIEPHAM_TUNING.hanhtubi : null;
+  return t && [t.dashStart, t.dashEnd];
+}
+
+/** Tên động tác mà bộ hiệu ứng của tướng (heroes/<tướng>/vfx.ts) nhận ở sân nhìn từ xa. Đòn thường vẽ lúc trúng. */
+export function castName(u: Pick<AllyHeroUnit, 'heroId' | 'actionKind' | 'dragon' | 'castSkill'>): string | null {
+  const ak = u.actionKind;
+  if (!ak || ak === 'basic') return null;
+  if (u.heroId === 'kael') {
+    if (ak === 'transform') return 'transform';
+    if (ak === 'skill1') return u.dragon ? 'rampage' : 'combo';
+    if (ak === 'skill2') return 'upper';
+    return u.dragon ? 'godfist' : 'ultimate';
+  }
+  if (u.heroId === 'wukong') return ak === 'skill1' ? 'cloud' : ak === 'skill3' ? 'havoc' : 'spin';
+  if (u.castSkill?.summon === 'channel') return 'channel';
+  return ak === 'assist' || ak === 'transform' ? 'skill2' : ak;
 }
 
 /**
@@ -35,6 +80,8 @@ interface SubRigEntry {
  */
 export class SubHeroRenderer {
   private rigs = new Map<number, SubRigEntry>();
+  /** Chiêu gần nhất của từng tướng: sự kiện trúng đòn không ghi mã chiêu. */
+  private skills = new Map<number, { id: string; many: boolean }>();
 
   constructor(
     private scene: Phaser.Scene,
@@ -49,6 +96,7 @@ export class SubHeroRenderer {
       r.sh?.destroy();
     }
     this.rigs.clear();
+    this.skills.clear();
   }
 
   destroy(): void {
@@ -56,6 +104,10 @@ export class SubHeroRenderer {
   }
 
   update(units: readonly AllyHeroUnit[], events: readonly AllyVisualEvent[], bars: Phaser.GameObjects.Graphics | null, t: number, showBars = true): void {
+    for (const u of units) {
+      const sk = u.castSkill;
+      if (sk && u.actionKind !== 'basic') this.skills.set(u.id, { id: sk.skillId, many: !!sk.hits });
+    }
     for (const ev of events) this.playEvent(ev);
 
     const seen = new Set<number>();
@@ -81,6 +133,14 @@ export class SubHeroRenderer {
           sh: isSheetHero(u.heroId) ? new HeroSheetRig(this.scene, u.heroId) : undefined,
           state: 'idle',
           since: 0,
+          castAt: -1,
+          fromX: u.x,
+          fromY: u.y,
+          plan: null,
+          x: u.x,
+          y: u.y,
+          h: 110,
+          seenAt: t,
         };
         this.rigs.set(u.id, entry);
       }
@@ -90,6 +150,20 @@ export class SubHeroRenderer {
       const hurtAge = t - u.hurtAt;
       const tier = heroTierOf(u.level, HEROES[u.heroId]);
       let top = 100;
+      const fresh = acting && u.actionStart !== entry.castAt;
+      if (fresh) {
+        const dash = !!u.castSkill?.dash;
+        entry.castAt = u.actionStart;
+        entry.fromX = dash ? entry.x : u.x;
+        entry.fromY = dash ? entry.y : u.y;
+        entry.plan = castName(u) === 'cloud' ? cloudPlan(Math.hypot(u.x - entry.fromX, u.y - entry.fromY)) : null;
+      }
+      const span = acting ? dashSpan(u, entry.plan) : null;
+      const go = span ? clamp01((t - u.actionStart - span[0]) / (span[1] - span[0])) : 1;
+      const x = entry.fromX + (u.x - entry.fromX) * go, y = entry.fromY + (u.y - entry.fromY) * go;
+      entry.x = span ? x : u.x;
+      entry.y = span ? y : u.y;
+      let body: HeroBody | undefined;
 
       if (entry.kael) {
         const hand = u.swings % 2 ? 'L' : 'R';
@@ -103,11 +177,11 @@ export class SubHeroRenderer {
         const full = SKILL_TUNING.longhoa.scale * (this.mode === 'arena' ? 1 : 0.85);
         const size = u.dragon ? full : 1 + (full - 1) * (pose.grow ?? 0);
         entry.kael.update({
-          depthY: u.y,
+          depthY: entry.y,
           form: asDragon ? 'dragon' : formKey(tier),
           pose,
-          x: u.x,
-          y: u.y,
+          x: entry.x,
+          y: entry.y,
           facing: u.facing,
           scale: size,
           dragonAura: asDragon,
@@ -118,6 +192,7 @@ export class SubHeroRenderer {
         });
         entry.kael.setVisible(fade > 0.01);
         top = entry.kael.height(size);
+        body = entry.kael.body;
       } else if (entry.wk) {
         const ak = u.actionKind;
         const st: WukongState = acting
@@ -136,20 +211,26 @@ export class SubHeroRenderer {
           entry.state = st;
           entry.since = ref;
         }
+        const lift = entry.plan && st === 'cloud' ? cloudFlight(entry.plan, t - entry.since).lift : 0;
         entry.wk.update({
-          frame: wukongFrameFor(st, t - entry.since), elapsed: t - entry.since,
+          pose: st,
+          frame: wukongFrameFor(st, t - entry.since, st === 'cloud' ? entry.plan ?? undefined : undefined),
+          elapsed: t - entry.since,
+          duration: u.actionEnd - u.actionStart,
+          lift,
           tier,
-          x: u.x,
-          y: u.y,
+          x: entry.x,
+          y: entry.y,
           facing: u.facing,
           scale: wkScale,
           alpha: fade,
           hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
           time: t,
-          depthY: u.y,
+          depthY: entry.y,
         });
         entry.wk.setVisible(fade > 0.01);
-        top = entry.wk.height(wkScale);
+        top = entry.wk.height(wkScale) + lift;
+        body = entry.wk.body;
       } else if (entry.sh) {
         const ak = u.actionKind;
         const anim: SheetHeroAnim = acting
@@ -180,29 +261,40 @@ export class SubHeroRenderer {
                 : u.heroId === 'megumi'
                   ? MEGUMI_TUNING.scale[scaleCfg]
                   : CHUCUOI_TUNING.scale[scaleCfg]) * 0.94;
+        const lift = anim.startsWith('skill') ? triSkillHero(u.heroId)?.lift?.(anim, t - entry.since, u.swings) ?? 0 : 0;
         entry.sh.update({
+          lift,
           tier,
           anim,
           elapsedMs: channel ? MEGUMI_CHANNEL_POSE : t - entry.since,
           durationMs: channel ? 1 : Math.max(300, u.actionEnd - u.actionStart),
-          x: u.x,
-          y: u.y,
+          x: entry.x,
+          y: entry.y,
           facing: u.facing,
           scale: sc,
           alpha: fade,
           hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
           comboStep: u.swings % 3,
           time: t,
-          depthY: u.y,
+          depthY: entry.y,
         });
         entry.sh.setVisible(fade > 0.01);
-        top = entry.sh.height(sc);
+        top = entry.sh.height(sc) + lift;
+        body = entry.sh.body;
       }
+
+      entry.h = Math.max(40, top - (entry.sh || entry.wk ? Math.max(0, entry.y - (body?.y ?? entry.y)) : 0));
+      if (body && u.alive) {
+        const dt = t - entry.seenAt;
+        if (dt > 0 && dt < 200) heroVfx(u.heroId).frame?.(this.fx, { body, groundY: entry.y, h: entry.h, t, dt });
+        if (fresh) this.startCast(u, entry, body);
+      }
+      entry.seenAt = t;
 
       if (bars && showBars && u.alive) {
         const bw = 54;
-        const bx = u.x - bw / 2;
-        const by = u.y - top - 14;
+        const bx = entry.x - bw / 2;
+        const by = entry.y - top - 14;
         bars.fillStyle(0x0b0806, 0.78).fillRoundedRect(bx - 1.5, by - 1.5, bw + 3, 7, 2);
         bars.fillStyle(0x52e5c9, 1).fillRoundedRect(bx, by, bw * Math.max(0, u.hp / u.maxHp), 4, 1.5);
       }
@@ -218,120 +310,122 @@ export class SubHeroRenderer {
     }
   }
 
+  /** Mở đầu chiêu: hình của chính tướng đó, tên chiêu và tiếng. Phần trúng đòn vẽ ở `playEvent`. */
+  private startCast(u: AllyHeroUnit, e: SubRigEntry, body: HeroBody): void {
+    const action = castName(u);
+    if (!action) return;
+    const { fx } = this, f = u.facing, h = e.h, x = e.fromX, y = e.fromY;
+    const toX = u.castSkill?.dash && action !== 'godfist' ? u.x : u.aimX ?? u.x + f * 160;
+    const toY = u.castSkill?.dash && action !== 'godfist' ? u.y : u.aimY ?? u.y;
+    softly(fx, true, () => {
+      heroVfx(u.heroId).cast?.(fx, { action, arena: false, aimed: true, x, y, facing: f, toX, toY, h, body });
+      if (action === 'godfist') this.godFist(u, e, body);
+    });
+    if (action === 'transform') return; // tên và tiếng theo sự kiện transform
+    const grand = u.actionKind === 'skill3';
+    const name = u.castSkill && allyKitSkillName(u.heroId, u.castSkill.skillId);
+    if (name && action !== 'godfist') {
+      this.label(x, y - h - 26, name, grand);
+    }
+    if (action === 'godfist') sfx.rumble();
+    else if (grand || action === 'rampage') sfx.roar();
+    else sfx.whoosh();
+  }
+
+  /** Long Thần Nhất Quyền của Phó tướng: đủ năm nhịp như tướng chính nhưng không ngưng thời gian và không phủ tối cả sân. */
+  private godFist(u: AllyHeroUnit, e: SubRigEntry, body: HeroBody): void {
+    const { fx } = this, f = u.facing, h = e.h, b = godFistBeats(), start = u.actionStart;
+    // Bị choáng hoặc gục giữa chừng thì các nhịp sau không hiện.
+    const beat = (ms: number, fn: () => void) => at(fx, ms, () => {
+      if (body.active && u.alive && e.castAt === start && this.rigs.get(u.id) === e && !this.broken(u)) fn();
+    });
+    kaelVfx.godStill(fx, e.fromX, e.fromY, f, h);
+    beat(b.eyes, () => kaelVfx.godEyes(fx, eyeOf(body, e.x, e.y, f, h), f, h));
+    beat(b.dash, () => {
+      kaelVfx.godDash(fx, body, e.x, e.y, u.x, u.y, f, h);
+      sfx.whoosh();
+    });
+    beat(b.contact, () => {
+      const key = poseFrame('dragon', 'crossR', 0);
+      if (this.scene.textures.exists(texKey(key))) {
+        const m = frameMeta(key), big = (h / 190) * 2.1;
+        kaelVfx.godSpirit(fx, texKey(key), e.x - f * (h / 190) * 70, e.y + 8, big * f, big, (m.anchorX ?? m.w / 2) / m.w, (m.anchorY ?? m.h) / m.h, f, body.depth - 1);
+      }
+      kaelVfx.godFreeze(fx, e.kael?.fist() ?? { x: e.x + f * h * 0.5, y: e.y - h * 0.6 }, f, h);
+      this.label(e.x, e.y - h - 26, allyKitSkillName('kael', 'longthan'), true);
+    });
+  }
+
+  /** Tên chiêu của Phó tướng: chữ nhỏ trên đầu, tuyệt chiêu màu vàng. Dòng chữ lớn giữa sân để dành cho tướng đang cầm. */
+  private label(x: number, y: number, name: string, grand: boolean): void {
+    this.fx.number(x, y, name, 'shield', grand ? '#ffd97a' : undefined);
+  }
+
+  /** Mô phỏng Đấu trường và sân làng sửa ngay trên đối tượng tướng, nên đọc được chiêu đã bị ngắt. */
+  private broken(u: AllyHeroUnit): boolean {
+    return u.actionKind !== 'skill3';
+  }
+
   private playEvent(ev: AllyVisualEvent): void {
+    const { fx } = this;
     if (ev.type === 'heal') {
-      this.fx.groundRing(ev.x, ev.y + 2, 1.0, 0x4fd1c5, 0, 0.8);
-      this.fx.number(ev.x, ev.y - 115, `+${formatNumber(ev.amount)}`, 'heal');
+      fx.groundRing(ev.x, ev.y + 2, 1.0, 0x4fd1c5, 0, 0.8);
+      fx.number(ev.x, ev.y - 115, `+${formatNumber(ev.amount)}`, 'heal');
       return;
     }
     if (ev.type === 'transform') {
       sfx.roar();
-      this.fx.banner(ev.x, ev.y - 200, 'Nguyên Thủy Long Hóa');
-      this.scene.time.delayedCall(SKILL_TUNING.longhoa.castTime / 2, () => this.fx.transformBurst(ev.x, ev.y, 120));
+      this.label(ev.x, ev.y - 170, allyKitSkillName('kael', 'longhoa'), true);
       return;
     }
     if (ev.type === 'parry') {
-      this.fx.number(ev.x, ev.y - 150, 'Gạt đòn', 'shield');
+      fx.number(ev.x, ev.y - 150, 'Gạt đòn', 'shield');
       return;
     }
-    if (ev.type === 'hit') {
-      this.fx.number(ev.x, ev.y - 88, formatNumber(ev.damage), ev.isAssist ? 'big' : 'normal', ev.isAssist ? '#7ff5e6' : undefined);
-      this.fx.spark(ev.x, ev.y - 52, ev.fromX <= ev.x ? 'L' : 'R', ev.isAssist ? 1.15 : 0.75, ev.fromX <= ev.x ? 1 : -1);
-      if (ev.heroId === 'vanlong' && !ev.isAssist) {
-        this.fx.groundRing(ev.x, ev.y + 2, 0.65, 0x3fd0c9, 0, 0.55);
-      }
-      return;
-    }
-
-    // Megumi kết ấn: vũng bóng tím loang ở chỗ thức thần hiện ra, không có sóng đòn đánh.
-    if (ev.heroId === 'megumi' && ev.skillId && ['trieuhoi', 'hieulenh', 'daitrieuhoi', 'tranbong'].includes(ev.skillId)) {
-      const grand = ev.slot === 3;
-      sfx.whoosh();
-      this.fx.groundRing(ev.toX, ev.toY + 2, grand ? 2.2 : 1.2, 0x2a1d55, 0, 0.95);
-      this.fx.groundRing(ev.toX, ev.toY + 2, grand ? 1.6 : 0.8, 0x7a5cff, 80, 0.8);
-      const name = allyKitSkillName('megumi', ev.skillId);
-      if (grand) this.fx.banner(ev.x, ev.y - 170, name);
-      else this.fx.number(ev.x, ev.y - 125, name, 'shield');
-      return;
-    }
-    // Cuồng Long Loạn Vũ đánh quanh thân, không phóng sóng quyền.
-    if (ev.skillId === 'cuonglong') {
-      sfx.roar();
-      this.fx.number(ev.x, ev.y - 200, allyKitSkillName('kael', ev.skillId), 'shield');
-      this.fx.groundRing(ev.x, ev.y + 2, 2, 0xffb83a, 0, 0.85);
-      return;
-    }
-
-    // Tuyệt chiêu của Phó tướng: tên chiêu to giữa sân, rung màn hình và hiệu ứng riêng của từng tướng.
-    if (ev.slot === 3 && ev.skillId) {
-      this.playUltimate(ev);
-      return;
-    }
-    // Chiêu của Phó tướng (hoặc tuyệt kỹ trợ chiến của tướng địch)
-    this.fx.number(ev.x, ev.y - 125, ev.skillId ? allyKitSkillName(ev.heroId, ev.skillId) : ASSIST_SKILL_INFO[ev.heroId].name, 'shield');
-    if (ev.heroId === 'vanlong') {
-      sfx.boom();
-      for (const p of ev.targets) {
-        this.fx.sheetBurst(HERO_VFX_KEYS.vanlongLightning, 16, 32, p.x, p.y + 6, 210, { ground: true });
-      }
-    } else if (ev.heroId === 'lubu') {
-      sfx.whoosh();
-      this.fx.travelingSheetWave(HERO_VFX_KEYS.lubuCrescent, 15, 22, ev.x + ev.facing * 48, ev.y - 68, ev.x + ev.facing * 380, 220, ev.facing, {
-        blend: Phaser.BlendModes.SCREEN,
-      });
-    } else if (ev.heroId === 'chucuoi') {
-      sfx.whoosh();
-      this.fx.travelingSheetWave(HERO_VFX_KEYS.chucuoiCrescent, 15, 22, ev.x + ev.facing * 46, ev.y - 66, ev.x + ev.facing * 370, 225, ev.facing, {
-        blend: Phaser.BlendModes.SCREEN,
-      });
-    } else if (ev.heroId === 'diepham') {
-      sfx.boom();
-      const cx = ev.x + ev.facing * 175;
-      this.fx.sheetBurst(HERO_VFX_KEYS.diephamWheel, 16, 22, cx, ev.y - 38, 250, { blend: Phaser.BlendModes.SCREEN });
-      this.fx.groundRing(cx, ev.y + 2, 1.8, 0xffc23a, 0, 0.85);
-    } else if (ev.heroId === 'wukong') {
-      sfx.whoosh();
-      this.fx.whirl(ev.x, ev.y + 2, 1.25);
-    } else {
-      sfx.ultimate();
-      this.fx.fistWave(ev.x, ev.y - 64, ev.facing, 420, ev.y, 0.95);
-    }
+    if (ev.type === 'hit') this.playHit(ev);
+    else this.playImpact(ev);
   }
-  private playUltimate(ev: Extract<AllyVisualEvent, { type: 'assist' }>): void {
-    const name = allyKitSkillName(ev.heroId, ev.skillId!);
-    const main = ev.targets[0] ?? { x: ev.x + ev.facing * 160, y: ev.y };
-    this.fx.banner(ev.x, ev.y - 170, name);
-    this.fx.groundRing(ev.x, ev.y + 2, 2.2, 0xffd36b, 0, 0.9);
-    shakeScreen(this.scene, SHAKE_PX.medium, 200);
-    switch (ev.heroId) {
-      case 'kael':
-        sfx.roar();
-        this.fx.fistWave(ev.x, ev.y - 70, ev.facing, 470, ev.y, 1.15);
-        break;
-      case 'wukong':
-        sfx.roar();
-        this.fx.goldSmoke(ev.x, ev.y, 1.2);
-        this.fx.whirl(ev.x, ev.y + 2, 1.8);
-        break;
-      case 'lubu':
-        sfx.boom();
-        this.fx.sheetBurst(HERO_VFX_KEYS.lubuUltimate, 15, 20, main.x, main.y + 12, 330, { blend: Phaser.BlendModes.SCREEN });
-        break;
-      case 'chucuoi':
-        sfx.shield(true);
-        this.fx.sheetBurst(HERO_VFX_KEYS.chucuoiAscension, 15, 14, ev.x, ev.y + 22, 380, { blend: Phaser.BlendModes.SCREEN });
-        break;
-      case 'diepham':
-        sfx.roar();
-        this.fx.sheetBurst(HERO_VFX_KEYS.diephamAwaken, 16, 15, ev.x, ev.y + 20, 400, { blend: Phaser.BlendModes.SCREEN });
-        break;
-      case 'vanlong':
-        sfx.boom();
-        this.fx.sheetBurst(HERO_VFX_KEYS.vanlongStorm, 16, 30, ev.x, ev.y + 8, 260, { ground: true });
-        for (const p of ev.targets.slice(0, 8)) this.fx.sheetBurst(HERO_VFX_KEYS.vanlongLightning, 16, 32, p.x, p.y + 6, 210, { ground: true });
-        break;
-      default:
-        sfx.ultimate();
+
+  private playHit(ev: Extract<AllyVisualEvent, { type: 'hit' }>): void {
+    const { fx } = this, e = this.rigs.get(ev.allyId), h = e?.h ?? 110, skill = ev.isAssist ? this.skills.get(ev.allyId) : undefined;
+    const facing = ev.fromX <= ev.x ? 1 : -1;
+    softly(fx, true, () => {
+      const dragon = ev.heroId === 'kael' && !!e?.kael?.body.texture.key.startsWith('kael-dragon');
+      fx.quiet = !!heroVfx(ev.heroId).hit?.(fx, {
+        kind: ev.isAssist ? 'strike' : dragon ? 'dragonBasic' : 'basic', arena: false,
+        x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h, targetH: h * 0.8, crit: false, killed: false,
+      });
+      if (ev.heroId === 'vanlong') {
+        if (!ev.isAssist) vanlongVfx.fieldJet(fx, e?.x ?? ev.fromX, e?.y ?? ev.fromY, ev.x, ev.y, facing, h);
+        else if (skill?.id === 'longchau') vanlongVfx.chainBolt(fx, ev.x, ev.y - h * 0.32, ev.y);
+        else if (skill?.id === 'cuuthienloivu') vanlongVfx.stormStrike(fx, ev.x, ev.y);
+      }
+    });
+    // Chiêu nhiều nhịp gộp thành một dòng tổng ở mỗi đích, để số không phủ kín sân.
+    if (skill?.many) fx.burstTotal(`${ev.allyId}:${Math.round(ev.x / 40)}:${Math.round(ev.y / 30)}`, ev.x, ev.y - 96, ev.damage);
+    else fx.number(ev.x, ev.y - 88, formatNumber(ev.damage), ev.isAssist ? 'big' : 'normal', ev.isAssist ? '#7ff5e6' : undefined);
+    fx.spark(ev.x, ev.y - 52, facing > 0 ? 'L' : 'R', ev.isAssist ? 1.15 : 0.75, facing);
+    fx.quiet = false;
+  }
+
+  /** Chiêu chạm đích lần đầu: phần hình phóng ra từ tay tướng, tiếng nổ và rung. */
+  private playImpact(ev: Extract<AllyVisualEvent, { type: 'assist' }>): void {
+    const { fx } = this, e = this.rigs.get(ev.allyId), h = e?.h ?? 110, f = ev.facing, x = e?.x ?? ev.x, y = e?.y ?? ev.y;
+    if (ev.heroId === 'megumi') return;
+    if (ev.heroId === 'kael') {
+      const fist = e?.kael?.fist() ?? { x: x + f * h * 0.5, y: y - h * 0.6 };
+      softly(fx, true, () => {
+        if (ev.skillId === 'longthan') kaelVfx.godBurst(fx, fist, f, SKILL_TUNING.longthan.waveLength, y, h);
+        else if (ev.skillId === 'thienlong') kaelVfx.skyDragon(fx, fist, f, 470, y, h, (e?.kael?.body.depth ?? y) - 0.2);
+        else if (ev.skillId === 'longlan') kaelVfx.heavy(fx, fist.x, fist.y, y, f, h);
+      });
     }
+    if (ev.slot !== 3) {
+      if (ev.skillId === 'lucdao' || ev.skillId === 'longchau' || ev.skillId === 'longlan') sfx.boom();
+      return;
+    }
+    if (ev.heroId === 'kael') sfx.ultimate();
+    if (ev.heroId !== 'chucuoi') sfx.boom();
+    shakeScreen(this.scene, SHAKE_PX.medium, 200);
   }
 }

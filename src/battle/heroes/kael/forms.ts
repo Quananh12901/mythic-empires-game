@@ -44,7 +44,6 @@ export function armOf(body: HeroBody | undefined): { fist: Pt; shoulder: Pt } | 
 export function eyeOf(body: HeroBody | undefined, x: number, y: number, facing: Facing, h: number): Pt {
   const f = body?.active ? frameOf(body) : null;
   if (body && f === 'dragon_punch0') return bodyPoint(body, f, 121, 37);
-  if (body && f === 'dragon_charge') return bodyPoint(body, f, 133, 53);
   return { x: x + facing * h * 0.24, y: y - h * 0.72 };
 }
 
@@ -97,6 +96,23 @@ export function phantomFist(fx: FightFx, x: number, y: number, facing: Facing, h
     const q = h * (-0.34 + 0.5 * easeOut(u));
     im.setPosition(x + facing * Math.cos(tilt) * q, y + Math.sin(tilt) * q).setScale(facing * s * (0.8 + 0.3 * u), s * (0.8 + 0.3 * u)).setAlpha(0.92 * clamp01(u * 6) * (1 - easeIn(u)));
   }, { additive: false, depth: fx.depthTop - 2, delay }).setOrigin(0.8, 0.5).setRotation(tilt * facing);
+}
+
+/**
+ * Một nắm đấm quấn băng của mưa quyền dạng rồng: bật ra từ (x, y), phình to dần, khựng ở cuối tầm rồi nổ một chớp nhỏ.
+ * `size`, `reach` tính theo h.
+ */
+export function fistShot(fx: FightFx, x: number, y: number, facing: Facing, h: number, o: { tilt?: number; size?: number; reach?: number; delay?: number; life?: number } = {}): void {
+  const { tilt = 0, size = 0.4, reach = 0.8, delay = 0, life = 190 } = o, fly = 0.5;
+  const art = fx.scene.textures.exists('fxart-dragon_fist'), key = art ? 'fxart-dragon_fist' : texFist(fx.scene), s = (h * size) / (art ? 152 : 160);
+  const tip = { x: x + facing * Math.cos(tilt) * h * reach, y: y + Math.sin(tilt) * h * reach };
+  // Vệt đuôi lửa kéo sau nắm đấm, rồi tới nắm đấm đặc.
+  for (const trail of [true, false]) sprite(fx, key, x, y, trail ? 0xff6a20 : 0xffffff, life, (im, u) => {
+    const go = easeOut(clamp01((u - (trail ? 0.1 : 0)) / fly)), k = s * (0.55 + 0.45 * go);
+    im.setPosition(x + (tip.x - x) * go, y + (tip.y - y) * go).setScale(facing * k * (trail ? 1.9 : 1), k * (trail ? 0.8 : 1))
+      .setAlpha((trail ? 0.5 : 1) * clamp01(u * 9) * clamp01((1 - u) * 3.2));
+  }, { additive: trail, depth: fx.depthTop - (trail ? 3 : 1), delay }).setOrigin(0.8, 0.5).setRotation(tilt * facing);
+  pop(fx, tip.x, tip.y, h * size * 1.5, delay + life * fly * 0.8);
 }
 
 /** Ba rãnh móng xé qua điểm (x, y). `rot` khi quay phải; 0 là bổ chéo xuống. */

@@ -101,3 +101,43 @@ describe('Kael làm Phó tướng', () => {
     expect(s.allyHeroes[0].dragon).toBe(true);
   });
 });
+
+describe('Công tắc tự chiêu', () => {
+  const sims = () => [arena([{ heroId: 'kael', level: 100 }]), defense([{ heroId: 'kael', level: 100 }])];
+  /** Chạy một phút, đếm chiêu của tướng dẫn đầu và của Phó tướng. */
+  const count = (s: ReturnType<typeof arena> | ReturnType<typeof defense>) => {
+    let sub = 0, lead = 0, basic = 0;
+    for (let i = 0; i < 600 && !s.ended; i++) {
+      s.run(100);
+      for (const ev of s.consumeAllyEvents()) {
+        if (ev.type === 'assist' || ev.type === 'transform') sub++;
+        else if (ev.type === 'hit' && !ev.isAssist) basic++;
+      }
+      if (s instanceof DefenseSim ? s.cmdState?.cast : /Skill\d/.test(s.hero.action?.kind ?? '')) lead++;
+    }
+    return { sub, lead, basic };
+  };
+
+  it('tắt cả hai thì không tướng nào tự tung chiêu, Phó tướng vẫn đánh thường', () => {
+    for (const s of sims()) {
+      s.setAutoSkill(false);
+      s.setAutoSub(false);
+      const n = count(s);
+      expect(n.sub).toBe(0);
+      expect(n.lead).toBe(0);
+      expect(n.basic).toBeGreaterThan(0);
+    }
+  });
+
+  it('bật lại thì cả hai tự tung chiêu', () => {
+    for (const s of sims()) {
+      s.setAutoSkill(true);
+      expect(count(s).sub).toBeGreaterThan(0);
+    }
+    // Phó tướng cấp 100 hạ hết quái trước khi tới cổng, nên tướng dẫn đầu thử riêng.
+    for (const s of [arena([]), defense([])]) {
+      s.setAutoSkill(true);
+      expect(count(s).lead).toBeGreaterThan(0);
+    }
+  });
+});

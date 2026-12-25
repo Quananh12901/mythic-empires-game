@@ -50,8 +50,19 @@ def cut(cell: Image.Image, limit: int) -> Image.Image:
     return im
 
 
+def dragon_fist() -> None:
+    """Cánh tay quấn băng của Kael dạng rồng, cắt từ tranh cử động, đuôi tay mờ dần. Dùng cho mưa nắm đấm."""
+    im = Image.open(ROOT / "assets-src/Kael/Kael/motionDragon_straight.png").convert("RGBA").crop((950, 826, 1092, 902))
+    im = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
+    a = np.asarray(im).astype(np.float32)
+    a[..., 3] *= np.clip(np.arange(im.width) / (im.width * 0.42), 0, 1)[None, :] ** 1.3
+    Image.fromarray(a.astype(np.uint8), "RGBA").save(OUT / "dragon_fist.webp", quality=92, method=6)
+    print("dragon_fist", im.size)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    dragon_fist()
     for sheet, names in SHEETS.items():
         path = SRC / f"{sheet}.png"
         if not path.exists():

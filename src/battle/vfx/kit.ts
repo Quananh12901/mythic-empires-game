@@ -36,14 +36,23 @@ export interface LayerOpts {
   additive?: boolean;
 }
 
+/** Chạy `fn` với mức nhấn của màn hình cho trước (xem FightFx.soft). */
+export function softly(fx: FightFx, soft: boolean, fn: () => void): void {
+  const was = fx.soft;
+  fx.soft = soft;
+  fn();
+  fx.soft = was;
+}
+
 /** Gọi `fn` sau `ms` theo đồng hồ trận. Trận bị xoá thì không gọi. */
 export function at(fx: FightFx, ms: number, fn: () => void): void {
   if (ms <= 0) return fn();
+  const soft = fx.soft;
   let done = false;
   fx.add([], 5000, () => {
     if (done) return;
     done = true;
-    fn();
+    softly(fx, soft, fn);
   }, ms);
 }
 
@@ -58,14 +67,14 @@ export function sprite(fx: FightFx, key: string, x: number, y: number, tint: num
 
 /** Loé màn hình. Tự bỏ khi bật Giảm hiệu ứng. */
 export function flash(fx: FightFx, color: number, ms = 160, delay = 0): void {
-  if (fx.reduced) return;
+  if (fx.reduced || fx.soft) return;
   at(fx, delay, () => fx.scene.cameras.main.flash(ms, (color >> 16) & 255, (color >> 8) & 255, color & 255));
 }
 
 /** Tối nền phía sau nhân vật để chiêu nổi bật. Nằm dưới mọi đơn vị và dưới vùng báo đòn, nên không che cảnh báo. */
 export function dim(fx: FightFx, color: number, alpha: number, ms: number, delay = 0): void {
   const r = fx.scene.add.rectangle(0, 0, 10, 10, color).setDepth(0.6).setAlpha(0);
-  const top = alpha * (fx.reduced ? 0.5 : 1);
+  const top = alpha * (fx.reduced ? 0.5 : 1) * (fx.soft ? 0.3 : 1);
   fx.add([r], ms, (u) => {
     const v = fx.scene.cameras.main.worldView;
     r.setPosition(v.centerX, v.centerY).setSize(v.width * 1.2, v.height * 1.2).setOrigin(0.5).setAlpha(top * envelope(u, 0.16, 0.35));
@@ -74,7 +83,7 @@ export function dim(fx: FightFx, color: number, alpha: number, ms: number, delay
 
 /** Vạch tốc độ lùa ngang màn hình theo hướng `facing`. */
 export function speedLines(fx: FightFx, facing: 1 | -1, tint: number, ms = 420, n = 16, delay = 0): void {
-  if (fx.reduced) return;
+  if (fx.reduced || fx.soft) return;
   const key = texNeedle(fx.scene);
   at(fx, delay, () => {
     const v = fx.scene.cameras.main.worldView;

@@ -5,7 +5,7 @@ import * as cmd from '../../defense/commander';
 import * as combat from '../../defense/combat';
 import { SKILL_TUNING } from '../../../config/heroes';
 import { COMBO } from '../../../heroes/combo';
-import { godFistBeats } from '../../../heroes/dragonMoves';
+import { godFistBeats, rampageBeats } from '../../../heroes/dragonMoves';
 import { FIELD } from '../../../config/defense';
 import { type DefenseUnit, type DefenseHeroFxKind } from '../../defense/types';
 import type { DefenseHeroKit } from '../defenseKit';
@@ -18,11 +18,11 @@ export function castKaelCombo(sim: DefenseSim, target: DefenseUnit): void {
     const cfg = SKILL_TUNING.cuonglong;
     st.cooldowns.combo = sim.time + cfg.cooldown;
     const cast = cmd.beginCast(sim, 'rampage', cfg.duration, c.x, c.y);
-    for (let i = 0; i < cfg.hits; i++) {
-      sim.schedule(cfg.firstAt + i * cfg.gap, cast.token, () => {
+    for (const beat of rampageBeats()) {
+      sim.schedule(beat.at, cast.token, () => {
         const around = sim.enemies().filter((e) => Math.hypot(e.x - c.x, (e.y - c.y) * 1.3) <= c.range * 1.75);
         const bonus = 1 + Math.min(cfg.crowdMax, around.length) * cfg.crowdBonus;
-        for (const foe of around) cmd.dealHeroDamage(sim, foe, cfg.mult * bonus);
+        for (const foe of around) cmd.dealHeroDamage(sim, foe, beat.mult * bonus);
         cmd.gainEnergy(sim, 2);
       });
     }

@@ -1,5 +1,5 @@
 /** Tướng trong trận Đánh làng: thả từng tướng, điều khiển tướng thống lĩnh đi quanh tường, Phó tướng tự đánh. */
-import { canSubDragon, dragonMods, settleMoving, spreadHeroes } from '../../config/allyKit';
+import { canSubDragon, hitGapOf, hitSkill, dragonMods, settleMoving, spreadHeroes } from '../../config/allyKit';
 import { HOLD } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { COMMANDER } from '../../config/defense';
@@ -164,7 +164,7 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
   sim.acting = false;
   sim.moveOrder = order;
   // Giữ làng mà hết việc: tướng tự đánh thì quay về chỗ gác, tướng đang được lái thì đứng yên.
-  const idle = sim.hold && !order && !holding && !m.foe && !c.impact && sim.autoSkill && sim.time >= c.actionEnd;
+  const idle = sim.hold && !order && !holding && !m.foe && !c.impact && !sim.steered && sim.time >= c.actionEnd;
   if (idle && m.home && m.way && Math.hypot(m.home.x - at.x, m.home.y - at.y) > 0.35) {
     c.x = px;
     c.y = py;
@@ -231,10 +231,10 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       a.impact = 0;
       const sk = a.castSkill;
       if (sk && a.actionKind !== 'basic') {
-        subCmd.resolveSubCommanderKitSkill(sim, a, sk, sim.enemies());
+        subCmd.resolveSubCommanderKitSkill(sim, a, hitSkill(sk, a.hitsLeft ?? 0), sim.enemies());
         if ((a.hitsLeft ?? 0) > 1) {
           a.hitsLeft!--;
-          a.impact = sim.time + (sk.hitGapMs ?? 200);
+          a.impact = sim.time + hitGapOf(sk, a.hitsLeft!);
         }
       } else {
         const v = sim.unit(a.targetId);
@@ -245,7 +245,7 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
     if (a.actionKind === 'transform') a.dragon = true;
     a.actionKind = null;
     a.castSkill = null;
-    if (canSubDragon(a)) {
+    if (sim.autoSub && canSubDragon(a)) {
       a.actionKind = 'transform';
       a.actionStart = sim.time;
       a.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;

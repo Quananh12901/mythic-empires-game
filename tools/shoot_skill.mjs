@@ -7,6 +7,7 @@
  *
  * <chiêu>: 1 2 3 (nút chiêu), basic, hoặc biểu thức JS nhận `sim` (ví dụ "sim.castTransform()").
  * Thêm --perf thì đo thời gian vẽ mỗi khung thay cho chụp ảnh.
+ * Thêm --sub <tướng> thì chụp chiêu của Phó tướng đó (<tướng> đầu vẫn là tướng cầm), --scene tide là Thú triều.
  * Tham số --pre là biểu thức JS chạy trước chiêu, --wait số ms trận chạy trước chiêu.
  */
 import { createRequire } from 'node:module';
@@ -22,7 +23,8 @@ const base = opt('url', 'http://localhost:5176');
 const [W, H] = opt('size', '1280x720').split('x').map(Number);
 const times = opt('at', '0,80,160,240,320,400,500,600,720,850,1000,1200').split(',').map(Number);
 const out = opt('out', `shot-${hero}-${/^\w+$/.test(skill) ? skill : 'x'}.png`);
-const sceneKey = { arena: 'Arena', assault: 'Assault' }[opt('scene', 'arena')];
+const tide = opt('scene', 'arena') === 'tide', sub = opt('sub', null);
+const sceneKey = { arena: 'Arena', assault: 'Assault', tide: 'Assault' }[opt('scene', 'arena')];
 
 function playwright() {
   const cache = join(homedir(), 'AppData/Local/npm-cache/_npx');
@@ -60,21 +62,27 @@ try {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text().slice(0, 300)));
   await page.goto(`${base}/?dev`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__bus && window.__mythic && window.__phaser?.scene.isActive('World') && !document.querySelector('#loading:not(.done)'), null, { timeout: 45_000 });
-  await page.evaluate(({ hero, foe, level, sceneKey }) => {
+  await page.evaluate(({ hero, foe, level, sceneKey, tide, sub }) => {
     const m = window.__mythic, g = window.__phaser;
     if (sceneKey === 'Arena') {
       // Vào thẳng cảnh với cấp cho trước: đổi cấp qua bản lưu sẽ bật màn thức tỉnh che hết trận.
       document.body.classList.add('in-arena');
       document.querySelectorAll('.modal-close').forEach((el) => el.click());
       g.scene.sleep('World');
-      g.scene.start('Arena', { heroId: hero, level, allies: [], dev: true, duel: { heroId: foe, level } });
+      g.scene.start('Arena', { heroId: hero, level, allies: sub ? [{ heroId: sub, level }] : [], dev: true, duel: { heroId: foe, level } });
       return;
     }
     m.heroes.devGrant?.(hero);
     m.heroes.devSetLevel(hero, level);
     m.heroes.setTeamSlot(0, hero);
-    window.__bus.emit('ui:enterAssault', { kind: 'village', no: 1 });
-  }, { hero, foe: opt('foe', hero === 'lubu' ? 'kael' : 'lubu'), level: Number(opt('level', '100')), sceneKey });
+    if (sub) {
+      m.heroes.teamSlots = () => 5;
+      m.heroes.devGrant?.(sub);
+      m.heroes.devSetLevel(sub, level);
+      m.heroes.setTeamSlot(1, sub);
+    }
+    window.__bus.emit('ui:enterAssault', tide ? { kind: 'tide' } : { kind: 'village', no: 1 });
+  }, { hero, foe: opt('foe', hero === 'lubu' ? 'kael' : 'lubu'), level: Number(opt('level', '100')), sceneKey, tide, sub });
   await page.waitForFunction((k) => window.__phaser.scene.isActive(k) && window.__phaser.scene.getScene(k).sim && !document.querySelector('.curtain') && document.querySelector('.prep-act .btn-gold, .raid-ui .rd-cards'), sceneKey, { timeout: 40_000 });
   await page.waitForTimeout(400);
   for (let i = 0; i < 4; i++) {
@@ -102,8 +110,29 @@ try {
     if (sim.foe && !live) sim.foe.hero.stunnedUntil = 1e9;
     if (pre) new Function('sim', 'scene', pre)(sim, scene);
   }, { k: sceneKey, wait: Number(opt('wait', '1200')), pre: opt('pre', ''), live: argv.includes('--live') });
-  const cast = await page.evaluate(({ k, skill }) => {
+  const cast = await page.evaluate(({ k, skill, sub }) => {
     const scene = window.__phaser.scene.getScene(k), sim = scene.sim;
+    if (sub) {
+      // Chỉ để ô chiêu cần xem sẵn sàng rồi chờ Phó tướng tự ra chiêu.
+      if (k === 'Assault') sim.begin?.();
+      if (!sim.allyHeroes.length) return 'KHÔNG CÓ PHÓ TƯỚNG';
+      for (let i = 0; i < 4000; i++) {
+        const a = sim.allyHeroes.find((o) => o.heroId === sub);
+        if (sim.blessings?.offer) sim.pickBlessing(sim.blessings.offer[0]);
+        if (a) {
+          a.hp = a.maxHp;
+          if (a.actionKind === 'skill' + skill || (skill === 'basic' && a.actionKind === 'basic') || (skill === 't' && a.actionKind === 'transform')) {
+            const cam = scene.cameras.main;
+            if (k === 'Assault') { cam.setZoom(Math.max(cam.zoom, 1.3)); cam.centerOn(a.x, a.y - 40); }
+            return `${sub}:${a.castSkill?.skillId ?? a.actionKind}${a.dragon ? ' (rồng)' : ''}`;
+          }
+          a.skillCd = [0, 1, 2, 3].map((n) => (n === Number(skill) ? 0 : 1e9));
+        }
+        if (k === 'Assault') for (const u of sim.units) if (u.side === 'enemy' && u.alive) u.hp = u.maxHp = Math.max(u.maxHp, 1e6);
+        window.__step(16);
+      }
+      return 'PHÓ TƯỚNG KHÔNG RA CHIÊU ' + JSON.stringify(sim.allyHeroes.map((a) => [a.heroId, a.alive, a.actionKind, a.dragon]));
+    }
     if (skill === 'basic') return 'basic';
     const n = Number(skill);
     if (k === 'Assault') {
@@ -149,7 +178,7 @@ try {
       window.__step(16);
     }
     return 'KHÔNG BẤM ĐƯỢC: ' + JSON.stringify([scene.phase, sim.heroId, sim.time, asked, sim.hero.action?.kind, sim[ask.replace('request', 'can')]?.()]);
-  }, { k: sceneKey, skill });
+  }, { k: sceneKey, skill, sub });
   if (argv.includes('--perf')) {
     // Đo thời gian mỗi khung (CPU và GPU) trong 2 giây từ lúc bấm chiêu, thay cho chụp ảnh.
     const ms = await page.evaluate(() => {

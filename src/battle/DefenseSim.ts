@@ -177,6 +177,8 @@ export class DefenseSim {
   time = 0;
   speed = 1;
   autoSkill = false;
+  /** Phó tướng tự tung chiêu và tự hóa rồng. Tắt thì chỉ đánh thường. */
+  autoSub = true;
   /** Megumi giữ thành (chỉ có tác dụng khi tướng thống lĩnh đang là Megumi). */
   megumiHold = false;
   ended = false;
@@ -517,6 +519,8 @@ export class DefenseSim {
         nextAttack: u.next,
         nextAssist: g.nextAssist,
         targetId: u.target,
+        aimX: g.foe?.x,
+        aimY: g.foe?.y,
         hurtAt: u.hurtAt,
         deadAt: u.deadAt,
         swings: u.swings,
@@ -728,6 +732,10 @@ export class DefenseSim {
 
   setSpeed(s: number): void {
     this.speed = s === 3 ? 3 : s === 2 ? 2 : 1;
+  }
+
+  setAutoSub(on: boolean): void {
+    this.autoSub = on;
   }
 
   setAutoSkill(on: boolean): void {

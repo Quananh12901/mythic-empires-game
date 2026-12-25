@@ -12,8 +12,7 @@ import {
   allyKitTargets,
   engageOffset,
   settleMoving,
-  spreadHeroes,
-} from '../../config/allyKit';
+  spreadHeroes, hitGapOf, hitSkill } from '../../config/allyKit';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD } from '../../config/defense';
 import { laneSide } from '../../config/lane';
@@ -198,7 +197,7 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
         g.cd[sk.slot] = sim.time + sk.cooldownMs;
         g.nextAssist = sim.time + sk.castMs + ALLY_SKILL_GAP_MS;
         if (sk.dash) {
-          const gap = Math.max(40, Math.abs(target.x - u.x) - sk.dash);
+          const gap = Math.max(sk.dashGap ?? 40, Math.abs(target.x - u.x) - sk.dash);
           u.x = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x - u.facing * gap));
           u.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, u.y + (target.y - u.y) * 0.5));
         }
@@ -262,7 +261,8 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
   const foes = guardFoes(sim);
   const primary = g.foe?.alive ? g.foe : foes.sort((p, q) => Math.abs(p.x - u.x) - Math.abs(q.x - u.x))[0];
   if (!primary) return;
-  const sk = g.cast;
+  const whole = g.cast;
+  const sk = whole && hitSkill(whole, g.hitsLeft);
   if (!sk || g.action === 'basic') {
     if (Math.hypot(primary.x - u.x, (primary.y - u.y) * 1.4) > u.range * mods.range + 60) return;
     const dealt = strike(primary, atk);
@@ -273,7 +273,7 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
   const first = !sk.hits || g.hitsLeft === sk.hits;
   if (g.hitsLeft > 1) {
     g.hitsLeft--;
-    u.impact = sim.time + (sk.hitGapMs ?? 200);
+    u.impact = sim.time + hitGapOf(sk, g.hitsLeft);
   }
   if (sim.cfg.foeFullKit && sk.skillId === 'caydalentrang') {
     const cfg = CHUCUOI_TUNING.caydalentrang;

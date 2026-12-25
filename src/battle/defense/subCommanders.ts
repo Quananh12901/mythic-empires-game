@@ -11,6 +11,8 @@ import { SKILL_TUNING } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   canSubDragon,
+  hitGapOf,
+  hitSkill,
   dragonMods,
   subKitFor,
   allyKitTargets,
@@ -103,10 +105,10 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
         const curFoes = sim.enemies();
         if (a.castSkill && a.actionKind !== 'basic') {
           const sk = a.castSkill;
-          resolveSubCommanderKitSkill(sim, a, sk, curFoes);
+          resolveSubCommanderKitSkill(sim, a, hitSkill(sk, a.hitsLeft ?? 0), curFoes);
           if ((a.hitsLeft ?? 0) > 1) {
             a.hitsLeft!--;
-            a.impact = sim.time + (sk.hitGapMs ?? 200);
+            a.impact = sim.time + hitGapOf(sk, a.hitsLeft!);
           }
         } else {
           const victim = sim.unit(a.targetId) ?? curFoes[0];
@@ -120,7 +122,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
     a.actionKind = null;
     a.castSkill = null;
     // Kael đủ cấp thì hóa rồng khi trận đã có địch, giữ dạng rồng tới khi gục.
-    if (canSubDragon(a) && (sim.mode === 'siege' || sim.enemies().length > 0)) {
+    if (sim.autoSub && canSubDragon(a) && (sim.mode === 'siege' || sim.enemies().length > 0)) {
       a.actionKind = 'transform';
       a.actionStart = sim.time;
       a.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;
@@ -265,12 +267,14 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
 /** Chọn và bắt đầu một chiêu trong bộ chiêu của tướng phụ. Trả true nếu đã ra chiêu. */
 export function startSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, target: DefenseUnit, dist: number, limit: number): boolean {
   const cds = a.skillCd;
-  if (!cds) return false;
+  if (!cds || !sim.autoSub) return false;
   const sk = subKitFor(a).find((k) => sim.time >= (cds[k.slot] ?? 0) && dist <= k.range && (!k.summon || megumiDef.canSubSummon(sim, k.summon)));
   if (!sk) return false;
   a.hitsLeft = sk.hits ?? 1;
   a.targetId = target.id;
   a.castSkill = sk;
+  a.aimX = target.x;
+  a.aimY = target.y;
   a.actionKind = sk.slot === 1 ? 'skill1' : sk.slot === 2 ? 'skill2' : 'skill3';
   a.actionStart = sim.time;
   a.impact = sim.time + sk.impactMs;
@@ -280,7 +284,7 @@ export function startSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, targ
   a.facing = target.x >= a.x ? 1 : -1;
   if (sk.dash) {
     // Lướt tới gần mục tiêu, chừa khoảng trống và không vượt quá giới hạn tiến quân.
-    const gap = Math.max(40, Math.abs(target.x - a.x) - sk.dash);
+    const gap = Math.max(sk.dashGap ?? 40, Math.abs(target.x - a.x) - sk.dash);
     const maxX = Math.min(sim.maxUnitX(), sim.mode === 'siege' ? sim.siegeWallX() : limit + 80);
     a.x = Math.max(FIELD.gateX - 30, Math.min(maxX, target.x - a.facing * gap));
     a.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, a.y + (target.y - a.y) * 0.5));

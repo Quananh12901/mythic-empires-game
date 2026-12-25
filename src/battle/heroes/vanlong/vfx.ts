@@ -187,7 +187,8 @@ function tempest(fx: FightFx, c: CastFx): void {
 
 /** Mây giông mép trên khung nhìn, bóng rồng lượn trong mây, mưa xiên. */
 function storm(fx: FightFx, c: CastFx, life: number): void {
-  const add = fx.scene.add, z = fx.depthTop - 70, f = c.facing;
+  // Phó tướng ra chiêu: dải mây mỏng bằng nửa, để không che chiến trường của tướng đang cầm.
+  const add = fx.scene.add, z = fx.depthTop - 70, f = c.facing, low = fx.soft ? 0.5 : 1;
   const far = add.image(0, 0, texCloud(fx.scene, false)).setOrigin(0.5, 0).setDepth(z).setTint(0x9aa0d8);
   const rim = add.image(0, 0, texCloud(fx.scene, true)).setOrigin(0.5, 0).setDepth(z + 1).setBlendMode('ADD');
   const near = add.image(0, 0, texCloud(fx.scene, false)).setOrigin(0.5, 0).setDepth(z + 8).setFlipX(true);
@@ -195,7 +196,7 @@ function storm(fx: FightFx, c: CastFx, life: number): void {
   const rain = [0, 1].map((i) => add.tileSprite(0, 0, 64, 64, texRain(fx.scene)).setDepth(z + 10 + i).setFlipX(f < 0));
   onView(fx, [far, near, rim, halo], life, 60, (v, u, t) => {
     const slide = easeOut(clamp01(t / 300)) - clamp01((u - 0.84) / 0.16) ** 2, light = lightning(t + 60) * (fx.reduced ? 0.4 : 1);
-    const H = v.height * (v.height > v.width ? 0.48 : 0.4), W = Math.max(v.width * 1.25, H * 2.6), y = v.y - H * (1 - slide), drift = f * v.width * 0.1 * (u - 0.5);
+    const H = v.height * (v.height > v.width ? 0.48 : 0.4) * low, W = Math.max(v.width * 1.25, H * 2.6), y = v.y - H * (1 - slide), drift = f * v.width * 0.1 * (u - 0.5);
     far.setPosition(v.centerX - drift, y).setDisplaySize(W, H).setAlpha(0.96);
     rim.setPosition(far.x, y).setDisplaySize(W, H).setAlpha(0.7 * light);
     near.setPosition(v.centerX + drift, y - H * 0.42).setDisplaySize(W * 1.15, H * 1.02);
@@ -208,9 +209,9 @@ function storm(fx: FightFx, c: CastFx, life: number): void {
     r.tilePositionX = t * (i ? 0.48 : 0.352);
   }));
   // Rồng khổng lồ lượn trong mây, cỡ theo khung nhìn lúc gọi
-  const v = fx.scene.cameras.main.worldView, big = Math.max(v.width, v.height * 1.1), x0 = v.width / 2 - f * big * 0.62, y0 = v.height * (v.height > v.width ? 0.31 : 0.225);
+  const v = fx.scene.cameras.main.worldView, big = Math.max(v.width, v.height * 1.1), x0 = v.width / 2 - f * big * 0.62, y0 = v.height * (v.height > v.width ? 0.31 : 0.225) * low;
   swim(fx, texDragon(fx.scene, 'storm'), (t) => ({ x: x0 + f * big * 1.35 * t, y: y0 + Math.sin(t * 9.5 + 0.6) * v.height * 0.085 }), {
-    len: big * 0.92, thick: Math.min(v.height * 0.12, v.width * 0.18), arrive: 1180, delay: 170, depth: z + 4, flip: f < 0, onView: true, glow: 0.9, light: (t) => lightning(t + 170),
+    len: big * 0.92, thick: Math.min(v.height * 0.12, v.width * 0.18) * (0.4 + 0.6 * low), arrive: 1180, delay: 170, depth: z + 4, flip: f < 0, onView: true, glow: 0.9, light: (t) => lightning(t + 170),
   });
 }
 

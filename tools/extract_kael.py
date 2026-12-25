@@ -644,11 +644,14 @@ def main() -> None:
                 entry["glowX"] = round(xs.mean() * 2 * s, 1)
                 entry["glowY"] = round(ys.mean() * 2 * s, 1)
         out = scale_rgba(img, s)
+        f["scale"] = s
+        f["out"] = out
+        # Bốn khung đấm nét vẽ cũ chỉ còn dùng để tính tỉ lệ và vệt rồng, không xuất ra game.
+        if suffix in COMBO_POSES:
+            continue
         entry["w"], entry["h"] = int(out.shape[1]), int(out.shape[0])
         save_webp(out, key)
         meta["frames"][key] = entry
-        f["scale"] = s
-        f["out"] = out
     for key, f in frames.items():
         if not f.get("fx"):
             continue

@@ -357,7 +357,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
   {
     id: 'controls',
     label: 'Điều khiển',
-    intro: 'Trong trận, tướng tự đánh cho tới khi bạn bấm vào khung tướng để tự điều khiển. Bấm lại khung đó thì tướng tự đánh tiếp.',
+    intro: 'Trong trận, tướng tự đánh cho tới khi bạn bấm vào khung tướng để tự điều khiển. Bấm lại khung đó thì tướng tự đánh tiếp. Nút Tự động ở góc phải có hai công tắc Tự chiêu tướng và Tự chiêu Phó tướng. Tắt công tắc nào thì tướng đó chỉ đánh thường.',
     controls: [
       {
         title: 'Trong làng',

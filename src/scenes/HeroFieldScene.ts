@@ -251,11 +251,12 @@ export abstract class HeroFieldScene extends Phaser.Scene {
     this.manualCamUntil = 0;
   }
 
-  /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh tay, tướng tự di chuyển và tự dùng chiêu. */
+  /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh tay, tướng tự di chuyển. Tự dùng chiêu hay không là theo công tắc. */
   setPiloting(on: boolean): void {
     this.piloting = on;
     if (!on) this.sim?.releaseControl();
-    this.sim?.setAutoSkill(on ? fightSettings().autoSkill : true);
+    this.sim?.setAutoSkill(fightSettings().autoSkill);
+    this.sim?.setAutoSub(fightSettings().autoSub);
     this.hud.setPiloting(on);
   }
 

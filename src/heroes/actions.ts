@@ -1,6 +1,6 @@
 import { SKILL_TUNING } from '../config/heroes';
 import { BASIC_DURATION, COMBO, COMBO_CONFIG, restPose, sampleBasic, sampleCombo, sampleTransform, sampleUltimate, type Hand, type HitKind, type Pose } from './combo';
-import { godFistBeats, sampleGodFist, sampleRampage, sampleUppercut } from './dragonMoves';
+import { godFistBeats, rampageBeats, sampleGodFist, sampleRampage, sampleUppercut } from './dragonMoves';
 
 /**
  * Nối hành động của tướng với tư thế và các mốc hiển thị. Đấu trường và trình xem dùng chung,
@@ -111,7 +111,9 @@ export function actionCues(kind: HeroActionKind, hand: Hand = 'L'): Cue[] {
     case 'rampage': {
       const c = SKILL_TUNING.cuonglong;
       const cues: Cue[] = [{ at: 0, type: 'roar' }];
-      for (let i = 0; i < c.hits; i++) cues.push({ at: c.firstAt + i * c.gap - 90, type: 'whoosh', hand: i % 2 === 0 ? 'L' : 'R' });
+      rampageBeats().forEach((b, i) => cues.push({ at: b.at - 90, type: 'whoosh', hand: i % 2 === 0 ? 'L' : 'R' }));
+      const pause = c.firstAt + (c.hits - 2) * c.gap + 130;
+      cues.push({ at: pause, type: 'charge', dur: c.finalAt - pause });
       return cues.filter((q) => q.at >= 0);
     }
     case 'godfist':

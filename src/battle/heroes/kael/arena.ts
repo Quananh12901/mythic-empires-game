@@ -4,6 +4,7 @@ import * as enemies from '../../arena/enemies';
 import * as combat from '../../arena/combat';
 import { SKILL_TUNING } from '../../../config/heroes';
 import { COMBO, type Hand } from '../../../heroes/combo';
+import { rampageBeats } from '../../../heroes/dragonMoves';
 import { ARENA, type DragonFxKind, type Unit, ATTACK_DY } from '../../arena/types';
 import type { ArenaHeroKit } from '../arenaKit';
 import { FOE_DRAGON_HP } from '../../arena/types';
@@ -115,7 +116,7 @@ export function strongestFoe(sim: BattleSim, h: Unit): Unit | null {
   return best;
 }
 
-/** Bá Long Trảo Quyền: cú thứ 4 là đấm móc tay phải, hất địch thường lên không. */
+/** Bá Long Trảo Quyền: cú thứ 4 là đấm thẳng tay phải thật nặng, địch thường choáng. */
 export function startUppercut(sim: BattleSim, h: Unit, target: Unit): void {
   const tune = SKILL_TUNING.balongtrao;
   const a = sim.beginAction(h, 'basic', tune.duration, target.id, 'R');
@@ -129,7 +130,7 @@ export function startUppercut(sim: BattleSim, h: Unit, target: Unit): void {
       return;
     }
     combat.dealDamage(sim, h, t, tune.mult, 'dragonUpper', 'R');
-    // Boss nặng quá, không hất lên được.
+    // Boss nặng quá, không choáng.
     if (t.alive && !enemies.isBoss(t)) t.stunnedUntil = Math.max(t.stunnedUntil, sim.time + tune.airMs);
   });
 }
@@ -139,9 +140,9 @@ export function startRampage(sim: BattleSim, h: Unit, target: Unit): void {
   const tune = SKILL_TUNING.cuonglong;
   const a = sim.beginAction(h, 'dragonRampage', tune.duration, target.id);
   sim.comboHitsThisAction = 0;
-  for (let i = 0; i < tune.hits; i++) {
+  rampageBeats().forEach((beat, i) => {
     const hand: Hand = i % 2 === 0 ? 'L' : 'R';
-    sim.schedule(a.start + tune.firstAt + i * tune.gap, a.token, () => {
+    sim.schedule(a.start + beat.at, a.token, () => {
       const radius = sim.reach(h) * tune.radius;
       const near = sim.foes(h).filter((e) => Math.abs(e.x - h.x) <= radius + Math.max(0, sim.bodyGap(h, e) - 58) && Math.abs(e.y - h.y) <= ATTACK_DY * 1.6);
       if (!near.length) {
@@ -149,7 +150,7 @@ export function startRampage(sim: BattleSim, h: Unit, target: Unit): void {
         return;
       }
       const crowd = Math.min(near.length, tune.crowdMax);
-      const mult = tune.mult * (1 + tune.crowdBonus * (crowd - 1));
+      const mult = beat.mult * (1 + tune.crowdBonus * (crowd - 1));
       // Quay mặt về phía đông địch hơn cho cú kế tiếp.
       const right = near.filter((e) => e.x >= h.x).length;
       sim.face(h, right * 2 >= near.length ? 1 : -1, 0);
@@ -157,7 +158,7 @@ export function startRampage(sim: BattleSim, h: Unit, target: Unit): void {
       sim.comboHitsThisAction++;
       sim.maxComboHits = Math.max(sim.maxComboHits, sim.comboHitsThisAction);
     });
-  }
+  });
   h.cooldowns.combo = a.end + tune.cooldown;
   h.nextAttack = a.end + 150;
 }

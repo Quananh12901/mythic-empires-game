@@ -38,6 +38,8 @@ export class FightFx {
   textScale = 1;
   /** Đang phát đòn mà tướng đã tự vẽ (heroVfx.hit): bỏ tia lửa, vòng đất, bụi, đá mặc định, giữ số sát thương. */
   quiet = false;
+  /** Đang vẽ chiêu của Phó tướng hoặc tướng gác: bớt tối nền, không loé cả màn, để tướng người chơi cầm vẫn nổi nhất. */
+  soft = false;
   /** Lớp hiệu ứng nằm trên nhân vật; lớp đất nằm dưới. */
   constructor(
     readonly scene: Phaser.Scene,

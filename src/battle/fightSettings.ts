@@ -15,8 +15,10 @@ export interface FightSettings {
   hideDamage: boolean;
   /** Tốc độ trận (x1, x2, x3), giữ qua các trận Đấu trường và Bảo vệ thành. */
   speed: FightSpeed;
-  /** Tự động tung kỹ năng chủ động & biến hình cho tướng người chơi. */
+  /** Tướng dẫn đầu tự tung chiêu và biến hình, cả khi người chơi đang điều khiển lẫn khi tướng tự đánh. */
   autoSkill: boolean;
+  /** Phó tướng tự tung chiêu. Tắt thì Phó tướng chỉ đánh thường. */
+  autoSub: boolean;
   /** Tự động triệu hồi quân đoàn theo đội hình cân bằng trong trận. */
   autoSummon: boolean;
   /** Tự động bắt đầu trận và tự chuyển sang ải / tầng / màn / ô kế tiếp sau khi thắng. */
@@ -37,7 +39,8 @@ const DEFAULTS: FightSettings = {
   reducedFx: false,
   hideDamage: false,
   speed: 1,
-  autoSkill: false,
+  autoSkill: true,
+  autoSub: true,
   autoSummon: false,
   autoAdvance: false,
   shikiBarFolded: false,
@@ -73,6 +76,7 @@ export function fightSettings(): FightSettings {
     hideDamage: typeof stored.hideDamage === 'boolean' ? stored.hideDamage : DEFAULTS.hideDamage,
     speed: sp,
     autoSkill: typeof stored.autoSkill === 'boolean' ? stored.autoSkill : DEFAULTS.autoSkill,
+    autoSub: typeof stored.autoSub === 'boolean' ? stored.autoSub : DEFAULTS.autoSub,
     autoSummon: typeof stored.autoSummon === 'boolean' ? stored.autoSummon : DEFAULTS.autoSummon,
     autoAdvance: typeof stored.autoAdvance === 'boolean' ? stored.autoAdvance : DEFAULTS.autoAdvance,
     shikiBarFolded:

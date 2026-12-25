@@ -222,19 +222,21 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
             scene.fx.spark(tgt.x, tgt.y - 90 * BASE, 'R', 1.6, att.facing);
             stage.knock(scene, tgt.id);
           } else if (k === 'dragonUpper') {
-            // Đấm móc: vệt tay, tia lớn, địch bay lên.
+            // Đấm thẳng nặng: vệt tay, tia lớn, địch bật lùi.
             scene.perf.hit(local, 'R', 'cross', 0);
             scene.fx.spark(tgt.x, tgt.y - 70 * BASE, 'R', 1.5, att.facing);
             scene.fx.dust(tgt.x, tgt.y, 4, 1, att.facing);
-            if (!isBossUnit(tgt)) scene.liftAt.set(tgt.id, scene.vis);
-            else stage.knock(scene, tgt.id);
+            stage.knock(scene, tgt.id);
             sfx.boom();
           } else if (k === 'dragonRampage') {
-            // Loạn vũ trúng nhiều địch một lúc: tia ở từng địch, chỉ một tiếng đấm mỗi nhịp.
-            scene.fx.spark(tgt.x - att.facing * 10, tgt.y - (80 + Math.random() * 40) * BASE * tgt.scale, e.hand ?? 'R', 1.05, att.facing);
+            // Loạn vũ trúng nhiều địch một lúc: tia ở từng địch, chỉ một tiếng đấm mỗi nhịp. Cú cuối nổ lớn, địch bật lùi.
+            const last = e.index === SKILL_TUNING.cuonglong.hits;
+            if (last) stage.knock(scene, tgt.id);
+            scene.fx.spark(tgt.x - att.facing * 10, tgt.y - (80 + Math.random() * 40) * BASE * tgt.scale, e.hand ?? 'R', last ? 2.2 : 1.05, att.facing);
             if (tgt.id === att.action?.targetId || scene.lastRampageSfx !== e.index) {
               scene.lastRampageSfx = e.index ?? -1;
-              sfx.punch(e.hand ?? 'R', 'flurry', e.index ?? 0);
+              if (last) sfx.boom();
+              else sfx.punch(e.hand ?? 'R', 'flurry', e.index ?? 0);
               const fist = scene.heroRig.fist();
               const sh = scene.heroRig.shoulder();
               if (fist && sh) scene.fx.trail(sh.x, sh.y, fist.x, fist.y, e.hand ?? 'R', local.size / 0.62);
@@ -251,7 +253,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
             scene.perf.hit(local, e.hand ?? 'R', k as HitKind, e.index ?? 0);
             if (k === 'finisher') stage.knock(scene, tgt.id);
           }
-          const big = k === 'finisher' || k === 'ultimate' || k === 'dragonUpper' || k === 'dragonGodFist';
+          const big = k === 'finisher' || k === 'ultimate' || k === 'dragonUpper' || k === 'dragonGodFist' || (k === 'dragonRampage' && e.index === SKILL_TUNING.cuonglong.hits);
           const act = att.action;
           // Huyết Mạch: số sát thương ngả dần sang đỏ theo tầng.
           const blood = att.passiveStacks / SKILL_TUNING.huyetmach.maxStacks;

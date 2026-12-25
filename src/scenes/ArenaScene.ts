@@ -157,7 +157,7 @@ export class ArenaScene extends Phaser.Scene {
   pending: BattleEvent[] = [];
   comboTally = { token: -1, hits: 0, total: 0 };
   phase: 'deploy' | 'fight' | 'result' = 'deploy';
-  /** Người chơi đang trực tiếp điều khiển tướng. Tắt thì tướng tự đánh (tự chạy, tự dùng chiêu); ấn khung tướng để bật/tắt. */
+  /** Người chơi đang trực tiếp điều khiển tướng. Tắt thì tướng tự đánh; ấn khung tướng để bật/tắt. */
   piloting = false;
   narrow = false;
   camX = NARROW_VIEW_W / 2 + 60;
@@ -175,7 +175,6 @@ export class ArenaScene extends Phaser.Scene {
   knockAt = new Map<number, number>();
   knockAmp = new Map<number, number>();
   /** Bá Long Trảo Quyền: mốc địch bị hất lên không. */
-  liftAt = new Map<number, number>();
   /** Long Bộ Tá Lực: mốc hiển thị của lần gạt đòn gần nhất. */
   parryAt = -1e9;
   /** Kiểu slip của lần gạt này (chỉ số trong SLIP_FRAMES), luân phiên. */
@@ -415,7 +414,10 @@ export class ArenaScene extends Phaser.Scene {
         },
         onSpeed: (s) => this.sim?.setSpeed(s),
         onAutoSkill: (on) => {
-          if (this.piloting || this.guided) this.sim?.setAutoSkill(on);
+          this.sim?.setAutoSkill(on);
+        },
+        onAutoSub: (on) => {
+          this.sim?.setAutoSub(on);
         },
         onAutoSummon: () => {},
         onAutoAdvance: (on) => {
@@ -769,7 +771,6 @@ export class ArenaScene extends Phaser.Scene {
     stage.resetFeel(this);
     this.hud.setHint(null);
     music.play('battle');
-    this.liftAt.clear();
     this.parryAt = -1e9;
     this.counterAt = -1e9;
     this.cineDimTarget = 0;
@@ -946,7 +947,6 @@ export class ArenaScene extends Phaser.Scene {
     this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.5, 0xffd76a, 0, 0.9);
   }
 
-  /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh di chuyển, tướng tự dùng chiêu. Bật: chiêu theo cài đặt Tự chiêu tướng. */
   /** Bật hoặc tắt điều khiển Mahoraga. Nắm Mahoraga thì cũng chuyển sang điều khiển tay. */
   togglePilotShiki(): void {
     const sim = this.sim;
@@ -956,13 +956,15 @@ export class ArenaScene extends Phaser.Scene {
     if (sim.pilotingShiki && !this.piloting) this.setPiloting(true);
   }
 
+  /** Bật/tắt chế độ điều khiển tay. Tắt: bỏ lệnh di chuyển, tướng tự chạy. Chiêu luôn theo công tắc Tự chiêu; ải hướng dẫn thì để người chơi bấm. */
   setPiloting(on: boolean): void {
     this.piloting = on;
     const sim = this.sim;
     if (sim) {
       if (!on && sim.pilotingShiki) sim.togglePilotMahoraga();
       if (!on) sim.releaseControl();
-      sim.setAutoSkill(on || this.guided ? fightSettings().autoSkill : true);
+      sim.setAutoSkill(fightSettings().autoSkill && !this.guided);
+      sim.setAutoSub(fightSettings().autoSub);
     }
     this.hud.setPiloting(on);
   }
@@ -1085,7 +1087,7 @@ export class ArenaScene extends Phaser.Scene {
     // Ải 1 đến 3 lần đầu và trận mở đầu: chiêu để người chơi bấm, không tự tung hộ.
     this.guided = this.prologue || (!!this.campaign && this.campaign <= 3 && this.campaign > adventureBest());
     this.setPiloting(false);
-    this.hud.setHint(this.guided && !fightSettings().autoSkill ? 'Bấm chiêu sáng để tấn công. Khi vòng chuyển vàng, bấm Đỡ.' : null);
+    this.hud.setHint(this.guided ? 'Bấm chiêu sáng để tấn công. Khi vòng chuyển vàng, bấm Đỡ.' : null);
     const met = this.startBossIntro(this.sim);
     this.wits?.start();
     if (this.sim.terrain && !met) {

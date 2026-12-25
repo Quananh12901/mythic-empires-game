@@ -6,8 +6,7 @@ Cắt và tối ưu bộ tài nguyên đồ hoạ của hai nền văn minh Tam 
   - public/assets/heroes/chucuoi/t1..5.webp, skills.webp, portrait_t1..5.webp, skill_*.webp
   - ghi thông số khung & điểm neo chân đồng nhất vào src/config/sheetHeroes.json
 - Hiệu ứng VFX (4×4 nền đen, xoá dấu sao ở ô cuối):
-  - public/assets/heroes/lubu/vfx_crescent.webp, vfx_ultimate.webp
-  - public/assets/heroes/chucuoi/vfx_crescent.webp, vfx_ascension.webp, vfx_pillar.webp
+  - public/assets/heroes/chucuoi/vfx_pillar.webp
 - Nền Lãnh Địa Mặt Trăng (16:9, xoá dấu sao góc phải dưới):
   - public/assets/backgrounds/bg_moon_domain.webp
 - Quân đoàn Nguyệt Tộc (12..15, từ 4 sheet 4×3 vẽ tay) & làm sạch Quân đoàn Tam Quốc (8..11):
@@ -475,10 +474,6 @@ def extract_heroes_and_vfx() -> None:
 
     # VFX (4x4 = 1024x1024, tô đen ô 15 để xoá ngôi sao Gemini)
     vfx_jobs = [
-        (SRC / "tamquoc" / "vfx" / "vfx_lubu_crescent_4x4.png", PUB / "heroes" / "lubu" / "vfx_crescent.webp"),
-        (SRC / "tamquoc" / "vfx" / "vfx_lubu_ultimate_4x4.png", PUB / "heroes" / "lubu" / "vfx_ultimate.webp"),
-        (SRC / "nguyettoc" / "vfx" / "vfx_chucuoi_crescent_4x4.png", PUB / "heroes" / "chucuoi" / "vfx_crescent.webp"),
-        (SRC / "nguyettoc" / "vfx" / "vfx_chucuoi_moon_ascension_4x4.png", PUB / "heroes" / "chucuoi" / "vfx_ascension.webp"),
         (SRC / "nguyettoc" / "vfx" / "vfx_chucuoi_moon_pillar_alt_4x4.png", PUB / "heroes" / "chucuoi" / "vfx_pillar.webp"),
     ]
     for src_vfx, out_vfx in vfx_jobs:

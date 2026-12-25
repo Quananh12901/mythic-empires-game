@@ -12,7 +12,13 @@ const easeOutExpo = (u: number) => (u >= 1 ? 1 : 1 - Math.pow(2, -10 * u));
 const easeInOut = (u: number) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 
-/** Bá Long Trảo Quyền, cú thứ 4: hạ thấp người thu quyền, bật người móc tay phải lên, ngả ra sau theo đà. */
+/** Mốc trúng (ms) và hệ số sát thương từng cú của Cuồng Long Loạn Vũ. Cú cuối tách ra sau một nhịp khựng. */
+export function rampageBeats(): { at: number; mult: number }[] {
+  const c = SKILL_TUNING.cuonglong;
+  return Array.from({ length: c.hits }, (_, i) => (i === c.hits - 1 ? { at: c.finalAt, mult: c.finalMult } : { at: c.firstAt + i * c.gap, mult: c.mult }));
+}
+
+/** Bá Long Trảo Quyền, cú thứ 4: hạ thấp người thu quyền rồi dồn cả thân đấm thẳng tay phải. */
 export function sampleUppercut(t: number): Pose {
   const c = SKILL_TUNING.balongtrao;
   const p = restPose();
@@ -32,44 +38,77 @@ export function sampleUppercut(t: number): Pose {
   } else if (t < c.hitAt + 110) {
     const u = clamp01((t - wind) / 70);
     p.phase = 'finisher';
-    p.a = 'finisher';
-    p.b = 'finisher';
+    p.a = 'crossR';
+    p.b = 'crossR';
     p.ext = easeOutExpo(u);
-    p.sy = lerp(0.93, 1.08, easeOutExpo(u));
-    p.sx = lerp(1.04, 0.97, u);
-    // nghiêng ngả ra sau: cú đấm đi chéo lên
-    p.lean = lerp(0.08, -0.16, easeOutExpo(u));
-    p.lunge = lerp(-4, 16, easeOutExpo(u));
+    p.sy = lerp(0.93, 0.97, easeOutExpo(u));
+    p.sx = lerp(1.04, 1.07, u);
+    p.lean = lerp(0.08, 0.1, easeOutExpo(u));
+    p.lunge = lerp(-4, 24, easeOutExpo(u));
     p.flash = t >= c.hitAt ? 1 - (t - c.hitAt) / 110 : 0;
     p.frozen = t >= c.hitAt && t < c.hitAt + 60;
   } else {
     const u = clamp01((t - c.hitAt - 110) / Math.max(1, c.duration - c.hitAt - 110));
     p.phase = 'recover';
-    p.a = 'finisher';
+    p.a = 'crossR';
     p.b = 'idle';
     p.blend = easeInOut(u);
-    p.lean = lerp(-0.16, 0, u);
-    p.lunge = lerp(16, 0, u);
-    p.sy = lerp(1.08, 1, u);
+    p.lean = lerp(0.1, 0, u);
+    p.lunge = lerp(24, 0, u);
+    p.sy = lerp(0.97, 1, u);
   }
   return p;
 }
 
-/** Cuồng Long Loạn Vũ: đấm hai tay luân phiên theo từng nhịp, người lắc mạnh, không theo bài bản. */
+/** Cuồng Long Loạn Vũ: đấm hai tay luân phiên, thu quyền khựng lại tụ lực, rồi dồn cả thân vào cú cuối. */
 export function sampleRampage(t: number): Pose {
   const c = SKILL_TUNING.cuonglong;
   const p = restPose();
-  const last = c.firstAt + (c.hits - 1) * c.gap;
-  if (t > last + 260) {
-    const u = clamp01((t - last - 260) / Math.max(1, c.duration - last - 260));
+  const last = c.firstAt + (c.hits - 2) * c.gap;
+  const strikeAt = c.finalAt - 60, held = c.finalAt + 230;
+  if (t > last + 130 && t < strikeAt) {
+    // Khựng: hạ người, tay phải thu về hông, sáng dần. Rung nhẹ ở nửa sau rồi nín hẳn ngay trước cú đấm.
+    const u = clamp01((t - last - 130) / (strikeAt - last - 130)), settle = easeOutExpo(clamp01(u * 2));
+    p.phase = 'charge';
+    p.a = 'idle';
+    p.b = 'charge';
+    p.blend = settle;
+    p.hand = 'R';
+    p.glow = 0.3 + 0.7 * u;
+    p.sy = 1 - 0.08 * settle;
+    p.sx = 1 + 0.05 * settle;
+    p.lean = -0.05 * settle;
+    p.lunge = -14 * settle;
+    p.tremble = u > 0.35 && u < 0.85 ? 1.8 : 0;
+    return p;
+  }
+  if (t >= strikeAt && t < held) {
+    const u = easeOutExpo(clamp01((t - strikeAt) / 60));
+    p.phase = 'finisher';
+    p.a = 'crossR';
+    p.b = 'crossR';
+    p.hand = 'R';
+    p.ext = u;
+    p.sx = lerp(1.05, 1.1, u);
+    p.sy = lerp(0.92, 0.96, u);
+    p.lean = lerp(-0.05, 0.12, u);
+    p.lunge = lerp(-14, 34, u);
+    p.flash = t >= c.finalAt ? 1 - clamp01((t - c.finalAt) / 160) : 0;
+    p.frozen = t >= c.finalAt && t < c.finalAt + 130;
+    return p;
+  }
+  if (t >= held) {
+    const u = clamp01((t - held) / Math.max(1, c.duration - held));
     p.phase = 'recover';
     p.a = 'crossR';
     p.b = 'idle';
     p.blend = easeInOut(u);
+    p.lean = lerp(0.12, 0, u);
+    p.lunge = lerp(34, 0, u);
     return p;
   }
   // Nhịp gần nhất: mỗi nhịp ra đòn trước mốc trúng 90 ms, thu tay sau đó.
-  const k = Math.max(0, Math.min(c.hits - 1, Math.round((t - c.firstAt) / c.gap)));
+  const k = Math.max(0, Math.min(c.hits - 2, Math.round((t - c.firstAt) / c.gap)));
   const hitAt = c.firstAt + k * c.gap;
   const hand: Hand = k % 2 === 0 ? 'L' : 'R';
   const d = t - hitAt;

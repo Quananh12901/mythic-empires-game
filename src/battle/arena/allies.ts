@@ -11,6 +11,8 @@ import { heroStats, SKILL_TUNING } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   canSubDragon,
+  hitGapOf,
+  hitSkill,
   dragonMods,
   subKitFor,
   allyKitTargets,
@@ -143,10 +145,10 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       const curFoes = sim.enemies().filter((e) => e.alive);
       if (a.castSkill && a.actionKind !== 'basic') {
         const sk = a.castSkill;
-        resolveAllyKitSkill(sim, a, sk, curFoes);
+        resolveAllyKitSkill(sim, a, hitSkill(sk, a.hitsLeft ?? 0), curFoes);
         if ((a.hitsLeft ?? 0) > 1) {
           a.hitsLeft!--;
-          a.impact = sim.time + (sk.hitGapMs ?? 200);
+          a.impact = sim.time + hitGapOf(sk, a.hitsLeft!);
         }
       } else {
         const victim = sim.unit(a.targetId) ?? curFoes[0];
@@ -163,7 +165,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
     const liveFoes = sim.enemies().filter((e) => e.alive && !enemies.isRising(sim, e));
     if (!liveFoes.length) continue;
     // Kael đủ cấp thì hóa rồng ngay khi gặp địch, giữ dạng rồng tới hết trận.
-    if (canSubDragon(a)) {
+    if (sim.autoSub && canSubDragon(a)) {
       a.actionKind = 'transform';
       a.actionStart = sim.time;
       a.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;
@@ -220,12 +222,14 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
 /** Chọn và bắt đầu một chiêu trong bộ chiêu của Phó tướng. Trả true nếu đã ra chiêu. */
 export function startAllyKitSkill(sim: BattleSim, a: AllyHeroUnit, target: Unit, dist: number): boolean {
   const cds = a.skillCd;
-  if (!cds) return false;
+  if (!cds || !sim.autoSub) return false;
   const sk = subKitFor(a).find((k) => sim.time >= (cds[k.slot] ?? 0) && dist <= k.range && !(k.dash && mustStay(sim)) && (!k.summon || megumiArena.canSubSummon(sim, a, k.summon)));
   if (!sk) return false;
   a.hitsLeft = sk.hits ?? 1;
   a.targetId = target.id;
   a.castSkill = sk;
+  a.aimX = target.x;
+  a.aimY = target.y;
   a.actionKind = sk.slot === 1 ? 'skill1' : sk.slot === 2 ? 'skill2' : 'skill3';
   a.actionStart = sim.time;
   a.impact = sim.time + sk.impactMs;
@@ -235,7 +239,7 @@ export function startAllyKitSkill(sim: BattleSim, a: AllyHeroUnit, target: Unit,
   a.facing = target.x >= a.x ? 1 : -1;
   if (sk.dash) {
     // Lướt tới sát mục tiêu nhưng chừa một khoảng để không đứng chồng lên nó.
-    const gap = Math.max(40, Math.abs(target.x - a.x) - sk.dash);
+    const gap = Math.max(sk.dashGap ?? 40, Math.abs(target.x - a.x) - sk.dash);
     a.x = Math.max(30, Math.min(ARENA.width - 30, target.x - a.facing * gap));
     a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + (target.y - a.y) * 0.5));
   }

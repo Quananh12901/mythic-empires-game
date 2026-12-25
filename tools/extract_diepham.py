@@ -7,13 +7,8 @@ Cắt bộ tài nguyên nền văn minh Hoang Cổ và tướng Diệp Phàm (tr
 - assets-src/hoangco/heroes/diepham_skills_4x3.png           Hành Tự Bí, Lục Đạo Luân Hồi Quyền, Hiển Hóa
 - assets-src/hoangco/ui/diepham_portraits_3x2.png            chân dung 5 bậc vẽ riêng (ô 6 để trống)
 - assets-src/hoangco/ui/diepham_skill_icons_3x2.png          6 biểu tượng kỹ năng
-- assets-src/hoangco/vfx/vfx_diepham_dash_4x4.png            vệt lướt Hành Tự Bí
-- assets-src/hoangco/vfx/vfx_diepham_wheel_4x4.png           luân bàn Lục Đạo Luân Hồi Quyền
-- assets-src/hoangco/vfx/vfx_diepham_awaken_4x4.png          cảnh biến hình Hiển Hóa (bóng thánh nhân, sóng vàng)
 - assets-src/hoangco/heroes/diepham_saint_skills_4x3.png     chiêu dạng Thánh Thể (dậm hố vàng, gọi quyền, trở về)
 - assets-src/hoangco/ui/diepham_saint_icons_3x1.png          3 biểu tượng chiêu dạng Thánh Thể
-- assets-src/hoangco/vfx/vfx_diepham_crater_4x4.png          hố vàng Thánh Hư Đạp Bộ
-- assets-src/hoangco/vfx/vfx_diepham_fist_4x4.png            nắm đấm vàng khổng lồ rơi (6 khung rơi, 10 khung chạm đất)
 - assets-src/hoangco/buildings/hoangco_townhall_5tiers_3x2.png  Nhà chính 5 bậc
 - assets-src/hoangco/troops/hoangco_<lính>_4x3.png           4 loại lính
 
@@ -242,12 +237,6 @@ def extract_hero() -> None:
     for i, name in enumerate(["thanhhu", "quyenlam", "hoihinh"]):
         Image.fromarray(square_icon(sic, i), "RGB").resize((160, 160), Image.LANCZOS).save(HERO_DIR / f"skill_{name}.webp", "WEBP", quality=90)
     print("  diepham/skill_thanhhu, quyenlam, hoihinh.webp", flush=True)
-    for name in ("dash", "wheel", "awaken", "crater", "fist"):
-        src_name, dst_name = f"vfx_diepham_{name}_4x4.png", f"vfx_{name}.webp"
-        p = SRC / "vfx" / src_name
-        Image.fromarray(clean_vfx(p), "RGB").save(HERO_DIR / dst_name, "WEBP", quality=90, method=4)
-        print(f"  diepham/{dst_name}", flush=True)
-
     all_meta = json.loads(cp.HERO_META_PATH.read_text(encoding="utf-8"))
     all_meta["diepham"] = meta
     cp.HERO_META_PATH.write_text(json.dumps(all_meta, indent=2, ensure_ascii=False), encoding="utf-8")

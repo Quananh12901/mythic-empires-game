@@ -11,11 +11,13 @@ type Spot = { x: number; y: number; id: ShikigamiId };
 /** Chỉ đọc chỗ đứng các thức thần của người ra chiêu, để bóng chảy đúng nơi. Hai loại trận ghi thức thần hơi khác nhau. */
 function pack(fx: FightFx, x: number, y: number): Spot[] {
   type U = { id: number; x: number; y: number; alive: boolean; ownerId?: number | null; shiki?: ShikigamiId | { id: ShikigamiId; ownerId: number } | null };
-  const units = (fx.scene as unknown as { sim?: { units?: readonly U[] } }).sim?.units ?? [];
+  const sim = (fx.scene as unknown as { sim?: { units?: readonly U[]; allyHeroes?: readonly U[] } }).sim, units = sim?.units ?? [];
+  const owners = new Set(units.map((u) => (typeof u.shiki === 'string' ? u.ownerId : u.shiki?.ownerId)));
   let me: U | undefined, best = 40;
-  for (const u of units) {
+  // Megumi làm Phó tướng nằm ở danh sách riêng, không ở `units`.
+  for (const u of [...units, ...(sim?.allyHeroes ?? [])]) {
     const d = Math.hypot(u.x - x, u.y - y);
-    if (u.alive && !u.shiki && d < best) [me, best] = [u, d];
+    if (u.alive && !u.shiki && owners.has(u.id) && d < best) [me, best] = [u, d];
   }
   const out: Spot[] = [];
   for (const u of units) {

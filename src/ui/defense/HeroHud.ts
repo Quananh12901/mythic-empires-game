@@ -20,6 +20,7 @@ import { h, icon } from '../dom';
 export interface HeroHudCallbacks {
   onSpeed: (s: FightSpeed) => void;
   onAutoSkill: (on: boolean) => void;
+  onAutoSub: (on: boolean) => void;
   /** Bật tắt kiểu đánh Megumi giữ thành. */
   onMegumiHold?: (on: boolean) => void;
   onSelectHero?: (heroId: HeroId) => void;
@@ -114,11 +115,11 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
   /** Ghi lại số mục tự động đang bật lên nút, sau khi có mục đổi từ nơi khác. */
   protected syncAuto: () => void = () => {};
 
-  /** Công tắc tự tung chiêu, có ở mọi trận. */
-  protected skillSwitch(): AutoSwitch {
-    return {
+  /** Hai công tắc tự tung chiêu, có ở mọi trận: tướng dẫn đầu và Phó tướng. */
+  protected skillSwitches(): AutoSwitch[] {
+    return [{
       label: 'Tự chiêu tướng',
-      desc: 'Tự tung kỹ năng & biến hình',
+      desc: 'Tướng dẫn đầu tự tung chiêu, tự biến hình',
       main: true,
       counted: true,
       get: () => this.autoSkill,
@@ -127,7 +128,17 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
         setFightSetting('autoSkill', on);
         this.cb.onAutoSkill(on);
       },
-    };
+    }, {
+      label: 'Tự chiêu Phó tướng',
+      desc: 'Tắt thì Phó tướng chỉ đánh thường',
+      main: true,
+      counted: true,
+      get: () => fightSettings().autoSub,
+      set: (on) => {
+        setFightSetting('autoSub', on);
+        this.cb.onAutoSub(on);
+      },
+    }];
   }
 
   /** Cụm nút góc phải: Tự động (kèm bảng công tắc), tốc độ, tùy chọn hiển thị, rời trận. */

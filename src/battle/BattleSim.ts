@@ -143,6 +143,8 @@ export class BattleSim {
   time = 0;
   speed: 1 | 2 | 3 = 1;
   autoSkill = false;
+  /** Phó tướng tự tung chiêu và tự hóa rồng. Tắt thì chỉ đánh thường. */
+  autoSub = true;
   readonly units: Unit[] = [];
   readonly allyHeroes: AllyHeroUnit[] = [];
   /** Trang bị đặc biệt của đội: Chủ tướng bấm để dùng, Phó tướng tự dùng. */
@@ -411,6 +413,10 @@ export class BattleSim {
 
   setSpeed(speed: 1 | 2 | 3): void {
     this.speed = speed === 3 ? 3 : speed === 2 ? 2 : 1;
+  }
+
+  setAutoSub(on: boolean): void {
+    this.autoSub = on;
   }
 
   setAutoSkill(on: boolean): void {

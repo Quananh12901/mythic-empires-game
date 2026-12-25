@@ -140,7 +140,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     const tools = this.buildTools({
       autoTitle: attack ? 'Bật hoặc tắt nhanh: tự tung chiêu và tự thả quân' : 'Bật hoặc tắt tự tung chiêu',
       switches: [
-        this.skillSwitch(),
+        ...this.skillSwitches(),
         ...(attack
           ? [
               {
@@ -297,7 +297,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     else if (sim.phase === 'scout') text = 'Chọn một thẻ quân rồi chạm quanh làng để thả';
     else if (!sim.commander?.alive) text = '';
     else if (this.steering) text = `Đang điều khiển ${HEROES[sim.cmdState!.heroId].name}: chạm đất để đi, chạm ${sim.hold ? 'địch' : 'công trình'} để đánh`;
-    else text = 'Tướng đang tự đánh. Chạm thẻ tướng để điều khiển';
+    else text = this.autoSkill ? 'Tướng đang tự đánh. Chạm thẻ tướng để điều khiển' : 'Tự chiêu tướng đang tắt. Bấm nút chiêu để tung chiêu';
     const now = performance.now();
     if (text !== this.hintKey) {
       this.hintKey = text;

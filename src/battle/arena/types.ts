@@ -411,6 +411,9 @@ export interface AllyHeroUnit extends CounterMarks {
   /** Kael đang ở dạng rồng (Nguyên Thủy Long Hóa). */
   dragon?: boolean;
   targetId: number;
+  /** Chỗ chiêu đang ra nhắm tới, để vẽ. */
+  aimX?: number;
+  aimY?: number;
   hurtAt: number;
   deadAt: number;
   swings: number;

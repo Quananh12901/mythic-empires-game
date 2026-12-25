@@ -210,15 +210,16 @@ function maThan(fx: FightFx, c: CastFx): void {
 
 /** Trời máu: đỏ dày quanh tướng, đen ra rìa. Đúng lúc cắm kích loé một khung giấy trắng (mực đen trên giấy) rồi rút nhanh. */
 function bloodSky(fx: FightFx, c: CastFx, toX: number, toY: number, hitAt: number): void {
-  const life = hitAt + 480;
+  // Phó tướng ra chiêu: trời chỉ sẫm lại, không loé trắng, để còn thấy tướng đang cầm.
+  const life = hitAt + 480, full = fx.reduced ? 0.55 : fx.soft ? 0.32 : 1, blink = !fx.reduced && !fx.soft;
   const sky = fx.scene.add.image(c.x, c.y, texSky(fx.scene)).setDepth(0.6);
   const paper = fx.scene.add.rectangle(c.x, c.y, 10, 10, 0xf1dccb).setDepth(0.65);
   fx.add([sky, paper], life, (u) => {
     const v = fx.scene.cameras.main.worldView, ms = u * life, after = ms - hitAt, go = easeOut(clamp01(ms / hitAt));
     const size = Math.max(v.width, v.height) * 1.75;
     sky.setPosition(c.x + (toX - c.x) * go, c.y + (toY - c.y) * go - c.h * 0.9).setDisplaySize(size, size * 0.9);
-    sky.setAlpha((fx.reduced ? 0.55 : 1) * clamp01(ms / 130) * (1 - easeOut(clamp01((after - 60) / 420))));
-    paper.setPosition(v.centerX, v.centerY).setSize(v.width * 1.3, v.height * 1.3).setOrigin(0.5).setAlpha(!fx.reduced && after >= 0 && after < 34 ? 0.92 : 0);
+    sky.setAlpha(full * clamp01(ms / 130) * (1 - easeOut(clamp01((after - 60) / 420))));
+    paper.setPosition(v.centerX, v.centerY).setSize(v.width * 1.3, v.height * 1.3).setOrigin(0.5).setAlpha(blink && after >= 0 && after < 34 ? 0.92 : 0);
   });
 }
 

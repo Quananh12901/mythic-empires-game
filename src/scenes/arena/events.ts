@@ -155,7 +155,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
           kind: e.kind, arena: true, x: tgt.x, y: (top + tgt.y) * 0.5, groundY: tgt.y, facing: tgt.x < att.x ? -1 : 1,
           h: heroDraw.heroHeight(scene, att), targetH: tgt.y - top, crit: !!e.crit, killed: !!e.killed,
         });
-        scene.fx.quiet = own;
+        scene.fx.quiet = own || !!att.shiki;
         if (!own && att === sim.player.hero && e.kind !== 'lubuBurn' && e.kind !== 'moonDot') {
           scene.signature.hit(scene.heroId, scene.vis, tgt.x, (top + tgt.y) * 0.5, tgt.x < att.x ? -1 : 1,
             !!e.crit || /skill|ultimate|slam|havoc|godfist|storm|bolt|stomp|heavy|final|finisher|riposte/i.test(e.kind));
@@ -400,11 +400,9 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       case 'dragonFx':
         kaelArenaFx.playDragonFx(scene, sim, e);
         break;
-      case 'clone': {
-        const u = sim.unit(e.unit)!;
-        if (e.on) scene.fx.goldSmoke(u.x, u.y, 0.8);
+      case 'clone':
+        // Cụm mây hiện phân thân do heroes/wukong/vfx.ts vẽ.
         break;
-      }
       case 'pilot': {
         const u = sim.unit(e.unit);
         if (u && e.on) scene.fx.banner(u.x, u.y - 300 * BASE, 'Điều khiển Mahoraga', NO_KEYS ? 'Ba ô chiêu là đòn của Mahoraga' : 'Phím 1, 2, 3 · E để về Megumi');
@@ -434,9 +432,9 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
           bossDown(scene, u);
           break;
         }
-        if (u.shiki) scene.shikiR?.markDead(u.id);
         scene.deadAt.set(u.id, scene.vis);
-        scene.fx.deathPoof(u.x, u.y);
+        if (u.shiki) scene.shikiR?.markDead(u.id);
+        else scene.fx.deathPoof(u.x, u.y);
         sfx.death();
         break;
       }

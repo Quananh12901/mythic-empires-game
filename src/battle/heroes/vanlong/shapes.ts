@@ -27,6 +27,8 @@ export interface SwimOpts {
   glow?: number;
   /** Độ sáng theo ms từ lúc hiện, để loé theo chớp. */
   light?: (ms: number) => number;
+  /** Bám khung nhìn: toạ độ đường đi tính từ góc trên trái khung nhìn lúc gọi. */
+  onView?: boolean;
 }
 
 /** Tranh nằm ngang uốn dọc đường cong và trôi từ đầu tới cuối đường. Trả về lúc thân đi hết (ms). */
@@ -53,9 +55,13 @@ export function swim(fx: FightFx, key: string, path: (t: number) => Pt, o: SwimO
   const back = o.back === undefined ? null : make(o.back, false);
   const lit = o.glow ? make(o.depth + 0.1, true) : null;
   const ropes = [front, back, lit].filter((r) => r !== null);
-  const fade = o.len * 0.1;
+  const fade = o.len * 0.1, view0 = fx.scene.cameras.main.worldView.height;
   fx.add(ropes, life, (u) => {
     const head = u * (total + o.len);
+    if (o.onView) {
+      const v = fx.scene.cameras.main.worldView, z = (k * v.height) / view0;
+      for (const r of ropes) r.setPosition(v.x, v.y).setScale(z, z * flip);
+    }
     const a: number[] = [], b: number[] = [];
     for (let i = 0; i < M; i++) {
       const s = head - o.len * (1 - i / (M - 1)), p = on(s);
@@ -193,8 +199,8 @@ export function ripple(fx: FightFx, x: number, y: number, radius: number, delay 
 /** Các lọn nước quay quanh trục đứng (vòi rồng), vẽ tách nửa sau và nửa trước. `radiusAt(v)`: bán kính ở độ cao v 0..1. */
 export function whirl(fx: FightFx, x: number, groundY: number, height: number, radiusAt: (v: number) => number, life: number, delay: number): void {
   const back = fx.scene.add.graphics().setDepth(groundY - 3), front = fx.scene.add.graphics().setDepth(groundY + 5);
-  const n = fx.reduced ? 8 : qty(fx, 22);
-  const arcs = Array.from({ length: n }, (_, i) => ({ v: (i + 0.5) / n, a: i * 2.4, len: rand(1.5, 2.6), w: rand(0.022, 0.05) * height, sp: rand(0.012, 0.018), c: [WATER.foam, WATER.jade, WATER.foam, WATER.pale][i % 4] }));
+  const n = fx.reduced ? 8 : qty(fx, 26);
+  const arcs = Array.from({ length: n }, (_, i) => ({ v: (i + 0.5) / n, a: i * 2.4, len: rand(2, 3.4), w: rand(0.009, 0.024) * height, sp: rand(0.012, 0.018), c: [WATER.foam, WATER.jade, WATER.foam, WATER.pale][i % 4] }));
   fx.add([back, front], life, (u) => {
     const t = u * life, grow = easeOut(clamp01(t / 240)), out = clamp01((1 - u) * 4), flare = 1 + 1.1 * (1 - out);
     back.clear(); front.clear();
@@ -206,7 +212,7 @@ export function whirl(fx: FightFx, x: number, groundY: number, height: number, r
         const flush = () => {
           if (run.length > 1) {
             const w = (q: number) => s.w * out * Math.max(0.08, Math.sin(Math.PI * q));
-            strip(g, run, (q) => w(q) + height * 0.009, WATER.ink, 0.85);
+            strip(g, run, (q) => w(q) + height * 0.006, WATER.ink, 0.85);
             strip(g, run, w, g === back ? WATER.jade : s.c, 1);
           }
           run.length = 0;

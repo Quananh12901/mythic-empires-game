@@ -186,17 +186,21 @@ const wkCloneShift = new WeakMap<WukongRig, { x: number; y: number }>();
 function spreadClone(sim: BattleSim, u: Unit, rig: WukongRig, dtVis: number): { x: number; y: number; facing: 1 | -1; going: boolean } {
   const cur = wkCloneShift.get(rig) ?? { x: 0, y: 0 };
   wkCloneShift.set(rig, cur);
-  let foe: Unit | null = null, best = 165;
+  let foe: Unit | null = null, best = 240;
   for (const e of sim.enemies()) {
     const d = e.alive ? Math.hypot(e.x - u.x, (e.y - u.y) * 2) : Infinity;
     if (d < best) { best = d; foe = e; }
   }
   let tx = 0, ty = 0;
-  if (foe && !u.moving) {
+  if (foe) {
+    // Càng gần địch càng toả hẳn ra; địch bị đẩy lùi thì phân thân vẫn giữ vòng vây khi chạy theo.
+    const near = Math.min(1, (240 - best) / 80);
     const slot = WK_CLONE_SLOTS[sim.units.filter((o) => o.ownerId === u.ownerId && o.id < u.id && o.alive).length % WK_CLONE_SLOTS.length];
     const side = sim.hero.x < foe.x ? -1 : 1;
     tx = Math.min(ARENA.width - 40, Math.max(40, foe.x + side * slot[0])) - u.x;
+    tx *= near;
     ty = Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, foe.y + slot[1])) - u.y;
+    ty *= near;
   }
   const k = 1 - Math.exp(-Math.max(0, dtVis) / 130);
   cur.x += (tx - cur.x) * k;
@@ -345,8 +349,7 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
       duration = a.end - a.start;
       scene.shAnimState = { anim, since: scene.vis };
       if (a.kind === 'megumiChannel') {
-        // Trấn Bóng: giữ thế chắp tay, vòng bóng loang đều dưới chân.
-        if (Math.floor(elapsed / 700) !== Math.floor((elapsed - dtVis) / 700)) scene.fx.groundRing(h.x, h.y + 2, 1.5, 0x7a5cff, 0, 0.7);
+        // Trấn Bóng: giữ thế chắp tay, vũng bóng do heroes/megumi/vfx.ts vẽ.
         elapsed = MEGUMI_CHANNEL_POSE;
         duration = 1;
       }
@@ -395,9 +398,5 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
     saint,
     comboStep: a?.kind === 'diephamBasic' ? (h.basicSwings + 2) % 3 : 0,
   });
-  if (saint && h.alive && !scene.fx.reduced && Math.random() < dtVis * 0.012) {
-    // Khói huyết vàng bốc lên quanh Thánh Thể.
-    scene.fx.goldSmoke(h.x + (Math.random() - 0.5) * 40, h.y, 0.55);
-  }
   return { frozen: false, ctx: null };
 }

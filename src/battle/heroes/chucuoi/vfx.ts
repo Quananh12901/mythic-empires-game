@@ -9,10 +9,10 @@ import { banyan, crescent, drum, JADE, leaves, NIGHT, ripple, SILVER, vine } fro
 import { markDomain } from './domain';
 
 /** Chiêu gần nhất: sân nhìn từ xa chỉ báo `strike`, phải tự biết đòn đó của chiêu nào. */
-const recent = new WeakMap<FightFx, { slot: number; at: number; t: number; swing: number; leaf: number }>();
+const recent = new WeakMap<FightFx, { slot: number; at: number; moon: number; t: number; swing: number; leaf: number }>();
 const memo = (fx: FightFx) => {
   let m = recent.get(fx);
-  if (!m) recent.set(fx, (m = { slot: 0, at: -1e9, t: 0, swing: 0, leaf: 0 }));
+  if (!m) recent.set(fx, (m = { slot: 0, at: -1e9, moon: -1e9, t: 0, swing: 0, leaf: 0 }));
   return m;
 };
 
@@ -47,8 +47,7 @@ function glide(fx: FightFx, c: CastFx): void {
     im.setPosition(where(), c.y + (toY - c.y) * u + h * 0.1).setScale((h * 0.8) / 512, (h * 0.2) / 512).setAlpha(0.7 * envelope(u, 0.15, 0.4));
   }, { additive: false, depth: fx.depthGround + 1.4 });
   // Bóng trăng để lại dọc đường, mỗi bóng rã thành lá.
-  afterimages(fx, body, (body?.x ?? c.x) + (toX - c.x), (body?.y ?? c.y) + (toY - c.y), 5, 0x1b4a68, 460, { solid: true, alpha: 0.75, stagger: run / 5, delay: t.dashStart, depth: c.y - 2 });
-  afterimages(fx, body, (body?.x ?? c.x) + (toX - c.x), (body?.y ?? c.y) + (toY - c.y), 5, 0xbfeaf0, 260, { solid: true, alpha: 0.5, stagger: run / 5, delay: t.dashStart, depth: c.y - 1.9 });
+  afterimages(fx, body, (body?.x ?? c.x) + (toX - c.x), (body?.y ?? c.y) + (toY - c.y), 5, 0x2d7f97, 460, { solid: true, alpha: 0.8, stagger: run / 5, delay: t.dashStart, depth: c.y - 2 });
   for (let i = 0; i < 5; i++) {
     const k = i / 4, x = c.x + (toX - c.x) * k, y = c.y + (toY - c.y) * k, d = t.dashStart + run * k;
     leaves(fx, x, y - h * 0.5, 4, { delay: d + 60, spread: h * 0.22, tall: h * 0.4, wind: -f * h * 0.35, fall: h * 0.5, life: 950, size: h * 0.11, kinds: [0, 1, 2] });
@@ -153,6 +152,12 @@ function moonCut(fx: FightFx, t: HitFx, k: number): void {
   leaves(fx, t.x, t.y, t.crit ? 5 : 2, { spread: t.h * 0.12, tall: t.h * 0.15, wind: t.facing * t.h * 0.5, fall: t.h * 0.35, life: 750, size: t.h * 0.1, kinds: [0, 1] });
 }
 
+/** Sân nhìn từ xa không ghi riêng nhịp ánh trăng mỗi giây: nhận ra bằng đồng hồ của lãnh địa. */
+function onMoonTick(sinceOpen: number): boolean {
+  const { tickEveryMs, domainDuration } = CHUCUOI_TUNING.caydalentrang, k = Math.round(sinceOpen / tickEveryMs);
+  return k >= 1 && sinceOpen < domainDuration + 100 && Math.abs(sinceOpen - k * tickEveryMs) < 60;
+}
+
 export const vfx: HeroVfx = {
   cast(fx, c) {
     const m = memo(fx), slot = /skill([123])$/i.exec(c.action)?.[1];
@@ -162,13 +167,14 @@ export const vfx: HeroVfx = {
     }
     m.slot = Number(slot);
     m.at = m.t;
+    if (m.slot === 3) m.moon = m.t + CHUCUOI_TUNING.caydalentrang.ascendStartAt;
     // Sân nhìn từ xa: tướng nhỏ, phóng hình thêm một phần tư cho đọc được.
     [glide, rootFan, moonTree][m.slot - 1](fx, c.arena ? c : { ...c, h: c.h * 1.25 });
     return true;
   },
   hit(fx, t) {
     const m = memo(fx), age = m.t - m.at;
-    const slot = t.kind === 'moonDot' ? 4 : t.arena ? Number(/Skill([123])$/.exec(t.kind)?.[1] ?? 0) : t.kind === 'basic' ? 0 : age < 900 ? m.slot : 4;
+    const slot = t.kind === 'moonDot' || (!t.arena && onMoonTick(m.t - m.moon)) ? 4 : t.arena ? Number(/Skill([123])$/.exec(t.kind)?.[1] ?? 0) : t.kind === 'basic' ? 0 : age < 900 ? m.slot : 1;
     if (slot === 4) moonDot(fx, t);
     else if (slot === 2) snare(fx, t);
     else moonCut(fx, t, slot ? 1.45 : 1);

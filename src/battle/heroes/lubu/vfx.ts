@@ -106,8 +106,8 @@ function xichTho(fx: FightFx, c: CastFx): void {
       const bx = dash ? body.x : x + (toX - x) * go, by = dash ? body.y : y + (toY - y) * go;
       im.setTexture(key(beat)).setPosition(bx + f * h * (0.38 - lag + 1.1 * easeOut(clamp01((ms - run) / (life - run)))), by + h * 0.06 - (beat % 2 ? h * 0.08 : 0));
       im.setRotation(f * 0.09 * Math.sin(ms * 0.037 - lag * 2)).setScale(f * s, s).setDepth(by - 0.6 - lag);
-      // tan như nét cọ: đuôi rút về đầu
-      im.setCrop(im.width * out, 0, Math.max(1, im.width * (1 - out)), feet).setAlpha(clamp01(ms / 50) * (lag ? 0.85 : 1));
+      // tan vào vệt mực: đuôi ngắn lại rồi cả thân mờ đi, không để sót đầu ngựa rời
+      im.setCrop(im.width * 0.3 * out, 0, im.width * (1 - 0.3 * out), feet).setAlpha(clamp01(ms / 50) * clamp01((1 - out) * 1.6) * (lag ? 0.85 : 1));
     };
   };
   const o = { delay: dashStart - 40, additive: false };

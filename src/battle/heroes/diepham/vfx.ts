@@ -14,6 +14,8 @@ const GOLD = 0xc8902a, PALE = 0xffe2a0, EARTH = 0x2a190c, BLOOD = 0x7a1410;
 const WHITE = 0xffffff;
 /** Đất nhìn nghiêng bị ép dẹt chừng này. */
 const FLAT = 0.42;
+/** Sân nhìn từ xa tướng nhỏ và nhiều nhà che: hai chiêu Thánh Thể phóng thêm chừng này. */
+export const FAR = 1.4;
 /** Tâm nắm đấm trong ảnh. */
 const FIST_X = 0.68;
 
@@ -304,6 +306,7 @@ function hoiHinh(fx: FightFx, c: CastFx): void {
 
 /** Bật lên giẫm từng bậc trời, rồi bàn chân đồng khổng lồ giáng theo. Hố do `stompCrater` vẽ đúng lúc chạm. */
 function daoTroi(fx: FightFx, c: CastFx): void {
+  c = c.arena ? c : { ...c, h: c.h * FAR };
   const { jumpAt, landAt } = DIEPHAM_TUNING.thanhhu;
   const { x, y, h, facing: f } = c;
   const toX = c.arena ? c.toX - Math.sign(c.toX - x || f) * 30 + f * 20 : c.toX, toY = c.toY;
@@ -321,8 +324,8 @@ function daoTroi(fx: FightFx, c: CastFx): void {
   const fall = 190, hold = 170, life = fall + hold + 200, k = (h * 1.95) / 640;
   solid(fx, texFoot(fx.scene), toX, toY, life, (im, u) => {
     const t = u * life, e = easeIn(clamp01(t / fall)), sq = t > fall ? 0.1 * Math.exp(-(t - fall) / 45) : 0;
-    im.setPosition(toX - f * h * 0.1, toY + h * 0.1 - (1 - e) * h * 1.5).setScale(f * k * (1 + sq), k * (1 - sq)).setAlpha(0.96 * clamp01(t / 70) * clamp01((life - t) / 200));
-  }, { delay: landAt - fall, depth: toY - 2 }).setOrigin(0.5, 0.985);
+    im.setPosition(toX - f * h * (c.arena ? 0.1 : 0.3), toY + h * 0.1 - (1 - e) * h * 1.5).setScale(f * k * (1 + sq), k * (1 - sq)).setAlpha(0.96 * clamp01(t / 70) * clamp01((life - t) / 200));
+  }, { delay: landAt - fall, depth: c.arena ? toY - 2 : fx.depthTop - 30 }).setOrigin(0.5, 0.985);
 }
 
 /** Dấu chân khổng lồ lún nứt đất. */
@@ -339,6 +342,7 @@ export function stompCrater(fx: FightFx, x: number, y: number, h: number, f: Fac
 
 /** Gọi quyền: thân tụ khí, trận đồ dưới chân. */
 function goiQuyen(fx: FightFx, c: CastFx): void {
+  c = c.arena ? c : { ...c, h: c.h * FAR };
   const { firstImpact, interval, fists, flyMs } = DIEPHAM_TUNING.quyenlam;
   const all = firstImpact + fists * interval;
   dim(fx, 0x0e0703, 0.6, all + 300);

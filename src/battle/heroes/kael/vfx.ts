@@ -40,7 +40,7 @@ export function finisher(fx: FightFx, fist: Pt, facing: Facing, groundY: number,
   pop(fx, x, y, h * 1.1);
   bite(fx, x - facing * h * 0.1, y - h * 0.05, facing, h * 1.45, h * 0.62, { life: 560 });
   cone(fx, x + facing * h * 0.12, y, facing, h * 1.25, { life: 300, push: 0.5 });
-  rings(fx, x, y, facing, h * 0.95, 3, h * 1.25);
+  rings(fx, x + facing * h * 0.45, y, facing, h * 0.95, 3, h);
   scorch(fx, x + facing * h * 0.1, groundY, h * 0.85);
   trench(fx, x, x + facing * h * 1.2, groundY, h, 6, 130);
   shards(fx, x, y, facing, h, 7, 2, { speed: 4.4 });
@@ -103,7 +103,8 @@ function skyCoil(fx: FightFx, c: CastFx, ms: number): void {
   scorch(fx, x, y, h * 0.55, ms + 500, 120);
   longBody(fx, x + facing * h * 0.34, y - h * 0.62, facing, ms + 20, (c.body?.depth ?? y) - 0.4, dragonPath(h, 0.05, () => 0), (u) => {
     // trồi lên tới trên đầu (0..0,6), thu cổ (0,6..0,85), chúi (0,85..1)
-    const s = u < 0.6 ? -COIL * (1 - easeOut(u / 0.6)) - 0.62 * easeOut(u / 0.6) : u < 0.86 ? -0.62 - 0.2 * Math.sin(((u - 0.6) / 0.26) * 1.57) : -0.82 + 0.8 * easeIn((u - 0.86) / 0.14);
+    const HOLD = -1.12, BACK = -1.34;
+    const s = u < 0.6 ? -COIL + (COIL + HOLD) * easeOut(u / 0.6) : u < 0.82 ? HOLD + (BACK - HOLD) * Math.sin(((u - 0.6) / 0.22) * 1.57) : BACK * (1 - easeIn((u - 0.82) / 0.18)) - 0.02;
     return { head: s * h, start: -COIL * h, length: h * 3, thick: h * (0.4 + 0.18 * clamp01(u * 1.6)), open: clamp01((u - 0.45) * 4) * (0.8 + 0.2 * Math.sin(u * 60)), alpha: clamp01(u * 7) };
   });
   motes(fx, x, y, 12, h * 0.7, h * 1.2, EMBERS, { life: ms * 1.2, additive: false });
@@ -116,7 +117,7 @@ export function skyDragon(fx: FightFx, fist: Pt, facing: Facing, length: number,
   const LIFE = 1400, FLY = 0.7, len = length, { x, y } = fist;
   pop(fx, x, y, h * 1.3);
   cone(fx, x + facing * h * 0.25, y, facing, h * 1.15, { life: 240, push: 0.8 });
-  rings(fx, x + facing * h * 0.3, y, facing, h * 0.95, 3, h * 1.3, { life: 330, gap: 50 });
+  rings(fx, x + facing * h * 0.65, y, facing, h * 0.95, 3, h * 1.3, { life: 330, gap: 50 });
   const amp = h * 0.26, size = Math.min(h * 0.72, length * 0.3), body = Math.min(h * 4.2, length * 0.95);
   const reachAt = (u: number) => len * easeOut(clamp01(u / FLY));
   const path = dragonPath(h, 0.05, (s, u) => {
@@ -297,11 +298,13 @@ export function godBurst(fx: FightFx, fist: Pt, facing: Facing, length: number, 
   }
   pop(fx, x, y, h * 1.5);
   speedLines(fx, facing, 0xffa050, 420, 18);
-  // Dừng trước mép khung nhìn để cả cái đầu còn trọn trên màn.
-  const reach = Math.max(h * 0.35, Math.min(length * 0.92 - h * 1.25, h * 1.4));
-  bite(fx, x + facing * h * 0.02, y - h * 0.06, facing, h * 1.75, reach, { life: 900, snap: 0.55 });
+  // Dừng trước mép khung nhìn để cả cái đầu còn trọn trên màn; màn dọc hẹp thì đầu nhỏ lại.
+  const view = fx.scene.cameras.main.worldView, room = facing > 0 ? view.right - x : x - view.x;
+  const size = Math.min(h * 1.75, Math.max(h * 1.1, room * 1.05));
+  const reach = Math.max(h * 0.12, Math.min(length * 0.92 - h * 1.5, h * 1.3, room - size * 0.62));
+  bite(fx, x + facing * h * 0.02, y - h * 0.06, facing, size, reach, { life: 900, snap: 0.55 });
   cone(fx, x + facing * h * 0.25, y, facing, h * 1.15, { life: 280, push: 0.9 });
-  rings(fx, x + facing * h * 0.35, y, facing, h * 1.1, 5, length * 0.95, { life: 620, gap: 58 });
+  rings(fx, x + facing * h * 0.6, y, facing, h * 1.1, 5, length * 0.95, { life: 620, gap: 58 });
   trench(fx, x, x + facing * length, groundY, h, 16, 340, { size: 0.42, life: 1300 });
   for (let i = 0; i < 4; i++) scorch(fx, x + facing * length * (0.05 + 0.29 * i), groundY, h * (0.62 - 0.05 * i), 1900, i * 80);
   groundWave(fx, x, groundY, h * 1.6, EMBER, 520, { additive: false });
@@ -353,8 +356,9 @@ export const vfx: HeroVfx = {
     if (e.arena) {
       if (e.kind === 'dragonUpper') upper(fx, x, y, groundY, facing, h);
       else if (e.kind === 'ultimate' || e.kind === 'dragonGodFist' || e.kind === 'dragonGodWave') {
-        claw(fx, x, y, facing, e.targetH * 1.1, { life: 340 });
+        // Phễu nén và đầu rồng đã chiếm chỗ: chỉ thêm mảnh vỡ ở đích.
         shards(fx, x, y, facing, h, 5, 1);
+        cinders(fx, x, y, facing, h, 6);
       } else if (e.kind === 'dragonCounter') rings(fx, x, y, facing, h * 0.6, 2, h * 0.5);
       return true;
     }

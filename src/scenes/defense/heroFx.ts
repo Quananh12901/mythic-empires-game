@@ -16,7 +16,7 @@ import * as wukongDefenseFx from '../../battle/heroes/wukong/defenseFx';
 import * as vanlongDefenseFx from '../../battle/heroes/vanlong/defenseFx';
 import * as vanlongVfx from '../../battle/heroes/vanlong/vfx';
 import * as diephamDefenseFx from '../../battle/heroes/diepham/defenseFx';
-import { saintEnd, saintWave, skyFist, stompCrater } from '../../battle/heroes/diepham/vfx';
+import { FAR, saintEnd, saintWave, skyFist, stompCrater } from '../../battle/heroes/diepham/vfx';
 import { at } from '../../battle/vfx/kit';
 import * as lubuDefenseFx from '../../battle/heroes/lubu/defenseFx';
 import * as chucuoiDefenseFx from '../../battle/heroes/chucuoi/defenseFx';
@@ -48,7 +48,8 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
       sfx.whoosh();
       break;
     case 'transform':
-      scene.fx.transformBurst(e.x, e.y, 120);
+      // Kael tự vẽ lúc hoá rồng (heroes/kael/vfx.ts).
+      if (scene.leader?.heroId !== 'kael') scene.fx.transformBurst(e.x, e.y, 120);
       if (e.on) shakeScreen(scene, SHAKE_PX.medium, 150);
       break;
     case 'saint':
@@ -113,12 +114,12 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
       vanlongVfx.stormStrike(scene.fx, e.x, e.y);
       break;
     case 'crater':
-      stompCrater(scene.fx, e.x, e.y, scene.signature.height, e.facing ?? 1);
+      stompCrater(scene.fx, e.x, e.y, scene.signature.height * FAR, e.facing ?? 1);
       sfx.boom();
       shakeScreen(scene, SHAKE_PX.heavy, 180);
       break;
     case 'fist':
-      skyFist(scene.fx, e.x, e.y, scene.signature.height, e.facing ?? 1, e.toX ?? e.x - 180, e.toY ?? e.y, 0, Math.floor(e.t / DIEPHAM_TUNING.quyenlam.interval));
+      skyFist(scene.fx, e.x, e.y, scene.signature.height * FAR, e.facing ?? 1, e.toX ?? e.x - 180, e.toY ?? e.y, 0, Math.floor(e.t / DIEPHAM_TUNING.quyenlam.interval));
       at(scene.fx, DIEPHAM_TUNING.quyenlam.flyMs, () => sfx.boom());
       break;
     case 'wave':

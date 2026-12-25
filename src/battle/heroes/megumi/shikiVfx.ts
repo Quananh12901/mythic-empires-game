@@ -213,7 +213,7 @@ function slabs(fx: FightFx, x: number, y: number, n: number, r: number, h: numbe
   const count = Math.max(3, qty(fx, n));
   for (let i = 0; i < count; i++) {
     const a = ((i + (o.phase ?? 0)) / count) * Math.PI * 2 + rand(-0.12, 0.12), cos = Math.cos(a), sin = Math.sin(a);
-    const bx = x + cos * r, by = y + sin * r * SQUASH, k = rand(0.68, 1.12) * (sin > 0.3 ? 0.62 : 1), flip = cos < 0 ? -1 : 1;
+    const bx = x + cos * r, by = y + sin * r * SQUASH, k = rand(0.68, 1.12) * (sin > 0.3 ? 0.52 : 1), flip = cos < 0 ? -1 : 1;
     slab(fx, bx, by, h * k, cos * 0.62, flip, (o.delay ?? 0) + i * (o.step ?? 0), o.life ?? 1100, i);
   }
 }
@@ -389,8 +389,8 @@ function jaws(fx: FightFx, x: number, y: number, size: number, f: number, lead: 
     solid(fx, T.texJaw(fx.scene), x, y, life, (im, u) => {
       const t = u * life, open = t < lead ? (t < lead - 60 ? easeOut(clamp01(t / (lead - 60))) : 1 - easeIn((t - lead + 60) / 60)) : 0;
       const bite = t > lead ? 0.06 * Math.exp(-(t - lead) / 50) * Math.sin((t - lead) / 9) : 0;
-      im.setRotation(-f * up * (0.62 * open + bite)).setScale(f * s * 0.84, s * up * (up > 0 ? 1 : 0.8)).setAlpha(clamp01(t / 50) * clamp01((life - t) / 170));
-      im.setPosition(x - f * size * 0.4, y + up * size * (0.025 - 0.12 * open) - size * 0.02);
+      im.setRotation(-f * up * (0.62 * open + bite)).setScale(f * s * 0.68, s * up * (up > 0 ? 1.06 : 0.8)).setAlpha(clamp01(t / 50) * clamp01((life - t) / 170));
+      im.setPosition(x - f * size * 0.33, y + up * size * (0.025 - 0.12 * open) - size * 0.02);
     }, { depth: fx.depthTop + (up > 0 ? 2 : 1) }).setOrigin(0.05, 0.64);
   }
 }
@@ -405,8 +405,7 @@ function dogsAct(fx: FightFx, a: ShikiAct): void {
   at(fx, 260, () => {
     if (!a.still()) return;
     const p = a.aim(), y = p.y - a.h * 0.72;
-    if (a.n % 2) debris(fx, T.texDrop(fx.scene), p.x, y, 6, 240, { size: 0.3 });
-    else clawPair(fx, p.x, y, size, a.facing);
+    if (a.n % 2 === 0) clawPair(fx, p.x, y, size, a.facing);
     smoke(fx, p.x, p.y - a.h * 0.5, 2, a.h * 0.5, 0x120a24, { life: 420 });
   });
 }
@@ -430,12 +429,14 @@ function howl(fx: FightFx, b: ShikiBody, x: number, y: number): void {
 // ------------------------------------------------------------------ Cóc
 
 /** Lưỡi dài thật: thịt hồng viền sẫm, phóng thẳng, dính, giật căng rồi cuộn về miệng. */
-function tongue(fx: FightFx, b: ShikiBody, to: P, out: number, stick: number, back: number): void {
+function tongue(fx: FightFx, b: ShikiBody, to: P, out: number, stick: number, back: number, pull = 0): void {
   const g = fx.scene.add.graphics().setDepth(fx.depthTop - 2), life = out + stick + back, f = b.facing, N = 22;
   fx.add([g], life, (u) => {
     const t = u * life, ext = t < out ? easeOut(t / out) : t < out + stick ? 1 : 1 - easeIn((t - out - stick) / back);
     const m = { x: b.body.x + f * 50 * b.scale, y: b.body.y - 98 * b.scale };
-    const dx = (to.x - m.x) * ext, dy = (to.y - m.y) * ext;
+    // Dính rồi thì đầu lưỡi giật theo mục tiêu đang bị kéo về.
+    const tug = pull * easeOut(clamp01((t - out) / 80));
+    const dx = (to.x - Math.sign(to.x - m.x) * tug - m.x) * ext, dy = (to.y - m.y) * ext;
     const slack = t < out ? 0.05 : t < out + stick ? 0.07 * Math.exp(-(t - out) / 45) * Math.cos((t - out) / 12) : 0.16 * (1 - ext);
     const len = Math.hypot(dx, dy), pts: P[] = [];
     for (let i = 0; i <= N; i++) {
@@ -455,9 +456,10 @@ function tongue(fx: FightFx, b: ShikiBody, to: P, out: number, stick: number, ba
       }
     }
   });
-  at(fx, out, () => {
-    drops(fx, to.x, to.y, 7, 260, { spread: 2.4, size: 0.42, life: 420 });
-    sprite(fx, texWave(fx.scene), to.x, to.y, 0xd9486e, 220, (im, u) => im.setScale((b.h / 512) * (0.4 + 0.8 * easeOut(u)), (b.h / 512) * (0.5 + 1.1 * easeOut(u))).setAlpha(1 - u), { additive: false });
+  const hx = to.x - Math.sign(to.x - b.x) * pull;
+  at(fx, out + (pull ? 50 : 0), () => {
+    drops(fx, hx, to.y, 7, 260, { spread: 2.4, size: 0.42, life: 420 });
+    sprite(fx, texWave(fx.scene), hx, to.y, 0xd9486e, 220, (im, u) => im.setScale((b.h / 512) * (0.4 + 0.8 * easeOut(u)), (b.h / 512) * (0.5 + 1.1 * easeOut(u))).setAlpha(1 - u), { additive: false });
   });
 }
 
@@ -567,7 +569,7 @@ function waterDrop(fx: FightFx, a: ShikiAct): void {
     if (!a.still()) return;
     solid(fx, T.texMass(fx.scene), p.x, p.y, 290, (im, u) => {
       const form = easeOut(clamp01(u / 0.4)), fall = easeIn(clamp01((u - 0.3) / 0.7));
-      im.setPosition(p.x, p.y - a.h * 1.25 * (1 - fall)).setScale((tall / 512) * form * (1.12 - 0.18 * fall), (tall / 512) * form * (0.78 + 0.34 * fall)).setAlpha(form);
+      im.setPosition(p.x, p.y - a.h * 0.8 * (1 - fall)).setScale((tall / 512) * form * (1.12 - 0.18 * fall), (tall / 512) * form * (0.78 + 0.34 * fall)).setAlpha(form);
     }, { depth: p.y + 2 }).setOrigin(0.5, 0.96);
   });
 }
@@ -737,7 +739,10 @@ export function strike(fx: FightFx, b: ShikiBody, kind: ShikiFxKind, p: readonly
   const { x, y } = p[0];
   switch (kind) {
     case 'howl': return howl(fx, b, x, y);
-    case 'tongue': return p[1] && tongue(fx, b, p[1], 45, 90, 240);
+    case 'tongue': {
+      const gap = p[1] ? Math.abs(p[1].x - b.x) : 0;
+      return p[1] && tongue(fx, b, p[1], 35, 120, 220, gap - Math.min(gap, Math.max(70, gap - MEGUMI_TUNING.toadPull.distance)));
+    }
     case 'wave': return toadWave(fx, b, x, y);
     case 'chain': return chain(fx, b, p, special);
     case 'stomp': return stomp(fx, b, x, y);

@@ -6,6 +6,14 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.13.0
+
+Phát hành ngày 25/12/2026.
+
+- **Chiêu tướng làm lại hình:** cả bảy tướng có hiệu ứng mới, mỗi tướng một lối vẽ. Kael giữ nguyên chiêu và động tác. Số liệu trận không đổi. Cách code ghi ở mục [Hiệu ứng chiêu tướng](#hiệu-ứng-chiêu-tướng).
+- **Sáu thức thần của Megumi** có hiệu ứng riêng khi hiện ra, đánh và gục.
+- **Làng rộng hơn:** đất xây tăng từ 44×44 lên 60×60 ô, thêm 8 ô trống ở cả bốn phía. Làng đang có đứng yên ở giữa. Làng địch, Giữ làng, Thú triều và Đấu người chơi dùng cùng cỡ sân.
+
 ## Có gì mới trong bản 0.11.0
 
 Phát hành ngày 24/12/2026. Cách dùng ghi ở mục [Sửa làng](#sửa-làng).
@@ -782,6 +790,17 @@ Trang **Đối luyện** trong Viễn chinh. Chọn hai tướng đã có (đư�
 - Hai bên cùng luật (`BattleConfig.duel`): tướng đối thủ không được tăng sức, dùng chung bộ não tự đánh và kho thức thần với tướng của người chơi.
 - Không lính, không Phó tướng, không mỏ vàng. Trận tối đa 3 phút (`DUEL_TIME_MS`).
 - Không có thưởng và không tính vào nhiệm vụ hằng ngày.
+
+## Hiệu ứng chiêu tướng
+
+Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và móng cào, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng.
+
+- `src/battle/heroes/heroVfx.ts` khai báo ba móc `cast`, `hit`, `frame` và bảng tướng. Hình của từng tướng nằm trong `src/battle/heroes/<tướng>/vfx.ts` cùng các tệp tranh cạnh nó.
+- `src/battle/vfx/kit.ts` và `textures.ts` là đồ nghề chung. Hiệu ứng chạy theo đồng hồ hiển thị (`at()`), không dùng `scene.time` hay tween, để dừng hình lúc trúng đòn vẫn khớp.
+- Hiệu ứng chỉ là phần nhìn. `tests/simGolden.test.ts` so 56 trận mẫu, nên sửa hình mà kết quả trận đổi là có lỗi.
+- `node tools/shoot_skill.mjs <tướng> <chiêu> [--scene arena|assault]` chụp một chiêu thành tấm nhiều khung.
+- `python tools/cut_skill_art.py` cắt tranh vẽ tay trong `assets-src/effects/chieu/` ra `public/assets/hero-art/fx/`.
+- Lửa trong tranh Lữ Bố đã đổi màu bằng `tools/recolor_lubu_fire.py`. Script này chỉ chạy trên tranh gốc.
 
 ## Đánh làng và Giữ làng
 

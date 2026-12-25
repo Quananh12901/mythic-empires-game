@@ -66,12 +66,8 @@ export const HERO_VFX_KEYS = {
   chucuoiAscension: 'vfx-chucuoi-ascension',
   chucuoiPillar: 'vfx-chucuoi-pillar',
   moonDomainBg: 'bg-moon-domain',
-  diephamDash: 'vfx-diepham-dash',
   diephamWheel: 'vfx-diepham-wheel',
   diephamAwaken: 'vfx-diepham-awaken',
-  diephamCrater: 'vfx-diepham-crater',
-  diephamFist: 'vfx-diepham-fist',
-  vanlongVortex: 'vfx-vanlong-vortex',
   vanlongLightning: 'vfx-vanlong-lightning',
   vanlongStorm: 'vfx-vanlong-storm',
 } as const;
@@ -119,18 +115,14 @@ export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: re
 
   if (id === 'diepham') {
     const sheets: [string, string][] = [
-      [HERO_VFX_KEYS.diephamDash, 'vfx_dash.webp'],
       [HERO_VFX_KEYS.diephamWheel, 'vfx_wheel.webp'],
       [HERO_VFX_KEYS.diephamAwaken, 'vfx_awaken.webp'],
-      [HERO_VFX_KEYS.diephamCrater, 'vfx_crater.webp'],
-      [HERO_VFX_KEYS.diephamFist, 'vfx_fist.webp'],
     ];
     for (const [key, file] of sheets) {
       if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, `${dir}/${file}`, { frameWidth: 256, frameHeight: 256 });
     }
   } else if (id === 'vanlong') {
     const sheets: [string, string][] = [
-      [HERO_VFX_KEYS.vanlongVortex, 'vfx_vortex.webp'],
       [HERO_VFX_KEYS.vanlongLightning, 'vfx_lightning.webp'],
       [HERO_VFX_KEYS.vanlongStorm, 'vfx_storm.webp'],
     ];

@@ -9,10 +9,10 @@ import { at } from '../../vfx/kit';
 /** Lúc tướng này tung chiêu ở các sân nhìn từ xa. */
 export function playSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   if (e.kind === 'saint2') {
-    scene.fx.banner(e.x, e.y - 175, 'Lục Đạo Thánh Quyền Lâm');
+    scene.fx.banner(e.x, e.y - scene.signature.height * 1.9, 'Lục Đạo Thánh Quyền Lâm');
     sfx.roar();
   } else if (e.kind === 'skill3') {
-    scene.fx.banner(e.x, e.y - 165, 'Hoang Cổ Thánh Thể');
+    scene.fx.banner(e.x, e.y - scene.signature.height * 2.6, 'Hoang Cổ Thánh Thể');
     sfx.roar();
     at(scene.fx, DIEPHAM_TUNING.hienhoa.burstAt, () => {
       sfx.boom();

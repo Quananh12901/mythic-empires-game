@@ -514,7 +514,7 @@ export class BossFloor {
         g.fillStyle(0x16230c, 0.55 * fade).fillEllipse(x, y, 2 * r, r, 44);
         g.fillStyle(0x7ab82e, 0.2 * fade).fillEllipse(x, y, 1.8 * r, 0.9 * r, 44);
         this.rim(z, 0xffb648, fade * (0.55 + 0.3 * beat));
-        this.pool.loop(`pool${z.id}`, 'spore', 5 + (Math.floor((t - z.hitAt) / 118) % 6), x, y, r, y + 2, 0.82 * fade);
+        this.pool.loop(`pool${z.id}`, 'spore', 5 + (Math.floor(Math.max(0, t - z.hitAt) / 118) % 6), x, y, r, y + 2, 0.82 * fade);
         break;
       }
       case 'lavaHammer': {
@@ -542,7 +542,7 @@ export class BossFloor {
         }
         g.fillStyle(0x120902, 0.8 * fade).fillEllipse(x, y, 0.36 * r, 0.18 * r, 26);
         this.rim(z, 0xffd45c, fade * (0.6 + 0.3 * beat));
-        this.pool.loop(`pool${z.id}`, 'sandGrasp', 1 + (Math.floor((t - z.hitAt) / 110) % 3), x, y, r, 1.55, 0.9 * fade);
+        this.pool.loop(`pool${z.id}`, 'sandGrasp', 1 + (Math.floor(Math.max(0, t - z.hitAt) / 110) % 3), x, y, r, 1.55, 0.9 * fade);
         break;
       }
       case 'raBeam': {

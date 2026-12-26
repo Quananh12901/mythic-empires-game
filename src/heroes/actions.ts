@@ -48,7 +48,9 @@ export function actionDuration(kind: HeroActionKind): number {
 
 export type ActionPose = Pose & { grow?: number; swapped?: boolean };
 
-export function actionPose(kind: HeroActionKind, t: number, hand: Hand = 'L'): ActionPose {
+export function actionPose(kind: HeroActionKind, ms: number, hand: Hand = 'L'): ActionPose {
+  // Lúc vẽ, động tác vừa bắt đầu có thể còn thiếu vài ms nữa mới tới mốc 0 (xem battle/smoothView.ts).
+  const t = Math.max(0, ms);
   switch (kind) {
     case 'basic':
       return sampleBasic(t, hand, hand === 'L' ? SKILL_TUNING.basic.jabHitAt : SKILL_TUNING.basic.crossHitAt);

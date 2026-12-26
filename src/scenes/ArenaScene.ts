@@ -13,6 +13,7 @@ import { PROLOGUE, showcaseEnemyLevel } from '../config/prologue';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
 import { ARENA, BattleSim, clampDrop, type BattleEvent, type Unit } from '../battle/BattleSim';
+import { smoothView } from '../battle/smoothView';
 import { SubHeroRenderer } from '../battle/SubHeroRenderer';
 import { preloadFighters } from '../battle/heroArt';
 import { loadThen } from '../battle/loadGuard';
@@ -1188,6 +1189,7 @@ export class ArenaScene extends Phaser.Scene {
     const sim = this.sim;
     if (!sim) return;
     const real = Math.min(250, delta);
+    const smooth = smoothView(sim);
     if (this.wits) this.wits.camera(sim, real);
     else stage.followCamera(this, sim, real);
     stage.applyCamera(this, real);
@@ -1215,12 +1217,13 @@ export class ArenaScene extends Phaser.Scene {
       this.tickAutoSummon(sim);
       this.wits?.update(sim, real);
       sim.advance(dt);
-      this.vis = sim.time;
+      smooth.sync();
+      this.vis = smooth.now;
       if (sim.ended) {
         if (this.endedAt < 0) this.endedAt = 0;
         // sau khi kết thúc: tư thế đang dở được vẽ nốt, không còn sự kiện mới
         this.endedAt += dt * sim.speed;
-        this.vis = sim.time + this.endedAt;
+        this.vis = smooth.now + this.endedAt;
         if (this.endedAt > POST_END_MS * 0.45 && this.phase === 'fight') {
           this.phase = 'result';
           const won = sim.result?.outcome === 'victory';
@@ -1283,7 +1286,7 @@ export class ArenaScene extends Phaser.Scene {
     } else if (this.phase === 'result') {
       sim.setMoveVector(0, 0);
       this.endedAt += dt * sim.speed;
-      this.vis = sim.time + this.endedAt;
+      this.vis = smooth.now + this.endedAt;
     } else {
       sim.setMoveVector(0, 0);
       this.deployTime += dt;
@@ -1292,7 +1295,11 @@ export class ArenaScene extends Phaser.Scene {
     if (sim.heroId !== this.heroId) {
       this.syncActiveHeroVisuals(sim.heroId, sim.hero.level);
     }
+    smooth.draw(() => this.paint(sim, real, dt, intro));
+  }
 
+  /** Vẽ một khung. Trong lúc này chỗ đứng và đồng hồ của `sim` đã được làm mượt (battle/smoothView.ts). */
+  private paint(sim: BattleSim, real: number, dt: number, intro: boolean): void {
     this.fx.update(this.vis);
     this.sky.draw(this.vis, this.arenaFloorImg, this.fx.reduced, this.moonAlpha);
     const view = this.cameras.main.worldView;

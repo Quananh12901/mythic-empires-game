@@ -94,6 +94,7 @@ import { keepsOut } from './arena/bosses/zones';
 import type { BossZone, Shove } from './arena/bosses/types';
 import { arenaKitOf } from './heroes/arenaKit';
 import { WitsDuel } from './wits/WitsDuel';
+import type { Body } from './smoothView';
 export {
   STEP_MS,
   MAX_FRAME_MS,
@@ -440,8 +441,27 @@ export class BattleSim {
     this.acc += Math.min(Math.max(0, realMs), MAX_FRAME_MS) * tempo;
     while (this.acc >= STEP_MS && !this.ended) {
       this.acc -= STEP_MS;
+      if (this.acc < STEP_MS) this.beforeStep?.();
       this.stepTo(this.time + STEP_MS);
     }
+  }
+
+  // ---- phần lớp vẽ mượt đọc (battle/smoothView.ts) ----
+  readonly stepMs = STEP_MS;
+  readonly paused = false;
+  beforeStep?: () => void;
+
+  get leftover(): number {
+    return this.acc;
+  }
+
+  /** Mọi thứ đi lại trên sân. Vùng chiêu của boss chỉ tính khi đang bám theo người. */
+  eachBody(add: (b: Body) => void): void {
+    this.units.forEach(add);
+    this.allyHeroes.forEach(add);
+    this.troops.forEach(add);
+    this.crew?.miners.forEach(add);
+    for (const z of this.bossZones) if (z.chase && !z.place) add(z);
   }
 
   /** Chạy thẳng `ms` mô phỏng (dùng cho kiểm thử). */

@@ -16,7 +16,8 @@ export function stride(id: HeroId, pose: string, elapsed: number, duration: numb
     // Hai lần bật gót trong một chu kỳ bốn khung.
     const beat = elapsed * Math.PI / (id === 'wukong' ? 165 : 190);
     rise = floating ? 0.038 * Math.sin(beat) : 0.031 * Math.sin(beat) ** 2;
-    advance = 0.012 * Math.sin(2 * beat);
+    // Nhấp tới lui phải nhỏ: lớn hơn thì tốc độ trên màn lên xuống năm lần mỗi giây, nhìn như game bị khựng.
+    advance = 0.004 * Math.sin(2 * beat);
   } else if (pose === 'idle') {
     const phase = elapsed / (floating ? 370 : 320);
     rise = floating ? 0.045 * Math.sin(phase) : 0;

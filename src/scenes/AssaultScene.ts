@@ -8,6 +8,7 @@ import { sfx } from '../audio/Sfx';
 import { music } from '../audio/Music';
 import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { AssaultSim } from '../battle/assault/AssaultSim';
+import { smoothView } from '../battle/smoothView';
 import { AutoRaid } from '../battle/assault/autoRaid';
 import { STEP_X, toField } from '../battle/assault/grid';
 import { landingPoint } from '../battle/assault/waves';
@@ -742,10 +743,17 @@ export class AssaultScene extends HeroFieldScene {
     if (this.phase === 'fight') this.steerByKeys(sim);
     this.tickAuto(sim, now);
     this.tickPour(now);
+    const smooth = smoothView(sim);
     sim.advance(dt);
+    smooth.sync();
     if (sim.ended && this.phase !== 'result') this.closing(sim, now);
 
     this.syncLeader(sim);
+    smooth.draw(() => this.paint(sim, dt, now));
+  }
+
+  /** Vẽ một khung. Trong lúc này chỗ đứng và đồng hồ của `sim` đã được làm mượt (battle/smoothView.ts). */
+  private paint(sim: AssaultSim, dt: number, now: number): void {
     this.updateScreenFx(sim, dt);
     this.moveCamera(sim, dt, now);
     // Nhìn từ xa thì chữ sát thương phải to lên mới đọc được.

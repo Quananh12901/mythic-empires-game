@@ -90,6 +90,7 @@ import * as fortMode from './defense/fort';
 import * as outpostMode from './defense/outposts';
 import { makeOutposts, OUTPOST, type Outpost } from '../config/outposts';
 import { defenseKitOf } from './heroes/defenseKit';
+import type { Body } from './smoothView';
 export {
   DEF_STEP_MS,
   DEF_MAX_FRAME_MS,
@@ -1424,8 +1425,29 @@ export class DefenseSim {
     if (this.blessings?.offer) this.acc = 0;
     while (this.acc >= DEF_STEP_MS && !this.ended && !this.blessings?.offer) {
       this.acc -= DEF_STEP_MS;
+      if (this.acc < DEF_STEP_MS) this.beforeStep?.();
       this.tick(DEF_STEP_MS);
     }
+  }
+
+  // ---- phần lớp vẽ mượt đọc (battle/smoothView.ts) ----
+  readonly stepMs = DEF_STEP_MS;
+  beforeStep?: () => void;
+
+  /** Đang chờ người chơi chọn Ân Điển. */
+  get paused(): boolean {
+    return !!this.blessings?.offer;
+  }
+
+  get leftover(): number {
+    return this.acc;
+  }
+
+  /** Mọi thứ đi lại trên sân. Công trình đứng yên nên bỏ qua. */
+  eachBody(add: (b: Body) => void): void {
+    for (const u of this.units) if (!u.struct) add(u);
+    this.allyHeroes.forEach(add);
+    this.clones.forEach(add);
   }
 
   /** Chạy thẳng `ms` mô phỏng (kiểm thử). */

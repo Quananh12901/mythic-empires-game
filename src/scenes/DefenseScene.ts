@@ -7,6 +7,7 @@ import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { pickAutoSummonKind } from '../battle/autoBattle';
 import type { FortSetup } from '../battle/defense/types';
 import { BASTION_TARGET, DefenseSim, ENEMY_CASTLE_TARGET, type DefenseUnit } from '../battle/DefenseSim';
+import { smoothView } from '../battle/smoothView';
 import { EnemyRig } from '../battle/EnemyRig';
 import { preloadSpells } from '../battle/SpellArt';
 import { preloadShikigami } from '../battle/ShikigamiRenderer';
@@ -783,10 +784,12 @@ export class DefenseScene extends HeroFieldScene {
     const sim = this.sim;
     if (!sim) return;
     const dt = Math.min(250, delta);
+    const smooth = smoothView(sim);
     if (this.phase === 'fight') {
       this.steerByKeys(sim);
       this.tickAutoSummon(sim);
       sim.advance(dt);
+      smooth.sync();
       if (sim.ended && this.endedAt < 0) this.endedAt = this.time.now;
       if (this.endedAt >= 0 && this.time.now - this.endedAt > POST_END_MS) result.onEnd(this, sim);
     } else {
@@ -795,7 +798,11 @@ export class DefenseScene extends HeroFieldScene {
     if (sim.cmdState && sim.cmdState.heroId !== this.activeRigHero) {
       this.ensureCommanderRig(sim.cmdState.heroId);
     }
+    smooth.draw(() => this.paint(sim, dt, delta));
+  }
 
+  /** Vẽ một khung. Trong lúc này chỗ đứng và đồng hồ của `sim` đã được làm mượt (battle/smoothView.ts). */
+  private paint(sim: DefenseSim, dt: number, delta: number): void {
     this.updateScreenFx(sim, dt);
 
     if (this.time.now >= this.camYCheckAt) this.aimCamY();

@@ -40,6 +40,7 @@ import type { AssaultConfig, Mind, RaidBuilding, RaidEvent, RaidResult, RaidShot
 import { canDrop, lootTaken, setupVillage, sweepVillage } from './village';
 import { newWaves, tickCaptains, tickWaves, type WaveState } from './waves';
 import { shiftZones, tickZones } from './zones';
+import type { Body } from '../smoothView';
 
 export type RaidHero = AllyHeroUnit & { reviveAt: number };
 
@@ -568,6 +569,17 @@ export class AssaultSim extends DefenseSim {
     const step = Math.floor(this.idleMs / DEF_STEP_MS) * DEF_STEP_MS;
     this.idleMs -= step;
     this.time += step;
+  }
+
+  override get leftover(): number {
+    return this.phase === 'fight' ? this.acc : this.idleMs;
+  }
+
+  override eachBody(add: (b: Body) => void): void {
+    for (const u of this.units) if (!this.structs.has(u.id)) add(u);
+    this.allyHeroes.forEach(add);
+    this.clones.forEach(add);
+    if (this.tide) for (const z of this.tide.zones) if (z.chase && !z.place) add(z);
   }
 
   /** Chạy thẳng `ms` mô phỏng (kiểm thử, máy tự đánh). */

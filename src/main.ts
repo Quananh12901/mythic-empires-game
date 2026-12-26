@@ -74,6 +74,7 @@ import { preloadHeroArt } from './ui/preloadImages';
 import { offerPrologue } from './ui/prologue';
 import { setupToasts, toast } from './ui/Toast';
 import { useLightArcs } from './world/lightArcs';
+import { useOffThreadImages } from './world/offThreadImages';
 
 const MAX_DPR = 2;
 const currentDpr = () => Math.min(window.devicePixelRatio || 1, MAX_DPR);
@@ -275,6 +276,8 @@ async function boot(): Promise<void> {
       },
     },
   });
+
+  void useOffThreadImages(phaserGame);
 
   if (import.meta.env.DEV) {
     const w = window as unknown as { __phaser: Phaser.Game; __bus: typeof bus };

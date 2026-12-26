@@ -96,7 +96,8 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Độ nét tự giảm: thử bằng cách bắt card đồ hoạ tô thêm 700 lớp. Làng 25 từ 45,8 ms còn 20,7 ms mỗi khung hình. Máy quay đứng yên lúc độ nét đổi, bấm chuột vẫn trúng công trình.
 - Bản đóng gói (`vite preview`) đã đánh xong làng 1 và ải 1 bằng chuột và phím, không có lỗi trên console.
 - Sửa thêm: bảng vàng che nút Viên Lộc và Mahoraga trên điện thoại cầm đứng, chữ Khoá bị cắt, bảng dưới đè lên lời giới thiệu boss.
-- Chưa đo trên điện thoại thật, Safari và Firefox. Chưa thử tài khoản và Đấu người chơi trên `cf:dev` ở nhánh này.
+- Đấu người chơi ở cổng 8788 với hai tài khoản thử: bên công có Hằng Nga, bên thủ có Ngưu Ma Vương đứng gác. Bên công thắng ba sao và được cộng 20 điểm hạng. Người chơi mới chọn Nguyệt Tộc có ngay Chú Cuội và Hằng Nga ở cấp 1.
+- Chưa đo trên điện thoại thật, Safari và Firefox.
 
 ### Kết quả của nhánh `thu-trieu` (24/12/2026)
 

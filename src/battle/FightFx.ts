@@ -15,7 +15,18 @@ type Fx = {
   created: number;
   life: number;
   step: (u: number, now: number) => void;
+  /** Có thì gọi lúc hết giờ, thay cho việc gỡ hình. */
+  done?: () => void;
 };
+
+/** Các kiểu chữ bay trên sân: cỡ chữ, viền, và số dòng dựng sẵn khi mở trận. `total` là tổng sát thương của chiêu đánh dồn. */
+const LABELS = {
+  big: { size: 29, stroke: 6, edge: '#1a0f08', ready: 6 },
+  normal: { size: 20, stroke: 4, edge: '#1a0f08', ready: 10 },
+  small: { size: 18, stroke: 4, edge: '#1a0f08', ready: 8 },
+  total: { size: 28, stroke: 5, edge: '#281407', ready: 3 },
+} as const;
+type LabelLook = keyof typeof LABELS;
 
 const GOLD = 0xffc94a;
 const HOT = 0xfff3c4;
@@ -27,6 +38,11 @@ const easeOut = (u: number) => 1 - Math.pow(1 - u, 3);
 export class FightFx {
   private list: Fx[] = [];
   private now = 0;
+  /**
+   * Chữ bay đã dùng xong, cất lại để dùng tiếp. Tạo một dòng mới phải dựng cả canvas lẫn texture,
+   * nên chiêu trúng cả đám mà tạo từng dòng thì hình khựng lại.
+   */
+  private readonly spare: Record<LabelLook, Phaser.GameObjects.Text[]> = { big: [], normal: [], small: [], total: [] };
   private totals = new Map<string, { label: Phaser.GameObjects.Text; amount: number; last: number }>();
   /** Số bật ra dồn dập (combo) xếp tầng lên nhau thay vì chồng một chỗ. */
   private numStack = { at: -1e9, i: 0 };
@@ -48,6 +64,42 @@ export class FightFx {
   ) {
     // Giữ vòng báo đòn và tư thế tướng luôn thấy được ngay cả khung đầu khi lóe sáng.
     scene.cameras.main.flashEffect.alpha = 0.16;
+    for (const look of Object.keys(LABELS) as LabelLook[]) for (let i = 0; i < LABELS[look].ready; i++) this.stow(look, this.newLabel(look, '0', '#ffffff'));
+  }
+
+  private newLabel(look: LabelLook, text: string, color: string): Phaser.GameObjects.Text {
+    const { size, stroke, edge } = LABELS[look];
+    return this.scene.add
+      .text(0, 0, text, {
+        fontFamily: '"Be Vietnam Pro", sans-serif',
+        fontStyle: '800',
+        fontSize: `${size}px`,
+        color,
+        stroke: edge,
+        strokeThickness: stroke,
+      })
+      .setOrigin(0.5)
+      .setDepth(this.depthTop + 50);
+  }
+
+  private stow(look: LabelLook, t: Phaser.GameObjects.Text): void {
+    this.spare[look].push(t.setVisible(false));
+  }
+
+  /** Lấy một dòng chữ bay, ưu tiên dòng đã cất. */
+  private label(look: LabelLook, text: string, color: string): Phaser.GameObjects.Text {
+    let t = this.spare[look].pop();
+    // Dòng đã bị cảnh gỡ thì bỏ qua.
+    while (t && !t.scene) t = this.spare[look].pop();
+    if (!t) return this.newLabel(look, text, color);
+    const sameText = t.text === text;
+    const recolor = t.style.color !== color;
+    t.style.color = color;
+    if (!sameText) t.setText(text);
+    else if (recolor) t.updateText();
+    // Nằm trên những dòng đang bay, như một dòng vừa tạo.
+    this.scene.children.bringToTop(t);
+    return t.setVisible(true).setDepth(this.depthTop + 50);
   }
 
   get reduced(): boolean {
@@ -69,7 +121,7 @@ export class FightFx {
       const f = this.list[i];
       const u = (now - f.born) / f.life;
       if (u >= 1 || now < f.created - 1) {
-        for (const o of f.objs) o.destroy();
+        this.end(f);
         this.list.splice(i, 1);
         continue;
       }
@@ -80,7 +132,7 @@ export class FightFx {
     for (const [key, group] of this.totals) {
       const age = now - group.last;
       if (age < 0 || age >= 580 || fightSettings().hideDamage) {
-        group.label.destroy();
+        this.stow('total', group.label);
         this.totals.delete(key);
         continue;
       }
@@ -99,10 +151,15 @@ export class FightFx {
     }
   }
 
+  private end(f: Fx): void {
+    if (f.done) f.done();
+    else for (const o of f.objs) o.destroy();
+  }
+
   clear(): void {
-    for (const f of this.list) for (const o of f.objs) o.destroy();
+    for (const f of this.list) this.end(f);
     this.list = [];
-    for (const group of this.totals.values()) group.label.destroy();
+    for (const group of this.totals.values()) this.stow('total', group.label);
     this.totals.clear();
     this.dropCounter();
   }
@@ -111,16 +168,11 @@ export class FightFx {
   burstTotal(key: string, x: number, y: number, amount: number, suffix = ''): void {
     if (fightSettings().hideDamage) return;
     let group = this.totals.get(key);
-    if (!group) {
-      const label = this.scene.add.text(x, y, '', {
-        fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '800', fontSize: '28px',
-        color: '#ffdf88', stroke: '#281407', strokeThickness: 5,
-      }).setDepth(this.depthTop + 50).setOrigin(0.5);
-      this.totals.set(key, group = { label, amount: 0, last: this.now });
-    }
+    const text = formatNumber((group?.amount ?? 0) + amount) + suffix;
+    if (!group) this.totals.set(key, group = { label: this.label('total', text, '#ffdf88').setScale(1), amount: 0, last: this.now });
     group.amount += amount;
     group.last = this.now;
-    const label = group.label.setText(formatNumber(group.amount) + suffix);
+    const label = group.label.setText(text);
     const view = this.scene.cameras.main.worldView;
     const half = label.width * 0.58 + 4;
     const cx = Math.max(view.left + half, Math.min(view.right - half, x));
@@ -159,9 +211,9 @@ export class FightFx {
     c.pop = this.now;
   }
 
-  /** Thêm một hiệu ứng tự vẽ: `step` nhận tiến độ 0..1, hết `life` thì các hình tự gỡ. */
-  add(objs: Phaser.GameObjects.GameObject[], life: number, step: Fx['step'], delay = 0): void {
-    const f: Fx = { objs, born: this.now + delay, created: this.now, life, step };
+  /** Thêm một hiệu ứng tự vẽ: `step` nhận tiến độ 0..1, hết `life` thì các hình tự gỡ (hoặc gọi `done` nếu có). */
+  add(objs: Phaser.GameObjects.GameObject[], life: number, step: Fx['step'], delay = 0, done?: () => void): void {
+    const f: Fx = { objs, born: this.now + delay, created: this.now, life, step, done };
     if (delay > 0) for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false);
     const inner = step;
     f.step = (u, now) => {
@@ -810,18 +862,8 @@ export class FightFx {
     // Cài đặt "Ẩn số sát thương": bỏ số sát thương, vẫn giữ số hồi máu và khiên.
     if (fightSettings().hideDamage && kind !== 'heal' && kind !== 'shield') return;
     const color = tint ?? (kind === 'heal' ? '#7dff9a' : kind === 'enemy' ? '#ff8a8a' : kind === 'shield' ? '#9fe3ff' : kind === 'big' ? '#ffd76a' : '#ffffff');
-    const size = kind === 'big' ? 29 : kind === 'normal' ? 20 : 18;
-    const t = this.scene.add
-      .text(x, y, text, {
-        fontFamily: '"Be Vietnam Pro", sans-serif',
-        fontStyle: '800',
-        fontSize: `${size}px`,
-        color,
-        stroke: '#1a0f08',
-        strokeThickness: kind === 'big' ? 6 : 4,
-      })
-      .setOrigin(0.5)
-      .setDepth(this.depthTop + 50);
+    const look: LabelLook = kind === 'big' || kind === 'normal' ? kind : 'small';
+    const t = this.label(look, text, color);
     const k = this.textScale;
     if (kind === 'normal' || kind === 'big') {
       this.numStack.i = this.now - this.numStack.at < 180 ? (this.numStack.i + 1) % 4 : 0;
@@ -844,6 +886,6 @@ export class FightFx {
       t.setPosition(x + dx * u, y - 46 * k * easeOut(u));
       t.setScale(pop * k);
       t.setAlpha(u < 0.7 ? 1 : (1 - u) / 0.3);
-    });
+    }, 0, () => this.stow(look, t));
   }
 }

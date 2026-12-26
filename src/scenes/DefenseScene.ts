@@ -360,7 +360,8 @@ export class DefenseScene extends HeroFieldScene {
 
     ensureForestSheets(this, DEFENSE_UNITS, () => this.sys.isActive() && bus.emit('battle:loaded'));
     this.fit();
-    this.scale.on('resize', this.fit, this);
+    this.lastDpr = this.dpr;
+    this.scale.on('resize', this.onResize, this);
     this.events.once('shutdown', () => this.cleanup());
     this.resetDeploy();
   }
@@ -500,7 +501,7 @@ export class DefenseScene extends HeroFieldScene {
   cleanup(): void {
     this.autoStartTimer?.remove(false);
     this.autoStartTimer = null;
-    this.scale.off('resize', this.fit, this);
+    this.scale.off('resize', this.onResize, this);
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.sim = null;
     this.destroyHeroLayers();
@@ -608,12 +609,24 @@ export class DefenseScene extends HeroFieldScene {
     const groundBottom = laneMid + FIELD_ART_H * (1 - FIELD_ROAD_MID) * LANE_BG_SCALE + (this.narrow ? 100 : 6);
     const lift = this.fortField || this.phase === 'deploy';
     const laneBottom = this.fortField ? FORT_FIELD.laneBottom : FIELD.laneBottom;
-    const lifted = lift ? laneBottom + 14 + ((this.bottomInset() + 6) * (this.registry.get('dpr') ?? 1)) / zoom : 0;
+    const lifted = lift ? laneBottom + 14 + ((this.bottomInset() + 6) * this.dpr) / zoom : 0;
     this.wantCamY = Math.max(groundBottom, lifted) - this.scale.height / zoom / 2;
     this.camYCheckAt = this.time.now + 300;
   }
 
-  fit(recenter: unknown = true): void {
+  private lastDpr = 1;
+  private get dpr(): number {
+    return (this.registry.get('dpr') as number | undefined) ?? 1;
+  }
+
+  /** Cửa sổ đổi cỡ thì canh lại khung nhìn. Chỉ đổi độ nét thì máy quay đứng yên tại chỗ. */
+  private onResize(): void {
+    const sameDpr = this.dpr === this.lastDpr;
+    this.lastDpr = this.dpr;
+    this.fit(sameDpr);
+  }
+
+  fit(recenter = true): void {
     const cam = this.cameras.main;
     const W = this.scale.width;
     const H = this.scale.height;

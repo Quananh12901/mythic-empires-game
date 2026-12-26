@@ -679,7 +679,10 @@ export class AssaultScene extends HeroFieldScene {
     const { dpr } = this;
     if (dpr !== this.lastDpr) {
       const z = this.ctl.userZoom;
+      const k = dpr / this.lastDpr;
       this.lastDpr = dpr;
+      this.zoomHome *= k;
+      if (this.zoomTo) this.zoomTo *= k;
       this.ctl.setDpr(dpr);
       this.ctl.setZoom(z * dpr);
     }

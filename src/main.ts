@@ -53,6 +53,7 @@ import type { AssaultData } from './scenes/assault/shared';
 import { BootScene, warmVillage } from './scenes/BootScene';
 import { DefenseScene, type DefenseData } from './scenes/DefenseScene';
 import { WorldScene } from './scenes/WorldScene';
+import { SharpnessGuard } from './systems/sharpness';
 import { accountSaveKey, applyCiv, claimDeviceSave, heroesFor, readDeviceSave, SaveManager, sessionStore, type LoadResult } from './systems/SaveManager';
 import { setupDevPanel } from './ui/dev/DevPanel';
 import { setupEvolutionBanner } from './ui/EvolutionBanner';
@@ -239,7 +240,9 @@ async function boot(): Promise<void> {
   bus.on('ui:openArmy', () => openArmy(true));
 
   useLightArcs();
-  let dpr = currentDpr();
+  let screenDpr = currentDpr();
+  let sharp = new SharpnessGuard(screenDpr);
+  let dpr = screenDpr;
   const phaserGame = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -285,18 +288,35 @@ async function boot(): Promise<void> {
     w.__bus = bus;
   }
 
-  // Canvas luôn có độ phân giải bằng kích thước CSS × dpr để hình nét trên màn hình Retina.
+  // Canvas có độ phân giải bằng kích thước CSS × dpr để hình nét trên màn hình Retina. Máy vẽ không kịp thì `sharp` hạ dpr xuống.
   const resize = () => {
-    const next = currentDpr();
-    if (next !== dpr) {
-      dpr = next;
+    if (currentDpr() !== screenDpr) {
+      // Kéo cửa sổ sang màn hình khác hoặc phóng to trang: đo lại từ đầu.
+      screenDpr = currentDpr();
+      sharp = new SharpnessGuard(screenDpr);
+    }
+    if (sharp.cap !== dpr) {
+      dpr = sharp.cap;
       phaserGame.registry.set('dpr', dpr);
-      phaserGame.scale.setZoom(1 / dpr);
     }
     phaserGame.scale.resize(Math.round(window.innerWidth * dpr), Math.round(window.innerHeight * dpr));
+    // Luôn đặt lại zoom: khi zoom đúng bằng 1, `resize` của Phaser bỏ qua cỡ hiển thị nên canvas giữ nguyên cỡ cũ.
+    phaserGame.scale.setZoom(1 / dpr);
   };
   window.addEventListener('resize', resize);
   window.visualViewport?.addEventListener('resize', resize);
+
+  // Đo từng khung hình. Đổi độ nét ở ngay đầu khung, trước khi vẽ, để không lộ khung nào trống.
+  let last = 0;
+  let began = 0;
+  let code = 0;
+  phaserGame.events.on(Phaser.Core.Events.PRE_STEP, () => {
+    const now = performance.now();
+    if (last && sharp.frame(now - last, code)) resize();
+    last = now;
+    began = performance.now();
+  });
+  phaserGame.events.on(Phaser.Core.Events.PRE_RENDER, () => (code = performance.now() - began));
 
   // Đấu trường và trình xem chuyển động: làng ngủ (giữ nguyên trạng thái), giao diện làng ẩn.
   let leaving = false;
@@ -306,6 +326,7 @@ async function boot(): Promise<void> {
     const go = () => {
       leaving = false;
       document.body.classList.add('in-arena');
+      if (sharp.newScene()) resize();
       // Đánh lại hay sang làng kế thì làng mình đã ngủ sẵn.
       if (phaserGame.scene.isActive('World')) phaserGame.scene.sleep('World');
       phaserGame.scene.start(key, data);
@@ -358,6 +379,7 @@ async function boot(): Promise<void> {
   bus.on('ui:leaveArena', (after) => {
     for (const k of ['Arena', 'Defense', 'Assault', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
     document.body.classList.remove('in-arena');
+    if (sharp.newScene()) resize();
     phaserGame.scene.wake('World');
     blinkHome();
     if (showTrial) showTrial();

@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { HeroId } from '../../config/heroes';
+import { crestTexture } from '../heroCrest';
 import * as kit from '../vfx/textures';
 import * as chucuoi from './chucuoi/art';
 import * as diepham from './diepham/kim';
@@ -46,7 +47,7 @@ const ART: Record<HeroId, () => Make[]> = {
 const DRAGONS = vanlong.DRAGON_KINDS;
 
 export function warmHeroArt(scene: Phaser.Scene, heroes: readonly HeroId[]): void {
-  const queue = [...new Set(heroes)].flatMap((id) => ART[id]());
+  const queue = [...new Set(heroes)].flatMap((id): Make[] => [(s) => crestTexture(s, id), ...ART[id]()]);
   if (!queue.length) return;
   queue.unshift(...COMMON());
   const next = () => {

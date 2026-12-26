@@ -9,7 +9,7 @@
 export const THANHSUONG_TUNING = {
   scale: { arena: 0.44, defense: 0.405, village: 0.163 },
   /** Đánh thường Phi Kiếm. Mỗi đòn trúng thêm một tầng Kiếm Ý, mỗi tầng đánh nhanh hơn. */
-  basic: { duration: 500, hitAt: 270, mult: 0.98 },
+  basic: { duration: 500, hitAt: 270, mult: 1.14 },
   kiemy: { max: 8, aspdPerStack: 0.03 },
   /** Chiêu 1: Ngự Kiếm Hồi Phong. Nhảy lùi, để lại ba thanh kiếm xoè quạt. */
   hoiphong: {
@@ -22,10 +22,10 @@ export const THANHSUONG_TUNING = {
     swords: 3,
     reach: 440,
     /** Độ lệch dọc của kiếm ngoài khi tới hết tầm, và nửa bề rộng đường kiếm. */
-    spreadY: 120,
-    halfY: 46,
-    mult: 0.8,
-    slowMs: 1500,
+    spreadY: 96,
+    halfY: 52,
+    mult: 0.95,
+    slowMs: 1800,
     energyGain: 8,
   },
   /** Chiêu 2: Kiếm Triều. Thả hết kiếm đang giữ thành dòng, đi rồi về, trúng hai lần. */
@@ -37,11 +37,11 @@ export const THANHSUONG_TUNING = {
     reach: 470,
     halfY: 84,
     baseSwords: 3,
-    multPerSword: 0.17,
+    multPerSword: 0.18,
     energyGain: 10,
   },
   /** Khiên cấp 41: Kiếm Cương Hộ Thể. */
-  kiemcuong: { hpThreshold: 0.6, shieldPct: 0.18, duration: 5500, cooldown: 15000 },
+  kiemcuong: { hpThreshold: 0.6, shieldPct: 0.2, duration: 5500, cooldown: 14000 },
   /** Chiêu 3 (tuyệt kỹ): Vạn Kiếm Quy Tông. Mưa kiếm phủ một vùng, rồi một thanh cự kiếm cắm xuống. */
   vankiem: {
     cost: 50,
@@ -59,7 +59,7 @@ export const THANHSUONG_TUNING = {
     stunMs: 900,
   },
   /** Nội tại cấp 81: Song Kiếm Hợp Bích. Cứ ba đòn thường thì thêm một thanh kiếm bay theo. */
-  songkiem: { every: 3, delayMs: 110, mult: 0.6 },
+  songkiem: { every: 3, delayMs: 110, mult: 0.75 },
   /** Nội tại cấp 100: Kiếm Tâm Thông Minh. Kiếm Ý đầy thì phi kiếm xuyên qua cả hàng. */
   kiemtam: { reach: 470, halfY: 44, mult: 0.65 },
 } as const;

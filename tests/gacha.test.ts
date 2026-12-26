@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { FREE_SPIN_CORRECT, LEGENDARY_PITY, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, XP_PER_SHARD } from '../src/config/gacha';
+import { FREE_SPIN_CORRECT, LEGENDARY_PITY, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, shardsToUnlock, XP_PER_SHARD } from '../src/config/gacha';
+import { HEROES } from '../src/config/heroes';
 import type { SaveData } from '../src/core/types';
 import { HeroManager } from '../src/heroes/HeroManager';
 import { BuildingManager } from '../src/systems/BuildingManager';
@@ -87,6 +88,29 @@ describe('Giếng Ước', () => {
     const back = sanitizeV2(JSON.parse(JSON.stringify(data)), NOW)!;
     expect(back.heroes.roster[hero]).toBeDefined();
     expect(applyCiv(back, 'hoaquason').heroes.roster[hero]).toBeDefined();
+  });
+
+  it('tướng càng hiếm càng cần nhiều mảnh, tướng chính vẫn 50 mảnh', () => {
+    expect(['thanhsuong', 'nguumavuong', 'hangnga', 'nhaiti', 'giacatluong'].map((id) => shardsToUnlock(id as never))).toEqual([30, 50, 50, 80, 80]);
+    for (const id of wishHeroPool()) if (!HEROES[id].rank) expect(shardsToUnlock(id), id).toBe(SHARDS_TO_UNLOCK);
+  });
+
+  it('Huyền thoại luôn cho đủ mảnh của đúng tướng rơi ra', () => {
+    const pool = wishHeroPool();
+    for (const [k, hero] of pool.entries()) {
+      // Lần lượt: ra Huyền thoại, không ưu tiên phe hợp rương, rồi chọn tướng thứ k trong danh sách.
+      const roll = [0, 0.99, (k + 0.5) / pool.length];
+      const { data, resources, heroes, gacha } = setup(createDefaultSave(NOW, HEROES[hero].civ === 'hoaquason' ? 'longtoc' : 'hoaquason'), () => roll.shift() ?? 0.5);
+      resources.add({ wood: 1000 });
+      const [r] = gacha.spin('wood', 1)!;
+      expect(r.reward).toMatchObject({ kind: 'shards', hero, amount: shardsToUnlock(hero), unlocked: true, xp: 0 });
+      expect(heroes.get(hero)?.level).toBe(1);
+      expect(data.gacha!.shards[hero]).toBeUndefined();
+    }
+  });
+
+  it('mảnh gom dở của tướng 80 mảnh giữ được quá 50, bản lưu hỏng thì cắt về dưới mức mở', () => {
+    expect(sanitizeGacha({ shards: { nhaiti: 72, thanhsuong: 72, lubu: 72 } }).shards).toEqual({ nhaiti: 72, thanhsuong: 29, lubu: 49 });
   });
 
   it('mảnh của tướng đã có đổi thành XP', () => {

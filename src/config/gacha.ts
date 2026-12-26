@@ -3,6 +3,8 @@
  * Chỉ có số liệu, logic nằm ở `src/systems/GachaManager.ts`.
  */
 import type { Resources } from '../core/types';
+import { HEROES, type HeroId } from './heroes';
+import type { RarityTier } from './rarity';
 
 export type WishBoxId = 'wood' | 'stone' | 'gold';
 export type WishRarity = 'common' | 'rare' | 'epic' | 'legendary';
@@ -67,8 +69,17 @@ export const RARITY_LABEL: Record<WishRarity, string> = {
   legendary: 'Huyền thoại',
 };
 
-/** Đủ chừng này mảnh thì mở tướng. */
+/** Đủ chừng này mảnh thì mở tướng không có độ hiếm cố định (tướng chính lên bậc dần từ Phổ thông). */
 export const SHARDS_TO_UNLOCK = 50;
+/** Tướng có độ hiếm cố định: càng hiếm càng cần nhiều mảnh. */
+export const SHARDS_BY_RANK: Record<RarityTier, number> = { 1: 20, 2: 30, 3: 50, 4: 80, 5: 120 };
+
+/** Số mảnh để mở một tướng. */
+export function shardsToUnlock(id: HeroId): number {
+  const rank = HEROES[id].rank;
+  return rank ? SHARDS_BY_RANK[rank] : SHARDS_TO_UNLOCK;
+}
+
 /** Mảnh của tướng đã có đổi ngay thành XP cho tướng đó. */
 export const XP_PER_SHARD = 20;
 /** Mảnh tướng rơi ra thuộc phe hợp với rương này với xác suất này, còn lại chia đều mọi tướng. */

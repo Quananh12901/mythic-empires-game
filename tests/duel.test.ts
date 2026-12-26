@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
-import { heroStats, type HeroId } from '../src/config/heroes';
+import { HEROES, heroStats, type HeroId } from '../src/config/heroes';
 
-const IDS: HeroId[] = ['kael', 'wukong', 'lubu', 'chucuoi', 'diepham', 'vanlong', 'megumi'];
+const IDS = Object.keys(HEROES) as HeroId[];
 const ALL = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true };
 
 const duel = (me: HeroId, foe: HeroId, level = 100, foeLevel = level, shikigami: Partial<typeof ALL> = ALL) =>
@@ -17,7 +17,7 @@ describe('Đối luyện', () => {
     expect(s.enemies().length).toBe(1);
   });
 
-  // Mỗi tướng một kiểm thử riêng: gộp cả 49 cặp thì dễ quá 5 giây khi máy bận.
+  // Mỗi tướng một kiểm thử riêng: gộp cả các cặp thì dễ quá 5 giây khi máy bận.
   it.each(IDS)('%s gặp mọi tướng đều đánh tới khi có kết quả, hai bên cùng gây sát thương', (a) => {
       for (const b of IDS) {
         const s = duel(a, b);

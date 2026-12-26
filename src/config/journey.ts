@@ -1,5 +1,4 @@
 import type { Resources } from '../core/types';
-import { SHARDS_TO_UNLOCK } from './gacha';
 import { STARTER_STEPS, type GuideProgress, type GuideTarget } from './guide';
 import { RAID_MIN_HELD } from './territory';
 
@@ -110,12 +109,13 @@ export const JOURNEY: readonly JourneyGoal[] = [
   ]),
   ...chapter(3, [
     ['wits-2', 'fight', 'Thắng 2 boss Trí Chiến', 'Kẻ gác hầm mỏ làm thanh tốc độ cạn gấp đôi. Chọn chắc trước, nhanh sau.', 'wits', 'Trí Chiến', 2, (p) => p.wits],
-    ['hero-25', 'fight', 'Nâng một tướng lên cấp 25', 'Cấp 21 là lúc tướng thức tỉnh bậc II và đổi ngoại hình.', 'heroes', 'Tướng', 25, hero],
+    ['hero-25', 'fight', 'Nâng một tướng lên cấp 25', 'Cấp 21 là lúc tướng thức tỉnh bậc II và mở thêm chiêu.', 'heroes', 'Tướng', 25, hero],
     ['stage-5', 'fight', 'Hạ boss ở ải 5', 'Cổ Thụ Ma Thần giữ cửa chương đầu. Phá Tâm Rễ trước, để sót thì nó hồi máu.', 'stages', 'Vượt ải', 5, stage],
     ['tower-15', 'fight', 'Qua tầng 15 của Tháp', 'Từ tầng 6 có quái tinh anh. Đánh con yếu trước để bớt bị vây.', 'tower', 'Tháp', 15, (p) => p.tower],
     ['raid-7', 'fight', 'Đánh thắng 7 làng địch', 'Hỏa Pháo và Máy Ném Đá không bắn được quân bay. Mang Khinh Khí Cầu khi làng ít Tháp Tên.', 'assault', 'Đánh làng', 7, (p) => p.villages],
     ['hold-5', 'fight', 'Qua màn 5 ở Giữ làng', 'Tướng lĩnh địch tới ở đợt cuối. Đặt tướng của bạn gần Nhà chính để kịp chặn.', 'hold', 'Giữ làng', 5, (p) => p.hold],
-    ['heroes-2', 'fight', 'Có tướng thứ hai', `Quay ở Giếng Ước bằng gỗ, đá hoặc vàng. Đủ ${SHARDS_TO_UNLOCK} mảnh là mở khoá tướng.`, 'wish', 'Giếng Ước', 2, (p) => p.heroes],
+    // Mỗi phe có sẵn hai tướng từ bản 0.17.0, nên mục này cần tướng thứ ba. Mã giữ nguyên để ai đã nhận quà không nhận lại.
+    ['heroes-2', 'fight', 'Có tướng thứ ba', 'Quay ở Giếng Ước bằng gỗ, đá hoặc vàng. Gom đủ mảnh của một tướng là mở được tướng đó.', 'wish', 'Giếng Ước', 3, (p) => p.heroes],
     ['stars-12', 'fight', 'Gom 12 sao Vượt ải', 'Quay lại ải cũ khi tướng đã mạnh để lấy nốt sao còn thiếu.', 'stages', 'Vượt ải', 12, (p) => p.stars],
     ['learn-120', 'learn', 'Trả lời đúng 120 câu hỏi', 'Thử môn khác nếu thấy chán. Môn nào cũng cho phần thưởng như nhau.', 'learning', 'Học tập', 120, correct],
     ['age-4', 'age', 'Đưa Nhà chính lên cấp 16', 'Kỷ Đế Chế có sư tử vàng canh cửa và đuốc cháy suốt đêm.', 'townhall', 'Nhà chính', 16, hall],
@@ -133,7 +133,7 @@ export const JOURNEY: readonly JourneyGoal[] = [
     ['age-5', 'age', 'Đưa Nhà chính lên cấp 21', 'Kỷ Thần Thoại, thời đại cuối: tinh thể tri thức sáng giữa trời.', 'townhall', 'Nhà chính', 21, hall],
   ]),
   ...chapter(5, [
-    ['hero-80', 'fight', 'Nâng một tướng lên cấp 80', 'Cấp 61 mở bậc IV, cấp 81 mở bậc V là ngoại hình cuối.', 'heroes', 'Tướng', 80, hero],
+    ['hero-80', 'fight', 'Nâng một tướng lên cấp 80', 'Cấp 61 mở bậc IV, cấp 81 mở bậc V là bậc cuối.', 'heroes', 'Tướng', 80, hero],
     ['siege-1', 'fight', 'Đánh thắng 20 làng địch', 'Xem trước làng có tháp gì và lính gì, rồi chọn quân khắc lại. Phá một pháo đài ở Công thành cũng tính.', 'assault', 'Đánh làng', 20, (p) => (p.siege > 0 ? 20 : p.villages)],
     ['stage-15', 'fight', 'Hạ boss ở ải 15', 'Nhiệt đầy thì Viêm Ma Vương phun trào. Né xong thì dồn chiêu lúc nó nguội đá.', 'stages', 'Vượt ải', 15, stage],
     ['wits-6', 'fight', 'Thắng cả 6 boss Trí Chiến', 'Boss cuối phủ sương lên đáp án và hồi máu khi bạn sai.', 'wits', 'Trí Chiến', 6, (p) => p.wits],

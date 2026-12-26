@@ -7,7 +7,7 @@ import {
   MARKET_OFFERS,
   RARITY_TOTAL,
   RARITY_WEIGHTS,
-  SHARDS_TO_UNLOCK,
+  shardsToUnlock,
   TEN_PULL_PRICE_MULT,
   WISH_BOXES,
   XP_PER_SHARD,
@@ -61,7 +61,7 @@ export function sanitizeGacha(raw: unknown): GachaSave {
   if (isObj(raw.shards)) {
     for (const [id, n] of Object.entries(raw.shards)) {
       const v = nonNeg(n);
-      if (id in HEROES && !HERO_OWNERS[id] && v > 0) out.shards[id] = Math.min(v, SHARDS_TO_UNLOCK - 1);
+      if (id in HEROES && !HERO_OWNERS[id] && v > 0) out.shards[id] = Math.min(v, shardsToUnlock(id as HeroId) - 1);
     }
   }
   if (Array.isArray(raw.unlocked)) {
@@ -224,18 +224,22 @@ export class GachaManager {
       case 'legendary': {
         // Huyền thoại: trọn một tướng (đủ mảnh để mở). Rương Vàng luôn ra tướng riêng của nó (Megumi).
         const hero = WISH_BOXES[box].featured;
-        if (hero) return { kind: 'shards', hero, amount: SHARDS_TO_UNLOCK, xp: 0, unlocked: false };
-        return this.shardReward(box, SHARDS_TO_UNLOCK);
+        return this.shardReward(box, 'whole', hero);
       }
     }
   }
 
-  private shardReward(box: WishBoxId, amount: number): WishReward {
+  /** Mảnh của một tướng: `whole` là trọn số mảnh để mở tướng rơi ra. */
+  private shardReward(box: WishBoxId, amount: number | 'whole', only?: HeroId): WishReward {
+    const hero = only ?? this.pickHero(box);
+    return { kind: 'shards', hero, amount: amount === 'whole' ? shardsToUnlock(hero) : amount, xp: 0, unlocked: false };
+  }
+
+  private pickHero(box: WishBoxId): HeroId {
     const pool = wishHeroPool();
     const favored = pool.filter((id) => CIVS[HEROES[id].civ].troopResource === box);
     const from = favored.length && this.rng() < BOX_CIV_BIAS ? favored : pool;
-    const hero = from[Math.floor(this.rng() * from.length)] ?? pool[0];
-    return { kind: 'shards', hero, amount, xp: 0, unlocked: false };
+    return from[Math.floor(this.rng() * from.length)] ?? pool[0];
   }
 
   /** Cộng phần thưởng vào bản lưu, trả về phần thưởng đã điền kết quả (XP đổi, tướng mở). */
@@ -255,12 +259,13 @@ export class GachaManager {
       return { ...reward, xp };
     }
     const total = (g.shards[reward.hero] ?? 0) + reward.amount;
-    if (total >= SHARDS_TO_UNLOCK) {
+    const need = shardsToUnlock(reward.hero);
+    if (total >= need) {
       delete g.shards[reward.hero];
       if (!g.unlocked.includes(reward.hero)) g.unlocked.push(reward.hero);
       this.heroes.unlock(reward.hero);
       // Mảnh dư sau khi mở đổi thành XP cho chính tướng đó.
-      const extra = total - SHARDS_TO_UNLOCK;
+      const extra = total - need;
       if (extra > 0) this.heroes.addXpTo(reward.hero, extra * XP_PER_SHARD);
       return { ...reward, unlocked: true, xp: extra * XP_PER_SHARD };
     }

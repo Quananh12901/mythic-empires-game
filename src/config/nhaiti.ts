@@ -9,7 +9,7 @@
 export const NHAITI_TUNING = {
   scale: { arena: 0.455, defense: 0.42, village: 0.168 },
   /** Đánh thường Song Nhận: hai lưỡi dao nối nhau, hay chí mạng. */
-  basic: { duration: 430, hitAt: 200, mult: 0.95, critChance: 0.22, critMult: 1.8 },
+  basic: { duration: 430, hitAt: 200, mult: 0.95, critChance: 0.22, critMult: 1.75 },
   /** Chiêu 1: Ảnh Tập. Tan thành khói rồi hiện ra sau lưng đích, nhát này luôn chí mạng. */
   anhtap: {
     cooldown: 5500,
@@ -21,8 +21,9 @@ export const NHAITI_TUNING = {
     behind: 62,
     mult: 1.35,
     energyGain: 8,
-    /** Hạ gục đích bằng nhát này thì chiêu hồi xong sau chừng này ms. */
+    /** Hạ gục đích bằng nhát này thì chiêu hồi xong sau chừng này ms, và hồi chừng này máu tối đa. */
     killReadyMs: 400,
+    killHealPct: 0.08,
   },
   /** Chiêu 2: Liên Ảnh Trảm. Lướt qua lại giữa các đích, trong lúc đó không ai đánh trúng. */
   lienanh: {
@@ -33,11 +34,11 @@ export const NHAITI_TUNING = {
     recover: 270,
     hopMs: 80,
     hopRange: 320,
-    mult: 0.9,
+    mult: 1,
     energyGain: 12,
   },
   /** Khiên cấp 41: Ẩn Nanh. Máu thấp thì ẩn mình, mọc khiên, chạy và đánh nhanh. */
-  annanh: { hpThreshold: 0.45, shieldPct: 0.16, duration: 4500, cooldown: 16000, stealthMs: 1400, hasteMs: 2600, aspd: 0.25 },
+  annanh: { hpThreshold: 0.5, shieldPct: 0.2, duration: 5000, cooldown: 14000, stealthMs: 1400, hasteMs: 2600, aspd: 0.25 },
   /** Chiêu 3 (tuyệt kỹ): Nhai Tí Tất Báo. Hàm rồng cắn đứt con mồi, máu nó càng ít đòn càng nặng. */
   tatbao: {
     cost: 50,
@@ -52,13 +53,13 @@ export const NHAITI_TUNING = {
     /** Đích mất hết máu thì cộng thêm chừng này lần sát thương. */
     missingBonus: 1,
     refund: 25,
-    healPct: 0.15,
+    healPct: 0.2,
     stealthMs: 900,
   },
   /** Nội tại cấp 81: Thù Ấn. Ai đánh trúng Nhai Tí thì bị ghi thù. */
-  thuan: { markMs: 8000, bonus: 0.2 },
+  thuan: { markMs: 8000, bonus: 0.25 },
   /** Nội tại cấp 100: Khát Máu. */
-  khatmau: { heal: 0.12, critChance: 0.1 },
+  khatmau: { heal: 0.15, critChance: 0.12 },
 } as const;
 
 /** Thời gian ra trọn Liên Ảnh Trảm (ms). */

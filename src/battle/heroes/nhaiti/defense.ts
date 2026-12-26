@@ -49,7 +49,9 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
       cmd.dealHeroDamage(sim, tgt, cfg.mult, { forceCrit: true, slot: 1 });
       cmd.gainEnergy(sim, cfg.energyGain);
       // Hạ được con mồi thì bóng lại sẵn sàng.
-      if (!tgt.alive) st.cooldowns.skill1 = sim.time + cfg.killReadyMs;
+      if (tgt.alive) return;
+      st.cooldowns.skill1 = sim.time + cfg.killReadyMs;
+      cmd.healCommander(sim, c.maxHp * cfg.killHealPct);
     });
   } else if (slot === 2) {
     const cfg = T.lienanh;

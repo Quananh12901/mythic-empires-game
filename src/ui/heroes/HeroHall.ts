@@ -1,9 +1,8 @@
 import { fightSettings } from '../../battle/fightSettings';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
 import { HERO_OWNERS } from '../../config/exclusive';
-import { heroFullArt, lightCss } from '../../config/heroArt';
-import { HEROES, heroTierOf, type HeroId } from '../../config/heroes';
-import { heroRarity } from '../../config/rarity';
+import { heroFullArt, lightCss, oneLook } from '../../config/heroArt';
+import { HEROES, heroTierOf, rarityOfHero, type HeroId } from '../../config/heroes';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { button } from '../common';
@@ -86,6 +85,8 @@ export function openHeroes(focus?: HeroId): void {
     const level = ctx.heroes.level(selected);
     const tier = heroTierOf(level || 1, def);
     const civ = CIVS[def.civ];
+    const rar = rarityOfHero(selected, tier);
+    const one = oneLook(selected);
     stage.style.setProperty('--light', lightCss(selected));
     stage.classList.toggle('locked', !level);
     if (shown !== selected) {
@@ -107,7 +108,8 @@ export function openHeroes(focus?: HeroId): void {
         'div.hall-tags',
         {},
         h('span.hall-tag.civ', { style: `--civ:${civ.color}`, title: civ.motto }, civ.name),
-        level ? h('span.hall-tag.rarity', { style: `--rar:${heroRarity(tier).css}` }, heroRarity(tier).name) : h('span.hall-tag.off', {}, icon('lock'), 'Chưa có'),
+        level ? null : h('span.hall-tag.off', {}, icon('lock'), 'Chưa có'),
+        level || def.rank ? h('span.hall-tag.rarity', { style: `--rar:${rar.css}` }, rar.name) : null,
         def.role ? h('span.hall-tag', {}, def.role) : null,
       ),
       h(
@@ -116,8 +118,8 @@ export function openHeroes(focus?: HeroId): void {
         ...def.tierNames.map((name, i) =>
           h(
             'span',
-            { class: !level || i + 1 > tier ? 'later' : i + 1 === tier ? 'now' : undefined, title: `Bậc ${ROMAN[i]}: ${name}` },
-            h('img', { src: def.portrait(i + 1), alt: '', draggable: 'false', loading: 'lazy' }),
+            { class: `${one ? 'star ' : ''}${!level || i + 1 > tier ? 'later' : i + 1 === tier ? 'now' : ''}`, title: `Bậc ${ROMAN[i]}: ${name}` },
+            one ? '★' : h('img', { src: def.portrait(i + 1), alt: '', draggable: 'false', loading: 'lazy' }),
           ),
         ),
       ),

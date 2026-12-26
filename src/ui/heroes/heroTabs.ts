@@ -1,7 +1,8 @@
 import { allyKitSkillName, canSubDragon, subKitFor } from '../../config/allyKit';
 import { CIVS } from '../../config/civilizations';
 import { ITEMS } from '../../config/equipment';
-import { SHARDS_TO_UNLOCK } from '../../config/gacha';
+import { shardsToUnlock } from '../../config/gacha';
+import { oneLook } from '../../config/heroArt';
 import {
   hallTierForHeroTier,
   HEROES,
@@ -9,12 +10,15 @@ import {
   heroTierEnd,
   heroTierOf,
   KAEL_DRAGON_SKILLS,
+  rarityOfHero,
   TEAM_SIZE,
+  TIER_STAT_MULT,
+  type HeroDef,
   type HeroId,
   type SkillDef,
 } from '../../config/heroes';
 import { SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS } from '../../config/megumi';
-import { heroRarity, rarityOf } from '../../config/rarity';
+import { rarityOf } from '../../config/rarity';
 import { computeTeamSynergy } from '../../config/teamSynergy';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { bus } from '../../core/EventBus';
@@ -143,6 +147,7 @@ function lockedInfo(id: HeroId): Node[] {
   const def = HEROES[id];
   const st = heroStats(id, 1);
   const have = ctx.gacha.shards(id);
+  const need = shardsToUnlock(id);
   return [
     h(
       'section.hall-growth',
@@ -150,14 +155,14 @@ function lockedInfo(id: HeroId): Node[] {
       h('div.hall-level', {}, h('strong', {}, 'Chưa có tướng này')),
       def.gachaOnly
         ? note(`${def.name} chỉ ra từ Rương Vàng ở Giếng Ước. Chắc chắn ra sau ${ctx.gacha.pityLeft('gold')} lượt nữa.`)
-        : note(`Quay ở Giếng Ước để gom mảnh. Đủ ${SHARDS_TO_UNLOCK} mảnh thì ${def.name} về với bạn.`),
+        : note(`Quay ở Giếng Ước để gom mảnh. Đủ ${need} mảnh thì ${def.name} về với bạn.`),
       def.gachaOnly
         ? null
         : h(
             'div.hall-shards',
             {},
-            h('div.hall-xp', {}, h('div.fill', { style: `width:${(have / SHARDS_TO_UNLOCK) * 100}%` })),
-            h('b', {}, `${have}/${SHARDS_TO_UNLOCK} mảnh`),
+            h('div.hall-xp', {}, h('div.fill', { style: `width:${(have / need) * 100}%` })),
+            h('b', {}, `${have}/${need} mảnh`),
           ),
       h('div.hall-up-btns', {}, button('Đến Giếng Ước', { variant: 'gold', onClick: () => openWish('wish') })),
       h(
@@ -288,14 +293,23 @@ export function skillsTab(id: HeroId): Node[] {
 
 // ---------- Thức tỉnh ----------
 
+/** Chiêu mở ra trong khoảng cấp của một bậc. */
+export const skillsOfTier = (def: HeroDef, tier: number): SkillDef[] => def.skills.filter((s) => heroTierOf(s.unlockLevel, def) === tier);
+
 export function awakenTab(id: HeroId): Node[] {
   const ctx = game();
   const def = HEROES[id];
+  // Tướng một bộ tranh không đổi hình khi lên bậc: ô bậc hiện chiêu mở ra ở bậc đó thay cho chân dung.
+  const one = oneLook(id);
   const level = ctx.heroes.level(id);
   const tier = level ? heroTierOf(level, def) : 0;
   const hall = ctx.heroes.hallTier();
   return [
-    note('Mỗi bậc đổi ngoại hình và tăng mạnh chỉ số. Muốn lên bậc, tướng phải đủ cấp và Đại sảnh anh hùng phải đủ bậc.'),
+    note(
+      one
+        ? `${def.name} luôn ở độ hiếm ${rarityOfHero(id, 1).name}. Mỗi bậc tăng chỉ số và mở thêm chiêu. Muốn lên bậc, tướng phải đủ cấp và Đại sảnh anh hùng phải đủ bậc.`
+        : 'Mỗi bậc đổi ngoại hình và tăng mạnh chỉ số. Muốn lên bậc, tướng phải đủ cấp và Đại sảnh anh hùng phải đủ bậc.',
+    ),
     h(
       'div.hall-tier-row',
       {},
@@ -303,16 +317,21 @@ export function awakenTab(id: HeroId): Node[] {
         const t = i + 1;
         const state = t < tier ? 'done' : t === tier ? 'current' : 'locked';
         const need = hallTierForHeroTier(t);
+        const rar = rarityOfHero(id, t);
+        const opened = one ? skillsOfTier(def, t) : [];
         return h(
           'figure.hall-tier-card',
-          { class: state, style: `--rar:${heroRarity(t).css}` },
-          h('img', { src: def.portrait(t), alt: name, draggable: 'false' }),
+          { class: state, style: `--rar:${rar.css}` },
+          one
+            ? h('div.hall-tier-skills', {}, ...opened.map((s) => h('img', { src: s.icon, alt: '', draggable: 'false' })))
+            : h('img', { src: def.portrait(t), alt: name, draggable: 'false' }),
           h('b.hall-tier-no', {}, ROMAN[i]),
           h(
             'figcaption',
             {},
             h('strong', {}, name),
-            h('span.hall-tier-rar', {}, heroRarity(t).name),
+            h('span.hall-tier-rar', {}, one ? (t > 1 ? `Chỉ số ×${TIER_STAT_MULT[i].toLocaleString('vi-VN')}` : 'Chỉ số gốc') : rar.name),
+            one ? h('span', {}, `Mở ${opened.map((s) => s.name).join(', ')}`) : null,
             state === 'current'
               ? h('span.now', {}, 'Bậc hiện tại')
               : state === 'done'

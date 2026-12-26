@@ -4,13 +4,13 @@ import {
   LEGENDARY_PITY,
   MARKET_OFFERS,
   RARITY_LABEL,
-  SHARDS_TO_UNLOCK,
+  shardsToUnlock,
   WISH_BOXES,
   type WishBoxId,
   type WishRarity,
 } from '../../config/gacha';
 import { heroFullArt } from '../../config/heroArt';
-import { HEROES, type HeroId } from '../../config/heroes';
+import { HEROES, rarityOfHero, type HeroId } from '../../config/heroes';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { rarityPercent, wishHeroPool } from '../../systems/GachaManager';
@@ -33,7 +33,7 @@ const RARITY_NOTE: Record<WishRarity, string> = {
   common: '200–500 vàng, hoặc 100–200 gỗ/đá loại kia',
   rare: '3–8 tri thức, hoặc 100–300 XP cho đội hình',
   epic: '5–10 mảnh tướng, hoặc 2.000 vàng',
-  legendary: `Trọn một tướng (${SHARDS_TO_UNLOCK} mảnh), chắc chắn ra sau ${LEGENDARY_PITY} lượt`,
+  legendary: `Trọn một tướng, chắc chắn ra sau ${LEGENDARY_PITY} lượt`,
 };
 
 const percent = (r: WishRarity) => `${rarityPercent(r).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
@@ -151,7 +151,7 @@ export function openWish(tab?: WishTab): void {
     const shards = h(
       'section.wish-shards',
       {},
-      h('h4', {}, `Mảnh tướng (đủ ${SHARDS_TO_UNLOCK} mảnh để mở)`),
+      h('h4', {}, 'Mảnh tướng (đủ mảnh thì mở)'),
       h(
         'div.wish-shard-grid',
         {},
@@ -159,6 +159,7 @@ export function openWish(tab?: WishTab): void {
           const def = HEROES[id];
           const owned = !!ctx.heroes.get(id);
           const n = ctx.gacha.shards(id);
+          const need = shardsToUnlock(id);
           return h(
             'div.wish-shard',
             { class: owned ? 'owned' : undefined, style: `--civ:${CIVS[def.civ].color}` },
@@ -167,10 +168,10 @@ export function openWish(tab?: WishTab): void {
               'div',
               {},
               h('strong', {}, def.name),
-              h('small', {}, CIVS[def.civ].name),
+              h('small', {}, CIVS[def.civ].name, def.rank ? h('i', { style: `color:${rarityOfHero(id, 1).css}` }, rarityOfHero(id, 1).name) : null),
               owned
                 ? h('span.wish-owned', {}, 'Đã có, mảnh đổi thành XP')
-                : h('div.wish-bar', {}, h('i', { style: `width:${(n / SHARDS_TO_UNLOCK) * 100}%` }), h('span', {}, `${n}/${SHARDS_TO_UNLOCK}`)),
+                : h('div.wish-bar', {}, h('i', { style: `width:${(n / need) * 100}%` }), h('span', {}, `${n}/${need}`)),
             ),
           );
         }),

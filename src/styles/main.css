@@ -2002,6 +2002,7 @@ body.in-arena #game { background: #0d1222; }
 .wish-shard > div { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.2; }
 .wish-shard strong { font-size: 13px; color: #fff; }
 .wish-shard small { font-size: 11px; color: var(--civ); }
+.wish-shard small i { margin-left: 6px; font-style: normal; font-weight: 700; }
 .wish-owned { font-size: 11px; color: var(--muted); }
 .wish-bar { position: relative; height: 14px; margin-top: 3px; border-radius: 7px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .wish-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--gold-500), var(--gold-300)); }

@@ -6,7 +6,7 @@ import { ADVENTURE_MAX_STAGE } from './campaign';
 import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
 import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
-import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_TO_UNLOCK } from './gacha';
+import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_BY_RANK } from './gacha';
 import { PVP } from './pvp';
 import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
 import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
@@ -226,7 +226,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'heroes',
         button: 'Tướng',
       },
-      { title: 'Thức tỉnh', text: 'Ở cấp 21, 41, 61 và 81 tướng cần Đại sảnh anh hùng đủ bậc mới lên tiếp được. Sau đó tướng đổi hình dáng.' },
+      { title: 'Thức tỉnh', text: 'Ở cấp 21, 41, 61 và 81 tướng cần Đại sảnh anh hùng đủ bậc mới lên tiếp được. Mỗi lần thức tỉnh, tướng tăng mạnh chỉ số và mở thêm chiêu. Tướng chính còn đổi hình dáng.' },
       {
         title: 'Nâng lính',
         text: 'Mở Quân đoàn để nâng từng loại lính bằng tài nguyên làng. Cấp lính dùng chung cho mọi trận.',
@@ -235,13 +235,13 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Thêm tướng mới',
-        text: `Quay ở Giếng Ước để lấy mảnh tướng. Đủ ${SHARDS_TO_UNLOCK} mảnh thì mở tướng đó. Quay ${LEGENDARY_PITY} lượt chưa ra Huyền thoại thì lượt thứ ${LEGENDARY_PITY} chắc chắn ra.`,
+        text: `Quay ở Giếng Ước để lấy mảnh tướng. Đủ mảnh thì mở tướng đó. Tướng Hiếm cần ${SHARDS_BY_RANK[2]} mảnh, tướng Huyền thoại cần ${SHARDS_BY_RANK[4]}. Quay ${LEGENDARY_PITY} lượt chưa ra Huyền thoại thì lượt thứ ${LEGENDARY_PITY} chắc chắn ra.`,
         target: 'wish',
         button: 'Giếng Ước',
       },
       {
         title: 'Bậc độ hiếm',
-        text: 'Năm bậc: Phổ thông, Hiếm, Sử thi, Huyền thoại, Thần thoại. Tướng của nền văn minh bắt đầu ở Phổ thông và lên một bậc mỗi lần tiến hóa, tới bậc V là Thần thoại.',
+        text: 'Năm bậc: Phổ thông, Hiếm, Sử thi, Huyền thoại, Thần thoại. Tướng chính bắt đầu ở Phổ thông và lên một bậc mỗi lần thức tỉnh, tới bậc V là Thần thoại. Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga và Thanh Sương có độ hiếm cố định theo sức mạnh.',
       },
       {
         title: 'Trang bị đặc biệt',

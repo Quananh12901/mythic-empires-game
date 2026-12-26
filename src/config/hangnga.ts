@@ -9,9 +9,9 @@
 export const HANGNGA_TUNING = {
   scale: { arena: 0.43, defense: 0.4, village: 0.16 },
   /** Đánh thường Lụa Trăng: quất dải lụa, hồi chút máu cho đồng đội yếu nhất. */
-  basic: { duration: 560, hitAt: 300, mult: 1.08, healPct: 0.012 },
+  basic: { duration: 560, hitAt: 300, mult: 1, healPct: 0.01 },
   /** Chiêu 1: Ánh Trăng Rằm. Cột trăng rọi xuống đích, cả đội hồi máu. */
-  trangram: { cooldown: 6500, duration: 780, hitAt: 400, range: 430, radius: 130, mult: 1.9, healPct: 0.08, energyGain: 10 },
+  trangram: { cooldown: 6500, duration: 780, hitAt: 400, range: 430, radius: 130, mult: 1.7, healPct: 0.045, energyGain: 10 },
   /** Chiêu 2: Thỏ Ngọc Giã Thuốc. Thỏ giã ba nhịp, mỗi nhịp hồi một ít và bụi thuốc trúng địch, nhịp cuối phủ khiên và Chiến ý. */
   thongoc: {
     cooldown: 10000,
@@ -19,8 +19,8 @@ export const HANGNGA_TUNING = {
     pounds: [380, 580, 780],
     radius: 340,
     mult: 0.35,
-    healPct: 0.02,
-    wardPct: 0.14,
+    healPct: 0.015,
+    wardPct: 0.1,
     wardMs: 5000,
     rallyMs: 4500,
     energyGain: 12,
@@ -38,18 +38,18 @@ export const HANGNGA_TUNING = {
     landAt: 1520,
     liftPx: 92,
     healAt: 760,
-    healPct: 0.22,
-    reviveHpPct: 0.45,
+    healPct: 0.14,
+    reviveHpPct: 0.35,
     waveAt: 920,
     waveRadius: 340,
-    mult: 2.8,
+    mult: 2.6,
     slowMs: 3000,
     stunMs: 900,
   },
   /** Nội tại cấp 81: Hương Quế Cung Hằng. Đồng đội dưới nửa máu được hồi nhiều hơn. */
-  quehoa: { lowHp: 0.5, bonus: 0.4 },
+  quehoa: { lowHp: 0.5, bonus: 0.3 },
   /** Nội tại cấp 100: Trăng Tròn Viên Mãn. Máu hồi thừa hoá thành khiên. */
-  trangtron: { wardCapPct: 0.15, wardMs: 5000 },
+  trangtron: { wardCapPct: 0.12, wardMs: 5000 },
 } as const;
 
 /** Độ cao khi bay lên trăng trong Linh Dược Trường Sinh (px sân đấu). */

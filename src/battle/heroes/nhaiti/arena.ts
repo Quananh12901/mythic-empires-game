@@ -69,7 +69,9 @@ function startSkill1(sim: BattleSim): void {
     combat.dealDamage(sim, h, tgt, c.mult, 'nhaitiSkill1');
     gain(h, c.energyGain);
     // Hạ được con mồi thì bóng lại sẵn sàng.
-    if (!tgt.alive) h.cooldowns.skill1 = sim.time + c.killReadyMs;
+    if (tgt.alive) return;
+    h.cooldowns.skill1 = sim.time + c.killReadyMs;
+    aid.heal(sim, h, h.maxHp * c.killHealPct);
   });
 }
 

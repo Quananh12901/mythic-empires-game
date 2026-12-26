@@ -132,19 +132,19 @@ export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
     { slot: 3, skillId: 'bachnguu', cooldownMs: 12_000, range: 260, shape: 'circle', radius: 250, mult: 0.75, hits: 3, hitGapMs: 480, finalGapMs: 540, finalMult: 1.6, finalStunMs: 800, castMs: NGUU.bachnguu.duration, impactMs: NGUU.bachnguu.stomps[0].at },
   ],
   nhaiti: [
-    { slot: 1, skillId: 'anhtap', cooldownMs: 5500, range: 380, shape: 'circle', radius: 80, atTarget: true, dash: 420, dashGap: -NHAI.anhtap.behind, mult: 1.9, castMs: NHAI.anhtap.duration, impactMs: NHAI.anhtap.hitAt },
-    { slot: 2, skillId: 'lienanh', cooldownMs: 8000, range: 320, shape: 'chain', chain: 4, mult: 0.66, hits: 3, hitGapMs: 150, castMs: LIENANH_MS, impactMs: NHAI.lienanh.firstAt },
-    { slot: 3, skillId: 'tatbao', cooldownMs: 12_000, range: 420, shape: 'chain', chain: 1, dash: 360, dashGap: NHAI.tatbao.gap, mult: 2.6, missingBonus: 0.8, castMs: NHAI.tatbao.duration, impactMs: NHAI.tatbao.hitAt },
+    { slot: 1, skillId: 'anhtap', cooldownMs: 5500, range: 380, shape: 'circle', radius: 80, atTarget: true, dash: 420, dashGap: -NHAI.anhtap.behind, mult: 2.4, castMs: NHAI.anhtap.duration, impactMs: NHAI.anhtap.hitAt },
+    { slot: 2, skillId: 'lienanh', cooldownMs: 8000, range: 320, shape: 'chain', chain: 4, mult: 0.9, hits: 3, hitGapMs: 150, castMs: LIENANH_MS, impactMs: NHAI.lienanh.firstAt },
+    { slot: 3, skillId: 'tatbao', cooldownMs: 12_000, range: 420, shape: 'chain', chain: 1, dash: 360, dashGap: NHAI.tatbao.gap, mult: 3.6, missingBonus: 0.8, castMs: NHAI.tatbao.duration, impactMs: NHAI.tatbao.hitAt },
   ],
   giacatluong: [
-    { slot: 1, skillId: 'giodong', cooldownMs: 6500, range: 380, shape: 'line', reach: 430, width: 110, mult: 1.6, slowMs: 2500, pushPx: 90, castMs: GIACAT.giodong.duration, impactMs: GIACAT.giodong.hitAt },
+    { slot: 1, skillId: 'giodong', cooldownMs: 6500, range: 380, shape: 'line', reach: 430, width: 110, mult: 1.8, slowMs: 2500, pushPx: 90, castMs: GIACAT.giodong.duration, impactMs: GIACAT.giodong.hitAt },
     { slot: 2, skillId: 'battran', cooldownMs: 9500, range: 430, shape: 'circle', radius: 170, atTarget: true, mult: 0.9, hits: 2, hitGapMs: 420, rootMs: 1300, slowMs: 2200, castMs: GIACAT.battran.duration, impactMs: GIACAT.battran.openAt },
     { slot: 3, skillId: 'thattinh', cooldownMs: 14_000, range: 460, shape: 'chain', chain: 3, mult: 0.5, hits: 7, hitGapMs: 200, stunMs: 300, castMs: 1900, impactMs: GIACAT.thattinh.lightAt },
   ],
   hangnga: [
-    { slot: 1, skillId: 'trangram', cooldownMs: 6500, range: 430, shape: 'circle', radius: 130, atTarget: true, mult: 1.5, squadHealPct: 0.06, castMs: HANGNGA.trangram.duration, impactMs: HANGNGA.trangram.hitAt },
-    { slot: 2, skillId: 'thongoc', cooldownMs: 11_000, range: 460, shape: 'field', radius: HANGNGA.thongoc.radius, mult: HANGNGA.thongoc.mult, hits: 3, hitGapMs: 200, squadHealPct: 0.015, squadWardPct: 0.1, wardMs: 5000, rallyMs: 4000, castMs: HANGNGA.thongoc.duration, impactMs: HANGNGA.thongoc.pounds[0] },
-    { slot: 3, skillId: 'linhduoc', cooldownMs: 16_000, range: 420, shape: 'field', radius: 330, mult: 1.8, slowMs: 2500, stunMs: 700, squadHealPct: 0.16, reviveHpPct: 0.4, castMs: HANGNGA.linhduoc.duration, impactMs: HANGNGA.linhduoc.waveAt },
+    { slot: 1, skillId: 'trangram', cooldownMs: 6500, range: 430, shape: 'circle', radius: 130, atTarget: true, mult: 1.5, squadHealPct: 0.04, castMs: HANGNGA.trangram.duration, impactMs: HANGNGA.trangram.hitAt },
+    { slot: 2, skillId: 'thongoc', cooldownMs: 11_000, range: 460, shape: 'field', radius: HANGNGA.thongoc.radius, mult: HANGNGA.thongoc.mult, hits: 3, hitGapMs: 200, squadHealPct: 0.01, squadWardPct: 0.06, wardMs: 5000, rallyMs: 4000, castMs: HANGNGA.thongoc.duration, impactMs: HANGNGA.thongoc.pounds[0] },
+    { slot: 3, skillId: 'linhduoc', cooldownMs: 16_000, range: 420, shape: 'field', radius: 330, mult: 1.8, slowMs: 2500, stunMs: 700, squadHealPct: 0.09, reviveHpPct: 0.25, castMs: HANGNGA.linhduoc.duration, impactMs: HANGNGA.linhduoc.waveAt },
   ],
   thanhsuong: [
     { slot: 1, skillId: 'hoiphong', cooldownMs: 5500, range: 400, shape: 'line', reach: 440, width: 96, mult: 1.5, slowMs: 1500, castMs: THANH.hoiphong.duration, impactMs: THANH.hoiphong.hitAt },

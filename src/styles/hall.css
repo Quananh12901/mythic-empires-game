@@ -66,6 +66,9 @@
 .hall-looks .later { border-color: #ffffff40; }
 .hall-looks .later img { filter: grayscale(0.8) brightness(0.5); }
 .hall-looks:hover .later img { filter: none; }
+/* Tướng một bộ tranh: năm ngôi sao thay cho năm chân dung giống nhau. */
+.hall-looks .star { display: grid; place-items: center; font-size: 19px; line-height: 1; color: #ffd86b; }
+.hall-looks .star.later { color: #ffffff4d; }
 .hall-looks:focus-visible { outline: 3px solid #a9fcff; outline-offset: 4px; border-radius: 24px; }
 
 .hall-nav {
@@ -198,6 +201,8 @@
 .hall-tier-card .now { font-weight: 700; color: #7df0a0; }
 .hall-tier-card.current { border-color: #ffe08a; box-shadow: 0 0 20px #ffbf4766; }
 .hall-tier-card.locked img { filter: grayscale(0.3) brightness(0.78); }
+.hall-tier-skills { display: flex; justify-content: center; align-items: center; gap: 7px; aspect-ratio: 1 / 0.86; padding: 14px 8px 4px; background: radial-gradient(circle at 50% 55%, color-mix(in srgb, var(--rar) 34%, transparent), transparent 72%); }
+.hall-tier-skills img { width: 46%; max-width: 74px; aspect-ratio: 1; border-radius: 12px; border: 2px solid #e3ad45b0; }
 
 .hall-team-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .hall-team-head strong { font-size: 15.5px; color: var(--gold-200); }
@@ -345,6 +350,7 @@
 .joiner-civ { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; font-weight: 700; color: #fff; }
 .joiner-civ::before { content: ''; width: 12px; height: 12px; rotate: 45deg; background: var(--civ); box-shadow: 0 0 10px var(--civ); }
 .joiner-civ span { padding-left: 9px; border-left: 1px solid #ffffff55; font-weight: 600; color: #dbe6eb; }
+.joiner-civ .joiner-rar { font-weight: 700; color: var(--rar); }
 .joiner-lore { margin: 14px 0 22px; font-size: 15.5px; line-height: 1.6; color: #ece6d6; text-shadow: 0 1px 6px #000; }
 .joiner-next { min-width: 180px; height: 50px; font-size: 16px; }
 @keyframes joiner-in { from { opacity: 0; transform: scale(0.55) rotate(-5deg); filter: brightness(3.4); } 45% { opacity: 1; } to { transform: none; filter: none; } }

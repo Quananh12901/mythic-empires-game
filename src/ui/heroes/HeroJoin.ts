@@ -1,7 +1,7 @@
 import { sfx } from '../../audio/Sfx';
 import { CIVS } from '../../config/civilizations';
 import { heroFullArt } from '../../config/heroArt';
-import { HEROES, type HeroId } from '../../config/heroes';
+import { HEROES, rarityOfHero, type HeroId } from '../../config/heroes';
 import { button } from '../common';
 import { h } from '../dom';
 
@@ -52,7 +52,13 @@ export async function showHeroJoin(id: HeroId, opts: { kicker?: string; done?: s
           h('p.joiner-kicker', {}, opts.kicker ?? 'Tướng mới gia nhập'),
           h('h2', {}, def.name),
           h('p.joiner-title', {}, def.title),
-          h('p.joiner-civ', {}, civ.name, def.role ? h('span', {}, def.role) : null),
+          h(
+            'p.joiner-civ',
+            {},
+            civ.name,
+            def.rank ? h('span.joiner-rar', { style: `--rar:${rarityOfHero(id, 1).css}` }, rarityOfHero(id, 1).name) : null,
+            def.role ? h('span', {}, def.role) : null,
+          ),
           h('p.joiner-lore', {}, def.lore),
           next,
         ),

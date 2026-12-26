@@ -8,8 +8,8 @@ describe('nền văn minh', () => {
     expect(HEROES.wukong.civ).toBe('hoaquason');
     expect(CIVS[HEROES.wukong.civ].name).toBe('Hoa Quả Sơn');
     expect(HEROES.kael.civ).toBe('longtoc');
-    expect(heroesOfCiv('hoaquason')).toEqual(['wukong']);
-    expect(heroesOfCiv('longtoc')).toEqual(['kael', 'vanlong']);
+    expect(heroesOfCiv('hoaquason')).toEqual(['wukong', 'nguumavuong']);
+    expect(heroesOfCiv('longtoc')).toEqual(['kael', 'vanlong', 'nhaiti']);
   });
 
   it('mỗi nền văn minh có tướng và 4 loại lính, mọi lính đều có nền văn minh hợp lệ', () => {

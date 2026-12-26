@@ -628,7 +628,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     // Máu và phòng thủ cao nhất trong các tướng, bù lại đánh chậm và chạy chậm.
-    base: { hp: 1480, atk: 74, def: 38, attackInterval: 860, moveSpeed: 160, range: 92 },
+    base: { hp: 1440, atk: 74, def: 37, attackInterval: 860, moveSpeed: 160, range: 92 },
     portrait: (tier) => heroPortrait('nguumavuong', false, tier),
     lore: 'Anh cả của bảy yêu vương kết nghĩa, Ngộ Không là em út. Da dày như sắt nguội, cây côn sắt nặng cả nghìn cân. Ra trận lúc nào cũng đứng trước anh em.',
     skills: [
@@ -703,7 +703,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     // Đánh nhanh và đau nhất, máu mỏng.
-    base: { hp: 1080, atk: 92, def: 25, attackInterval: 560, moveSpeed: 198, range: 84 },
+    base: { hp: 1130, atk: 90, def: 27, attackInterval: 560, moveSpeed: 198, range: 84 },
     portrait: (tier) => heroPortrait('nhaiti', false, tier),
     lore: 'Một trong chín đứa con của rồng, mặt sói mình rồng. Thợ rèn hay chạm hình Nhai Tí lên chuôi đao để lưỡi đao thêm dữ. Ai lườm nó một cái nó cũng nhớ, ai đánh nó một đòn nó trả đủ mười.',
     skills: [
@@ -721,7 +721,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 1,
         kind: 'mobility',
         icon: `${NHAITI_DIR}/skill_anhtap.webp`,
-        description: `Chiêu 1 chủ động. Tan thành khói rồi hiện ra sau lưng mục tiêu, nhát chém luôn chí mạng. Hạ gục được mục tiêu thì dùng lại được ngay. Hồi chiêu ${sec(NHAITI_TUNING.anhtap.cooldown)} giây.`,
+        description: `Chiêu 1 chủ động. Tan thành khói rồi hiện ra sau lưng mục tiêu, nhát chém luôn chí mạng. Hạ gục được mục tiêu thì hồi ${pct(NHAITI_TUNING.anhtap.killHealPct)} máu và dùng lại được ngay. Hồi chiêu ${sec(NHAITI_TUNING.anhtap.cooldown)} giây.`,
       },
       {
         id: 'lienanh',
@@ -777,7 +777,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierNames: ['Ẩn Sĩ Long Trung', 'Quân Sư', 'Quân Sư Tướng Quân', 'Thừa Tướng Thục Hán', 'Vũ Hầu'],
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
-    base: { hp: 1120, atk: 88, def: 26, attackInterval: 900, moveSpeed: 155, range: 300 },
+    base: { hp: 1260, atk: 90, def: 29, attackInterval: 880, moveSpeed: 160, range: 300 },
     portrait: (tier) => heroPortrait('giacatluong', false, tier),
     lore: 'Cày ruộng ở Long Trung mà đã vẽ sẵn thế chân vạc. Từng mượn gió đông đốt sạch chiến thuyền, xếp đá thành trận giữ chân cả đạo quân. Ra trận chỉ cầm một chiếc quạt lông.',
     skills: [
@@ -927,7 +927,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
     // Tầm đánh ngang Megumi, xa nhất trong các tướng. Máu và phòng thủ thấp.
-    base: { hp: 1060, atk: 78, def: 25, attackInterval: 760, moveSpeed: 172, range: 330 },
+    base: { hp: 1150, atk: 80, def: 27, attackInterval: 760, moveSpeed: 176, range: 330 },
     portrait: (tier) => heroPortrait('thanhsuong', false, tier),
     lore: 'Mồ côi từ nhỏ, được Thánh Địa Hoang Cổ nhận về quét tuyết trước Kiếm Các. Quét mười năm, kiếm trong gác tự bay theo nàng. Nàng đánh từ xa, ít khi để ai lại gần.',
     skills: [

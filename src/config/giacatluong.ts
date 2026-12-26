@@ -9,7 +9,7 @@
 export const GIACAT_TUNING = {
   scale: { arena: 0.445, defense: 0.41, village: 0.165 },
   /** Đánh thường Vũ Phiến: phất quạt lông ra lưỡi gió. */
-  basic: { duration: 600, hitAt: 320, mult: 1.2 },
+  basic: { duration: 600, hitAt: 320, mult: 1.3 },
   /** Chiêu 1: Mượn Gió Đông. Luồng gió hình nón thổi lùi mọi kẻ phía trước. */
   giodong: {
     cooldown: 6500,
@@ -18,8 +18,8 @@ export const GIACAT_TUNING = {
     reach: 430,
     nearHalfY: 62,
     farHalfY: 135,
-    mult: 2,
-    pushPx: 130,
+    mult: 2.3,
+    pushPx: 150,
     pushSteps: 10,
     pushMs: 300,
     slowMs: 2500,
@@ -34,13 +34,13 @@ export const GIACAT_TUNING = {
     radius: 190,
     lastMs: 4000,
     tickMs: 500,
-    multPerTick: 0.42,
+    multPerTick: 0.48,
     rootMs: 1600,
     slowMs: 700,
     energyGain: 12,
   },
   /** Khiên cấp 41: Không Thành Kế. Mở toang cổng, địch quanh mình ngần ngừ không dám đánh. */
-  khongthanh: { hpThreshold: 0.6, shieldPct: 0.22, duration: 5500, cooldown: 15000, hushMs: 1800, radius: 260 },
+  khongthanh: { hpThreshold: 0.6, shieldPct: 0.24, duration: 5500, cooldown: 14000, hushMs: 1800, radius: 260 },
   /** Chiêu 3 (tuyệt kỹ): Thất Tinh Đăng. Bảy ngọn đèn tắt dần, mỗi ngọn gọi một ngôi sao. Còn đèn thì chưa gục. */
   thattinh: {
     cost: 50,
@@ -49,8 +49,8 @@ export const GIACAT_TUNING = {
     lightAt: 520,
     lamps: 7,
     starEvery: 560,
-    mult: 1,
-    splashRadius: 105,
+    mult: 1.3,
+    splashRadius: 110,
     splashMult: 0.5,
     stunMs: 350,
     /** Một ngọn đèn tắt thay mạng: máu còn lại sau đòn chí tử, và khoảng né ngay sau đó. */

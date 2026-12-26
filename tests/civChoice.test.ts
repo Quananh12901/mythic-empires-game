@@ -13,7 +13,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
     expect(hqs.heroes.team[0]).toBe('wukong');
 
     const lt = createDefaultSave(NOW, 'longtoc');
-    expect(Object.keys(lt.heroes.roster)).toEqual(['kael', 'vanlong']);
+    expect(Object.keys(lt.heroes.roster)).toEqual(['kael', 'vanlong', 'nhaiti']);
     expect(lt.heroes.team[0]).toBe('kael');
   });
 
@@ -52,7 +52,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
 
     applyCiv(s, 'longtoc');
     expect(s.civ).toBe('longtoc');
-    expect(s.heroes.roster).toEqual({ kael: { level: 7, xp: 30 }, vanlong: { level: 1, xp: 0 } });
+    expect(s.heroes.roster).toEqual({ kael: { level: 7, xp: 30 }, vanlong: { level: 1, xp: 0 }, nhaiti: { level: 1, xp: 0 } });
     expect(s.heroes.team).toEqual(['kael', null, null, null, null]);
     expect(s.resources.gold).toBe(4321);
     expect(s.buildings).toHaveLength(buildings);
@@ -60,7 +60,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
 
   it('đội chỉ có tướng phe kia thì tướng khởi đầu của phe mới vào ô đầu', () => {
     const h = sanitizeHeroes({ roster: { kael: { level: 9, xp: 0 } }, team: ['kael', null, null, null, null] }, 'hoaquason');
-    expect(h.roster).toEqual({ wukong: { level: 1, xp: 0 } });
+    expect(h.roster).toEqual({ wukong: { level: 1, xp: 0 }, nguumavuong: { level: 1, xp: 0 } });
     expect(h.team[0]).toBe('wukong');
   });
 });

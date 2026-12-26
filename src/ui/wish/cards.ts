@@ -1,5 +1,5 @@
 import { ITEM_MAX_STARS, ITEMS } from '../../config/equipment';
-import { SHARDS_TO_UNLOCK, type WishRarity } from '../../config/gacha';
+import { shardsToUnlock, type WishRarity } from '../../config/gacha';
 import { heroFullArt } from '../../config/heroArt';
 import { HEROES } from '../../config/heroes';
 import { RESOURCE_INFO } from '../../config/resources';
@@ -35,7 +35,7 @@ export function wishCard(r: WishResult): RevealCard {
   if (rw.unlocked) return { rarity, art: heroFullArt(rw.hero), full: true, title: def.name, sub: 'Đủ mảnh, tướng gia nhập', tag: 'Tướng mới' };
   const card: RevealCard = { rarity, art: def.portrait(1), full: true, title: `${rw.amount} mảnh ${def.name}` };
   if (rw.total === undefined) return { ...card, sub: `Đã có tướng, đổi thành ${formatNumber(rw.xp)} XP` };
-  return { ...card, bar: { from: rw.total - rw.amount, to: rw.total, max: SHARDS_TO_UNLOCK } };
+  return { ...card, bar: { from: rw.total - rw.amount, to: rw.total, max: shardsToUnlock(rw.hero) } };
 }
 
 /** Một lượt ở Bảo Khố thành thẻ của màn mở thưởng. */

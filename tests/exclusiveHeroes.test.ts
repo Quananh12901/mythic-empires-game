@@ -26,7 +26,7 @@ describe('tướng độc quyền Kael', () => {
   it('người chơi Long Tộc khác bắt đầu với Vân Long dẫn đầu, bản lưu cũ có Kael thì Kael biến mất', () => {
     setHeroViewer('nguoikhac');
     const fresh = createDefaultSave(1000, 'longtoc');
-    expect(Object.keys(fresh.heroes.roster)).toEqual(['vanlong']);
+    expect(Object.keys(fresh.heroes.roster)).toEqual(['vanlong', 'nhaiti']);
     expect(fresh.heroes.team[0]).toBe('vanlong');
     const h = sanitizeHeroes({ roster: { kael: { level: 40, xp: 0 }, vanlong: { level: 2, xp: 0 } }, team: ['kael', null, null, null, null] }, 'longtoc');
     expect(h.roster.kael).toBeUndefined();

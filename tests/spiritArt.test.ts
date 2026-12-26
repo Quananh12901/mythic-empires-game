@@ -1,6 +1,7 @@
 /// <reference types="node" />
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { oneLook } from '../src/config/heroArt';
 import { HEROES, heroTierEnd, heroTierOf } from '../src/config/heroes';
 import { FOREST_UNITS } from '../src/config/forest';
 import { isBossId } from '../src/config/bosses';
@@ -18,9 +19,10 @@ function dimensions(path: string) {
 }
 
 describe('Đồ họa Thử chiêu', () => {
-  it('7 bộ chân dung, mỗi bộ đủ 5 bậc và mốc cấp đúng', () => {
+  it('7 tướng năm bậc có 5 chân dung, 5 tướng một bộ hình có 1, mốc cấp đúng', () => {
     const pictures = new Set<string>();
     for (const hero of Object.values(HEROES)) {
+      expect(new Set([1, 2, 3, 4, 5].map(hero.portrait)).size, hero.id).toBe(oneLook(hero.id) ? 1 : 5);
       expect(hero.tierNames).toHaveLength(5);
       for (const t of [1, 2, 3, 4, 5]) {
         expect(heroTierOf(heroTierEnd(t, hero), hero)).toBe(t);
@@ -29,7 +31,7 @@ describe('Đồ họa Thử chiêu', () => {
         expect(dimensions(face)[0]).toBeGreaterThan(250);
       }
     }
-    expect(pictures.size).toBe(35);
+    expect(pictures.size).toBe(7 * 5 + 5);
   });
   it('các tư thế đều thuộc tấm hiện tại, kể cả lúc Diệp Phàm hóa Thánh Thể', () => {
     for (const id of ['diepham', 'megumi'] as const) {

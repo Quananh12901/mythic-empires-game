@@ -240,8 +240,12 @@
 }
 @media (max-width: 520px) {
   .arena-ui:not(.defense-ui):has(.a-shiki-bar) :is(.guard-call,.a-hint) {
-    bottom: calc(var(--safe-bottom) + 115px);
+    bottom: calc(var(--safe-bottom) + 228px);
   }
+}
+/* Điện thoại đứng: bảng vàng xuống ngang hàng nút Triệu hồi, chừa hàng trên cho đủ sáu thức thần. */
+@media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
+  .arena-ui:not(.defense-ui):has(.a-shiki-bar) .arena-gold { bottom: calc(110px + var(--safe-bottom)); }
 }
 
 /* Máy ngang có ít chiều cao. Đặt cụm triệu hồi và cụm chiêu ở hai bên cho hai ngón cái. */

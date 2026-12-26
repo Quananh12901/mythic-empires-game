@@ -10,7 +10,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.17.0** (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh.
+- Phiên bản **0.17.0** (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh. Chuyển động trong trận đều hơn, vào trận bớt giật, game tự giảm độ nét khi máy yếu.
 - Phiên bản 0.16.0 (25/12/2026): hình và mô hình 3D trong bài học, tướng dùng chỉ số thật ở mọi trận, công trình nhiều máu hơn.
 - Phiên bản 0.15.0 (25/12/2026): tóm tắt chương trong Học tập, hoàn thành nhanh hàng loạt bằng tri thức, Mahoraga mưa nắm đấm (nhánh `tom-tat-chuong`).
 - Phiên bản 0.14.0 (25/12/2026): nâng cấp hàng loạt công trình, Phó tướng và tướng gác dùng hiệu ứng ở `heroes/<tướng>/vfx.ts` (nhánh `nang-cap-hang-loat`, xem `SubHeroRenderer.ts`).
@@ -47,6 +47,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Nhánh `danh-lang`, 24/12/2026 | Sân làng 44×44 ô. 25 làng địch, ba đợt địch ở Giữ làng, xếp quân canh, Đánh thử. Tám công trình phòng thủ và quân sự, sáu loại quân công thành. Đấu người chơi và trận giữ ô chuyển sang sân làng. Thủ thành và Công thành vào mục Lối chơi cũ. Hành trình thành 50 mục tiêu |
 | Nhánh `sua-lang`, 24/12/2026, bản 0.11.0 | Chế độ Sửa làng: xếp trên bản nháp, khay công trình, dời và xoay cả dải tường, tầm bắn, Đánh thử bản nháp, ba mẫu bố cục (trường `layouts` trong bản lưu). |
 | Nhánh `thu-trieu`, 24/12/2026, bản 0.12.0 | Thú triều thay Tử thủ: 13 loài quái và sáu boss tràn từng đợt vào làng của người chơi, vùng báo chiêu trên sân làng, Ân Điển, thưởng từng đợt, kỷ lục mới (`army.assault.tide`). |
+| Nhánh `tuong-moi`, 26/12/2026, bản 0.17.0 | Năm tướng một bộ hình: Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga, Thanh Sương. Độ hiếm cố định, số mảnh để mở theo độ hiếm. Vẽ giữa hai bước mô phỏng, giải nén tranh ngoài luồng chính, bảng trận chỉ ghi khi số đổi, tìm đường nhanh gấp tám, tự giảm độ nét. |
 
 ## Bản đồ mã nguồn
 
@@ -71,6 +72,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Tranh nào tải lúc nào | `src/systems/villageArt.ts`, `src/battle/heroArt.ts`, `src/battle/loadGuard.ts` |
 | Bố cục điện thoại đứng và nằm ngang | `src/styles/`, điều kiện màn hình ghi ở `docs/HUONG_DAN_KIEM_TRA.md` |
 | Bản lưu | `src/systems/SaveManager.ts`, `src/account/` |
+| Tốc độ khung hình | `src/battle/smoothView.ts`, `src/ui/battle/write.ts`, `src/world/offThreadImages.ts`, `src/world/lightArcs.ts`, `src/systems/sharpness.ts`, `src/battle/assault/grid.ts`, mục "Tải tranh và tốc độ vẽ" của README |
 | Gói chơi riêng | `tools/portable/` và thư mục `dist/` sau khi chạy `npm run build` |
 
 Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.webp`. Mỗi tấm 4×3, ô 300 px, điểm neo (150, 286). Ánh sáng xử lý khi nạp, giữ kênh trong suốt và không sửa tệp gốc. Tọa độ ánh sáng bánh xe theo từng tư thế nằm trong `spiritPose.ts`. Năm thức thần khác dùng tranh 4×2. Với Diệp Phàm, tấm số 6 là dạng biến hình, nhân vật vẫn có năm bậc.
@@ -83,6 +85,18 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
 - Đánh làng: mở `?dev`, vào Viễn chinh, chọn **Đánh làng**. Thả quân bằng tay ít nhất một trận, rồi bấm **Tự đánh**. Giữ làng: bấm **Xếp quân**, dời vài lính, tải lại trang xem còn nguyên không, rồi giữ một màn. Đấu người chơi: thử ở cổng 8788 (`npm run cf:dev`), không đăng nhập ở cổng 5173 vì máy chủ Vite chuyển `/api` tới trang thật.
+
+### Kết quả của nhánh `tuong-moi` (26/12/2026)
+
+- 1453 bài kiểm thử qua trong 107 tệp, `npm run typecheck` và `npm run build` sạch, bản ghi vàng `simGolden` không đổi.
+- Năm tướng mới: đã xem đòn thường và ba chiêu của từng tướng ở Đấu trường và trên sân làng. Sức mạnh đo bằng mô phỏng, bảng số ở README mục "Năm tướng một bộ hình".
+- Đoạn **Kiểm tra nhanh** chạy ở 1280×800 và 375×812: không lỗi, không tràn ngang, tám loại trận mở trong 1,4 đến 1,5 giây.
+- Tướng chạy ngang sân không khựng khung hình nào ở Đấu trường, sân làng và Công thành. Số đo trước và sau ở README mục "Tải tranh và tốc độ vẽ".
+- Nhịp khung hình sau khi sửa, cửa sổ 1280×800: Thú triều 107 quân, Thủ thành, Công thành và Đấu trường đều giữ 60 hình mỗi giây. Phần JavaScript trung bình 2,5 đến 3,8 ms mỗi khung hình.
+- Độ nét tự giảm: thử bằng cách bắt card đồ hoạ tô thêm 700 lớp. Làng 25 từ 45,8 ms còn 20,7 ms mỗi khung hình. Máy quay đứng yên lúc độ nét đổi, bấm chuột vẫn trúng công trình.
+- Bản đóng gói (`vite preview`) đã đánh xong làng 1 và ải 1 bằng chuột và phím, không có lỗi trên console.
+- Sửa thêm: bảng vàng che nút Viên Lộc và Mahoraga trên điện thoại cầm đứng, chữ Khoá bị cắt, bảng dưới đè lên lời giới thiệu boss.
+- Chưa đo trên điện thoại thật, Safari và Firefox. Chưa thử tài khoản và Đấu người chơi trên `cf:dev` ở nhánh này.
 
 ### Kết quả của nhánh `thu-trieu` (24/12/2026)
 

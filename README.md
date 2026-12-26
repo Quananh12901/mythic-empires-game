@@ -11,6 +11,10 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 - **Năm tướng mới:** mỗi nền văn minh thêm một tướng. Ngưu Ma Vương đỡ đòn cho Hoa Quả Sơn, Nhai Tí ám sát cho Long Tộc, Gia Cát Lượng khống chế cho Tam Quốc, Hằng Nga hồi máu cho Nguyệt Tộc, Thanh Sương bắn xa cho Thánh Địa Hoang Cổ. Bộ chiêu ghi ở mục [Năm tướng một bộ hình](#năm-tướng-một-bộ-hình).
 - **Nhận tướng:** tướng mới của phe mình vào đội ngay ở cấp 1, kể cả bản lưu cũ. Tướng của phe khác mở bằng mảnh ở Giếng Ước.
 - **Độ hiếm theo sức mạnh:** năm tướng này có độ hiếm cố định, không lên theo bậc tiến hóa. Tướng Hiếm cần 30 mảnh, Sử thi 50 mảnh, Huyền thoại 80 mảnh. Bảy tướng cũ vẫn cần 50 mảnh.
+- **Chuyển động đều hơn:** tướng, quân và máy quay đi đều ở từng khung hình. Trước đây tướng đang chạy bị khựng khoảng 5 lần mỗi giây ở Đấu trường.
+- **Vào trận bớt giật:** khung hình lâu nhất lúc vào ải 30 còn 33 ms, trước đây là 133 ms. Các số đo khác ở mục [Tải tranh và tốc độ vẽ](#tải-tranh-và-tốc-độ-vẽ).
+- **Tự giảm độ nét khi máy yếu:** máy vẽ không kịp thì game giảm độ nét của cảnh cho tới khi kịp. Chữ và nút trên giao diện giữ nguyên độ nét.
+- **Sửa hiển thị trong trận:** thanh máu ở dải đội hình có lại màu xanh. Trên điện thoại cầm đứng, bảng vàng không còn che nút Viên Lộc và Mahoraga của Megumi.
 
 ## Có gì mới trong bản 0.16.0
 
@@ -1084,6 +1088,7 @@ src/
     arcSteps.ts           Số đoạn của một cung tròn theo bán kính
     journey.ts, ages.ts, campaignStars.ts, wits.ts  Tiến độ và nhận thưởng của bốn phần mới
     BuildingManager.ts    Đặt, di chuyển, nâng cấp, điều kiện tiến hóa, hẹn giờ, sản xuất, chống chồng lấn
+    sharpness.ts          Quyết định lúc nào giảm và trả lại độ nét của canvas
     ResourceManager.ts    Cộng, trừ, kiểm tra tài nguyên
     PlayerManager.ts      Tên, kinh nghiệm, cấp người chơi
     SaveManager.ts        localStorage, chuyển đổi dữ liệu v1, sửa bản lưu hỏng
@@ -1118,6 +1123,7 @@ src/
     kaelArt.ts            Tên khung hình, điểm neo, chọn khung theo tư thế
   battle/
     BattleSim.ts          Mô phỏng trận thuần, bước 10 ms, hàng đợi sự kiện có huỷ
+    smoothView.ts         Vẽ chỗ đứng nằm giữa hai bước mô phỏng (xem Tải tranh và tốc độ vẽ)
     arena/                Các phần của BattleSim: combat, allies, troops, enemies, movement, heroAi, types;
                           bosses/: luật chung của boss và mỗi boss một tệp
     DefenseSim.ts         Mô phỏng màn bảo vệ thành: đợt quái, lính, tháp tên, thắng thua
@@ -1155,12 +1161,14 @@ src/
     VillageHero.ts        Tướng đi dạo trong làng
     VillageLife.ts        Dân làng, thú nuôi, mây, chim; VillageDecor.ts: đồ trưng theo kỷ nguyên
     lightArcs.ts          Giảm số điểm của cung tròn (xem Tải tranh và tốc độ vẽ)
+    offThreadImages.ts    Giải nén tranh ngoài luồng chính
   ui/                     Giao diện HTML/CSS phủ trên canvas
     Hud.ts                Hồ sơ, thanh tài nguyên, nút chức năng, thanh đặt công trình
     panels/               Cửa hàng, thông tin công trình, xem tiến hóa, học tập, Đại sảnh tướng, hồ sơ
     campaign/             Sảnh Viễn chinh, bản đồ Vượt ải, trang của từng chế độ: assaultPage, holdPage, modePages,
                           oldPages (Lối chơi cũ); raidArmy: chọn quân đi đánh; villagePicture: ảnh nhỏ của làng
-    battle/               Màn chờ kéo rèm, thẻ chuẩn bị, thẻ kết quả, dùng chung cho mọi trận
+    battle/               Màn chờ kéo rèm, thẻ chuẩn bị, thẻ kết quả, dùng chung cho mọi trận;
+                          write.ts: ghi số lên bảng trận khi số đổi
     heroes/               Đại sảnh tướng, màn chào tướng mới
     story/                Phim mở đầu, Kỷ Nguyên, Hành trình, màn lên cấp
     wish/                 Màn mở rương của Giếng Ước
@@ -1356,6 +1364,30 @@ Dung lượng đo trên máy chủ phát triển, khách mới, màn hình 375×
 - `pixelArt: false` trong `src/main.ts`. Phaser tự bật `pixelArt` khi `zoom` khác 1, và game luôn đặt `zoom` bằng 1/dpr, nên thiếu dòng này thì mọi tranh bị răng cưa.
 - `useLightArcs()` (`src/world/lightArcs.ts`). Phaser chia mỗi cung tròn thành 100 đoạn ở từng khung hình, nên mỗi thanh máu bo góc tốn 400 điểm. Hàm này chia theo bán kính thật. Thời gian JavaScript mỗi khung hình ở trận Công thành có 26 quân giảm từ 8,3 ms xuống 2,5 ms.
 - Canvas vẽ dải màu không được có cả hai cạnh là luỹ thừa của 2. WebGL cho ảnh như vậy lặp ở mép, nên cạnh trong suốt dính một vệt màu.
+
+**Cách game giữ hình chạy đều (từ bản 0.17.0).**
+
+- **Vẽ giữa hai bước mô phỏng.** Trận tính theo bước 10 ms, còn màn hình 60 Hz vẽ mỗi 16,7 ms. Vì vậy có khung nhân vật đi một bước, có khung đi hai bước, và mắt thấy khựng. `smoothView(sim)` (`src/battle/smoothView.ts`) nhớ chỗ đứng trước bước cuối rồi vẽ ở điểm nằm giữa. Vẽ xong nó trả lại chỗ đứng thật, nên kết quả trận không đổi.
+- **Giải nén tranh ngoài luồng chính.** Mỗi tấm tranh mất 7 đến 38 ms để giải nén. `src/world/offThreadImages.ts` giao việc này cho luồng phụ của trình duyệt, rồi đưa tranh lên card đồ hoạ tối đa 7 ms mỗi khung hình. Trình duyệt thiếu hàm cần dùng hoặc cho ra màu khác thì game nạp tranh theo cách cũ.
+- **Bảng trận chỉ ghi khi số đổi.** Mã chạy ở mỗi khung hình ghi lên giao diện qua `src/ui/battle/write.ts`. Thanh máu trượt bằng `transform`, trình duyệt không phải dàn lại trang.
+- **Tìm đường trên sân làng.** `RaidGrid` (`src/battle/assault/grid.ts`) nhớ sẵn lối đi của từng ô và chia các ô đang chờ thành 16 ngăn theo quãng đường. Quãng đường tìm được bằng đúng cách cũ, có so trên 320 thế trận ngẫu nhiên.
+- **Dùng lại chữ sát thương.** Mỗi đối tượng chữ mới của Phaser tốn 0,4 đến 0,7 ms. `FightFx.number` lấy chữ có sẵn trong kho.
+- **Tự giảm độ nét.** `SharpnessGuard` (`src/systems/sharpness.ts`) đo thời gian từng khung hình. Khung hình trung bình dài hơn 22 ms trong 5 giây thì game giảm độ nét canvas. Giảm xong mà không nhanh hơn ít nhất 10% thì game trả lại độ nét cũ và nghỉ một phút. Sang cảnh khác thì game thử lên lại một nấc.
+
+Đo trên máy tính xách tay Core Ultra 7 258V, màn hình 60 Hz, cửa sổ 1280×800. "Khựng" là khung hình mà nhân vật đi chưa tới 75% quãng đường của khung trước và khung sau.
+
+| Đo | Trước | Sau |
+| --- | --- | --- |
+| Khựng khi tướng chạy ở Đấu trường | 5 lần mỗi giây | 0 |
+| Khựng khi tướng chạy trên sân làng | 17 lần trong 0,9 giây | 0 |
+| Khung hình lâu nhất lúc vào ải 30 | 133 ms | 33 ms |
+| Khung hình lâu nhất lúc vào làng 25 | 83 ms | 33 ms |
+| Giao diện trận năm tướng, mỗi khung hình | 2,6 ms | 0,5 ms |
+| Tính một bản đồ đường đi trên sân làng | 5,1 ms | 0,6 ms |
+| Mô phỏng làng 25 với 121 quân, trung bình mỗi khung hình | 0,4 đến 0,5 ms | 0,15 ms |
+| Mô phỏng làng 25, khung hình nặng nhất | 21 đến 33 ms | 10 ms |
+
+Chưa đo trên điện thoại thật, Safari và Firefox.
 
 ## Tài nguyên đồ hoạ còn thiếu
 

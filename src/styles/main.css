@@ -2968,6 +2968,8 @@ body.in-arena #game { background: #0d1222; }
 .a-shiki .hpbar i { display: block; height: 100%; border-radius: 2px; background: #4be37a; }
 .a-shiki .cd { position: absolute; inset: 0; display: grid; place-items: center; font: 800 18px var(--font-body); color: #fff; text-shadow: 0 2px 4px #000; pointer-events: none; }
 .a-shiki .nm { position: absolute; left: 0; right: 0; top: 0; padding: 1px 0 4px; background: linear-gradient(#070920eb, #08091999 60%, transparent); font-size: 8.5px; font-weight: 800; text-align: center; color: #e8e2ff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+/* Chữ Khoá đứng dưới tên thức thần: tên dài xuống hai dòng ở nút nhỏ. */
+.a-shiki[data-status='locked'] .cd { padding-top: 13px; font-size: 13px; }
 .a-shiki[data-status='active'] { border-color: #b39bff; box-shadow: 0 0 12px rgba(155, 123, 255, 0.8); }
 .a-shiki[data-status='stored'] .pic { filter: brightness(0.75); }
 .a-shiki[data-status='cooldown'] .pic, .a-shiki[data-status='locked'] .pic { filter: grayscale(1) brightness(0.4); }
@@ -3041,7 +3043,7 @@ body.in-arena #game { background: #0d1222; }
 
 .boss-intro { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; z-index: 60; animation: boss-fade var(--ms) linear both; }
 .boss-intro i { height: 13vh; background: #05030a; }
-.arena-ui:has(.boss-intro) :is(.a-hint, .a-skills) { visibility: hidden; }
+.arena-ui:has(.boss-intro) :is(.a-hint, .a-skills, .a-shiki-bar, .arena-gold, .army-menu) { visibility: hidden; }
 .bi-name { align-self: center; margin-top: auto; padding-bottom: 14px; display: grid; justify-items: center; text-align: center; animation: banner-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both; }
 .bi-name span { font-weight: 700; color: #ffb3a6; }
 .bi-name strong { font: 700 clamp(32px, 7vw, 58px) var(--font-title); color: #ffe3a0; text-shadow: 0 3px 0 #3d0c05, 0 0 26px rgba(255, 90, 60, 0.75); }

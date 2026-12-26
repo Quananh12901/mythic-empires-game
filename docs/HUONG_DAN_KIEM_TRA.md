@@ -81,6 +81,7 @@ for (const [ev, arg, key] of [
 | `battle/DefenseSim`, `scenes/DefenseScene`, `ui/defense` | Thủ thành và Công thành ở mục Lối chơi cũ | Thanh dưới không che nhau ở 375×812, lệnh Z X C và R T Y có tác dụng. Thủ thành: sau đợt 2 hiện 3 thẻ Ân Điển, trận đứng yên tới khi chọn |
 | `config/fort`, `battle/defense/fort`, `scenes/defense/fort`, `ui/defense/FortPanel`, `SiegePanel` | Thủ thành: mở Bố phòng, đặt, gỡ, đổi cách ngắm, tải lại trang. Trong trận: phím B, xây, nâng, sửa. Công thành: trinh sát, phím N, U, I, O | Bố phòng còn nguyên sau khi tải lại, vàng trừ đúng giá, thấy đủ ba ngả ở 375×812 cả khi bảng đang mở |
 | `config/outposts`, `battle/defense/outposts`, `scenes/defense/outposts` | Công thành: đưa quân qua Tháp Canh, Trại Lính, Làng, rồi để địch chiếm lại. Thủ thành: mỏ vàng còn nguyên | Vòng chiếm chạy, cờ đổi màu, ba biểu tượng trên thanh trận đổi theo, vàng cộng tại Tháp Canh, không còn nút thợ mỏ ở Công thành |
+| `battle/smoothView`, `ui/battle/write`, `systems/sharpness`, `world/offThreadImages`, `battle/assault/grid` | Tải lại trang rồi vào mỗi loại trận một lần, lái tướng đi ngang sân, đánh một làng tới lúc tường vỡ. Chạy lệnh giả máy vẽ chậm ở mục dưới | Tướng và máy quay trôi đều. Máu, năng lượng, hồi chiêu trên bảng khớp với trận. Không có ô xanh lá. Quân đi vòng tường còn đứng. Lúc độ nét giảm thì máy quay đứng yên, bấm vẫn trúng chỗ |
 | `config/heroes`, `heroes/`, tranh tướng | Tướng đó trong Đại sảnh tướng, Đấu trường và Bảo vệ thành, ở cấp 1, 21 và 100 | Đủ chiêu theo cấp, chân chạm đất, không viền trắng, đúng hình theo bậc |
 | `config/megumi`, `systems/shikigami` | Ải Thu Phục, trận thường với Megumi, điều khiển Mahoraga | E (Đấu trường) hoặc F (Bảo vệ thành) đổi quyền điều khiển hai chiều |
 | `config/territory`, `TerritoryManager` | Trang Lãnh thổ: ô đánh được, ô đang giữ, thu hoạch. Gọi `__mythic.territory.spawnRaid(Date.now())` rồi giữ ô | Chỉ ô kề ô đang giữ hoặc ô sát thành đánh được. Trận giữ ô chơi như Giữ làng, thắng thì còn ô |
@@ -109,6 +110,8 @@ __bus.emit('ui:leaveArena');
 document.querySelector('.prep-act .btn-gold').click(); // bấm Bắt đầu ở thẻ chuẩn bị
 __phaser.scene.getScene('Arena').sim;              // trạng thái trận, hai cảnh kia là 'Defense' và 'Assault'
 __phaser.scene.getScene('Arena').sim.finish('victory'); // kết thúc ngay để xem thẻ kết quả, thua là 'defeat'
+// giả máy vẽ chậm: sau khoảng 5 giây độ nét phải giảm, đọc bằng __phaser.registry.get('dpr'). Rời cảnh là hết.
+{ const s = __phaser.scene.getScenes(true)[0]; for (let i = 0; i < 700; i++) s.add.image(0, 0, 'fx-glow').setScrollFactor(0).setDepth(4).setAlpha(0.002).setBlendMode('ADD').setDisplaySize(9000, 9000); }
 ```
 
 Các lệnh này đổi bản lưu `?dev`, nơi người dùng cũng hay thử. Sao lưu trước, trả lại khi xong. Cần `discard()` vì trang ghi đè bản lưu lúc tải lại:

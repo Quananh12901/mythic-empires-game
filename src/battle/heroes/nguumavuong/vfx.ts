@@ -14,6 +14,8 @@ const HOT = 0xffc878;
 const PALE = 0xffeccb;
 const DUST = 0x9a8266;
 const EARTH = 0x5d4a36;
+/** Màu lớp sáng phủ lên con trâu. */
+const EMBERS = 0xff8a3c;
 
 /** Chiêu đang ra: sân nhìn từ xa chỉ báo "trúng chiêu", không báo chiêu nào. */
 const slots = new WeakMap<FightFx, 0 | 1 | 2 | 3>();
@@ -105,7 +107,8 @@ function charge(fx: FightFx, c: CastFx): void {
   };
   const back = { delay: from, depth: (live(body) ? body.depth : y) - 0.5 };
   bigArt(fx, 'bull_charge', x, y, h * 1.72, life, pose(0.94, 1), back);
-  bigArt(fx, 'bull_charge', x, y, h * 1.72, life, pose(0.3, 1.02), { delay: from, depth: fx.depthTop - 20, additive: true });
+  // Lớp sáng nhuộm cam và mờ: cộng thẳng màu trắng của tranh thì trên sân ban ngày trâu cháy sáng, mất nét vẽ.
+  bigArt(fx, 'bull_charge', x, y, h * 1.72, life, pose(0.18, 1.02), { delay: from, depth: fx.depthTop - 20, additive: true, tint: EMBERS });
   at(fx, m.dashStart + 20, () => afterimages(fx, body, end.x, end.y, 3, BRONZE, 260, { alpha: 0.4, stagger: 60 }));
 
   // vó nện dọc đường: dấu móng, đá, bụi
@@ -199,7 +202,7 @@ function whiteBull(fx: FightFx, c: CastFx): void {
     im.setOrigin(0.23, 0.965).setPosition(px, y + h * 0.1 + h * 0.9 * (1 - rise)).setRotation(f * lean(ms)).setScale(f * k * (0.82 + 0.18 * rise), k * (0.82 + 0.18 * rise)).setAlpha(a * rise * (1 - easeIn(out)));
   };
   bigArt(fx, 'bull_rear', px, y, tall, life, pose(fx.soft ? 0.7 : c.arena ? 0.97 : 0.86), { depth: back + 0.1 });
-  bigArt(fx, 'bull_rear', px, y, tall, life, pose(0.22), { depth: back + 0.15, additive: true });
+  bigArt(fx, 'bull_rear', px, y, tall, life, pose(0.16), { depth: back + 0.15, additive: true, tint: EMBERS });
   dust(fx, px, y, 6, h * 0.9, h * 0.8, 60);
 
   b.stomps.forEach((s, i) => at(fx, s.at - 12, () => stomp(fx, onFloor(c.arena, feetOf(c)).x, y, s.radius, h, f, i)));

@@ -2,6 +2,7 @@
 import type { DefenseSim } from '../DefenseSim';
 import * as megumiDef from '../heroes/megumi/defense';
 import * as combat from './combat';
+import * as aid from './aid';
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { HEROES, SKILL_TUNING, type HeroId } from '../../config/heroes';
@@ -11,6 +12,7 @@ import {
   dragonMods,
   allyKitTargets,
   engageOffset,
+  primaryMult,
   settleMoving,
   spreadHeroes, hitGapOf, hitSkill } from '../../config/allyKit';
 import { heroStats } from '../../config/heroes';
@@ -201,6 +203,7 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
           const gap = Math.max(sk.dashGap ?? 40, Math.abs(target.x - u.x) - sk.dash);
           u.x = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x - u.facing * gap));
           u.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, u.y + (target.y - u.y) * 0.5));
+          if (gap < 0) u.facing = u.facing === 1 ? -1 : 1;
         }
         continue;
       }
@@ -272,6 +275,7 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
   }
   if (sk.shape !== 'field') u.facing = primary.x >= u.x ? 1 : -1;
   const first = !sk.hits || g.hitsLeft === sk.hits;
+  const last = g.hitsLeft <= 1;
   if (g.hitsLeft > 1) {
     g.hitsLeft--;
     u.impact = sim.time + hitGapOf(sk, g.hitsLeft);
@@ -295,11 +299,13 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
       if (sk.slowMs) f.slowedUntil = Math.max(f.slowedUntil, sim.time + sk.slowMs);
       // Không làm choáng tướng thống lĩnh của người chơi để tay điều khiển vẫn chạy.
       if (sk.stunMs && !f.hero) f.stunnedUntil = Math.max(f.stunnedUntil, sim.time + sk.stunMs);
+      if (sk.rootMs || sk.pushPx) aid.hinder(sim, u, f, { rootMs: sk.rootMs, pushPx: sk.pushPx });
     }
-    const dealt = strike(f, atk * (f === primary ? sk.mult : (sk.splashMult ?? sk.mult)));
+    const dealt = strike(f, atk * (f === primary ? primaryMult(sk, f) : (sk.splashMult ?? sk.mult)));
     hitTargets.push({ x: f.x, y: f.y });
     sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: f.x, y: f.y, damage: dealt, isAssist: true });
   }
+  aid.squadAid(sim, 'enemy', u, sk, first, last);
   // Chiêu nhiều nhịp: tên chiêu và hiệu ứng mở đầu chỉ hiện ở nhịp đầu.
   if (!first) return;
   const healPct = (sk.selfHealPct ?? 0) + (sk.teamHealPct ?? 0);

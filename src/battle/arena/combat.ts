@@ -29,6 +29,23 @@ import {
 import { type AnyHitKind, type UnitAction, type Unit } from './types';
 import { arenaKitOf, type ArenaHitMods } from '../heroes/arenaKit';
 
+/** Sát thương theo thời gian: không làm khựng, không cho năng lượng, không bị thế đỡ chặn. */
+const DOT_KINDS: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>(['lubuBurn', 'moonDot', 'shikiBleed', 'giacatluongTrap']);
+/** Tuyệt kỹ nhiều nhịp, đòn dội và đòn lan nhỏ: trúng nhưng không hoàn năng lượng. */
+const NO_ENERGY: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>([
+  'vanlongStorm',
+  'nguumavuongSkill3',
+  'nguumavuongThorn',
+  'nguumavuongCleave',
+  'nhaitiSkill3',
+  'giacatluongStar',
+  'hangngaDust',
+  'hangngaSkill3',
+  'thanhsuongRain',
+  'thanhsuongSkill3',
+  'thanhsuongPierce',
+]);
+
 export function heroAttack(sim: BattleSim, h: Unit, target: Unit): void {
   if (h.ownerId !== null) {
     // phân thân: chỉ đánh thường
@@ -136,7 +153,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   // Trí Chiến: sát thương do câu trả lời quyết định, không tính theo công và thủ.
   if (sim.wits) return sim.wits.hit(att, tgt, kind, hand, index, lingering);
   // Thao tác đỡ tay chặn một đòn trực tiếp, trước khi trừ khiên hoặc chia sát thương cho đồng đội.
-  if (!lingering && tgt === sim.player.hero && att.team === 'enemy' && kind !== 'lubuBurn' && kind !== 'moonDot' && kind !== 'shikiBleed') {
+  if (!lingering && tgt === sim.player.hero && att.team === 'enemy' && !DOT_KINDS.has(kind)) {
     const block = sim.guard.intercept(sim.time);
     if (block) {
       const perfect = block === 'perfect';
@@ -215,6 +232,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       mods(sim, ac, att, tgt, kind, hit);
       raw = hit.raw;
       armorFactor = hit.armorFactor;
+      if (hit.crit) crit = true;
     }
     if (sim.canAt(ac, att.level, 'hoanhan')) {
       const hn = WUKONG_TUNING.hoanhan;
@@ -249,7 +267,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   tgt.shield -= absorbed;
   const hpLoss = Math.min(tgt.hp, dmg - absorbed);
   tgt.hp -= hpLoss;
-  const isDot = kind === 'lubuBurn' || kind === 'moonDot' || kind === 'shikiBleed';
+  const isDot = DOT_KINDS.has(kind);
   if (!isDot) tgt.hurtAt = sim.time;
   const actual = hpLoss + absorbed;
   let heal = 0;
@@ -265,8 +283,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       att.hitsLanded++;
       // Mưa sấm của tuyệt kỹ đánh trúng cả sân nhiều lần: không cho nó hoàn năng lượng hay nạp ngọc,
       // nếu không tuyệt kỹ tự trả giá của chính nó khi đánh đông đối thủ.
-      const ultStorm = kind === 'vanlongStorm';
-      if (!att.saint && !ultStorm) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
+      if (!att.saint && !NO_ENERGY.has(kind)) att.energy = Math.min(tune.energy.max, att.energy + tune.energy.perHit);
       if (sim.canAt(ac, att.level, 'huyetmach') && att.passiveStacks < tune.huyetmach.maxStacks) {
         att.passiveStacks += 1;
         if (att.passiveStacks === tune.huyetmach.maxStacks) {
@@ -284,9 +301,10 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       att.hp += heal;
     }
     const extra = arenaKitOf(ac.heroId).extraHeal;
-    if (extra) heal += extra(sim, ac, att, actual, isDot);
+    if (extra) heal += extra(sim, ac, att, actual, isDot, crit);
   }
   if (tc && att.team !== tgt.team && !tgt.saint) tgt.energy = Math.min(tune.energy.max, tgt.energy + tune.energy.perHurt);
+  if (tc && att.team !== tgt.team && !isDot) arenaKitOf(tc.heroId).onHurt?.(sim, tc, tgt, att, kind);
   if (att === sim.player.hero && att.team !== tgt.team && !isDot && actual > 0) sim.guard.recordStrike(sim.time);
   const killed = tgt.hp <= 0;
   sim.emit({ type: 'hit', t: sim.time, attacker: att.id, target: tgt.id, damage: actual, absorbed, heal, kind, hand, index, killed, crit });

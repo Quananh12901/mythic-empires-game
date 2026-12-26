@@ -171,7 +171,7 @@ function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
     m.thinkAt = sim.time + 240 + (u.id % 5) * 14;
     const home = (m.home ??= at);
     if (healer) m.foe = sim.army(u.side).filter((o) => o !== u && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
-    else m.foe = nearestRaider(sim, u, home, CHASE_TILES, t.range, walk === 'fly' || t.range > 2);
+    else m.foe = combat.taunter(sim, u) ?? nearestRaider(sim, u, home, CHASE_TILES, t.range, walk === 'fly' || t.range > 2);
     const goal = m.foe ? toTile(m.foe.x, m.foe.y) : home;
     m.way = walk === 'fly' ? goal : guardWay(sim, at, goal);
   }
@@ -249,6 +249,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
         const gap = Math.max(sk.dashGap ?? 40, Math.abs(foe.x - u.x) - sk.dash);
         u.x = foe.x - u.facing * gap;
         u.y += (foe.y - u.y) * 0.5;
+        if (gap < 0) u.facing = u.facing === 1 ? -1 : 1;
         unstick(sim, u, u.side === sim.homeSide);
       }
       return true;

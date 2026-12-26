@@ -1,0 +1,174 @@
+/**
+ * Tiếng, tên chiêu, rung màn hình và số sát thương của các tướng một bộ tranh (`ONE_LOOK_IDS`), dùng cho Đấu trường và các sân nhìn từ xa.
+ * Hình của chiêu nằm trong `vfx.ts` của từng tướng.
+ */
+import { sfx } from '../../audio/Sfx';
+import { GIACAT_TUNING } from '../../config/giacatluong';
+import { HANGNGA_TUNING } from '../../config/hangnga';
+import type { OneLookId } from '../../config/heroArt';
+import { NGUU_TUNING } from '../../config/nguumavuong';
+import { NHAITI_TUNING } from '../../config/nhaiti';
+import { THANHSUONG_TUNING } from '../../config/thanhsuong';
+import type { ArenaScene } from '../../scenes/ArenaScene';
+import type { HeroFieldScene } from '../../scenes/HeroFieldScene';
+import * as stage from '../../scenes/arena/stage';
+import { formatNumber } from '../../utils/format';
+import type { BattleEvent, Unit } from '../BattleSim';
+import { SHAKE_PX, shakeScreen } from '../screenShake';
+import type { HeroCueKind } from '../arena/types';
+import type { FightFx } from '../FightFx';
+
+/** Một nhịp của chiêu, tính từ lúc ra tay (ms). */
+interface Beat {
+  at: number;
+  play?: () => void;
+  shake?: keyof typeof SHAKE_PX;
+}
+interface SkillSound {
+  /** Tuyệt kỹ hiện tên giữa sân kèm một dòng ngắn. */
+  title?: string;
+  sub?: string;
+  beats: Beat[];
+}
+
+const N = NGUU_TUNING, W = NHAITI_TUNING, G = GIACAT_TUNING, M = HANGNGA_TUNING, S = THANHSUONG_TUNING;
+
+const SKILLS: Record<OneLookId, readonly [SkillSound, SkillSound, SkillSound]> = {
+  nguumavuong: [
+    { beats: [{ at: N.manngu.dashStart, play: () => { sfx.whoosh(); sfx.rumble(); }, shake: 'light' }] },
+    { beats: [{ at: N.binhthienhong.hitAt - 90, play: () => sfx.roar() }, { at: N.binhthienhong.hitAt, play: () => sfx.gong(), shake: 'medium' }] },
+    {
+      title: 'Bạch Ngưu Pháp Tướng',
+      sub: 'Ba cú dậm, cú sau rộng hơn cú trước',
+      beats: [
+        { at: 60, play: () => sfx.roar() },
+        ...N.bachnguu.stomps.map((s, i): Beat => ({ at: s.at, play: () => { sfx.boom(); if (i === 2) sfx.gong(true); }, shake: i === 2 ? 'heavy' : 'medium' })),
+      ],
+    },
+  ],
+  nhaiti: [
+    { beats: [{ at: W.anhtap.vanishAt, play: () => sfx.whoosh() }, { at: W.anhtap.appearAt, play: () => sfx.whoosh() }] },
+    { beats: Array.from({ length: W.lienanh.hops }, (_, i): Beat => ({ at: W.lienanh.firstAt + i * W.lienanh.gap, play: () => sfx.whoosh() })) },
+    {
+      title: 'Nhai Tí Tất Báo',
+      sub: 'Con mồi càng ít máu, nhát cắn càng nặng',
+      beats: [{ at: 0, play: () => sfx.roar() }, { at: W.tatbao.leapStart, play: () => sfx.whoosh() }, { at: W.tatbao.hitAt, play: () => sfx.bite(), shake: 'heavy' }],
+    },
+  ],
+  giacatluong: [
+    { beats: [{ at: 120, play: () => sfx.zither(2) }, { at: G.giodong.hitAt - 40, play: () => { sfx.whoosh(); sfx.rumble(); }, shake: 'light' }] },
+    { beats: [{ at: 160, play: () => sfx.zither(0) }, { at: 290, play: () => sfx.zither(3) }, { at: G.battran.openAt, play: () => { sfx.zither(4); sfx.rumble(); }, shake: 'light' }] },
+    {
+      title: 'Thất Tinh Đăng',
+      sub: 'Còn đèn cháy thì quân sư chưa gục',
+      beats: [0, 1, 2, 3].map((i): Beat => ({ at: 90 + i * 130, play: () => sfx.zither(i * 2) })),
+    },
+  ],
+  hangnga: [
+    { beats: [{ at: 60, play: () => sfx.moonBell(0) }, { at: M.trangram.hitAt, play: () => sfx.moonBell(3), shake: 'light' }] },
+    { beats: M.thongoc.pounds.map((at, i): Beat => ({ at, play: () => { sfx.pound(); sfx.moonBell(i); } })) },
+    {
+      title: 'Linh Dược Trường Sinh',
+      sub: 'Hồi máu cả đội, gọi người đã gục đứng dậy',
+      beats: [
+        { at: M.linhduoc.riseStart, play: () => sfx.moonBell(0) },
+        { at: M.linhduoc.riseEnd - 180, play: () => sfx.moonBell(2) },
+        { at: M.linhduoc.healAt, play: () => sfx.moonBell(4) },
+        { at: M.linhduoc.waveAt, play: () => sfx.shield(true), shake: 'medium' },
+      ],
+    },
+  ],
+  thanhsuong: [
+    { beats: [{ at: S.hoiphong.dashStart, play: () => sfx.whoosh() }, { at: S.hoiphong.hitAt, play: () => sfx.swordSong(4) }] },
+    { beats: [{ at: 60, play: () => sfx.swordSong(0) }, { at: S.kiemtrieu.outAt - 60, play: () => sfx.swordSong(5) }, { at: S.kiemtrieu.backAt - 60, play: () => sfx.swordSong(9) }] },
+    {
+      title: 'Vạn Kiếm Quy Tông',
+      sub: 'Mưa kiếm rồi một thanh cự kiếm',
+      beats: [
+        { at: 40, play: () => sfx.swordSong(0) },
+        ...Array.from({ length: S.vankiem.hits }, (_, i): Beat => ({ at: S.vankiem.firstAt + i * S.vankiem.every, play: () => sfx.swordSong(i) })),
+        { at: S.vankiem.finalAt, play: () => { sfx.boom(); sfx.swordSong(12); }, shake: 'heavy' },
+      ],
+    },
+  ],
+};
+
+type Scene = ArenaScene | HeroFieldScene;
+
+function run(scene: Scene, id: OneLookId, slot: number | undefined, name: (title: string, sub?: string) => void): void {
+  const s = SKILLS[id][(slot ?? 0) - 1];
+  if (!s) return;
+  if (s.title) name(s.title, s.sub);
+  for (const b of s.beats) {
+    const play = () => {
+      if (!scene.sys.isActive()) return;
+      b.play?.();
+      if (b.shake) shakeScreen(scene, SHAKE_PX[b.shake], b.shake === 'heavy' ? 165 : 120);
+    };
+    if (b.at > 0) scene.time.delayedCall(b.at, play);
+    else play();
+  }
+}
+
+/** Lúc tung chiêu ở Đấu trường: tên tuyệt kỹ trên đầu tướng. */
+export const arenaSkill = (id: OneLookId) => (scene: ArenaScene, e: Extract<BattleEvent, { type: 'heroSkill' }>): void =>
+  run(scene, id, e.slot, (title, sub) => scene.fx.banner(e.x, e.y - 180, title, sub, id));
+
+/** Lúc tung chiêu trên sân nhìn từ xa: tên tuyệt kỹ nằm dưới chân để không che hiệu ứng. */
+export const fieldSkill = (id: OneLookId) => (scene: HeroFieldScene, e: { slot?: number; x: number; y: number }): void =>
+  run(scene, id, e.slot, (title) => scene.fx.banner(e.x, e.y + 70, title));
+
+/** Tiếng của các nhịp riêng (`heroCue`). */
+export function cueSound(cue: HeroCueKind, n: number): void {
+  if (cue === 'quake') {
+    sfx.boom();
+    sfx.gong();
+  } else if (cue === 'veil') sfx.whoosh();
+  else if (cue === 'star') sfx.zither(n);
+  else if (cue === 'hush') sfx.zither(1);
+  else if (cue === 'mend' && n) sfx.shield(true);
+  else if (cue === 'pierce') sfx.swordSong(8);
+}
+
+/** Đòn theo nhịp dồn vào một dòng tổng ở mỗi đích, để số không phủ kín sân. */
+const POOLED: Partial<Record<string, string>> = {
+  nhaitiSkill2: '',
+  giacatluongTrap: '',
+  hangngaDust: '',
+  thanhsuongRain: '',
+  nguumavuongThorn: ' dội lại',
+};
+/** Đòn nặng: hất kẻ trúng và nổ trầm. */
+const HEAVY: ReadonlySet<string> = new Set(['nguumavuongSkill1', 'nguumavuongSkill3', 'nguumavuongQuake', 'nhaitiSkill3', 'hangngaSkill3', 'thanhsuongSkill3']);
+const BIG: ReadonlySet<string> = new Set([...HEAVY, 'nguumavuongSkill2', 'nhaitiSkill1', 'giacatluongSkill1', 'giacatluongStar', 'hangngaSkill1', 'thanhsuongSkill1', 'thanhsuongSkill2']);
+/** Chữ báo trạng thái kèm số. */
+const NOTE: Partial<Record<string, string>> = {
+  nguumavuongSkill1: ' · Choáng',
+  nguumavuongSkill2: ' · Khiêu khích',
+  nguumavuongQuake: ' · Choáng',
+  giacatluongStar: ' · Choáng',
+  hangngaSkill3: ' · Choáng',
+  thanhsuongSkill3: ' · Choáng',
+};
+
+/** Đòn trúng ở Đấu trường: số sát thương, tiếng và cú hất. */
+export function arenaHit(scene: ArenaScene, id: OneLookId, tgt: Unit, e: Extract<BattleEvent, { type: 'hit' }>, top: number): void {
+  const pool = POOLED[e.kind];
+  if (pool !== undefined) {
+    scene.fx.burstTotal(e.kind + tgt.id, tgt.x, top, e.damage, pool);
+    if (e.kind === 'nhaitiSkill2') sfx.strike(id);
+    return;
+  }
+  const big = BIG.has(e.kind) || !!e.crit;
+  const text = `${formatNumber(e.damage)}${e.crit ? ' chí mạng' : NOTE[e.kind] ?? ''}`;
+  scene.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, text, big ? 'big' : 'normal');
+  if (HEAVY.has(e.kind)) {
+    stage.knock(scene, tgt.id);
+    sfx.boom();
+  } else sfx.strike(id, big);
+}
+
+/** Số hồi máu cho tướng vừa hút máu. */
+export function leech(fx: FightFx, x: number, y: number, heal: number): void {
+  if (heal > 0) fx.number(x, y, `+${formatNumber(heal)}`, 'heal');
+}

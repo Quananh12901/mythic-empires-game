@@ -4,6 +4,11 @@ import { DIEPHAM_TUNING } from './diepham';
 import { LUBU_TUNING } from './lubu';
 import { MEGUMI_CHANNEL, MEGUMI_SKILLS } from './megumi';
 import { VANLONG_TUNING } from './vanlong';
+import { GIACAT_TUNING } from './giacatluong';
+import { HANGNGA_TUNING } from './hangnga';
+import { NGUU_TUNING } from './nguumavuong';
+import { LIENANH_MS, NHAITI_TUNING } from './nhaiti';
+import { THANHSUONG_TUNING } from './thanhsuong';
 import { animDuration, WUKONG_ANIMS, WUKONG_TUNING } from './wukong';
 
 /**
@@ -34,7 +39,7 @@ export interface AllyKitSkill {
   mult: number;
   /** Lướt về phía mục tiêu trước khi ra đòn (px). */
   dash?: number;
-  /** Khoảng chừa lại trước mục tiêu khi lướt (px, mặc định 40). Chiêu lấy đà lâu cần rộng hơn để địch không đi lọt ra sau lưng. */
+  /** Khoảng chừa lại trước mục tiêu khi lướt (px, mặc định 40). Chiêu lấy đà lâu cần rộng hơn để địch không đi lọt ra sau lưng. Số âm: hiện ra sau lưng mục tiêu. */
   dashGap?: number;
   burnMs?: number;
   slowMs?: number;
@@ -57,8 +62,30 @@ export interface AllyKitSkill {
   splashMult?: number;
   /** Megumi: không gây sát thương mà gọi thức thần kế tiếp, ra hiệu lệnh, Đại Triệu Hồi, hoặc đứng yên cường hóa thức thần (Trấn Bóng). */
   summon?: 'next' | 'command' | 'grand' | 'channel';
+  /** Khiêu khích, trói chân, đẩy lùi kẻ trúng chiêu. Boss và tướng không bị. */
+  tauntMs?: number;
+  rootMs?: number;
+  pushPx?: number;
+  /** Mỗi nhịp hồi cho cả đội chừng này phần máu tối đa của từng người. */
+  squadHealPct?: number;
+  /** Nhịp cuối: phủ khiên cả đội, thổi Chiến ý, gọi một Phó tướng gục đứng dậy với chừng này máu. */
+  squadWardPct?: number;
+  rallyMs?: number;
+  reviveHpPct?: number;
+  /** Nhịp đầu: tự phủ khiên. Mọi khiên của chiêu đều kéo dài `wardMs`. */
+  selfWardPct?: number;
+  wardMs?: number;
+  /** Mục tiêu chính mất hết máu thì cộng thêm chừng này lần sát thương. */
+  missingBonus?: number;
+  /** Choáng riêng của cú cuối. */
+  finalStunMs?: number;
 }
 
+const NGUU = NGUU_TUNING;
+const NHAI = NHAITI_TUNING;
+const GIACAT = GIACAT_TUNING;
+const HANGNGA = HANGNGA_TUNING;
+const THANH = THANHSUONG_TUNING;
 const STORM = VANLONG_TUNING.cuuthienloivu;
 
 /** Mốc trúng và thời gian ra đòn lấy theo chiêu của tướng chính, để hình (heroes/<tướng>/vfx.ts) chạm đúng lúc mất máu. */
@@ -99,6 +126,31 @@ export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
     { slot: 2, skillId: 'ketthua', cooldownMs: 9000, range: 260, shape: 'circle', radius: 170, atTarget: true, mult: 1.6, castMs: 760, impactMs: 380 },
     { slot: 3, skillId: 'ochuthuc', cooldownMs: 12_000, range: 420, shape: 'field', radius: 420, mult: 2.2, slowMs: 2500, castMs: 1000, impactMs: 520 },
   ],
+  nguumavuong: [
+    { slot: 1, skillId: 'manngu', cooldownMs: 6000, range: 330, shape: 'line', reach: 260, width: 92, dash: 240, dashGap: 60, mult: 1.6, stunMs: 600, castMs: NGUU.manngu.duration, impactMs: 360 },
+    { slot: 2, skillId: 'binhthienhong', cooldownMs: 9000, range: 240, shape: 'circle', radius: 230, mult: 1.2, tauntMs: 3000, selfWardPct: 0.12, wardMs: 4000, castMs: NGUU.binhthienhong.duration, impactMs: NGUU.binhthienhong.hitAt },
+    { slot: 3, skillId: 'bachnguu', cooldownMs: 12_000, range: 260, shape: 'circle', radius: 250, mult: 0.75, hits: 3, hitGapMs: 480, finalGapMs: 540, finalMult: 1.6, finalStunMs: 800, castMs: NGUU.bachnguu.duration, impactMs: NGUU.bachnguu.stomps[0].at },
+  ],
+  nhaiti: [
+    { slot: 1, skillId: 'anhtap', cooldownMs: 5500, range: 380, shape: 'circle', radius: 80, atTarget: true, dash: 420, dashGap: -NHAI.anhtap.behind, mult: 1.9, castMs: NHAI.anhtap.duration, impactMs: NHAI.anhtap.hitAt },
+    { slot: 2, skillId: 'lienanh', cooldownMs: 8000, range: 320, shape: 'chain', chain: 4, mult: 0.66, hits: 3, hitGapMs: 150, castMs: LIENANH_MS, impactMs: NHAI.lienanh.firstAt },
+    { slot: 3, skillId: 'tatbao', cooldownMs: 12_000, range: 420, shape: 'chain', chain: 1, dash: 360, dashGap: NHAI.tatbao.gap, mult: 2.6, missingBonus: 0.8, castMs: NHAI.tatbao.duration, impactMs: NHAI.tatbao.hitAt },
+  ],
+  giacatluong: [
+    { slot: 1, skillId: 'giodong', cooldownMs: 6500, range: 380, shape: 'line', reach: 430, width: 110, mult: 1.6, slowMs: 2500, pushPx: 90, castMs: GIACAT.giodong.duration, impactMs: GIACAT.giodong.hitAt },
+    { slot: 2, skillId: 'battran', cooldownMs: 9500, range: 430, shape: 'circle', radius: 170, atTarget: true, mult: 0.9, hits: 2, hitGapMs: 420, rootMs: 1300, slowMs: 2200, castMs: GIACAT.battran.duration, impactMs: GIACAT.battran.openAt },
+    { slot: 3, skillId: 'thattinh', cooldownMs: 14_000, range: 460, shape: 'chain', chain: 3, mult: 0.5, hits: 7, hitGapMs: 200, stunMs: 300, castMs: 1900, impactMs: GIACAT.thattinh.lightAt },
+  ],
+  hangnga: [
+    { slot: 1, skillId: 'trangram', cooldownMs: 6500, range: 430, shape: 'circle', radius: 130, atTarget: true, mult: 1.5, squadHealPct: 0.06, castMs: HANGNGA.trangram.duration, impactMs: HANGNGA.trangram.hitAt },
+    { slot: 2, skillId: 'thongoc', cooldownMs: 11_000, range: 460, shape: 'field', radius: HANGNGA.thongoc.radius, mult: HANGNGA.thongoc.mult, hits: 3, hitGapMs: 200, squadHealPct: 0.015, squadWardPct: 0.1, wardMs: 5000, rallyMs: 4000, castMs: HANGNGA.thongoc.duration, impactMs: HANGNGA.thongoc.pounds[0] },
+    { slot: 3, skillId: 'linhduoc', cooldownMs: 16_000, range: 420, shape: 'field', radius: 330, mult: 1.8, slowMs: 2500, stunMs: 700, squadHealPct: 0.16, reviveHpPct: 0.4, castMs: HANGNGA.linhduoc.duration, impactMs: HANGNGA.linhduoc.waveAt },
+  ],
+  thanhsuong: [
+    { slot: 1, skillId: 'hoiphong', cooldownMs: 5500, range: 400, shape: 'line', reach: 440, width: 96, mult: 1.5, slowMs: 1500, castMs: THANH.hoiphong.duration, impactMs: THANH.hoiphong.hitAt },
+    { slot: 2, skillId: 'kiemtrieu', cooldownMs: 7500, range: 440, shape: 'line', reach: 470, width: 84, mult: 0.95, hits: 2, hitGapMs: 360, castMs: THANH.kiemtrieu.duration, impactMs: THANH.kiemtrieu.outAt },
+    { slot: 3, skillId: 'vankiem', cooldownMs: 13_000, range: 460, shape: 'circle', radius: 220, atTarget: true, mult: 0.2, hits: 13, hitGapMs: THANH.vankiem.every, finalGapMs: 230, finalMult: 1.2, finalStunMs: 700, castMs: THANH.vankiem.duration, impactMs: THANH.vankiem.firstAt },
+  ],
 };
 
 /** Các chiêu Phó tướng đã mở ở cấp hiện tại, xếp tuyệt chiêu trước để máy ưu tiên. */
@@ -131,11 +183,16 @@ const KAEL_DRAGON_SUB_KIT: readonly AllyKitSkill[] = [
 export const hitGapOf = (sk: AllyKitSkill, left: number): number => (left === 1 ? sk.finalGapMs : undefined) ?? sk.hitGapMs ?? 200;
 
 const FINALS = new Map<AllyKitSkill, AllyKitSkill>();
-/** Chiêu ở nhịp đang đánh: nhịp cuối có hệ số riêng thì thay `mult`. */
+/** Chiêu ở nhịp đang đánh: nhịp cuối có hệ số hoặc choáng riêng thì thay `mult`, `stunMs`. */
 export function hitSkill(sk: AllyKitSkill, left: number): AllyKitSkill {
-  if (left !== 1 || sk.finalMult === undefined) return sk;
-  if (!FINALS.has(sk)) FINALS.set(sk, { ...sk, mult: sk.finalMult });
+  if (left !== 1 || (sk.finalMult === undefined && sk.finalStunMs === undefined)) return sk;
+  if (!FINALS.has(sk)) FINALS.set(sk, { ...sk, mult: sk.finalMult ?? sk.mult, stunMs: sk.finalStunMs ?? sk.stunMs });
   return FINALS.get(sk)!;
+}
+
+/** Hệ số của đòn lên mục tiêu chính: chiêu kết liễu đánh mạnh hơn khi mục tiêu đã mất nhiều máu. */
+export function primaryMult(sk: AllyKitSkill, e: { hp: number; maxHp: number }): number {
+  return sk.missingBonus ? sk.mult * (1 + sk.missingBonus * (1 - e.hp / e.maxHp)) : sk.mult;
 }
 
 /** Bộ chiêu một Phó tướng phe ta đang dùng (theo tướng, cấp và dạng rồng), tuyệt chiêu trước. */

@@ -23,6 +23,11 @@ export const SKILL_ART: Partial<Record<HeroId, readonly string[]>> = {
   diepham: ['cauldron'],
   kael: ['dragon_fist'],
   megumi: ['mahoraga_fist'],
+  nguumavuong: ['bull_charge', 'bull_rear', 'bull_roar'],
+  nhaiti: ['wolf_open', 'wolf_shut'],
+  giacatluong: ['star_lamp', 'crane_feather'],
+  hangnga: ['rabbit_up', 'rabbit_down', 'full_moon'],
+  thanhsuong: ['frost_sword', 'great_sword'],
 };
 
 export function preloadSpells(scene: Phaser.Scene) {
@@ -41,6 +46,7 @@ const flash = (ms: number, start: number, duration: number) => fade((ms - start)
 const impactArt: Record<HeroId, Art> = {
   wukong: Art.Flare, lubu: Art.Scythe, chucuoi: Art.Leaf, diepham: Art.Fist,
   kael: Art.Claws, vanlong: Art.Thunder, megumi: Art.Portal,
+  nguumavuong: Art.Fist, nhaiti: Art.Claws, giacatluong: Art.Cloud, hangnga: Art.Leaf, thanhsuong: Art.Flare,
 };
 
 type Point = { x: number; y: number };

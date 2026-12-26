@@ -3,6 +3,7 @@ import { fightSettings } from './fightSettings';
 import { hasOrQueued } from './loadGuard';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import type Phaser from 'phaser';
+import { artTierOf, oneLook, type OneLookId } from '../config/heroArt';
 import type { HeroId } from '../config/heroes';
 import sheetHeroMeta from '../config/sheetHeroes.json';
 
@@ -10,13 +11,14 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
  * Lữ Bố, Chú Cuội và Vân Long dùng lưới 4×3 cho di chuyển và một tấm riêng theo bậc cho chiêu.
  * Diệp Phàm và Megumi dùng lưới 4×2 cho cả di chuyển lẫn chiến đấu. Thánh Thể là tấm riêng.
  * Riêng Ảnh Vương dùng 12 tư thế (4×3).
+ * Tướng một bộ tranh (`ONE_LOOK_IDS`) dùng `t1.webp` và `skills_t1.webp` (4×3) cho mọi bậc.
  * - Các tấm VFX 4×4 (`256×256` mỗi ô) nền đen, vẽ bằng chế độ hoà trộn `ADD` / `SCREEN`.
  */
 
 /** Hết pha lùi lấy đà của cú đấm thứ 3 (ms). */
 const DIEPHAM_BACK_END = DIEPHAM_TUNING.basic.backEnd;
 
-export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi';
+export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi' | OneLookId;
 /** saint1..3: bộ chiêu dạng Thánh Thể của Diệp Phàm. */
 export type SheetHeroAnim = 'idle' | 'run' | 'basic' | 'skill1' | 'skill2' | 'skill3' | 'saint1' | 'saint2' | 'saint3';
 
@@ -38,12 +40,12 @@ const META = sheetHeroMeta as Record<
 >;
 
 export function isSheetHero(id: HeroId): id is SheetHeroId {
-  return id === 'lubu' || id === 'chucuoi' || id === 'diepham' || id === 'vanlong' || id === 'megumi';
+  return id === 'lubu' || id === 'chucuoi' || id === 'diepham' || id === 'vanlong' || id === 'megumi' || oneLook(id);
 }
 
-export const heroTierSheetKey = (id: SheetHeroId, tier: number) => `sh-${id}-t${Math.min(5, Math.max(1, tier))}`;
+export const heroTierSheetKey = (id: SheetHeroId, tier: number) => `sh-${id}-t${artTierOf(id, tier)}`;
 export const heroSkillsSheetKey = (id: SheetHeroId, tier = 3) => {
-  const t = Math.min(5, Math.max(1, tier));
+  const t = artTierOf(id, tier);
   return t === 3 ? `sh-${id}-skills` : `sh-${id}-skills-t${t}`;
 };
 
@@ -57,6 +59,11 @@ const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
   diepham: { aura: 0xffc23a, shield: 0xffe08a },
   vanlong: { aura: 0x3fd0c9, shield: 0xb69cff },
   megumi: { aura: 0x7a5cff, shield: 0xa48cff },
+  nguumavuong: { aura: 0xc8843f, shield: 0xffc777 },
+  nhaiti: { aura: 0x9be635, shield: 0xc8f56a },
+  giacatluong: { aura: 0x5b86ff, shield: 0xffdf9a },
+  hangnga: { aura: 0xff9ad5, shield: 0xffd3ee },
+  thanhsuong: { aura: 0x9fc2ff, shield: 0xd9e8ff },
 };
 
 export const HERO_VFX_KEYS = {
@@ -68,7 +75,7 @@ export const HERO_VFX_KEYS = {
 const painted = (id: SheetHeroId, tier: number) => 'assets/hero-art/units/' + id + '-' + tier + '.webp';
 /** Tấm hình đứng, chạy, đánh của một bậc: lưới 4 cột × 3 hàng, ô đầu là tư thế đứng chờ. */
 export const sheetHeroUrl = (id: SheetHeroId, tier: number): string =>
-  id === 'megumi' && tier === 5 ? 'assets/hero-art/shadow.webp' : id === 'megumi' || id === 'diepham' ? painted(id, tier) : `assets/heroes/${id}/t${tier}.webp`;
+  id === 'megumi' && tier === 5 ? 'assets/hero-art/shadow.webp' : id === 'megumi' || id === 'diepham' ? painted(id, tier) : `assets/heroes/${id}/t${artTierOf(id, tier)}.webp`;
 const SHADOW_POSES: Partial<Record<SheetHeroAnim, readonly number[]>> = {
   basic: [2, 3, 9, 2],
   skill1: [2, 8, 11, 2],
@@ -80,7 +87,7 @@ const SHADOW_POSES: Partial<Record<SheetHeroAnim, readonly number[]>> = {
 export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: readonly number[], withCombatAssets = true): void {
   const dir = `assets/heroes/${id}`;
   for (const rawTier of tiers) {
-    const t = Math.min(5, Math.max(1, rawTier));
+    const t = artTierOf(id, rawTier);
     const key = heroTierSheetKey(id, t);
     const m = META[id].tiers[String(t)];
     if (!hasOrQueued(scene, key)) {
@@ -96,7 +103,7 @@ export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: re
   if (id !== 'diepham') {
     const sm = META[id].skills;
     for (const rawTier of tiers) {
-      const t = Math.min(5, Math.max(1, rawTier));
+      const t = artTierOf(id, rawTier);
       const skKey = heroSkillsSheetKey(id, t);
       const skFile = t === 3 ? `${dir}/skills.webp` : `${dir}/skills_t${t}.webp`;
       if (!hasOrQueued(scene, skKey)) {
@@ -118,7 +125,7 @@ export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: re
 export function sheetHeroCellMeta(id: SheetHeroId, tier: number, isSkill = false, saint = false): SheetCellMeta {
   if (isSkill) return META[id].skills;
   if (saint && META[id].transform) return META[id].transform!;
-  return META[id].tiers[String(Math.min(5, Math.max(1, tier)))] ?? META[id].tiers['1'];
+  return META[id].tiers[String(artTierOf(id, tier))] ?? META[id].tiers['1'];
 }
 
 /** Cùng bộ trang phục cho mọi động tác. Hai hàng lần lượt là bước chân và đòn tay. */

@@ -16,6 +16,11 @@ import * as lubuDef from './lubu/defense';
 import * as megumiDef from './megumi/defense';
 import * as vanlongDef from './vanlong/defense';
 import * as wukongDef from './wukong/defense';
+import * as giacatDef from './giacatluong/defense';
+import * as hangngaDef from './hangnga/defense';
+import * as nguuDef from './nguumavuong/defense';
+import * as nhaitiDef from './nhaiti/defense';
+import * as thanhsuongDef from './thanhsuong/defense';
 
 export type CanResult = { ok: boolean; reason?: string };
 
@@ -30,6 +35,8 @@ export interface HeroHit {
 /** Tuỳ chọn của một đòn tướng thống lĩnh (xem `dealHeroDamage`). */
 export interface HeroHitOpts {
   forceCrit?: boolean;
+  /** Đòn không bao giờ chí mạng (chiêu đã có hệ số riêng). */
+  noCrit?: boolean;
   isLightning?: boolean;
   isWater?: boolean;
   gainPearl?: boolean;
@@ -62,14 +69,16 @@ export interface DefenseHeroKit {
 
   /** Công của tướng thống lĩnh: nhận công sau dạng rồng/Thánh Thể, trả công mới (trước Hiệu lệnh). */
   atk?(sim: DefenseSim, st: CommanderState, atk: number): number;
+  /** Tốc đánh cộng thêm (0,25 là +25%). */
+  aspd?(sim: DefenseSim, st: CommanderState): number;
   /** Phần hút máu cộng thêm. */
   lifesteal?(sim: DefenseSim, c: DefenseUnit, st: CommanderState): number;
   /** Chí mạng riêng của đòn tướng. Trả true nếu đã tự tính chí mạng (bỏ qua chí mạng chung ×1,5). */
-  crit?(sim: DefenseSim, st: CommanderState, hit: HeroHit): boolean;
+  crit?(sim: DefenseSim, st: CommanderState, hit: HeroHit, opts: HeroHitOpts): boolean;
   /** Sửa sát thương, giáp của đích và gắn hiệu ứng lên đích trước khi trừ máu. */
   beforeHit?(sim: DefenseSim, st: CommanderState, foe: DefenseUnit, hit: HeroHit, opts: HeroHitOpts): void;
-  /** Sau khi một đòn tướng gây sát thương (đích có thể đã gục). */
-  afterHit?(sim: DefenseSim, st: CommanderState, foe: DefenseUnit): void;
+  /** Sau khi một đòn tướng gây sát thương (đích có thể đã gục). `dealt`: máu đích vừa mất. */
+  afterHit?(sim: DefenseSim, st: CommanderState, foe: DefenseUnit, dealt: number, crit: boolean): void;
 
   /** Đòn đánh thường trúng quái: hiệu ứng riêng, trả hệ số sát thương (mặc định 1). */
   basicHit?(sim: DefenseSim, st: CommanderState, u: DefenseUnit, tgt: DefenseUnit): number;
@@ -89,6 +98,8 @@ export interface DefenseHeroKit {
 
   /** Sát thương nhận vào trước giáp (giảm sát thương riêng). */
   hurtRaw?(sim: DefenseSim, st: CommanderState, raw: number): number;
+  /** Tướng thống lĩnh vừa trúng một đòn của `attacker` (không gọi với cháy, tên bắn từ thành). */
+  onHurt?(sim: DefenseSim, st: CommanderState, attacker: DefenseUnit): void;
   /** Sắp gục: trả true nếu tự hồi sinh tại chỗ. */
   preventDeath?(sim: DefenseSim, st: CommanderState, v: DefenseUnit): boolean;
   /** Tướng thống lĩnh vừa gục. */
@@ -123,6 +134,11 @@ export function defenseKitOf(id: HeroId): DefenseHeroKit {
     diepham: diephamDef.defenseKit,
     vanlong: vanlongDef.defenseKit,
     megumi: megumiDef.defenseKit,
+    nguumavuong: nguuDef.defenseKit,
+    nhaiti: nhaitiDef.defenseKit,
+    giacatluong: giacatDef.defenseKit,
+    hangnga: hangngaDef.defenseKit,
+    thanhsuong: thanhsuongDef.defenseKit,
   };
   return kits[id];
 }

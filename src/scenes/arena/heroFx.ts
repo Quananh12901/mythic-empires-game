@@ -10,11 +10,9 @@ import * as diephamArenaFx from '../../battle/heroes/diepham/arenaFx';
 import * as lubuArenaFx from '../../battle/heroes/lubu/arenaFx';
 import { moonAmbient } from '../../battle/heroes/chucuoi/domain';
 import * as chucuoiArenaFx from '../../battle/heroes/chucuoi/arenaFx';
+import * as oneLookFx from '../../battle/heroes/oneLookFx';
+import { oneLook } from '../../config/heroArt';
 import type { HeroId } from '../../config/heroes';
-
-
-
-
 
 export function playHeroSkillFx(scene: ArenaScene, e: Extract<BattleEvent, { type: 'heroSkill' }>): void {
   playHeroSkillFxByHero(e.heroId)?.(scene, e);
@@ -90,6 +88,6 @@ function playHeroSkillFxByHero(id: HeroId): ((scene: ArenaScene, e: Extract<Batt
     case 'chucuoi':
       return chucuoiArenaFx.playSkillFx;
     default:
-      return undefined;
+      return oneLook(id) ? oneLookFx.arenaSkill(id) : undefined;
   }
 }

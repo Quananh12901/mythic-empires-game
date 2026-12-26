@@ -5,9 +5,10 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
-import { MEGUMI_CHANNEL_POSE, MEGUMI_TUNING } from '../config/megumi';
-import { triSkillHero } from '../config/triSkillHeroes';
-import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
+import { MEGUMI_CHANNEL_POSE } from '../config/megumi';
+import { NGUU_TUNING } from '../config/nguumavuong';
+import { NHAITI_TUNING } from '../config/nhaiti';
+import { triSheetScale, triSkillHero } from '../config/triSkillHeroes';
 import { WUKONG_TUNING } from '../config/wukong';
 import { actionPose, type ActionPose } from '../heroes/actions';
 import { restPose } from '../heroes/combo';
@@ -55,7 +56,11 @@ function dashSpan(u: AllyHeroUnit, plan: CloudPlan | null): readonly [number, nu
     const b = godFistBeats();
     return [b.dash, b.contact];
   }
-  const t = u.heroId === 'lubu' ? LUBU_TUNING.xichtho : u.heroId === 'chucuoi' ? CHUCUOI_TUNING.nguyetanh : u.heroId === 'diepham' ? DIEPHAM_TUNING.hanhtubi : null;
+  if (u.heroId === 'nhaiti') {
+    const { anhtap, tatbao } = NHAITI_TUNING;
+    return u.actionKind === 'skill3' ? [tatbao.leapStart, tatbao.leapEnd] : [anhtap.vanishAt, anhtap.appearAt];
+  }
+  const t = u.heroId === 'lubu' ? LUBU_TUNING.xichtho : u.heroId === 'chucuoi' ? CHUCUOI_TUNING.nguyetanh : u.heroId === 'diepham' ? DIEPHAM_TUNING.hanhtubi : u.heroId === 'nguumavuong' ? NGUU_TUNING.manngu : null;
   return t && [t.dashStart, t.dashEnd];
 }
 
@@ -251,17 +256,9 @@ export class SubHeroRenderer {
         }
         const channel = acting && u.castSkill?.summon === 'channel';
         const scaleCfg = this.mode === 'arena' ? 'arena' : 'defense';
-        const sc =
-          (u.heroId === 'lubu'
-            ? LUBU_TUNING.scale[scaleCfg]
-            : u.heroId === 'diepham'
-              ? DIEPHAM_TUNING.scale[scaleCfg]
-              : u.heroId === 'vanlong'
-                ? VANLONG_TUNING.scale[scaleCfg] * vanlongGrow(tier)
-                : u.heroId === 'megumi'
-                  ? MEGUMI_TUNING.scale[scaleCfg]
-                  : CHUCUOI_TUNING.scale[scaleCfg]) * 0.94;
-        const lift = anim.startsWith('skill') ? triSkillHero(u.heroId)?.lift?.(anim, t - entry.since, u.swings) ?? 0 : 0;
+        const sc = triSheetScale(u.heroId, scaleCfg, u.level) * 0.94;
+        const tri = triSkillHero(u.heroId);
+        const lift = anim.startsWith('skill') ? tri?.lift?.(anim, t - entry.since, u.swings) ?? 0 : 0;
         entry.sh.update({
           lift,
           tier,
@@ -272,7 +269,7 @@ export class SubHeroRenderer {
           y: entry.y,
           facing: u.facing,
           scale: sc,
-          alpha: fade,
+          alpha: fade * (tri?.fade?.(anim, t - entry.since) ?? 1),
           hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
           comboStep: u.swings % 3,
           time: t,

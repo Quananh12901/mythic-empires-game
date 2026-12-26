@@ -26,6 +26,15 @@ export interface CounterMarks {
   wardUntil?: number;
   /** Trụ Băng (công sự): đi chậm lại tới mốc này. */
   chillUntil?: number;
+  /** Khiêu khích (Bình Thiên Hống): bị kéo về đánh người có mã `tauntBy` tới mốc này. */
+  tauntUntil?: number;
+  tauntBy?: number;
+  /** Thù Ấn của Nhai Tí: chịu thêm sát thương từ Nhai Tí tới mốc này. */
+  grudgeUntil?: number;
+  /** Thế thủ của Bình Thiên Hống: giảm sát thương nhận vào và dội đòn tới mốc này. */
+  braceUntil?: number;
+  /** Bát Trận Đồ ở Đấu trường: quái đứng yên tới mốc này, vẫn ra đòn được. Trận khác dùng `rootedUntil`. */
+  snareUntil?: number;
 }
 
 export const COUNTERS = {

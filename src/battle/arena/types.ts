@@ -12,6 +12,7 @@ import { type CloudPlan } from '../../heroes/wukongArt';
 import { type TerrainId } from '../../config/terrain';
 import { type ForestSkillId, type ForestUnitId } from '../../config/forest';
 import type { BossSkillId } from '../../config/bosses';
+import type { OneLookId } from '../../config/heroArt';
 import type { BossEvent, BossProp, BossState, HexState } from './bosses/types';
 
 
@@ -33,6 +34,9 @@ export const TRI_FALLBACK = { ids: ['nguyetanh', 'tramcanhda', 'caydalentrang'] 
 export const STEP_MS = 10;
 export const MAX_FRAME_MS = 250;
 export const ARENA = { width: 1200, height: 640, floorTop: 330, floorBottom: 600, dropMaxX: 480 };
+
+/** Động tác của các tướng một bộ tranh: <mã tướng>Basic, <mã tướng>Skill1..3. Đòn trúng dùng chung tên này. */
+export type OneLookAct = `${OneLookId}${'Basic' | 'Skill1' | 'Skill2' | 'Skill3'}`;
 
 export type Team = 'hero' | 'enemy';
 export type ActionKind =
@@ -74,6 +78,7 @@ export type ActionKind =
   | 'megumiSkill2'
   | 'megumiSkill3'
   | 'megumiChannel'
+  | OneLookAct
   | 'shikiSpawn'
   | 'shikiAttack'
   | 'shikiSpecial'
@@ -125,7 +130,41 @@ export type SheetHeroHitKind =
   | 'mahoragaFlurry'
   | 'mahoragaRush'
   | 'mahoragaSlam'
-  | 'mahoragaJudgement';
+  | 'mahoragaJudgement'
+  | OneLookAct
+  /** Ngưu Ma Vương: đòn lan của cú quét, đòn dội lại, cú côn nứt đất. */
+  | 'nguumavuongCleave'
+  | 'nguumavuongThorn'
+  | 'nguumavuongQuake'
+  /** Gia Cát Lượng: nhịp sát thương của Bát Trận Đồ, sao rơi của Thất Tinh Đăng. */
+  | 'giacatluongTrap'
+  | 'giacatluongStar'
+  /** Hằng Nga: bụi thuốc lúc thỏ giã cối. */
+  | 'hangngaDust'
+  /** Thanh Sương: kiếm bay theo, kiếm xuyên hàng, mưa kiếm. */
+  | 'thanhsuongTwin'
+  | 'thanhsuongPierce'
+  | 'thanhsuongRain';
+/** Các nhịp riêng trong chiêu của tướng mà phần vẽ cần biết đúng lúc, đúng chỗ (móc `cue` trong vfx.ts của tướng). */
+export type HeroCueKind =
+  /** Ngưu Ma Vương dậm nứt đất. */
+  | 'quake'
+  /** Nhai Tí: một nhát lướt của Liên Ảnh Trảm, tan vào bóng (Ẩn Nanh), khắc Thù Ấn lên kẻ vừa đánh mình. */
+  | 'hop'
+  | 'veil'
+  | 'grudge'
+  /** Gia Cát Lượng: trận đồ mở, đèn thắp lên, một ngọn tắt (`ms` là 1 khi đèn vừa đỡ đòn chí tử), sao bắt đầu rơi, Không Thành Kế. */
+  | 'trap'
+  | 'lamps'
+  | 'lampOut'
+  | 'star'
+  | 'hush'
+  /** Hằng Nga: một người vừa được chữa, vừa được phủ khiên. */
+  | 'mend'
+  | 'veilWard'
+  /** Thanh Sương: số kiếm thả ra trong Kiếm Triều, hàng kiếm xuyên khi Kiếm Ý đầy. */
+  | 'swarm'
+  | 'pierce';
 /** Hiệu ứng chiêu của thức thần (để cảnh vẽ). */
 export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement' | 'charge';
 /** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
@@ -285,10 +324,14 @@ export interface Unit extends CounterMarks {
   prop?: BossProp;
   /** Tầng lạnh và ấn nguyền do boss gây ra. */
   hex?: HexState;
+  /** Gia Cát Lượng: số ngọn đèn Thất Tinh còn cháy. */
+  lamps?: number;
 }
 
 export type BattleEvent =
   | BossEvent
+  /** Nhịp riêng trong chiêu của tướng (`HeroCueKind`). `n`: số thứ tự hoặc số còn lại, `ms`: thời gian của nhịp. */
+  | { type: 'heroCue'; t: number; unit: number; heroId: HeroId; cue: HeroCueKind; x: number; y: number; toX: number; toY: number; n: number; ms: number }
   | { type: 'guard'; t: number; unit: number; attacker: number; perfect: boolean }
   | { type: 'hit'; t: number; attacker: number; target: number; damage: number; absorbed: number; heal: number; kind: AnyHitKind; hand?: Hand; index?: number; killed: boolean; crit?: boolean }
   | { type: 'dodge'; t: number; unit: number; attacker: number; parry?: boolean }

@@ -22,6 +22,8 @@ import { troopDef } from '../../config/army';
 import { playItemCast } from '../../battle/itemFx';
 import { BASE, PARRY_SNAP_MS, SLIP_FRAMES, mixHex, VIEW_KEYS } from './shared';
 import { heroVfx } from '../../battle/heroes/heroVfx';
+import * as oneLookFx from '../../battle/heroes/oneLookFx';
+import { oneLook } from '../../config/heroArt';
 import * as kaelArenaFx from '../../battle/heroes/kael/arenaFx';
 import * as diephamArenaFx from '../../battle/heroes/diepham/arenaFx';
 import * as vanlongArenaFx from '../../battle/heroes/vanlong/arenaFx';
@@ -181,7 +183,11 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         } else if (heroHit && isSheetHero(scene.heroId)) {
           const k = e.kind;
           const isMoon = scene.heroId === 'chucuoi';
-          if (scene.heroId === 'diepham') {
+          if (oneLook(scene.heroId)) {
+            oneLookFx.arenaHit(scene, scene.heroId, tgt, e, top);
+            // Khát Máu: nhát chí mạng của Nhai Tí hút máu.
+            if (e.crit && scene.heroId === 'nhaiti') oneLookFx.leech(scene.fx, att.x, att.y - heroDraw.heroHeight(scene, att) - 10, e.heal);
+          } else if (scene.heroId === 'diepham') {
             diephamArenaFx.diephamHitFx(scene, sim, att, tgt, k, e.damage, top, e.hand);
           } else if (scene.heroId === 'vanlong') {
             vanlongArenaFx.vanlongHitFx(scene, tgt, k, e.damage, top);
@@ -288,6 +294,16 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       }
       case 'saintFx': {
         diephamArenaFx.playSaintFx(scene, e);
+        break;
+      }
+      case 'heroCue': {
+        const u = sim.unit(e.unit);
+        if (!u) break;
+        heroVfx(e.heroId).cue?.(scene.fx, {
+          cue: e.cue, arena: true, x: e.x, y: e.y, toX: e.toX, toY: e.toY, n: e.n, ms: e.ms,
+          facing: u.facing, h: heroDraw.heroHeight(scene, u), body: heroDraw.heroBody(scene, u),
+        });
+        oneLookFx.cueSound(e.cue, e.n);
         break;
       }
       case 'saint': {

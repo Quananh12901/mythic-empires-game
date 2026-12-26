@@ -129,7 +129,7 @@ describe('Trận mở đầu', () => {
   });
 
   it('mọi tướng có ít nhất một chiêu bấm được từ cấp 1', () => {
-    const first: Record<HeroId, string> = { kael: 'bachliet', wukong: 'phanthan', lubu: 'xichtho', chucuoi: 'nguyetanh', diepham: 'hanhtubi', vanlong: 'thuylongquyen', megumi: 'trieuhoi' };
+    const first: Record<HeroId, string> = { kael: 'bachliet', wukong: 'phanthan', lubu: 'xichtho', chucuoi: 'nguyetanh', diepham: 'hanhtubi', vanlong: 'thuylongquyen', megumi: 'trieuhoi', nguumavuong: 'manngu', nhaiti: 'anhtap', giacatluong: 'giodong', hangnga: 'trangram', thanhsuong: 'hoiphong' };
     for (const id of HERO_IDS) expect(HEROES[id].skills.find((s) => s.id === first[id])!.unlockLevel).toBe(1);
   });
 });

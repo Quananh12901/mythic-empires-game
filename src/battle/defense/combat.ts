@@ -92,11 +92,21 @@ export function nearest<T extends { x: number; y: number }>(u: DefenseUnit, list
   return best;
 }
 
+/** Người đang khiêu khích quái `u` (tướng thống lĩnh hoặc Phó tướng còn sống), null nếu nó được tự chọn mục tiêu. */
+export function taunter(sim: DefenseSim, u: DefenseUnit): GuardFoe | null {
+  if (u.side !== 'enemy' || u.tauntUntil === undefined || sim.time >= u.tauntUntil) return null;
+  const c = sim.commander;
+  if (c && c.id === u.tauntBy) return c.alive ? c : null;
+  return sim.allyHeroes.find((a) => a.id === u.tauntBy && a.alive) ?? null;
+}
+
 /**
  * Phó tướng còn sống trong `radius` và gần quái `u` hơn mục tiêu `target` nó vừa chọn: quái luôn đánh đối tượng gần nhất.
  * Mục tiêu có Khiêu khích (lính khiên, xe công thành) vẫn được ưu tiên như trước.
  */
 export function nearerSub(sim: DefenseSim, u: DefenseUnit, target: DefenseUnit | null, radius: number): AllyHeroUnit | null {
+  const by = u.heal > 0 && u.atk === 0 ? null : taunter(sim, u);
+  if (by) return 'kind' in by ? null : by;
   if (u.side !== 'enemy' || u.kind === SIEGE_RAM_KIND || target?.taunt || (u.heal > 0 && u.atk === 0)) return null;
   let best: AllyHeroUnit | null = null;
   let bd = target ? sim.sdist(u, target) : radius;
@@ -120,6 +130,8 @@ export function subByTarget(sim: DefenseSim, target: number): (AllyHeroUnit & { 
 export function pickTarget(sim: DefenseSim, u: DefenseUnit): DefenseUnit | null {
   if (u.kind === SIEGE_RAM_KIND) return null;
   if (u.side === 'enemy') {
+    const by = taunter(sim, u);
+    if (by && 'kind' in by) return by;
     const near = sim.allies().filter((a) => (a.struct ? fortMode.engagesStruct(u, a, 60) : !a.immune) && (!!a.struct || Math.hypot(a.x - u.x, a.y - u.y) <= (a.taunt ? 240 : ENEMY_AGGRO_PX)));
     const taunts = near.filter((a) => a.taunt);
     return nearest(u, taunts.length ? taunts : near) ?? null;
@@ -575,6 +587,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     const kit = defenseKitOf(st.heroId);
     if (kit.hurtRaw) raw = kit.hurtRaw(sim, st, raw);
     cmd.gainEnergy(sim, SKILL_TUNING.energy.perHurt);
+    if (attacker && attacker.side !== v.side) kit.onHurt?.(sim, st, attacker);
     const effDef = overrideDef ?? cmd.commanderDef(sim);
     let dmg = absorbWard(v, Math.max(1, Math.round((raw * 100) / (100 + effDef))), sim.time);
     if (dmg <= 0) return 0;

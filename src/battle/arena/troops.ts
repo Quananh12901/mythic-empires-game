@@ -123,7 +123,7 @@ export function march(sim: BattleSim, dt: number): void {
  * mục tiêu nó đang nhắm (tướng hoặc phân thân). Boss luôn nhắm tướng.
  */
 export function tauntGuardFor(sim: BattleSim, u: Unit, target: { x: number; y: number }): TroopUnit | null {
-  if (enemies.isBoss(u)) return null;
+  if (enemies.isBoss(u) || taunter(sim, u)) return null;
   const floor = (p: { x: number; y: number }) => Math.hypot(p.x - u.x, (p.y - u.y) * 2);
   const toTarget = sim.dist(u, target);
   let best: TroopUnit | null = null;
@@ -139,9 +139,18 @@ export function tauntGuardFor(sim: BattleSim, u: Unit, target: { x: number; y: n
   return best;
 }
 
+/** Người đang khiêu khích `u` (tướng hoặc Phó tướng còn sống), null nếu nó được tự chọn mục tiêu. */
+export function taunter(sim: BattleSim, u: Unit): Unit | AllyHeroUnit | null {
+  if (u.tauntUntil === undefined || sim.time >= u.tauntUntil) return null;
+  const by = sim.unit(u.tauntBy!) ?? sim.allyHeroes.find((a) => a.id === u.tauntBy);
+  return by?.alive && !('untargetable' in by && by.untargetable) ? by : null;
+}
+
 /** Phó tướng còn sống đứng gần kẻ địch `u` hơn mục tiêu nó đang nhắm: quái luôn đánh đối tượng gần nhất. */
 export function nearerAlly(sim: BattleSim, u: Unit, target: { x: number; y: number }): AllyHeroUnit | null {
   if (u.team !== 'enemy') return null;
+  const by = taunter(sim, u);
+  if (by) return 'team' in by ? null : by;
   let best: AllyHeroUnit | null = null;
   let bd = sim.dist(u, target);
   for (const a of sim.allyHeroes) {

@@ -305,6 +305,13 @@ export function laneAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     if (!target && !tower && !castle && claim?.kind === 'camp') camp = near({ x: claim.x, y: claim.y } as DefenseUnit) <= u.range + 50;
   }
 
+  // Bị khiêu khích: bỏ mục tiêu đang nhắm, quay về phía tướng vừa gầm.
+  const puller = pureHealer ? null : combat.taunter(sim, u);
+  if (puller) {
+    target = 'kind' in puller ? puller : null;
+    castle = tower = camp = false;
+  }
+
   const subT = combat.nearerSub(sim, u, target, order === 'defend' ? LANE.defendZonePx : (order === 'hold' ? LANE.holdAggroPx : LANE.attackAggroPx) + u.range);
   if (subT) castle = camp = false;
 

@@ -6,6 +6,7 @@ import * as laneMode from './lane';
 import * as siegeMode from './siege';
 import * as cmd from './commander';
 import * as fortMode from './fort';
+import * as aid from './aid';
 import { fieldHeroStats } from './heroField';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { heroStats, SKILL_TUNING } from '../../config/heroes';
@@ -18,6 +19,7 @@ import {
   subKitFor,
   allyKitTargets,
   engageOffset,
+  primaryMult,
   settleMoving,
   spreadHeroes,
   type AllyKitSkill,
@@ -290,6 +292,7 @@ export function startSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, targ
     const maxX = Math.min(sim.maxUnitX(), sim.mode === 'siege' ? sim.siegeWallX() : limit + 80);
     a.x = Math.max(FIELD.gateX - 30, Math.min(maxX, target.x - a.facing * gap));
     a.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, a.y + (target.y - a.y) * 0.5));
+    if (gap < 0) a.facing = a.facing === 1 ? -1 : 1;
   }
   return true;
 }
@@ -321,9 +324,11 @@ export function resolveSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, sk
     }
     if (sk.slowMs) e.slowedUntil = Math.max(e.slowedUntil, sim.time + sk.slowMs);
     if (sk.stunMs) e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + sk.stunMs);
+    aid.hinder(sim, a, e, sk);
     hitTargets.push({ x: e.x, y: e.y });
-    guards.subStrike(sim, a, e, e === primary ? sk.mult : (sk.splashMult ?? sk.mult), true);
+    guards.subStrike(sim, a, e, e === primary ? primaryMult(sk, e) : (sk.splashMult ?? sk.mult), true);
   }
+  aid.squadAid(sim, 'ally', a, sk, !sk.hits || (a.hitsLeft ?? 1) >= sk.hits, (a.hitsLeft ?? 1) <= 1);
   // Chiêu nhiều nhịp: tên chiêu và hiệu ứng mở đầu chỉ hiện ở nhịp đầu.
   if (sk.hits && (a.hitsLeft ?? sk.hits) < sk.hits) return;
   if (sk.selfHealPct && a.hp < a.maxHp) {

@@ -14,6 +14,11 @@ const keys: Record<HeroId, string[]> = {
   lubu: ['xichtho', 'bavuong', 'mathan'],
   chucuoi: ['nguyetanh', 'tramcanhda', 'caydalentrang'],
   diepham: ['hanhtubi', 'lucdao', 'hienhoa'],
+  nguumavuong: ['manngu', 'binhthienhong', 'bachnguu'],
+  nhaiti: ['anhtap', 'lienanh', 'tatbao'],
+  giacatluong: ['giodong', 'battran', 'thattinh'],
+  hangnga: ['trangram', 'thongoc', 'linhduoc'],
+  thanhsuong: ['hoiphong', 'kiemtrieu', 'vankiem'],
 };
 
 const guide: Record<HeroId, string> = {
@@ -24,6 +29,11 @@ const guide: Record<HeroId, string> = {
   lubu: 'Bấm 3 để nhảy vào đội hình địch và nện kích gây choáng.',
   chucuoi: 'Bấm 3 mở Lãnh Địa Mặt Trăng rồi bấm 2 chém sóng lá đa.',
   diepham: 'Bấm 3 hóa Thánh Thể rồi bấm 2 để phóng loạt quyền vàng.',
+  nguumavuong: 'Bấm 1 húc vào giữa đám địch, bấm 2 kéo chúng về đánh mình, rồi bấm 3 cho trâu trắng dậm đất.',
+  nhaiti: 'Bấm 1 hiện ra sau lưng địch. Để dành phím 3 cho lúc địch đã mất nhiều máu.',
+  giacatluong: 'Bấm 2 trải trận đồ trói chân địch, bấm 1 thổi lùi, bấm 3 thắp bảy ngọn đèn.',
+  hangnga: 'Bấm 1 và 2 để hồi máu cả đội. Bấm 3 khi có Phó tướng vừa gục.',
+  thanhsuong: 'Đứng xa đánh thường cho đầy Kiếm Ý, rồi bấm 2 thả cả đàn kiếm.',
 };
 
 /** Chỉ mở từ ?dev&heroes. Mượn tướng trong trận, không ghi tướng vào hồ sơ. */

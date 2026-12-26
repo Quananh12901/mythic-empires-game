@@ -6,12 +6,18 @@
  */
 import type Phaser from 'phaser';
 import type { HeroId } from '../../config/heroes';
+import type { HeroCueKind } from '../arena/types';
 import type { FightFx } from '../FightFx';
 import { vfx as chucuoi } from './chucuoi/vfx';
 import { vfx as diepham } from './diepham/vfx';
+import { vfx as giacatluong } from './giacatluong/vfx';
+import { vfx as hangnga } from './hangnga/vfx';
 import { vfx as kael } from './kael/vfx';
 import { vfx as lubu } from './lubu/vfx';
 import { vfx as megumi } from './megumi/vfx';
+import { vfx as nguumavuong } from './nguumavuong/vfx';
+import { vfx as nhaiti } from './nhaiti/vfx';
+import { vfx as thanhsuong } from './thanhsuong/vfx';
 import { vfx as vanlong } from './vanlong/vfx';
 import { vfx as wukong } from './wukong/vfx';
 
@@ -63,6 +69,27 @@ export interface FrameFx {
   /** Đồng hồ hiển thị và thời gian trôi từ khung trước (ms). */
   t: number;
   dt: number;
+  /** Số tầng đang giữ (Kiếm Ý của Thanh Sương). */
+  stacks?: number;
+}
+
+/**
+ * Nhịp riêng của chiêu mà hai lượt gọi trên không nói được: trận đồ mở, sao rơi, dao lướt qua, khiên phủ lên đồng đội.
+ * Chỉ tướng chính (và tướng đối thủ) báo nhịp. Phó tướng không báo, nên khi `CastFx.aimed` bật thì `cast` phải tự vẽ đủ.
+ */
+export interface CueFx {
+  cue: HeroCueKind;
+  arena: boolean;
+  x: number;
+  y: number;
+  toX: number;
+  toY: number;
+  /** Bán kính, số thứ tự hoặc số lượng, tuỳ nhịp. */
+  n: number;
+  ms: number;
+  facing: 1 | -1;
+  h: number;
+  body?: HeroBody;
 }
 
 export interface HeroVfx {
@@ -71,7 +98,8 @@ export interface HeroVfx {
   /** Vẽ lúc trúng đòn. Trả true khi đã thay hẳn tia lửa, vòng đất, bụi mặc định (số sát thương và tiếng vẫn còn). */
   hit?(fx: FightFx, h: HitFx): boolean;
   frame?(fx: FightFx, f: FrameFx): void;
+  cue?(fx: FightFx, c: CueFx): void;
 }
 
-const KITS: Record<HeroId, HeroVfx> = { chucuoi, diepham, kael, lubu, megumi, vanlong, wukong };
+const KITS: Record<HeroId, HeroVfx> = { chucuoi, diepham, giacatluong, hangnga, kael, lubu, megumi, nguumavuong, nhaiti, thanhsuong, vanlong, wukong };
 export const heroVfx = (id: HeroId): HeroVfx => KITS[id];

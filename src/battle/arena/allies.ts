@@ -1,6 +1,7 @@
 /** Phó tướng phe ta (ô 2–5 đội hình) ở Đấu trường: ra sân, nhận đòn, di chuyển, đánh và tung chiêu trợ chiến. */
 import type { BattleSim } from '../BattleSim';
 import * as megumiArena from '../heroes/megumi/arena';
+import * as aid from './aid';
 import * as combat from './combat';
 import * as enemies from './enemies';
 import * as bosses from './bosses/core';
@@ -17,6 +18,7 @@ import {
   subKitFor,
   allyKitTargets,
   engageOffset,
+  primaryMult,
   settleMoving,
   spreadHeroes,
   type AllyKitSkill,
@@ -242,6 +244,7 @@ export function startAllyKitSkill(sim: BattleSim, a: AllyHeroUnit, target: Unit,
     const gap = Math.max(sk.dashGap ?? 40, Math.abs(target.x - a.x) - sk.dash);
     a.x = Math.max(30, Math.min(ARENA.width - 30, target.x - a.facing * gap));
     a.y = Math.max(ARENA.floorTop, Math.min(ARENA.floorBottom, a.y + (target.y - a.y) * 0.5));
+    if (gap < 0) a.facing = a.facing === 1 ? -1 : 1;
   }
   return true;
 }
@@ -266,9 +269,11 @@ export function resolveAllyKitSkill(sim: BattleSim, a: AllyHeroUnit, sk: AllyKit
     if (sk.burnMs) e.burnUntil = Math.max(e.burnUntil, sim.time + sk.burnMs);
     if (sk.slowMs) e.slowedUntil = Math.max(e.slowedUntil, sim.time + sk.slowMs);
     if (sk.stunMs) e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + sk.stunMs);
+    aid.hinder(sim, a, e, sk);
     hitTargets.push({ x: e.x, y: e.y });
-    allyStrike(sim, a, e, e === primary ? sk.mult : (sk.splashMult ?? sk.mult), true);
+    allyStrike(sim, a, e, e === primary ? primaryMult(sk, e) : (sk.splashMult ?? sk.mult), true);
   }
+  aid.squadAid(sim, a, sk);
   // Chiêu nhiều nhịp: tên chiêu và hiệu ứng mở đầu chỉ hiện ở nhịp đầu.
   if (sk.hits && (a.hitsLeft ?? sk.hits) < sk.hits) return;
   if (sk.selfHealPct && a.hp < a.maxHp) {

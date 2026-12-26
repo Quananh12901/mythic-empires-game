@@ -7,6 +7,7 @@ import { type AdaptState } from '../../systems/shikigami';
 import { type AllyKitSkill } from '../../config/allyKit';
 import { type TeamMemberSpec } from '../../config/teamSynergy';
 import type { AllyHeroUnit, ShikiFxKind } from '../BattleSim';
+import type { HeroCueKind } from '../arena/types';
 import { type CloudPlan } from '../../heroes/wukongArt';
 import { FIELD, type DefenseMode, type EnemyType, type WarOrderSlot } from '../../config/defense';
 import { type LaneFoe, type LaneOrder } from '../../config/lane';
@@ -128,6 +129,8 @@ export interface CommanderState {
   frenzy: boolean;
   moonDomainUntil: number;
   moonTickAt: number;
+  /** Gia Cát Lượng: số ngọn đèn Thất Tinh còn cháy. */
+  lamps?: number;
   cooldowns: {
     combo: number;
     shield: number;
@@ -332,6 +335,8 @@ export type DefenseEvent =
   | { type: 'commander'; t: number; unit: number; state: 'enter' | 'down' | 'revive'; x: number; y: number }
   | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; kind: CommanderSkillKind; slot?: 1 | 2 | 3 | 4; x: number; y: number; toX: number; toY: number; facing: 1 | -1 }
   | { type: 'heroFx'; t: number; fx: DefenseHeroFxKind; x: number; y: number; toX?: number; toY?: number; amount?: number; on?: boolean; facing?: 1 | -1; delay?: number }
+  /** Nhịp riêng trong chiêu của tướng thống lĩnh, ý nghĩa như `heroCue` ở Đấu trường. */
+  | { type: 'heroCue'; t: number; unit: number; heroId: HeroId; cue: HeroCueKind; x: number; y: number; toX: number; toY: number; n: number; ms: number }
   /** Trang bị đặc biệt của tướng `owner` vừa dùng từ (x, y) lên các mục tiêu (sát thương, máu hồi hoặc khiên). */
   | { type: 'item'; t: number; item: ItemId; owner: HeroId; x: number; y: number; targets: { id: number; x: number; y: number; amount: number }[] }
   | { type: 'enemyArrow'; t: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number }

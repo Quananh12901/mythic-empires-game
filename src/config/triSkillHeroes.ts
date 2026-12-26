@@ -1,5 +1,5 @@
 /**
- * Số liệu chung của các tướng dùng 3 kỹ năng bấm (Lữ Bố, Vân Long, Chú Cuội, Diệp Phàm).
+ * Số liệu chung của các tướng dùng 3 kỹ năng bấm (mọi tướng trừ Kael và Ngộ Không).
  * Đấu trường (`BattleSim`), Bảo vệ thành (`DefenseSim`) và hai cảnh vẽ đều đọc từ đây,
  * nên thêm một tướng loại này chỉ cần thêm một mục vào `TRI_SKILL_HEROES`
  * (cộng các hàm tung chiêu riêng của tướng trong hai mô phỏng).
@@ -7,9 +7,14 @@
  */
 import { CHUCUOI_TUNING, chucuoiAscendLift } from './chucuoi';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from './diepham';
+import { GIACAT_TUNING } from './giacatluong';
+import { HANGNGA_TUNING, hangngaLift } from './hangnga';
 import { HEROES, heroTierOf, SKILL_TUNING, type HeroId } from './heroes';
 import { LUBU_TUNING, lubuLeapLift } from './lubu';
 import { MEGUMI_SKILLS, MEGUMI_TUNING } from './megumi';
+import { NGUU_TUNING } from './nguumavuong';
+import { anhtapFade, NHAITI_TUNING } from './nhaiti';
+import { THANHSUONG_TUNING } from './thanhsuong';
 import { VANLONG_TUNING, vanlongGrow } from './vanlong';
 import { WUKONG_TUNING } from './wukong';
 
@@ -30,6 +35,8 @@ export interface TriSkillHeroDef {
   saintDefenseScale?: number;
   /** Độ nhấc khỏi mặt đất (px) theo hoạt ảnh, 0 nếu đứng trên đất. */
   lift?: (anim: string, elapsedMs: number, swings: number) => number;
+  /** Độ hiện của thân (0..1) theo hoạt ảnh, thiếu thì luôn hiện rõ. */
+  fade?: (anim: string, elapsedMs: number) => number;
 }
 
 export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
@@ -70,6 +77,38 @@ export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
     saintDefenseScale: DIEPHAM_TUNING.hienhoa.sizeMult * 0.92,
     lift: (anim, elapsed, swings) =>
       anim === 'saint1' ? diephamStompLift(elapsed) : anim === 'basic' && (swings - 1) % 3 === 2 ? diephamLeapLift(elapsed) : 0,
+  },
+  nguumavuong: {
+    ids: ['manngu', 'binhthienhong', 'bachnguu'],
+    skill3Cost: NGUU_TUNING.bachnguu.cost,
+    basicHitAt: NGUU_TUNING.basic.hitAt,
+    scale: NGUU_TUNING.scale,
+  },
+  nhaiti: {
+    ids: ['anhtap', 'lienanh', 'tatbao'],
+    skill3Cost: NHAITI_TUNING.tatbao.cost,
+    basicHitAt: NHAITI_TUNING.basic.hitAt,
+    scale: NHAITI_TUNING.scale,
+    fade: (anim, elapsed) => (anim === 'skill1' ? anhtapFade(elapsed) : 1),
+  },
+  giacatluong: {
+    ids: ['giodong', 'battran', 'thattinh'],
+    skill3Cost: GIACAT_TUNING.thattinh.cost,
+    basicHitAt: GIACAT_TUNING.basic.hitAt,
+    scale: GIACAT_TUNING.scale,
+  },
+  hangnga: {
+    ids: ['trangram', 'thongoc', 'linhduoc'],
+    skill3Cost: HANGNGA_TUNING.linhduoc.cost,
+    basicHitAt: HANGNGA_TUNING.basic.hitAt,
+    scale: HANGNGA_TUNING.scale,
+    lift: (anim, elapsed) => (anim === 'skill3' ? hangngaLift(elapsed) : 0),
+  },
+  thanhsuong: {
+    ids: ['hoiphong', 'kiemtrieu', 'vankiem'],
+    skill3Cost: THANHSUONG_TUNING.vankiem.cost,
+    basicHitAt: THANHSUONG_TUNING.basic.hitAt,
+    scale: THANHSUONG_TUNING.scale,
   },
 };
 

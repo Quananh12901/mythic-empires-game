@@ -6,6 +6,7 @@ import { TerrainField } from './arena/terrain';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
+import { ONE_LOOK_IDS } from '../config/heroArt';
 import {
   MAHORAGA_SKILLS,
   MEGUMI_CHANNEL,
@@ -127,7 +128,16 @@ export {
 import { BattleGuard } from './arena/Guard';
 
 /** Đòn thường của các tướng: bước đi hoặc né thì bỏ dở được. Chiêu thì phải đánh cho xong. */
-const BASIC_ACTS: ReadonlySet<string> = new Set(['basic', 'staff', 'lubuBasic', 'chucuoiBasic', 'diephamBasic', 'vanlongBasic', 'megumiBasic']);
+const BASIC_ACTS: ReadonlySet<string> = new Set([
+  'basic',
+  'staff',
+  'lubuBasic',
+  'chucuoiBasic',
+  'diephamBasic',
+  'vanlongBasic',
+  'megumiBasic',
+  ...ONE_LOOK_IDS.map((id) => `${id}Basic`),
+]);
 
 export class BattleSim {
   readonly guard = new BattleGuard();
@@ -553,26 +563,8 @@ export class BattleSim {
 
   busyWithHeroSkill(): boolean {
     const k = this.hero.action?.kind;
-    return (
-      k === 'lubuSkill1' ||
-      k === 'lubuSkill2' ||
-      k === 'lubuSkill3' ||
-      k === 'chucuoiSkill1' ||
-      k === 'chucuoiSkill2' ||
-      k === 'chucuoiSkill3' ||
-      k === 'diephamSkill1' ||
-      k === 'diephamSkill2' ||
-      k === 'diephamSkill3' ||
-      k === 'diephamStomp' ||
-      k === 'diephamFists' ||
-      k === 'diephamRevert' ||
-      k === 'vanlongSkill1' ||
-      k === 'vanlongSkill2' ||
-      k === 'vanlongSkill3' ||
-      k === 'megumiSkill1' ||
-      k === 'megumiSkill2' ||
-      k === 'megumiSkill3'
-    );
+    // Tướng 3 chiêu đặt tên động tác theo cùng một kiểu (`lubuSkill1`, `nhaitiSkill3`…).
+    return !!k && (/Skill[123]$/.test(k) || k === 'diephamStomp' || k === 'diephamFists' || k === 'diephamRevert');
   }
 
   /** Kiểm tra Chiêu 1 của Lữ Bố (Xích Thố Đột Kích) hoặc Chú Cuội (Nguyệt Ảnh Lướt). */
@@ -612,7 +604,7 @@ export class BattleSim {
     const cost = this.skill3Cost();
     if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     const k = h.action?.kind;
-    if (k === 'lubuSkill3' || k === 'chucuoiSkill3' || k === 'diephamSkill3' || k === 'diephamRevert' || k === 'vanlongSkill3' || k === 'megumiSkill3' || this.time < h.stunnedUntil) {
+    if (k?.endsWith('Skill3') || k === 'diephamRevert' || this.time < h.stunnedUntil) {
       return { ok: false, reason: 'Đang thi triển' };
     }
     const own = arenaKitOf(this.heroId).skill3Check?.(this, h, k);
@@ -1174,6 +1166,8 @@ export class BattleSim {
     }
     if (this.time < u.buffUntil) aspd += MEGUMI_SKILLS.command.aspd;
     if (this.time < u.empowerUntil) aspd += MEGUMI_CHANNEL.aspd;
+    const hc = this.heroCtx(u);
+    if (hc) aspd += arenaKitOf(hc.heroId).aspd?.(this, hc, u) ?? 0;
     return aspd * rallyAspd(u, this.time);
   }
 
@@ -1426,7 +1420,8 @@ export class BattleSim {
       }
       if (this.wits?.hold(u, dt)) continue;
       if (u.boss && bosses.hold(this, u)) continue;
-      const target = this.nearest(u);
+      const puller = u.tauntUntil !== undefined ? troops.taunter(this, u) : null;
+      const target = puller && 'team' in puller ? puller : this.nearest(u);
       if (!target) {
         this.setMoving(u, false);
         continue;

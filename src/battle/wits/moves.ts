@@ -66,6 +66,32 @@ const MOVES: Record<HeroId, Record<WitsTier, WitsMove>> = {
     2: move(['megumiSkill2', 'megumiSkill1'], 1900, (s) => s.requestSkill2() || s.requestSkill1()),
     3: move(['megumiSkill3', 'megumiSkill1'], 2300, (s) => s.requestSkill3() || s.requestSkill1()),
   },
+  nguumavuong: {
+    1: move('nguumavuongSkill1', 250, (s, d) => d <= 290 && s.requestSkill1()),
+    2: move('nguumavuongSkill2', 250, (s, d) => d <= 240 && s.requestSkill2()),
+    3: move('nguumavuongSkill3', 400, (s, d) => d <= 220 && s.requestSkill3()),
+  },
+  nhaiti: {
+    1: move('nhaitiSkill1', 250, (s, d) => d <= 400 && s.requestSkill1()),
+    2: move('nhaitiSkill2', 250, (s, d) => d <= 300 && s.requestSkill2()),
+    3: move('nhaitiSkill3', 400, (s, d) => d <= 440 && s.requestSkill3()),
+  },
+  // Trận đồ và bảy ngôi sao đánh theo nhịp sau khi động tác xong nên chờ lâu hơn.
+  giacatluong: {
+    1: move('giacatluongSkill1', 450, (s, d) => d <= 345 && s.requestSkill1()),
+    2: move('giacatluongSkill2', 1400, (s, d) => d <= 430 && s.requestSkill2()),
+    3: move('giacatluongSkill3', 4200, (s) => s.requestSkill3()),
+  },
+  hangnga: {
+    1: move('hangngaSkill1', 350, (s, d) => d <= 430 && s.requestSkill1()),
+    2: move('hangngaSkill2', 300, (s, d) => d <= 330 && s.requestSkill2()),
+    3: move('hangngaSkill3', 500, (s, d) => d <= 330 && s.requestSkill3()),
+  },
+  thanhsuong: {
+    1: move('thanhsuongSkill1', 300, (s, d) => d <= 440 && s.requestSkill1()),
+    2: move('thanhsuongSkill2', 300, (s, d) => d <= 440 && s.requestSkill2()),
+    3: move('thanhsuongSkill3', 400, (s, d) => d <= 460 && s.requestSkill3()),
+  },
 };
 
 export const witsMove = (hero: HeroId, tier: WitsTier): WitsMove => MOVES[hero][tier];
@@ -79,6 +105,11 @@ const SKILL_IDS: Record<HeroId, [string, string, string | null]> = {
   vanlong: ['thuylongquyen', 'longchau', 'cuuthienloivu'],
   diepham: ['hanhtubi', 'lucdao', null],
   megumi: ['trieuhoi', 'hieulenh', 'daitrieuhoi'],
+  nguumavuong: ['manngu', 'binhthienhong', 'bachnguu'],
+  nhaiti: ['anhtap', 'lienanh', 'tatbao'],
+  giacatluong: ['giodong', 'battran', 'thattinh'],
+  hangnga: ['trangram', 'thongoc', 'linhduoc'],
+  thanhsuong: ['hoiphong', 'kiemtrieu', 'vankiem'],
 };
 
 export function witsSkill(hero: HeroId, tier: WitsTier): { name: string; icon: string } {

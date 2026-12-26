@@ -1346,7 +1346,7 @@ export class ArenaScene extends Phaser.Scene {
     this.guardCue = !!risk && late && sim.guard.readyAt <= sim.time && (risk.skill || (this.guided && sim.guard.readyAt === 0 && sim.time < 5000));
     const body = heroDraw.heroBody(this, sim.hero);
     this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), !!risk,
-      this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined);
+      this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined, sim.hero.pearl);
     drawTerrainWarning(this, sim);
     this.bossFloor.update(sim, bossLive);
     drawSignals(this, sim, risk);

@@ -76,7 +76,8 @@ class Sfx {
 
   /**
    * Đòn trúng theo vũ khí của tướng, để mỗi tướng nghe ra một kiểu: kích và rìu là thép, gậy Như Ý là gỗ bịt sắt,
-   * Vân Long là nước, Megumi là bóng trầm. Tướng đánh tay không dùng `punch`.
+   * Vân Long là nước, Megumi là bóng trầm. Côn sắt của Ngưu Ma Vương nặng và đục, dao của Nhai Tí mảnh và gắt, quạt của Gia Cát Lượng là gió,
+   * lụa của Hằng Nga ngân như chuông nhỏ, phi kiếm của Thanh Sương trong như băng. Tướng đánh tay không dùng `punch`.
    */
   strike(hero: HeroId, heavy = false): void {
     if (hero === 'kael' || hero === 'diepham') {
@@ -101,10 +102,86 @@ class Sfx {
       this.burst(ctx, { dur: 0.2, freq: 1100 * v, q: 0.6, gain: 0.5 * k });
       this.tone(ctx, { from: 340 * v, to: 820, dur: 0.1, gain: 0.16 * k });
       this.tone(ctx, { from: 120, to: 60, dur: 0.12, gain: 0.34 * k });
+    } else if (hero === 'nguumavuong') {
+      this.burst(ctx, { dur: 0.1, freq: 760 * v, q: 0.9, gain: 0.75 * k });
+      this.tone(ctx, { from: 118 * v, to: 42, dur: 0.22, gain: 0.62 * k });
+      this.tone(ctx, { from: 640 * v, to: 610 * v, dur: 0.24, gain: 0.06 * k, type: 'triangle' });
+    } else if (hero === 'nhaiti') {
+      this.burst(ctx, { dur: 0.045, freq: 5200 * v, q: 0.8, gain: 0.42 * k, type: 'highpass' });
+      this.burst(ctx, { dur: 0.05, freq: 3000 * v, q: 2.2, gain: 0.3 * k, delay: 0.035 });
+      this.tone(ctx, { from: 260 * v, to: 90, dur: 0.07, gain: 0.26 * k });
+    } else if (hero === 'giacatluong') {
+      this.burst(ctx, { dur: 0.22, freq: 900 * v, q: 0.5, gain: 0.42 * k });
+      this.tone(ctx, { from: 180 * v, to: 74, dur: 0.12, gain: 0.26 * k });
+    } else if (hero === 'hangnga') {
+      this.burst(ctx, { dur: 0.08, freq: 2300 * v, q: 0.8, gain: 0.26 * k });
+      this.tone(ctx, { from: 1568 * v, to: 1560 * v, dur: 0.34, gain: 0.06 * k, type: 'triangle' });
+      this.tone(ctx, { from: 200, to: 110, dur: 0.08, gain: 0.2 * k });
+    } else if (hero === 'thanhsuong') {
+      this.burst(ctx, { dur: 0.05, freq: 6000 * v, q: 0.7, gain: 0.3 * k, type: 'highpass' });
+      this.tone(ctx, { from: 2637 * v, to: 2620 * v, dur: 0.26, gain: 0.07 * k, type: 'triangle' });
+      this.tone(ctx, { from: 3951 * v, to: 3930 * v, dur: 0.14, gain: 0.04 * k });
+      this.tone(ctx, { from: 170, to: 72, dur: 0.09, gain: 0.28 * k });
     } else {
       this.burst(ctx, { dur: 0.14, freq: 480 * v, q: 1, gain: 0.6 * k, type: 'lowpass' });
       this.tone(ctx, { from: 210 * v, to: 62, dur: 0.2, gain: 0.36 * k, type: 'sawtooth' });
     }
+  }
+
+  /** Cồng đồng của Ngưu Ma Vương: đục, rung lâu. */
+  gong(big = false): void {
+    const ctx = this.ready('gong', 180);
+    if (!ctx) return;
+    const f = big ? 82 : 110, k = big ? 1 : 0.7, dur = big ? 1.7 : 1.1;
+    for (const [m, g] of [[1, 0.42], [1.52, 0.2], [2.41, 0.13], [3.3, 0.07]] as const) this.tone(ctx, { from: f * m * 1.02, to: f * m, dur: dur / Math.sqrt(m), gain: g * k, type: 'triangle', attack: 0.012 });
+    this.burst(ctx, { dur: 0.3, freq: 320, q: 0.6, gain: 0.4 * k, type: 'lowpass' });
+  }
+
+  /** Hàm rồng khép lại: hai hàng răng chạm nhau rồi một tiếng trầm. */
+  bite(): void {
+    const ctx = this.ready('bite', 200);
+    if (!ctx) return;
+    this.burst(ctx, { dur: 0.04, freq: 2600, q: 1.8, gain: 0.8 });
+    this.burst(ctx, { dur: 0.06, freq: 1500, q: 1.2, gain: 0.7, delay: 0.03 });
+    this.tone(ctx, { from: 170, to: 36, dur: 0.5, gain: 0.85, delay: 0.02 });
+    this.burst(ctx, { dur: 0.4, freq: 300, q: 0.6, gain: 0.6, type: 'lowpass', delay: 0.03 });
+  }
+
+  /** Dây đàn của Gia Cát Lượng, thang ngũ cung; `i` là nốt thứ mấy. */
+  zither(i = 0): void {
+    const ctx = this.ready('zither', 60);
+    if (!ctx) return;
+    const f = [220, 262, 330, 392, 440, 523, 659][((i % 7) + 7) % 7];
+    this.tone(ctx, { from: f * 1.012, to: f, dur: 0.75, gain: 0.2, type: 'triangle' });
+    this.tone(ctx, { from: f * 2.004, to: f * 2, dur: 0.4, gain: 0.08 });
+    this.burst(ctx, { dur: 0.03, freq: 2400, q: 1.5, gain: 0.16 });
+  }
+
+  /** Chuông trăng của Hằng Nga; `i` là nốt thứ mấy. */
+  moonBell(i = 0): void {
+    const ctx = this.ready('moonBell', 60);
+    if (!ctx) return;
+    const f = [784, 988, 1175, 1319, 1568][((i % 5) + 5) % 5];
+    this.tone(ctx, { from: f, to: f, dur: 0.95, gain: 0.13, attack: 0.006 });
+    this.tone(ctx, { from: f * 2.76, to: f * 2.75, dur: 0.4, gain: 0.04, attack: 0.004 });
+  }
+
+  /** Chày thỏ ngọc nện vào cối đá. */
+  pound(): void {
+    const ctx = this.ready('pound', 90);
+    if (!ctx) return;
+    this.burst(ctx, { dur: 0.05, freq: 1250, q: 3, gain: 0.55 });
+    this.tone(ctx, { from: 420, to: 210, dur: 0.1, gain: 0.32, type: 'triangle' });
+  }
+
+  /** Kiếm ngân của Thanh Sương: `i` càng lớn càng cao. */
+  swordSong(i = 0): void {
+    const ctx = this.ready('swordSong', 45);
+    if (!ctx) return;
+    const f = 1480 * Math.pow(2, Math.min(12, i) / 12);
+    this.burst(ctx, { dur: 0.09, freq: 5200, q: 0.8, gain: 0.16, type: 'highpass' });
+    this.tone(ctx, { from: f * 0.9, to: f * 1.12, dur: 0.16, gain: 0.06, type: 'triangle' });
+    this.tone(ctx, { from: f * 1.5, to: f * 1.52, dur: 0.34, gain: 0.03, delay: 0.03 });
   }
 
   // ------------------------------------------------------------ làng và học tập

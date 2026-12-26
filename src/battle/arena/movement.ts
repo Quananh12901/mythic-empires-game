@@ -55,6 +55,12 @@ export function edge(u: Unit): number {
 }
 
 export function moveTo(sim: BattleSim, u: Unit, gx: number, gy: number, target: { x: number }, dt: number): void {
+  // Đứng trong Bát Trận Đồ: không bước đi được, vẫn quay mặt và ra đòn.
+  if (u.snareUntil !== undefined && sim.time < u.snareUntil) {
+    sim.face(u, target.x - u.x);
+    sim.setMoving(u, false);
+    return;
+  }
   const dx = gx - u.x;
   const dy = gy - u.y;
   const len = Math.hypot(dx, dy * 1.4) || 1;
@@ -115,7 +121,9 @@ export function separate(sim: BattleSim): void {
           // Long Thần Nhất Quyền lướt xuyên qua hàng địch trong lúc chiến trường đứng yên: không xô ai.
           w.action?.kind === 'dragonGodFist' ||
           // Lao Húc tự đặt vị trí từng bước, dừng sẵn ở đúng khoảng cách.
-          w.action?.kind === 'mahoRush';
+          w.action?.kind === 'mahoRush' ||
+          // Nhai Tí tan vào bóng rồi lướt xuyên qua hàng địch.
+          (!!w.action?.dash && (w.action.kind === 'nhaitiSkill1' || w.action.kind === 'nhaitiSkill2') && sim.time < w.action.start + w.action.dash.endOffset);
         if (passing(a) || passing(b)) continue;
         // Hai thân thường 58, nhỏ hơn tầm đánh 68 - 4. Rồng hay boss to thì giãn thêm, và reachTo cộng đúng phần đó.
         const gap = sim.bodyGap(hero, foe);

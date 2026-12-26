@@ -372,6 +372,12 @@ export class AssaultSim extends DefenseSim {
     return super.controllable(e) && !this.structs.has(e.id);
   }
 
+  override pushUnit(u: DefenseUnit, dx: number): void {
+    const from = { x: u.x, y: u.y };
+    u.x += dx;
+    slide(this, u, from, this.flies(u.kind) ? 'fly' : u.side === this.homeSide ? 'guard' : 'foot');
+  }
+
   override unit(id: number): DefenseUnit | undefined {
     return this.structs.get(id) ?? super.unit(id);
   }

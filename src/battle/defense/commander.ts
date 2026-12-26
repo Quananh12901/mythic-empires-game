@@ -18,7 +18,7 @@ import { LANE } from '../../config/lane';
 import { healFactor, isSilenced, rallyDamage } from '../../config/counters';
 import { type CommanderSkillKind, type CommanderSkillCast, type CommanderState, type DefenseUnit, LANE_MID } from './types';
 import { fieldHeroStats } from './heroField';
-import { defenseKitOf, type HeroHit } from '../heroes/defenseKit';
+import { defenseKitOf, type HeroHit, type HeroHitOpts } from '../heroes/defenseKit';
 
 export function cmdReady(sim: DefenseSim): boolean {
   const c = sim.commander;
@@ -155,6 +155,7 @@ export function commanderAspd(sim: DefenseSim): number {
   }
   if (sim.isMoonDomainActive()) aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
   if (sim.isWarDrumActive()) aspd += WAR_ORDER_TUNING.drum.aspdBonus;
+  aspd += defenseKitOf(st.heroId).aspd?.(sim, st) ?? 0;
   return aspd;
 }
 
@@ -189,13 +190,13 @@ export function applyHeroLifesteal(sim: DefenseSim, dealt: number): void {
 }
 
 /** Tính sát thương từ tướng thống lĩnh lên quái (kèm chí mạng, xuyên giáp, cộng thưởng nguyên tố). */
-export function dealHeroDamage(sim: DefenseSim, foe: DefenseUnit, rawMult: number, opts: { forceCrit?: boolean; isLightning?: boolean; isWater?: boolean; gainPearl?: boolean } = {}): number {
+export function dealHeroDamage(sim: DefenseSim, foe: DefenseUnit, rawMult: number, opts: HeroHitOpts = {}): number {
   const c = sim.commander;
   const st = sim.cmdState;
   if (!c || !st || !foe.alive) return 0;
   const kit = defenseKitOf(st.heroId);
   const hit: HeroHit = { raw: commanderAtk(sim) * rawMult, crit: !!opts.forceCrit, effDef: 0 };
-  if (!kit.crit?.(sim, st, hit) && hit.crit) hit.raw *= 1.5;
+  if (!kit.crit?.(sim, st, hit, opts) && hit.crit) hit.raw *= 1.5;
   hit.effDef = foe.def;
   kit.beforeHit?.(sim, st, foe, hit, opts);
   const crit = hit.crit;
@@ -203,7 +204,7 @@ export function dealHeroDamage(sim: DefenseSim, foe: DefenseUnit, rawMult: numbe
   const dealt = combat.damageUnit(sim, foe, hit.raw, hit.effDef, c, `${st.heroId}:${st.cast?.kind ?? 'basic'}`);
   if (dealt <= 0) return 0;
   applyHeroLifesteal(sim, dealt);
-  kit.afterHit?.(sim, st, foe);
+  kit.afterHit?.(sim, st, foe, dealt, crit);
   sim.events.push({
     type: 'hit',
     t: sim.time,

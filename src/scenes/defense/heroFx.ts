@@ -20,6 +20,8 @@ import { FAR, saintEnd, saintWave, skyFist, stompCrater } from '../../battle/her
 import { at } from '../../battle/vfx/kit';
 import * as lubuDefenseFx from '../../battle/heroes/lubu/defenseFx';
 import * as chucuoiDefenseFx from '../../battle/heroes/chucuoi/defenseFx';
+import * as oneLookFx from '../../battle/heroes/oneLookFx';
+import { oneLook } from '../../config/heroArt';
 import type { HeroId } from '../../config/heroes';
 import { moonAmbient } from '../../battle/heroes/chucuoi/domain';
 
@@ -203,6 +205,6 @@ function playCommanderSkillFxByHero(id: HeroId): ((scene: HeroFieldScene, e: Ext
     case 'chucuoi':
       return chucuoiDefenseFx.playSkillFx;
     default:
-      return undefined;
+      return oneLook(id) ? oneLookFx.fieldSkill(id) : undefined;
   }
 }

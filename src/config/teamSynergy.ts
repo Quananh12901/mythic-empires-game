@@ -59,6 +59,31 @@ export const ASSIST_SKILL_INFO: Record<HeroId, { name: string; desc: string; coo
     desc: 'Mỗi 6,5 giây gọi Ngọc Khuyển từ bóng cắn đối thủ gần nhất và gây chảy máu.',
     cooldownMs: 6500,
   },
+  nguumavuong: {
+    name: 'Man Ngưu Mở Đường',
+    desc: 'Mỗi 6,5 giây húc vào hàng địch, đẩy lùi và làm choáng kẻ trúng đòn.',
+    cooldownMs: 6500,
+  },
+  nhaiti: {
+    name: 'Bóng Sau Lưng',
+    desc: 'Mỗi 6,5 giây tan vào bóng rồi hiện ra sau lưng mục tiêu, chém một nhát nặng.',
+    cooldownMs: 6500,
+  },
+  giacatluong: {
+    name: 'Gió Đông Trợ Trận',
+    desc: 'Đánh xa 300px; mỗi 6,5 giây thổi gió đẩy lùi và làm chậm cả hàng địch.',
+    cooldownMs: 6500,
+  },
+  hangnga: {
+    name: 'Trăng Rằm Soi Bạn',
+    desc: 'Đánh xa 280px; mỗi 6,5 giây gọi trăng rằm trúng địch và hồi máu cho cả đội.',
+    cooldownMs: 6500,
+  },
+  thanhsuong: {
+    name: 'Phi Kiếm Hộ Trận',
+    desc: 'Đánh xa 330px; mỗi 6,5 giây phóng ba thanh kiếm xuyên hàng địch và làm chậm.',
+    cooldownMs: 6500,
+  },
 };
 
 /**

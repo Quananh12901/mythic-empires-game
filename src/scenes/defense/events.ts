@@ -11,6 +11,7 @@ import { DefenseSim, SHIKI_KIND, type DefenseEvent } from '../../battle/DefenseS
 import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { COMMANDER_KIND, FIELD } from '../../config/defense';
 import { heroVfx } from '../../battle/heroes/heroVfx';
+import { cueSound } from '../../battle/heroes/oneLookFx';
 import { playItemCast } from '../../battle/itemFx';
 import { formatNumber } from '../../utils/format';
 import { NO_KEYS } from '../../utils/keyHint';
@@ -71,6 +72,13 @@ export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: Defe
       return true;
     case 'heroFx':
       heroFx.playCommanderSubFx(scene, ev);
+      return true;
+    case 'heroCue':
+      heroVfx(ev.heroId).cue?.(scene.fx, {
+        cue: ev.cue, arena: false, x: ev.x, y: ev.y, toX: ev.toX, toY: ev.toY, n: ev.n, ms: ev.ms,
+        facing: sim.commander?.facing ?? 1, h: scene.signature.height, body: scene.shRig?.body,
+      });
+      cueSound(ev.cue, ev.n);
       return true;
     case 'commander':
       if (ev.state === 'down') scene.fx.groundRing(ev.x, ev.y + 2, 1.2, 0x8a6cc4, 0, 0.7);

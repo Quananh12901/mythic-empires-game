@@ -3,6 +3,7 @@ import type { HeroId } from '../config/heroes';
 // Chỉ đổi vị trí vẽ. Hai bàn chân trở về điểm neo cuối nhịp, giữ nguyên tầm đánh.
 const reach: Record<HeroId, number> = {
   lubu: 0.102, chucuoi: 0.086, diepham: 0.088, megumi: 0.043, vanlong: 0.067, wukong: 0.094, kael: 0,
+  nguumavuong: 0.095, nhaiti: 0.1, giacatluong: 0.05, hangnga: 0.05, thanhsuong: 0.045,
 };
 const smooth = (u: number) => u * u * (3 - 2 * u);
 

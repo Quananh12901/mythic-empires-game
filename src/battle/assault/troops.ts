@@ -185,6 +185,17 @@ function thinkHealer(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at
   m.wall = -1;
 }
 
+/** Bị khiêu khích: bỏ công trình đang nhắm, tìm đường tới tướng vừa gầm. */
+function chase(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at: Pt, by: GuardFoe): void {
+  m.lured = true;
+  m.foe = by;
+  m.aim = -1;
+  m.wall = -1;
+  m.thinkAt = sim.time + THINK_MS;
+  if (sim.flies(u.kind)) m.way = toTile(by.x, by.y);
+  else if (!routeToFoe(sim, m, at, by, t.range)) m.way ??= toTile(by.x, by.y);
+}
+
 function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   u.moving = false;
   if (sim.time < u.stunnedUntil) {
@@ -202,7 +213,17 @@ function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   }
   if (sim.time < u.actionEnd) return;
   const at = toTile(u.x, u.y);
-  if (sim.time >= m.thinkAt) think(sim, u, t, m, at);
+  const by = isHealer(u) || t.blast ? null : combat.taunter(sim, u);
+  if (!by && m.lured) {
+    m.lured = false;
+    m.foe = m.way = null;
+    m.thinkAt = 0;
+  }
+  if (by && !m.lured) m.thinkAt = 0;
+  if (sim.time >= m.thinkAt) {
+    if (by) chase(sim, u, t, m, at, by);
+    else think(sim, u, t, m, at);
+  }
   const goal = mark(sim, u, t, m, at);
   if (goal) return swing(sim, u, m, goal);
   if (!m.way || (u.rootedUntil !== undefined && sim.time < u.rootedUntil)) return;

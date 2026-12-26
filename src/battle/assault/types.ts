@@ -127,6 +127,8 @@ export interface Mind {
   home: Pt | null;
   /** Kẻ đang bị nhắm (lính, tướng); lính hồi máu thì là đồng đội đang được chữa. */
   foe: GuardFoe | null;
+  /** Đang bị khiêu khích: bỏ công trình, chạy về phía tướng vừa gầm. */
+  lured?: boolean;
   /** Điểm đòn đang nhắm tới (toạ độ sân), để vẽ đạn. */
   hitX: number;
   hitY: number;

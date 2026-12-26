@@ -18,6 +18,11 @@ import * as lubuArena from './lubu/arena';
 import * as megumiArena from './megumi/arena';
 import * as vanlongArena from './vanlong/arena';
 import * as wukongArena from './wukong/arena';
+import * as giacatArena from './giacatluong/arena';
+import * as hangngaArena from './hangnga/arena';
+import * as nguuArena from './nguumavuong/arena';
+import * as nhaitiArena from './nhaiti/arena';
+import * as thanhsuongArena from './thanhsuong/arena';
 import type { CanResult } from './defenseKit';
 
 /** Sát thương của một đòn tướng lúc đang tính: các móc sửa trước khi trừ giáp. */
@@ -25,6 +30,8 @@ export interface ArenaHitMods {
   raw: number;
   /** Phần giáp của đích còn tính (1 là đủ giáp). */
   armorFactor: number;
+  /** Móc tự tính chí mạng (đã nhân vào `raw`) thì đặt true để số sát thương hiện đúng kiểu. */
+  crit?: boolean;
 }
 
 export interface ArenaHeroKit {
@@ -46,14 +53,18 @@ export interface ArenaHeroKit {
   /** Khiên tự động khi máu thấp. Không khai báo thì dùng Long Lân Hộ Thể (khiên chung theo kỹ năng `longlan`). */
   autoShield?(sim: BattleSim, h: Unit): void;
 
+  /** Tốc đánh cộng thêm của tướng này (0,25 là +25%). */
+  aspd?(sim: BattleSim, hc: HeroCtx, u: Unit): number;
   /** Tướng này bị đánh: sửa sát thương nhận vào trước giáp. */
   hurtRaw?(sim: BattleSim, tc: HeroCtx, tgt: Unit, raw: number): number;
+  /** Tướng này vừa trúng một đòn của phe kia (không tính sát thương theo thời gian). */
+  onHurt?(sim: BattleSim, tc: HeroCtx, tgt: Unit, att: Unit, kind: AnyHitKind): void;
   /** Tướng này ra đòn: sửa sát thương và phần giáp còn tính của đích. */
   attackMods?(sim: BattleSim, ac: HeroCtx, att: Unit, tgt: Unit, kind: AnyHitKind, hit: ArenaHitMods): void;
   /** Đòn của tướng này vừa trúng (không tính sát thương theo thời gian). */
   onHitLanded?(sim: BattleSim, ac: HeroCtx, att: Unit, tgt: Unit, kind: AnyHitKind): void;
   /** Máu hồi thêm theo sát thương vừa gây ra; trả lượng đã hồi. */
-  extraHeal?(sim: BattleSim, ac: HeroCtx, att: Unit, dealt: number, isDot: boolean): number;
+  extraHeal?(sim: BattleSim, ac: HeroCtx, att: Unit, dealt: number, isDot: boolean, crit: boolean): number;
   /** Tướng này vừa hạ một kẻ địch. */
   onKill?(sim: BattleSim, ac: HeroCtx, att: Unit): void;
   /** Tướng này sắp gục: trả true nếu tự hồi sinh tại chỗ. */
@@ -116,6 +127,11 @@ export function arenaKitOf(id: HeroId): ArenaHeroKit {
     diepham: diephamArena.arenaKit,
     vanlong: vanlongArena.arenaKit,
     megumi: megumiArena.arenaKit,
+    nguumavuong: nguuArena.arenaKit,
+    nhaiti: nhaitiArena.arenaKit,
+    giacatluong: giacatArena.arenaKit,
+    hangnga: hangngaArena.arenaKit,
+    thanhsuong: thanhsuongArena.arenaKit,
   };
   return kits[id];
 }

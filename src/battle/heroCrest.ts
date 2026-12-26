@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { HeroId } from '../config/heroes';
+import { DIPPER } from '../config/giacatluong';
 import { HERO_LIGHT, lightCss } from '../config/heroArt';
 
 const TAU = Math.PI * 2;
@@ -114,6 +115,89 @@ export function crestTexture(scene: Phaser.Scene, id: HeroId): string {
         shape('M0 -142 L8 -109 L0 -97 L-8 -109 Z', core);
         arc(129, -1.4, -0.69, 2.7);
       });
+      break;
+    case 'nguumavuong':
+      // Mặt trống đồng, đôi sừng trâu ôm hai bên.
+      arc(88, 0, TAU, 3);
+      arc(101, 0, TAU, 1.4, edge);
+      repeat(18, () => shape('M0 -99 L-7 -86 L7 -86 Z', edge + '90', core, 1));
+      for (const side of [-1, 1]) {
+        c.save();
+        c.scale(side, 1);
+        shape('M22 112 Q148 104 158 -14 Q162 -104 88 -172 Q124 -92 110 -22 Q94 62 22 112 Z', edge + 'c8', core, 3);
+        for (const [x, y] of [[96, 74], [124, 34], [134, -12]]) shape(`M${x - 15} ${y - 5} L${x + 12} ${y + 9} L${x + 9} ${y + 15} L${x - 19} ${y + 1} Z`, '#5b2f10a0', core, 1);
+        c.restore();
+      }
+      break;
+    case 'nhaiti':
+      // Hai hàm nanh khép vào, một khe mắt rồng ở mỗi bên.
+      for (const side of [-1, 1]) {
+        c.save();
+        c.scale(1, side);
+        for (let i = -3; i <= 3; i++) {
+          c.save();
+          c.rotate(i * 0.3);
+          const tip = i % 2 ? -106 : -84;
+          shape(`M-16 -168 Q0 -160 16 -168 Q12 -130 -4 ${tip} Q-5 -134 -16 -168 Z`, i % 2 ? '#14201bd8' : edge + 'b0', i % 2 ? edge : core, 2);
+          c.restore();
+        }
+        arc(172, -1.57 - 1.08, -1.57 + 1.08, 3, edge);
+        c.restore();
+      }
+      for (const side of [-1, 1]) shape(`M${side * 118} -26 Q${side * 152} -6 ${side * 166} 24 Q${side * 128} 20 ${side * 118} -26 Z`, edge, core, 2);
+      break;
+    case 'giacatluong':
+      // Quạt lông hạc xoè nửa vòng, Bắc Đẩu treo phía trên.
+      for (let i = -4; i <= 4; i++) {
+        c.save();
+        c.rotate(i * 0.3);
+        shape('M0 -44 Q-24 -104 -9 -152 Q0 -166 9 -152 Q24 -104 0 -44 Z', core + '66', core, 2);
+        shape('M-2 -52 L-1 -148 L1 -148 L2 -52 Z', edge + 'c0', edge, 1);
+        c.restore();
+      }
+      arc(48, Math.PI * 1.02, Math.PI * 1.98, 5, edge);
+      DIPPER.forEach((p, i) => {
+        const x = p.x * 128 + 16, y = p.y * 128 + 118, next = DIPPER[i + 1];
+        if (next) {
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(next.x * 128 + 16, next.y * 128 + 118);
+          c.lineWidth = 2;
+          c.strokeStyle = edge;
+          c.stroke();
+        }
+        shape(`M${x} ${y - 13} L${x + 4} ${y - 4} L${x + 13} ${y} L${x + 4} ${y + 4} L${x} ${y + 13} L${x - 4} ${y + 4} L${x - 13} ${y} L${x - 4} ${y - 4} Z`, core, '#ffffff', 1);
+      });
+      break;
+    case 'hangnga':
+      // Trăng tròn viền mảnh, hoa quế rải quanh, dải lụa vắt qua.
+      arc(112, 0, TAU, 5);
+      arc(122, 0, TAU, 1.4, edge);
+      repeat(3, () => {
+        shape('M-96 -112 Q-40 -176 12 -138 Q58 -104 104 -146 Q74 -84 8 -112 Q-42 -140 -96 -112 Z', edge + '80', core, 2);
+        for (const [a, r, s] of [[0.42, 152, 1], [0.86, 140, 0.7], [1.36, 158, 0.85]]) {
+          c.save();
+          c.rotate(a);
+          c.translate(0, -r);
+          c.scale(s, s);
+          for (let i = 0; i < 4; i++) {
+            shape('M0 -2 Q-11 -12 0 -21 Q11 -12 0 -2 Z', '#ffd98ae0', '#fff6dc', 1.4);
+            c.rotate(TAU / 4);
+          }
+          c.restore();
+        }
+      });
+      break;
+    case 'thanhsuong':
+      // Tám thanh kiếm chĩa ra, hoa sương sáu cánh giữa các mũi.
+      arc(82, 0, TAU, 2);
+      repeat(8, () => {
+        shape('M0 -180 L7 -164 L6 -106 L-6 -106 L-7 -164 Z', edge + 'd0', core, 1.6);
+        shape('M-17 -107 L17 -107 L12 -100 L-12 -100 Z', core);
+        shape('M-3 -100 L3 -100 L3 -84 L-3 -84 Z', edge, core, 1);
+      });
+      c.rotate(TAU / 16);
+      repeat(8, () => shape('M0 -148 L3 -134 L11 -138 L4 -126 L4 -110 L-4 -110 L-4 -126 L-11 -138 L-3 -134 Z', core + '90', edge, 1));
       break;
   }
   texture.refresh();

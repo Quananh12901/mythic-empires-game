@@ -11,6 +11,8 @@ type Body = Phaser.GameObjects.Image | Phaser.GameObjects.Sprite;
 type Paint = Phaser.GameObjects.Graphics;
 type Strike = { x: number; y: number; facing: number; heavy: boolean; born: number };
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
+/** Hoa văn có trên dưới: chỉ đung đưa, không quay tròn. */
+const SWAYS: ReadonlySet<HeroId> = new Set<HeroId>(['lubu', 'chucuoi', 'nguumavuong', 'giacatluong']);
 
 /** Chỉ nhận tọa độ vẽ và mốc thời gian. Không tạo tween, đồng hồ hoặc đối tượng Phaser khi trúng đòn. */
 export class HeroSignature {
@@ -94,7 +96,8 @@ export class HeroSignature {
     this.strikes.push({ x, y, facing, heavy, born: t });
   }
 
-  draw(id: HeroId, t: number, body: Body | undefined, size: number, warning = false, ground?: number) {
+  /** `stacks`: số tầng tướng đang giữ (Kiếm Ý của Thanh Sương). */
+  draw(id: HeroId, t: number, body: Body | undefined, size: number, warning = false, ground?: number, stacks?: number) {
     if (!body?.visible || fightSettings().reducedFx) {
       if (this.actor) this.clear();
       return;
@@ -107,7 +110,7 @@ export class HeroSignature {
     const x = body.x, y = body.y - 0.55 * h;
     this.spells.draw(id, t, body, h, warning);
     const dt = t - this.lastTime;
-    if (dt > 0 && dt < 200) heroVfx(id).frame?.(this.fx, { body, groundY: ground ?? body.y, h: this.size, t, dt });
+    if (dt > 0 && dt < 200) heroVfx(id).frame?.(this.fx, { body, groundY: ground ?? body.y, h: this.size, t, dt, stacks });
     if (dt > 200 || Math.abs(x - this.lastX) > h) {
       this.vx = this.vy = 0;
     } else if (dt > 0) {
@@ -136,9 +139,10 @@ export class HeroSignature {
     this.glow.setVisible(power > .01 && !warning);
     if (this.glow.visible) this.glow.setPosition(x, feet).setTint(edge)
       .setDisplaySize(h * (1.32 + power), h * .55).setAlpha(power * .44);
-    const rotation = id === 'lubu' || id === 'chucuoi' ? Math.sin(t / 550) * 0.09 : t * (id === 'wukong' ? -0.001 : 0.00072);
+    const rotation = SWAYS.has(id) ? Math.sin(t / 550) * 0.09 : t * (id === 'wukong' ? -0.001 : 0.00072);
     const scale = h * (1.18 + power * (this.grand ? 0.67 : 0.29) + 0.04 * Math.sin(t / 325));
-    const opacity = (0.085 + (this.grand ? 0.39 : 0.28) * power) * (warning ? 0.72 : 1);
+    // Tướng tan vào bóng (Nhai Tí) thì hoa văn và vệt sáng cũng mờ theo.
+    const opacity = (0.085 + (this.grand ? 0.39 : 0.28) * power) * (warning ? 0.72 : 1) * body.alpha;
     this.crest.setPosition(x, y - power * h * 0.11).setDepth(body.depth - 0.35)
       .setDisplaySize(scale, scale).setRotation(rotation).setAlpha(opacity).setVisible(true);
 
@@ -151,7 +155,7 @@ export class HeroSignature {
       const dx = Math.cos(a) * h * (0.47 + power * 0.16);
       const sx = x + dx - this.vx * age * 190;
       const sy = Math.min(body.y - 22, y + h * (0.3 - 0.91 * age) - this.vy * age * 130);
-      const light = Math.sin(age * Math.PI);
+      const light = Math.sin(age * Math.PI) * body.alpha;
       const len = (2 + 5 * power + (i % 3)) * light;
       back.fillStyle(i % 3 === 0 ? edge : core, (0.5 + 0.42 * power) * light)
         .fillTriangle(sx - 1.5, sy, sx + 1.5, sy, sx - this.vx * 26, sy - len - this.vy * 20);

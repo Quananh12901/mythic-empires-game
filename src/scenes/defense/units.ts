@@ -269,7 +269,7 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
       facing: c.facing,
       scale: sc,
       lift,
-      alpha: fadeOut,
+      alpha: fadeOut * (triSkillHero(lead.heroId)?.fade?.(anim, elapsed) ?? 1),
       hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
       shield: st.shield,
       saint: st.saint,
@@ -283,7 +283,7 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
 
   const body = lead.heroId === 'kael' ? scene.kaelRig?.body
     : lead.heroId === 'wukong' ? scene.wkRig?.body : scene.shRig?.body;
-  scene.signature.draw(lead.heroId, t, c.alive ? body : undefined, top - Math.max(0, c.y - (body?.y ?? c.y)));
+  scene.signature.draw(lead.heroId, t, c.alive ? body : undefined, top - Math.max(0, c.y - (body?.y ?? c.y)), false, undefined, st.pearl);
   const color = leaderColor(scene);
   const ringW = scene.auraRing.width || 1;
   scene.auraRing

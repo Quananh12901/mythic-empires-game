@@ -2,9 +2,14 @@
 import { isSheetHero, sheetHeroCellMeta, sheetHeroUrl } from '../../battle/HeroSheetRig';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
+import { GIACAT_TUNING } from '../../config/giacatluong';
+import { HANGNGA_TUNING } from '../../config/hangnga';
 import { formKey, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { MEGUMI_TUNING } from '../../config/megumi';
+import { NGUU_TUNING } from '../../config/nguumavuong';
+import { NHAITI_TUNING } from '../../config/nhaiti';
+import { THANHSUONG_TUNING } from '../../config/thanhsuong';
 import { VANLONG_TUNING, vanlongGrow } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import wukongFrames from '../../config/wukongFrames.json';
@@ -20,6 +25,11 @@ const SCALE: Record<HeroId, number> = {
   diepham: DIEPHAM_TUNING.scale.village,
   vanlong: VANLONG_TUNING.scale.village,
   megumi: MEGUMI_TUNING.scale.village,
+  nguumavuong: NGUU_TUNING.scale.village,
+  nhaiti: NHAITI_TUNING.scale.village,
+  giacatluong: GIACAT_TUNING.scale.village,
+  hangnga: HANGNGA_TUNING.scale.village,
+  thanhsuong: THANHSUONG_TUNING.scale.village,
 };
 /** Với tỉ lệ trên thì một tướng cao chừng này. */
 const TALL = 40;

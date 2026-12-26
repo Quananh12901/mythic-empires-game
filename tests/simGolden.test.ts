@@ -20,6 +20,7 @@ import type { ItemId } from '../src/config/equipment';
 import type { HeroId } from '../src/config/heroes';
 import { laneFoeOfSiege } from '../src/config/lane';
 
+/** Bản ghi vàng chỉ chạy bảy tướng cũ. Năm tướng một bộ tranh có bài kiểm thử riêng (`newHeroes.test.ts`). */
 const HERO_IDS: HeroId[] = ['kael', 'wukong', 'lubu', 'chucuoi', 'diepham', 'vanlong', 'megumi'];
 const CIV_OF: Record<HeroId, CivId> = {
   kael: 'longtoc',
@@ -29,6 +30,11 @@ const CIV_OF: Record<HeroId, CivId> = {
   diepham: 'hoangco',
   vanlong: 'longtoc',
   megumi: 'tamquoc',
+  nguumavuong: 'hoaquason',
+  nhaiti: 'longtoc',
+  giacatluong: 'tamquoc',
+  hangnga: 'nguyettoc',
+  thanhsuong: 'hoangco',
 };
 const ITEM_OF: Record<HeroId, ItemId> = {
   kael: 'loichuy',
@@ -38,6 +44,11 @@ const ITEM_OF: Record<HeroId, ItemId> = {
   diepham: 'kimcanglinh',
   vanlong: 'xadoctien',
   megumi: 'phuonghoang',
+  nguumavuong: 'loichuy',
+  nhaiti: 'loichuy',
+  giacatluong: 'loichuy',
+  hangnga: 'loichuy',
+  thanhsuong: 'loichuy',
 };
 const ALL_SHIKI = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true } as const;
 

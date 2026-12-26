@@ -56,10 +56,10 @@ const LIGHT: Impact = { stop: 0, push: 13, zoom: 0 };
 const MEDIUM: Impact = { stop: 45, push: 24, zoom: 0 };
 const HEAVY: Impact = { stop: 80, push: 36, zoom: 0.035 };
 
-const HEAVY_KINDS = new Set<AnyHitKind>(['riposte', 'finisher', 'ultimate', 'havoc', 'dragonUpper', 'lubuSkill3', 'chucuoiSkill3', 'diephamFinal', 'diephamSkill3', 'diephamStomp']);
-const MEDIUM_KINDS = new Set<AnyHitKind>(['slam', 'cloud', 'lubuSkill1', 'lubuSkill2', 'chucuoiSkill1', 'chucuoiSkill2', 'diephamHeavy', 'diephamSkill1', 'diephamFist', 'vanlongBolt', 'dragonCounter']);
+const HEAVY_KINDS = new Set<AnyHitKind>(['riposte', 'finisher', 'ultimate', 'havoc', 'dragonUpper', 'lubuSkill3', 'chucuoiSkill3', 'diephamFinal', 'diephamSkill3', 'diephamStomp', 'nguumavuongQuake', 'nguumavuongSkill3', 'nhaitiSkill3', 'hangngaSkill3', 'thanhsuongSkill3']);
+const MEDIUM_KINDS = new Set<AnyHitKind>(['slam', 'cloud', 'lubuSkill1', 'lubuSkill2', 'chucuoiSkill1', 'chucuoiSkill2', 'diephamHeavy', 'diephamSkill1', 'diephamFist', 'vanlongBolt', 'dragonCounter', 'nguumavuongSkill1', 'nguumavuongSkill2', 'nhaitiSkill1', 'giacatluongSkill1', 'giacatluongStar', 'hangngaSkill1', 'thanhsuongSkill1', 'thanhsuongSkill2']);
 /** Sát thương theo nhịp, và chiêu đã có màn dừng hình riêng (Long Thần Nhất Quyền). */
-const SILENT_KINDS = new Set<AnyHitKind>(['lubuBurn', 'moonDot', 'shikiBleed', 'vanlongStorm', 'dragonGodFist', 'dragonGodWave', 'enemy']);
+const SILENT_KINDS = new Set<AnyHitKind>(['lubuBurn', 'moonDot', 'shikiBleed', 'vanlongStorm', 'dragonGodFist', 'dragonGodWave', 'enemy', 'nguumavuongThorn', 'giacatluongTrap', 'hangngaDust', 'thanhsuongRain']);
 
 /** Lực của một đòn do phe người chơi đánh trúng. Chí mạng thì nặng hơn một bậc. */
 export function impactOf(kind: AnyHitKind, crit = false): Impact {

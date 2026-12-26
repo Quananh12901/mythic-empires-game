@@ -1,4 +1,10 @@
+import { GIACAT_TUNING } from './giacatluong';
+import { HANGNGA_TUNING } from './hangnga';
 import { heroPortrait } from './heroArt';
+import { NGUU_TUNING } from './nguumavuong';
+import { NHAITI_TUNING } from './nhaiti';
+import { heroRarity, rarityOf, type RarityDef, type RarityTier } from './rarity';
+import { THANHSUONG_TUNING } from './thanhsuong';
 /**
  * Dữ liệu tướng. Mỗi tướng là một mục trong HEROES; thêm tướng mới chỉ cần thêm mục và ảnh,
  * không phải sửa hệ thống tiến cấp hay đấu trường.
@@ -11,7 +17,19 @@ import { heroPortrait } from './heroArt';
 
 import type { CivId } from './civilizations';
 
-export type HeroId = 'kael' | 'wukong' | 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi';
+export type HeroId =
+  | 'kael'
+  | 'wukong'
+  | 'lubu'
+  | 'chucuoi'
+  | 'diepham'
+  | 'vanlong'
+  | 'megumi'
+  | 'nguumavuong'
+  | 'nhaiti'
+  | 'giacatluong'
+  | 'hangnga'
+  | 'thanhsuong';
 export type SkillKind = 'basic' | 'auto' | 'mobility' | 'shield' | 'passive' | 'active' | 'ultimate' | 'transform';
 
 export interface SkillDef {
@@ -56,6 +74,11 @@ export interface HeroDef {
   rarity?: string;
   role?: string;
   personality?: string;
+  /**
+   * Độ hiếm cố định theo sức mạnh của tướng (config/rarity.ts), không đổi khi tiến hóa. Tướng loại này chỉ có một bộ tranh
+   * cho mọi bậc (`oneLook` trong config/heroArt.ts). Bỏ trống: độ hiếm lên theo bậc tiến hóa.
+   */
+  rank?: RarityTier;
   /** Bậc đã có tranh riêng; bậc khác hiện ghi chú "đang dùng tranh tạm". Không khai báo nghĩa là đủ cả 5 bậc. */
   artTiers?: number[];
   /** Tướng dùng được ở mọi nền văn minh (Megumi): tài khoản nào cũng có sẵn, không theo phe đã chọn. */
@@ -78,6 +101,16 @@ const CHUCUOI_DIR = 'assets/heroes/chucuoi';
 const DIEPHAM_DIR = 'assets/heroes/diepham';
 const VANLONG_DIR = 'assets/heroes/vanlong';
 const MEGUMI_DIR = 'assets/heroes/megumi';
+const NGUU_DIR = 'assets/heroes/nguumavuong';
+const NHAITI_DIR = 'assets/heroes/nhaiti';
+const GIACAT_DIR = 'assets/heroes/giacatluong';
+const HANGNGA_DIR = 'assets/heroes/hangnga';
+const THANHSUONG_DIR = 'assets/heroes/thanhsuong';
+
+/** Số trong mô tả chiêu của năm tướng dưới đây lấy thẳng từ tệp số liệu, để chỉnh cân bằng không phải sửa chữ. */
+const num = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const sec = (ms: number) => num(ms / 1000);
+const pct = (frac: number) => `${num(frac * 100)}%`;
 
 export const HEROES: Record<HeroId, HeroDef> = {
   kael: {
@@ -582,6 +615,380 @@ export const HEROES: Record<HeroId, HeroDef> = {
       },
     ],
   },
+  nguumavuong: {
+    id: 'nguumavuong',
+    name: 'Ngưu Ma Vương',
+    title: 'Bình Thiên Đại Thánh',
+    epithet: 'Chủ Động Ma Vân',
+    rank: 3,
+    role: 'Đỡ đòn',
+    civ: 'hoaquason',
+    personality: 'Cộc cằn nhưng trọng nghĩa, đã kết nghĩa là không bỏ nhau',
+    tierNames: ['Ngưu Yêu', 'Ngưu Tướng', 'Ngưu Vương', 'Đại Lực Ma Vương', 'Bình Thiên Đại Thánh'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Máu và phòng thủ cao nhất trong các tướng, bù lại đánh chậm và chạy chậm.
+    base: { hp: 1480, atk: 74, def: 38, attackInterval: 860, moveSpeed: 160, range: 92 },
+    portrait: (tier) => heroPortrait('nguumavuong', false, tier),
+    lore: 'Anh cả của bảy yêu vương kết nghĩa, Ngộ Không là em út. Da dày như sắt nguội, cây côn sắt nặng cả nghìn cân. Ra trận lúc nào cũng đứng trước anh em.',
+    skills: [
+      {
+        id: 'honthietcon',
+        name: 'Hỗn Thiết Côn',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${NGUU_DIR}/skill_honthietcon.webp`,
+        description: `Đánh thường. Quét côn sắt thành vòng rộng. Kẻ đứng sát mục tiêu chịu ${pct(NGUU_TUNING.basic.cleaveMult)} sát thương.`,
+      },
+      {
+        id: 'manngu',
+        name: 'Man Ngưu Xung Trận',
+        unlockLevel: 1,
+        kind: 'mobility',
+        icon: `${NGUU_DIR}/skill_manngu.webp`,
+        description: `Chiêu 1 chủ động. Cúi đầu húc thẳng tới trước, đẩy mọi kẻ trên đường đi theo rồi làm choáng ${sec(NGUU_TUNING.manngu.stunMs)} giây. Không đẩy được boss. Hồi chiêu ${sec(NGUU_TUNING.manngu.cooldown)} giây.`,
+      },
+      {
+        id: 'binhthienhong',
+        name: 'Bình Thiên Hống',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${NGUU_DIR}/skill_binhthienhong.webp`,
+        description: `Chiêu 2 chủ động. Gầm lên, ép kẻ địch xung quanh quay sang đánh mình ${sec(NGUU_TUNING.binhthienhong.tauntMs)} giây. Trong ${sec(NGUU_TUNING.binhthienhong.guardMs)} giây, Ngưu Ma Vương giảm ${pct(NGUU_TUNING.binhthienhong.guardCut)} sát thương nhận vào và dội đòn lại kẻ đánh mình. Hồi chiêu ${sec(NGUU_TUNING.binhthienhong.cooldown)} giây.`,
+      },
+      {
+        id: 'thietnguugiap',
+        name: 'Thiết Ngưu Giáp',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${NGUU_DIR}/skill_thietnguugiap.webp`,
+        description: `Khi máu dưới ${pct(NGUU_TUNING.thietnguugiap.hpThreshold)}, giáp sắt phủ kín thân, chặn sát thương bằng ${pct(NGUU_TUNING.thietnguugiap.shieldPct)} máu tối đa trong ${sec(NGUU_TUNING.thietnguugiap.duration)} giây.`,
+      },
+      {
+        id: 'bachnguu',
+        name: 'Bạch Ngưu Pháp Tướng',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${NGUU_DIR}/skill_bachnguu.webp`,
+        description: `Chiêu 3 tuyệt kỹ (${NGUU_TUNING.bachnguu.cost} năng lượng). Trâu trắng khổng lồ hiện ra dậm đất ba lần, vòng sau rộng và nặng hơn vòng trước. Cú cuối làm choáng ${sec(NGUU_TUNING.bachnguu.stunMs)} giây. Dậm xong, Ngưu Ma Vương nhận khiên bằng ${pct(NGUU_TUNING.bachnguu.shieldPct)} máu tối đa.`,
+      },
+      {
+        id: 'minhdong',
+        name: 'Mình Đồng Da Trâu',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${NGUU_DIR}/skill_minhdong.webp`,
+        description: `Nội tại. Mỗi kẻ địch đứng gần giảm ${pct(NGUU_TUNING.minhdong.cutPerFoe)} sát thương nhận vào, tối đa ${pct(NGUU_TUNING.minhdong.cutPerFoe * NGUU_TUNING.minhdong.maxFoes)}. Khi máu dưới ${pct(NGUU_TUNING.minhdong.lowHp)}, giảm thêm ${pct(NGUU_TUNING.minhdong.lowHpCut)}.`,
+      },
+      {
+        id: 'binhthien',
+        name: 'Bình Thiên Đại Thánh',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${NGUU_DIR}/skill_binhthien.webp`,
+        description: `Nội tại. Trúng đủ ${NGUU_TUNING.binhthien.hits} đòn thì cú côn kế tiếp dậm nứt đất: gây sát thương quanh mình, làm choáng ${sec(NGUU_TUNING.binhthien.stunMs)} giây và hồi ${pct(NGUU_TUNING.binhthien.healPct)} máu.`,
+      },
+    ],
+  },
+  nhaiti: {
+    id: 'nhaiti',
+    name: 'Nhai Tí',
+    title: 'Báo Thù Long Tử',
+    epithet: 'Nanh Rồng Ngậm Đao',
+    rank: 4,
+    role: 'Sát thủ',
+    civ: 'longtoc',
+    personality: 'Thù nhớ lâu, ơn cũng nhớ lâu',
+    tierNames: ['Long Tử', 'Ảnh Nha', 'Dạ Thích Khách', 'Huyết Nha', 'Báo Thù Long Tử'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Đánh nhanh và đau nhất, máu mỏng.
+    base: { hp: 1080, atk: 92, def: 25, attackInterval: 560, moveSpeed: 198, range: 84 },
+    portrait: (tier) => heroPortrait('nhaiti', false, tier),
+    lore: 'Một trong chín đứa con của rồng, mặt sói mình rồng. Thợ rèn hay chạm hình Nhai Tí lên chuôi đao để lưỡi đao thêm dữ. Ai lườm nó một cái nó cũng nhớ, ai đánh nó một đòn nó trả đủ mười.',
+    skills: [
+      {
+        id: 'songnhan',
+        name: 'Song Nhận',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${NHAITI_DIR}/skill_songnhan.webp`,
+        description: `Đánh thường. Chém liền hai lưỡi dao cong. Có ${pct(NHAITI_TUNING.basic.critChance)} cơ hội chí mạng, gây ${pct(NHAITI_TUNING.basic.critMult)} sát thương.`,
+      },
+      {
+        id: 'anhtap',
+        name: 'Ảnh Tập',
+        unlockLevel: 1,
+        kind: 'mobility',
+        icon: `${NHAITI_DIR}/skill_anhtap.webp`,
+        description: `Chiêu 1 chủ động. Tan thành khói rồi hiện ra sau lưng mục tiêu, nhát chém luôn chí mạng. Hạ gục được mục tiêu thì dùng lại được ngay. Hồi chiêu ${sec(NHAITI_TUNING.anhtap.cooldown)} giây.`,
+      },
+      {
+        id: 'lienanh',
+        name: 'Liên Ảnh Trảm',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${NHAITI_DIR}/skill_lienanh.webp`,
+        description: `Chiêu 2 chủ động. Lướt ${NHAITI_TUNING.lienanh.hops} lần giữa các kẻ địch đứng gần nhau, mỗi lần chém một nhát. Đang lướt thì không trúng đòn. Chỉ có một kẻ địch thì cả ${NHAITI_TUNING.lienanh.hops} nhát vào nó. Hồi chiêu ${sec(NHAITI_TUNING.lienanh.cooldown)} giây.`,
+      },
+      {
+        id: 'annanh',
+        name: 'Ẩn Nanh',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${NHAITI_DIR}/skill_annanh.webp`,
+        description: `Khi máu dưới ${pct(NHAITI_TUNING.annanh.hpThreshold)}, ẩn mình ${sec(NHAITI_TUNING.annanh.stealthMs)} giây để né mọi đòn, đánh và chạy nhanh hơn, nhận khiên bằng ${pct(NHAITI_TUNING.annanh.shieldPct)} máu tối đa trong ${sec(NHAITI_TUNING.annanh.duration)} giây.`,
+      },
+      {
+        id: 'tatbao',
+        name: 'Nhai Tí Tất Báo',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${NHAITI_DIR}/skill_tatbao.webp`,
+        description: `Chiêu 3 tuyệt kỹ (${NHAITI_TUNING.tatbao.cost} năng lượng). Hàm rồng cắn một mục tiêu. Mục tiêu mất càng nhiều máu, cú cắn càng nặng, tối đa gấp ${num(1 + NHAITI_TUNING.tatbao.missingBonus)}. Hạ gục được thì lấy lại ${NHAITI_TUNING.tatbao.refund} năng lượng và hồi ${pct(NHAITI_TUNING.tatbao.healPct)} máu.`,
+      },
+      {
+        id: 'thuan',
+        name: 'Thù Ấn',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${NHAITI_DIR}/skill_thuan.webp`,
+        description: `Nội tại. Kẻ đánh trúng Nhai Tí bị ghi thù ${sec(NHAITI_TUNING.thuan.markMs)} giây. Nhai Tí gây thêm ${pct(NHAITI_TUNING.thuan.bonus)} sát thương lên kẻ bị ghi thù.`,
+      },
+      {
+        id: 'khatmau',
+        name: 'Khát Máu',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${NHAITI_DIR}/skill_khatmau.webp`,
+        description: `Nội tại. Thêm ${pct(NHAITI_TUNING.khatmau.critChance)} cơ hội chí mạng. Đòn chí mạng hồi máu bằng ${pct(NHAITI_TUNING.khatmau.heal)} sát thương gây ra.`,
+      },
+    ],
+  },
+  giacatluong: {
+    id: 'giacatluong',
+    name: 'Gia Cát Lượng',
+    title: 'Ngọa Long Tiên Sinh',
+    epithet: 'Quân Sư Quạt Lông',
+    rank: 4,
+    role: 'Quân sư khống chế',
+    civ: 'tamquoc',
+    personality: 'Điềm tĩnh, tính trước mười bước',
+    tierNames: ['Ẩn Sĩ Long Trung', 'Quân Sư', 'Quân Sư Tướng Quân', 'Thừa Tướng Thục Hán', 'Vũ Hầu'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    base: { hp: 1120, atk: 88, def: 26, attackInterval: 900, moveSpeed: 155, range: 300 },
+    portrait: (tier) => heroPortrait('giacatluong', false, tier),
+    lore: 'Cày ruộng ở Long Trung mà đã vẽ sẵn thế chân vạc. Từng mượn gió đông đốt sạch chiến thuyền, xếp đá thành trận giữ chân cả đạo quân. Ra trận chỉ cầm một chiếc quạt lông.',
+    skills: [
+      {
+        id: 'vuphien',
+        name: 'Vũ Phiến',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${GIACAT_DIR}/skill_vuphien.webp`,
+        description: 'Đánh thường. Phất quạt lông, bắn lưỡi gió về mục tiêu ở xa.',
+      },
+      {
+        id: 'giodong',
+        name: 'Mượn Gió Đông',
+        unlockLevel: 1,
+        kind: 'mobility',
+        icon: `${GIACAT_DIR}/skill_giodong.webp`,
+        description: `Chiêu 1 chủ động. Phất một luồng gió lớn, thổi lùi mọi kẻ phía trước và làm chậm ${sec(GIACAT_TUNING.giodong.slowMs)} giây. Không thổi lùi được boss. Hồi chiêu ${sec(GIACAT_TUNING.giodong.cooldown)} giây.`,
+      },
+      {
+        id: 'battran',
+        name: 'Bát Trận Đồ',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${GIACAT_DIR}/skill_battran.webp`,
+        description: `Chiêu 2 chủ động. Mở trận đồ bát quái dưới chân kẻ địch trong ${sec(GIACAT_TUNING.battran.lastMs)} giây. Kẻ trong trận bị trói chân ${sec(GIACAT_TUNING.battran.rootMs)} giây rồi chạy chậm, cứ ${sec(GIACAT_TUNING.battran.tickMs)} giây chịu sát thương một lần. Hồi chiêu ${sec(GIACAT_TUNING.battran.cooldown)} giây.`,
+      },
+      {
+        id: 'khongthanh',
+        name: 'Không Thành Kế',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${GIACAT_DIR}/skill_khongthanh.webp`,
+        description: `Khi máu dưới ${pct(GIACAT_TUNING.khongthanh.hpThreshold)}, nhận khiên bằng ${pct(GIACAT_TUNING.khongthanh.shieldPct)} máu tối đa trong ${sec(GIACAT_TUNING.khongthanh.duration)} giây. Kẻ địch đứng gần ngần ngừ, không ra đòn trong ${sec(GIACAT_TUNING.khongthanh.hushMs)} giây.`,
+      },
+      {
+        id: 'thattinh',
+        name: 'Thất Tinh Đăng',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${GIACAT_DIR}/skill_thattinh.webp`,
+        description: `Chiêu 3 tuyệt kỹ (${GIACAT_TUNING.thattinh.cost} năng lượng). Thắp ${GIACAT_TUNING.thattinh.lamps} ngọn đèn quanh mình. Đèn tắt dần, mỗi ngọn tắt gọi một ngôi sao rơi xuống kẻ địch. Khi còn đèn, đòn chí tử chỉ làm tắt một ngọn chứ không hạ được Gia Cát Lượng.`,
+      },
+      {
+        id: 'lienhoan',
+        name: 'Liên Hoàn Kế',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${GIACAT_DIR}/skill_lienhoan.webp`,
+        description: `Nội tại. Gây thêm ${pct(GIACAT_TUNING.lienhoan.bonus)} sát thương lên kẻ đang choáng, bị trói chân hoặc bị làm chậm.`,
+      },
+      {
+        id: 'camnang',
+        name: 'Cẩm Nang Diệu Kế',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${GIACAT_DIR}/skill_camnang.webp`,
+        description: `Nội tại. Mỗi lần dùng chiêu, các chiêu khác hồi nhanh hơn ${sec(GIACAT_TUNING.camnang.cdCutMs)} giây và nhận ${GIACAT_TUNING.camnang.energy} năng lượng.`,
+      },
+    ],
+  },
+  hangnga: {
+    id: 'hangnga',
+    name: 'Hằng Nga',
+    title: 'Tiên Nữ Cung Trăng',
+    epithet: 'Chủ Nhân Cung Quảng',
+    rank: 3,
+    role: 'Hồi máu, hỗ trợ',
+    civ: 'nguyettoc',
+    personality: 'Dịu dàng, ít nói, hay nhìn xuống trần gian',
+    tierNames: ['Nàng Hằng', 'Nguyệt Nữ', 'Tiên Nữ Cung Quảng', 'Nguyệt Thần', 'Thái Âm Tinh Quân'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Tự đánh yếu, sức nằm ở chỗ cả đội lâu gục.
+    base: { hp: 1140, atk: 72, def: 28, attackInterval: 820, moveSpeed: 165, range: 280 },
+    portrait: (tier) => heroPortrait('hangnga', false, tier),
+    lore: 'Uống linh dược trường sinh rồi bay lên cung trăng, từ đó sống cùng thỏ ngọc và cây quế. Nhớ người dưới trần nên rằm nào cũng rọi trăng xuống. Thỏ giã thuốc, nàng rắc thuốc, cả đội khoẻ lại.',
+    skills: [
+      {
+        id: 'luatrang',
+        name: 'Lụa Trăng',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${HANGNGA_DIR}/skill_luatrang.webp`,
+        description: `Đánh thường. Quất dải lụa vào mục tiêu ở xa. Mỗi đòn trúng hồi ${pct(HANGNGA_TUNING.basic.healPct)} máu cho đồng đội yếu nhất.`,
+      },
+      {
+        id: 'trangram',
+        name: 'Ánh Trăng Rằm',
+        unlockLevel: 1,
+        kind: 'mobility',
+        icon: `${HANGNGA_DIR}/skill_trangram.webp`,
+        description: `Chiêu 1 chủ động. Cột trăng rọi xuống kẻ địch, gây sát thương cả một vùng. Cả đội hồi ${pct(HANGNGA_TUNING.trangram.healPct)} máu tối đa. Hồi chiêu ${sec(HANGNGA_TUNING.trangram.cooldown)} giây.`,
+      },
+      {
+        id: 'thongoc',
+        name: 'Thỏ Ngọc Giã Thuốc',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${HANGNGA_DIR}/skill_thongoc.webp`,
+        description: `Chiêu 2 chủ động. Thỏ ngọc giã thuốc ba nhịp, mỗi nhịp cả đội hồi ${pct(HANGNGA_TUNING.thongoc.healPct)} máu. Nhịp cuối phủ khiên bằng ${pct(HANGNGA_TUNING.thongoc.wardPct)} máu tối đa trong ${sec(HANGNGA_TUNING.thongoc.wardMs)} giây và tăng 25% sát thương cho cả đội trong ${sec(HANGNGA_TUNING.thongoc.rallyMs)} giây. Hồi chiêu ${sec(HANGNGA_TUNING.thongoc.cooldown)} giây.`,
+      },
+      {
+        id: 'vuy',
+        name: 'Nghê Thường Vũ Y',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${HANGNGA_DIR}/skill_vuy.webp`,
+        description: `Khi máu dưới ${pct(HANGNGA_TUNING.vuy.hpThreshold)}, áo lông vũ che thân, chặn sát thương bằng ${pct(HANGNGA_TUNING.vuy.shieldPct)} máu tối đa trong ${sec(HANGNGA_TUNING.vuy.duration)} giây.`,
+      },
+      {
+        id: 'linhduoc',
+        name: 'Linh Dược Trường Sinh',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${HANGNGA_DIR}/skill_linhduoc.webp`,
+        description: `Chiêu 3 tuyệt kỹ (${HANGNGA_TUNING.linhduoc.cost} năng lượng). Bay lên trước vầng trăng, hồi ${pct(HANGNGA_TUNING.linhduoc.healPct)} máu cho cả đội và gọi một Phó tướng đã gục đứng dậy với ${pct(HANGNGA_TUNING.linhduoc.reviveHpPct)} máu. Sóng trăng toả ra gây sát thương, làm choáng ${sec(HANGNGA_TUNING.linhduoc.stunMs)} giây rồi làm chậm kẻ địch.`,
+      },
+      {
+        id: 'quehoa',
+        name: 'Hương Quế Cung Hằng',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${HANGNGA_DIR}/skill_quehoa.webp`,
+        description: `Nội tại. Đồng đội dưới ${pct(HANGNGA_TUNING.quehoa.lowHp)} máu được Hằng Nga hồi thêm ${pct(HANGNGA_TUNING.quehoa.bonus)}.`,
+      },
+      {
+        id: 'trangtron',
+        name: 'Trăng Tròn Viên Mãn',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${HANGNGA_DIR}/skill_trangtron.webp`,
+        description: `Nội tại. Phần máu hồi thừa thành khiên giữ ${sec(HANGNGA_TUNING.trangtron.wardMs)} giây, nhiều nhất bằng ${pct(HANGNGA_TUNING.trangtron.wardCapPct)} máu tối đa.`,
+      },
+    ],
+  },
+  thanhsuong: {
+    id: 'thanhsuong',
+    name: 'Thanh Sương',
+    title: 'Hàn Sương Kiếm Tiên',
+    epithet: 'Nữ Kiếm Tiên Đỉnh Tuyết',
+    rank: 2,
+    role: 'Xạ thủ ngự kiếm',
+    civ: 'hoangco',
+    personality: 'Kiệm lời, kiên nhẫn, đã hứa là làm',
+    tierNames: ['Kiếm Đồng', 'Kiếm Khách', 'Kiếm Sư', 'Kiếm Tiên', 'Hàn Sương Kiếm Tiên'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Tầm đánh ngang Megumi, xa nhất trong các tướng. Máu và phòng thủ thấp.
+    base: { hp: 1060, atk: 78, def: 25, attackInterval: 760, moveSpeed: 172, range: 330 },
+    portrait: (tier) => heroPortrait('thanhsuong', false, tier),
+    lore: 'Mồ côi từ nhỏ, được Thánh Địa Hoang Cổ nhận về quét tuyết trước Kiếm Các. Quét mười năm, kiếm trong gác tự bay theo nàng. Nàng đánh từ xa, ít khi để ai lại gần.',
+    skills: [
+      {
+        id: 'phikiem',
+        name: 'Phi Kiếm',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${THANHSUONG_DIR}/skill_phikiem.webp`,
+        description: `Đánh thường. Phóng kiếm từ xa. Mỗi đòn trúng thêm một tầng Kiếm Ý, tối đa ${THANHSUONG_TUNING.kiemy.max} tầng, mỗi tầng tăng ${pct(THANHSUONG_TUNING.kiemy.aspdPerStack)} tốc đánh.`,
+      },
+      {
+        id: 'hoiphong',
+        name: 'Ngự Kiếm Hồi Phong',
+        unlockLevel: 1,
+        kind: 'mobility',
+        icon: `${THANHSUONG_DIR}/skill_hoiphong.webp`,
+        description: `Chiêu 1 chủ động. Nhảy lùi, phóng ${THANHSUONG_TUNING.hoiphong.swords} thanh kiếm xoè quạt về phía trước và làm chậm kẻ trúng ${sec(THANHSUONG_TUNING.hoiphong.slowMs)} giây. Hồi chiêu ${sec(THANHSUONG_TUNING.hoiphong.cooldown)} giây.`,
+      },
+      {
+        id: 'kiemtrieu',
+        name: 'Kiếm Triều',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${THANHSUONG_DIR}/skill_kiemtrieu.webp`,
+        description: `Chiêu 2 chủ động. Thả một dòng kiếm xuyên qua hàng địch rồi gọi về, trúng hai lần. Tiêu hết Kiếm Ý, mỗi tầng thêm một thanh kiếm vào dòng. Hồi chiêu ${sec(THANHSUONG_TUNING.kiemtrieu.cooldown)} giây.`,
+      },
+      {
+        id: 'kiemcuong',
+        name: 'Kiếm Cương Hộ Thể',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${THANHSUONG_DIR}/skill_kiemcuong.webp`,
+        description: `Khi máu dưới ${pct(THANHSUONG_TUNING.kiemcuong.hpThreshold)}, kiếm xoay quanh thân, chặn sát thương bằng ${pct(THANHSUONG_TUNING.kiemcuong.shieldPct)} máu tối đa trong ${sec(THANHSUONG_TUNING.kiemcuong.duration)} giây.`,
+      },
+      {
+        id: 'vankiem',
+        name: 'Vạn Kiếm Quy Tông',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${THANHSUONG_DIR}/skill_vankiem.webp`,
+        description: `Chiêu 3 tuyệt kỹ (${THANHSUONG_TUNING.vankiem.cost} năng lượng). Mưa kiếm trút ${THANHSUONG_TUNING.vankiem.hits} đợt xuống một vùng, rồi một thanh cự kiếm cắm xuống làm choáng ${sec(THANHSUONG_TUNING.vankiem.stunMs)} giây.`,
+      },
+      {
+        id: 'songkiem',
+        name: 'Song Kiếm Hợp Bích',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${THANHSUONG_DIR}/skill_songkiem.webp`,
+        description: `Nội tại. Cứ ${THANHSUONG_TUNING.songkiem.every} đòn đánh thường lại có thêm một thanh kiếm bay theo, gây ${pct(THANHSUONG_TUNING.songkiem.mult)} sát thương.`,
+      },
+      {
+        id: 'kiemtam',
+        name: 'Kiếm Tâm Thông Minh',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${THANHSUONG_DIR}/skill_kiemtam.webp`,
+        description: `Nội tại. Khi Kiếm Ý đầy, phi kiếm xuyên qua mọi kẻ đứng sau mục tiêu, gây ${pct(THANHSUONG_TUNING.kiemtam.mult)} sát thương.`,
+      },
+    ],
+  },
 };
 
 /** Thông số kỹ năng trong trận. Đơn vị thời gian là ms mô phỏng. */
@@ -679,6 +1086,12 @@ export type KaelDragonSkillId = (typeof KAEL_DRAGON_SKILLS)[number]['id'];
 
 export function heroDef(id: HeroId): HeroDef {
   return HEROES[id];
+}
+
+/** Độ hiếm đang hiện của tướng: bậc cố định (`rank`) nếu có, còn lại theo bậc tiến hóa `tier` (1..5). */
+export function rarityOfHero(id: HeroId, tier: number): RarityDef {
+  const fixed = HEROES[id].rank;
+  return fixed ? rarityOf(fixed) : heroRarity(tier);
 }
 
 /** Các tướng thuộc một nền văn minh, theo thứ tự khai báo trong HEROES. Không gồm tướng mọi phe (`anyCiv`). */

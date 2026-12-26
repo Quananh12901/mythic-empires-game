@@ -1677,6 +1677,11 @@ export class DefenseSim {
     return Math.max(FIELD.gateX - 20, Math.min(this.maxUnitX(), x));
   }
 
+  /** Chiêu của tướng hất một đơn vị ngang `dx` px. Trận trên sân làng chặn lại ở tường và nhà. */
+  pushUnit(u: DefenseUnit, dx: number): void {
+    u.x = this.clampFieldX(u.x + dx);
+  }
+
   // ---- Người chơi điều khiển Mahoraga (giống Vượt ải)
 
   /** Mahoraga đang được người chơi điều khiển (mã đơn vị); null khi đang điều khiển Megumi. */

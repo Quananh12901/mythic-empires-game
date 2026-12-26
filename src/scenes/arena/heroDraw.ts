@@ -1,6 +1,6 @@
-/** Vẽ tướng trên sân Đấu trường: Kael, Ngộ Không và các tướng vẽ bằng tấm hình (Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long, Megumi). */
+/** Vẽ tướng trên sân Đấu trường: Kael, Ngộ Không và các tướng vẽ bằng tấm hình (Lữ Bố, Chú Cuội, Diệp Phàm, Vân Long, Megumi, các tướng một bộ tranh). */
 import type { ArenaScene } from '../ArenaScene';
-import { triSheetScale } from '../../config/triSkillHeroes';
+import { triSheetScale, triSkillHero } from '../../config/triSkillHeroes';
 import { ARENA, BattleSim, type Unit } from '../../battle/BattleSim';
 import { type PerformCtx } from '../../battle/HeroPerformer';
 import { type SheetHeroAnim, type SheetHeroId } from '../../battle/HeroSheetRig';
@@ -9,6 +9,7 @@ import { MEGUMI_CHANNEL_POSE } from '../../config/megumi';
 import { wukongCues, type WkPerformCtx } from '../../battle/WukongPerformer';
 import { WukongRig } from '../../battle/WukongRig';
 import { chucuoiAscendLift } from '../../config/chucuoi';
+import { hangngaLift } from '../../config/hangnga';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from '../../config/diepham';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING } from '../../config/heroes';
 import { lubuLeapLift } from '../../config/lubu';
@@ -336,10 +337,9 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
   let duration = 540;
 
   if (a && h.alive && scene.vis < a.end + (sim.ended ? 0 : 1)) {
-    if (a.kind === 'lubuBasic' || a.kind === 'chucuoiBasic' || a.kind === 'diephamBasic' || a.kind === 'vanlongBasic' || a.kind === 'megumiBasic') anim = 'basic';
-    else if (a.kind === 'lubuSkill1' || a.kind === 'chucuoiSkill1' || a.kind === 'diephamSkill1' || a.kind === 'vanlongSkill1' || a.kind === 'megumiSkill1') anim = 'skill1';
-    else if (a.kind === 'lubuSkill2' || a.kind === 'chucuoiSkill2' || a.kind === 'diephamSkill2' || a.kind === 'vanlongSkill2' || a.kind === 'megumiSkill2') anim = 'skill2';
-    else if (a.kind === 'lubuSkill3' || a.kind === 'chucuoiSkill3' || a.kind === 'diephamSkill3' || a.kind === 'vanlongSkill3' || a.kind === 'megumiSkill3') anim = 'skill3';
+    // Động tác của tướng vẽ bằng tấm hình đều tên `<mã tướng>Basic`, `<mã tướng>Skill1..3`.
+    const move = /(Basic|Skill[123])$/.exec(a.kind);
+    if (move) anim = move[1].toLowerCase() as SheetHeroAnim;
     else if (a.kind === 'megumiChannel') anim = 'skill3';
     else if (a.kind === 'diephamStomp') anim = 'saint1';
     else if (a.kind === 'diephamFists') anim = 'saint2';
@@ -363,6 +363,7 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
   let lift = 0;
   if (a?.kind === 'lubuSkill3') lift = lubuLeapLift(elapsed);
   else if (a?.kind === 'chucuoiSkill3') lift = chucuoiAscendLift(elapsed);
+  else if (a?.kind === 'hangngaSkill3') lift = hangngaLift(elapsed);
   else if (a?.kind === 'diephamBasic' && (h.basicSwings + 2) % 3 === 2) lift = diephamLeapLift(elapsed) * grow;
   else if (a?.kind === 'diephamStomp') lift = diephamStompLift(elapsed) * grow;
   else if (id === 'chucuoi' && sim.isMoonDomainActive() && h.alive) {
@@ -389,7 +390,7 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
     facing: h.facing,
     scale,
     lift,
-    alpha: h.alive ? 1 : Math.max(0, 1 - (scene.vis - (scene.deadAt.get(h.id) ?? scene.vis)) / 900),
+    alpha: h.alive ? triSkillHero(id)?.fade?.(anim, elapsed) ?? 1 : Math.max(0, 1 - (scene.vis - (scene.deadAt.get(h.id) ?? scene.vis)) / 900),
     hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
     shield: h.shield > 0 ? 1 : 0,
     aura: anim === 'skill3' || saint || (id === 'chucuoi' && sim.isMoonDomainActive()) ? 1 : inHaste ? 0.55 : 0,

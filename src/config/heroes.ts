@@ -878,7 +878,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 21,
         kind: 'active',
         icon: `${HANGNGA_DIR}/skill_thongoc.webp`,
-        description: `Chiêu 2 chủ động. Thỏ ngọc giã thuốc ba nhịp, mỗi nhịp cả đội hồi ${pct(HANGNGA_TUNING.thongoc.healPct)} máu. Nhịp cuối phủ khiên bằng ${pct(HANGNGA_TUNING.thongoc.wardPct)} máu tối đa trong ${sec(HANGNGA_TUNING.thongoc.wardMs)} giây và tăng 25% sát thương cho cả đội trong ${sec(HANGNGA_TUNING.thongoc.rallyMs)} giây. Hồi chiêu ${sec(HANGNGA_TUNING.thongoc.cooldown)} giây.`,
+        description: `Chiêu 2 chủ động. Thỏ ngọc giã thuốc ba nhịp. Mỗi nhịp cả đội hồi ${pct(HANGNGA_TUNING.thongoc.healPct)} máu và bụi thuốc gây sát thương lên địch đứng gần. Nhịp cuối phủ khiên bằng ${pct(HANGNGA_TUNING.thongoc.wardPct)} máu tối đa trong ${sec(HANGNGA_TUNING.thongoc.wardMs)} giây và tăng 25% sát thương cho cả đội trong ${sec(HANGNGA_TUNING.thongoc.rallyMs)} giây. Hồi chiêu ${sec(HANGNGA_TUNING.thongoc.cooldown)} giây.`,
       },
       {
         id: 'vuy',

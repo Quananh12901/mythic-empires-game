@@ -390,7 +390,7 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
     facing: h.facing,
     scale,
     lift,
-    alpha: h.alive ? triSkillHero(id)?.fade?.(anim, elapsed) ?? 1 : Math.max(0, 1 - (scene.vis - (scene.deadAt.get(h.id) ?? scene.vis)) / 900),
+    alpha: h.alive ? triSkillHero(id)?.fade?.(anim, elapsed, sim.time < h.dodgeUntil) ?? 1 : Math.max(0, 1 - (scene.vis - (scene.deadAt.get(h.id) ?? scene.vis)) / 900),
     hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
     shield: h.shield > 0 ? 1 : 0,
     aura: anim === 'skill3' || saint || (id === 'chucuoi' && sim.isMoonDomainActive()) ? 1 : inHaste ? 0.55 : 0,

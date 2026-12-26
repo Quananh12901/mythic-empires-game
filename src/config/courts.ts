@@ -18,7 +18,7 @@ export const courtIds = Object.keys(COURTS) as Court[];
 
 // Chốt theo chủ tướng lúc vào sân, không đổi cảnh khi người chơi chuyển tướng giữa trận.
 export function homeCourt(hero: HeroId): Court {
-  if (hero === 'kael' || hero === 'wukong' || hero === 'lubu') return 'phoenix';
-  if (hero === 'megumi' || hero === 'chucuoi') return 'lotus';
+  if (hero === 'kael' || hero === 'wukong' || hero === 'lubu' || hero === 'nguumavuong' || hero === 'giacatluong') return 'phoenix';
+  if (hero === 'megumi' || hero === 'chucuoi' || hero === 'hangnga') return 'lotus';
   return 'dragon';
 }

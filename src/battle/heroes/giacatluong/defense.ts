@@ -34,7 +34,7 @@ function openTrap(sim: DefenseSim, at: { x: number; y: number }): void {
           aid.hinder(sim, sim.commander, e, { rootMs: cfg.rootMs });
         }
         slow(sim, e, cfg.slowMs);
-        cmd.dealHeroDamage(sim, e, cfg.multPerTick);
+        cmd.dealHeroDamage(sim, e, cfg.multPerTick, { slot: 2 });
       }
     });
   }
@@ -53,7 +53,7 @@ function star(sim: DefenseSim, turn: number): void {
     const tgt = prey.alive ? prey : sim.enemies().sort((p, q) => span(prey, p) - span(prey, q))[0];
     if (!tgt || span(prey, tgt) > 160) return;
     for (const e of inCircle(sim, tgt, cfg.splashRadius)) {
-      cmd.dealHeroDamage(sim, e, e === tgt ? cfg.mult : cfg.mult * cfg.splashMult);
+      cmd.dealHeroDamage(sim, e, e === tgt ? cfg.mult : cfg.mult * cfg.splashMult, { slot: 3 });
       stun(sim, e, cfg.stunMs);
     }
   });
@@ -85,7 +85,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
         const half = cfg.nearHalfY + (cfg.farHalfY - cfg.nearHalfY) * Math.max(0, Math.min(1, fwd / cfg.reach));
         if (fwd < -30 || fwd > cfg.reach || Math.abs(e.y - c.y) > half) continue;
         hitAny = true;
-        cmd.dealHeroDamage(sim, e, cfg.mult);
+        cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 1 });
         slow(sim, e, cfg.slowMs);
         if (sim.controllable(e)) blown.push(e);
       }

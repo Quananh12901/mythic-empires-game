@@ -5,7 +5,7 @@
  */
 import { DIPPER, GIACAT_TUNING as T } from '../../../config/giacatluong';
 import type { FightFx } from '../../FightFx';
-import { bigArt, feetOf, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
+import { bigArt, feetOf, firstHit, hitSlot, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
 import { at, clamp01, dim, easeIn, easeOut, envelope, flash, groundWave, impact, implode, motes, pillar, qty, rand, ribbon, smoke, sparks, speedLines, sprite, stroke } from '../../vfx/kit';
 import type { CastFx, CueFx, FrameFx, HeroBody, HeroVfx, HitFx } from '../heroVfx';
 import { texBagua, texFan, texFlag, texGate, texGust, texPlume, texStar } from './art';
@@ -317,7 +317,7 @@ function cue(fx: FightFx, c: CueFx): void {
 }
 
 function hit(fx: FightFx, e: HitFx): boolean {
-  const { x, y, h, facing: f, kind } = e, slot = kind === 'strike' ? slots.get(fx) ?? 0 : 0;
+  const { x, y, h, facing: f, kind } = e, slot = hitSlot(kind, slots.get(fx));
   if (kind === 'giacatluongSkill1' || slot === 1) {
     gust(fx, { x: x - f * h * 0.3, y }, { x: x + f * h * 1.1, y: y - h * 0.15 }, h * 0.5, h * 0.8, 380, 0, Math.random() < 0.5 ? 0 : 1);
     plumes(fx, x, y, 2, h, f, 1.6);
@@ -335,7 +335,7 @@ function hit(fx: FightFx, e: HitFx): boolean {
     return true;
   }
   // Sân nhìn từ xa không báo lúc vung đòn thường, nên lưỡi gió vẽ ở đây.
-  if (!e.arena) fanPrint(fx, { x: x - f * h * 1.1, y: y - h * 0.08 }, { x, y }, h * 1.05, 70);
+  if (!e.arena && firstHit(slots, fx)) fanPrint(fx, e.from ? { x: e.from.x + f * h * 0.34, y: e.from.y - h * 0.52 } : { x: x - f * h * 1.1, y: y - h * 0.08 }, { x, y }, h * 1.05, 95);
   sprite(fx, texFan(fx.scene), x, y, WHITE, 210, (im, u) => im.setOrigin(0.62, 0.5).setScale(f * ((h * (0.75 + 0.45 * easeOut(u))) / 384), (h * (0.75 + 0.3 * u)) / 384).setAlpha((1 - u) ** 1.2), { additive: false });
   sparks(fx, x, y, e.crit ? 7 : 4, h * 2.9, [PALE, BLUE], { angle: f > 0 ? 0 : Math.PI, spread: 0.7, size: h / 160, life: 320 });
   plumes(fx, x, y, 1, h, f, 0.7);

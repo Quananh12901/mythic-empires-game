@@ -39,7 +39,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     const cast = cmd.beginCast(sim, 'skill1', cfg.duration, at.x, at.y, { anchored: true }, 1);
     sim.schedule(cfg.hitAt, cast.token, () => {
       const lit = inCircle(sim, at, cfg.radius);
-      for (const e of lit) cmd.dealHeroDamage(sim, e, cfg.mult);
+      for (const e of lit) cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 1 });
       if (lit.length) cmd.gainEnergy(sim, cfg.energyGain);
       mendSquad(sim, cfg.healPct);
     });
@@ -51,7 +51,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
       sim.schedule(at, cast.token, () => {
         mendSquad(sim, cfg.healPct);
         const dusted = inCircle(sim, c, cfg.radius);
-        for (const e of dusted) cmd.dealHeroDamage(sim, e, cfg.mult);
+        for (const e of dusted) cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 2 });
         if (i === 0 && dusted.length) cmd.gainEnergy(sim, cfg.energyGain);
         if (i < cfg.pounds.length - 1) return;
         for (const f of aid.heroesOf(sim, 'ally')) {
@@ -74,7 +74,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     });
     sim.schedule(cfg.waveAt, cast.token, () => {
       for (const e of inCircle(sim, c, cfg.waveRadius)) {
-        cmd.dealHeroDamage(sim, e, cfg.mult);
+        cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 3 });
         slow(sim, e, cfg.slowMs);
         stun(sim, e, cfg.stunMs);
       }

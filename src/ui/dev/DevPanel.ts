@@ -3,6 +3,7 @@ import { CIV_ORDER, CIVS, type CivId } from '../../config/civilizations';
 import { DEV_SAVE_KEY } from '../../config/constants';
 import { MAX_LEVEL, tierLabel, tierOf, tierRange, tierColor, TIER_NUMERALS } from '../../config/evolution';
 import { HEROES, heroesOfCiv, type HeroId } from '../../config/heroes';
+import { TRI_SKILL_HEROES } from '../../config/triSkillHeroes';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import type { BuildingInstance } from '../../core/types';
@@ -289,7 +290,7 @@ export function setupDevPanel(parent: HTMLElement): void {
               }),
             ]
           : []),
-        ...(['lubu', 'chucuoi', 'diepham', 'vanlong', 'megumi'] as HeroId[]).flatMap((hid) => {
+        ...(Object.keys(TRI_SKILL_HEROES) as HeroId[]).flatMap((hid) => {
           const hd = HEROES[hid];
           // Megumi chỉ mở bằng Giếng Ước: bản lưu thử chưa có thì hiện nút thêm thay cho việc phải quay.
           if (!ctx.heroes.get(hid)) return hd.gachaOnly ? [h('div.dev-sep', {}, `Tướng ${hd.name} (Giếng Ước)`), notOwned(hid)] : [];

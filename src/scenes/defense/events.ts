@@ -10,8 +10,9 @@ import { music } from '../../audio/Music';
 import { DefenseSim, SHIKI_KIND, type DefenseEvent } from '../../battle/DefenseSim';
 import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { COMMANDER_KIND, FIELD } from '../../config/defense';
+import { oneLook } from '../../config/heroArt';
 import { heroVfx } from '../../battle/heroes/heroVfx';
-import { cueSound } from '../../battle/heroes/oneLookFx';
+import { cueSound, fieldPooled } from '../../battle/heroes/oneLookFx';
 import { playItemCast } from '../../battle/itemFx';
 import { formatNumber } from '../../utils/format';
 import { NO_KEYS } from '../../utils/keyHint';
@@ -44,12 +45,15 @@ export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: Defe
       if (ev.kind !== COMMANDER_KIND) return false;
       const facing = ev.fromX <= ev.x ? 1 : -1;
       const lead = ev.attacker === sim.commander?.id ? scene.leader : null;
+      const one = lead && oneLook(lead.heroId) ? lead.heroId : null;
       const own = !!lead && !!heroVfx(lead.heroId).hit?.(scene.fx, {
-        kind: ev.strike ? 'strike' : 'basic', arena: false, x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h: scene.signature.height, targetH: scene.signature.height * 0.8, crit: !!ev.crit, killed: false,
+        kind: one ? (ev.slot ? `skill${ev.slot}` : 'basic') : ev.strike ? 'strike' : 'basic', arena: false, x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h: scene.signature.height, targetH: scene.signature.height * 0.8, crit: !!ev.crit, killed: false,
+        from: { x: ev.fromX, y: ev.fromY }, struct: sim.isBuilding({ id: ev.target }),
       });
       scene.fx.quiet = own;
       if (!own && ev.attacker === sim.commander?.id && scene.leader) scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, facing, !!(ev.strike || ev.crit));
-      scene.fx.number(
+      if (one && fieldPooled(one, ev)) scene.fx.burstTotal(`${ev.attacker}:${ev.slot}:${ev.target}`, ev.x, ev.y - 96, ev.damage);
+      else scene.fx.number(
         ev.x,
         ev.y - 96,
         ev.crit ? `${formatNumber(ev.damage)}!` : formatNumber(ev.damage),

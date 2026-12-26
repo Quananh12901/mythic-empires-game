@@ -134,28 +134,47 @@ export const texEye = (s: Scene) => makeTex(s, 'nt-eye', 512, 256, (ctx) => {
   ctx.stroke();
 });
 
-/** Bóng mực xé tơi theo một phía, 3 kiểu: thân thể tan ra khi ẩn mình. */
-export const texShade = (s: Scene, i: number) => makeTex(s, `nt-shade${i % 3}`, 320, 192, (ctx) => {
-  const rnd = seeded(70 + (i % 3) * 11);
-  for (let n = 0; n < 15; n++) {
-    const y = 96 + (rnd() + rnd() - 1) * 66, x0 = 210 + rnd() * 70, len = 90 + rnd() * 170, w = 9 + rnd() * 24, bend = (rnd() - 0.5) * 60;
-    ctx.beginPath();
-    ctx.moveTo(x0, y - w / 2);
-    ctx.quadraticCurveTo(x0 - len * 0.5, y - w * 0.4 + bend, x0 - len, y + bend * 0.7);
-    ctx.quadraticCurveTo(x0 - len * 0.45, y + w * 0.7 + bend, x0, y + w / 2);
-    ctx.quadraticCurveTo(x0 + w * 0.7, y, x0, y - w / 2);
-    ctx.closePath();
-    ctx.fillStyle = n % 4 === 3 ? 'rgba(48,86,24,0.8)' : `rgba(9,15,11,${(0.62 + rnd() * 0.36).toFixed(2)})`;
-    ctx.fill();
+// ------------------------------------------------------------------ khói mực
+
+/** Số giả ngẫu nhiên cố định cho một mắt lưới, 0..1. */
+function cell(x: number, y: number, s: number): number {
+  let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(s, 1274126177);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+const soft = (t: number): number => t * t * (3 - 2 * t);
+const step = (a: number, b: number, v: number): number => soft(Math.max(0, Math.min(1, (v - a) / (b - a))));
+
+function noise(x: number, y: number, s: number): number {
+  const xi = Math.floor(x), yi = Math.floor(y), u = soft(x - xi), v = soft(y - yi);
+  const a = cell(xi, yi, s), b = cell(xi + 1, yi, s), c = cell(xi, yi + 1, s), d = cell(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+const cloud = (x: number, y: number, s: number): number => noise(x, y, s) * 0.55 + noise(x * 2.1, y * 2.1, s + 1) * 0.29 + noise(x * 4.3, y * 4.3, s + 2) * 0.16;
+
+/** Cỡ tấm khói mực (px). */
+export const SHADE_PX = 160;
+
+/** Cuộn khói mực xoáy, mép cháy lục như lông đầu sói rồng. 3 kiểu. */
+export const texShade = (s: Scene, i: number) => makeTex(s, `nt-shade${i % 3}`, SHADE_PX, SHADE_PX, (ctx) => {
+  const seed = 11 + (i % 3) * 17, img = ctx.createImageData(SHADE_PX, SHADE_PX), d = img.data;
+  for (let py = 0; py < SHADE_PX; py++) {
+    for (let px = 0; px < SHADE_PX; px++) {
+      const u = (px / SHADE_PX - 0.5) * 2, v = (py / SHADE_PX - 0.5) * 2, r = Math.hypot(u, v);
+      if (r > 1) continue;
+      // càng gần tâm càng xoắn, nên cuộn khói có hình xoáy
+      const turn = 1.5 * (1 - r), cos = Math.cos(turn), sin = Math.sin(turn);
+      const nx = (u * cos - v * sin) * 2.3 + 9, ny = (u * sin + v * cos) * 2.3 + 9;
+      const wx = cloud(nx + 5.2, ny + 1.3, seed) - 0.5, wy = cloud(nx + 9.7, ny + 8.1, seed + 7) - 0.5;
+      const k = cloud(nx + wx * 2.4, ny + wy * 2.4, seed + 3) * 1.5 + (1 - r) * 0.95 - 1 - Math.max(0, r - 0.76) * 2.6;
+      const body = step(-0.02, 0.1, k), halo = step(-0.16, -0.02, k) * (1 - body);
+      const lit = 0.55 * body * step(0.42, 0.75, cloud(nx * 1.6 + wy * 3, ny * 1.6 + wx * 3, seed + 9));
+      const glow = Math.min(1, 0.9 * step(-0.02, 0.03, k) * (1 - step(0.035, 0.12, k)) + halo), at = (py * SHADE_PX + px) * 4;
+      d[at] = 9 + 30 * lit + 169 * glow;
+      d[at + 1] = 15 + 46 * lit + 231 * glow;
+      d[at + 2] = 11 + 30 * lit + 63 * glow;
+      d[at + 3] = 255 * Math.min(0.95, body * 0.95 + halo * 0.22);
+    }
   }
-  // vài sợi lục như kẽ sáng trong khói
-  for (let n = 0; n < 5; n++) {
-    const y = 60 + rnd() * 72;
-    ctx.strokeStyle = 'rgba(168,240,60,0.75)';
-    ctx.lineWidth = 1.5 + rnd() * 2;
-    ctx.beginPath();
-    ctx.moveTo(240 - rnd() * 40, y);
-    ctx.quadraticCurveTo(150, y + (rnd() - 0.5) * 40, 50 + rnd() * 50, y + (rnd() - 0.5) * 60);
-    ctx.stroke();
-  }
+  ctx.putImageData(img, 0, 0);
 });

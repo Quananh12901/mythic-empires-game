@@ -37,7 +37,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
           hitAny = true;
           sim.schedule(Math.max(0, fwd) * FLIGHT_MS_PER_PX, 0, () => {
             if (sim.ended || !c.alive || !e.alive) return;
-            cmd.dealHeroDamage(sim, e, cfg.mult);
+            cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 1 });
             slow(sim, e, cfg.slowMs);
             addStack(sim);
           });
@@ -61,7 +61,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
           const fwd = (e.x - c.x) * dir;
           if (fwd < -25 || fwd > cfg.reach || Math.abs(e.y - end.y) > cfg.halfY) continue;
           hitAny = true;
-          cmd.dealHeroDamage(sim, e, mult);
+          cmd.dealHeroDamage(sim, e, mult, { slot: 2 });
         }
         if (i === 0 && hitAny) cmd.gainEnergy(sim, cfg.energyGain);
       });
@@ -74,12 +74,12 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     const cast = cmd.beginCast(sim, 'skill3', cfg.duration, at.x, at.y, { anchored: true }, 3);
     for (let i = 0; i < cfg.hits; i++) {
       sim.schedule(cfg.firstAt + i * cfg.every, cast.token, () => {
-        for (const e of inCircle(sim, at, cfg.radius)) cmd.dealHeroDamage(sim, e, cfg.mult);
+        for (const e of inCircle(sim, at, cfg.radius)) cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 3 });
       });
     }
     sim.schedule(cfg.finalAt, cast.token, () => {
       for (const e of inCircle(sim, at, cfg.finalRadius)) {
-        cmd.dealHeroDamage(sim, e, cfg.finalMult);
+        cmd.dealHeroDamage(sim, e, cfg.finalMult, { slot: 3 });
         stun(sim, e, cfg.stunMs);
       }
       siegeMode.splashEnemyStructures(sim, at.x - cfg.radius, at.x + cfg.radius, cfg.finalMult + cfg.mult * cfg.hits * 0.5);

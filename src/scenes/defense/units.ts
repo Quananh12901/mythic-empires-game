@@ -269,7 +269,7 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
       facing: c.facing,
       scale: sc,
       lift,
-      alpha: fadeOut * (triSkillHero(lead.heroId)?.fade?.(anim, elapsed) ?? 1),
+      alpha: fadeOut * (triSkillHero(lead.heroId)?.fade?.(anim, elapsed, sim.time < st.dodgeUntil) ?? 1),
       hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
       shield: st.shield,
       saint: st.saint,

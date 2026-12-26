@@ -35,7 +35,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
           const fwd = (e.x - c.x) * dir;
           if (caught.has(e) || fwd < -26 || fwd > cfg.carryGap + 26 || Math.abs(e.y - c.y) > cfg.corridorHalfY) continue;
           caught.add(e);
-          cmd.dealHeroDamage(sim, e, cfg.mult);
+          cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 1 });
           if (e.alive && sim.isBossUnit(e)) stopped = true;
           if (sim.controllable(e)) stun(sim, e, cfg.dashEnd - at + cfg.stunMs);
         }
@@ -61,7 +61,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
       c.braceUntil = sim.time + cfg.guardMs;
       const near = inCircle(sim, c, cfg.radius);
       for (const e of near) {
-        cmd.dealHeroDamage(sim, e, cfg.mult);
+        cmd.dealHeroDamage(sim, e, cfg.mult, { slot: 2 });
         aid.hinder(sim, c, e, { tauntMs: cfg.tauntMs });
       }
       if (near.length) cmd.gainEnergy(sim, cfg.energyGain);
@@ -75,7 +75,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
       const last = i === cfg.stomps.length - 1;
       sim.schedule(s.at, cast.token, () => {
         for (const e of inCircle(sim, c, s.radius)) {
-          cmd.dealHeroDamage(sim, e, s.mult);
+          cmd.dealHeroDamage(sim, e, s.mult, { slot: 3 });
           slow(sim, e, cfg.slowMs);
           if (last) stun(sim, e, cfg.stunMs);
         }

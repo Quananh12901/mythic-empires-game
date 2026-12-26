@@ -4,10 +4,10 @@
  */
 import { NHAITI_TUNING as T } from '../../../config/nhaiti';
 import type { FightFx } from '../../FightFx';
-import { bigArt, feetOf, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
+import { bigArt, feetOf, hitSlot, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
 import { afterimages, at, clamp01, dim, easeIn, easeOut, envelope, flash, qty, rand, smoke, sparks, sprite } from '../../vfx/kit';
 import type { CastFx, CueFx, HeroVfx, HitFx } from '../heroVfx';
-import { texEye, texFang, texShade, texSlit } from './art';
+import { SHADE_PX, texEye, texFang, texShade, texSlit } from './art';
 
 const LIME = 0xa8f03c;
 const PALE = 0xecffc0;
@@ -49,16 +49,17 @@ function cut(fx: FightFx, a: Spot, b: Spot, h: number, hold: number, o: { delay?
   });
 }
 
-/** Bóng mực tơi ra (hoặc tụ lại khi `gather`) quanh thân. */
+/** Khói mực bung ra (hoặc tụ lại khi `gather`) quanh thân. `dir`: chỉ phụt về một phía. */
 function shade(fx: FightFx, x: number, y: number, h: number, n: number, o: { gather?: boolean; delay?: number; dir?: number; life?: number; depth?: number } = {}): void {
   const count = Math.max(3, qty(fx, n));
   for (let i = 0; i < count; i++) {
     const a = o.dir === undefined ? (i / count) * TAU + rand(-0.3, 0.3) : (o.dir > 0 ? 0 : Math.PI) + rand(-0.75, 0.75);
-    const k = ((h * rand(0.55, 0.95)) / 320), far = h * rand(0.35, 0.75), oy = rand(-0.55, 0.2) * h * 0.5;
+    const k = (h * rand(0.5, 0.85)) / SHADE_PX, far = h * (i % 3 ? rand(0.25, 0.6) : rand(0, 0.18)), oy = rand(-0.5, 0.25) * h * 0.5;
+    const rot = rand(0, TAU), spin = rand(0.5, 1.2);
     sprite(fx, texShade(fx.scene, i), x, y, WHITE, (o.life ?? 420) * rand(0.8, 1.15), (im, u) => {
       const e = o.gather ? 1 - easeIn(u) : easeOut(u), d = far * e;
-      im.setPosition(x + Math.cos(a) * d, y + oy + Math.sin(a) * d * 0.7 - (o.gather ? 0 : h * 0.14 * u)).setRotation(a);
-      im.setScale(k * (0.6 + 0.6 * e), k * (o.gather ? 0.5 + 0.5 * u : 1 - 0.65 * u)).setAlpha(0.94 * (o.gather ? envelope(u, 0.3, 0.15) : envelope(u, 0.06, 0.6)));
+      im.setPosition(x + Math.cos(a) * d, y + oy + Math.sin(a) * d * 0.6 - (o.gather ? 0 : h * 0.2 * u)).setRotation(rot + spin * u);
+      im.setScale(k * (o.gather ? 1.1 - 0.75 * u : 0.5 + 0.65 * e)).setAlpha(o.gather ? envelope(u, 0.3, 0.15) : envelope(u, 0.06, 0.62));
     }, { additive: false, delay: (o.delay ?? 0) + i * 6, depth: o.depth ?? fx.depthTop - 4 });
   }
   smoke(fx, x, y + h * 0.2, Math.ceil(n * 0.6), h * 0.55, INK, { alpha: 0.6, spread: h * 0.25, rise: h * 0.3, life: 560, delay: o.delay });
@@ -81,7 +82,7 @@ function dart(fx: FightFx, a: Spot, b: Spot, h: number, ms: number, delay = 0): 
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n;
     sprite(fx, texShade(fx.scene, i), a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t - h * 0.3, WHITE, 330, (im, u) => {
-      im.setRotation(rot).setScale(((h * 0.95) / 320) * (1 + 0.5 * u), ((h * 0.6) / 192) * (1 - 0.8 * u)).setAlpha(0.85 * envelope(u, 0.08, 0.6));
+      im.setRotation(rot).setScale(((h * 0.85) / SHADE_PX) * (1 + 0.5 * u), ((h * 0.4) / SHADE_PX) * (1 - 0.6 * u)).setAlpha(0.9 * envelope(u, 0.08, 0.6));
     }, { additive: false, delay: delay + t * ms, depth: b.y - 1 });
   }
   cut(fx, { x: a.x, y: a.y - h * 0.34 }, { x: b.x, y: b.y - h * 0.34 }, h, 30, { delay: delay + ms * 0.5, wide: h * 0.05, open: 170 });
@@ -214,8 +215,8 @@ function cue(fx: FightFx, c: CueFx): void {
     for (let i = 0; i < n; i++) sprite(fx, texShade(fx.scene, i), c.x, c.y, WHITE, c.ms, (im, u) => {
       if (!live(c.body)) return void im.setVisible(false);
       const a = (i / n) * TAU + u * c.ms * 0.006, z = Math.sin(a), r = h * (0.3 + 0.12 * Math.sin(u * 14 + i));
-      im.setPosition(c.body.x + Math.cos(a) * r, c.body.y - h * (0.18 + 0.12 * (i % 5)) + z * h * 0.08).setRotation(z * 0.4).setFlipX(z < 0);
-      im.setScale((h * 0.6) / 320, (h * 0.34) / 192).setDepth(c.body.depth + (z > 0 ? 0.3 : -0.3)).setAlpha(0.8 * envelope(u, 0.08, 0.25));
+      im.setPosition(c.body.x + Math.cos(a) * r, c.body.y - h * (0.18 + 0.12 * (i % 5)) + z * h * 0.08).setRotation(i + u * 5);
+      im.setScale((h * 0.44) / SHADE_PX).setDepth(c.body.depth + (z > 0 ? 0.3 : -0.3)).setAlpha(0.8 * envelope(u, 0.08, 0.25));
     }, { additive: false });
   } else if (c.cue === 'grudge') {
     // Thù Ấn: con mắt ghi thù mở trên đầu kẻ vừa đánh.
@@ -229,7 +230,7 @@ function cue(fx: FightFx, c: CueFx): void {
 // ------------------------------------------------------------------ trúng đòn
 
 function hit(fx: FightFx, e: HitFx): boolean {
-  const { x, y, h, facing: f, kind } = e, slot = kind === 'strike' ? slots.get(fx) ?? 0 : 0;
+  const { x, y, h, facing: f, kind } = e, slot = hitSlot(kind, slots.get(fx));
   if (kind === 'nhaitiSkill1' || slot === 1) {
     backstab(fx, x, y, f, e.arena ? h : h * 1.35);
     return true;

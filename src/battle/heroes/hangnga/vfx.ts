@@ -4,10 +4,10 @@
  */
 import { HANGNGA_TUNING as T } from '../../../config/hangnga';
 import type { FightFx } from '../../FightFx';
-import { bigArt, feetOf, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
+import { bigArt, feetOf, firstHit, flat, hitSlot, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
 import { at, clamp01, dim, easeIn, easeOut, envelope, flash, groundWave, motes, pillar, qty, rand, smoke, sparks, sprite } from '../../vfx/kit';
 import type { CastFx, CueFx, FrameFx, HeroVfx, HitFx } from '../heroVfx';
-import { texBloom, texDrop, texLotus, texPhases, texVeil } from './art';
+import { texBeam, texBloom, texDrop, texLotus, texPhases, texVeil } from './art';
 
 const ROSE = 0xff9ad5;
 const BLUSH = 0xffdcf1;
@@ -63,10 +63,11 @@ function blooms(fx: FightFx, x: number, y: number, n: number, spread: number, h:
 
 /** Sen nở trên đất. */
 function lotus(fx: FightFx, x: number, y: number, radius: number, life: number, delay = 0, alpha = 0.92): void {
-  sprite(fx, texLotus(fx.scene), x, y, WHITE, life, (im, u) => {
+  flat(fx, texLotus(fx.scene), x, y, life, delay, fx.depthGround + 1.2, (disc, face, u) => {
     const open = 1 - (1 - clamp01(u * 3.2)) ** 3, s = ((radius * 2) / 490) * (0.25 + 0.75 * open + 0.06 * Math.sin(open * Math.PI));
-    im.setRotation(0.7 * (1 - open)).setScale(s, s * 0.44).setAlpha(alpha * clamp01(u * 8) * clamp01((1 - u) * 2.6));
-  }, { additive: false, delay, depth: fx.depthGround + 1.2 });
+    face.setRotation(0.7 * (1 - open));
+    disc.setScale(s, s * 0.44).setAlpha(alpha * clamp01(u * 8) * clamp01((1 - u) * 2.6));
+  });
 }
 
 // ------------------------------------------------------------------ Lụa Trăng (đòn thường)
@@ -99,10 +100,11 @@ function moonbeam(fx: FightFx, c: CastFx): void {
   sprite(fx, 'fx-glow', p.x, top, MOON, m.duration, (im, u) => im.setScale((h * (0.9 + 0.5 * u)) / 64).setAlpha(0.42 * envelope(u, 0.4, 0.3)), { depth: fx.depthTop - 19 });
   groundWave(fx, p.x, p.y, r, ROSE, m.hitAt, { alpha: 0.35 });
   at(fx, m.hitAt - 12, () => {
-    for (const [k, col, a] of [[1.7, ROSE, 0.42], [1.15, MOON, 0.78], [0.45, WHITE, 0.95]] as const) {
-      sprite(fx, 'fx-beam', p.x, p.y, col, 480, (im, u) => {
-        const w = u < 0.14 ? easeOut(u / 0.14) : 1 - easeIn((u - 0.14) / 0.86);
-        im.setOrigin(0.5, 0.97).setScale((r * k * w) / 40, (h * 2.35) / 256).setAlpha(a * clamp01((1 - u) * 2.4));
+    // Quạt sáng toả từ mặt trăng xuống đoá sen, mỏng đủ để vẫn thấy kẻ đứng bên trong.
+    for (const [k, col, a] of [[1, ROSE, 0.5], [0.62, MOON, 0.7]] as const) {
+      sprite(fx, texBeam(fx.scene), p.x, p.y, col, 620, (im, u) => {
+        const w = u < 0.12 ? easeOut(u / 0.12) : 1 - 0.45 * easeIn((u - 0.12) / 0.88);
+        im.setOrigin(0.5, 0.97).setScale((r * 2 * k * w) / 256, (p.y - top) / 372).setAlpha(a * clamp01((1 - u) * 2));
       }, { depth: p.y + 5 });
     }
     lotus(fx, p.x, p.y, r, 900);
@@ -141,13 +143,15 @@ function pounding(fx: FightFx, c: CastFx): void {
 /** Bay lên trước vầng trăng lớn, rắc linh dược như mưa rồi thả vành pha trăng lan khắp sân. */
 function elixir(fx: FightFx, c: CastFx): void {
   const h = sizeOf(c), s = T.linhduoc, { x, y } = c, r = s.waveRadius * (c.arena ? 1 : 0.95), life = s.duration + 120;
+  // Sân làng có nhà cửa: vầng trăng nằm ngay sau lưng Hằng Nga, không chìm sau các công trình.
+  const back = c.arena ? 0.84 : y - 1.5;
   dim(fx, 0x120a2e, 0.62, life);
   lotus(fx, x, y, h * 0.95, 1000);
   bigArt(fx, 'full_moon', x, y - h * 1.32, h * 2.95, life, (im, u, k) => {
     const t = u * life, up = easeOut(clamp01(t / 560)), out = clamp01((t - s.fallAt) / 380);
-    im.setPosition(x, y - h * (0.75 + 0.57 * up)).setScale(k * (0.55 + 0.45 * up)).setAlpha((fx.soft ? 0.7 : 0.97) * up * (1 - easeIn(out)));
-  }, { depth: 0.86 });
-  sprite(fx, 'fx-glow', x, y - h * 1.32, MOON, life, (im, u) => im.setScale((h * 2.6) / 64).setAlpha(0.4 * envelope(u, 0.35, 0.3)), { depth: 0.84 });
+    im.setPosition(x, y - h * (0.75 + 0.57 * up)).setScale(k * (0.55 + 0.45 * up)).setAlpha((fx.soft ? 0.7 : c.arena ? 0.97 : 0.84) * up * (1 - easeIn(out)));
+  }, { depth: back + 0.02 });
+  sprite(fx, 'fx-glow', x, y - h * 1.32, MOON, life, (im, u) => im.setScale((h * 2.6) / 64).setAlpha(0.4 * envelope(u, 0.35, 0.3)), { depth: back });
   // hai dải lụa cuốn quanh thân suốt lúc bay
   for (let i = 0; i < 2; i++) {
     silk(fx, (t) => {
@@ -168,10 +172,11 @@ function elixir(fx: FightFx, c: CastFx): void {
   }
   at(fx, s.waveAt - 10, () => {
     flash(fx, 0xffe9f6, 110);
-    sprite(fx, texPhases(fx.scene), x, y, WHITE, 900, (im, u) => {
+    flat(fx, texPhases(fx.scene), x, y, 900, 0, fx.depthGround + 1.6, (disc, face, u) => {
       const e = easeOut(clamp01(u / 0.6)), k = ((r * 2) / 704) * (0.12 + 0.88 * e);
-      im.setRotation(u * 0.9).setScale(k, k * 0.44).setAlpha(clamp01(u * 12) * clamp01((1 - u) * 2.4));
-    }, { additive: false, depth: fx.depthGround + 1.6 });
+      face.setRotation(u * 0.9);
+      disc.setScale(k, k * 0.44).setAlpha(clamp01(u * 12) * clamp01((1 - u) * 2.4));
+    });
     groundWave(fx, x, y, r * 1.08, ROSE, 620);
     groundWave(fx, x, y, r * 0.8, MOON, 520, { delay: 90 });
     pillar(fx, x, y, h * 0.75, h * 2.7, ROSE, 520, { core: MOON, alpha: 0.7, depth: y - 1 });
@@ -214,7 +219,7 @@ function cue(fx: FightFx, c: CueFx): void {
 }
 
 function hit(fx: FightFx, e: HitFx): boolean {
-  const { x, y, h, facing: f, kind } = e, slot = kind === 'strike' ? slots.get(fx) ?? 0 : 0;
+  const { x, y, h, facing: f, kind } = e, slot = hitSlot(kind, slots.get(fx));
   if (kind === 'hangngaDust' || slot === 2) {
     if (fx.load < 320) motes(fx, x, y + h * 0.1, 3, h * 0.25, h * 0.45, [JADE, GOLD], { life: 480, size: h / 110 });
     return true;
@@ -229,7 +234,7 @@ function hit(fx: FightFx, e: HitFx): boolean {
     return true;
   }
   // Sân nhìn từ xa không báo lúc vung đòn thường, nên dải lụa vẽ ở đây.
-  if (!e.arena) lash(fx, { x: x - f * h * 1.5, y: y - h * 0.1 }, { x, y }, h, 90);
+  if (!e.arena && firstHit(slots, fx)) lash(fx, e.from ? { x: e.from.x + f * h * 0.26, y: e.from.y - h * 0.58 } : { x: x - f * h * 1.5, y: y - h * 0.1 }, { x, y }, h, 110);
   sprite(fx, texLotus(fx.scene), x, y, WHITE, 230, (im, u) => im.setScale(((h * 0.55) / 512) * (0.5 + 0.7 * easeOut(u))).setRotation(f * u * 0.8).setAlpha((1 - u) ** 1.2), { additive: false });
   sparks(fx, x, y, e.crit ? 7 : 4, h * 2.6, [ROSE, WHITE, MOON], { angle: f > 0 ? 0 : Math.PI, spread: 0.9, size: h / 170, life: 320 });
   blooms(fx, x, y, 2, h * 0.5, h, { life: 620 });

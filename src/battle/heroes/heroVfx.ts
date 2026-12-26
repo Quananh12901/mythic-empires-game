@@ -59,6 +59,10 @@ export interface HitFx {
   targetH: number;
   crit: boolean;
   killed: boolean;
+  /** Sân nhìn từ xa: chân tướng lúc ra đòn, để vật ném bay đúng từ tay tướng tới đích. */
+  from?: { x: number; y: number };
+  /** Đích là công trình. */
+  struct?: boolean;
 }
 
 /** Gọi mỗi khung hình khi tướng còn sống: hào quang, tàn bay quanh thân. */

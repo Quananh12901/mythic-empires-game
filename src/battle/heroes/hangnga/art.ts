@@ -137,6 +137,27 @@ export const texPhases = (s: Scene) => makeTex(s, 'hn-phases', 720, 720, (ctx) =
   }
 });
 
+/** Quạt sáng rọi từ mặt trăng xuống: hẹp ở trên, xoè ở dưới, có sợi dọc. Màu trắng để nhuộm, chân ở đáy ảnh. */
+export const texBeam = (s: Scene) => makeTex(s, 'hn-beam', 256, 384, (ctx) => {
+  const rnd = seeded(31);
+  for (let i = 0; i < 64; i++) {
+    const t = (i / 63) * 2 - 1, x0 = 128 + t * 44, x1 = 128 + t * 121, w = 3 + rnd() * 5;
+    ctx.fillStyle = `rgba(255,255,255,${((1 - Math.abs(t) ** 2.6) * (0.14 + rnd() * 0.28)).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.moveTo(x0 - w * 0.4, 0);
+    ctx.lineTo(x0 + w * 0.4, 0);
+    ctx.lineTo(x1 + w, 384);
+    ctx.lineTo(x1 - w, 384);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  const g = ctx.createLinearGradient(0, 0, 0, 384);
+  for (const [at, a] of [[0, 0], [0.14, 0.95], [0.7, 0.8], [0.92, 0.55], [1, 0]]) g.addColorStop(at, `rgba(255,255,255,${a})`);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 384);
+});
+
 /** Khăn sa hồng phủ xuống người được che: chuông vải mỏng có nếp, viền hoa quế. Chân ở đáy ảnh. */
 export const texVeil = (s: Scene) => makeTex(s, 'hn-veil', 320, 384, (ctx) => {
   const body = () => {

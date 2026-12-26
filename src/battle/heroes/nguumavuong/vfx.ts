@@ -4,7 +4,7 @@
  */
 import { NGUU_TUNING as T } from '../../../config/nguumavuong';
 import type { FightFx } from '../../FightFx';
-import { bigArt, feetOf, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
+import { bigArt, feetOf, firstHit, hitSlot, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
 import { afterimages, at, clamp01, crack, dim, easeIn, easeOut, envelope, flash, groundWave, implode, motes, pillar, qty, rand, smoke, sparks, sprite } from '../../vfx/kit';
 import type { CastFx, HeroVfx, HitFx } from '../heroVfx';
 import { texGong, texHoof, texHorns, texPlate, texSlab, texSweep } from './art';
@@ -175,13 +175,15 @@ function whiteBull(fx: FightFx, c: CastFx): void {
   const { x, y, facing: f } = c, h = sizeOf(c), b = T.bachnguu;
   const last = b.stomps[b.stomps.length - 1], life = last.at + 560, tall = h * 3.05;
   const px = x - f * h * 1.42;
+  // Sân làng có nhà cửa: trâu và vầng đồng đứng ngay sau lưng tướng, không chìm sau các công trình.
+  const back = c.arena ? 0.8 : y - 1.5;
   dim(fx, 0x1d0f05, 0.62, life + 120);
   implode(fx, x, y - h * 0.6, h * 1.7, 420, [HOT, PALE, BRONZE], 30);
   // chân tượng: vầng đồng tròn sau lưng trâu
   sprite(fx, texGong(fx.scene), x, y, WHITE, life, (im, u) => {
     const ms = u * life, s = (h * 3.1) / 620 * easeOut(clamp01(ms / 420));
     im.setPosition(x - f * h * 0.55, y - h * 1.5).setScale(s).setRotation(f * ms * 0.0003).setAlpha(0.42 * clamp01((life - ms) / 380));
-  }, { additive: false, depth: 0.8 });
+  }, { additive: false, depth: back });
   /** Góc chúi về trước: chồm lên giữa hai nhịp, giáng xuống đúng lúc dậm. */
   const lean = (ms: number): number => {
     let r = -0.1;
@@ -196,8 +198,8 @@ function whiteBull(fx: FightFx, c: CastFx): void {
     const ms = u * life, rise = easeOut(clamp01(ms / 430)), out = clamp01((ms - last.at - 160) / 400);
     im.setOrigin(0.23, 0.965).setPosition(px, y + h * 0.1 + h * 0.9 * (1 - rise)).setRotation(f * lean(ms)).setScale(f * k * (0.82 + 0.18 * rise), k * (0.82 + 0.18 * rise)).setAlpha(a * rise * (1 - easeIn(out)));
   };
-  bigArt(fx, 'bull_rear', px, y, tall, life, pose(fx.soft ? 0.7 : 0.97), { depth: 0.9 });
-  bigArt(fx, 'bull_rear', px, y, tall, life, pose(0.22), { depth: 0.95, additive: true });
+  bigArt(fx, 'bull_rear', px, y, tall, life, pose(fx.soft ? 0.7 : c.arena ? 0.97 : 0.86), { depth: back + 0.1 });
+  bigArt(fx, 'bull_rear', px, y, tall, life, pose(0.22), { depth: back + 0.15, additive: true });
   dust(fx, px, y, 6, h * 0.9, h * 0.8, 60);
 
   b.stomps.forEach((s, i) => at(fx, s.at - 12, () => stomp(fx, onFloor(c.arena, feetOf(c)).x, y, s.radius, h, f, i)));
@@ -232,9 +234,9 @@ function taunted(fx: FightFx, e: HitFx): void {
 }
 
 function hit(fx: FightFx, e: HitFx): boolean {
-  const { x, y, h, facing: f, kind } = e, slot = kind === 'strike' ? slots.get(fx) ?? 0 : 0;
+  const { x, y, h, facing: f, kind } = e, slot = hitSlot(kind, slots.get(fx));
   if (kind === 'nguumavuongSkill2' || slot === 2) {
-    taunted(fx, e);
+    if (!e.struct) taunted(fx, e);
     chips(fx, x, e.groundY, 2, h, 0.6);
     return true;
   }
@@ -260,7 +262,7 @@ function hit(fx: FightFx, e: HitFx): boolean {
     return true;
   }
   // Sân nhìn từ xa không báo lúc vung đòn thường, nên vệt côn vẽ ở đây.
-  if (!e.arena) sweep(fx, x - f * h * 0.55, e.groundY - h * 0.45, f, h * 1.8, -0.8, 0.5, 280);
+  if (!e.arena && firstHit(slots, fx)) sweep(fx, x - f * h * 0.55, e.groundY - h * 0.45, f, h * 1.8, -0.8, 0.5, 280);
   sparks(fx, x, y, e.crit ? 9 : 6, h * 3, [HOT, PALE, BRONZE], { angle: f > 0 ? 0.1 : Math.PI - 0.1, spread: 0.75, size: h / 135, life: 380 });
   if (!e.arena) dust(fx, x, e.groundY, 3, h * 0.45, h * 0.3);
   return true;

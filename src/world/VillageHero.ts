@@ -1,14 +1,10 @@
-import { MEGUMI_TUNING } from '../config/megumi';
 import { MAP_TILES } from '../config/constants';
 import Phaser from 'phaser';
 import { heroTierSheetKey, isSheetHero, pickSheetHeroFrame, preloadSheetHero, type SheetHeroId } from '../battle/HeroSheetRig';
 import { askArt } from '../battle/loadGuard';
 import { getDef } from '../config/buildings';
-import { CHUCUOI_TUNING } from '../config/chucuoi';
-import { DIEPHAM_TUNING } from '../config/diepham';
-import { VANLONG_TUNING, vanlongGrow } from '../config/vanlong';
 import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
-import { LUBU_TUNING } from '../config/lubu';
+import { triSkillHero } from '../config/triSkillHeroes';
 import { WUKONG_ANIMS, WUKONG_TUNING } from '../config/wukong';
 import { game } from '../core/GameContext';
 import type { GridPoint } from '../core/types';
@@ -255,17 +251,8 @@ export class VillageHero {
     this.scene.textures.get(picked.texKey).setFilter(Phaser.Textures.FilterMode.LINEAR);
     if (this.im.texture.key !== picked.texKey) this.im.setTexture(picked.texKey, picked.frame);
     else if (String(this.im.frame.name) !== String(picked.frame)) this.im.setFrame(picked.frame);
-    const s =
-      GROW *
-      (id === 'lubu'
-        ? LUBU_TUNING.scale.village
-        : id === 'diepham'
-          ? DIEPHAM_TUNING.scale.village
-          : id === 'vanlong'
-            ? VANLONG_TUNING.scale.village * vanlongGrow(this.tier)
-            : id === 'megumi'
-              ? MEGUMI_TUNING.scale.village
-              : CHUCUOI_TUNING.scale.village);
+    const def = triSkillHero(id)!;
+    const s = GROW * def.scale.village * (def.grow?.(this.tier) ?? 1);
     this.im.setOrigin(picked.meta.anchorX / picked.meta.fw, picked.meta.anchorY / picked.meta.fh);
     this.im.setPosition(this.x, this.y);
     this.im.setScale(s * this.facing, s);

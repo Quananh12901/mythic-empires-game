@@ -6,7 +6,7 @@
 import type Phaser from 'phaser';
 import { THANHSUONG_TUNING as T } from '../../../config/thanhsuong';
 import type { FightFx } from '../../FightFx';
-import { bigArt, feetOf, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
+import { bigArt, feetOf, firstHit, flat, hitSlot, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
 import { afterimages, at, clamp01, dim, easeIn, easeOut, flash, motes, qty, rand, smoke, sparks, speedLines, sprite } from '../../vfx/kit';
 import type { CastFx, CueFx, FrameFx, HeroBody, HeroVfx, HitFx } from '../heroVfx';
 import { texFrost, texIce, texRime, texSword } from './art';
@@ -38,10 +38,11 @@ function rime(fx: FightFx, a: Spot, b: Spot, width: number, life: number, o: { d
 /** Hoa sương nở trên đất. */
 function frostbloom(fx: FightFx, x: number, y: number, radius: number, life: number, o: { delay?: number; grow?: number; alpha?: number } = {}): void {
   const rot = rand(0, 1);
-  sprite(fx, texFrost(fx.scene), x, y, WHITE, life, (im, u) => {
+  flat(fx, texFrost(fx.scene), x, y, life, o.delay ?? 0, fx.depthGround + 1.1, (disc, face, u) => {
     const s = ((radius * 2) / 610) * easeOut(clamp01((u * life) / (o.grow ?? 160)));
-    im.setRotation(rot).setScale(s, s * 0.44).setAlpha((o.alpha ?? 0.92) * clamp01((1 - u) * 2.4));
-  }, { additive: false, delay: o.delay, depth: fx.depthGround + 1.1 });
+    face.setRotation(rot);
+    disc.setScale(s, s * 0.44).setAlpha((o.alpha ?? 0.92) * clamp01((1 - u) * 2.4));
+  });
 }
 
 /** Phi kiếm bay thẳng từ A tới B, tới nơi thì ghim lại `stick` ms rồi vỡ. */
@@ -245,7 +246,7 @@ function cue(fx: FightFx, c: CueFx): void {
 }
 
 function hit(fx: FightFx, e: HitFx): boolean {
-  const { x, y, h, facing: f, kind } = e, slot = kind === 'strike' ? slots.get(fx) ?? 0 : 0, back = f > 0 ? Math.PI : 0;
+  const { x, y, h, facing: f, kind } = e, slot = hitSlot(kind, slots.get(fx)), back = f > 0 ? Math.PI : 0;
   if (kind === 'thanhsuongRain') {
     if (fx.load < 300) shatter(fx, x, y, 1, h, { power: 0.7 });
     return true;
@@ -265,7 +266,10 @@ function hit(fx: FightFx, e: HitFx): boolean {
     return true;
   }
   // Sân nhìn từ xa không báo lúc vung đòn thường, nên phi kiếm vẽ ở đây.
-  if (!e.arena) flySword(fx, { x: x - f * h * 1.9, y: y - h * 0.5 }, { x, y }, h * 0.85, 70, { h, stick: 40 });
+  if (!e.arena && firstHit(slots, fx)) {
+    const a = e.from ? { x: e.from.x - f * h * 0.26, y: e.from.y - h * 0.98 } : { x: x - f * h * 1.9, y: y - h * 0.5 };
+    flySword(fx, a, { x, y }, h * 0.85, 90, { h, stick: 40 });
+  }
   // ba vạch thẳng giao nhau như hoa sương
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * Math.PI + 0.26, r = h * (e.crit ? 0.5 : 0.34);

@@ -326,7 +326,7 @@ export type DefenseHeroFxKind =
 export type DefenseEvent =
   | { type: 'summon'; t: number; unit: number; kind: number; x: number; y: number }
   | { type: 'spawn'; t: number; unit: number; enemyType: EnemyType; x: number; y: number }
-  | { type: 'hit'; t: number; attacker: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number; kind: number; hits: { x: number; y: number }[]; strike?: boolean; crit?: boolean }
+  | { type: 'hit'; t: number; attacker: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number; kind: number; hits: { x: number; y: number }[]; strike?: boolean; crit?: boolean; slot?: 1 | 2 | 3 }
   | { type: 'heal'; t: number; unit: number; target: number; amount: number; fromX: number; fromY: number; x: number; y: number }
   | { type: 'arrow'; t: number; target: number; damage: number; fromX: number; fromY: number; x: number; y: number }
   | { type: 'castle'; t: number; attacker: number; damage: number; hp: number }

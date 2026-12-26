@@ -46,7 +46,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
     sim.schedule(cfg.hitAt, cast.token, () => {
       const tgt = preyNear(sim, prey, 150);
       if (!tgt) return;
-      cmd.dealHeroDamage(sim, tgt, cfg.mult, { forceCrit: true });
+      cmd.dealHeroDamage(sim, tgt, cfg.mult, { forceCrit: true, slot: 1 });
       cmd.gainEnergy(sim, cfg.energyGain);
       // Hạ được con mồi thì bóng lại sẵn sàng.
       if (!tgt.alive) st.cooldowns.skill1 = sim.time + cfg.killReadyMs;
@@ -78,7 +78,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
         cast.dashEnd = at + cfg.hopMs;
         c.facing = way;
         cue(sim, 'nhaiti', 'hop', c, to, i, cfg.hopMs);
-        cmd.dealHeroDamage(sim, prey, cfg.mult);
+        cmd.dealHeroDamage(sim, prey, cfg.mult, { slot: 2 });
       });
     }
   } else {
@@ -101,7 +101,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
       const tgt = preyNear(sim, prey, 170);
       siegeMode.splashEnemyStructures(sim, c.x - 60, c.x + 180, cfg.mult);
       if (!tgt) return;
-      cmd.dealHeroDamage(sim, tgt, tatbaoMult(tgt.hp / tgt.maxHp), { noCrit: true });
+      cmd.dealHeroDamage(sim, tgt, tatbaoMult(tgt.hp / tgt.maxHp), { noCrit: true, slot: 3 });
       if (tgt.alive) return;
       cmd.gainEnergy(sim, cfg.refund);
       cmd.healCommander(sim, c.maxHp * cfg.healPct);

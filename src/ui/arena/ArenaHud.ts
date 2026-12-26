@@ -1,4 +1,4 @@
-import { heroPortrait, lightCss } from '../../config/heroArt';
+import { heroPortrait, lightCss, oneLook } from '../../config/heroArt';
 import { BattlePanel } from './BattlePanel';
 import type { BattleGuard } from '../../battle/arena/Guard';
 import type { ArenaSquadSlot, BattleResult, BattleSim } from '../../battle/BattleSim';
@@ -14,6 +14,7 @@ import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type He
 import { LUBU_TUNING } from '../../config/lubu';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
 import { towerEnemies, towerFloorLabel, towerLevel } from '../../config/tower';
+import { triSkillHero } from '../../config/triSkillHeroes';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import type { Resources } from '../../core/types';
@@ -22,6 +23,7 @@ import type { AfterBattle } from '../../config/expedition';
 import type { WitsSummary } from '../../scenes/arena/wits';
 import { audioControls } from '../audioControls';
 import { bossIn, bossPassives } from '../battle/BossSheet';
+import { oneLookBar, oneLookChips, swarmSize, type TriBarSpec } from '../battle/oneLookBar';
 import { prepCard } from '../battle/PrepCard';
 import { resultCard } from '../battle/ResultCard';
 import { h, icon } from '../dom';
@@ -305,10 +307,11 @@ export class ArenaHud {
   }
 
   private isTriSkill(): boolean {
-    return this.heroId === 'lubu' || this.heroId === 'chucuoi' || this.heroId === 'diepham' || this.heroId === 'vanlong' || this.heroId === 'megumi';
+    return !!triSkillHero(this.heroId);
   }
 
-  private triSpec(): { ids: [string, string, string]; cds: [number, number, number]; cost3: number; casting: [string, string] } {
+  private triSpec(): TriBarSpec {
+    if (oneLook(this.heroId)) return oneLookBar(this.heroId);
     if (this.heroId === 'lubu') {
       return { ids: ['xichtho', 'bavuong', 'mathan'], cds: [LUBU_TUNING.xichtho.cooldown, LUBU_TUNING.bavuong.cooldown, LUBU_TUNING.mathan.cooldown], cost3: LUBU_TUNING.mathan.cost, casting: ['Đang lướt', 'Đang chém'] };
     }
@@ -326,6 +329,11 @@ export class ArenaHud {
       return { ids: ['hanhtubi', 'lucdao', 'hienhoa'], cds: [DIEPHAM_TUNING.hanhtubi.cooldown, DIEPHAM_TUNING.lucdao.cooldown, DIEPHAM_TUNING.hienhoa.cooldown], cost3: 0, casting: ['Đang lướt', 'Đang đấm'] };
     }
     return { ids: ['nguyetanh', 'tramcanhda', 'caydalentrang'], cds: [CHUCUOI_TUNING.nguyetanh.cooldown, CHUCUOI_TUNING.tramcanhda.cooldown, CHUCUOI_TUNING.caydalentrang.cooldown], cost3: CHUCUOI_TUNING.caydalentrang.cost, casting: ['Đang lướt', 'Đang chém'] };
+  }
+
+  /** Tên chiêu khiên của tướng đang điều khiển. Tướng không có chiêu khiên riêng thì chỉ ghi "Khiên". */
+  private shieldName(): string {
+    return HEROES[this.heroId].skills.find((k) => k.kind === 'shield')?.name ?? 'Khiên';
   }
 
   /** Tên trận, cấp đề xuất và lời dặn trên bảng chuẩn bị. */
@@ -801,13 +809,25 @@ export class ArenaHud {
   private updateTriSkill(sim: BattleSim): void {
     const hero = sim.hero;
     const chips: HTMLElement[] = [];
-    if (hero.shield > 0) chips.push(h('span.chip.shield', {}, `Chiến Thần Giáp ${formatNumber(hero.shield)}`));
-    if (sim.time < hero.hasteUntil) chips.push(h('span.chip.shield', {}, 'Nguyệt Ảnh +40% tốc chạy'));
+    if (hero.shield > 0) chips.push(h('span.chip.shield', {}, `${this.shieldName()} ${formatNumber(hero.shield)}`));
+    if (sim.time < hero.hasteUntil) chips.push(h('span.chip.shield', {}, this.heroId === 'nhaiti' ? 'Ẩn Nanh: chạy và đánh nhanh' : 'Nguyệt Ảnh +40% tốc chạy'));
     if (sim.isMoonDomainActive()) {
       const sec = Math.max(1, Math.ceil((sim.moonDomainUntil - sim.time) / 1000));
       chips.push(h('span.chip.dragon', {}, `Lãnh Địa Mặt Trăng · ${sec}s`));
     }
     const foes = sim.enemies().filter((e) => e.alive && !e.prop);
+    if (oneLook(this.heroId)) {
+      const state = {
+        now: sim.time,
+        level: this.trial ? Infinity : hero.level,
+        hits: hero.passiveStacks,
+        braceUntil: hero.braceUntil,
+        lamps: hero.lamps,
+        stacks: hero.pearl,
+        grudges: foes.filter((e) => e.grudgeUntil !== undefined && sim.time < e.grudgeUntil).length,
+      };
+      for (const c of oneLookChips(this.heroId, state)) chips.push(h(`span.chip.${c.cls}`, {}, c.text));
+    }
     const stunned = foes.filter((e) => sim.time < e.stunnedUntil).length;
     const burning = foes.filter((e) => sim.time < e.burnUntil).length;
     const slowed = foes.filter((e) => sim.time < e.slowedUntil).length;
@@ -842,7 +862,7 @@ export class ArenaHud {
       (btn.querySelector('.lbl') as HTMLElement).textContent = label;
     };
 
-    const act = hero.action?.kind;
+    const act = hero.action?.kind ?? '';
     if (this.heroId === 'diepham' && sim.isSaint() !== this.saintShown) this.swapDiephamSkills(sim.isSaint());
     const spec = this.triSpec();
     const [id1, id2, id3] = spec.ids;
@@ -850,7 +870,7 @@ export class ArenaHud {
     const cost3 = spec.cost3;
     if (this.els.sk1 && this.has(this.heroId, hero.level, id1)) {
       const c = sim.canSkill1();
-      const casting = act === 'lubuSkill1' || act === 'chucuoiSkill1' || act === 'diephamSkill1' || act === 'diephamStomp' || act === 'vanlongSkill1' || act === 'megumiSkill1';
+      const casting = act.endsWith('Skill1') || act === 'diephamStomp';
       this.els.sk1.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
       (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
@@ -859,17 +879,17 @@ export class ArenaHud {
 
     if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
       const c = sim.canSkill2();
-      const casting = act === 'lubuSkill2' || act === 'chucuoiSkill2' || act === 'diephamSkill2' || act === 'diephamFists' || act === 'vanlongSkill2' || act === 'megumiSkill2';
+      const casting = act.endsWith('Skill2') || act === 'diephamFists';
       this.els.sk2.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
       (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
-      const pearl = this.heroId === 'vanlong' ? sim.pearlStacks() : -1;
-      setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : pearl >= 0 ? withKey(`${pearl} ngọc`, 'Phím 2') : slotKey(2));
+      const load = this.heroId === 'vanlong' ? `${sim.pearlStacks()} ngọc` : this.heroId === 'thanhsuong' ? `${swarmSize(hero.pearl)} kiếm` : '';
+      setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : load ? withKey(load, 'Phím 2') : slotKey(2));
     }
 
     if (this.els.sk3 && this.has(this.heroId, hero.level, id3)) {
       const c = sim.canSkill3();
-      const casting = act === 'lubuSkill3' || act === 'chucuoiSkill3' || act === 'diephamSkill3' || act === 'diephamRevert' || act === 'vanlongSkill3' || act === 'megumiSkill3';
+      const casting = act.endsWith('Skill3') || act === 'diephamRevert';
       const left = casting ? 0 : hero.cooldowns.ultimate - sim.time;
       (this.els.sk3 as HTMLButtonElement).disabled = !c.ok;
       const lbl = casting

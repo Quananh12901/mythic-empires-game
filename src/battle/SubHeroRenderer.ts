@@ -269,7 +269,7 @@ export class SubHeroRenderer {
           y: entry.y,
           facing: u.facing,
           scale: sc,
-          alpha: fade * (tri?.fade?.(anim, t - entry.since) ?? 1),
+          alpha: fade * (tri?.fade?.(anim, t - entry.since, false) ?? 1),
           hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
           comboStep: u.swings % 3,
           time: t,
@@ -390,7 +390,7 @@ export class SubHeroRenderer {
       const dragon = ev.heroId === 'kael' && !!e?.kael?.body.texture.key.startsWith('kael-dragon');
       fx.quiet = !!heroVfx(ev.heroId).hit?.(fx, {
         kind: ev.isAssist ? 'strike' : dragon ? 'dragonBasic' : 'basic', arena: false,
-        x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h, targetH: h * 0.8, crit: false, killed: false,
+        x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h, targetH: h * 0.8, crit: false, killed: false, from: { x: ev.fromX, y: ev.fromY },
       });
       if (ev.heroId === 'vanlong') {
         if (!ev.isAssist) vanlongVfx.fieldJet(fx, e?.x ?? ev.fromX, e?.y ?? ev.fromY, ev.x, ev.y, facing, h);

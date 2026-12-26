@@ -27,16 +27,16 @@ export interface TriSkillHeroDef {
   skill3Cost: number;
   /** Thời điểm trúng đòn của đánh thường, tính từ lúc vung (ms). */
   basicHitAt: number;
-  /** Tỉ lệ vẽ tấm 4×3 trên sân đấu và sân Bảo vệ thành. */
-  scale: { arena: number; defense: number };
+  /** Tỉ lệ vẽ tấm 4×3 trên sân đấu, sân Bảo vệ thành và lúc đi dạo trong làng. */
+  scale: { arena: number; defense: number; village: number };
   /** Hệ số phóng to theo bậc tướng (Vân Long lớn dần). */
   grow?: (tier: number) => number;
   /** Hệ số phóng to thêm ở Bảo vệ thành khi đang biến hình. */
   saintDefenseScale?: number;
   /** Độ nhấc khỏi mặt đất (px) theo hoạt ảnh, 0 nếu đứng trên đất. */
   lift?: (anim: string, elapsedMs: number, swings: number) => number;
-  /** Độ hiện của thân (0..1) theo hoạt ảnh, thiếu thì luôn hiện rõ. */
-  fade?: (anim: string, elapsedMs: number) => number;
+  /** Độ hiện của thân (0..1) theo hoạt ảnh, thiếu thì luôn hiện rõ. `hidden`: tướng đang né mọi đòn. */
+  fade?: (anim: string, elapsedMs: number, hidden: boolean) => number;
 }
 
 export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
@@ -44,7 +44,7 @@ export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
     ids: ['trieuhoi', 'hieulenh', 'daitrieuhoi'],
     skill3Cost: MEGUMI_SKILLS.grand.cost,
     basicHitAt: MEGUMI_TUNING.basic.hitAt,
-    scale: { arena: MEGUMI_TUNING.scale.arena, defense: MEGUMI_TUNING.scale.defense },
+    scale: MEGUMI_TUNING.scale,
   },
   lubu: {
     ids: ['xichtho', 'bavuong', 'mathan'],
@@ -89,7 +89,8 @@ export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
     skill3Cost: NHAITI_TUNING.tatbao.cost,
     basicHitAt: NHAITI_TUNING.basic.hitAt,
     scale: NHAITI_TUNING.scale,
-    fade: (anim, elapsed) => (anim === 'skill1' ? anhtapFade(elapsed) : 1),
+    // Ẩn Nanh: thân mờ đi trong khói cho tới khi hết giờ ẩn.
+    fade: (anim, elapsed, hidden) => (anim === 'skill1' ? anhtapFade(elapsed) : hidden && !anim.startsWith('skill') ? 0.5 : 1),
   },
   giacatluong: {
     ids: ['giodong', 'battran', 'thattinh'],

@@ -5,15 +5,17 @@ import { CIVS } from '../../config/civilizations';
 import { COMMANDER } from '../../config/defense';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import type { AfterBattle } from '../../config/expedition';
-import { heroPortrait } from '../../config/heroArt';
+import { heroPortrait, oneLook } from '../../config/heroArt';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
+import { triSkillHero } from '../../config/triSkillHeroes';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { slotKey, withKey } from '../../utils/keyHint';
 import { audioControls } from '../audioControls';
+import { oneLookBar, oneLookChips, swarmSize, type TriBarSpec } from '../battle/oneLookBar';
 import { h, icon } from '../dom';
 
 /** Nút của phần tướng: đổi tướng, chiêu, thức thần, tốc độ, rời trận. */
@@ -471,10 +473,11 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
   }
 
   protected isTriSkill(heroId: HeroId): boolean {
-    return heroId === 'lubu' || heroId === 'chucuoi' || heroId === 'diepham' || heroId === 'vanlong' || heroId === 'megumi';
+    return !!triSkillHero(heroId);
   }
 
-  protected triSpec(heroId: HeroId): { ids: [string, string, string]; cds: [number, number, number]; cost3: number; casting: [string, string] } {
+  protected triSpec(heroId: HeroId): TriBarSpec {
+    if (oneLook(heroId)) return oneLookBar(heroId);
     if (heroId === 'lubu') {
       return { ids: ['xichtho', 'bavuong', 'mathan'], cds: [LUBU_TUNING.xichtho.cooldown, LUBU_TUNING.bavuong.cooldown, LUBU_TUNING.mathan.cooldown], cost3: LUBU_TUNING.mathan.cost, casting: ['Đang lướt', 'Đang chém'] };
     }
@@ -620,9 +623,21 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     else if (st.saint) chips.push(h('span.chip.dragon', {}, 'Thánh Thể'));
     if (sim.isMoonDomainActive()) chips.push(h('span.chip.dragon', {}, `Trăng ${Math.max(1, Math.ceil((st.moonDomainUntil - sim.time) / 1000))}s`));
     if (sim.isWarDrumActive()) chips.push(h('span.chip.dragon', {}, 'Trống trận +35% tốc'));
+    if (oneLook(st.heroId)) {
+      const state = {
+        now: sim.time,
+        level: st.level,
+        hits: st.passiveStacks,
+        braceUntil: cm.braceUntil,
+        lamps: st.lamps,
+        stacks: st.pearl,
+        grudges: sim.enemies().filter((e) => e.grudgeUntil !== undefined && sim.time < e.grudgeUntil).length,
+      };
+      for (const c of oneLookChips(st.heroId, state)) chips.push(h(`span.chip.${c.cls}`, {}, c.text));
+    }
     if (st.shield > 0 && chips.length < 3) chips.push(h('span.chip.shield', {}, `Khiên ${formatCompact(st.shield)}`));
     if (sim.clones.length && chips.length < 3) chips.push(h('span.chip.dragon', {}, `Phân thân ×${sim.clones.length}`));
-    if (st.passiveStacks > 0 && !st.dragon && chips.length < 3) chips.push(h('span.chip.stack', {}, `Huyết ${st.passiveStacks}/15`));
+    if (st.heroId === 'kael' && st.passiveStacks > 0 && !st.dragon && chips.length < 3) chips.push(h('span.chip.stack', {}, `Huyết ${st.passiveStacks}/15`));
     this.els.cmdStatus.replaceChildren(...chips.slice(0, 3));
 
     this.updateSkills(sim);
@@ -660,8 +675,8 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
         const casting = castKind === 'skill2' || castKind === 'saint2';
         const left = casting ? 0 : st.cooldowns.skill2 - sim.time;
         (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
-        const pearl = heroId === 'vanlong' ? st.pearl : -1;
-        setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : pearl >= 0 ? withKey(`Ngọc ${pearl}`, 'W') : slotKey(2, 'W'));
+        const load = heroId === 'vanlong' ? `Ngọc ${st.pearl}` : heroId === 'thanhsuong' ? `Kiếm ${swarmSize(st.pearl)}` : '';
+        setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : load ? withKey(load, 'W') : slotKey(2, 'W'));
       }
       if (hasSkill(heroId, st.level, id3)) {
         const c = sim.canSkill3();

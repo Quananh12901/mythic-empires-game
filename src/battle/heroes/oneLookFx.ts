@@ -168,6 +168,10 @@ export function arenaHit(scene: ArenaScene, id: OneLookId, tgt: Unit, e: Extract
   } else sfx.strike(id, big);
 }
 
+/** Chiêu nhiều nhịp trên sân nhìn từ xa: số của các nhịp nhỏ dồn vào một dòng. Nhát cuối nặng tay vẫn hiện riêng. */
+const FIELD_POOLED: Partial<Record<OneLookId, 1 | 2 | 3>> = { nhaiti: 2, giacatluong: 2, hangnga: 2, thanhsuong: 3 };
+export const fieldPooled = (id: OneLookId, e: { slot?: number; strike?: boolean }): boolean => !!e.slot && !e.strike && FIELD_POOLED[id] === e.slot;
+
 /** Số hồi máu cho tướng vừa hút máu. */
 export function leech(fx: FightFx, x: number, y: number, heal: number): void {
   if (heal > 0) fx.number(x, y, `+${formatNumber(heal)}`, 'heal');

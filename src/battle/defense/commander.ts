@@ -219,6 +219,7 @@ export function dealHeroDamage(sim: DefenseSim, foe: DefenseUnit, rawMult: numbe
     hits: [{ x: foe.x, y: foe.y }],
     strike: rawMult >= 1.8 || crit,
     crit,
+    slot: opts.slot,
   });
   return dealt;
 }

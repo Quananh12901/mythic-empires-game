@@ -37,6 +37,8 @@ export interface HeroHitOpts {
   forceCrit?: boolean;
   /** Đòn không bao giờ chí mạng (chiêu đã có hệ số riêng). */
   noCrit?: boolean;
+  /** Chiêu gây đòn này: sân nhìn từ xa dựa vào đây để vẽ đúng hiệu ứng và gộp số của chiêu nhiều nhịp. */
+  slot?: 1 | 2 | 3;
   isLightning?: boolean;
   isWater?: boolean;
   gainPearl?: boolean;

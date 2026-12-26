@@ -6,6 +6,20 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.17.0
+
+- **Năm tướng mới:** mỗi nền văn minh thêm một tướng. Ngưu Ma Vương đỡ đòn cho Hoa Quả Sơn, Nhai Tí ám sát cho Long Tộc, Gia Cát Lượng khống chế cho Tam Quốc, Hằng Nga hồi máu cho Nguyệt Tộc, Thanh Sương bắn xa cho Thánh Địa Hoang Cổ. Bộ chiêu ghi ở mục [Năm tướng một bộ hình](#năm-tướng-một-bộ-hình).
+- **Nhận tướng:** tướng mới của phe mình vào đội ngay ở cấp 1, kể cả bản lưu cũ. Tướng của phe khác mở bằng mảnh ở Giếng Ước.
+- **Độ hiếm theo sức mạnh:** năm tướng này có độ hiếm cố định, không lên theo bậc tiến hóa. Tướng Hiếm cần 30 mảnh, Sử thi 50 mảnh, Huyền thoại 80 mảnh. Bảy tướng cũ vẫn cần 50 mảnh.
+
+## Có gì mới trong bản 0.16.0
+
+Phát hành ngày 25/12/2026.
+
+- **Hình trong bài học:** cả 134 bài có hình minh họa, trong đó có sáu mô hình 3D xoay được.
+- **Tướng dùng chỉ số thật:** máu, tấn công và phòng thủ của tướng giữ nguyên ở mọi loại trận. Độ khó đổi bằng máu công trình.
+- **Công trình nhiều máu hơn** ở các trận trên sân làng.
+
 ## Có gì mới trong bản 0.15.0
 
 Phát hành ngày 25/12/2026.
@@ -93,7 +107,7 @@ Chạy `npm run dev`, mở http://localhost:5173 và chọn **Chơi ngay**. Vư�
 
 ## Tướng, thức thần và quái trong bản 0.8.0
 
-- Trong `/?dev&heroes`, hãy chọn một trong bảy tướng, bậc I–V, đối thủ và sân. Sân thử dùng cấp cao nhất của bậc đã chọn. Chọn **Rời** để đổi. Bản lưu chơi chính được giữ riêng.
+- Trong `/?dev&heroes`, hãy chọn tướng, bậc I đến V, đối thủ và sân. Sân thử dùng cấp cao nhất của bậc đã chọn. Chọn **Rời** để đổi. Bản lưu chơi chính được giữ riêng.
 - Mở `/?dev&heroes=megumi&tier=5&court=shrine&foe=infernoLord` để gặp Viêm Ma Vương ở Ảnh Điện. Chọn **Vào trận**, bấm ảnh Mahoraga rồi bấm **E** hoặc **Điều khiển**. Dùng **1**, **2**, **3** cho Lao Húc, Dậm Đất và Phán Xét.
 - Diệp Phàm có bộ tranh mới cho từng bậc và dạng Thánh Thể. Megumi có năm bậc và sáu thức thần. Mahoraga dùng đúng bộ chuyển động cũ với ánh sáng mới. Mỗi tướng có chân dung theo bậc khi chọn tướng, thức tỉnh và đánh trận.
 - Chín loại quái dùng tranh mới. Hai sân Ảnh Điện và Hỏa Ngục dành cho ải Thu Phục và vùng dung nham, cũng có sẵn trong Thử chiêu.
@@ -106,7 +120,7 @@ Chạy `npm run dev`, mở http://localhost:5173 và chọn **Chơi ngay**. Vư�
 
 ## Sân thử và đồ họa giao chiến bản 0.6.0
 
-- Mở `/?dev&heroes` trên máy thử để đấu Cổ Thụ Ma Thần bằng một trong bảy tướng cấp 100. Nhấn **Rời** để đổi tướng. Có thể chọn sẵn bằng `/?dev&heroes=kael` hoặc `/?dev&heroes=megumi`. Sân thử dùng bản lưu nhà phát triển riêng, không cấp tướng vào tài khoản.
+- Mở `/?dev&heroes` trên máy thử để đấu Cổ Thụ Ma Thần bằng một tướng cấp 100. Nhấn **Rời** để đổi tướng. Có thể chọn sẵn bằng `/?dev&heroes=kael` hoặc `/?dev&heroes=megumi`. Sân thử dùng bản lưu nhà phát triển riêng, không cấp tướng vào tài khoản.
 - Ngộ Không giữ nguyên tỉ lệ cơ thể khi gọi gậy và cưỡi mây. Bậc V có bộ tư thế mới. Megumi dùng chung áo choàng lúc di chuyển và kết ấn, với quạ và cổng bóng tối khi triệu hồi. Kael có chân dung riêng lúc Long Hóa.
 - Cả bảy chủ tướng có hiệu ứng mới ở Đấu trường và Bảo vệ thành. Bật **Giảm hiệu ứng** để tắt lớp này. Không thay đổi sát thương, hồi chiêu và định dạng bản lưu.
 
@@ -532,17 +546,60 @@ Rồng phương Đông thứ hai của Long Tộc, lớn dần qua 5 bậc: Ấu
 
 Tranh mọi bậc vẽ cùng cỡ, nên code nhân thêm hệ số lớn dần `VANLONG_TUNING.growByTier` (0,62 tới 1,42) ở đấu trường, làng và Bảo vệ thành. Độ rộng thân khi va chạm dùng số riêng `bodyByTier`. Trong Bảo vệ thành, Vân Long làm tướng thống lĩnh như các tướng khác và mở trận bằng tia nước từ xa.
 
+## Năm tướng một bộ hình
+
+Bản 0.17.0 thêm cho mỗi nền văn minh một tướng. Mỗi tướng chỉ có một bộ hình, dùng cho cả năm bậc tiến hóa. Lên bậc vẫn tăng chỉ số và mở chiêu.
+
+| Tướng | Nền văn minh | Vai trò | Độ hiếm | Mảnh để mở |
+| --- | --- | --- | --- | --- |
+| Ngưu Ma Vương | Hoa Quả Sơn | Đỡ đòn | Sử thi | 50 |
+| Nhai Tí | Long Tộc | Sát thủ | Huyền thoại | 80 |
+| Gia Cát Lượng | Tam Quốc | Quân sư khống chế | Huyền thoại | 80 |
+| Hằng Nga | Nguyệt Tộc | Hồi máu, hỗ trợ | Sử thi | 50 |
+| Thanh Sương | Thánh Địa Hoang Cổ | Xạ thủ ngự kiếm | Hiếm | 30 |
+
+Mốc mở chiêu giống nhau: đánh thường và chiêu 1 có từ cấp 1, chiêu 2 ở cấp 21, khiên tự bật ở cấp 41, tuyệt kỹ ở cấp 61, nội tại ở cấp 81 và 100.
+
+| | Ngưu Ma Vương | Nhai Tí | Gia Cát Lượng | Hằng Nga | Thanh Sương |
+| --- | --- | --- | --- | --- | --- |
+| Đánh thường | Hỗn Thiết Côn: quét côn, trúng cả kẻ đứng sát mục tiêu | Song Nhận: chém hai dao, 22% chí mạng | Vũ Phiến: bắn lưỡi gió từ xa | Lụa Trăng: quất lụa từ xa, hồi 1% máu cho đồng đội yếu nhất | Phi Kiếm: phóng kiếm từ xa, gom Kiếm Ý để đánh nhanh hơn |
+| Phím 1 | Man Ngưu Xung Trận: húc và đẩy kẻ địch đi theo, choáng 0,7 giây | Ảnh Tập: hiện ra sau lưng, luôn chí mạng; hạ gục thì hồi máu và dùng lại ngay | Mượn Gió Đông: thổi lùi và làm chậm | Ánh Trăng Rằm: sát thương một vùng, cả đội hồi 4,5% máu | Ngự Kiếm Hồi Phong: nhảy lùi, phóng 3 kiếm làm chậm |
+| Phím 2 | Bình Thiên Hống: ép kẻ địch quay sang đánh mình, giảm 35% sát thương nhận vào | Liên Ảnh Trảm: lướt 5 lần giữa đám địch, không trúng đòn lúc lướt | Bát Trận Đồ: trói chân 1,6 giây, sát thương theo nhịp trong 4 giây | Thỏ Ngọc Giã Thuốc: hồi máu 3 nhịp, phủ khiên và tăng 25% sát thương cả đội | Kiếm Triều: dòng kiếm bay đi rồi bay về, tiêu hết Kiếm Ý |
+| Tự bật khi máu thấp | Thiết Ngưu Giáp: khiên 24% máu | Ẩn Nanh: tàng hình 1,4 giây, khiên 20% máu | Không Thành Kế: khiên 24% máu, kẻ đứng gần ngừng đánh 1,8 giây | Nghê Thường Vũ Y: khiên 20% máu | Kiếm Cương Hộ Thể: khiên 20% máu |
+| Phím 3, 50 năng lượng | Bạch Ngưu Pháp Tướng: trâu trắng dậm đất ba lần | Nhai Tí Tất Báo: cắn một mục tiêu, nặng gấp đôi khi mục tiêu cạn máu | Thất Tinh Đăng: bảy ngọn đèn gọi sao rơi và chặn đòn chí tử | Linh Dược Trường Sinh: hồi 14% máu cả đội, gọi một Phó tướng đứng dậy | Vạn Kiếm Quy Tông: 12 đợt mưa kiếm, kết bằng một cự kiếm |
+| Nội tại cấp 81 | Mình Đồng Da Trâu: càng bị vây càng ít đau | Thù Ấn: thêm 25% sát thương lên kẻ đã đánh trúng mình | Liên Hoàn Kế: thêm 25% sát thương lên kẻ bị khống chế | Hương Quế Cung Hằng: hồi thêm 30% cho người dưới nửa máu | Song Kiếm Hợp Bích: cứ 3 đòn thường thêm một kiếm |
+| Nội tại cấp 100 | Bình Thiên Đại Thánh: trúng 10 đòn thì dậm nứt đất | Khát Máu: thêm 12% chí mạng, chí mạng thì hồi máu | Cẩm Nang Diệu Kế: dùng một chiêu thì các chiêu khác hồi nhanh hơn 1 giây | Trăng Tròn Viên Mãn: máu hồi thừa thành khiên | Kiếm Tâm Thông Minh: Kiếm Ý đầy thì kiếm xuyên qua hàng địch |
+
+**Sức mạnh đo bằng mô phỏng.** Đấu tay đôi với bảy tướng cũ ở cấp 35, 55, 75, 100, máy tự ra chiêu. Tháp thử thách: số tầng qua được trong 40 tầng thử, đi một mình và đi làm Phó tướng.
+
+| Tướng | Thắng tay đôi | Tháp, một mình | Tháp, làm Phó tướng |
+| --- | --- | --- | --- |
+| Nhai Tí | 71% | 19 | 11 |
+| Ngưu Ma Vương | 61% | 17 | 12 |
+| Gia Cát Lượng | 61% | 15 | 20 |
+| Hằng Nga | 43% | 26 | 25 |
+| Thanh Sương | 14% | 17 | 13 |
+
+Hằng Nga đánh tay đôi yếu nhưng đi tháp xa nhất nhờ hồi máu. Thanh Sương thua khi bị áp sát, nên xếp cùng một tướng đỡ đòn.
+
+- Số liệu ở `src/config/{nguumavuong,nhaiti,giacatluong,hangnga,thanhsuong}.ts`. Mô tả chiêu trong `heroes.ts` đọc số từ các tệp này, nên sửa số là chữ đổi theo.
+- Chiêu ở `src/battle/heroes/<mã tướng>/{arena,defense}.ts`. Bước chung khi tung chiêu (ngắm, choáng, làm chậm, trói chân, khiên) ở `arenaCast.ts` và `defenseCast.ts`. Hồi máu, hồi sinh, đẩy lùi và ép đánh mình ở `src/battle/{arena,defense}/aid.ts`.
+- Tranh gốc ở `assets-src/heroes/{gemini,full,icons}/`. Cắt bằng `python tools/cut_gemini_heroes.py`, `python tools/cut_hero_icons.py` và `python tools/cut_sheets.py heroes`.
+- Kiểm thử ở `tests/newHeroes.test.ts`.
+
+**Thêm một tướng một bộ hình:** thêm mã vào `ONE_LOOK_IDS` trong `src/config/heroArt.ts` và ghi `rank` (độ hiếm từ 1 tới 5) trong `src/config/heroes.ts`. Số mảnh, nhãn độ hiếm và thẻ Thức tỉnh tự theo hai chỗ này.
+
 ## Nền văn minh
 
 Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh của tướng.
 
 | Nền văn minh | Tướng | Nhà chính 5 bậc | Lính | Tài nguyên nâng cấp lính |
 | --- | --- | --- | --- | --- |
-| Hoa Quả Sơn | Tôn Ngộ Không | Dùng chung | Hầu binh: Khiên Hầu, Chiến Hầu, Đào Hầu, Linh Hầu | Vàng và gỗ |
-| Long Tộc | Kael; Vân Long (rồng phương Đông, 5 bậc từ rồng con tới Thần Long, 3 chiêu chủ động, khiên và 1 nội tại) | Dùng chung | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
-| Tam Quốc (`#c8322b`) | Lữ Bố (5 bậc tiến hóa, 3 chiêu chủ động) | `tamquoc_townhall_t1..5` | Quân Tam Quốc: Thuẫn Binh, Trường Thương, Liên Nỏ Thủ, Quân Sư | Vàng và đá |
-| Nguyệt Tộc (`#4fd1c5`) | Chú Cuội (5 bậc tiến hóa, 3 chiêu chủ động + Lãnh Địa Mặt Trăng 15 giây) | `nguyettoc_townhall_t1..5` | Nguyệt binh: Cổ Đa Hộ Vệ, Thỏ Ngọc Kiếm Sĩ, Nguyệt Cung Thủ, Tiên Nữ Quảng Hàn | Vàng và gỗ |
-| Thánh Địa Hoang Cổ (`#d4a62a`) | Diệp Phàm (5 bậc tiến hóa, 3 chiêu chủ động, 2 nội tại, biến hình Hiển Hóa bật tắt kèm bộ chiêu Thánh Thể) | `hoangco_townhall_t1..5` | Tu sĩ: Thể Tu Hộ Pháp, Kiếm Tu, Phù Sư, Đan Sư | Vàng và đá |
+| Hoa Quả Sơn | Tôn Ngộ Không; Ngưu Ma Vương (đỡ đòn) | Dùng chung | Hầu binh: Khiên Hầu, Chiến Hầu, Đào Hầu, Linh Hầu | Vàng và gỗ |
+| Long Tộc | Kael; Vân Long (rồng phương Đông, 5 bậc từ rồng con tới Thần Long, 3 chiêu chủ động, khiên và 1 nội tại); Nhai Tí (sát thủ) | Dùng chung | Long binh: Long Vệ, Long Trảo, Hỏa Long, Long Pháp Sư | Vàng và đá |
+| Tam Quốc (`#c8322b`) | Lữ Bố (5 bậc tiến hóa, 3 chiêu chủ động); Gia Cát Lượng (quân sư khống chế) | `tamquoc_townhall_t1..5` | Quân Tam Quốc: Thuẫn Binh, Trường Thương, Liên Nỏ Thủ, Quân Sư | Vàng và đá |
+| Nguyệt Tộc (`#4fd1c5`) | Chú Cuội (5 bậc tiến hóa, 3 chiêu chủ động + Lãnh Địa Mặt Trăng 15 giây); Hằng Nga (hồi máu) | `nguyettoc_townhall_t1..5` | Nguyệt binh: Cổ Đa Hộ Vệ, Thỏ Ngọc Kiếm Sĩ, Nguyệt Cung Thủ, Tiên Nữ Quảng Hàn | Vàng và gỗ |
+| Thánh Địa Hoang Cổ (`#d4a62a`) | Diệp Phàm (5 bậc tiến hóa, 3 chiêu chủ động, 2 nội tại, biến hình Hiển Hóa bật tắt kèm bộ chiêu Thánh Thể); Thanh Sương (xạ thủ ngự kiếm) | `hoangco_townhall_t1..5` | Tu sĩ: Thể Tu Hộ Pháp, Kiếm Tu, Phù Sư, Đan Sư | Vàng và đá |
 
 - Đại sảnh anh hùng nhóm tướng theo nền văn minh, hồ sơ tướng có nhãn nền văn minh. Bảng Quân đoàn chia lính theo nền văn minh.
 - Trong đấu trường, tướng chỉ gọi được lính cùng nền văn minh.
@@ -825,10 +882,12 @@ Trang **Đối luyện** trong Viễn chinh. Chọn hai tướng đã có (đư�
 
 ## Hiệu ứng chiêu tướng
 
-Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấm, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng.
+Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấm, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng, Ngưu Ma Vương là nham thạch và đất nứt, Nhai Tí là khói ngọc đen, Gia Cát Lượng là nét gió và quẻ bát quái, Hằng Nga là ánh trăng ngọc trai, Thanh Sương là sương băng và kiếm.
 
 - `src/battle/heroes/heroVfx.ts` khai báo ba móc `cast`, `hit`, `frame` và bảng tướng. Hình của từng tướng nằm trong `src/battle/heroes/<tướng>/vfx.ts` cùng các tệp tranh cạnh nó.
 - `src/battle/vfx/kit.ts` và `textures.ts` là đồ nghề chung. Hiệu ứng chạy theo đồng hồ hiển thị (`at()`), không dùng `scene.time` hay tween, để dừng hình lúc trúng đòn vẫn khớp.
+- `src/battle/vfx/cast.ts` là đồ nghề của năm tướng một bộ hình: cỡ hình theo sân, chỗ đứng của tướng, hình nằm bẹt trên đất. Vòng tròn trên đất phải vẽ qua `flat()`, tự bóp dẹt rồi xoay thì vòng bị nghiêng. `src/battle/heroes/oneLookFx.ts` giữ tiếng, rung màn hình và tên tuyệt kỹ của năm tướng này.
+- Ở sân nhìn từ xa (Bảo vệ thành và sân làng), sự kiện `hit` mang thêm `slot` là số chiêu gây ra đòn, để `vfx.ts` vẽ đúng vết trúng. Chiêu mới gọi `dealHeroDamage(sim, e, mult, { slot })`.
 - Hiệu ứng chỉ là phần nhìn. `tests/simGolden.test.ts` so 56 trận mẫu, nên sửa hình mà kết quả trận đổi là có lỗi.
 - `node tools/shoot_skill.mjs <tướng> <chiêu> [--scene arena|assault]` chụp một chiêu thành tấm nhiều khung.
 - Thêm `--sub <tướng>` để chụp chiêu của Phó tướng, `--scene tide` để chụp trong Thú triều.
@@ -970,19 +1029,19 @@ Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng 
 
 Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. Số liệu ở `src/config/gacha.ts`, logic ở `src/systems/GachaManager.ts`, giao diện ở `src/ui/panels/WishPanel.ts`, màn mở rương ở `src/ui/wish/`, kiểm thử ở `tests/gacha.test.ts` và `tests/wishReveal.test.ts`. Phần thưởng đã ghi vào bản lưu trước khi màn mở rương chạy, nên đóng trang giữa chừng không mất gì.
 
-**Quay thưởng.** Rương Gỗ tốn 1.000 gỗ một lượt, Rương Đá tốn 1.000 đá, Rương Vàng tốn 1.000 vàng. Mười lượt trả đủ giá 10 lượt và chắc chắn có ít nhất một món Hiếm. Huyền thoại ở Rương Vàng luôn là Megumi, với bộ đếm bảo hiểm riêng.
+**Quay thưởng.** Rương Gỗ tốn 1.000 gỗ một lượt, Rương Đá tốn 1.000 đá, Rương Vàng tốn 1.000 vàng. Mười lượt trả đủ giá 10 lượt và chắc chắn có ít nhất một món Sử thi. Huyền thoại ở Rương Vàng luôn là Megumi, với bộ đếm bảo hiểm riêng.
 
 | Độ hiếm | Tỷ lệ | Phần thưởng |
 | --- | --- | --- |
-| Thường | 61,99% | 200–500 vàng, hoặc 100–200 gỗ/đá loại kia |
-| Khá | 28% | 3–8 tri thức, hoặc 100–300 XP cho đội hình |
-| Hiếm | 10% | 5–10 mảnh tướng, hoặc 2.000 vàng |
-| Huyền thoại | 0,01% | Trọn một tướng (50 mảnh) |
+| Phổ thông | 61,99% | 200 đến 500 vàng, hoặc 100 đến 200 gỗ hay đá loại kia |
+| Hiếm | 28% | 3 đến 8 tri thức, hoặc 100 đến 300 XP cho đội hình |
+| Sử thi | 10% | 5 đến 10 mảnh tướng, hoặc 2.000 vàng |
+| Huyền thoại | 0,01% | Trọn một tướng, đủ mảnh để mở |
 
 - Bảo hiểm: quay đủ 300 lượt (`LEGENDARY_PITY`, tính cả lượt miễn phí) kể từ lần Huyền thoại trước mà chưa ra thì lượt đó chắc chắn ra Huyền thoại, rồi đếm lại từ đầu. Bảng hiện số lượt còn lại. Bản lưu cũ bắt đầu đếm từ 0.
 
 - Mảnh tướng rơi từ tướng của mọi nền văn minh, trừ tướng độc quyền (Kael). Rương Gỗ ra mảnh tướng Hoa Quả Sơn và Nguyệt Tộc với xác suất 70%, Rương Đá ra mảnh tướng Long Tộc, Tam Quốc và Hoang Cổ với xác suất 70%.
-- Đủ 50 mảnh thì mở tướng ở cấp 1. Mảnh của tướng đã có đổi ngay thành XP cho tướng đó (1 mảnh = 20 XP).
+- Đủ mảnh thì mở tướng ở cấp 1. Tướng Hiếm cần 30 mảnh, Sử thi 50, Huyền thoại 80, bảy tướng năm bậc 50 (`SHARDS_BY_RANK`, `shardsToUnlock`). Mảnh của tướng đã có đổi ngay thành XP cho tướng đó (1 mảnh = 20 XP).
 - Tướng mở từ giếng được giữ dù khác nền văn minh của tài khoản. Bảng Quân đoàn hiện thêm lính của phe tướng đó để nâng cấp.
 - Không giới hạn số lượt mỗi ngày. Trả lời đúng 5 câu trong ngày thì được một lượt miễn phí.
 
@@ -1065,10 +1124,12 @@ src/
     defense/              Các phần của DefenseSim: commander, combat, subCommanders, guards, lane, siege, waves, types
     assault/              Trận trên sân làng: AssaultSim, grid (lưới đường đi), village, towers, troops, defenders,
                           heroes, waves (đợt đổ bộ), setup (dựng cấu hình), autoRaid (máy tự đánh)
-    heroes/               Mỗi tướng một thư mục (kael, wukong, lubu, chucuoi, diepham, vanlong, megumi):
+    heroes/               Mỗi tướng một thư mục, tên thư mục là mã tướng:
                           arena.ts / defense.ts là chiêu và bộ móc chiêu (arenaKit, defenseKit),
                           arenaFx.ts / defenseFx.ts là hiệu ứng lúc tung chiêu. arenaKit.ts, defenseKit.ts
-                          khai báo các móc và bảng tướng.
+                          khai báo các móc và bảng tướng. vfx.ts là hình của chiêu.
+                          arenaCast.ts, defenseCast.ts: các bước chung khi tung chiêu.
+    vfx/                  Đồ nghề vẽ hiệu ứng: kit, textures, cast
     wits/                 Trí Chiến: rules (luật thuần), WitsDuel (lượt đánh), moves (đòn của từng tướng)
     loadGuard.ts          Tải thêm tranh khi cảnh đang chạy; heroArt.ts: tranh trận theo bậc tướng
     ArmyRenderer.ts       Vẽ lính, đạn bay, hiệu ứng triệu hồi (dùng cho cả hai chế độ)
@@ -1315,7 +1376,6 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Trung bình | Biểu tượng nội tại cấp 81 mới: Long Mạch Tuần Hoàn (Kael) và Sát Thần Chiến Ý (Lữ Bố) | Mượn biểu tượng Huyết Mạch Long Đế và Vô Song Bá Khí | Hai ô vuông 256×256 cùng phong cách biểu tượng kỹ năng sẵn có, lưu thành `skill_longmach.webp` và `skill_satthan.webp` |
 | Thấp | Lữ Bố: tấm kỹ năng riêng cho từng bậc | Một tấm kỹ năng (giáp đồng đen, lửa) dùng chung cho cả 5 bậc | Tấm 4×3 như `assets-src/tamquoc/gemini/lubu_skills_4x3.jpg`, đổi trang phục theo bậc. Cần sửa thêm `extract_civ_packs.py` để đọc tấm riêng từng bậc |
 | Trung bình | Huy hiệu nền văn minh Hoa Quả Sơn và Long Tộc | Chữ tên nền văn minh tô màu riêng | PNG vuông 256×256 nền trong suốt |
-| Trung bình | Tướng thứ hai cho mỗi nền văn minh | Mỗi nền văn minh mới có một tướng | Tấm chuyển động 5 bậc như của Ngộ Không, kèm ảnh đại diện và biểu tượng kỹ năng |
 | Trung bình | Mũi tên tháp thành, và đạn của tháp canh ở sân làng (tên, đá, băng, nỏ, sét) | Vẽ bằng code (`src/scenes/assault/shots.ts`) | PNG nhỏ nền trong suốt |
 | Trung bình | Kael trúng đòn, thắng, gục | Nháy sáng và mờ dần | Mỗi hình thái 1 đến 2 khung |
 | Trung bình | Tấm hiệu ứng riêng: đầu rồng Long Quyền, rồng Thiên Long, xung kích | Cắt từ tranh combo, vẽ bằng code | PNG nền trong suốt, tách khỏi nhân vật |

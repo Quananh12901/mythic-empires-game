@@ -10,11 +10,13 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.15.0** (25/12/2026): tóm tắt chương trong Học tập, hoàn thành nhanh hàng loạt bằng tri thức, Mahoraga mưa nắm đấm (nhánh `tom-tat-chuong`).
+- Phiên bản **0.17.0** (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh.
+- Phiên bản 0.16.0 (25/12/2026): hình và mô hình 3D trong bài học, tướng dùng chỉ số thật ở mọi trận, công trình nhiều máu hơn.
+- Phiên bản 0.15.0 (25/12/2026): tóm tắt chương trong Học tập, hoàn thành nhanh hàng loạt bằng tri thức, Mahoraga mưa nắm đấm (nhánh `tom-tat-chuong`).
 - Phiên bản 0.14.0 (25/12/2026): nâng cấp hàng loạt công trình, Phó tướng và tướng gác dùng hiệu ứng ở `heroes/<tướng>/vfx.ts` (nhánh `nang-cap-hang-loat`, xem `SubHeroRenderer.ts`).
 - Phiên bản 0.13.0 (25/12/2026): làm lại hiệu ứng chiêu của bảy tướng và sáu thức thần (nhánh `chieu-dac-sac`), làng rộng 60×60 ô (nhánh `lang-rong`, bản lưu cũ dời bằng `src/systems/widerVillage.ts`).
 - Phiên bản 0.12.0 (24/12/2026): Thú triều thay Tử thủ, quái và boss tràn từng đợt vào làng của người chơi. Cùng ngày có bản 0.11.0 (chế độ Sửa làng) và 0.11.1 (vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
-- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.15.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.17.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -29,6 +31,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 7. Boss (23/12/2026): chủ game thấy boss chỉ khác quái thường ở lượng máu, muốn mỗi boss có nội tại và chiêu riêng, mạnh hơn hẳn, và giao toàn quyền chỉnh.
 8. Từ 24/12/2026, các chế độ đánh làng là lối chơi chính: Đánh làng, Giữ làng, Đấu người chơi. Mỗi làng có tướng lĩnh và đội quân riêng, người chơi tự xếp quân giữ làng mình, và Đấu người chơi đánh thẳng vào làng của đối thủ. Thủ thành và Công thành ba ngả giữ nguyên trong mục **Lối chơi cũ**.
 9. Ngày 24/12/2026: chủ game muốn thay Tử thủ bằng kiểu thú triều, quái lẫn boss xông vào tấn công làng.
+10. Ngày 26/12/2026: chủ game muốn thêm cho mỗi nền văn minh một tướng, giao toàn quyền thiết kế. Tướng mới chỉ cần một bộ hình, độ hiếm theo sức mạnh. Sau đó chủ game muốn game chạy mượt hơn.
 
 ## Các mốc đã làm
 
@@ -52,6 +55,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Bậc, chân dung, ảnh tướng | `src/config/heroes.ts`, `src/config/heroArt.ts`, `public/assets/hero-art/` |
 | Tư thế và chiêu | `src/battle/HeroSheetRig.ts`, `KaelRig.ts`, `HeroSignature.ts`, `FightFx.ts` |
 | Thức thần và Mahoraga | `src/battle/ShikigamiRenderer.ts`, `spiritPose.ts`, `guardianLight.ts`, `mahoragaFlurry.ts`, `src/config/megumiFrames.json` |
+| Năm tướng một bộ hình | `src/config/heroArt.ts` (`ONE_LOOK_IDS`), `src/config/{nguumavuong,nhaiti,giacatluong,hangnga,thanhsuong}.ts`, `src/battle/heroes/<mã tướng>/`, `src/battle/heroes/oneLookFx.ts`, `src/battle/vfx/cast.ts`, `tests/newHeroes.test.ts` |
 | Quái và đòn đánh | `src/config/forest.ts`, `src/battle/SheetRig.ts` |
 | Boss Đấu trường | `src/config/bosses.ts`, `src/battle/arena/bosses/`, `src/scenes/arena/boss*.ts`, `src/ui/arena/BossBar.ts`, `tests/bosses.test.ts` |
 | Sân và Thử chiêu | `src/config/courts.ts`, `src/scenes/arena/stage.ts`, `src/battle/BattleSky.ts`, `src/ui/dev/HeroTrial.ts` |

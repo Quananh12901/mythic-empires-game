@@ -86,9 +86,15 @@ const REFRESH_MS = 450;
 /** Nhìn trước chừng này ô con để đi thẳng một mạch thay vì bám từng ô. */
 const AHEAD = 16;
 
+// Hàng đợi của `solve`, dùng lại qua mọi lần tính. Ô có quãng đường từ b tới b+1 nằm trong ngăn b.
+// Bước ngắn nhất dài 1 nên ô vừa lấy ra không bao giờ đẩy ô mới vào ngăn đang mở: khỏi phải sắp thứ tự từng ô.
+// Bước dài nhất là phá tường (10), nên 16 ngăn quay vòng là đủ.
+const RING = 15;
 const cost = new Float32Array(CELLS);
-const heapKey = new Float32Array(CELLS * 9);
-const heapCell = new Int32Array(CELLS * 9);
+const settled = new Uint8Array(CELLS);
+const head = new Int32Array(RING + 1);
+const cellOf = new Int32Array(CELLS * 9);
+const after = new Int32Array(CELLS * 9);
 
 export class RaidGrid {
   private readonly solid = new Uint8Array(CELLS);
@@ -276,7 +282,7 @@ export class RaidGrid {
   }
 
   /**
-   * Dijkstra loang từ các ô đứng đánh được mục tiêu ra khắp sân (17.424 ô con).
+   * Loang từ các ô đứng đánh được mục tiêu ra khắp sân (17.424 ô con) theo quãng đường tăng dần.
    * Đây là phần nặng nhất của trận trên sân làng và chạy lại mỗi khi có tường hay nhà sập, nên vòng lặp viết liền một mạch.
    */
   private solve(r: Rect, reach: number, reuse?: Int16Array): Int16Array {
@@ -285,66 +291,50 @@ export class RaidGrid {
     const next = reuse ?? new Int16Array(CELLS);
     next.fill(-1);
     cost.fill(Infinity);
-    let size = 0;
+    settled.fill(0);
+    head.fill(-1);
+    let used = 0;
     const seed = (limit: number): boolean => {
-      let any = false;
       const lo = (v: number) => Math.max(0, Math.floor((v - limit + PAD) * SUB));
       const hi = (v: number) => Math.min(SIDE - 1, Math.floor((v + r.size + limit + PAD) * SUB));
       for (let cy = lo(r.y); cy <= hi(r.y); cy++) {
         for (let cx = lo(r.x); cx <= hi(r.x); cx++) {
           const c = cy * SIDE + cx;
-          if (this.solid[c] || this.walls[c] >= 0) continue;
+          if (this.solid[c] || walls[c] >= 0) continue;
           const p = RaidGrid.centre(c);
           if (rectDist(r, p.x, p.y) > limit) continue;
           cost[c] = 0;
-          heapKey[size] = 0;
-          heapCell[size++] = c;
-          any = true;
+          cellOf[used] = c;
+          after[used] = head[0];
+          head[0] = used++;
         }
       }
-      return any;
+      return used > 0;
     };
     // Đứng sát hơn tầm đánh một chút để tới nơi là đánh được ngay.
     if (!seed(Math.max(0.3, reach - 0.25))) seed(reach + 1.5);
-    while (size) {
-      const key = heapKey[0];
-      const c = heapCell[0];
-      size--;
-      if (size) {
-        const k = heapKey[size];
-        const v = heapCell[size];
-        let i = 0;
-        for (;;) {
-          let j = i * 2 + 1;
-          if (j >= size) break;
-          if (j + 1 < size && heapKey[j + 1] < heapKey[j]) j++;
-          if (heapKey[j] >= k) break;
-          heapKey[i] = heapKey[j];
-          heapCell[i] = heapCell[j];
-          i = j;
+    for (let bucket = 0, left = used; left > 0; bucket++) {
+      let e = head[bucket & RING];
+      head[bucket & RING] = -1;
+      for (; e >= 0; e = after[e]) {
+        left--;
+        const c = cellOf[e];
+        if (settled[c]) continue;
+        settled[c] = 1;
+        const from = cost[c] + (walls[c] >= 0 ? WALL_DETOUR : 0);
+        for (let ways = moves[c], d = 0; ways; ways >>= 1, d++) {
+          if (!(ways & 1)) continue;
+          const n = c + HOP[d];
+          const k = from + LENGTH[d];
+          if (k >= cost[n]) continue;
+          cost[n] = k;
+          next[n] = c;
+          const b = k & RING;
+          cellOf[used] = n;
+          after[used] = head[b];
+          head[b] = used++;
+          left++;
         }
-        heapKey[i] = k;
-        heapCell[i] = v;
-      }
-      if (key > cost[c]) continue;
-      const enter = walls[c] >= 0 ? WALL_DETOUR : 0;
-      for (let left = moves[c], d = 0; left; left >>= 1, d++) {
-        if (!(left & 1)) continue;
-        const n = c + HOP[d];
-        const k = key + LENGTH[d] + enter;
-        if (k >= cost[n]) continue;
-        cost[n] = k;
-        next[n] = c;
-        let i = size++;
-        while (i > 0) {
-          const p = (i - 1) >> 1;
-          if (heapKey[p] <= k) break;
-          heapKey[i] = heapKey[p];
-          heapCell[i] = heapCell[p];
-          i = p;
-        }
-        heapKey[i] = k;
-        heapCell[i] = n;
       }
     }
     return next;

@@ -3089,6 +3089,18 @@ body.in-arena #game { background: #0d1222; }
 
 /* ---------- Bậc độ hiếm, trang bị đặc biệt, Bảo Khố ---------- */
 .awaken-rar { margin: 2px 0 0; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rar); text-shadow: 0 0 12px var(--rar); }
+/* Điện thoại cầm ngang: ảnh đứng cạnh chữ, xếp dọc thì tên tướng rơi khỏi màn hình. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .awaken-card { display: grid; grid-template-columns: auto minmax(0, 320px); grid-template-rows: 1fr repeat(5, auto) 1fr; column-gap: 24px; justify-items: start; text-align: left; }
+  .awaken-card img { grid-row: 1 / -1; width: auto; height: min(320px, 80vh); }
+  .awaken-card > :not(img) { grid-column: 2; }
+  .awaken-kicker { grid-row: 2; margin-top: 0; }
+  .awaken-card h2 { grid-row: 3; }
+  .awaken-rar { grid-row: 4; }
+  .awaken-sub { grid-row: 5; margin-top: 8px; }
+  .awaken-tap { grid-row: 6; }
+  .awaken-rays { left: 32%; top: 50%; }
+}
 
 .sup-stars { color: #ffd45c; font-size: 11px; letter-spacing: 1px; }
 

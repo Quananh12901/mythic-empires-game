@@ -100,7 +100,7 @@
 .foe-life { height: 12px; position: relative; overflow: hidden; border: 1px solid #ffdfab77; box-shadow: 0 0 0 1px #000; border-radius: 4px; background: #210e21; margin-top: 5px; }
 .foe-life > * { position: absolute; inset: 0; }
 .foe-life i { background: linear-gradient(#ffa483, #fc493a 45%, #bb1628 85%); }
-.foe-life b { background: #ffcb71; transition: width .45s ease-out .2s; }
+.foe-life b { background: #ffcb71; transition: transform .45s ease-out .2s; }
 .foe-life span { background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), #2911216e calc(10% - 1px) 10%); }
 .foe-vitals.critical .foe-life { border-color: #ff6665; box-shadow: 0 0 10px #ff493a8c; }
 .arena-ui .a-skills {

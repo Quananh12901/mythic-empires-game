@@ -72,6 +72,23 @@ describe('đường đi trong làng', () => {
     g.setWall(17, 23, -1);
     expect(walk(g, 5, 21, 1000).wall).toBe(-1);
   });
+
+  it('phá dần từng thứ rồi tính lại thì ra đúng như lưới dựng mới từ phần còn đứng', () => {
+    const goal = { x: 20, y: 20, size: 4 };
+    const houses = [goal, { x: 10, y: 21, size: 3 }, { x: 26, y: 12, size: 2 }];
+    const walls = ring(17, 17, 26, 26);
+    const live = new RaidGrid();
+    houses.forEach((r) => live.setBuilding(r, true));
+    walls.forEach((w, i) => live.setWall(w.x, w.y, i));
+    live.field(1, goal, 0.8, 0, true);
+    const gone = new Set([3, 4, 11, 19]);
+    for (const i of gone) live.setWall(walls[i].x, walls[i].y, -1);
+    live.setBuilding(houses[1], false);
+    const fresh = new RaidGrid();
+    [goal, houses[2]].forEach((r) => fresh.setBuilding(r, true));
+    walls.forEach((w, i) => !gone.has(i) && fresh.setWall(w.x, w.y, i));
+    expect(live.field(1, goal, 0.8, 1000, true)!.next).toEqual(fresh.field(1, goal, 0.8, 0, true)!.next);
+  });
 });
 
 describe('trận đánh làng', () => {

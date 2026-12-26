@@ -26,6 +26,7 @@ import { bossIn, bossPassives } from '../battle/BossSheet';
 import { oneLookBar, oneLookChips, swarmSize, type TriBarSpec } from '../battle/oneLookBar';
 import { prepCard } from '../battle/PrepCard';
 import { resultCard } from '../battle/ResultCard';
+import { setBar, setChips, setDisabled, setHidden, setSkill, setText, type Chip } from '../battle/write';
 import { h, icon } from '../dom';
 import { slotKey, withKey } from '../../utils/keyHint';
 
@@ -246,14 +247,14 @@ export class ArenaHud {
   }
 
   /** Những gì boss đang đặt lên tướng đang điều khiển. */
-  private hexChips(sim: BattleSim): HTMLElement[] {
+  private hexChips(sim: BattleSim): Chip[] {
     const { hero } = sim;
-    const chips: HTMLElement[] = [];
+    const chips: Chip[] = [];
     const { cold = 0, curse = 0 } = hero.hex ?? {};
-    if (cold) chips.push(h('span.chip.cold', { title: 'Đủ 5 tầng thì bị đóng băng. Đỡ chuẩn để xoá hết' }, `Lạnh ${cold}/${BOSS_HEX.cold.max}`));
-    if (curse) chips.push(h('span.chip.curse', { title: 'Đỡ chuẩn để xoá hết ấn' }, `Ấn nguyền ${curse} · chịu thêm ${Math.round(curse * BOSS_HEX.curse.taken * 100)}%`));
-    if (isSilenced(hero, sim.time)) chips.push(h('span.chip.hush', {}, 'Câm lặng'));
-    if (sim.hasBoss && sim.time < (hero.rootedUntil ?? 0)) chips.push(h('span.chip.curse', {}, 'Bị trói chân'));
+    if (cold) chips.push({ cls: 'cold', text: `Lạnh ${cold}/${BOSS_HEX.cold.max}`, title: 'Đủ 5 tầng thì bị đóng băng. Đỡ chuẩn để xoá hết' });
+    if (curse) chips.push({ cls: 'curse', text: `Ấn nguyền ${curse} · chịu thêm ${Math.round(curse * BOSS_HEX.curse.taken * 100)}%`, title: 'Đỡ chuẩn để xoá hết ấn' });
+    if (isSilenced(hero, sim.time)) chips.push({ cls: 'hush', text: 'Câm lặng' });
+    if (sim.hasBoss && sim.time < (hero.rootedUntil ?? 0)) chips.push({ cls: 'curse', text: 'Bị trói chân' });
     return chips;
   }
 
@@ -402,8 +403,8 @@ export class ArenaHud {
       for (const sp of this.squadSpecs) {
         const sd = HEROES[sp.heroId];
         const sciv = CIVS[sd.civ];
-        const hpFill = h('i.sq-hp-fill', { style: 'width:100%' });
-        const enFill = h('i.sq-en-fill', { style: 'width:0%' });
+        const hpFill = h('i.sq-hp-fill');
+        const enFill = h('i.sq-en-fill');
         const btn = h(
           'button.squad-slot',
           {
@@ -670,9 +671,9 @@ export class ArenaHud {
       if (!refs) continue;
       refs.btn.classList.toggle('active', slot.active);
       refs.btn.classList.toggle('down', !slot.alive);
-      refs.btn.disabled = !slot.alive;
-      refs.hpFill.style.width = slot.alive ? `${Math.max(0, Math.min(100, (slot.hp / Math.max(1, slot.maxHp)) * 100))}%` : '0%';
-      refs.enFill.style.width = slot.alive ? `${Math.max(0, Math.min(100, (slot.energy / SKILL_TUNING.energy.max) * 100))}%` : '0%';
+      setDisabled(refs.btn, !slot.alive);
+      setBar(refs.hpFill, slot.alive ? slot.hp / Math.max(1, slot.maxHp) : 0, 100);
+      setBar(refs.enFill, slot.alive ? slot.energy / SKILL_TUNING.energy.max : 0, 100);
     }
   }
 
@@ -682,12 +683,12 @@ export class ArenaHud {
     }
     this.updateSquadStrip(sim.squadRoster());
     const hero = sim.hero;
-    const pct = (v: number, m: number) => `${Math.max(0, Math.min(100, (v / m) * 100))}%`;
-    (this.els.hp.querySelector('.fill') as HTMLElement).style.width = pct(hero.hp, hero.maxHp);
-    (this.els.hp.querySelector('.shield') as HTMLElement).style.width = pct(hero.shield, hero.maxHp);
-    (this.els.hp.querySelector('.txt') as HTMLElement).textContent = `${formatNumber(Math.ceil(hero.hp))}/${formatNumber(hero.maxHp)}`;
-    (this.els.en.querySelector('.fill') as HTMLElement).style.width = pct(hero.energy, SKILL_TUNING.energy.max);
-    (this.els.en.querySelector('.txt') as HTMLElement).textContent = `${Math.floor(hero.energy)}/${SKILL_TUNING.energy.max}`;
+    const part = (box: HTMLElement, cls: string) => box.querySelector(cls) as HTMLElement;
+    setBar(part(this.els.hp, '.fill'), hero.hp / hero.maxHp);
+    setBar(part(this.els.hp, '.shield'), hero.shield / hero.maxHp);
+    setText(part(this.els.hp, '.txt'), `${formatNumber(Math.ceil(hero.hp))}/${formatNumber(hero.maxHp)}`);
+    setBar(part(this.els.en, '.fill'), hero.energy / SKILL_TUNING.energy.max);
+    setText(part(this.els.en, '.txt'), `${Math.floor(hero.energy)}/${SKILL_TUNING.energy.max}`);
     this.els.en.classList.toggle('full', hero.energy >= SKILL_TUNING.energy.max);
 
     if (this.isTriSkill()) {
@@ -698,52 +699,45 @@ export class ArenaHud {
       this.updateWukong(sim);
       return;
     }
-    const chips: HTMLElement[] = [];
-    if (hero.shield > 0) chips.push(h('span.chip.shield', {}, `Khiên ${formatNumber(hero.shield)}`));
+    const chips: Chip[] = [];
+    if (hero.shield > 0) chips.push({ cls: 'shield', text: `Khiên ${formatNumber(hero.shield)}` });
     if (hero.passiveStacks > 0) {
       const full = hero.passiveStacks >= SKILL_TUNING.huyetmach.maxStacks;
-      chips.push(h(full ? 'span.chip.stack.full' : 'span.chip.stack', {}, full ? 'Huyết mạch thức tỉnh' : `Huyết mạch ${hero.passiveStacks}/${SKILL_TUNING.huyetmach.maxStacks}`));
+      chips.push({ cls: full ? 'stack full' : 'stack', text: full ? 'Huyết mạch thức tỉnh' : `Huyết mạch ${hero.passiveStacks}/${SKILL_TUNING.huyetmach.maxStacks}` });
     }
-    if (hero.dragon) chips.push(h('span.chip.dragon', {}, 'Long Hóa đang bật'));
-    if (sim.parryActive(hero)) chips.push(h('span.chip.shield', {}, 'Tá Lực'));
-    if (hero.frenzy) chips.push(h('span.chip.stack.full', {}, 'Cuồng Bạo'));
+    if (hero.dragon) chips.push({ cls: 'dragon', text: 'Long Hóa đang bật' });
+    if (sim.parryActive(hero)) chips.push({ cls: 'shield', text: 'Tá Lực' });
+    if (hero.frenzy) chips.push({ cls: 'stack full', text: 'Cuồng Bạo' });
     if (sim.allyHeroes.length) {
       const aliveSubs = sim.allyHeroes.filter((a) => a.alive).length;
-      chips.push(h('span.chip.shield', {}, `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công`));
+      chips.push({ cls: 'shield', text: `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công` });
     }
-    this.els.status.replaceChildren(...this.hexChips(sim), ...chips);
+    setChips(this.els.status, [...this.hexChips(sim), ...chips]);
     if (hero.dragon !== this.dragonShown) this.swapKaelSkills(hero.dragon);
 
     const alive = sim.enemies().filter((e) => e.alive && !e.prop).length;
     this.showTimer(sim, alive);
 
-    const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label?: string) => {
-      const cd = btn.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', total > 0 && left > 0 ? String(Math.min(1, left / total)) : '0');
-      cd.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '';
-      btn.classList.toggle('ready', ready);
-      if (label !== undefined) (btn.querySelector('.lbl') as HTMLElement).textContent = label;
-    };
     if (this.has('kael', hero.level, 'bachliet')) {
       const inCombo = hero.action?.kind === 'combo' || hero.action?.kind === 'dragonRampage';
       const left = inCombo ? 0 : hero.cooldowns.combo - sim.time;
       const c = sim.canCombo();
-      (this.els.combo as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : slotKey(1));
+      setDisabled(this.els.combo, !c.ok);
+      setSkill(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : slotKey(1));
     }
     if (this.has('kael', hero.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = hero.cooldowns.ultimate - sim.time;
-      (this.els.ult as HTMLButtonElement).disabled = !c.ok;
+      setDisabled(this.els.ult, !c.ok);
       const ut = hero.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
-      setCd(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : withKey(`${ut.cost} NL`, 'Phím 2'));
+      setSkill(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : withKey(`${ut.cost} NL`, 'Phím 2'));
     }
     if (this.has('kael', hero.level, 'longhoa')) {
       const c = sim.canTransform();
       const changing = hero.action?.kind === 'transform';
       const left = changing ? 0 : hero.cooldowns.dragon - sim.time;
-      (this.els.tf as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : withKey(hero.dragon ? 'Về người' : 'Hóa rồng', 'Phím 3'));
+      setDisabled(this.els.tf, !c.ok);
+      setSkill(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : withKey(hero.dragon ? 'Về người' : 'Hóa rồng', 'Phím 3'));
       this.els.tf.classList.toggle('active', hero.dragon);
     }
   }
@@ -753,8 +747,8 @@ export class ArenaHud {
     const { wave, total } = sim.waveInfo;
     const foes = `Còn ${alive} đối thủ`;
     const text = !alive && sim.waveLaunching && !sim.result ? `Đợt ${wave + 1}/${total} sắp tới` : total > 1 ? `Đợt ${wave}/${total} · ${foes}` : foes;
-    (this.els.timer.querySelector('.t') as HTMLElement).textContent = fmtTime(sim.timeLimit - sim.time);
-    (this.els.timer.querySelector('.e') as HTMLElement).textContent = text;
+    setText(this.els.timer.querySelector('.t')!, fmtTime(sim.timeLimit - sim.time));
+    setText(this.els.timer.querySelector('.e')!, text);
   }
 
   private updateShikiBar(sim: BattleSim): void {
@@ -766,54 +760,46 @@ export class ArenaHud {
       const b = this.shikiBtns.get(p.id);
       if (!b) continue;
       const locked = p.status === 'locked';
-      b.hidden = locked && !this.dev;
-      b.dataset.status = p.status;
-      b.disabled = !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0);
-      (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
-      (b.querySelector('.cd') as HTMLElement).textContent = locked ? 'Khoá' : p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
+      setHidden(b, locked && !this.dev);
+      if (b.dataset.status !== p.status) b.dataset.status = p.status;
+      setDisabled(b, !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0));
+      setBar(b.querySelector('.hpbar i') as HTMLElement, p.hpFrac, 50);
+      setText(b.querySelector('.cd')!, locked ? 'Khoá' : p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '');
     }
     const piloting = sim.pilotingShiki;
     this.root.classList.toggle('mahoraga-pilot', piloting);
     const pb = this.els.pilotBtn as HTMLButtonElement | undefined;
     if (pb) {
-      pb.hidden = !piloting && !sim.canPilotMahoraga();
+      setHidden(pb, !piloting && !sim.canPilotMahoraga());
       pb.classList.toggle('on', piloting);
-      (pb.querySelector('.nm') as HTMLElement).textContent = piloting ? 'Về Megumi · E' : 'Điều khiển · E';
-      pb.disabled = !fighting;
+      setText(pb.querySelector('.nm')!, piloting ? 'Về Megumi · E' : 'Điều khiển · E');
+      setDisabled(pb, !fighting);
     }
     const ch = sim.channelInfo();
     for (const b of [this.els.channel, this.els.mChannel] as (HTMLButtonElement | undefined)[]) {
       if (!b || !ch || b.classList.contains('locked')) continue;
-      b.disabled = !fighting || !ch.ok;
-      b.classList.toggle('ready', ch.ok);
+      setDisabled(b, !fighting || !ch.ok);
       b.classList.toggle('active', ch.active);
-      const cd = b.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', ch.left > 0 ? String(Math.min(1, ch.left / ch.total)) : '0');
-      cd.textContent = ch.left > 0 ? String(Math.ceil(ch.left / 1000)) : '';
-      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? withKey('Ngừng', 'Phím 4') : ch.left > 0 ? 'Hồi chiêu' : slotKey(4);
+      setSkill(b, ch.left, ch.total, ch.ok, ch.active ? withKey('Ngừng', 'Phím 4') : ch.left > 0 ? 'Hồi chiêu' : slotKey(4));
     }
     const info = sim.mahoragaPilotInfo();
     if (!info) return;
     for (const sk of info.skills) {
       const b = this.els[`msk${sk.slot}`] as HTMLButtonElement | undefined;
       if (!b) continue;
-      b.disabled = !sk.ok;
-      b.classList.toggle('ready', sk.ok);
-      const cd = b.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', sk.left > 0 ? String(Math.min(1, sk.left / sk.total)) : '0');
-      cd.textContent = sk.left > 0 ? String(Math.ceil(sk.left / 1000)) : '';
-      (b.querySelector('.lbl') as HTMLElement).textContent = sk.left > 0 ? 'Hồi chiêu' : slotKey(sk.slot);
+      setDisabled(b, !sk.ok);
+      setSkill(b, sk.left, sk.total, sk.ok, sk.left > 0 ? 'Hồi chiêu' : slotKey(sk.slot));
     }
   }
 
   private updateTriSkill(sim: BattleSim): void {
     const hero = sim.hero;
-    const chips: HTMLElement[] = [];
-    if (hero.shield > 0) chips.push(h('span.chip.shield', {}, `${this.shieldName()} ${formatNumber(hero.shield)}`));
-    if (sim.time < hero.hasteUntil) chips.push(h('span.chip.shield', {}, this.heroId === 'nhaiti' ? 'Ẩn Nanh: chạy và đánh nhanh' : 'Nguyệt Ảnh +40% tốc chạy'));
+    const chips: Chip[] = [];
+    if (hero.shield > 0) chips.push({ cls: 'shield', text: `${this.shieldName()} ${formatNumber(hero.shield)}` });
+    if (sim.time < hero.hasteUntil) chips.push({ cls: 'shield', text: this.heroId === 'nhaiti' ? 'Ẩn Nanh: chạy và đánh nhanh' : 'Nguyệt Ảnh +40% tốc chạy' });
     if (sim.isMoonDomainActive()) {
       const sec = Math.max(1, Math.ceil((sim.moonDomainUntil - sim.time) / 1000));
-      chips.push(h('span.chip.dragon', {}, `Lãnh Địa Mặt Trăng · ${sec}s`));
+      chips.push({ cls: 'dragon', text: `Lãnh Địa Mặt Trăng · ${sec}s` });
     }
     const foes = sim.enemies().filter((e) => e.alive && !e.prop);
     if (oneLook(this.heroId)) {
@@ -826,41 +812,32 @@ export class ArenaHud {
         stacks: hero.pearl,
         grudges: foes.filter((e) => e.grudgeUntil !== undefined && sim.time < e.grudgeUntil).length,
       };
-      for (const c of oneLookChips(this.heroId, state)) chips.push(h(`span.chip.${c.cls}`, {}, c.text));
+      chips.push(...oneLookChips(this.heroId, state));
     }
     const stunned = foes.filter((e) => sim.time < e.stunnedUntil).length;
     const burning = foes.filter((e) => sim.time < e.burnUntil).length;
     const slowed = foes.filter((e) => sim.time < e.slowedUntil).length;
-    if (stunned > 0) chips.push(h('span.chip.dragon', {}, `Choáng ×${stunned}`));
-    if (burning > 0) chips.push(h('span.chip.stack', {}, `Thiêu đốt ×${burning}`));
-    if (slowed > 0) chips.push(h('span.chip.stack', {}, `Làm chậm ×${slowed}`));
+    if (stunned > 0) chips.push({ cls: 'dragon', text: `Choáng ×${stunned}` });
+    if (burning > 0) chips.push({ cls: 'stack', text: `Thiêu đốt ×${burning}` });
+    if (slowed > 0) chips.push({ cls: 'stack', text: `Làm chậm ×${slowed}` });
     if (sim.allyHeroes.length) {
       const aliveSubs = sim.allyHeroes.filter((a) => a.alive).length;
-      chips.push(h('span.chip.shield', {}, `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công`));
+      chips.push({ cls: 'shield', text: `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công` });
     }
     const sh = sim.shikiInfo();
     if (sh) {
-      chips.unshift(h('span.chip.shield', {}, `Thức thần ${sh.active}/${sh.maxActive}`));
+      chips.unshift({ cls: 'shield', text: `Thức thần ${sh.active}/${sh.maxActive}` });
       const mp = sim.mahoragaPilotInfo();
       if (mp) {
-        chips.unshift(
-          h('span.chip.dragon', {}, `Mahoraga ${formatNumber(Math.ceil(mp.hp))}/${formatNumber(mp.maxHp)} · Thích nghi ${Math.round(mp.adapt * 100)}%`),
-        );
+        chips.unshift({ cls: 'dragon', text: `Mahoraga ${formatNumber(Math.ceil(mp.hp))}/${formatNumber(mp.maxHp)} · Thích nghi ${Math.round(mp.adapt * 100)}%` });
       }
-      if (sh.totality > 0) chips.unshift(h('span.chip.stack.full', {}, `Kế Thừa ${sh.totality} tầng · +${Math.round(sh.totality * 15)}%`));
+      if (sh.totality > 0) chips.unshift({ cls: 'stack full', text: `Kế Thừa ${sh.totality} tầng · +${Math.round(sh.totality * 15)}%` });
     }
-    this.els.status.replaceChildren(...this.hexChips(sim), ...chips);
+    setChips(this.els.status, [...this.hexChips(sim), ...chips]);
     this.updateShikiBar(sim);
 
     this.showTimer(sim, foes.length);
 
-    const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label: string) => {
-      const cd = btn.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', total > 0 && left > 0 ? String(Math.min(1, left / total)) : '0');
-      cd.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '';
-      btn.classList.toggle('ready', ready);
-      (btn.querySelector('.lbl') as HTMLElement).textContent = label;
-    };
 
     const act = hero.action?.kind ?? '';
     if (this.heroId === 'diepham' && sim.isSaint() !== this.saintShown) this.swapDiephamSkills(sim.isSaint());
@@ -873,8 +850,8 @@ export class ArenaHud {
       const casting = act.endsWith('Skill1') || act === 'diephamStomp';
       this.els.sk1.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
-      (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : slotKey(1));
+      setDisabled(this.els.sk1, !c.ok);
+      setSkill(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : slotKey(1));
     }
 
     if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
@@ -882,16 +859,16 @@ export class ArenaHud {
       const casting = act.endsWith('Skill2') || act === 'diephamFists';
       this.els.sk2.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
-      (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
+      setDisabled(this.els.sk2, !c.ok);
       const load = this.heroId === 'vanlong' ? `${sim.pearlStacks()} ngọc` : this.heroId === 'thanhsuong' ? `${swarmSize(hero.pearl)} kiếm` : '';
-      setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : load ? withKey(load, 'Phím 2') : slotKey(2));
+      setSkill(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : load ? withKey(load, 'Phím 2') : slotKey(2));
     }
 
     if (this.els.sk3 && this.has(this.heroId, hero.level, id3)) {
       const c = sim.canSkill3();
       const casting = act.endsWith('Skill3') || act === 'diephamRevert';
       const left = casting ? 0 : hero.cooldowns.ultimate - sim.time;
-      (this.els.sk3 as HTMLButtonElement).disabled = !c.ok;
+      setDisabled(this.els.sk3, !c.ok);
       const lbl = casting
         ? 'Đang thi triển'
         : this.heroId === 'chucuoi' && sim.isMoonDomainActive()
@@ -905,7 +882,7 @@ export class ArenaHud {
                   ? 'Hết năng lượng'
                   : withKey('Biến hình', 'Phím 3')
               : withKey(`${cost3} NL`, 'Phím 3');
-      setCd(this.els.sk3, left, cd3, c.ok, lbl);
+      setSkill(this.els.sk3, left, cd3, c.ok, lbl);
       this.els.sk3.classList.toggle('active', casting || (this.heroId === 'chucuoi' && sim.isMoonDomainActive()) || sim.isSaint());
     }
   }
@@ -913,46 +890,39 @@ export class ArenaHud {
   private updateWukong(sim: BattleSim): void {
     const hero = sim.hero;
     const T = WUKONG_TUNING;
-    const chips: HTMLElement[] = [];
+    const chips: Chip[] = [];
     const clones = sim.activeClones();
     if (clones.length) {
       const left = Math.max(...clones.map((c) => c.expireAt)) - sim.time;
-      chips.push(h('span.chip.dragon', {}, `Phân thân ${clones.length} · ${Math.max(0, Math.ceil(left / 1000))} giây`));
+      chips.push({ cls: 'dragon', text: `Phân thân ${clones.length} · ${Math.max(0, Math.ceil(left / 1000))} giây` });
     }
-    if (sim.time >= hero.dodgeFrom && sim.time < hero.dodgeUntil) chips.push(h('span.chip.shield', {}, 'Biến hóa: né mọi đòn'));
+    if (sim.time >= hero.dodgeFrom && sim.time < hero.dodgeUntil) chips.push({ cls: 'shield', text: 'Biến hóa: né mọi đòn' });
     if (sim.allyHeroes.length) {
       const aliveSubs = sim.allyHeroes.filter((a) => a.alive).length;
-      chips.push(h('span.chip.shield', {}, `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công`));
+      chips.push({ cls: 'shield', text: `Phó tướng ${aliveSubs}/${sim.allyHeroes.length} · +${sim.synergy.atkBonusPct}% Công` });
     }
-    this.els.status.replaceChildren(...this.hexChips(sim), ...chips);
+    setChips(this.els.status, [...this.hexChips(sim), ...chips]);
     const alive = sim.enemies().filter((e) => e.alive && !e.prop).length;
     this.showTimer(sim, alive);
-    const setCd = (btn: HTMLElement, left: number, total: number, ready: boolean, label: string) => {
-      const cd = btn.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', total > 0 && left > 0 ? String(Math.min(1, left / total)) : '0');
-      cd.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '';
-      btn.classList.toggle('ready', ready);
-      (btn.querySelector('.lbl') as HTMLElement).textContent = label;
-    };
     const kind = hero.action?.kind;
     if (this.els.cloud && this.has('wukong', hero.level, 'candau')) {
       const left = kind === 'cloud' ? 0 : hero.cooldowns.cloud - sim.time;
-      setCd(this.els.cloud, left, T.candau.cooldown, kind !== 'cloud' && left <= 0, kind === 'cloud' ? 'Đang bay' : 'Tự động');
+      setSkill(this.els.cloud, left, T.candau.cooldown, kind !== 'cloud' && left <= 0, kind === 'cloud' ? 'Đang bay' : 'Tự động');
     }
     if (this.has('wukong', hero.level, 'bienhoa')) {
       const left = kind === 'spin' ? 0 : hero.cooldowns.spin - sim.time;
-      setCd(this.els.combo, left, T.bienhoa.cooldown, kind !== 'spin' && left <= 0, kind === 'spin' ? 'Đang biến' : 'Tự động');
+      setSkill(this.els.combo, left, T.bienhoa.cooldown, kind !== 'spin' && left <= 0, kind === 'spin' ? 'Đang biến' : 'Tự động');
     }
     if (this.has('wukong', hero.level, 'phanthan')) {
       const c = sim.canUltimate();
       const left = hero.cooldowns.ultimate - sim.time;
-      (this.els.ult as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.ult, left, T.phanthan.cooldown, c.ok, left > 0 ? 'Hồi chiêu' : `${T.phanthan.cost} năng lượng`);
+      setDisabled(this.els.ult, !c.ok);
+      setSkill(this.els.ult, left, T.phanthan.cooldown, c.ok, left > 0 ? 'Hồi chiêu' : `${T.phanthan.cost} năng lượng`);
     }
     if (this.has('wukong', hero.level, 'dainao')) {
       const c = sim.canTransform();
-      (this.els.tf as HTMLButtonElement).disabled = !c.ok;
-      setCd(this.els.tf, 0, 1, c.ok, kind === 'havoc' ? 'Đang thi triển' : hero.energy >= T.dainao.cost ? 'Sẵn sàng' : 'Đầy 100');
+      setDisabled(this.els.tf, !c.ok);
+      setSkill(this.els.tf, 0, 1, c.ok, kind === 'havoc' ? 'Đang thi triển' : hero.energy >= T.dainao.cost ? 'Sẵn sàng' : 'Đầy 100');
       this.els.tf.classList.toggle('active', kind === 'havoc');
     }
   }

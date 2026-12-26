@@ -13,11 +13,11 @@ import type { Unit } from '../../battle/arena/types';
 import { BOSS_RULES, BOSSES, bossIconUrl, bossMove, type BossDef, type BossIcon, type BossId, type BossMoveDef } from '../../config/bosses';
 import { isSilenced } from '../../config/counters';
 import { formatNumber } from '../../utils/format';
+import { setBar, setHidden, setText } from '../battle/write';
 import { h } from '../dom';
 
-function label(el: HTMLElement, value: string): void {
-  if (el.textContent !== value) el.textContent = value;
-}
+/** Thanh máu boss dài gấp đôi các thanh khác nên chia mịn hơn. */
+const BOSS_BAR_STEPS = 500;
 
 /** Chiêu boss đang tung (hoặc còn vùng chờ nổ) và đã đi được bao nhiêu phần tới cú nổ kế tiếp. */
 export function currentMove(sim: BattleSim, u: Unit): { m: BossMoveDef; k: number } | null {
@@ -139,14 +139,14 @@ export class BossBar {
     this.question = text;
     this.answeredUntil = 0;
     this.riddle.dataset.state = 'ask';
-    label(this.sum, `${text} = ?`);
+    setText(this.sum, `${text} = ?`);
   }
 
   /** Hết giờ: hiện đáp án đúng thêm một nhịp. */
   answered(sim: BattleSim, right: boolean, answer: string): void {
     if (!this.question) return;
     this.riddle.dataset.state = right ? 'right' : 'wrong';
-    label(this.sum, `${this.question} = ${answer}`);
+    setText(this.sum, `${this.question} = ${answer}`);
     this.answeredUntil = sim.time + 1700;
   }
 
@@ -159,32 +159,33 @@ export class BossBar {
   /** Vẽ boss còn sống (đang bị nhắm, hoặc gần tướng nhất). Trả về false khi trận không có boss. */
   update(sim: BattleSim, live: boolean): boolean {
     const u = this.pick(sim);
-    this.el.hidden = !u;
+    setHidden(this.el, !u);
     this.askBox(sim, u, live);
     if (!u) return false;
     const b = u.boss!;
     const def = BOSSES[b.id];
     if (u !== this.shown) this.mount(u, def);
     const rate = Math.max(0, Math.min(1, u.hp / u.maxHp));
-    label(this.pct, `${Math.ceil(rate * 100)}%`);
-    this.fill.style.width = this.trail.style.width = `${rate * 100}%`;
-    this.shield.style.width = `${Math.min(1, u.shield / (u.maxHp * 0.12)) * 100}%`;
+    setText(this.pct, `${Math.ceil(rate * 100)}%`);
+    setBar(this.fill, rate, BOSS_BAR_STEPS);
+    setBar(this.trail, rate, BOSS_BAR_STEPS);
+    setBar(this.shield, u.shield / (u.maxHp * 0.12));
     const title = `${def.name} · ${formatNumber(Math.ceil(u.hp))} / ${formatNumber(u.maxHp)}`;
     if (this.el.title !== title) this.el.title = title;
     if (this.el.dataset.phase !== String(b.phase)) this.el.dataset.phase = String(b.phase);
 
     const line = lineOf(sim, u, def);
     const broken = sim.time < b.brokenUntil;
-    this.poiseBar.style.width = `${(broken ? 0 : b.poise / b.poiseMax) * 100}%`;
+    setBar(this.poiseBar, broken ? 0 : b.poise / b.poiseMax);
     this.poise.classList.toggle('low', !broken && b.poise < b.poiseMax * 0.35);
     this.poise.classList.toggle('locked', !broken && sim.time < b.poiseLockUntil);
     const guard = live && hiding(sim, u);
     this.poise.classList.toggle('guard', guard);
-    label(this.poiseName, guard ? 'Giáp Thế' : 'Thế');
+    setText(this.poiseName, guard ? 'Giáp Thế' : 'Thế');
     this.paintGauge(b.gauge, def);
     if (this.line.dataset.tone !== line.tone) this.line.dataset.tone = line.tone;
-    label(this.lineName, line.name);
-    label(this.lineHint, line.hint);
+    setText(this.lineName, line.name);
+    setText(this.lineHint, line.hint);
     this.lineFill.style.transform = `scaleX(${Math.max(0, Math.min(1, line.k)).toFixed(3)})`;
     for (const { icon, el } of this.iconEls) el.classList.toggle('on', live && passiveOn(sim, u, icon));
     return true;
@@ -203,7 +204,7 @@ export class BossBar {
   private mount(u: Unit, def: BossDef): void {
     this.shown = u;
     this.el.style.setProperty('--boss', def.css);
-    label(this.name, def.name);
+    setText(this.name, def.name);
     this.iconEls = def.passives.map((p) => ({ icon: p.icon, el: h('img', { src: bossIconUrl(p.icon), alt: p.name, title: `${p.name} · ${p.text}`, draggable: 'false' }) }));
     this.icons.replaceChildren(...this.iconEls.map((x) => x.el));
     this.marks.replaceChildren(
@@ -213,7 +214,7 @@ export class BossBar {
     this.gauge.hidden = !def.gauge;
     this.gaugeBody.replaceChildren();
     if (!def.gauge) return;
-    label(this.gaugeName, def.gauge.label);
+    setText(this.gaugeName, def.gauge.label);
     this.gauge.style.setProperty('--gauge', def.gauge.color);
     // Đếm được thì vẽ từng viên, nhiều quá thì vẽ thanh.
     this.gauge.classList.toggle('pips', def.gauge.max <= 8);
@@ -224,7 +225,7 @@ export class BossBar {
     if (!def.gauge) return;
     const cells = this.gaugeBody.children;
     if (def.gauge.max <= 8) for (let i = 0; i < cells.length; i++) cells[i].classList.toggle('on', i < value);
-    else (cells[0] as HTMLElement).style.width = `${(value / def.gauge.max) * 100}%`;
+    else setBar(cells[0] as HTMLElement, value / def.gauge.max);
     this.gauge.classList.toggle('full', value >= def.gauge.max * 0.8);
   }
 

@@ -10,11 +10,9 @@ import { isSilenced } from '../../config/counters';
 import { TIDE, TIDE_BLESSING_TEXT, TIDE_BOSS, TIDE_HINTS } from '../../config/tide';
 import { formatNumber } from '../../utils/format';
 import { BlessingPicker } from '../defense/BlessingPicker';
+import { setBar, setText } from '../battle/write';
 import { h } from '../dom';
 
-const label = (el: HTMLElement, value: string): void => {
-  if (el.textContent !== value) el.textContent = value;
-};
 const clamp = (k: number): number => Math.max(0, Math.min(1, k));
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
 
@@ -76,15 +74,16 @@ class BossRow {
   update(sim: AssaultSim, b: TideBoss): void {
     const u = b.unit;
     const rate = u.alive ? clamp(u.hp / u.maxHp) : 0;
-    label(this.hp, `${formatNumber(Math.max(0, Math.ceil(u.alive ? u.hp : 0)))} máu`);
-    label(this.pct, `${Math.ceil(rate * 100)}%`);
-    this.fill.style.width = this.trail.style.width = `${rate * 100}%`;
-    this.ward.style.width = `${sim.time < (u.wardUntil ?? 0) ? clamp((u.wardHp ?? 0) / (u.maxHp * 0.12)) * 100 : 0}%`;
+    setText(this.hp, `${formatNumber(Math.max(0, Math.ceil(u.alive ? u.hp : 0)))} máu`);
+    setText(this.pct, `${Math.ceil(rate * 100)}%`);
+    setBar(this.fill, rate);
+    setBar(this.trail, rate);
+    setBar(this.ward, sim.time < (u.wardUntil ?? 0) ? (u.wardHp ?? 0) / (u.maxHp * 0.12) : 0);
     if (this.el.dataset.phase !== String(b.phase)) this.el.dataset.phase = String(b.phase);
     const line = lineOf(sim, b);
     if (this.line.dataset.tone !== line.tone) this.line.dataset.tone = line.tone;
-    label(this.lineName, line.name);
-    label(this.lineHint, line.hint);
+    setText(this.lineName, line.name);
+    setText(this.lineHint, line.hint);
     this.lineFill.style.transform = `scaleX(${line.k.toFixed(3)})`;
   }
 }

@@ -8,6 +8,7 @@ import { formatNumber } from '../../utils/format';
 import { withKey } from '../../utils/keyHint';
 import { bossMove, BOSSES } from '../../config/bosses';
 import { bossSheet } from '../battle/BossSheet';
+import { setBar, setDisabled, setHidden, setText } from '../battle/write';
 import { h } from '../dom';
 import { BossBar } from './BossBar';
 
@@ -17,10 +18,6 @@ const emblem = `<svg viewBox="0 0 64 66" fill="none" aria-hidden="true">
   <path fill="#1167b9" d="M32 12V52Q48 42 50 19Q42 18 32 12Z"/>
   <path fill="#ffde7a" stroke="#fffacc" stroke-width="1.5" d="M32 16L35 27L44 30L35 33L32 46L29 33L20 30L29 27Z"/>
 </svg>`;
-
-function label(el: HTMLElement, value: string) {
-  if (el.textContent !== value) el.textContent = value;
-}
 
 export class BattlePanel {
   private name = h('strong');
@@ -91,30 +88,31 @@ export class BattlePanel {
     const hero = sim.player.hero;
     const foe = this.boss.update(sim, live) ? undefined : (sim.nearest(hero) ?? sim.enemies().find((e) => e.alive));
     const { guard, time } = sim;
-    this.banner.hidden = !live || time >= this.bannerUntil;
+    setHidden(this.banner, !live || time >= this.bannerUntil);
     // Theo đồng hồ trận, kể cả khi tạm dừng hoặc đổi tốc độ.
     if (!this.banner.hidden) this.banner.style.opacity = String(Math.min(1, (this.bannerUntil - time) / 230));
-    this.target.hidden = !foe;
+    setHidden(this.target, !foe);
     if (foe) {
       const fraction = Math.min(1, Math.max(0, foe.hp / foe.maxHp));
       const pct = Math.ceil(fraction * 100) + '%';
       if (foe.id !== this.lastTarget) {
         this.target.classList.toggle('boss', isBoss(foe));
-        label(this.sign, isBoss(foe) ? 'BOSS' : 'Mục tiêu');
-        label(this.name, foe.name);
+        setText(this.sign, isBoss(foe) ? 'BOSS' : 'Mục tiêu');
+        setText(this.name, foe.name);
         this.trailing.style.transition = 'none';
         this.lastTarget = foe.id;
-      } else this.trailing.style.transition = '';
-      label(this.hp, pct);
+      } else if (this.trailing.style.transition) this.trailing.style.transition = '';
+      setText(this.hp, pct);
       const title = foe.name + ' · ' + formatNumber(Math.ceil(foe.hp)) + ' / ' + formatNumber(foe.maxHp);
       if (this.target.title !== title) this.target.title = title;
-      this.trailing.style.width = this.bar.style.width = (fraction * 100) + '%';
+      setBar(this.trailing, fraction);
+      setBar(this.bar, fraction);
       this.target.classList.toggle('critical', fraction <= 0.25);
     }
     const elapsed = time - guard.lastHit;
-    this.chain.hidden = !live || guard.streak < 2 || elapsed > GUARD.streak;
+    setHidden(this.chain, !live || guard.streak < 2 || elapsed > GUARD.streak);
     if (!this.chain.hidden) {
-      label(this.chainText, String(guard.streak));
+      setText(this.chainText, String(guard.streak));
       this.chainBar.style.transform = 'scaleX(' + (1 - elapsed / GUARD.streak) + ')';
     }
     const active = guard.until > time;
@@ -122,11 +120,12 @@ export class BattlePanel {
     const ready = live && hero.alive && time >= sim.cinematicUntil && !left;
     const perfect = ready && !!risk && risk.remaining <= GUARD.perfect;
     for (const button of this.buttons) {
-      button.disabled = !ready;
+      setDisabled(button, !ready);
       button.classList.toggle('window', perfect);
       button.classList.toggle('raised', active);
-      button.style.setProperty('--wait', (left / GUARD.cooldown * 100) + '%');
-      label(button.children[1] as HTMLElement, left && !active ? (left / 1000).toFixed(1) : '');
+      const wait = `${Math.ceil(left / GUARD.cooldown * 50) * 2}%`;
+      if (button.style.getPropertyValue('--wait') !== wait) button.style.setProperty('--wait', wait);
+      setText(button.children[1], left && !active ? (left / 1000).toFixed(1) : '');
     }
 
     let call = '';
@@ -142,8 +141,8 @@ export class BattlePanel {
       call = risk.name + (perfect ? '  ·  Đỡ ngay!' : hint ? `  ·  ${hint}` : '');
       tone = perfect ? 'perfect' : 'danger';
     }
-    this.message.hidden = !call || !live;
-    label(this.message, call);
+    setHidden(this.message, !call || !live);
+    setText(this.message, call);
     if (this.message.dataset.tone !== tone) this.message.dataset.tone = tone;
   }
 

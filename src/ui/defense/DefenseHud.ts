@@ -19,6 +19,7 @@ import { game } from '../../core/GameContext';
 import type { Resources } from '../../core/types';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { prepCard, type PrepInfo } from '../battle/PrepCard';
+import { setBar, setDisabled, setHidden, setPercent, setText } from '../battle/write';
 import { resultCard, rewardBlock } from '../battle/ResultCard';
 import { h, icon } from '../dom';
 import { fortBoard } from '../fortBoard';
@@ -432,8 +433,8 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
       this.syncControlledHero(st.heroId, st.level);
     }
 
-    (this.els.hp.firstChild as HTMLElement).style.width = `${Math.max(0, (c.hp / c.maxHp) * 100)}%`;
-    this.els.hp.querySelector('.txt')!.textContent = `${formatNumber(c.hp)}/${formatNumber(c.maxHp)}${sim.isFortified() ? ' · Gia cố' : ''}`;
+    setBar(this.els.hp.firstChild as HTMLElement, c.hp / c.maxHp);
+    setText(this.els.hp.querySelector('.txt')!, `${formatNumber(c.hp)}/${formatNumber(c.maxHp)}${sim.isFortified() ? ' · Gia cố' : ''}`);
 
     this.updateSquadStrip(sim.squadRoster());
 
@@ -442,37 +443,37 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
       const b = sim.bastion;
       const allyArmy = sim.army('ally');
       const foeArmy = sim.army('enemy');
-      if (this.els.timerTxt) this.els.timerTxt.textContent = fmtTime(sim.time);
-      if (this.els.countTxt) this.els.countTxt.textContent = `Ta ${allyArmy.length} · Địch ${foeArmy.length}`;
+      if (this.els.timerTxt) setText(this.els.timerTxt, fmtTime(sim.time));
+      if (this.els.countTxt) setText(this.els.countTxt, `Ta ${allyArmy.length} · Địch ${foeArmy.length}`);
       this.updateOutposts(sim);
       const fieldW = sim.fieldWidth;
-      const toPct = (x: number) => `${Math.max(2, Math.min(98, ((x - FIELD.gateX) / Math.max(1, fieldW - 2 * FIELD.gateX)) * 100))}%`;
+      const toPct = (x: number) => Math.max(2, Math.min(98, ((x - FIELD.gateX) / Math.max(1, fieldW - 2 * FIELD.gateX)) * 100));
       const frontX = allyArmy.length ? Math.max(...allyArmy.map((a) => a.x)) : FIELD.gateX;
-      if (this.els.mmFill) this.els.mmFill.style.width = toPct(frontX);
+      if (this.els.mmFill) setPercent(this.els.mmFill, 'width', toPct(frontX));
       if (this.els.mmBastion && b) this.els.mmBastion.classList.toggle('broken', !b.alive);
       if (this.els.mmHero && cm) {
-        this.els.mmHero.hidden = !cm.alive;
-        if (cm.alive) this.els.mmHero.style.left = toPct(cm.x);
+        setHidden(this.els.mmHero, !cm.alive);
+        if (cm.alive) setPercent(this.els.mmHero, 'left', toPct(cm.x));
       }
-      if (this.els.mmRam) this.els.mmRam.hidden = true;
+      if (this.els.mmRam) setHidden(this.els.mmRam, true);
       if (this.els.mmFoe) {
-        this.els.mmFoe.hidden = foeArmy.length === 0;
+        setHidden(this.els.mmFoe, foeArmy.length === 0);
         const closest = foeArmy.length ? Math.min(...foeArmy.map((e) => e.x)) : Infinity;
-        if (foeArmy.length) this.els.mmFoe.style.left = toPct(closest);
+        if (foeArmy.length) setPercent(this.els.mmFoe, 'left', toPct(closest));
         const gateDanger = closest <= FIELD.gateX + 260;
-        if (this.els.dangerTag) this.els.dangerTag.hidden = !gateDanger;
+        if (this.els.dangerTag) setHidden(this.els.dangerTag, !gateDanger);
         this.els.minimap?.classList.toggle('danger', gateDanger);
       }
       if (this.els.enemyHp) {
-        (this.els.enemyHp.firstChild as HTMLElement).style.width = `${Math.max(0, (f.hp / f.maxHp) * 100)}%`;
-        this.els.enemyHp.querySelector('.txt')!.textContent = `${formatNumber(Math.max(0, f.hp))}/${formatNumber(f.maxHp)}`;
+        setBar(this.els.enemyHp.firstChild as HTMLElement, f.hp / f.maxHp);
+        setText(this.els.enemyHp.querySelector('.txt')!, `${formatNumber(Math.max(0, f.hp))}/${formatNumber(f.maxHp)}`);
       }
       if (this.els.bastionBar) {
         const fill = this.els.bastionBar.querySelector('.fill') as HTMLElement;
         const txt = this.els.bastionBar.querySelector('.txt') as HTMLElement;
         const alive = !!b?.alive;
-        fill.style.width = b && alive ? `${Math.max(0, (b.hp / b.maxHp) * 100)}%` : '0%';
-        txt.textContent = b && alive ? `Trụ: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)}` : 'Trụ đã sập, đánh thẳng nhà chính!';
+        setBar(fill, b && alive ? b.hp / b.maxHp : 0);
+        setText(txt, b && alive ? `Trụ: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)}` : 'Trụ đã sập, đánh thẳng nhà chính!');
         this.els.bastionBar.classList.toggle('broken', !alive);
       }
     } else if (this.mode === 'siege') {
@@ -482,65 +483,62 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
       const leftMs = sim.siegeTimeLeftMs();
 
       if (this.els.timerTxt) {
-        this.els.timerTxt.textContent = fmtTime(leftMs);
+        setText(this.els.timerTxt, fmtTime(leftMs));
         this.els.timerTxt.classList.toggle('urgent', leftMs <= 60_000);
       }
       if (this.els.countTxt) {
-        this.els.countTxt.textContent = `Địch ${foes.length} · Xe công ${rams.length}`;
+        setText(this.els.countTxt, `Địch ${foes.length} · Xe công ${rams.length}`);
       }
 
       // Cập nhật La bàn chiến tuyến Công Thành
-      const toPct = (x: number) => `${Math.max(2, Math.min(98, ((x - FIELD.gateX) / Math.max(1, SIEGE_FIELD.enemyGateX - FIELD.gateX)) * 100))}%`;
+      const toPct = (x: number) => Math.max(2, Math.min(98, ((x - FIELD.gateX) / Math.max(1, SIEGE_FIELD.enemyGateX - FIELD.gateX)) * 100));
       const allies = sim.allies();
       const frontX = allies.length ? Math.max(...allies.map((a) => a.x)) : FIELD.gateX;
-      if (this.els.mmFill) this.els.mmFill.style.width = toPct(frontX);
+      if (this.els.mmFill) setPercent(this.els.mmFill, 'width', toPct(frontX));
       if (this.els.mmBastion && b) this.els.mmBastion.classList.toggle('broken', !b.alive);
       if (this.els.mmHero && cm) {
-        this.els.mmHero.hidden = !cm.alive;
-        if (cm.alive) this.els.mmHero.style.left = toPct(cm.x);
+        setHidden(this.els.mmHero, !cm.alive);
+        if (cm.alive) setPercent(this.els.mmHero, 'left', toPct(cm.x));
       }
       if (this.els.mmRam) {
-        this.els.mmRam.hidden = rams.length === 0;
+        setHidden(this.els.mmRam, rams.length === 0);
         if (rams.length) {
           const leadRamX = Math.max(...rams.map((r) => r.x));
-          this.els.mmRam.style.left = toPct(leadRamX);
+          setPercent(this.els.mmRam, 'left', toPct(leadRamX));
         }
       }
       if (this.els.mmFoe) {
-        this.els.mmFoe.hidden = foes.length === 0;
+        setHidden(this.els.mmFoe, foes.length === 0);
         if (foes.length) {
           const closestFoeX = Math.min(...foes.map((e) => e.x));
-          this.els.mmFoe.style.left = toPct(closestFoeX);
+          setPercent(this.els.mmFoe, 'left', toPct(closestFoeX));
           const gateDanger = closestFoeX <= FIELD.gateX + 260;
-          if (this.els.dangerTag) this.els.dangerTag.hidden = !gateDanger;
+          if (this.els.dangerTag) setHidden(this.els.dangerTag, !gateDanger);
           this.els.minimap?.classList.toggle('danger', gateDanger);
         } else {
-          if (this.els.dangerTag) this.els.dangerTag.hidden = true;
+          if (this.els.dangerTag) setHidden(this.els.dangerTag, true);
           this.els.minimap?.classList.remove('danger');
         }
       }
 
       if (ec && this.els.enemyHp) {
-        (this.els.enemyHp.firstChild as HTMLElement).style.width = `${Math.max(0, (ec.hp / ec.maxHp) * 100)}%`;
-        this.els.enemyHp.querySelector('.txt')!.textContent = `${formatNumber(ec.hp)}/${formatNumber(ec.maxHp)}`;
+        setBar(this.els.enemyHp.firstChild as HTMLElement, ec.hp / ec.maxHp);
+        setText(this.els.enemyHp.querySelector('.txt')!, `${formatNumber(ec.hp)}/${formatNumber(ec.maxHp)}`);
       }
       if (b && this.els.bastionBar) {
         const fill = this.els.bastionBar.querySelector('.fill') as HTMLElement;
         const txt = this.els.bastionBar.querySelector('.txt') as HTMLElement;
-        fill.style.width = b.alive ? `${Math.max(0, (b.hp / b.maxHp) * 100)}%` : '0%';
-        txt.textContent = b.alive
-          ? `Trụ Khiên: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)} (-65% ST)`
-          : 'Trụ đã sập, tấn công thẳng pháo đài!';
+        setBar(fill, b.alive ? b.hp / b.maxHp : 0);
+        setText(txt, b.alive ? `Trụ Khiên: ${formatCompact(b.hp)}/${formatCompact(b.maxHp)} (-65% ST)` : 'Trụ đã sập, tấn công thẳng pháo đài!');
         this.els.bastionBar.classList.toggle('broken', !b.alive);
       }
     } else if (this.mode === 'endless') {
-      this.els.wave.querySelector('.t')!.textContent = sim.wave ? `Tử thủ · Đợt ${sim.wave}` : 'Tử thủ';
-      this.els.wave.querySelector('.e')!.textContent = sim.currentAffix
-        ? `Còn ${left} quái · ${sim.currentAffix.label}` // số quái đứng trước để màn hẹp không cắt mất
-        : 'Đang dàn quân';
+      setText(this.els.wave.querySelector('.t')!, sim.wave ? `Tử thủ · Đợt ${sim.wave}` : 'Tử thủ');
+      // Số quái đứng trước để màn hẹp không cắt mất.
+      setText(this.els.wave.querySelector('.e')!, sim.currentAffix ? `Còn ${left} quái · ${sim.currentAffix.label}` : 'Đang dàn quân');
     } else {
-      this.els.wave.querySelector('.t')!.textContent = `Đợt ${sim.wave}/${DEFENSE_WAVES}`;
-      this.els.wave.querySelector('.e')!.textContent = sim.wave ? `Còn ${left} quái · ${fmtTime(sim.time)}` : 'Chuẩn bị';
+      setText(this.els.wave.querySelector('.t')!, `Đợt ${sim.wave}/${DEFENSE_WAVES}`);
+      setText(this.els.wave.querySelector('.e')!, sim.wave ? `Còn ${left} quái · ${fmtTime(sim.time)}` : 'Chuẩn bị');
     }
 
     // Cập nhật 3 nút Quân Lệnh Chiến Thuật
@@ -551,12 +549,12 @@ export class DefenseHud extends HeroHud<DefenseHudCallbacks> {
       const leftMs = sim.orderLeftMs(sp.slot);
       const afford = sim.hasGold ? sim.gold >= sim.orderGoldCost(sp.slot) : res.canAfford(sp.cost);
       const ready = sim.canOrder(sp.slot) && afford;
-      (btn as HTMLButtonElement).disabled = !ready;
+      setDisabled(btn, !ready);
       btn.classList.toggle('ready', ready);
       btn.classList.toggle('poor', !afford && leftMs <= 0);
       const cdEl = btn.querySelector('.d-ord-cd') as HTMLElement;
-      cdEl.textContent = leftMs > 0 ? `${Math.ceil(leftMs / 1000)}s` : '';
-      cdEl.hidden = leftMs <= 0;
+      setText(cdEl, leftMs > 0 ? `${Math.ceil(leftMs / 1000)}s` : '');
+      setHidden(cdEl, leftMs <= 0);
     });
 
     this.updateHeroCard(sim);

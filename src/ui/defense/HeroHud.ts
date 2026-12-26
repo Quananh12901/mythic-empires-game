@@ -16,6 +16,7 @@ import { formatCompact, formatNumber } from '../../utils/format';
 import { slotKey, withKey } from '../../utils/keyHint';
 import { audioControls } from '../audioControls';
 import { oneLookBar, oneLookChips, swarmSize, type TriBarSpec } from '../battle/oneLookBar';
+import { setBar, setChips, setDisabled, setHidden, setSkill, setText, type Chip } from '../battle/write';
 import { h, icon } from '../dom';
 
 /** Nút của phần tướng: đổi tướng, chiêu, thức thần, tốc độ, rời trận. */
@@ -253,8 +254,8 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     for (const spec of this.squadSpecs) {
       const d = HEROES[spec.heroId];
       const civ = CIVS[d.civ];
-      const hpFill = h('i.sq-hp-fill', { style: 'width:100%' });
-      const enFill = h('i.sq-en-fill', { style: 'width:0%' });
+      const hpFill = h('i.sq-hp-fill');
+      const enFill = h('i.sq-en-fill');
       const reviveEl = h('span.sq-revive', { hidden: true });
       const btn = h(
         'button.squad-slot',
@@ -422,7 +423,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     if (!this.shikiBtns.size) return;
     const panel = sim.shikiPanel();
     const bar = this.els.shikiBar;
-    if (bar) bar.hidden = !panel;
+    if (bar) setHidden(bar, !panel);
     if (!panel) return;
     const c = sim.commander;
     const fighting = !sim.ended && !!c?.alive;
@@ -430,45 +431,37 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
       const b = this.shikiBtns.get(p.id);
       if (!b) continue;
       const locked = p.status === 'locked';
-      b.hidden = locked;
-      b.dataset.status = p.status;
-      b.disabled = !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0);
-      (b.querySelector('.hpbar i') as HTMLElement).style.width = `${Math.round(Math.max(0, Math.min(1, p.hpFrac)) * 100)}%`;
-      (b.querySelector('.cd') as HTMLElement).textContent = p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '';
+      setHidden(b, locked);
+      if (b.dataset.status !== p.status) b.dataset.status = p.status;
+      setDisabled(b, !fighting || locked || ((p.status === 'cooldown' || p.status === 'stored') && p.readyIn > 0));
+      setBar(b.querySelector('.hpbar i') as HTMLElement, p.hpFrac, 50);
+      setText(b.querySelector('.cd')!, p.readyIn > 0 && p.status !== 'active' ? String(Math.ceil(p.readyIn / 1000)) : '');
     }
     const n = this.els.shikiFold?.querySelector('.shiki-fold-n');
-    if (n) n.textContent = String(panel.filter((p) => p.status === 'active').length);
+    if (n) setText(n, String(panel.filter((p) => p.status === 'active').length));
     const piloting = sim.pilotingShiki;
     this.root.classList.toggle('mahoraga-pilot', piloting);
     const pb = this.els.pilotBtn as HTMLButtonElement | undefined;
     if (pb) {
-      pb.hidden = !piloting && !sim.canPilotMahoraga();
+      setHidden(pb, !piloting && !sim.canPilotMahoraga());
       pb.classList.toggle('on', piloting);
-      (pb.querySelector('.nm') as HTMLElement).textContent = withKey(piloting ? 'Về Megumi' : 'Điều khiển', 'F');
-      pb.disabled = !fighting;
+      setText(pb.querySelector('.nm')!, withKey(piloting ? 'Về Megumi' : 'Điều khiển', 'F'));
+      setDisabled(pb, !fighting);
     }
     const ch = sim.channelInfo();
     for (const b of [this.els.channel, this.els.mChannel] as (HTMLButtonElement | undefined)[]) {
       if (!b || !ch || b.classList.contains('locked')) continue;
-      b.disabled = !fighting || !ch.ok;
-      b.classList.toggle('ready', ch.ok);
+      setDisabled(b, !fighting || !ch.ok);
       b.classList.toggle('active', ch.active);
-      const cd = b.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', ch.left > 0 ? String(Math.min(1, ch.left / ch.total)) : '0');
-      cd.textContent = ch.left > 0 ? String(Math.ceil(ch.left / 1000)) : '';
-      (b.querySelector('.lbl') as HTMLElement).textContent = ch.active ? withKey('Ngừng', 'G') : slotKey(4, 'G');
+      setSkill(b, ch.left, ch.total, ch.ok, ch.active ? withKey('Ngừng', 'G') : slotKey(4, 'G'));
     }
     const info = sim.mahoragaPilotInfo();
     if (!info) return;
     for (const sk of info.skills) {
       const b = this.els[`msk${sk.slot}`] as HTMLButtonElement | undefined;
       if (!b) continue;
-      b.disabled = !sk.ok;
-      b.classList.toggle('ready', sk.ok);
-      const cd = b.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', sk.left > 0 ? String(Math.min(1, sk.left / sk.total)) : '0');
-      cd.textContent = sk.left > 0 ? String(Math.ceil(sk.left / 1000)) : '';
-      (b.querySelector('.lbl') as HTMLElement).textContent = sk.left > 0 ? 'Hồi chiêu' : MAHORAGA_BAR[sk.slot - 1].key;
+      setDisabled(b, !sk.ok);
+      setSkill(b, sk.left, sk.total, sk.ok, sk.left > 0 ? 'Hồi chiêu' : MAHORAGA_BAR[sk.slot - 1].key);
     }
   }
 
@@ -583,15 +576,12 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
       if (!refs) continue;
       refs.btn.classList.toggle('active', slot.active);
       refs.btn.classList.toggle('down', !slot.alive);
-      refs.btn.disabled = !slot.alive;
-      refs.hpFill.style.width = slot.alive ? `${Math.max(0, Math.min(100, (slot.hp / Math.max(1, slot.maxHp)) * 100))}%` : '0%';
-      refs.enFill.style.width = slot.alive ? `${Math.max(0, Math.min(100, (slot.energy / SKILL_TUNING.energy.max) * 100))}%` : '0%';
-      if (!slot.alive && slot.reviveLeftMs > 0) {
-        refs.reviveEl.hidden = false;
-        refs.reviveEl.textContent = `${Math.ceil(slot.reviveLeftMs / 1000)}s`;
-      } else {
-        refs.reviveEl.hidden = true;
-      }
+      setDisabled(refs.btn, !slot.alive);
+      setBar(refs.hpFill, slot.alive ? slot.hp / Math.max(1, slot.maxHp) : 0, 100);
+      setBar(refs.enFill, slot.alive ? slot.energy / SKILL_TUNING.energy.max : 0, 100);
+      const reviving = !slot.alive && slot.reviveLeftMs > 0;
+      if (reviving) setText(refs.reviveEl, `${Math.ceil(slot.reviveLeftMs / 1000)}s`);
+      setHidden(refs.reviveEl, !reviving);
     }
   }
 
@@ -602,27 +592,25 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     const card = this.els.cmd;
     if (!card || !cm || !st || !this.leader) return;
 
-    const pct = (v: number, m: number) => `${Math.max(0, Math.min(100, (v / Math.max(1, m)) * 100))}%`;
-    const hpBar = this.els.cmdHp;
-    (hpBar.querySelector('.fill') as HTMLElement).style.width = cm.alive ? pct(cm.hp, cm.maxHp) : '0%';
-    (hpBar.querySelector('.shield') as HTMLElement).style.width = cm.alive ? pct(st.shield, cm.maxHp) : '0%';
-    (hpBar.querySelector('.txt') as HTMLElement).textContent = cm.alive
-      ? `${formatNumber(cm.hp)}/${formatNumber(cm.maxHp)}`
-      : this.downText(sim);
+    const part = (box: HTMLElement, cls: string) => box.querySelector(cls) as HTMLElement;
+    const { cmdHp, cmdEn } = this.els;
+    setBar(part(cmdHp, '.fill'), cm.alive ? cm.hp / Math.max(1, cm.maxHp) : 0);
+    setBar(part(cmdHp, '.shield'), cm.alive ? st.shield / Math.max(1, cm.maxHp) : 0);
+    setText(part(cmdHp, '.txt'), cm.alive ? `${formatNumber(cm.hp)}/${formatNumber(cm.maxHp)}` : this.downText(sim));
     card.classList.toggle('down', !cm.alive);
 
-    if (this.els.cmdEn && !this.els.cmdEn.hidden) {
-      (this.els.cmdEn.querySelector('.fill') as HTMLElement).style.width = pct(st.energy, SKILL_TUNING.energy.max);
-      (this.els.cmdEn.querySelector('.txt') as HTMLElement).textContent = `${Math.floor(st.energy)}/${SKILL_TUNING.energy.max}`;
-      this.els.cmdEn.classList.toggle('full', st.energy >= SKILL_TUNING.energy.max);
+    if (cmdEn && !cmdEn.hidden) {
+      setBar(part(cmdEn, '.fill'), st.energy / SKILL_TUNING.energy.max);
+      setText(part(cmdEn, '.txt'), `${Math.floor(st.energy)}/${SKILL_TUNING.energy.max}`);
+      cmdEn.classList.toggle('full', st.energy >= SKILL_TUNING.energy.max);
     }
 
     // Giới hạn tối đa 3 badge ngắn gọn trên 1 hàng để thẻ tướng không bao giờ nở phình che sân
-    const chips: HTMLElement[] = [];
-    if (st.dragon) chips.push(h('span.chip.dragon', {}, 'Long Hóa'));
-    else if (st.saint) chips.push(h('span.chip.dragon', {}, 'Thánh Thể'));
-    if (sim.isMoonDomainActive()) chips.push(h('span.chip.dragon', {}, `Trăng ${Math.max(1, Math.ceil((st.moonDomainUntil - sim.time) / 1000))}s`));
-    if (sim.isWarDrumActive()) chips.push(h('span.chip.dragon', {}, 'Trống trận +35% tốc'));
+    const chips: Chip[] = [];
+    if (st.dragon) chips.push({ cls: 'dragon', text: 'Long Hóa' });
+    else if (st.saint) chips.push({ cls: 'dragon', text: 'Thánh Thể' });
+    if (sim.isMoonDomainActive()) chips.push({ cls: 'dragon', text: `Trăng ${Math.max(1, Math.ceil((st.moonDomainUntil - sim.time) / 1000))}s` });
+    if (sim.isWarDrumActive()) chips.push({ cls: 'dragon', text: 'Trống trận +35% tốc' });
     if (oneLook(st.heroId)) {
       const state = {
         now: sim.time,
@@ -633,12 +621,12 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
         stacks: st.pearl,
         grudges: sim.enemies().filter((e) => e.grudgeUntil !== undefined && sim.time < e.grudgeUntil).length,
       };
-      for (const c of oneLookChips(st.heroId, state)) chips.push(h(`span.chip.${c.cls}`, {}, c.text));
+      chips.push(...oneLookChips(st.heroId, state));
     }
-    if (st.shield > 0 && chips.length < 3) chips.push(h('span.chip.shield', {}, `Khiên ${formatCompact(st.shield)}`));
-    if (sim.clones.length && chips.length < 3) chips.push(h('span.chip.dragon', {}, `Phân thân ×${sim.clones.length}`));
-    if (st.heroId === 'kael' && st.passiveStacks > 0 && !st.dragon && chips.length < 3) chips.push(h('span.chip.stack', {}, `Huyết ${st.passiveStacks}/15`));
-    this.els.cmdStatus.replaceChildren(...chips.slice(0, 3));
+    if (st.shield > 0 && chips.length < 3) chips.push({ cls: 'shield', text: `Khiên ${formatCompact(st.shield)}` });
+    if (sim.clones.length && chips.length < 3) chips.push({ cls: 'dragon', text: `Phân thân ×${sim.clones.length}` });
+    if (st.heroId === 'kael' && st.passiveStacks > 0 && !st.dragon && chips.length < 3) chips.push({ cls: 'stack', text: `Huyết ${st.passiveStacks}/15` });
+    setChips(this.els.cmdStatus, chips.slice(0, 3));
 
     this.updateSkills(sim);
     this.updateShikiBar(sim);
@@ -649,12 +637,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     if (!st || !this.leader) return;
     const heroId = st.heroId;
     const setCd = (btn: HTMLElement | undefined, left: number, total: number, ready: boolean, label?: string) => {
-      if (!btn || btn.classList.contains('locked')) return;
-      const cd = btn.querySelector('.cd') as HTMLElement;
-      cd.style.setProperty('--p', total > 0 && left > 0 ? String(Math.min(1, left / total)) : '0');
-      cd.textContent = left > 0 ? String(Math.ceil(left / 1000)) : '';
-      btn.classList.toggle('ready', ready);
-      if (label !== undefined) (btn.querySelector('.lbl') as HTMLElement).textContent = label;
+      if (btn && !btn.classList.contains('locked')) setSkill(btn, left, total, ready, label);
     };
 
     const castKind = st.cast?.kind;
@@ -667,14 +650,14 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
         const c = sim.canSkill1();
         const casting = castKind === 'skill1' || castKind === 'saint1';
         const left = casting ? 0 : st.cooldowns.skill1 - sim.time;
-        (this.els.sk1 as HTMLButtonElement).disabled = !c.ok;
+        setDisabled(this.els.sk1, !c.ok);
         setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : slotKey(1, 'Q'));
       }
       if (hasSkill(heroId, st.level, id2)) {
         const c = sim.canSkill2();
         const casting = castKind === 'skill2' || castKind === 'saint2';
         const left = casting ? 0 : st.cooldowns.skill2 - sim.time;
-        (this.els.sk2 as HTMLButtonElement).disabled = !c.ok;
+        setDisabled(this.els.sk2, !c.ok);
         const load = heroId === 'vanlong' ? `Ngọc ${st.pearl}` : heroId === 'thanhsuong' ? `Kiếm ${swarmSize(st.pearl)}` : '';
         setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : load ? withKey(load, 'W') : slotKey(2, 'W'));
       }
@@ -682,7 +665,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
         const c = sim.canSkill3();
         const casting = castKind === 'skill3' || castKind === 'saint3';
         const left = casting ? 0 : st.cooldowns.ultimate - sim.time;
-        (this.els.sk3 as HTMLButtonElement).disabled = !c.ok;
+        setDisabled(this.els.sk3, !c.ok);
         const lbl = casting
           ? 'Thi triển'
           : heroId === 'chucuoi' && sim.isMoonDomainActive()
@@ -713,12 +696,12 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
       if (hasSkill('wukong', st.level, 'phanthan')) {
         const c = sim.canUltimate();
         const left = st.cooldowns.ultimate - sim.time;
-        (this.els.ult as HTMLButtonElement).disabled = !c.ok;
+        setDisabled(this.els.ult, !c.ok);
         setCd(this.els.ult, left, T.phanthan.cooldown, c.ok, withKey(`${T.phanthan.cost}NL`, 'Q'));
       }
       if (hasSkill('wukong', st.level, 'dainao')) {
         const c = sim.canTransform();
-        (this.els.tf as HTMLButtonElement).disabled = !c.ok;
+        setDisabled(this.els.tf, !c.ok);
         setCd(this.els.tf, 0, 1, c.ok, castKind === 'havoc' ? 'Đại Náo' : withKey(st.energy >= T.dainao.cost ? 'Sẵn sàng' : '100NL', 'W'));
         this.els.tf?.classList.toggle('active', castKind === 'havoc');
       }
@@ -731,13 +714,13 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
       const inCombo = castKind === 'combo' || castKind === 'rampage';
       const left = inCombo ? 0 : st.cooldowns.combo - sim.time;
       const c = sim.canCombo();
-      (this.els.combo as HTMLButtonElement).disabled = !c.ok;
+      setDisabled(this.els.combo, !c.ok);
       setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : slotKey(1, 'Q'));
     }
     if (hasSkill('kael', st.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = st.cooldowns.ultimate - sim.time;
-      (this.els.ult as HTMLButtonElement).disabled = !c.ok;
+      setDisabled(this.els.ult, !c.ok);
       const ut = st.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
       setCd(this.els.ult, left, ut.cooldown, c.ok, castKind === 'godfist' ? 'Thi triển' : withKey(`${ut.cost}NL`, 'W'));
     }
@@ -745,7 +728,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
       const c = sim.canTransform();
       const changing = castKind === 'transform';
       const left = changing ? 0 : st.cooldowns.transform - sim.time;
-      (this.els.tf as HTMLButtonElement).disabled = !c.ok;
+      setDisabled(this.els.tf, !c.ok);
       setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Biến hình' : withKey(st.dragon ? 'Về người' : 'Rồng', 'E'));
       this.els.tf?.classList.toggle('active', st.dragon);
     }

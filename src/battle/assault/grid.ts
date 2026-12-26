@@ -69,6 +69,9 @@ const NEIGHBOURS = [
   [-1, 1, DIAG],
   [-1, -1, DIAG],
 ] as const;
+/** Mỗi hướng cộng thêm bao nhiêu vào số thứ tự ô, và dài bao nhiêu ô con. */
+const HOP = NEIGHBOURS.map(([dx, dy]) => dy * SIDE + dx);
+const LENGTH = NEIGHBOURS.map((n) => n[2]);
 
 /** Bước kế tiếp từ mỗi ô con về phía mục tiêu; -1 là đã tới nơi hoặc không có đường. */
 export interface FlowField {
@@ -90,12 +93,18 @@ const heapCell = new Int32Array(CELLS * 9);
 export class RaidGrid {
   private readonly solid = new Uint8Array(CELLS);
   private readonly walls = new Int16Array(CELLS).fill(-1);
+  /** Từ mỗi ô con bước được sang những ô nào: bit thứ d là hướng thứ d. Có sẵn thì `solve` khỏi xét lại vật cản. */
+  private readonly moves = new Uint8Array(CELLS);
   private readonly fields = new Map<string, FlowField>();
   private readonly chased = new Map<number, number>();
   /** Tăng mỗi khi có thứ sập, đường cũ vẫn đi được nhưng có thể chưa phải đường ngắn nhất. */
   version = 0;
   /** Số lần tính đường, để kiểm thử không tính thừa. */
   solved = 0;
+
+  constructor() {
+    this.rewire(0, 0, SIDE - 1, SIDE - 1);
+  }
 
   static cell(gx: number, gy: number): number {
     const cx = Math.floor((gx + PAD) * SUB);
@@ -114,6 +123,7 @@ export class RaidGrid {
     const y0 = (r.y + PAD) * SUB + 1;
     const n = r.size * SUB - 2;
     for (let j = 0; j < n; j++) this.solid.fill(on ? 1 : 0, (y0 + j) * SIDE + x0, (y0 + j) * SIDE + x0 + n);
+    this.rewire(x0 - 1, y0 - 1, x0 + n, y0 + n);
     this.version++;
   }
 
@@ -122,7 +132,29 @@ export class RaidGrid {
     const x0 = (x + PAD) * SUB;
     const y0 = (y + PAD) * SUB;
     for (let j = 0; j < SUB; j++) for (let i = 0; i < SUB; i++) this.walls[(y0 + j) * SIDE + x0 + i] = index;
+    this.rewire(x0 - 1, y0 - 1, x0 + SUB, y0 + SUB);
     this.version++;
+  }
+
+  /** Tính lại các hướng đi của mọi ô con trong khung vừa đổi, gồm cả viền một ô quanh nó. */
+  private rewire(x0: number, y0: number, x1: number, y1: number): void {
+    for (let cy = Math.max(0, y0); cy <= Math.min(SIDE - 1, y1); cy++) {
+      for (let cx = Math.max(0, x0); cx <= Math.min(SIDE - 1, x1); cx++) {
+        const isWall = this.walls[cy * SIDE + cx] >= 0;
+        let mask = 0;
+        NEIGHBOURS.forEach(([dx, dy], d) => {
+          const nx = cx + dx;
+          const ny = cy + dy;
+          if (nx < 0 || ny < 0 || nx >= SIDE || ny >= SIDE) return;
+          const n = ny * SIDE + nx;
+          if (this.solid[n]) return;
+          // Không lách chéo qua góc nhà, và chỉ phá tường theo hướng vuông góc.
+          if (dx && dy && (isWall || this.walls[n] >= 0 || !this.open(cy * SIDE + nx) || !this.open(ny * SIDE + cx))) return;
+          mask |= 1 << d;
+        });
+        this.moves[cy * SIDE + cx] = mask;
+      }
+    }
   }
 
   wallAt(cell: number): number {
@@ -243,25 +275,17 @@ export class RaidGrid {
     for (const k of this.fields.keys()) if (k.startsWith(`${id}:`)) this.fields.delete(k);
   }
 
-  /** Dijkstra loang từ các ô đứng đánh được mục tiêu ra khắp sân. */
+  /**
+   * Dijkstra loang từ các ô đứng đánh được mục tiêu ra khắp sân (17.424 ô con).
+   * Đây là phần nặng nhất của trận trên sân làng và chạy lại mỗi khi có tường hay nhà sập, nên vòng lặp viết liền một mạch.
+   */
   private solve(r: Rect, reach: number, reuse?: Int16Array): Int16Array {
     this.solved++;
+    const { walls, moves } = this;
     const next = reuse ?? new Int16Array(CELLS);
     next.fill(-1);
     cost.fill(Infinity);
     let size = 0;
-    const push = (key: number, cell: number) => {
-      let i = size++;
-      while (i > 0) {
-        const p = (i - 1) >> 1;
-        if (heapKey[p] <= key) break;
-        heapKey[i] = heapKey[p];
-        heapCell[i] = heapCell[p];
-        i = p;
-      }
-      heapKey[i] = key;
-      heapCell[i] = cell;
-    };
     const seed = (limit: number): boolean => {
       let any = false;
       const lo = (v: number) => Math.max(0, Math.floor((v - limit + PAD) * SUB));
@@ -273,7 +297,8 @@ export class RaidGrid {
           const p = RaidGrid.centre(c);
           if (rectDist(r, p.x, p.y) > limit) continue;
           cost[c] = 0;
-          push(0, c);
+          heapKey[size] = 0;
+          heapCell[size++] = c;
           any = true;
         }
       }
@@ -302,25 +327,24 @@ export class RaidGrid {
         heapCell[i] = v;
       }
       if (key > cost[c]) continue;
-      const cx = c % SIDE;
-      const cy = (c - cx) / SIDE;
-      const isWall = this.walls[c] >= 0;
-      const enter = isWall ? WALL_DETOUR : 0;
-      for (const [dx, dy, len] of NEIGHBOURS) {
-        const nx = cx + dx;
-        const ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= SIDE || ny >= SIDE) continue;
-        const n = ny * SIDE + nx;
-        if (this.solid[n]) continue;
-        if (dx && dy) {
-          // Không lách chéo qua góc nhà, và chỉ phá tường theo hướng vuông góc.
-          if (isWall || this.walls[n] >= 0 || !this.open(cy * SIDE + nx) || !this.open(ny * SIDE + cx)) continue;
-        }
-        const k = key + len + enter;
+      const enter = walls[c] >= 0 ? WALL_DETOUR : 0;
+      for (let left = moves[c], d = 0; left; left >>= 1, d++) {
+        if (!(left & 1)) continue;
+        const n = c + HOP[d];
+        const k = key + LENGTH[d] + enter;
         if (k >= cost[n]) continue;
         cost[n] = k;
         next[n] = c;
-        push(k, n);
+        let i = size++;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (heapKey[p] <= k) break;
+          heapKey[i] = heapKey[p];
+          heapCell[i] = heapCell[p];
+          i = p;
+        }
+        heapKey[i] = k;
+        heapCell[i] = n;
       }
     }
     return next;

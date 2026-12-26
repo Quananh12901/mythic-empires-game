@@ -25,7 +25,7 @@
 .bb-gauge { flex: 0 1 auto; }
 .bb-gauge:not(.pips) { flex: 1 1 0; }
 .bb-poise > div, .bb-gauge:not(.pips) > div { position: relative; flex: 1; height: 7px; border-radius: 4px; background: #040a14; box-shadow: 0 0 0 1px #ebcc943d; overflow: hidden; }
-.bb-poise i, .bb-gauge:not(.pips) i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
+.bb-poise i, .bb-gauge:not(.pips) i { position: absolute; inset: 0; border-radius: inherit; }
 .bb-poise i { background: linear-gradient(#fff6cf, #ffc94a 45%, #c47e16); }
 .bb-poise.locked i { background: linear-gradient(#e6e9ee, #9aa6b3 45%, #5e6b7a); }
 .bb-poise.low i { animation: bb-low 0.5s ease-in-out infinite alternate; }

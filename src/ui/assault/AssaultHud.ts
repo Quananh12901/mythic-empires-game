@@ -14,6 +14,7 @@ import type { TeamMemberSpec } from '../../config/teamSynergy';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { NO_KEYS } from '../../utils/keyHint';
 import { resultCard, rewardBlock, type ResultCardSpec, type ResultReward } from '../battle/ResultCard';
+import { setBar, setDisabled, setHidden, setPercent, setText } from '../battle/write';
 import { resourceIcon } from '../common';
 import { fmtTime, HeroHud, type HeroHudCallbacks } from '../defense/HeroHud';
 import { h, icon } from '../dom';
@@ -304,7 +305,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
       this.els.hint.textContent = text;
       this.hintUntil = pick || sim.phase === 'scout' ? Infinity : now + HINT_MS;
     }
-    this.els.hint.hidden = !text || now > this.hintUntil;
+    setHidden(this.els.hint, !text || now > this.hintUntil);
   }
 
   // ------------------------------------------------------------ mỗi khung hình
@@ -354,9 +355,9 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     // Chưa có tướng nào trên sân thì chưa có gì để điều khiển.
     const onField = !sim.waiting.has(st!.heroId);
     // Hàng chiêu vẫn hiện mờ để xem trước, và để dải thẻ không xê dịch lúc thả tướng.
-    this.els.cmdWrap.hidden = !onField;
+    setHidden(this.els.cmdWrap, !onField);
     this.els.skillsSlot.toggleAttribute('data-idle', !onField);
-    if (this.els.shikiBar && !onField) this.els.shikiBar.hidden = true;
+    if (this.els.shikiBar && !onField) setHidden(this.els.shikiBar, true);
     if (onField) this.updateHeroCard(sim);
     else this.updateSkills(sim);
     this.updateHint(sim);
@@ -371,7 +372,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     this.els.time.classList.toggle('urgent', sim.phase === 'fight' && left <= 30_000);
     const pct = sim.hold ? 100 - sim.percent : sim.percent;
     this.put('percent', `${pct}%`);
-    this.els.fill.style.width = `${pct}%`;
+    setPercent(this.els.fill, 'width', pct);
     if (sim.tide) this.updateTide(sim);
     else if (sim.hold) this.updateHold(sim);
     else {
@@ -403,8 +404,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
   }
 
   private put(key: string, text: string): void {
-    const el = this.els[key];
-    if (el.textContent !== text) el.textContent = text;
+    setText(this.els[key], text);
   }
 
   private updateCards(sim: AssaultSim): void {
@@ -414,21 +414,21 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
         if (this.info.desk) continue;
         const n = sim.left[c.pick.kind] ?? 0;
         const text = `×${n}`;
-        if (c.count!.textContent !== text) c.count!.textContent = text;
-        c.btn.disabled = n === 0 || sim.ended;
+        setText(c.count!, text);
+        setDisabled(c.btn, n === 0 || sim.ended);
         continue;
       }
       const id = c.pick.hero;
       const s = roster.find((r) => r.heroId === id);
       if (!s) continue;
       const state = s.waiting ? 'wait' : s.alive ? 'field' : 'down';
-      c.btn.dataset.state = state;
+      if (c.btn.dataset.state !== state) c.btn.dataset.state = state;
       c.btn.classList.toggle('active', !!s.active && s.alive);
-      c.btn.disabled = state === 'down' || sim.ended;
-      c.hp!.style.width = `${state === 'down' ? 0 : Math.max(0, Math.min(100, (s.hp / Math.max(1, s.maxHp)) * 100))}%`;
-      c.energy!.style.width = `${state === 'down' ? 0 : Math.max(0, Math.min(100, (s.energy / SKILL_TUNING.energy.max) * 100))}%`;
+      setDisabled(c.btn, state === 'down' || sim.ended);
+      setBar(c.hp!, state === 'down' ? 0 : s.hp / Math.max(1, s.maxHp), 100);
+      setBar(c.energy!, state === 'down' ? 0 : s.energy / SKILL_TUNING.energy.max, 100);
       const tag = state === 'wait' ? 'Thả' : state === 'field' ? '' : s.reviveLeftMs > 0 ? `${Math.ceil(s.reviveLeftMs / 1000)}s` : 'Ngã';
-      if (c.tag!.textContent !== tag) c.tag!.textContent = tag;
+      setText(c.tag!, tag);
     }
   }
 

@@ -30,8 +30,8 @@
 .sq-kind { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; color: #b9c9d1; }
 .sq-kind span { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: #ffe2a0; }
 .sq-kind .cost-icon { width: 17px; height: 17px; }
-.sq-bar { height: 7px; overflow: hidden; border-radius: 6px; background: #02101bd0; border: 1px solid #ffe2a644; }
-.sq-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb53b, #ffe58c); transition: width 0.3s ease; }
+.sq-body .sq-bar { height: 7px; overflow: hidden; border-radius: 6px; background: #02101bd0; border: 1px solid #ffe2a644; }
+.sq-body .sq-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #ffb53b, #ffe58c); transition: width 0.3s ease; }
 .sq-stats { display: grid; gap: 1px; color: #fff; }
 .sq-stats > div { display: flex; align-items: baseline; justify-content: space-between; font-size: 14px; line-height: 1.5; }
 .sq-stats dt { color: #b9c9d1; }

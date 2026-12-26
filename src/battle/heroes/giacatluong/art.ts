@@ -1,4 +1,4 @@
-/** Tranh hiệu ứng của Gia Cát Lượng, vẽ bằng canvas một lần khi dùng tới: lông hạc, dải gió cuộn đầu, trận đồ bát quái, cổng thành mở. */
+/** Tranh hiệu ứng của Gia Cát Lượng, vẽ bằng canvas một lần khi dùng tới: lông hạc, dải gió cuộn đầu, trận đồ bát quái. */
 import type Phaser from 'phaser';
 import { makeTex, seeded } from '../../vfx/textures';
 
@@ -241,96 +241,6 @@ export const texFlag = (s: Scene, i: number) => makeTex(s, `gc-flag${i & 7}`, 12
   ctx.translate(79, 88);
   trigram(ctx, i, 54, 19, 10, GOLD);
   ctx.restore();
-});
-
-/** Cổng thành mở toang trong Không Thành Kế: nét mực và vàng trên nền lam trong. */
-export const texGate = (s: Scene) => makeTex(s, 'gc-gate', 640, 460, (ctx) => {
-  const box = (x: number, y: number, w: number, h: number, fill: string, lw = 4) => {
-    ctx.fillStyle = fill;
-    ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = NAVY;
-    ctx.lineWidth = lw;
-    ctx.strokeRect(x, y, w, h);
-  };
-  const roof = (cx: number, y: number, half: number, tall: number) => {
-    ctx.beginPath();
-    ctx.moveTo(cx - half - 22, y + 6);
-    ctx.quadraticCurveTo(cx - half * 0.6, y - tall * 0.25, cx - half * 0.42, y - tall);
-    ctx.lineTo(cx + half * 0.42, y - tall);
-    ctx.quadraticCurveTo(cx + half * 0.6, y - tall * 0.25, cx + half + 22, y + 6);
-    ctx.closePath();
-    const g = ctx.createLinearGradient(0, y - tall, 0, y);
-    g.addColorStop(0, 'rgba(120,154,255,0.92)');
-    g.addColorStop(1, 'rgba(40,66,168,0.92)');
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = NAVY;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.strokeStyle = GOLD;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(cx - half - 18, y + 4);
-    ctx.lineTo(cx + half + 18, y + 4);
-    ctx.stroke();
-  };
-  // tường thành có lỗ châu mai
-  box(20, 214, 600, 226, 'rgba(56,84,190,0.6)', 5);
-  for (let i = 0; i < 13; i++) box(20 + i * 48, 192, 26, 24, 'rgba(86,118,222,0.8)', 3);
-  ctx.strokeStyle = 'rgba(207,224,255,0.35)';
-  ctx.lineWidth = 2;
-  for (let r = 0; r < 7; r++) for (let i = 0; i < 12; i++) {
-    const x = 24 + i * 50 + (r % 2 ? 25 : 0), y = 226 + r * 30;
-    ctx.strokeRect(x, y, 50, 30);
-  }
-  // vọng lâu
-  box(204, 116, 232, 78, 'rgba(78,108,214,0.85)', 4);
-  for (let i = 0; i < 6; i++) box(216 + i * 37, 130, 24, 52, 'rgba(255,226,160,0.8)', 3);
-  roof(320, 118, 146, 52);
-  box(258, 34, 124, 36, 'rgba(78,108,214,0.85)', 4);
-  roof(320, 38, 84, 34);
-  // vòm cổng mở: bên trong sáng ánh đèn
-  const arch = () => {
-    ctx.beginPath();
-    ctx.moveTo(228, 440);
-    ctx.lineTo(228, 318);
-    ctx.arc(320, 318, 92, Math.PI, 0);
-    ctx.lineTo(412, 440);
-    ctx.closePath();
-  };
-  arch();
-  const lit = ctx.createRadialGradient(320, 420, 10, 320, 380, 150);
-  lit.addColorStop(0, '#fff6d6');
-  lit.addColorStop(0.5, 'rgba(255,220,140,0.95)');
-  lit.addColorStop(1, 'rgba(120,96,120,0.95)');
-  ctx.fillStyle = lit;
-  ctx.fill();
-  ctx.strokeStyle = NAVY;
-  ctx.lineWidth = 8;
-  ctx.stroke();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  // hai cánh cổng mở ra ngoài
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(320 + side * 92, 262);
-    ctx.lineTo(320 + side * 164, 244);
-    ctx.lineTo(320 + side * 164, 452);
-    ctx.lineTo(320 + side * 92, 440);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(38,58,140,0.96)';
-    ctx.fill();
-    ctx.strokeStyle = NAVY;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.fillStyle = GOLD;
-    for (let r = 0; r < 5; r++) for (let k = 0; k < 3; k++) {
-      ctx.beginPath();
-      ctx.arc(320 + side * (106 + k * 22), 278 + r * 36, 4.5, 0, 7);
-      ctx.fill();
-    }
-  }
 });
 
 /** Sao tám cánh vẽ mặt vát như ngọc, dùng cho sao rơi. */

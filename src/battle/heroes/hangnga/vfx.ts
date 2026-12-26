@@ -212,7 +212,8 @@ function cue(fx: FightFx, c: CueFx): void {
     // Khăn sa phủ xuống người được che.
     sprite(fx, texVeil(fx.scene), c.x, c.y, WHITE, 820, (im, u) => {
       const down = easeOut(clamp01(u / 0.3)), k = (h * 1.3) / 384;
-      im.setOrigin(0.5, 0.94).setPosition(c.x, c.y - h * 0.85 * (1 - down)).setScale(k * (0.62 + 0.38 * down) * (1 + 0.025 * Math.sin(u * 20)), k * (0.8 + 0.2 * down)).setAlpha(0.92 * down * clamp01((1 - u) * 2.3));
+      const p = c.follow?.() ?? c;
+      im.setOrigin(0.5, 0.94).setPosition(p.x, p.y - h * 0.85 * (1 - down)).setDepth(p.y + 6).setScale(k * (0.62 + 0.38 * down) * (1 + 0.025 * Math.sin(u * 20)), k * (0.8 + 0.2 * down)).setAlpha(0.92 * down * clamp01((1 - u) * 2.3));
     }, { additive: false, depth: c.y + 6 });
     groundWave(fx, c.x, c.y, h * 0.55, ROSE, 420, { delay: 190 });
   }

@@ -56,7 +56,7 @@ function castSkill(sim: DefenseSim, slot: 1 | 2 | 3): void {
         if (i < cfg.pounds.length - 1) return;
         for (const f of aid.heroesOf(sim, 'ally')) {
           addWard(f, f.maxHp * cfg.wardPct, sim.time + cfg.wardMs, sim.time);
-          cue(sim, 'hangnga', 'veilWard', f, f, 0, cfg.wardMs);
+          cue(sim, 'hangnga', 'veilWard', f, f, f.id, cfg.wardMs);
         }
         for (const f of [...aid.heroesOf(sim, 'ally'), ...sim.army('ally')]) applyMark(f, 'rally', sim.time + cfg.rallyMs);
       });

@@ -79,7 +79,7 @@ function startSkill2(sim: BattleSim): void {
       for (const f of aid.friends(sim, h.team)) {
         addWard(f, f.maxHp * c.wardPct, sim.time + c.wardMs, sim.time);
         applyMark(f, 'rally', sim.time + c.rallyMs);
-        cue(sim, h, 'hangnga', 'veilWard', f, f, 0, c.wardMs);
+        cue(sim, h, 'hangnga', 'veilWard', f, f, f.id, c.wardMs);
       }
     });
   });

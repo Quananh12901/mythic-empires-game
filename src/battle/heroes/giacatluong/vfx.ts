@@ -1,14 +1,14 @@
 /**
  * Hiệu ứng của Gia Cát Lượng: gió, trận đồ và đèn sao. Nét vân cuộn như tranh lụa, lông hạc bay trong gió,
  * tám lá trận kỳ cắm thành vòng, bảy ngọn đèn nối theo hình Bắc Đẩu rồi từng ngọn tắt gọi sao rơi.
- * Chân đèn là tranh vẽ sẵn (`fxart-star_lamp`).
+ * Chân đèn và cổng thành là tranh vẽ sẵn (`fxart-star_lamp`, `fxart-fort_gate`).
  */
 import { DIPPER, GIACAT_TUNING as T } from '../../../config/giacatluong';
 import type { FightFx } from '../../FightFx';
 import { bigArt, feetOf, firstHit, hitSlot, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
 import { at, clamp01, dim, easeIn, easeOut, envelope, flash, groundWave, impact, implode, motes, pillar, qty, rand, ribbon, smoke, sparks, speedLines, sprite, stroke } from '../../vfx/kit';
 import type { CastFx, CueFx, FrameFx, HeroBody, HeroVfx, HitFx } from '../heroVfx';
-import { texBagua, texFan, texFlag, texGate, texGust, texPlume, texStar } from './art';
+import { texBagua, texFan, texFlag, texGust, texPlume, texStar } from './art';
 
 const BLUE = 0x4f7dff;
 const PALE = 0xcfe0ff;
@@ -271,12 +271,13 @@ function sevenStars(fx: FightFx, c: CastFx): void {
 
 /** Cổng thành mở toang hiện sau lưng, bảy dây đàn rung trước mặt, tiếng đàn lan thành vòng mảnh. */
 function emptyFort(fx: FightFx, c: CueFx): void {
-  const h = sizeOf(c), { x, y } = c, wide = h * 3.1, k = wide / 640;
-  sprite(fx, texGate(fx.scene), x, y, WHITE, c.ms, (im, u) => {
-    const t = u * c.ms, up = easeOut(clamp01(t / 240)), out = clamp01((c.ms - t) / 420);
-    im.setOrigin(0.5, 0.985).setPosition(x, y - h * 0.02).setScale(k * (0.9 + 0.1 * up), k * up).setAlpha(0.94 * out);
-  }, { additive: false, depth: (live(c.body) ? c.body.depth : y) - 1.2 });
-  smoke(fx, x, y, 7, h * 0.7, 0x9db1dc, { spread: wide * 0.42, rise: h * 0.12, alpha: 0.42, life: 900, depth: y - 1.1 });
+  const h = sizeOf(c), { x, y } = c, wide = h * 3.5, back = (live(c.body) ? c.body.depth : y) - 1.2;
+  // Thành là ảo ảnh: trồi lên từ sương, hơi trong để vẫn thấy ai đứng sau, rồi tan ngang thành khói.
+  bigArt(fx, 'fort_gate', x, y, wide * 0.706, c.ms, (im, u, k) => {
+    const t = u * c.ms, up = easeOut(clamp01(t / 280)), out = clamp01((c.ms - t) / 460);
+    im.setOrigin(0.5, 0.97).setPosition(x, y + h * 0.03).setScale(k * (1.06 - 0.06 * up + 0.05 * (1 - out)), k * (0.6 + 0.4 * up)).setAlpha(0.88 * up * out);
+  }, { depth: back, tint: 0xdce6ff });
+  for (const late of [0, c.ms * 0.45]) smoke(fx, x, y + h * 0.04, 8, h * 0.8, 0xb9c8ea, { spread: wide * 0.44, rise: h * 0.1, alpha: 0.4, life: 1000, depth: back + 0.1, delay: late });
   const strings = fx.scene.add.graphics().setDepth(fx.depthTop - 8).setBlendMode('ADD');
   fx.add([strings], c.ms, (u) => {
     const p = feetOf(c), t = u * c.ms, a = envelope(u, 0.1, 0.3);

@@ -25,7 +25,7 @@ export const SKILL_ART: Partial<Record<HeroId, readonly string[]>> = {
   megumi: ['mahoraga_fist'],
   nguumavuong: ['bull_charge', 'bull_rear', 'bull_roar'],
   nhaiti: ['wolf_open', 'wolf_shut'],
-  giacatluong: ['star_lamp', 'crane_feather'],
+  giacatluong: ['star_lamp', 'fort_gate'],
   hangnga: ['rabbit_up', 'rabbit_down', 'full_moon'],
   thanhsuong: ['frost_sword', 'great_sword'],
 };

@@ -302,6 +302,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         heroVfx(e.heroId).cue?.(scene.fx, {
           cue: e.cue, arena: true, x: e.x, y: e.y, toX: e.toX, toY: e.toY, n: e.n, ms: e.ms,
           facing: u.facing, h: heroDraw.heroHeight(scene, u), body: heroDraw.heroBody(scene, u),
+          follow: e.cue === 'veilWard' ? () => sim.unit(e.n) ?? sim.allyHeroes.find((a) => a.id === e.n) : undefined,
         });
         oneLookFx.cueSound(e.cue, e.n);
         break;

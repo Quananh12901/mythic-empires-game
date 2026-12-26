@@ -2,6 +2,7 @@
 
 Chạy: python tools/cut_skill_art.py            (cắt lại hết)
       python tools/cut_skill_art.py nguu_lang  (chỉ những tấm nêu tên)
+Tấm `cong_thanh` là một tranh lẻ, cắt bằng `fort_gate()`.
 Nguồn: assets-src/effects/chieu/*.png  ->  public/assets/hero-art/fx/<tên>.webp
 """
 import sys
@@ -21,7 +22,7 @@ SHEETS = {
     "linh_anh": ["water_dragon", "moon_banyan", "wheel", "fire_dragon"],
     "nguu_lang": ["bull_charge", "bull_rear", "wolf_open", "wolf_shut"],
     "tho_trang_den": ["rabbit_up", "rabbit_down", "full_moon", "star_lamp"],
-    "kiem_nguu_long": ["frost_sword", "great_sword", "bull_roar", "crane_feather"],
+    "kiem_nguu_long": ["frost_sword", "great_sword", "bull_roar", None],
 }
 
 # Độ sáng tính là thân hình. Đồ tối không có quầng cần ngưỡng thấp, hình có quầng lửa cần ngưỡng cao.
@@ -31,7 +32,7 @@ BODY = {
     "wolf_open": 30, "wolf_shut": 30, "star_lamp": 40,
     # Thân sáng rực có quầng: ngưỡng thấp sẽ gom cả quầng tối thành viền sẫm khi đặt trên sân sáng.
     "bull_charge": 176, "bull_rear": 176, "bull_roar": 170, "rabbit_up": 58, "rabbit_down": 58, "full_moon": 150,
-    "frost_sword": 150, "great_sword": 140, "crane_feather": 150,
+    "frost_sword": 150, "great_sword": 140,
 }
 # Vật xỉn màu có quầng màu tươi: phần ngả hẳn sang màu quầng chỉ là ánh sáng, không tính vào thân.
 # Đèn đồng có ngọn lửa xanh; cối đá và chày gỗ của Thỏ Ngọc có quầng hồng.
@@ -102,9 +103,32 @@ def mahoraga_fist() -> None:
     print("mahoraga_fist", im.size)
 
 
+def fort_gate() -> None:
+    """Cổng thành mở toang của Không Thành Kế (Gia Cát Lượng): một tranh nhìn thẳng trên nền đen, không phải lưới 2x2."""
+    im = Image.open(SRC / "cong_thanh.png").convert("RGB")
+    im.paste((0, 0, 0), (2110, 1540, im.width, im.height))  # dấu sao của Gemini, nằm ngoài tường
+    im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+    rgb = np.asarray(im).astype(np.float32)
+    lum = rgb.max(axis=2)
+    # Quầng của đèn lồng treo dưới mái: ngả vàng mà tối, là ánh sáng chứ không phải thân.
+    halo = (rgb[..., 0] > rgb[..., 2] + 10) & (lum < 110)
+    halo[int(im.height * 0.42):] = False  # dưới vọng lâu là cánh cổng gỗ, cũng ngả vàng
+    core = body_mask(np.where(halo, 0, lum), 26)
+    core[lum < 5] = 0  # khe hở giữa các đầu mái nhìn xuyên qua nền
+    a = np.maximum(core, np.clip((lum - 10) / 245, 0, 1))
+    pure = np.clip(rgb * 255 / np.maximum(lum[..., None], 1), 0, 255)
+    color = rgb * core[..., None] + pure * (1 - core[..., None])
+    art = Image.fromarray(np.dstack([color, a * 255]).astype(np.uint8), "RGBA")
+    art = cut(art, bounds(art))
+    art.save(OUT / "fort_gate.webp", quality=88, method=6)
+    print("fort_gate", art.size, (OUT / "fort_gate.webp").stat().st_size // 1024, "KB")
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     only = sys.argv[1:]
+    if not only or "cong_thanh" in only:
+        fort_gate()
     if not only:
         dragon_fist()
         mahoraga_fist()

@@ -81,6 +81,7 @@ export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: Defe
       heroVfx(ev.heroId).cue?.(scene.fx, {
         cue: ev.cue, arena: false, x: ev.x, y: ev.y, toX: ev.toX, toY: ev.toY, n: ev.n, ms: ev.ms,
         facing: sim.commander?.facing ?? 1, h: scene.signature.height, body: scene.shRig?.body,
+        follow: ev.cue === 'veilWard' ? () => sim.unit(ev.n) ?? sim.allyHeroes.find((a) => a.id === ev.n) : undefined,
       });
       cueSound(ev.cue, ev.n);
       return true;

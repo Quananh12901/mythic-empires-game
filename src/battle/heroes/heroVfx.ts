@@ -88,12 +88,14 @@ export interface CueFx {
   y: number;
   toX: number;
   toY: number;
-  /** Bán kính, số thứ tự hoặc số lượng, tuỳ nhịp. */
+  /** Bán kính, số thứ tự hoặc số lượng, tuỳ nhịp. Với `veilWard` là mã người được che. */
   n: number;
   ms: number;
   facing: 1 | -1;
   h: number;
   body?: HeroBody;
+  /** Chỗ đứng hiện tại của người được che, để hình đi theo. */
+  follow?: () => { x: number; y: number } | undefined;
 }
 
 export interface HeroVfx {

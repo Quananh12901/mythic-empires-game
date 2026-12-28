@@ -6,6 +6,16 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.19.0
+
+Phát hành ngày 28/12/2026.
+
+- **Bài học có mục lục:** mở mục lục để tới thẳng phần cần đọc, hình và mô hình.
+- **Kéo thanh số:** bốn mô phỏng trong bài học cho kéo số liệu và xem kết quả đổi theo.
+- **Tình huống Triết học:** năm tình huống, mỗi tình huống có hai cách xử lý để so sánh kết quả.
+- **Bài tính mới:** thêm 30 bài tính Tiền tệ và 6 bài tính Hiến pháp, mỗi bài có lời giải ba bước.
+- **Dọn mã cũ:** gỡ mã và bốn ảnh của chế độ Tử thủ đã được Thú triều thay từ bản 0.12.0. Kỷ lục Tử thủ vẫn còn trong bản lưu.
+
 ## Có gì mới trong bản 0.18.0
 
 Phát hành ngày 28/12/2026.

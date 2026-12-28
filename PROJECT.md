@@ -10,18 +10,19 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- 28/12/2026 · Chủ game chỉ giữ phần Học tập của đợt này. Đã gỡ bản thử boss cộng đồng khỏi dự án, không cần thay đổi máy chủ hoặc cơ sở dữ liệu. Xem [bản bàn giao kiểm tra Học tập](docs/BAN_GIAO_HOC_TAP_CHO_CLAUDE.md) để đối chiếu mã, dữ liệu và kết quả kiểm tra. Đã commit trên máy, chưa push hay phát hành.
+- 28/12/2026 · Chủ game chỉ giữ phần Học tập của đợt này. Đã gỡ bản thử boss cộng đồng khỏi dự án, không cần thay đổi máy chủ hoặc cơ sở dữ liệu. Xem [bản bàn giao kiểm tra Học tập](docs/BAN_GIAO_HOC_TAP_CHO_CLAUDE.md) để đối chiếu mã, dữ liệu và kết quả kiểm tra. Phát hành trong bản 0.19.0.
 
-- Mốc thử cục bộ sau 0.18.0 (28/12/2026), Học tập. Bốn môn có mục lục, truy cập nhanh hình, bốn mô phỏng kéo số. Năm tình huống có hai nhánh ở Triết học. Thêm 30 bài tính Tiền tệ và 6 bài tính Hiến pháp có ba bước giải, dùng tiến độ và thưởng cũ. Xem `Experiments.ts`, `scenarios.ts`, `study.css`, `ttnhCalc.json`, `lhpCalc.json` và `tests/study.test.ts`. Giữ mức thuộc cả câu riêng của Tính toán khi tải lại. Đã kiểm tra kiểu, kiểm thử phép tính, liên kết, làm lại và thưởng. Chrome 1280×800 và 375×812 đã thử đủ nhánh, thanh kéo, xoay mô hình, ôn đúng/sai, xem lại bài, kiểm tra cuối bài, mở tóm tắt, bỏ thi và tải lại. Chưa phát hành.
+- Mốc thử cục bộ sau 0.18.0 (28/12/2026), Học tập. Bốn môn có mục lục, truy cập nhanh hình, bốn mô phỏng kéo số. Năm tình huống có hai nhánh ở Triết học. Thêm 30 bài tính Tiền tệ và 6 bài tính Hiến pháp có ba bước giải, dùng tiến độ và thưởng cũ. Xem `Experiments.ts`, `scenarios.ts`, `study.css`, `ttnhCalc.json`, `lhpCalc.json` và `tests/study.test.ts`. Giữ mức thuộc cả câu riêng của Tính toán khi tải lại. Đã kiểm tra kiểu, kiểm thử phép tính, liên kết, làm lại và thưởng. Chrome 1280×800 và 375×812 đã thử đủ nhánh, thanh kéo, xoay mô hình, ôn đúng/sai, xem lại bài, kiểm tra cuối bài, mở tóm tắt, bỏ thi và tải lại. Phát hành trong bản 0.19.0.
 
-- Phiên bản **0.18.0** (28/12/2026, nhánh `tuong-than-thoai`, đã gộp vào `main`): Dương Tiễn, tướng Thần thoại ngang sức Kael ở cấp 100, chỉ ra từ Rương Vàng. Ở cấp 100 tướng hóa Pháp Tướng, đổi sang bộ chiêu và nội tại riêng. Năm tướng của bản 0.17.0 phải quay mới có.
+- Phiên bản **0.19.0** (28/12/2026): phần Học tập ở mốc trên, gỡ mã và ảnh của chế độ Tử thủ cũ (nhánh `go-tu-thu-cu`). Chủ game yêu cầu đẩy GitHub và đăng lên Cloudflare cùng ngày.
+- Phiên bản 0.18.0 (28/12/2026, nhánh `tuong-than-thoai`, đã gộp vào `main`): Dương Tiễn, tướng Thần thoại ngang sức Kael ở cấp 100, chỉ ra từ Rương Vàng. Ở cấp 100 tướng hóa Pháp Tướng, đổi sang bộ chiêu và nội tại riêng. Năm tướng của bản 0.17.0 phải quay mới có.
 - Phiên bản 0.17.0 (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh. Chuyển động trong trận đều hơn, vào trận bớt giật, game tự giảm độ nét khi máy yếu.
 - Phiên bản 0.16.0 (25/12/2026): hình và mô hình 3D trong bài học, tướng dùng chỉ số thật ở mọi trận, công trình nhiều máu hơn.
 - Phiên bản 0.15.0 (25/12/2026): tóm tắt chương trong Học tập, hoàn thành nhanh hàng loạt bằng tri thức, Mahoraga mưa nắm đấm (nhánh `tom-tat-chuong`).
 - Phiên bản 0.14.0 (25/12/2026): nâng cấp hàng loạt công trình, Phó tướng và tướng gác dùng hiệu ứng ở `heroes/<tướng>/vfx.ts` (nhánh `nang-cap-hang-loat`, xem `SubHeroRenderer.ts`).
 - Phiên bản 0.13.0 (25/12/2026): làm lại hiệu ứng chiêu của bảy tướng và sáu thức thần (nhánh `chieu-dac-sac`), làng rộng 60×60 ô (nhánh `lang-rong`, bản lưu cũ dời bằng `src/systems/widerVillage.ts`).
 - Phiên bản 0.12.0 (24/12/2026): Thú triều thay Tử thủ, quái và boss tràn từng đợt vào làng của người chơi. Cùng ngày có bản 0.11.0 (chế độ Sửa làng) và 0.11.1 (vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
-- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.18.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.19.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 

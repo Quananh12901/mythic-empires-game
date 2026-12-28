@@ -1,3 +1,4 @@
+import { SCENARIOS } from '../../../content/learning/scenarios';
 import { lessonNo } from '../../../systems/learning/Curriculum';
 import { game } from '../../../core/GameContext';
 import type { LessonDef, LessonState } from '../../../systems/learning/Curriculum';
@@ -27,12 +28,19 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
   const lessonReward = lessons.rewardPreview('lesson');
   const chapterReward = lessons.rewardPreview('chapter');
 
+  const all = cur.chapters().flatMap(c => c.lessons);
+  const count = all.filter(l => stats.lessons[l.id]).length;
   const head = next
     ? h(
         'div.lesson-next',
         {},
-        h('div', {}, h('div.lesson-next-label', {}, stats.lessons[next.id] ? 'Đọc lại' : 'Bài tiếp theo'), h('strong', {}, `${lessonNo(next.id)} ${next.title}`)),
-        button('Học tiếp', { variant: 'gold', onClick: () => nav.read(next.id) }),
+        h('div', {},
+          h('div.lesson-next-label', {}, `Đã học ${count}/${all.length} bài  ·  ${next.minutes} phút đọc`),
+          h('strong', {}, `${lessonNo(next.id)}  ${next.title}`),
+          h('div.learn-journey', { 'aria-hidden': 'true' }, ...cur.chapters().map(c =>
+            h('i', {}, h('u', { style: `width:${100 * c.lessons.filter(l => stats.lessons[l.id]).length / c.lessons.length}%` })))),
+          button('Học tiếp', { variant: 'gold', onClick: () => nav.read(next.id) })),
+        h('img', { src: 'assets/buildings/academy_t4.webp', alt: '' }),
       )
     : h('div.lesson-next.done', {}, h('strong', {}, 'Bạn đã học hết các bài đã soạn. Vào Ôn tập để giữ kiến thức.'));
 
@@ -51,7 +59,7 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
       'button.lesson-row',
       { type: 'button', class: `st-${st}`, disabled: st === 'locked' || st === 'soon', 'aria-label': `${lessonNo(l.id)} ${l.title}, ${STATE_LABEL[st]}` },
       h('span.lesson-mark', { 'aria-hidden': 'true' }, st === 'done' ? '✓' : st === 'open' ? '▶' : ''),
-      h('span.lesson-name', {}, h('span.lesson-id', {}, lessonNo(l.id)), l.title),
+      h('span.lesson-name', {}, h('span.lesson-id', {}, lessonNo(l.id)), l.title, SCENARIOS[l.id] ? h('small.scene-tag', {}, 'Tình huống') : null),
       h('span.lesson-meta', {}, meta || STATE_LABEL[st]),
     );
     el.addEventListener('click', () => nav.read(l.id));

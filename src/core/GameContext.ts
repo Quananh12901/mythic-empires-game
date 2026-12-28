@@ -75,7 +75,7 @@ export class GameContext {
     const curricula = Object.fromEntries(
       SUBJECT_IDS.map((id) => {
         const { curriculum, extra, tests } = SUBJECTS[id].lessons;
-        return [id, new Curriculum(curriculum, SUBJECTS[id].bank, extra, tests, hasLessonFile)];
+        return [id, new Curriculum(curriculum, SUBJECTS[id].bank, extra, tests, hasLessonFile, SUBJECTS[id].drills?.calc)];
       }),
     ) as Record<SubjectId, Curriculum>;
     // phải gom lộ trình của mọi môn, nếu không tiến độ môn kia bị xoá

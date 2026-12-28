@@ -200,6 +200,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'learning',
         button: 'Học tập',
       },
+      { title: 'Khám phá bài học', text: 'Dùng Mục lục để tới hình và mô hình. Kéo thanh số liệu hoặc chọn cách xử lý tình huống Triết học để so sánh kết quả giả định. Thử lại không đổi điểm hay tài nguyên.' },
+      { title: 'Tính toán', text: 'Chọn Tiền tệ, Vĩ mô hoặc Hiến pháp rồi vào Tính toán. Tra công thức, chọn đáp án và xem lời giải. Làm lại các câu sai để hoàn thành chương. Mỗi chương chỉ thưởng một lần.' },
       { title: 'Tóm tắt chương', text: 'Học xong mọi bài của một chương thì bản tóm tắt chương mở ra, nằm ở đầu chương đó. Mở lại lúc nào cũng được để ôn các ý cần nhớ.' },
       { title: 'Xem lại bài khi sai', text: 'Dưới câu sai có nút Xem lại bài. Nút này mở bài học ngay mục nói về câu đó, kể cả khi bài chưa tới lượt. Đọc xong bấm Về câu vừa làm để làm tiếp.' },
       { title: 'Ôn tập', text: 'Mỗi câu đúng cho tài nguyên ngay. Đúng liên tiếp thì phần thưởng tăng dần, thêm tới 25%. Sau 5 câu, xem tổng phần thưởng và mở từng câu sai để đọc lại đáp án. Đổi môn hoặc rời thẻ sẽ bắt đầu lượt mới.' },

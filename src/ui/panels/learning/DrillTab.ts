@@ -18,9 +18,15 @@ interface DrillTabOptions {
   scrollTop: () => void;
 }
 
+function solution(item: DrillItem) {
+  const steps = item.explanation.split('\n');
+  return steps.length === 1 ? item.explanation :
+    h('ol.calc-steps', { 'aria-label': 'Lời giải từng bước' }, ...steps.map(s => h('li', {}, s)));
+}
+
 const INTRO: Record<DrillKind, string> = {
   lms: 'Làm hết câu LMS của từng chương, không tính giờ. Câu sai được gom lại để bạn làm lại. Khi mọi câu của chương đều đúng, bạn nhận thưởng lớn một lần. Kết quả lưu sau từng câu.',
-  calc: 'Bài tập dùng công thức của từng chương, không tính giờ. Bạn mở được bảng công thức trong lúc làm. Câu sai được gom lại để bạn làm lại. Khi mọi câu của chương đều đúng, bạn nhận thưởng lớn một lần. Kết quả lưu sau từng câu.',
+  calc: 'Tra công thức khi cần. Chọn đáp án để xem lời giải. Mỗi câu được lưu ngay, bạn có thể làm lại các câu sai.',
 };
 
 /** `rest`: các câu chưa làm. `wrong`: làm lại câu sai. */
@@ -34,6 +40,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
   const { drills } = game();
   const { kind, subject } = opts;
   const el = h('div.exam');
+  if (kind === 'calc') el.dataset.calc = subject;
   let keyHandler: ((e: KeyboardEvent) => void) | null = null;
   /** `quiz`: khung cao cố định như thẻ Ôn tập, dùng khi đang làm câu hỏi và xem kết quả. */
   const fill = (quiz: boolean, ...c: (Node | null)[]) => {
@@ -100,7 +107,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
         return h(
           'section.drill-card',
           { class: s.perfect ? 'perfect' : undefined },
-          h('div.drill-card-head', {}, h('h3', {}, `Chương ${c.id}. ${c.title}`), h('strong', {}, `${s.right}/${s.total}`)),
+          h('div.drill-card-head', {}, h('h3', {}, h('small', {}, `Chương ${c.id}`), c.title), h('strong', {}, `${s.right}/${s.total}`)),
           progressBar(s.right, s.wrong, s.total),
           h('div.drill-counts', {}, `Đúng ${s.right}, sai ${s.wrong}, chưa làm ${s.left}`),
           s.claimed
@@ -142,7 +149,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
           h('small', {}, 'Câu sai được gom lại để bạn làm lại.'),
         ),
       );
-      const source = it.src === 'LMS' || it.src === 'Soạn thêm' ? h('span.chip', {}, it.src) : null;
+      const source = kind === 'calc' && subject !== 'vimo' ? h('span.chip', {}, 'Bài ' + it.src.replace(/^hp/, '')) : it.src === 'LMS' || it.src === 'Soạn thêm' ? h('span.chip', {}, it.src) : null;
       const card = h('div.question-card.is-long', {}, h('div.q-tags', {}, source), h('div.q-prompt', {}, it.prompt));
       const bar = h('div.drill-progress', {}, progressBar(s.right, s.wrong, s.total));
       let answered = false;
@@ -171,7 +178,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
           correct: out.correct,
           title: out.correct ? 'Chính xác!' : 'Chưa đúng',
           right: out.correct ? undefined : it.choices[it.correctIndex],
-          why: it.explanation,
+          why: solution(it),
           note: out.correct ? undefined : 'Câu này đã vào danh sách làm lại.',
           link: out.correct ? null : lessonLink(it.sourceId, opts.openRef),
           next: go,
@@ -202,6 +209,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
         footer,
       );
       keyHandler = (e) => {
+        if (e.repeat || e.target instanceof HTMLElement && e.target.closest('summary') && e.key === 'Enter') return;
         const n = Number(e.key);
         if (n >= 1 && n <= btns.length) choose(n - 1);
         // nút "Câu tiếp theo" đang được chọn thì Enter đã bấm nó rồi
@@ -241,7 +249,7 @@ export function drillTab(opts: DrillTabOptions): TabView {
                   h('div.exam-wrong-q', {}, it.prompt),
                   h('div.exam-wrong-pick', {}, `Bạn chọn: ${it.choices[pick]}`),
                   h('div.exam-wrong-right', {}, `Đáp án: ${it.choices[it.correctIndex]}`),
-                  h('div.feedback-why', {}, it.explanation),
+                  h('div.feedback-why', {}, solution(it)),
                   lessonLink(it.sourceId, opts.openRef),
                 ),
               ),

@@ -1,0 +1,606 @@
+{
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Tài sản và các khối tiền",
+      "formulas": [
+        {
+          "name": "Tài sản thuần",
+          "f": "Tổng tài sản − Nợ phải trả"
+        },
+        {
+          "name": "Số cặp giá",
+          "f": "N × (N − 1) / 2"
+        },
+        {
+          "name": "Tiền cơ sở",
+          "f": "MB = C + R"
+        },
+        {
+          "name": "Tiền hẹp",
+          "f": "M1 = C + D"
+        },
+        {
+          "name": "Tiền rộng",
+          "f": "M2 = M1 + T + MMF"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ttc1q1",
+          "q": "Một gia đình có căn hộ 1,8 tỷ đồng, tiền gửi 240 triệu đồng và nợ 650 triệu đồng. Tài sản thuần bằng bao nhiêu triệu đồng?",
+          "options": [
+            "2.040 triệu đồng",
+            "1.150 triệu đồng",
+            "2.690 triệu đồng",
+            "1.390 triệu đồng"
+          ],
+          "answer": 3,
+          "explain": "Đổi 1,8 tỷ thành 1.800 triệu đồng.\nCộng tài sản. 1.800 + 240 = 2.040 triệu đồng.\nTrừ nợ. 2.040 − 650 = 1.390 triệu đồng.",
+          "level": 2,
+          "src": "1.1",
+          "section": "Giá trị tài sản thuần"
+        },
+        {
+          "id": "ttc1q2",
+          "q": "Trao đổi trực tiếp 12 loại hàng, mỗi cặp chỉ niêm yết một tỷ lệ. Cần bao nhiêu tỷ lệ trao đổi?",
+          "options": [
+            "66 tỷ lệ",
+            "132 tỷ lệ",
+            "12 tỷ lệ",
+            "78 tỷ lệ"
+          ],
+          "answer": 0,
+          "explain": "Mỗi loại ghép được với 11 loại còn lại.\nĐếm có thứ tự được 12 × 11 = 132.\nMỗi cặp xuất hiện hai lần. 132 / 2 = 66 tỷ lệ.",
+          "level": 2,
+          "src": "1.2",
+          "section": "Chức năng 2: đơn vị đo lường giá trị"
+        },
+        {
+          "id": "ttc1q3",
+          "q": "Tiền mặt ngoài ngân hàng C = 120, dự trữ R = 45, tiền gửi không kỳ hạn D = 380 (tỷ đồng). Tính MB.",
+          "options": [
+            "500 tỷ đồng",
+            "165 tỷ đồng",
+            "545 tỷ đồng",
+            "425 tỷ đồng"
+          ],
+          "answer": 1,
+          "explain": "MB gồm tiền mặt ngoài ngân hàng và dự trữ.\nChọn C và R, loại D.\nMB = 120 + 45 = 165 tỷ đồng.",
+          "level": 2,
+          "src": "1.4",
+          "section": "Tiền cơ sở: MB (M0)"
+        },
+        {
+          "id": "ttc1q4",
+          "q": "Có 90 tỷ tiền mặt ngoài ngân hàng, 210 tỷ tiền gửi không kỳ hạn và 40 tỷ dự trữ. M1 là bao nhiêu?",
+          "options": [
+            "340 tỷ đồng",
+            "130 tỷ đồng",
+            "300 tỷ đồng",
+            "250 tỷ đồng"
+          ],
+          "answer": 2,
+          "explain": "M1 = C + D.\nDự trữ thuộc MB nên bỏ 40 tỷ khi tính M1.\n90 + 210 = 300 tỷ đồng.",
+          "level": 2,
+          "src": "1.4",
+          "section": "Tiền hẹp: M1"
+        },
+        {
+          "id": "ttc1q5",
+          "q": "Cho C = 80, D = 240, T = 350, MMF = 30, R = 25 (tỷ đồng). Tính M2 theo bài 1.4.",
+          "options": [
+            "725 tỷ đồng",
+            "670 tỷ đồng",
+            "320 tỷ đồng",
+            "700 tỷ đồng"
+          ],
+          "answer": 3,
+          "explain": "Tiền hẹp M1 = 80 + 240 = 320 tỷ đồng.\nPhần cộng thêm T + MMF = 350 + 30 = 380 tỷ đồng.\nM2 = 320 + 380 = 700 tỷ đồng.",
+          "level": 2,
+          "src": "1.4",
+          "section": "Tiền rộng: M2"
+        },
+        {
+          "id": "ttc1q6",
+          "q": "Ban đầu M1 là 850 tỷ đồng. Người dân chuyển 120 tỷ từ tài khoản thanh toán sang tiền gửi có kỳ hạn. Các khoản khác giữ nguyên. Tính M1 mới.",
+          "options": [
+            "730 tỷ đồng",
+            "970 tỷ đồng",
+            "850 tỷ đồng",
+            "120 tỷ đồng"
+          ],
+          "answer": 0,
+          "explain": "Tiền gửi thanh toán thuộc D trong M1.\nKhoản chuyển sang T vẫn thuộc M2 nhưng ra khỏi M1.\nM1 mới = 850 − 120 = 730 tỷ đồng.",
+          "level": 2,
+          "src": "1.4",
+          "section": "Luyện tính"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Tín phiếu, trái phiếu và tỷ giá",
+      "formulas": [
+        {
+          "name": "Tín phiếu giữ đến hạn",
+          "f": "(F − P) / P × số ngày quy ước năm / n"
+        },
+        {
+          "name": "Coupon năm",
+          "f": "Mệnh giá × lãi suất coupon"
+        },
+        {
+          "name": "Lợi suất hiện hành",
+          "f": "Coupon năm / giá mua"
+        },
+        {
+          "name": "Lợi suất cổ tức",
+          "f": "Cổ tức năm mỗi cổ phần / giá"
+        },
+        {
+          "name": "P/E",
+          "f": "Giá / thu nhập mỗi cổ phiếu"
+        },
+        {
+          "name": "Quy đổi",
+          "f": "Số ngoại tệ × số đồng trên mỗi đơn vị ngoại tệ"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ttc2q1",
+          "q": "Tín phiếu mệnh giá 1.000 USD mua với 985 USD, còn 90 ngày đến hạn. Theo bài 2.1b, lấy giá mua làm mẫu và năm 360 ngày. Lợi suất năm là bao nhiêu (làm tròn 2 chữ số thập phân)?",
+          "options": [
+            "6,00%",
+            "1,52%",
+            "6,09%",
+            "6,18%"
+          ],
+          "answer": 2,
+          "explain": "Khoản chênh là 1.000 − 985 = 15 USD.\nChia cho vốn bỏ ra rồi quy năm. (15 / 985) × (360 / 90).\nĐổi sang phần trăm, làm tròn cuối cùng được 6,09%.",
+          "level": 2,
+          "src": "2.1b",
+          "section": "Tín phiếu kho bạc"
+        },
+        {
+          "id": "ttc2q2",
+          "q": "Mua tín phiếu giá 9.900 USD, sau 60 ngày bán được 9.970 USD. Quy năm 365 ngày, lợi suất năm là bao nhiêu (làm tròn 2 chữ số thập phân)?",
+          "options": [
+            "4,24%",
+            "0,71%",
+            "4,27%",
+            "4,30%"
+          ],
+          "answer": 3,
+          "explain": "Lãi khi bán là 9.970 − 9.900 = 70 USD.\nLợi suất kỳ nắm giữ bằng 70 / 9.900.\nNhân 365 / 60 rồi đổi sang phần trăm được 4,30%.",
+          "level": 2,
+          "src": "2.1b",
+          "section": "Tín phiếu kho bạc"
+        },
+        {
+          "id": "ttc2q3",
+          "q": "Một trái phiếu mệnh giá 2 triệu đồng trả coupon 7% mỗi năm. Tiền lãi cả năm bằng bao nhiêu?",
+          "options": [
+            "140.000 đồng",
+            "14.000 đồng",
+            "70.000 đồng",
+            "2.140.000 đồng"
+          ],
+          "answer": 0,
+          "explain": "Coupon tính trên mệnh giá.\n7% = 0,07.\n2.000.000 × 0,07 = 140.000 đồng.",
+          "level": 2,
+          "src": "2.2b",
+          "section": "Định nghĩa và đặc điểm"
+        },
+        {
+          "id": "ttc2q4",
+          "q": "Trái phiếu mệnh giá 1.000 USD, coupon 8%/năm, giá thị trường 950 USD. Tính lợi suất hiện hành (làm tròn 2 chữ số thập phân).",
+          "options": [
+            "8,00%",
+            "8,42%",
+            "7,60%",
+            "5,26%"
+          ],
+          "answer": 1,
+          "explain": "Coupon năm = 1.000 × 0,08 = 80 USD.\nLợi suất hiện hành lấy giá thị trường làm mẫu.\n80 / 950 × 100% ≈ 8,42%.",
+          "level": 2,
+          "src": "2.2b",
+          "section": "Lợi suất trái phiếu"
+        },
+        {
+          "id": "ttc2q5",
+          "q": "Giá một cổ phiếu là 45.000 đồng, thu nhập năm trước trên mỗi cổ phiếu là 3.600 đồng. Tính P/E.",
+          "options": [
+            "8 lần",
+            "1,25 lần",
+            "12,5 lần",
+            "16,2 lần"
+          ],
+          "answer": 2,
+          "explain": "P/E cho biết giá gấp mấy lần thu nhập mỗi cổ phiếu.\nHai số cùng đơn vị đồng trên một cổ phiếu.\nP/E = 45.000 / 3.600 = 12,5 lần.",
+          "level": 2,
+          "src": "2.2c",
+          "section": "Cổ phiếu"
+        },
+        {
+          "id": "ttc2q6",
+          "q": "Cổ tức năm là 1.500 đồng mỗi cổ phần, giá mỗi cổ phiếu 40.000 đồng. Lợi suất cổ tức là bao nhiêu?",
+          "options": [
+            "0,375%",
+            "37,5%",
+            "2,67%",
+            "3,75%"
+          ],
+          "answer": 3,
+          "explain": "Lấy cổ tức năm chia cho giá.\n1.500 / 40.000 = 0,0375.\nNhân 100 để biểu diễn theo phần trăm được 3,75%.",
+          "level": 2,
+          "src": "2.2c",
+          "section": "Cổ phiếu"
+        },
+        {
+          "id": "ttc2q7",
+          "q": "Tỷ giá giả định 1 USD = 25.200 đồng. Quy đổi 125 USD được bao nhiêu đồng nếu bỏ qua phí?",
+          "options": [
+            "3.150.000 đồng",
+            "315.000 đồng",
+            "3.125.000 đồng",
+            "3.024.000 đồng"
+          ],
+          "answer": 0,
+          "explain": "Mỗi USD tương ứng 25.200 đồng.\nSố đồng = số USD × tỷ giá tính bằng đồng/USD.\n125 × 25.200 = 3.150.000 đồng.",
+          "level": 2,
+          "src": "2.3c",
+          "section": "Khái niệm và cách đọc"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Thu chi lãi và trung gian tín dụng",
+      "formulas": [
+        {
+          "name": "Lãi trong một năm",
+          "f": "Vốn không đổi × lãi suất năm"
+        },
+        {
+          "name": "Thu nhập lãi thuần",
+          "f": "Lãi thu − lãi trả"
+        },
+        {
+          "name": "Dự trữ bắt buộc",
+          "f": "Tiền gửi × rr"
+        },
+        {
+          "name": "Vốn có thể cho vay",
+          "f": "Tiền gửi mới − dự trữ bắt buộc (mô hình giản đơn)"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ttc3q1",
+          "q": "Ngân hàng huy động 180 tỷ đồng, trả lãi 5%/năm. Số dư không đổi, lãi trả cuối năm. Chi phí lãi một năm là bao nhiêu?",
+          "options": [
+            "5 tỷ đồng",
+            "9 tỷ đồng",
+            "18 tỷ đồng",
+            "189 tỷ đồng"
+          ],
+          "answer": 1,
+          "explain": "Chi phí lãi là số lãi phải trả cho người gửi.\nĐổi 5% thành 0,05.\n180 × 0,05 = 9 tỷ đồng.",
+          "level": 2,
+          "src": "3.1",
+          "section": "Ngân hàng kiếm tiền thế nào"
+        },
+        {
+          "id": "ttc3q2",
+          "q": "Trong một năm, ngân hàng trả lãi 4% trên 200 tỷ tiền gửi và thu lãi 9% trên 160 tỷ cho vay. Số dư không đổi. Thu nhập lãi thuần là bao nhiêu?",
+          "options": [
+            "10 tỷ đồng",
+            "14,4 tỷ đồng",
+            "6,4 tỷ đồng",
+            "8 tỷ đồng"
+          ],
+          "answer": 2,
+          "explain": "Thu lãi cho vay = 160 × 0,09 = 14,4 tỷ.\nTrả lãi tiền gửi = 200 × 0,04 = 8 tỷ.\nThu nhập lãi thuần = 14,4 − 8 = 6,4 tỷ đồng.",
+          "level": 2,
+          "src": "3.1",
+          "section": "Ngân hàng kiếm tiền thế nào"
+        },
+        {
+          "id": "ttc3q3",
+          "q": "Ngân hàng A nhận 250 triệu đồng tiền gửi. Với tỷ lệ dự trữ bắt buộc 12%, A phải giữ lại tối thiểu bao nhiêu?",
+          "options": [
+            "220 triệu đồng",
+            "12 triệu đồng",
+            "25 triệu đồng",
+            "30 triệu đồng"
+          ],
+          "answer": 3,
+          "explain": "Xét riêng ngân hàng A.\nDự trữ bắt buộc bằng tiền gửi nhân tỷ lệ dự trữ.\n250 × 0,12 = 30 triệu đồng.",
+          "level": 2,
+          "src": "3.3.1",
+          "section": "Hai chức năng vĩ mô"
+        },
+        {
+          "id": "ttc3q4",
+          "q": "Ngân hàng A nhận 200 triệu đồng và cho vay hết phần vượt dự trữ. Toàn bộ khoản cho vay trở thành tiền gửi tại B. Cả hai giữ đúng 10%. B cho vay tiếp bao nhiêu?",
+          "options": [
+            "162 triệu đồng",
+            "180 triệu đồng",
+            "18 triệu đồng",
+            "160 triệu đồng"
+          ],
+          "answer": 0,
+          "explain": "A cho vay 200 × 0,9 = 180 triệu.\nB nhận 180 triệu và giữ lại 180 × 0,1 = 18 triệu.\nB cho vay 180 − 18 = 162 triệu đồng.",
+          "level": 2,
+          "src": "3.3.1",
+          "section": "Hai chức năng vĩ mô"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Tạo tiền và phương trình Fisher",
+      "formulas": [
+        {
+          "name": "Số nhân giản đơn",
+          "f": "1 / rr"
+        },
+        {
+          "name": "Tiền gửi tăng tối đa",
+          "f": "ΔD = ΔR / rr"
+        },
+        {
+          "name": "Mở rộng",
+          "f": "m₁ = (1 + c) / (rr + e + c)"
+        },
+        {
+          "name": "Số nhân M2",
+          "f": "m₂ = (1 + c + t + f) / (rr + e + c)"
+        },
+        {
+          "name": "Fisher",
+          "f": "M × V = P × Y"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ttc4q1",
+          "q": "Trong mô hình giản đơn, tỷ lệ dự trữ bắt buộc là 8%. Một đồng dự trữ tăng thêm tạo tối đa bao nhiêu đồng tiền gửi trong hệ thống?",
+          "options": [
+            "12,5 đồng",
+            "8 đồng",
+            "0,92 đồng",
+            "1,25 đồng"
+          ],
+          "answer": 0,
+          "explain": "Số nhân tiền gửi giản đơn bằng 1 / rr.\n8% = 0,08.\n1 / 0,08 = 12,5 đồng tiền gửi cho mỗi đồng dự trữ.",
+          "level": 2,
+          "src": "4.3a",
+          "section": "Công thức"
+        },
+        {
+          "id": "ttc4q2",
+          "q": "Dự trữ tăng 36 tỷ đồng, rr = 12%. Với mô hình giản đơn, tiền gửi toàn hệ thống tăng tối đa bao nhiêu?",
+          "options": [
+            "31,68 tỷ đồng",
+            "300 tỷ đồng",
+            "4,32 tỷ đồng",
+            "432 tỷ đồng"
+          ],
+          "answer": 1,
+          "explain": "Dùng số nhân vì xét cả hệ thống.\nΔD = ΔR / rr với rr = 0,12.\n36 / 0,12 = 300 tỷ đồng.",
+          "level": 2,
+          "src": "4.3a",
+          "section": "Công thức"
+        },
+        {
+          "id": "ttc4q3",
+          "q": "Giữ nguyên mức tăng dự trữ 20 tỷ đồng. Khi rr tăng từ 10% lên 20%, khả năng tăng tiền gửi tối đa giảm bao nhiêu theo mô hình giản đơn?",
+          "options": [
+            "200 tỷ đồng",
+            "20 tỷ đồng",
+            "100 tỷ đồng",
+            "2 tỷ đồng"
+          ],
+          "answer": 2,
+          "explain": "Ban đầu 20 / 0,1 = 200 tỷ đồng.\nSau thay đổi 20 / 0,2 = 100 tỷ đồng.\nMức giảm = 200 − 100 = 100 tỷ đồng.",
+          "level": 2,
+          "src": "4.3a",
+          "section": "Ý nghĩa của tỷ lệ dự trữ bắt buộc"
+        },
+        {
+          "id": "ttc4q4",
+          "q": "Cho rr = 0,1, e = 0,05 và c = 0,25. Tính số nhân tiền M1.",
+          "options": [
+            "2,5 lần",
+            "10 lần",
+            "3,5 lần",
+            "3,125 lần"
+          ],
+          "answer": 3,
+          "explain": "m₁ = (1 + c) / (rr + e + c).\nTử số là 1,25. Mẫu số là 0,1 + 0,05 + 0,25 = 0,4.\n1,25 / 0,4 = 3,125 lần.",
+          "level": 2,
+          "src": "4.3b",
+          "section": "Số nhân tiền M1"
+        },
+        {
+          "id": "ttc4q5",
+          "q": "Cho rr = 0,1, e = 0, c = 0,3, t = 0,6 và f = 0,1. Tính số nhân tiền M2.",
+          "options": [
+            "5 lần",
+            "3,25 lần",
+            "10 lần",
+            "4,75 lần"
+          ],
+          "answer": 0,
+          "explain": "Tử số gồm 1 + c + t + f = 2.\nMẫu số rr + e + c = 0,4.\nm₂ = 2 / 0,4 = 5 lần.",
+          "level": 2,
+          "src": "4.3b",
+          "section": "Số nhân tiền M2"
+        },
+        {
+          "id": "ttc4q6",
+          "q": "Một năm sản xuất 6.000 sản phẩm, giá trung bình 5.000 đồng. Lượng tiền là 6 triệu đồng. Vòng quay của tiền bằng bao nhiêu?",
+          "options": [
+            "30 vòng/năm",
+            "5 vòng/năm",
+            "6 vòng/năm",
+            "0,2 vòng/năm"
+          ],
+          "answer": 1,
+          "explain": "P × Y = 5.000 × 6.000 = 30 triệu đồng.\nTừ M × V = P × Y suy ra V = P × Y / M.\nV = 30 / 6 = 5 vòng/năm.",
+          "level": 2,
+          "src": "4.4a",
+          "section": "Irving Fisher và phương trình trao đổi"
+        },
+        {
+          "id": "ttc4q7",
+          "q": "Thu nhập danh nghĩa năm là 96 tỷ đồng. Vận tốc lưu thông là 4 vòng/năm. Theo Fisher, cầu tiền là bao nhiêu?",
+          "options": [
+            "384 tỷ đồng",
+            "92 tỷ đồng",
+            "24 tỷ đồng",
+            "4 tỷ đồng"
+          ],
+          "answer": 2,
+          "explain": "Cầu tiền Md = P × Y / V.\nThu nhập danh nghĩa đã là P × Y.\n96 / 4 = 24 tỷ đồng.",
+          "level": 2,
+          "src": "4.4a",
+          "section": "Từ phương trình trao đổi đến cầu tiền"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Đọc ngân sách trên ứng dụng tài chính",
+      "formulas": [
+        {
+          "name": "Số tiền một mục",
+          "f": "Thu nhập × tỷ trọng"
+        },
+        {
+          "name": "Tỷ trọng",
+          "f": "Số tiền của mục / tổng thu nhập"
+        },
+        {
+          "name": "Còn lại",
+          "f": "Thu nhập − tổng các khoản đã phân bổ"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ttc5q1",
+          "q": "Ứng dụng ghi nhận thu nhập 12 triệu đồng trong tháng, trong đó 35% dành cho ăn uống. Chi ăn uống là bao nhiêu?",
+          "options": [
+            "3,5 triệu đồng",
+            "7,8 triệu đồng",
+            "0,42 triệu đồng",
+            "4,2 triệu đồng"
+          ],
+          "answer": 3,
+          "explain": "Tổng thu nhập là 12 triệu đồng.\nTỷ trọng 35% = 0,35.\n12 × 0,35 = 4,2 triệu đồng.",
+          "level": 2,
+          "src": "5.2a",
+          "section": "2. Tài chính cá nhân"
+        },
+        {
+          "id": "ttc5q2",
+          "q": "Trong thu nhập 15 triệu đồng, có 2,7 triệu dùng mua sắm. Ứng dụng hiển thị tỷ trọng mua sắm bao nhiêu?",
+          "options": [
+            "18%",
+            "27%",
+            "15%",
+            "1,8%"
+          ],
+          "answer": 0,
+          "explain": "Chọn thu nhập làm mẫu số.\n2,7 / 15 = 0,18.\nĐổi sang phần trăm được 18%.",
+          "level": 2,
+          "src": "5.2a",
+          "section": "2. Tài chính cá nhân"
+        },
+        {
+          "id": "ttc5q3",
+          "q": "Thu nhập tháng 16 triệu đồng. Ứng dụng phân bổ 40% cho ăn uống, 15% cho mua sắm, 10% cho tiết kiệm. Còn bao nhiêu chưa phân bổ?",
+          "options": [
+            "10,4 triệu đồng",
+            "5,6 triệu đồng",
+            "7,2 triệu đồng",
+            "6,4 triệu đồng"
+          ],
+          "answer": 1,
+          "explain": "Đã phân bổ 40% + 15% + 10% = 65%.\nCòn 100% − 65% = 35%.\n16 × 0,35 = 5,6 triệu đồng.",
+          "level": 2,
+          "src": "5.2a",
+          "section": "2. Tài chính cá nhân"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Tốc độ và khối lượng dữ liệu",
+      "formulas": [
+        {
+          "name": "Tốc độ trung bình",
+          "f": "Số bản ghi / thời gian"
+        },
+        {
+          "name": "Khối lượng",
+          "f": "Số bản ghi × kích thước mỗi bản ghi"
+        },
+        {
+          "name": "Đơn vị thập phân",
+          "f": "1 MB = 1.000 kB"
+        }
+      ],
+      "questions": [
+        {
+          "id": "ttc6q1",
+          "q": "Một ứng dụng xử lý đều 36.000 bản ghi trong 2 phút. Tốc độ trung bình mỗi giây là bao nhiêu?",
+          "options": [
+            "18.000 bản ghi/giây",
+            "600 bản ghi/giây",
+            "300 bản ghi/giây",
+            "120 bản ghi/giây"
+          ],
+          "answer": 2,
+          "explain": "Đổi 2 phút = 120 giây.\nLấy số bản ghi chia cho số giây.\n36.000 / 120 = 300 bản ghi/giây.",
+          "level": 2,
+          "src": "6.1a",
+          "section": "Bảy đặc điểm: 7V"
+        },
+        {
+          "id": "ttc6q2",
+          "q": "Một hệ thống nhận đều 450 bản ghi mỗi giây. Sau 3 phút, hệ thống nhận bao nhiêu bản ghi?",
+          "options": [
+            "1.350 bản ghi",
+            "27.000 bản ghi",
+            "8.100 bản ghi",
+            "81.000 bản ghi"
+          ],
+          "answer": 3,
+          "explain": "Đổi 3 phút = 180 giây.\nSố bản ghi = tốc độ × thời gian.\n450 × 180 = 81.000 bản ghi.",
+          "level": 2,
+          "src": "6.1a",
+          "section": "Bảy đặc điểm: 7V"
+        },
+        {
+          "id": "ttc6q3",
+          "q": "Mỗi bản ghi chiếm 4 kB. Với 25.000 bản ghi, dung lượng là bao nhiêu MB? Quy ước 1 MB = 1.000 kB, bỏ qua phần phụ.",
+          "options": [
+            "100 MB",
+            "10 MB",
+            "25 MB",
+            "1.000 MB"
+          ],
+          "answer": 0,
+          "explain": "Nhân số bản ghi với kích thước từng bản ghi.\n25.000 × 4 = 100.000 kB.\nChia 1.000 để đổi đơn vị được 100 MB.",
+          "level": 2,
+          "src": "6.1a",
+          "section": "Bảy đặc điểm: 7V"
+        }
+      ]
+    }
+  ]
+}

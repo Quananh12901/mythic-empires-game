@@ -5,6 +5,8 @@ import type { BankChapter, BankQuestion, QuestionBank } from '../../systems/lear
 import chapterTestsJson from './chapterTests.json';
 import curriculumJson from './curriculum.json';
 import extraJson from './extraQuestions.json';
+import lhpCalc from './lhpCalc.json';
+import ttnhCalc from './ttnhCalc.json';
 import lhpBank from './lhp.json';
 import lhpChapterTestsJson from './lhpChapterTests.json';
 import lhpCurriculumJson from './lhpCurriculum.json';
@@ -105,6 +107,7 @@ export const SUBJECTS: Record<SubjectId, SubjectDef> = {
     hasLessons: true,
     lessons: { curriculum: curriculumJson as CurriculumDef, extra, tests: chapterTests },
     examBank: ttnhExamBank(),
+    drills: { calc: ttnhCalc.chapters },
     exam: EXAM,
   },
   vimo: {
@@ -137,6 +140,7 @@ export const SUBJECTS: Record<SubjectId, SubjectDef> = {
       tests: lhpTests,
     },
     examBank: bankWithTests(lhp, lhpTests),
+    drills: { calc: lhpCalc.chapters },
     exam: EXAM,
   },
   triet: {

@@ -70,9 +70,10 @@ export function openLearning(initialTab?: Tab): void {
   const subjectBar = h('div.subject-switch', { role: 'radiogroup', 'aria-label': 'Chọn môn' }, ...subjectBtns.map((s) => s.b));
   const tabBar = h('div.learn-tabs', { role: 'tablist' }, tabs.lessons, tabs.review, tabs.exam, tabs.lms, tabs.calc);
 
-  const subtitle = () => `${SUBJECTS[learning.subject].name}. ${hasLessons() ? 'Học theo bài, ôn' : 'Ôn'} câu hỏi để nhận tài nguyên, thi thử để kiểm tra`;
+  const subtitle = () => SUBJECTS[learning.subject].name;
 
   const renderHead = () => {
+    if (modal) modal.panel.dataset.subject = learning.subject;
     for (const { id, b } of subjectBtns) {
       b.classList.toggle('on', id === learning.subject);
       b.setAttribute('aria-checked', String(id === learning.subject));

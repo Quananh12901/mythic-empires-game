@@ -7,6 +7,7 @@ import { button } from '../../common';
 import { h } from '../../dom';
 import { placeFigures } from './figures/renderFigure';
 import type { LessonNav } from './LessonsTab';
+import { readingTools } from './Experiments';
 import { renderLesson } from './renderLesson';
 
 /** Vạch cho biết đã đọc tới đâu. Tự gỡ khi `root` bị thay. Gọi `update` khi nội dung vừa hiện ra. */
@@ -60,9 +61,11 @@ export function lessonReader(lessonId: string, nav: LessonNav, scroller: HTMLEle
   });
   Promise.all([loadLesson(lesson.file), figures])
     .then(([md, figs]) => {
+      if (!root.isConnected) return;
       const doc = parseLesson(md);
       const article = renderLesson(doc);
       placeFigures(article, figs);
+      readingTools(lessonId, article, top, scroller);
       body.replaceWith(article);
       scroller.scrollTop = 0;
       const head = jump && [...article.querySelectorAll('h2')].find((x) => x.textContent === jump.section);

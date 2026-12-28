@@ -56,7 +56,7 @@ export interface AnswerSheetInfo {
   /** Đáp án đúng, nêu ra khi trả lời sai. */
   right?: string;
   /** Lời giải thích. */
-  why?: string;
+  why?: string | HTMLElement;
   /** Dòng nhắc nhỏ ở cuối. */
   note?: string;
   /** Đường dẫn về bài học của câu sai, xem `lessonLink`. */
@@ -79,7 +79,7 @@ export function answerSheet(o: AnswerSheetInfo): HTMLElement {
       {},
       h('strong', {}, o.title),
       o.right ? h('p.qz-right', {}, 'Đáp án: ', h('b', {}, o.right)) : null,
-      o.why ? h('p.qz-why', {}, o.why) : null,
+      typeof o.why === 'string' ? (o.why ? h('p.qz-why', {}, o.why) : null) : o.why,
       o.note ? h('small', {}, o.note) : null,
       o.link,
     ),
@@ -92,6 +92,11 @@ export function answerSheet(o: AnswerSheetInfo): HTMLElement {
 export function revealAnswer(answer: HTMLElement | undefined, sheet: HTMLElement): void {
   const body = sheet.closest<HTMLElement>('.modal-body');
   if (!answer || !body) return;
+  if (sheet.parentElement && getComputedStyle(sheet.parentElement).position === 'static') {
+    // Màn hẹp để lời giải dài cuộn cùng đề. Đưa cả phần cuối và nút tiếp theo vào tầm nhìn.
+    body.scrollTop = body.scrollHeight;
+    return;
+  }
   // Bảng đang trượt lên nên tính mép trên từ chiều cao, không đo vị trí lúc này.
   const top = body.getBoundingClientRect().bottom - sheet.offsetHeight;
   const covered = answer.getBoundingClientRect().bottom + 10 - top;

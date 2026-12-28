@@ -17,9 +17,6 @@ export const FIELD = {
 };
 
 export const DEFENSE_WAVES = 5;
-export const ENDLESS_UNLIMITED = 1_000_000_000;
-/** Cấp tướng nên có trước khi vào Tử thủ. */
-export const ENDLESS_LEVEL = 55;
 /** Số lính còn sống tối đa cùng lúc. */
 export const DEFENSE_MAX_TROOPS = 10;
 /** Hồi chung giữa hai lần gọi lính (ms mô phỏng). */
@@ -34,7 +31,7 @@ export const SPAWN_INTERVAL_MS = 1100;
 /** Tốc độ và tầm đánh của lính trên sân bảo vệ thành. */
 export const TROOP_FIELD = { speed: 0.12, meleeRange: 72, rangedRange: 290, flyingRange: 250, healRange: 320 };
 
-export type DefenseMode = 'defense' | 'endless' | 'siege';
+export type DefenseMode = 'defense' | 'siege';
 
 export type EnemyType = 'grunt' | 'runner' | 'brute' | 'salamander' | 'golem' | 'treantBoss' | 'infernoBoss';
 
@@ -61,7 +58,7 @@ export interface EnemyTypeDef {
   boss?: boolean;
 }
 
-/** Chỉ số quái gốc ở hệ số 1x. Mỗi màn/đợt nhân theo stageMult, endlessWaveMult hoặc siegeMult. */
+/** Chỉ số quái gốc ở hệ số 1x. Mỗi màn/đợt nhân theo stageMult hoặc siegeMult. */
 export const ENEMY_TYPES: Record<EnemyType, EnemyTypeDef> = {
   grunt: { name: 'Bóng lính', look: 'shadow', hp: 380, atk: 38, def: 10, speed: 0.055, range: 70, cooldownMs: 1250, windupMs: 320, actionMs: 620 },
   runner: { name: 'Bóng tốc', look: 'shadowRunner', hp: 220, atk: 26, def: 5, speed: 0.1, range: 66, cooldownMs: 1000, windupMs: 280, actionMs: 560 },
@@ -317,111 +314,14 @@ export function siegeRepeatReward(stage: number): { resources: Partial<Resources
   };
 }
 
-// ============================================================================
-// CHẾ ĐỘ ENDGAME 2: HUYẾT CHIẾN TỬ THỦ (THỦ THÀNH VÔ TẬN · ĐỘT BIẾN ĐỢT · ĐẠI BOSS MỖI 5 ĐỢT)
-// ============================================================================
-
-export type EndlessAffixId = 'onslaught' | 'blitz' | 'ironclad' | 'bloodmoon';
-
-export interface EndlessAffixDef {
-  id: EndlessAffixId;
-  label: string;
-  desc: string;
-  speedMult: number;
-  hpMult: number;
-  defBonus: number;
-}
-
-/** Hiệu ứng đột biến của từng đợt trong Huyết Chiến Tử Thủ. */
-export function endlessWaveAffix(wave: number): EndlessAffixDef {
-  const w = Math.max(1, Math.floor(wave));
-  if (w % 5 === 0) {
-    return {
-      id: 'bloodmoon',
-      label: 'Huyết Nguyệt Đại Boss',
-      desc: 'Đại Ma Thần đích thân dẫn quân tinh anh công phá cổng thành! Toàn quân địch +15% Máu & Tốc chạy.',
-      speedMult: 1.15,
-      hpMult: 1.15,
-      defBonus: 20,
-    };
-  }
-  if (w % 4 === 2) {
-    return {
-      id: 'blitz',
-      label: 'Cuồng Phong Đột Kích',
-      desc: 'Quân tiên phong và Hỏa Tích Xà lao tới với tốc độ tăng +35%.',
-      speedMult: 1.35,
-      hpMult: 1,
-      defBonus: 0,
-    };
-  }
-  if (w % 4 === 3) {
-    return {
-      id: 'ironclad',
-      label: 'Thiết Giáp Phá Thành',
-      desc: 'Người Đá Nham Thạch & Bóng Khổng Lồ khoác giáp sắt (+25% Máu, +35 Phòng thủ).',
-      speedMult: 1,
-      hpMult: 1.25,
-      defBonus: 35,
-    };
-  }
-  return {
-    id: 'onslaught',
-    label: 'Quân Đoàn Ám Ảnh',
-    desc: 'Quân đoàn hỗn hợp cận chiến và phun lửa ép cổng liên hoàn.',
-    speedMult: 1.05,
-    hpMult: 1.05,
-    defBonus: 10,
-  };
-}
-
-/** Hệ số sức mạnh quái ở Đợt `wave` của Tử Thủ Vô Tận: khởi đầu ngay từ ngưỡng Endgame (4.4x) và tăng luỹ tiến! */
-export function endlessWaveMult(wave: number): number {
-  const w = Math.max(1, Math.floor(wave));
-  return Number((4.4 * Math.pow(1.15, w - 1)).toFixed(2));
-}
-
-/** Đội hình quái của Đợt `wave` trong Huyết Chiến Tử Thủ (vô hạn đợt). */
-export function endlessWaveEnemies(wave: number): EnemyType[] {
-  const w = Math.max(1, Math.floor(wave));
-  const affix = endlessWaveAffix(w);
-  const out: EnemyType[] = [];
-  const grunts = 3 + Math.min(10, Math.floor(w * 0.7));
-  const runners = 2 + Math.min(9, Math.floor(w * 0.6));
-  const salamanders = 1 + Math.min(7, Math.floor(w / 2));
-  const heavies = 1 + Math.min(6, Math.floor(w / 3));
-
-  for (let i = 0; i < Math.max(grunts, runners); i++) {
-    if (i < grunts) out.push('grunt');
-    if (i < runners) out.push('runner');
-    if (i < salamanders) out.push('salamander');
-  }
-  for (let i = 0; i < heavies; i++) {
-    out.push(affix.id === 'ironclad' || i % 2 === 0 ? 'golem' : 'brute');
-  }
-  if (w % 5 === 0) {
-    out.push(w % 10 === 0 ? 'infernoBoss' : 'treantBoss');
-    if (w >= 15) out.push('treantBoss');
-  }
-  return out;
-}
-
-/**
- * Tử Thủ: số quái còn sống tối đa trên sân. Đủ số này thì quái đang chờ ra và đợt kế tiếp tạm hoãn tới khi sân thưa bớt,
- * để đợt cao không dồn thành đống làm máy yếu bị giật.
- */
-export const ENDLESS_FIELD_CAP = 32;
-/** Tử Thủ: số con tối đa của một đợt. Đợt đông hơn thì gộp quái nhỏ thành quái tinh anh mạnh gấp đôi. */
-export const ENDLESS_WAVE_UNIT_CAP = 22;
-
 /** Quái nhỏ được gộp đôi khi đợt quá đông (quái nặng và boss giữ nguyên). */
 const PACKABLE: readonly EnemyType[] = ['grunt', 'runner', 'salamander'];
 
 /**
- * Gộp đợt Tử Thủ cho gọn: khi đợt có hơn ENDLESS_WAVE_UNIT_CAP con, gộp từng đôi quái nhỏ cùng loại thành một con tinh anh
+ * Gộp đợt quái cho gọn: khi đợt có hơn `cap` con, gộp từng đôi quái nhỏ cùng loại thành một con tinh anh
  * có `power` 2 (máu và đánh gấp đôi, đợt rất đông thì gấp 4), nên tổng sức đợt không đổi mà số con trên sân ít đi. Giữ thứ tự xuất hiện.
  */
-export function packEndlessWave(list: readonly EnemyType[], cap = ENDLESS_WAVE_UNIT_CAP): { type: EnemyType; power: number }[] {
+export function packWave(list: readonly EnemyType[], cap: number): { type: EnemyType; power: number }[] {
   const out = list.map((type) => ({ type, power: 1 }));
   // Gộp đôi quái nhỏ cùng loại, cùng sức (ưu tiên sức nhỏ nhất) tới khi đủ gọn; tối đa gấp 4 mỗi con.
   for (let power = 1; power <= 2 && out.length > cap; power *= 2) {
@@ -441,39 +341,6 @@ export function packEndlessWave(list: readonly EnemyType[], cap = ENDLESS_WAVE_U
     }
   }
   return out;
-}
-
-export const endlessWaveRewardId = (wave: number) => `endless:wave:${Math.max(1, Math.floor(wave))}`;
-
-/** Phần thưởng một lần cho mỗi đợt kỷ lục mới đạt được trong Tử Thủ Vô Tận. */
-export function endlessWaveMilestoneReward(wave: number): { resources: Resources; xp: number; heroXp: number } {
-  const w = Math.max(1, Math.floor(wave));
-  const bossBonus = w % 5 === 0 ? 2 : 1;
-  return {
-    resources: {
-      gold: (380 + 95 * w) * bossBonus,
-      wood: (180 + 45 * w) * bossBonus,
-      stone: (180 + 45 * w) * bossBonus,
-      knowledge: (4 + Math.floor(w / 2)) * bossBonus,
-    },
-    xp: (35 + 8 * w) * bossBonus,
-    heroXp: (65 + 16 * w) * bossBonus,
-  };
-}
-
-/** Chiến lợi phẩm thưởng thêm cuối mỗi lượt Tử Thủ (tỉ lệ theo số đợt đã chặn được). */
-export function endlessBattleLoot(wavesCleared: number): { resources: Partial<Resources>; heroXp: number } | null {
-  const w = Math.max(0, Math.floor(wavesCleared));
-  if (w <= 0) return null;
-  return {
-    resources: {
-      gold: 160 * w,
-      wood: 65 * w,
-      stone: 65 * w,
-      knowledge: Math.max(1, Math.floor(w * 0.8)),
-    },
-    heroXp: 28 * w,
-  };
 }
 
 // ============================================================================

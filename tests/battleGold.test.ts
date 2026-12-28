@@ -7,9 +7,8 @@ import { laneTroopCost } from '../src/config/lane';
 
 type DefCfg = ConstructorParameters<typeof DefenseSim>[0];
 
-function defense(mode: 'defense' | 'endless', extra: Partial<DefCfg> = {}): DefenseSim {
+function defense(extra: Partial<DefCfg> = {}): DefenseSim {
   return new DefenseSim({
-    mode,
     stage: 1,
     castleLevel: 10,
     troopLevels: Array(20).fill(10),
@@ -25,26 +24,24 @@ const spec = (unit: keyof typeof FOREST_UNITS, x: number, y: number): EnemySpec 
   return { name: d.name, look: unit, forest: unit, hpMult: d.hpMult, atkMult: d.atkMult, x, y };
 };
 
-describe('Bảo vệ thành và Tử Thủ: vàng trong trận', () => {
+describe('Bảo vệ thành: vàng trong trận', () => {
   it('vào trận có vàng và thợ mỏ ban đầu', () => {
-    for (const mode of ['defense', 'endless'] as const) {
-      const s = defense(mode);
-      expect(s.hasGold).toBe(true);
-      expect(s.gold).toBe(DEFENSE_ECONOMY[mode].startGold);
-      expect(s.miners('ally').length).toBe(DEFENSE_ECONOMY[mode].startMiners);
-      expect(s.maxMiners).toBe(DEFENSE_ECONOMY[mode].maxMiners);
-    }
+    const s = defense();
+    expect(s.hasGold).toBe(true);
+    expect(s.gold).toBe(DEFENSE_ECONOMY.startGold);
+    expect(s.miners('ally').length).toBe(DEFENSE_ECONOMY.startMiners);
+    expect(s.maxMiners).toBe(DEFENSE_ECONOMY.maxMiners);
   });
 
   it('không bật mỏ thì trận cũ vẫn như trước', () => {
-    const s = defense('defense', { economy: false });
+    const s = defense({ economy: false });
     expect(s.hasGold).toBe(false);
     expect(s.miners('ally').length).toBe(0);
     expect(s.orderGoldCost(1)).toBe(0);
   });
 
   it('gọi lính trừ đúng giá vàng, hết vàng thì không gọi được', () => {
-    const s = defense('defense');
+    const s = defense();
     const kind = 0;
     const cost = laneTroopCost(kind);
     const before = s.gold;
@@ -57,28 +54,28 @@ describe('Bảo vệ thành và Tử Thủ: vàng trong trận', () => {
   });
 
   it('thợ mỏ đào thêm vàng ngoài phần tự có mỗi giây', () => {
-    const s = defense('endless');
+    const s = defense();
     const start = s.gold;
     s.run(30_000);
-    const passive = DEFENSE_ECONOMY.endless.passiveGoldPerSec * 30;
+    const passive = DEFENSE_ECONOMY.passiveGoldPerSec * 30;
     expect(s.goldMined).toBeGreaterThan(0);
     expect(s.gold).toBeGreaterThan(start + passive);
   });
 
   it('thuê thêm thợ mỏ tốn vàng và không vượt số tối đa', () => {
-    const s = defense('defense');
+    const s = defense();
     s.gold = 10_000;
     let hired = 0;
     while (s.canHireMiner()) {
       s.hireMiner();
       hired++;
     }
-    expect(s.miners('ally').length).toBe(DEFENSE_ECONOMY.defense.maxMiners);
-    expect(s.gold).toBe(10_000 - hired * DEFENSE_ECONOMY.defense.minerCost);
+    expect(s.miners('ally').length).toBe(DEFENSE_ECONOMY.maxMiners);
+    expect(s.gold).toBe(10_000 - hired * DEFENSE_ECONOMY.minerCost);
   });
 
   it('Quân lệnh trả bằng vàng trong trận', () => {
-    const s = defense('defense');
+    const s = defense();
     expect(s.orderGoldCost(1)).toBe(WAR_ORDER_GOLD.fortify);
     expect(s.orderGoldCost(3)).toBe(WAR_ORDER_GOLD.drum);
     s.gold = WAR_ORDER_GOLD.fortify - 1;
@@ -89,7 +86,7 @@ describe('Bảo vệ thành và Tử Thủ: vàng trong trận', () => {
   });
 
   it('hạ quái được thưởng vàng, quái không đánh thợ mỏ', () => {
-    const s = defense('endless', { commander: { heroId: 'kael', level: 90 }, autoSkill: true });
+    const s = defense({ commander: { heroId: 'kael', level: 90 }, autoSkill: true });
     for (let i = 0; i < 600 && !s.ended && s.goldFromKills === 0; i++) s.run(100);
     expect(s.goldFromKills).toBeGreaterThan(0);
     expect(s.miners('ally').every((m) => m.alive)).toBe(true);

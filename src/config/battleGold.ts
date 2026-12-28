@@ -1,7 +1,7 @@
 import type { EnemyType } from './defense';
 
 /**
- * Vàng trong trận ở mọi chế độ (Bảo vệ thành, Tử Thủ, Đấu trường, Lãnh thổ, Viễn chinh, Tháp).
+ * Vàng trong trận ở mọi chế độ (Bảo vệ thành, Đấu trường, Lãnh thổ, Viễn chinh, Tháp).
  * Lính và Quân lệnh chỉ mua bằng vàng đào được trong trận, không đụng tài nguyên làng.
  * Công thành dùng LANE trong lane.ts; các chế độ còn lại dùng bảng dưới đây.
  */
@@ -14,14 +14,11 @@ export interface BattleEconomy {
   minerCost: number;
 }
 
-/** Bảo vệ thành và Tử Thủ: thợ mỏ đi từ cổng thành ra mỏ cách mép trái 560 (như Công thành). */
-export const DEFENSE_ECONOMY: Record<'defense' | 'endless', BattleEconomy> = {
-  defense: { startGold: 300, passiveGoldPerSec: 3, startMiners: 2, maxMiners: 5, minerCost: 100 },
-  endless: { startGold: 300, passiveGoldPerSec: 3, startMiners: 2, maxMiners: 6, minerCost: 100 },
-};
+/** Bảo vệ thành: thợ mỏ đi từ cổng thành ra mỏ cách mép trái 560 (như Công thành). */
+export const DEFENSE_ECONOMY: BattleEconomy = { startGold: 300, passiveGoldPerSec: 3, startMiners: 2, maxMiners: 5, minerCost: 100 };
 
 /**
- * Vàng thưởng mỗi quái gục ở Bảo vệ thành và Tử Thủ (nhân thêm hệ số tinh anh).
+ * Vàng thưởng mỗi quái gục ở Bảo vệ thành (nhân thêm hệ số tinh anh).
  * Quái mạnh cho nhiều hơn để hạ trùm là gọi được thêm lính.
  */
 export const KILL_GOLD: Record<EnemyType, number> = {

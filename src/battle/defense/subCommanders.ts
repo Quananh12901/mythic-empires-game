@@ -77,7 +77,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
   if (!sim.allyHeroes.length || sim.ended) return;
   // Phó tướng tự do đi đánh khắp sân, không bám tướng thống lĩnh. Lệnh Phòng thủ và Giữ vị trí vẫn giữ họ lại.
   const limit = sim.maxUnitX();
-  const order: LaneOrder = sim.ordersEnabled || sim.lane ? sim.order : 'attack';
+  const order: LaneOrder = sim.lane ? sim.order : 'attack';
   const moonBuff = sim.isMoonDomainActive();
   const before = sim.allyHeroes.map((a) => ({ x: a.x, y: a.y }));
 

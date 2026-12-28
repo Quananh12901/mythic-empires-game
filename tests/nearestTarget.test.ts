@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import { FIELD } from '../src/config/defense';
-import { LANE } from '../src/config/lane';
 import type { TeamMemberSpec } from '../src/config/teamSynergy';
 
 const ALLIES = [
@@ -85,13 +84,5 @@ describe('Phó tướng tự do đi đánh', () => {
       far = Math.max(far, ...s.allyHeroes.map((a) => a.x - c.x));
     }
     expect(far).toBeGreaterThan(600);
-  });
-
-  it('Tử Thủ: lệnh Phòng thủ vẫn gọi được Phó tướng về gần cổng', () => {
-    const s = defense({ mode: 'endless', stage: 1 });
-    s.run(20_000);
-    s.setOrder('defend');
-    s.run(20_000);
-    for (const a of s.allyHeroes) if (a.alive) expect(a.x).toBeLessThan(FIELD.gateX + LANE.defendZonePx + 260);
   });
 });

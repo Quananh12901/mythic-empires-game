@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DefenseSim } from '../src/battle/DefenseSim';
-import { ENDLESS_FIELD_CAP, ENDLESS_WAVE_UNIT_CAP, endlessWaveEnemies, ENEMY_TYPES, packEndlessWave } from '../src/config/defense';
+import { DEFENSE_WAVES, ENEMY_TYPES, packWave, waveEnemies, type EnemyType } from '../src/config/defense';
 import { ENEMY_BUFF, ENEMY_BUFF_FLOOR, enemyBuffFor } from '../src/config/enemyBuff';
+import { FORT_WAVE_CAP } from '../src/config/fort';
 
 describe('Tăng sức quái theo cấp trận', () => {
   it('trận cấp thấp chỉ nhận mức sàn, cấp 61 trở lên nhận đủ ENEMY_BUFF, ở giữa tăng dần', () => {
@@ -32,12 +33,12 @@ describe('Tăng sức quái theo cấp trận', () => {
   });
 });
 
-describe('Tử Thủ không dồn quái', () => {
+describe('Thủ thành không dồn quái', () => {
   it('đợt đông được gộp thành quái tinh anh, tổng sức đợt giữ nguyên', () => {
-    for (const w of [1, 10, 20, 40]) {
-      const raw = endlessWaveEnemies(w);
-      const packed = packEndlessWave(raw);
-      expect(packed.length).toBeLessThanOrEqual(Math.max(ENDLESS_WAVE_UNIT_CAP, raw.length));
+    const crowd: EnemyType[] = [...Array(20).fill('grunt'), ...Array(10).fill('runner'), ...Array(6).fill('golem'), 'treantBoss'];
+    for (const raw of [waveEnemies(1, 1, DEFENSE_WAVES), waveEnemies(30, DEFENSE_WAVES, DEFENSE_WAVES), crowd]) {
+      const packed = packWave(raw, FORT_WAVE_CAP);
+      expect(packed.length).toBeLessThanOrEqual(Math.max(FORT_WAVE_CAP, raw.length));
       // Tổng số "suất quái" theo từng loại không đổi.
       for (const t of new Set(raw)) {
         const want = raw.filter((x) => x === t).length;
@@ -45,22 +46,7 @@ describe('Tử Thủ không dồn quái', () => {
         expect(got).toBe(want);
       }
     }
-    expect(packEndlessWave(endlessWaveEnemies(1)).every((e) => e.power === 1)).toBe(true);
-    expect(packEndlessWave(endlessWaveEnemies(20)).length).toBeLessThanOrEqual(ENDLESS_WAVE_UNIT_CAP);
-  });
-
-  it('sân không bao giờ quá ENDLESS_FIELD_CAP quái sống dù không có ai đánh', () => {
-    // Không có tướng, không gọi lính: quái chỉ dồn lại trước thành.
-    const sim = new DefenseSim({ mode: 'endless', stage: 1, castleLevel: 200, seed: 9 });
-    // Thành rất trâu để trận kéo dài qua nhiều đợt.
-    sim.castle.hp = sim.castle.maxHp = 1e12;
-    let most = 0;
-    while (!sim.ended && sim.time < 300_000) {
-      sim.run(500);
-      sim.consumeEvents();
-      most = Math.max(most, sim.enemies().length);
-    }
-    expect(most).toBeLessThanOrEqual(ENDLESS_FIELD_CAP);
-    expect(most).toBeGreaterThan(10);
+    expect(packWave(waveEnemies(1, 1, DEFENSE_WAVES), FORT_WAVE_CAP).every((e) => e.power === 1)).toBe(true);
+    expect(packWave(crowd, FORT_WAVE_CAP).length).toBeLessThanOrEqual(FORT_WAVE_CAP);
   });
 });

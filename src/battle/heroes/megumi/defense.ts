@@ -32,7 +32,7 @@ import { SHIKI_KIND, type DefenseSide, type DefenseUnit } from '../../defense/ty
 import type { DefenseHeroKit } from '../defenseKit';
 
 /**
- * Megumi ở Bảo vệ thành, Tử Thủ và Công thành dùng đúng bộ chiêu Vượt ải: thức thần đứng trên sân.
+ * Megumi ở Bảo vệ thành và Công thành dùng đúng bộ chiêu Vượt ải: thức thần đứng trên sân.
  * Phím 1 gọi thức thần sẵn sàng kế tiếp, phím 2 Hiệu Lệnh Bóng, phím 3 Đại Triệu Hồi (gọi Mahoraga nếu đã thu phục,
  * lấp đầy ô và hồi máu thức thần). Thanh bóng gọi ra / thu về từng con. Logic thức thần chép theo BattleSim,
  * chỉ thay khoảng cách và mục tiêu theo sân này. Người chơi nắm được Mahoraga bằng phím F như ở Vượt ải.

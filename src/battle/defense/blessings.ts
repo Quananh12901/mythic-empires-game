@@ -1,6 +1,6 @@
 /** Ân Điển trong trận: rút 3 thẻ, chờ chọn, cộng tầng. Các chỗ khác đọc `stack` để tính hiệu lực. */
 import type { DefenseSim } from '../DefenseSim';
-import { BLESSING_DEFENSE_WAVE, BLESSING_EVERY, BLESSING_IDS, BLESSING_MAX, BLESSING_TUNING as T, type BlessingId } from '../../config/blessings';
+import { BLESSING_DEFENSE_WAVE, BLESSING_IDS, BLESSING_MAX, BLESSING_TUNING as T, type BlessingId } from '../../config/blessings';
 import { mulberry32 } from './types';
 
 export class BlessingState {
@@ -26,7 +26,7 @@ export class BlessingState {
   /** Các đợt từ `from + 1` tới `to` vừa được dọn sạch. */
   onCleared(sim: DefenseSim, from: number, to: number): void {
     for (let w = from + 1; w <= to; w++) {
-      if (sim.mode === 'endless' ? w % BLESSING_EVERY === 0 : w === BLESSING_DEFENSE_WAVE && w < sim.totalWaves) this.owed++;
+      if (w === BLESSING_DEFENSE_WAVE && w < sim.totalWaves) this.owed++;
     }
     if (!this.offer) this.draw(sim);
   }

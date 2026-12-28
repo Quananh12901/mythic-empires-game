@@ -47,12 +47,10 @@ import {
   POST_END_MS,
   NARROW_VIEW_W,
   WIDE_VIEW_W,
-  CASTLE_GATE,
   CITY_ALLY,
   CITY_FOE,
   SIEGE_BASTION,
   SIEGE_RAM,
-  LANE_CASTLE_ALLY,
   LANE_MINE,
   LANE_MINER,
   FIELD_ART_H,
@@ -147,7 +145,7 @@ export class DefenseScene extends HeroFieldScene {
     this.foeCiv = this.mode === 'siege' && data?.foeCiv && CIVS[data.foeCiv] ? data.foeCiv : null;
     const maxPlayable =
       this.mode === 'siege' ? (this.foeCiv ? t.maxPlayableCivSiege(this.foeCiv) : t.maxPlayableSiegeStage) : t.maxPlayableStage;
-    this.stage = this.mode === 'endless' ? 1 : Math.min(maxPlayable, Math.max(1, Math.floor(data?.stage ?? 1)));
+    this.stage = Math.min(maxPlayable, Math.max(1, Math.floor(data?.stage ?? 1)));
     this.art = fieldArt(this.mode, this.foeCiv);
     this.laneFoe = this.mode === 'siege' ? field.siegeLaneFoe(this) : null;
     this.castleLevel = Math.max(1, game().buildings.highestLevel('townhall'));
@@ -162,20 +160,15 @@ export class DefenseScene extends HeroFieldScene {
     preloadSpells(this);
     this.preloadArmies();
     if (!this.textures.exists(fieldKey(this.art))) this.load.image(fieldKey(this.art), fieldUrl(this.art));
-    if (!this.textures.exists(CASTLE_GATE)) this.load.image(CASTLE_GATE, 'assets/backgrounds/castle_gate.webp');
-    if (this.fortField) fort.preloadFort(this);
+    fort.preloadFort(this);
     if (this.laneFoe) outposts.preloadOutposts(this);
     if (this.mode === 'siege') {
       if (!this.textures.exists(SIEGE_BASTION)) this.load.image(SIEGE_BASTION, 'assets/siege/bastion.webp');
       if (!this.textures.exists(SIEGE_RAM)) this.load.image(SIEGE_RAM, 'assets/siege/ram.webp');
     }
-    if (this.fortField) {
-      if (!this.textures.exists(CITY_ALLY)) this.load.image(CITY_ALLY, 'assets/lane/city_ally.webp');
-      if (this.laneFoe && !this.textures.exists(CITY_FOE)) this.load.image(CITY_FOE, 'assets/lane/city_foe.webp');
-    } else if (this.wideField) {
-      if (!this.textures.exists(LANE_CASTLE_ALLY)) this.load.image(LANE_CASTLE_ALLY, 'assets/lane/castle_ally_night.webp');
-    }
-    // Thủ thành và Tử Thủ có mỏ vàng; Công thành dùng điểm tranh chấp.
+    if (!this.textures.exists(CITY_ALLY)) this.load.image(CITY_ALLY, 'assets/lane/city_ally.webp');
+    if (this.laneFoe && !this.textures.exists(CITY_FOE)) this.load.image(CITY_FOE, 'assets/lane/city_foe.webp');
+    // Thủ thành có mỏ vàng; Công thành dùng điểm tranh chấp.
     if (!this.laneFoe && !this.textures.exists(LANE_MINE)) this.load.image(LANE_MINE, 'assets/lane/gold_mine.webp');
     if (!this.laneFoe && !this.textures.exists(LANE_MINER)) {
       this.load.spritesheet(LANE_MINER, 'assets/lane/miner.webp', { frameWidth: LANE_ART.miner.cellW, frameHeight: LANE_ART.miner.cellH });
@@ -215,14 +208,6 @@ export class DefenseScene extends HeroFieldScene {
     const civ = this.foeCiv;
     const maxStageForHud =
       this.mode === 'siege' ? (civ ? troops.maxPlayableCivSiege(civ) : troops.maxPlayableSiegeStage) : troops.maxPlayableStage;
-    const bestRec =
-      this.mode === 'siege'
-        ? civ
-          ? troops.bestCivSiege(civ)
-          : troops.bestSiegeStage
-        : this.mode === 'endless'
-          ? troops.bestEndlessWave
-          : troops.bestStage;
     this.hud = new DefenseHud(
       document.body,
       {
@@ -270,7 +255,6 @@ export class DefenseScene extends HeroFieldScene {
       this.castleLevel,
       this.leader,
       this.mode,
-      bestRec,
       this.foeCiv,
       this.squad,
       field.laneInfo(this),
@@ -289,8 +273,7 @@ export class DefenseScene extends HeroFieldScene {
       gold: { cost: laneTroopCost, have: () => this.sim?.gold ?? 0 },
       onSummon: (kind) => this.trySummonKind(kind),
     });
-    // Vàng trong trận và thợ mỏ ở mọi chế độ. Công thành thêm lệnh quân và nút tướng theo quân;
-    // Tử Thủ thêm ba lệnh Phòng thủ (Z), Giữ vị trí (X), Tấn công (C) để chỉ huy tướng đi cùng và quân.
+    // Vàng trong trận và thợ mỏ ở mọi chế độ. Công thành thêm lệnh quân và nút tướng theo quân.
     this.lanePanel = new LanePanel(
       this.hud.root,
       {
@@ -306,12 +289,12 @@ export class DefenseScene extends HeroFieldScene {
       {
         gold: true,
         miners: !this.laneFoe,
-        orders: this.laneFoe ? 'lane' : this.mode === 'endless' ? 'endless' : null,
+        orders: !!this.laneFoe,
         follow: !!this.laneFoe && !!this.leader,
         autoFollow: true,
       },
     );
-    if (this.fortField && !this.laneFoe) {
+    if (!this.laneFoe) {
       this.fortPanel = new FortPanel(this.hud.root, this.castleLevel, this.fortLayout, {
         onLayout: (list) => this.setFortLayout(list),
         onToggle: (open) => this.onFortToggle(open),
@@ -538,7 +521,7 @@ export class DefenseScene extends HeroFieldScene {
   /** Về làng và mở lại bảng của chế độ vừa đánh. */
   leave(open?: AfterBattle): void {
     this.autoStartTimer?.remove(false);
-    bus.emit('ui:leaveArena', { open: open ?? (this.mode === 'endless' ? 'tide' : this.mode) });
+    bus.emit('ui:leaveArena', { open: open ?? this.mode });
   }
 
   // ------------------------------------------------------------ camera
@@ -546,18 +529,7 @@ export class DefenseScene extends HeroFieldScene {
   /** Bề ngang sân đang nhìn thấy. Màn hình càng dài thì càng rộng hơn mức tối thiểu WIDE_VIEW_W. */
   viewW = WIDE_VIEW_W;
 
-  /** Sân dài kiểu Công Thành: trận Công Thành và Tử Thủ Vô Tận. */
-  get wideField(): boolean {
-    return !!this.laneFoe || this.mode === 'endless';
-  }
-
-  /** Trận dùng luật công sự và sân ba ngả: Thủ thành, Công thành, Đấu người chơi. Tử Thủ giữ sân cũ. */
-  get fortField(): boolean {
-    return this.mode !== 'endless';
-  }
-
   fortSetup(): FortSetup | undefined {
-    if (!this.fortField) return undefined;
     if (!this.laneFoe) return { ally: this.fortLayout };
     const f = field.siegeFort(this);
     const { enemy, enemyLevel } = fortOfSiege(f.level, f.power);
@@ -607,9 +579,7 @@ export class DefenseScene extends HeroFieldScene {
     const zoom = this.cameras.main.zoom;
     const laneMid = (FIELD.laneTop + FIELD.laneBottom) / 2;
     const groundBottom = laneMid + FIELD_ART_H * (1 - FIELD_ROAD_MID) * LANE_BG_SCALE + (this.narrow ? 100 : 6);
-    const lift = this.fortField || this.phase === 'deploy';
-    const laneBottom = this.fortField ? FORT_FIELD.laneBottom : FIELD.laneBottom;
-    const lifted = lift ? laneBottom + 14 + ((this.bottomInset() + 6) * this.dpr) / zoom : 0;
+    const lifted = FORT_FIELD.laneBottom + 14 + ((this.bottomInset() + 6) * this.dpr) / zoom;
     this.wantCamY = Math.max(groundBottom, lifted) - this.scale.height / zoom / 2;
     this.camYCheckAt = this.time.now + 300;
   }
@@ -858,7 +828,7 @@ export class DefenseScene extends HeroFieldScene {
         maxMiners: sim.maxMiners,
         minerCost: sim.minerCost,
         canHire: sim.canHireMiner(),
-        order: sim.ordersEnabled || this.laneFoe ? sim.order : undefined,
+        order: this.laneFoe ? sim.order : undefined,
         commanderAuto: sim.commanderAuto,
       },
       this.phase === 'fight' && !sim.ended,

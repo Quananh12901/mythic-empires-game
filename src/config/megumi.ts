@@ -255,7 +255,7 @@ export const MEGUMI_TUNING = {
   // Cỡ ngang Chú Cuội, Lữ Bố (cao khoảng 115 px trên sân đấu); trước 0.62 to bằng Kael hóa rồng.
   scale: { arena: 0.44, defense: 0.41, village: 0.165 },
   /**
-   * Hệ số máu và công của thức thần ở Bảo vệ thành, Tử Thủ và Công thành, nhân trên chỉ số tướng thống lĩnh.
+   * Hệ số máu và công của thức thần ở Bảo vệ thành và Công thành, nhân trên chỉ số tướng thống lĩnh.
    * Để 1 là cùng tỉ lệ với tướng như ở Vượt ải; dùng khi cần chỉnh riêng sức thức thần ở các chế độ này.
    */
   defenseShiki: { hp: 1, atk: 1 },

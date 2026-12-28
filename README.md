@@ -755,7 +755,7 @@ Trận là đường thẳng hai nhà chính (`DefenseSim` với cấu hình `la
 
 Mã cũ của trận Công Thành (`mode: 'siege'` trong `DefenseSim`: Đại Pháo, Xe Công Thành, boss) vẫn còn nhưng màn chơi không dùng nữa.
 
-Số liệu ở `src/config/defense.ts` (phần Công Thành Chiến) và `src/config/siegeCivs.ts`, kiểm thử ở `tests/siege_and_endless.test.ts` và `tests/siege_civs.test.ts`. Tranh Trụ Hộ Thành và Xe Công Thành vẽ bằng Gemini (`assets-src/siege/`), cắt bằng `npm run siege`. Thử nhanh ở `?dev`: `__bus.emit('ui:enterDefense', { stage: 1, mode: 'siege', foeCiv: 'tamquoc' })`.
+Số liệu ở `src/config/defense.ts` (phần Công Thành Chiến) và `src/config/siegeCivs.ts`, kiểm thử ở `tests/siege_orders.test.ts` và `tests/siege_civs.test.ts`. Tranh Trụ Hộ Thành và Xe Công Thành vẽ bằng Gemini (`assets-src/siege/`), cắt bằng `npm run siege`. Thử nhanh ở `?dev`: `__bus.emit('ui:enterDefense', { stage: 1, mode: 'siege', foeCiv: 'tamquoc' })`.
 
 ### Lính trong đấu trường
 
@@ -970,7 +970,7 @@ Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấ
 - Trên cỏ sáng, lớp sáng cộng màu làm trắng ngả xanh chanh. Tướng dùng ánh trắng thì bọc phần vẽ bằng `flatly(fx, fx.meadow, …)` để vẽ đè. Hiện chỉ Dương Tiễn dùng.
 - Bật Giảm hiệu ứng thì `HeroSignature` ngừng vẽ hào quang và không báo chiều cao tướng cho `cast`. Tướng đổi cỡ giữa trận phải khai `resizes: true` trong `vfx`, thiếu thì chiêu vẽ sai chỗ.
 - Ở sân nhìn từ xa (Bảo vệ thành và sân làng), sự kiện `hit` mang thêm `slot` là số chiêu gây ra đòn, để `vfx.ts` vẽ đúng vết trúng. Chiêu mới gọi `dealHeroDamage(sim, e, mult, { slot })`.
-- Hiệu ứng chỉ là phần nhìn. `tests/simGolden.test.ts` so 56 trận mẫu, nên sửa hình mà kết quả trận đổi là có lỗi.
+- Hiệu ứng chỉ là phần nhìn. `tests/simGolden.test.ts` so 49 trận mẫu, nên sửa hình mà kết quả trận đổi là có lỗi.
 - `node tools/shoot_skill.mjs <tướng> <chiêu> [--scene arena|assault]` chụp một chiêu thành tấm nhiều khung.
 - Thêm `--sub <tướng>` để chụp chiêu của Phó tướng, `--scene tide` để chụp trong Thú triều.
 - `python tools/cut_skill_art.py` cắt tranh vẽ tay trong `assets-src/effects/chieu/` ra `public/assets/hero-art/fx/`.

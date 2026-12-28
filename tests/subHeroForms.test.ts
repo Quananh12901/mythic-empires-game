@@ -10,7 +10,7 @@ function arena(allies: TeamMemberSpec[], level = 100) {
 }
 
 function defense(allies: TeamMemberSpec[]) {
-  return new DefenseSim({ mode: 'endless', stage: 1, castleLevel: 25, commander: { heroId: 'lubu', level: 100 }, allies, shikigami: ALL, seed: 3 } as ConstructorParameters<typeof DefenseSim>[0]);
+  return new DefenseSim({ stage: 30, castleLevel: 25, commander: { heroId: 'lubu', level: 100 }, allies, shikigami: ALL, seed: 3 } as ConstructorParameters<typeof DefenseSim>[0]);
 }
 
 describe('Megumi làm Phó tướng', () => {

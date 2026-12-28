@@ -211,7 +211,7 @@ export interface DefenseUnit extends CounterMarks {
   strike: boolean;
   /** Thợ mỏ (chế độ công thành). */
   job?: MinerJob;
-  /** Thợ mỏ ở Bảo vệ thành / Tử Thủ: quái không nhắm và không gây sát thương được. */
+  /** Thợ mỏ ở Bảo vệ thành: quái không nhắm và không gây sát thương được. */
   immune?: boolean;
   /** Quái tinh anh gộp từ nhiều con: hệ số máu/đánh (thưởng vàng nhân theo). */
   eliteMult?: number;
@@ -235,7 +235,7 @@ export interface DefenseUnit extends CounterMarks {
   bleedBy?: number;
 }
 
-/** Trạng thái riêng của một thức thần trên sân (Bảo vệ thành, Tử Thủ, Công thành). */
+/** Trạng thái riêng của một thức thần trên sân (Bảo vệ thành, Công thành). */
 export interface ShikiBrain {
   id: ShikigamiId;
   ownerId: number;
@@ -365,7 +365,7 @@ export type DefenseEvent =
   | { type: 'end'; t: number; result: DefenseResult };
 
 export interface DefenseConfig {
-  /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'endless' (Tử thủ vô tận), 'siege' (Công thành chiến 2 thành). */
+  /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'siege' (Công thành chiến 2 thành). */
   mode?: DefenseMode;
   stage: number;
   /** Cấp Thành chính, quyết định máu thành và tháp tên. */
@@ -395,7 +395,7 @@ export interface DefenseConfig {
    */
   lane?: LaneFoe;
   /**
-   * Bảo vệ thành và Tử Thủ có mỏ vàng: thợ mỏ đào vàng, quái gục thưởng vàng,
+   * Bảo vệ thành có mỏ vàng: thợ mỏ đào vàng, quái gục thưởng vàng,
    * lính và Quân lệnh chỉ mua bằng vàng trong trận. Công thành (lane) luôn có mỏ.
    */
   economy?: boolean;

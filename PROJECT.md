@@ -194,7 +194,6 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Dương Tiễn: chủ game xem tranh và chơi thử, xác nhận "PT 5.000" đúng là bảo hiểm 5.000 lượt.
 - Chủ game chơi thử Thú triều, các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
 - Thủ thành và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại. Đổi khi chủ game yêu cầu.
-- Mã của chế độ Tử thủ cũ (`mode: 'endless'` trong `DefenseSim`, `src/config/defense.ts`, `DefenseHud`) còn nguyên nhưng giao diện không còn lối vào. Gỡ ở một nhánh riêng, vì chín bộ kiểm thử còn mượn chế độ này.
 - Đấu người chơi chưa có xem lại trận, trả thù và bảng xếp hạng.
 - Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.
 - Phản hồi của chủ game về Mahoraga: độ sáng của bánh xe và vệt quyền.

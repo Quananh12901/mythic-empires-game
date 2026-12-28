@@ -58,12 +58,12 @@ describe('Địa thế', () => {
   });
 });
 
-const endless = (blessings = true) =>
-  new DefenseSim({ mode: 'endless', stage: 1, castleLevel: 25, commander: { heroId: 'kael', level: 100 }, autoSkill: true, seed: 3, economy: true, blessings });
+const fight = () =>
+  new DefenseSim({ stage: 1, castleLevel: 25, commander: { heroId: 'kael', level: 100 }, autoSkill: true, seed: 3, economy: true, blessings: true });
 
 describe('Ân Điển', () => {
-  it('Tử Thủ: sau đợt 2 trận dừng, chọn xong chạy tiếp', () => {
-    const sim = endless();
+  it('Thủ thành: sau đợt 2 trận dừng, chọn xong chạy tiếp', () => {
+    const sim = fight();
     sim.run(600_000);
     expect(sim.blessings!.offer).toHaveLength(3);
     expect(new Set(sim.blessings!.offer).size).toBe(3);
@@ -80,15 +80,16 @@ describe('Ân Điển', () => {
   });
 
   it('không chồng quá số tầng cho phép, và hết thẻ thì trận vẫn chạy', () => {
-    const sim = endless();
+    const sim = fight();
     for (const id of BLESSING_IDS) sim.blessings!.stacks[id] = BLESSING_MAX;
     sim.blessings!.onCleared(sim, 0, 9);
     expect(sim.blessings!.offer).toBeNull();
   });
 
   it('nợ nhiều lượt chọn thì hiện lần lượt', () => {
-    const sim = endless();
-    sim.blessings!.onCleared(sim, 0, 4);
+    const sim = fight();
+    sim.blessings!.owe(sim);
+    sim.blessings!.owe(sim);
     sim.pickBlessing(sim.blessings!.offer![0]);
     expect(sim.blessings!.offer).toHaveLength(3);
     sim.pickBlessing(sim.blessings!.offer![0]);
@@ -100,7 +101,7 @@ describe('Ân Điển', () => {
       sim.blessings!.offer = [id];
       expect(sim.pickBlessing(id)).toBe(true);
     };
-    const sim = endless();
+    const sim = fight();
     const gold = sim.gold;
     take(sim, 'gold');
     expect(sim.gold).toBe(gold + 120);
@@ -135,7 +136,7 @@ describe('Tranh nền', () => {
     const files = [
       ...Object.values(COURTS).map((c) => `assets/backgrounds/${c.art}.webp`),
       ...Object.values(COURTS).map((c) => `assets/backgrounds/${c.art}-small.webp`),
-      ...[...CIV_ORDER, null].flatMap((c) => [fieldUrl(fieldArt('siege', c)), fieldUrl(fieldArt('defense', c)), fieldUrl(fieldArt('endless', c))]),
+      ...[...CIV_ORDER, null].flatMap((c) => [fieldUrl(fieldArt('siege', c)), fieldUrl(fieldArt('defense', c))]),
       ...CIV_ORDER.map((c) => `assets/landing/village-${c}.webp`),
       ...BLESSING_IDS.map((id) => `assets/blessings/${id}.webp`),
     ];

@@ -265,10 +265,10 @@ function mixTint(light: number, tint: number): number {
 }
 
 export function drawCastle(scene: DefenseScene, sim: DefenseSim): void {
-  const light = scene.fortField ? (CITY_LIGHT[scene.art] ?? FIELD_LIGHT[scene.art]) : 0xffffff;
+  const light = CITY_LIGHT[scene.art] ?? FIELD_LIGHT[scene.art];
   // Tranh thành sân ba ngả có cả mặt đường nên chỉ ám màu nhẹ, khỏi chớp cả một góc sân.
-  const hurt = scene.fortField ? mixTint(light, 0xff9a8a) : 0xff9a8a;
-  const strong = scene.fortField ? mixTint(light, 0xb5f0ff) : 0xb5f0ff;
+  const hurt = mixTint(light, 0xff9a8a);
+  const strong = mixTint(light, 0xb5f0ff);
   const age = sim.time - sim.castle.hurtAt;
   if (age >= 0 && age < 160) scene.castleImg.setTint(hurt);
   else if (sim.isFortified()) scene.castleImg.setTint(strong);

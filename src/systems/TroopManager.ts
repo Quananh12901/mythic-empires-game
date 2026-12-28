@@ -120,21 +120,7 @@ export class TroopManager {
     return true;
   }
 
-  // ---------------------------------------------------------- tử thủ vô tận & công thành chiến
-
-  get bestEndlessWave(): number {
-    return this.data.army.bestEndlessWave ?? 0;
-  }
-
-  /** Ghi nhận kỷ lục đợt cao nhất trong Huyết Chiến Tử Thủ. Trả về mức kỷ lục cũ nếu vừa lập kỷ lục mới, ngược lại trả null. */
-  recordEndlessWave(wavesCleared: number): { prevBest: number; newBest: number } | null {
-    const w = Math.max(0, Math.floor(wavesCleared));
-    const prev = this.bestEndlessWave;
-    if (w <= prev) return null;
-    this.data.army.bestEndlessWave = w;
-    bus.emit('army:changed', { id: 'endless' });
-    return { prevBest: prev, newBest: w };
-  }
+  // ---------------------------------------------------------- công thành chiến
 
   get bestSiegeStage(): number {
     return Math.min(SIEGE_MAX_STAGE, this.data.army.bestSiegeStage ?? 0);

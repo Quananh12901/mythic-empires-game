@@ -1,8 +1,7 @@
 /**
- * Ân Điển: giữa trận Tử Thủ và Thủ thành, người chơi chọn 1 trong 3 phúc lành, dùng tới hết trận.
- * Tử Thủ: sau mỗi BLESSING_EVERY đợt. Thủ thành: một lần, sau đợt 2. Mỗi phúc lành chồng tối đa BLESSING_MAX tầng.
+ * Ân Điển: giữa trận Thủ thành và Thú triều, người chơi chọn 1 trong 3 phúc lành, dùng tới hết trận.
+ * Thủ thành: một lần, sau đợt 2. Mỗi phúc lành chồng tối đa BLESSING_MAX tầng.
  */
-export const BLESSING_EVERY = 2;
 export const BLESSING_DEFENSE_WAVE = 2;
 export const BLESSING_MAX = 3;
 /** Không chọn thì máy tự lấy thẻ đầu tiên sau chừng này (thời gian thực). */

@@ -12,7 +12,7 @@ import { type ShikiSource, type ShikiUnitLike } from '../../battle/ShikigamiRend
 
 export interface DefenseData {
   stage: number;
-  /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'endless' (Tử thủ vô tận), 'siege' (Công thành chiến 2 thành). */
+  /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'siege' (Công thành chiến 2 thành). */
   mode?: DefenseMode;
   /** Công thành vào nền văn minh này (stage là pháo đài 1..5 của mặt trận đó). Bỏ trống là Pháo Đài Hắc Ám. */
   foeCiv?: CivId;
@@ -35,7 +35,6 @@ export const POST_END_MS = 1400;
 export const NARROW_VIEW_W = 580;
 export const WIDE_VIEW_W = 1250;
 export const ARROW_FLIGHT_MS = 260;
-export const CASTLE_GATE = 'castle-gate';
 export const SIEGE_BASTION = 'siege-bastion';
 export const SIEGE_RAM = 'siege-ram';
 /** Chiều cao hiển thị Trụ Hộ Thành và vị trí viên pha lê trên tranh (tỉ lệ theo khung ảnh). */
@@ -43,7 +42,6 @@ export const BASTION_H = 300;
 export const BASTION_CRYSTAL = { x: 0.64, y: 0.59 };
 /** Bề ngang hiển thị Xe Công Thành. */
 export const RAM_W = 160;
-export const LANE_CASTLE_ALLY = 'lane-castle-ally';
 /** Thành ba cổng liền tường lũy và mặt đường trước thành (tools/extract_city.py), mặt quay phải; bên địch lật ngang. */
 export const CITY_ALLY = 'lane-city-ally';
 export const CITY_FOE = 'lane-city-foe';
@@ -59,7 +57,6 @@ export const FIELD_LIGHT: Record<FieldArt, number> = {
   'peach-lanes-field': 0xffe6da,
   'moon-lanes-field': 0xa2b6ea,
   'desert-lanes-field': 0xffdfb4,
-  'blood-moon-field': 0xd8b0c0,
 };
 /** Tranh thành có cả mặt đường, vẽ sáng cho ban ngày nên sân tối phải nhân màu đậm hơn công sự. */
 export const CITY_LIGHT: Partial<Record<FieldArt, number>> = { 'dark-lanes-field': 0xa6959f, 'moon-lanes-field': 0x9aaee4 };
@@ -77,11 +74,6 @@ export const LANE_BG_SCALE = 1.1;
 export const LANE_BG_SCALE_X = 1.24;
 /** Chiều cao khung nhìn (đơn vị sân) ở trận đường thẳng: thấy cả núi phía xa lẫn hết mặt đường. */
 export const LANE_VIEW_H = 780;
-/** Chỗ đặt cổng trong ảnh thành Tử thủ (tỉ lệ theo chiều ngang ảnh). */
-export const LANE_GATE_ALLY = 0.836;
-export const LANE_CASTLE_H = 390;
-/** Mép trái của ảnh thành Tử thủ trên sân (tường bị cắt thẳng ở đó), máy quay dừng ngay trước mép này. */
-export const LANE_CASTLE_LEFT = -110;
 export const LANE_MINE_H = 116;
 export const LANE_MINER_SCALE = 0.86;
 /** Máy tự phát Quân lệnh thì vẫn chừa chừng này vàng trong trận để gọi lính. */

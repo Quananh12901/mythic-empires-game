@@ -2,10 +2,10 @@ import type { CivId } from './civilizations';
 import type { DefenseMode } from './defense';
 
 /**
- * Nền chiến trường nhìn ngang (public/assets/backgrounds/<art>.webp). Tử Thủ dùng sân một đường;
+ * Nền chiến trường nhìn ngang (public/assets/backgrounds/<art>.webp).
  * Thủ thành và Công thành dùng nền `-lanes-field` có ba ngả đường khớp FORT_FIELD.
  */
-export type FieldArt = 'blood-moon-field' | 'valley-lanes-field' | 'dark-lanes-field' | 'peach-lanes-field' | 'plains-lanes-field' | 'moon-lanes-field' | 'desert-lanes-field';
+export type FieldArt = 'valley-lanes-field' | 'dark-lanes-field' | 'peach-lanes-field' | 'plains-lanes-field' | 'moon-lanes-field' | 'desert-lanes-field';
 
 const CIV_FIELD: Record<CivId, FieldArt> = {
   longtoc: 'valley-lanes-field',
@@ -17,7 +17,6 @@ const CIV_FIELD: Record<CivId, FieldArt> = {
 
 /** `civ`: phe giữ thành ở Công thành, hoặc phe đang phản công ô đất ở Thủ thành. */
 export function fieldArt(mode: DefenseMode, civ: CivId | null): FieldArt {
-  if (mode === 'endless') return 'blood-moon-field';
   if (civ) return CIV_FIELD[civ];
   return mode === 'siege' ? 'dark-lanes-field' : 'valley-lanes-field';
 }

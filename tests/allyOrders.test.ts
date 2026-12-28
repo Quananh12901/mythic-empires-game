@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import { allyKitFor } from '../src/config/allyKit';
-import { FIELD } from '../src/config/defense';
-import { LANE } from '../src/config/lane';
 import type { TeamMemberSpec } from '../src/config/teamSynergy';
 import { resolveAllyKitSkill } from '../src/battle/arena/allies';
 
@@ -14,10 +12,9 @@ const ALLIES = [
   { heroId: 'vanlong', level: 90 },
 ] as TeamMemberSpec[];
 
-function endless(allies: TeamMemberSpec[] = ALLIES): DefenseSim {
+function defense(allies: TeamMemberSpec[] = ALLIES): DefenseSim {
   return new DefenseSim({
-    mode: 'endless',
-    stage: 1,
+    stage: 30,
     castleLevel: 25,
     troopLevels: Array(20).fill(30),
     troopPower: 95,
@@ -28,35 +25,9 @@ function endless(allies: TeamMemberSpec[] = ALLIES): DefenseSim {
   } as ConstructorParameters<typeof DefenseSim>[0]);
 }
 
-describe('Tử Thủ: ba lệnh cho quân và tướng đi cùng', () => {
-  it('mặc định là Tấn công và đổi lệnh được', () => {
-    const s = endless();
-    expect(s.ordersEnabled).toBe(true);
-    expect(s.order).toBe('attack');
-    s.setOrder('defend');
-    expect(s.order).toBe('defend');
-    s.setOrder('hold');
-    expect(s.order).toBe('hold');
-  });
-
-  it('Phòng thủ giữ quân và tướng đi cùng ở gần cổng thành', () => {
-    const s = endless();
-    s.setOrder('defend');
-    for (let i = 0; i < 400 && !s.ended; i++) {
-      if (s.canSummon(12)) s.summon(12);
-      s.run(100);
-      s.consumeEvents();
-      s.consumeAllyEvents();
-    }
-    const limit = FIELD.gateX + LANE.defendZonePx + 260;
-    for (const t of s.troops()) expect(t.x).toBeLessThanOrEqual(limit);
-    for (const a of s.allyHeroes) if (a.alive) expect(a.x).toBeLessThanOrEqual(limit);
-  });
-});
-
 describe('Tướng đi cùng', () => {
   it('không chạy tại chỗ: khi đang chạy thì thật sự đổi chỗ', () => {
-    const s = endless();
+    const s = defense();
     const last = new Map<number, { x: number; y: number }>();
     let samples = 0;
     let stuck = 0;
@@ -78,8 +49,8 @@ describe('Tướng đi cùng', () => {
     expect(stuck / samples).toBeLessThan(0.1);
   });
 
-  it('dùng cả chiêu cuối ở Tử Thủ, và Chú Cuội đi cùng mở Lãnh Địa Mặt Trăng', () => {
-    const s = endless();
+  it('dùng cả chiêu cuối ở Thủ thành, và Chú Cuội đi cùng mở Lãnh Địa Mặt Trăng', () => {
+    const s = defense();
     const ult = new Set<string>();
     let moonSeen = false;
     for (let i = 0; i < 1200 && !s.ended; i++) {
@@ -109,9 +80,9 @@ describe('Tướng đi cùng', () => {
   });
 });
 
-describe('Long Thần Nhất Quyền ở Tử Thủ', () => {
+describe('Long Thần Nhất Quyền ở Thủ thành', () => {
   it('dừng thời gian: quái đứng yên tới lúc cú đấm bùng ra', () => {
-    const s = endless([]);
+    const s = defense([]);
     for (let i = 0; i < 400 && s.enemies().filter((e) => e.alive).length < 3; i++) s.run(100);
     const st = s.cmdState!;
     s.setAutoSkill(false);

@@ -4,7 +4,7 @@
  * bên công trinh sát rồi chọn ngả đánh và gọi khí tài. Sức công sự theo cấp Thành chính, không theo tướng.
  * File dùng chung cho trò chơi và máy chủ nên không import Phaser hay thứ gì chỉ có ở trình duyệt.
  */
-import { packEndlessWave, waveEnemies, type EnemyType } from './defense';
+import { packWave, waveEnemies, type EnemyType } from './defense';
 
 export type FortType = 'arrow' | 'ballista' | 'catapult' | 'frost' | 'wall' | 'trap';
 export type FortAim = 'front' | 'strong' | 'weak' | 'crowd';
@@ -275,7 +275,7 @@ export interface FortSpawn {
   route: FortRoute;
 }
 
-/** Số con tối đa một đợt; đông hơn thì gộp thành tinh anh như Tử Thủ. */
+/** Số con tối đa một đợt; đông hơn thì gộp thành tinh anh. */
 export const FORT_WAVE_CAP = 24;
 
 /** Đợt quái của Thủ thành kèm ngả đường. Cùng màn và đợt luôn cho cùng kết quả, nên người chơi trinh sát trước được. */
@@ -289,7 +289,7 @@ export function fortWave(stage: number, wave: number, totalWaves: number): FortS
   const flank = ((main + 1 + Math.floor(h / 3)) % 3) as FortRoute;
   const rest = (3 - main - flank) as FortRoute;
   let grunt = 0;
-  return packEndlessWave(list, FORT_WAVE_CAP).map((u) => {
+  return packWave(list, FORT_WAVE_CAP).map((u) => {
     let route = main;
     if (u.type === 'runner') route = flank;
     else if (u.type === 'salamander') route = wave >= 4 ? rest : flank;

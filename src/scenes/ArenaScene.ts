@@ -538,7 +538,7 @@ export class ArenaScene extends Phaser.Scene {
         },
         onAutoFollow: () => {},
       },
-      { gold: true, orders: null, follow: false },
+      { gold: true, orders: false, follow: false },
     );
     this.goldPanel.el.classList.add('arena-gold');
     if (this.textures.exists(LANE_MINE)) {

@@ -8,8 +8,6 @@ import { LUBU_TUNING } from '../src/config/lubu';
 import { VANLONG_TUNING } from '../src/config/vanlong';
 import { WUKONG_TUNING } from '../src/config/wukong';
 import { COMBO_CONFIG } from '../src/heroes/combo';
-import { FIELD } from '../src/config/defense';
-import { LANE_FIELD } from '../src/config/lane';
 
 describe('Tướng đi cùng dùng đủ bộ chiêu', () => {
   it('mỗi tướng có 3 chiêu, chiêu mở theo cấp và chiêu cuối được ưu tiên trước', () => {
@@ -87,20 +85,7 @@ describe('Tướng đi cùng dùng đủ bộ chiêu', () => {
   });
 });
 
-describe('Sân Tử Thủ Vô Tận', () => {
-  it('dài như sân Công Thành, quái ra từ cuối đường xa', () => {
-    const sim = new DefenseSim({ mode: 'endless', stage: 1, castleLevel: 10, commander: { heroId: 'kael', level: 50 }, seed: 5 });
-    expect(sim.fieldWidth).toBe(LANE_FIELD.width);
-    let farthest = 0;
-    for (let step = 0; step < 120 && !sim.ended; step++) {
-      sim.run(100);
-      for (const e of sim.enemies()) farthest = Math.max(farthest, e.x);
-    }
-    expect(farthest).toBeGreaterThan(FIELD.width + 500);
-    const normal = new DefenseSim({ stage: 1, castleLevel: 10, commander: { heroId: 'kael', level: 50 }, seed: 5 });
-    expect(normal.fieldWidth).toBe(FIELD.width);
-  });
-
+describe('Mốc chiêu của Phó tướng', () => {
   it('chiêu của Phó tướng gây sát thương đúng mốc hình của tướng chính, nhịp cuối nằm trong thời gian ra đòn', () => {
     const at = (id: 'kael' | 'lubu' | 'wukong' | 'vanlong' | 'chucuoi', skill: string) => ALLY_KIT[id].find((k) => k.skillId === skill)!;
     expect(at('kael', 'thienlong').impactMs).toBe(SKILL_TUNING.thienlong.hitAt);

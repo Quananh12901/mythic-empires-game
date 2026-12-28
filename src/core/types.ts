@@ -140,7 +140,7 @@ export interface ArmySave {
   levels: Record<string, number>;
   /** 0 nghĩa là chưa qua màn Thủ thành nào. */
   bestStage: number;
-  /** Đợt cao nhất đã vượt qua trong Huyết Chiến Tử Thủ (Thủ Thành Vô Tận). */
+  /** Đợt cao nhất ở chế độ Tử thủ đã gỡ (bản 0.12.0 thay bằng Thú triều). Chỉ giữ lại trong bản lưu. */
   bestEndlessWave?: number;
   /** Pháo đài Công Thành Chiến cao nhất đã đạp đổ (0..15). */
   bestSiegeStage?: number;

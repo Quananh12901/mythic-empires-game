@@ -48,6 +48,18 @@ describe('công thành: giá và cấu hình', () => {
 });
 
 describe('công thành: trận', () => {
+  it('lệnh Phòng thủ gọi được Phó tướng đang đánh xa về gần cổng', () => {
+    const s = lane(1, { commander: { heroId: 'megumi', level: 60 }, allies: [{ heroId: 'lubu', level: 60 }, { heroId: 'kael', level: 60 }] });
+    const limit = FIELD.gateX + LANE.defendZonePx + 260;
+    s.setOrder('attack');
+    s.run(12_000);
+    expect(Math.max(...s.allyHeroes.map((a) => a.x))).toBeGreaterThan(limit);
+    s.setOrder('defend');
+    s.run(15_000);
+    expect(s.ended).toBe(false);
+    for (const a of s.allyHeroes) if (a.alive) expect(a.x).toBeLessThan(limit);
+  });
+
   it('sân dài, mỗi bên có thợ mỏ từ đầu, không có đợt quái', () => {
     const s = lane();
     expect(s.fieldWidth).toBe(LANE_FIELD.width);

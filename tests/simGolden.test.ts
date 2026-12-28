@@ -193,18 +193,6 @@ describe('Bản ghi vàng: Bảo vệ thành và Công thành (DefenseSim)', () 
       expect(r).toMatchSnapshot();
     });
 
-    it(`${heroId}: Tử thủ vô tận, bấm tay`, () => {
-      const r = runDefense(`endless-${heroId}`, {
-        mode: 'endless',
-        stage: 4,
-        castleLevel: 12,
-        seed: 5,
-        commander: { heroId, level: 80, unlockAllSkills: true, startEnergy: 100 },
-        shikigami: ALL_SHIKI,
-      }, 45_000, 3);
-      expect(r).toMatchSnapshot();
-    });
-
     it(`${heroId}: Công thành vào phe địch`, () => {
       const r = runDefense(`siege-${heroId}`, {
         mode: 'siege',

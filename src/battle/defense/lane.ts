@@ -450,22 +450,3 @@ export function laneCommanderGoal(sim: DefenseSim, u: DefenseUnit, effRange: num
   if (inReach) return { target: null, castle: true, tower: inReach.id === BASTION_TARGET, goalX: u.x, goalY: u.y };
   return { target: null, castle: false, goalX: sim.anchorX, goalY: sim.anchorY };
 }
-
-/**
- * Quân ta (lính và tướng phụ) có được đánh kẻ địch này theo lệnh hiện tại ở Tử Thủ không.
- * Phòng thủ: chỉ quái đã vào gần cổng. Giữ vị trí: chỉ quái tới gần hàng đang giữ. Tấn công: mọi quái.
- */
-export function orderAllows(sim: DefenseSim, e: DefenseUnit, range: number): boolean {
-  if (!sim.ordersEnabled) return true;
-  if (sim.order === 'defend') return e.x <= FIELD.gateX + LANE.defendZonePx;
-  if (sim.order === 'hold') return Math.abs(e.x - sim.holdX) <= LANE.holdAggroPx + range;
-  return true;
-}
-
-/** Chỗ đứng chờ của lính theo lệnh ở Tử Thủ (null: dùng chỗ chờ mặc định). */
-export function orderRestX(sim: DefenseSim, u: DefenseUnit): number | null {
-  if (!sim.ordersEnabled) return null;
-  if (sim.order === 'hold') return Math.max(FIELD.gateX + 40, sim.holdX - (u.id % 4) * 30);
-  if (sim.order === 'defend') return FIELD.gateX + 150 + (u.id % 4) * 34;
-  return null;
-}

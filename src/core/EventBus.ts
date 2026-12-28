@@ -57,7 +57,7 @@ export interface GameEvents {
   'battle:loading': { value: number };
   'battle:loaded': void;
   /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành, Công thành hoặc Đánh làng. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'endless' | 'pvp' | 'wits' | 'assault' | 'hold' | 'tide'; roster?: string; stage?: number };
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'pvp' | 'wits' | 'assault' | 'hold' | 'tide'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
@@ -71,7 +71,7 @@ export interface GameEvents {
   'ui:openWukongLab': void;
   /** Mở bảng Quân đoàn. */
   'ui:openArmy': void;
-  /** Vào màn Bảo vệ thành, Tử thủ vô tận (`mode: 'endless'`) hoặc Công thành chiến (`mode: 'siege'`). */
+  /** Vào màn Bảo vệ thành hoặc Công thành chiến (`mode: 'siege'`). */
   /** `start`: vào là đánh luôn. */
   'ui:enterDefense': { stage: number; mode?: DefenseMode; foeCiv?: CivId; start?: boolean };
   /** Vào sân làng: đánh làng, giữ làng, Thú triều, xếp quân giữ làng. `auto`: máy tự thả quân (hoặc tự bắt đầu) và tướng tự tung chiêu. */

@@ -2946,7 +2946,6 @@ body.in-arena #game { background: #0d1222; }
   .defense-ui .d-top-center { justify-content: flex-start; min-width: 0; }
   .defense-ui .d-wave { margin: 0; min-width: 0; max-width: 100%; padding: 3px 9px; overflow: hidden; }
   .defense-ui .d-wave .t { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .defense-ui[data-mode='endless'] .d-wave .t { font-size: 14px; }
   .defense-ui .d-wave .e { font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
 }
 
@@ -3170,7 +3169,6 @@ body.in-arena #game { background: #0d1222; }
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
   .item-strip, .item-strip.defense { --lead: 52px; --mate: 36px; top: auto; bottom: calc(200px + var(--safe-bottom, 0px)); flex-direction: row; align-items: flex-end; }
   .defense-ui[data-mode='siege'] ~ .item-strip { bottom: calc(264px + var(--safe-bottom, 0px)); }
-  .defense-ui[data-mode='endless'] ~ .item-strip { top: calc(146px + var(--safe-top, 0px)); bottom: auto; align-items: flex-start; }
   /* Mở hàng gọi quân thì thanh dưới cao thêm một tầng: ô trang bị lên theo, không đè nút chiêu và bảng khí tài. */
   .defense-ui[data-mode='defense']:has(.army-bar:not(.folded)) ~ .item-strip { bottom: calc(296px + var(--safe-bottom, 0px)); }
   .defense-ui[data-mode='siege']:has(.army-bar:not(.folded)) ~ .item-strip { bottom: calc(360px + var(--safe-bottom, 0px)); }

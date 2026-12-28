@@ -5,9 +5,6 @@ import { DefenseSim } from '../../battle/DefenseSim';
 import { civSiegeFortress, civSiegeLevel, civSiegeRepeatReward, civSiegeReward, civSiegeRewardId } from '../../config/siegeCivs';
 import {
   defenseReward,
-  endlessBattleLoot,
-  endlessWaveMilestoneReward,
-  endlessWaveRewardId,
   SIEGE_MAX_STAGE,
   siegeRepeatReward,
   siegeReward,
@@ -16,8 +13,6 @@ import {
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { type DefenseRewardSummary } from '../../ui/defense/DefenseHud';
-import type { Resources } from '../../core/types';
-import { RESOURCE_TYPES } from '../../core/types';
 
 export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
   scene.fortPanel?.setPhase('result');
@@ -86,60 +81,6 @@ export function onEnd(scene: DefenseScene, sim: DefenseSim): void {
       }
     }
     scene.hud.showResult(r, summary, Math.min(SIEGE_MAX_STAGE, ctx.troops.maxPlayableSiegeStage));
-    scene.phase = 'result';
-    return;
-  }
-
-  if (scene.mode === 'endless') {
-    let summary: DefenseRewardSummary | null = null;
-    let newBest: number | undefined;
-    if (r.wavesCleared > 0) {
-      bus.emit('battle:victory', { source: 'endless', stage: r.wavesCleared });
-      const totalRes: Partial<Resources> = {};
-      let totalXp = 0;
-      let totalHeroXp = 0;
-      const addRes = (src: Partial<Resources>) => {
-        for (const k of RESOURCE_TYPES) {
-          const v = src[k];
-          if (v) totalRes[k] = (totalRes[k] ?? 0) + v;
-        }
-      };
-      const rec = ctx.troops.recordEndlessWave(r.wavesCleared);
-      if (rec) {
-        newBest = rec.newBest;
-        for (let w = rec.prevBest + 1; w <= rec.newBest; w++) {
-          const mr = endlessWaveMilestoneReward(w);
-          const g = ctx.rewards.grant({
-            id: endlessWaveRewardId(w),
-            source: 'endless',
-            resources: mr.resources,
-            xp: mr.xp,
-            heroXp: mr.heroXp,
-          });
-          if (g.granted) {
-            addRes(mr.resources);
-            totalXp += mr.xp;
-            totalHeroXp += mr.heroXp;
-          }
-        }
-      }
-      const loot = endlessBattleLoot(r.wavesCleared);
-      if (loot) {
-        ctx.resources.add(loot.resources);
-        ctx.heroes.addXp(loot.heroXp);
-        addRes(loot.resources);
-        totalHeroXp += loot.heroXp;
-      }
-      summary = {
-        label: newBest
-          ? `Thưởng kỷ lục mới và chiến lợi phẩm: +${totalXp} XP, +${totalHeroXp} XP tướng`
-          : `Chiến lợi phẩm: +${totalHeroXp} XP tướng`,
-        resources: totalRes,
-        xp: totalXp,
-        heroXp: totalHeroXp,
-      };
-    }
-    scene.hud.showResult(r, summary, ctx.troops.maxPlayableStage, newBest);
     scene.phase = 'result';
     return;
   }

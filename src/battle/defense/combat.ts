@@ -152,12 +152,11 @@ export function pickTarget(sim: DefenseSim, u: DefenseUnit): DefenseUnit | null 
     return nearest(u, sim.enemies().filter((e) => e.x <= reach)) ?? null;
   }
   if (u.hero) {
-    // Trận đường thẳng: tướng tiến theo mặt trận. Thủ thành / Tử Thủ: chỉ đánh quái với tới được từ giới hạn đuổi,
+    // Trận đường thẳng: tướng tiến theo mặt trận. Thủ thành: chỉ đánh quái với tới được từ giới hạn đuổi,
     // không lấy chỗ mình đang đứng làm mốc, để tướng không nhích dần ra xa cổng.
     const limit = sim.lane ? Math.max(sim.commanderLeashX(), u.x + 260) : Math.max(sim.commanderReachX(), u.x) + u.range;
     return nearest(u, sim.enemies().filter((e) => e.x <= limit)) ?? null;
   }
-  if (sim.ordersEnabled) return nearest(u, sim.enemies().filter((e) => laneMode.orderAllows(sim, e, u.range))) ?? null;
   return nearest(u, sim.enemies()) ?? null;
 }
 
@@ -296,8 +295,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       u.facing = 1;
     } else {
       const front = sim.allies().filter((a) => !a.struct && !(a.heal > 0 && a.atk === 0)).sort((a, b) => b.x - a.x)[0];
-      const restX = u.hero || pureHealer ? null : laneMode.orderRestX(sim, u);
-      goalX = u.hero ? sim.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : (restX ?? FIELD.gateX + 150 + (u.id % 4) * 34);
+      goalX = u.hero ? sim.commanderIdleX() : pureHealer && front ? Math.max(FIELD.gateX + 60, front.x - 140) : FIELD.gateX + 150 + (u.id % 4) * 34;
       goalY = u.hero ? LANE_MID : pureHealer && front ? front.y : LANE_MID + ((u.id % 5) - 2) * 30;
       inRange = false;
     }
@@ -660,7 +658,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
   return dmg;
 }
 
-/** Bảo vệ thành / Tử Thủ có mỏ: quái gục thưởng vàng (tinh anh gộp nhiều con thì nhân lên). */
+/** Bảo vệ thành có mỏ: quái gục thưởng vàng (tinh anh gộp nhiều con thì nhân lên). */
 export function killBounty(sim: DefenseSim, v: DefenseUnit): void {
   if (!sim.economy || !v.enemyType) return;
   const amount = Math.round(KILL_GOLD[v.enemyType] * (v.eliteMult ?? 1) * (1 + BLESSING_TUNING.goldKill * sim.bless('gold')));

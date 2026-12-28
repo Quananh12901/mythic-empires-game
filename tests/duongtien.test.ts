@@ -369,7 +369,7 @@ describe('Dương Tiễn: Pháp Tướng', () => {
     const allies = [{ heroId: 'duongtien', level: 100 }] as const;
     const fights = [
       new BattleSim({ heroId: 'lubu', level: 100, allies, drop: { x: 320, y: 470 }, seed: 33, enemies: [foe(620), foe(700, 420)], timeLimit: 120_000 }),
-      new DefenseSim({ mode: 'endless', stage: 1, castleLevel: 25, commander: { heroId: 'lubu', level: 100 }, allies, seed: 3 }),
+      new DefenseSim({ stage: 30, castleLevel: 25, commander: { heroId: 'lubu', level: 100 }, allies, seed: 3 }),
     ];
     for (const sim of fights) {
       const sub = () => sim.allyHeroes.find((a) => a.heroId === 'duongtien')!;

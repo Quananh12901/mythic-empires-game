@@ -26,7 +26,6 @@ import {
   DEFENSE_MAX_TROOPS,
   DEFENSE_SUMMON_COOLDOWN_MS,
   DEFENSE_WAVES,
-  ENDLESS_UNLIMITED,
   ENEMY_TYPES,
   enemyFortressStats,
   FIELD,
@@ -36,7 +35,6 @@ import {
   TROOP_FIELD,
   WAR_ORDER_TUNING,
   type DefenseMode,
-  type EndlessAffixDef,
   type EnemyType,
   type WarOrderSlot,
 } from '../config/defense';
@@ -124,7 +122,7 @@ export class DefenseSim {
   readonly power: number;
   readonly foeCiv: CivId | null;
   skinSeq = 0;
-  /** Tổng số đợt của trận (Infinity ở chế độ Tử Thủ Vô Tận). */
+  /** Tổng số đợt của trận. */
   readonly totalWaves: number;
   readonly units: DefenseUnit[] = [];
   /** Trang bị đặc biệt của đội: tướng thống lĩnh bấm để dùng, Phó tướng tự dùng. */
@@ -143,7 +141,7 @@ export class DefenseSim {
   moveVec = { x: 0, y: 0 };
   moveOrder: { x: number; y: number } | null = null;
   holdUntil = 0;
-  /** Chỗ người chơi tự kéo tướng tới (Thủ thành, Tử Thủ): tướng ở lại đó, không tự chạy về cổng. */
+  /** Chỗ người chơi tự kéo tướng tới (Thủ thành): tướng ở lại đó, không tự chạy về cổng. */
   manualAnchorX: number | null = null;
   focusTargetId: number | null = null;
   readonly castle: { hp: number; maxHp: number; def: number; hurtAt: number; nextArrow: number };
@@ -170,8 +168,6 @@ export class DefenseSim {
     boss65Spawned: boolean;
     boss30Spawned: boolean;
   } | null = null;
-  /** Đột biến đợt hiện tại trong chế độ Tử Thủ Vô Tận. */
-  currentAffix: EndlessAffixDef | null = null;
   /** Hồi chiêu 3 Quân Lệnh Chiến Thuật (R / T / Y) và thời hạn hiệu lực Gia Cố Thành / Trống Trận. */
   readonly orderCooldowns: [number, number, number] = [0, 0, 0];
   fortifyUntil = 0;
@@ -205,7 +201,7 @@ export class DefenseSim {
   cinematicUntil = 0;
   events: DefenseEvent[] = [];
   scheduled: { t: number; token: number; fn: () => void }[] = [];
-  /** power: quái tinh anh gộp từ nhiều con (Tử Thủ đợt đông), máu và đánh nhân lên. */
+  /** power: quái tinh anh gộp từ nhiều con (đợt đông), máu và đánh nhân lên. */
   spawnQueue: { t: number; type: EnemyType; wave: number; spawnX?: number; power?: number; route?: FortRoute }[] = [];
   nextWaveAt = FIRST_WAVE_AT_MS;
   waveCleared = 0;
@@ -227,9 +223,9 @@ export class DefenseSim {
   outposts: Outpost[] = [];
   militiaSeq = 0;
   foeMilitiaSeq = 0;
-  /** Vàng nhận từ quái gục (Bảo vệ thành, Tử Thủ). */
+  /** Vàng nhận từ quái gục (Bảo vệ thành). */
   goldFromKills = 0;
-  /** Mỏ vàng của Bảo vệ thành / Tử Thủ (null ở Công thành và khi trận không có mỏ). */
+  /** Mỏ vàng của Bảo vệ thành (null ở Công thành và khi trận không có mỏ). */
   readonly economy: BattleEconomy | null = null;
   order: LaneOrder = 'defend';
   foeOrder: LaneOrder = 'defend';
@@ -253,7 +249,7 @@ export class DefenseSim {
 
   /**
    * Mức tăng sức quái của trận này. Thủ thành và Công thành theo cấp tướng thống lĩnh (người mới nhận ít hơn),
-   * Tử Thủ và Pháo Đài là chế độ cuối game nên nhận đủ.
+   * Pháo Đài là chế độ cuối game nên nhận đủ.
    */
   enemyBuff: EnemyBuff;
   /** Ân Điển của trận; null khi chế độ này không có. */
@@ -283,19 +279,11 @@ export class DefenseSim {
     this.mode = cfg.mode ?? 'defense';
     // Sân có công sự: sức địch theo màn, không theo cấp tướng thống lĩnh.
     this.enemyBuff = this.fort ? fortFoeBuff(cfg.lane ? null : Math.max(1, Math.floor(cfg.stage))) : enemyBuffFor(this.mode === 'defense' ? (cfg.commander?.level ?? 1) : null);
-    // Tử Thủ mở trận ở lệnh Tấn công: lính và Phó tướng đánh mọi quái.
-    if (this.mode === 'endless') this.order = 'attack';
-    // Tử Thủ Vô Tận dùng sân dài như Công Thành: quái ra từ mép phải xa, đường dài hơn để dàn trận.
-    this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : cfg.lane || this.mode === 'endless' ? LANE_FIELD.width : FIELD.width;
+    this.fieldWidth = this.mode === 'siege' ? SIEGE_FIELD.width : cfg.lane ? LANE_FIELD.width : FIELD.width;
     this.stage = Math.max(1, Math.floor(cfg.stage));
     this.foeCiv = this.mode === 'siege' ? (cfg.foeCiv ?? null) : null;
     this.power = this.mode === 'siege' ? Math.max(1, Math.floor(cfg.siegeLevel ?? this.stage)) : this.stage;
-    this.totalWaves =
-      this.mode === 'endless'
-        ? ENDLESS_UNLIMITED
-        : this.mode === 'siege'
-          ? 0
-          : Math.max(1, Math.floor(cfg.waves ?? DEFENSE_WAVES));
+    this.totalWaves = this.mode === 'siege' ? 0 : Math.max(1, Math.floor(cfg.waves ?? DEFENSE_WAVES));
     const seed = cfg.seed ?? 11;
     this.rand = mulberry32(seed);
     this.heroRand = mulberry32((seed ^ 0x9e3779b9) >>> 0);
@@ -393,7 +381,7 @@ export class DefenseSim {
       }
       guards.spawnGuards(this, this.lane.guards ?? []);
     } else if (cfg.economy && this.mode !== 'siege') {
-      this.economy = DEFENSE_ECONOMY[this.mode];
+      this.economy = DEFENSE_ECONOMY;
       this.gold = this.economy.startGold;
       for (let i = 0; i < this.economy.startMiners; i++) laneMode.addMiner(this, 'ally');
     }
@@ -455,7 +443,7 @@ export class DefenseSim {
     return siegeMode.damageEnemyStructure(this, targetId, raw, attacker);
   }
 
-  /** Trận có vàng trong trận (Công thành, hoặc Bảo vệ thành / Tử Thủ có mỏ). */
+  /** Trận có vàng trong trận (Công thành, hoặc Bảo vệ thành có mỏ). */
   get hasGold(): boolean {
     return !!this.lane || !!this.economy;
   }
@@ -1272,14 +1260,9 @@ export class DefenseSim {
     return true;
   }
 
-  /** Tử Thủ Vô Tận cũng có ba lệnh chung Phòng thủ / Giữ vị trí / Tấn công như Công Thành. */
-  get ordersEnabled(): boolean {
-    return this.mode === 'endless';
-  }
-
   /** Lệnh chung cho quân phe ta. Giữ vị trí thì đứng ở hàng đầu hiện tại. */
   setOrder(order: LaneOrder): void {
-    if ((!this.lane && !this.ordersEnabled) || this.ended) return;
+    if (!this.lane || this.ended) return;
     if (order === 'hold') this.holdX = laneMode.holdLine(this, 'ally');
     this.order = order;
     this.events.push({ type: 'order', t: this.time, side: 'ally', order });
@@ -1868,7 +1851,7 @@ export class DefenseSim {
     const base: DefenseResult = {
       outcome,
       stage: this.stage,
-      totalWaves: this.mode === 'endless' ? this.wave : this.totalWaves,
+      totalWaves: this.totalWaves,
       wavesCleared: this.waveCleared,
       time: this.time,
       castleHp: Math.max(0, this.castle.hp),

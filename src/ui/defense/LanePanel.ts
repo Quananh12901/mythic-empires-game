@@ -10,12 +10,6 @@ export interface LanePanelCallbacks {
 }
 
 const ORDER_KEYS: Record<LaneOrder, string> = { defend: 'Z', hold: 'X', attack: 'C' };
-/** Lời nhắc riêng cho Tử Thủ: "Tấn công" là lính và Phó tướng tự do đi đánh. */
-const ENDLESS_TIPS: Record<LaneOrder, string> = {
-  defend: 'Cả quân và Phó tướng lui về trước cổng thành, chỉ đánh quái đến gần',
-  hold: 'Cả quân và Phó tướng đứng lại ở hàng đầu hiện tại',
-  attack: 'Cả quân và Phó tướng tự do xông lên đánh, không cần theo tướng bạn điều khiển',
-};
 const ORDER_TIPS: Record<LaneOrder, string> = {
   defend: 'Cả quân và Phó tướng lui về trước cổng thành, chỉ đánh kẻ địch đến gần',
   hold: 'Cả quân và Phó tướng đứng lại ở hàng đầu hiện tại',
@@ -27,8 +21,8 @@ export interface LanePanelOptions {
   gold: boolean;
   /** Trận dùng điểm tranh chấp thì không có thợ mỏ. */
   miners?: boolean;
-  /** Ba lệnh chung Z / X / C: 'lane' (Công thành), 'endless' (Tử Thủ), null là không có. */
-  orders: 'lane' | 'endless' | null;
+  /** Ba lệnh chung Z / X / C (Công thành). */
+  orders: boolean;
   /** Nút tướng theo quân (Công thành). */
   follow: boolean;
   autoFollow?: boolean;
@@ -81,13 +75,12 @@ export class LanePanel {
 
     const orders = h('div.s-orders');
     if (opts.orders) {
-      const tips = opts.orders === 'endless' ? ENDLESS_TIPS : ORDER_TIPS;
       for (const o of ['defend', 'hold', 'attack'] as LaneOrder[]) {
         const b = h(
           'button.s-btn.s-icon.s-order',
           {
             type: 'button',
-            title: `${LANE_ORDER_LABEL[o]}: ${tips[o]} · Phím ${ORDER_KEYS[o]}`,
+            title: `${LANE_ORDER_LABEL[o]}: ${ORDER_TIPS[o]} · Phím ${ORDER_KEYS[o]}`,
             'aria-label': LANE_ORDER_LABEL[o],
             'data-order': o,
           },

@@ -2,9 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import {
   DEFENSE_SUMMON_COOLDOWN_MS,
-  endlessWaveAffix,
-  endlessWaveEnemies,
-  endlessWaveRewardId,
   SIEGE_FORTRESSES,
   SIEGE_MAX_STAGE,
   SIEGE_RAM_KIND,
@@ -121,14 +118,9 @@ describe('Công Thành Chiến (mode: siege) — 15 Pháo Đài Hắc Ám', () =
   });
 });
 
-describe('Huyết Chiến Tử Thủ (mode: endless) & 3 Quân Lệnh Chiến Thuật', () => {
-  it('mỗi 5 đợt có Huyết Nguyệt Đại Boss, trận vượt qua mốc 5 đợt mà không tự dừng như màn thường', () => {
-    expect(endlessWaveAffix(5).id).toBe('bloodmoon');
-    expect(endlessWaveEnemies(5)).toContain('treantBoss');
-    expect(endlessWaveEnemies(10)).toContain('infernoBoss');
-
+describe('Quân lệnh và bản lưu', () => {
+  it('Thủ thành: Gia Cố Thành hồi máu thành, Trống Trận có hiệu lực', () => {
     const sim = new DefenseSim({
-      mode: 'endless',
       stage: 1,
       castleLevel: 25,
       troopLevels: Array(20).fill(30),
@@ -153,23 +145,9 @@ describe('Huyết Chiến Tử Thủ (mode: endless) & 3 Quân Lệnh Chiến Th
     expect(sim.triggerOrder(3)).toBe(true);
     expect(sim.isWarDrumActive()).toBe(true);
 
-    const troopCycle = [12, 13, 14, 15];
-    let idx = 0;
-    while (!sim.ended && sim.wave < 6 && sim.time < 220_000) {
-      if (sim.canSummon(troopCycle[idx % troopCycle.length])) {
-        sim.summon(troopCycle[idx % troopCycle.length]);
-        idx++;
-      }
-      if (sim.canOrder(2)) sim.triggerOrder(2);
-      sim.run(250);
-      sim.consumeEvents();
-    }
-
-    // Không tự kết thúc ở đợt 5 như Bảo vệ thành thường — tiếp tục sang đợt 6!
-    expect(sim.wave).toBeGreaterThanOrEqual(6);
   });
 
-  it('lưu kỷ lục bestSiegeStage & bestEndlessWave trong SaveData và bảo toàn mốc thưởng vĩnh viễn', () => {
+  it('lưu kỷ lục Công thành, giữ kỷ lục Tử thủ của bản lưu cũ và bảo toàn mốc thưởng vĩnh viễn', () => {
     const save = createDefaultSave(1000, 'longtoc');
     const resources = new ResourceManager(save);
     const troops = new TroopManager(save, resources);
@@ -181,13 +159,11 @@ describe('Huyết Chiến Tử Thủ (mode: endless) & 3 Quân Lệnh Chiến Th
     expect(troops.bestSiegeStage).toBe(1);
     expect(troops.maxPlayableSiegeStage).toBe(2);
 
-    const rec = troops.recordEndlessWave(7);
-    expect(rec).toEqual({ prevBest: 0, newBest: 7 });
-    expect(troops.recordEndlessWave(5)).toBeNull();
-
-    // Đảm bảo mã thưởng Công Thành & Tử Thủ không bị trimRewardLog cắt mất khi học hơn 250 câu
+    // Chế độ Tử thủ đã gỡ, nhưng kỷ lục và mã thưởng cũ vẫn nằm trong bản lưu.
+    save.army.bestEndlessWave = 7;
+    // Mã thưởng Công thành và mã Tử thủ cũ không bị trimRewardLog cắt mất khi học hơn 250 câu
     rewards.grant({ id: siegeRewardId(1), source: 'siege', resources: { gold: 1000 } });
-    rewards.grant({ id: endlessWaveRewardId(7), source: 'endless', resources: { gold: 500 } });
+    rewards.grant({ id: 'endless:wave:7', source: 'endless', resources: { gold: 500 } });
     for (let i = 0; i < 250; i++) {
       rewards.grant({ id: `learn:q_${i}`, source: 'learn', resources: { gold: 5 } });
     }
@@ -196,15 +172,15 @@ describe('Huyết Chiến Tử Thủ (mode: endless) & 3 Quân Lệnh Chiến Th
     expect(sanitized.army.bestSiegeStage).toBe(1);
     expect(sanitized.army.bestEndlessWave).toBe(7);
     expect(sanitized.rewardLog.some((r) => r.id === siegeRewardId(1))).toBe(true);
-    expect(sanitized.rewardLog.some((r) => r.id === endlessWaveRewardId(7))).toBe(true);
+    expect(sanitized.rewardLog.some((r) => r.id === 'endless:wave:7')).toBe(true);
   });
 });
 
-describe('Kỷ lục Tử Thủ Vô Tận', () => {
-  it('đợt sau kéo tới khi đợt trước còn sót quái thì kỷ lục vẫn tính các đợt đã dọn sạch, không kẹt ở đợt cũ', () => {
+describe('Số đợt đã chặn', () => {
+  it('đợt sau kéo tới khi đợt trước còn sót quái thì vẫn tính các đợt đã dọn sạch, không kẹt ở đợt cũ', () => {
     const sim = new DefenseSim({
-      mode: 'endless',
-      stage: 1,
+      stage: 30,
+      waves: 14,
       castleLevel: 25,
       troopLevels: Array(20).fill(30),
       troopPower: 95,

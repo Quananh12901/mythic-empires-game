@@ -1,3 +1,4 @@
+import { DUONGTIEN_TUNING } from './duongtien';
 import { GIACAT_TUNING } from './giacatluong';
 import { HANGNGA_TUNING } from './hangnga';
 import { heroPortrait } from './heroArt';
@@ -29,7 +30,8 @@ export type HeroId =
   | 'nhaiti'
   | 'giacatluong'
   | 'hangnga'
-  | 'thanhsuong';
+  | 'thanhsuong'
+  | 'duongtien';
 export type SkillKind = 'basic' | 'auto' | 'mobility' | 'shield' | 'passive' | 'active' | 'ultimate' | 'transform';
 
 export interface SkillDef {
@@ -83,9 +85,17 @@ export interface HeroDef {
   artTiers?: number[];
   /** Tướng dùng được ở mọi nền văn minh (Megumi): tài khoản nào cũng có sẵn, không theo phe đã chọn. */
   anyCiv?: boolean;
-  /** Không tặng sẵn cho phe nào: chỉ mở bằng Giếng Ước (Rương Vàng). Mở rồi thì phe nào cũng giữ được. */
+  /**
+   * Không tặng sẵn cho phe nào và không có mảnh trong rương thường: chỉ mở nguyên tướng bằng Rương Vàng ở Giếng Ước
+   * (Megumi, Dương Tiễn). Mở rồi thì phe nào cũng giữ được.
+   */
   gachaOnly?: boolean;
+  /** Không tặng sẵn khi chọn nền văn minh, phải gom mảnh hoặc quay trúng ở Giếng Ước. Rương nào cũng có mảnh của tướng này. */
+  wishOnly?: boolean;
 }
+
+/** Tướng phải quay ở Giếng Ước mới có, không tặng sẵn khi chọn nền văn minh. */
+export const mustWish = (id: HeroId): boolean => !!(HEROES[id].gachaOnly || HEROES[id].wishOnly);
 
 /** Cấp tối đa của tướng. Không liên quan đến cấp tối đa công trình. */
 export const HERO_MAX_LEVEL = 100;
@@ -106,8 +116,9 @@ const NHAITI_DIR = 'assets/heroes/nhaiti';
 const GIACAT_DIR = 'assets/heroes/giacatluong';
 const HANGNGA_DIR = 'assets/heroes/hangnga';
 const THANHSUONG_DIR = 'assets/heroes/thanhsuong';
+const DUONGTIEN_DIR = 'assets/heroes/duongtien';
 
-/** Số trong mô tả chiêu của năm tướng dưới đây lấy thẳng từ tệp số liệu, để chỉnh cân bằng không phải sửa chữ. */
+/** Số trong mô tả chiêu của các tướng một bộ tranh lấy thẳng từ tệp số liệu, để chỉnh cân bằng không phải sửa chữ. */
 const num = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
 const sec = (ms: number) => num(ms / 1000);
 const pct = (frac: number) => `${num(frac * 100)}%`;
@@ -621,6 +632,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     title: 'Bình Thiên Đại Thánh',
     epithet: 'Chủ Động Ma Vân',
     rank: 3,
+    wishOnly: true,
     role: 'Đỡ đòn',
     civ: 'hoaquason',
     personality: 'Cộc cằn nhưng trọng nghĩa, đã kết nghĩa là không bỏ nhau',
@@ -696,6 +708,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     title: 'Báo Thù Long Tử',
     epithet: 'Nanh Rồng Ngậm Đao',
     rank: 4,
+    wishOnly: true,
     role: 'Sát thủ',
     civ: 'longtoc',
     personality: 'Thù nhớ lâu, ơn cũng nhớ lâu',
@@ -771,6 +784,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     title: 'Ngọa Long Tiên Sinh',
     epithet: 'Quân Sư Quạt Lông',
     rank: 4,
+    wishOnly: true,
     role: 'Quân sư khống chế',
     civ: 'tamquoc',
     personality: 'Điềm tĩnh, tính trước mười bước',
@@ -845,6 +859,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     title: 'Tiên Nữ Cung Trăng',
     epithet: 'Chủ Nhân Cung Quảng',
     rank: 3,
+    wishOnly: true,
     role: 'Hồi máu, hỗ trợ',
     civ: 'nguyettoc',
     personality: 'Dịu dàng, ít nói, hay nhìn xuống trần gian',
@@ -920,6 +935,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     title: 'Hàn Sương Kiếm Tiên',
     epithet: 'Nữ Kiếm Tiên Đỉnh Tuyết',
     rank: 2,
+    wishOnly: true,
     role: 'Xạ thủ ngự kiếm',
     civ: 'hoangco',
     personality: 'Kiệm lời, kiên nhẫn, đã hứa là làm',
@@ -986,6 +1002,83 @@ export const HEROES: Record<HeroId, HeroDef> = {
         kind: 'passive',
         icon: `${THANHSUONG_DIR}/skill_kiemtam.webp`,
         description: `Nội tại. Khi Kiếm Ý đầy, phi kiếm xuyên qua mọi kẻ đứng sau mục tiêu, gây ${pct(THANHSUONG_TUNING.kiemtam.mult)} sát thương.`,
+      },
+    ],
+  },
+  duongtien: {
+    id: 'duongtien',
+    name: 'Dương Tiễn',
+    title: 'Nhị Lang Thần',
+    epithet: 'Chiến Thần Ba Mắt',
+    rank: 5,
+    role: 'Chiến thần toàn diện',
+    // Như Megumi: không thuộc phe nào, `civ` chỉ để xếp nhóm ở Đại sảnh.
+    civ: 'hoangco',
+    gachaOnly: true,
+    personality: 'Lạnh lùng, kiêu hãnh, nghe việc chứ không nghe lệnh',
+    tierNames: ['Thiếu Niên Quán Giang', 'Môn Đồ Ngọc Tuyền', 'Nhị Lang Chân Quân', 'Tư Pháp Thiên Thần', 'Hiển Thánh Chân Quân'],
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Ngang Kael ở cấp 100. Chỉ số gốc ngang các tướng cận chiến, phần trội nằm ở Thiên Nhãn và dạng khổng lồ.
+    base: { hp: 1260, atk: 92, def: 34, attackInterval: 700, moveSpeed: 186, range: 112 },
+    portrait: (tier) => heroPortrait('duongtien', false, tier),
+    lore: 'Cháu gọi Ngọc Đế bằng cậu, thuở thiếu niên vác búa bổ núi cứu mẹ. Con mắt thứ ba giữa trán nhìn thấu mọi phép biến hóa. Ra trận luôn có Hao Thiên Khuyển chạy theo. Từng đấu với Ngộ Không hơn 300 hiệp mà chưa phân thắng bại.',
+    skills: [
+      {
+        id: 'tamtiem',
+        name: 'Tam Tiêm Đao',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${DUONGTIEN_DIR}/skill_tamtiem.webp`,
+        description: `Đánh thường. Đâm đao ba mũi xuyên qua mục tiêu. Kẻ đứng phía sau chịu ${pct(DUONGTIEN_TUNING.basic.pierceMult)} sát thương.`,
+      },
+      {
+        id: 'hoaung',
+        name: 'Hóa Ưng',
+        unlockLevel: 1,
+        kind: 'mobility',
+        icon: `${DUONGTIEN_DIR}/skill_hoaung.webp`,
+        description: `Chiêu 1 chủ động. Hóa chim ưng bay vọt lên rồi bổ nhào xuống mục tiêu, gây sát thương cả một vùng và làm choáng ${sec(DUONGTIEN_TUNING.hoaung.stunMs)} giây. Đang bay thì không trúng đòn. Hồi chiêu ${sec(DUONGTIEN_TUNING.hoaung.cooldown)} giây.`,
+      },
+      {
+        id: 'phachson',
+        name: 'Phách Sơn',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${DUONGTIEN_DIR}/skill_phachson.webp`,
+        description: `Chiêu 2 chủ động. Gọi cây búa bổ núi, bổ nứt mặt đất thành một đường dài. Đường nứt bùng lên lần nữa, làm choáng ${sec(DUONGTIEN_TUNING.phachson.stunMs)} giây và làm chậm ${sec(DUONGTIEN_TUNING.phachson.slowMs)} giây. Hồi chiêu ${sec(DUONGTIEN_TUNING.phachson.cooldown)} giây.`,
+      },
+      {
+        id: 'huyencong',
+        name: 'Bát Cửu Huyền Công',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${DUONGTIEN_DIR}/skill_huyencong.webp`,
+        description: `Khi máu dưới ${pct(DUONGTIEN_TUNING.huyencong.hpThreshold)}, gỡ mọi khống chế đang dính, hồi ${pct(DUONGTIEN_TUNING.huyencong.healPct)} máu và nhận khiên bằng ${pct(DUONGTIEN_TUNING.huyencong.shieldPct)} máu tối đa trong ${sec(DUONGTIEN_TUNING.huyencong.duration)} giây.`,
+      },
+      {
+        id: 'thiennhan',
+        name: 'Khai Thiên Nhãn',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${DUONGTIEN_DIR}/skill_thiennhan.webp`,
+        description: `Chiêu 3 tuyệt kỹ (${DUONGTIEN_TUNING.thiennhan.cost} năng lượng). Cả chiến trường dừng hình. Con mắt thứ ba mở ra trên trời, quét một tia sáng qua mọi kẻ địch rồi khép lại thành một nhát chém ngang sân, làm choáng ${sec(DUONGTIEN_TUNING.thiennhan.stunMs)} giây. Không ai né hay gạt được.`,
+      },
+      {
+        id: 'thauthi',
+        name: 'Thần Nhãn Thấu Thị',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${DUONGTIEN_DIR}/skill_thauthi.webp`,
+        description: `Nội tại. Cứ ${DUONGTIEN_TUNING.thauthi.every} đòn trúng, mắt thứ ba phóng một tia sáng xuyên ${pct(DUONGTIEN_TUNING.thauthi.pierce)} phòng thủ, không né và không gạt được. Địch cũng không gạt được Hóa Ưng và Phách Sơn nữa.`,
+      },
+      {
+        id: 'phaptuong',
+        name: 'Pháp Thiên Tượng Địa',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${DUONGTIEN_DIR}/skill_phaptuong.webp`,
+        description: `Nội tại. Dùng xong Khai Thiên Nhãn thì hóa Pháp Tướng trong ${sec(DUONGTIEN_TUNING.phaptuong.ms)} giây: to gấp ${num(DUONGTIEN_TUNING.phaptuong.size)}, đánh xa hơn, nhanh hơn ${pct(DUONGTIEN_TUNING.phaptuong.aspd)} và thêm ${pct(DUONGTIEN_TUNING.phaptuong.dmg)} sát thương. Cả bộ chiêu và nội tại đổi sang bộ riêng của Pháp Tướng.`,
       },
     ],
   },
@@ -1083,6 +1176,60 @@ export const KAEL_DRAGON_SKILLS = [
 ] as const;
 
 export type KaelDragonSkillId = (typeof KAEL_DRAGON_SKILLS)[number]['id'];
+
+const FORM = DUONGTIEN_TUNING;
+/** Bộ chiêu và nội tại của Dương Tiễn khi hóa Pháp Tướng. `replaces`: chiêu của hình người bị thay. */
+export const DUONGTIEN_FORM_SKILLS = [
+  {
+    id: 'hoanhtao',
+    replaces: 'tamtiem',
+    name: 'Hoành Tảo Thiên Quân',
+    icon: `${DUONGTIEN_DIR}/skill_hoanhtao.webp`,
+    description: 'Đánh thường của Pháp Tướng. Quét đao trúng mọi kẻ địch đứng trước mặt. Cú thứ ba bổ từ trên xuống, nện sóng ra quanh mục tiêu.',
+  },
+  {
+    id: 'thienla',
+    replaces: 'hoaung',
+    name: 'Thiên La Địa Võng',
+    icon: `${DUONGTIEN_DIR}/skill_thienla.webp`,
+    description: `Chiêu 1. Phóng xích đen và xích trắng khóa mọi kẻ địch phía trước, giật cả đám về trước mặt rồi làm choáng ${sec(FORM.thienla.stunMs)} giây. Boss vẫn trúng đòn nhưng không bị kéo. Hồi chiêu ${sec(FORM.thienla.cooldown)} giây.`,
+  },
+  {
+    id: 'dison',
+    replaces: 'phachson',
+    name: 'Di Sơn Trấn Yêu',
+    icon: `${DUONGTIEN_DIR}/skill_dison.webp`,
+    description: `Chiêu 2. Nhổ một ngọn núi khỏi mặt đất rồi úp lên đám địch, làm choáng ${sec(FORM.dison.stunMs)} giây và làm chậm ${sec(FORM.dison.slowMs)} giây. Dùng ngay sau Thiên La Địa Võng thì trúng cả đám. Hồi chiêu ${sec(FORM.dison.cooldown)} giây.`,
+  },
+  {
+    id: 'vanphap',
+    replaces: 'huyencong',
+    name: 'Vạn Pháp Bất Xâm',
+    icon: `${DUONGTIEN_DIR}/skill_vanphap.webp`,
+    description: `Nội tại. Không bị choáng, trói chân hay làm chậm. Chịu ít hơn ${pct(FORM.vanphap.cut)} sát thương, và một đòn không lấy quá ${pct(FORM.vanphap.hitCap)} máu tối đa.`,
+  },
+  {
+    id: 'thucnhat',
+    replaces: 'thiennhan',
+    name: 'Thiên Cẩu Thực Nhật',
+    icon: `${DUONGTIEN_DIR}/skill_thucnhat.webp`,
+    description: `Chiêu 3 tuyệt kỹ (${FORM.thucnhat.cost} năng lượng). Cả chiến trường dừng hình. Hao Thiên Khuyển hóa khổng lồ nuốt mặt trời, trời tối đen, rồi hai hàm răng khép lại ngang sân và làm choáng ${sec(FORM.thucnhat.stunMs)} giây. Không ai né hay gạt được. Quái còn dưới ${pct(FORM.thucnhat.devour)} máu thì bị nuốt luôn.`,
+  },
+  {
+    id: 'amduong',
+    replaces: 'thauthi',
+    name: 'Âm Dương Luân Chuyển',
+    icon: `${DUONGTIEN_DIR}/skill_amduong.webp`,
+    description: `Nội tại. Cứ ${sec(FORM.amduong.every)} giây đổi giữa Dương và Âm. Lúc Dương gây thêm ${pct(FORM.amduong.dmg)} sát thương. Lúc Âm hồi máu bằng ${pct(FORM.amduong.heal)} sát thương gây ra.`,
+  },
+  {
+    id: 'phongthan',
+    replaces: 'phaptuong',
+    name: 'Phong Thần Bảng',
+    icon: `${DUONGTIEN_DIR}/skill_phongthan.webp`,
+    description: `Nội tại. Hạ một kẻ địch thì Pháp Tướng kéo dài thêm ${sec(FORM.phongthan.ms)} giây và hồi ${FORM.phongthan.energy} năng lượng. Thời gian còn lại không vượt quá ${sec(FORM.phaptuong.ms)} giây.`,
+  },
+] as const;
 
 export function heroDef(id: HeroId): HeroDef {
   return HEROES[id];

@@ -2,6 +2,7 @@ import { stride } from './heroMotion';
 import { fightSettings } from './fightSettings';
 import { hasOrQueued } from './loadGuard';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import duongtienFrames from '../config/duongtienFrames.json';
 import type Phaser from 'phaser';
 import { artTierOf, oneLook, type OneLookId } from '../config/heroArt';
 import type { HeroId } from '../config/heroes';
@@ -12,6 +13,7 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
  * Diệp Phàm và Megumi dùng lưới 4×2 cho cả di chuyển lẫn chiến đấu. Thánh Thể là tấm riêng.
  * Riêng Ảnh Vương dùng 12 tư thế (4×3).
  * Tướng một bộ tranh (`ONE_LOOK_IDS`) dùng `t1.webp` và `skills_t1.webp` (4×3) cho mọi bậc.
+ * Pháp Tướng của Dương Tiễn có hai tấm riêng cùng kiểu lưới: `tf.webp` và `tf_skills.webp`.
  * - Các tấm VFX 4×4 (`256×256` mỗi ô) nền đen, vẽ bằng chế độ hoà trộn `ADD` / `SCREEN`.
  */
 
@@ -19,7 +21,7 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
 const DIEPHAM_BACK_END = DIEPHAM_TUNING.basic.backEnd;
 
 export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi' | OneLookId;
-/** saint1..3: bộ chiêu dạng Thánh Thể của Diệp Phàm. */
+/** saint1..3: bộ chiêu của dạng biến hình (Thánh Thể của Diệp Phàm, Pháp Tướng của Dương Tiễn). */
 export type SheetHeroAnim = 'idle' | 'run' | 'basic' | 'skill1' | 'skill2' | 'skill3' | 'saint1' | 'saint2' | 'saint3';
 
 interface SheetCellMeta {
@@ -49,8 +51,15 @@ export const heroSkillsSheetKey = (id: SheetHeroId, tier = 3) => {
   return t === 3 ? `sh-${id}-skills` : `sh-${id}-skills-t${t}`;
 };
 
-/** Tấm dạng Thánh Thể của Diệp Phàm. */
+/** Tranh vẽ riêng cho chiêu, nằm cạnh hai tấm chính dưới tên `<tên>.webp`. Chỉ tải khi tướng đó ra trận. */
+const SKILL_ART: Partial<Record<SheetHeroId, Record<string, { fw: number; fh: number }>>> = { duongtien: duongtienFrames.art };
+/** Trong số đó, những tấm chỉ dạng Pháp Tướng dùng tới. */
+const FORM_ART: ReadonlySet<string> = new Set(['thiencau', 'nui', 'xich', 'moc']);
+export const skillArtKey = (id: SheetHeroId, name: string) => `sh-${id}-${name}`;
+
+/** Tấm của dạng biến hình (Thánh Thể, Pháp Tướng), và tấm ra chiêu của Pháp Tướng. */
 export const heroTransformSheetKey = (id: SheetHeroId) => `sh-${id}-tf`;
+const heroFormSkillsKey = (id: SheetHeroId) => `sh-${id}-tf-skills`;
 
 /** Màu hào quang và khiên của từng tướng. */
 const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
@@ -64,6 +73,7 @@ const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
   giacatluong: { aura: 0x5b86ff, shield: 0xffdf9a },
   hangnga: { aura: 0xff9ad5, shield: 0xffd3ee },
   thanhsuong: { aura: 0x9fc2ff, shield: 0xd9e8ff },
+  duongtien: { aura: 0xc9b8ff, shield: 0xe4dcff },
 };
 
 export const HERO_VFX_KEYS = {
@@ -83,8 +93,11 @@ const SHADOW_POSES: Partial<Record<SheetHeroAnim, readonly number[]>> = {
   skill3: [2, 8, 10, 11],
 };
 
-/** Xếp hàng tấm hình của các bậc cho trước; vào trận thì kèm tấm kỹ năng và hiệu ứng. */
-export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: readonly number[], withCombatAssets = true): void {
+/**
+ * Xếp hàng tấm hình của các bậc cho trước; vào trận thì kèm tấm kỹ năng và hiệu ứng.
+ * `giant`: Dương Tiễn đủ cấp hóa Pháp Tướng, tải thêm hai tấm và các tranh của dạng đó.
+ */
+export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: readonly number[], withCombatAssets = true, giant = false): void {
   const dir = `assets/heroes/${id}`;
   for (const rawTier of tiers) {
     const t = artTierOf(id, rawTier);
@@ -96,8 +109,9 @@ export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: re
   }
   if (id === 'megumi' || !withCombatAssets) return;
   const tfm = META[id].transform;
-  if (tfm && !hasOrQueued(scene, heroTransformSheetKey(id))) {
-    scene.load.spritesheet(heroTransformSheetKey(id), painted(id, 6), { frameWidth: tfm.fw, frameHeight: tfm.fh });
+  const forms = !tfm ? [] : id !== 'duongtien' ? [[heroTransformSheetKey(id), painted(id, 6)]] : giant ? [[heroTransformSheetKey(id), `${dir}/tf.webp`], [heroFormSkillsKey(id), `${dir}/tf_skills.webp`]] : [];
+  for (const [key, file] of forms) {
+    if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, file, { frameWidth: tfm!.fw, frameHeight: tfm!.fh });
   }
 
   if (id !== 'diepham') {
@@ -109,6 +123,13 @@ export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: re
       if (!hasOrQueued(scene, skKey)) {
         scene.load.spritesheet(skKey, skFile, { frameWidth: sm.fw, frameHeight: sm.fh });
       }
+    }
+  }
+
+  for (const [name, cell] of Object.entries(SKILL_ART[id] ?? {})) {
+    if (!giant && FORM_ART.has(name)) continue;
+    if (!hasOrQueued(scene, skillArtKey(id, name))) {
+      scene.load.spritesheet(skillArtKey(id, name), `${dir}/${name}.webp`, { frameWidth: cell.fw, frameHeight: cell.fh });
     }
   }
 
@@ -159,8 +180,38 @@ function paintedPose(id: 'megumi' | 'diepham', anim: SheetHeroAnim, ms: number, 
   }
 }
 
+type Strike = 'basic' | 'skill1' | 'skill2' | 'skill3';
+/** Lúc đổi sang khung thứ hai, ba, tư của một động tác, tính theo phần của cả động tác: lấy đà, vung, trúng, thu thế. */
+const BEATS: Record<Strike, readonly number[]> = { basic: [0.24, 0.5, 0.78], skill1: [0.18, 0.5, 0.8], skill2: [0.25, 0.48, 0.8], skill3: [0.26, 0.6, 0.82] };
+/** Tướng có nhịp riêng: khung trúng đòn phải rơi đúng lúc sát thương nổ. */
+const OWN_BEATS: Partial<Record<SheetHeroId, Record<Strike, readonly number[]>>> = {
+  duongtien: { basic: [0.22, 0.38, 0.74], skill1: [0.15, 0.55, 0.69], skill2: [0.36, 0.425, 0.8], skill3: [0.18, 0.64, 0.86] },
+};
+
 /** Vòng đứng thở của Lữ Bố và Chú Cuội: ba ô đầu, đi rồi về. */
 const BREATH = [0, 1, 2, 1];
+
+/**
+ * Dáng ra chiêu của Pháp Tướng: từ phần nào của động tác thì hiện khung nào. `basic` và `chop` ở hàng cuối tấm `tf`, còn lại ở tấm `tf_skills`.
+ * `skill3`: lúc vừa hóa xong mà động tác Khai Thiên Nhãn chưa hết, giơ đao gầm lên.
+ */
+const GIANT_POSES: Partial<Record<SheetHeroAnim | 'chop', readonly (readonly [from: number, frame: number])[]>> = {
+  basic: [[0, 8], [0.29, 9], [0.4, 10], [0.7, 11]],
+  chop: [[0, 11], [0.36, 10], [0.45, 9]],
+  saint1: [[0, 0], [0.3, 1], [0.64, 2], [0.86, 3]],
+  saint2: [[0, 4], [0.34, 5], [0.6, 6], [0.86, 7]],
+  saint3: [[0, 8], [0.36, 9], [0.62, 10], [0.9, 11]],
+  skill3: [[0, 8]],
+};
+/** Người to gấp đôi bước dài gấp đôi nên chân đổi chậm hơn (ms mỗi khung). */
+const GIANT_STEP = 165;
+
+function giantFrame(anim: SheetHeroAnim, ms: number, duration: number, chop: boolean): { texKey: string; frame: number; meta: SheetCellMeta } {
+  const id = 'duongtien', meta = META[id].transform!, pose = GIANT_POSES[chop && anim === 'basic' ? 'chop' : anim];
+  if (!pose) return { texKey: heroTransformSheetKey(id), frame: anim === 'run' ? 4 + (Math.floor(ms / GIANT_STEP) % 4) : BREATH[Math.floor(ms / 300) % BREATH.length], meta };
+  const u = Math.min(1, ms / Math.max(1, duration));
+  return { texKey: anim === 'basic' ? heroTransformSheetKey(id) : heroFormSkillsKey(id), frame: pose.reduce((f, [from, frame]) => (u >= from ? frame : f), pose[0][1]), meta };
+}
 
 /** Chọn khoá sheet và chỉ số khung (0..11) theo trạng thái động tác. */
 export function pickSheetHeroFrame(
@@ -182,6 +233,7 @@ export function pickSheetHeroFrame(
     return { texKey: heroTierSheetKey(id, t), frame, meta: sheetHeroCellMeta(id, t) };
   }
   const saint = !!opts.saint && !!META[id].transform;
+  if (saint && id === 'duongtien') return giantFrame(anim, Math.max(0, elapsedMs), durationMs, opts.comboStep === 2);
   const baseKey = saint ? heroTransformSheetKey(id) : heroTierSheetKey(id, t);
   const baseMeta = sheetHeroCellMeta(id, t, false, saint);
   if (id === 'megumi' || id === 'diepham') {
@@ -198,26 +250,12 @@ export function pickSheetHeroFrame(
     const f = 4 + (Math.floor(Math.max(0, elapsedMs) / 95) % 4);
     return { texKey: baseKey, frame: f, meta: baseMeta };
   }
-  if (anim === 'basic') {
-    const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
-    // Trọng số 4 khung đánh: lấy đà (0.24), lao kích/rìu (0.26), bung đòn (0.28), thu thế (0.22)
-    const sub = u < 0.24 ? 0 : u < 0.5 ? 1 : u < 0.78 ? 2 : 3;
-    return { texKey: heroTierSheetKey(id, t), frame: 8 + sub, meta: sheetHeroCellMeta(id, t, false) };
-  }
-  const skKey = heroSkillsSheetKey(id, t);
-  const meta = sheetHeroCellMeta(id, t, true);
+  // Đòn thường ở hàng cuối tấm chính, ba chiêu là ba hàng của tấm kỹ năng.
   const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
-  if (anim === 'skill1') {
-    const sub = u < 0.18 ? 0 : u < 0.5 ? 1 : u < 0.8 ? 2 : 3;
-    return { texKey: skKey, frame: sub, meta };
-  }
-  if (anim === 'skill2') {
-    const sub = u < 0.25 ? 0 : u < 0.48 ? 1 : u < 0.8 ? 2 : 3;
-    return { texKey: skKey, frame: 4 + sub, meta };
-  }
-  // skill3 (Tuyệt kỹ): tụ khí (0.26) -> nhảy cao / bay lên (0.34) -> giáng đòn / khai mở trăng (0.22) -> dư chấn (0.18)
-  const sub = u < 0.26 ? 0 : u < 0.6 ? 1 : u < 0.82 ? 2 : 3;
-  return { texKey: skKey, frame: 8 + sub, meta };
+  const move = anim as Strike;
+  const sub = (OWN_BEATS[id]?.[move] ?? BEATS[move]).filter((at) => u >= at).length;
+  if (move === 'basic') return { texKey: heroTierSheetKey(id, t), frame: 8 + sub, meta: sheetHeroCellMeta(id, t, false) };
+  return { texKey: heroSkillsSheetKey(id, t), frame: (Number(move.slice(-1)) - 1) * 4 + sub, meta: sheetHeroCellMeta(id, t, true) };
 }
 
 export interface HeroSheetUpdate {
@@ -236,9 +274,9 @@ export interface HeroSheetUpdate {
   aura?: number;
   time: number;
   depthY?: number;
-  /** Diệp Phàm đang ở dạng Thánh Thể: dùng tấm tf. */
+  /** Đang ở dạng biến hình (Thánh Thể, Pháp Tướng): dùng tấm tf. */
   saint?: boolean;
-  /** Đòn thứ mấy trong chuỗi 3 đấm (0..2). */
+  /** Đòn thứ mấy trong chuỗi 3 đòn (0..2). */
   comboStep?: number;
 }
 
@@ -249,6 +287,8 @@ export class HeroSheetRig {
   private shadow: Phaser.GameObjects.Image;
   private auraGlow: Phaser.GameObjects.Image;
   private shieldRing: Phaser.GameObjects.Image;
+  /** Tỉ lệ của hình so với `scale` nhận vào: tranh Pháp Tướng vẽ ở cỡ khác tranh hình người. */
+  private unit = 1;
 
   constructor(
     private scene: Phaser.Scene,
@@ -275,7 +315,7 @@ export class HeroSheetRig {
   }
 
   get body() { return this.sprite; }
-  get drawnHeight() { return this.height(this.sprite.scaleY); }
+  get drawnHeight() { return this.height(this.sprite.scaleY / this.unit); }
 
   height(scale: number): number {
     return sheetHeroCellMeta(this.heroId, 3, false).refHeight * scale;
@@ -300,14 +340,15 @@ export class HeroSheetRig {
       if (this.scene.textures.exists(t3SkKey)) texKey = t3SkKey;
     }
     if (!this.scene.textures.exists(texKey)) {
-      // Nếu đang dùng skills mà chưa kịp tải thì lùi về khung đánh thường của bậc hiện tại
-      const fallback = pickSheetHeroFrame(this.heroId, s.tier, s.anim.startsWith('skill') ? 'basic' : s.anim, s.elapsedMs, s.durationMs, { comboStep: s.comboStep });
+      // Tấm ra chiêu hoặc tấm biến hình chưa kịp tải thì lùi về khung đánh thường của bậc hiện tại
+      const fallback = pickSheetHeroFrame(this.heroId, s.tier, /^(skill|saint)/.test(s.anim) ? 'basic' : s.anim, s.elapsedMs, s.durationMs, { comboStep: s.comboStep });
       texKey = fallback.texKey;
       if (!this.scene.textures.exists(texKey)) {
         this.setVisible(false);
         return;
       }
       picked.frame = fallback.frame;
+      picked.meta = fallback.meta;
     }
 
     const alpha = s.alpha ?? 1;
@@ -318,6 +359,8 @@ export class HeroSheetRig {
 
     this.scene.textures.get(texKey).setFilter(0 as Phaser.Textures.FilterMode);
     const { meta, frame } = picked;
+    this.unit = this.heroId === 'duongtien' ? sheetHeroCellMeta(this.heroId, 1).refHeight / meta.refHeight : 1;
+    const k = s.scale * this.unit;
     const motion = fightSettings().reducedFx ? null : stride(this.heroId, s.anim, s.elapsedMs, s.durationMs ?? 540, s.hurt);
     const size = this.height(s.scale);
     const px = s.x + (motion?.advance ?? 0) * size * s.facing;
@@ -333,7 +376,7 @@ export class HeroSheetRig {
     this.sprite
       .setOrigin(ox, oy)
       .setPosition(px, py)
-      .setScale(s.scale * s.facing, s.scale)
+      .setScale(k * s.facing, k)
       .setAlpha(alpha)
       .setDepth(depth)
       .setVisible(true);
@@ -345,7 +388,7 @@ export class HeroSheetRig {
       this.flash
         .setOrigin(ox, oy)
         .setPosition(px, py)
-        .setScale(s.scale * s.facing, s.scale)
+        .setScale(k * s.facing, k)
         .setAlpha(0.55 * hurt * alpha)
         .setDepth(depth + 0.02)
         .setVisible(true);
@@ -361,7 +404,7 @@ export class HeroSheetRig {
       .setDepth(s.y - 1)
       .setVisible(true);
 
-    const auraAmt = Math.max(s.aura ?? 0, s.saint ? 0.85 : this.heroId === 'megumi' && s.tier >= 4 ? 0.5 : s.tier >= 5 ? 0.35 : s.tier === 4 ? 0.18 : 0);
+    const auraAmt = Math.max(s.aura ?? 0, s.saint && this.heroId === 'diepham' ? 0.85 : this.heroId === 'megumi' && s.tier >= 4 ? 0.5 : s.tier >= 5 ? 0.35 : s.tier === 4 ? 0.18 : 0);
     if (auraAmt > 0.02) {
       const pulse = 0.88 + 0.14 * Math.sin(s.time * 0.008);
       this.auraGlow

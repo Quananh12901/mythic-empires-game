@@ -1,5 +1,5 @@
 /** Giữ làng: địch đổ bộ theo từng đợt. Mỗi đợt tới từ một hướng, báo trước vài giây để kịp dẫn tướng ra chặn. */
-import { dragonMods, settleMoving } from '../../config/allyKit';
+import { formMods, settleMoving } from '../../config/allyKit';
 import { troopDef } from '../../config/army';
 import { HOLD, raidTraits, type RaidArmy } from '../../config/assault';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
@@ -118,7 +118,7 @@ function captainAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   if (!free) return;
   const m = sim.mind(u.id);
   const at = toTile(u.x, u.y);
-  const mods = dragonMods({ dragon: g.dragon, hp: u.hp, maxHp: u.maxHp });
+  const mods = formMods({ ...g, hp: u.hp, maxHp: u.maxHp }, sim.time);
   const range = u.range * mods.range;
   if (sim.time >= m.thinkAt) thinkRaid(sim, m, u, at, range, null);
   const wall = wallInReach(sim, m, at, range);

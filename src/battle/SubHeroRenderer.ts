@@ -3,6 +3,7 @@ import { sfx } from '../audio/Sfx';
 import { allyKitSkillName } from '../config/allyKit';
 import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import { DUONGTIEN_TUNING, giantSize, isChop, isGiant, isYang, type GiantForm } from '../config/duongtien';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { LUBU_TUNING } from '../config/lubu';
 import { MEGUMI_CHANNEL_POSE } from '../config/megumi';
@@ -46,6 +47,9 @@ interface SubRigEntry {
   h: number;
   /** Lần cuối vẽ, để tính quãng thời gian giữa hai khung. */
   seenAt: number;
+  /** Dương Tiễn đang ở dạng Pháp Tướng, và nhát đang vung là cú bổ. */
+  giant: boolean;
+  chop: boolean;
 }
 
 /** Khoảng thời gian lướt trong chiêu (ms từ lúc bắt đầu). Mô phỏng dời Phó tướng ngay lúc ra chiêu, hình thì lướt theo đúng nhịp này. */
@@ -60,12 +64,13 @@ function dashSpan(u: AllyHeroUnit, plan: CloudPlan | null): readonly [number, nu
     const { anhtap, tatbao } = NHAITI_TUNING;
     return u.actionKind === 'skill3' ? [tatbao.leapStart, tatbao.leapEnd] : [anhtap.vanishAt, anhtap.appearAt];
   }
+  if (u.heroId === 'duongtien') return [DUONGTIEN_TUNING.hoaung.riseAt, DUONGTIEN_TUNING.hoaung.hitAt];
   const t = u.heroId === 'lubu' ? LUBU_TUNING.xichtho : u.heroId === 'chucuoi' ? CHUCUOI_TUNING.nguyetanh : u.heroId === 'diepham' ? DIEPHAM_TUNING.hanhtubi : u.heroId === 'nguumavuong' ? NGUU_TUNING.manngu : null;
   return t && [t.dashStart, t.dashEnd];
 }
 
 /** Tên động tác mà bộ hiệu ứng của tướng (heroes/<tướng>/vfx.ts) nhận ở sân nhìn từ xa. Đòn thường vẽ lúc trúng. */
-export function castName(u: Pick<AllyHeroUnit, 'heroId' | 'actionKind' | 'dragon' | 'castSkill'>): string | null {
+export function castName(u: Pick<AllyHeroUnit, 'heroId' | 'actionKind' | 'dragon' | 'castSkill'> & GiantForm): string | null {
   const ak = u.actionKind;
   if (!ak || ak === 'basic') return null;
   if (u.heroId === 'kael') {
@@ -76,6 +81,7 @@ export function castName(u: Pick<AllyHeroUnit, 'heroId' | 'actionKind' | 'dragon
   }
   if (u.heroId === 'wukong') return ak === 'skill1' ? 'cloud' : ak === 'skill3' ? 'havoc' : 'spin';
   if (u.castSkill?.summon === 'channel') return 'channel';
+  if (isGiant(u) && ak.startsWith('skill')) return ak.replace('skill', 'saint');
   return ak === 'assist' || ak === 'transform' ? 'skill2' : ak;
 }
 
@@ -146,6 +152,8 @@ export class SubHeroRenderer {
           y: u.y,
           h: 110,
           seenAt: t,
+          giant: false,
+          chop: false,
         };
         this.rigs.set(u.id, entry);
       }
@@ -238,13 +246,14 @@ export class SubHeroRenderer {
         body = entry.wk.body;
       } else if (entry.sh) {
         const ak = u.actionKind;
+        const form = isGiant(u);
         const anim: SheetHeroAnim = acting
           ? ak === 'assist' || ak === 'skill2'
-            ? 'skill2'
+            ? form ? 'saint2' : 'skill2'
             : ak === 'skill1'
-              ? 'skill1'
+              ? form ? 'saint1' : 'skill1'
               : ak === 'skill3'
-                ? 'skill3'
+                ? form ? 'saint3' : 'skill3'
                 : 'basic'
           : u.moving
             ? 'run'
@@ -256,7 +265,7 @@ export class SubHeroRenderer {
         }
         const channel = acting && u.castSkill?.summon === 'channel';
         const scaleCfg = this.mode === 'arena' ? 'arena' : 'defense';
-        const sc = triSheetScale(u.heroId, scaleCfg, u.level) * 0.94;
+        const sc = triSheetScale(u.heroId, scaleCfg, u.level) * 0.94 * giantSize(u, t);
         const tri = triSkillHero(u.heroId);
         const lift = anim.startsWith('skill') ? tri?.lift?.(anim, t - entry.since, u.swings) ?? 0 : 0;
         entry.sh.update({
@@ -271,7 +280,8 @@ export class SubHeroRenderer {
           scale: sc,
           alpha: fade * (tri?.fade?.(anim, t - entry.since, false) ?? 1),
           hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
-          comboStep: u.swings % 3,
+          comboStep: (form ? u.swings + 2 : u.swings) % 3,
+          saint: form,
           time: t,
           depthY: entry.y,
         });
@@ -283,10 +293,17 @@ export class SubHeroRenderer {
       entry.h = Math.max(40, top - (entry.sh || entry.wk ? Math.max(0, entry.y - (body?.y ?? entry.y)) : 0));
       if (body && u.alive) {
         const dt = t - entry.seenAt;
-        if (dt > 0 && dt < 200) heroVfx(u.heroId).frame?.(this.fx, { body, groundY: entry.y, h: entry.h, t, dt });
+        if (dt > 0 && dt < 200) heroVfx(u.heroId).frame?.(this.fx, { body, groundY: entry.y, h: entry.h, t, dt, giant: isGiant(u), yang: isYang(u, t) });
         if (fresh) this.startCast(u, entry, body);
+        if (isGiant(u) !== entry.giant) {
+          entry.giant = isGiant(u);
+          softly(this.fx, true, () => heroVfx(u.heroId).cue?.(this.fx, {
+            cue: 'giant', arena: false, x: entry.x, y: entry.y, toX: entry.x, toY: entry.y, n: entry.giant ? 1 : 0, ms: Math.max(0, (u.giantUntil ?? 0) - t), facing: u.facing, h: entry.h, body,
+          }));
+        }
       }
       entry.seenAt = t;
+      entry.chop = isGiant(u) && isChop(u.swings);
 
       if (bars && showBars && u.alive) {
         const bw = 54;
@@ -389,7 +406,7 @@ export class SubHeroRenderer {
     softly(fx, true, () => {
       const dragon = ev.heroId === 'kael' && !!e?.kael?.body.texture.key.startsWith('kael-dragon');
       fx.quiet = !!heroVfx(ev.heroId).hit?.(fx, {
-        kind: ev.isAssist ? 'strike' : dragon ? 'dragonBasic' : 'basic', arena: false,
+        kind: ev.isAssist ? 'strike' : e?.giant ? (e.chop ? 'giantChop' : 'giantBasic') : dragon ? 'dragonBasic' : 'basic', arena: false,
         x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h, targetH: h * 0.8, crit: false, killed: false, from: { x: ev.fromX, y: ev.fromY },
       });
       if (ev.heroId === 'vanlong') {

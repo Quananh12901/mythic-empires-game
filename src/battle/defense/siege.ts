@@ -5,7 +5,7 @@ import * as waveMode from './waves';
 import * as cmd from './commander';
 import * as combat from './combat';
 import * as fortMode from './fort';
-import { dragonMods } from '../../config/allyKit';
+import { formHurt } from '../../config/allyKit';
 import {
   FIELD,
   SIEGE_FIELD,
@@ -101,7 +101,7 @@ export function siegeTick(sim: DefenseSim): void {
         }
         for (const sub of sim.allyHeroes) {
           if (sub.alive && Math.hypot(sub.x - tx, (sub.y - ty) * 1.25) <= ec.cannonRadius) {
-            const loss = Math.min(sub.hp, Math.max(1, Math.round((ec.cannonDmg * 100) / (100 + sub.def * dragonMods(sub).def))));
+            const loss = Math.min(sub.hp, formHurt(sub, ec.cannonDmg, sim.time));
             sub.hp -= loss;
             sub.hurtAt = sim.time;
             if (sub.hp <= 0) guards.subDown(sim, sub);

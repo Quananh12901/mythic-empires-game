@@ -14,6 +14,7 @@ import { type LaneFoe, type LaneOrder } from '../../config/lane';
 import { type CounterMarks } from '../../config/counters';
 import type { FortBuild, FortEventAct, FortPiece, FortRoute, FortType } from '../../config/fort';
 import type { ForestUnitId } from '../../config/forest';
+import type { GiantForm } from '../../config/duongtien';
 import type { ItemId } from '../../config/equipment';
 import { type ItemSpec } from '../../systems/itemSquad';
 
@@ -104,7 +105,7 @@ export interface DefenseClone {
   moving: boolean;
 }
 
-export interface CommanderState {
+export interface CommanderState extends GiantForm {
   heroId: HeroId;
   level: number;
   unlockAll: boolean;
@@ -151,6 +152,8 @@ export interface CommanderState {
     /** Kael đã bấm Bách Liệt Quyền (Cuồng Long khi là rồng): ra đòn khi áp sát, giữ lệnh tới `comboUntil`. */
     combo: boolean;
     comboUntil: number;
+    /** Phím chiêu bấm lúc đang dở chiêu trước (tướng có `queues`): xong chiêu đó thì ra ngay. */
+    next?: 1 | 2 | 3;
   };
 }
 
@@ -255,7 +258,7 @@ export interface ShikiBrain {
   parryAdapt?: number;
 }
 
-export interface GuardState {
+export interface GuardState extends GiantForm {
   heroId: HeroId;
   slot: number;
   homeX: number;

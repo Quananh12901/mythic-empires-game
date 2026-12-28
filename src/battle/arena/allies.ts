@@ -14,8 +14,12 @@ import {
   canSubDragon,
   hitGapOf,
   hitSkill,
-  dragonMods,
+  formHurt,
+  formMods,
+  keepGiant,
   subKitFor,
+  swingHits,
+  takeForm,
   allyKitTargets,
   engageOffset,
   primaryMult,
@@ -23,6 +27,7 @@ import {
   spreadHeroes,
   type AllyKitSkill,
 } from '../../config/allyKit';
+import { dropGiant, feedGiant } from '../../config/duongtien';
 import { type TeamMemberSpec } from '../../config/teamSynergy';
 import { absorbWard, defFactor, healFactor, rallyAspd, rallyDamage } from '../../config/counters';
 import { ARENA, type Unit, type AllyHeroUnit } from './types';
@@ -80,11 +85,11 @@ export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, 
     combat.noteMahoragaParried(sim, att);
     sim.schedule(sim.time + taluc.counterDelay, 0, () => {
       if (!a.alive || !a.dragon || !att.alive) return;
-      if (Math.hypot(att.x - a.x, (att.y - a.y) * 1.4) <= a.range * dragonMods(a).range * 1.8) allyStrike(sim, a, att, taluc.counterMult, false);
+      if (Math.hypot(att.x - a.x, (att.y - a.y) * 1.4) <= a.range * formMods(a, sim.time).range * 1.8) allyStrike(sim, a, att, taluc.counterMult, false);
     });
     return incoming;
   }
-  const dmg = Math.min(a.hp, absorbWard(a, Math.max(1, Math.round((incoming * 100) / (100 + a.def * dragonMods(a).def))), sim.time));
+  const dmg = Math.min(a.hp, absorbWard(a, formHurt(a, incoming, sim.time), sim.time));
   a.hp -= dmg;
   a.hurtAt = sim.time;
   if (a.hp <= 0) {
@@ -93,6 +98,7 @@ export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, 
     a.impact = 0;
     a.actionKind = null;
     a.dragon = false;
+    dropGiant(a);
     arenaKitOf(a.heroId).onAllyDown?.(sim, a);
     bosses.deathNear(sim, a);
     // Ải Thu Phục là nghi lễ của Megumi: Megumi gục (kể cả khi đang là Phó tướng) thì thua.
@@ -101,18 +107,20 @@ export function hurtAllyHero(sim: BattleSim, a: AllyHeroUnit, incoming: number, 
   return incoming;
 }
 
-/** Một đòn của Phó tướng lên một đối thủ (kèm hệ số và hút máu dạng rồng). */
+/** Một đòn của Phó tướng lên một đối thủ (kèm hệ số và hút máu của dạng đang mang). */
 export function allyStrike(sim: BattleSim, a: AllyHeroUnit, e: Unit, mult: number, isAssist: boolean): void {
   if (!e.alive || enemies.isRising(sim, e)) return;
-  const m = dragonMods(a);
+  const m = formMods(a, sim.time);
   const { hp, dealt: dmg } = bosses.soak(sim, e, Math.max(1, Math.round((a.atk * m.atk * mult * rallyDamage(a, sim.time) * 100) / (100 + e.def * defFactor(e, sim.time)))));
   e.hp -= hp;
   sim.player.hero.dealt += dmg;
   e.hurtAt = sim.time;
   if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dmg * m.lifesteal * healFactor(a, sim.time)));
   sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dmg, isAssist });
-  if (e.hp <= 0) combat.kill(sim, e);
-  else if (e.boss) bosses.touched(sim, e, a, dmg);
+  if (e.hp <= 0) {
+    combat.kill(sim, e);
+    if (!e.alive && !e.prop) feedGiant(a, sim.time);
+  } else if (e.boss) bosses.touched(sim, e, a, dmg);
 }
 
 export function marchAllyHeroes(sim: BattleSim, dt: number): void {
@@ -133,7 +141,8 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.05)));
     }
     a.moving = false;
-    if (sim.time < (a.stunnedUntil ?? 0)) {
+    const giant = keepGiant(a, sim.time, a.actionEnd, a.skillCd);
+    if (sim.time < (a.stunnedUntil ?? 0) && !giant) {
       // Bị boss làm choáng hoặc đóng băng: bỏ đòn đang dở.
       a.impact = 0;
       a.actionKind = null;
@@ -154,12 +163,12 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
         }
       } else {
         const victim = sim.unit(a.targetId) ?? curFoes[0];
-        if (victim) allyStrike(sim, a, victim, 1, false);
+        if (victim) for (const s of swingHits(a, a, a.swings, victim, curFoes)) allyStrike(sim, a, s.foe, s.mult, false);
       }
     }
 
     if (sim.time < a.actionEnd) continue;
-    if (a.actionKind === 'transform') a.dragon = true;
+    takeForm(a, a.level, a.actionKind, a.castSkill, a.skillCd, sim.time);
     a.actionKind = null;
     a.castSkill = null;
 
@@ -174,7 +183,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       sim.allyQueue.push({ type: 'transform', t: sim.time, allyId: a.id, heroId: a.heroId, x: a.x, y: a.y });
       continue;
     }
-    const mods = dragonMods(a);
+    const mods = formMods(a, sim.time);
     const baseRange = a.range * mods.range;
     const target = liveFoes.sort((p, q) => Math.hypot(p.x - a.x, (p.y - a.y) * 1.4) - Math.hypot(q.x - a.x, (q.y - a.y) * 1.4))[0];
     const range = baseRange + sim.wideExtra(target);
@@ -204,7 +213,7 @@ export function marchAllyHeroes(sim: BattleSim, dt: number): void {
       const dy = goalY - a.y;
       const d = Math.hypot(dx, dy);
       // Đang đứng trong vòng an toàn thì chờ chiêu nổ xong mới đuổi theo địch.
-      if (d > 8 && sim.time >= (a.rootedUntil ?? 0) && !mustStay(sim)) {
+      if (d > 8 && (giant || sim.time >= (a.rootedUntil ?? 0)) && !mustStay(sim)) {
         const step = (a.moveSpeed * mods.move * dt) / 1000;
         const r = Math.min(1, step / d);
         if (sim.bossZones.length && stepsIntoZone(sim, a, { x: a.x + dx * r, y: a.y + dy * r })) continue;

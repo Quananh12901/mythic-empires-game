@@ -6,7 +6,8 @@ import { ADVENTURE_MAX_STAGE } from './campaign';
 import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
 import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
-import { FREE_SPIN_CORRECT, LEGENDARY_PITY, SHARDS_BY_RANK } from './gacha';
+import { DUONGTIEN_TUNING } from './duongtien';
+import { FREE_SPIN_CORRECT, LEGENDARY_PITY, MYTHIC_PITY, RARITY_TOTAL, rarityWeight, SHARDS_BY_RANK } from './gacha';
 import { PVP } from './pvp';
 import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
 import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
@@ -18,6 +19,9 @@ import { WITS, WITS_STAGES } from './wits';
  * Nội dung bảng Hướng dẫn (src/ui/panels/GuidePanel.ts).
  * Số nào có hằng trong config thì lấy từ hằng, để chỉnh cân bằng không làm hướng dẫn nói sai.
  */
+
+/** Số viết kiểu Việt: 5.000 và 0,001. */
+const vn = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
 
 /** Nơi nút trong hướng dẫn mở ra. */
 export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hold' | 'tide' | 'pvp' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
@@ -235,13 +239,19 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Thêm tướng mới',
-        text: `Quay ở Giếng Ước để lấy mảnh tướng. Đủ mảnh thì mở tướng đó. Tướng Hiếm cần ${SHARDS_BY_RANK[2]} mảnh, tướng Huyền thoại cần ${SHARDS_BY_RANK[4]}. Quay ${LEGENDARY_PITY} lượt chưa ra Huyền thoại thì lượt thứ ${LEGENDARY_PITY} chắc chắn ra.`,
+        text: `Chọn nền văn minh thì có sẵn tướng khởi đầu. Các tướng khác quay ở Giếng Ước để lấy mảnh, đủ mảnh thì mở được. Tướng Hiếm cần ${SHARDS_BY_RANK[2]} mảnh, tướng Huyền thoại cần ${SHARDS_BY_RANK[4]}. Quay ${LEGENDARY_PITY} lượt chưa ra Huyền thoại thì lượt thứ ${LEGENDARY_PITY} chắc chắn ra.`,
+        target: 'wish',
+        button: 'Giếng Ước',
+      },
+      {
+        title: 'Dương Tiễn',
+        text: `Tướng Thần thoại, chỉ ra từ Rương Vàng với tỷ lệ ${vn((rarityWeight('mythic', 'gold') / RARITY_TOTAL) * 100)}% mỗi lượt. Quay ${vn(MYTHIC_PITY)} lượt Rương Vàng chưa ra thì lượt thứ ${vn(MYTHIC_PITY)} chắc chắn ra. Lượt của Rương Gỗ và Rương Đá không tính vào số này. Từ cấp 100, dùng xong tuyệt kỹ thì hóa Pháp Tướng ${DUONGTIEN_TUNING.phaptuong.ms / 1000} giây, cả bộ chiêu và nội tại đổi sang bộ khác.`,
         target: 'wish',
         button: 'Giếng Ước',
       },
       {
         title: 'Bậc độ hiếm',
-        text: 'Năm bậc: Phổ thông, Hiếm, Sử thi, Huyền thoại, Thần thoại. Tướng chính bắt đầu ở Phổ thông và lên một bậc mỗi lần thức tỉnh, tới bậc V là Thần thoại. Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga và Thanh Sương có độ hiếm cố định theo sức mạnh.',
+        text: 'Năm bậc: Phổ thông, Hiếm, Sử thi, Huyền thoại, Thần thoại. Tướng chính bắt đầu ở Phổ thông và lên một bậc mỗi lần thức tỉnh, tới bậc V là Thần thoại. Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga, Thanh Sương và Dương Tiễn có độ hiếm cố định theo sức mạnh.',
       },
       {
         title: 'Trang bị đặc biệt',

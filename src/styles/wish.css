@@ -67,6 +67,26 @@
   to { opacity: 0; translate: var(--x) var(--y); }
 }
 
+/* Thần thoại: rương tắt lịm, màn mất màu, vạch sáng dựng đứng mở thành con mắt rồi rương mới bật nắp. */
+.rv-veil { position: absolute; inset: 0; opacity: 0; background: radial-gradient(circle at 50% 46%, #1b1730, #08070f 46%, #020205); transition: opacity 0.3s; }
+.reveal.hush .rv-veil { opacity: 1; }
+.reveal.best5.burst .rv-veil { opacity: 0.72; }
+.reveal.hush .rv-chest { filter: grayscale(1) brightness(0.32); transition: filter 0.3s; }
+.reveal.hush .rv-glow { opacity: 0; transition: opacity 0.14s; }
+.rv-eye { position: absolute; left: 50%; top: 46%; width: min(48vmin, 380px); aspect-ratio: 200 / 340; translate: -50% -50%; display: grid; place-items: center; pointer-events: none; }
+.rv-eye > * { grid-area: 1 / 1; }
+.rv-eye i { width: 5px; height: 116%; border-radius: 50%; background: linear-gradient(transparent, #fff 20% 80%, transparent); box-shadow: 0 0 20px 3px #c9b8ff; opacity: 0; }
+.rv-eye svg { width: 100%; height: 100%; opacity: 0; transform: scaleX(0.02); filter: drop-shadow(0 0 24px #c9b8ff); }
+.reveal.hush .rv-eye i { opacity: 1; animation: rv-slit 0.42s cubic-bezier(0.2, 0.8, 0.3, 1) 0.2s both; }
+.reveal.eye .rv-eye i { opacity: 0; transition: opacity 0.16s; }
+.reveal.eye .rv-eye svg { opacity: 1; transform: none; transition: transform 0.4s cubic-bezier(0.2, 1.35, 0.4, 1), opacity 0.06s; }
+.reveal.eye .rv-pupil { transform-origin: 100px 170px; animation: rv-pupil 1s ease-in-out both; }
+.reveal.eye.burst .rv-eye svg { opacity: 0; transform: scale(1.7); transition: transform 0.3s ease-in, opacity 0.24s ease-in; }
+.reveal.fast .rv-eye, .reveal.calm .rv-eye { display: none; }
+.reveal.best5 .awaken-rays { background: repeating-conic-gradient(from 0deg, #ffffff30 0deg 3deg, transparent 3deg 9deg, #ff5d7338 9deg 12deg, transparent 12deg 18deg); }
+@keyframes rv-slit { from { transform: scaleY(0); } }
+@keyframes rv-pupil { from { transform: scaleX(2.6); } 45% { transform: scaleX(0.4); } to { transform: scaleX(2.2); } }
+
 /* Thẻ */
 .rv-cards {
   position: relative; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
@@ -129,19 +149,21 @@
 
 /* Quý thì sáng: vòng sáng nở ra lúc lật, Huyền thoại sáng liên tục. */
 .rv-card::after { content: ''; position: absolute; inset: 0; border-radius: calc(var(--cw) * 0.075); pointer-events: none; opacity: 0; box-shadow: 0 0 0 3px var(--rar), 0 0 calc(var(--cw) * 0.3) calc(var(--cw) * 0.05) var(--rar); }
-.rv-card.r2.open::after, .rv-card.r3.open::after, .rv-card.r4.open::after { animation: rv-ring 0.7s ease-out 0.16s both; }
+.rv-card:not(.r1).open::after { animation: rv-ring 0.7s ease-out 0.16s both; }
 @keyframes rv-ring { from { opacity: 0.95; scale: 1; } to { opacity: 0; scale: 1.22; } }
 .rv-card.r3 .rv-face { box-shadow: 0 10px 22px #0009, 0 0 calc(var(--cw) * 0.16) color-mix(in srgb, var(--rar) 60%, transparent); }
 .rv-card.r4 .rv-face { border-width: 3px; border-color: #ffd873; box-shadow: 0 10px 22px #0009, 0 0 calc(var(--cw) * 0.26) calc(var(--cw) * 0.02) var(--rar); }
-.rv-card.r4.open { z-index: 2; }
-.reveal:not(.calm) .rv-card.r4.open .rv-inner { animation: rv-crown 0.95s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.rv-card.r5 .rv-face { border-width: 3px; border-color: #fff; box-shadow: 0 10px 22px #0009, 0 0 0 2px #06050c, 0 0 calc(var(--cw) * 0.34) calc(var(--cw) * 0.05) var(--rar); }
+.rv-card.r5 .rv-back { background: radial-gradient(circle, color-mix(in srgb, var(--rar) 34%, transparent), transparent 62%), linear-gradient(165deg, #2a2344, #06050c 70%); }
+.rv-card:is(.r4, .r5).open { z-index: 2; }
+.reveal:not(.calm) .rv-card:is(.r4, .r5).open .rv-inner { animation: rv-crown 0.95s cubic-bezier(0.2, 0.9, 0.3, 1); }
 @keyframes rv-crown {
   from { transform: rotateY(0) scale(1); }
   45% { transform: rotateY(180deg) scale(1.2); }
   to { transform: rotateY(180deg) scale(1); }
 }
-/* Vệt sáng quét qua thẻ Huyền thoại. */
-.rv-card.r4.open .rv-face::after {
+/* Vệt sáng quét qua thẻ Huyền thoại và Thần thoại. */
+.rv-card:is(.r4, .r5).open .rv-face::after {
   content: ''; position: absolute; inset: -30% -60%; pointer-events: none; background: linear-gradient(105deg, transparent 44%, #fff8 50%, transparent 56%);
   animation: rv-sheen 2.6s ease-in-out 0.7s infinite both;
 }

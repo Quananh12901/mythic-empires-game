@@ -1,14 +1,15 @@
 import { sfx } from '../../audio/Sfx';
 import { fightSettings } from '../../battle/fightSettings';
-import { rarityOf } from '../../config/rarity';
+import { rarityOf, type RarityTier } from '../../config/rarity';
 import type { Resources } from '../../core/types';
 import { game } from '../../core/GameContext';
 import { button, costRow } from '../common';
 import { h } from '../dom';
+import { HEAVEN_EYE } from './heavenEye';
 
 /** Bốn rương có tranh trong assets/wish. */
 export type ChestArt = 'wood' | 'stone' | 'gold' | 'vault';
-export type RevealRarity = 1 | 2 | 3 | 4;
+export type RevealRarity = RarityTier;
 
 export const chestImage = (chest: ChestArt, open = false): string => `assets/wish/${chest}_${open ? 'open' : 'closed'}.webp`;
 
@@ -46,6 +47,8 @@ const ART_WAIT_MS = 1500;
 /** Nhịp của màn mở, tính bằng mili giây từ lúc rương rơi xuống. */
 const OPEN_AT = 900;
 const OPEN_AT_LEGEND = 1750;
+/** Thần thoại: rương tắt lịm và màn mất màu (`hush`), một con mắt dựng mở ra, rồi rương mới bật nắp. */
+const OPEN_AT_MYTH = { hush: 1750, eye: 2450, open: 3450 } as const;
 const DEAL_MS = 620;
 
 function face(c: RevealCard): HTMLElement {
@@ -87,7 +90,8 @@ function sparks(count: number): HTMLElement {
 
 /**
  * Màn mở thưởng của Giếng Ước và Bảo Khố: rương rơi xuống, sáng dần theo màu bậc cao nhất, bật nắp, thẻ bay ra úp mặt
- * (viền thẻ hé màu bậc) rồi lật từng lá, lá quý nhất lật sau cùng. Có Huyền thoại thì rương sáng tím trước rồi mới hoá vàng.
+ * (viền thẻ hé màu bậc) rồi lật từng lá, lá quý nhất lật sau cùng. Có Huyền thoại thì rương sáng tím trước rồi mới hoá vàng,
+ * có Thần thoại thì ánh vàng ấy vụt tắt và một con mắt mở ra trên rương.
  * Chạm một lần để lật hết. Bật Giảm hiệu ứng thì thẻ hiện ra đã lật sẵn.
  */
 export function playReveal(list: RevealCard[], opts: RevealOptions): void {
@@ -95,6 +99,7 @@ export function playReveal(list: RevealCard[], opts: RevealOptions): void {
   const cards = list.map((c, i) => ({ c, i })).sort((a, b) => a.c.rarity - b.c.rarity || a.i - b.i).map((x) => x.c);
   const best = cards[cards.length - 1].rarity;
   const legend = best >= 4;
+  const myth = best === 5;
   const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   const els = cards.map((c, i) =>
@@ -120,8 +125,10 @@ export function playReveal(list: RevealCard[], opts: RevealOptions): void {
       style: `--rar:${rarityOf(legend ? 3 : best).css}`,
     },
     rays,
+    myth ? h('div.rv-veil') : null,
     h('div.rv-chest', {}, h('div.rv-glow'), shut, open),
-    calm ? null : sparks(legend ? 26 : 14),
+    myth ? h('div.rv-eye', { 'aria-hidden': 'true', html: HEAVEN_EYE }) : null,
+    calm ? null : sparks(myth ? 40 : legend ? 26 : 14),
     board,
     foot,
     h('div.rv-flash'),
@@ -189,7 +196,7 @@ export function playReveal(list: RevealCard[], opts: RevealOptions): void {
   const skip = () => {
     if (state !== 'playing') return;
     timers.forEach((t) => clearTimeout(t));
-    el.classList.remove('shake');
+    el.classList.remove('shake', 'surge', 'hush', 'eye');
     el.style.setProperty('--rar', rarityOf(best).css);
     el.classList.add('burst', 'dealt', 'fast');
     if (legend) sfx.fanfare();
@@ -250,9 +257,9 @@ export function playReveal(list: RevealCard[], opts: RevealOptions): void {
   const images = [...el.querySelectorAll('img')];
   void Promise.race([Promise.all(images.map((im) => im.decode().catch(() => undefined))), new Promise((r) => setTimeout(r, ART_WAIT_MS))]).then(() => {
     if (state !== 'playing') return;
-    const openAt = legend ? OPEN_AT_LEGEND : OPEN_AT;
+    const openAt = myth ? OPEN_AT_MYTH.open : legend ? OPEN_AT_LEGEND : OPEN_AT;
     el.classList.add('drop');
-    sfx.charge(openAt);
+    sfx.charge(Math.min(openAt, OPEN_AT_LEGEND));
     at(360, () => el.classList.add('shake'));
     // Huyền thoại: ánh tím bỗng hoá vàng, rương rung mạnh hơn.
     if (legend) {
@@ -262,10 +269,23 @@ export function playReveal(list: RevealCard[], opts: RevealOptions): void {
         sfx.star(4);
       });
     }
+    if (myth) {
+      at(OPEN_AT_MYTH.hush, () => {
+        el.classList.remove('shake', 'surge');
+        el.classList.add('hush');
+        sfx.heaven('shut');
+      });
+      at(OPEN_AT_MYTH.eye, () => {
+        el.style.setProperty('--rar', rarityOf(5).css);
+        el.classList.add('eye');
+        sfx.heaven('open');
+      });
+    }
     at(openAt, () => {
-      el.classList.remove('shake', 'surge');
+      el.classList.remove('shake', 'surge', 'hush');
       el.classList.add('burst');
-      sfx.boom();
+      if (myth) sfx.heaven('thunder');
+      else sfx.boom();
     });
     at(openAt + 260, () => {
       el.classList.add('dealt');

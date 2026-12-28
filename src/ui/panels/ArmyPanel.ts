@@ -10,7 +10,6 @@ import { laneTroopCost } from '../../config/lane';
 import { SIEGE_TROOP_DEFS, siegeTroopDef } from '../../config/siegeTroops';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
-import { heroesFor } from '../../systems/SaveManager';
 import { formatNumber } from '../../utils/format';
 import { chipRow } from '../campaign/ModeStage';
 import { MODE_HEAD, modeArt } from '../campaign/Hub';
@@ -173,8 +172,7 @@ export function openArmy(inBattlePage = false): void {
     cards = (civ ? civTroops(civ) : SIEGE_TROOP_DEFS).map(soldierCard);
     let note: Node[];
     if (civ && c) {
-      // Hỏi lúc mở bảng (sau khi đăng nhập) để không nêu tướng độc quyền của người khác.
-      const leaders = heroesFor(civ).map((id) => HEROES[id].name);
+      const leaders = ctx.heroes.owned().filter((id) => HEROES[id].civ === civ).map((id) => HEROES[id].name);
       note = [
         h('strong', { style: `--civ:${c.color}` }, `${c.troopName} ${c.name}`),
         document.createTextNode(`${leaders.length ? ` theo ${leaders.join(', ')} ra trận.` : '.'} Nâng cấp tốn vàng và ${RES_NAME[c.troopResource]}.`),

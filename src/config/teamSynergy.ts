@@ -84,6 +84,11 @@ export const ASSIST_SKILL_INFO: Record<HeroId, { name: string; desc: string; coo
     desc: 'Đánh xa 330px; mỗi 6,5 giây phóng ba thanh kiếm xuyên hàng địch và làm chậm.',
     cooldownMs: 6500,
   },
+  duongtien: {
+    name: 'Thiên Nhãn Trợ Trận',
+    desc: 'Hóa chim ưng bổ nhào, bổ nứt đất, rồi mở Thiên Nhãn chém ngang hàng địch và hóa khổng lồ.',
+    cooldownMs: 6500,
+  },
 };
 
 /**

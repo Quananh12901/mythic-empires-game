@@ -114,8 +114,7 @@ export const JOURNEY: readonly JourneyGoal[] = [
     ['tower-15', 'fight', 'Qua tầng 15 của Tháp', 'Từ tầng 6 có quái tinh anh. Đánh con yếu trước để bớt bị vây.', 'tower', 'Tháp', 15, (p) => p.tower],
     ['raid-7', 'fight', 'Đánh thắng 7 làng địch', 'Hỏa Pháo và Máy Ném Đá không bắn được quân bay. Mang Khinh Khí Cầu khi làng ít Tháp Tên.', 'assault', 'Đánh làng', 7, (p) => p.villages],
     ['hold-5', 'fight', 'Qua màn 5 ở Giữ làng', 'Tướng lĩnh địch tới ở đợt cuối. Đặt tướng của bạn gần Nhà chính để kịp chặn.', 'hold', 'Giữ làng', 5, (p) => p.hold],
-    // Mỗi phe có sẵn hai tướng từ bản 0.17.0, nên mục này cần tướng thứ ba. Mã giữ nguyên để ai đã nhận quà không nhận lại.
-    ['heroes-2', 'fight', 'Có tướng thứ ba', 'Quay ở Giếng Ước bằng gỗ, đá hoặc vàng. Gom đủ mảnh của một tướng là mở được tướng đó.', 'wish', 'Giếng Ước', 3, (p) => p.heroes],
+    ['heroes-2', 'fight', 'Có tướng thứ hai', 'Quay ở Giếng Ước bằng gỗ, đá hoặc vàng. Gom đủ mảnh của một tướng là mở được tướng đó.', 'wish', 'Giếng Ước', 2, (p) => p.heroes],
     ['stars-12', 'fight', 'Gom 12 sao Vượt ải', 'Quay lại ải cũ khi tướng đã mạnh để lấy nốt sao còn thiếu.', 'stages', 'Vượt ải', 12, (p) => p.stars],
     ['learn-120', 'learn', 'Trả lời đúng 120 câu hỏi', 'Thử môn khác nếu thấy chán. Môn nào cũng cho phần thưởng như nhau.', 'learning', 'Học tập', 120, correct],
     ['age-4', 'age', 'Đưa Nhà chính lên cấp 16', 'Kỷ Đế Chế có sư tử vàng canh cửa và đuốc cháy suốt đêm.', 'townhall', 'Nhà chính', 16, hall],

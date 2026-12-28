@@ -6,7 +6,7 @@ import { CIV_ORDER, CIVS, type CivId } from '../config/civilizations';
 import { sanitizeStars } from '../config/campaignStars';
 import { checkFort } from '../config/fort';
 import { heroUsable } from '../config/exclusive';
-import { anyCivHeroes, HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
+import { anyCivHeroes, HEROES, heroesOfCiv, mustWish, TEAM_SIZE, type HeroId } from '../config/heroes';
 import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS } from '../config/megumi';
 import { STARTING_RESOURCES } from '../config/resources';
 import { buildTerritoryMap, type FactionId } from '../config/territory';
@@ -21,6 +21,7 @@ import {
   type DailyQuestsSave,
   type DrillProgress,
   type ExamRecord,
+  type GachaSave,
   type HeroesSave,
   type LearningStats,
   type TerritorySave,
@@ -85,12 +86,12 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
   };
 }
 
-/** Tướng của nền văn minh (hoặc mọi tướng khi chưa chọn) mà người đang chơi được dùng. Tướng độc quyền xem `config/exclusive.ts`. */
+/**
+ * Tướng có sẵn khi chọn nền văn minh (chưa chọn thì của mọi nền) mà người đang chơi được dùng. Tướng phải quay ở Giếng Ước
+ * (`mustWish`) không bao giờ có sẵn. Tướng độc quyền xem `config/exclusive.ts`.
+ */
 export function heroesFor(civ: CivId | null): HeroId[] {
-  // Tướng `gachaOnly` (Megumi) không bao giờ có sẵn: chỉ mở ở Giếng Ước.
-  return (civ ? [...heroesOfCiv(civ), ...anyCivHeroes()] : (Object.keys(HEROES) as HeroId[]))
-    .filter((id) => !HEROES[id].gachaOnly)
-    .filter(heroUsable);
+  return (civ ? [...heroesOfCiv(civ), ...anyCivHeroes()] : (Object.keys(HEROES) as HeroId[])).filter((id) => !mustWish(id) && heroUsable(id));
 }
 
 /**
@@ -129,8 +130,8 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlo
       const def = HEROES[id as keyof typeof HEROES];
       if (!def || !p || typeof p !== 'object' || !heroUsable(id)) continue;
       const fromWish = gachaUnlocked.includes(id);
-      // Tướng chỉ mở bằng Giếng Ước: chưa quay ra thì bỏ (bản đăng ngày 18/12/2026 lỡ tặng sẵn Megumi).
-      if (def.gachaOnly ? !fromWish : civ && def.civ !== civ && !def.anyCiv && !fromWish) continue;
+      // Tướng phải quay ở Giếng Ước: chưa quay ra thì bỏ (bản ngày 18/12/2026 lỡ tặng sẵn Megumi, bản 0.17.0 tặng năm tướng `wishOnly`).
+      if (mustWish(def.id) ? !fromWish : civ && def.civ !== civ && !def.anyCiv && !fromWish) continue;
       out.roster[id] = {
         level: Math.min(def.maxLevel, Math.max(1, int((p as { level?: unknown }).level, 1))),
         xp: Math.max(0, int((p as { xp?: unknown }).xp, 0)),
@@ -147,9 +148,28 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlo
     });
     // Đổi sang phe khác làm đội trống: tướng khởi đầu của phe vào ô đầu.
     if (civ && !out.team.some(Boolean)) out.team[0] = Object.keys(out.roster)[0] ?? null;
+    // Tướng dẫn đầu vừa bị bỏ (tặng ở bản 0.17.0): tướng kế trong đội lên thay. Ô đầu người chơi tự để trống thì giữ nguyên.
+    const next = out.team.findIndex(Boolean);
+    if (next > 0 && typeof o.team[0] === 'string') {
+      out.team[0] = out.team[next];
+      out.team[next] = null;
+    }
   }
   out.shikigami = sanitizeShikigami(o.shikigami);
   return out;
+}
+
+/**
+ * Bản 0.17.0 tặng sẵn tướng `wishOnly` khi chọn phe. Tướng nào người chơi đã nuôi (lên cấp hoặc có XP) thì ghi như đã quay ra
+ * để không mất công; tướng chưa đụng tới thì `sanitizeHeroes` bỏ, muốn có phải quay.
+ */
+function keepRaisedHeroes(heroes: unknown, civ: CivId | null, gacha: GachaSave): void {
+  const roster = isObj(heroes) && isObj(heroes.roster) ? heroes.roster : {};
+  for (const [id, p] of Object.entries(roster)) {
+    const def = HEROES[id as HeroId];
+    if (!def?.wishOnly || (civ && def.civ !== civ) || gacha.unlocked.includes(id) || !isObj(p)) continue;
+    if (int(p.level, 1) > 1 || int(p.xp, 0) > 0) gacha.unlocked.push(id);
+  }
 }
 
 /** Kiểm tra mã nền văn minh đọc từ bản lưu. */
@@ -427,7 +447,9 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     });
   }
   const learning = o.learning ?? base.learning;
+  const civ = sanitizeCiv(o.civ);
   const gacha = sanitizeGacha(o.gacha);
+  keepRaisedHeroes(o.heroes, civ, gacha);
   const layouts = sanitizeLayouts(o.layouts);
   return {
     version: 2,
@@ -442,16 +464,16 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     },
     learning: sanitizeLearning(learning),
     rewardLog: Array.isArray(o.rewardLog) ? trimRewardLog(o.rewardLog) : [],
-    heroes: sanitizeHeroes(o.heroes, sanitizeCiv(o.civ), gacha.unlocked),
+    heroes: sanitizeHeroes(o.heroes, civ, gacha.unlocked),
     army: sanitizeArmy(o.army),
-    territory: sanitizeTerritory(o.territory, sanitizeCiv(o.civ), now),
+    territory: sanitizeTerritory(o.territory, civ, now),
     dailyQuests: sanitizeDailyQuests(o.dailyQuests),
     gacha,
     equipment: sanitizeEquipment(o.equipment),
     ...(o.prologueSeen === true ? { prologueSeen: true } : {}),
     campaignStars: sanitizeStars(o.campaignStars),
     ...(layouts ? { layouts } : {}),
-    civ: sanitizeCiv(o.civ),
+    civ,
     origin: typeof o.origin === 'string' ? o.origin : 'v2',
   };
 }

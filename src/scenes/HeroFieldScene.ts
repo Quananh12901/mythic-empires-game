@@ -106,6 +106,7 @@ export abstract class HeroFieldScene extends Phaser.Scene {
   protected createHeroLayers(width: number, height: number): void {
     createFightTextures(this);
     this.fx = new FightFx(this, 5000, 2);
+    this.fx.meadow = true;
     this.signature = new HeroSignature(this, this.fx);
     this.shikiR = new ShikigamiRenderer(this, this.fx, MEGUMI_TUNING.scale.defense / MEGUMI_TUNING.scale.arena);
     this.bars = this.add.graphics().setDepth(4800);

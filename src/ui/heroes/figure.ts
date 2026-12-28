@@ -2,6 +2,7 @@
 import { isSheetHero, sheetHeroCellMeta, sheetHeroUrl } from '../../battle/HeroSheetRig';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
+import { DUONGTIEN_TUNING } from '../../config/duongtien';
 import { GIACAT_TUNING } from '../../config/giacatluong';
 import { HANGNGA_TUNING } from '../../config/hangnga';
 import { formKey, type HeroId } from '../../config/heroes';
@@ -30,6 +31,7 @@ const SCALE: Record<HeroId, number> = {
   giacatluong: GIACAT_TUNING.scale.village,
   hangnga: HANGNGA_TUNING.scale.village,
   thanhsuong: THANHSUONG_TUNING.scale.village,
+  duongtien: DUONGTIEN_TUNING.scale.village,
 };
 /** Với tỉ lệ trên thì một tướng cao chừng này. */
 const TALL = 40;

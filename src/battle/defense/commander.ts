@@ -144,6 +144,20 @@ export function commanderDef(sim: DefenseSim): number {
   return d;
 }
 
+/** Tầm đánh của tướng thống lĩnh ở dạng đang mang. */
+export function commanderReach(sim: DefenseSim): number {
+  const c = sim.commander;
+  const st = sim.cmdState;
+  if (!c || !st) return 0;
+  return c.range * (st.dragon ? 1.35 : st.saint ? 1.2 : (defenseKitOf(st.heroId).reachMult?.(sim, st) ?? 1));
+}
+
+/** Tướng thống lĩnh đang không bị khống chế: Kael Cuồng Bạo, hoặc móc `steadfast` của tướng. */
+export function commanderSteady(sim: DefenseSim): boolean {
+  const st = sim.cmdState;
+  return !!st && (st.frenzy || !!defenseKitOf(st.heroId).steadfast?.(sim, st));
+}
+
 export function commanderAspd(sim: DefenseSim): number {
   const c = sim.commander;
   const st = sim.cmdState;
@@ -197,11 +211,11 @@ export function dealHeroDamage(sim: DefenseSim, foe: DefenseUnit, rawMult: numbe
   const kit = defenseKitOf(st.heroId);
   const hit: HeroHit = { raw: commanderAtk(sim) * rawMult, crit: !!opts.forceCrit, effDef: 0 };
   if (!kit.crit?.(sim, st, hit, opts) && hit.crit) hit.raw *= 1.5;
-  hit.effDef = foe.def;
+  hit.effDef = foe.def * (1 - (opts.pierce ?? 0));
   kit.beforeHit?.(sim, st, foe, hit, opts);
   const crit = hit.crit;
 
-  const dealt = combat.damageUnit(sim, foe, hit.raw, hit.effDef, c, `${st.heroId}:${st.cast?.kind ?? 'basic'}`);
+  const dealt = combat.damageUnit(sim, foe, hit.raw, hit.effDef, c, `${st.heroId}:${st.cast?.kind ?? 'basic'}`, opts.sure || !!kit.seesThrough?.(sim, opts));
   if (dealt <= 0) return 0;
   applyHeroLifesteal(sim, dealt);
   kit.afterHit?.(sim, st, foe, dealt, crit);
@@ -248,6 +262,7 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
   }
 
   st.frenzy = st.dragon && sim.hasCommanderSkill('huyetmach') && c.hp / c.maxHp <= SKILL_TUNING.dalong.frenzyHp;
+  defenseKitOf(st.heroId).tick?.(sim, c, st);
 
   // Khiên tự động theo ngưỡng máu
   checkAutoShield(sim);
@@ -296,6 +311,10 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
   if (st.dashRecastUntil > 0 && sim.time >= st.dashRecastUntil) {
     st.dashRecastUntil = 0;
     st.cooldowns.skill1 = Math.max(st.cooldowns.skill1, st.dashCdEnd);
+  }
+  if (st.pending.next && !st.cast) {
+    st.pending[`skill${st.pending.next}`] = true;
+    st.pending.next = undefined;
   }
   if (st.pending.skill3) {
     st.pending.skill3 = false;

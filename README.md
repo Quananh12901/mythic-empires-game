@@ -6,10 +6,22 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.18.0
+
+Phát hành ngày 28/12/2026.
+
+- **Dương Tiễn:** tướng đầu tiên có độ hiếm Thần thoại ngay từ cấp 1. Nửa người đen, nửa người trắng bạc, một cánh đen, một cánh trắng, có Hao Thiên Khuyển chạy theo. Nhị Lang Thần cầm đao ba mũi, hóa chim ưng bổ xuống, bổ nứt núi, rồi mở con mắt thứ ba chém ngang cả sân. Ở cấp 100, Dương Tiễn đấu với Kael thì mỗi bên thắng khoảng một nửa. Bộ chiêu ghi ở mục [Dương Tiễn](#dương-tiễn).
+- **Pháp Tướng:** ở cấp 100, dùng xong Khai Thiên Nhãn thì Dương Tiễn hóa khổng lồ sáu cánh trong 20 giây và đổi sang bộ chiêu, bộ nội tại khác hẳn, như Kael khi Long Hóa. Hình trên sân, chân dung và ba nút chiêu cũng đổi theo. Đại sảnh tướng có nút "Xem Pháp Tướng" để xem tranh dạng này. Bảy chiêu ghi ở mục [Pháp Tướng](#pháp-tướng).
+- **Rương Vàng:** Dương Tiễn chỉ ra từ rương này, tỷ lệ 0,001% mỗi lượt. Quay đủ 5.000 lượt thì chắc chắn ra. Megumi giữ tỷ lệ 0,01% và bảo hiểm 300 lượt.
+- **Năm tướng của bản 0.17.0 phải quay mới có:** chọn nền văn minh không còn được tặng Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga hay Thanh Sương. Bản lưu cũ giữ lại tướng đã lên cấp hoặc đã có XP.
+- **Tướng địch ở Đấu trường:** hình đi theo tướng giờ hiện cả ở phe địch, ví dụ số kiếm Thanh Sương đang giữ quanh người.
+
 ## Có gì mới trong bản 0.17.0
 
+Phát hành ngày 26/12/2026.
+
 - **Năm tướng mới:** mỗi nền văn minh thêm một tướng. Ngưu Ma Vương đỡ đòn cho Hoa Quả Sơn, Nhai Tí ám sát cho Long Tộc, Gia Cát Lượng khống chế cho Tam Quốc, Hằng Nga hồi máu cho Nguyệt Tộc, Thanh Sương bắn xa cho Thánh Địa Hoang Cổ. Bộ chiêu ghi ở mục [Năm tướng một bộ hình](#năm-tướng-một-bộ-hình).
-- **Nhận tướng:** tướng mới của phe mình vào đội ngay ở cấp 1, kể cả bản lưu cũ. Tướng của phe khác mở bằng mảnh ở Giếng Ước.
+- **Nhận tướng:** tướng mới của phe mình vào đội ngay ở cấp 1, kể cả bản lưu cũ. Tướng của phe khác mở bằng mảnh ở Giếng Ước. Từ bản 0.18.0, tướng mới của phe mình cũng phải quay.
 - **Độ hiếm theo sức mạnh:** năm tướng này có độ hiếm cố định, không lên theo bậc tiến hóa. Tướng Hiếm cần 30 mảnh, Sử thi 50 mảnh, Huyền thoại 80 mảnh. Bảy tướng cũ vẫn cần 50 mảnh.
 - **Chuyển động đều hơn:** tướng, quân và máy quay đi đều ở từng khung hình. Trước đây tướng đang chạy bị khựng khoảng 5 lần mỗi giây ở Đấu trường.
 - **Vào trận bớt giật:** khung hình lâu nhất lúc vào ải 30 còn 33 ms, trước đây là 133 ms. Các số đo khác ở mục [Tải tranh và tốc độ vẽ](#tải-tranh-và-tốc-độ-vẽ).
@@ -554,6 +566,8 @@ Tranh mọi bậc vẽ cùng cỡ, nên code nhân thêm hệ số lớn dần `
 
 Bản 0.17.0 thêm cho mỗi nền văn minh một tướng. Mỗi tướng chỉ có một bộ hình, dùng cho cả năm bậc tiến hóa. Lên bậc vẫn tăng chỉ số và mở chiêu.
 
+Chọn nền văn minh không được tặng tướng nào trong năm tướng này. Người chơi gom mảnh hoặc quay trúng ở [Giếng Ước](#giếng-ước-và-chợ-đổi).
+
 | Tướng | Nền văn minh | Vai trò | Độ hiếm | Mảnh để mở |
 | --- | --- | --- | --- | --- |
 | Ngưu Ma Vương | Hoa Quả Sơn | Đỡ đòn | Sử thi | 50 |
@@ -591,7 +605,68 @@ Hằng Nga đánh tay đôi yếu nhưng đi tháp xa nhất nhờ hồi máu. T
 - Tranh gốc ở `assets-src/heroes/{gemini,full,icons}/`. Cắt bằng `python tools/cut_gemini_heroes.py`, `python tools/cut_hero_icons.py` và `python tools/cut_sheets.py heroes`.
 - Kiểm thử ở `tests/newHeroes.test.ts`.
 
-**Thêm một tướng một bộ hình:** thêm mã vào `ONE_LOOK_IDS` trong `src/config/heroArt.ts` và ghi `rank` (độ hiếm từ 1 tới 5) trong `src/config/heroes.ts`. Số mảnh, nhãn độ hiếm và thẻ Thức tỉnh tự theo hai chỗ này.
+**Thêm một tướng một bộ hình:** thêm mã vào `ONE_LOOK_IDS` trong `src/config/heroArt.ts` và ghi `rank` (độ hiếm từ 1 tới 5) trong `src/config/heroes.ts`. Số mảnh, nhãn độ hiếm và thẻ Thức tỉnh tự theo hai chỗ này. Thêm `wishOnly` thì tướng phải quay ở Giếng Ước, rương nào cũng có mảnh. Thêm `gachaOnly` thì tướng không có mảnh, chỉ ra trọn ở Rương Vàng.
+
+## Dương Tiễn
+
+Nhị Lang Thần, độ hiếm cố định Thần thoại (`rank: 5`). Tướng này không thuộc nền văn minh nào: `civ: 'hoangco'` chỉ để xếp nhóm ở Đại sảnh và chọn loại lính đi theo. Muốn có Dương Tiễn thì phải quay Rương Vàng ở [Giếng Ước](#giếng-ước-và-chợ-đổi). Tướng dùng một bộ hình cho cả năm bậc.
+
+**Ngoại hình.** Chủ game muốn tướng này không giống tướng nào khác. Tóc, giáp và mũ chia đôi theo chiều dọc, nửa đen nửa trắng bạc, thêm một cánh đen và một cánh trắng. Hao Thiên Khuyển chạy theo sau ở mọi trận. Con chó không trúng đòn, ẩn đi khi bật Giảm hiệu ứng, và chỉ ra đòn trong tuyệt kỹ của Pháp Tướng.
+
+| Cấp | Chiêu | Cách dùng | Tác dụng |
+| --- | --- | --- | --- |
+| 1 | Tam Tiêm Đao | Đánh thường | Đâm xuyên, kẻ đứng sau chịu 50% sát thương |
+| 1 | Hóa Ưng | Phím 1, hồi 6 giây | Hóa chim ưng bay lên rồi bổ xuống cả một vùng, làm choáng 0,8 giây. Đang bay thì không trúng đòn |
+| 21 | Phách Sơn | Phím 2, hồi 8 giây | Búa bổ nứt đất thành một đường dài, đường nứt bùng lên lần nữa. Choáng 0,9 giây, làm chậm 2,5 giây |
+| 41 | Bát Cửu Huyền Công | Tự bật khi máu dưới 60% | Gỡ khống chế, hồi 6% máu, khiên 22% máu trong 6 giây |
+| 61 | Khai Thiên Nhãn | Phím 3, 50 năng lượng | Trận dừng hình. Con mắt thứ ba mở ra trên trời, quét tia sáng qua mọi kẻ địch rồi khép lại thành một nhát chém ngang sân. Choáng 1,3 giây, không né và không gạt được |
+| 81 | Thần Nhãn Thấu Thị | Nội tại | Cứ 6 đòn trúng thì mắt phóng một tia xuyên 60% phòng thủ. Địch không gạt được Hóa Ưng và Phách Sơn nữa |
+| 100 | Pháp Thiên Tượng Địa | Nội tại | Dùng xong Khai Thiên Nhãn thì hóa [Pháp Tướng](#pháp-tướng) trong 20 giây: to gấp 2, đánh xa hơn 45%, nhanh hơn 20%, thêm 35% sát thương, đổi sang bộ chiêu và nội tại riêng |
+
+**So với Kael ở cấp 100**, đo bằng mô phỏng, máy tự ra chiêu:
+
+| | Kael | Dương Tiễn |
+| --- | --- | --- |
+| Máu, tấn công, phòng thủ | 16.031, 923, 389 | 15.303, 1.117, 413 |
+| 1.200 trận tay đôi với nhau | Thắng 51% | Thắng 49% |
+| Hạ 8 quái và một boss ở Đấu trường | 5,9 giây | 4,8 giây |
+| Thủ thành màn 30 | 271 giây | 272 giây |
+| Thủ thành màn 45 | 296 giây | 301 giây |
+| Một mình đánh làng 20, 30, 40 | 1, 0, 0 sao | 2, 1, 1 sao |
+
+Ở cấp 100, Dương Tiễn thắng cả 48 trận tay đôi thử với từng tướng trong 11 tướng còn lại. Mốc ngang sức với Kael chỉ đúng ở cấp 100: thử ở cấp 30, 60, 80, 90 và 99, mỗi cấp 60 trận, Dương Tiễn thắng hết.
+
+### Pháp Tướng
+
+Dạng biến hình của Dương Tiễn, làm giống Long Hóa của Kael: tranh, chân dung, ba nút chiêu, đánh thường và nội tại đều đổi. Khổng lồ này có sáu cánh, đeo mặt nạ nanh và cao gấp 2 hình người.
+
+| Thay cho | Chiêu | Cách dùng | Tác dụng |
+| --- | --- | --- | --- |
+| Tam Tiêm Đao | Hoành Tảo Thiên Quân | Đánh thường | Quét đao trúng mọi kẻ địch trước mặt. Cú thứ ba bổ từ trên xuống, nện sóng quanh mục tiêu |
+| Hóa Ưng | Thiên La Địa Võng | Phím 1, hồi 6,5 giây | Xích khóa mọi kẻ địch phía trước rồi giật cả đám về, choáng 1,1 giây. Boss trúng đòn nhưng không bị kéo |
+| Phách Sơn | Di Sơn Trấn Yêu | Phím 2, hồi 9 giây | Nhổ một ngọn núi úp lên đám địch. Choáng 1,3 giây, làm chậm 2,5 giây |
+| Khai Thiên Nhãn | Thiên Cẩu Thực Nhật | Phím 3, 50 năng lượng | Trận dừng hình. Hao Thiên Khuyển hóa khổng lồ nuốt mặt trời, trời tối đen, rồi hai hàm răng khép ngang sân. Choáng 1,5 giây, không né và không gạt được. Quái còn dưới 15% máu thì bị nuốt luôn |
+| Bát Cửu Huyền Công | Vạn Pháp Bất Xâm | Nội tại | Không bị choáng, trói chân hay làm chậm. Chịu ít hơn 30% sát thương, một đòn không lấy quá 8% máu tối đa |
+| Thần Nhãn Thấu Thị | Âm Dương Luân Chuyển | Nội tại | Cứ 4 giây đổi giữa Dương và Âm. Dương gây thêm 25% sát thương, Âm hồi máu bằng 12% sát thương gây ra |
+| Pháp Thiên Tượng Địa | Phong Thần Bảng | Nội tại | Hạ một kẻ địch thì dạng này kéo dài thêm 2 giây và hồi 10 năng lượng. Giờ còn lại không vượt quá 20 giây |
+
+- Vừa hóa hình thì chiêu 1 và 2 dùng được ngay, chiêu 3 chờ 6 giây. Trở lại hình người thì Khai Thiên Nhãn chờ ít nhất 6 giây.
+- Đĩa tròn sau đầu báo pha: trắng là Dương, đen là Âm. Bảng tướng ghi pha đó và số giây còn lại.
+- Bấm chiêu kế lúc chiêu trước chưa xong thì chiêu đó ra ngay khi chiêu trước dứt, và nút hiện chữ "Kế tiếp". Bấm 1 rồi 2 liền tay là giật cả đám về rồi úp núi. Hình người cũng bấm trước được như vậy.
+- Gục, hết trận, hoặc trả lời sai trong Trí Chiến thì dạng này tắt. Đổi Dương Tiễn sang Phó tướng thì dạng này vẫn giữ.
+- Phó tướng và tướng địch cũng hóa Pháp Tướng với cùng bộ chiêu.
+
+### Code của Dương Tiễn
+
+- Số liệu ở `src/config/duongtien.ts`. Chiêu của hình người ở `src/battle/heroes/duongtien/{arena,defense}.ts`, chiêu của Pháp Tướng ở `{arenaForm,defenseForm}.ts`.
+- Hình chiêu ở `vfx.ts` (hình người) và `formVfx.ts` (Pháp Tướng). Vệt đao, vệt sáng và vết nứt dùng chung ở `strokes.ts`. Chim ưng, búa, chó săn, chó trời, núi và xích là tranh vẽ (`skillArtKey` trong `HeroSheetRig.ts`). Con mắt, mặt trời, hàm răng và cuộn bảng vẽ bằng canvas ở `art.ts` và `formArt.ts`.
+- Chỗ con mắt thứ ba của 48 khung đọc từ `src/config/duongtienFrames.json`.
+- Trong trận, `giantUntil` là lúc Pháp Tướng hết giờ, hỏi bằng `isGiant()`. Đừng dùng trường `saint` cho Dương Tiễn: trường đó của Diệp Phàm, kéo theo việc trừ năng lượng và cộng chỉ số.
+- Phó tướng đọc bộ chiêu của dạng này từ `DUONG_GIANT_SUB_KIT` trong `src/config/allyKit.ts`. `takeForm`, `keepGiant` và `formMods` cạnh đó lo việc bật, giữ và chỉ số.
+- Tên, biểu tượng và lời tả của bảy chiêu ở `DUONGTIEN_FORM_SKILLS` trong `src/config/heroes.ts`. Đổi chân dung và nút trong trận: `swapForm` và `FORM_BAR` ở `src/ui/battle/oneLookBar.ts`.
+- Bấm trước chiêu kế: móc `queues` trong `arenaKit` và `defenseKit`. Hiện chỉ Dương Tiễn bật.
+- Tranh gốc cắt bằng `python tools/cut_duongtien.py`. Câu lệnh vẽ và cách vẽ lại ở `docs/TRANH_DUONG_TIEN.md`.
+- Kiểm thử ở `tests/duongtien.test.ts`, trong đó có 120 trận tay đôi với Kael để giữ mốc ngang sức.
 
 ## Nền văn minh
 
@@ -607,7 +682,8 @@ Mỗi tướng thuộc một nền văn minh, và lính đi theo nền văn minh
 
 - Đại sảnh anh hùng nhóm tướng theo nền văn minh, hồ sơ tướng có nhãn nền văn minh. Bảng Quân đoàn chia lính theo nền văn minh.
 - Trong đấu trường, tướng chỉ gọi được lính cùng nền văn minh.
-- Mỗi tài khoản chọn một nền văn minh lúc tạo (xem phần Tài khoản). Trường `civ` trong bản lưu giữ lựa chọn này; `null` nghĩa là chưa chọn (bản lưu cũ, chế độ nhà phát triển) và có đủ tướng.
+- Mỗi tài khoản chọn một nền văn minh lúc tạo (xem phần Tài khoản). Trường `civ` trong bản lưu giữ lựa chọn này; `null` nghĩa là chưa chọn (bản lưu cũ, chế độ nhà phát triển) và có đủ các tướng không phải quay.
+- Chọn nền văn minh thì có sẵn tướng năm bậc của nền đó. Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga và Thanh Sương phải quay ở Giếng Ước (`mustWish` trong `src/config/heroes.ts`).
 - Dữ liệu ở `src/config/civilizations.ts`. Thêm tướng mới: khai báo `civ` trong `src/config/heroes.ts`. Thêm lính mới: khai báo `civ` trong `src/config/army.ts`. Kiểm thử ở `tests/civilizations.test.ts`.
 
 ## Quân đoàn và màn bảo vệ thành
@@ -886,11 +962,13 @@ Trang **Đối luyện** trong Viễn chinh. Chọn hai tướng đã có (đư�
 
 ## Hiệu ứng chiêu tướng
 
-Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấm, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng, Ngưu Ma Vương là nham thạch và đất nứt, Nhai Tí là khói ngọc đen, Gia Cát Lượng là nét gió và quẻ bát quái, Hằng Nga là ánh trăng ngọc trai, Thanh Sương là sương băng và kiếm.
+Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấm, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng, Ngưu Ma Vương là nham thạch và đất nứt, Nhai Tí là khói ngọc đen, Gia Cát Lượng là nét gió và quẻ bát quái, Hằng Nga là ánh trăng ngọc trai, Thanh Sương là sương băng và kiếm, Dương Tiễn là nét mực đen viền trắng và ánh tím nhạt.
 
 - `src/battle/heroes/heroVfx.ts` khai báo ba móc `cast`, `hit`, `frame` và bảng tướng. Hình của từng tướng nằm trong `src/battle/heroes/<tướng>/vfx.ts` cùng các tệp tranh cạnh nó.
 - `src/battle/vfx/kit.ts` và `textures.ts` là đồ nghề chung. Hiệu ứng chạy theo đồng hồ hiển thị (`at()`), không dùng `scene.time` hay tween, để dừng hình lúc trúng đòn vẫn khớp.
 - `src/battle/vfx/cast.ts` là đồ nghề của năm tướng một bộ hình: cỡ hình theo sân, chỗ đứng của tướng, hình nằm bẹt trên đất. Vòng tròn trên đất phải vẽ qua `flat()`, tự bóp dẹt rồi xoay thì vòng bị nghiêng. `src/battle/heroes/oneLookFx.ts` giữ tiếng, rung màn hình và tên tuyệt kỹ của năm tướng này.
+- Trên cỏ sáng, lớp sáng cộng màu làm trắng ngả xanh chanh. Tướng dùng ánh trắng thì bọc phần vẽ bằng `flatly(fx, fx.meadow, …)` để vẽ đè. Hiện chỉ Dương Tiễn dùng.
+- Bật Giảm hiệu ứng thì `HeroSignature` ngừng vẽ hào quang và không báo chiều cao tướng cho `cast`. Tướng đổi cỡ giữa trận phải khai `resizes: true` trong `vfx`, thiếu thì chiêu vẽ sai chỗ.
 - Ở sân nhìn từ xa (Bảo vệ thành và sân làng), sự kiện `hit` mang thêm `slot` là số chiêu gây ra đòn, để `vfx.ts` vẽ đúng vết trúng. Chiêu mới gọi `dealHeroDamage(sim, e, mult, { slot })`.
 - Hiệu ứng chỉ là phần nhìn. `tests/simGolden.test.ts` so 56 trận mẫu, nên sửa hình mà kết quả trận đổi là có lỗi.
 - `node tools/shoot_skill.mjs <tướng> <chiêu> [--scene arena|assault]` chụp một chiêu thành tấm nhiều khung.
@@ -1033,16 +1111,20 @@ Công trình tiện ích 4×4, mở khi Nhà chính đạt cấp 3, mỗi làng 
 
 Nút **Giếng Ước** ở cột phải (phím G) mở bảng có hai thẻ. Số liệu ở `src/config/gacha.ts`, logic ở `src/systems/GachaManager.ts`, giao diện ở `src/ui/panels/WishPanel.ts`, màn mở rương ở `src/ui/wish/`, kiểm thử ở `tests/gacha.test.ts` và `tests/wishReveal.test.ts`. Phần thưởng đã ghi vào bản lưu trước khi màn mở rương chạy, nên đóng trang giữa chừng không mất gì.
 
-**Quay thưởng.** Rương Gỗ tốn 1.000 gỗ một lượt, Rương Đá tốn 1.000 đá, Rương Vàng tốn 1.000 vàng. Mười lượt trả đủ giá 10 lượt và chắc chắn có ít nhất một món Sử thi. Huyền thoại ở Rương Vàng luôn là Megumi, với bộ đếm bảo hiểm riêng.
+**Quay thưởng.** Rương Gỗ tốn 1.000 gỗ một lượt, Rương Đá tốn 1.000 đá, Rương Vàng tốn 1.000 vàng. Mười lượt trả đủ giá 10 lượt và chắc chắn có ít nhất một món Sử thi. Rương Vàng có hai tướng riêng: Huyền thoại luôn là Megumi, Thần thoại luôn là Dương Tiễn. Mỗi tướng có bộ đếm bảo hiểm riêng.
 
 | Độ hiếm | Tỷ lệ | Phần thưởng |
 | --- | --- | --- |
-| Phổ thông | 61,99% | 200 đến 500 vàng, hoặc 100 đến 200 gỗ hay đá loại kia |
+| Phổ thông | 61,99% (Rương Vàng 61,989%) | 200 đến 500 vàng, hoặc 100 đến 200 gỗ hay đá loại kia |
 | Hiếm | 28% | 3 đến 8 tri thức, hoặc 100 đến 300 XP cho đội hình |
 | Sử thi | 10% | 5 đến 10 mảnh tướng, hoặc 2.000 vàng |
 | Huyền thoại | 0,01% | Trọn một tướng, đủ mảnh để mở |
+| Thần thoại | 0,001%, chỉ ở Rương Vàng | Trọn Dương Tiễn |
 
-- Bảo hiểm: quay đủ 300 lượt (`LEGENDARY_PITY`, tính cả lượt miễn phí) kể từ lần Huyền thoại trước mà chưa ra thì lượt đó chắc chắn ra Huyền thoại, rồi đếm lại từ đầu. Bảng hiện số lượt còn lại. Bản lưu cũ bắt đầu đếm từ 0.
+- Bảo hiểm Thần thoại: quay đủ 5.000 lượt Rương Vàng (`MYTHIC_PITY`, tính cả lượt miễn phí dùng ở rương này) mà chưa ra Dương Tiễn thì lượt đó chắc chắn ra, rồi đếm lại từ đầu. Lượt của Rương Gỗ và Rương Đá không tính. Đến hạn cùng lúc với Megumi thì Dương Tiễn ra trước, Megumi ra ở lượt kế. Trúng Dương Tiễn không làm mất số lượt đã góp cho Megumi.
+- Đã có Dương Tiễn mà ra lần nữa thì đổi thành 2.400 XP cho tướng đó.
+- Lúc ra Thần thoại, rương tắt sáng và một con mắt mở ra trước khi thẻ hiện (`src/ui/wish/heavenEye.ts`). Muốn xem lại thì mở `?dev`, gõ `__mythic.data.gacha.goldSinceMythic = 4999` trên console rồi quay Rương Vàng một lượt.
+- Bảo hiểm Huyền thoại: quay đủ 300 lượt (`LEGENDARY_PITY`, tính cả lượt miễn phí) kể từ lần Huyền thoại trước mà chưa ra thì lượt đó chắc chắn ra Huyền thoại, rồi đếm lại từ đầu. Bảng hiện số lượt còn lại. Bản lưu cũ bắt đầu đếm từ 0.
 
 - Mảnh tướng rơi từ tướng của mọi nền văn minh, trừ tướng độc quyền (Kael). Rương Gỗ ra mảnh tướng Hoa Quả Sơn và Nguyệt Tộc với xác suất 70%, Rương Đá ra mảnh tướng Long Tộc, Tam Quốc và Hoang Cổ với xác suất 70%.
 - Đủ mảnh thì mở tướng ở cấp 1. Tướng Hiếm cần 30 mảnh, Sử thi 50, Huyền thoại 80, bảy tướng năm bậc 50 (`SHARDS_BY_RANK`, `shardsToUnlock`). Mảnh của tướng đã có đổi ngay thành XP cho tướng đó (1 mảnh = 20 XP).
@@ -1075,6 +1157,7 @@ src/
     guide.ts, tips.ts     Nội dung bảng Hướng dẫn và mẹo ở màn chờ
     villagers.ts, villageDecor.ts  Dân làng và đồ trưng theo kỷ nguyên
     wallFrames.json       Khung hình tường làng (do tools/cut_sheets.py tạo)
+    duongtienFrames.json  Con mắt thứ ba, chó săn, chim ưng, búa của Dương Tiễn (do tools/cut_duongtien.py tạo)
     spriteMeta.json       Điểm neo của từng sprite (do tools/extract_sprites.py tạo)
   core/
     types.ts              Kiểu dữ liệu dùng chung, gồm cấu trúc bản lưu
@@ -1188,6 +1271,7 @@ tests/                    Kiểm thử bằng Vitest
 tools/extract_sprites.py  Script tách sprite công trình
 tools/extract_kael.py     Script tách khung hình Kael
 tools/cut_sheets.py       Cắt các tấm lưới của Gemini: thẻ chế độ, rương, trang bị, dân làng, tường, lính, công trình phòng thủ
+tools/cut_duongtien.py    Cắt hai tấm tư thế, chó săn, chim ưng và búa của Dương Tiễn
 tools/extract_bosses.py   Cắt tranh Chúa Tể Hắc Ám, vật boss dựng, hiệu ứng và huy hiệu nội tại
 tools/export_story.py     Xuất tranh truyện mở đầu và bản đồ chiến dịch
 tools/apply_scenes.py     Xuất nền trận và biểu tượng Ân Điển
@@ -1220,11 +1304,13 @@ Trường `army` lưu cấp từng loại lính (khoá là mã ổn định như
 
 Trường `army.assault` lưu phần Đánh làng và Giữ làng: `stars` là số sao cao nhất ở từng làng, `taken` là phần của cải đã cướp, `army` là đội quân tự xếp, `guard` là chỗ đứng gác của lính và tướng, `hold` là màn Giữ làng cao nhất đã qua. Bản lưu cũ không có trường này thì coi như chưa đánh làng nào. `sanitizeAssault` bỏ làng lạ, loại lính lạ và số ngoài khoảng. `hold` không dính tới `bestStage` của Thủ thành.
 
-Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và giữ đủ tướng. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
+Trường `civ` là nền văn minh tài khoản đã chọn. Bản lưu cũ và bản v1 không có trường này nhận `null` và có đủ các tướng không phải quay. Khi có `civ`, tướng phe khác bị bỏ khỏi danh sách và đội hình; đội trống thì tướng khởi đầu của phe vào ô đầu. Kiểm thử ở `tests/civChoice.test.ts`.
 
 Trường `campaignStars` lưu các mốc sao đã đạt của từng ải (số thứ tự ải và tổng ba bit của mốc). Bản lưu cũ không có trường này; ải đã qua được tính sẵn sao "Thắng trận". `sanitizeStars` bỏ ải lạ và bit lạ. Trí Chiến, Hành trình, Kỷ Nguyên và quà lên cấp không thêm trường: dấu đã nhận là mã trong nhật ký thưởng (`wits:`, `journey:`, `age:`, `level:`), và nhật ký giữ các mã này mãi.
 
-Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí, số lượt quay trong ngày và số lượt kể từ lần Huyền thoại gần nhất (`sinceLegendary`). Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`.
+Trường `gacha` (Giếng Ước) lưu mảnh tướng chưa đủ để mở, danh sách tướng mở từ giếng (`unlocked`), ngày đã dùng lượt miễn phí, số lượt quay trong ngày và số lượt kể từ lần Huyền thoại gần nhất (`sinceLegendary`; Rương Vàng đếm riêng ở `goldSinceLegendary` cho Megumi và `goldSinceMythic` cho Dương Tiễn). Bản lưu cũ và bản v1 nhận trường trống. `sanitizeGacha` bỏ tướng lạ và tướng độc quyền. `sanitizeHeroes` giữ tướng khác phe nếu tướng đó nằm trong `gacha.unlocked`, và bỏ tướng phải quay (`mustWish`) nếu tướng đó không nằm trong danh sách này.
+
+Bản 0.17.0 tặng sẵn năm tướng một bộ hình. Khi mở bản lưu đó, `keepRaisedHeroes` ghi tướng đã lên cấp hoặc đã có XP vào `gacha.unlocked` để giữ lại. Tướng còn ở cấp 1 và chưa có XP thì bị bỏ, muốn có phải quay.
 
 Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythicEmpires.save.v2.u.<tên>` và trên máy chủ (xem phần Tài khoản). Khoá `mythicEmpires.save.v2` không còn được ghi, chỉ được đọc một lần khi tài khoản đầu tiên trên máy mang vương quốc cũ theo.
 

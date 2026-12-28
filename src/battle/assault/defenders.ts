@@ -1,6 +1,6 @@
 /** Quân và tướng giữ làng: lính đứng gác đúng chỗ đã xếp, địch tới gần thì xông ra; tướng lĩnh canh quanh Nhà chính. */
 import { troopDef, troopStats } from '../../config/army';
-import { ALLY_SKILL_GAP_MS, allyKitFor, canSubDragon, dragonMods, settleMoving, subKitFor } from '../../config/allyKit';
+import { ALLY_SKILL_GAP_MS, allyKitFor, canSubDragon, formMods, keepGiant, settleMoving, subKitFor, takeForm } from '../../config/allyKit';
 import { raidTraits } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { isSilenced } from '../../config/counters';
@@ -205,14 +205,14 @@ export function heroReady(sim: AssaultSim, u: DefenseUnit): boolean {
     u.impact = 0;
     guards.resolveGuardAction(sim, u);
   }
-  if (sim.time < u.stunnedUntil) {
+  if (!keepGiant(g, sim.time, u.actionEnd, g.cd) && sim.time < u.stunnedUntil) {
     u.impact = 0;
     u.actionEnd = 0;
     g.action = null;
     return false;
   }
   if (sim.time < u.actionEnd) return false;
-  if (g.action === 'transform') g.dragon = true;
+  if (sim.cfg.foeFullKit) takeForm(g, u.level, g.action, g.cast, g.cd, sim.time);
   g.action = null;
   g.cast = null;
   return true;
@@ -225,7 +225,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
   if (Math.abs(foe.x - u.x) > 3) u.facing = foe.x >= u.x ? 1 : -1;
   g.foe = foe;
   const free = skills && !isSilenced(u, sim.time);
-  const body = { heroId: g.heroId, level: u.level, dragon: g.dragon };
+  const body = { ...g, level: u.level };
   if (free && sim.cfg.foeFullKit && canSubDragon(body)) {
     g.action = 'transform';
     u.actionStart = sim.time;
@@ -273,7 +273,7 @@ function keeperAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   const m = sim.mind(u.id);
   const at = toTile(u.x, u.y);
   const home = toTile(g.homeX, g.homeY);
-  const mods = dragonMods({ dragon: g.dragon, hp: u.hp, maxHp: u.maxHp });
+  const mods = formMods({ ...g, hp: u.hp, maxHp: u.maxHp }, sim.time);
   const range = u.range * mods.range;
   if (sim.time >= m.thinkAt) {
     m.thinkAt = sim.time + 200;

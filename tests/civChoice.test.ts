@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEROES, heroesOfCiv } from '../src/config/heroes';
+import { HEROES, mustWish, type HeroId } from '../src/config/heroes';
 import { applyCiv, createDefaultSave, migrateV1, sanitizeHeroes, sanitizeV2 } from '../src/systems/SaveManager';
 
 const NOW = 1_700_000_000_000;
@@ -8,22 +8,23 @@ describe('Chọn nền văn minh trong bản lưu', () => {
   it('vương quốc mới theo phe: chỉ có tướng phe đó, tướng khởi đầu đứng đầu đội', () => {
     const hqs = createDefaultSave(NOW, 'hoaquason');
     expect(hqs.civ).toBe('hoaquason');
-    // Megumi dùng được ở mọi phe nên luôn có thêm.
-    expect(Object.keys(hqs.heroes.roster)).toEqual(heroesOfCiv('hoaquason'));
+    // Ngưu Ma Vương cũng của phe này nhưng phải quay ở Giếng Ước.
+    expect(Object.keys(hqs.heroes.roster)).toEqual(['wukong']);
     expect(hqs.heroes.team[0]).toBe('wukong');
 
     const lt = createDefaultSave(NOW, 'longtoc');
-    expect(Object.keys(lt.heroes.roster)).toEqual(['kael', 'vanlong', 'nhaiti']);
+    expect(Object.keys(lt.heroes.roster)).toEqual(['kael', 'vanlong']);
     expect(lt.heroes.team[0]).toBe('kael');
   });
 
-  it('bản lưu chưa chọn phe vẫn mở được như cũ, có đủ tướng', () => {
+  it('bản lưu chưa chọn phe vẫn mở được như cũ, có đủ tướng không phải quay', () => {
     const old = createDefaultSave(NOW) as unknown as Record<string, unknown>;
     delete old.civ;
     const s = sanitizeV2(old, NOW)!;
     expect(s.civ).toBeNull();
-    // Megumi (gachaOnly) không có sẵn, kể cả bản lưu chưa chọn phe.
-    expect(Object.keys(s.heroes.roster).sort()).toEqual(Object.keys(HEROES).filter((id) => id !== 'megumi').sort());
+    const given = (Object.keys(HEROES) as HeroId[]).filter((id) => !mustWish(id));
+    expect(given).toHaveLength(6);
+    expect(Object.keys(s.heroes.roster).sort()).toEqual(given.sort());
     expect(s.heroes.team[0]).toBe('kael');
   });
 
@@ -52,7 +53,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
 
     applyCiv(s, 'longtoc');
     expect(s.civ).toBe('longtoc');
-    expect(s.heroes.roster).toEqual({ kael: { level: 7, xp: 30 }, vanlong: { level: 1, xp: 0 }, nhaiti: { level: 1, xp: 0 } });
+    expect(s.heroes.roster).toEqual({ kael: { level: 7, xp: 30 }, vanlong: { level: 1, xp: 0 } });
     expect(s.heroes.team).toEqual(['kael', null, null, null, null]);
     expect(s.resources.gold).toBe(4321);
     expect(s.buildings).toHaveLength(buildings);
@@ -60,7 +61,7 @@ describe('Chọn nền văn minh trong bản lưu', () => {
 
   it('đội chỉ có tướng phe kia thì tướng khởi đầu của phe mới vào ô đầu', () => {
     const h = sanitizeHeroes({ roster: { kael: { level: 9, xp: 0 } }, team: ['kael', null, null, null, null] }, 'hoaquason');
-    expect(h.roster).toEqual({ wukong: { level: 1, xp: 0 }, nguumavuong: { level: 1, xp: 0 } });
+    expect(h.roster).toEqual({ wukong: { level: 1, xp: 0 } });
     expect(h.team[0]).toBe('wukong');
   });
 });

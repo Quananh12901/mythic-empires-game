@@ -14,6 +14,7 @@ import { WukongRig } from '../../battle/WukongRig';
 import { CIVS } from '../../config/civilizations';
 import { parseCivLook } from '../../config/siegeCivs';
 import { COMMANDER, FIELD } from '../../config/defense';
+import { giantSize, isGiant } from '../../config/duongtien';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING } from '../../config/heroes';
 import { MINER_KIND } from '../../config/lane';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -198,10 +199,13 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
   let depthY = c.y;
   // Kael Long Hóa to gấp rưỡi: luôn vẽ trên quái đứng sát (cả lúc đứng yên) và tầm xét nở theo thân rồng,
   // để rồng không lúc bị quái đè lúc đè quái như ở màn Vượt ải.
+  // Pháp Tướng của Dương Tiễn cũng vậy.
   const dragonLead = lead.heroId === 'kael' && !!st.dragon;
-  const lift = dragonLead ? 170 * SKILL_TUNING.longhoa.scale * 0.85 : 160;
-  if (acting || dragonLead) for (const e of sim.enemies()) if (Math.abs(e.x - c.x) < lift) depthY = Math.max(depthY, e.y + 0.5);
-  if (cast?.kind === 'godfist' && (scene.cineDimTarget > 0 || scene.cineDim.alpha > 0.02)) depthY = CINE_HERO_DEPTH;
+  const giant = giantSize(st, t);
+  const lift = dragonLead ? 170 * SKILL_TUNING.longhoa.scale * 0.85 : 160 * giant;
+  if (acting || dragonLead || giant > 1) for (const e of sim.enemies()) if (Math.abs(e.x - c.x) < lift) depthY = Math.max(depthY, e.y + 0.5);
+  const lit = cast?.kind === 'godfist' || (lead.heroId === 'duongtien' && (cast?.kind === 'skill3' || cast?.kind === 'saint3'));
+  if (lit && (scene.cineDimTarget > 0 || scene.cineDim.alpha > 0.02)) depthY = CINE_HERO_DEPTH;
   let top: number;
 
   if (scene.kaelRig && lead.heroId === 'kael') {
@@ -249,14 +253,16 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
     scene.wkRig.setVisible(fadeOut > 0);
     top = scene.wkRig.height(WUKONG_SCALE) + lift;
   } else if (scene.shRig && isSheetHero(lead.heroId)) {
-    const anim = mapSheetAnim(cast?.kind, acting, c.moving);
+    // Khung vẽ đi sau mô phỏng vài ms: chiêu vừa xong thì giữ thế cuối của nó, đừng nhảy sang thế đánh thường đúng một khung.
+    const tail = !cast && acting && scene.cmdState.since === c.actionStart && scene.cmdState.state !== 'idle' && scene.cmdState.state !== 'run';
+    const anim = tail ? (scene.cmdState.state as SheetHeroAnim) : mapSheetAnim(cast?.kind, acting, c.moving);
     const startRef = cast ? cast.start : acting ? c.actionStart : t;
     if (scene.cmdState.state !== anim || (acting && scene.cmdState.since !== startRef)) {
       scene.cmdState = { state: anim, since: startRef };
     }
     const elapsed = t - scene.cmdState.since;
     const dur = cast ? cast.end - cast.start : Math.max(240, c.actionEnd - c.actionStart);
-    const sc = triSheetScale(lead.heroId, 'defense', lead.level, st.saint);
+    const sc = triSheetScale(lead.heroId, 'defense', lead.level, st.saint) * giant;
     const lift = triSkillHero(lead.heroId)?.lift?.(anim, elapsed, c.swings) ?? 0;
 
     scene.shRig.update({
@@ -272,7 +278,7 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
       alpha: fadeOut * (triSkillHero(lead.heroId)?.fade?.(anim, elapsed, sim.time < st.dodgeUntil) ?? 1),
       hurt: hurtAge < 120 ? 1 - hurtAge / 120 : 0,
       shield: st.shield,
-      saint: st.saint,
+      saint: st.saint || isGiant(st),
       comboStep: (c.swings - 1 + 3) % 3,
       time: t,
       depthY,
@@ -283,7 +289,7 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
 
   const body = lead.heroId === 'kael' ? scene.kaelRig?.body
     : lead.heroId === 'wukong' ? scene.wkRig?.body : scene.shRig?.body;
-  scene.signature.draw(lead.heroId, t, c.alive ? body : undefined, top - Math.max(0, c.y - (body?.y ?? c.y)), false, undefined, st.pearl);
+  scene.signature.draw(lead.heroId, t, c.alive ? body : undefined, top - Math.max(0, c.y - (body?.y ?? c.y)), false, undefined, st);
   const color = leaderColor(scene);
   const ringW = scene.auraRing.width || 1;
   scene.auraRing

@@ -1,5 +1,5 @@
 /** Trí Chiến: tướng dùng chiêu nào ở mỗi bậc của chuỗi đúng. */
-import { HEROES, KAEL_DRAGON_SKILLS, type HeroId } from '../../config/heroes';
+import { DUONGTIEN_FORM_SKILLS, HEROES, KAEL_DRAGON_SKILLS, type HeroId } from '../../config/heroes';
 import { DIEPHAM_SAINT_SKILLS } from '../../config/diepham';
 import type { BattleSim } from '../BattleSim';
 import type { ActionKind } from '../arena/types';
@@ -92,6 +92,12 @@ const MOVES: Record<HeroId, Record<WitsTier, WitsMove>> = {
     2: move('thanhsuongSkill2', 300, (s, d) => d <= 440 && s.requestSkill2()),
     3: move('thanhsuongSkill3', 400, (s, d) => d <= 460 && s.requestSkill3()),
   },
+  // Đã hóa Pháp Tướng thì cùng nút đó ra chiêu của dạng mới.
+  duongtien: {
+    1: move(['duongtienSkill1', 'duongtienGiantSkill1'], 250, (s, d) => d <= 450 && s.requestSkill1()),
+    2: move(['duongtienSkill2', 'duongtienGiantSkill2'], 250, (s, d) => d <= 380 && s.requestSkill2()),
+    3: move(['duongtienSkill3', 'duongtienGiantSkill3'], 400, (s) => s.requestSkill3()),
+  },
 };
 
 export const witsMove = (hero: HeroId, tier: WitsTier): WitsMove => MOVES[hero][tier];
@@ -110,12 +116,14 @@ const SKILL_IDS: Record<HeroId, [string, string, string | null]> = {
   giacatluong: ['giodong', 'battran', 'thattinh'],
   hangnga: ['trangram', 'thongoc', 'linhduoc'],
   thanhsuong: ['hoiphong', 'kiemtrieu', 'vankiem'],
+  duongtien: ['hoaung', 'phachson', 'thiennhan'],
 };
 
-export function witsSkill(hero: HeroId, tier: WitsTier): { name: string; icon: string } {
+/** `giant`: Dương Tiễn đang hóa Pháp Tướng nên chiêu sắp ra là chiêu của dạng đó. */
+export function witsSkill(hero: HeroId, tier: WitsTier, giant = false): { name: string; icon: string } {
   const id = SKILL_IDS[hero][tier - 1];
   const s = id
-    ? HEROES[hero].skills.find((k) => k.id === id)!
+    ? ((giant && DUONGTIEN_FORM_SKILLS.find((k) => k.replaces === id)) || HEROES[hero].skills.find((k) => k.id === id)!)
     : hero === 'kael'
       ? KAEL_DRAGON_SKILLS.find((k) => k.replaces === 'thienlong')!
       : DIEPHAM_SAINT_SKILLS[1];

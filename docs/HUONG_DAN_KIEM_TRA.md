@@ -83,9 +83,10 @@ for (const [ev, arg, key] of [
 | `config/outposts`, `battle/defense/outposts`, `scenes/defense/outposts` | Công thành: đưa quân qua Tháp Canh, Trại Lính, Làng, rồi để địch chiếm lại. Thủ thành: mỏ vàng còn nguyên | Vòng chiếm chạy, cờ đổi màu, ba biểu tượng trên thanh trận đổi theo, vàng cộng tại Tháp Canh, không còn nút thợ mỏ ở Công thành |
 | `battle/smoothView`, `ui/battle/write`, `systems/sharpness`, `world/offThreadImages`, `battle/assault/grid` | Tải lại trang rồi vào mỗi loại trận một lần, lái tướng đi ngang sân, đánh một làng tới lúc tường vỡ. Chạy lệnh giả máy vẽ chậm ở mục dưới | Tướng và máy quay trôi đều. Máu, năng lượng, hồi chiêu trên bảng khớp với trận. Không có ô xanh lá. Quân đi vòng tường còn đứng. Lúc độ nét giảm thì máy quay đứng yên, bấm vẫn trúng chỗ |
 | `config/heroes`, `heroes/`, tranh tướng | Tướng đó trong Đại sảnh tướng, Đấu trường và Bảo vệ thành, ở cấp 1, 21 và 100 | Đủ chiêu theo cấp, chân chạm đất, không viền trắng, đúng hình theo bậc |
+| `config/duongtien`, `battle/heroes/duongtien` | Mở `?dev&heroes=duongtien`, Vào trận, bấm 3 để hóa Pháp Tướng. Bấm 1 rồi 2 liền tay, chờ đầy năng lượng rồi bấm 3. Xem thêm 375×812, một trận trên sân làng, Dương Tiễn làm Phó tướng, và bật Giảm hiệu ứng | Chân dung và ba nút đổi theo dạng rồi đổi về. Nút 2 hiện "Kế tiếp" và núi úp xuống ngay sau xích. Huy hiệu đổi Dương và Âm mỗi 4 giây. Mặt trời không nằm sau bảng máu trên điện thoại. Hết giờ thì thu về hình người, đủ bộ chiêu cũ |
 | `config/megumi`, `systems/shikigami` | Ải Thu Phục, trận thường với Megumi, điều khiển Mahoraga | E (Đấu trường) hoặc F (Bảo vệ thành) đổi quyền điều khiển hai chiều |
 | `config/territory`, `TerritoryManager` | Trang Lãnh thổ: ô đánh được, ô đang giữ, thu hoạch. Gọi `__mythic.territory.spawnRaid(Date.now())` rồi giữ ô | Chỉ ô kề ô đang giữ hoặc ô sát thành đánh được. Trận giữ ô chơi như Giữ làng, thắng thì còn ô |
-| `config/gacha`, `GachaManager` | Giếng Ước: quay 1, quay 10, bỏ qua giữa chừng, đổi ở chợ | Trừ đúng giá ghi trên nút, đếm bảo hiểm giảm đúng số lượt, quà vào kho kể cả khi bỏ qua màn mở rương |
+| `config/gacha`, `GachaManager`, `ui/wish` | Giếng Ước: quay 1, quay 10, bỏ qua giữa chừng, đổi ở chợ. Màn Thần thoại: chạy lệnh `goldSinceMythic` ở mục dưới rồi quay Rương Vàng một lượt | Trừ đúng giá ghi trên nút, đếm bảo hiểm giảm đúng số lượt, quà vào kho kể cả khi bỏ qua màn mở rương. Con mắt mở ra trên rương, thẻ Dương Tiễn hiện rồi tướng gia nhập |
 | `SaveManager`, `core/types` (SaveData) | Đổi gì đó, tải lại trang | Dữ liệu còn nguyên, console không báo bản lưu hỏng |
 | `account/`, `server/`, `functions/` | `npm run cf:dev` (cổng 8788) với tài khoản thử trên kho local | Đăng nhập, lưu, tải lại ở cửa sổ khác thấy cùng tiến trình |
 | `styles/`, `ui/Hud` | Làng và bảng vừa sửa ở 1280×800, 1024×768, 375×812, 667×375 | Cột nút phải không đè thanh tài nguyên, không cuộn ngang, nút chính thấy ngay |
@@ -98,6 +99,7 @@ __mythic.resources.add({ gold: 10000, wood: 10000, stone: 10000, knowledge: 500 
 __mythic.buildings.devFinishAll();                 // xong mọi việc đang xây
 __mythic.buildings.devSkipTime(3600000);           // tua 1 giờ sản xuất
 __mythic.heroes.devGrant('megumi');                // thêm tướng
+__mythic.data.gacha.goldSinceMythic = 4999;        // lượt Rương Vàng kế tiếp chắc chắn ra Dương Tiễn (chỉ khi đã có 1.000 vàng)
 __mythic.heroes.devSetLevel('kael', 100);
 __mythic.heroes.setTeamSlot(0, 'kael');            // cho dẫn đầu
 __mythic.troops.devSetLevel(1, 20);                // lính mã 1 lên cấp 20

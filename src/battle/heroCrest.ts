@@ -199,6 +199,18 @@ export function crestTexture(scene: Phaser.Scene, id: HeroId): string {
       c.rotate(TAU / 16);
       repeat(8, () => shape('M0 -148 L3 -134 L11 -138 L4 -126 L4 -110 L-4 -110 L-4 -126 L-11 -138 L-3 -134 Z', core + '90', edge, 1));
       break;
+    case 'duongtien':
+      // Mắt dựng ở giữa, ba mũi trường đao phía trên, tám quẻ chạy quanh vành.
+      arc(96, 0, TAU, 1.6, edge);
+      arc(150, 0, TAU, 2.6);
+      repeat(8, () => {
+        for (const y of [-142, -133, -124]) shape(`M-20 ${y} L20 ${y} L20 ${y + 4} L-20 ${y + 4} Z`, edge + 'c0', core, 0.8);
+      });
+      shape('M0 -190 L9 -166 L5 -104 L-5 -104 L-9 -166 Z', core, edge, 1.4);
+      for (const s of [1, -1]) shape(`M${s * 6} -110 Q${s * 44} -118 ${s * 34} -172 Q${s * 62} -122 ${s * 8} -98 Z`, edge + 'd0', core, 1.6);
+      shape('M0 -92 Q74 0 0 92 Q-74 0 0 -92 Z', '#0b0817d0', core, 4);
+      shape('M0 -62 Q22 0 0 62 Q-22 0 0 -62 Z', core, edge, 1.4);
+      break;
   }
   texture.refresh();
   return key;

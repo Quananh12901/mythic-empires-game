@@ -32,7 +32,14 @@ describe('thẻ của màn mở thưởng', () => {
   it('mở được tướng thì thẻ mang tên và tranh toàn thân của tướng', () => {
     const card = wishCard({ ...shards({ amount: 50, unlocked: true }), rarity: 'legendary' });
     expect(card).toMatchObject({ rarity: 4, title: 'Vân Long', tag: 'Tướng mới', full: true });
+    expect(card.sub).toContain('Đủ mảnh');
     expect(existsSync(`public/${card.art}`)).toBe(true);
+  });
+
+  it('Dương Tiễn là thẻ Thần thoại, không nói tới mảnh vì tướng này chỉ ra trọn vẹn', () => {
+    const card = wishCard({ ...shards({ hero: 'duongtien', amount: 120, unlocked: true }), rarity: 'mythic' });
+    expect(card).toMatchObject({ rarity: 5, title: 'Dương Tiễn', tag: 'Tướng mới', full: true });
+    expect(card.sub).not.toContain('mảnh');
   });
 
   it('trang bị: lần đầu ghi tên chiêu, trùng ghi số sao, đủ sao ghi tài nguyên đổi được', () => {

@@ -227,6 +227,8 @@ export interface GachaSave {
   sinceLegendary: number;
   /** Bảo hiểm riêng của Rương Vàng: số lượt Rương Vàng kể từ lần ra Huyền thoại (Megumi) gần nhất. */
   goldSinceLegendary: number;
+  /** Bảo hiểm Thần thoại: số lượt Rương Vàng kể từ lần ra Dương Tiễn gần nhất. */
+  goldSinceMythic: number;
 }
 
 /** Trang bị đặc biệt: món đã có (mã → số sao), món gắn cho từng tướng (mã tướng → mã món), bảo hiểm Huyền thoại của Bảo Khố. */

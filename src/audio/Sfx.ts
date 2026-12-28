@@ -77,7 +77,8 @@ class Sfx {
   /**
    * Đòn trúng theo vũ khí của tướng, để mỗi tướng nghe ra một kiểu: kích và rìu là thép, gậy Như Ý là gỗ bịt sắt,
    * Vân Long là nước, Megumi là bóng trầm. Côn sắt của Ngưu Ma Vương nặng và đục, dao của Nhai Tí mảnh và gắt, quạt của Gia Cát Lượng là gió,
-   * lụa của Hằng Nga ngân như chuông nhỏ, phi kiếm của Thanh Sương trong như băng. Tướng đánh tay không dùng `punch`.
+   * lụa của Hằng Nga ngân như chuông nhỏ, phi kiếm của Thanh Sương trong như băng, trường đao của Dương Tiễn là thép trầm hơn kích.
+   * Tướng đánh tay không dùng `punch`.
    */
   strike(hero: HeroId, heavy = false): void {
     if (hero === 'kael' || hero === 'diepham') {
@@ -88,8 +89,8 @@ class Sfx {
     if (!ctx) return;
     const v = 0.94 + Math.random() * 0.12;
     const k = heavy ? 1.35 : 1;
-    if (hero === 'lubu' || hero === 'chucuoi') {
-      const f = hero === 'lubu' ? 1 : 1.35;
+    if (hero === 'lubu' || hero === 'chucuoi' || hero === 'duongtien') {
+      const f = hero === 'lubu' ? 1 : hero === 'chucuoi' ? 1.35 : 0.78;
       this.burst(ctx, { dur: 0.07, freq: 4200 * v, q: 0.8, gain: 0.38 * k, type: 'highpass' });
       this.tone(ctx, { from: 1870 * f * v, to: 1790 * f * v, dur: 0.2, gain: 0.07 * k, type: 'triangle' });
       this.tone(ctx, { from: 2790 * f * v, to: 2700 * f * v, dur: 0.13, gain: 0.045 * k });
@@ -182,6 +183,110 @@ class Sfx {
     this.burst(ctx, { dur: 0.09, freq: 5200, q: 0.8, gain: 0.16, type: 'highpass' });
     this.tone(ctx, { from: f * 0.9, to: f * 1.12, dur: 0.16, gain: 0.06, type: 'triangle' });
     this.tone(ctx, { from: f * 1.5, to: f * 1.52, dur: 0.34, gain: 0.03, delay: 0.03 });
+  }
+
+  /**
+   * Tiếng của Dương Tiễn. `hawk`: chim ưng thét. `open`, `gaze`, `shut`: mắt trời mở, nhìn, khép. `cut`: một vạch thép ngân rồi lặng.
+   * `thunder`: sét đen. `ray`: tia mắt thứ ba. `grow`: hóa Pháp Tướng.
+   * Dạng Pháp Tướng: `sweep` lưỡi đao lớn quét qua, `chain` xích rơi, `yank` xích giật, `howl` chó trời tru, `gulp` nuốt mặt trời, `growl` gầm gừ trong bóng tối,
+   * `crunch` hai hàm khép lại, `write` ghi tên lên Phong Thần Bảng, `ward` đòn nặng bị chặn bớt.
+   */
+  heaven(kind: 'hawk' | 'open' | 'gaze' | 'shut' | 'cut' | 'thunder' | 'ray' | 'grow' | 'sweep' | 'chain' | 'yank' | 'howl' | 'gulp' | 'growl' | 'crunch' | 'write' | 'ward'): void {
+    const ctx = this.ready(`heaven:${kind}`, 90);
+    if (!ctx) return;
+    switch (kind) {
+      case 'hawk':
+        this.tone(ctx, { from: 1900, to: 3100, dur: 0.11, gain: 0.09, type: 'sawtooth', attack: 0.02 });
+        this.tone(ctx, { from: 3150, to: 1750, dur: 0.42, gain: 0.1, type: 'sawtooth', delay: 0.09, attack: 0.02 });
+        this.burst(ctx, { dur: 0.4, freq: 3400, q: 3, gain: 0.16, delay: 0.08 });
+        break;
+      case 'open':
+        this.tone(ctx, { from: 41, to: 58, dur: 1.5, gain: 0.75, attack: 0.18 });
+        this.tone(ctx, { from: 87, to: 82, dur: 1.4, gain: 0.3, type: 'triangle', attack: 0.12 });
+        for (const [i, f] of [233, 349, 494, 740].entries()) this.tone(ctx, { from: f, to: f * 1.03, dur: 1.2, gain: 0.05, type: 'triangle', delay: i * 0.05, attack: 0.2 });
+        this.burst(ctx, { dur: 0.7, freq: 220, q: 0.5, gain: 0.5, type: 'lowpass' });
+        break;
+      case 'gaze':
+        this.tone(ctx, { from: 160, to: 620, dur: 0.44, gain: 0.13, type: 'sawtooth', attack: 0.03 });
+        this.tone(ctx, { from: 2400, to: 3600, dur: 0.42, gain: 0.05, attack: 0.03 });
+        this.burst(ctx, { dur: 0.46, freq: 2800, q: 0.7, gain: 0.3 });
+        break;
+      case 'shut':
+        this.burst(ctx, { dur: 0.05, freq: 900, q: 1, gain: 0.7 });
+        this.tone(ctx, { from: 120, to: 30, dur: 0.3, gain: 0.6 });
+        break;
+      case 'cut':
+        this.burst(ctx, { dur: 0.09, freq: 6800, q: 0.7, gain: 0.26, type: 'highpass' });
+        this.tone(ctx, { from: 3520, to: 3490, dur: 0.75, gain: 0.05, type: 'triangle' });
+        this.tone(ctx, { from: 5274, to: 5250, dur: 0.5, gain: 0.025 });
+        break;
+      case 'thunder':
+        this.burst(ctx, { dur: 0.06, freq: 3800, q: 0.7, gain: 0.8 });
+        for (let i = 0; i < 4; i++) this.burst(ctx, { dur: 0.07, freq: 900 + Math.random() * 1600, q: 1.4, gain: 0.42, delay: 0.05 + i * 0.055 + Math.random() * 0.03 });
+        this.tone(ctx, { from: 78, to: 24, dur: 1.1, gain: 0.85 });
+        this.burst(ctx, { dur: 0.9, freq: 190, q: 0.5, gain: 0.6, type: 'lowpass' });
+        break;
+      case 'ray':
+        this.burst(ctx, { dur: 0.08, freq: 5200, q: 0.8, gain: 0.3, type: 'highpass' });
+        this.tone(ctx, { from: 2500, to: 700, dur: 0.17, gain: 0.12, type: 'sawtooth' });
+        this.tone(ctx, { from: 180, to: 60, dur: 0.16, gain: 0.35 });
+        break;
+      case 'grow':
+        this.tone(ctx, { from: 46, to: 92, dur: 0.8, gain: 0.6, attack: 0.1 });
+        for (const [i, f] of [110, 165, 220].entries()) this.tone(ctx, { from: f * 0.97, to: f, dur: 1.1, gain: 0.12, type: 'sawtooth', delay: i * 0.06, attack: 0.09 });
+        this.burst(ctx, { dur: 0.8, freq: 260, q: 0.5, gain: 0.55, type: 'lowpass' });
+        break;
+      case 'sweep':
+        this.burst(ctx, { dur: 0.32, freq: 620, q: 0.6, gain: 0.5 });
+        this.burst(ctx, { dur: 0.2, freq: 3200, q: 0.7, gain: 0.14, type: 'highpass', delay: 0.05 });
+        this.tone(ctx, { from: 190, to: 66, dur: 0.3, gain: 0.26 });
+        break;
+      case 'chain':
+        for (let i = 0; i < 9; i++) {
+          const at = i * 0.032 + Math.random() * 0.014, f = 1500 + Math.random() * 1500;
+          this.burst(ctx, { dur: 0.035, freq: f * 1.6, q: 2.4, gain: 0.34, delay: at });
+          this.tone(ctx, { from: f, to: f * 0.97, dur: 0.09, gain: 0.05, type: 'triangle', delay: at });
+        }
+        this.tone(ctx, { from: 96, to: 44, dur: 0.4, gain: 0.5, delay: 0.24 });
+        break;
+      case 'yank':
+        this.tone(ctx, { from: 70, to: 260, dur: 0.17, gain: 0.2, type: 'sawtooth', attack: 0.02 });
+        for (let i = 0; i < 5; i++) this.burst(ctx, { dur: 0.03, freq: 2400 + i * 500, q: 2.2, gain: 0.32, delay: i * 0.028 });
+        this.tone(ctx, { from: 1320, to: 1290, dur: 0.4, gain: 0.05, type: 'triangle', delay: 0.15 });
+        break;
+      case 'howl':
+        // Tru lên cao, giữ một nhịp rồi rơi xuống. Hai giọng lệch nhau để nghe như cả bầy.
+        for (const [k, g, late] of [[1, 0.13, 0], [1.5, 0.05, 0.03], [0.5, 0.12, 0]] as const) {
+          this.tone(ctx, { from: 230 * k, to: 540 * k, dur: 0.36, gain: g, type: 'sawtooth', attack: 0.08, delay: late });
+          this.tone(ctx, { from: 545 * k, to: 330 * k, dur: 0.75, gain: g, type: 'sawtooth', attack: 0.03, delay: 0.3 + late });
+        }
+        this.burst(ctx, { dur: 0.9, freq: 700, q: 0.8, gain: 0.16 });
+        break;
+      case 'gulp':
+        this.burst(ctx, { dur: 0.05, freq: 1300, q: 1.4, gain: 0.8 });
+        this.tone(ctx, { from: 340, to: 24, dur: 0.75, gain: 0.95 });
+        this.burst(ctx, { dur: 0.5, freq: 240, q: 0.6, gain: 0.7, type: 'lowpass' });
+        break;
+      case 'growl':
+        for (let i = 0; i < 13; i++) this.burst(ctx, { dur: 0.05, freq: 150 + Math.random() * 90, q: 1.6, gain: 0.5 - Math.abs(i - 6) * 0.045, type: 'lowpass', delay: i * 0.036 });
+        this.tone(ctx, { from: 62, to: 48, dur: 0.55, gain: 0.3, type: 'sawtooth', attack: 0.09 });
+        break;
+      case 'crunch':
+        for (const [i, f] of [2900, 1700, 2300, 1200].entries()) this.burst(ctx, { dur: 0.045, freq: f, q: 1.6, gain: 0.8, delay: i * 0.022 });
+        this.tone(ctx, { from: 210, to: 27, dur: 0.95, gain: 0.95, delay: 0.02 });
+        this.burst(ctx, { dur: 0.75, freq: 260, q: 0.5, gain: 0.7, type: 'lowpass', delay: 0.02 });
+        break;
+      case 'write':
+        this.burst(ctx, { dur: 0.16, freq: 3600, q: 0.8, gain: 0.12, type: 'highpass' });
+        this.tone(ctx, { from: 587, to: 587, dur: 0.6, gain: 0.08, type: 'triangle', delay: 0.3, attack: 0.008 });
+        this.tone(ctx, { from: 880, to: 880, dur: 0.5, gain: 0.05, type: 'triangle', delay: 0.36, attack: 0.008 });
+        break;
+      case 'ward':
+        this.tone(ctx, { from: 440, to: 436, dur: 0.4, gain: 0.12, type: 'triangle' });
+        this.tone(ctx, { from: 1108, to: 1100, dur: 0.24, gain: 0.05 });
+        this.burst(ctx, { dur: 0.07, freq: 1500, q: 1.4, gain: 0.3 });
+        break;
+    }
   }
 
   // ------------------------------------------------------------ làng và học tập

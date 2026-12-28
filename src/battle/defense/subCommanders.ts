@@ -15,8 +15,11 @@ import {
   canSubDragon,
   hitGapOf,
   hitSkill,
-  dragonMods,
+  formMods,
+  keepGiant,
   subKitFor,
+  swingHits,
+  takeForm,
   allyKitTargets,
   engageOffset,
   primaryMult,
@@ -96,12 +99,13 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
       a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.05)));
     }
     a.moving = false;
+    keepGiant(a, sim.time, a.actionEnd, a.skillCd);
 
     if (a.impact && sim.time >= a.impact) {
       a.impact = 0;
       if (a.targetId === BASTION_TARGET || a.targetId === ENEMY_CASTLE_TARGET) {
         const sX = a.targetId === BASTION_TARGET && sim.bastion ? sim.bastion.x : sim.lane ? sim.fieldWidth - FIELD.gateX : SIEGE_FIELD.enemyGateX;
-        const dealt = siegeMode.damageEnemyStructure(sim, a.targetId, a.atk * dragonMods(a).atk * (sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1));
+        const dealt = siegeMode.damageEnemyStructure(sim, a.targetId, a.atk * formMods(a, sim.time).atk * (sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1));
         if (dealt > 0) {
           sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: sX, y: LANE_MID, damage: dealt });
         }
@@ -116,13 +120,14 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
           }
         } else {
           const victim = sim.unit(a.targetId) ?? curFoes[0];
-          if (victim?.alive) guards.subStrike(sim, a, victim, sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1, false);
+          const aura = sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1;
+          if (victim?.alive) for (const s of swingHits(a, a, a.swings, victim, curFoes)) guards.subStrike(sim, a, s.foe, s.mult * aura, false);
         }
       }
     }
 
     if (sim.time < a.actionEnd) continue;
-    if (a.actionKind === 'transform') a.dragon = true;
+    takeForm(a, a.level, a.actionKind, a.castSkill, a.skillCd, sim.time);
     a.actionKind = null;
     a.castSkill = null;
     // Kael đủ cấp thì hóa rồng khi trận đã có địch, giữ dạng rồng tới khi gục.
@@ -134,7 +139,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
       continue;
     }
 
-    const mods = dragonMods(a);
+    const mods = formMods(a, sim.time);
     const range = a.range * mods.range;
     const drumOn = sim.isWarDrumActive();
     const moveSpd = a.moveSpeed * mods.move * fortMode.chillMult(sim, a) * (drumOn ? 1 + WAR_ORDER_TUNING.drum.moveBonus : 1);

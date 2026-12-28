@@ -10,13 +10,14 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- Phiên bản **0.17.0** (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh. Chuyển động trong trận đều hơn, vào trận bớt giật, game tự giảm độ nét khi máy yếu.
+- Phiên bản **0.18.0** (28/12/2026, nhánh `tuong-than-thoai`, đã gộp vào `main`): Dương Tiễn, tướng Thần thoại ngang sức Kael ở cấp 100, chỉ ra từ Rương Vàng. Ở cấp 100 tướng hóa Pháp Tướng, đổi sang bộ chiêu và nội tại riêng. Năm tướng của bản 0.17.0 phải quay mới có.
+- Phiên bản 0.17.0 (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh. Chuyển động trong trận đều hơn, vào trận bớt giật, game tự giảm độ nét khi máy yếu.
 - Phiên bản 0.16.0 (25/12/2026): hình và mô hình 3D trong bài học, tướng dùng chỉ số thật ở mọi trận, công trình nhiều máu hơn.
 - Phiên bản 0.15.0 (25/12/2026): tóm tắt chương trong Học tập, hoàn thành nhanh hàng loạt bằng tri thức, Mahoraga mưa nắm đấm (nhánh `tom-tat-chuong`).
 - Phiên bản 0.14.0 (25/12/2026): nâng cấp hàng loạt công trình, Phó tướng và tướng gác dùng hiệu ứng ở `heroes/<tướng>/vfx.ts` (nhánh `nang-cap-hang-loat`, xem `SubHeroRenderer.ts`).
 - Phiên bản 0.13.0 (25/12/2026): làm lại hiệu ứng chiêu của bảy tướng và sáu thức thần (nhánh `chieu-dac-sac`), làng rộng 60×60 ô (nhánh `lang-rong`, bản lưu cũ dời bằng `src/systems/widerVillage.ts`).
 - Phiên bản 0.12.0 (24/12/2026): Thú triều thay Tử thủ, quái và boss tràn từng đợt vào làng của người chơi. Cùng ngày có bản 0.11.0 (chế độ Sửa làng) và 0.11.1 (vá lỗi khung Sửa làng chặn mọi cú chạm xuống sân). Bản 0.10.0 cùng ngày gồm lối đánh làng (nhánh `danh-lang`) và sáu boss Đấu trường làm lại (nhánh `boss-moi`). Kho gốc của chủ game là [Quananh12901/mythic-empires-game](https://github.com/Quananh12901/mythic-empires-game). Ngày 24/12/2026 chủ game yêu cầu gộp vào `main`, đẩy GitHub và đăng lên Cloudflare.
-- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.17.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
+- Danh sách thay đổi viết cho người đọc nằm ở mục "Có gì mới trong bản 0.18.0" của README.md. Bản 0.9.0 phát hành ngày 23/12/2026.
 - Mã dùng TypeScript, Phaser 3, Vite. Node.js từ 22.19. Từ thư mục có `package.json`, chạy `npm ci` khi cần cài thư viện, sau đó `npm run dev`. Mở [Thử chiêu](http://localhost:5173/?dev&heroes).
 - Hồ sơ này ghi các thay đổi tiếp sau nhật ký cũ. Khi phiên bản hoặc nhánh đã đổi, xem `git status -sb`, `git log -5 --oneline`, `package.json` và nội dung tệp thực tế trước khi tiếp tục.
 
@@ -32,6 +33,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 8. Từ 24/12/2026, các chế độ đánh làng là lối chơi chính: Đánh làng, Giữ làng, Đấu người chơi. Mỗi làng có tướng lĩnh và đội quân riêng, người chơi tự xếp quân giữ làng mình, và Đấu người chơi đánh thẳng vào làng của đối thủ. Thủ thành và Công thành ba ngả giữ nguyên trong mục **Lối chơi cũ**.
 9. Ngày 24/12/2026: chủ game muốn thay Tử thủ bằng kiểu thú triều, quái lẫn boss xông vào tấn công làng.
 10. Ngày 26/12/2026: chủ game muốn thêm cho mỗi nền văn minh một tướng, giao toàn quyền thiết kế. Tướng mới chỉ cần một bộ hình, độ hiếm theo sức mạnh. Sau đó chủ game muốn game chạy mượt hơn.
+11. Ngày 27/12/2026: chủ game muốn một tướng thật ngầu, mạnh ngang Kael cấp 100, tỷ lệ 0,001%, quay bằng vàng, "PT 5.000" (hiểu là bảo hiểm 5.000 lượt). Năm tướng của năm nền văn minh phải quay mới có, không tặng khi chọn phe. Chủ game chê bản đầu mượn tranh Lữ Bố và muốn tướng này nhìn độc quyền, khác hẳn mọi tướng còn lại.
+12. Ngày 28/12/2026: chủ game muốn Dương Tiễn lúc biến hình có bộ chiêu mới và bộ nội tại mới, giống Kael khi Long Hóa. Bộ chiêu do Claude chọn, gọi là Pháp Tướng.
 
 ## Các mốc đã làm
 
@@ -48,6 +51,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Nhánh `sua-lang`, 24/12/2026, bản 0.11.0 | Chế độ Sửa làng: xếp trên bản nháp, khay công trình, dời và xoay cả dải tường, tầm bắn, Đánh thử bản nháp, ba mẫu bố cục (trường `layouts` trong bản lưu). |
 | Nhánh `thu-trieu`, 24/12/2026, bản 0.12.0 | Thú triều thay Tử thủ: 13 loài quái và sáu boss tràn từng đợt vào làng của người chơi, vùng báo chiêu trên sân làng, Ân Điển, thưởng từng đợt, kỷ lục mới (`army.assault.tide`). |
 | Nhánh `tuong-moi`, 26/12/2026, bản 0.17.0 | Năm tướng một bộ hình: Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga, Thanh Sương. Độ hiếm cố định, số mảnh để mở theo độ hiếm. Vẽ giữa hai bước mô phỏng, giải nén tranh ngoài luồng chính, bảng trận chỉ ghi khi số đổi, tìm đường nhanh gấp tám, tự giảm độ nét. |
+| Nhánh `tuong-than-thoai`, 27/12/2026, bản 0.18.0 | Dương Tiễn với bảy chiêu, bộ tranh riêng và Hao Thiên Khuyển chạy theo. Dạng Pháp Tướng có bảy chiêu và bộ tranh khác. Bấm trước chiêu kế (`queues`). Bậc Thần thoại ở Rương Vàng, bảo hiểm 5.000 lượt, màn mở rương có con mắt mở ra. `mustWish`: năm tướng một bộ hình không còn được tặng khi chọn phe. |
 
 ## Bản đồ mã nguồn
 
@@ -57,6 +61,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Tư thế và chiêu | `src/battle/HeroSheetRig.ts`, `KaelRig.ts`, `HeroSignature.ts`, `FightFx.ts` |
 | Thức thần và Mahoraga | `src/battle/ShikigamiRenderer.ts`, `spiritPose.ts`, `guardianLight.ts`, `mahoragaFlurry.ts`, `src/config/megumiFrames.json` |
 | Năm tướng một bộ hình | `src/config/heroArt.ts` (`ONE_LOOK_IDS`), `src/config/{nguumavuong,nhaiti,giacatluong,hangnga,thanhsuong}.ts`, `src/battle/heroes/<mã tướng>/`, `src/battle/heroes/oneLookFx.ts`, `src/battle/vfx/cast.ts`, `tests/newHeroes.test.ts` |
+| Dương Tiễn | `src/config/duongtien.ts`, `src/battle/heroes/duongtien/`, `src/config/allyKit.ts` (Phó tướng ở dạng Pháp Tướng), `src/ui/battle/oneLookBar.ts` (nút và chân dung đổi theo dạng), `tests/duongtien.test.ts`. Tranh: `tools/cut_duongtien.py`, `src/config/duongtienFrames.json`, `docs/TRANH_DUONG_TIEN.md` |
+| Giếng Ước, ai được tặng tướng nào | `src/config/gacha.ts`, `src/systems/GachaManager.ts`, `mustWish` trong `src/config/heroes.ts`, `heroesFor` và `sanitizeHeroes` trong `src/systems/SaveManager.ts`, `src/ui/wish/`, `tests/gacha.test.ts` |
 | Quái và đòn đánh | `src/config/forest.ts`, `src/battle/SheetRig.ts` |
 | Boss Đấu trường | `src/config/bosses.ts`, `src/battle/arena/bosses/`, `src/scenes/arena/boss*.ts`, `src/ui/arena/BossBar.ts`, `tests/bosses.test.ts` |
 | Sân và Thử chiêu | `src/config/courts.ts`, `src/scenes/arena/stage.ts`, `src/battle/BattleSky.ts`, `src/ui/dev/HeroTrial.ts` |
@@ -85,6 +91,17 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
 - Đánh làng: mở `?dev`, vào Viễn chinh, chọn **Đánh làng**. Thả quân bằng tay ít nhất một trận, rồi bấm **Tự đánh**. Giữ làng: bấm **Xếp quân**, dời vài lính, tải lại trang xem còn nguyên không, rồi giữ một màn. Đấu người chơi: thử ở cổng 8788 (`npm run cf:dev`), không đăng nhập ở cổng 5173 vì máy chủ Vite chuyển `/api` tới trang thật.
+
+### Kết quả của nhánh `tuong-than-thoai` (28/12/2026)
+
+- 1488 bài kiểm thử qua trong 108 tệp, `npm run typecheck` và `npm run build` sạch. Bản ghi vàng của bảy tướng cũ không đổi.
+- Sức mạnh đo bằng mô phỏng ở cấp 100, bảng số ở README mục "Dương Tiễn". Ở cấp 30, 60, 80, 90 và 99, mỗi cấp 60 trận, Dương Tiễn thắng Kael mọi trận, vì phần ngang sức chỉ chỉnh ở cấp 100.
+- Đã xem đòn thường và ba chiêu của cả hình người lẫn Pháp Tướng ở Đấu trường và sân làng, với vai tướng chính, Phó tướng và tướng địch, có và không có Giảm hiệu ứng. Bấm chiêu bằng chuột ở 1366×768 và 375×812, xem thêm 667×375.
+- Mười hai tướng còn lại: xem chiêu trên sân làng và một trận ở Đấu trường sau khi sửa phần hiệu ứng dùng chung. Không lỗi.
+- Lần lượt cho cả 13 tướng làm tướng địch ở Đấu trường, thêm ba trận hai bên cùng một tướng (Kael, Diệp Phàm, Dương Tiễn): không lỗi, lớp hình của tướng địch vẽ đúng.
+- Đã quay ra Dương Tiễn bằng bảo hiểm (đặt bộ đếm ở 4.999) và xem trọn màn mở rương, màn gia nhập, Đại sảnh tướng.
+- Đoạn **Kiểm tra nhanh** chạy ở 1280×800 và 375×812: không lỗi, không tràn ngang, tám loại trận đều mở được.
+- Chưa đo trên điện thoại thật, Safari và Firefox.
 
 ### Kết quả của nhánh `tuong-moi` (26/12/2026)
 
@@ -174,6 +191,7 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 ## Việc còn lại
 
+- Dương Tiễn: chủ game xem tranh và chơi thử, xác nhận "PT 5.000" đúng là bảo hiểm 5.000 lượt.
 - Chủ game chơi thử Thú triều, các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
 - Thủ thành và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại. Đổi khi chủ game yêu cầu.
 - Mã của chế độ Tử thủ cũ (`mode: 'endless'` trong `DefenseSim`, `src/config/defense.ts`, `DefenseHud`) còn nguyên nhưng giao diện không còn lối vào. Gỡ ở một nhánh riêng, vì chín bộ kiểm thử còn mượn chế độ này.

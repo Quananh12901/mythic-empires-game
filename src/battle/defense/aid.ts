@@ -1,7 +1,7 @@
 /** Chiêu hỗ trợ ở Bảo vệ thành, Công thành và các trận trên sân làng: hồi máu, phủ khiên, gọi Phó tướng đứng dậy; và khiêu khích, trói chân, hất lùi. */
 import type { DefenseSim } from '../DefenseSim';
 import type { AllyHeroUnit } from '../BattleSim';
-import type { AllyKitSkill } from '../../config/allyKit';
+import { yankSteps, type AllyKitSkill, type Yank } from '../../config/allyKit';
 import { addWard, applyMark, healFactor } from '../../config/counters';
 import * as cmd from './commander';
 import type { DefenseSide, DefenseUnit, GuardFoe } from './types';
@@ -57,8 +57,18 @@ export function revive(sim: DefenseSim, pct: number): AllyHeroUnit | null {
   return down;
 }
 
-/** Khiêu khích, trói chân, hất lùi kẻ vừa trúng chiêu của `by`. Boss, tướng và công trình không bị. */
-export function hinder(sim: DefenseSim, by: { id: number; facing: 1 | -1 }, e: DefenseUnit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number }): void {
+/** Giật `e` về trước mặt `by` từng nấc một. Boss, tướng và công trình đứng yên. `token`: chiêu bị ngắt thì thôi giật. */
+export function yank(sim: DefenseSim, by: { x: number; y: number; facing: 1 | -1; alive: boolean }, e: DefenseUnit, c: Yank, token = 0): void {
+  if (!sim.controllable(e)) return;
+  for (const s of yankSteps(c)) {
+    sim.schedule(s.at, token, () => {
+      if (e.alive && by.alive) sim.pushUnit(e, (by.x + by.facing * c.gap - e.x) * s.share, (Math.max(by.y - c.spread, Math.min(by.y + c.spread, e.y)) - e.y) * s.share);
+    });
+  }
+}
+
+/** Khiêu khích, trói chân, hất lùi, giật về kẻ vừa trúng chiêu của `by`. Boss, tướng và công trình không bị. */
+export function hinder(sim: DefenseSim, by: { id: number; x: number; y: number; facing: 1 | -1; alive: boolean }, e: DefenseUnit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number; yank?: Yank }): void {
   if (!sim.controllable(e)) return;
   if (fx.tauntMs) {
     e.tauntUntil = sim.time + fx.tauntMs;
@@ -66,6 +76,7 @@ export function hinder(sim: DefenseSim, by: { id: number; facing: 1 | -1 }, e: D
   }
   if (fx.rootMs) e.rootedUntil = Math.max(e.rootedUntil ?? 0, sim.time + fx.rootMs);
   if (fx.pushPx) sim.pushUnit(e, by.facing * fx.pushPx);
+  if (fx.yank) yank(sim, by, e, fx.yank);
 }
 
 /** Phần hỗ trợ trong một nhịp chiêu của Phó tướng (`ally`) hoặc tướng trấn thủ địch (`enemy`). */

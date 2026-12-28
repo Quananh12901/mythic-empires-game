@@ -14,7 +14,8 @@ import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { SKILL_TUNING } from '../../config/heroes';
 import { applyAdapt, parryAdaptNotch, parryChanceVs } from '../../systems/shikigami';
-import { dragonMods } from '../../config/allyKit';
+import { formMods } from '../../config/allyKit';
+import { dropGiant, giantCap } from '../../config/duongtien';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, ENEMY_TYPES, FIELD, SIEGE_FIELD, SIEGE_RAM_KIND, WAR_ORDER_TUNING } from '../../config/defense';
 import { MINER_KIND, LANE } from '../../config/lane';
@@ -164,7 +165,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   u.moving = false;
   const isRam = u.kind === SIEGE_RAM_KIND;
 
-  if (!isRam && sim.time < u.stunnedUntil && !(u.hero && sim.cmdState?.frenzy)) {
+  if (!isRam && sim.time < u.stunnedUntil && !(u.hero && cmd.commanderSteady(sim))) {
     u.impact = 0;
     return;
   }
@@ -240,8 +241,8 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     return;
   }
 
-  const effRangeS = u.hero && sim.cmdState ? u.range * (sim.cmdState.dragon ? 1.35 : sim.cmdState.saint ? 1.2 : 1) : u.range;
-  const sc = sim.lane && u.hero ? laneMode.laneCommanderGoal(sim, u, effRangeS) : null;
+  const effRange = u.hero && sim.cmdState ? cmd.commanderReach(sim) : u.range;
+  const sc = sim.lane && u.hero ? laneMode.laneCommanderGoal(sim, u, effRange) : null;
   const target = sc ? sc.target : pickTarget(sim, u);
   const subT = nearerSub(sim, u, target, ENEMY_AGGRO_PX);
   const holdingManualPos = u.hero && sim.time < sim.holdUntil && sim.focusedTargetId() === null;
@@ -258,7 +259,6 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   let goalY: number;
   let inRange: boolean;
   let structureTarget: number | null = null;
-  const effRange = u.hero && sim.cmdState ? u.range * (sim.cmdState.dragon ? 1.35 : sim.cmdState.saint ? 1.2 : 1) : u.range;
   if (sc && !target) {
     goalX = sc.goalX;
     goalY = sc.goalY;
@@ -533,17 +533,17 @@ export function noteMahoragaParried(sim: DefenseSim, attacker: DefenseUnit): voi
   if (notch !== null) sim.events.push({ type: 'adapt', t: sim.time, unit: attacker.id, level: notch, parry: true });
 }
 
-/** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. */
-export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string): number {
+/** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. `sure`: đòn không gạt được. */
+export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string, sure = false): number {
   if (!v.alive || v.immune) return 0;
   if (v.struct) raw *= fortMode.structMult(attacker);
   // Lính (mã kind từ 0) và quái Thú triều phá công trình nhanh hơn. Tướng đánh đúng sức thật.
   if (v.troopTaken !== undefined && attacker && (attacker.kind >= 0 || attacker.beast)) raw *= v.troopTaken;
-  if (v.guard?.dragon) {
-    // Kael trấn thủ dạng rồng: giáp của Long Hóa, và Long Bộ Tá Lực gạt đòn rồi phản khi kẻ đánh ở gần.
-    const m = dragonMods({ dragon: true, hp: v.hp, maxHp: v.maxHp });
+  if (v.guard && (v.guard.dragon || v.guard.giantUntil !== undefined)) {
+    // Kael trấn thủ dạng rồng: giáp của Long Hóa, và Long Bộ Tá Lực gạt đòn rồi phản khi kẻ đánh ở gần. Dương Tiễn hóa Pháp Tướng có thêm giáp và trần mỗi đòn.
+    const m = formMods({ ...v.guard, hp: v.hp, maxHp: v.maxHp }, sim.time);
     const taluc = SKILL_TUNING.taluc;
-    if (attacker && sim.heroRand() < parryChanceVs(taluc.chance, attacker.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
+    if (v.guard.dragon && attacker && !sure && sim.heroRand() < parryChanceVs(taluc.chance, attacker.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
       sim.guardQueue.push({ type: 'parry', t: sim.time, allyId: v.id, x: v.x, y: v.y });
       noteMahoragaParried(sim, attacker);
       sim.schedule(taluc.counterDelay, 0, () => {
@@ -589,7 +589,9 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     cmd.gainEnergy(sim, SKILL_TUNING.energy.perHurt);
     if (attacker && attacker.side !== v.side) kit.onHurt?.(sim, st, attacker);
     const effDef = overrideDef ?? cmd.commanderDef(sim);
-    let dmg = absorbWard(v, Math.max(1, Math.round((raw * 100) / (100 + effDef))), sim.time);
+    let dmg = Math.max(1, Math.round((raw * 100) / (100 + effDef)));
+    if (kit.hurtCap) dmg = kit.hurtCap(sim, st, v, dmg);
+    dmg = absorbWard(v, dmg, sim.time);
     if (dmg <= 0) return 0;
     if (st.shield > 0) {
       const absorbed = Math.min(st.shield, dmg);
@@ -629,6 +631,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     dmg = adaptedDamage(v, sim.time, dmg, ad.damage);
     if (ad.notch !== null) sim.events.push({ type: 'adapt', t: sim.time, unit: v.id, level: ad.notch });
   }
+  if (v.guard) dmg = giantCap(v.guard, v.maxHp, dmg);
   dmg = absorbWard(v, dmg, sim.time);
   if (dmg <= 0) return 0;
   dmg = Math.min(v.hp, dmg);
@@ -650,6 +653,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     if (v.shiki) megumiDef.onShikiDeath(sim, v);
     if (v.guard) {
       v.guard.dragon = false;
+      dropGiant(v.guard);
       defenseKitOf(v.guard.heroId).onSideDown?.(sim, 'enemy');
     }
   }

@@ -44,6 +44,15 @@ export function softly(fx: FightFx, soft: boolean, fn: () => void): void {
   fx.soft = was;
 }
 
+/** Chạy `fn`, trong lúc đó mọi lớp sáng vẽ đè thay vì cộng sáng (xem FightFx.flat). */
+export function flatly<R>(fx: FightFx, flat: boolean, fn: () => R): R {
+  const was = fx.flat;
+  fx.flat = flat;
+  const out = fn();
+  fx.flat = was;
+  return out;
+}
+
 /** Gọi `fn` sau `ms` theo đồng hồ trận. Trận bị xoá thì không gọi. */
 export function at(fx: FightFx, ms: number, fn: () => void): void {
   if (ms <= 0) return fn();
@@ -139,10 +148,12 @@ export function stroke(fx: FightFx, x0: number, y0: number, x1: number, y1: numb
   im.setOrigin(1, 0.5);
 }
 
-/** Tia sét gãy khúc từ A tới B, nháy lại vài lần, có nhánh. */
-export function bolt(fx: FightFx, x0: number, y0: number, x1: number, y1: number, tint: number, o: LayerOpts & { width?: number; life?: number; forks?: number; core?: number } = {}): void {
-  const { width = 5, life = 260, forks = 3, core = 0xffffff } = o;
-  const g = fx.scene.add.graphics().setDepth(o.depth ?? fx.depthTop + 4).setBlendMode(Phaser.BlendModes.ADD);
+/** Tia sét gãy khúc từ A tới B, nháy lại vài lần, có nhánh. `dark`: sét đen viền trắng, vẽ đè lên nền thay vì cộng sáng. */
+export function bolt(fx: FightFx, x0: number, y0: number, x1: number, y1: number, tint: number, o: LayerOpts & { width?: number; life?: number; forks?: number; core?: number; dark?: boolean } = {}): void {
+  const { width = 5, life = 260, forks = 3, dark = false, core = dark ? 0x06050c : 0xffffff } = o;
+  const g = fx.scene.add.graphics().setDepth(o.depth ?? fx.depthTop + 4);
+  if (!dark) g.setBlendMode(fx.glow);
+  const layers = dark ? [[width * 4.2, tint, 0.3], [width * 2, 0xffffff, 0.95], [width, core, 1]] : [[width * 4.5, tint, 0.16], [width * 1.9, tint, 0.6], [width * 0.7, core, 1]];
   type P = { x: number; y: number };
   const path = (a: P, b: P, rough: number): P[] => {
     let pts = [a, b];
@@ -172,7 +183,7 @@ export function bolt(fx: FightFx, x0: number, y0: number, x1: number, y1: number
     }
     const fade = (1 - u) ** 0.8 * (o.alpha ?? 1);
     g.clear();
-    for (const { pts, w } of lines) for (const [lw, c, a] of [[width * 4.5, tint, 0.16], [width * 1.9, tint, 0.6], [width * 0.7, core, 1]] as const) {
+    for (const [lw, c, a] of layers) for (const { pts, w } of lines) {
       g.lineStyle(lw * w, c, a * fade).beginPath().moveTo(pts[0].x, pts[0].y);
       for (const p of pts) g.lineTo(p.x, p.y);
       g.strokePath();
@@ -184,7 +195,7 @@ export function bolt(fx: FightFx, x0: number, y0: number, x1: number, y1: number
 export function ribbon(fx: FightFx, path: (t: number) => { x: number; y: number }, width: number, tint: number, life = 600, o: LayerOpts & { tail?: number; core?: number } = {}): void {
   const tail = o.tail ?? 0.55;
   const g = fx.scene.add.graphics().setDepth(o.depth ?? fx.depthTop);
-  if (o.additive ?? true) g.setBlendMode(Phaser.BlendModes.ADD);
+  if (o.additive ?? true) g.setBlendMode(fx.glow);
   const N = small() ? 16 : 26;
   fx.add([g], life, (u) => {
     const head = Math.min(1, u * (1 + tail)), from = Math.max(0, u * (1 + tail) - tail);
@@ -209,11 +220,12 @@ export function ribbon(fx: FightFx, path: (t: number) => { x: number; y: number 
 
 /** Khung chạm: nhân sáng, chùm tia, vòng xung kích dựng đứng. */
 export function impact(fx: FightFx, x: number, y: number, size: number, tint: number, o: LayerOpts & { core?: number } = {}): void {
-  const s = size / 512, d = o.depth ?? fx.depthTop + 10;
-  sprite(fx, 'fx-glow', x, y, tint, 320, (im, u) => im.setScale((size / 128) * (0.7 + 0.9 * easeOut(u))).setAlpha(0.85 * (1 - u)), { ...o, depth: d });
+  // Vẽ đè thì quầng và vòng sáng đục như bong bóng: để quầng thật mỏng, bỏ vòng.
+  const s = size / 512, d = o.depth ?? fx.depthTop + 10, { flat } = fx, haze = flat ? 0.32 : 0.85;
+  sprite(fx, 'fx-glow', x, y, tint, 320, (im, u) => im.setScale((size / 128) * (0.7 + 0.9 * easeOut(u))).setAlpha(haze * (1 - u)), { ...o, depth: d });
   const rot = Math.random() * 6;
   sprite(fx, texRays(fx.scene), x, y, o.core ?? 0xffffff, 260, (im, u) => im.setRotation(rot).setScale(s * (0.7 + 1.1 * easeOut(u))).setAlpha((1 - u) ** 1.4), { ...o, depth: d + 1 });
-  sprite(fx, texWave(fx.scene), x, y, tint, 380, (im, u) => im.setScale(s * (0.25 + 1.15 * easeOut(u))).setAlpha((1 - u) ** 1.2), { ...o, depth: d });
+  if (!flat) sprite(fx, texWave(fx.scene), x, y, tint, 380, (im, u) => im.setScale(s * (0.25 + 1.15 * easeOut(u))).setAlpha((1 - u) ** 1.2), { ...o, depth: d });
 }
 
 /** Vòng xung kích nằm trên đất. `radius` px thế giới, đã ép dẹt theo góc nhìn sân. */
@@ -230,7 +242,7 @@ export function crack(fx: FightFx, x: number, y: number, radius: number, tint: n
   const key = texCrack(fx.scene), s = (radius * 2) / 480, rot = Math.random() * 6;
   const c = fx.scene.add.container(x, y).setDepth(o.depth ?? fx.depthGround + 1).setScale(1, 0.42);
   const dark = fx.scene.add.image(0, 0, key).setTint(0x0b0705).setRotation(rot);
-  const hot = fx.scene.add.image(0, 0, key).setTint(tint).setRotation(rot).setBlendMode(Phaser.BlendModes.ADD);
+  const hot = fx.scene.add.image(0, 0, key).setTint(tint).setRotation(rot).setBlendMode(fx.glow);
   c.add([dark, hot]);
   fx.add([c], life, (u) => {
     const e = easeOut(clamp01(u / 0.12));

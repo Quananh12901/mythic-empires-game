@@ -3,9 +3,11 @@ import {
   FREE_SPIN_CORRECT,
   LEGENDARY_PITY,
   MARKET_OFFERS,
+  MYTHIC_PITY,
   RARITY_LABEL,
   shardsToUnlock,
   WISH_BOXES,
+  XP_PER_SHARD,
   type WishBoxId,
   type WishRarity,
 } from '../../config/gacha';
@@ -27,16 +29,17 @@ import { renderEquipmentBanner } from './equipmentBanner';
 type WishTab = 'wish' | 'equipment' | 'market';
 let activeTab: WishTab = 'wish';
 
-const RARITIES: WishRarity[] = ['legendary', 'epic', 'rare', 'common'];
+const RARITIES: WishRarity[] = ['mythic', 'legendary', 'epic', 'rare', 'common'];
 
 const RARITY_NOTE: Record<WishRarity, string> = {
   common: '200–500 vàng, hoặc 100–200 gỗ/đá loại kia',
   rare: '3–8 tri thức, hoặc 100–300 XP cho đội hình',
   epic: '5–10 mảnh tướng, hoặc 2.000 vàng',
   legendary: `Trọn một tướng, chắc chắn ra sau ${LEGENDARY_PITY} lượt`,
+  mythic: `${HEROES[WISH_BOXES.gold.mythic!].name}, chỉ có ở Rương Vàng, chắc chắn ra sau ${formatNumber(MYTHIC_PITY)} lượt`,
 };
 
-const percent = (r: WishRarity) => `${rarityPercent(r).toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%`;
+const percent = (r: WishRarity) => `${rarityPercent(r, 'gold').toLocaleString('vi-VN', { maximumFractionDigits: r === 'mythic' ? 3 : 2 })}%`;
 
 /** Giếng Ước: quay thưởng bằng gỗ hoặc đá, và Chợ đổi tài nguyên. */
 export function openWish(tab?: WishTab): void {
@@ -85,6 +88,22 @@ export function openWish(tab?: WishTab): void {
     for (const id of ids) await showHeroJoin(id);
   };
 
+  /** Một tướng riêng của Rương Vàng: tỷ lệ mỗi lượt và số lượt nữa thì chắc chắn ra. */
+  const prize = (id: HeroId, r: WishRarity, left: number) =>
+    h(
+      'li.wish-prize',
+      { class: `r-${r}` },
+      h('img', { src: HEROES[id].portrait(1), alt: '', draggable: 'false' }),
+      h(
+        'div',
+        {},
+        h('strong', {}, HEROES[id].name, h('i', {}, `${RARITY_LABEL[r]} ${percent(r)}`)),
+        ctx.heroes.get(id)
+          ? h('small', {}, `Đã có. Ra lần nữa thì đổi thành ${formatNumber(shardsToUnlock(id) * XP_PER_SHARD)} XP`)
+          : h('small', {}, 'Chắc chắn ra sau ', h('b', {}, formatNumber(left)), ' lượt nữa'),
+      ),
+    );
+
   const boxCard = (id: WishBoxId) => {
     const box = WISH_BOXES[id];
     const one = ctx.gacha.check(id, 1);
@@ -93,11 +112,14 @@ export function openWish(tab?: WishTab): void {
     return h(
       'article.wish-box',
       { class: `box-${id}` },
-      box.featured
-        ? h('img.wish-banner', { src: heroFullArt(box.featured), alt: HEROES[box.featured].name, draggable: 'false' })
+      box.mythic && box.featured
+        ? h('div.wish-banner', {}, ...[box.mythic, box.featured].map((hero) => h('img', { src: heroFullArt(hero), alt: HEROES[hero].name, draggable: 'false' })))
         : h('div.wish-chest', {}, h('img', { src: chestImage(id), alt: '', draggable: 'false' })),
       h('h3', {}, box.name),
       h('p', {}, box.note),
+      box.mythic && box.featured
+        ? h('ul.wish-prizes', {}, prize(box.mythic, 'mythic', ctx.gacha.mythicPityLeft()), prize(box.featured, 'legendary', ctx.gacha.pityLeft(id)))
+        : null,
       h(
         'div.wish-box-actions',
         {},
@@ -133,7 +155,6 @@ export function openWish(tab?: WishTab): void {
       h('span', {}, `Hôm nay đã quay `, h('strong', {}, `${ctx.gacha.spinsTodayCount()}`), ' lượt, không giới hạn'),
       h('span', { class: ctx.gacha.freeAvailable() ? 'wish-free on' : 'wish-free' }, freeText),
       h('span', {}, 'Rương Gỗ, Đá: chắc chắn ra Huyền thoại sau ', h('strong', {}, `${ctx.gacha.pityLeft('wood')}`), ' lượt nữa'),
-      h('span', {}, 'Rương Vàng: chắc chắn ra Megumi sau ', h('strong', {}, `${ctx.gacha.pityLeft('gold')}`), ' lượt nữa'),
     );
 
     const note = h('p.wish-empty', {}, 'Một lượt 1.000, mười lượt 10.000 và chắc chắn có ít nhất một món Sử thi.');

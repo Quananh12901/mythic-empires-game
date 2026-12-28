@@ -4,6 +4,8 @@ import { crestTexture } from '../heroCrest';
 import * as kit from '../vfx/textures';
 import * as chucuoi from './chucuoi/art';
 import * as diepham from './diepham/kim';
+import * as duongtien from './duongtien/art';
+import * as phaptuong from './duongtien/formArt';
 import * as giacatluong from './giacatluong/art';
 import * as hangnga from './hangnga/art';
 import * as kael from './kael/art';
@@ -33,6 +35,7 @@ const COMMON = (): Make[] => [...plain(kit), ...kinds(4, kit.texSmoke), ...kinds
 const ART: Record<HeroId, () => Make[]> = {
   chucuoi: () => [...plain(chucuoi), ...kinds(3, chucuoi.texLeaf), ...kinds(2, chucuoi.texCanopy), (s) => chucuoi.texDrum(s, 0), (s) => chucuoi.texDrum(s, 1)],
   diepham: () => [...plain(diepham), ...kinds(3, diepham.texShard), ...kinds(3, diepham.texStele)],
+  duongtien: () => [...plain(duongtien), ...plain(phaptuong)],
   giacatluong: () => [...plain(giacatluong), ...kinds(2, giacatluong.texGust), ...kinds(8, giacatluong.texFlag)],
   hangnga: () => plain(hangnga),
   kael: () => [...plain(kael), ...kinds(3, kael.texSlab), ...kinds(3, kael.texFire)],

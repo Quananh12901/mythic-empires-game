@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { formKey, HEROES, heroTierOf, type HeroId } from '../config/heroes';
+import { formKey, hasSkill, HEROES, heroTierOf, type HeroId } from '../config/heroes';
 import { fightFrames, preloadKaelFrames } from '../heroes/kaelArt';
 import { preloadWukongSheets } from '../heroes/wukongArt';
 import { isSheetHero, preloadSheetHero } from './HeroSheetRig';
@@ -15,6 +15,6 @@ export function preloadFighters(scene: Phaser.Scene, squad: readonly { heroId: H
     const tier = heroTierOf(level, HEROES[heroId]);
     if (heroId === 'kael') preloadKaelFrames(scene, fightFrames(formKey(tier)));
     else if (heroId === 'wukong') preloadWukongSheets(scene, [tier]);
-    else if (isSheetHero(heroId)) preloadSheetHero(scene, heroId, [tier]);
+    else if (isSheetHero(heroId)) preloadSheetHero(scene, heroId, [tier], true, heroId === 'duongtien' && hasSkill(heroId, level, 'phaptuong'));
   }
 }

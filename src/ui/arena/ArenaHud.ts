@@ -1,4 +1,4 @@
-import { heroPortrait, lightCss, oneLook } from '../../config/heroArt';
+import { heroPortrait, lightCss, oneLook, type OneLookId } from '../../config/heroArt';
 import { BattlePanel } from './BattlePanel';
 import type { BattleGuard } from '../../battle/arena/Guard';
 import type { ArenaSquadSlot, BattleResult, BattleSim } from '../../battle/BattleSim';
@@ -7,6 +7,7 @@ import { adventureStage } from '../../config/campaign';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { CIVS } from '../../config/civilizations';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
+import { isGiant } from '../../config/duongtien';
 import { BOSS_HEX, type BossDef } from '../../config/bosses';
 import { isSilenced } from '../../config/counters';
 import { ROSTER_LABELS, rosterUnits, type ArenaRosterId } from '../../config/forest';
@@ -23,7 +24,7 @@ import type { AfterBattle } from '../../config/expedition';
 import type { WitsSummary } from '../../scenes/arena/wits';
 import { audioControls } from '../audioControls';
 import { bossIn, bossPassives } from '../battle/BossSheet';
-import { oneLookBar, oneLookChips, swarmSize, type TriBarSpec } from '../battle/oneLookBar';
+import { oneLookBar, oneLookChips, swapForm, swarmSize, warmForm, type TriBarSpec } from '../battle/oneLookBar';
 import { prepCard } from '../battle/PrepCard';
 import { resultCard } from '../battle/ResultCard';
 import { setBar, setChips, setDisabled, setHidden, setSkill, setText, type Chip } from '../battle/write';
@@ -270,6 +271,14 @@ export class ArenaHud {
     return hasSkill(heroId, this.trial ? Infinity : level, id);
   }
 
+  private formShown = false;
+
+  /** Dương Tiễn hóa Pháp Tướng hoặc trở về hình người: đổi chân dung và ba ô chiêu. */
+  private showForm(id: OneLookId, form: boolean): void {
+    this.formShown = form;
+    swapForm(id, form, this.root.querySelector<HTMLImageElement>('.a-portrait'), [this.els.sk1, this.els.sk2, this.els.sk3], ' · ');
+  }
+
   private saintShown = false;
 
   private swapDiephamSkills(saint: boolean): void {
@@ -312,7 +321,7 @@ export class ArenaHud {
   }
 
   private triSpec(): TriBarSpec {
-    if (oneLook(this.heroId)) return oneLookBar(this.heroId);
+    if (oneLook(this.heroId)) return oneLookBar(this.heroId, this.formShown);
     if (this.heroId === 'lubu') {
       return { ids: ['xichtho', 'bavuong', 'mathan'], cds: [LUBU_TUNING.xichtho.cooldown, LUBU_TUNING.bavuong.cooldown, LUBU_TUNING.mathan.cooldown], cost3: LUBU_TUNING.mathan.cost, casting: ['Đang lướt', 'Đang chém'] };
     }
@@ -370,8 +379,8 @@ export class ArenaHud {
       document.removeEventListener('click', this.closePopoverHandler);
       this.closePopoverHandler = null;
     }
-    this.saintShown = false;
-    this.dragonShown = false;
+    this.saintShown = this.dragonShown = this.formShown = false;
+    warmForm(this.heroId, this.trial ? Infinity : this.level);
     const fs = fightSettings();
     this.speed = fs.speed;
     const def = HEROES[this.heroId];
@@ -810,6 +819,7 @@ export class ArenaHud {
         braceUntil: hero.braceUntil,
         lamps: hero.lamps,
         stacks: hero.pearl,
+        form: hero,
         grudges: foes.filter((e) => e.grudgeUntil !== undefined && sim.time < e.grudgeUntil).length,
       };
       chips.push(...oneLookChips(this.heroId, state));
@@ -841,35 +851,38 @@ export class ArenaHud {
 
     const act = hero.action?.kind ?? '';
     if (this.heroId === 'diepham' && sim.isSaint() !== this.saintShown) this.swapDiephamSkills(sim.isSaint());
+    if (oneLook(this.heroId) && isGiant(hero) !== this.formShown) this.showForm(this.heroId, isGiant(hero));
     const spec = this.triSpec();
     const [id1, id2, id3] = spec.ids;
     const [cd1, cd2, cd3] = spec.cds;
     const cost3 = spec.cost3;
+    // Tướng giữ phím bấm sớm: nút vẫn sáng lúc đang dở chiêu khác, bấm rồi thì ghi rõ là chiêu kế tiếp.
+    const { next } = sim.pending;
     if (this.els.sk1 && this.has(this.heroId, hero.level, id1)) {
-      const c = sim.canSkill1();
+      const ok = sim.canSkill1().ok || sim.canQueue(1);
       const casting = act.endsWith('Skill1') || act === 'diephamStomp';
       this.els.sk1.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill1 - sim.time;
-      setDisabled(this.els.sk1, !c.ok);
-      setSkill(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : left > 0 ? 'Hồi chiêu' : slotKey(1));
+      setDisabled(this.els.sk1, !ok);
+      setSkill(this.els.sk1, left, cd1, ok, casting ? spec.casting[0] : next === 1 ? 'Kế tiếp' : left > 0 ? 'Hồi chiêu' : slotKey(1));
     }
 
     if (this.els.sk2 && this.has(this.heroId, hero.level, id2)) {
-      const c = sim.canSkill2();
+      const ok = sim.canSkill2().ok || sim.canQueue(2);
       const casting = act.endsWith('Skill2') || act === 'diephamFists';
       this.els.sk2.classList.toggle('active', casting);
       const left = casting ? 0 : hero.cooldowns.skill2 - sim.time;
-      setDisabled(this.els.sk2, !c.ok);
+      setDisabled(this.els.sk2, !ok);
       const load = this.heroId === 'vanlong' ? `${sim.pearlStacks()} ngọc` : this.heroId === 'thanhsuong' ? `${swarmSize(hero.pearl)} kiếm` : '';
-      setSkill(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : left > 0 ? 'Hồi chiêu' : load ? withKey(load, 'Phím 2') : slotKey(2));
+      setSkill(this.els.sk2, left, cd2, ok, casting ? spec.casting[1] : next === 2 ? 'Kế tiếp' : left > 0 ? 'Hồi chiêu' : load ? withKey(load, 'Phím 2') : slotKey(2));
     }
 
     if (this.els.sk3 && this.has(this.heroId, hero.level, id3)) {
-      const c = sim.canSkill3();
+      const ok = sim.canSkill3().ok || sim.canQueue(3);
       const casting = act.endsWith('Skill3') || act === 'diephamRevert';
       const left = casting ? 0 : hero.cooldowns.ultimate - sim.time;
-      setDisabled(this.els.sk3, !c.ok);
-      const lbl = casting
+      setDisabled(this.els.sk3, !ok);
+      const lbl = next === 3 ? 'Kế tiếp' : casting
         ? 'Đang thi triển'
         : this.heroId === 'chucuoi' && sim.isMoonDomainActive()
           ? 'Lãnh địa mở'
@@ -882,7 +895,7 @@ export class ArenaHud {
                   ? 'Hết năng lượng'
                   : withKey('Biến hình', 'Phím 3')
               : withKey(`${cost3} NL`, 'Phím 3');
-      setSkill(this.els.sk3, left, cd3, c.ok, lbl);
+      setSkill(this.els.sk3, left, cd3, ok, lbl);
       this.els.sk3.classList.toggle('active', casting || (this.heroId === 'chucuoi' && sim.isMoonDomainActive()) || sim.isSaint());
     }
   }

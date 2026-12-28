@@ -369,7 +369,7 @@ export class ArenaScene extends Phaser.Scene {
     this.fx = new FightFx(this, 5000, 2);
     this.signature = new HeroSignature(this, this.fx);
     this.sky = new BattleSky(this);
-    this.fx.presentBanner = (title, detail, hero) => this.hud.panel.announce(this.vis, title, detail, hero);
+    this.fx.presentBanner = (title, detail, hero, form) => this.hud.panel.announce(this.vis, title, detail, hero, form);
     this.perf = new HeroPerformer(this);
     this.bars = this.add.graphics().setDepth(4800);
     this.statusGfx = this.add.graphics().setDepth(4790);
@@ -1324,13 +1324,15 @@ export class ArenaScene extends Phaser.Scene {
           ? heroDraw.drawSheetHero(this, sim, this.heroId, dtVis)
           : heroDraw.drawHero(this, sim, dtVis);
     if (this.foeView && sim.foe) {
-      this.foeCtx = arenaEvents.withFoeView(this, sim, () =>
-        this.heroId === 'wukong'
+      this.foeCtx = arenaEvents.withFoeView(this, sim, () => {
+        const { ctx } = this.heroId === 'wukong'
           ? heroDraw.drawWukong(this, sim, dtVis)
           : isSheetHero(this.heroId)
             ? heroDraw.drawSheetHero(this, sim, this.heroId, dtVis)
-            : heroDraw.drawHero(this, sim, dtVis),
-      ).ctx;
+            : heroDraw.drawHero(this, sim, dtVis);
+        heroDraw.drawFoeLayer(this, sim, dtVis);
+        return ctx;
+      });
     }
     for (const e of sim.enemies()) {
       // Tướng địch, phân thân và lính địch có bộ vẽ riêng.
@@ -1353,7 +1355,7 @@ export class ArenaScene extends Phaser.Scene {
     this.guardCue = !!risk && late && sim.guard.readyAt <= sim.time && (risk.skill || (this.guided && sim.guard.readyAt === 0 && sim.time < 5000));
     const body = heroDraw.heroBody(this, sim.hero);
     this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), !!risk,
-      this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined, sim.hero.pearl);
+      this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined, sim.hero);
     drawTerrainWarning(this, sim);
     this.bossFloor.update(sim, bossLive);
     drawSignals(this, sim, risk);

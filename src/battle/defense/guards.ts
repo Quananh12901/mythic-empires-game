@@ -9,12 +9,14 @@ import { HEROES, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   allyKitFor,
-  dragonMods,
+  formHurt,
+  formMods,
   allyKitTargets,
   engageOffset,
   primaryMult,
   settleMoving,
-  spreadHeroes, hitGapOf, hitSkill } from '../../config/allyKit';
+  spreadHeroes, hitGapOf, hitSkill, swingHits } from '../../config/allyKit';
+import { dropGiant, feedGiant } from '../../config/duongtien';
 import { heroStats } from '../../config/heroes';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD } from '../../config/defense';
@@ -86,11 +88,11 @@ export function hurtGuardFoe(sim: DefenseSim, f: GuardFoe, raw: number, by: Defe
     // Long Bộ Tá Lực: gạt đòn rồi phản một cú nếu kẻ đánh còn trong tầm.
     sim.allyQueue.push({ type: 'parry', t: sim.time, allyId: f.id, x: f.x, y: f.y });
     sim.schedule(taluc.counterDelay, 0, () => {
-      if (f.alive && f.dragon && by.alive && sim.sdist(f, by) <= f.range * dragonMods(f).range * 1.8) subStrike(sim, f, by, taluc.counterMult, false);
+      if (f.alive && f.dragon && by.alive && sim.sdist(f, by) <= f.range * formMods(f, sim.time).range * 1.8) subStrike(sim, f, by, taluc.counterMult, false);
     });
     return 0;
   }
-  const loss = Math.min(f.hp, absorbWard(f, Math.max(1, Math.round((raw * 100) / (100 + f.def * dragonMods(f).def))), sim.time));
+  const loss = Math.min(f.hp, absorbWard(f, formHurt(f, raw, sim.time), sim.time));
   f.hp -= loss;
   f.hurtAt = sim.time;
   if (f.hp <= 0) subDown(sim, f);
@@ -103,14 +105,16 @@ export function subDown(sim: DefenseSim, a: AllyHeroUnit & { reviveAt: number })
   a.deadAt = sim.time;
   a.reviveAt = sim.time + 14_000;
   a.dragon = false;
+  dropGiant(a);
   defenseKitOf(a.heroId).onSideDown?.(sim, 'ally');
 }
 
-/** Một đòn của Phó tướng lên một quái (kèm hệ số và hút máu dạng rồng). */
+/** Một đòn của Phó tướng lên một quái (kèm hệ số và hút máu của dạng đang mang). */
 export function subStrike(sim: DefenseSim, a: AllyHeroUnit, e: DefenseUnit, mult: number, isAssist: boolean): void {
-  const m = dragonMods(a);
+  const m = formMods(a, sim.time);
   const dealt = combat.damageUnit(sim, e, a.atk * m.atk * mult * rallyDamage(a, sim.time), undefined, undefined, `${a.heroId}:${a.castSkill?.skillId ?? 'basic'}`);
   if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dealt * m.lifesteal * healFactor(a, sim.time)));
+  if (!e.alive && !e.struct) feedGiant(a, sim.time);
   sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist });
 }
 
@@ -251,11 +255,12 @@ export function tickFoeMoon(sim: DefenseSim, guards: readonly DefenseUnit[]): vo
 /** Đòn của tướng trấn thủ chạm mục tiêu: đánh thường hoặc một chiêu trong bộ chiêu. */
 export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
   const g = u.guard!;
-  const mods = dragonMods({ dragon: g.dragon, hp: u.hp, maxHp: u.maxHp });
+  const mods = formMods({ ...g, hp: u.hp, maxHp: u.maxHp }, sim.time);
   const atk = u.atk * mods.atk * (u.weakenUntil > sim.time ? WEAKEN_ATK_MULT : 1);
   const strike = (f: GuardFoe, raw: number): number => {
     const dealt = hurtGuardFoe(sim, f, raw, u);
     if (mods.lifesteal > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(dealt * mods.lifesteal * healFactor(u, sim.time)));
+    if (!f.alive) feedGiant(g, sim.time);
     return dealt;
   };
   if (g.cast?.summon && g.action !== 'basic') {
@@ -269,8 +274,10 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
   const sk = whole && hitSkill(whole, g.hitsLeft);
   if (!sk || g.action === 'basic') {
     if (Math.hypot(primary.x - u.x, (primary.y - u.y) * 1.4) > u.range * mods.range + 60) return;
-    const dealt = strike(primary, atk);
-    sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: primary.x, y: primary.y, damage: dealt });
+    for (const s of swingHits(g, u, u.swings, primary, foes)) {
+      const dealt = strike(s.foe, atk * s.mult);
+      sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: s.foe.x, y: s.foe.y, damage: dealt });
+    }
     return;
   }
   if (sk.shape !== 'field') u.facing = primary.x >= u.x ? 1 : -1;
@@ -299,7 +306,7 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
       if (sk.slowMs) f.slowedUntil = Math.max(f.slowedUntil, sim.time + sk.slowMs);
       // Không làm choáng tướng thống lĩnh của người chơi để tay điều khiển vẫn chạy.
       if (sk.stunMs && !f.hero) f.stunnedUntil = Math.max(f.stunnedUntil, sim.time + sk.stunMs);
-      if (sk.rootMs || sk.pushPx) aid.hinder(sim, u, f, { rootMs: sk.rootMs, pushPx: sk.pushPx });
+      if (sk.rootMs || sk.pushPx || sk.yank) aid.hinder(sim, u, f, { rootMs: sk.rootMs, pushPx: sk.pushPx, yank: sk.yank });
     }
     const dealt = strike(f, atk * (f === primary ? primaryMult(sk, f) : (sk.splashMult ?? sk.mult)));
     hitTargets.push({ x: f.x, y: f.y });

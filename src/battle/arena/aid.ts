@@ -1,6 +1,6 @@
 /** Chiêu hỗ trợ ở Đấu trường: hồi máu, phủ khiên, gọi Phó tướng đứng dậy; và khiêu khích, trói chân, hất lùi quái thường. */
 import type { BattleSim } from '../BattleSim';
-import type { AllyKitSkill } from '../../config/allyKit';
+import { yankSteps, type AllyKitSkill, type Yank } from '../../config/allyKit';
 import { addWard, applyMark, healFactor } from '../../config/counters';
 import * as enemies from './enemies';
 import * as movement from './movement';
@@ -57,8 +57,20 @@ export function push(e: Unit, dx: number): void {
   e.x = Math.min(ARENA.width - edge, Math.max(edge, e.x + dx));
 }
 
-/** Khiêu khích, trói chân, hất lùi kẻ vừa trúng chiêu của `by`. Boss, tướng và vật cản không bị. */
-export function hinder(sim: BattleSim, by: { id: number; facing: 1 | -1 }, e: Unit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number }): void {
+/** Giật `e` về trước mặt `by` từng nấc một. Boss và vật cản đứng yên. `token`: động tác bị ngắt thì thôi giật. */
+export function yank(sim: BattleSim, by: { x: number; y: number; facing: 1 | -1; alive: boolean }, e: Unit, c: Yank, token = 0): void {
+  if (!e.alive || enemies.isBoss(e)) return;
+  for (const s of yankSteps(c)) {
+    sim.schedule(sim.time + s.at, token, () => {
+      if (!e.alive || !by.alive) return;
+      push(e, (by.x + by.facing * c.gap - e.x) * s.share);
+      e.y += (Math.max(by.y - c.spread, Math.min(by.y + c.spread, e.y)) - e.y) * s.share;
+    });
+  }
+}
+
+/** Khiêu khích, trói chân, hất lùi, giật về kẻ vừa trúng chiêu của `by`. Boss, tướng và vật cản không bị. */
+export function hinder(sim: BattleSim, by: { id: number; x: number; y: number; facing: 1 | -1; alive: boolean }, e: Unit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number; yank?: Yank }): void {
   if (!e.alive || enemies.isBoss(e) || sim.heroCtx(e)) return;
   if (fx.tauntMs) {
     e.tauntUntil = sim.time + fx.tauntMs;
@@ -66,6 +78,7 @@ export function hinder(sim: BattleSim, by: { id: number; facing: 1 | -1 }, e: Un
   }
   if (fx.rootMs) e.snareUntil = Math.max(e.snareUntil ?? 0, sim.time + fx.rootMs);
   if (fx.pushPx) push(e, by.facing * fx.pushPx);
+  if (fx.yank) yank(sim, by, e, fx.yank);
 }
 
 /** Phần hỗ trợ trong một nhịp chiêu của Phó tướng (gọi trước khi trừ `hitsLeft`). */

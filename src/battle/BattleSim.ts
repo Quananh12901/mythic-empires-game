@@ -25,7 +25,7 @@ import {
   type ShikiRoster,
   type ShikiStatus,
 } from '../systems/shikigami';
-import { dragonMods } from '../config/allyKit';
+import { formMods } from '../config/allyKit';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { triSkillHero } from '../config/triSkillHeroes';
 import { longchauMult } from '../config/vanlong';
@@ -138,6 +138,8 @@ const BASIC_ACTS: ReadonlySet<string> = new Set([
   'vanlongBasic',
   'megumiBasic',
   ...ONE_LOOK_IDS.map((id) => `${id}Basic`),
+  'duongtienGiantBasic',
+  'duongtienGiantChop',
 ]);
 
 export class BattleSim {
@@ -640,20 +642,29 @@ export class BattleSim {
   }
 
   requestSkill1(): boolean {
-    if (!this.canSkill1().ok) return false;
-    this.pending.skill1 = true;
-    return true;
+    return this.orderSkill(1, this.canSkill1().ok);
   }
 
   requestSkill2(): boolean {
-    if (!this.canSkill2().ok) return false;
-    this.pending.skill2 = true;
-    return true;
+    return this.orderSkill(2, this.canSkill2().ok);
   }
 
   requestSkill3(): boolean {
-    if (!this.canSkill3().ok) return false;
-    this.pending.skill3 = true;
+    return this.orderSkill(3, this.canSkill3().ok);
+  }
+
+  /** Đang dở một chiêu, bấm chiêu `slot` lúc này có được giữ lại không: chiêu đó phải hồi xong và đủ năng lượng khi chiêu đang dở kết thúc. */
+  canQueue(slot: 1 | 2 | 3): boolean {
+    const h = this.hero, a = h.action;
+    if (!a || !h.alive || this.ended || !arenaKitOf(this.heroId).queues || !this.busyWithHeroSkill() || this.hushed()) return false;
+    const ready = slot === 3 ? h.cooldowns.ultimate : h.cooldowns[`skill${slot}`];
+    return this.can(h.level, this.triSkillIds()[slot - 1]) && ready <= a.end && (slot < 3 || h.energy >= this.skill3Cost());
+  }
+
+  private orderSkill(slot: 1 | 2 | 3, now: boolean): boolean {
+    if (!now && !this.canQueue(slot)) return false;
+    if (now) this.pending[`skill${slot}`] = true;
+    this.pending.next = now ? undefined : slot;
     return true;
   }
 
@@ -1040,8 +1051,8 @@ export class BattleSim {
     this.setMoving(ph, false);
     // Thức thần ở lại sân, đi theo Megumi sang vai mới.
     const outKit = arenaKitOf(outId);
-    if (outKit.onBecameSub) outKit.onBecameSub(this, ph.id, outStats, this.allyHeroes[subIdx]);
-    else arenaKitOf(targetId).onBecameCommander?.(this, sub.id, sub, ph);
+    outKit.onBecameSub?.(this, ph.id, outStats, this.allyHeroes[subIdx]);
+    arenaKitOf(targetId).onBecameCommander?.(this, sub.id, sub, ph);
 
     this.moveOrder = null;
     this.focusTargetId = null;
@@ -1176,7 +1187,14 @@ export class BattleSim {
   }
 
   reach(u: Unit): number {
-    return u.range * (u.dragon ? 1.35 : this.isSaint(u) ? 1.2 : 1);
+    const hc = this.heroCtx(u);
+    return u.range * (u.dragon ? 1.35 : this.isSaint(u) ? 1.2 : ((hc && arenaKitOf(hc.heroId).reachMult?.(this, u)) ?? 1));
+  }
+
+  /** Tướng đang không bị khống chế (móc `steadfast`): choáng không cắt được động tác. */
+  steadfast(u: Unit): boolean {
+    const hc = this.heroCtx(u);
+    return !!hc && !!arenaKitOf(hc.heroId).steadfast?.(this, u);
   }
 
   attackSpeed(u: Unit): number {
@@ -1279,6 +1297,7 @@ export class BattleSim {
     const h = this.hero;
     if (h.alive) {
       kaelArena.updateFrenzy(this);
+      arenaKitOf(this.heroId).tick?.(this, h);
       const regen = SKILL_TUNING.energy.perSecond * (this.trial ? TRIAL_ENERGY_MULT : 1);
       if (h.saint) {
         // Dạng Thánh Thể: không tự hồi năng lượng mà tốn dần; hết thì tự trở về hình người.
@@ -1293,6 +1312,10 @@ export class BattleSim {
       if (h.dashRecastUntil > 0 && this.time >= h.dashRecastUntil) {
         h.dashRecastUntil = 0;
         h.cooldowns.skill1 = Math.max(h.cooldowns.skill1, h.dashCdEnd);
+      }
+      if (this.pending.next && !this.busyWithHeroSkill()) {
+        this.pending[`skill${this.pending.next}`] = true;
+        this.pending.next = undefined;
       }
       if (this.pending.skill3) {
         this.pending.skill3 = false;
@@ -1370,7 +1393,7 @@ export class BattleSim {
         u.action = null;
       }
       if (u.boss) bosses.steady(this, u);
-      if (this.time < u.stunnedUntil) {
+      if (this.time < u.stunnedUntil && !this.steadfast(u)) {
         if (u.action) {
           this.cancelToken(u.action.token);
           u.action = null;
@@ -1656,7 +1679,7 @@ export class BattleSim {
       holder: (owner: HeroId): ItemHolder<ItemUnitLike> | null => {
         if (this.heroId === owner) return lead.alive ? { unit: lead, atk: lead.atk, lead: true } : null;
         const a = this.allyHeroes.find((x) => x.heroId === owner && x.alive);
-        return a ? { unit: a, atk: a.atk * dragonMods(a).atk, lead: false } : null;
+        return a ? { unit: a, atk: a.atk * formMods(a, this.time).atk, lead: false } : null;
       },
       foes: () => this.foes(lead),
       friends: (): ItemUnitLike[] => [...this.units.filter((u) => u.alive && u.team === lead.team), ...this.allyHeroes.filter((a) => a.alive)],
@@ -1798,6 +1821,7 @@ export class BattleSim {
     }
     kaelArena.revertTransform(this);
     diephamArena.endSaint(this);
+    arenaKitOf(this.heroId).onEnd?.(this, this.hero);
   }
 
   finish(outcome: BattleResult['outcome']): void {

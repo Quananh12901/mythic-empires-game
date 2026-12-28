@@ -325,5 +325,30 @@
       "anchorY": 264,
       "refHeight": 250
     }
+  },
+  "duongtien": {
+    "tiers": {
+      "1": {
+        "fw": 418,
+        "fh": 344,
+        "anchorX": 183,
+        "anchorY": 331,
+        "refHeight": 280
+      }
+    },
+    "skills": {
+      "fw": 418,
+      "fh": 344,
+      "anchorX": 183,
+      "anchorY": 331,
+      "refHeight": 280
+    },
+    "transform": {
+      "fw": 636,
+      "fh": 504,
+      "anchorX": 284,
+      "anchorY": 491,
+      "refHeight": 380
+    }
   }
 }

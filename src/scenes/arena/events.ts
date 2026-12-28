@@ -21,7 +21,7 @@ import { frameMeta, texKey } from '../../heroes/kaelArt';
 import { troopDef } from '../../config/army';
 import { playItemCast } from '../../battle/itemFx';
 import { BASE, PARRY_SNAP_MS, SLIP_FRAMES, mixHex, VIEW_KEYS } from './shared';
-import { heroVfx } from '../../battle/heroes/heroVfx';
+import { FOLLOWS, heroVfx } from '../../battle/heroes/heroVfx';
 import * as oneLookFx from '../../battle/heroes/oneLookFx';
 import { oneLook } from '../../config/heroArt';
 import * as kaelArenaFx from '../../battle/heroes/kael/arenaFx';
@@ -302,7 +302,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         heroVfx(e.heroId).cue?.(scene.fx, {
           cue: e.cue, arena: true, x: e.x, y: e.y, toX: e.toX, toY: e.toY, n: e.n, ms: e.ms,
           facing: u.facing, h: heroDraw.heroHeight(scene, u), body: heroDraw.heroBody(scene, u),
-          follow: e.cue === 'veilWard' ? () => sim.unit(e.n) ?? sim.allyHeroes.find((a) => a.id === e.n) : undefined,
+          follow: FOLLOWS.has(e.cue) ? () => sim.unit(e.n) ?? sim.allyHeroes.find((a) => a.id === e.n) : undefined,
         });
         oneLookFx.cueSound(e.cue, e.n);
         break;

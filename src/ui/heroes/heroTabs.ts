@@ -1,7 +1,8 @@
 import { allyKitSkillName, canSubDragon, subKitFor } from '../../config/allyKit';
 import { CIVS } from '../../config/civilizations';
+import { DUONGTIEN_TUNING } from '../../config/duongtien';
 import { ITEMS } from '../../config/equipment';
-import { shardsToUnlock } from '../../config/gacha';
+import { shardsToUnlock, WISH_BOXES } from '../../config/gacha';
 import { oneLook } from '../../config/heroArt';
 import {
   hallTierForHeroTier,
@@ -9,6 +10,7 @@ import {
   heroStats,
   heroTierEnd,
   heroTierOf,
+  DUONGTIEN_FORM_SKILLS,
   KAEL_DRAGON_SKILLS,
   rarityOfHero,
   TEAM_SIZE,
@@ -154,7 +156,7 @@ function lockedInfo(id: HeroId): Node[] {
       {},
       h('div.hall-level', {}, h('strong', {}, 'Chưa có tướng này')),
       def.gachaOnly
-        ? note(`${def.name} chỉ ra từ Rương Vàng ở Giếng Ước. Chắc chắn ra sau ${ctx.gacha.pityLeft('gold')} lượt nữa.`)
+        ? note(`${def.name} chỉ ra từ Rương Vàng ở Giếng Ước. Chắc chắn ra sau ${formatNumber(id === WISH_BOXES.gold.mythic ? ctx.gacha.mythicPityLeft() : ctx.gacha.pityLeft('gold'))} lượt nữa.`)
         : note(`Quay ở Giếng Ước để gom mảnh. Đủ ${need} mảnh thì ${def.name} về với bạn.`),
       def.gachaOnly
         ? null
@@ -261,6 +263,7 @@ const PLAY_TIPS: Record<HeroId, string> = {
   giacatluong: 'Quân sư đánh xa. Trói chân bằng Bát Trận Đồ, thổi lùi kẻ áp sát, thắp Thất Tinh Đăng trước khi vào chỗ nguy.',
   hangnga: 'Chuyên hồi máu, tự đánh yếu. Đem theo Phó tướng để cả đội cùng được chữa. Để dành Linh Dược cho lúc có người gục.',
   thanhsuong: 'Đứng xa và bắn liên tục để gom Kiếm Ý. Địch áp sát thì nhảy lùi. Kiếm Ý đầy thì thả Kiếm Triều.',
+  duongtien: `Đang bay bằng Hóa Ưng thì không trúng đòn, nên dùng chiêu này để vào gần hoặc để tránh. Mở Thiên Nhãn lúc địch còn đông. Từ cấp 100, mở xong là hóa Pháp Tướng ${DUONGTIEN_TUNING.phaptuong.ms / 1000} giây với bộ chiêu khác. Lúc đó bấm 1 rồi bấm 2 luôn, xích giật cả đám về xong là núi úp xuống ngay.`,
 };
 
 const skillCard = (s: { name: string; icon: string; description: string }, kind: string, open: boolean, unlock?: string) =>
@@ -287,6 +290,9 @@ export function skillsTab(id: HeroId): Node[] {
   ];
   if (id === 'kael') {
     out.push(label('Bộ chiêu khi hóa rồng'), h('div.hall-skill-list', {}, ...KAEL_DRAGON_SKILLS.map((s) => skillCard(s, 'Dạng rồng', level >= 100))));
+  }
+  if (id === 'duongtien') {
+    out.push(label('Bộ chiêu khi hóa Pháp Tướng'), h('div.hall-skill-list', {}, ...DUONGTIEN_FORM_SKILLS.map((s) => skillCard(s, 'Pháp Tướng', level >= 100))));
   }
   return out;
 }

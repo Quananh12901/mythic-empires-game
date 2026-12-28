@@ -58,6 +58,14 @@
 .hall-tag.civ { border-color: var(--civ); background: color-mix(in srgb, var(--civ) 30%, #04121c); color: #fff; }
 .hall-tag.rarity { border-color: var(--rar); background: color-mix(in srgb, var(--rar) 18%, #04121c); color: var(--rar); }
 .hall-tag.off { border-color: #9fb3be80; color: #cfdbe1; }
+/* Nút đổi tranh lớn giữa hình người và dạng biến hình, nằm ở góc tranh. */
+.hall-form {
+  position: absolute; top: 16px; right: 16px; z-index: 2;
+  min-height: 36px; padding: 6px 15px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--light) 75%, #fff);
+  background: #04121cd9; color: #fff; font: 700 13.5px var(--font-body); cursor: pointer; transition: background 0.15s;
+}
+.hall-form:hover { background: color-mix(in srgb, var(--light) 30%, #04121c); }
+.hall-form:focus-visible { outline: 3px solid #a9fcff; outline-offset: 2px; }
 /* Năm ngoại hình theo bậc: bậc hiện tại sáng viền, bậc chưa tới thì tối. */
 .hall-looks { display: flex; gap: 6px; margin-top: 7px; padding: 0; border: 0; background: none; cursor: pointer; }
 .hall-looks span { width: 42px; height: 42px; overflow: hidden; border-radius: 50%; border: 2px solid #e3ad4599; background: #0b1d2c; transition: transform 0.15s; }
@@ -347,11 +355,12 @@
 .joiner-kicker { margin: 0; font-size: 16px; font-weight: 700; color: #ffd76a; }
 .joiner-text h2 { margin: 4px 0 2px; font: 700 clamp(44px, 6.4vw, 76px)/1 var(--font-title); color: #fff6da; text-shadow: 0 3px 0 #4b2a07, 0 0 34px color-mix(in srgb, var(--civ) 70%, #ffbf4a), 0 6px 20px #000; }
 .joiner-title { margin: 8px 0 0; font-size: 19px; font-weight: 700; color: var(--gold-200); }
-.joiner-civ { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; font-size: 14px; font-weight: 700; color: #fff; }
-.joiner-civ::before { content: ''; width: 12px; height: 12px; rotate: 45deg; background: var(--civ); box-shadow: 0 0 10px var(--civ); }
-.joiner-civ span { padding-left: 9px; border-left: 1px solid #ffffff55; font-weight: 600; color: #dbe6eb; }
+/* Vạch ngăn nằm lùi ra trái mỗi mục: mục nào xuống đầu dòng thì vạch của nó rơi ra ngoài mép và bị cắt. */
+.joiner-civ { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 18px; margin: 12px 0 0; font-size: 14px; font-weight: 700; color: #fff; clip-path: inset(-10px -10px -10px -8px); }
+.joiner-civ::before { content: ''; width: 12px; height: 12px; margin-right: -10px; rotate: 45deg; background: var(--civ); box-shadow: 0 0 10px var(--civ); }
+.joiner-civ span { margin-left: -10px; padding-left: 9px; border-left: 1px solid #ffffff55; font-weight: 600; color: #dbe6eb; }
 .joiner-civ .joiner-rar { font-weight: 700; color: var(--rar); }
-.joiner-lore { margin: 14px 0 22px; font-size: 15.5px; line-height: 1.6; color: #ece6d6; text-shadow: 0 1px 6px #000; }
+.joiner-lore { margin: 14px 0 22px; font-size: 15.5px; line-height: 1.6; text-wrap: pretty; color: #ece6d6; text-shadow: 0 1px 6px #000; }
 .joiner-next { min-width: 180px; height: 50px; font-size: 16px; }
 @keyframes joiner-in { from { opacity: 0; transform: scale(0.55) rotate(-5deg); filter: brightness(3.4); } 45% { opacity: 1; } to { transform: none; filter: none; } }
 @keyframes joiner-zoom { from { transform: scale(1.12); } to { transform: scale(1); } }
@@ -366,6 +375,8 @@
   .joiner-text h2 { font-size: 46px; }
   .joiner-title { margin-top: 4px; font-size: 16px; }
   .joiner-civ { justify-content: center; margin-top: 8px; }
+  /* Vai trò xuống dòng riêng, khỏi để vạch ngăn đứng lẻ ở đầu dòng thứ hai. */
+  .joiner-civ span:last-child { flex-basis: 100%; margin: 0; padding: 0; border: 0; text-align: center; }
   .joiner-lore { margin: 10px 0 16px; font-size: 14px; line-height: 1.5; }
   .joiner-next { width: 100%; min-width: 260px; }
 }
@@ -386,17 +397,28 @@
   .joiner-art::after { display: none; }
 }
 
-/* ---------- Rương Vàng: tranh toàn thân của tướng nổi bật ---------- */
+/* ---------- Rương Vàng: tranh toàn thân của Dương Tiễn và Megumi ---------- */
 .wish-box.box-gold {
   position: relative; align-items: flex-start; justify-content: center; min-height: 236px; padding: 20px 22px 20px 46%; overflow: hidden; text-align: left;
   background: radial-gradient(circle at 24% 40%, #7a4fd05c, transparent 60%), linear-gradient(100deg, #1d1636, #33240f 70%, #4a3411);
 }
 .wish-banner {
-  position: absolute; inset: 0 auto 0 0; width: 48%; height: 100%; object-fit: cover; object-position: 50% 9%;
-  -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent); mask-image: linear-gradient(90deg, #000 62%, transparent);
-  animation: wish-banner 14s ease-in-out infinite alternate;
+  --cut: 26px; position: absolute; inset: 0 auto 0 0; width: 48%; height: 100%; display: flex;
+  -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); mask-image: linear-gradient(90deg, #000 72%, transparent);
 }
+/* Hai tranh ghép theo đường chéo, tranh Thần thoại rộng hơn và nằm trên. */
+.wish-banner img { flex: 1; min-width: 0; height: 100%; object-fit: cover; object-position: 50% 9%; animation: wish-banner 14s ease-in-out infinite alternate; }
+.wish-banner img:first-child { flex-grow: 1.25; z-index: 1; margin-right: calc(var(--cut) * -1); clip-path: polygon(0 0, 100% 0, calc(100% - var(--cut)) 100%, 0 100%); }
 .wish-box.box-gold > :not(.wish-banner) { position: relative; }
+.wish-prizes { display: grid; gap: 6px; margin: 4px 0 2px; padding: 0; list-style: none; }
+.wish-prize { display: flex; align-items: center; gap: 9px; line-height: 1.3; }
+.wish-prize.r-mythic { --rc: #ff7d8f; }
+.wish-prize.r-legendary { --rc: #ffd45c; }
+.wish-prize img { width: 38px; height: 38px; flex: none; border: 2px solid var(--rc); border-radius: 50%; object-fit: cover; object-position: 50% 10%; }
+.wish-prize strong { display: flex; flex-wrap: wrap; gap: 0 8px; font-size: 15px; color: #fff; }
+.wish-prize i { font-style: normal; color: var(--rc); }
+.wish-prize small { display: block; font-size: 13px; color: #e2d9c4; text-wrap: balance; }
+.wish-prize b { color: #fff; font-variant-numeric: tabular-nums; }
 .wish-box.box-gold h3 { font-size: 25px; }
 .wish-box.box-gold p { font-size: 14px; line-height: 1.5; color: #f0e6cf; }
 .wish-box.box-gold .wish-box-actions { justify-content: flex-start; margin-top: 8px; }
@@ -404,9 +426,11 @@
 @media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
   .wish-box.box-gold { --art: clamp(150px, 100dvh - 480px, 212px); align-items: center; min-height: 0; padding: var(--art) 14px 16px; text-align: center; }
   .wish-banner {
-    inset: 0 0 auto; width: 100%; height: calc(var(--art) + 20px); object-position: 50% 12%;
+    inset: 0 0 auto; width: 100%; height: calc(var(--art) + 20px);
     -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent);
   }
+  .wish-banner img { object-position: 50% 12%; }
+  .wish-prizes { text-align: left; }
   .wish-box.box-gold .wish-box-actions { justify-content: center; }
 }
-@media (prefers-reduced-motion: reduce) { .wish-banner { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wish-banner img { animation: none; } }

@@ -5,7 +5,8 @@ import { CIVS } from '../../config/civilizations';
 import { COMMANDER } from '../../config/defense';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import type { AfterBattle } from '../../config/expedition';
-import { heroPortrait, oneLook } from '../../config/heroArt';
+import { isGiant } from '../../config/duongtien';
+import { heroPortrait, oneLook, type OneLookId } from '../../config/heroArt';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
 import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../../config/megumi';
@@ -15,7 +16,7 @@ import { WUKONG_TUNING } from '../../config/wukong';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { slotKey, withKey } from '../../utils/keyHint';
 import { audioControls } from '../audioControls';
-import { oneLookBar, oneLookChips, swarmSize, type TriBarSpec } from '../battle/oneLookBar';
+import { oneLookBar, oneLookChips, swapForm, swarmSize, warmForm, type TriBarSpec } from '../battle/oneLookBar';
 import { setBar, setChips, setDisabled, setHidden, setSkill, setText, type Chip } from '../battle/write';
 import { h, icon } from '../dom';
 
@@ -94,6 +95,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
   protected autoSkill = fightSettings().autoSkill;
   protected saintShown = false;
   protected dragonShown = false;
+  protected formShown = false;
   private closePopoverHandler: ((e: MouseEvent) => void) | null = null;
 
   constructor(
@@ -286,8 +288,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
   syncControlledHero(heroId: HeroId, level: number): void {
     if (this.leader && this.leader.heroId === heroId && this.leader.level === level && this.els.cmd) return;
     this.leader = { heroId, level };
-    this.saintShown = false;
-    this.dragonShown = false;
+    this.saintShown = this.dragonShown = this.formShown = false;
     this.rebuildCommanderAndSkills(heroId, level);
     for (const [id, refs] of this.squadSlots) {
       refs.btn.classList.toggle('active', id === heroId);
@@ -335,6 +336,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     delete this.els.channel;
     delete this.els.mChannel;
 
+    warmForm(heroId, level);
     const skillsBar = this.buildSkillsBar(heroId, level, this.els);
     this.els.skillsSlot.replaceChildren(skillsBar);
     this.els.skillsBar = skillsBar;
@@ -470,7 +472,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
   }
 
   protected triSpec(heroId: HeroId): TriBarSpec {
-    if (oneLook(heroId)) return oneLookBar(heroId);
+    if (oneLook(heroId)) return oneLookBar(heroId, this.formShown);
     if (heroId === 'lubu') {
       return { ids: ['xichtho', 'bavuong', 'mathan'], cds: [LUBU_TUNING.xichtho.cooldown, LUBU_TUNING.bavuong.cooldown, LUBU_TUNING.mathan.cooldown], cost3: LUBU_TUNING.mathan.cost, casting: ['Đang lướt', 'Đang chém'] };
     }
@@ -537,6 +539,12 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     extraEls.tf = tf;
     if (cloud) extraEls.cloud = cloud;
     return h('div.a-skills.d-skills', { 'data-hero': heroId }, cloud, combo, ult, tf);
+  }
+
+  /** Dương Tiễn hóa Pháp Tướng hoặc trở về hình người: đổi chân dung và ba ô chiêu. */
+  protected showForm(id: OneLookId, form: boolean): void {
+    this.formShown = form;
+    swapForm(id, form, this.root.querySelector<HTMLImageElement>('.d-cmd-avatar img'), [this.els.sk1, this.els.sk2, this.els.sk3], ': ');
   }
 
   protected swapDiephamSkills(saint: boolean): void {
@@ -619,6 +627,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
         braceUntil: cm.braceUntil,
         lamps: st.lamps,
         stacks: st.pearl,
+        form: st,
         grudges: sim.enemies().filter((e) => e.grudgeUntil !== undefined && sim.time < e.grudgeUntil).length,
       };
       chips.push(...oneLookChips(st.heroId, state));
@@ -643,30 +652,33 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     const castKind = st.cast?.kind;
     if (this.isTriSkill(heroId)) {
       if (heroId === 'diepham' && st.saint !== this.saintShown) this.swapDiephamSkills(st.saint);
+      if (oneLook(heroId) && isGiant(st) !== this.formShown) this.showForm(heroId, isGiant(st));
       const spec = this.triSpec(heroId);
       const [id1, id2, id3] = spec.ids;
       const [cd1, cd2, cd3] = spec.cds;
+      // Tướng giữ phím bấm sớm: nút vẫn sáng lúc đang dở chiêu khác, bấm rồi thì ghi rõ là chiêu kế tiếp.
+      const { next } = st.pending;
       if (hasSkill(heroId, st.level, id1)) {
-        const c = sim.canSkill1();
+        const ok = sim.canSkill1().ok || sim.canQueue(1);
         const casting = castKind === 'skill1' || castKind === 'saint1';
         const left = casting ? 0 : st.cooldowns.skill1 - sim.time;
-        setDisabled(this.els.sk1, !c.ok);
-        setCd(this.els.sk1, left, cd1, c.ok, casting ? spec.casting[0] : slotKey(1, 'Q'));
+        setDisabled(this.els.sk1, !ok);
+        setCd(this.els.sk1, left, cd1, ok, casting ? spec.casting[0] : next === 1 ? 'Kế tiếp' : slotKey(1, 'Q'));
       }
       if (hasSkill(heroId, st.level, id2)) {
-        const c = sim.canSkill2();
+        const ok = sim.canSkill2().ok || sim.canQueue(2);
         const casting = castKind === 'skill2' || castKind === 'saint2';
         const left = casting ? 0 : st.cooldowns.skill2 - sim.time;
-        setDisabled(this.els.sk2, !c.ok);
+        setDisabled(this.els.sk2, !ok);
         const load = heroId === 'vanlong' ? `Ngọc ${st.pearl}` : heroId === 'thanhsuong' ? `Kiếm ${swarmSize(st.pearl)}` : '';
-        setCd(this.els.sk2, left, cd2, c.ok, casting ? spec.casting[1] : load ? withKey(load, 'W') : slotKey(2, 'W'));
+        setCd(this.els.sk2, left, cd2, ok, casting ? spec.casting[1] : next === 2 ? 'Kế tiếp' : load ? withKey(load, 'W') : slotKey(2, 'W'));
       }
       if (hasSkill(heroId, st.level, id3)) {
-        const c = sim.canSkill3();
+        const ok = sim.canSkill3().ok || sim.canQueue(3);
         const casting = castKind === 'skill3' || castKind === 'saint3';
         const left = casting ? 0 : st.cooldowns.ultimate - sim.time;
-        setDisabled(this.els.sk3, !c.ok);
-        const lbl = casting
+        setDisabled(this.els.sk3, !ok);
+        const lbl = next === 3 ? 'Kế tiếp' : casting
           ? 'Thi triển'
           : heroId === 'chucuoi' && sim.isMoonDomainActive()
             ? 'Lãnh địa'
@@ -677,7 +689,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
                   ? 'Thiếu NL'
                   : withKey('Thánh', 'E')
               : withKey(`${spec.cost3}NL`, 'E');
-        setCd(this.els.sk3, left, cd3, c.ok, lbl);
+        setCd(this.els.sk3, left, cd3, ok, lbl);
         this.els.sk3?.classList.toggle('active', casting || (heroId === 'chucuoi' && sim.isMoonDomainActive()) || st.saint);
       }
       return;

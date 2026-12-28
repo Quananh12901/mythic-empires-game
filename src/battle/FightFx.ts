@@ -56,6 +56,10 @@ export class FightFx {
   quiet = false;
   /** Đang vẽ chiêu của Phó tướng hoặc tướng gác: bớt tối nền, không loé cả màn, để tướng người chơi cầm vẫn nổi nhất. */
   soft = false;
+  /** Sân cỏ sáng (mọi sân nhìn từ xa). */
+  meadow = false;
+  /** Đang vẽ đè thay vì cộng sáng (kit `flatly`): trên nền cỏ, trắng cộng vào xanh thành xanh chanh. */
+  flat = false;
   /** Lớp hiệu ứng nằm trên nhân vật; lớp đất nằm dưới. */
   constructor(
     readonly scene: Phaser.Scene,
@@ -215,18 +219,27 @@ export class FightFx {
   add(objs: Phaser.GameObjects.GameObject[], life: number, step: Fx['step'], delay = 0, done?: () => void): void {
     const f: Fx = { objs, born: this.now + delay, created: this.now, life, step, done };
     if (delay > 0) for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(false);
-    const inner = step;
+    const inner = step, { flat } = this;
     f.step = (u, now) => {
       for (const o of objs) (o as unknown as Phaser.GameObjects.Components.Visible).setVisible(true);
+      // Hình dựng thêm giữa chừng theo kiểu hoà của hiệu ứng mẹ.
+      const was = this.flat;
+      this.flat = flat;
       inner(u, now);
+      this.flat = was;
     };
     this.list.push(f);
     if (delay <= 0) f.step(0, this.now);
   }
 
+  /** Kiểu hoà của lớp sáng lúc này. */
+  get glow(): Phaser.BlendModes {
+    return this.flat ? Phaser.BlendModes.NORMAL : Phaser.BlendModes.ADD;
+  }
+
   img(key: string, x: number, y: number, tint: number, additive = true, depth = this.depthTop): Phaser.GameObjects.Image {
     const im = this.scene.add.image(x, y, key).setTint(tint).setDepth(depth);
-    if (additive) im.setBlendMode(Phaser.BlendModes.ADD);
+    if (additive) im.setBlendMode(this.glow);
     return im;
   }
 
@@ -810,14 +823,14 @@ export class FightFx {
   }
 
   /** Khi có thanh thông báo, gắn tên chiêu vào đó để tránh che nút điều khiển. */
-  presentBanner?: (text: string, sub?: string, hero?: HeroId) => void;
+  presentBanner?: (text: string, sub?: string, hero?: HeroId, form?: boolean) => void;
 
   /** Các dòng tên chiêu còn trên màn, để dòng mới tránh ra. */
   private banners: { text: Phaser.GameObjects.Text; half: number }[] = [];
 
-  /** Dòng chữ tên tuyệt kỹ, bật lên giữa màn. */
-  banner(x: number, y: number, text: string, sub?: string, hero?: HeroId): void {
-    if (this.presentBanner) return this.presentBanner(text, sub, hero);
+  /** Dòng chữ tên tuyệt kỹ, bật lên giữa màn. `form`: tướng ra chiêu đang ở dạng biến hình (đổi chân dung cạnh tên). */
+  banner(x: number, y: number, text: string, sub?: string, hero?: HeroId, form?: boolean): void {
+    if (this.presentBanner) return this.presentBanner(text, sub, hero, form);
     const style = { fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '900', color: '#ffe08a', stroke: '#3a1d05', strokeThickness: 8 };
     const t = this.scene.add.text(x, y, text, { ...style, fontSize: '46px' }).setOrigin(0.5).setDepth(this.depthTop + 80);
     // Giữ cả dòng chữ trong khung nhìn: thu nhỏ nếu rộng hơn khung (điện thoại), rồi đẩy vào trong mép.

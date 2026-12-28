@@ -21,6 +21,7 @@ import * as hangngaDef from './hangnga/defense';
 import * as nguuDef from './nguumavuong/defense';
 import * as nhaitiDef from './nhaiti/defense';
 import * as thanhsuongDef from './thanhsuong/defense';
+import * as duongtienDef from './duongtien/defense';
 
 export type CanResult = { ok: boolean; reason?: string };
 
@@ -39,6 +40,10 @@ export interface HeroHitOpts {
   noCrit?: boolean;
   /** Chiêu gây đòn này: sân nhìn từ xa dựa vào đây để vẽ đúng hiệu ứng và gộp số của chiêu nhiều nhịp. */
   slot?: 1 | 2 | 3;
+  /** Đòn không gạt được (Kael trấn thủ dạng rồng vẫn trúng). */
+  sure?: boolean;
+  /** Bỏ qua chừng này phần giáp của đích. */
+  pierce?: number;
   isLightning?: boolean;
   isWater?: boolean;
   gainPearl?: boolean;
@@ -62,12 +67,23 @@ export interface DefenseHeroKit {
   skillSplashesStructures?(slot: 1 | 2 | 3): boolean;
   /** Điều kiện riêng thêm cho chiêu bấm 1 và 2 (sau khi đã mở khoá, rảnh tay và hết hồi chiêu). */
   canSkillExtra?(sim: DefenseSim, slot: 1 | 2): CanResult;
+  /** Bấm chiêu khác lúc đang dở một chiêu thì giữ phím lại, xong chiêu là ra ngay. Bấm tiếp phím khác thì theo phím sau. */
+  queues?: boolean;
   /** Thay phép kiểm năng lượng của chiêu 3 (mặc định: đủ `skill3Cost`). */
   skill3Energy?(st: CommanderState): CanResult;
   /** Chiêu cuối của tướng không thuộc nhóm 3 chiêu (Kael, Ngộ Không). */
   ultimate?: { skillId: string; cost(st: CommanderState): number; cast(sim: DefenseSim): void };
   /** Biến hình của tướng không thuộc nhóm 3 chiêu. `check` chạy sau khi đã mở khoá và rảnh tay. */
   transform?: { skillId: string; check(sim: DefenseSim, st: CommanderState): CanResult; cast(sim: DefenseSim): void };
+
+  /** Chạy mỗi bước khi tướng còn sống (hết hạn biến hình, gỡ khống chế…). */
+  tick?(sim: DefenseSim, c: DefenseUnit, st: CommanderState): void;
+  /** Hệ số tầm đánh của dạng đang ở (1 là như thường). */
+  reachMult?(sim: DefenseSim, st: CommanderState): number;
+  /** Đang không bị khống chế: choáng không cắt được động tác. Móc `tick` tự gỡ trói và làm chậm. */
+  steadfast?(sim: DefenseSim, st: CommanderState): boolean;
+  /** Đòn này của tướng không gạt được (Kael trấn thủ dạng rồng). */
+  seesThrough?(sim: DefenseSim, opts: HeroHitOpts): boolean;
 
   /** Công của tướng thống lĩnh: nhận công sau dạng rồng/Thánh Thể, trả công mới (trước Hiệu lệnh). */
   atk?(sim: DefenseSim, st: CommanderState, atk: number): number;
@@ -100,6 +116,8 @@ export interface DefenseHeroKit {
 
   /** Sát thương nhận vào trước giáp (giảm sát thương riêng). */
   hurtRaw?(sim: DefenseSim, st: CommanderState, raw: number): number;
+  /** Trần của một đòn lên tướng này, tính sau giáp và trước khiên. */
+  hurtCap?(sim: DefenseSim, st: CommanderState, c: DefenseUnit, dmg: number): number;
   /** Tướng thống lĩnh vừa trúng một đòn của `attacker` (không gọi với cháy, tên bắn từ thành). */
   onHurt?(sim: DefenseSim, st: CommanderState, attacker: DefenseUnit): void;
   /** Sắp gục: trả true nếu tự hồi sinh tại chỗ. */
@@ -141,6 +159,7 @@ export function defenseKitOf(id: HeroId): DefenseHeroKit {
     giacatluong: giacatDef.defenseKit,
     hangnga: hangngaDef.defenseKit,
     thanhsuong: thanhsuongDef.defenseKit,
+    duongtien: duongtienDef.defenseKit,
   };
   return kits[id];
 }

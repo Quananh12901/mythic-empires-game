@@ -14,12 +14,15 @@ import { CIV_ORDER } from '../src/config/civilizations';
 import { GIACAT_TUNING } from '../src/config/giacatluong';
 import { HANGNGA_TUNING } from '../src/config/hangnga';
 import { heroFullArt, ONE_LOOK_IDS, oneLook, type OneLookId } from '../src/config/heroArt';
-import { HEROES, heroesOfCiv, heroTierOf, rarityOfHero, type HeroId } from '../src/config/heroes';
+import { HEROES, heroesOfCiv, heroTierOf, mustWish, rarityOfHero, type HeroId } from '../src/config/heroes';
 import { NGUU_TUNING } from '../src/config/nguumavuong';
 import { LIENANH_MS, NHAITI_TUNING, tatbaoMult } from '../src/config/nhaiti';
 import { kiemtrieuMult, THANHSUONG_TUNING } from '../src/config/thanhsuong';
-import { createDefaultSave, sanitizeHeroes } from '../src/systems/SaveManager';
+import { wishHeroPool } from '../src/systems/GachaManager';
+import { applyCiv, createDefaultSave, sanitizeV2 } from '../src/systems/SaveManager';
 
+/** Năm tướng của năm nền văn minh, thêm ở bản 0.17.0. */
+const FIVE = ONE_LOOK_IDS.filter((id) => !HEROES[id].gachaOnly);
 const OLD: HeroId[] = ['wukong', 'lubu', 'chucuoi', 'diepham', 'vanlong', 'megumi'];
 const ALL_SHIKI = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true } as const;
 
@@ -67,11 +70,58 @@ describe('Năm tướng mới: dữ liệu', () => {
     expect(rank('lubu')).toEqual(['Phổ thông', 'Sử thi', 'Thần thoại']);
   });
 
-  it('bản lưu cũ của phe được thêm tướng mới ở cấp 1, đội hình và tướng dẫn đầu không đổi', () => {
-    const h = sanitizeHeroes({ roster: { lubu: { level: 44, xp: 12 } }, team: ['lubu', null, null, null, null] }, 'tamquoc');
-    expect(h.roster).toEqual({ lubu: { level: 44, xp: 12 }, giacatluong: { level: 1, xp: 0 } });
-    expect(h.team).toEqual(['lubu', null, null, null, null]);
-    for (const civ of CIV_ORDER) expect(oneLook(createDefaultSave(1000, civ).heroes.team[0] as HeroId), civ).toBe(false);
+  it('chọn nền văn minh không được tặng năm tướng này, muốn có phải quay ở Giếng Ước', () => {
+    expect(FIVE).toHaveLength(5);
+    for (const id of FIVE) {
+      expect(mustWish(id), id).toBe(true);
+      expect(wishHeroPool(), id).toContain(id);
+    }
+    for (const civ of [null, ...CIV_ORDER]) {
+      const fresh = createDefaultSave(1000, civ).heroes;
+      expect(Object.keys(fresh.roster).filter((id) => mustWish(id as HeroId)), String(civ)).toEqual([]);
+      expect(fresh.team[0], String(civ)).toBeTruthy();
+    }
+  });
+
+  /** Bản lưu Tam Quốc như bản 0.17.0 để lại: Gia Cát Lượng được tặng sẵn, chưa có trong danh sách đã quay ra. */
+  const gifted = (level: number, xp: number, team: (string | null)[] = ['lubu', 'giacatluong', null, null, null]) => {
+    const s = createDefaultSave(1000, 'tamquoc');
+    s.heroes = { roster: { lubu: { level: 44, xp: 12 }, giacatluong: { level, xp } }, team };
+    return sanitizeV2(JSON.parse(JSON.stringify(s)), 2000)!;
+  };
+
+  it('bản lưu 0.17.0: tướng được tặng mà chưa đụng tới thì bỏ, đội hình trống chỗ đó', () => {
+    const s = gifted(1, 0);
+    expect(s.heroes.roster).toEqual({ lubu: { level: 44, xp: 12 } });
+    expect(s.heroes.team).toEqual(['lubu', null, null, null, null]);
+    expect(s.gacha!.unlocked).toEqual([]);
+    expect(gifted(1, 0, ['giacatluong', null, null, null, null]).heroes.team[0]).toBe('lubu');
+    // Đang để Gia Cát Lượng dẫn đầu: Lữ Bố lên thay, không để ô dẫn đầu trống.
+    expect(gifted(1, 0, ['giacatluong', null, 'lubu', null, null]).heroes.team).toEqual(['lubu', null, null, null, null]);
+    // Ô đầu do người chơi tự để trống thì giữ nguyên.
+    expect(gifted(1, 0, [null, 'lubu', null, null, null]).heroes.team).toEqual([null, 'lubu', null, null, null]);
+  });
+
+  it('bản lưu 0.17.0: tướng đã nuôi thì giữ nguyên cấp, mở lại bao nhiêu lần cũng còn', () => {
+    for (const [level, xp] of [[9, 0], [1, 35]]) {
+      let s = gifted(level, xp);
+      for (let i = 0; i < 2; i++) {
+        expect(s.heroes.roster.giacatluong).toEqual({ level, xp });
+        expect(s.heroes.team).toEqual(['lubu', 'giacatluong', null, null, null]);
+        expect(s.gacha!.unlocked).toEqual(['giacatluong']);
+        s = sanitizeV2(JSON.parse(JSON.stringify(s)), 3000)!;
+      }
+      expect(applyCiv(s, 'longtoc').heroes.roster.giacatluong).toEqual({ level, xp });
+    }
+  });
+
+  it('tướng của nền khác nằm lạc trong bản lưu thì vẫn bị bỏ, dù đã lên cấp', () => {
+    const s = createDefaultSave(1000, 'longtoc');
+    s.heroes.roster.giacatluong = { level: 30, xp: 0 };
+    s.heroes.roster.nhaiti = { level: 30, xp: 0 };
+    const back = sanitizeV2(JSON.parse(JSON.stringify(s)), 2000)!;
+    expect(back.heroes.roster.giacatluong).toBeUndefined();
+    expect(back.heroes.roster.nhaiti).toEqual({ level: 30, xp: 0 });
   });
 });
 
@@ -353,7 +403,7 @@ describe('Năm tướng mới trong mọi loại trận', () => {
       ...villageSide(villageSpec(no, 'tamquoc')),
       army: suggestArmy(kinds, armySpace([no, no])),
       troopLevels: Array(30).fill(villageTroopLevel(no)),
-      squad: ONE_LOOK_IDS.map((heroId) => ({ heroId, level: villageHeroLevel(no) })),
+      squad: FIVE.map((heroId) => ({ heroId, level: villageHeroLevel(no) })),
       loot: villageLoot(no),
       autoSkill: true,
     });

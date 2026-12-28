@@ -335,13 +335,15 @@ def one_look(hero):
     return hero, cell
 
 
-def write_meta(cells):
-    """Ghi cỡ ô của các tướng một bậc vào sheetHeroes.json, giữ nguyên phần của tướng khác."""
+def write_meta(cells, forms=None):
+    """Ghi cỡ ô của các tướng một bậc vào sheetHeroes.json, giữ nguyên phần của tướng khác. `forms`: cỡ ô của dạng biến hình."""
     path = os.path.join(ROOT, 'src', 'config', 'sheetHeroes.json')
     with open(path, encoding='utf-8') as f:
         meta = json.load(f)
     for hero, cell in cells.items():
         meta[hero] = {'tiers': {'1': cell}, 'skills': cell}
+        if forms and hero in forms:
+            meta[hero]['transform'] = forms[hero]
     with open(path, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(meta, f, indent=2)
         f.write('\n')

@@ -9,7 +9,7 @@ import type { WishResult } from '../../systems/GachaManager';
 import { formatNumber } from '../../utils/format';
 import type { RevealCard, RevealRarity } from './Reveal';
 
-const TIER: Record<WishRarity, RevealRarity> = { common: 1, rare: 2, epic: 3, legendary: 4 };
+const TIER: Record<WishRarity, RevealRarity> = { common: 1, rare: 2, epic: 3, legendary: 4, mythic: 5 };
 
 function resourceCard(rarity: RevealRarity, gain: Partial<Resources>): RevealCard {
   const type = (Object.keys(gain) as (keyof Resources)[])[0];
@@ -32,7 +32,7 @@ export function wishCard(r: WishResult): RevealCard {
   if (rw.kind === 'resources') return resourceCard(rarity, rw.gain);
   if (rw.kind === 'heroXp') return xpCard(rarity, rw.amount);
   const def = HEROES[rw.hero];
-  if (rw.unlocked) return { rarity, art: heroFullArt(rw.hero), full: true, title: def.name, sub: 'Đủ mảnh, tướng gia nhập', tag: 'Tướng mới' };
+  if (rw.unlocked) return { rarity, art: heroFullArt(rw.hero), full: true, title: def.name, sub: def.gachaOnly ? 'Gia nhập đội của bạn' : 'Đủ mảnh, tướng gia nhập', tag: 'Tướng mới' };
   const card: RevealCard = { rarity, art: def.portrait(1), full: true, title: `${rw.amount} mảnh ${def.name}` };
   if (rw.total === undefined) return { ...card, sub: `Đã có tướng, đổi thành ${formatNumber(rw.xp)} XP` };
   return { ...card, bar: { from: rw.total - rw.amount, to: rw.total, max: shardsToUnlock(rw.hero) } };

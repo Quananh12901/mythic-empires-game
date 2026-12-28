@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { FREE_SPIN_CORRECT, LEGENDARY_PITY, RARITY_TOTAL, RARITY_WEIGHTS, SHARDS_TO_UNLOCK, shardsToUnlock, XP_PER_SHARD } from '../src/config/gacha';
+import {
+  FREE_SPIN_CORRECT,
+  LEGENDARY_PITY,
+  MYTHIC_PITY,
+  RARITY_TOTAL,
+  RARITY_WEIGHTS,
+  rarityWeight,
+  SHARDS_TO_UNLOCK,
+  shardsToUnlock,
+  WISH_BOXES,
+  XP_PER_SHARD,
+  type WishBoxId,
+  type WishRarity,
+} from '../src/config/gacha';
 import { HEROES } from '../src/config/heroes';
 import type { SaveData } from '../src/core/types';
 import { HeroManager } from '../src/heroes/HeroManager';
@@ -28,13 +41,27 @@ function setup(data: SaveData = createDefaultSave(NOW, 'hoaquason'), rng: () => 
 }
 
 describe('Giếng Ước', () => {
-  it('Huyền thoại 0,01%, tổng trọng số đủ 100%', () => {
-    expect(Object.values(RARITY_WEIGHTS).reduce((a, b) => a + b, 0)).toBe(RARITY_TOTAL);
-    expect(rarityPercent('legendary')).toBeCloseTo(0.01);
-    expect(rollRarity(() => 0)).toBe('legendary');
-    expect(rollRarity(() => 0.00009)).toBe('legendary');
-    expect(rollRarity(() => 0.0001)).toBe('epic');
-    expect(rollRarity(() => 0.9999)).toBe('common');
+  it('Huyền thoại 0,01% ở mọi rương, tổng trọng số đủ 100%', () => {
+    for (const box of Object.keys(WISH_BOXES) as WishBoxId[]) {
+      const all = (Object.keys(RARITY_WEIGHTS) as WishRarity[]).map((r) => rarityWeight(r, box));
+      expect(all.reduce((a, b) => a + b, 0), box).toBe(RARITY_TOTAL);
+      expect(rarityPercent('legendary', box), box).toBeCloseTo(0.01, 6);
+      expect(rarityPercent('epic', box), box).toBeCloseTo(10, 6);
+    }
+    expect(rollRarity(() => 0, 'wood')).toBe('legendary');
+    expect(rollRarity(() => 0.00009, 'wood')).toBe('legendary');
+    expect(rollRarity(() => 0.0001, 'wood')).toBe('epic');
+    expect(rollRarity(() => 0.9999, 'wood')).toBe('common');
+  });
+
+  it('Thần thoại 0,001%, chỉ có ở Rương Vàng', () => {
+    expect(rarityPercent('mythic', 'gold')).toBeCloseTo(0.001, 6);
+    expect([rarityPercent('mythic', 'wood'), rarityPercent('mythic', 'stone')]).toEqual([0, 0]);
+    expect(rollRarity(() => 0, 'gold')).toBe('mythic');
+    expect(rollRarity(() => 0.000009, 'gold')).toBe('mythic');
+    expect(rollRarity(() => 0.00001, 'gold')).toBe('legendary');
+    expect(rollRarity(() => 0.0001, 'gold')).toBe('legendary');
+    expect(rollRarity(() => 0.00012, 'gold')).toBe('epic');
   });
 
   it('không bao giờ rơi mảnh tướng độc quyền', () => {
@@ -236,5 +263,82 @@ describe('Chợ đổi', () => {
     expect(again.heroes.roster.megumi).toBeTruthy();
     expect(again.gacha!.goldSinceLegendary).toBe(0);
     expect(sanitizeGacha({ goldSinceLegendary: 12 }).goldSinceLegendary).toBe(12);
+  });
+});
+
+describe('Dương Tiễn ở Rương Vàng', () => {
+  it('trúng Thần thoại thì có ngay trọn Dương Tiễn, bản lưu giữ được ở mọi phe', () => {
+    const { data, resources, heroes, gacha } = setup(undefined, () => 0);
+    expect(heroes.get('duongtien')).toBeFalsy();
+    expect(wishHeroPool()).not.toContain('duongtien');
+    resources.add({ gold: 1000 });
+    data.gacha!.goldSinceMythic = 40;
+    data.gacha!.goldSinceLegendary = 7;
+    const [r] = gacha.spin('gold', 1)!;
+    expect(r).toMatchObject({ rarity: 'mythic', reward: { kind: 'shards', hero: 'duongtien', amount: shardsToUnlock('duongtien'), unlocked: true, xp: 0 } });
+    expect(heroes.get('duongtien')?.level).toBe(1);
+    // Trúng Dương Tiễn không làm mất số lượt đã góp cho Megumi.
+    expect([data.gacha!.goldSinceMythic, data.gacha!.goldSinceLegendary]).toEqual([0, 8]);
+    const back = sanitizeV2(JSON.parse(JSON.stringify(data)), NOW)!;
+    expect(back.heroes.roster.duongtien).toBeTruthy();
+    expect(applyCiv(back, 'tamquoc').heroes.roster.duongtien).toBeTruthy();
+  });
+
+  it('bảo hiểm 5.000 lượt: đếm mọi lượt Rương Vàng, rương khác không tính', () => {
+    expect(MYTHIC_PITY).toBe(5000);
+    const { data, resources, heroes, gacha } = setup(undefined, () => 0.99);
+    expect(gacha.mythicPityLeft()).toBe(5000);
+    resources.add({ wood: 10_000, gold: 5_000_000 });
+    gacha.spin('wood', 10);
+    expect(gacha.mythicPityLeft()).toBe(5000);
+    data.dailyQuests = { date: dayKey(NOW), learn: FREE_SPIN_CORRECT, build: 0, win: 0 };
+    expect(gacha.spinFree('gold')![0].rarity).toBe('common');
+    expect(gacha.mythicPityLeft()).toBe(4999);
+
+    // Không may mắn lần nào: 5.000 lượt ra đúng một Dương Tiễn, ở lượt cuối.
+    let spins = 1;
+    let megumi = 0;
+    while (gacha.mythicPityLeft() > 1) {
+      const n = gacha.mythicPityLeft() > 10 ? 10 : 1;
+      const got = gacha.spin('gold', n)!;
+      spins += n;
+      megumi += got.filter((r) => r.rarity === 'legendary').length;
+      expect(got.some((r) => r.rarity === 'mythic')).toBe(false);
+      if (n === 10) expect(got.some((r) => r.rarity === 'epic' || r.rarity === 'legendary')).toBe(true);
+      resources.add({ gold: 10_000 });
+    }
+    expect(spins).toBe(4999);
+    expect(megumi).toBe(Math.floor(4999 / LEGENDARY_PITY));
+    expect(heroes.get('duongtien')).toBeFalsy();
+    expect(gacha.spin('gold', 1)![0].rarity).toBe('mythic');
+    expect(heroes.get('duongtien')).toBeTruthy();
+    expect(gacha.mythicPityLeft()).toBe(5000);
+  });
+
+  it('hai bảo hiểm đến hạn cùng lúc: Dương Tiễn trước, Megumi ở lượt kế, mười lượt không thêm món Sử thi', () => {
+    const { data, resources, gacha } = setup(undefined, () => 0.99);
+    data.gacha!.goldSinceMythic = MYTHIC_PITY - 1;
+    data.gacha!.goldSinceLegendary = LEGENDARY_PITY - 1;
+    resources.add({ gold: 20_000 });
+    const ten = gacha.spin('gold', 10)!.map((r) => r.rarity);
+    expect(ten).toEqual(['mythic', 'legendary', ...Array(8).fill('common')]);
+    data.gacha!.goldSinceMythic = MYTHIC_PITY - 10;
+    expect(gacha.spin('gold', 10)!.map((r) => r.rarity)).toEqual([...Array(9).fill('common'), 'mythic']);
+  });
+
+  it('đã có Dương Tiễn thì lần sau đổi thành XP của tướng đó', () => {
+    const { resources, heroes, gacha } = setup(undefined, () => 0);
+    resources.add({ gold: 2000 });
+    gacha.spin('gold', 1);
+    const [r] = gacha.spin('gold', 1)!;
+    expect(r.reward).toMatchObject({ hero: 'duongtien', unlocked: false, xp: shardsToUnlock('duongtien') * XP_PER_SHARD });
+    expect(heroes.get('duongtien')!.xp).toBe(shardsToUnlock('duongtien') * XP_PER_SHARD);
+  });
+
+  it('bản lưu cũ bắt đầu đếm từ 0, số quá lớn bị cắt về lượt kế tiếp', () => {
+    expect(sanitizeGacha({ goldSinceLegendary: 120, total: 900 }).goldSinceMythic).toBe(0);
+    expect(sanitizeGacha({ goldSinceMythic: 1234 }).goldSinceMythic).toBe(1234);
+    expect(sanitizeGacha({ goldSinceMythic: 1e9 }).goldSinceMythic).toBe(MYTHIC_PITY - 1);
+    expect(sanitizeGacha({ goldSinceMythic: 'x' }).goldSinceMythic).toBe(0);
   });
 });

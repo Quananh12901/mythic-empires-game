@@ -16,8 +16,9 @@ export function aim(sim: BattleSim): Unit | null {
 export const fitX = (x: number, pad = 44): number => Math.min(ARENA.width - pad, Math.max(pad, x));
 export const fitY = (y: number): number => Math.min(ARENA.floorBottom, Math.max(ARENA.floorTop, y));
 
-export function announce(sim: BattleSim, h: Unit, heroId: HeroId, slot: 1 | 2 | 3, toX: number, toY: number): void {
-  sim.emit({ type: 'heroSkill', t: sim.time, unit: h.id, heroId, slot, x: h.x, y: h.y, toX, toY, facing: h.facing });
+/** `form`: chiêu của dạng biến hình (Pháp Tướng), có tên và hiệu ứng riêng. */
+export function announce(sim: BattleSim, h: Unit, heroId: HeroId, slot: 1 | 2 | 3, toX: number, toY: number, form = false): void {
+  sim.emit({ type: 'heroSkill', t: sim.time, unit: h.id, heroId, slot, x: h.x, y: h.y, toX, toY, facing: h.facing, ...(form && { form }) });
 }
 
 export function cue(sim: BattleSim, h: Unit, heroId: HeroId, kind: HeroCueKind, at: { x: number; y: number }, to: { x: number; y: number } = at, n = 0, ms = 0): void {

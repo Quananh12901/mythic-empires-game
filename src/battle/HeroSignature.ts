@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { HeroId } from '../config/heroes';
+import { isGiant, isYang, type GiantForm } from '../config/duongtien';
 import { HERO_LIGHT } from '../config/heroArt';
 import { fightSettings } from './fightSettings';
 import type { FightFx } from './FightFx';
@@ -12,7 +13,7 @@ type Paint = Phaser.GameObjects.Graphics;
 type Strike = { x: number; y: number; facing: number; heavy: boolean; born: number };
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 /** Hoa văn có trên dưới: chỉ đung đưa, không quay tròn. */
-const SWAYS: ReadonlySet<HeroId> = new Set<HeroId>(['lubu', 'chucuoi', 'nguumavuong', 'giacatluong']);
+const SWAYS: ReadonlySet<HeroId> = new Set<HeroId>(['lubu', 'chucuoi', 'nguumavuong', 'giacatluong', 'duongtien']);
 
 /** Chỉ nhận tọa độ vẽ và mốc thời gian. Không tạo tween, đồng hồ hoặc đối tượng Phaser khi trúng đòn. */
 export class HeroSignature {
@@ -96,10 +97,14 @@ export class HeroSignature {
     this.strikes.push({ x, y, facing, heavy, born: t });
   }
 
-  /** `stacks`: số tầng tướng đang giữ (Kiếm Ý của Thanh Sương). */
-  draw(id: HeroId, t: number, body: Body | undefined, size: number, warning = false, ground?: number, stacks?: number) {
+  /** `form`: số tầng tướng đang giữ (Kiếm Ý của Thanh Sương) và dạng Pháp Tướng (Dương Tiễn). */
+  draw(id: HeroId, t: number, body: Body | undefined, size: number, warning = false, ground?: number, form: GiantForm & { pearl?: number } = {}) {
     if (!body?.visible || fightSettings().reducedFx) {
       if (this.actor) this.clear();
+      if (heroVfx(id).resizes) {
+        this.body = body?.visible ? body : undefined;
+        this.size = Math.max(40, size);
+      }
       return;
     }
     this.select(id, t);
@@ -110,7 +115,7 @@ export class HeroSignature {
     const x = body.x, y = body.y - 0.55 * h;
     this.spells.draw(id, t, body, h, warning);
     const dt = t - this.lastTime;
-    if (dt > 0 && dt < 200) heroVfx(id).frame?.(this.fx, { body, groundY: ground ?? body.y, h: this.size, t, dt, stacks });
+    if (dt > 0 && dt < 200) heroVfx(id).frame?.(this.fx, { body, groundY: ground ?? body.y, h: this.size, t, dt, stacks: form.pearl, giant: isGiant(form), yang: isYang(form, t) });
     if (dt > 200 || Math.abs(x - this.lastX) > h) {
       this.vx = this.vy = 0;
     } else if (dt > 0) {
@@ -143,8 +148,9 @@ export class HeroSignature {
     const scale = h * (1.18 + power * (this.grand ? 0.67 : 0.29) + 0.04 * Math.sin(t / 325));
     // Tướng tan vào bóng (Nhai Tí) thì hoa văn và vệt sáng cũng mờ theo.
     const opacity = (0.085 + (this.grand ? 0.39 : 0.28) * power) * (warning ? 0.72 : 1) * body.alpha;
+    // Pháp Tướng đã có mặt trời hoặc nhật thực sau lưng.
     this.crest.setPosition(x, y - power * h * 0.11).setDepth(body.depth - 0.35)
-      .setDisplaySize(scale, scale).setRotation(rotation).setAlpha(opacity).setVisible(true);
+      .setDisplaySize(scale, scale).setRotation(rotation).setAlpha(opacity).setVisible(!isGiant(form));
 
     const back = this.trail.clear().setDepth(body.depth - 0.21);
     // Vệt sáng theo đà di chuyển của tướng kể cả khi bật nhảy.

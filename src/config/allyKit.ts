@@ -1,6 +1,7 @@
-import { HEROES, KAEL_DRAGON_SKILLS, SKILL_TUNING, hasSkill, type HeroId } from './heroes';
+import { DUONGTIEN_FORM_SKILLS, HEROES, KAEL_DRAGON_SKILLS, SKILL_TUNING, hasSkill, type HeroId } from './heroes';
 import { CHUCUOI_TUNING } from './chucuoi';
 import { DIEPHAM_TUNING } from './diepham';
+import { DUONGTIEN_TUNING, giantPower, growGiant, isChop, isGiant, shrinkGiant, type GiantForm } from './duongtien';
 import { LUBU_TUNING } from './lubu';
 import { MEGUMI_CHANNEL, MEGUMI_SKILLS } from './megumi';
 import { VANLONG_TUNING } from './vanlong';
@@ -79,6 +80,22 @@ export interface AllyKitSkill {
   missingBonus?: number;
   /** Choáng riêng của cú cuối. */
   finalStunMs?: number;
+  /** Nhịp đầu: xích kẻ trúng chiêu rồi giật về trước mặt. Boss và tướng không bị. */
+  yank?: Yank;
+}
+
+/** Giật một người về trước mặt: chờ `delayMs`, trượt trong `ms`, dừng cách `gap`, lệch trên dưới tối đa `spread`. */
+export interface Yank {
+  delayMs: number;
+  ms: number;
+  gap: number;
+  spread: number;
+}
+
+/** Từng nấc của một cú giật: nấc nào, lúc nào, và đi bao nhiêu phần quãng còn lại (nấc cuối đi hết). */
+export function yankSteps(c: Yank): { at: number; share: number }[] {
+  const n = Math.max(1, Math.round(c.ms / 20));
+  return Array.from({ length: n }, (_, i) => ({ at: c.delayMs + (c.ms * (i + 1)) / n, share: 1 / (n - i) }));
 }
 
 const NGUU = NGUU_TUNING;
@@ -86,6 +103,8 @@ const NHAI = NHAITI_TUNING;
 const GIACAT = GIACAT_TUNING;
 const HANGNGA = HANGNGA_TUNING;
 const THANH = THANHSUONG_TUNING;
+const DUONG = DUONGTIEN_TUNING;
+const EYE = DUONG.thiennhan;
 const STORM = VANLONG_TUNING.cuuthienloivu;
 
 /** Mốc trúng và thời gian ra đòn lấy theo chiêu của tướng chính, để hình (heroes/<tướng>/vfx.ts) chạm đúng lúc mất máu. */
@@ -151,6 +170,12 @@ export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
     { slot: 2, skillId: 'kiemtrieu', cooldownMs: 7500, range: 440, shape: 'line', reach: 470, width: 84, mult: 0.95, hits: 2, hitGapMs: 360, castMs: THANH.kiemtrieu.duration, impactMs: THANH.kiemtrieu.outAt },
     { slot: 3, skillId: 'vankiem', cooldownMs: 13_000, range: 460, shape: 'circle', radius: 220, atTarget: true, mult: 0.2, hits: 13, hitGapMs: THANH.vankiem.every, finalGapMs: 230, finalMult: 1.2, finalStunMs: 700, castMs: THANH.vankiem.duration, impactMs: THANH.vankiem.firstAt },
   ],
+  // Thiên Nhãn của Phó tướng không dừng hình cả sân, để người chơi vẫn điều khiển được tướng chính.
+  duongtien: [
+    { slot: 1, skillId: 'hoaung', cooldownMs: 6000, range: 420, shape: 'circle', radius: 130, atTarget: true, dash: 440, dashGap: DUONG.hoaung.gap, mult: 1.9, stunMs: 600, castMs: DUONG.hoaung.duration, impactMs: DUONG.hoaung.hitAt },
+    { slot: 2, skillId: 'phachson', cooldownMs: 8500, range: 380, shape: 'line', reach: DUONG.phachson.reach, width: 100, mult: 1.7, hits: 2, hitGapMs: DUONG.phachson.quakeAt - DUONG.phachson.hitAt, finalMult: 1.1, finalStunMs: 700, slowMs: DUONG.phachson.slowMs, castMs: DUONG.phachson.duration, impactMs: DUONG.phachson.hitAt },
+    { slot: 3, skillId: 'thiennhan', cooldownMs: 14_000, range: 460, shape: 'field', radius: 460, mult: 0.4, hits: EYE.sweepHits + 1, hitGapMs: 160, finalGapMs: EYE.burstAt - EYE.sweepAt - 160 * (EYE.sweepHits - 1), finalMult: 3, finalStunMs: 1000, castMs: EYE.duration, impactMs: EYE.sweepAt },
+  ],
 };
 
 /** Các chiêu Phó tướng đã mở ở cấp hiện tại, xếp tuyệt chiêu trước để máy ưu tiên. */
@@ -171,7 +196,7 @@ const GOD_FIST = SKILL_TUNING.longthan;
 const GOD_FIST_HIT = GOD_FIST.still + GOD_FIST.eyes + GOD_FIST.dash + GOD_FIST.freeze;
 
 /**
- * Kael làm Phó tướng khi đã hóa rồng. Long Bộ Tá Lực và Dã Long Huyết là nội tại, tính ở `dragonMods` và lúc bị đánh.
+ * Kael làm Phó tướng khi đã hóa rồng. Long Bộ Tá Lực và Dã Long Huyết là nội tại, tính ở `formMods` và lúc bị đánh.
  * Long Thần Nhất Quyền của Phó tướng không dừng thời gian cả sân, để người chơi vẫn điều khiển được tướng chính.
  */
 const KAEL_DRAGON_SUB_KIT: readonly AllyKitSkill[] = [
@@ -182,12 +207,41 @@ const KAEL_DRAGON_SUB_KIT: readonly AllyKitSkill[] = [
 /** Chờ bao lâu tới nhịp kế của chiêu nhiều nhịp, khi còn `left` nhịp chưa đánh. */
 export const hitGapOf = (sk: AllyKitSkill, left: number): number => (left === 1 ? sk.finalGapMs : undefined) ?? sk.hitGapMs ?? 200;
 
+const NET = DUONG.thienla;
+const PEAK = DUONG.dison;
+const ECLIPSE = DUONG.thucnhat;
+/**
+ * Dương Tiễn tự đánh khi đã hóa Pháp Tướng. Hoành Tảo Thiên Quân ở `swingHits`, ba nội tại ở `formMods` và `feedGiant`.
+ * Thiên Cẩu Thực Nhật của Phó tướng không dừng hình cả sân, để người chơi vẫn điều khiển được tướng chính.
+ */
+const DUONG_GIANT_SUB_KIT: readonly AllyKitSkill[] = [
+  { slot: 3, skillId: 'thucnhat', cooldownMs: 14_000, range: 460, shape: 'field', radius: 460, mult: 4, stunMs: 1100, castMs: ECLIPSE.duration, impactMs: ECLIPSE.burstAt },
+  { slot: 2, skillId: 'dison', cooldownMs: 9500, range: PEAK.range, shape: 'circle', radius: PEAK.radius, atTarget: true, mult: 3, stunMs: 1000, slowMs: PEAK.slowMs, castMs: PEAK.duration, impactMs: PEAK.hitAt },
+  { slot: 1, skillId: 'thienla', cooldownMs: 7000, range: 460, shape: 'line', reach: NET.range, width: 120, mult: 0.8, hits: 2, hitGapMs: NET.landAt - NET.bindAt, finalMult: 1.3, finalStunMs: 800, yank: { delayMs: NET.yankAt - NET.bindAt, ms: NET.landAt - NET.yankAt - 20, gap: NET.gap + 30, spread: NET.spread }, castMs: NET.duration, impactMs: NET.bindAt },
+];
+
 const FINALS = new Map<AllyKitSkill, AllyKitSkill>();
-/** Chiêu ở nhịp đang đánh: nhịp cuối có hệ số hoặc choáng riêng thì thay `mult`, `stunMs`. */
+/** Chiêu ở nhịp đang đánh: nhịp cuối có hệ số hoặc choáng riêng thì thay `mult`, `stunMs`, và không giật thêm lần nữa. */
 export function hitSkill(sk: AllyKitSkill, left: number): AllyKitSkill {
   if (left !== 1 || (sk.finalMult === undefined && sk.finalStunMs === undefined)) return sk;
-  if (!FINALS.has(sk)) FINALS.set(sk, { ...sk, mult: sk.finalMult ?? sk.mult, stunMs: sk.finalStunMs ?? sk.stunMs });
+  if (!FINALS.has(sk)) FINALS.set(sk, { ...sk, mult: sk.finalMult ?? sk.mult, stunMs: sk.finalStunMs ?? sk.stunMs, yank: undefined });
   return FINALS.get(sk)!;
+}
+
+type Spot = { x: number; y: number; alive: boolean };
+/** Một cú đánh thường của tướng tự đánh trúng những ai, nặng bao nhiêu. Pháp Tướng quét cả hàng trước mặt, cú thứ ba nện sóng quanh đích. */
+export function swingHits<T extends Spot>(form: GiantForm, by: { x: number; y: number; facing: 1 | -1; range: number }, swing: number, primary: T, foes: readonly T[]): { foe: T; mult: number }[] {
+  if (!isGiant(form)) return [{ foe: primary, mult: 1 }];
+  const c = DUONG.hoanhtao;
+  const chop = isChop(swing);
+  const reach = by.range * DUONG.phaptuong.reach * 1.15;
+  const beside = foes.filter((e) => {
+    if (e === primary || !e.alive) return false;
+    if (chop) return Math.hypot(e.x - primary.x, (e.y - primary.y) * 1.3) <= c.chop.radius;
+    const fwd = (e.x - by.x) * by.facing;
+    return fwd > -30 && fwd <= reach && Math.abs(e.y - by.y) <= c.halfY;
+  });
+  return [{ foe: primary, mult: chop ? c.chop.mult : c.mult }, ...beside.map((foe) => ({ foe, mult: chop ? c.chop.shockMult : c.sweepMult }))];
 }
 
 /** Hệ số của đòn lên mục tiêu chính: chiêu kết liễu đánh mạnh hơn khi mục tiêu đã mất nhiều máu. */
@@ -195,10 +249,11 @@ export function primaryMult(sk: AllyKitSkill, e: { hp: number; maxHp: number }):
   return sk.missingBonus ? sk.mult * (1 + sk.missingBonus * (1 - e.hp / e.maxHp)) : sk.mult;
 }
 
-/** Bộ chiêu một Phó tướng phe ta đang dùng (theo tướng, cấp và dạng rồng), tuyệt chiêu trước. */
-export function subKitFor(a: { heroId: HeroId; level: number; dragon?: boolean }): AllyKitSkill[] {
+/** Bộ chiêu một Phó tướng phe ta đang dùng (theo tướng, cấp và dạng đang mang), tuyệt chiêu trước. */
+export function subKitFor(a: { heroId: HeroId; level: number; dragon?: boolean } & GiantForm): AllyKitSkill[] {
   if (a.heroId === 'megumi') return MEGUMI_SUB_KIT.filter((s) => hasSkill('megumi', a.level, s.skillId));
   if (a.heroId === 'kael' && a.dragon) return [...KAEL_DRAGON_SUB_KIT];
+  if (isGiant(a)) return [...DUONG_GIANT_SUB_KIT];
   return allyKitFor(a.heroId, a.level);
 }
 
@@ -207,16 +262,42 @@ export function canSubDragon(a: { heroId: HeroId; level: number; dragon?: boolea
   return a.heroId === 'kael' && !a.dragon && hasSkill('kael', a.level, 'longhoa');
 }
 
-/** Hệ số chỉ số của Phó tướng: 1 khi ở dạng người, theo Long Hóa và Dã Long Huyết khi là rồng. */
-export function dragonMods(a: { dragon?: boolean; hp: number; maxHp: number }): {
+/** Tướng tự đánh vừa xong động tác `done` (chiêu `cast`): Kael thành rồng sau Long Hóa, Dương Tiễn cấp 100 hóa Pháp Tướng sau Khai Thiên Nhãn. */
+export function takeForm(a: { dragon?: boolean } & GiantForm, level: number, done: string | null, cast: AllyKitSkill | null | undefined, cds: number[] | undefined, time: number): void {
+  if (done === 'transform') a.dragon = true;
+  else if (cast?.skillId === 'thiennhan' && hasSkill('duongtien', level, 'phaptuong')) {
+    growGiant(a, time);
+    if (cds) cds.splice(1, 3, time, time, time + DUONG.phaptuong.ultAfter);
+  }
+}
+
+/** Dương Tiễn tự đánh còn đang hóa Pháp Tướng không, gọi mỗi nhịp. Hết giờ thì ra nốt động tác đang dở (tới `busyUntil`) rồi mới về hình người. */
+export function keepGiant(a: GiantForm, time: number, busyUntil: number, cds?: number[]): boolean {
+  if (a.giantUntil === undefined) return false;
+  if (time < a.giantUntil || time < busyUntil) return true;
+  shrinkGiant(a, time);
+  if (cds) cds[3] = Math.max(cds[3], time + DUONG.phaptuong.rest);
+  return false;
+}
+
+/** Hệ số chỉ số của tướng tự đánh theo dạng đang mang lúc `now`: 1 ở dạng người, theo Long Hóa và Dã Long Huyết khi là rồng, theo ba nội tại của Pháp Tướng khi khổng lồ. */
+export function formMods(a: { dragon?: boolean; hp: number; maxHp: number } & GiantForm, now: number): {
   atk: number;
   def: number;
   aspd: number;
   move: number;
   range: number;
   lifesteal: number;
+  /** Một đòn lấy nhiều nhất chừng này phần máu tối đa. */
+  hitCap: number;
 } {
-  if (!a.dragon) return { atk: 1, def: 1, aspd: 1, move: 1, range: 1, lifesteal: 0 };
+  if (isGiant(a)) {
+    const g = DUONG.phaptuong;
+    const p = giantPower(a, now);
+    // Giảm sát thương quy ra giáp: ở cấp 100 giáp gấp bấy nhiêu lần cho mức giảm gần bằng tướng chính.
+    return { atk: p.dmg, def: 1 / (1 - DUONG.vanphap.cut), aspd: 1 + g.aspd, move: 1, range: g.reach, lifesteal: p.lifesteal, hitCap: DUONG.vanphap.hitCap };
+  }
+  if (!a.dragon) return { atk: 1, def: 1, aspd: 1, move: 1, range: 1, lifesteal: 0, hitCap: Infinity };
   const t = SKILL_TUNING.longhoa;
   const d = SKILL_TUNING.dalong;
   const hp = Math.max(0, Math.min(1, a.hp / Math.max(1, a.maxHp)));
@@ -227,12 +308,19 @@ export function dragonMods(a: { dragon?: boolean; hp: number; maxHp: number }): 
     move: t.moveMult,
     range: 1.35,
     lifesteal: hp < d.frenzyHp ? d.lowHpLifesteal : t.lifesteal,
+    hitCap: Infinity,
   };
 }
 
+/** Sát thương còn lại sau phòng thủ của một tướng tự đánh, theo dạng đang mang lúc `now`. */
+export function formHurt(a: { dragon?: boolean; hp: number; maxHp: number; def: number } & GiantForm, raw: number, now: number): number {
+  const m = formMods(a, now);
+  return Math.min(Math.max(1, Math.round((raw * 100) / (100 + a.def * m.def))), Math.ceil(a.maxHp * m.hitCap));
+}
+
+/** Tên chiêu, kể cả chiêu của dạng rồng và dạng Pháp Tướng. */
 export function allyKitSkillName(heroId: HeroId, skillId: string): string {
-  const dragon = heroId === 'kael' ? KAEL_DRAGON_SKILLS.find((s) => s.id === skillId)?.name : undefined;
-  return dragon ?? HEROES[heroId].skills.find((s) => s.id === skillId)?.name ?? skillId;
+  return [...HEROES[heroId].skills, ...KAEL_DRAGON_SKILLS, ...DUONGTIEN_FORM_SKILLS].find((s) => s.id === skillId)?.name ?? skillId;
 }
 
 /** Khoảng nghỉ tối thiểu giữa hai chiêu của cùng một Phó tướng, để không xả hết chiêu một lúc. */

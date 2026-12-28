@@ -23,6 +23,7 @@ import * as hangngaArena from './hangnga/arena';
 import * as nguuArena from './nguumavuong/arena';
 import * as nhaitiArena from './nhaiti/arena';
 import * as thanhsuongArena from './thanhsuong/arena';
+import * as duongtienArena from './duongtien/arena';
 import type { CanResult } from './defenseKit';
 
 /** Sát thương của một đòn tướng lúc đang tính: các móc sửa trước khi trừ giáp. */
@@ -41,6 +42,8 @@ export interface ArenaHeroKit {
   canSkillExtra?(sim: BattleSim, slot: 1 | 2): CanResult;
   /** Điều kiện riêng của chiêu 3 theo hành động đang làm. Trả kết quả để chặn, null để kiểm tiếp như thường. */
   skill3Check?(sim: BattleSim, h: Unit, actionKind: string | undefined): CanResult | null;
+  /** Bấm chiêu khác lúc đang dở một chiêu thì giữ phím lại, xong chiêu là ra ngay. Bấm tiếp phím khác thì theo phím sau. */
+  queues?: boolean;
   /** Nửa bề ngang thân khi hình vẽ rộng hơn người thường (Vân Long lớn dần theo bậc); null nếu như người thường. */
   wideHalf?(level: number): number | null;
 
@@ -53,10 +56,23 @@ export interface ArenaHeroKit {
   /** Khiên tự động khi máu thấp. Không khai báo thì dùng Long Lân Hộ Thể (khiên chung theo kỹ năng `longlan`). */
   autoShield?(sim: BattleSim, h: Unit): void;
 
+  /** Chạy mỗi bước khi tướng còn sống, trước khi tính khiên và chiêu đang chờ (hết hạn biến hình, gỡ khống chế…). */
+  tick?(sim: BattleSim, h: Unit): void;
+  /** Trả tướng về hình thường khi trận kết thúc hoặc khi tướng địch gục. */
+  onEnd?(sim: BattleSim, h: Unit): void;
+  /** Hệ số tầm đánh của dạng đang ở (1 là như thường). */
+  reachMult?(sim: BattleSim, u: Unit): number;
+  /** Đang không bị khống chế: choáng không cắt được động tác. Móc `tick` tự gỡ trói và làm chậm. */
+  steadfast?(sim: BattleSim, u: Unit): boolean;
+  /** Đòn `kind` của tướng này không gạt được (Long Bộ Tá Lực của Kael). Chiêu lướt né và Đỡ tay vẫn tránh được. */
+  seesThrough?(sim: BattleSim, ac: HeroCtx, att: Unit, kind: AnyHitKind): boolean;
+
   /** Tốc đánh cộng thêm của tướng này (0,25 là +25%). */
   aspd?(sim: BattleSim, hc: HeroCtx, u: Unit): number;
   /** Tướng này bị đánh: sửa sát thương nhận vào trước giáp. */
   hurtRaw?(sim: BattleSim, tc: HeroCtx, tgt: Unit, raw: number): number;
+  /** Trần của một đòn lên tướng này, tính sau giáp và trước khiên. */
+  hurtCap?(sim: BattleSim, tc: HeroCtx, tgt: Unit, dmg: number): number;
   /** Tướng này vừa trúng một đòn của phe kia (không tính sát thương theo thời gian). */
   onHurt?(sim: BattleSim, tc: HeroCtx, tgt: Unit, att: Unit, kind: AnyHitKind): void;
   /** Tướng này ra đòn: sửa sát thương và phần giáp còn tính của đích. */
@@ -66,7 +82,7 @@ export interface ArenaHeroKit {
   /** Máu hồi thêm theo sát thương vừa gây ra; trả lượng đã hồi. */
   extraHeal?(sim: BattleSim, ac: HeroCtx, att: Unit, dealt: number, isDot: boolean, crit: boolean): number;
   /** Tướng này vừa hạ một kẻ địch. */
-  onKill?(sim: BattleSim, ac: HeroCtx, att: Unit): void;
+  onKill?(sim: BattleSim, ac: HeroCtx, att: Unit, tgt: Unit): void;
   /** Tướng này sắp gục: trả true nếu tự hồi sinh tại chỗ. */
   preventDeath?(sim: BattleSim, kc: HeroCtx, u: Unit): boolean;
 
@@ -132,6 +148,7 @@ export function arenaKitOf(id: HeroId): ArenaHeroKit {
     giacatluong: giacatArena.arenaKit,
     hangnga: hangngaArena.arenaKit,
     thanhsuong: thanhsuongArena.arenaKit,
+    duongtien: duongtienArena.arenaKit,
   };
   return kits[id];
 }

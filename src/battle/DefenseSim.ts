@@ -16,7 +16,7 @@ import {
   type ShikiRoster,
   type ShikiStatus,
 } from '../systems/shikigami';
-import { dragonMods } from '../config/allyKit';
+import { formMods } from '../config/allyKit';
 import { fieldHeroStats } from './defense/heroField';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
@@ -522,6 +522,9 @@ export class DefenseSim {
         deadAt: u.deadAt,
         swings: u.swings,
         dragon: g.dragon,
+        giantFrom: g.giantFrom,
+        giantUntil: g.giantUntil,
+        giantOffAt: g.giantOffAt,
         castSkill: g.cast,
       });
     }
@@ -875,27 +878,37 @@ export class DefenseSim {
   }
 
   requestSkill1(): boolean {
-    if (!this.cmdState) return false;
-    this.cmdState.pending.skill1 = true;
-    return true;
+    return this.orderSkill(1);
   }
 
   requestSkill2(): boolean {
-    if (!this.cmdState) return false;
-    this.cmdState.pending.skill2 = true;
-    return true;
+    return this.orderSkill(2);
   }
 
   requestSkill3(): boolean {
-    if (!this.cmdState) return false;
-    this.cmdState.pending.skill3 = true;
-    return true;
+    return this.orderSkill(3);
   }
 
   requestUltimate(): boolean {
     if (!this.cmdState) return false;
-    if (this.isTriSkillCommander()) this.cmdState.pending.skill3 = true;
-    else this.cmdState.pending.ultimate = true;
+    if (this.isTriSkillCommander()) return this.orderSkill(3);
+    this.cmdState.pending.ultimate = true;
+    return true;
+  }
+
+  /** Đang dở một chiêu, bấm chiêu `slot` lúc này có được giữ lại không: chiêu đó phải hồi xong và đủ năng lượng khi chiêu đang dở kết thúc. */
+  canQueue(slot: 1 | 2 | 3): boolean {
+    const st = this.cmdState, def = st?.cast && defenseKitOf(st.heroId).queues ? triSkillHero(st.heroId) : undefined;
+    if (!st?.cast || !def || this.ended || !this.hasCommanderSkill(def.ids[slot - 1])) return false;
+    const ready = slot === 3 ? st.cooldowns.ultimate : st.cooldowns[`skill${slot}`];
+    return ready <= st.cast.end && (slot < 3 || st.energy >= def.skill3Cost);
+  }
+
+  private orderSkill(slot: 1 | 2 | 3): boolean {
+    const p = this.cmdState?.pending;
+    if (!p) return false;
+    if (this.canQueue(slot)) p.next = slot;
+    else p[`skill${slot}`] = true;
     return true;
   }
 
@@ -1133,8 +1146,8 @@ export class DefenseSim {
     this.cmdState = nextSt;
     // Thức thần ở lại sân, đi theo Megumi sang vai mới.
     const outKit = defenseKitOf(outId);
-    if (outKit.onBecameSub) outKit.onBecameSub(this, outStats, this.allyHeroes[subIdx]);
-    else defenseKitOf(targetId).onBecameCommander?.(this, sub, c);
+    outKit.onBecameSub?.(this, outStats, this.allyHeroes[subIdx]);
+    defenseKitOf(targetId).onBecameCommander?.(this, sub, c);
     this.heroBank.set(targetId, { state: nextSt, savedAt: this.time });
 
     this.moveOrder = null;
@@ -1700,8 +1713,9 @@ export class DefenseSim {
   }
 
   /** Chiêu của tướng hất một đơn vị ngang `dx` px. Trận trên sân làng chặn lại ở tường và nhà. */
-  pushUnit(u: DefenseUnit, dx: number): void {
+  pushUnit(u: DefenseUnit, dx: number, dy = 0): void {
     u.x = this.clampFieldX(u.x + dx);
+    if (dy) u.y = Math.max(this.laneTop, Math.min(this.laneBottom, u.y + dy));
   }
 
   // ---- Người chơi điều khiển Mahoraga (giống Vượt ải)
@@ -1783,7 +1797,7 @@ export class DefenseSim {
       holder: (owner: HeroId): ItemHolder<ItemUnitLike> | null => {
         if (c && this.cmdState?.heroId === owner) return c.alive ? { unit: c, atk: cmd.commanderAtk(this), lead: true } : null;
         const a = this.allyHeroes.find((x) => x.heroId === owner && x.alive);
-        return a ? { unit: a, atk: a.atk * dragonMods(a).atk, lead: false } : null;
+        return a ? { unit: a, atk: a.atk * formMods(a, this.time).atk, lead: false } : null;
       },
       foes: () => this.units.filter((u) => u.alive && u.side === 'enemy' && !u.immune),
       friends: (): ItemUnitLike[] => [...this.units.filter((u) => u.alive && u.side === 'ally' && !u.immune && !u.struct), ...this.allyHeroes.filter((a) => a.alive)],

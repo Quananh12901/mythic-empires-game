@@ -13,6 +13,7 @@ import { type TerrainId } from '../../config/terrain';
 import { type ForestSkillId, type ForestUnitId } from '../../config/forest';
 import type { BossSkillId } from '../../config/bosses';
 import type { OneLookId } from '../../config/heroArt';
+import type { GiantForm } from '../../config/duongtien';
 import type { BossEvent, BossProp, BossState, HexState } from './bosses/types';
 
 
@@ -37,6 +38,8 @@ export const ARENA = { width: 1200, height: 640, floorTop: 330, floorBottom: 600
 
 /** Động tác của các tướng một bộ tranh: <mã tướng>Basic, <mã tướng>Skill1..3. Đòn trúng dùng chung tên này. */
 export type OneLookAct = `${OneLookId}${'Basic' | 'Skill1' | 'Skill2' | 'Skill3'}`;
+/** Động tác của Dương Tiễn khi hóa Pháp Tướng. Đuôi tên giống hình người để các chỗ hỏi "đang ra chiêu mấy" nhận ra luôn. */
+export type GiantAct = `duongtienGiant${'Basic' | 'Skill1' | 'Skill2' | 'Skill3'}`;
 
 export type Team = 'hero' | 'enemy';
 export type ActionKind =
@@ -79,6 +82,9 @@ export type ActionKind =
   | 'megumiSkill3'
   | 'megumiChannel'
   | OneLookAct
+  | GiantAct
+  /** Pháp Tướng: cú đánh thường thứ ba bổ từ trên xuống. */
+  | 'duongtienGiantChop'
   | 'shikiSpawn'
   | 'shikiAttack'
   | 'shikiSpecial'
@@ -144,7 +150,19 @@ export type SheetHeroHitKind =
   /** Thanh Sương: kiếm bay theo, kiếm xuyên hàng, mưa kiếm. */
   | 'thanhsuongTwin'
   | 'thanhsuongPierce'
-  | 'thanhsuongRain';
+  | 'thanhsuongRain'
+  /** Dương Tiễn: mũi đao xuyên ra sau, đất nứt bùng lên, nhát chém của Thiên Nhãn, tia mắt thứ ba. */
+  | 'duongtienPierce'
+  | 'duongtienQuake'
+  | 'duongtienCut'
+  | 'duongtienRay'
+  /** Dạng Pháp Tướng: kẻ đứng cạnh trúng nhát quét, cú bổ, sóng của cú bổ, lúc xích giật về, lúc bị nuốt. */
+  | GiantAct
+  | 'duongtienSweep'
+  | 'duongtienChop'
+  | 'duongtienShock'
+  | 'duongtienYank'
+  | 'duongtienDevour';
 /** Các nhịp riêng trong chiêu của tướng mà phần vẽ cần biết đúng lúc, đúng chỗ (móc `cue` trong vfx.ts của tướng). */
 export type HeroCueKind =
   /** Ngưu Ma Vương dậm nứt đất. */
@@ -164,7 +182,17 @@ export type HeroCueKind =
   | 'veilWard'
   /** Thanh Sương: số kiếm thả ra trong Kiếm Triều, hàng kiếm xuyên khi Kiếm Ý đầy. */
   | 'swarm'
-  | 'pierce';
+  | 'pierce'
+  /** Dương Tiễn: tia mắt thứ ba, Bát Cửu Huyền Công bật, hóa Pháp Tướng (`n` là 1) hoặc trở về hình người (`n` là 0). */
+  | 'ray'
+  | 'mystic'
+  | 'giant'
+  /** Pháp Tướng: xích khóa một người (`n` là mã người đó, `ms` tới lúc giật về xong), núi bay tới chỗ rơi (`n` bán kính), Phong Thần Bảng ghi tên kẻ vừa gục. */
+  | 'chain'
+  | 'mountain'
+  | 'enroll'
+  /** Vạn Pháp Bất Xâm vừa chặn bớt một đòn quá nặng. */
+  | 'ward';
 /** Hiệu ứng chiêu của thức thần (để cảnh vẽ). */
 export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement' | 'charge';
 /** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
@@ -211,7 +239,7 @@ export interface UnitAction {
   variant?: 'upper';
 }
 
-export interface Unit extends CounterMarks {
+export interface Unit extends CounterMarks, GiantForm {
   id: number;
   team: Team;
   name: string;
@@ -345,7 +373,7 @@ export type BattleEvent =
   | { type: 'cancel'; t: number; unit: number; action: ActionKind; dropped: number }
   | { type: 'shield'; t: number; unit: number; amount: number; on: boolean }
   | { type: 'transform'; t: number; unit: number; on: boolean }
-  | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; slot: 1 | 2 | 3 | 4; x: number; y: number; toX: number; toY: number; facing: 1 | -1 }
+  | { type: 'heroSkill'; t: number; unit: number; heroId: HeroId; slot: 1 | 2 | 3 | 4; x: number; y: number; toX: number; toY: number; facing: 1 | -1; /** Chiêu của dạng Pháp Tướng. */ form?: boolean }
   /** `unit`: tướng tạo lãnh địa (thiếu ở bản cũ thì là tướng người chơi). */
   | { type: 'moonDomain'; t: number; on: boolean; duration: number; unit?: number }
   | { type: 'heroHeal'; t: number; unit: number; amount: number }
@@ -423,7 +451,7 @@ export type TroopVisualEvent =
   | { type: 'dissolve'; t: number; troopId: number; kind: number; x: number; y: number; facing: 1 | -1 };
 
 /** Phó tướng (ô 2–5 đội hình) trực tiếp xuất chiến cùng Chủ tướng trong Đấu trường. */
-export interface AllyHeroUnit extends CounterMarks {
+export interface AllyHeroUnit extends CounterMarks, GiantForm {
   id: number;
   heroId: HeroId;
   level: number;
@@ -559,6 +587,8 @@ export type PendingSkills = {
   skill3: boolean;
   combo: boolean;
   comboUntil: number;
+  /** Phím chiêu bấm lúc đang dở chiêu trước (tướng có `queues`): xong chiêu đó thì ra ngay. */
+  next?: 1 | 2 | 3;
 };
 export const noPending = (): PendingSkills => ({ ultimate: false, transform: false, skill1: false, skill2: false, skill3: false, combo: false, comboUntil: 0 });
 

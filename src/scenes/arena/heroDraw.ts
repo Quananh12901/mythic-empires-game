@@ -11,9 +11,11 @@ import { WukongRig } from '../../battle/WukongRig';
 import { chucuoiAscendLift } from '../../config/chucuoi';
 import { hangngaLift } from '../../config/hangnga';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from '../../config/diepham';
+import { giantSize, hoaungLift, isGiant, isYang } from '../../config/duongtien';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING } from '../../config/heroes';
 import { lubuLeapLift } from '../../config/lubu';
 import { stepStart, WUKONG_ANIMS, WUKONG_TUNING } from '../../config/wukong';
+import { heroVfx } from '../../battle/heroes/heroVfx';
 import { dismissPuff } from '../../battle/heroes/wukong/vfx';
 import { cloudFlight, wukongFrameFor, type WukongState } from '../../heroes/wukongArt';
 import { actionCues, actionPose, cuesBetween, type HeroActionKind } from '../../heroes/actions';
@@ -314,6 +316,13 @@ export function heroHeight(scene: ArenaScene, u: Unit): number {
   return scene.heroRig.height(u.scale);
 }
 
+/** Lớp hình đi theo tướng địch mỗi khung hình (kiếm quanh thân, chó săn, vành sáng). Tướng của mình thì `HeroSignature` lo. */
+export function drawFoeLayer(scene: ArenaScene, sim: BattleSim, dt: number): void {
+  const h = sim.hero, body = heroBody(scene, h);
+  if (!h.alive || !body?.visible || scene.fx.reduced || dt <= 0 || dt >= 200) return;
+  heroVfx(scene.heroId).frame?.(scene.fx, { body, groundY: h.y, h: Math.max(40, heroHeight(scene, h)), t: scene.vis, dt, stacks: h.pearl, giant: isGiant(h), yang: isYang(h, scene.vis) });
+}
+
 /** Tỉ lệ vẽ tướng chuẩn lưới 4×3 trên sân đấu. */
 export function sheetScale(scene: ArenaScene): number {
   return triSheetScale(scene.heroId, 'arena', scene.level);
@@ -328,7 +337,8 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
   // Dạng Thánh Thể lớn dần trong 300ms đầu thay vì bật cỡ đột ngột.
   if (saint && scene.saintSince < 0) scene.saintSince = scene.vis;
   if (!saint) scene.saintSince = -1;
-  const grow = saint ? 1 + (DIEPHAM_TUNING.hienhoa.sizeMult - 1) * Math.min(1, (scene.vis - scene.saintSince) / 300) : 1;
+  const giant = giantSize(h, scene.vis);
+  const grow = saint ? 1 + (DIEPHAM_TUNING.hienhoa.sizeMult - 1) * Math.min(1, (scene.vis - scene.saintSince) / 300) : giant;
   const scale = sheetScale(scene) * grow;
   const tier = heroTierOf(scene.level, HEROES[id]);
   const a = h.action;
@@ -337,9 +347,9 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
   let duration = 540;
 
   if (a && h.alive && scene.vis < a.end + (sim.ended ? 0 : 1)) {
-    // Động tác của tướng vẽ bằng tấm hình đều tên `<mã tướng>Basic`, `<mã tướng>Skill1..3`.
-    const move = /(Basic|Skill[123])$/.exec(a.kind);
-    if (move) anim = move[1].toLowerCase() as SheetHeroAnim;
+    // Động tác của tướng vẽ bằng tấm hình đều tên `<mã tướng>Basic`, `<mã tướng>Skill1..3`. Pháp Tướng thêm `Giant` ở giữa.
+    const move = /(Giant)?(Basic|Chop|Skill)([123])?$/.exec(a.kind);
+    if (move) anim = (move[3] ? (move[1] ? 'saint' : 'skill') + move[3] : 'basic') as SheetHeroAnim;
     else if (a.kind === 'megumiChannel') anim = 'skill3';
     else if (a.kind === 'diephamStomp') anim = 'saint1';
     else if (a.kind === 'diephamFists') anim = 'saint2';
@@ -364,6 +374,7 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
   if (a?.kind === 'lubuSkill3') lift = lubuLeapLift(elapsed);
   else if (a?.kind === 'chucuoiSkill3') lift = chucuoiAscendLift(elapsed);
   else if (a?.kind === 'hangngaSkill3') lift = hangngaLift(elapsed);
+  else if (a?.kind === 'duongtienSkill1') lift = hoaungLift(elapsed);
   else if (a?.kind === 'diephamBasic' && (h.basicSwings + 2) % 3 === 2) lift = diephamLeapLift(elapsed) * grow;
   else if (a?.kind === 'diephamStomp') lift = diephamStompLift(elapsed) * grow;
   else if (id === 'chucuoi' && sim.isMoonDomainActive() && h.alive) {
@@ -371,9 +382,12 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
   }
 
   let depthY = h.y;
-  if (anim !== 'idle' && anim !== 'run') {
-    for (const e of sim.enemies()) if (e.alive && Math.abs(e.x - h.x) < 175) depthY = Math.max(depthY, e.y + 0.5);
+  // Pháp Tướng luôn che kẻ đứng sát, kể cả lúc đứng yên.
+  if ((anim !== 'idle' && anim !== 'run') || giant > 1) {
+    for (const e of sim.enemies()) if (e.alive && Math.abs(e.x - h.x) < 175 * giant) depthY = Math.max(depthY, e.y + 0.5);
   }
+  // Hai tuyệt kỹ của Dương Tiễn phủ tối cả sân: tướng đứng sáng trên lớp tối.
+  if ((a?.kind === 'duongtienSkill3' || a?.kind === 'duongtienGiantSkill3') && (scene.cineDimTarget > 0 || scene.cineDim.alpha > 0.02)) depthY = CINE_HERO_DEPTH;
   const hurtAge = scene.vis - h.hurtAt;
   const inHaste = sim.time < h.hasteUntil;
   if (inHaste && h.moving && Math.random() < dtVis * 0.03) {
@@ -396,8 +410,8 @@ export function drawSheetHero(scene: ArenaScene, sim: BattleSim, id: SheetHeroId
     aura: anim === 'skill3' || saint || (id === 'chucuoi' && sim.isMoonDomainActive()) ? 1 : inHaste ? 0.55 : 0,
     time: scene.vis,
     depthY,
-    saint,
-    comboStep: a?.kind === 'diephamBasic' ? (h.basicSwings + 2) % 3 : 0,
+    saint: saint || isGiant(h),
+    comboStep: a?.kind === 'diephamBasic' ? (h.basicSwings + 2) % 3 : a?.kind === 'duongtienGiantChop' ? 2 : 0,
   });
   return { frozen: false, ctx: null };
 }

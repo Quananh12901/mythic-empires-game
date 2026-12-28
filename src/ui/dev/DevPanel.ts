@@ -2,7 +2,7 @@ import { getDef } from '../../config/buildings';
 import { CIV_ORDER, CIVS, type CivId } from '../../config/civilizations';
 import { DEV_SAVE_KEY } from '../../config/constants';
 import { MAX_LEVEL, tierLabel, tierOf, tierRange, tierColor, TIER_NUMERALS } from '../../config/evolution';
-import { HEROES, heroesOfCiv, type HeroId } from '../../config/heroes';
+import { HEROES, heroesOfCiv, mustWish, type HeroId } from '../../config/heroes';
 import { TRI_SKILL_HEROES } from '../../config/triSkillHeroes';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
@@ -292,8 +292,8 @@ export function setupDevPanel(parent: HTMLElement): void {
           : []),
         ...(Object.keys(TRI_SKILL_HEROES) as HeroId[]).flatMap((hid) => {
           const hd = HEROES[hid];
-          // Megumi chỉ mở bằng Giếng Ước: bản lưu thử chưa có thì hiện nút thêm thay cho việc phải quay.
-          if (!ctx.heroes.get(hid)) return hd.gachaOnly ? [h('div.dev-sep', {}, `Tướng ${hd.name} (Giếng Ước)`), notOwned(hid)] : [];
+          // Tướng phải quay ở Giếng Ước: bản lưu thử chưa có thì hiện nút thêm thay cho việc phải quay.
+          if (!ctx.heroes.get(hid)) return mustWish(hid) ? [h('div.dev-sep', {}, `Tướng ${hd.name} (Giếng Ước)`), notOwned(hid)] : [];
           return [
             h('div.dev-sep', {}, `Tướng ${hd.name} (${hd.gachaOnly ? 'Giếng Ước' : CIVS[hd.civ].name})`),
             h('p.dev-meta', {}, `${hd.name} cấp ${ctx.heroes.level(hid)}${ctx.heroes.leader() === hid ? ', đang dẫn đầu' : ''}`),

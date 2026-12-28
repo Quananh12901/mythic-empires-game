@@ -1,10 +1,11 @@
 /** Tướng trong trận Đánh làng: thả từng tướng, điều khiển tướng thống lĩnh đi quanh tường, Phó tướng tự đánh. */
-import { canSubDragon, hitGapOf, hitSkill, dragonMods, settleMoving, spreadHeroes } from '../../config/allyKit';
+import { canSubDragon, hitGapOf, hitSkill, formMods, keepGiant, settleMoving, spreadHeroes, swingHits, takeForm } from '../../config/allyKit';
 import { HOLD } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { COMMANDER } from '../../config/defense';
 import { SKILL_TUNING, type HeroId } from '../../config/heroes';
 import * as combat from '../defense/combat';
+import { commanderReach, commanderSteady } from '../defense/commander';
 import { chillMult } from '../defense/fort';
 import * as guards from '../defense/guards';
 import * as subCmd from '../defense/subCommanders';
@@ -95,10 +96,10 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
     m.thinkAt = 0;
     m.aim = -1;
   }
-  const stunned = sim.time < c.stunnedUntil && !st.frenzy;
+  const stunned = sim.time < c.stunnedUntil && !commanderSteady(sim);
   // Rễ của boss Thú triều giữ chân: vẫn đánh và tung chiêu được, chỉ không bước đi.
   const rooted = sim.time < (c.rootedUntil ?? 0);
-  const range = c.range * (st.dragon ? 1.35 : st.saint ? 1.2 : 1);
+  const range = commanderReach(sim);
   const at = toTile(c.x, c.y);
   const steer = !stunned && !rooted && sim.pilotShikiId === null;
   sim.heroWall = -1;
@@ -217,7 +218,8 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       continue;
     }
     // Trúng chiêu làm choáng của boss Thú triều: đòn đang ra bị bỏ dở.
-    if (sim.time < (a.stunnedUntil ?? 0)) {
+    const giant = keepGiant(a, sim.time, a.actionEnd, a.skillCd);
+    if (sim.time < (a.stunnedUntil ?? 0) && !giant) {
       a.moving = false;
       a.impact = a.actionEnd = 0;
       a.actionKind = null;
@@ -238,11 +240,12 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
         }
       } else {
         const v = sim.unit(a.targetId);
-        if (v?.alive) guards.subStrike(sim, a, v, sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1, false);
+        const aura = sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1;
+        if (v?.alive) for (const s of swingHits(a, a, a.swings, v, sim.enemies())) guards.subStrike(sim, a, s.foe, s.mult * aura, false);
       }
     }
     if (sim.time < a.actionEnd) continue;
-    if (a.actionKind === 'transform') a.dragon = true;
+    takeForm(a, a.level, a.actionKind, a.castSkill, a.skillCd, sim.time);
     a.actionKind = null;
     a.castSkill = null;
     if (sim.autoSub && canSubDragon(a)) {
@@ -252,7 +255,7 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       sim.allyQueue.push({ type: 'transform', t: sim.time, allyId: a.id, heroId: a.heroId, x: a.x, y: a.y });
       continue;
     }
-    const mods = dragonMods(a);
+    const mods = formMods(a, sim.time);
     const range = a.range * mods.range;
     const m = sim.mind(a.id);
     const at = toTile(a.x, a.y);
@@ -262,7 +265,7 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       continue;
     }
     if (sim.time >= m.thinkAt) (sim.hold ? thinkHome : thinkRaid)(sim, m, a, at, range, null);
-    const rooted = sim.time < (a.rootedUntil ?? 0);
+    const rooted = !giant && sim.time < (a.rootedUntil ?? 0);
     /** Đi về phía `way`, trừ khi đang bị rễ giữ chân hoặc bước đó đi vào vùng boss đang báo. */
     const walk = (way: Pt): number => (rooted || (sim.tide && stepsIn(sim, at, stepTile(sim, at, way, step, sim.walk))) ? 1 : walkTo(sim, a, at, way, step, sim.walk));
     const wall = wallInReach(sim, m, at, range);

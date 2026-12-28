@@ -146,8 +146,7 @@ export class WitsFlow {
   private async ask(): Promise<void> {
     this.state = 'loading';
     this.fx.set('ask');
-    const hero = this.scene.sim!.player;
-    this.panel.setScore(this.score, witsSkill(hero.heroId, tierOf(this.score.streak + 1)));
+    this.panel.setScore(this.score, this.nextSkill());
     let q: LearningQuestion;
     try {
       q = await game().learning.next();
@@ -166,6 +165,12 @@ export class WitsFlow {
     this.panel.ask(q, this.veil > 0 ? (this.stage.trait === 'frost' ? 'ice' : 'mist') : null);
     this.panel.setBar(1);
     this.state = 'ask';
+  }
+
+  /** Chiêu sẽ ra nếu trả lời đúng câu này. */
+  private nextSkill(): ReturnType<typeof witsSkill> {
+    const { heroId, hero } = this.scene.sim!.player;
+    return witsSkill(heroId, tierOf(this.score.streak + 1), hero.giantUntil !== undefined);
   }
 
   private async choose(i: number): Promise<void> {
@@ -205,7 +210,7 @@ export class WitsFlow {
       this.fx.set('dim');
       this.read = false;
     }
-    this.panel.setScore(this.score, witsSkill(sim.player.heroId, tierOf(this.score.streak + 1)));
+    this.panel.setScore(this.score, this.nextSkill());
     this.panel.verdict({ picked: i, correct, correctIndex, explanation, line: this.verdictLine(sim, res.turn, speed) }, q);
     this.wait = correct ? RIGHT_MS : WRONG_MS;
   }

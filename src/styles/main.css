@@ -1241,6 +1241,8 @@ body.in-arena #game { background: #0d1222; }
 .a-status .chip.stack { color: #ff9a9a; }
 .a-status .chip.stack.full { color: #ffe0d6; background: rgba(190, 30, 40, 0.55); box-shadow: 0 0 8px rgba(255, 60, 60, 0.6); }
 .a-status .chip.dragon { color: var(--gold-200); background: rgba(196, 138, 42, 0.35); }
+.a-status .chip.yang { color: #17131f; background: #f3efff; }
+.a-status .chip.yin { color: #e6deff; background: #17131f; box-shadow: inset 0 0 0 1px #9a86d8; }
 .a-timer { margin: 0 auto; padding: 6px 16px; text-align: center; display: flex; flex-direction: column; }
 .a-timer .t { font: 700 22px var(--font-title); color: var(--gold-100); font-variant-numeric: tabular-nums; }
 .a-timer .e { font-size: 12px; color: var(--muted); }
@@ -1276,6 +1278,7 @@ body.in-arena #game { background: #0d1222; }
 .a-skill.ready img { filter: none; }
 .a-skill.active { border-color: #ffd76a; animation: skill-pulse 0.9s ease-in-out infinite alternate; }
 .a-skill.dragon { border-color: #ff9a4a; box-shadow: 0 0 10px rgba(255, 120, 60, 0.45); }
+.a-skill.giant { border-color: #d9ccff; box-shadow: 0 0 10px rgba(201, 184, 255, 0.5); }
 .a-skill.locked img { filter: grayscale(1) brightness(0.4); }
 .a-skill .cd { position: absolute; inset: 0; display: grid; place-items: center; font: 800 24px var(--font-body); color: #fff; text-shadow: 0 2px 4px #000; background: conic-gradient(rgba(0, 0, 0, 0.6) calc(var(--p, 0) * 360deg), transparent 0); pointer-events: none; }
 .a-skill .lbl { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px 3px; font-size: 10.5px; font-weight: 800; background: linear-gradient(0deg, rgba(0, 0, 0, 0.85), transparent); text-align: center; line-height: 1.15; }
@@ -1996,6 +1999,7 @@ body.in-arena #game { background: #0d1222; }
 .wish-rate.r-rare { --rc: #6fb6ff; }
 .wish-rate.r-epic { --rc: #c58bff; }
 .wish-rate.r-legendary { --rc: #ffd45c; }
+.wish-rate.r-mythic { --rc: #ff7d8f; }
 .wish-pct { color: #fff; font-variant-numeric: tabular-nums; }
 .wish-shard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
 .wish-shard { display: flex; gap: 8px; align-items: center; min-width: 0; }
@@ -2995,7 +2999,7 @@ body.in-arena #game { background: #0d1222; }
   .a-shiki.a-pilot { width: 56px; }
 }
 
-/* Rương Vàng (Megumi): trải hết hàng trên cùng, chân dung tướng thay biểu tượng rương. */
+/* Rương Vàng (Dương Tiễn, Megumi): trải hết hàng trên cùng, tranh hai tướng thay biểu tượng rương. */
 .wish-box.box-gold { grid-column: 1 / -1; border-color: var(--gold-500); }
 
 /* Thanh thức thần của Megumi ở Bảo vệ thành / Công thành: nằm trên dải dock, không trôi tự do như ở Vượt ải.

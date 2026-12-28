@@ -123,7 +123,8 @@ export function separate(sim: BattleSim): void {
           // Lao Húc tự đặt vị trí từng bước, dừng sẵn ở đúng khoảng cách.
           w.action?.kind === 'mahoRush' ||
           // Nhai Tí tan vào bóng rồi lướt xuyên qua hàng địch.
-          (!!w.action?.dash && (w.action.kind === 'nhaitiSkill1' || w.action.kind === 'nhaitiSkill2') && sim.time < w.action.start + w.action.dash.endOffset);
+          // Dương Tiễn hóa chim ưng bay qua đầu.
+          (!!w.action?.dash && (w.action.kind === 'nhaitiSkill1' || w.action.kind === 'nhaitiSkill2' || w.action.kind === 'duongtienSkill1') && sim.time < w.action.start + w.action.dash.endOffset);
         if (passing(a) || passing(b)) continue;
         // Hai thân thường 58, nhỏ hơn tầm đánh 68 - 4. Rồng hay boss to thì giãn thêm, và reachTo cộng đúng phần đó.
         const gap = sim.bodyGap(hero, foe);

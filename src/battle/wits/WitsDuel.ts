@@ -14,6 +14,7 @@ import * as enemies from '../arena/enemies';
 import * as movement from '../arena/movement';
 import type { AnyHitKind, Unit } from '../arena/types';
 import * as diephamArena from '../heroes/diepham/arena';
+import { arenaKitOf } from '../heroes/arenaKit';
 import * as kaelArena from '../heroes/kael/arena';
 import { witsMove, type WitsMove } from './moves';
 import type { WitsTier } from './rules';
@@ -103,6 +104,7 @@ export class WitsDuel {
     // Đứt chuỗi thì trở lại hình người.
     kaelArena.revertTransform(sim);
     diephamArena.endSaint(sim);
+    arenaKitOf(sim.player.heroId).onEnd?.(sim, this.hero);
   }
 
   private begin(phase: 'hero' | 'foe', pool: number): void {

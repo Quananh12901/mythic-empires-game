@@ -10,6 +10,7 @@ import type { HeroCueKind } from '../arena/types';
 import type { FightFx } from '../FightFx';
 import { vfx as chucuoi } from './chucuoi/vfx';
 import { vfx as diepham } from './diepham/vfx';
+import { vfx as duongtien } from './duongtien/vfx';
 import { vfx as giacatluong } from './giacatluong/vfx';
 import { vfx as hangnga } from './hangnga/vfx';
 import { vfx as kael } from './kael/vfx';
@@ -75,6 +76,9 @@ export interface FrameFx {
   dt: number;
   /** Số tầng đang giữ (Kiếm Ý của Thanh Sương). */
   stacks?: number;
+  /** Đang hóa Pháp Tướng (Dương Tiễn), và đang ở pha Dương hay pha Âm. */
+  giant?: boolean;
+  yang?: boolean;
 }
 
 /**
@@ -88,15 +92,17 @@ export interface CueFx {
   y: number;
   toX: number;
   toY: number;
-  /** Bán kính, số thứ tự hoặc số lượng, tuỳ nhịp. Với `veilWard` là mã người được che. */
+  /** Bán kính, số thứ tự hoặc số lượng, tuỳ nhịp. Với `veilWard` là mã người được che, với `chain` là mã kẻ bị xích. */
   n: number;
   ms: number;
   facing: 1 | -1;
   h: number;
   body?: HeroBody;
-  /** Chỗ đứng hiện tại của người được che, để hình đi theo. */
+  /** Chỗ đứng hiện tại của người được che hoặc kẻ bị xích, để hình đi theo. */
   follow?: () => { x: number; y: number } | undefined;
 }
+/** Nhịp có hình bám theo một người trên sân: `n` là mã của người đó. */
+export const FOLLOWS: ReadonlySet<HeroCueKind> = new Set<HeroCueKind>(['veilWard', 'chain']);
 
 export interface HeroVfx {
   /** Vẽ lúc bắt đầu động tác. Trả true khi đã thay hẳn tranh phép vẽ sẵn của `SpellArt` cho động tác này. */
@@ -105,7 +111,9 @@ export interface HeroVfx {
   hit?(fx: FightFx, h: HitFx): boolean;
   frame?(fx: FightFx, f: FrameFx): void;
   cue?(fx: FightFx, c: CueFx): void;
+  /** Tướng đổi cỡ giữa trận: bật giảm hiệu ứng vẫn phải biết thân và chiều cao thật, không thì chiêu vẽ sai chỗ. */
+  resizes?: boolean;
 }
 
-const KITS: Record<HeroId, HeroVfx> = { chucuoi, diepham, giacatluong, hangnga, kael, lubu, megumi, nguumavuong, nhaiti, thanhsuong, vanlong, wukong };
+const KITS: Record<HeroId, HeroVfx> = { chucuoi, diepham, duongtien, giacatluong, hangnga, kael, lubu, megumi, nguumavuong, nhaiti, thanhsuong, vanlong, wukong };
 export const heroVfx = (id: HeroId): HeroVfx => KITS[id];

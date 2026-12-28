@@ -60,7 +60,8 @@ export class BattlePanel {
     return h('div.a-command', {}, this.target, this.boss.el, timer);
   }
 
-  announce(now: number, title: string, detail?: string, hero?: HeroId) {
+  /** `form`: người ra chiêu đang ở dạng biến hình. Bỏ trống thì theo Long Hóa của tướng mình. */
+  announce(now: number, title: string, detail?: string, hero?: HeroId, form = !!this.lastSim?.player.hero.dragon) {
     const caption = h('div.skill-caption', {}, h('strong', {}, title));
     if (detail) caption.append(h('span', {}, detail));
     this.banner.classList.toggle('signature', !!hero);
@@ -68,7 +69,7 @@ export class BattlePanel {
     this.banner.replaceChildren(caption);
     if (hero) {
       this.banner.style.setProperty('--light', lightCss(hero));
-      this.banner.prepend(h('img.skill-face', { src: heroPortrait(hero, !!this.lastSim?.player.hero.dragon, heroTierOf(this.lastSim?.player.hero.level ?? 100)), alt: '', draggable: 'false' }));
+      this.banner.prepend(h('img.skill-face', { src: heroPortrait(hero, form, heroTierOf(this.lastSim?.player.hero.level ?? 100)), alt: '', draggable: 'false' }));
     }
     this.bannerUntil = now + 1700;
   }

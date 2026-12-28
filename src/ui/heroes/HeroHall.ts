@@ -1,7 +1,7 @@
 import { fightSettings } from '../../battle/fightSettings';
 import { CIV_ORDER, CIVS } from '../../config/civilizations';
 import { HERO_OWNERS } from '../../config/exclusive';
-import { heroFullArt, lightCss, oneLook } from '../../config/heroArt';
+import { formName, heroFullArt, lightCss, oneLook } from '../../config/heroArt';
 import { HEROES, heroTierOf, rarityOfHero, type HeroId } from '../../config/heroes';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
@@ -44,6 +44,8 @@ export function openHeroes(focus?: HeroId): void {
 
   const art = h('div.hall-art');
   const who = h('div.hall-who');
+  /** Đổi tranh lớn giữa hình người và dạng biến hình, chỉ hiện với tướng có tranh của cả hai. */
+  const formBtn = h('button.hall-form', { type: 'button', hidden: true, onclick: () => ((inForm = !inForm), drawStage()) });
   const stage = h(
     'section.hall-stage',
     { 'aria-live': 'polite' },
@@ -52,6 +54,7 @@ export function openHeroes(focus?: HeroId): void {
     who,
     h('button.hall-nav.prev', { type: 'button', 'aria-label': 'Tướng trước', onclick: () => step(-1) }, icon('chevronDown')),
     h('button.hall-nav.next', { type: 'button', 'aria-label': 'Tướng sau', onclick: () => step(1) }, icon('chevronDown')),
+    formBtn,
   );
   const strip = h('div.hall-strip', { role: 'group', 'aria-label': 'Chọn tướng' });
   const tabs = h('div.hall-tabs', { role: 'tablist', 'aria-label': 'Thông tin tướng' });
@@ -62,6 +65,7 @@ export function openHeroes(focus?: HeroId): void {
   const pick = (id: HeroId) => {
     if (id === selected) return;
     selected = id;
+    inForm = false;
     render();
     panel.scrollTop = 0;
   };
@@ -78,8 +82,10 @@ export function openHeroes(focus?: HeroId): void {
     },
   };
 
-  /** Khung tranh: chỉ thay ảnh khi đổi tướng, để nâng cấp không làm tranh chớp. */
-  let shown: HeroId | null = null;
+  /** Tranh lớn đang là dạng biến hình của tướng. */
+  let inForm = false;
+  /** Khung tranh: chỉ thay ảnh khi đổi tướng hoặc đổi dạng, để nâng cấp không làm tranh chớp. */
+  let shown = '';
   const drawStage = () => {
     const def = HEROES[selected];
     const level = ctx.heroes.level(selected);
@@ -89,9 +95,10 @@ export function openHeroes(focus?: HeroId): void {
     const one = oneLook(selected);
     stage.style.setProperty('--light', lightCss(selected));
     stage.classList.toggle('locked', !level);
-    if (shown !== selected) {
-      shown = selected;
-      const img = h('img.hall-full', { alt: def.name, draggable: 'false', src: heroFullArt(selected) });
+    const form = formName(selected), src = heroFullArt(selected, inForm);
+    if (shown !== src) {
+      shown = src;
+      const img = h('img.hall-full', { alt: inForm ? `${def.name}, ${form}` : def.name, draggable: 'false', src });
       const ready = () => {
         img.classList.add('in');
         warmNext();
@@ -101,6 +108,8 @@ export function openHeroes(focus?: HeroId): void {
       // Trong lúc chờ tranh lớn, chân dung làm mờ giữ đúng tông màu.
       art.replaceChildren(h('div.hall-blur', { style: `background-image:url(${def.portrait(tier)})` }), img);
     }
+    formBtn.hidden = !form;
+    formBtn.textContent = inForm ? 'Xem hình người' : `Xem ${form}`;
     who.replaceChildren(
       h('span.hall-title', {}, def.title),
       h('h3', {}, def.name),
@@ -142,6 +151,7 @@ export function openHeroes(focus?: HeroId): void {
     const list = hallHeroes();
     const at = list.indexOf(selected);
     for (const by of [1, -1]) new Image().src = heroFullArt(list[(at + by + list.length) % list.length]);
+    if (formName(selected)) new Image().src = heroFullArt(selected, !inForm);
   };
 
   const drawStrip = () => {

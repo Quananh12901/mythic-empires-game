@@ -7,6 +7,7 @@
  */
 import { CHUCUOI_TUNING, chucuoiAscendLift } from './chucuoi';
 import { DIEPHAM_TUNING, diephamLeapLift, diephamStompLift } from './diepham';
+import { DUONGTIEN_TUNING, hoaungFade, hoaungLift } from './duongtien';
 import { GIACAT_TUNING } from './giacatluong';
 import { HANGNGA_TUNING, hangngaLift } from './hangnga';
 import { HEROES, heroTierOf, SKILL_TUNING, type HeroId } from './heroes';
@@ -110,6 +111,15 @@ export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
     skill3Cost: THANHSUONG_TUNING.vankiem.cost,
     basicHitAt: THANHSUONG_TUNING.basic.hitAt,
     scale: THANHSUONG_TUNING.scale,
+  },
+  duongtien: {
+    ids: ['hoaung', 'phachson', 'thiennhan'],
+    skill3Cost: DUONGTIEN_TUNING.thiennhan.cost,
+    basicHitAt: DUONGTIEN_TUNING.basic.hitAt,
+    scale: DUONGTIEN_TUNING.scale,
+    // Hóa Ưng: thân tan thành ánh sáng, chim ưng do vfx.ts của tướng vẽ theo đúng độ cao này.
+    lift: (anim, elapsed) => (anim === 'skill1' ? hoaungLift(elapsed) : 0),
+    fade: (anim, elapsed) => (anim === 'skill1' ? hoaungFade(elapsed) : 1),
   },
 };
 

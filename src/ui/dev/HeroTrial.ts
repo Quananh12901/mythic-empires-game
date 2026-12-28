@@ -19,6 +19,7 @@ const keys: Record<HeroId, string[]> = {
   giacatluong: ['giodong', 'battran', 'thattinh'],
   hangnga: ['trangram', 'thongoc', 'linhduoc'],
   thanhsuong: ['hoiphong', 'kiemtrieu', 'vankiem'],
+  duongtien: ['hoaung', 'phachson', 'thiennhan'],
 };
 
 const guide: Record<HeroId, string> = {
@@ -34,6 +35,7 @@ const guide: Record<HeroId, string> = {
   giacatluong: 'Bấm 2 trải trận đồ trói chân địch, bấm 1 thổi lùi, bấm 3 thắp bảy ngọn đèn.',
   hangnga: 'Bấm 1 và 2 để hồi máu cả đội. Bấm 3 khi có Phó tướng vừa gục.',
   thanhsuong: 'Đứng xa đánh thường cho đầy Kiếm Ý, rồi bấm 2 thả cả đàn kiếm.',
+  duongtien: 'Bấm 1 để bay vào, bấm 2 bổ nứt đất, bấm 3 mở Thiên Nhãn rồi hóa Pháp Tướng. Ở dạng đó, 1 giật xích, 2 úp núi, 3 gọi chó trời nuốt mặt trời.',
 };
 
 /** Chỉ mở từ ?dev&heroes. Mượn tướng trong trận, không ghi tướng vào hồ sơ. */

@@ -44,7 +44,17 @@ const NO_ENERGY: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>([
   'thanhsuongRain',
   'thanhsuongSkill3',
   'thanhsuongPierce',
+  'duongtienPierce',
+  'duongtienSkill3',
+  'duongtienCut',
+  'duongtienRay',
+  'duongtienSweep',
+  'duongtienShock',
+  'duongtienGiantSkill3',
+  'duongtienDevour',
 ]);
+/** Thiên Nhãn và Thiên Cẩu Thực Nhật (Dương Tiễn): không né và không gạt được. Đỡ tay vẫn chặn. */
+const SURE_HIT: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>(['duongtienSkill3', 'duongtienCut', 'duongtienRay', 'duongtienGiantSkill3', 'duongtienDevour']);
 
 export function heroAttack(sim: BattleSim, h: Unit, target: Unit): void {
   if (h.ownerId !== null) {
@@ -168,14 +178,16 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       return 'guarded';
     }
   }
-  if (sim.time >= tgt.dodgeFrom && sim.time < tgt.dodgeUntil) {
+  const sure = SURE_HIT.has(kind);
+  if (!sure && sim.time >= tgt.dodgeFrom && sim.time < tgt.dodgeUntil) {
     sim.emit({ type: 'dodge', t: sim.time, unit: tgt.id, attacker: att.id });
     return;
   }
   // Ngữ cảnh của người ra đòn và của tướng bị đánh: không phụ thuộc ngữ cảnh đang chạy.
   const ac = sim.ctxOf(att);
   const tc = sim.heroCtx(tgt);
-  if (att.team !== tgt.team && sim.parryActive(tgt) && sim.rand() < parryChanceVs(SKILL_TUNING.taluc.chance, att.adapt ? (att.parryAdapt ?? 0) : undefined)) {
+  const seen = sure || (!!ac && !!arenaKitOf(ac.heroId).seesThrough?.(sim, ac, att, kind));
+  if (!seen && att.team !== tgt.team && sim.parryActive(tgt) && sim.rand() < parryChanceVs(SKILL_TUNING.taluc.chance, att.adapt ? (att.parryAdapt ?? 0) : undefined)) {
     // Long Bộ Tá Lực: gạt đòn, rồi phản một cú vào kẻ vừa đánh nếu nó còn trong tầm.
     sim.emit({ type: 'dodge', t: sim.time, unit: tgt.id, attacker: att.id, parry: true });
     noteMahoragaParried(sim, att);
@@ -261,6 +273,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
     if (ad.notch !== null) sim.emit({ type: 'adapt', t: sim.time, unit: tgt.id, key: kind, level: ad.notch });
   }
   if (tgt.boss) dmg = bosses.armor(sim, tgt, dmg);
+  if (tc && att.team !== tgt.team) dmg = arenaKitOf(tc.heroId).hurtCap?.(sim, tc, tgt, dmg) ?? dmg;
   // Khiên trang bị (Kim Thuẫn) chặn trước khiên của tướng.
   if (att.team !== tgt.team) dmg = absorbWard(tgt, dmg, sim.time);
   const absorbed = Math.min(tgt.shield, dmg);
@@ -310,7 +323,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   sim.emit({ type: 'hit', t: sim.time, attacker: att.id, target: tgt.id, damage: actual, absorbed, heal, kind, hand, index, killed, crit });
   if (killed) {
     kill(sim, tgt);
-    if (!tgt.alive && ac && !owner && att.alive && att.team !== tgt.team && !tgt.prop) arenaKitOf(ac.heroId).onKill?.(sim, ac, att);
+    if (!tgt.alive && ac && !owner && att.alive && att.team !== tgt.team && !tgt.prop) arenaKitOf(ac.heroId).onKill?.(sim, ac, att, tgt);
   }
   if (tgt.boss) {
     if (absorbed > 0 && tgt.shield <= 0 && tgt.alive) bosses.shieldBroken(sim, tgt);
@@ -321,7 +334,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
 
 /** Đòn choáng mạnh cắt luôn động tác đang dở. Riêng boss thì choáng chỉ bào Thế (`bosses.steady`), vỡ Thế mới ngắt được chiêu. */
 export function cutAction(sim: BattleSim, e: Unit): void {
-  if (e.boss) return;
+  if (e.boss || sim.steadfast(e)) return;
   if (e.action) {
     sim.cancelToken(e.action.token);
     e.action = null;
@@ -364,6 +377,8 @@ export function itemHurt(sim: BattleSim, att: Unit, tgt: Unit, raw: number): num
   dmg = Math.round(dmg * exorciseDamageMult(tgt, sim.time, !!tgt.shiki));
   if (tgt.adapt) dmg = adaptedDamage(tgt, sim.time, dmg, applyAdapt(tgt.adapt, 'item', dmg).damage);
   if (tgt.boss) dmg = bosses.armor(sim, tgt, dmg);
+  const tc = sim.heroCtx(tgt);
+  if (tc) dmg = arenaKitOf(tc.heroId).hurtCap?.(sim, tc, tgt, dmg) ?? dmg;
   dmg = absorbWard(tgt, dmg, sim.time);
   const absorbed = Math.min(tgt.shield, dmg);
   tgt.shield -= absorbed;

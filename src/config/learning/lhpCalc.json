@@ -1,0 +1,130 @@
+{
+  "chapters": [
+    {
+      "id": 5,
+      "title": "Ngưỡng phiếu và số người ứng cử",
+      "formulas": [
+        {
+          "name": "Quá nửa",
+          "f": "Lấy phần nguyên của N / 2 rồi cộng 1"
+        },
+        {
+          "name": "Số dư tối thiểu",
+          "f": "Số đại biểu được bầu + 2 người"
+        }
+      ],
+      "questions": [
+        {
+          "id": "hpc5q1",
+          "q": "Danh sách có 1.200 cử tri. Theo điều kiện quá nửa trong bài 5.2, phải có ít nhất bao nhiêu người đi bầu?",
+          "options": [
+            "600 người",
+            "599 người",
+            "801 người",
+            "601 người"
+          ],
+          "answer": 3,
+          "explain": "Tính trên số cử tri trong danh sách.\n1.200 / 2 = 600. Đúng một nửa chưa đủ.\nCần thêm một người, tức 601 người.",
+          "level": 2,
+          "src": "hp5.2",
+          "section": "7. Bỏ phiếu, kiểm phiếu, xác định kết quả"
+        },
+        {
+          "id": "hpc5q2",
+          "q": "Có 923 phiếu đã bỏ, trong đó 23 phiếu không hợp lệ. Một ứng viên cần tối thiểu bao nhiêu phiếu để vượt ngưỡng quá nửa số phiếu hợp lệ?",
+          "options": [
+            "451 phiếu",
+            "450 phiếu",
+            "462 phiếu",
+            "461 phiếu"
+          ],
+          "answer": 0,
+          "explain": "Phiếu hợp lệ = 923 − 23 = 900.\nMột nửa là 450 phiếu.\nCần ít nhất 451 phiếu để vượt ngưỡng.",
+          "level": 2,
+          "src": "hp5.2",
+          "section": "7. Bỏ phiếu, kiểm phiếu, xác định kết quả"
+        },
+        {
+          "id": "hpc5q3",
+          "q": "Theo quy tắc số dư trong bài 5.2, đơn vị bầu 3 đại biểu Quốc hội cần danh sách chính thức tối thiểu bao nhiêu người ứng cử?",
+          "options": [
+            "3 người",
+            "5 người",
+            "4 người",
+            "6 người"
+          ],
+          "answer": 1,
+          "explain": "Xác định số đại biểu được bầu là 3.\nDanh sách phải dư ít nhất 2 người.\n3 + 2 = 5 người ứng cử.",
+          "level": 2,
+          "src": "hp5.2",
+          "section": "5. Giới thiệu người ứng cử và hiệp thương"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Biểu quyết của Quốc hội",
+      "formulas": [
+        {
+          "name": "Quá nửa",
+          "f": "Lấy phần nguyên của N / 2 rồi cộng 1"
+        },
+        {
+          "name": "Ít nhất 1/3",
+          "f": "Làm tròn lên N / 3"
+        },
+        {
+          "name": "Ít nhất 2/3",
+          "f": "Làm tròn lên 2 × N / 3"
+        }
+      ],
+      "questions": [
+        {
+          "id": "hpc6q1",
+          "q": "Giả sử Quốc hội có tổng cộng 500 đại biểu, 480 người dự họp. Theo bài 6.1, cần tối thiểu bao nhiêu phiếu tán thành để thông qua một luật thông thường?",
+          "options": [
+            "241 phiếu",
+            "250 phiếu",
+            "251 phiếu",
+            "334 phiếu"
+          ],
+          "answer": 2,
+          "explain": "Tính trên tổng số 500 đại biểu.\nMột nửa là 500 / 2 = 250.\nQuá nửa cần ít nhất 251 phiếu.",
+          "level": 2,
+          "src": "hp6.1",
+          "section": "2. Chức năng lập hiến, lập pháp"
+        },
+        {
+          "id": "hpc6q2",
+          "q": "Giả sử tổng số đại biểu là 497. Cần ít nhất bao nhiêu phiếu tán thành để thông qua Hiến pháp theo bài 6.1?",
+          "options": [
+            "331 phiếu",
+            "249 phiếu",
+            "334 phiếu",
+            "332 phiếu"
+          ],
+          "answer": 3,
+          "explain": "Ngưỡng là ít nhất 2/3 tổng số đại biểu.\n497 × 2 / 3 = 331,333…\n331 chưa đạt nên cần 332 phiếu.",
+          "level": 2,
+          "src": "hp6.1",
+          "section": "2. Chức năng lập hiến, lập pháp"
+        },
+        {
+          "id": "hpc6q3",
+          "q": "Giả sử có tổng cộng 495 đại biểu. Nhóm đại biểu yêu cầu họp bất thường theo bài 6.2 phải có ít nhất bao nhiêu người?",
+          "options": [
+            "165 người",
+            "166 người",
+            "248 người",
+            "330 người"
+          ],
+          "answer": 0,
+          "explain": "Ngưỡng là ít nhất 1/3 tổng số đại biểu.\n495 / 3 = 165, vừa tròn.\nĐúng ngưỡng đã đủ nên cần 165 người.",
+          "level": 2,
+          "src": "hp6.2",
+          "section": "3. Nhiệm kỳ và kỳ họp"
+        }
+      ]
+    }
+  ]
+}

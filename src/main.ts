@@ -26,6 +26,7 @@ import './styles/assault.css';
 import './styles/pvp.css';
 import './styles/boss.css';
 import './styles/layout.css';
+import './styles/study.css';
 import { showTitle } from './account/TitleScreen';
 
 import Phaser from 'phaser';

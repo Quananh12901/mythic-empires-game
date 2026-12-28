@@ -14,9 +14,9 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CFG = path.join(ROOT, 'src/config/learning');
 const read = (f) => JSON.parse(fs.readFileSync(path.join(CFG, f), 'utf8'));
 const SUBJECTS = [
-  { bank: 'ttnh.json', cur: 'curriculum.json', tests: 'chapterTests.json', extra: 'extraQuestions.json' },
+  { bank: 'ttnh.json', cur: 'curriculum.json', tests: 'chapterTests.json', extra: 'extraQuestions.json', calc: 'ttnhCalc.json' },
   { bank: 'vimo.json', cur: 'vimoCurriculum.json', tests: 'vimoChapterTests.json', extra: 'vimoExtra.json', calc: 'vimoCalc.json' },
-  { bank: 'lhp.json', cur: 'lhpCurriculum.json', tests: 'lhpChapterTests.json' },
+  { bank: 'lhp.json', cur: 'lhpCurriculum.json', tests: 'lhpChapterTests.json', calc: 'lhpCalc.json' },
   { bank: 'triet.json', cur: 'trietCurriculum.json', tests: 'trietChapterTests.json' },
 ];
 const overrideFile = path.join(ROOT, 'tools/link_overrides.json');
@@ -74,7 +74,10 @@ for (const s of SUBJECTS) {
     const query = count([...terms(q.q), ...terms(q.options[q.answer]), ...terms(q.options[q.answer]), ...terms(q.explain ?? '')]);
     const ranked = pool.map((x) => ({ x, v: bm25(query, x) })).sort((a, b) => b.v - a.v);
     let best = ranked[0].x;
-    if (overrides[q.id]) {
+    if (q.section) {
+      best = secs.get(chapter).find((x) => x.lesson === q.src && x.title === q.section);
+      if (!best) throw new Error(`Sai mục bài tính: ${q.id}`);
+    } else if (overrides[q.id]) {
       best = all.find((x) => x.lesson === overrides[q.id][0] && x.title === overrides[q.id][1]);
       if (!best) throw new Error(`Sửa tay sai mục: ${q.id}`);
     } else if (!owner && (!ranked[1] || ranked[0].v < ranked[1].v * 1.12)) {

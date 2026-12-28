@@ -1318,7 +1318,7 @@ Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythic
 
 ## Câu hỏi học tập
 
-Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech), **Vĩ mô** (Kinh tế vĩ mô MES303), **Hiến pháp** (Luật Hiến pháp Việt Nam) hoặc **Triết học** (Triết học Mác - Lênin), và các thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên), **Thi thử** (đề có giờ, chấm điểm thang 10), **Đề LMS** và **Tính toán** (hai thẻ này chỉ môn Vĩ mô có, làm hết câu từng chương).
+Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech), **Vĩ mô** (Kinh tế vĩ mô MES303), **Hiến pháp** (Luật Hiến pháp Việt Nam) hoặc **Triết học** (Triết học Mác - Lênin), và các thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên), **Thi thử** (đề có giờ, chấm điểm thang 10), **Đề LMS** (Vĩ mô) và **Tính toán** (Tiền tệ, Vĩ mô, Hiến pháp).
 
 Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` hoặc `'triet'`). Danh sách môn, ngân hàng câu và thể thức đề nằm trong `src/config/learning/subjects.ts`. Mức thuộc (`qbox`) dùng chung cho mọi môn vì mã câu không trùng.
 
@@ -1327,7 +1327,7 @@ Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` ho�
 - Danh sách bài nằm trong `src/config/learning/curriculum.json`: 56 bài, 6 chương, đánh số theo slide bài giảng. Nội dung từng bài là file Markdown trong `src/content/learning/ch<N>/<mã bài>.md`. Bài chưa có file hiện "Đang soạn".
 - Đã soạn đủ 56 bài của cả 6 chương, kèm 15 câu kiểm tra cuối mỗi chương. Mỗi bài khoảng 900 đến 1.600 chữ, viết lại bằng lời riêng từ giáo trình HUB và slide, không chép nguyên đoạn. File PDF giáo trình không đưa vào repo.
 - Học tuần tự: xong một bài mới mở bài sau. Bài kiểm tra có tối đa 5 câu, cần đúng 70%. Lần đầu qua bài được thưởng lớn (40 lần mức thưởng một câu). Học xong cả chương thì mở bài kiểm tra cuối chương 15 câu, cần đúng 10, thưởng 80 lần. Mỗi phần thưởng chỉ nhận một lần (`lesson:<mã>`, `chapter:<số>`).
-- Học xong mọi bài của chương thì mở **Tóm tắt chương** (`ui/panels/learning/ChapterSummary.ts`), có ở cả bốn môn. Bản này tự ghép hộp `> [!nho] Ý cần nhớ` của từng bài, môn Vĩ mô kèm bảng công thức. Vì vậy mỗi bài phải có đúng một hộp `[!nho]`, và sửa hộp đó là sửa luôn bản tóm tắt.
+- Học xong mọi bài của chương thì mở **Tóm tắt chương** (`ui/panels/learning/ChapterSummary.ts`), có ở cả bốn môn. Bản này tự ghép hộp `> [!nho] Ý cần nhớ` của từng bài, các chương có bài tính kèm bảng công thức. Vì vậy mỗi bài phải có đúng một hộp `[!nho]`, và sửa hộp đó là sửa luôn bản tóm tắt.
 - Câu kiểm tra bài lấy từ ngân hàng `ttnh.json` theo cột `src`, hoặc theo danh sách `ids` trong `curriculum.json` nếu có. Bài nào ngân hàng có ít hơn 3 câu thì thêm câu vào `extraQuestions.json` (mã `x<chương>q<số>`) và ghi mã vào `extraChecks` của bài. Câu kiểm tra cuối chương nằm trong `chapterTests.json` (mã `t<chương>q<số>`).
 - Tiến độ lưu trong `learning.lessons`, `learning.tests` và `learning.qbox` của bản lưu. `qbox` là hộp Leitner 0 đến 4 của từng câu: trả lời sai về hộp 0, đúng lên một hộp.
 - Chế độ dev có nút "Mở khoá mọi bài" để xem bài chưa tới lượt.
@@ -1340,6 +1340,8 @@ Cả 134 bài của bốn môn đều có hình. Hình khai báo bằng dữ li�
 - Sáu mô hình 3D nằm trong `ui/panels/learning/figures/models/`: tạo tiền, đun nước qua điểm nút, đường xoáy ốc, bộ máy nhà nước, ba tầng xã hội, chuỗi khối. Kéo để xoay, có thanh trượt hoặc nút đi kèm. Phần tính toán ở `systems/learning/modelMath.ts` và `curves.ts`.
 - Three.js nằm trong file riêng và chỉ tải khi người học cuộn tới gần một mô hình. Máy không mở được WebGL thì hiện một dòng báo, bài vẫn đọc được.
 - Tranh nhỏ trong ô vẽ bằng SVG ở `figures/pictures.ts`.
+
+Bấm **Mục lục** ở thanh đọc để nhảy tới một mục hoặc hình. Đầu mỗi bài có nút mở nhanh hình tương tác. Ở Tiền tệ 1.1, 1.4, Vĩ mô 1.1 và Hiến pháp 6.1, thử đổi số bằng thanh trượt. Ở Triết học 1.1, 1.4, 2.7, 2.9 và 3.1, bấm **Thử tình huống** rồi lần lượt chọn cả hai cách để so sánh. Các tình huống dùng giả định của từng bài, không chấm điểm, không đổi làng và không phát thưởng. Dữ liệu nằm trong `src/content/learning/scenarios.ts`.
 
 #### Câu sai dẫn về bài học
 
@@ -1407,9 +1409,10 @@ Hai môn này dùng chung một cách dựng. Nguồn để sửa là `assets-sr
 
 ### Đề LMS và Tính toán
 
-- Hai thẻ dùng chung một cách chơi và chỉ hiện với môn có trường `drills` trong `subjects.ts`, hiện là Vĩ mô.
+- Hai thẻ dùng chung một cách chơi và chỉ hiện với môn có trường `drills` tương ứng trong `subjects.ts`.
 - **Đề LMS** có 204 câu LMS của 3 chương đầu: 25, 104 và 75 câu.
-- **Tính toán** có bài dùng công thức của cả 8 chương. `src/config/learning/vimoCalc.json` ghi công thức từng chương, `pick` là mã câu lấy từ ngân hàng có sẵn, `questions` là 53 câu soạn thêm (mã `vmc<chương>q<số>`, hiện nhãn "Soạn thêm"). Người chơi mở được bảng công thức trong lúc làm.
+- **Tiền tệ → Tính toán** có 30 bài tính chia theo sáu chương, từ tài sản thuần, các khối tiền, lợi suất, tỷ giá, lãi ngân hàng, số nhân và Fisher đến đọc ngân sách, tốc độ và dung lượng dữ liệu. **Hiến pháp → Tính toán** có 6 bài về bầu cử và biểu quyết ở chương 5 và 6. Chọn chương rồi bấm **Bắt đầu làm**. Lời giải ba bước chỉ hiện sau khi chọn. Mã câu riêng trong `ttnhCalc.json` và `lhpCalc.json` giữ nguyên khi sửa đề. Hai trường `src` và `section` chỉ bài và tên mục, chạy lại `node tools/link_questions.mjs` sau khi đổi. Các câu này không vào ngân hàng Ôn tập hay Thi thử.
+- **Vĩ mô → Tính toán** có bài dùng công thức của cả 8 chương. `src/config/learning/vimoCalc.json` ghi công thức từng chương, `pick` là mã câu lấy từ ngân hàng có sẵn, `questions` là 53 câu soạn thêm (mã `vmc<chương>q<số>`, hiện nhãn "Soạn thêm"). Người chơi mở được bảng công thức trong lúc làm.
 - Người chơi làm hết câu của chương, không tính giờ, biết đúng sai và lời giải ngay. Kết quả lưu sau từng câu nên nghỉ giữa chừng được.
 - Câu sai vào danh sách làm lại. Trả lời đúng thì câu rời danh sách.
 - Khi mọi câu của chương đều đúng (tính cả câu đúng khi làm lại), người chơi nhận thưởng lớn một lần. Thưởng bằng 100 (LMS) hoặc 40 (Tính toán) cộng 2 × số câu, nhân mức thưởng cơ bản, có cộng hệ số Học viện và Kho vàng. Mã thưởng là `drill:<loại>:<môn>:ch<N>`, nên "Làm lại từ đầu" không mở lại thưởng.

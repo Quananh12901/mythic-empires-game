@@ -1,5 +1,5 @@
 import type { LearningStats } from '../../core/types';
-import type { BankQuestion, QuestionBank } from './QuestionBankProvider';
+import type { BankChapter, BankQuestion, QuestionBank } from './QuestionBankProvider';
 
 /** Một bài học: một hoặc vài mục của slide, đọc khoảng 8–10 phút. */
 export interface LessonDef {
@@ -55,7 +55,10 @@ export class Curriculum {
     extra: BankQuestion[],
     tests: ChapterTestDef[],
     private hasFile: (file: string) => boolean,
+    calculations: BankChapter[] = [],
   ) {
+    // Câu riêng của thẻ Tính toán cũng có mức thuộc, nhưng không đưa vào bài kiểm tra.
+    for (const c of calculations) for (const q of c.questions) this.knownQuestions.add(q.id);
     for (const chapter of def.chapters) {
       chapter.lessons.forEach((lesson, index) => {
         this.byId.set(lesson.id, { lesson, chapter, index });

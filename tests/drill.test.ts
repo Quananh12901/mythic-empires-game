@@ -30,7 +30,7 @@ describe('đề làm hết theo chương', () => {
     expect(drills.chapters('lms', 'vimo').map((c) => [c.id, c.questions.length])).toEqual([[1, 25], [2, 104], [3, 75]]);
     expect(drills.remaining('lms', 'vimo', 2)).toHaveLength(104);
     expect(drills.chapters('lms', 'triet')).toEqual([]);
-    expect(drills.chapters('calc', 'ttnh')).toEqual([]);
+    expect(drills.chapters('calc', 'triet')).toEqual([]);
   });
 
   it('còn câu sai thì chưa thưởng; làm lại đúng hết mới thưởng, và chỉ một lần', () => {

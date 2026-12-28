@@ -10,6 +10,10 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
+- 28/12/2026 · Chủ game chỉ giữ phần Học tập của đợt này. Đã gỡ bản thử boss cộng đồng khỏi dự án, không cần thay đổi máy chủ hoặc cơ sở dữ liệu. Xem [bản bàn giao kiểm tra Học tập](docs/BAN_GIAO_HOC_TAP_CHO_CLAUDE.md) để đối chiếu mã, dữ liệu và kết quả kiểm tra. Đã commit trên máy, chưa push hay phát hành.
+
+- Mốc thử cục bộ sau 0.18.0 (28/12/2026), Học tập. Bốn môn có mục lục, truy cập nhanh hình, bốn mô phỏng kéo số. Năm tình huống có hai nhánh ở Triết học. Thêm 30 bài tính Tiền tệ và 6 bài tính Hiến pháp có ba bước giải, dùng tiến độ và thưởng cũ. Xem `Experiments.ts`, `scenarios.ts`, `study.css`, `ttnhCalc.json`, `lhpCalc.json` và `tests/study.test.ts`. Giữ mức thuộc cả câu riêng của Tính toán khi tải lại. Đã kiểm tra kiểu, kiểm thử phép tính, liên kết, làm lại và thưởng. Chrome 1280×800 và 375×812 đã thử đủ nhánh, thanh kéo, xoay mô hình, ôn đúng/sai, xem lại bài, kiểm tra cuối bài, mở tóm tắt, bỏ thi và tải lại. Chưa phát hành.
+
 - Phiên bản **0.18.0** (28/12/2026, nhánh `tuong-than-thoai`, đã gộp vào `main`): Dương Tiễn, tướng Thần thoại ngang sức Kael ở cấp 100, chỉ ra từ Rương Vàng. Ở cấp 100 tướng hóa Pháp Tướng, đổi sang bộ chiêu và nội tại riêng. Năm tướng của bản 0.17.0 phải quay mới có.
 - Phiên bản 0.17.0 (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh. Chuyển động trong trận đều hơn, vào trận bớt giật, game tự giảm độ nét khi máy yếu.
 - Phiên bản 0.16.0 (25/12/2026): hình và mô hình 3D trong bài học, tướng dùng chỉ số thật ở mọi trận, công trình nhiều máu hơn.

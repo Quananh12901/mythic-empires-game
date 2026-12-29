@@ -9,7 +9,8 @@ export const HUNT = {
   def: 230,
   /** Giáp lúc kiệt sức: đòn trúng nặng hơn hẳn. */
   openDef: 50,
-  timeMs: 240_000,
+  /** Sáu phút (người chơi chọn ngày 29/12/2026). */
+  timeMs: 360_000,
   chance: 0.01,
   reward: { gold: 1200, wood: 800, stone: 500 },
   duplicateXp: 2000,

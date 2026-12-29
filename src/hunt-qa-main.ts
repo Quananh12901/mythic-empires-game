@@ -38,7 +38,7 @@ import { CloudSync } from './account/CloudSync';
 import { greetPvp } from './account/pvp';
 import { setAccount } from './account/session';
 import type { CivId } from './config/civilizations';
-import { DEV_SAVE_KEY, GUEST_SAVE_KEY, SAVE_KEY } from './config/constants';
+import { DEV_SAVE_KEY, GUEST_SAVE_KEY } from './config/constants';
 import { heroTrial } from './ui/dev/HeroTrial';
 import { PROLOGUE } from './config/prologue';
 import { setHeroViewer } from './config/exclusive';
@@ -73,7 +73,6 @@ import { openCampaign } from './ui/panels/CampaignPanel';
 import { initHeroAwakening, openHeroes } from './ui/panels/HeroPanel';
 import { openLearning } from './ui/panels/LearningPanel';
 import { preloadHeroArt } from './ui/preloadImages';
-import { offerPrologue } from './ui/prologue';
 import { setupToasts, toast } from './ui/Toast';
 import { useLightArcs } from './world/lightArcs';
 import { useOffThreadImages } from './world/offThreadImages';
@@ -446,29 +445,31 @@ boot().catch((err) => {
   if (label) label.textContent = 'Không khởi động được trò chơi. Mở công cụ nhà phát triển (F12) để xem lỗi.';
 });
 
-async function checkAll(){
-
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Bấm qua mọi bảng và mở thử từng chế độ trận, rồi để kết quả ở `window.testReport`. */
+async function checkAll(): Promise<void> {
+const w = window as unknown as { __phaser: Phaser.Game; __bus: { emit(ev: string, arg?: unknown): void }; testReport?: string };
+const { __phaser, __bus } = w;
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 for (let i = 0; i < 60 && document.getElementById('loading'); i++) await wait(500);
-const errors = [], overflow = [], fights = [];
+const errors: string[] = [], overflow: string[] = [], fights: { arg: string; active: boolean }[] = [];
 window.addEventListener('error', (e) => errors.push(e.message));
-const shut = async () => { document.querySelectorAll('.modal-close').forEach((b) => b.click()); await wait(250); };
+const shut = async () => { document.querySelectorAll<HTMLElement>('.modal-close').forEach((b) => b.click()); await wait(250); };
 await shut();
-for (const btn of document.querySelectorAll('.hud-side button, .learn-btn')) {
+for (const btn of document.querySelectorAll<HTMLElement>('.hud-side button, .learn-btn')) {
   btn.click(); await wait(400);
   const name = btn.getAttribute('aria-label');
   const body = document.querySelector('.modal-body');
   if (!body) errors.push('không mở được: ' + name);
   const tabs = document.querySelectorAll('.modal [role=tab]').length;
   for (let i = 0; i < Math.max(1, tabs); i++) {
-    const t = document.querySelectorAll('.modal [role=tab]')[i];
+    const t = document.querySelectorAll<HTMLElement>('.modal [role=tab]')[i];
     if (t && t.offsetParent) { t.click(); await wait(120); }
     const b = document.querySelector('.modal-body');
     if (b && b.scrollWidth - b.clientWidth > 1) overflow.push(name + ' / ' + (t ? t.textContent : ''));
   }
   await shut();
 }
-for (const [ev, arg, key] of [
+for (const [ev, arg, key] of ([
   ['ui:enterArena', { campaign: 1 }, 'Arena'],
   ['ui:enterArena', { tower: 1 }, 'Arena'],
   ['ui:enterArena', { wits: 1 }, 'Arena'],
@@ -478,13 +479,13 @@ for (const [ev, arg, key] of [
   ['ui:enterAssault', { kind: 'tide' }, 'Assault'],
   ['ui:enterDefense', { stage: 1 }, 'Defense'],
   ['ui:enterDefense', { stage: 1, mode: 'siege' }, 'Defense'],
-]) {
+] as [string, unknown, string][])) {
   __bus.emit(ev, arg);
   // Có thẻ chuẩn bị (sân làng thì có hàng thẻ quân) và rèm chờ đã kéo lên thì trận tải xong.
   for (let i = 0; i < 60 && !(document.querySelector('.prep-act .btn-gold, .raid-ui .rd-cards') && !document.querySelector('.curtain')); i++) await wait(250);
-  fights.push({ arg: JSON.stringify(arg), active: __phaser.scene.isActive(key) && !!__phaser.scene.getScene(key).sim });
+  fights.push({ arg: JSON.stringify(arg), active: __phaser.scene.isActive(key) && !!(__phaser.scene.getScene(key) as unknown as { sim?: unknown }).sim });
   __bus.emit('ui:leaveArena'); await wait(1200);
 }
 
-window.testReport=JSON.stringify({errors,overflow,active:fights.map(f=>f.active)})
+w.testReport=JSON.stringify({errors,overflow,active:fights.map(f=>f.active)})
 }

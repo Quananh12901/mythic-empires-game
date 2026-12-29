@@ -1,5 +1,4 @@
 import { setFightSetting } from '../../battle/fightSettings';
-import { ASSAULT } from '../../config/assault';
 import { HUNT } from '../../config/hunt';
 import { heroFullArt } from '../../config/heroArt';
 import { bus } from '../../core/EventBus';
@@ -22,14 +21,15 @@ export function huntPage(): HTMLElement {
     h('span', {}, h('b', {}, name), ' ', detail));
   const stage = modeStage({
     art: heroFullArt('nhatthuc'), cast: [],
-    tag: 'THẦN THOẠI  ·  BỐN TAY', done: owned ? 'Đã có' : undefined,
+    tag: 'THẦN THOẠI  ·  LƯỠI HÁI', done: owned ? 'Đã có' : undefined,
     title: 'La Hầu · Thần Nhật Thực',
-    sub: `${formatNumber(HUNT.hp)} máu  ·  3 giai đoạn  ·  ${ASSAULT.timeMs / 60000} phút`,
+    sub: `${formatNumber(HUNT.hp)} máu  ·  3 giai đoạn  ·  ${HUNT.timeMs / 60000} phút`,
     body: [
+      skill('nhatquyen', 'Tàn Nhật Trảm', 'Chém vòng cung trước mặt. Vòng ra sau lưng.'),
+      skill('tuphach', 'Phi Nhật Luân', 'Ném lưỡi hái bay ra rồi quay về. Rời đường bay.'),
       skill('xungnhat', 'Xung Nhật', 'Lao vào người xa nhất. Né sang bên.'),
-      skill('tuphach', 'Tứ Phách', 'Bốn quyền liên hoàn. Rời các vòng đỏ.'),
-      skill('hacnhat', 'Hắc Nhật', 'Vào tâm xanh tránh ba sóng lửa. Phản công ngay khi boss hở giáp.'),
-      h('p.ms-lore', {}, 'Ở 65% và 30% máu, La Hầu dựng khiên, đánh nhanh và mạnh hơn.'),
+      skill('hacnhat', 'Hắc Nhật', 'Mặt trời đen nổ quanh boss. Vào sát chân La Hầu, rồi phản công khi boss hở giáp.'),
+      h('p.ms-lore', {}, 'Ở 65% và 30% máu, La Hầu gọi Toàn Thực: phá khiên hoặc vào vòng sáng. Sau đó boss đánh nhanh và mạnh hơn.'),
       heroStatRow(), armyRow(),
     ],
     reward: { label: owned ? `1% nhận ${formatNumber(HUNT.duplicateXp)} XP La Hầu khi thắng` : 'Mỗi trận thắng có 1% nhận nguyên tướng La Hầu', resources: HUNT.reward },

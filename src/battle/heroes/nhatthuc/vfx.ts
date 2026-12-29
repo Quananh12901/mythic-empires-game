@@ -5,11 +5,17 @@
  */
 import { SUN } from '../../../config/nhatthuc';
 import type { FightFx } from '../../FightFx';
-import { feetOf, onFloor, rim, sizeOf, slotOf } from '../../vfx/cast';
+import { feetOf, live, onFloor, rim, sizeOf as baseSize, slotOf } from '../../vfx/cast';
 import { afterimages, crack, easeIn, easeOut, envelope, groundWave, implode, qty, rand, sparks, sprite } from '../../vfx/kit';
-import type { CastFx, HeroVfx } from '../heroVfx';
+import type { CastFx, FrameFx, HeroVfx } from '../heroVfx';
 import { HOT, HUE } from './art';
 import { blast, blaze, comet, corona, crater, cut, geyser, meteor, scar, scorch, spike } from './fire';
+
+/** La Hầu vẽ to hơn tướng thường một bậc để thấy rõ nét tranh lửa vẽ tay. */
+const BIG = 1.18;
+const sizeOf = (c: CastFx) => baseSize(c) * BIG;
+/** Quầng cộng sáng vừa phải: quầng dày làm nhoè mép lửa. */
+const CRISP = 0.32;
 
 /** Đấu trường nhìn nghiêng dẹt hơn sân làng. */
 const flatOf = (c: CastFx) => (c.arena ? 0.42 : 0.5625);
@@ -20,7 +26,8 @@ const soil = (fx: FightFx, k = 0.3) => fx.depthGround + k;
 function basic(fx: FightFx, c: CastFx): void {
   const h = sizeOf(c), f = c.facing, p = feetOf(c);
   const at = Math.max(0, SUN.basic.hitAt - 120);
-  cut(fx, p.x + f * h * 0.28, p.y - h * 0.08, h * 0.62, f > 0 ? -0.35 : Math.PI + 0.35, f > 0 ? 1 : -1, { delay: at, flat: c.arena ? 0.8 : 0.7, life: 300, sweep: 1.4, glow: 0.45 });
+  cut(fx, p.x + f * h * 0.28, p.y - h * 0.08, h * 0.62, f > 0 ? -0.35 : Math.PI + 0.35, f > 0 ? 1 : -1, { delay: at, flat: c.arena ? 0.8 : 0.7, life: 300, sweep: 1.4, glow: CRISP });
+  spike(fx, p.x + f * h * 0.72, p.y - h * 0.32, h * 0.42, { delay: at + 90, glow: CRISP });
   scar(fx, p.x + f * h * 0.42, p.y, h * 0.34, f > 0 ? 0.2 : Math.PI - 0.2, 900, at + 120, soil(fx));
 }
 
@@ -34,7 +41,7 @@ function rush(fx: FightFx, c: CastFx): void {
   const span = Math.hypot(to.x - from.x, to.y - from.y);
   if (span > h * 0.3) scar(fx, (from.x + to.x) / 2, (from.y + to.y) / 2, span * 0.55, Math.atan2(to.y - from.y, to.x - from.x), 1500, s.at, soil(fx));
   // Nhát chém ngang ở chỗ dừng, rộng bằng vùng đòn.
-  cut(fx, to.x + f * h * 0.1, to.y - h * 0.18, s.radius * 0.95, f > 0 ? 0 : Math.PI, f > 0 ? 1 : -1, { delay: s.at - 60, flat: flatOf(c) + 0.15, life: 360, sweep: 1.6, glow: 0.6 });
+  cut(fx, to.x + f * h * 0.1, to.y - h * 0.18, s.radius * 0.95 * BIG, f > 0 ? 0 : Math.PI, f > 0 ? 1 : -1, { delay: s.at - 60, flat: flatOf(c) + 0.15, life: 360, sweep: 1.6, glow: CRISP + 0.1 });
   blast(fx, to.x + f * h * 0.2, to.y - h * 0.32, h * 1.25, { delay: s.at, life: 560 });
   blaze(fx, to.x, to.y, s.radius, { delay: s.at, thin: true, life: 480, depth: soil(fx, 1.6) });
   spike(fx, to.x + f * h * 0.2, to.y - h * 0.45, h * 1.15, { delay: s.at + 30 });
@@ -50,7 +57,7 @@ function wheel(fx: FightFx, c: CastFx): void {
     const side = i % 2 ? -1 : 1;
     const angle = i * Math.PI / 2 + 0.6;
     const last = i === s.hits - 1;
-    cut(fx, x, y - h * 0.12, s.radius * (last ? 1.05 : 0.9), angle, side, { delay, flat, life: last ? 380 : 300, sweep: 2.2, glow: last ? 0.7 : 0.5 });
+    cut(fx, x, y - h * 0.12, s.radius * BIG * (last ? 1.05 : 0.9), angle, side, { delay, flat, life: last ? 380 : 300, sweep: 2.2, glow: last ? CRISP + 0.15 : CRISP });
     const p = rim(x, y, s.radius * 0.72, angle, flat);
     spike(fx, p.x, p.y - h * 0.3, h * (last ? 0.95 : 0.6), { delay: delay + 90 });
     if (!fx.reduced) sparks(fx, p.x, p.y - h * 0.25, qty(fx, 4), h * 2.6, HOT, { life: 320, delay: delay + 90 });
@@ -97,6 +104,16 @@ function blackSun(fx: FightFx, c: CastFx): void {
   }
 }
 
+/** Tàn lửa bay lên quanh thân và vầng nhật thực mờ sau lưng, như lúc La Hầu là boss nhưng nhẹ hơn. */
+function frame(fx: FightFx, f: FrameFx): void {
+  if (fx.reduced || fx.load > 220 || !live(f.body)) return;
+  if (Math.random() < f.dt / 260) {
+    const x = f.body.x + rand(-0.32, 0.32) * f.h, y = f.groundY - rand(0.1, 0.8) * f.h;
+    sparks(fx, x, y, 1, f.h * 0.5, HOT, { angle: -Math.PI / 2, spread: 0.6, gravity: -f.h * 0.4, life: rand(520, 820), size: f.h / 230, depth: f.body.depth + (Math.random() < 0.5 ? 0.2 : -0.2) });
+  }
+  if (Math.random() < f.dt / 2600) corona(fx, f.body.x, f.groundY - f.h * 0.62, f.h * 0.3, { life: 900, alpha: 0.35, glow: 0, depth: f.body.depth - 0.3, spin: 0.4 });
+}
+
 export const vfx: HeroVfx = {
   cast(fx, c) {
     const slot = slotOf(c.action);
@@ -106,8 +123,10 @@ export const vfx: HeroVfx = {
     else basic(fx, c);
     return true;
   },
+  frame,
   hit(fx, e) {
-    spike(fx, e.x, e.y, e.h * (e.crit ? 1.1 : 0.8), { glow: 0.5 });
+    spike(fx, e.x, e.y, e.h * (e.crit ? 1.25 : 0.9), { glow: CRISP + 0.1 });
+    if (e.crit || e.killed) blast(fx, e.x, e.y, e.h * 1.1, { life: 420, glow: CRISP });
     sparks(fx, e.x, e.y, qty(fx, e.crit ? 7 : 5), e.h * 3.5, HOT, { life: 310 });
     return true;
   },

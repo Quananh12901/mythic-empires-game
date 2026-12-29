@@ -76,9 +76,9 @@ export function cut(fx: FightFx, x: number, y: number, r: number, angle: number,
   }, o.delay ?? 0);
 }
 
-/** Vết cháy cong để lại trên cỏ sau nhát chém. */
-export function scar(fx: FightFx, x: number, y: number, r: number, angle: number, life = 2400, delay = 0): void {
-  const plane = fx.scene.add.container(x, y).setScale(1, GROUND).setDepth(1.32);
+/** Vết cháy cong để lại trên cỏ sau nhát chém. `depth`: lớp đất của sân (boss trên sân làng dùng mặc định). */
+export function scar(fx: FightFx, x: number, y: number, r: number, angle: number, life = 2400, delay = 0, depth = 1.32): void {
+  const plane = fx.scene.add.container(x, y).setScale(1, GROUND).setDepth(depth);
   const key = texSlash(fx.scene);
   const burnt = fx.scene.add.image(0, 0, key).setTint(0x0d0508).setRotation(angle).setScale((r / 234) * 0.98, (r / 234) * 1.1);
   const ember = fx.scene.add.image(0, 0, key).setTint(HUE.fire).setRotation(angle).setScale(r / 234, (r / 234) * 1.1).setBlendMode(ADD);
@@ -90,19 +90,19 @@ export function scar(fx: FightFx, x: number, y: number, r: number, angle: number
 }
 
 /** Đất cháy sém tròn. */
-export function scorch(fx: FightFx, x: number, y: number, r: number, life = 2600, delay = 0): void {
-  const im = fx.scene.add.image(x, y, texScorch(fx.scene)).setTint(0x0d0508).setDepth(1.3).setScale(r / 150, (r / 150) * GROUND);
+export function scorch(fx: FightFx, x: number, y: number, r: number, life = 2600, delay = 0, depth = 1.3): void {
+  const im = fx.scene.add.image(x, y, texScorch(fx.scene)).setTint(0x0d0508).setDepth(depth).setScale(r / 150, (r / 150) * GROUND);
   fx.add([im], life, (u) => im.setAlpha(0.66 * clamp01((1 - u) / 0.45)), delay);
 }
 
 /** Mặt đất vỡ ra tới bán kính `r` px: đá bật lên, dung nham sáng rực trong khe rồi nguội dần. */
-export function crater(fx: FightFx, x: number, y: number, r: number, life = 2600, delay = 0): void {
+export function crater(fx: FightFx, x: number, y: number, r: number, life = 2600, delay = 0, depth = 1.34): void {
   if (!fx.scene.textures.exists(PATCH_KEY)) return;
   const k = r / PATCH.r;
   const turn = Math.random() * 6;
   const [rock, lava] = [0, 1].map(() => fx.scene.add.image(0, 0, PATCH_KEY).setRotation(turn));
   lava.setBlendMode(ADD);
-  const plane = fx.scene.add.container(x, y, [rock, lava]).setScale(1, GROUND).setDepth(1.34);
+  const plane = fx.scene.add.container(x, y, [rock, lava]).setScale(1, GROUND).setDepth(depth);
   fx.add([plane], life, (u) => {
     const t = (u * life) / 1000;
     const s = k * (0.55 + 0.45 * easeOut(clamp01(t / 0.13)));

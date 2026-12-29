@@ -25,6 +25,7 @@ import type { AfterBattle } from '../config/expedition';
 import { TIDE, tideUnits } from '../config/tide';
 import { bus } from '../core/EventBus';
 import { game } from '../core/GameContext';
+import { spendHunt } from '../systems/huntPass';
 import { AssaultHud, samePick, type DeskAction, type RaidPick } from '../ui/assault/AssaultHud';
 import { closeAllModals, confirmDialog } from '../ui/Modal';
 import { toast } from '../ui/Toast';
@@ -462,6 +463,8 @@ export class AssaultScene extends HeroFieldScene {
   /** Người đầu tiên xuống sân: đồng hồ chạy. Tướng tự đánh cho tới khi người chơi chạm thẻ tướng. */
   private startFight(): void {
     this.phase = 'fight';
+    // Săn La Hầu: trận thật sự bắt đầu thì mới trừ lượt, mở màn xếp quân rồi thoát ra không mất lượt.
+    if (this.job.goal.kind === 'hunt' && spendHunt(game().data)) game().saves.schedule();
     sfx.unlock();
     sfx.horn();
     this.hud.setPhase('fight');

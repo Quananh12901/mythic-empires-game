@@ -6,12 +6,16 @@ import { game } from '../../core/GameContext';
 import { formatNumber } from '../../utils/format';
 import { h } from '../dom';
 import { armyRow } from './assaultPage';
-import { modeStage } from './ModeStage';
+import { modeStage, stageNote } from './ModeStage';
 import { page } from './modePages';
 import { heroStatRow } from './villageBits';
+import { huntPass } from '../../systems/huntPass';
+import { openLearning } from '../panels/LearningPanel';
 
 export function huntPage(): HTMLElement {
   const owned = !!game().heroes.get('nhatthuc');
+  const pass = huntPass(game().data);
+  const ready = pass.left > 0;
   const play = (auto: boolean) => {
     if (auto) setFightSetting('autoSkill', true);
     bus.emit('ui:enterAssault', { kind: 'hunt', auto });
@@ -30,11 +34,16 @@ export function huntPage(): HTMLElement {
       skill('xungnhat', 'Xung Nhật', 'Lao vào người xa nhất. Né sang bên.'),
       skill('hacnhat', 'Hắc Nhật', 'Mặt trời đen nổ quanh boss. Vào sát chân La Hầu, rồi phản công khi boss hở giáp.'),
       h('p.ms-lore', {}, 'Ở 65% và 30% máu, La Hầu gọi Toàn Thực: phá khiên hoặc vào vòng sáng. Sau đó boss đánh nhanh và mạnh hơn.'),
+      stageNote('Lượt săn', ready
+        ? ` Còn ${pass.left} lượt. Đã đúng ${pass.progress}/${pass.need} câu cho lượt kế. Lượt chỉ trừ khi trận bắt đầu.`
+        : ` Hết lượt. Trả lời đúng ${pass.need} câu trắc nghiệm ở Học tập hoặc Trí Chiến để có một lượt (đã đúng ${pass.progress}/${pass.need}).`),
       heroStatRow(), armyRow(),
     ],
     reward: { label: owned ? `1% nhận ${formatNumber(HUNT.duplicateXp)} XP La Hầu khi thắng` : 'Mỗi trận thắng có 1% nhận nguyên tướng La Hầu', resources: HUNT.reward },
-    go: { label: 'Săn La Hầu', onClick: () => play(false) },
-    auto: { title: 'Máy thả quân và tự tung chiêu', onClick: () => play(true) },
+    go: ready
+      ? { label: `Săn La Hầu (${pass.left} lượt)`, onClick: () => play(false) }
+      : { label: `Đi học (${pass.progress}/${pass.need})`, onClick: () => openLearning('review') },
+    auto: ready ? { title: 'Máy thả quân và tự tung chiêu', onClick: () => play(true) } : undefined,
   });
   stage.classList.add('hunt-stage');
   return page(stage);

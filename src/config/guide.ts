@@ -7,6 +7,7 @@ import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
 import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
 import { DUONGTIEN_TUNING } from './duongtien';
+import { HUNT, HUNT_PASS_CORRECT } from './hunt';
 import { FREE_SPIN_CORRECT, LEGENDARY_PITY, MYTHIC_PITY, RARITY_TOTAL, rarityWeight, SHARDS_BY_RANK } from './gacha';
 import { PVP } from './pvp';
 import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
@@ -284,7 +285,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Săn boss · La Hầu',
-        text: 'Dùng đội hình Đánh làng trên sân trống. Thả quân ngoài vùng đỏ hoặc bấm Tự đánh. Né đường lao vào người xa nhất và bốn vòng quyền, áp sát vào tâm xanh khi Hắc Nhật xuất hiện. Sau ba đợt sóng, La Hầu hở giáp 3,3 giây. Ở 65% và 30% máu, ngài dựng khiên và tăng sức mạnh. Hạ boss trong 3 phút mới có thưởng. Mỗi chiến thắng độc lập có 1% nhận La Hầu Thần thoại cấp 1. Nếu đã có, lần rơi tiếp theo cho 2.000 XP riêng cho La Hầu.',
+        text: `Mỗi lượt săn cần trả lời đúng ${HUNT_PASS_CORRECT} câu trắc nghiệm ở Học tập hoặc Trí Chiến. Lượt cộng dồn, chỉ trừ khi trận bắt đầu. Dùng đội hình Đánh làng trên sân trống, thả quân ngoài vùng đỏ hoặc bấm Tự đánh. Vòng ra sau lưng khi La Hầu chém, rời đường bay của lưỡi hái, né sang bên khi ngài lao tới, vào sát chân khi Hắc Nhật xuất hiện. Ở 65% và 30% máu, ngài gọi Toàn Thực: phá khiên hoặc vào vòng sáng. Hạ boss trong ${HUNT.timeMs / 60000} phút mới có thưởng. Mỗi chiến thắng độc lập có 1% nhận La Hầu Thần thoại cấp 1. Nếu đã có, lần rơi tiếp theo cho ${HUNT.duplicateXp.toLocaleString('vi-VN')} XP riêng cho La Hầu.`,
         target: 'hunt',
         button: 'Săn boss',
       },

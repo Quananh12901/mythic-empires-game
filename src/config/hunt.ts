@@ -14,10 +14,14 @@ export const HUNT = {
   chance: 0.01,
   reward: { gold: 12_000, wood: 8000, stone: 5000 },
   duplicateXp: 2000,
+  /** Mỗi lượt săn cần trả lời đúng chừng này câu trắc nghiệm (người chơi chọn ngày 29/12/2026). */
+  passCorrect: 10,
   /** Ba pha đặt theo ba kiểu nhật thực, càng về sau trời càng tối. */
   phases: ['Một phần', 'Hình khuyên', 'Toàn phần'],
   levels: [0.65, 0.3],
 } as const;
+
+export const HUNT_PASS_CORRECT = HUNT.passCorrect;
 
 export type SunMoveId = 'cleave' | 'quick' | 'wheel' | 'rush' | 'drop' | 'flares' | 'blacksun' | 'totality';
 

@@ -70,6 +70,7 @@ import { showHeroJoin } from './ui/heroes/HeroJoin';
 import { showSyncStopped } from './ui/syncStopped';
 import { openArmy } from './ui/panels/ArmyPanel';
 import { openCampaign } from './ui/panels/CampaignPanel';
+import { huntPass } from './systems/huntPass';
 import { initHeroAwakening, openHeroes } from './ui/panels/HeroPanel';
 import { openLearning } from './ui/panels/LearningPanel';
 import { preloadHeroArt } from './ui/preloadImages';
@@ -372,6 +373,14 @@ async function boot(): Promise<void> {
     leaveTo('Defense', data, defenseCurtain(data));
   });
   bus.on('ui:enterAssault', (goal) => {
+    // Săn La Hầu cần lượt: cứ đúng HUNT_PASS_CORRECT câu trắc nghiệm được một lượt (systems/huntPass.ts).
+    if (goal.kind === 'hunt' && huntPass(ctx.data).left <= 0) {
+      const p = huntPass(ctx.data);
+      toast(`Hết lượt săn La Hầu. Trả lời đúng thêm ${p.need - p.progress} câu trắc nghiệm để có lượt mới`, 'info');
+      if (document.body.classList.contains('in-arena')) bus.emit('ui:leaveArena', { open: 'hunt' });
+      else openCampaign('hunt');
+      return;
+    }
     const data: AssaultData = goal;
     leaveTo('Assault', data, assaultCurtain(data));
   });

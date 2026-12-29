@@ -11,6 +11,7 @@ import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS } from '../config/megumi';
 import { STARTING_RESOURCES } from '../config/resources';
 import { buildTerritoryMap, type FactionId } from '../config/territory';
 import { bus } from '../core/EventBus';
+import { sanitizeHuntPass } from './huntPass';
 import {
   RESOURCE_TYPES,
   type ArmySave,
@@ -80,6 +81,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
     territory: defaultTerritory(),
     dailyQuests: defaultDailyQuests(),
     gacha: defaultGacha(),
+    huntPass: { base: 0, used: 0 },
     equipment: defaultEquipment(),
     civ,
     origin: 'new',
@@ -452,6 +454,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
   const gacha = sanitizeGacha(o.gacha);
   keepRaisedHeroes(o.heroes, civ, gacha);
   const layouts = sanitizeLayouts(o.layouts);
+  const learned = sanitizeLearning(learning);
   return {
     version: 2,
     grid: MAP_TILES,
@@ -463,7 +466,8 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
       name: typeof o.player?.name === 'string' && o.player.name.trim() ? o.player.name.slice(0, 24) : base.player.name,
       xp: Math.max(0, int(o.player?.xp, 0)),
     },
-    learning: sanitizeLearning(learning),
+    learning: learned,
+    huntPass: sanitizeHuntPass(o.huntPass, learned.correct),
     rewardLog: Array.isArray(o.rewardLog) ? trimRewardLog(o.rewardLog) : [],
     heroes: sanitizeHeroes(o.heroes, civ, gacha.unlocked),
     army: sanitizeArmy(o.army),

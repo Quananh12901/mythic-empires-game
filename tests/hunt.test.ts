@@ -7,6 +7,8 @@ import { armySpace, suggestArmy, villageTroopLevel } from '../src/config/assault
 import type { HeroId } from '../src/config/heroes';
 import { HUNT, huntSide } from '../src/config/hunt';
 import { claimHunt } from '../src/systems/huntReward';
+import { huntPass, sanitizeHuntPass, spendHunt } from '../src/systems/huntPass';
+import { createDefaultSave, sanitizeV2 } from '../src/systems/SaveManager';
 
 const fight = (team: HeroId[], level: number) => {
   const army = suggestArmy(civTroops('tamquoc').map((d) => d.kind), armySpace([25, 25]));
@@ -80,5 +82,51 @@ describe('săn boss La Hầu', () => {
     expect(roll).toHaveBeenCalledTimes(1);
     expect(k.resources.add).toHaveBeenCalledTimes(1);
     expect(k.heroes.unlock).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('lượt săn La Hầu', () => {
+  const fresh = (correct = 0) => {
+    const data = createDefaultSave(0);
+    data.learning.correct = correct;
+    return data;
+  };
+
+  it('cứ đúng 10 câu được một lượt, lượt cộng dồn', () => {
+    const data = fresh();
+    expect(huntPass(data)).toEqual({ left: 0, progress: 0, need: 10 });
+    data.learning.correct = 9;
+    expect(huntPass(data).left).toBe(0);
+    expect(huntPass(data).progress).toBe(9);
+    data.learning.correct = 25;
+    expect(huntPass(data)).toEqual({ left: 2, progress: 5, need: 10 });
+  });
+
+  it('dùng lượt thì trừ một, hết lượt thì không vào được', () => {
+    const data = fresh(10);
+    expect(spendHunt(data)).toBe(true);
+    expect(huntPass(data).left).toBe(0);
+    expect(spendHunt(data)).toBe(false);
+    data.learning.correct = 20;
+    expect(spendHunt(data)).toBe(true);
+    expect(data.huntPass).toEqual({ base: 0, used: 2 });
+  });
+
+  it('bản lưu cũ chưa có lượt: đếm từ số câu đúng hiện tại, không tặng lượt cho câu cũ', () => {
+    const old = { ...fresh(347) } as Record<string, unknown>;
+    delete old.huntPass;
+    const data = sanitizeV2(JSON.parse(JSON.stringify(old)), 0)!;
+    expect(data.huntPass).toEqual({ base: 347, used: 0 });
+    expect(huntPass(data).left).toBe(0);
+  });
+
+  it('giữ lượt khi lưu rồi mở lại, và sửa số liệu hỏng', () => {
+    const data = fresh(42);
+    data.huntPass = { base: 0, used: 1 };
+    const back = sanitizeV2(JSON.parse(JSON.stringify(data)), 0)!;
+    expect(huntPass(back).left).toBe(3);
+    expect(sanitizeHuntPass({ base: 999, used: -4 }, 42)).toEqual({ base: 42, used: 0 });
+    expect(sanitizeHuntPass({ base: 0, used: 50 }, 42)).toEqual({ base: 0, used: 4 });
+    expect(sanitizeHuntPass('rác', 42)).toEqual({ base: 42, used: 0 });
   });
 });

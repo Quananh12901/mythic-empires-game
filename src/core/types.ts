@@ -239,6 +239,12 @@ export interface EquipmentSave {
   sinceLegendary: number;
 }
 
+/** Lượt săn La Hầu: `base` là số câu đúng lúc bắt đầu đếm, `used` là số lượt đã dùng. */
+export interface HuntPassSave {
+  base: number;
+  used: number;
+}
+
 export interface SaveData {
   version: 2;
   /** Số ô mỗi cạnh của lưới mà toạ độ trong bản này tính theo. Thiếu là lưới 44 ô cũ (systems/widerVillage.ts). */
@@ -260,6 +266,8 @@ export interface SaveData {
   dailyQuests?: DailyQuestsSave;
   /** Giếng Ước. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
   gacha?: GachaSave;
+  /** Lượt săn La Hầu (systems/huntPass.ts). Bản lưu cũ không có trường này sẽ đếm từ số câu đúng lúc mở. */
+  huntPass?: HuntPassSave;
   /** Trang bị đặc biệt. Bản lưu cũ không có trường này sẽ bắt đầu trống. */
   equipment?: EquipmentSave;
   /** Đã xem hoặc bỏ qua trận mở đầu (config/prologue.ts). Bản lưu cũ không có trường này. */

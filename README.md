@@ -6,6 +6,14 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Có gì mới trong bản 0.20.0
+
+Phát hành ngày 29/12/2026.
+
+- **Săn boss La Hầu:** chế độ mới, cả đội hạ La Hầu · Thần Nhật Thực (780.000 máu, ba giai đoạn nhật thực) trong 6 phút trên sân làng trống. Mỗi chiến thắng nhận tài nguyên và có 1% chiêu mộ La Hầu.
+- **Bộ chiêu lưỡi hái:** La Hầu chém vòng, ném lưỡi hái, lao tới, giáng từ trời, gọi mưa nhật hoa, mặt trời đen và Toàn Thực khi sang pha.
+- **Tướng La Hầu:** chiêu mộ được thì dùng như tướng phe mình, sức ngang Kael và Dương Tiễn, hiệu ứng lửa vẽ tay giống lúc làm boss.
+
 ## Có gì mới trong bản 0.19.0
 
 Phát hành ngày 28/12/2026.

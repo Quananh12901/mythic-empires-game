@@ -12,7 +12,7 @@ export const HUNT = {
   /** Sáu phút (người chơi chọn ngày 29/12/2026). */
   timeMs: 360_000,
   chance: 0.01,
-  reward: { gold: 1200, wood: 800, stone: 500 },
+  reward: { gold: 12_000, wood: 8000, stone: 5000 },
   duplicateXp: 2000,
   /** Ba pha đặt theo ba kiểu nhật thực, càng về sau trời càng tối. */
   phases: ['Một phần', 'Hình khuyên', 'Toàn phần'],

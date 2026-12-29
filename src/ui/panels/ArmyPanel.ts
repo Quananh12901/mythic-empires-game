@@ -4,7 +4,6 @@ import { civTroops, TROOP_MAX_LEVEL, type TroopDef } from '../../config/army';
 import { raidTraits, VILLAGE_COUNT } from '../../config/assault';
 import { CIV_ORDER, CIVS, type CivId } from '../../config/civilizations';
 import type { CampaignMode } from '../../config/expedition';
-import { fieldArt } from '../../config/fields';
 import { HEROES } from '../../config/heroes';
 import { laneTroopCost } from '../../config/lane';
 import { SIEGE_TROOP_DEFS, siegeTroopDef } from '../../config/siegeTroops';
@@ -27,7 +26,8 @@ type ArmyTab = CivId | 'siege';
 let tabPick: ArmyTab | null = null;
 
 /** Thao trường của mỗi phe: mẩu nền chiến trường cỡ nhỏ do tools/cut_sheets.py cắt sẵn. Quân công thành tập ở thung lũng. */
-const groundOf = (civ: CivId | null): string => `/assets/army/ground_${civ ? fieldArt('siege', civ).replace('-lanes-field', '') : 'valley'}.webp`;
+const GROUND: Record<CivId, string> = { longtoc: 'valley', hoaquason: 'peach', tamquoc: 'plains', nguyettoc: 'moon', hoangco: 'desert' };
+const groundOf = (civ: CivId | null): string => `/assets/army/ground_${civ ? GROUND[civ] : 'valley'}.webp`;
 
 interface SoldierCard {
   el: HTMLElement;

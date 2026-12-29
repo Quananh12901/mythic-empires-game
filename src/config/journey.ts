@@ -15,10 +15,10 @@ export interface JourneyProgress extends GuideProgress {
   tower: number;
   /** Số boss Trí Chiến đã thắng. */
   wits: number;
-  /** Màn cao nhất đã qua ở Giữ làng, và ở Thủ thành của lối chơi cũ. */
+  /** Màn cao nhất đã qua ở Giữ làng. */
   hold: number;
+  /** Hai số đọc từ bản lưu của Thủ thành và Công thành (đã gỡ), để ai chơi trước đó không mất mục tiêu đã đạt. */
   defense: number;
-  /** Số pháo đài đã phá ở Công thành của lối chơi cũ. */
   siege: number;
   heroes: number;
   /** Số ô đội hình đang mở. */
@@ -133,7 +133,7 @@ export const JOURNEY: readonly JourneyGoal[] = [
   ]),
   ...chapter(5, [
     ['hero-80', 'fight', 'Nâng một tướng lên cấp 80', 'Cấp 61 mở bậc IV, cấp 81 mở bậc V là bậc cuối.', 'heroes', 'Tướng', 80, hero],
-    ['siege-1', 'fight', 'Đánh thắng 20 làng địch', 'Xem trước làng có tháp gì và lính gì, rồi chọn quân khắc lại. Phá một pháo đài ở Công thành cũng tính.', 'assault', 'Đánh làng', 20, (p) => (p.siege > 0 ? 20 : p.villages)],
+    ['siege-1', 'fight', 'Đánh thắng 20 làng địch', 'Xem trước làng có tháp gì và lính gì, rồi chọn quân khắc lại.', 'assault', 'Đánh làng', 20, (p) => (p.siege > 0 ? 20 : p.villages)],
     ['stage-15', 'fight', 'Hạ boss ở ải 15', 'Nhiệt đầy thì Viêm Ma Vương phun trào. Né xong thì dồn chiêu lúc nó nguội đá.', 'stages', 'Vượt ải', 15, stage],
     ['wits-6', 'fight', 'Thắng cả 6 boss Trí Chiến', 'Boss cuối phủ sương lên đáp án và hồi máu khi bạn sai.', 'wits', 'Trí Chiến', 6, (p) => p.wits],
     ['tower-40', 'fight', 'Qua tầng 40 của Tháp', 'Tháp có 60 tầng. Qua tầng 40 là đã đi hai phần ba đường.', 'tower', 'Tháp', 40, (p) => p.tower],

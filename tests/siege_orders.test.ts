@@ -147,19 +147,17 @@ describe('Quân lệnh và bản lưu', () => {
 
   });
 
-  it('lưu kỷ lục Công thành, giữ kỷ lục Tử thủ của bản lưu cũ và bảo toàn mốc thưởng vĩnh viễn', () => {
+  it('giữ kỷ lục Công thành và Tử thủ của bản lưu cũ và bảo toàn mốc thưởng vĩnh viễn', () => {
     const save = createDefaultSave(1000, 'longtoc');
     const resources = new ResourceManager(save);
     const troops = new TroopManager(save, resources);
     const rewards = new RewardService(save, resources, new PlayerManager(save));
 
     expect(troops.bestSiegeStage).toBe(0);
-    expect(troops.maxPlayableSiegeStage).toBe(1);
-    expect(troops.recordSiegeClear(1)).toBe(true);
+    save.army.bestSiegeStage = 1;
     expect(troops.bestSiegeStage).toBe(1);
-    expect(troops.maxPlayableSiegeStage).toBe(2);
 
-    // Chế độ Tử thủ đã gỡ, nhưng kỷ lục và mã thưởng cũ vẫn nằm trong bản lưu.
+    // Hai chế độ này đã gỡ, nhưng kỷ lục và mã thưởng cũ vẫn nằm trong bản lưu.
     save.army.bestEndlessWave = 7;
     // Mã thưởng Công thành và mã Tử thủ cũ không bị trimRewardLog cắt mất khi học hơn 250 câu
     rewards.grant({ id: siegeRewardId(1), source: 'siege', resources: { gold: 1000 } });

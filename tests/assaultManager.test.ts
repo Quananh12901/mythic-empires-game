@@ -62,8 +62,6 @@ describe('tiến độ Giữ làng', () => {
     expect([assault.bestHold, assault.maxHold]).toEqual([0, 1]);
     assault.held(1);
     expect([assault.bestHold, assault.maxHold, troops.bestStage]).toEqual([1, 2, 14]);
-    expect(troops.recordClear(15)).toBe(true);
-    expect(assault.bestHold).toBe(1);
   });
 
   it('thưởng màn chỉ nhận một lần, giữ lại thì có kinh nghiệm tướng', () => {

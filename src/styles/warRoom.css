@@ -1,4 +1,4 @@
-/* Dùng chung viền đồng và lớp men tối ở Đấu trường và Bảo vệ thành. */
+/* Dùng chung viền đồng và lớp men tối ở Đấu trường và các trận trên sân làng. */
 .arena-ui {
   --edge: #dfb96f;
   --bronze: linear-gradient(156deg,#ffefb4,#a0692e 31%,#f4d390 59%,#8a5127 84%,#ffde89);
@@ -9,7 +9,7 @@
   background: linear-gradient(180deg,#0208168a,transparent 22%,transparent 74%,#04081bbb);
   pointer-events: none;
 }
-.arena-ui :is(.a-hero,.a-command,.d-castle,.d-wave,.d-cmd,.a-skills,.a-result-card,.a-deploy) {
+.arena-ui :is(.a-hero, .a-command, .d-cmd, .a-skills, .a-result-card, .a-deploy) {
   background: var(--enamel) padding-box, var(--bronze) border-box;
   border: 1.5px solid transparent; border-radius: 13px;
   box-shadow: var(--inset);
@@ -21,7 +21,7 @@
   border: 1px solid #ffdb8c; box-shadow: 0 0 0 2px #131529, 0 0 8px #ef6f2b87;
   background: linear-gradient(140deg,#fff0b4 4%,#fe5933 38%,#940e25 62%); pointer-events: none;
 }
-.arena-ui .a-top .a-hero, .arena-ui .d-top .d-cmd { border-radius: 14px 10px 16px 12px; }
+.arena-ui .a-top .a-hero { border-radius: 14px 10px 16px 12px; }
 .arena-ui .a-portrait, .arena-ui .d-cmd-avatar img {
   display: block; border-color: #e5bf6d; box-shadow: 0 1px 6px black;
 }
@@ -36,7 +36,7 @@
 .arena-ui .a-bar .txt { text-shadow: 1px 1px 1px #08101d, -1px -1px 1px #050b14, 0 0 4px #080a16; }
 .arena-ui .foe-life i { background: linear-gradient(#ffb986,#f74d42 25%,#ce2138 55%,#8a152b 84%,#fc6d50); }
 .arena-ui .target-kind { background: #771c2a; color: #fff2c1; letter-spacing: .06em; }
-.arena-ui .a-command .a-timer .t, .arena-ui .d-wave .t { color: #ffe6ad; font-family: var(--font-title); }
+.arena-ui .a-command .a-timer .t { color: #ffe6ad; font-family: var(--font-title); }
 .arena-ui .a-tools > .a-btn, .arena-ui .a-tools .auto-btn-group { border-radius: 9px; }
 .arena-ui .a-btn:not(.on):not(.active) { background: var(--enamel); }
 .arena-ui .a-btn:not(.auto-main):not(.auto-caret) {
@@ -96,7 +96,6 @@
     pointer-events: none; border: 0; border-radius: 0; box-shadow: none; filter: drop-shadow(0 3px 4px #030816cc);
   }
   .arena-ui:not(.defense-ui) .a-skills::after { left: auto; right: -110px; transform: translateY(-50%) scaleX(-1); }
-  .arena-ui .d-top .d-castle-name strong { white-space: nowrap; }
 }
 @media (max-width: 760px) {
   .arena-ui .a-command::after { display: none; }

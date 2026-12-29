@@ -1,9 +1,6 @@
 import { botSpec, VILLAGE_COUNT, villageSpec } from '../../config/assault';
 import { adventureStage } from '../../config/campaign';
 import { COURTS, homeCourt, type Court } from '../../config/courts';
-import { civSiegeFortress } from '../../config/siegeCivs';
-import { siegeFortress } from '../../config/defense';
-import { fieldArt, fieldUrl } from '../../config/fields';
 import { holdStage } from '../../config/hold';
 import { HEROES } from '../../config/heroes';
 import { SHIKIGAMI } from '../../config/megumi';
@@ -15,7 +12,6 @@ import { witsStage } from '../../config/wits';
 import { game } from '../../core/GameContext';
 import type { ArenaData } from '../../scenes/arena/shared';
 import type { AssaultData } from '../../scenes/assault/shared';
-import type { DefenseData } from '../../scenes/defense/shared';
 import { villageMapUrl } from '../../world/BuildingArt';
 import type { CurtainInfo } from './Curtain';
 
@@ -42,14 +38,6 @@ export function arenaCurtain(d: ArenaData): CurtainInfo {
   const tile = d.tile ? game().territory.tile(d.tile) : undefined;
   if (tile) return { mode: 'Lãnh thổ', title: tile.name, art: zoneArt(tileZone(tile)), tips: 'arena' };
   return { mode: 'Luyện tập', title: HEROES[hero].name, art: home, tips: 'arena' };
-}
-
-export function defenseCurtain(d: DefenseData): CurtainInfo {
-  const mode = d.mode ?? 'defense';
-  const art = fieldUrl(fieldArt(mode, d.foeCiv ?? null));
-  const info = (name: string, title: string): CurtainInfo => ({ mode: name, title, art, tips: 'defense' });
-  if (mode === 'siege') return info('Công thành', d.foeCiv ? civSiegeFortress(d.foeCiv, d.stage).name : siegeFortress(d.stage).name);
-  return info('Thủ thành', `Màn ${d.stage}`);
 }
 
 export function assaultCurtain(d: AssaultData): CurtainInfo {

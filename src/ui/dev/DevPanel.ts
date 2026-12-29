@@ -328,13 +328,6 @@ export function setupDevPanel(parent: HTMLElement): void {
                   bus.emit('ui:enterAssault', { kind: 'tide' });
                 },
               }),
-              button('Thủ thành', {
-                variant: 'ghost',
-                onClick: () => {
-                  ctx.heroes.setTeamSlot(0, hid);
-                  bus.emit('ui:enterDefense', { stage: 1 });
-                },
-              }),
             ),
             h(
               'div.dev-row',

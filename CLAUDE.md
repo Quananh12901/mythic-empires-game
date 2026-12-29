@@ -1,6 +1,6 @@
 # Mythic Empires
 
-Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người chơi trả lời câu hỏi học tập để nhận tài nguyên, nuôi tướng, đánh Đấu trường, Bảo vệ thành và Viễn chinh.
+Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người chơi trả lời câu hỏi học tập để nhận tài nguyên, nuôi tướng, đánh Đấu trường, đánh và giữ làng trong Viễn chinh.
 
 - Repo: `https://github.com/Quananh12901/mythic-empires-game` (nhánh `main`). Thư mục gốc repo là thư mục chứa file này; mọi lệnh `npm` chạy ở đây.
 - `README.md` là tài liệu cho người: cấu trúc thư mục, cách chơi, tiến hóa, chế độ nhà phát triển, tài khoản, nối API học tập, bảng "Tài nguyên đồ hoạ còn thiếu". Đọc phần liên quan khi cần.
@@ -30,8 +30,8 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 - Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Cloudflare (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
   - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
-- Chế độ chơi: Công Thành Chiến là trận đường thẳng (DefenseSim có `lane`: hai bên đào vàng, lệnh quân, Trụ Hộ Thành địch, phá nhà chính địch, không giới hạn thời gian), Đấu trường PvE (Vượt ải và Tháp), Bảo vệ thành (quái Bóng linh, Bóng tộc, Bóng khổng lồ), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
-- Từ 24/12/2026 (bản 0.10.0), các chế độ chính là Đánh làng, Giữ làng và Đấu người chơi, cùng đánh trên sân làng (`AssaultSim`, README mục "Đánh làng và Giữ làng"). Thú triều cũng dùng sân này, thay cho Tử thủ (README mục "Thú triều"). Người dùng muốn giữ Thủ thành và Công thành ba ngả trong mục "Lối chơi cũ": đừng xoá, đừng đưa lên thẻ lớn.
+- Chế độ chơi: Đấu trường PvE (Vượt ải và Tháp), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
+- Từ 24/12/2026 (bản 0.10.0), các chế độ chính là Đánh làng, Giữ làng và Đấu người chơi, cùng đánh trên sân làng (`AssaultSim`, README mục "Đánh làng và Giữ làng"). Thú triều cũng dùng sân này, thay cho Tử thủ (README mục "Thú triều"). Ngày 29/12/2026 người dùng yêu cầu gỡ Thủ thành và Công thành ba ngả (mục "Lối chơi cũ"): đừng đưa lại nếu họ không yêu cầu. `DefenseSim` và `battle/defense/` còn vì `AssaultSim` kế thừa; đừng xoá các trường kỷ lục cũ trong bản lưu (README mục "DefenseSim sau khi gỡ Thủ thành và Công thành").
 
 ### Việc còn dở / chưa kiểm chứng
 
@@ -85,14 +85,14 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
   - Phó tướng dùng bản tuyệt kỹ thu nhỏ (`big` trong `eclipse`), để không che sân của tướng chính.
 - **Mã trận theo tướng (từ 20/12/2026):** mỗi tướng một thư mục `src/battle/heroes/<mã tướng>/`:
   - `arena.ts`: chiêu ở Đấu trường và `arenaKit` (bộ móc: bộ 3 chiêu, tự đánh, khiên, nội tại khi ra đòn, khi trúng, khi hạ địch, khi sắp gục, đổi tướng…).
-  - `defense.ts`: chiêu ở Bảo vệ thành và Công thành và `defenseKit` (bộ móc tương tự cho `DefenseSim`).
+  - `defense.ts`: chiêu ở các trận trên sân làng và `defenseKit` (bộ móc tương tự cho `DefenseSim`).
   - `arenaFx.ts`, `defenseFx.ts`: hiệu ứng lúc tung chiêu (chỉ phần vẽ). Megumi có thêm `arenaShiki.ts`, `defenseShiki.ts` cho thức thần.
   - `vfx.ts`: hình của chiêu ở mọi sân (`heroVfx.ts` khai báo móc `cast`, `hit`, `frame`, `cue`). Móc `frame` chạy mỗi khung hình: tướng mình do `HeroSignature` gọi, Phó tướng do `SubHeroRenderer`, tướng địch ở Đấu trường do `drawFoeLayer` (`scenes/arena/heroDraw.ts`). Đồ nghề chung ở `src/battle/vfx/{kit,textures,cast}.ts`.
   - `arenaCast.ts`, `defenseCast.ts`: ngắm, choáng, làm chậm, trói chân, khiên. `battle/arena/aid.ts`, `battle/defense/aid.ts`: hồi máu, hồi sinh, đẩy lùi, ép đánh mình. Chiêu mới gọi các hàm này. Ở `DefenseSim`, đòn của chiêu phải gửi `{ slot }` khi gọi `dealHeroDamage` để phần vẽ biết chiêu nào trúng.
   - Danh sách móc và tài liệu từng móc ở `src/battle/heroes/arenaKit.ts`, `defenseKit.ts`. Mã chung (`battle/arena/*`, `battle/defense/*`) gọi móc, không hỏi tên tướng.
   - Thêm tướng mới: thêm mã vào `HeroId`, mục trong `config/heroes.ts` (và `triSkillHeroes.ts` nếu dùng 3 chiêu), tạo thư mục tướng với `arena.ts` + `defense.ts` khai báo `arenaKit`/`defenseKit`, thêm một dòng vào `arenaKitOf` và `defenseKitOf`, viết `vfx.ts` rồi thêm một dòng vào bảng trong `heroVfx.ts`. Tướng một bộ hình thêm mã vào `ONE_LOOK_IDS`, thêm tiếng và tên tuyệt kỹ vào `oneLookFx.ts`, thêm phần nạp sẵn hình vào `warmArt.ts`. Phần vẽ tướng (rig, tấm hình) và HUD vẫn có vài chỗ hỏi tên tướng.
-- **Cấu trúc mô phỏng:** `BattleSim.ts` và `DefenseSim.ts` giữ trạng thái và API công khai; phần lớn logic là hàm thuần nhận `sim` trong `battle/arena/*` và `battle/defense/*`. Các trường của hai lớp không còn `private` để các module này đọc được, nhưng chỉ code trong `src/battle` nên chạm vào chúng. Hai cảnh cũng tách như vậy vào `scenes/arena/*`, `scenes/defense/*` (hàm nhận `scene`).
-- **Vẽ trận mượt (từ 26/12/2026):** trận tính theo bước 10 ms. Phần vẽ của ba cảnh nằm trong `paint`, chạy qua `smoothView(sim).draw(...)` (`src/battle/smoothView.ts`), nơi toạ độ và `sim.time` được đặt tạm ở giữa hai bước. Ba điều phải giữ:
+- **Cấu trúc mô phỏng:** `BattleSim.ts` và `DefenseSim.ts` giữ trạng thái và API công khai; phần lớn logic là hàm thuần nhận `sim` trong `battle/arena/*` và `battle/defense/*`. Các trường của hai lớp không còn `private` để các module này đọc được, nhưng chỉ code trong `src/battle` nên chạm vào chúng. Phần vẽ cũng tách như vậy vào `scenes/arena/*`, `scenes/defense/*` (đội tướng trên sân rộng) và `scenes/assault/*` (hàm nhận `scene`).
+- **Vẽ trận mượt (từ 26/12/2026):** trận tính theo bước 10 ms. Phần vẽ của hai cảnh nằm trong `paint`, chạy qua `smoothView(sim).draw(...)` (`src/battle/smoothView.ts`), nơi toạ độ và `sim.time` được đặt tạm ở giữa hai bước. Ba điều phải giữ:
   - `paint` chỉ đọc trạng thái trận, không sửa.
   - Tuổi động tác (`sim.time - a.start`) trong lúc vẽ có thể âm vài ms.
   - Thêm một loại nhân vật biết đi thì thêm vào `eachBody` của mô phỏng, thiếu thì nó đi khựng.

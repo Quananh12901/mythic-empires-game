@@ -1,83 +1,12 @@
-/** Kiểu dữ liệu, hằng số và bộ chuyển đổi quân dùng chung cho cảnh Bảo vệ thành (DefenseScene và các module trong scenes/defense). */
+/** Hằng số và bộ chuyển đổi quân dùng chung cho các trận theo đội tướng trên sân rộng (HeroFieldScene, AssaultScene). */
 import { type ArmySource, type TroopView } from '../../battle/ArmyRenderer';
 import type { TroopVisualEvent } from '../../battle/BattleSim';
 import { DefenseSim, type DefenseEvent, type DefenseUnit } from '../../battle/DefenseSim';
-import { type CivId } from '../../config/civilizations';
-import { type DefenseMode, type EnemyType } from '../../config/defense';
-import type { FieldArt } from '../../config/fields';
-import type { ForestUnitId } from '../../config/forest';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { type ShikiSource, type ShikiUnitLike } from '../../battle/ShikigamiRenderer';
 
 
-export interface DefenseData {
-  stage: number;
-  /** Chế độ trận: 'defense' (Bảo vệ thành 5 đợt), 'siege' (Công thành chiến 2 thành). */
-  mode?: DefenseMode;
-  /** Công thành vào nền văn minh này (stage là pháo đài 1..5 của mặt trận đó). Bỏ trống là Pháo Đài Hắc Ám. */
-  foeCiv?: CivId;
-  /** Vào trận là đánh luôn, khỏi chờ bấm nút (nút Tự đánh). Chỉ tính cho trận đầu, chơi lại thì chờ như thường. */
-  start?: boolean;
-}
-
-export const ENEMY_BASE = 0.55;
-export const DEFENSE_UNITS: ForestUnitId[] = ['shadowSoldier', 'shadowRunner', 'shadowBrute', 'salamander', 'lavaGolem', 'treantBoss', 'infernoLord'];
-export const ENEMY_SHEET: Record<EnemyType, { id: ForestUnitId; heightPx: number }> = {
-  grunt: { id: 'shadowSoldier', heightPx: 118 },
-  runner: { id: 'shadowRunner', heightPx: 106 },
-  brute: { id: 'shadowBrute', heightPx: 175 },
-  salamander: { id: 'salamander', heightPx: 112 },
-  golem: { id: 'lavaGolem', heightPx: 186 },
-  treantBoss: { id: 'treantBoss', heightPx: 235 },
-  infernoBoss: { id: 'infernoLord', heightPx: 245 },
-};
 export const POST_END_MS = 1400;
-export const NARROW_VIEW_W = 580;
-export const WIDE_VIEW_W = 1250;
-export const ARROW_FLIGHT_MS = 260;
-export const SIEGE_BASTION = 'siege-bastion';
-export const SIEGE_RAM = 'siege-ram';
-/** Chiều cao hiển thị Trụ Hộ Thành và vị trí viên pha lê trên tranh (tỉ lệ theo khung ảnh). */
-export const BASTION_H = 300;
-export const BASTION_CRYSTAL = { x: 0.64, y: 0.59 };
-/** Bề ngang hiển thị Xe Công Thành. */
-export const RAM_W = 160;
-/** Thành ba cổng liền tường lũy và mặt đường trước thành (tools/extract_city.py), mặt quay phải; bên địch lật ngang. */
-export const CITY_ALLY = 'lane-city-ally';
-export const CITY_FOE = 'lane-city-foe';
-/** left: mép ngoài của tranh so với mép sân. roadTop: mép trên ngả trên trong tranh, roadTopY: chỗ của nó trên sân. */
-export const CITY = { scale: 0.945, left: -105, roadTop: 557, roadTopY: 348 };
-/** Phần thành tràn ra ngoài mép sân, máy quay dừng ở đó. */
-export const CITY_EDGE = 100;
-/** Màu ánh sáng của từng sân, nhân lên công sự và tường lũy để không lệch tông với nền. */
-export const FIELD_LIGHT: Record<FieldArt, number> = {
-  'dark-lanes-field': 0xcdb8c6,
-  'valley-lanes-field': 0xfff6e2,
-  'plains-lanes-field': 0xffeccc,
-  'peach-lanes-field': 0xffe6da,
-  'moon-lanes-field': 0xa2b6ea,
-  'desert-lanes-field': 0xffdfb4,
-};
-/** Tranh thành có cả mặt đường, vẽ sáng cho ban ngày nên sân tối phải nhân màu đậm hơn công sự. */
-export const CITY_LIGHT: Partial<Record<FieldArt, number>> = { 'dark-lanes-field': 0xa6959f, 'moon-lanes-field': 0x9aaee4 };
-/** Bóng chân công trình trên mặt đường: đậm sát chân, nhạt dần ra ngoài. */
-export function groundShadow(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number): void {
-  for (const [k, a] of [[1.45, 0.12], [1.24, 0.16], [1.08, 0.24], [0.94, 0.3]] as const) g.fillStyle(0x120c12, a).fillEllipse(x, y + 3, w * k, Math.min(w * 0.2, 27) * k);
-}
-export const LANE_MINE = 'lane-mine';
-export const LANE_MINER = 'lane-miner';
-/** Mọi nền chiến trường 1774×887: đường đi nằm ở 64% đến 93% chiều cao tranh. */
-export const FIELD_ART_H = 887;
-export const FIELD_ROAD_MID = 0.785;
-/** Tỉ lệ tranh nền: đường đất trong tranh vừa khít dải lính đi, núi và trời vẫn hiện đủ cho thoáng. */
-export const LANE_BG_SCALE = 1.1;
-export const LANE_BG_SCALE_X = 1.24;
-/** Chiều cao khung nhìn (đơn vị sân) ở trận đường thẳng: thấy cả núi phía xa lẫn hết mặt đường. */
-export const LANE_VIEW_H = 780;
-export const LANE_MINE_H = 116;
-export const LANE_MINER_SCALE = 0.86;
-/** Máy tự phát Quân lệnh thì vẫn chừa chừng này vàng trong trận để gọi lính. */
-export const AUTO_ORDER_GOLD_RESERVE = 120;
 export const FOE_TINT = 0xe0525a;
 export const KAEL_BASE = 0.55;
 /** Lớp tối dừng thời gian của Long Thần Nhất Quyền: tối cả sân, bóng rồng và Kael vẽ trên nó. */
@@ -88,7 +17,7 @@ export const WUKONG_SCALE = WUKONG_TUNING.scale.arena * 0.92;
 
 /** Chuyển trạng thái DefenseSim sang dạng ArmyRenderer đọc được (dùng chung hình lính với đấu trường). */
 export class ArmyAdapter implements ArmySource {
-  /** 'ally': lính phe ta; 'enemy': lính phe địch trong chế độ công thành (vẽ bằng bộ vẽ quân đoàn tô đỏ). */
+  /** 'ally': lính phe ta; 'enemy': lính phe địch (vẽ bằng bộ vẽ quân đoàn tô đỏ). */
   constructor(private side: 'ally' | 'enemy' = 'ally') {}
 
   /** Điểm lính đang nhắm tới, để đạn bay đúng hướng. */

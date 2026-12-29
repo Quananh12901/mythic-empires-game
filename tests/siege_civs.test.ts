@@ -11,10 +11,8 @@ import {
   civSiegeRewardId,
   civSkinFor,
   parseCivLook,
-  rivalCivs,
 } from '../src/config/siegeCivs';
 import { createDefaultSave, sanitizeArmy, sanitizeV2 } from '../src/systems/SaveManager';
-import { TroopManager } from '../src/systems/TroopManager';
 import { spawnSiegeBoss } from '../src/battle/defense/siege';
 
 const civSim = (k: number, seed = 5) =>
@@ -43,11 +41,6 @@ describe('Công thành các nền văn minh', () => {
       }
       expect(names.size).toBe(CIV_SIEGE_FORTS);
     }
-  });
-
-  it('không cho đánh chính nền văn minh của mình', () => {
-    expect(rivalCivs('tamquoc')).not.toContain('tamquoc');
-    expect(rivalCivs('tamquoc')).toHaveLength(CIV_ORDER.length - 1);
   });
 
   it('quân thủ thành là lính của đúng phe, boss là tướng trấn thủ', () => {
@@ -90,15 +83,9 @@ describe('Công thành các nền văn minh', () => {
     expect(heroes[0].look).toBe('hero:lubu');
   });
 
-  it('lưu tiến độ từng mặt trận và bản lưu cũ vẫn mở được', () => {
+  it('tiến độ từng mặt trận trong bản lưu cũ vẫn mở được', () => {
     const save = sanitizeV2(createDefaultSave())!;
-    const troops = new TroopManager(save, { highestLevel: () => 5 } as never);
-    expect(troops.maxPlayableCivSiege('tamquoc')).toBe(1);
-    expect(troops.recordCivSiegeClear('tamquoc', 2)).toBe(false);
-    expect(troops.recordCivSiegeClear('tamquoc', 1)).toBe(true);
-    expect(troops.recordCivSiegeClear('tamquoc', 1)).toBe(false);
-    expect(troops.bestCivSiege('tamquoc')).toBe(1);
-    expect(troops.bestCivSiege('hoangco')).toBe(0);
+    save.army.civSiege = { tamquoc: 1 };
     expect(sanitizeArmy(save.army).civSiege).toEqual({ tamquoc: 1 });
     expect(sanitizeArmy({ levels: {}, bestStage: 2 }).civSiege).toEqual({});
     expect(sanitizeArmy({ levels: {}, bestStage: 2, civSiege: { tamquoc: 99, la: 3 } }).civSiege).toEqual({ tamquoc: 5 });

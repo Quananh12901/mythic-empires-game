@@ -260,7 +260,7 @@ const PLAY_TIPS: Record<HeroId, string> = {
   chucuoi: 'Ba chiêu tự bấm. Cây Đa Lên Trăng phủ Lãnh Địa Mặt Trăng lên sân trong 15 giây.',
   diepham: 'Chiêu 3 bật dạng Hoang Cổ Thánh Thể với bộ chiêu riêng, tốn 2 năng lượng mỗi 3 giây. Bấm lại để trở về.',
   vanlong: 'Đánh từ xa. Chiêu 1 kéo đối thủ lại gần, chiêu 2 phóng sét theo số tầng ngọc, chiêu 3 trút mưa sấm khắp sân.',
-  megumi: 'Megumi đánh yếu, sức mạnh nằm ở thức thần. Trong Đấu trường bấm từng thức thần ở thanh bóng. Ở Bảo vệ thành, ba chiêu là đòn bóng đánh vùng.',
+  megumi: 'Megumi đánh yếu, sức mạnh nằm ở thức thần. Trong trận, bấm từng thức thần ở thanh bóng để gọi ra.',
   nguumavuong: 'Tướng đỡ đòn. Húc vào giữa đám địch, gầm để chúng quay sang đánh mình, rồi cho trâu trắng dậm đất. Quanh mình càng đông địch thì càng cứng.',
   nhaiti: 'Sát thủ máu mỏng. Vào bằng Ảnh Tập, thoát bằng Liên Ảnh Trảm, để dành Nhai Tí Tất Báo cho kẻ sắp hết máu.',
   giacatluong: 'Quân sư đánh xa. Trói chân bằng Bát Trận Đồ, thổi lùi kẻ áp sát, thắp Thất Tinh Đăng trước khi vào chỗ nguy.',
@@ -407,7 +407,7 @@ export function teamTab(id: HeroId, act: HallActions): Node[] {
         : h('span.hall-note', {}, 'Xây Đại sảnh anh hùng để mở thêm ô.'),
     ),
     h('div.hall-team-row', {}, ...Array.from({ length: TEAM_SIZE }, (_, i) => slot(i))),
-    note('Ô 1 là Chủ tướng do bạn điều khiển. Tướng ở ô 2 đến 5 là Phó tướng, tự đánh cùng trong Đấu trường và Bảo vệ thành. Cả đội cùng nhận XP khi bạn học.'),
+    note('Ô 1 là Chủ tướng do bạn điều khiển. Tướng ở ô 2 đến 5 là Phó tướng, tự đánh cùng trong mọi trận theo đội. Cả đội cùng nhận XP khi bạn học.'),
     synergyBox(slots),
   ];
 }

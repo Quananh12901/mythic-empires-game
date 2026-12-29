@@ -23,7 +23,7 @@ export function guideProgress(): GuideProgress {
   };
 }
 
-/** Pháo đài đã phá ở mọi mặt trận Công thành: bóng tối và các nền văn minh khác. */
+/** Pháo đài đã phá ở Công thành (đã gỡ), đọc từ bản lưu và nhật ký thưởng để giữ mục tiêu người chơi đã đạt. */
 function siegeWins(): number {
   const { rewards, troops } = game();
   let wins = troops.bestSiegeStage;

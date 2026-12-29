@@ -1,11 +1,10 @@
 import { AGES } from './ages';
-import { BLESSING_AUTO_MS, BLESSING_DEFENSE_WAVE, BLESSING_MAX } from './blessings';
+import { BLESSING_AUTO_MS, BLESSING_MAX } from './blessings';
 import { ASSAULT, HOLD, VILLAGE_COUNT } from './assault';
 import { BOSS_RULES } from './bosses';
 import { ADVENTURE_MAX_STAGE } from './campaign';
 import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
-import { DEFENSE_WAVES, SIEGE_MAX_STAGE } from './defense';
 import { DUONGTIEN_TUNING } from './duongtien';
 import { HUNT, HUNT_PASS_CORRECT } from './hunt';
 import { FREE_SPIN_CORRECT, LEGENDARY_PITY, MYTHIC_PITY, RARITY_TOTAL, rarityWeight, SHARDS_BY_RANK } from './gacha';
@@ -25,7 +24,7 @@ import { WITS, WITS_STAGES } from './wits';
 const vn = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
 
 /** Nơi nút trong hướng dẫn mở ra. */
-export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hunt' | 'hold' | 'tide' | 'pvp' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
+export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hunt' | 'hold' | 'tide' | 'pvp' | 'map' | 'quests' | 'wish';
 
 /** Phần trạng thái game mà danh sách việc đầu tiên cần đọc. */
 export interface GuideProgress {
@@ -275,7 +274,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Tự đánh',
-        text: 'Bấm Tự đánh thì tướng tự tung chiêu. Ở Đánh làng, máy thả quân giúp bạn. Ở Vượt ải, Tháp, Thủ thành và Công thành, thắng xong tự sang trận kế cho tới khi thua. Trong trận, tắt hoặc bật ở nút Tự động.',
+        text: 'Bấm Tự đánh thì tướng tự tung chiêu. Ở Đánh làng, máy thả quân giúp bạn. Ở Vượt ải và Tháp, thắng xong tự sang trận kế cho tới khi thua. Trong trận, tắt hoặc bật ở nút Tự động.',
       },
       {
         title: 'Đánh làng',
@@ -359,20 +358,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Lãnh thổ',
       },
       { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một. Không có thưởng.' },
-      {
-        title: 'Lối chơi cũ: Thủ thành',
-        text: `Giữ cổng thành qua ${DEFENSE_WAVES} đợt quái đi theo ba ngả đường. Bấm Bố phòng để bày tháp, nỏ, máy ném đá, tường và bẫy trước trận. Trong trận, dùng vàng để xây thêm, nâng bậc và sửa. Cổng hết máu là thua. Sau đợt ${BLESSING_DEFENSE_WAVE}, bạn chọn một Ân Điển.`,
-        target: 'defense',
-        button: 'Thủ thành',
-      },
-      {
-        title: 'Lối chơi cũ: Công thành',
-        text: `${SIEGE_MAX_STAGE} pháo đài Hắc Ám và thành của các nền văn minh khác. Xem trinh sát để tìm ngả mỏng rồi chọn Ngả đánh. Tướng gây ít sát thương lên công sự, nên hãy gọi Xe Công Thành, Máy Bắn Đá và Xe Khiên. Trụ Hộ Thành còn đứng thì thành địch nhận ít sát thương.`,
-        target: 'siege',
-        button: 'Công thành',
-      },
-      { title: 'Ba điểm giữa sân Công thành', text: 'Tháp Canh ở ngả trên cho vàng đều. Trại Lính ở ngả giữa phải hạ, xong thì ba lính trong trại theo bạn. Làng ở ngả dưới góp lính đều. Cho quân hoặc tướng đứng gần để chiếm, địch chiếm lại được.' },
-      { title: 'Vàng trong trận', text: 'Ở các chế độ có mua lính trong trận, bạn dùng vàng kiếm ngay tại sân, không trừ vàng của làng. Phần lớn chế độ này có thợ mỏ đào vàng. Công thành không có mỏ: giữ Tháp Canh, hạ lính và phá công sự địch để có vàng.' },
+      { title: 'Vàng trong trận', text: 'Ở các chế độ có mua lính trong trận, bạn dùng vàng kiếm ngay tại sân, không trừ vàng của làng. Thợ mỏ đào vàng trong suốt trận, thuê thêm thì có vàng nhanh hơn.' },
     ],
   },
   {
@@ -434,25 +420,6 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Chọn đáp án', desktop: '1 đến 4', touch: 'Chạm đáp án' },
           { action: 'Bỏ 2 đáp án sai', desktop: '5', touch: 'Nút trên bảng câu hỏi' },
           { action: 'Sang câu tiếp', desktop: 'Enter hoặc phím cách', touch: 'Nút Câu tiếp' },
-        ],
-      },
-      {
-        title: 'Thủ thành, Công thành',
-        rows: [
-          { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
-          { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },
-          { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Thanh lính ở dưới' },
-          { action: 'Chọn Ân Điển (Thủ thành)', desktop: '1, 2, 3', touch: 'Chạm thẻ' },
-          { action: 'Quân lệnh', desktop: 'R, T, Y', touch: 'Nút Quân lệnh' },
-          { action: 'Mở Bố phòng (Thủ thành)', desktop: 'B', touch: 'Nút Bố phòng hoặc chạm công sự' },
-          { action: 'Đổi ngả đánh (Công thành)', desktop: 'N', touch: 'Trên, Giữa, Dưới, Cả ba' },
-          { action: 'Gọi Xe Công Thành, Máy Bắn Đá, Xe Khiên', desktop: 'U, I, O', touch: 'Nút khí tài' },
-          { action: 'Thuê thợ mỏ (Thủ thành)', desktop: 'M', touch: 'Nút thợ mỏ' },
-          { action: 'Phòng thủ, giữ vị trí, tấn công', desktop: 'Z, X, C', touch: 'Ba nút lệnh quân' },
-          { action: 'Di chuyển tướng', desktop: 'Mũi tên', touch: 'Chạm mặt sân' },
-          { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },
-          { action: 'Thu gọn thanh thức thần Megumi', desktop: 'Nút mũi tên cạnh thanh', touch: 'Nút mũi tên cạnh thanh' },
-          { action: 'Megumi giữ thành (đứng trước cổng, gọi thức thần, giữ Trấn Bóng)', desktop: 'Bảng Tự động', touch: 'Bảng Tự động' },
         ],
       },
     ],

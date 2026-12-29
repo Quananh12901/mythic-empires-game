@@ -7,10 +7,7 @@ import {
   troopUpgradeCost,
   type TroopStats,
 } from '../config/army';
-import type { CivId } from '../config/civilizations';
 import { SIEGE_MAX_STAGE } from '../config/defense';
-import { checkFort, planFort, type FortPiece } from '../config/fort';
-import { CIV_SIEGE_FORTS } from '../config/siegeCivs';
 import { unlockLevel } from '../config/siegeTroops';
 import { bus } from '../core/EventBus';
 import type { Resources, SaveData } from '../core/types';
@@ -100,79 +97,16 @@ export class TroopManager {
     return true;
   }
 
-  // ---------------------------------------------------------- bảo vệ thành
+  // ---------------------------------------------------------- kỷ lục của hai chế độ đã gỡ, Hành trình còn đọc
 
+  /** Màn Thủ thành cao nhất đã qua. */
   get bestStage(): number {
     return this.data.army.bestStage;
   }
 
-  /** Màn cao nhất được chơi: màn kế tiếp sau màn đã qua. */
-  get maxPlayableStage(): number {
-    return this.data.army.bestStage + 1;
-  }
-
-  /** Ghi nhận qua màn. Trả true nếu đây là lần đầu qua màn này. */
-  recordClear(stage: number): boolean {
-    const s = Math.floor(stage);
-    if (s <= this.data.army.bestStage || s > this.maxPlayableStage) return false;
-    this.data.army.bestStage = s;
-    bus.emit('army:changed', { id: 'defense' });
-    return true;
-  }
-
-  // ---------------------------------------------------------- công thành chiến
-
+  /** Số Pháo Đài Hắc Ám đã phá ở Công thành. */
   get bestSiegeStage(): number {
     return Math.min(SIEGE_MAX_STAGE, this.data.army.bestSiegeStage ?? 0);
-  }
-
-  get maxPlayableSiegeStage(): number {
-    return Math.min(SIEGE_MAX_STAGE, this.bestSiegeStage + 1);
-  }
-
-  /** Ghi nhận đạp đổ Pháo Đài Công Thành `stage` (1..SIEGE_MAX_STAGE). Trả true nếu phá lần đầu. */
-  recordSiegeClear(stage: number): boolean {
-    const s = Math.floor(stage);
-    if (s < 1 || s > SIEGE_MAX_STAGE || s <= this.bestSiegeStage || s > this.maxPlayableSiegeStage) return false;
-    this.data.army.bestSiegeStage = s;
-    bus.emit('army:changed', { id: 'siege' });
-    return true;
-  }
-
-  /** Pháo đài cao nhất đã đạp đổ ở mặt trận văn minh `civ` (0..5). */
-  bestCivSiege(civ: CivId): number {
-    return Math.min(CIV_SIEGE_FORTS, this.data.army.civSiege?.[civ] ?? 0);
-  }
-
-  maxPlayableCivSiege(civ: CivId): number {
-    return Math.min(CIV_SIEGE_FORTS, this.bestCivSiege(civ) + 1);
-  }
-
-  /** Ghi nhận đạp đổ pháo đài `k` của mặt trận `civ`. Trả true nếu phá lần đầu. */
-  recordCivSiegeClear(civ: CivId, k: number): boolean {
-    const s = Math.floor(k);
-    if (s < 1 || s > CIV_SIEGE_FORTS || s <= this.bestCivSiege(civ) || s > this.maxPlayableCivSiege(civ)) return false;
-    this.data.army.civSiege = { ...(this.data.army.civSiege ?? {}), [civ]: s };
-    bus.emit('army:changed', { id: 'siege' });
-    return true;
-  }
-
-  // ---------------------------------------------------------- bố phòng công sự
-
-  /** Bố phòng đã lưu của thành mình; chưa bày hoặc không còn hợp lệ thì trả bộ dựng sẵn. */
-  fortLayout(castleLevel: number): FortPiece[] {
-    const saved = this.data.army.fort;
-    const ok = saved ? checkFort(saved, castleLevel) : '';
-    return typeof ok === 'string' ? planFort(0, castleLevel) : ok;
-  }
-
-  /** Lưu bố phòng. Trả về câu báo lỗi nếu không hợp lệ. */
-  saveFort(list: readonly FortPiece[], castleLevel: number): string | null {
-    const ok = checkFort(list, castleLevel);
-    if (typeof ok === 'string') return ok;
-    this.data.army.fort = ok;
-    bus.emit('army:changed', { id: 'fort' });
-    return null;
   }
 
   /** Chỉ dùng trong chế độ nhà phát triển (bản lưu riêng). */

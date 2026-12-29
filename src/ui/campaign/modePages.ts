@@ -1,8 +1,7 @@
 /** Trang của Tháp và Đối luyện trong bảng Viễn chinh, và vài mảnh dùng chung cho các trang khác. */
 import { setFightSetting } from '../../battle/fightSettings';
-import { CIVS, type CivId } from '../../config/civilizations';
+import { CIVS } from '../../config/civilizations';
 import { COURTS, homeCourt, type Court } from '../../config/courts';
-import type { DefenseMode } from '../../config/defense';
 import { FOREST_UNITS, type ForestUnitId } from '../../config/forest';
 import { heroFullArt } from '../../config/heroArt';
 import { HEROES, type HeroId } from '../../config/heroes';
@@ -42,16 +41,6 @@ function fightTower(floor: number, auto: boolean): void {
   setFightSetting('autoAdvance', auto);
   floorPick = null;
   bus.emit('ui:enterArena', { tower: floor, trial: false });
-}
-
-/** Vào trận trên sân ba ngả: hai chế độ cũ Thủ thành và Công thành. */
-export function fightWalls(d: { stage: number; mode: DefenseMode; foeCiv?: CivId }, auto: boolean): void {
-  if (auto) {
-    setFightSetting('autoSkill', true);
-    setFightSetting('autoSummon', true);
-  }
-  setFightSetting('autoAdvance', auto);
-  bus.emit('ui:enterDefense', { ...d, start: auto });
 }
 
 /** Thẻ nhảy theo từng mười màn, chỉ cần khi đã có hơn một trang. */

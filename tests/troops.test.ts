@@ -103,15 +103,6 @@ describe('TroopManager', () => {
     data.resources = { gold: 0, wood: 0, stone: 0, knowledge: 0 };
     expect(troops.paySummon(6)).toBe(false);
   });
-
-  it('ghi màn bảo vệ thành đã qua, không cho nhảy màn', () => {
-    const { troops } = setup();
-    expect(troops.maxPlayableStage).toBe(1);
-    expect(troops.recordClear(3)).toBe(false);
-    expect(troops.recordClear(1)).toBe(true);
-    expect(troops.recordClear(1)).toBe(false);
-    expect(troops.maxPlayableStage).toBe(2);
-  });
 });
 
 describe('bản lưu quân đoàn', () => {

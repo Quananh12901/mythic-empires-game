@@ -52,7 +52,6 @@ import { ArenaScene, type ArenaData } from './scenes/ArenaScene';
 import { AssaultScene } from './scenes/AssaultScene';
 import type { AssaultData } from './scenes/assault/shared';
 import { BootScene, warmVillage } from './scenes/BootScene';
-import { DefenseScene, type DefenseData } from './scenes/DefenseScene';
 import { WorldScene } from './scenes/WorldScene';
 import { SharpnessGuard } from './systems/sharpness';
 import { accountSaveKey, applyCiv, claimDeviceSave, heroesFor, readDeviceSave, SaveManager, sessionStore, type LoadResult } from './systems/SaveManager';
@@ -62,7 +61,7 @@ import { setupAgeMoments } from './ui/story/Ages';
 import { playIntroFilm } from './ui/story/IntroFilm';
 import { setupLevelUp } from './ui/story/LevelUp';
 import { blinkHome, CURTAIN_IN_MS, showCurtain, type CurtainInfo } from './ui/battle/Curtain';
-import { arenaCurtain, assaultCurtain, defenseCurtain } from './ui/battle/curtainInfo';
+import { arenaCurtain, assaultCurtain } from './ui/battle/curtainInfo';
 import { initDailyQuests } from './systems/DailyQuestManager';
 import { Hud } from './ui/Hud';
 import { closeAllModals } from './ui/Modal';
@@ -265,7 +264,7 @@ async function boot(): Promise<void> {
     },
     input: { activePointers: 3 },
     banner: false,
-    scene: [BootScene, WorldScene, ArenaScene, DefenseScene, AssaultScene, AnimLabScene, WukongLabScene],
+    scene: [BootScene, WorldScene, ArenaScene, AssaultScene, AnimLabScene, WukongLabScene],
     callbacks: {
       preBoot: (g) => g.registry.set('dpr', dpr),
       postBoot: ({ renderer }) => {
@@ -322,7 +321,7 @@ async function boot(): Promise<void> {
 
   // Đấu trường và trình xem chuyển động: làng ngủ (giữ nguyên trạng thái), giao diện làng ẩn.
   let leaving = false;
-  const leaveTo = (key: 'Arena' | 'Defense' | 'Assault' | 'AnimLab' | 'WukongLab', data?: object, curtain?: CurtainInfo) => {
+  const leaveTo = (key: 'Arena' | 'Assault' | 'AnimLab' | 'WukongLab', data?: object, curtain?: CurtainInfo) => {
     if (leaving) return;
     closeAllModals();
     const go = () => {
@@ -368,10 +367,6 @@ async function boot(): Promise<void> {
     };
     leaveTo('Arena', data, arenaCurtain(data));
   });
-  bus.on('ui:enterDefense', ({ stage, mode, foeCiv, start }) => {
-    const data: DefenseData = { stage, mode, foeCiv, start };
-    leaveTo('Defense', data, defenseCurtain(data));
-  });
   bus.on('ui:enterAssault', (goal) => {
     // Săn La Hầu cần lượt: cứ đúng HUNT_PASS_CORRECT câu trắc nghiệm được một lượt (systems/huntPass.ts).
     if (goal.kind === 'hunt' && huntPass(ctx.data).left <= 0) {
@@ -387,7 +382,7 @@ async function boot(): Promise<void> {
   bus.on('ui:openAnimLab', () => DEV_MODE && leaveTo('AnimLab'));
   bus.on('ui:openWukongLab', () => DEV_MODE && leaveTo('WukongLab'));
   bus.on('ui:leaveArena', (after) => {
-    for (const k of ['Arena', 'Defense', 'Assault', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
+    for (const k of ['Arena', 'Assault', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
     document.body.classList.remove('in-arena');
     if (sharp.newScene()) resize();
     phaserGame.scene.wake('World');

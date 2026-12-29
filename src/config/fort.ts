@@ -24,7 +24,6 @@ export const FORT_FIELD = {
   halfRow: 44,
 };
 export const FORT_CELLS = FORT_FIELD.cols * FORT_FIELD.rows;
-export const ROUTE_LABEL = ['Ngả trên', 'Ngả giữa', 'Ngả dưới'] as const;
 
 export const FORT_AIM: Record<FortAim, { label: string; note: string }> = {
   front: { label: 'Gần thành nhất', note: 'Bắn kẻ đã tiến sâu nhất' },
@@ -32,7 +31,6 @@ export const FORT_AIM: Record<FortAim, { label: string; note: string }> = {
   weak: { label: 'Ít máu nhất', note: 'Kết liễu kẻ sắp gục' },
   crowd: { label: 'Đám đông nhất', note: 'Bắn vào chỗ đông quân nhất' },
 };
-export const FORT_AIMS = Object.keys(FORT_AIM) as FortAim[];
 
 export interface FortDef {
   name: string;
@@ -63,7 +61,6 @@ export const FORT_DEFS: Record<FortType, FortDef> = {
   wall: { name: 'Tường Lũy', points: 1, gold: 40, max: 6, hp: 2600, dmg: 0, everyMs: 0, range: 0, aim: null, desc: 'Chặn kín một ngả, kẻ địch phải phá mới qua được.', counter: 'Khí tài phá thành húc rất nhanh.' },
   trap: { name: 'Bẫy Chông', points: 1, gold: 30, max: 4, hp: 0, dmg: 150, everyMs: 6000, range: 56, aim: null, desc: 'Ẩn dưới đất, giữ chân và đâm kẻ giẫm phải. Sập được 3 lần.', counter: 'Xe Khiên cán qua thì bẫy hỏng.' },
 };
-export const FORT_TYPES = Object.keys(FORT_DEFS) as FortType[];
 
 export const FORT = {
   trapCharges: 3,
@@ -251,7 +248,6 @@ export const ENGINE_DEFS: Record<EngineType, EngineDef> = {
   trebuchet: { name: 'Máy Bắn Đá', key: 'I', gold: 210, hp: 800, atk: 200, def: 10, speed: 0.05, range: 680, cooldownMs: 3600, windupMs: 700, desc: 'Phá công sự từ ngoài tầm bắn của tháp. Yếu máu, cần lính giữ.' },
   mantlet: { name: 'Xe Khiên', key: 'O', gold: 120, hp: 5200, atk: 0, def: 110, speed: 0.08, range: 60, cooldownMs: 2000, windupMs: 0, desc: 'Hút tên về mình, phá bẫy và che quân đi sát phía sau.' },
 };
-export const ENGINE_TYPES = Object.keys(ENGINE_DEFS) as EngineType[];
 /** Quân đứng trong bán kính này quanh Xe Khiên chỉ chịu chừng này phần sát thương từ công sự. */
 export const MANTLET_COVER = { radius: 170, take: 0.5 };
 
@@ -262,11 +258,6 @@ export function fortFoeBuff(stage: number | null): { hpMult: number; atkMult: nu
   const f = stage === null ? FORT.siegeFoe : FORT.waveFoe;
   const ease = stage === null ? 1 : stage < 5 ? 0.55 + 0.09 * stage : Math.min(1.2, 1 + (stage - 5) * 0.012);
   return { hpMult: f.hp * ease, atkMult: f.atk * ease };
-}
-
-/** Cấp tướng chuẩn của một màn Thủ thành, dùng để nén chênh lệch cấp. */
-export function stageHeroLevel(stage: number): number {
-  return Math.max(1, Math.min(100, 8 + (Math.max(1, Math.floor(stage)) - 1) * 6));
 }
 
 export interface FortSpawn {

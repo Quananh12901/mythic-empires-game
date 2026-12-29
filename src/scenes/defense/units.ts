@@ -1,110 +1,19 @@
-/** Vẽ quái, phân thân, tướng thống lĩnh, dấu điều khiển và tướng phe địch trên sân Bảo vệ thành. */
-import type { DefenseScene } from '../DefenseScene';
+/** Vẽ phân thân, tướng thống lĩnh, dấu điều khiển và thanh máu quân địch ở các trận theo đội tướng trên sân rộng. */
 import type { HeroFieldScene } from '../HeroFieldScene';
-import * as structures from './structures';
 import { triSheetScale, triSkillHero } from '../../config/triSkillHeroes';
-import { type TroopView } from '../../battle/ArmyRenderer';
-import type { AllyHeroUnit, TroopVisualEvent } from '../../battle/BattleSim';
-import { BASTION_TARGET, DefenseSim, ENEMY_CASTLE_TARGET, type CommanderSkillKind, type DefenseUnit } from '../../battle/DefenseSim';
-import { EnemyRig } from '../../battle/EnemyRig';
+import { DefenseSim, type CommanderSkillKind, type DefenseUnit } from '../../battle/DefenseSim';
 import { MEGUMI_CHANNEL_POSE } from '../../config/megumi';
 import { isSheetHero, type SheetHeroAnim } from '../../battle/HeroSheetRig';
-import { SheetRig } from '../../battle/SheetRig';
 import { WukongRig } from '../../battle/WukongRig';
 import { CIVS } from '../../config/civilizations';
-import { parseCivLook } from '../../config/siegeCivs';
-import { COMMANDER, FIELD } from '../../config/defense';
+import { COMMANDER } from '../../config/defense';
 import { giantSize, isGiant } from '../../config/duongtien';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING } from '../../config/heroes';
-import { MINER_KIND } from '../../config/lane';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { actionPose, type HeroActionKind } from '../../heroes/actions';
 import { restPose } from '../../heroes/combo';
 import { cloudFlight, wukongFrameFor, type WukongState } from '../../heroes/wukongArt';
-import { ENEMY_BASE, ENEMY_SHEET, CINE_HERO_DEPTH, WUKONG_SCALE } from './shared';
-
-export function drawEnemies(scene: DefenseScene, sim: DefenseSim): void {
-  const t = sim.time;
-  const seen = new Set<number>();
-  scene.bars.clear();
-  scene.statusGfx.clear();
-  for (const u of sim.units) {
-    if (u.side !== 'enemy' || u.kind === MINER_KIND || u.struct) continue;
-    const civLook = parseCivLook(u.look);
-    if (civLook) {
-      // Lính đã có thanh máu đỏ của bộ vẽ quân đoàn; tướng trấn thủ cần thanh máu riêng dưới chân.
-      drawEnemyStatus(scene, u, t, 'heroId' in civLook ? 72 : 0);
-      continue;
-    }
-    if (u.shiki) {
-      drawEnemyStatus(scene, u, t, 60);
-      continue;
-    }
-    if (u.kind >= 0) continue;
-    seen.add(u.id);
-    const acting = t >= u.actionStart && t < u.actionEnd && t >= u.stunnedUntil;
-    const spec = u.enemyType ? ENEMY_SHEET[u.enemyType] : null;
-    if (spec && SheetRig.available(spec.id)) {
-      const old = scene.enemyRigs.get(u.id);
-      if (old) {
-        old.destroy();
-        scene.enemyRigs.delete(u.id);
-      }
-      let srig = scene.sheetRigs.get(u.id);
-      if (!srig) {
-        srig = new SheetRig(scene, spec.id, spec.heightPx);
-        scene.sheetRigs.set(u.id, srig);
-      }
-      srig.update({
-        x: u.x,
-        y: u.y,
-        facing: u.facing,
-        time: t + u.id * 137,
-        moving: u.moving,
-        alive: u.alive,
-        attackT: acting ? t - u.actionStart : -1,
-        skill: null,
-        hurtAge: t - u.hurtAt,
-        spawnT: t - u.born,
-        deadT: u.alive ? 0 : t - u.deadAt,
-        knock: 0,
-      });
-    } else {
-      let rig = scene.enemyRigs.get(u.id);
-      if (!rig) {
-        rig = new EnemyRig(scene, ENEMY_BASE);
-        scene.enemyRigs.set(u.id, rig);
-      }
-      rig.update({
-        look: u.look,
-        x: u.x,
-        y: u.y,
-        facing: u.facing,
-        time: t + u.id * 137,
-        moving: u.moving,
-        punchT: acting ? t - u.actionStart : -1,
-        hurt: Math.max(0, 1 - (t - u.hurtAt) / 180),
-        knock: 0,
-        alive: u.alive,
-        deadT: u.alive ? 0 : t - u.deadAt,
-      });
-    }
-    drawEnemyStatus(scene, u, t, u.enemyType === 'brute' ? 60 : 40);
-  }
-  drawFoeCiv(scene, sim);
-  for (const [id, rig] of scene.enemyRigs) {
-    if (!seen.has(id)) {
-      rig.destroy();
-      scene.enemyRigs.delete(id);
-    }
-  }
-  for (const [id, rig] of scene.sheetRigs) {
-    if (!seen.has(id)) {
-      rig.destroy();
-      scene.sheetRigs.delete(id);
-    }
-  }
-}
+import { CINE_HERO_DEPTH, WUKONG_SCALE } from './shared';
 
 export function drawClones(scene: HeroFieldScene, sim: DefenseSim): void {
   if (!scene.leader || scene.leader.heroId !== 'wukong') {
@@ -318,18 +227,6 @@ export interface FocusMark {
   w: number;
 }
 
-/** Mục tiêu đang khóa ở Thủ thành và Công thành: quái, Trụ Hộ Thành hoặc nhà chính địch. */
-export function focusMark(scene: DefenseScene, sim: DefenseSim): FocusMark | null {
-  const id = sim.focusedTargetId();
-  if (id === null) return null;
-  const mid = (FIELD.laneTop + FIELD.laneBottom) / 2 + 8;
-  if (id === BASTION_TARGET && sim.bastion?.alive) return { x: sim.bastion.x, y: structures.bastionBaseY() + 4, w: 96 };
-  if (id === ENEMY_CASTLE_TARGET && scene.laneFoe) return { x: scene.fieldW - FIELD.gateX, y: mid, w: 120 };
-  if (id === ENEMY_CASTLE_TARGET && sim.enemyCastle) return { x: sim.enemyCastle.gateX, y: mid, w: 110 };
-  const foe = sim.unit(id);
-  return foe?.alive ? { x: foe.x, y: foe.y + 4, w: 62 } : null;
-}
-
 /** Vòng sáng dưới chân tướng đang điều khiển, vòng gợi ý tướng đồng minh có thể ấn chọn, điểm đến di chuyển & tâm khóa mục tiêu. */
 export function drawControlIndicators(scene: HeroFieldScene, sim: DefenseSim, focus: FocusMark | null): void {
   const g = scene.ctrlGfx;
@@ -381,88 +278,4 @@ export function drawEnemyStatus(scene: HeroFieldScene, u: DefenseUnit, t: number
   } else if (t < u.slowedUntil) {
     scene.statusGfx.lineStyle(2, 0x4fd1c5, 0.7).strokeEllipse(u.x, u.y + 2, 42, 14);
   }
-}
-
-/** Lính và tướng trấn thủ của nền văn minh bị công thành: vẽ bằng sprite lính và bộ dựng tướng sẵn có. */
-export function drawFoeCiv(scene: DefenseScene, sim: DefenseSim): void {
-  if (!scene.foeArmy || !scene.foeHeroes) return;
-  const t = sim.time;
-  const troops: TroopView[] = [];
-  const events: TroopVisualEvent[] = [];
-  const heroes: AllyHeroUnit[] = [];
-  const heroSpec = scene.foeHeroSpec();
-  for (const u of sim.units) {
-    if (u.side !== 'enemy') continue;
-    const look = parseCivLook(u.look);
-    if (!look) continue;
-    const acting = t >= u.actionStart && t < u.actionEnd && t >= u.stunnedUntil;
-    const target = u.target ? sim.aimOf(u.target) : undefined;
-    if ('heroId' in look) {
-      if (!u.alive && t - u.deadAt > 700) continue;
-      heroes.push({
-        id: u.id,
-        heroId: look.heroId,
-        level: heroSpec.level,
-        x: u.x,
-        y: u.y,
-        facing: u.facing,
-        hp: u.hp,
-        maxHp: u.maxHp,
-        atk: u.atk,
-        def: u.def,
-        range: u.range,
-        moveSpeed: u.speed,
-        attackInterval: u.cooldownMs,
-        alive: u.alive,
-        moving: u.moving,
-        actionKind: acting ? (u.swings % 3 === 2 ? 'assist' : 'basic') : null,
-        actionStart: u.actionStart,
-        actionEnd: u.actionEnd,
-        impact: u.impact,
-        nextAttack: u.next,
-        nextAssist: 0,
-        targetId: u.target,
-        hurtAt: u.hurtAt,
-        deadAt: u.deadAt,
-        swings: u.swings,
-      });
-      continue;
-    }
-    if (!u.alive) {
-      if (!scene.foeGone.has(u.id)) {
-        scene.foeGone.add(u.id);
-        events.push({ type: 'dissolve', t, troopId: u.id, kind: look.troopKind, x: u.x, y: u.y, facing: u.facing });
-      }
-      continue;
-    }
-    troops.push({
-      id: u.id,
-      kind: look.troopKind,
-      x: u.x,
-      y: u.y,
-      hp: u.hp,
-      maxHp: u.maxHp,
-      born: u.born,
-      impact: acting ? u.impact : 0,
-      actionStart: acting ? u.actionStart : -1e9,
-      actionEnd: acting ? u.actionEnd : 0,
-      aimX: target?.x ?? u.x + u.facing * 120,
-      aimY: target?.y ?? u.y,
-      moving: u.moving,
-      facing: u.facing,
-      hurtAt: u.hurtAt,
-      blockAt: -1e9,
-    });
-  }
-  scene.foeArmy.update(
-    {
-      time: t,
-      troops,
-      enemies: () => sim.allies(),
-      weakened: new Map(),
-      consumeTroopEvents: () => events,
-    },
-    t,
-  );
-  scene.foeHeroes.update(heroes, [], null, t, false);
 }

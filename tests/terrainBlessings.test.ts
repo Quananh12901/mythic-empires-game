@@ -5,7 +5,6 @@ import { DefenseSim } from '../src/battle/DefenseSim';
 import { BLESSING_IDS, BLESSING_MAX, type BlessingId } from '../src/config/blessings';
 import { CIV_ORDER } from '../src/config/civilizations';
 import { COURTS } from '../src/config/courts';
-import { fieldArt, fieldUrl } from '../src/config/fields';
 import { chapterZone, TERRAIN_FIRST_MS, TERRAINS, tileZone, towerTerrain, towerZone, type TerrainId } from '../src/config/terrain';
 import { towerEnemies, towerLevel } from '../src/config/tower';
 
@@ -136,7 +135,6 @@ describe('Tranh nền', () => {
     const files = [
       ...Object.values(COURTS).map((c) => `assets/backgrounds/${c.art}.webp`),
       ...Object.values(COURTS).map((c) => `assets/backgrounds/${c.art}-small.webp`),
-      ...[...CIV_ORDER, null].flatMap((c) => [fieldUrl(fieldArt('siege', c)), fieldUrl(fieldArt('defense', c))]),
       ...CIV_ORDER.map((c) => `assets/landing/village-${c}.webp`),
       ...BLESSING_IDS.map((id) => `assets/blessings/${id}.webp`),
     ];

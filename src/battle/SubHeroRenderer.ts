@@ -87,7 +87,7 @@ export function castName(u: Pick<AllyHeroUnit, 'heroId' | 'actionKind' | 'dragon
 
 /**
  * Bộ dựng hình và hiệu ứng dùng chung cho các Phó tướng (ô 2–5 đội hình)
- * trong cả Đấu trường (ArenaScene) lẫn Quân đoàn (DefenseScene).
+ * trong cả Đấu trường (ArenaScene) lẫn các trận trên sân làng (AssaultScene).
  */
 export class SubHeroRenderer {
   private rigs = new Map<number, SubRigEntry>();

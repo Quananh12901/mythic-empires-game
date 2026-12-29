@@ -15,6 +15,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 - Mốc thử cục bộ sau 0.18.0 (28/12/2026), Học tập. Bốn môn có mục lục, truy cập nhanh hình, bốn mô phỏng kéo số. Năm tình huống có hai nhánh ở Triết học. Thêm 30 bài tính Tiền tệ và 6 bài tính Hiến pháp có ba bước giải, dùng tiến độ và thưởng cũ. Xem `Experiments.ts`, `scenarios.ts`, `study.css`, `ttnhCalc.json`, `lhpCalc.json` và `tests/study.test.ts`. Giữ mức thuộc cả câu riêng của Tính toán khi tải lại. Đã kiểm tra kiểu, kiểm thử phép tính, liên kết, làm lại và thưởng. Chrome 1280×800 và 375×812 đã thử đủ nhánh, thanh kéo, xoay mô hình, ôn đúng/sai, xem lại bài, kiểm tra cuối bài, mở tóm tắt, bỏ thi và tải lại. Phát hành trong bản 0.19.0.
 
 - Phiên bản **0.20.0** (29/12/2026, nhánh `boss-la-hau-2`, đã gộp vào `main`): chế độ Săn boss La Hầu, Thần Nhật Thực (`src/battle/assault/hunt*.ts`, `src/config/hunt.ts`, `src/scenes/assault/hunt/`, `src/systems/huntReward.ts`, kiểm thử `tests/hunt.test.ts`). Trận 6 phút, 1% chiêu mộ mỗi trận thắng. La Hầu làm tướng phe mình đấu tay đôi ngang Kael và Dương Tiễn (hệ số đòn trong `src/config/nhatthuc.ts`), quái và quân địch không tăng theo vì chủ game chọn vậy. Chủ game yêu cầu gộp vào `main` và đẩy GitHub cùng ngày.
+- Sau bản 0.20.0 (29/12/2026, nhánh `go-thu-thanh-cong-thanh`): gỡ Thủ thành và Công thành theo yêu cầu của chủ game. Kỷ lục cũ còn trong bản lưu. Chưa xem trên trình duyệt. Xem README mục "DefenseSim sau khi gỡ Thủ thành và Công thành".
 - Phiên bản 0.19.0 (28/12/2026): phần Học tập ở mốc trên, gỡ mã và ảnh của chế độ Tử thủ cũ (nhánh `go-tu-thu-cu`). Chủ game yêu cầu đẩy GitHub và đăng lên Cloudflare cùng ngày.
 - Phiên bản 0.18.0 (28/12/2026, nhánh `tuong-than-thoai`, đã gộp vào `main`): Dương Tiễn, tướng Thần thoại ngang sức Kael ở cấp 100, chỉ ra từ Rương Vàng. Ở cấp 100 tướng hóa Pháp Tướng, đổi sang bộ chiêu và nội tại riêng. Năm tướng của bản 0.17.0 phải quay mới có.
 - Phiên bản 0.17.0 (26/12/2026, nhánh `tuong-moi`): năm tướng mới, mỗi nền văn minh một tướng, độ hiếm cố định theo sức mạnh. Chuyển động trong trận đều hơn, vào trận bớt giật, game tự giảm độ nét khi máy yếu.
@@ -36,7 +37,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 5. Giữ tiến trình cũ, các mốc mở kỹ năng, sát thương và hồi chiêu khi sửa hình ảnh. Ưu tiên điện thoại và chế độ Giảm hiệu ứng. Chưa đưa bản thử lên GitHub hay thay game đang phát hành.
 6. Bản 0.9.0 (22/12/2026): chủ game muốn người mới vào chơi là thấy ngay game đã khác, và giao Claude rà cả game rồi xử lý hết. Gemini bản web vẽ tranh. Claude viết mã, cắt và ghép tranh, kiểm tra trong game.
 7. Boss (23/12/2026): chủ game thấy boss chỉ khác quái thường ở lượng máu, muốn mỗi boss có nội tại và chiêu riêng, mạnh hơn hẳn, và giao toàn quyền chỉnh.
-8. Từ 24/12/2026, các chế độ đánh làng là lối chơi chính: Đánh làng, Giữ làng, Đấu người chơi. Mỗi làng có tướng lĩnh và đội quân riêng, người chơi tự xếp quân giữ làng mình, và Đấu người chơi đánh thẳng vào làng của đối thủ. Thủ thành và Công thành ba ngả giữ nguyên trong mục **Lối chơi cũ**.
+8. Từ 24/12/2026, các chế độ đánh làng là lối chơi chính: Đánh làng, Giữ làng, Đấu người chơi. Mỗi làng có tướng lĩnh và đội quân riêng, người chơi tự xếp quân giữ làng mình, và Đấu người chơi đánh thẳng vào làng của đối thủ. Ngày 29/12/2026 chủ game yêu cầu gỡ Thủ thành và Công thành ba ngả, nên mục Lối chơi cũ không còn.
 9. Ngày 24/12/2026: chủ game muốn thay Tử thủ bằng kiểu thú triều, quái lẫn boss xông vào tấn công làng.
 10. Ngày 26/12/2026: chủ game muốn thêm cho mỗi nền văn minh một tướng, giao toàn quyền thiết kế. Tướng mới chỉ cần một bộ hình, độ hiếm theo sức mạnh. Sau đó chủ game muốn game chạy mượt hơn.
 11. Ngày 27/12/2026: chủ game muốn một tướng thật ngầu, mạnh ngang Kael cấp 100, tỷ lệ 0,001%, quay bằng vàng, "PT 5.000" (hiểu là bảo hiểm 5.000 lượt). Năm tướng của năm nền văn minh phải quay mới có, không tặng khi chọn phe. Chủ game chê bản đầu mượn tranh Lữ Bố và muốn tướng này nhìn độc quyền, khác hẳn mọi tướng còn lại.
@@ -78,7 +79,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Thú triều | `src/config/tide.ts`, `src/battle/assault/{tide,beasts,tideBoss,zones}.ts`, `src/scenes/assault/{beastView,bossZones,tideEvents}.ts`, `src/ui/assault/TideHud.ts`, `src/ui/campaign/tidePage.ts`, `tests/tide.test.ts`, `tests/tideBalance.test.ts` |
 | Đánh làng, Giữ làng, trận giữ ô | `src/config/assault.ts`, `hold.ts`, `towers.ts`, `siegeTroops.ts`, `src/battle/assault/`, `src/scenes/AssaultScene.ts`, `src/scenes/assault/`, `src/ui/assault/`, `src/systems/garrison.ts`, `villageGen.ts` |
 | Đấu người chơi | `src/config/pvp.ts`, `src/systems/pvpVillage.ts`, `server/pvp.ts`, `src/account/pvp.ts`, `src/ui/panels/PvpPanel.ts` |
-| Thủ thành, Công thành | `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/`, `src/ui/campaign/oldPages.ts` |
+| Mô phỏng và phần vẽ đội tướng trên sân rộng | `src/battle/DefenseSim.ts`, `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/` |
 | Thẻ chuẩn bị, rèm chờ, thẻ kết quả | `src/ui/battle/` |
 | Dân làng, đồ trưng, tường | `src/world/VillageLife.ts`, `VillageDecor.ts`, `WallArt.ts`, `src/config/villagers.ts`, `src/systems/wallShape.ts` |
 | Tranh nào tải lúc nào | `src/systems/villageArt.ts`, `src/battle/heroArt.ts`, `src/battle/loadGuard.ts` |
@@ -199,7 +200,6 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 - Dương Tiễn: chủ game xem tranh và chơi thử, xác nhận "PT 5.000" đúng là bảo hiểm 5.000 lượt.
 - Chủ game chơi thử Thú triều, các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.
-- Thủ thành và Công thành vẫn dùng `treantBoss` và `infernoBoss` trong `src/config/defense.ts`, chưa có nội tại. Đổi khi chủ game yêu cầu.
 - Đấu người chơi chưa có xem lại trận, trả thù và bảng xếp hạng.
 - Chơi thử trên điện thoại thật, nhất là trận đông quân và lúc nhiều thức thần cùng tung chiêu. Trình duyệt mô phỏng không đo được hiệu năng thiết bị thật.
 - Phản hồi của chủ game về Mahoraga: độ sáng của bánh xe và vệt quyền.

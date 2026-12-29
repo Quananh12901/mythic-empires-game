@@ -143,7 +143,7 @@ export const DAILY_QUESTS: DailyQuestDef[] = [
   {
     id: 'win_1',
     title: 'Chiến binh dũng cảm',
-    description: 'Giành chiến thắng 1 trận Viễn chinh hoặc Bảo vệ thành.',
+    description: 'Giành chiến thắng 1 trận trong Viễn chinh.',
     target: 1,
     reward: { resources: { gold: 350, knowledge: 6 }, xp: 30, heroXp: 50 },
   },

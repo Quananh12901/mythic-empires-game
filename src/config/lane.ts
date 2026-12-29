@@ -70,7 +70,6 @@ export const LANE = {
 
 /** Lệnh chung cho cả quân (không tính thợ mỏ và tướng). */
 export type LaneOrder = 'defend' | 'hold' | 'attack';
-export const LANE_ORDER_LABEL: Record<LaneOrder, string> = { defend: 'Phòng thủ', hold: 'Giữ vị trí', attack: 'Tấn công' };
 
 /** Giá mua một lính trong trận, chỉ tính bằng vàng (gỗ, đá quy nửa giá, tri thức 30 vàng). Không đổi theo cấp lính. */
 export function laneTroopCost(kind: number): number {

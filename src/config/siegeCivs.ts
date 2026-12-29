@@ -1,7 +1,6 @@
-import type { Resources } from '../core/types';
 import { civTroops } from './army';
-import { CIV_ORDER, CIVS, type CivId } from './civilizations';
-import { siegeRepeatReward, siegeReward, type EnemyType } from './defense';
+import { type CivId } from './civilizations';
+import { type EnemyType } from './defense';
 import { HEROES, type HeroId } from './heroes';
 
 /**
@@ -103,25 +102,8 @@ export function civSiegeFortress(civ: CivId, k: number): CivSiegeFortressDef {
   };
 }
 
-/** Các nền văn minh có thể đem quân công thành: mọi nền trừ nền của người chơi. */
-export function rivalCivs(own: CivId): CivId[] {
-  return CIV_ORDER.filter((c) => c !== own);
-}
-
-export function civFrontTitle(civ: CivId): string {
-  return `Chinh phạt ${CIVS[civ].name}`;
-}
-
 /** Mặt trận văn minh dùng độ khó của pháo đài; mã thưởng tách riêng từng mặt trận. */
 export const civSiegeRewardId = (civ: CivId, k: number) => `siege:${civ}:${Math.max(1, Math.floor(k))}`;
-
-export function civSiegeReward(k: number): { resources: Resources; xp: number; heroXp: number } {
-  return siegeReward(civSiegeLevel(k));
-}
-
-export function civSiegeRepeatReward(k: number): { resources: Partial<Resources>; heroXp: number } {
-  return siegeRepeatReward(civSiegeLevel(k));
-}
 
 /** Vẻ ngoài của một quân thủ thành phe văn minh: lính (theo kind) hoặc tướng trấn thủ. */
 export type CivSkin = { troopKind: number; scale: number; name: string } | { heroId: HeroId; name: string };

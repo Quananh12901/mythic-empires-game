@@ -1,5 +1,4 @@
 import type { Resources } from '../core/types';
-import { WAR_ORDER_GOLD } from './battleGold';
 
 /**
  * Màn bảo vệ thành: thành bên trái, quái kéo tới từ bên phải theo đợt, lính được gọi ra từ cổng thành.
@@ -290,30 +289,6 @@ export function siegeGarrisonWave(stage: number, waveNo: number): EnemyType[] {
 
 export const siegeRewardId = (stage: number) => `siege:stage:${Math.max(1, Math.floor(stage))}`;
 
-/** Thưởng lớn lần đầu đạp đổ Pháo Đài Công Thành `stage` (1..15). */
-export function siegeReward(stage: number): { resources: Resources; xp: number; heroXp: number } {
-  const s = Math.max(1, Math.min(SIEGE_MAX_STAGE, Math.floor(stage)));
-  return {
-    resources: {
-      gold: 1800 + 950 * s,
-      wood: 900 + 480 * s,
-      stone: 900 + 520 * s,
-      knowledge: 18 + 6 * s,
-    },
-    xp: 140 + 55 * s,
-    heroXp: 260 + 110 * s,
-  };
-}
-
-/** Thưởng cày lại Pháo Đài đã chinh phục. */
-export function siegeRepeatReward(stage: number): { resources: Partial<Resources>; heroXp: number } {
-  const s = Math.max(1, Math.min(SIEGE_MAX_STAGE, Math.floor(stage)));
-  return {
-    resources: { gold: 450 + 180 * s, stone: 200 + 90 * s, knowledge: 3 + Math.floor(s / 3) },
-    heroXp: 75 + 25 * s,
-  };
-}
-
 /** Quái nhỏ được gộp đôi khi đợt quá đông (quái nặng và boss giữ nguyên). */
 const PACKABLE: readonly EnemyType[] = ['grunt', 'runner', 'salamander'];
 
@@ -348,17 +323,6 @@ export function packWave(list: readonly EnemyType[], cap: number): { type: Enemy
 // ============================================================================
 
 export type WarOrderSlot = 1 | 2 | 3;
-
-export interface WarOrderSpec {
-  slot: WarOrderSlot;
-  key: 'R' | 'T' | 'Y';
-  name: string;
-  desc: string;
-  cooldownMs: number;
-  cost: Partial<Resources>;
-  /** Giá bằng vàng đào trong trận (khi trận có mỏ vàng thì chỉ trả bằng vàng này). */
-  goldCost: number;
-}
 
 export const WAR_ORDER_TUNING = {
   /** Thiết Giáp Công Thành Xa (Phím R ở Công Thành): máu cao, miễn khống chế, ×3.5 sát thương lên Trụ & Thành Địch. */
@@ -403,47 +367,3 @@ export const WAR_ORDER_TUNING = {
     cost: { gold: 200 } as Partial<Resources>,
   },
 };
-
-export function warOrdersForMode(mode: DefenseMode): [WarOrderSpec, WarOrderSpec, WarOrderSpec] {
-  const first: WarOrderSpec =
-    mode === 'siege'
-      ? {
-          slot: 1,
-          key: 'R',
-          name: 'Xe Công Thành',
-          desc: 'Gọi Thiết Giáp Công Thành Xa miễn khống chế, lao thẳng húc Trụ & Thành Địch (×3,5 sát thương phá thành).',
-          cooldownMs: WAR_ORDER_TUNING.ram.orderCooldownMs,
-          cost: WAR_ORDER_TUNING.ram.cost,
-          goldCost: WAR_ORDER_GOLD.ram,
-        }
-      : {
-          slot: 1,
-          key: 'R',
-          name: 'Gia Cố Thành',
-          desc: 'Hồi ngay 15% Máu Thành, dựng Khiên Thành giảm 45% sát thương và tăng gấp đôi tốc bắn Tháp Tên trong 8 giây.',
-          cooldownMs: WAR_ORDER_TUNING.fortify.orderCooldownMs,
-          cost: WAR_ORDER_TUNING.fortify.cost,
-          goldCost: WAR_ORDER_GOLD.fortify,
-        };
-  return [
-    first,
-    {
-      slot: 2,
-      key: 'T',
-      name: 'Mưa Hỏa Tiễn',
-      desc: 'Bắn loạt mưa tên lửa cầu vồng xuống vùng giao tranh dày nhất, gây sát thương lớn và thiêu đốt 4 giây.',
-      cooldownMs: WAR_ORDER_TUNING.volley.orderCooldownMs,
-      cost: WAR_ORDER_TUNING.volley.cost,
-      goldCost: WAR_ORDER_GOLD.volley,
-    },
-    {
-      slot: 3,
-      key: 'Y',
-      name: 'Trống Trận',
-      desc: 'Thúc trống tổng công 8 giây: hồi ngay 10% Máu cho toàn quân, tăng +35% Tốc đánh và +25% Tốc chạy.',
-      cooldownMs: WAR_ORDER_TUNING.drum.orderCooldownMs,
-      cost: WAR_ORDER_TUNING.drum.cost,
-      goldCost: WAR_ORDER_GOLD.drum,
-    },
-  ];
-}

@@ -46,8 +46,6 @@ for (const [ev, arg, key] of [
   ['ui:enterAssault', { kind: 'village', no: 1 }, 'Assault'],
   ['ui:enterAssault', { kind: 'hold', stage: 1 }, 'Assault'],
   ['ui:enterAssault', { kind: 'tide' }, 'Assault'],
-  ['ui:enterDefense', { stage: 1 }, 'Defense'],
-  ['ui:enterDefense', { stage: 1, mode: 'siege' }, 'Defense'],
 ]) {
   __bus.emit(ev, arg);
   // Có thẻ chuẩn bị (sân làng thì có hàng thẻ quân) và rèm chờ đã kéo lên thì trận tải xong.
@@ -78,13 +76,11 @@ for (const [ev, arg, key] of [
 | `config/tide`, `battle/assault/{tide,beasts,tideBoss,zones}`, `scenes/assault/{beastView,bossZones,tideEvents}`, `ui/assault/TideHud`, `ui/campaign/tidePage` | Thú triều: xếp quân, Bắt đầu, nhảy tới đợt 5 bằng lệnh ở mục dưới, đánh hết một boss, chọn Ân Điển bằng chuột và bằng phím 1 2 3, bấm Dừng | Vùng đỏ hiện trước khi nổ và thấy được cả khi có nhà che. Phó tướng tự né, tướng dẫn đầu thì không. Thanh máu boss không che làng ở máy tính và không đè dòng báo ở 375×812. Thẻ kết quả khớp với kỷ lục ở trang Thú triều, thưởng từng đợt chỉ nhận một lần |
 | `config/pvp`, `systems/pvpVillage`, `server/pvp`, `account/pvp`, `ui/panels/PvpPanel` | `npm run cf:dev` (cổng 8788) với hai tài khoản thử: A đánh B, rồi đăng nhập B | Điểm trừ lúc bắt đầu và trả lại khi thắng, B thấy trận trong nhật ký, bị cướp thì mỗi trận chỉ trừ một lần |
 | `systems/layoutEditor`, `world/LayoutController`, `ui/layout` | Mở Sửa làng, bấm bằng chuột thật (công cụ `computer`), không gửi sự kiện thẳng vào canvas vì sẽ bỏ sót lớp che: kéo một nhà, chọn cả dải tường rồi kéo và xoay, Cất hết, đặt lại từ khay, Hoàn tác, Đánh thử rồi quay lại, Mẫu, Huỷ, Lưu rồi tải lại trang | Ô đỏ thì công trình về chỗ cũ. Huỷ thì làng y như trước. Tường nối liền sau mỗi lần dời. Khay không che nút ở 375×812 và 667×375 |
-| `battle/DefenseSim`, `scenes/DefenseScene`, `ui/defense` | Thủ thành và Công thành ở mục Lối chơi cũ | Thanh dưới không che nhau ở 375×812, lệnh Z X C và R T Y có tác dụng. Thủ thành: sau đợt 2 hiện 3 thẻ Ân Điển, trận đứng yên tới khi chọn |
-| `config/fort`, `battle/defense/fort`, `scenes/defense/fort`, `ui/defense/FortPanel`, `SiegePanel` | Thủ thành: mở Bố phòng, đặt, gỡ, đổi cách ngắm, tải lại trang. Trong trận: phím B, xây, nâng, sửa. Công thành: trinh sát, phím N, U, I, O | Bố phòng còn nguyên sau khi tải lại, vàng trừ đúng giá, thấy đủ ba ngả ở 375×812 cả khi bảng đang mở |
-| `config/outposts`, `battle/defense/outposts`, `scenes/defense/outposts` | Công thành: đưa quân qua Tháp Canh, Trại Lính, Làng, rồi để địch chiếm lại. Thủ thành: mỏ vàng còn nguyên | Vòng chiếm chạy, cờ đổi màu, ba biểu tượng trên thanh trận đổi theo, vàng cộng tại Tháp Canh, không còn nút thợ mỏ ở Công thành |
+| `battle/DefenseSim`, `battle/defense`, `scenes/defense`, `ui/defense` | Đánh làng, Giữ làng, Thú triều | Tướng ra chiêu, đổi tướng, thanh dưới không che nhau ở 375×812. Thú triều: thẻ Ân Điển hiện và trận đứng yên tới khi chọn |
 | `battle/smoothView`, `ui/battle/write`, `systems/sharpness`, `world/offThreadImages`, `battle/assault/grid` | Tải lại trang rồi vào mỗi loại trận một lần, lái tướng đi ngang sân, đánh một làng tới lúc tường vỡ. Chạy lệnh giả máy vẽ chậm ở mục dưới | Tướng và máy quay trôi đều. Máu, năng lượng, hồi chiêu trên bảng khớp với trận. Không có ô xanh lá. Quân đi vòng tường còn đứng. Lúc độ nét giảm thì máy quay đứng yên, bấm vẫn trúng chỗ |
-| `config/heroes`, `heroes/`, tranh tướng | Tướng đó trong Đại sảnh tướng, Đấu trường và Bảo vệ thành, ở cấp 1, 21 và 100 | Đủ chiêu theo cấp, chân chạm đất, không viền trắng, đúng hình theo bậc |
+| `config/heroes`, `heroes/`, tranh tướng | Tướng đó trong Đại sảnh tướng, Đấu trường và Giữ làng, ở cấp 1, 21 và 100 | Đủ chiêu theo cấp, chân chạm đất, không viền trắng, đúng hình theo bậc |
 | `config/duongtien`, `battle/heroes/duongtien` | Mở `?dev&heroes=duongtien`, Vào trận, bấm 3 để hóa Pháp Tướng. Bấm 1 rồi 2 liền tay, chờ đầy năng lượng rồi bấm 3. Xem thêm 375×812, một trận trên sân làng, Dương Tiễn làm Phó tướng, và bật Giảm hiệu ứng | Chân dung và ba nút đổi theo dạng rồi đổi về. Nút 2 hiện "Kế tiếp" và núi úp xuống ngay sau xích. Huy hiệu đổi Dương và Âm mỗi 4 giây. Mặt trời không nằm sau bảng máu trên điện thoại. Hết giờ thì thu về hình người, đủ bộ chiêu cũ |
-| `config/megumi`, `systems/shikigami` | Ải Thu Phục, trận thường với Megumi, điều khiển Mahoraga | E (Đấu trường) hoặc F (Bảo vệ thành) đổi quyền điều khiển hai chiều |
+| `config/megumi`, `systems/shikigami` | Ải Thu Phục, trận thường với Megumi, điều khiển Mahoraga | E (Đấu trường) hoặc F (sân làng) đổi quyền điều khiển hai chiều |
 | `config/territory`, `TerritoryManager` | Trang Lãnh thổ: ô đánh được, ô đang giữ, thu hoạch. Gọi `__mythic.territory.spawnRaid(Date.now())` rồi giữ ô | Chỉ ô kề ô đang giữ hoặc ô sát thành đánh được. Trận giữ ô chơi như Giữ làng, thắng thì còn ô |
 | `config/gacha`, `GachaManager`, `ui/wish` | Giếng Ước: quay 1, quay 10, bỏ qua giữa chừng, đổi ở chợ. Màn Thần thoại: chạy lệnh `goldSinceMythic` ở mục dưới rồi quay Rương Vàng một lượt | Trừ đúng giá ghi trên nút, đếm bảo hiểm giảm đúng số lượt, quà vào kho kể cả khi bỏ qua màn mở rương. Con mắt mở ra trên rương, thẻ Dương Tiễn hiện rồi tướng gia nhập |
 | `SaveManager`, `core/types` (SaveData) | Đổi gì đó, tải lại trang | Dữ liệu còn nguyên, console không báo bản lưu hỏng |
@@ -107,7 +103,6 @@ __bus.emit('ui:enterArena', { campaign: 1 });      // hoặc { tower: 5 }, { due
 __bus.emit('ui:enterAssault', { kind: 'village', no: 1 }); // hoặc { kind: 'hold', stage: 1 }, { kind: 'tide' }, { kind: 'home' } (xếp quân), { kind: 'drill' } (đánh thử)
 // đang đánh Thú triều, chưa có quái trên sân: cho đợt 5 tới sau 4,6 giây (chỉ có khi chạy npm run dev)
 { const { tideWave } = await import('/src/config/tide.ts'); const s = __phaser.scene.getScene('Assault').sim, t = s.tide; Object.assign(t, { wave: 4, cleared: 4, next: tideWave(5, t.seed), nextAt: s.time + 4600, warned: false }); }
-__bus.emit('ui:enterDefense', { stage: 1 });       // thêm mode: 'siege', foeCiv: 'tamquoc'
 __bus.emit('ui:leaveArena');
 document.querySelector('.prep-act .btn-gold').click(); // bấm Bắt đầu ở thẻ chuẩn bị
 __phaser.scene.getScene('Arena').sim;              // trạng thái trận, hai cảnh kia là 'Defense' và 'Assault'

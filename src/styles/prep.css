@@ -23,11 +23,6 @@
 
 .prep-scout { grid-area: scout; position: relative; min-width: 0; }
 .prep-scout small, .prep-squad small { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #9fb2bd; }
-.prep-scout .fb-grid { grid-template-columns: 38px repeat(6, minmax(0, 1fr)); }
-.prep-scout .fb-cell { aspect-ratio: 1.36; }
-.prep-scout .fb-cell img { max-height: 26px; }
-.prep-scout .fb-gate { position: absolute; top: 1px; right: 0; padding: 0; font-size: 12.5px; color: #ffdb91; }
-.prep-scout .fb-note { margin: 2px 0 0; font-size: 12.5px; font-weight: 500; line-height: 1.3; color: #c2d1d9; }
 
 .prep-squad { grid-area: squad; min-width: 0; }
 .prep-squad > div { display: flex; flex-wrap: wrap; gap: 9px; }
@@ -79,8 +74,6 @@
 
 /* Điện thoại dựng đứng: xếp chồng, nút ở dưới cùng cho vừa ngón cái. */
 @media (max-width: 620px) {
-  /* Khung thành địch nằm ngay trên đầu đội hình: thẻ này đã nói đủ, trận bắt đầu thì khung hiện lại. */
-  .arena-ui[data-phase='deploy'] .d-top-right { visibility: hidden; }
   .arena-ui :is(.prep, .prep.with-scout) {
     grid-template: "tips" "head" "squad" "act" / minmax(0, 1fr); gap: 10px; width: calc(100vw - 16px); max-width: none;
     bottom: calc(8px + var(--safe-bottom)); max-height: calc(100dvh - 170px); overflow-y: auto; overscroll-behavior: contain; padding: 11px 13px 13px;
@@ -100,9 +93,6 @@
   .prep-hero img { width: 52px; height: 52px; }
   .prep-hero b { top: 36px; right: 5px; }
   .prep-hero span { font-size: 12px; }
-  .prep-scout .fb-grid { gap: 3px; }
-  .prep-scout .fb-cell { aspect-ratio: 1.7; }
-  .prep-scout .fb-cell img { max-height: 25px; }
   .prep-act { flex-direction: column-reverse; min-width: 0; }
   .prep-tips { grid-template-columns: 1fr; font-size: 13px; }
 }
@@ -133,10 +123,7 @@
   .prep-act > .btn { min-height: 40px; padding-block: 3px; font-size: 16px; }
   .prep-act > div { gap: 5px; }
   .prep-act > div .btn { min-height: 34px; padding: 3px 8px; font-size: 12.5px; }
-  .prep-scout small, .prep-scout .fb-gate, .prep-plan { display: none; }
-  .prep-scout .fb-grid { gap: 3px; }
-  .prep-scout .fb-cell { aspect-ratio: 1.9; }
-  .prep-scout .fb-cell img { max-height: 20px; }
+  .prep-scout small, .prep-plan { display: none; }
   .prep-tips { font-size: 12.5px; gap: 3px 20px; padding-bottom: 7px; }
 }
 /* Điện thoại nhỏ xoay ngang: bỏ tên dưới chân dung để năm tướng và ba nút cùng nằm một hàng. */

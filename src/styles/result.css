@@ -1,4 +1,4 @@
-/* Bảng kết quả trận, dùng chung cho Đấu trường và Bảo vệ thành (src/ui/battle/ResultCard.ts). */
+/* Bảng kết quả trận, dùng chung cho Đấu trường và các trận trên sân làng (src/ui/battle/ResultCard.ts). */
 /* Tia sáng sau huy hiệu rộng hơn màn điện thoại nên chỉ cho cuộn dọc. */
 .a-result { padding: 14px; overflow: hidden auto; overscroll-behavior: contain; }
 .arena-ui .a-result-card {

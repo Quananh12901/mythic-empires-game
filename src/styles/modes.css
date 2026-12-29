@@ -29,11 +29,6 @@
 .ms-soldier { left: 50%; bottom: 5%; width: 138%; aspect-ratio: 184/168; translate: -41% 7%; background: 0 0/700% 400% no-repeat; }
 .ms-cast.unknown i { filter: brightness(0.06); opacity: 0.85; animation: none; }
 @keyframes ms-breathe { 50% { transform: scaleY(1.018); } }
-.ms-castle { position: absolute; left: -3%; bottom: 7%; height: 90%; transform: scaleX(-1); filter: drop-shadow(0 6px 10px #000a); }
-.ms-keeper { position: absolute; left: 0; bottom: 0; width: 34%; height: 100%; margin: 0; }
-.ms-keeper i { position: absolute; inset: 0; background: 50% 10%/cover; -webkit-mask: linear-gradient(90deg, #000 66%, transparent); mask: linear-gradient(90deg, #000 66%, transparent); }
-.ms-keeper figcaption { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: 1px; padding: 34px 14px 13px 16px; font-size: 13px; color: #dbe7ec; text-shadow: 0 1px 3px #000; background: radial-gradient(ellipse at 0 100%, #04101bf0, transparent 72%); }
-.ms-keeper strong { font: 700 21px/1.1 var(--font-title); color: #ffecc0; text-shadow: 0 2px 4px #000; }
 .ms-quote { position: absolute; left: 20px; top: 18px; max-width: 34ch; padding: 8px 14px; border-radius: 13px 13px 13px 3px; background: #0a1424d9; font-size: 14.5px; font-style: italic; line-height: 1.45; color: #fff0d2; quotes: '“' '”'; }
 
 /* ---------- Thẻ thông tin ---------- */
@@ -112,11 +107,6 @@
   .ms-stage { --zoom: 0.62; grid-template-columns: minmax(0, 1fr); grid-template-rows: 226px auto; min-height: 0; background: linear-gradient(180deg, transparent 130px, #04101bd9 226px, #04101bf7 262px), var(--court) 40% 0/auto 330px; }
   .ms-cast { inset: 0 0 auto; height: 222px; }
   .ms-stage.has-keeper .ms-cast { left: 36%; right: 0; }
-  .ms-castle { left: -5%; bottom: auto; top: 8px; height: 210px; }
-  .ms-keeper { width: 44%; height: 232px; bottom: auto; top: 0; }
-  .ms-keeper i { -webkit-mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 78%, transparent); mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 78%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
-  .ms-keeper figcaption { padding: 24px 10px 14px 14px; font-size: 12px; }
-  .ms-keeper strong { font-size: 18px; }
   .ms-quote { left: 10px; right: 10px; top: auto; position: relative; grid-row: 1; z-index: 3; align-self: end; justify-self: center; margin: 0 0 6px; padding: 6px 12px; font-size: 13px; text-align: center; border-radius: 12px; }
   .ms-info { grid-column: 1; grid-row: 2; padding: 6px 14px 14px; gap: 8px; }
   .ms-info h3 { font-size: 25px; }
@@ -177,11 +167,6 @@
   .modal-campaign:is([data-view='tower'], [data-view='assault'], [data-view='wits']) .ms-stage { --seen: calc(100dvh - 158px); }
   .ms-cast { inset: 0 48% auto 0; height: var(--seen); }
   .ms-stage.has-keeper .ms-cast { left: 24%; right: 46%; }
-  .ms-castle { left: -5%; bottom: auto; top: 10px; height: calc(var(--seen) - 12px); }
-  .ms-keeper { top: 0; bottom: auto; width: 30%; height: calc(var(--seen) + 10px); }
-  .ms-keeper i { -webkit-mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 82%, transparent); mask: linear-gradient(90deg, #000 60%, transparent), linear-gradient(#000 82%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
-  .ms-keeper figcaption { padding: 20px 10px 9px 13px; font-size: 12px; }
-  .ms-keeper strong { font-size: 17px; }
   .ms-quote { position: absolute; left: 10px; right: auto; top: 9px; max-width: 26ch; padding: 5px 11px; font-size: 13px; }
   .ms-info { grid-column: 2; grid-row: 1; gap: 5px; padding: 9px 13px 11px 4px; }
   .ms-info h3 { font-size: 22px; }

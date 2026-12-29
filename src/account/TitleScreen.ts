@@ -59,7 +59,7 @@ function showBasics() {
     ...[
       ['knowledge', 'Học tập', `Trả lời đúng để nhận tài nguyên xây làng và nuôi tướng.${NO_KEYS ? '' : ' Nhấn H để học, phím 1 đến 4 để chọn đáp án.'}`],
       ['townhall', 'Xây dựng', `Mở Xây dựng${key('B')}, chọn công trình rồi chạm vào ô trống. Thu hoạch khi biểu tượng tài nguyên hiện lên.`],
-      ['avatar', 'Viễn chinh', `Lập đội tướng rồi mở Viễn chinh${key('V')} để vượt ải, leo tháp, thủ thành và đấu trí với boss bằng câu hỏi.`],
+      ['avatar', 'Viễn chinh', `Lập đội tướng rồi mở Viễn chinh${key('V')} để vượt ải, leo tháp, giữ làng và đấu trí với boss bằng câu hỏi.`],
     ].map(([img, title, hint]) =>
       h('section', {}, h('img', { src: 'assets/icons/' + img + '.png', alt: '' }), h('p', {}, h('strong', {}, title), hint))),
     h('p.civ-note', {}, localOnly

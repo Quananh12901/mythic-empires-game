@@ -531,14 +531,9 @@ export class ArenaScene extends Phaser.Scene {
     });
     this.goldPanel = new LanePanel(
       this.hud.root,
-      {
-        onOrder: () => {},
-        onHireMiner: () => {
-          if (this.phase === 'fight' && this.sim?.crew?.hire()) sfx.ui();
-        },
-        onAutoFollow: () => {},
+      () => {
+        if (this.phase === 'fight' && this.sim?.crew?.hire()) sfx.ui();
       },
-      { gold: true, orders: false, follow: false },
     );
     this.goldPanel.el.classList.add('arena-gold');
     if (this.textures.exists(LANE_MINE)) {

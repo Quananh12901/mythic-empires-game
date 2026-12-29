@@ -13,7 +13,7 @@ export interface FightSettings {
   reducedFx: boolean;
   /** Ẩn số sát thương bật ra trong trận (đỡ giật máy khi đánh đông quân). */
   hideDamage: boolean;
-  /** Tốc độ trận (x1, x2, x3), giữ qua các trận Đấu trường và Bảo vệ thành. */
+  /** Tốc độ trận (x1, x2, x3), giữ qua các trận. */
   speed: FightSpeed;
   /** Tướng dẫn đầu tự tung chiêu và biến hình, cả khi người chơi đang điều khiển lẫn khi tướng tự đánh. */
   autoSkill: boolean;
@@ -23,10 +23,8 @@ export interface FightSettings {
   autoSummon: boolean;
   /** Tự động bắt đầu trận và tự chuyển sang ải / tầng / màn / ô kế tiếp sau khi thắng. */
   autoAdvance: boolean;
-  /** Thu gọn thanh thức thần của Megumi ở Bảo vệ thành và Công thành (mặc định: thu gọn trên điện thoại). */
+  /** Thu gọn thanh thức thần của Megumi ở các trận trên sân làng (mặc định: thu gọn trên điện thoại). */
   shikiBarFolded: boolean;
-  /** Megumi giữ thành ở Bảo vệ thành và Công thành: đứng trước cổng, gọi thức thần, giữ Trấn Bóng. */
-  megumiHold: boolean;
 }
 
 const KEY = 'mythicEmpires.fightSettings';
@@ -44,7 +42,6 @@ const DEFAULTS: FightSettings = {
   autoSummon: false,
   autoAdvance: false,
   shikiBarFolded: false,
-  megumiHold: false,
 };
 
 let current: FightSettings | null = null;
@@ -81,7 +78,6 @@ export function fightSettings(): FightSettings {
     autoAdvance: typeof stored.autoAdvance === 'boolean' ? stored.autoAdvance : DEFAULTS.autoAdvance,
     shikiBarFolded:
       typeof stored.shikiBarFolded === 'boolean' ? stored.shikiBarFolded : typeof window !== 'undefined' && window.innerWidth <= 760 ? true : DEFAULTS.shikiBarFolded,
-    megumiHold: typeof stored.megumiHold === 'boolean' ? stored.megumiHold : DEFAULTS.megumiHold,
   };
   return current;
 }

@@ -1,7 +1,5 @@
 import type { HeroId } from '../config/heroes';
 import type { ShikigamiId } from '../config/megumi';
-import type { DefenseMode } from '../config/defense';
-import type { CivId } from '../config/civilizations';
 import type { ArenaRosterId } from '../config/forest';
 import type { AfterBattle } from '../config/expedition';
 import type { RaidGoal } from '../config/assault';
@@ -56,8 +54,8 @@ export interface GameEvents {
   /** Sân đấu báo phần tranh đã tải (0..1) cho màn chờ, và báo đã sẵn sàng (ui/battle/Curtain.ts). */
   'battle:loading': { value: number };
   'battle:loaded': void;
-  /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ, Bảo vệ thành, Công thành hoặc Đánh làng. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory' | 'campaign' | 'siege' | 'pvp' | 'wits' | 'assault' | 'hold' | 'hunt' | 'tide'; roster?: string; stage?: number };
+  /** Chiến thắng một trận Vượt ải, Tháp, Lãnh thổ hoặc các trận trên sân làng. */
+  'battle:victory': { source: 'arena' | 'tower' | 'territory' | 'campaign' | 'pvp' | 'wits' | 'assault' | 'hold' | 'hunt' | 'tide'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mảnh tướng hoặc lượt quay Giếng Ước thay đổi. */
@@ -71,9 +69,6 @@ export interface GameEvents {
   'ui:openWukongLab': void;
   /** Mở bảng Quân đoàn. */
   'ui:openArmy': void;
-  /** Vào màn Bảo vệ thành hoặc Công thành chiến (`mode: 'siege'`). */
-  /** `start`: vào là đánh luôn. */
-  'ui:enterDefense': { stage: number; mode?: DefenseMode; foeCiv?: CivId; start?: boolean };
   /** Vào sân làng: đánh làng, giữ làng, Thú triều, xếp quân giữ làng. `auto`: máy tự thả quân (hoặc tự bắt đầu) và tướng tự tung chiêu. */
   'ui:enterAssault': RaidGoal & { auto?: boolean };
   /** Rời trận về làng. `open`: mở luôn bảng của chế độ vừa đánh, hoặc Đại sảnh tướng. */

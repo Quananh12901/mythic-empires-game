@@ -6,7 +6,7 @@ import type { ItemStatus } from '../systems/itemSquad';
 import { h } from './dom';
 
 /**
- * Dải trang bị đặc biệt trong trận, có vòng hồi chiêu. Dùng chung cho Đấu trường và Bảo vệ thành / Công thành.
+ * Dải trang bị đặc biệt trong trận, có vòng hồi chiêu. Dùng chung cho Đấu trường và các trận trên sân làng.
  * Ô của Chủ tướng là nút bấm (phím V); ô nhỏ của Phó tướng chỉ để xem, trang bị đó tự dùng.
  */
 export class ItemStrip {

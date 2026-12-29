@@ -41,7 +41,7 @@ export interface SummonMenuOptions {
   cap: number;
   /** Thanh cố định có nút thu gọn hàng lính (công thành). Lựa chọn được nhớ giữa các trận. */
   hideable?: boolean;
-  /** Công thành: giá mua lính bằng vàng kiếm trong trận thay cho tài nguyên trong kho. */
+  /** Giá mua lính bằng vàng kiếm trong trận thay cho tài nguyên trong kho. */
   gold?: { cost: (kind: number) => number; have: () => number };
   /** Thử triệu hồi. Bên gọi tự kiểm tra trận và trừ tài nguyên; trả true nếu lính đã ra. */
   onSummon: (kind: number) => boolean;

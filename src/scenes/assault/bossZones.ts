@@ -33,6 +33,16 @@ function oval(p: Pt, r: number, n = 44): Pt[] {
   });
 }
 
+/** Hình quạt mở `arc` radian mỗi bên quanh hướng `angle`, bán kính tính theo tỉ lệ `k`. */
+export function fanEdge(z: ZoneShape, k = 1, n = 22): Pt[] {
+  const arc = z.arc ?? 0;
+  const tips = Array.from({ length: n + 1 }, (_, i) => {
+    const a = (z.angle ?? 0) + arc * ((2 * i) / n - 1);
+    return toField(z.x + Math.cos(a) * z.r * k, z.y + Math.sin(a) * z.r * k);
+  });
+  return [toField(z.x, z.y), ...tips];
+}
+
 function band(g: Gfx, p: Pt, a: number, b: number, n = 48): void {
   if (b - a < 0.02) return;
   const far = oval(p, b, n);
@@ -80,6 +90,7 @@ function holed(g: Gfx, z: ZoneShape, r: number): void {
 export function fillShape(g: Gfx, z: ZoneShape, color: number, alpha: number, grow = 1, inward = false): void {
   g.fillStyle(color, alpha);
   if (z.shape === 'line') g.fillPoints(lineCorners(z, grow) as Phaser.Math.Vector2[], true);
+  else if (z.shape === 'fan') g.fillPoints(fanEdge(z, grow) as Phaser.Math.Vector2[], true);
   else if (z.shape === 'ring') {
     const inner = z.inner ?? 0;
     if (inward) band(g, z, z.r - (z.r - inner) * grow, z.r);
@@ -88,9 +99,10 @@ export function fillShape(g: Gfx, z: ZoneShape, color: number, alpha: number, gr
   else g.fillPoints(oval(z, z.r * grow) as Phaser.Math.Vector2[], true);
 }
 
-function strokeShape(g: Gfx, z: ZoneShape): void {
+export function strokeShape(g: Gfx, z: ZoneShape): void {
   const loop = (pts: Pt[]) => g.strokePoints(pts as Phaser.Math.Vector2[], true, true);
   if (z.shape === 'line') return void loop(lineCorners(z));
+  if (z.shape === 'fan') return void loop(fanEdge(z));
   loop(oval(z, z.r, 52));
   if (z.shape === 'ring' && (z.inner ?? 0) > 0.05) loop(oval(z, z.inner!, 48));
 }

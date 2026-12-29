@@ -4,6 +4,9 @@ import type { AssaultSim } from '../../battle/assault/AssaultSim';
 import { RAID_GOALS, VILLAGE_COUNT, type RaidGoal } from '../../config/assault';
 import { STAR_BITS } from '../../config/campaignStars';
 import type { AfterBattle } from '../../config/expedition';
+import { HUNT } from '../../config/hunt';
+import { claimHunt } from '../../systems/huntReward';
+import { h } from '../../ui/dom';
 import { HEROES } from '../../config/heroes';
 import { holdStage } from '../../config/hold';
 import type { PvpBattle } from '../../config/pvp';
@@ -54,6 +57,31 @@ const attackNote = (sim: AssaultSim, name: string): string => {
     ? `Phá được ${r.percent}% ${name}.${r.townhall ? ' Nhà chính đã sập.' : ' Nhà chính vẫn đứng.'}`
     : `Phá được ${r.percent}% ${name}. Phá 50% làng hoặc hạ Nhà chính thì có sao đầu tiên.`;
 };
+
+function huntOutcome(sim: AssaultSim, squad: number): RaidOutcome {
+  const { heroes, resources } = game();
+  const drop = claimHunt(sim, heroes, resources);
+  const joined = drop === 'joined';
+  if (drop) bus.emit('battle:victory', { source: 'hunt' });
+  return {
+    card: {
+      tone: drop ? 'victory' : 'defeat',
+      title: joined ? 'La Hầu đã gia nhập!' : drop ? 'Đã hạ La Hầu' : 'La Hầu vẫn đứng vững',
+      note: !drop ? `Boss còn ${100 - sim.percent}% máu. Hạ boss mới nhận được thưởng.`
+        : joined ? 'Tướng Thần thoại cấp 1 đã có trong Đại sảnh.'
+        : drop === 'duplicate' ? 'Đã có La Hầu. Nhận thêm 2.000 XP cho ngài.' : 'La Hầu chưa gia nhập. Mỗi lần thắng có 1% cơ hội.',
+      banner: joined ? h('img.hunt-joined', { src: HEROES.nhatthuc.portrait(1), alt: 'La Hầu' }) : null,
+      stats: attackStats(sim, squad),
+      reward: drop ? { label: 'Chiến lợi phẩm', resources: HUNT.reward } : null,
+      foot: drop ? null : 'Né đường lao, vào tâm xanh tránh Hắc Nhật rồi dồn chiêu khi La Hầu hở giáp.',
+    },
+    actions: [
+      { label: 'Xếp lại quân', variant: 'ghost', open: 'hunt' },
+      ...(joined ? [{ label: 'Đại sảnh tướng', variant: 'gold' as const, open: 'heroes' as const }] : drop ? [] : [NEW_FORCE]),
+      { label: 'Săn lại', variant: joined ? 'ghost' : 'gold', goal: { kind: 'hunt' } },
+    ],
+  };
+}
 
 function villageOutcome(no: number, job: RaidJob, sim: AssaultSim, squad: number): RaidOutcome {
   const { assault } = game();
@@ -255,6 +283,7 @@ export function quitAsk(job: RaidJob, sim: AssaultSim, fighting: boolean): { tit
   if (kind === 'pvp' && !fighting) return { title: 'Rời làng này?', text: 'Lượt đánh đã tính rồi, rời đi là thua trận này.', yes: 'Chịu thua' };
   if (!fighting || kind === 'drill') return null;
   if (kind === 'pvp') return { title: 'Rút quân?', text: sim.stars ? `Trận kết thúc ngay. Bạn thắng với ${sim.stars} sao.` : 'Trận kết thúc ngay. Bạn chưa có sao nào nên tính là thua.', yes: 'Rút quân' };
+  if (kind === 'hunt') return { title: 'Rút quân?', text: 'Rời trận khi La Hầu còn sống sẽ không nhận được thưởng.', yes: 'Rút quân' };
   if (job.role === 'attack') return { title: 'Rút quân?', text: `Trận kết thúc ngay. Bạn giữ ${sim.stars ? `${sim.stars} sao và số của cải đang có` : 'số của cải đang có, chưa có sao nào'}.`, yes: 'Rút quân' };
   if (sim.tide) {
     const n = sim.tide.cleared;
@@ -268,6 +297,8 @@ export function quitAsk(job: RaidJob, sim: AssaultSim, fighting: boolean): { tit
 export function settleRaid(job: RaidJob, sim: AssaultSim, squad: number): RaidOutcome {
   const { goal } = job;
   switch (goal.kind) {
+    case 'hunt':
+      return huntOutcome(sim, squad);
     case 'village':
       return villageOutcome(goal.no, job, sim, squad);
     case 'hold':

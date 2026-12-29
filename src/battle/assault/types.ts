@@ -25,6 +25,8 @@ export interface RaidWave {
 export interface AssaultConfig {
   /** 'attack': người chơi đi đánh làng. 'hold': người chơi giữ làng mình, địch đổ bộ theo `waves`. */
   role?: 'attack' | 'hold';
+  /** Sân săn La Hầu, chỉ hạ được boss mới thắng. */
+  hunt?: true;
   plan: VillagePlan;
   /** Quân mang theo: mã loại lính → số lính. */
   army: RaidArmy;

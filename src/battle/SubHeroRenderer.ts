@@ -94,6 +94,9 @@ export class SubHeroRenderer {
   /** Chiêu gần nhất của từng tướng: sự kiện trúng đòn không ghi mã chiêu. */
   private skills = new Map<number, { id: string; many: boolean }>();
 
+  /** Đánh một boss cao gấp mấy lần người: điểm trúng đòn được nâng lên chừng này px, và chỉ tuyệt chiêu mới hiện tên. */
+  giantFoe: (() => number) | null = null;
+
   constructor(
     private scene: Phaser.Scene,
     private fx: FightFx,
@@ -338,7 +341,7 @@ export class SubHeroRenderer {
     if (action === 'transform') return; // tên và tiếng theo sự kiện transform
     const grand = u.actionKind === 'skill3';
     const name = u.castSkill && allyKitSkillName(u.heroId, u.castSkill.skillId);
-    if (name && action !== 'godfist') {
+    if (name && action !== 'godfist' && (grand || !this.giantFoe)) {
       this.label(x, y - h - 26, name, grand);
     }
     if (action === 'godfist') sfx.rumble();
@@ -403,11 +406,12 @@ export class SubHeroRenderer {
   private playHit(ev: Extract<AllyVisualEvent, { type: 'hit' }>): void {
     const { fx } = this, e = this.rigs.get(ev.allyId), h = e?.h ?? 110, skill = ev.isAssist ? this.skills.get(ev.allyId) : undefined;
     const facing = ev.fromX <= ev.x ? 1 : -1;
+    const up = this.giantFoe?.() ?? 0;
     softly(fx, true, () => {
       const dragon = ev.heroId === 'kael' && !!e?.kael?.body.texture.key.startsWith('kael-dragon');
       fx.quiet = !!heroVfx(ev.heroId).hit?.(fx, {
         kind: ev.isAssist ? 'strike' : e?.giant ? (e.chop ? 'giantChop' : 'giantBasic') : dragon ? 'dragonBasic' : 'basic', arena: false,
-        x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h, targetH: h * 0.8, crit: false, killed: false, from: { x: ev.fromX, y: ev.fromY },
+        x: ev.x, y: ev.y - 52 - up, groundY: ev.y, facing, h, targetH: h * 0.8, crit: false, killed: false, from: { x: ev.fromX, y: ev.fromY },
       });
       if (ev.heroId === 'vanlong') {
         if (!ev.isAssist) vanlongVfx.fieldJet(fx, e?.x ?? ev.fromX, e?.y ?? ev.fromY, ev.x, ev.y, facing, h);
@@ -416,9 +420,11 @@ export class SubHeroRenderer {
       }
     });
     // Chiêu nhiều nhịp gộp thành một dòng tổng ở mỗi đích, để số không phủ kín sân.
-    if (skill?.many) fx.burstTotal(`${ev.allyId}:${Math.round(ev.x / 40)}:${Math.round(ev.y / 30)}`, ev.x, ev.y - 96, ev.damage);
-    else fx.number(ev.x, ev.y - 88, formatNumber(ev.damage), ev.isAssist ? 'big' : 'normal', ev.isAssist ? '#7ff5e6' : undefined);
-    fx.spark(ev.x, ev.y - 52, facing > 0 ? 'L' : 'R', ev.isAssist ? 1.15 : 0.75, facing);
+    if (up && ev.damage <= 0) {
+      // Khiên của boss chặn hết: phần nhìn của trận Săn boss hiện tổng riêng.
+    } else if (skill?.many) fx.burstTotal(`${ev.allyId}:${Math.round(ev.x / 40)}:${Math.round(ev.y / 30)}`, ev.x, ev.y - 96 - up, ev.damage);
+    else fx.number(ev.x, ev.y - 88 - up, formatNumber(ev.damage), ev.isAssist ? 'big' : 'normal', ev.isAssist ? '#7ff5e6' : undefined);
+    fx.spark(ev.x, ev.y - 52 - up, facing > 0 ? 'L' : 'R', ev.isAssist ? 1.15 : 0.75, facing);
     fx.quiet = false;
   }
 

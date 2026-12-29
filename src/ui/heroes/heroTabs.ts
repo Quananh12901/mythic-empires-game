@@ -29,6 +29,7 @@ import { formatNumber } from '../../utils/format';
 import { button, costRow } from '../common';
 import { h, icon } from '../dom';
 import { itemIcon } from '../panels/equipmentBanner';
+import { openCampaign } from '../panels/CampaignPanel';
 import { openWish } from '../panels/WishPanel';
 import { toast } from '../Toast';
 
@@ -155,10 +156,12 @@ function lockedInfo(id: HeroId): Node[] {
       'section.hall-growth',
       {},
       h('div.hall-level', {}, h('strong', {}, 'Chưa có tướng này')),
-      def.gachaOnly
+      def.bossOnly
+        ? note('Hạ La Hầu trong Viễn chinh → Săn boss. Mỗi trận thắng có 1% cơ hội nhận nguyên tướng.')
+        : def.gachaOnly
         ? note(`${def.name} chỉ ra từ Rương Vàng ở Giếng Ước. Chắc chắn ra sau ${formatNumber(id === WISH_BOXES.gold.mythic ? ctx.gacha.mythicPityLeft() : ctx.gacha.pityLeft('gold'))} lượt nữa.`)
         : note(`Quay ở Giếng Ước để gom mảnh. Đủ ${need} mảnh thì ${def.name} về với bạn.`),
-      def.gachaOnly
+      def.gachaOnly || def.bossOnly
         ? null
         : h(
             'div.hall-shards',
@@ -166,7 +169,7 @@ function lockedInfo(id: HeroId): Node[] {
             h('div.hall-xp', {}, h('div.fill', { style: `width:${(have / need) * 100}%` })),
             h('b', {}, `${have}/${need} mảnh`),
           ),
-      h('div.hall-up-btns', {}, button('Đến Giếng Ước', { variant: 'gold', onClick: () => openWish('wish') })),
+      h('div.hall-up-btns', {}, def.bossOnly ? button('Săn La Hầu', { variant: 'gold', onClick: () => openCampaign('hunt') }) : button('Đến Giếng Ước', { variant: 'gold', onClick: () => openWish('wish') })),
       h(
         'div.hall-stats',
         {},
@@ -262,6 +265,7 @@ const PLAY_TIPS: Record<HeroId, string> = {
   nhaiti: 'Sát thủ máu mỏng. Vào bằng Ảnh Tập, thoát bằng Liên Ảnh Trảm, để dành Nhai Tí Tất Báo cho kẻ sắp hết máu.',
   giacatluong: 'Quân sư đánh xa. Trói chân bằng Bát Trận Đồ, thổi lùi kẻ áp sát, thắp Thất Tinh Đăng trước khi vào chỗ nguy.',
   hangnga: 'Chuyên hồi máu, tự đánh yếu. Đem theo Phó tướng để cả đội cùng được chữa. Để dành Linh Dược cho lúc có người gục.',
+  nhatthuc: 'Bấm 1 để áp sát, rồi 2 để xoay lưỡi hái chém bốn nhịp. Thả Hắc Nhật khi đối thủ tụ lại.',
   thanhsuong: 'Đứng xa và bắn liên tục để gom Kiếm Ý. Địch áp sát thì nhảy lùi. Kiếm Ý đầy thì thả Kiếm Triều.',
   duongtien: `Đang bay bằng Hóa Ưng thì không trúng đòn, nên dùng chiêu này để vào gần hoặc để tránh. Mở Thiên Nhãn lúc địch còn đông. Từ cấp 100, mở xong là hóa Pháp Tướng ${DUONGTIEN_TUNING.phaptuong.ms / 1000} giây với bộ chiêu khác. Lúc đó bấm 1 rồi bấm 2 luôn, xích giật cả đám về xong là núi úp xuống ngay.`,
 };

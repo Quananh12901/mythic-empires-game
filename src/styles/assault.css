@@ -301,3 +301,54 @@
 @media (prefers-reduced-motion: reduce) {
   .rd-time.urgent { animation: none; }
 }
+
+/* Săn boss: khung giữa màn là thanh máu La Hầu, vạch ba pha, khiên phủ lên trên và dòng báo chiêu. */
+.hunt .rd-score { width: min(560px, 46vw); padding: 5px 15px 9px; border-color: #ff9a5c8c; box-shadow: var(--rim), 0 0 26px #ff5a1f40; }
+.hunt .rd-line { gap: 12px; }
+.hb-name { flex: 1; text-align: center; white-space: nowrap; font: 700 23px/1.15 var(--font-title); color: #ffe6c4; text-shadow: 0 1px 2px #000, 0 0 16px #ff6a2a; }
+.hb-name small { margin-left: 9px; font: 600 13.5px var(--font-body); color: #ffbf8a; text-shadow: none; }
+.raid-ui.hunt .bb-life { height: 18px; margin: 3px 0 6px; border-radius: 6px; border-color: #ffbe7a8c; }
+.raid-ui.hunt .bb-life i { background: linear-gradient(#ffe29a, #ffab35 26%, #f0641b 56%, #97250f 88%, #ffb25a); }
+.raid-ui.hunt .bb-life[data-phase='1'] i { background: linear-gradient(#ffc07a, #ff7a24 26%, #d63a14 56%, #7a120c 88%, #ff9a50); }
+.raid-ui.hunt .bb-life[data-phase='2'] i { background: linear-gradient(#ff9a7a, #f0341f 26%, #a80f1c 56%, #4a0612 88%, #ff6a3a); }
+.raid-ui.hunt .bb-life u { background: linear-gradient(#fffbe6, #ffe08a 38%, #e09a28); opacity: .93; }
+.raid-ui.hunt .bb-life.warded { border-color: #ffe7a8; box-shadow: 0 0 0 1px #000, 0 0 14px #ffc24a; }
+.hunt .bb-line { min-height: 26px; font-size: 14px; }
+/* Lời báo lớn. Khi có dải cận mặt thì nằm ngay trên hàng nút để La Hầu ở giữa màn không bị che. */
+.raid-ui .sun-title { top: 19%; }
+.raid-ui .sun-title.face { top: auto; bottom: calc(var(--dock-top, 170px) + 18px); justify-items: start; align-content: center; height: clamp(104px, 21vh, 176px); padding: 0 0 0 max(9vw, 40px); overflow: hidden; text-align: left; background: #0a0308; clip-path: polygon(0 13%, 100% 0, 100% 87%, 0 100%); }
+.sun-title.face::before, .sun-title.face::after { display: none; }
+.sun-title > img { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; object-fit: cover; object-position: 60% 42%; animation: sun-pan 2.6s ease-out both; }
+.sun-title.face > :not(img) { text-shadow: 0 2px 0 #14070c, 0 0 12px #000, 0 0 26px var(--boss); }
+@keyframes sun-pan { from { transform: scale(1.22) translateX(4%); } to { transform: scale(1.05); } }
+.hunt-joined { width: 88px; border-radius: 50%; border: 2px solid #ffcf6c; box-shadow: 0 0 20px #fb752677; }
+.hunt-skill { display: flex; align-items: center; gap: 10px; color: #e2e1da; font-size: 13px; line-height: 1.45; }
+.hunt-skill b { color: #ffdc93; }
+.hunt-skill img { width: 37px; border: 1px solid #cb8b45; border-radius: 9px; }
+.hunt-stage.ms-stage { background: linear-gradient(90deg,transparent 30%,#100e21dd 60%,#0b0d1b 82%), var(--court) left 24% / 66% auto no-repeat, #0b0d1b; }
+.hunt-stage .ms-reward > span { color: #ffdb86; }
+@media (max-width:760px) and (min-height:501px), (max-width:620px) {
+  .hunt-stage.ms-stage { background: linear-gradient(180deg,transparent 115px,#100e21 226px), var(--court) center top / 100% auto no-repeat; }
+}
+@media (max-width: 760px) and (min-height: 501px), (max-width: 760px) and (orientation: portrait) {
+  .hunt .rd-score { width: auto; padding: 3px 11px 7px; }
+  .hb-name { font-size: 19px; }
+  .raid-ui.hunt .bb-life { height: 14px; margin: 2px 0 5px; }
+  .hunt .bb-line { font-size: 12.5px; min-height: 23px; gap: 6px; padding-inline: 7px; }
+  .arena-ui.hunt > .rd-note { top: calc(150px + var(--safe-top)); }
+  .raid-ui .sun-title { top: 25%; }
+  .raid-ui .sun-title.face { height: 122px; padding-left: 18px; }
+}
+@media (max-height: 500px) {
+  .hunt .rd-score { width: min(430px, 48vw); padding: 1px 10px 5px; }
+  .hb-name { font-size: 16px; }
+  .hb-name small { font-size: 11.5px; }
+  .raid-ui.hunt .bb-life { height: 10px; margin: 1px 0 3px; }
+  .hunt .bb-line { min-height: 20px; padding: 1px 8px 2px; font-size: 12px; }
+  .arena-ui.hunt > .rd-note { top: calc(74px + var(--safe-top)); }
+  .raid-ui .sun-title { top: 24%; }
+  .raid-ui .sun-title.face { height: 88px; padding-left: 7vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sun-title > img { animation: none; }
+}

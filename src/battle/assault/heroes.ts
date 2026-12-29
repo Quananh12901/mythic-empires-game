@@ -68,9 +68,14 @@ export function thinkRaid(sim: AssaultSim, m: Mind, who: { id: number; x: number
     if (i !== undefined) m.aim = i;
     else m.foe = focus;
   } else {
-    m.foe = nearestDefender(sim, who, at, reach, FOE_TILES, true);
+    m.foe = !sim.hunt ? nearestDefender(sim, who, at, reach, FOE_TILES, true) : sim.hunt.aloft ? null : sim.hunt.unit;
     if (m.aim >= 0 && sim.buildings[m.aim].gone) m.aim = -1;
     if (m.aim < 0) m.aim = nearestBuilding(sim, at.x, at.y, undefined, 1 + (who.id % 7));
+  }
+  if (sim.hunt) {
+    // Sân trống: đi thẳng tới chỗ của mình quanh chân La Hầu.
+    m.way = m.foe && sim.hunt.berth(sim, who, reach);
+    return;
   }
   const ok = m.foe ? routeToFoe(sim, m, at, m.foe, reach) : m.aim >= 0 && routeToBuilding(sim, m, at, m.aim, reach);
   if (!ok) m.thinkAt = sim.time + 30;
@@ -173,7 +178,15 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
     if (!rooted && !holdsBack(sim, at, m.way, home)) walkTo(sim, c, at, m.way, home, sim.walk);
     return;
   }
-  if (!c.moving) return;
+  if (!c.moving) {
+    // Săn boss: giữa hai đòn, tướng tự đánh dịch dần về chỗ của mình, như các Phó tướng.
+    const drift = sim.hunt && m.way && m.foe && !order && !holding && !rooted && !stunned && !c.impact && sim.time >= c.actionEnd;
+    if (drift && !sim.steered && Math.hypot(m.way!.x - at.x, m.way!.y - at.y) > 0.55) {
+      const stride = c.speed * chillMult(sim, c) * dt * sim.tilesPerPx;
+      if (!holdsBack(sim, at, m.way!, stride)) walkTo(sim, c, at, m.way!, stride, sim.walk);
+    }
+    return;
+  }
   const step = Math.hypot(c.x - px, c.y - py) * sim.tilesPerPx;
   c.x = px;
   c.y = py;
@@ -182,8 +195,11 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
   if (m.way && walkTo(sim, c, at, m.way, step, sim.walk) < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
 }
 
+/** Trận có boss đánh theo vùng báo trước: Thú triều và Săn boss. */
+const zoned = (sim: AssaultSim): boolean => !!(sim.tide ?? sim.hunt);
+
 /** Người chơi vừa lái tướng ra khỏi vùng chiêu của boss: tướng không tự đuổi địch vào lại vùng đó. */
-const holdsBack = (sim: AssaultSim, at: Pt, way: Pt, step: number): boolean => !!sim.tide && keepsOut(sim, at, stepTile(sim, at, way, step, sim.walk));
+const holdsBack = (sim: AssaultSim, at: Pt, way: Pt, step: number): boolean => zoned(sim) && keepsOut(sim, at, stepTile(sim, at, way, step, sim.walk));
 
 /** Quãng đường (ô) tướng đi được trong một nhịp khi người chơi tự lái. */
 function manualStep(sim: AssaultSim, dt: number): number {
@@ -260,14 +276,14 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
     const m = sim.mind(a.id);
     const at = toTile(a.x, a.y);
     const step = a.moveSpeed * mods.move * chillMult(sim, a) * dt * sim.tilesPerPx;
-    if (sim.tide && evade(sim, a, i, at, step)) {
+    if (zoned(sim) && evade(sim, a, i, at, step)) {
       m.thinkAt = 0;
       continue;
     }
     if (sim.time >= m.thinkAt) (sim.hold ? thinkHome : thinkRaid)(sim, m, a, at, range, null);
     const rooted = !giant && sim.time < (a.rootedUntil ?? 0);
     /** Đi về phía `way`, trừ khi đang bị rễ giữ chân hoặc bước đó đi vào vùng boss đang báo. */
-    const walk = (way: Pt): number => (rooted || (sim.tide && stepsIn(sim, at, stepTile(sim, at, way, step, sim.walk))) ? 1 : walkTo(sim, a, at, way, step, sim.walk));
+    const walk = (way: Pt): number => (rooted || (zoned(sim) && stepsIn(sim, at, stepTile(sim, at, way, step, sim.walk))) ? 1 : walkTo(sim, a, at, way, step, sim.walk));
     const wall = wallInReach(sim, m, at, range);
     const target = wall >= 0 ? faceWall(sim, wall, at) : m.foe && 'kind' in m.foe && m.foe.alive ? m.foe : m.aim >= 0 ? sim.buildings[m.aim].unit : null;
     if (!target?.alive) {
@@ -277,15 +293,21 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
     }
     const dist = sim.sdist(a, target);
     // Đang đứng trong vòng an toàn chờ chiêu của boss nổ thì không dùng chiêu lướt ra ngoài.
-    const stay = !!sim.tide && mustStay(sim);
-    if (wall < 0 && !stay && sim.time >= a.nextAssist && subCmd.startSubCommanderKitSkill(sim, a, target, dist, sim.maxUnitX())) {
+    const stay = zoned(sim) && mustStay(sim);
+    // Săn boss: đang khuất sau lưng La Hầu thì bước ra đã, rồi mới đánh tiếp.
+    const veiled = !!sim.hunt && !!m.way && !rooted && !stay && sim.hunt.hides(at) && !sim.hunt.hides(m.way);
+    if (!veiled && wall < 0 && !stay && sim.time >= a.nextAssist && subCmd.startSubCommanderKitSkill(sim, a, target, dist, sim.maxUnitX())) {
       unstick(sim, a, sim.hold);
       m.thinkAt = 0;
       continue;
     }
-    if (dist <= range + 14) {
+    if (!veiled && dist <= range + 14) {
       if (Math.abs(target.x - a.x) > 3) a.facing = target.x >= a.x ? 1 : -1;
-      if (sim.time < a.nextAttack) continue;
+      if (sim.time < a.nextAttack) {
+        // Giữa hai đòn, tướng dịch dần về chỗ của mình để cả đội vây quanh boss.
+        if (sim.hunt && m.way && Math.hypot(m.way.x - at.x, m.way.y - at.y) > 0.55) walk(m.way);
+        continue;
+      }
       a.targetId = target.id;
       a.actionKind = 'basic';
       a.actionStart = sim.time;

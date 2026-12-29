@@ -36,6 +36,7 @@ export const MODE_HEAD: Record<CampaignMode, { title: string; text: string }> = 
   stages: { title: 'Vượt ải', text: 'Mỗi ải có ba sao, đủ sao thì mở rương của chương.' },
   tower: { title: 'Tháp thử thách', text: `${TOWER_MAX_FLOOR} tầng, quái mạnh dần từ cấp 1 đến cấp 100. Cứ 5 tầng gặp một boss.` },
   assault: { title: 'Đánh làng', text: 'Thả quân quanh làng địch, hạ lính canh và tướng lĩnh, phá công trình để lấy sao và của cải.' },
+  hunt: { title: 'Săn boss', text: 'Cùng cả đội hạ La Hầu trên sân làng trống. Mỗi chiến thắng có 1% cơ hội chiêu mộ ngài.' },
   hold: { title: 'Giữ làng', text: 'Xếp lính và tướng quanh làng mình, rồi giữ Nhà chính trước ba đợt địch.' },
   tide: { title: 'Thú triều', text: 'Quái vật và boss tràn từng đợt vào làng bạn. Quét sạch càng nhiều đợt thưởng càng lớn.' },
   map: { title: 'Lãnh thổ', text: 'Chiếm ô đất để có thêm tài nguyên mỗi giờ, và giữ chúng khi địch đánh lại.' },
@@ -83,6 +84,7 @@ function modeCards(): ModeCard[] {
   const { raid } = territory;
   const wits = witsBest();
   return [
+    { id: 'hunt', line: 'La Hầu · Thần thoại', alert: 'Chiêu mộ 1%' },
     { id: 'hold', line: `Màn ${assault.maxHold}: quân ${holdStage(assault.maxHold, data.civ).from.name}` },
     { id: 'tide', line: assault.bestTide ? `Kỷ lục ${assault.bestTide} đợt` : 'Quái và boss tràn vào làng' },
     { id: 'pvp', line: 'Đánh làng của người khác' },

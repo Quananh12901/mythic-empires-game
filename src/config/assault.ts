@@ -36,6 +36,7 @@ export const VILLAGE_COUNT = ASSAULT.chapters * ASSAULT.perChapter;
 /** Một trận trên sân làng. */
 export type RaidGoal =
   /** Đánh làng máy số `no`. */
+  | { kind: 'hunt' }
   | { kind: 'village'; no: number }
   /** Giữ làng mình ở màn `stage`. */
   | { kind: 'hold'; stage: number }

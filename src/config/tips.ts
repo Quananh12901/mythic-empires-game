@@ -1,7 +1,7 @@
 import { TIDE } from './tide';
 
 /** Mẹo hiện trên màn chờ vào trận. Mỗi mẹo là một điều dùng được ngay trong trận sắp vào. */
-export type TipMode = 'arena' | 'defense' | 'assault' | 'hold' | 'tide' | 'wits';
+export type TipMode = 'arena' | 'defense' | 'assault' | 'hunt' | 'hold' | 'tide' | 'wits';
 
 const COMMON = [
   'Chạm khung tướng để tự điều khiển. Chạm lần nữa thì tướng lại tự đánh.',
@@ -26,6 +26,11 @@ export const TIPS: Record<TipMode, readonly string[]> = {
     'Quái đi theo ba ngả. Mở Bố phòng để đặt tháp, nỏ và tường cho từng ngả.',
     'Đặt nỏ và máy ném đá sau tường thì chúng bắn được lâu hơn.',
     'Tướng gục sẽ trở lại sau một lúc. Lính giữ cổng trong thời gian đó.',
+  ],
+  hunt: [
+    ...COMMON,
+    'Xung Nhật lao về người đứng xa nhất. Tách đội hình để tránh trúng cả hàng.',
+    'Áp sát vào tâm xanh khi thấy Hắc Nhật. Dồn chiêu ngay sau sóng thứ ba, khi La Hầu hở giáp.',
   ],
   assault: [
     ...COMMON,

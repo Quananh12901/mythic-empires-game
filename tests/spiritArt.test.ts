@@ -19,7 +19,7 @@ function dimensions(path: string) {
 }
 
 describe('Đồ họa Thử chiêu', () => {
-  it('7 tướng năm bậc có 5 chân dung, 6 tướng một bộ hình có 1, mốc cấp đúng', () => {
+  it('7 tướng năm bậc có 5 chân dung, 7 tướng một bộ hình có 1, mốc cấp đúng', () => {
     const pictures = new Set<string>();
     for (const hero of Object.values(HEROES)) {
       expect(new Set([1, 2, 3, 4, 5].map(hero.portrait)).size, hero.id).toBe(oneLook(hero.id) ? 1 : 5);
@@ -31,7 +31,7 @@ describe('Đồ họa Thử chiêu', () => {
         expect(dimensions(face)[0]).toBeGreaterThan(250);
       }
     }
-    expect(pictures.size).toBe(7 * 5 + 6);
+    expect(pictures.size).toBe(7 * 5 + 7);
   });
   it('các tư thế đều thuộc tấm hiện tại, kể cả lúc Diệp Phàm hóa Thánh Thể', () => {
     for (const id of ['diepham', 'megumi'] as const) {

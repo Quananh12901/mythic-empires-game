@@ -1,7 +1,7 @@
 import type { HeroId } from './heroes';
 
 /** Tướng chỉ có một bộ tranh dùng cho mọi bậc: chân dung, tấm hình trong trận và ngoài làng đều không đổi khi tiến hóa. */
-export const ONE_LOOK_IDS = ['nguumavuong', 'nhaiti', 'giacatluong', 'hangnga', 'thanhsuong', 'duongtien'] as const satisfies readonly HeroId[];
+export const ONE_LOOK_IDS = ['nguumavuong', 'nhaiti', 'giacatluong', 'hangnga', 'thanhsuong', 'duongtien', 'nhatthuc'] as const satisfies readonly HeroId[];
 export type OneLookId = (typeof ONE_LOOK_IDS)[number];
 const ONE_LOOK: ReadonlySet<HeroId> = new Set<HeroId>(ONE_LOOK_IDS);
 export const oneLook = (id: HeroId): id is OneLookId => ONE_LOOK.has(id);
@@ -39,6 +39,7 @@ export const HERO_LIGHT: Record<HeroId, { edge: number; core: number }> = {
   giacatluong: { edge: 0x4f7dff, core: 0xffe9b0 },
   hangnga: { edge: 0xff9ad5, core: 0xfff0fa },
   thanhsuong: { edge: 0xbfd4ff, core: 0xffffff },
+  nhatthuc: { edge: 0xff632d, core: 0xffef93 },
   duongtien: { edge: 0xc9b8ff, core: 0xffffff },
 };
 

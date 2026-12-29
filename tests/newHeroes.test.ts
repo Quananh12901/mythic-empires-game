@@ -22,7 +22,7 @@ import { wishHeroPool } from '../src/systems/GachaManager';
 import { applyCiv, createDefaultSave, sanitizeV2 } from '../src/systems/SaveManager';
 
 /** Năm tướng của năm nền văn minh, thêm ở bản 0.17.0. */
-const FIVE = ONE_LOOK_IDS.filter((id) => !HEROES[id].gachaOnly);
+const FIVE = ONE_LOOK_IDS.filter((id) => HEROES[id].wishOnly);
 const OLD: HeroId[] = ['wukong', 'lubu', 'chucuoi', 'diepham', 'vanlong', 'megumi'];
 const ALL_SHIKI = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true } as const;
 

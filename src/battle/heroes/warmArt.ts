@@ -14,6 +14,7 @@ import { warmInk } from './megumi/ink';
 import * as shiki from './megumi/shikiTex';
 import * as nguumavuong from './nguumavuong/art';
 import * as nhaiti from './nhaiti/art';
+import * as nhatthuc from './nhatthuc/art';
 import * as thanhsuong from './thanhsuong/art';
 import * as vanlong from './vanlong/art';
 import * as wukong from './wukong/art';
@@ -43,6 +44,7 @@ const ART: Record<HeroId, () => Make[]> = {
   megumi: () => [...warmInk(), ...plain(shiki), ...kinds(3, (s, i) => shiki.texGlass(s, i as 0 | 1 | 2)), ...kinds(3, shiki.texPane), ...kinds(3, shiki.texSlab), ...kinds(3, shiki.texTendril)],
   nguumavuong: () => [...plain(nguumavuong), ...kinds(3, nguumavuong.texSlab)],
   nhaiti: () => [...plain(nhaiti), ...kinds(3, nhaiti.texShade)],
+  nhatthuc: () => plain(nhatthuc),
   thanhsuong: () => [...plain(thanhsuong), ...kinds(3, thanhsuong.texIce)],
   vanlong: () => [...plain(vanlong), (s) => vanlong.texCloud(s, false), (s) => vanlong.texCloud(s, true), ...DRAGONS.map((k): Make => (s) => vanlong.texDragon(s, k))],
   wukong: () => [...plain(wukong), ...kinds(3, wukong.texCloud), ...kinds(3, wukong.texRock)],

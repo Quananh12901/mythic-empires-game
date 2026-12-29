@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b1730" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="description" content="Mythic Empires: xây vương quốc bằng tài nguyên nhận được khi học tập." />
+    <link rel="icon" type="image/png" href="assets/icons/townhall.png" />
+    <link rel="preload" as="image" href="assets/landing/kingdom.webp" />
+    <link rel="preload" as="image" href="assets/landing/title.webp" />
+    <title>Mythic Empires</title>
+  </head>
+  <body><script>
+const l=parent.document.getElementById('log')
+window.qaErrors=[]
+window.addEventListener('error',e=>qaErrors.push(e.message||e.target.src),true)
+window.addEventListener('unhandledrejection',e=>qaErrors.push(String(e.reason)))
+setInterval(()=>{const s=window.__phaser?.scene?.getScene('Assault')?.sim
+l.innerText=innerWidth+'×'+innerHeight+' | '+(s?.hunt?'HP '+s.hunt.unit.hp+' '+s.phase+' '+Math.round(s.time/1000)+'s':'')+' | tràn '+(document.querySelector('.modal-body')?.scrollWidth-document.querySelector('.modal-body')?.clientWidth||0)+' | lỗi '+qaErrors.length+' '+(qaErrors[0]||'')+' '+(window.testReport||'')},300)
+</script>
+    <div id="game"></div>
+    <div id="hud"></div>
+    <div id="toast-root" aria-live="polite"></div>
+    <div id="modal-root"></div>
+
+    <div id="loading">
+      <div class="loading-card">
+        <img src="assets/landing/title.webp" alt="Mythic Empires" class="loading-art" />
+        <div class="loading-track"><div id="loading-bar"></div></div>
+        <p id="loading-label">Đang dựng vương quốc</p>
+      </div>
+    </div>
+
+    <script type="module" src="/src/hunt-qa-main.ts"></script>
+  </body>
+</html>

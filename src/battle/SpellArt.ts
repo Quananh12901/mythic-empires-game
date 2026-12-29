@@ -27,6 +27,7 @@ export const SKILL_ART: Partial<Record<HeroId, readonly string[]>> = {
   nhaiti: ['wolf_open', 'wolf_shut'],
   giacatluong: ['star_lamp', 'fort_gate'],
   hangnga: ['rabbit_up', 'rabbit_down', 'full_moon'],
+  nhatthuc: [],
   thanhsuong: ['frost_sword', 'great_sword'],
 };
 
@@ -46,7 +47,7 @@ const flash = (ms: number, start: number, duration: number) => fade((ms - start)
 const impactArt: Record<HeroId, Art> = {
   wukong: Art.Flare, lubu: Art.Scythe, chucuoi: Art.Leaf, diepham: Art.Fist,
   kael: Art.Claws, vanlong: Art.Thunder, megumi: Art.Portal,
-  nguumavuong: Art.Fist, nhaiti: Art.Claws, giacatluong: Art.Cloud, hangnga: Art.Leaf, thanhsuong: Art.Flare, duongtien: Art.Flare,
+  nhatthuc: Art.Scythe, nguumavuong: Art.Fist, nhaiti: Art.Claws, giacatluong: Art.Cloud, hangnga: Art.Leaf, thanhsuong: Art.Flare, duongtien: Art.Flare,
 };
 
 type Point = { x: number; y: number };

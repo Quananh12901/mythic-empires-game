@@ -56,6 +56,8 @@ export function assaultCurtain(d: AssaultData): CurtainInfo {
   const { data, territory } = game();
   const home = villageMapUrl(data.civ);
   switch (d.kind) {
+    case 'hunt':
+      return { mode: 'Săn boss', title: 'La Hầu · Thần Nhật Thực', art: 'assets/campaign/mode_hunt.webp', tips: 'hunt' };
     case 'village': {
       const v = villageSpec(d.no, data.civ);
       return { mode: `Đánh làng ${v.no}/${VILLAGE_COUNT}`, title: v.name, art: villageMapUrl(v.civ), tips: 'assault' };

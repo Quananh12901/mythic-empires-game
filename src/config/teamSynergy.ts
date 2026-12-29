@@ -79,6 +79,7 @@ export const ASSIST_SKILL_INFO: Record<HeroId, { name: string; desc: string; coo
     desc: 'Đánh xa 280px; mỗi 6,5 giây gọi trăng rằm trúng địch và hồi máu cho cả đội.',
     cooldownMs: 6500,
   },
+  nhatthuc: { name: 'Hắc Nhật Trấn Trận', desc: 'Lao vào giữa địch, xoay lưỡi hái rồi thả Hắc Nhật.', cooldownMs: 4800 },
   thanhsuong: {
     name: 'Phi Kiếm Hộ Trận',
     desc: 'Đánh xa 330px; mỗi 6,5 giây phóng ba thanh kiếm xuyên hàng địch và làm chậm.',

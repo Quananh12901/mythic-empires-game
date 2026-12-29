@@ -86,7 +86,7 @@ export function dayKey(now: number): string {
 
 /** Tướng có thể rơi mảnh: mọi phe, trừ tướng độc quyền và hai tướng riêng của Rương Vàng (Dương Tiễn, Megumi). */
 export function wishHeroPool(): HeroId[] {
-  return (Object.keys(HEROES) as HeroId[]).filter((id) => !HERO_OWNERS[id] && !HEROES[id].gachaOnly);
+  return (Object.keys(HEROES) as HeroId[]).filter((id) => !HERO_OWNERS[id] && !HEROES[id].gachaOnly && !HEROES[id].bossOnly);
 }
 
 /** Tỷ lệ phần trăm của từng độ hiếm ở một rương, để hiện trên giao diện. */

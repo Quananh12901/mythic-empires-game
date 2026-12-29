@@ -91,7 +91,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
  * (`mustWish`) không bao giờ có sẵn. Tướng độc quyền xem `config/exclusive.ts`.
  */
 export function heroesFor(civ: CivId | null): HeroId[] {
-  return (civ ? [...heroesOfCiv(civ), ...anyCivHeroes()] : (Object.keys(HEROES) as HeroId[])).filter((id) => !mustWish(id) && heroUsable(id));
+  return (civ ? [...heroesOfCiv(civ), ...anyCivHeroes()] : (Object.keys(HEROES) as HeroId[])).filter((id) => !mustWish(id) && !HEROES[id].bossOnly && heroUsable(id));
 }
 
 /**
@@ -131,7 +131,8 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlo
       if (!def || !p || typeof p !== 'object' || !heroUsable(id)) continue;
       const fromWish = gachaUnlocked.includes(id);
       // Tướng phải quay ở Giếng Ước: chưa quay ra thì bỏ (bản ngày 18/12/2026 lỡ tặng sẵn Megumi, bản 0.17.0 tặng năm tướng `wishOnly`).
-      if (mustWish(def.id) ? !fromWish : civ && def.civ !== civ && !def.anyCiv && !fromWish) continue;
+      // Tướng săn được giữ nguyên khi đổi phe, độc lập với Giếng Ước.
+      if (!def.bossOnly && !fromWish && (mustWish(def.id) || (civ && def.civ !== civ && !def.anyCiv))) continue;
       out.roster[id] = {
         level: Math.min(def.maxLevel, Math.max(1, int((p as { level?: unknown }).level, 1))),
         xp: Math.max(0, int((p as { xp?: unknown }).xp, 0)),

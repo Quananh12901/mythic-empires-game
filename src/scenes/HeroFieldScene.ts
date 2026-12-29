@@ -85,6 +85,11 @@ export abstract class HeroFieldScene extends Phaser.Scene {
   cineDimTarget = 0;
   leafTimer = 0;
 
+  /** Điểm trúng đòn trên đích này cao hơn người thường chừng nào (px). */
+  hitRise(_target: number): number {
+    return 0;
+  }
+
   /** Phần tranh đã tải, cho thanh tiến độ của màn chờ. */
   protected reportLoading(value: number): void {
     bus.emit('battle:loading', { value });

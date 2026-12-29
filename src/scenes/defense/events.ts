@@ -52,24 +52,27 @@ export function handleHeroEvent(scene: HeroFieldScene, sim: DefenseSim, ev: Defe
     case 'hit': {
       if (ev.kind !== COMMANDER_KIND) return false;
       const facing = ev.fromX <= ev.x ? 1 : -1;
+      const up = scene.hitRise(ev.target);
       const lead = ev.attacker === sim.commander?.id ? scene.leader : null;
       const one = lead && oneLook(lead.heroId) ? lead.heroId : null, move = moveName(sim, ev.slot);
       const own = !!lead && !!heroVfx(lead.heroId).hit?.(scene.fx, {
-        kind: one ? move : ev.strike ? 'strike' : 'basic', arena: false, x: ev.x, y: ev.y - 52, groundY: ev.y, facing, h: scene.signature.height, targetH: scene.signature.height * 0.8, crit: !!ev.crit, killed: false,
+        kind: one ? move : ev.strike ? 'strike' : 'basic', arena: false, x: ev.x, y: ev.y - 52 - up, groundY: ev.y, facing, h: scene.signature.height, targetH: scene.signature.height * 0.8, crit: !!ev.crit, killed: false,
         from: { x: ev.fromX, y: ev.fromY }, struct: sim.isBuilding({ id: ev.target }),
       });
       scene.fx.quiet = own;
       swingSound(move);
-      if (!own && ev.attacker === sim.commander?.id && scene.leader) scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52, facing, !!(ev.strike || ev.crit));
-      if (one && fieldPooled(one, ev, move)) scene.fx.burstTotal(`${ev.attacker}:${ev.slot}:${ev.target}`, ev.x, ev.y - 96, ev.damage);
+      if (!own && ev.attacker === sim.commander?.id && scene.leader) scene.signature.hit(scene.leader.heroId, sim.time, ev.x, ev.y - 52 - up, facing, !!(ev.strike || ev.crit));
+      if (up && ev.damage <= 0) {
+        // Khiên của boss chặn hết: phần nhìn của trận Săn boss hiện tổng riêng.
+      } else if (one && fieldPooled(one, ev, move)) scene.fx.burstTotal(`${ev.attacker}:${ev.slot}:${ev.target}`, ev.x, ev.y - 96 - up, ev.damage);
       else scene.fx.number(
         ev.x,
-        ev.y - 96,
+        ev.y - 96 - up,
         ev.crit ? `${formatNumber(ev.damage)}!` : formatNumber(ev.damage),
         ev.crit || ev.strike ? 'big' : 'normal',
         ev.crit ? '#ff9a5a' : undefined,
       );
-      scene.fx.spark(ev.x, ev.y - 52, facing > 0 ? 'R' : 'L', ev.strike ? 1.35 : 0.85, facing);
+      scene.fx.spark(ev.x, ev.y - 52 - up, facing > 0 ? 'R' : 'L', ev.strike ? 1.35 : 0.85, facing);
       if (ev.strike) {
         scene.fx.groundRing(ev.x, ev.y + 2, 1.4, unitDraw.leaderColor(scene));
         sfx.punch('R', 'cross');

@@ -52,7 +52,11 @@ export const heroSkillsSheetKey = (id: SheetHeroId, tier = 3) => {
 };
 
 /** Tranh vẽ riêng cho chiêu, nằm cạnh hai tấm chính dưới tên `<tên>.webp`. Chỉ tải khi tướng đó ra trận. */
-const SKILL_ART: Partial<Record<SheetHeroId, Record<string, { fw: number; fh: number }>>> = { duongtien: duongtienFrames.art };
+const SKILL_ART: Partial<Record<SheetHeroId, Record<string, { fw: number; fh: number }>>> = {
+  duongtien: duongtienFrames.art,
+  // Tấm `lua` gồm nhiều hình khác cỡ, chia khung ở heroes/nhatthuc/art.ts.
+  nhatthuc: { lua: { fw: 1400, fh: 1238 }, no: { fw: 400, fh: 400 }, hoa: { fw: 768, fh: 768 }, hai: { fw: 720, fh: 293 }, an: { fw: 1200, fh: 1200 }, dat: { fw: 900, fh: 900 } },
+};
 /** Trong số đó, những tấm chỉ dạng Pháp Tướng dùng tới. */
 const FORM_ART: ReadonlySet<string> = new Set(['thiencau', 'nui', 'xich', 'moc']);
 export const skillArtKey = (id: SheetHeroId, name: string) => `sh-${id}-${name}`;
@@ -72,6 +76,7 @@ const HERO_TINT: Record<SheetHeroId, { aura: number; shield: number }> = {
   nhaiti: { aura: 0x9be635, shield: 0xc8f56a },
   giacatluong: { aura: 0x5b86ff, shield: 0xffdf9a },
   hangnga: { aura: 0xff9ad5, shield: 0xffd3ee },
+  nhatthuc: { aura: 0xff6622, shield: 0xffcc53 },
   thanhsuong: { aura: 0x9fc2ff, shield: 0xd9e8ff },
   duongtien: { aura: 0xc9b8ff, shield: 0xe4dcff },
 };
@@ -186,6 +191,11 @@ const BEATS: Record<Strike, readonly number[]> = { basic: [0.24, 0.5, 0.78], ski
 /** Tướng có nhịp riêng: khung trúng đòn phải rơi đúng lúc sát thương nổ. */
 const OWN_BEATS: Partial<Record<SheetHeroId, Record<Strike, readonly number[]>>> = {
   duongtien: { basic: [0.22, 0.38, 0.74], skill1: [0.15, 0.55, 0.69], skill2: [0.36, 0.425, 0.8], skill3: [0.18, 0.64, 0.86] },
+  nhatthuc: { basic: [0.2, 0.42, 0.74], skill1: [0.11, 0.38, 0.6], skill2: [0.25, 0.48, 0.8], skill3: [0.14, 0.3, 0.42] },
+};
+/** Chiêu có dáng lặp lại: từ phần nào của động tác thì hiện khung nào. La Hầu xoay lưỡi hái hai vòng. */
+const LOOP_POSES: Partial<Record<SheetHeroId, Partial<Record<Strike, readonly (readonly [from: number, frame: number])[]>>>> = {
+  nhatthuc: { skill2: [[0, 0], [0.2, 1], [0.34, 2], [0.5, 1], [0.66, 2], [0.86, 3]] },
 };
 
 /** Vòng đứng thở của Lữ Bố và Chú Cuội: ba ô đầu, đi rồi về. */
@@ -253,7 +263,8 @@ export function pickSheetHeroFrame(
   // Đòn thường ở hàng cuối tấm chính, ba chiêu là ba hàng của tấm kỹ năng.
   const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
   const move = anim as Strike;
-  const sub = (OWN_BEATS[id]?.[move] ?? BEATS[move]).filter((at) => u >= at).length;
+  const loop = LOOP_POSES[id]?.[move];
+  const sub = loop ? loop.reduce((f, [from, frame]) => (u >= from ? frame : f), 0) : (OWN_BEATS[id]?.[move] ?? BEATS[move]).filter((at) => u >= at).length;
   if (move === 'basic') return { texKey: heroTierSheetKey(id, t), frame: 8 + sub, meta: sheetHeroCellMeta(id, t, false) };
   return { texKey: heroSkillsSheetKey(id, t), frame: (Number(move.slice(-1)) - 1) * 4 + sub, meta: sheetHeroCellMeta(id, t, true) };
 }

@@ -1,6 +1,7 @@
 /**
  * Vùng chiêu của boss trên sân làng: báo trước, nổ, đọng lại, hút người vào giữa. Vùng khoá chỗ từ lúc báo nên bước ra
  * là tránh được. Phó tướng tự bước ra. Tướng dẫn đầu không tự né, kể cả lúc bật Tự động: người chơi phải lái.
+ * Hình của vùng, cách né và cách hất người dùng chung cho Thú triều và Săn boss; phần gây sát thương ở đây là của Thú triều.
  * Công trình và tường nằm trong vùng cũng trúng. Toạ độ và bán kính tính bằng ô lưới.
  */
 import { TIDE_BOSS } from '../../config/tide';
@@ -13,9 +14,16 @@ import { houseTaken } from './beasts';
 import { targetId } from './defenders';
 import { rectDist, toField, toTile, type Pt, type Rect } from './grid';
 import { stepTile, walkTo, type Body } from './move';
-import type { TideBoss, TideZone, ZoneShape } from './tideTypes';
+import type { Hazard, HazardBook, TideBoss, TideZone, ZoneShape } from './tideTypes';
+
+/** Sổ vùng chiêu của trận đang đánh. Vùng của La Hầu tính theo đồng hồ riêng của boss. */
+const bookOf = (sim: AssaultSim): HazardBook => sim.hunt ?? sim.tide!;
+const nowOf = (sim: AssaultSim): number => sim.hunt?.clock ?? sim.time;
 
 const dist = (a: Pt, b: Pt): number => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** Góc quay từ `b` sang `a`, trong khoảng -π tới π. */
+export const turnOf = (a: number, b: number): number => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 /** Điểm có nằm trong vùng không. `pad` nới vùng ra: người né chừa một khoảng. */
 export function inZone(z: ZoneShape, p: Pt, pad = 0): boolean {
@@ -29,7 +37,11 @@ export function inZone(z: ZoneShape, p: Pt, pad = 0): boolean {
     hit = along >= -pad && along <= (z.len ?? 0) + pad && Math.abs(dy * c - dx * s) <= z.r + pad;
   } else {
     const d = dist(z, p);
-    hit = d <= z.r + pad && (z.shape === 'circle' || d >= (z.inner ?? 0) - pad);
+    hit = d <= z.r + pad && (z.shape !== 'ring' || d >= (z.inner ?? 0) - pad);
+    if (hit && z.shape === 'fan') {
+      const off = Math.abs(turnOf(Math.atan2(p.y - z.y, p.x - z.x), z.angle ?? 0));
+      hit = d < 0.05 || off <= (z.arc ?? 0) + Math.asin(Math.max(-1, Math.min(1, pad / d)));
+    }
   }
   return hit && !(z.safe ?? []).some((o) => dist(o, p) <= o.r - pad);
 }
@@ -54,13 +66,14 @@ export const shapeOf = (z: ZoneShape): ZoneShape => ({
   r: z.r,
   inner: z.inner,
   angle: z.angle,
+  arc: z.arc,
   len: z.len,
   safe: z.safe?.map((s) => ({ ...s })),
 });
 
 /** Tướng của người chơi còn đứng trên sân, gần `near` trước. */
-export function heroesUp(sim: AssaultSim, near: Pt): (DefenseUnit | AllyHeroUnit)[] {
-  const list: (DefenseUnit | AllyHeroUnit)[] = sim.allyHeroes.filter((a) => a.alive);
+export function heroesUp(sim: AssaultSim, near: Pt): GuardFoe[] {
+  const list: GuardFoe[] = sim.allyHeroes.filter((a) => a.alive);
   if (sim.commander!.alive) list.unshift(sim.commander!);
   return list.sort((a, b) => dist(toTile(a.x, a.y), near) - dist(toTile(b.x, b.y), near));
 }
@@ -115,16 +128,16 @@ function strike(sim: AssaultSim, z: TideZone, boss: DefenseUnit): void {
   if (tick === 0) z.onStrike?.();
 }
 
-const place = (u: { x: number; y: number }, p: Pt): void => {
+export const place = (u: { x: number; y: number }, p: Pt): void => {
   const f = toField(p.x, p.y);
   u.x = f.x;
   u.y = f.y;
 };
 
 /** Đang lướt, nhảy hay bay thì không bị kéo. */
-const free = (sim: AssaultSim, f: GuardFoe): boolean => !('kind' in f && f.hero && sim.cmdState?.cast);
+export const free = (sim: AssaultSim, f: GuardFoe): boolean => !('kind' in f && f.hero && sim.cmdState?.cast);
 
-function drag(sim: AssaultSim, f: GuardFoe, to: Pt, tiles: number): void {
+export function drag(sim: AssaultSim, f: GuardFoe, to: Pt, tiles: number): void {
   if (!free(sim, f)) return;
   const at = toTile(f.x, f.y);
   if (dist(at, to) < 0.25) return;
@@ -134,11 +147,11 @@ function drag(sim: AssaultSim, f: GuardFoe, to: Pt, tiles: number): void {
 /** Kéo hoặc hất một người tới `to` trong `ms`. */
 export function shove(sim: AssaultSim, who: GuardFoe, to: Pt, ms: number): void {
   if (!free(sim, who)) return;
-  sim.tide!.shoves.push({ who, from: toTile(who.x, who.y), to, start: sim.time, end: sim.time + ms });
+  bookOf(sim).shoves.push({ who, from: toTile(who.x, who.y), to, start: sim.time, end: sim.time + ms });
 }
 
-function tickShoves(sim: AssaultSim): void {
-  const t = sim.tide!;
+export function tickShoves(sim: AssaultSim): void {
+  const t = bookOf(sim);
   if (!t.shoves.length) return;
   for (const s of t.shoves) {
     if (!s.who.alive || !free(sim, s.who)) continue;
@@ -231,25 +244,25 @@ export function addZone(sim: AssaultSim, b: TideBoss, spec: ZoneSpec): TideZone 
 export const REACT_MS = 380;
 const PAD = 0.22;
 
-const visible = (sim: AssaultSim, z: TideZone, react: number): boolean => sim.time >= z.warnAt + react && !z.place && (z.struck ? !!z.every && sim.time < z.endAt : true);
+const visible = (sim: AssaultSim, z: Hazard, react: number): boolean => nowOf(sim) >= z.warnAt + react && !z.place && (z.struck ? !!z.every && nowOf(sim) < z.endAt : true);
 
 /** Đang phải đứng trong một vòng an toàn cho tới lúc chiêu nổ: không dùng chiêu lướt. */
-export const mustStay = (sim: AssaultSim): boolean => sim.tide!.zones.some((z) => !!z.safe && !z.struck);
+export const mustStay = (sim: AssaultSim): boolean => bookOf(sim).zones.some((z) => !!z.safe && !z.struck && nowOf(sim) >= z.warnAt);
 
 /** Bước này đi vào một vùng đang báo trong khi hiện đang đứng ngoài. */
 export const stepsIn = (sim: AssaultSim, from: Pt, to: Pt, react = REACT_MS): boolean =>
-  sim.tide!.zones.some((z) => visible(sim, z, react) && !z.chase && inZone(z, to, 0.12) && !inZone(z, from, 0.12));
+  bookOf(sim).zones.some((z) => visible(sim, z, react) && !z.chase && inZone(z, to, 0.12) && !inZone(z, from, 0.12));
 
 /**
  * Người chơi đã lái tướng ra sau khi vùng hiện thì tướng không tự đuổi địch vào lại vùng đó. Chưa lái thì tướng cứ đánh
  * như thường: đây là giữ lệnh của người chơi, không phải tự né.
  */
 export const keepsOut = (sim: AssaultSim, from: Pt, to: Pt): boolean =>
-  sim.tide!.zones.some((z) => sim.steeredAt >= z.warnAt && visible(sim, z, 0) && !z.chase && inZone(z, to, 0.12) && !inZone(z, from, 0.12));
+  bookOf(sim).zones.some((z) => sim.steeredAt - sim.time + nowOf(sim) >= z.warnAt && visible(sim, z, 0) && !z.chase && inZone(z, to, 0.12) && !inZone(z, from, 0.12));
 
 /** Chỗ gần nhất để bước ra khỏi các vùng đang phủ `at`; null nếu không cần tránh. Đã chọn chỗ thì giữ tới khi ra khỏi vùng. */
 export function escapeTile(sim: AssaultSim, at: Pt, key: number, react = REACT_MS): Pt | null {
-  const t = sim.tide!;
+  const t = bookOf(sim);
   // Vùng dính chặt vào mình thì chạy cũng không thoát.
   const list = t.zones.filter((z) => visible(sim, z, react) && !(z.chase?.key === key && z.chase.speed === Infinity));
   const now = list.filter((z) => inZone(z, at, z.pull ? 0.7 : PAD));
@@ -271,7 +284,8 @@ export function escapeTile(sim: AssaultSim, at: Pt, key: number, react = REACT_M
   let best: Pt | null = null;
   let cost = Infinity;
   for (const p of spots) {
-    const d = dist(p, at);
+    // Săn boss: tránh né vào chỗ khuất sau lưng La Hầu khi còn chỗ khác gần như vậy.
+    const d = dist(p, at) + (sim.hunt?.hides(p) ? 1.6 : 0);
     if (d >= cost || !clear(p) || sim.grid.firstSolid(at.x, at.y, p.x, p.y)) continue;
     cost = d;
     best = p;
@@ -283,7 +297,7 @@ export function escapeTile(sim: AssaultSim, at: Pt, key: number, react = REACT_M
 
 /** Phó tướng bước ra khỏi vùng nguy hiểm. Trả true khi nhịp này đã dùng để né. */
 export function evade(sim: AssaultSim, a: AllyHeroUnit, index: number, at: Pt, step: number): boolean {
-  if (!sim.tide!.zones.length || sim.time < (a.rootedUntil ?? 0)) return false;
+  if (!bookOf(sim).zones.length || sim.time < (a.rootedUntil ?? 0)) return false;
   const to = escapeTile(sim, at, -a.id, REACT_MS + index * 50);
   if (!to) return false;
   walkTo(sim, a as Body, at, to, step * 1.1, 'guard');

@@ -2,6 +2,8 @@ import { fightSettings } from '../battle/fightSettings';
 import type { HeroId } from '../config/heroes';
 import { audioCore, unlockAudio } from './audioCore';
 
+export type SunSound = 'draw' | 'cut' | 'nick' | 'dash' | 'leap' | 'crash' | 'throw' | 'catch' | 'call' | 'flare' | 'flame' | 'pull' | 'nova' | 'roar' | 'ward' | 'break' | 'weary' | 'land' | 'end';
+
 /**
  * Tiếng động tổng hợp bằng WebAudio (dự án chưa có tệp âm thanh).
  * Mỗi âm được gọi đúng lúc sự kiện mô phỏng xảy ra, nên luôn khớp với hình và sát thương.
@@ -123,9 +125,126 @@ class Sfx {
       this.tone(ctx, { from: 2637 * v, to: 2620 * v, dur: 0.26, gain: 0.07 * k, type: 'triangle' });
       this.tone(ctx, { from: 3951 * v, to: 3930 * v, dur: 0.14, gain: 0.04 * k });
       this.tone(ctx, { from: 170, to: 72, dur: 0.09, gain: 0.28 * k });
+    } else if (hero === 'nhatthuc') {
+      this.burst(ctx, { dur: 0.09, freq: 3600 * v, q: 0.8, gain: 0.34 * k, type: 'highpass' });
+      this.tone(ctx, { from: 1180 * v, to: 1130 * v, dur: 0.28, gain: 0.08 * k, type: 'triangle' });
+      this.burst(ctx, { dur: 0.24, freq: 620 * v, q: 0.6, gain: 0.4 * k, delay: 0.02 });
+      this.tone(ctx, { from: 160, to: 48, dur: 0.16, gain: 0.5 * k });
     } else {
       this.burst(ctx, { dur: 0.14, freq: 480 * v, q: 1, gain: 0.6 * k, type: 'lowpass' });
       this.tone(ctx, { from: 210 * v, to: 62, dur: 0.2, gain: 0.36 * k, type: 'sawtooth' });
+    }
+  }
+
+  /**
+   * Tiếng của La Hầu. `draw`: rút lưỡi hái. `cut`, `nick`: nhát chém lớn, nhát hất nhanh. `dash`: lao đi. `leap`: bật khỏi mặt đất.
+   * `crash`: giáng xuống. `throw`, `catch`: ném và bắt lưỡi hái. `call`: gọi lửa. `flare`: một đốm lửa nổ. `flame`: vành lửa phun.
+   * `pull`: mặt trời đen hút. `nova`: mặt trời nổ. `roar`: gầm. `ward`, `break`: dựng khiên, vỡ khiên. `weary`: quỵ xuống.
+   * `end`: gục hẳn. `land`: người đổ xuống đất.
+   */
+  eclipse(kind: SunSound): void {
+    const ctx = this.ready(`eclipse:${kind}`, kind === 'flare' ? 70 : 110);
+    if (!ctx) return;
+    switch (kind) {
+      case 'draw':
+        this.burst(ctx, { dur: 0.3, freq: 5600, q: 0.7, gain: 0.13, type: 'highpass' });
+        this.tone(ctx, { from: 820, to: 1720, dur: 0.26, gain: 0.03, type: 'sawtooth', attack: 0.05 });
+        this.tone(ctx, { from: 58, to: 104, dur: 0.55, gain: 0.3, attack: 0.16 });
+        break;
+      case 'cut':
+        this.burst(ctx, { dur: 0.36, freq: 680, q: 0.55, gain: 0.7 });
+        this.burst(ctx, { dur: 0.13, freq: 4700, q: 0.7, gain: 0.34, type: 'highpass' });
+        this.tone(ctx, { from: 1240, to: 1190, dur: 0.6, gain: 0.07, type: 'triangle', delay: 0.02 });
+        this.tone(ctx, { from: 172, to: 40, dur: 0.38, gain: 0.7 });
+        break;
+      case 'nick':
+        this.burst(ctx, { dur: 0.22, freq: 980, q: 0.6, gain: 0.5 });
+        this.burst(ctx, { dur: 0.08, freq: 5200, q: 0.7, gain: 0.26, type: 'highpass' });
+        this.tone(ctx, { from: 1480, to: 1430, dur: 0.36, gain: 0.05, type: 'triangle' });
+        this.tone(ctx, { from: 190, to: 62, dur: 0.2, gain: 0.45 });
+        break;
+      case 'dash':
+        this.burst(ctx, { dur: 0.34, freq: 1250, q: 0.5, gain: 0.6 });
+        this.tone(ctx, { from: 340, to: 66, dur: 0.3, gain: 0.17, type: 'sawtooth' });
+        this.burst(ctx, { dur: 0.5, freq: 280, q: 0.5, gain: 0.5, type: 'lowpass' });
+        break;
+      case 'leap':
+        this.tone(ctx, { from: 56, to: 250, dur: 0.32, gain: 0.4 });
+        this.burst(ctx, { dur: 0.4, freq: 380, q: 0.5, gain: 0.6, type: 'lowpass' });
+        this.burst(ctx, { dur: 0.7, freq: 2500, q: 0.6, gain: 0.11, delay: 0.06 });
+        break;
+      case 'crash':
+        this.tone(ctx, { from: 96, to: 21, dur: 1, gain: 0.95 });
+        this.burst(ctx, { dur: 0.75, freq: 230, q: 0.5, gain: 0.85, type: 'lowpass' });
+        this.burst(ctx, { dur: 0.09, freq: 1500, q: 0.8, gain: 0.6 });
+        for (let i = 0; i < 5; i++) this.burst(ctx, { dur: 0.08, freq: 700 + Math.random() * 1500, q: 1.6, gain: 0.2, delay: 0.12 + i * 0.07 + Math.random() * 0.04 });
+        break;
+      case 'throw':
+        this.burst(ctx, { dur: 0.34, freq: 920, q: 0.6, gain: 0.5 });
+        this.tone(ctx, { from: 230, to: 640, dur: 0.24, gain: 0.12, type: 'sawtooth' });
+        for (let i = 0; i < 4; i++) this.burst(ctx, { dur: 0.09, freq: 1700, q: 1.4, gain: 0.16, delay: 0.16 + i * 0.13 });
+        break;
+      case 'catch':
+        this.burst(ctx, { dur: 0.05, freq: 2300, q: 2, gain: 0.65 });
+        this.tone(ctx, { from: 1010, to: 985, dur: 0.44, gain: 0.08, type: 'triangle' });
+        this.tone(ctx, { from: 126, to: 56, dur: 0.16, gain: 0.45 });
+        break;
+      case 'call':
+        for (const [i, f] of [196, 233, 294].entries()) this.tone(ctx, { from: f * 0.98, to: f, dur: 0.75, gain: 0.09, type: 'triangle', delay: i * 0.08, attack: 0.03 });
+        this.burst(ctx, { dur: 0.6, freq: 460, q: 0.5, gain: 0.36, type: 'lowpass' });
+        break;
+      case 'flare':
+        this.burst(ctx, { dur: 0.18, freq: 860 + Math.random() * 300, q: 0.7, gain: 0.42 });
+        this.tone(ctx, { from: 132, to: 38, dur: 0.24, gain: 0.5 });
+        break;
+      case 'flame':
+        this.burst(ctx, { dur: 0.75, freq: 500, q: 0.5, gain: 0.7 });
+        this.burst(ctx, { dur: 0.5, freq: 3100, q: 0.6, gain: 0.11, type: 'highpass' });
+        this.tone(ctx, { from: 82, to: 28, dur: 0.65, gain: 0.7 });
+        break;
+      case 'pull':
+        this.tone(ctx, { from: 38, to: 92, dur: 0.95, gain: 0.5, attack: 0.32 });
+        this.tone(ctx, { from: 640, to: 170, dur: 0.95, gain: 0.05, type: 'sawtooth', attack: 0.22 });
+        this.burst(ctx, { dur: 0.95, freq: 300, q: 0.8, gain: 0.28 });
+        break;
+      case 'nova':
+        this.tone(ctx, { from: 112, to: 20, dur: 1.8, gain: 1 });
+        this.burst(ctx, { dur: 1.5, freq: 200, q: 0.5, gain: 1, type: 'lowpass' });
+        this.burst(ctx, { dur: 0.14, freq: 1900, q: 0.7, gain: 0.85 });
+        for (const [i, f] of [98, 147, 196, 294].entries()) this.tone(ctx, { from: f, to: f * 0.98, dur: 1.6, gain: 0.09, type: 'triangle', delay: i * 0.02, attack: 0.02 });
+        for (let i = 0; i < 6; i++) this.burst(ctx, { dur: 0.1, freq: 500 + Math.random() * 1700, q: 1.3, gain: 0.24, delay: 0.16 + i * 0.09 + Math.random() * 0.05 });
+        break;
+      case 'roar':
+        this.tone(ctx, { from: 92, to: 56, dur: 1.15, gain: 0.32, type: 'sawtooth', attack: 0.09 });
+        this.tone(ctx, { from: 138, to: 82, dur: 1.1, gain: 0.16, type: 'sawtooth', attack: 0.09 });
+        this.burst(ctx, { dur: 1.1, freq: 420, q: 0.6, gain: 0.65 });
+        this.tone(ctx, { from: 46, to: 31, dur: 1.3, gain: 0.7, attack: 0.05 });
+        break;
+      case 'ward':
+        for (const [i, f] of [392, 523, 784].entries()) this.tone(ctx, { from: f, to: f * 1.01, dur: 1, gain: 0.05, type: 'triangle', delay: i * 0.07, attack: 0.08 });
+        this.tone(ctx, { from: 58, to: 86, dur: 0.9, gain: 0.45, attack: 0.12 });
+        break;
+      case 'break':
+        this.burst(ctx, { dur: 0.32, freq: 3700, q: 0.6, gain: 0.55, type: 'highpass' });
+        for (let i = 0; i < 9; i++) {
+          const f = 1400 + Math.random() * 2600;
+          this.tone(ctx, { from: f, to: f * 0.985, dur: 0.24 + Math.random() * 0.3, gain: 0.055, type: 'triangle', delay: i * 0.024 });
+        }
+        this.tone(ctx, { from: 168, to: 28, dur: 0.7, gain: 0.85 });
+        break;
+      case 'weary':
+        this.tone(ctx, { from: 152, to: 46, dur: 0.95, gain: 0.11, type: 'sawtooth', attack: 0.06 });
+        this.burst(ctx, { dur: 0.65, freq: 250, q: 0.5, gain: 0.5, type: 'lowpass' });
+        break;
+      case 'land':
+        this.tone(ctx, { from: 72, to: 23, dur: 0.65, gain: 0.95 });
+        this.burst(ctx, { dur: 0.5, freq: 220, q: 0.5, gain: 0.75, type: 'lowpass' });
+        break;
+      case 'end':
+        this.tone(ctx, { from: 134, to: 20, dur: 2.2, gain: 0.95 });
+        this.burst(ctx, { dur: 1.7, freq: 280, q: 0.5, gain: 0.7, type: 'lowpass' });
+        for (const [i, f] of [147, 220, 294, 440].entries()) this.tone(ctx, { from: f * 0.99, to: f, dur: 2.3, gain: 0.07, type: 'triangle', delay: 0.3 + i * 0.09, attack: 0.3 });
+        break;
     }
   }
 

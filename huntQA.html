@@ -1,0 +1,9 @@
+<!DOCTYPE html><meta charset="utf-8"><style>body{margin:0;background:#262630;color:white} iframe{border:0;transform-origin:top left;display:block}#log{position:fixed;bottom:0;background:#161625;color:#fff;font:12px monospace;pointer-events:none;z-index:10}</style>
+<iframe id="box"></iframe><div id="log"></div>
+<script>
+const box=document.getElementById('box'),params=new URLSearchParams(location.search),width=Number(params.get('w')||1280), height=Number(params.get('h')||800)
+box.width=width;box.height=height
+function resize(){box.style.transform='scale('+Math.min(innerWidth/width,(innerHeight-18)/height,1)+')'}
+resize();window.onresize=resize
+box.src='/huntFrame.html?dev&'+params
+</script>

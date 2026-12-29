@@ -1,3 +1,4 @@
+import { SUN } from '../../config/nhatthuc';
 /** Hình đứng của tướng dùng trong giao diện, cùng tranh với lúc ra trận. */
 import { isSheetHero, sheetHeroCellMeta, sheetHeroUrl } from '../../battle/HeroSheetRig';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
@@ -30,6 +31,7 @@ const SCALE: Record<HeroId, number> = {
   nhaiti: NHAITI_TUNING.scale.village,
   giacatluong: GIACAT_TUNING.scale.village,
   hangnga: HANGNGA_TUNING.scale.village,
+  nhatthuc: SUN.scale.village,
   thanhsuong: THANHSUONG_TUNING.scale.village,
   duongtien: DUONGTIEN_TUNING.scale.village,
 };

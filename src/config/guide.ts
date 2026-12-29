@@ -24,7 +24,7 @@ import { WITS, WITS_STAGES } from './wits';
 const vn = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
 
 /** Nơi nút trong hướng dẫn mở ra. */
-export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hold' | 'tide' | 'pvp' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
+export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hunt' | 'hold' | 'tide' | 'pvp' | 'defense' | 'siege' | 'map' | 'quests' | 'wish';
 
 /** Phần trạng thái game mà danh sách việc đầu tiên cần đọc. */
 export interface GuideProgress {
@@ -281,6 +281,12 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         text: `${VILLAGE_COUNT} làng địch, làng nào cũng có tướng lĩnh, quân canh, tường và tháp riêng. Thả lính và tướng ở rìa làng rồi phá công trình trong ${ASSAULT.timeMs / 60_000} phút. Phá nửa làng được một sao, hạ Nhà chính được một sao, phá sạch được thêm một sao. Lính ra trận không tốn tài nguyên. Của cải cướp được vẫn mang về khi thua.`,
         target: 'assault',
         button: 'Đánh làng',
+      },
+      {
+        title: 'Săn boss · La Hầu',
+        text: 'Dùng đội hình Đánh làng trên sân trống. Thả quân ngoài vùng đỏ hoặc bấm Tự đánh. Né đường lao vào người xa nhất và bốn vòng quyền, áp sát vào tâm xanh khi Hắc Nhật xuất hiện. Sau ba đợt sóng, La Hầu hở giáp 3,3 giây. Ở 65% và 30% máu, ngài dựng khiên và tăng sức mạnh. Hạ boss trong 3 phút mới có thưởng. Mỗi chiến thắng độc lập có 1% nhận La Hầu Thần thoại cấp 1. Nếu đã có, lần rơi tiếp theo cho 2.000 XP riêng cho La Hầu.',
+        target: 'hunt',
+        button: 'Săn boss',
       },
       {
         title: 'Chọn quân đi đánh',

@@ -17,12 +17,12 @@ describe('Chọn nền văn minh trong bản lưu', () => {
     expect(lt.heroes.team[0]).toBe('kael');
   });
 
-  it('bản lưu chưa chọn phe vẫn mở được như cũ, có đủ tướng không phải quay', () => {
+  it('bản lưu chưa chọn phe vẫn mở được như cũ, có đủ tướng khởi đầu', () => {
     const old = createDefaultSave(NOW) as unknown as Record<string, unknown>;
     delete old.civ;
     const s = sanitizeV2(old, NOW)!;
     expect(s.civ).toBeNull();
-    const given = (Object.keys(HEROES) as HeroId[]).filter((id) => !mustWish(id));
+    const given = (Object.keys(HEROES) as HeroId[]).filter((id) => !mustWish(id) && !HEROES[id].bossOnly);
     expect(given).toHaveLength(6);
     expect(Object.keys(s.heroes.roster).sort()).toEqual(given.sort());
     expect(s.heroes.team[0]).toBe('kael');

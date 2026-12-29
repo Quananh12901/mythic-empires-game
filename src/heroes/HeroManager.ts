@@ -29,7 +29,7 @@ export interface LevelUpCheck {
 
 /**
  * Tiến cấp, thức tỉnh và đội hình tướng. Chỉ đọc và ghi `data.heroes`; không có logic trận đấu.
- * XP tướng chỉ đến từ RewardService (học tập), nên mã phần thưởng trùng bị chặn ở đó.
+ * Thưởng học tập chống trùng ở RewardService, thưởng săn La Hầu chống trùng ở claimHunt.
  */
 export class HeroManager {
   constructor(
@@ -185,7 +185,7 @@ export class HeroManager {
     if (toTier > fromTier) bus.emit('hero:awakened', { id, fromTier, toTier });
   }
 
-  /** Cộng XP cho đúng một tướng đang có (mảnh tướng thừa từ Giếng Ước). */
+  /** Cộng XP cho đúng một tướng đang có (mảnh thừa hoặc tướng trùng khi săn boss). */
   addXpTo(id: HeroId, amount: number): void {
     const p = this.data.heroes.roster[id];
     const xp = Math.max(0, Math.floor(amount));
@@ -194,7 +194,7 @@ export class HeroManager {
     bus.emit('hero:changed', { id });
   }
 
-  /** Mở tướng bằng mảnh Giếng Ước: thêm vào bản lưu ở cấp 1. */
+  /** Thêm tướng mới chiêu mộ vào bản lưu ở cấp 1. */
   unlock(id: HeroId): boolean {
     if (this.data.heroes.roster[id] || !(id in HEROES)) return false;
     this.data.heroes.roster[id] = { level: 1, xp: 0 };

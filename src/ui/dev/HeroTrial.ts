@@ -18,6 +18,7 @@ const keys: Record<HeroId, string[]> = {
   nhaiti: ['anhtap', 'lienanh', 'tatbao'],
   giacatluong: ['giodong', 'battran', 'thattinh'],
   hangnga: ['trangram', 'thongoc', 'linhduoc'],
+  nhatthuc: ['xungnhat', 'tuphach', 'hacnhat'],
   thanhsuong: ['hoiphong', 'kiemtrieu', 'vankiem'],
   duongtien: ['hoaung', 'phachson', 'thiennhan'],
 };
@@ -34,6 +35,7 @@ const guide: Record<HeroId, string> = {
   nhaiti: 'Bấm 1 hiện ra sau lưng địch. Để dành phím 3 cho lúc địch đã mất nhiều máu.',
   giacatluong: 'Bấm 2 trải trận đồ trói chân địch, bấm 1 thổi lùi, bấm 3 thắp bảy ngọn đèn.',
   hangnga: 'Bấm 1 và 2 để hồi máu cả đội. Bấm 3 khi có Phó tướng vừa gục.',
+  nhatthuc: 'Bấm 1 lao vào, 2 xoay lưỡi hái, 3 thả Hắc Nhật. Máu càng thấp, đòn càng nặng.',
   thanhsuong: 'Đứng xa đánh thường cho đầy Kiếm Ý, rồi bấm 2 thả cả đàn kiếm.',
   duongtien: 'Bấm 1 để bay vào, bấm 2 bổ nứt đất, bấm 3 mở Thiên Nhãn rồi hóa Pháp Tướng. Ở dạng đó, 1 giật xích, 2 úp núi, 3 gọi chó trời nuốt mặt trời.',
 };

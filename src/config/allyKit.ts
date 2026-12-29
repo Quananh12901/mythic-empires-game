@@ -1,3 +1,4 @@
+import { SUN } from './nhatthuc';
 import { DUONGTIEN_FORM_SKILLS, HEROES, KAEL_DRAGON_SKILLS, SKILL_TUNING, hasSkill, type HeroId } from './heroes';
 import { CHUCUOI_TUNING } from './chucuoi';
 import { DIEPHAM_TUNING } from './diepham';
@@ -165,6 +166,12 @@ export const ALLY_KIT: Record<HeroId, readonly AllyKitSkill[]> = {
     { slot: 2, skillId: 'thongoc', cooldownMs: 11_000, range: 460, shape: 'field', radius: HANGNGA.thongoc.radius, mult: HANGNGA.thongoc.mult, hits: 3, hitGapMs: 200, squadHealPct: 0.01, squadWardPct: 0.06, wardMs: 5000, rallyMs: 4000, castMs: HANGNGA.thongoc.duration, impactMs: HANGNGA.thongoc.pounds[0] },
     { slot: 3, skillId: 'linhduoc', cooldownMs: 16_000, range: 420, shape: 'field', radius: 330, mult: 1.8, slowMs: 2500, stunMs: 700, squadHealPct: 0.09, reviveHpPct: 0.25, castMs: HANGNGA.linhduoc.duration, impactMs: HANGNGA.linhduoc.waveAt },
   ],
+  nhatthuc: SUN.skills.map((s, i): AllyKitSkill => ({
+    slot: (i + 1) as 1 | 2 | 3, skillId: s.id, cooldownMs: s.cooldown, range: s.range,
+    shape: 'circle', radius: s.radius, atTarget: i !== 1, mult: s.mult, hits: s.hits, hitGapMs: s.gap,
+    ...(i === 0 && { dash: 440, dashGap: 60, stunMs: s.stun }), ...(i === 2 && { finalStunMs: s.stun }),
+    castMs: s.duration, impactMs: s.at,
+  })),
   thanhsuong: [
     { slot: 1, skillId: 'hoiphong', cooldownMs: 5500, range: 400, shape: 'line', reach: 440, width: 96, mult: 1.5, slowMs: 1500, castMs: THANH.hoiphong.duration, impactMs: THANH.hoiphong.hitAt },
     { slot: 2, skillId: 'kiemtrieu', cooldownMs: 7500, range: 440, shape: 'line', reach: 470, width: 84, mult: 0.95, hits: 2, hitGapMs: 360, castMs: THANH.kiemtrieu.duration, impactMs: THANH.kiemtrieu.outAt },

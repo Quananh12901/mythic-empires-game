@@ -3,6 +3,7 @@ import { durability } from '../../config/evolution';
 import { ASSAULT, buildingRole, HOLD, starsFor, type BuildingRole } from '../../config/assault';
 import { BUILDINGS } from '../../config/buildings';
 import { MAP_TILES } from '../../config/constants';
+import { SUN_FIGHT } from '../../config/hunt';
 import { TOWERS, towerDamage, type TowerId } from '../../config/towers';
 import type { BuildingTypeId } from '../../core/types';
 import type { DefenseUnit } from '../defense/types';
@@ -105,6 +106,8 @@ function markZone(sim: AssaultSim, r: Rect, d: 1 | -1): void {
 export function canDrop(sim: AssaultSim, at: Pt): boolean {
   const lim = EDGE - 0.2;
   if (at.x < -lim || at.y < -lim || at.x > MAP_TILES + lim || at.y > MAP_TILES + lim) return false;
+  // Săn boss: sân trống, chỉ không thả sát người La Hầu.
+  if (sim.hunt) return Math.hypot(at.x - sim.hunt.at.x, at.y - sim.hunt.at.y) >= SUN_FIGHT.clear;
   const tx = Math.floor(at.x);
   const ty = Math.floor(at.y);
   if (tx < 0 || ty < 0 || tx >= MAP_TILES || ty >= MAP_TILES) return true;

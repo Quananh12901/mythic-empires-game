@@ -92,6 +92,12 @@ function think(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at: Pt):
     thinkHealer(sim, u, t, m, at);
     return;
   }
+  if (sim.hunt) {
+    // Cả quân công thành và Đạo Tặc đều dồn vào mục tiêu duy nhất. La Hầu đang ở trên trời thì đứng chờ.
+    m.foe = sim.hunt.aloft ? null : sim.hunt.unit;
+    m.way = m.foe && sim.hunt.berth(sim, u, Math.max(0.3, t.range - 0.2), false);
+    return;
+  }
   if (t.blast) {
     thinkBreaker(sim, u, m, at);
     return;
@@ -204,6 +210,7 @@ function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   }
   const t = traitsOf(u);
   const m = sim.mind(u.id);
+  sim.hunt?.face(u);
   if (u.impact) {
     if (sim.time >= u.impact) {
       u.impact = 0;
@@ -225,7 +232,8 @@ function act(sim: AssaultSim, u: DefenseUnit, dt: number): void {
     else think(sim, u, t, m, at);
   }
   const goal = mark(sim, u, t, m, at);
-  if (goal) return swing(sim, u, m, goal);
+  // Săn boss: đang khuất sau lưng La Hầu thì vòng ra hai bên rồi mới đánh.
+  if (goal && !(m.way && sim.hunt?.hides(at))) return swing(sim, u, m, goal);
   if (!m.way || (u.rootedUntil !== undefined && sim.time < u.rootedUntil)) return;
   const speed = t.speed * pace(sim, u) * (u.beast ? tidePace(sim) : 1);
   if (walkTo(sim, u, at, m.way, (speed * dt) / 1000, sim.flies(u.kind) ? 'fly' : 'foot') < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);

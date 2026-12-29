@@ -81,6 +81,13 @@ const SKILLS: Record<OneLookId, readonly [SkillSound, SkillSound, SkillSound]> =
       ],
     },
   ],
+  nhatthuc: [
+    { beats: [{ at: 90, play: () => sfx.whoosh() }, { at: 370, play: () => sfx.pound(), shake: 'medium' }] },
+    { beats: [270, 455, 640, 825].map((at): Beat => ({ at, play: () => sfx.pound(), shake: 'light' })) },
+    { title: 'Hắc Nhật', sub: 'Ba đợt sóng nuốt mặt trời', beats: [
+      { at: 40, play: () => sfx.charge(720) }, { at: 800, play: () => sfx.boom() }, { at: 1450, play: () => sfx.boom(), shake: 'heavy' },
+    ] },
+  ],
   thanhsuong: [
     { beats: [{ at: S.hoiphong.dashStart, play: () => sfx.whoosh() }, { at: S.hoiphong.hitAt, play: () => sfx.swordSong(4) }] },
     { beats: [{ at: 60, play: () => sfx.swordSong(0) }, { at: S.kiemtrieu.outAt - 60, play: () => sfx.swordSong(5) }, { at: S.kiemtrieu.backAt - 60, play: () => sfx.swordSong(9) }] },

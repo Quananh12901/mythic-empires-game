@@ -18,6 +18,7 @@ import { vfx as lubu } from './lubu/vfx';
 import { vfx as megumi } from './megumi/vfx';
 import { vfx as nguumavuong } from './nguumavuong/vfx';
 import { vfx as nhaiti } from './nhaiti/vfx';
+import { vfx as nhatthuc } from './nhatthuc/vfx';
 import { vfx as thanhsuong } from './thanhsuong/vfx';
 import { vfx as vanlong } from './vanlong/vfx';
 import { vfx as wukong } from './wukong/vfx';
@@ -115,5 +116,5 @@ export interface HeroVfx {
   resizes?: boolean;
 }
 
-const KITS: Record<HeroId, HeroVfx> = { chucuoi, diepham, duongtien, giacatluong, hangnga, kael, lubu, megumi, nguumavuong, nhaiti, thanhsuong, vanlong, wukong };
+const KITS: Record<HeroId, HeroVfx> = { chucuoi, diepham, duongtien, giacatluong, hangnga, kael, lubu, megumi, nguumavuong, nhaiti, nhatthuc, thanhsuong, vanlong, wukong };
 export const heroVfx = (id: HeroId): HeroVfx => KITS[id];

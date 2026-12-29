@@ -20,6 +20,7 @@ import * as giacatDef from './giacatluong/defense';
 import * as hangngaDef from './hangnga/defense';
 import * as nguuDef from './nguumavuong/defense';
 import * as nhaitiDef from './nhaiti/defense';
+import * as nhatthucDef from './nhatthuc/defense';
 import * as thanhsuongDef from './thanhsuong/defense';
 import * as duongtienDef from './duongtien/defense';
 
@@ -158,6 +159,7 @@ export function defenseKitOf(id: HeroId): DefenseHeroKit {
     nhaiti: nhaitiDef.defenseKit,
     giacatluong: giacatDef.defenseKit,
     hangnga: hangngaDef.defenseKit,
+    nhatthuc: nhatthucDef.defenseKit,
     thanhsuong: thanhsuongDef.defenseKit,
     duongtien: duongtienDef.defenseKit,
   };

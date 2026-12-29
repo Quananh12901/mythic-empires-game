@@ -350,5 +350,23 @@
       "anchorY": 491,
       "refHeight": 380
     }
+  },
+  "nhatthuc": {
+    "tiers": {
+      "1": {
+        "fw": 378,
+        "fh": 328,
+        "anchorX": 191,
+        "anchorY": 316,
+        "refHeight": 280
+      }
+    },
+    "skills": {
+      "fw": 378,
+      "fh": 328,
+      "anchorX": 191,
+      "anchorY": 316,
+      "refHeight": 280
+    }
   }
 }

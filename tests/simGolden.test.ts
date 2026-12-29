@@ -35,6 +35,7 @@ const CIV_OF: Record<HeroId, CivId> = {
   giacatluong: 'tamquoc',
   hangnga: 'nguyettoc',
   thanhsuong: 'hoangco',
+  nhatthuc: 'hoangco',
   duongtien: 'hoangco',
 };
 const ITEM_OF: Record<HeroId, ItemId> = {
@@ -50,6 +51,7 @@ const ITEM_OF: Record<HeroId, ItemId> = {
   giacatluong: 'loichuy',
   hangnga: 'loichuy',
   thanhsuong: 'loichuy',
+  nhatthuc: 'loichuy',
   duongtien: 'loichuy',
 };
 const ALL_SHIKI = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true } as const;

@@ -1,3 +1,4 @@
+import { SUN } from '../../config/nhatthuc';
 /**
  * Ba ô chiêu và huy hiệu trạng thái của các tướng một bộ tranh (`ONE_LOOK_IDS`),
  * dùng chung cho thanh Đấu trường và thanh của các trận trên sân rộng.
@@ -39,6 +40,7 @@ const BAR: Record<OneLookId, Pick<TriBarSpec, 'cds' | 'casting'>> = {
     cds: [HANGNGA_TUNING.trangram.cooldown, HANGNGA_TUNING.thongoc.cooldown, HANGNGA_TUNING.linhduoc.cooldown],
     casting: ['Gọi trăng', 'Giã thuốc'],
   },
+  nhatthuc: { cds: [SUN.skills[0].cooldown, SUN.skills[1].cooldown, SUN.skills[2].cooldown], casting: ['Xung Nhật', 'Nhật Luân'] },
   thanhsuong: {
     cds: [THANHSUONG_TUNING.hoiphong.cooldown, THANHSUONG_TUNING.kiemtrieu.cooldown, THANHSUONG_TUNING.vankiem.cooldown],
     casting: ['Nhảy lùi', 'Thả kiếm'],

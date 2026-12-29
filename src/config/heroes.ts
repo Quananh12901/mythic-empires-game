@@ -31,6 +31,7 @@ export type HeroId =
   | 'giacatluong'
   | 'hangnga'
   | 'thanhsuong'
+  | 'nhatthuc'
   | 'duongtien';
 export type SkillKind = 'basic' | 'auto' | 'mobility' | 'shield' | 'passive' | 'active' | 'ultimate' | 'transform';
 
@@ -92,6 +93,8 @@ export interface HeroDef {
   gachaOnly?: boolean;
   /** Không tặng sẵn khi chọn nền văn minh, phải gom mảnh hoặc quay trúng ở Giếng Ước. Rương nào cũng có mảnh của tướng này. */
   wishOnly?: boolean;
+  /** Chỉ chiêu mộ bằng chiến thắng trên sân làng. */
+  bossOnly?: boolean;
 }
 
 /** Tướng phải quay ở Giếng Ước mới có, không tặng sẵn khi chọn nền văn minh. */
@@ -1005,6 +1008,25 @@ export const HEROES: Record<HeroId, HeroDef> = {
       },
     ],
   },
+  nhatthuc: {
+    id: 'nhatthuc', name: 'La Hầu', title: 'Thần Nhật Thực', epithet: 'Kẻ Nuốt Mặt Trời',
+    rank: 5, role: 'Đấu sĩ lưỡi hái', civ: 'hoangco', bossOnly: true,
+    personality: 'Kiêu hãnh, chỉ cúi đầu trước người đánh bại mình',
+    tierNames: ['Tàn Dương', 'Xích Diệm', 'Hắc Liêm', 'Hắc Nhật', 'Thiên Thực'],
+    tierLevels: HERO_TIER_LEVELS, maxLevel: HERO_MAX_LEVEL,
+    base: { hp: 1550, atk: 99, def: 39, attackInterval: 650, moveSpeed: 185, range: 125 },
+    portrait: (tier) => heroPortrait('nhatthuc', false, tier),
+    lore: 'Mưa lửa sắp đổ xuống một ngôi làng thì La Hầu vung lưỡi hái chém đôi mặt trời, rồi nhốt nửa còn cháy vào ngực mình. Khi dân làng trở về, bãi đất trống chỉ còn một người đứng canh. Ai đánh thắng thì La Hầu theo người đó.',
+    skills: [
+      { id: 'nhatquyen', name: 'Tàn Nhật Trảm', unlockLevel: 1, kind: 'basic', icon: 'assets/heroes/nhatthuc/skill_nhatquyen.webp', description: 'Vung lưỡi hái chém mục tiêu.' },
+      { id: 'xungnhat', name: 'Xung Nhật', unlockLevel: 1, kind: 'mobility', icon: 'assets/heroes/nhatthuc/skill_xungnhat.webp', description: 'Lướt tới mục tiêu, né mọi đòn trên đường, rồi chém một nhát gây choáng quanh chỗ dừng.' },
+      { id: 'tuphach', name: 'Nhật Luân', unlockLevel: 21, kind: 'active', icon: 'assets/heroes/nhatthuc/skill_tuphach.webp', description: 'Xoay lưỡi hái chém bốn nhịp quanh mình. Địch đứng trong tầm chịu cả bốn đòn.' },
+      { id: 'nhatgiap', name: 'Nhật Giáp', unlockLevel: 41, kind: 'shield', icon: 'assets/heroes/nhatthuc/skill_nhatgiap.webp', description: 'Khi máu xuống 55%, tạo khiên bằng 25% máu tối đa trong 5,2 giây. Hồi sau 14,5 giây.' },
+      { id: 'hacnhat', name: 'Hắc Nhật', unlockLevel: 61, kind: 'ultimate', icon: 'assets/heroes/nhatthuc/skill_hacnhat.webp', description: 'Dùng 55 năng lượng, thả mặt trời đen xuống mục tiêu. Ba đợt sóng lan ra, đợt cuối gây choáng.' },
+      { id: 'thuctam', name: 'Thực Tâm', unlockLevel: 81, kind: 'passive', icon: 'assets/heroes/nhatthuc/skill_thuctam.webp', description: 'Gây thêm 28% sát thương lên mục tiêu còn từ 40% máu trở xuống.' },
+      { id: 'tanquang', name: 'Tàn Quang', unlockLevel: 100, kind: 'passive', icon: 'assets/heroes/nhatthuc/skill_tanquang.webp', description: 'Cứ mất 10% máu, mọi đòn mạnh thêm 4,8%.' },
+    ],
+  },
   duongtien: {
     id: 'duongtien',
     name: 'Dương Tiễn',
@@ -1243,7 +1265,7 @@ export function rarityOfHero(id: HeroId, tier: number): RarityDef {
 
 /** Các tướng thuộc một nền văn minh, theo thứ tự khai báo trong HEROES. Không gồm tướng mọi phe (`anyCiv`). */
 export function heroesOfCiv(civ: CivId): HeroId[] {
-  return (Object.keys(HEROES) as HeroId[]).filter((id) => HEROES[id].civ === civ && !HEROES[id].anyCiv && !HEROES[id].gachaOnly);
+  return (Object.keys(HEROES) as HeroId[]).filter((id) => HEROES[id].civ === civ && !HEROES[id].anyCiv && !HEROES[id].gachaOnly && !HEROES[id].bossOnly);
 }
 
 /** Tướng dùng được ở mọi nền văn minh (Megumi). */

@@ -1,3 +1,4 @@
+import { SUN } from './nhatthuc';
 /**
  * Số liệu chung của các tướng dùng 3 kỹ năng bấm (mọi tướng trừ Kael và Ngộ Không).
  * Đấu trường (`BattleSim`), Bảo vệ thành (`DefenseSim`) và hai cảnh vẽ đều đọc từ đây,
@@ -106,6 +107,7 @@ export const TRI_SKILL_HEROES: Partial<Record<HeroId, TriSkillHeroDef>> = {
     scale: HANGNGA_TUNING.scale,
     lift: (anim, elapsed) => (anim === 'skill3' ? hangngaLift(elapsed) : 0),
   },
+  nhatthuc: { ids: ['xungnhat', 'tuphach', 'hacnhat'], skill3Cost: SUN.cost, basicHitAt: SUN.basic.hitAt, scale: SUN.scale },
   thanhsuong: {
     ids: ['hoiphong', 'kiemtrieu', 'vankiem'],
     skill3Cost: THANHSUONG_TUNING.vankiem.cost,

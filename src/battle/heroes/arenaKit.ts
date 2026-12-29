@@ -22,6 +22,7 @@ import * as giacatArena from './giacatluong/arena';
 import * as hangngaArena from './hangnga/arena';
 import * as nguuArena from './nguumavuong/arena';
 import * as nhaitiArena from './nhaiti/arena';
+import * as nhatthucArena from './nhatthuc/arena';
 import * as thanhsuongArena from './thanhsuong/arena';
 import * as duongtienArena from './duongtien/arena';
 import type { CanResult } from './defenseKit';
@@ -147,6 +148,7 @@ export function arenaKitOf(id: HeroId): ArenaHeroKit {
     nhaiti: nhaitiArena.arenaKit,
     giacatluong: giacatArena.arenaKit,
     hangnga: hangngaArena.arenaKit,
+    nhatthuc: nhatthucArena.arenaKit,
     thanhsuong: thanhsuongArena.arenaKit,
     duongtien: duongtienArena.arenaKit,
   };

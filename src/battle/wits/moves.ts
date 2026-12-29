@@ -87,6 +87,11 @@ const MOVES: Record<HeroId, Record<WitsTier, WitsMove>> = {
     2: move('hangngaSkill2', 300, (s, d) => d <= 330 && s.requestSkill2()),
     3: move('hangngaSkill3', 500, (s, d) => d <= 330 && s.requestSkill3()),
   },
+  nhatthuc: {
+    1: move('nhatthucSkill1', 300, (s, d) => d <= 420 && s.requestSkill1()),
+    2: move('nhatthucSkill2', 300, (s, d) => d <= 230 && s.requestSkill2()),
+    3: move('nhatthucSkill3', 400, (s, d) => d <= 490 && s.requestSkill3()),
+  },
   thanhsuong: {
     1: move('thanhsuongSkill1', 300, (s, d) => d <= 440 && s.requestSkill1()),
     2: move('thanhsuongSkill2', 300, (s, d) => d <= 440 && s.requestSkill2()),
@@ -115,6 +120,7 @@ const SKILL_IDS: Record<HeroId, [string, string, string | null]> = {
   nhaiti: ['anhtap', 'lienanh', 'tatbao'],
   giacatluong: ['giodong', 'battran', 'thattinh'],
   hangnga: ['trangram', 'thongoc', 'linhduoc'],
+  nhatthuc: ['xungnhat', 'tuphach', 'hacnhat'],
   thanhsuong: ['hoiphong', 'kiemtrieu', 'vankiem'],
   duongtien: ['hoaung', 'phachson', 'thiennhan'],
 };

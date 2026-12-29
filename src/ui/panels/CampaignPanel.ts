@@ -9,6 +9,7 @@ import { campaignHub, MODE_HEAD } from '../campaign/Hub';
 import { holdPage } from '../campaign/holdPage';
 import { duelPage, towerPage } from '../campaign/modePages';
 import { defensePage, siegePage } from '../campaign/oldPages';
+import { huntPage } from '../campaign/huntPage';
 import { tidePage } from '../campaign/tidePage';
 import { witsView } from '../campaign/WitsView';
 import { button, rewardRow } from '../common';
@@ -95,6 +96,8 @@ export function openCampaign(initialTab?: CampaignMode | 'campaign' | 'train'): 
         return [assaultPage(render)];
       case 'hold':
         return [holdPage(render)];
+      case 'hunt':
+        return [huntPage()];
       case 'tide':
         return [tidePage(render)];
       case 'duel':

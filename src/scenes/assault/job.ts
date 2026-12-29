@@ -1,5 +1,6 @@
 /** Bản mô tả một trận trên sân làng: làng nào, ai giữ, ai đánh. AssaultScene chỉ đọc bản này, không hỏi đang ở chế độ gì. */
 import { homeGuardSpace, VILLAGE_COUNT, villageSpec, type RaidArmy, type RaidGoal } from '../../config/assault';
+import { huntSide } from '../../config/hunt';
 import { HEROES } from '../../config/heroes';
 import type { AfterBattle } from '../../config/expedition';
 import { holdStage } from '../../config/hold';
@@ -138,6 +139,10 @@ function drillJob(back?: AfterBattle): RaidJob {
 
 export function raidJob(goal: RaidGoal): RaidJob {
   switch (goal.kind) {
+    case 'hunt': {
+      const { plan, ...raid } = huntSide(game().data.civ, game().assault.army());
+      return { goal, role: 'attack', name: plan.name, plan, raid, desk: null, back: 'hunt' };
+    }
     case 'village':
       return villageJob(goal);
     case 'hold':

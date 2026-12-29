@@ -14,6 +14,7 @@ import { STEP_X, toField } from '../battle/assault/grid';
 import { landingPoint } from '../battle/assault/waves';
 import type { DefenseUnit } from '../battle/DefenseSim';
 import { fightSettings } from '../battle/fightSettings';
+import { preloadSunBoss } from '../battle/heroes/nhatthuc/art';
 import { preloadFighters } from '../battle/heroArt';
 import { ensureForestSheets } from '../battle/SheetRig';
 import { preloadShikigami } from '../battle/ShikigamiRenderer';
@@ -31,6 +32,8 @@ import { CameraController } from '../world/CameraController';
 import { queueBossArt } from './arena/bossArt';
 import { GuardArranger } from './assault/arrange';
 import { beastBar, beastHeight, BeastView, drawHexes, tapGap } from './assault/beastView';
+import { SUN_TALL } from './assault/hunt/sunBody';
+import { HuntView } from './assault/hunt/HuntView';
 import { ZoneView } from './assault/bossZones';
 import { HeroMarks, preloadFaces, type HeroMark } from './assault/heroMarks';
 import { drawInfo, infoText } from './assault/info';
@@ -81,6 +84,8 @@ export class AssaultScene extends HeroFieldScene {
   landing!: LandingMark;
   /** Thú triều: hình của quái và boss, và các vùng chiêu trên mặt đất. */
   beasts: BeastView | null = null;
+  /** Săn boss: hình của La Hầu, vùng chiêu, bầu trời và máy quay của trận. */
+  private huntView: HuntView | null = null;
   private zones: ZoneView | null = null;
   /** Đã gọi tải tranh quái tới hết đợt này. */
   private artTo = 0;
@@ -154,7 +159,10 @@ export class AssaultScene extends HeroFieldScene {
     preloadSpells(this);
     preloadVillage(this, this.job.plan);
     preloadArmyAssets(this, jobKinds(this.job));
-    const foes = jobFoes(this.job);
+    const hunt = this.job.goal.kind === 'hunt';
+    // La Hầu có tấm hình boss riêng, nên không tải bộ hình tướng của La Hầu khi đội không mang theo.
+    if (hunt) preloadSunBoss(this);
+    const foes = hunt ? [] : jobFoes(this.job);
     const fighters = [...this.squad, ...foes];
     preloadFighters(this, fighters);
     preloadFaces(this, (this.job.desk ? fighters : foes).map((m) => m.heroId));
@@ -194,10 +202,12 @@ export class AssaultScene extends HeroFieldScene {
     this.createHeroLayers(FIELD_W, FIELD_H);
     this.moonOverlay.clear().fillStyle(0x0b223d, 0.42).fillRect(RAID_AREA.x, RAID_AREA.y, RAID_AREA.w, RAID_AREA.h);
     this.foeArmy = new ArmyRenderer(this, this.fx, FOE_TINT);
-    this.guardHeroes = new SubHeroRenderer(this, this.fx, 'defense');
     this.infoGfx = this.add.graphics().setDepth(2);
     const sim = this.makeSim();
     this.sim = sim;
+    this.guardHeroes = sim.hunt ? null : new SubHeroRenderer(this, this.fx, 'defense');
+    this.huntView = sim.hunt ? new HuntView(this) : null;
+    if (this.huntView) this.subHeroes.giantFoe = () => this.hitRise(sim.hunt!.unit.id);
     this.village = new VillageView(this, this.fx, sim);
     this.shots = new ShotView(this);
     this.landing = new LandingMark(this);
@@ -247,6 +257,7 @@ export class AssaultScene extends HeroFieldScene {
         army: sim.raid.army,
         desk: this.job.desk,
         waves: sim.raid.waves?.length ?? 0,
+        hunt: !!sim.hunt,
         tide: sim.tide ? { best: game().assault.bestTide } : undefined,
         auto,
       },
@@ -291,6 +302,8 @@ export class AssaultScene extends HeroFieldScene {
     this.landing?.destroy();
     this.marks?.destroy();
     this.beasts?.destroy();
+    this.huntView?.destroy();
+    this.huntView = null;
     this.zones?.destroy();
     this.destroyHeroLayers();
     this.hud?.destroy();
@@ -369,18 +382,24 @@ export class AssaultScene extends HeroFieldScene {
 
   private refuse(pouring: boolean): void {
     const now = this.time.now;
-    this.village.flashZone(now);
+    if (this.huntView) this.huntView.warnDrop(now);
+    else this.village.flashZone(now);
     if (pouring && now < this.warnAt) return;
     this.warnAt = now + 900;
-    this.hud.say('Chỗ này sát làng quá. Thả quân ngoài vùng đỏ', 1900, 'bad');
+    this.hud.say(this.sim?.hunt ? 'Thả quân ngoài vùng đỏ quanh La Hầu' : 'Chỗ này sát làng quá. Thả quân ngoài vùng đỏ', 1900, 'bad');
     sfx.wrong();
+  }
+
+  /** La Hầu cao gấp bốn lần một tướng: đòn trúng rải khắp người thay vì dồn hết dưới chân. */
+  override hitRise(target: number): number {
+    return this.sim?.hunt?.unit.id === target ? 14 + Math.random() * 130 : 0;
   }
 
   /** Tướng địch luôn có huy hiệu trên đầu; tướng mình chỉ lúc đang xếp quân. */
   private heroMarks(sim: AssaultSim): HeroMark[] {
     const out: HeroMark[] = sim
       .guardHeroes()
-      .filter((u) => u.alive)
+      .filter((u) => u.alive && u.id !== sim.hunt?.unit.id)
       .map((u) => ({ key: `e${u.id}`, heroId: u.heroId, mine: false, x: u.x, y: u.y }));
     if (this.arranging) for (const [heroId, p] of sim.homeOf) out.push({ key: `a${heroId}`, heroId, mine: true, ...toField(p.x, p.y) });
     return out;
@@ -486,6 +505,7 @@ export class AssaultScene extends HeroFieldScene {
   private ownZoom(): void {
     this.zoomTo = null;
     this.zoomHome = 0;
+    if (this.huntView) this.huntView.ownZoom = true;
   }
 
   private fingers(): Phaser.Input.Pointer[] {
@@ -611,7 +631,7 @@ export class AssaultScene extends HeroFieldScene {
     let near = Math.max(62, 26 / this.ctl.userZoom);
     for (const e of sim.defenders()) {
       if (!e.alive) continue;
-      const d = tapGap(e, x, y);
+      const d = e === sim.hunt?.unit ? Math.hypot(e.x - x, Math.max(0, y - e.y, e.y - SUN_TALL - y)) * 0.6 : tapGap(e, x, y);
       if (d > near) continue;
       near = d;
       foe = e;
@@ -652,6 +672,7 @@ export class AssaultScene extends HeroFieldScene {
     const sim = this.sim!;
     this.band = this.hud.clearBand();
     const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
+    if (this.huntView) return this.huntCamera(sim, 1e4, this.time.now);
     for (const { rect: r } of [...sim.buildings, ...sim.walls]) {
       box.x0 = Math.min(box.x0, toField(r.x, r.y + r.size).x);
       box.x1 = Math.max(box.x1, toField(r.x + r.size, r.y).x);
@@ -698,7 +719,7 @@ export class AssaultScene extends HeroFieldScene {
     const { zoom } = this.cameras.main;
     if (on) {
       if (this.pick) this.setPick(null);
-      if (was) return;
+      if (was || this.huntView) return;
       const near = Phaser.Math.Clamp(this.scale.gameSize.width / PILOT_ZOOM.view, PILOT_ZOOM.min * this.dpr, PILOT_ZOOM.max * this.dpr);
       this.zoomHome = zoom < near ? zoom : 0;
       this.zoomTo = zoom < near ? near : null;
@@ -707,6 +728,19 @@ export class AssaultScene extends HeroFieldScene {
       this.zoomTo = this.zoomHome;
       this.zoomHome = 0;
     }
+  }
+
+  /** Săn boss: giữ cả La Hầu lẫn tướng người chơi trong khung, lao vào ở các khoảnh khắc lớn. */
+  private huntCamera(sim: AssaultSim, dt: number, now: number): void {
+    const cam = this.cameras.main;
+    const { dpr } = this;
+    const view = this.huntView!;
+    const clear = (this.band.top - this.band.bottom) * dpr;
+    const shot = view.shot(sim, cam.width / dpr, cam.height / dpr - this.band.top - this.band.bottom, now);
+    const k = 1 - Math.exp(-dt / shot.tau);
+    if (!view.ownZoom) this.ctl.zoomAt(Math.pow((shot.zoom * dpr) / cam.zoom, k), cam.width / 2, (cam.height + clear) / 2);
+    const p = this.ctl.screenToWorld(cam.width / 2, (cam.height + clear) / 2);
+    this.ctl.panBy((p.x - shot.x) * k * cam.zoom, (p.y - shot.y) * k * cam.zoom);
   }
 
   private moveCamera(sim: AssaultSim, dt: number, now: number): void {
@@ -726,7 +760,15 @@ export class AssaultScene extends HeroFieldScene {
       const { cursors: c } = this;
       const dx = (c?.left.isDown ? 1 : 0) - (c?.right.isDown ? 1 : 0);
       const dy = (c?.up.isDown ? 1 : 0) - (c?.down.isDown ? 1 : 0);
-      if (dx || dy) this.ctl.panBy(dx * dt * 0.8 * this.dpr, dy * dt * 0.8 * this.dpr);
+      if (dx || dy) {
+        this.ctl.panBy(dx * dt * 0.8 * this.dpr, dy * dt * 0.8 * this.dpr);
+        this.manualCamUntil = now + PAN_REST_MS;
+      }
+      if (!this.huntView) return;
+    }
+    if (this.huntView) {
+      // Đang đặt tay trên sân thì máy đứng yên, để chỗ chạm không trôi đi.
+      if (this.phase !== 'deploy' && now >= this.manualCamUntil && !this.press && !this.ctl.isPinching) this.huntCamera(sim, dt, now);
       return;
     }
     const u = sim.pilotUnit() ?? (sim.commander?.alive ? sim.commander : null);
@@ -747,7 +789,7 @@ export class AssaultScene extends HeroFieldScene {
     this.tickAuto(sim, now);
     this.tickPour(now);
     const smooth = smoothView(sim);
-    sim.advance(dt);
+    sim.advance(this.huntView ? this.huntView.feel.step(dt) : dt);
     smooth.sync();
     if (sim.ended && this.phase !== 'result') this.closing(sim, now);
 
@@ -773,11 +815,12 @@ export class AssaultScene extends HeroFieldScene {
 
     this.bars.clear();
     this.statusGfx.clear();
-    this.village.update(dt, now, !!this.pick && !sim.ended && !sim.hold);
+    this.village.update(dt, now, !!this.pick && !sim.ended && !sim.hold && !sim.hunt);
     this.village.drawBars(this.bars, this.statusGfx);
     // Boss đã có thanh máu lớn ở đầu màn.
-    for (const u of sim.defenders()) unitDraw.drawEnemyStatus(this, u, sim.time, u.beast ? beastBar(u.beast) : u.guard ? 72 : u.shiki ? 60 : 0, u.beast && beastHeight(u.beast));
+    for (const u of sim.defenders()) if (u !== sim.hunt?.unit) unitDraw.drawEnemyStatus(this, u, sim.time, u.beast ? beastBar(u.beast) : u.guard ? 72 : u.shiki ? 60 : 0, u.beast && beastHeight(u.beast));
     this.beasts?.update(sim, dt);
+    this.huntView?.update(sim, dt, now, !!this.pick && !sim.ended);
     this.zones?.update(sim);
     if (sim.tide) drawHexes(this.statusGfx, sim);
     if (this.info && !drawInfo(this.infoGfx.clear(), sim.buildings[this.info.index], this.info.until - now, 1 / this.ctl.userZoom)) this.info = null;
@@ -785,7 +828,8 @@ export class AssaultScene extends HeroFieldScene {
     unitDraw.drawCommander(this, sim);
     unitDraw.drawControlIndicators(this, sim, this.focusMark(sim));
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, sim.time, true);
-    this.guardHeroes?.update(sim.guardHeroes(), sim.consumeGuardEvents(), null, sim.time, false);
+    const guardEvents = sim.consumeGuardEvents();
+    this.guardHeroes?.update(sim.guardHeroes(), guardEvents, null, sim.time, false);
     unitDraw.drawClones(this, sim);
     this.shikiR?.update(shikiSource(sim), sim.time);
     this.shots.update(sim.time);
@@ -834,7 +878,7 @@ export class AssaultScene extends HeroFieldScene {
       closeAllModals();
       this.settle(sim);
     }
-    if (now - this.endedAt < POST_END_MS || !this.outcome) return;
+    if (now - this.endedAt < (this.huntView?.endMs(sim) ?? POST_END_MS) || !this.outcome) return;
     this.phase = 'result';
     music.duck(3200);
     const { card, actions } = this.outcome;

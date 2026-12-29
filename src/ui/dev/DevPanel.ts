@@ -293,9 +293,9 @@ export function setupDevPanel(parent: HTMLElement): void {
         ...(Object.keys(TRI_SKILL_HEROES) as HeroId[]).flatMap((hid) => {
           const hd = HEROES[hid];
           // Tướng phải quay ở Giếng Ước: bản lưu thử chưa có thì hiện nút thêm thay cho việc phải quay.
-          if (!ctx.heroes.get(hid)) return mustWish(hid) ? [h('div.dev-sep', {}, `Tướng ${hd.name} (Giếng Ước)`), notOwned(hid)] : [];
+          if (!ctx.heroes.get(hid)) return hd.bossOnly ? [h('div.dev-sep', {}, `Tướng ${hd.name} (Săn boss)`), notOwned(hid)] : mustWish(hid) ? [h('div.dev-sep', {}, `Tướng ${hd.name} (Giếng Ước)`), notOwned(hid)] : [];
           return [
-            h('div.dev-sep', {}, `Tướng ${hd.name} (${hd.gachaOnly ? 'Giếng Ước' : CIVS[hd.civ].name})`),
+            h('div.dev-sep', {}, `Tướng ${hd.name} (${hd.bossOnly ? 'Săn boss' : hd.gachaOnly ? 'Giếng Ước' : CIVS[hd.civ].name})`),
             h('p.dev-meta', {}, `${hd.name} cấp ${ctx.heroes.level(hid)}${ctx.heroes.leader() === hid ? ', đang dẫn đầu' : ''}`),
             h(
               'div.dev-row',

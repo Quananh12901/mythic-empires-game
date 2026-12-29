@@ -26,15 +26,41 @@ export interface SafeTile extends Pt {
 
 /** Hình của một vùng chiêu, đủ để vẽ. */
 export interface ZoneShape extends Pt {
-  shape: 'circle' | 'ring' | 'line';
+  shape: 'circle' | 'ring' | 'line' | 'fan';
   /** Bán kính; với vệt thẳng là nửa bề ngang. */
   r: number;
   /** Vành khăn: bán kính trong. */
   inner?: number;
-  /** Vệt thẳng: hướng (radian theo ô lưới) và chiều dài tính từ (x, y). */
+  /** Vệt thẳng: hướng (radian theo ô lưới) và chiều dài tính từ (x, y). Hình quạt: hướng giữa quạt. */
   angle?: number;
   len?: number;
+  /** Hình quạt: góc từ giữa quạt ra mỗi mép. */
+  arc?: number;
   safe?: SafeTile[];
+}
+
+/** Phần của một vùng chiêu mà người né cần biết, chung cho Thú triều và Săn boss. */
+export interface Hazard extends ZoneShape {
+  warnAt: number;
+  hitAt: number;
+  endAt: number;
+  struck: boolean;
+  /** Vùng đọng lại: cứ `every` ms trúng thêm một lần. */
+  every?: number;
+  /** Chỗ đặt vùng, chọn đúng lúc vùng hiện ra. */
+  place?: () => Pt | null;
+  /** Bám theo một người (mã như `DefenseUnit.target`), tốc độ ô mỗi giây. */
+  chase?: { key: number; speed: number };
+  /** Hút người vào giữa. */
+  pull?: { speed: number; reach: number };
+}
+
+/** Sổ vùng chiêu của một trận. */
+export interface HazardBook {
+  readonly zones: readonly Hazard[];
+  shoves: TideShove[];
+  /** Chỗ Phó tướng đang chạy tới để tránh vùng. */
+  readonly fleeing: Map<number, Pt>;
 }
 
 /** Động tác boss đang làm. */
@@ -45,32 +71,21 @@ export interface TideAct {
   end: number;
 }
 
-export interface TideZone extends ZoneShape {
+export interface TideZone extends Hazard {
   id: number;
   /** Mã đơn vị của boss. */
   by: number;
   boss: BossId;
   move: BossSkillId;
   mult: number;
-  warnAt: number;
-  hitAt: number;
-  endAt: number;
-  struck: boolean;
   ticks: number;
-  /** Vùng đọng lại: cứ `every` ms trúng thêm một lần với hệ số `tickMult`. */
-  every?: number;
+  /** Hệ số của mỗi lần trúng khi vùng đọng lại. */
   tickMult?: number;
   nextTick?: number;
   /** Động tác sinh ra vùng này. Động tác bị bỏ dở thì vùng chưa nổ cũng tan. */
   act?: TideAct;
   /** Các vùng của cùng một chiêu dùng chung sổ này để mỗi người chỉ trúng một lần. */
   seen?: Set<number>;
-  /** Chỗ đặt vùng, chọn đúng lúc vùng hiện ra. */
-  place?: () => Pt | null;
-  /** Bám theo một người (mã như `DefenseUnit.target`), tốc độ ô mỗi giây. */
-  chase?: { key: number; speed: number };
-  /** Hút người vào giữa. */
-  pull?: { speed: number; reach: number };
   /** Vùng phủ cả một góc làng: công trình chỉ chịu một phần nhỏ. */
   wide?: boolean;
   onHit?: (f: GuardFoe, tick: number) => void;
@@ -104,7 +119,7 @@ export interface TideShove {
   end: number;
 }
 
-export interface TideState {
+export interface TideState extends HazardBook {
   readonly seed: number;
   readonly rand: () => number;
   /** Đợt gần nhất đã kéo tới, và số đợt đã quét sạch (điểm của trận). */
@@ -124,10 +139,7 @@ export interface TideState {
   bossKills: number;
   bosses: TideBoss[];
   zones: TideZone[];
-  shoves: TideShove[];
   zoneSeq: number;
-  /** Chỗ Phó tướng đang chạy tới để tránh vùng. */
-  readonly fleeing: Map<number, Pt>;
   /** Chỗ gác của từng lính lúc vào trận, để lính gục quay lại sau khi hạ boss. */
   posts: { unit: number; post: GuardPost }[];
   tallyAt: number;

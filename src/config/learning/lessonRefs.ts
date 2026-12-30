@@ -5,6 +5,8 @@ export interface LessonRef {
   lessonId: string;
   /** Tên mục `##` trong bài. */
   section: string;
+  /** Tên mục nhỏ trong mục chính, nếu có. */
+  sub?: string;
 }
 
 /** Bài → mục → mã câu. Ghi bằng tools/link_questions.mjs. */

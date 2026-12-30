@@ -1295,9 +1295,18 @@ Từ khi có tài khoản, bản chơi trên trang thật lưu ở khoá `mythic
 
 ## Câu hỏi học tập
 
-Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech), **Vĩ mô** (Kinh tế vĩ mô MES303), **Hiến pháp** (Luật Hiến pháp Việt Nam) hoặc **Triết học** (Triết học Mác - Lênin), và các thẻ: **Bài học** (đọc bài rồi làm kiểm tra), **Ôn tập** (trả lời từng câu để nhận tài nguyên), **Thi thử** (đề có giờ, chấm điểm thang 10), **Đề LMS** (Vĩ mô) và **Tính toán** (Tiền tệ, Vĩ mô, Hiến pháp).
+Bảng Học tập có công tắc chọn môn **Tiền tệ** (Tiền tệ, Ngân hàng và Fintech), **Vĩ mô** (Kinh tế vĩ mô MES303), **Hiến pháp** (Luật Hiến pháp Việt Nam) hoặc **Triết học** (Triết học Mác - Lênin). Các thẻ gồm **Bài học** (đọc bài, luyện từng mục và làm kiểm tra), **Flashcard** (ôn theo lịch và làm lại câu sai), **Ôn tập** (trả lời từng câu để nhận tài nguyên), **Thi thử** (đề có giờ, chấm điểm thang 10), **Đề LMS** (Vĩ mô) và **Tính toán** (Tiền tệ, Vĩ mô, Hiến pháp). Khi có thẻ đến hạn, ngay dưới bài đang học sẽ có nút **Mở Flashcard**.
 
 Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` hoặc `'triet'`). Danh sách môn, ngân hàng câu và thể thức đề nằm trong `src/config/learning/subjects.ts`. Mức thuộc (`qbox`) dùng chung cho mọi môn vì mã câu không trùng.
+
+### Flashcard và trắc nghiệm từng mục
+
+- Vào **Học tập → Flashcard**, chọn môn, chương và bài hoặc giữ phạm vi cả môn. Mỗi lượt có tối đa 10 thẻ, ưu tiên thẻ đã đến hạn lâu nhất rồi đến thẻ mới. Bấm **Ghim thẻ** (ngôi sao) để giữ một thẻ trong **Thẻ đã ghim**. Có thể dùng **Trắc nghiệm nhanh** để tự kiểm tra trong phạm vi đang chọn.
+- Thử trả lời trước, mở **Xem gợi ý** nếu cần rồi chạm thẻ hoặc bấm **Lật thẻ**. Chọn **Chưa nhớ** (phím 1, sau 10 phút), **Chưa chắc** (phím 2, sau 6 giờ) hoặc **Đã nhớ** (phím 3, sau 1, 3, 7, 14 rồi 30 ngày). Ôn sớm một thẻ đã nhớ không làm tăng bậc. Cuối lượt có thể ôn lại các thẻ chưa nhớ hoặc làm trắc nghiệm trên chính bộ thẻ vừa xem.
+- Trong **Bài học**, cuối mỗi mục và mục nhỏ có **Flashcard** và **Trắc nghiệm**. Mục chính gồm cả câu của các mục nhỏ. Chọn phương án hoặc dùng phím số, đọc lời giải ngay sau từng câu. Bấm **Đọc lại mục** để xem đúng đoạn trong bài rồi trở về câu đang làm. **Về bài học** giữ chỗ đang đọc. Có thể làm lại cả lượt hoặc chỉ những câu sai.
+- **Làm lại câu sai** tập hợp các câu còn sai trong phạm vi đã chọn từ lượt luyện, Ôn tập, kiểm tra, thi thử và các đề. Chọn đúng để bỏ câu khỏi danh sách. Tự chấm mức nhớ chỉ đổi lịch ôn. Luyện thẻ và trắc nghiệm theo mục không phát thưởng, không thay đổi điểm, chuỗi đúng, mốc nhiệm vụ hay điều kiện mở khóa.
+- Bốn môn có 134 bài với 623 mục chính và 176 mục nhỏ. `src/config/learning/recallDeck.ts` ghép 1.591 câu đã nối với bài học và 283 câu điền khuyết trong `sectionCards.json`. Phần trong ngoặc vuông ở `line` là đáp án, `wrong` là hai lựa chọn sai. Giữ nguyên mã câu khi sửa chữ. Khi đổi tên mục nhớ cập nhật `section` hoặc `sub` và chạy `tests/recall.test.ts` để phát hiện chỗ thiếu hoặc lệch.
+- Tiến độ tự luyện nằm trong `learning.cards` theo mã câu, gồm lịch ôn, kết quả gần nhất và dấu sao. Bản v2 cũ chưa có trường này đưa câu ở hộp 0 vào lượt ôn đầu. Bản v1 bắt đầu với lịch rỗng. Mốc ôn dùng thời gian tuyệt đối và vẫn chạy khi đóng game.
 
 ### Học theo bài
 

@@ -51,6 +51,14 @@ export interface PlayerProfile {
   xp: number;
 }
 
+/** Kết quả tự luyện và lịch ôn độc lập với điểm kiểm tra chính thức. */
+export interface CardProgress {
+  level?: number;
+  due?: number;
+  correct?: boolean;
+  starred?: boolean;
+}
+
 export interface LearningStats {
   answered: number;
   /** Mọi lần trả lời đúng, kể cả câu lặp lại (dùng cho nhiệm vụ hằng ngày). */
@@ -65,6 +73,8 @@ export interface LearningStats {
   tests: Record<string, ChapterTestRecord>;
   /** Mức thuộc từng câu: mã câu gốc → hộp 0..4 (0 là hay sai). Mã câu các môn không trùng nhau. */
   qbox: Record<string, number>;
+  /** Mã câu gốc hoặc mã câu điền khuyết → lần luyện gần nhất và thời điểm ôn (ms). */
+  cards: Record<string, CardProgress>;
   /** Môn đang học. Bản lưu cũ không có trường này là 'ttnh'. */
   subject: SubjectId;
   /** Các lần thi thử gần nhất, tối đa 30, cũ trước mới sau. */

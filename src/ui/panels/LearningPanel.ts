@@ -9,17 +9,19 @@ import { chapterSummary } from './learning/ChapterSummary';
 import { lessonQuiz } from './learning/LessonQuiz';
 import { lessonReader } from './learning/LessonReader';
 import { drillTab } from './learning/DrillTab';
+import { flashcardsTab, type StartPractice } from './learning/Flashcards';
+import { practiceRound } from './learning/PracticeRound';
 import type { OpenRef } from './learning/lessonLink';
 import { lessonsTab, type LessonNav } from './learning/LessonsTab';
 import { reviewTab, type TabView } from './learning/ReviewTab';
 
-type Tab = 'lessons' | 'review' | 'exam' | DrillKind;
+type Tab = 'lessons' | 'cards' | 'review' | 'exam' | DrillKind;
 
 /** Thẻ đang mở lần trước, giữ trong phiên. */
 let lastTab: Tab = 'lessons';
 
 /**
- * Bảng Học tập: công tắc môn, thẻ Bài học (chỉ môn có bài), Ôn tập (trả lời lấy tài nguyên),
+ * Bảng Học tập: công tắc môn, Bài học, Flashcard, Ôn tập (trả lời lấy tài nguyên),
  * Thi thử (đề có giờ, chấm điểm thang 10) và hai thẻ làm hết từng chương là Đề LMS và Tính toán (chỉ môn có dữ liệu).
  */
 export function openLearning(initialTab?: Tab): void {
@@ -53,7 +55,7 @@ export function openLearning(initialTab?: Tab): void {
     b.addEventListener('click', () => leaveExam(() => open(tab)));
     return b;
   };
-  const tabs = { lessons: tabBtn('lessons', 'Bài học'), review: tabBtn('review', 'Ôn tập'), exam: tabBtn('exam', 'Thi thử'), lms: tabBtn('lms', 'Đề LMS'), calc: tabBtn('calc', 'Tính toán') };
+  const tabs = { lessons: tabBtn('lessons', 'Bài học'), cards: tabBtn('cards', 'Flashcard'), review: tabBtn('review', 'Ôn tập'), exam: tabBtn('exam', 'Thi thử'), lms: tabBtn('lms', 'Đề LMS'), calc: tabBtn('calc', 'Tính toán') };
 
   const subjectBtns = SUBJECT_IDS.map((id) => {
     const b = h('button.subject-btn', { type: 'button', role: 'radio', 'aria-checked': 'false', title: SUBJECTS[id].name }, SUBJECTS[id].short);
@@ -68,7 +70,7 @@ export function openLearning(initialTab?: Tab): void {
     return { id, b };
   });
   const subjectBar = h('div.subject-switch', { role: 'radiogroup', 'aria-label': 'Chọn môn' }, ...subjectBtns.map((s) => s.b));
-  const tabBar = h('div.learn-tabs', { role: 'tablist' }, tabs.lessons, tabs.review, tabs.exam, tabs.lms, tabs.calc);
+  const tabBar = h('div.learn-tabs', { role: 'tablist' }, ...Object.values(tabs));
 
   const subtitle = () => SUBJECTS[learning.subject].name;
 
@@ -100,26 +102,44 @@ export function openLearning(initialTab?: Tab): void {
     if (modal) modal.body.scrollTop = 0;
   };
 
-  /**
-   * Mở bài đúng mục của câu sai. Màn đang xem (kết quả, câu vừa trả lời) được giữ nguyên phần tử,
-   * nên quay lại là thấy y như trước, không phải làm lại.
-   */
-  const openRef: OpenRef = (ref) => {
-    const kept = [...view.childNodes];
+  /** Giữ trang trước trong DOM để bảo toàn mô hình 3D, câu đang làm và vị trí đọc. */
+  const push = (make: (back: () => void) => { el: HTMLElement; onKey?: TabView['onKey'] }) => {
+    const kept = view.lastElementChild as HTMLElement;
+    const opener = document.activeElement as HTMLElement | null;
     const keptKey = keyHandler;
     const top = modal!.body.scrollTop;
     const wasReading = modal!.panel.classList.contains('reading');
     const back = () => {
+      page.el.remove();
+      kept.hidden = false;
       modal!.panel.classList.toggle('reading', wasReading);
-      view.replaceChildren(...kept);
       keyHandler = keptKey;
       modal!.body.scrollTop = top;
+      opener?.focus({ preventScroll: true });
     };
+    kept.hidden = true;
     modal!.panel.classList.add('reading');
-    show(lessonReader(ref.lessonId, nav, modal!.body, { section: ref.section, back }));
+    const page = make(back);
+    view.append(page.el);
+    keyHandler = page.onKey ?? null;
+    modal!.body.scrollTop = 0;
+    (page.el.querySelector<HTMLButtonElement>('.fc-flip') ?? page.el).focus({ preventScroll: true });
+  };
+
+  const openRef: OpenRef = (ref) => {
+    const practice = view.lastElementChild?.classList.contains('fc-round');
+    push(back => ({ el: lessonReader(ref.lessonId, nav, modal!.body, { ...ref, back, practice }) }));
+  };
+
+  const start: StartPractice = (mode, cards, refresh) => {
+    if (!cards.length) return;
+    const inLesson = view.lastElementChild?.classList.contains('lesson-reader') ?? false;
+    push(back => practiceRound(mode, cards, () => { refresh(); back(); }, openRef, inLesson));
   };
 
   const nav: LessonNav = {
+    start,
+    cards: () => open('cards'),
     openRef,
     list: () => {
       setTab('lessons');
@@ -186,6 +206,10 @@ export function openLearning(initialTab?: Tab): void {
     if ((tab === 'lms' || tab === 'calc') && !hasDrill(tab)) tab = 'lessons';
     if (tab === 'lessons' && !hasLessons()) tab = 'review';
     if (tab === 'lessons') nav.list();
+    else if (tab === 'cards') {
+      setTab('cards');
+      show(flashcardsTab(start));
+    }
     else if (tab === 'review') showReview();
     else if (tab === 'lms' || tab === 'calc') showDrill(tab);
     else showExam();

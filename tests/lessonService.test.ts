@@ -35,6 +35,18 @@ function setup(noBuildings = true) {
 const answers = (items: QuizItem[], right: number) => items.map((it, i) => (i < right ? it.correctIndex : (it.correctIndex + 1) % it.choices.length));
 
 describe('kiểm tra bài học', () => {
+  it('tự đưa câu sai vào lịch ôn và bỏ khỏi danh sách sai sau khi làm đúng', () => {
+    const { svc, data } = setup();
+    const id = 'c1q01';
+    data.learning.cards[id] = { starred: true, level: 4, due: Date.now() + 86400000 };
+    svc.recordAnswer(id, false);
+    expect(data.learning.cards[id]).toMatchObject({ starred: true, level: 0, correct: false });
+    expect(data.learning.cards[id].due).toBeLessThanOrEqual(Date.now());
+    svc.recordAnswer(id, true);
+    expect(data.learning.cards[id].correct).toBe(true);
+    expect(data.learning.qbox[id]).toBe(1);
+  });
+
   it('lessonQuiz tối đa 5 câu, đáp án đã xáo vẫn chấm đúng', () => {
     const { svc } = setup();
     const items = svc.lessonQuiz('1.4'); // mục 1.4 có 9 câu

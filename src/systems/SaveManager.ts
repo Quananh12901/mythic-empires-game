@@ -32,6 +32,7 @@ import {
 } from '../core/types';
 import { makeId } from '../utils/id';
 import { trimRewardLog } from './learning/RewardService';
+import { sanitizeCards } from './learning/recall';
 import { defaultGacha, sanitizeGacha } from './GachaManager';
 import { defaultEquipment, sanitizeEquipment } from './EquipmentManager';
 import { readGuardSave } from './garrison';
@@ -74,7 +75,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
       lastCollect: now,
     })),
     player: { name: 'Lãnh chúa', xp: 0 },
-    learning: { answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, subject: 'ttnh', exams: [], drills: {} },
+    learning: { answered: 0, correct: 0, correctIds: [], streak: 0, bestStreak: 0, lessons: {}, tests: {}, qbox: {}, cards: {}, subject: 'ttnh', exams: [], drills: {} },
     rewardLog: [],
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
@@ -342,6 +343,9 @@ export function sanitizeLearning(raw: unknown): LearningStats {
     lessons,
     tests,
     qbox,
+    // Bản cũ chưa có thẻ. Hộp 0 là câu trả lời sai lần gần nhất, đưa vào lượt ôn đầu tiên.
+    cards: sanitizeCards(o.cards ?? Object.fromEntries(Object.keys(qbox)
+      .filter(id => qbox[id] === 0).map(id => [id, { correct: false, level: 0, due: 0 }]))),
     subject: isSubject(o.subject) ? o.subject : 'ttnh',
     exams: sanitizeExams(o.exams),
     drills: sanitizeDrills(o.drills),
@@ -388,6 +392,7 @@ export function migrateV1(raw: unknown, now = Date.now()): SaveData | null {
   if (!raw || typeof raw !== 'object') return null;
   const v1 = raw as { r?: unknown; b?: unknown };
   if (!Array.isArray(v1.r) || !Array.isArray(v1.b)) return null;
+  // V1 chưa có lịch ôn. Dùng bộ thẻ trống của bản mới, không suy ra từ tài nguyên.
   const save = createDefaultSave(now);
   RESOURCE_TYPES.forEach((t, i) => {
     save.resources[t] = Math.max(0, int((v1.r as unknown[])[i], save.resources[t]));

@@ -9,6 +9,7 @@ import { placeFigures } from './figures/renderFigure';
 import type { LessonNav } from './LessonsTab';
 import { readingTools } from './Experiments';
 import { renderLesson } from './renderLesson';
+import { addSectionPractice } from './Flashcards';
 
 /** Vạch cho biết đã đọc tới đâu. Tự gỡ khi `root` bị thay. Gọi `update` khi nội dung vừa hiện ra. */
 export function readProgress(root: () => HTMLElement, scroller: HTMLElement): { bar: HTMLElement; update: () => void } {
@@ -29,6 +30,8 @@ export function readProgress(root: () => HTMLElement, scroller: HTMLElement): { 
 /** Mở bài từ một câu sai: cuộn tới mục `section`, nút quay lại gọi `back`. */
 export interface ReaderJump {
   section: string;
+  sub?: string;
+  practice?: boolean;
   back: () => void;
 }
 
@@ -52,7 +55,7 @@ export function lessonReader(lessonId: string, nav: LessonNav, scroller: HTMLEle
     h('p', {}, done ? 'Bạn đã học bài này. Làm lại kiểm tra để ôn, không nhận thêm thưởng.' : 'Đọc xong rồi thì làm bài kiểm tra ngắn để mở bài sau và nhận thưởng.'),
     button('Làm bài kiểm tra', { variant: 'gold', onClick: () => nav.quiz(lessonId) }),
   );
-  const root: HTMLElement = h('div.lesson-reader', {}, top, h('h2.lesson-title', {}, `${lessonNo(lesson.id)} ${lesson.title}`), body, end);
+  const root: HTMLElement = h('div.lesson-reader', { tabindex: '-1' }, top, h('h2.lesson-title', {}, `${lessonNo(lesson.id)} ${lesson.title}`), body, end);
 
   // Hình hỏng thì bài vẫn đọc được.
   const figures = loadFigures(learning.subject, lessonId).catch((err) => {
@@ -66,12 +69,18 @@ export function lessonReader(lessonId: string, nav: LessonNav, scroller: HTMLEle
       const article = renderLesson(doc);
       placeFigures(article, figs);
       readingTools(lessonId, article, top, scroller);
+      if (!jump?.practice) addSectionPractice(article, lessonId, nav.start);
       body.replaceWith(article);
       scroller.scrollTop = 0;
-      const head = jump && [...article.querySelectorAll('h2')].find((x) => x.textContent === jump.section);
+      let head = jump && [...article.querySelectorAll('h2')].find((x) => x.textContent === jump.section);
+      if (head && jump?.sub) {
+        for (let el = head.nextElementSibling; el && el.tagName !== 'H2'; el = el.nextElementSibling) {
+          if (el.tagName === 'H3' && el.textContent === jump.sub) { head = el as HTMLHeadingElement; break; }
+        }
+      }
       if (head) {
         head.classList.add('is-jump');
-        head.before(h('div.jump-note', {}, 'Phần này nói về câu bạn vừa sai'));
+        head.before(h('div.jump-note', {}, jump?.practice ? 'Nội dung của thẻ đang ôn' : 'Phần này nói về câu bạn vừa sai'));
         scroller.scrollTop += head.previousElementSibling!.getBoundingClientRect().top - top.getBoundingClientRect().bottom - 12;
       }
       update();

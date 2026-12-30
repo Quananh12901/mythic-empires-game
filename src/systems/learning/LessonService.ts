@@ -4,6 +4,7 @@ import type { BuildingManager } from '../BuildingManager';
 import type { Curriculum } from './Curriculum';
 import { BASE_REWARD, HERO_XP_PER_CORRECT, XP_PER_CORRECT } from './LearningService';
 import type { BankQuestion } from './QuestionBankProvider';
+import { practiceAnswer } from './recall';
 import type { RewardService } from './RewardService';
 import type { RewardGrant } from './types';
 
@@ -95,6 +96,11 @@ export class LessonService {
   recordAnswer(sourceId: string, correct: boolean): void {
     const box = this.data.learning.qbox;
     box[sourceId] = correct ? Math.min(MAX_BOX, (box[sourceId] ?? 0) + 1) : 0;
+    // Ôn tập, đề thi và kiểm tra đều có thể đưa câu sai vào bộ thẻ của mục tương ứng.
+    const cards = this.data.learning.cards;
+    if (!correct || cards[sourceId]?.correct === false) {
+      cards[sourceId] = practiceAnswer(cards[sourceId], correct, Date.now());
+    }
   }
 
   private grade(items: QuizItem[], answers: number[]): number {

@@ -1,13 +1,17 @@
 import { SCENARIOS } from '../../../content/learning/scenarios';
+import { recallDeck } from '../../../config/learning/recallDeck';
 import { lessonNo } from '../../../systems/learning/Curriculum';
 import { game } from '../../../core/GameContext';
 import type { LessonDef, LessonState } from '../../../systems/learning/Curriculum';
 import { CHAPTER_PASS } from '../../../systems/learning/LessonService';
 import { button, rewardRow } from '../../common';
-import { h } from '../../dom';
+import { h, icon } from '../../dom';
 import type { OpenRef } from './lessonLink';
+import type { StartPractice } from './Flashcards';
 
 export interface LessonNav {
+  start: StartPractice;
+  cards: () => void;
   list: () => void;
   read: (lessonId: string) => void;
   quiz: (lessonId: string) => void;
@@ -109,5 +113,9 @@ export function lessonsTab(nav: LessonNav): HTMLElement {
     return details;
   });
 
-  return h('div.lessons-tab', {}, head, rewardNote, ...chapters);
+  const now = Date.now();
+  const due = recallDeck(stats.subject).filter(c => (stats.cards[c.question.id]?.due ?? Infinity) <= now).length;
+  const reminder = due ? h('button.fc-due', { type: 'button', onclick: nav.cards },
+    icon('clock'), h('span', {}, `${due} thẻ đến hạn ôn`), h('b', {}, 'Mở Flashcard →')) : null;
+  return h('div.lessons-tab', {}, head, reminder, rewardNote, ...chapters);
 }

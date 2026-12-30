@@ -58,7 +58,7 @@ function body(f: Figure): HTMLElement {
     case 'chart':
       return chartFigure(f);
     case 'adas':
-      return adAsFigure();
+      return adAsFigure(f.full);
     case 'model':
       return modelFigure(f.model);
   }

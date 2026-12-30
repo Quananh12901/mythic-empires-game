@@ -69,7 +69,7 @@ export const FIGURES: FigureSet = {
     cols(2, 'Bốn công cụ', ['document|Thị trường mở|Mua trái phiếu: cung tiền tăng', 'handshake|Cho ngân hàng vay|Tăng lãi suất chiết khấu: cung tiền giảm', 'safe|Dự trữ bắt buộc|Tăng: cung tiền giảm', 'coins|Trả lãi cho dự trữ|Tăng: cung tiền giảm']),
   ],
   'vm5.1': [
-    { t: 'adas', at: 5, title: 'Cân bằng AD–AS' },
+    { t: 'adas', at: 5, title: 'Cân bằng AD–AS', note: 'SRAS là đường tổng cung ngắn hạn, LRAS là đường tổng cung dài hạn. Bài 5.3 giải thích vì sao hai đường khác nhau.' },
     cols(1, 'Ba sự thật về biến động kinh tế', ['cloud|Bất thường, khó dự báo|', 'chain|Các đại lượng biến động cùng nhau|Đầu tư dao động mạnh nhất', 'chartdown|Sản lượng giảm|Thất nghiệp tăng']),
   ],
   'vm5.2': [
@@ -77,10 +77,11 @@ export const FIGURES: FigureSet = {
     cols(1, 'Mức giá giảm thì lượng tổng cầu tăng, vì ba hiệu ứng', ['wallet|Của cải|Tiêu dùng tăng', 'factory|Lãi suất|Đầu tư tăng', 'ship|Tỷ giá|Xuất khẩu ròng tăng']),
   ],
   'vm5.3': [
+    cols(2, 'Vì sao giá thấp hơn kỳ vọng thì sản lượng giảm', ['document|Tiền lương kết dính|Lương chưa giảm theo giá, doanh nghiệp thuê ít người hơn', 'shop|Giá cả kết dính|Hàng chưa kịp hạ giá, bán được ít hơn', 'magnifier|Nhận thức sai lầm|Tưởng chỉ hàng của mình rớt giá nên làm ít lại']),
     chart(2, 'Kéo đường tổng cung ngắn hạn', 'GDP thực', 'Mức giá', [down('AD'), up('SRAS'), vert('LRAS')], ['AD', 'SRAS'], [{ k: 'SRAS', name: 'Tổng cung ngắn hạn', less: 'SRAS dịch trái, ví dụ khi mức giá kỳ vọng tăng. Sản lượng xuống dưới mức tự nhiên.', more: 'SRAS dịch phải, ví dụ khi mức giá kỳ vọng giảm. Sản lượng tăng, mức giá giảm.' }], 'LRAS đứng yên tại sản lượng tự nhiên: mức giá không làm nó dịch chuyển.'),
   ],
   'vm5.4': [
-    { t: 'adas', at: 1, title: 'Cú sốc AD–AS' },
+    { t: 'adas', at: 1, title: 'Từ cú sốc tới dài hạn', full: true, note: 'Đồ thị giả sử cú sốc cung chỉ là tạm thời nên LRAS đứng yên.' },
   ],
   'vm6.1': [
     chart(3, 'Thị trường tiền tệ', 'Lượng tiền', 'Lãi suất', [down('Cầu tiền'), vert('Cung tiền')], ['Cầu tiền', 'Cung tiền'], [

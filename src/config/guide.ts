@@ -200,7 +200,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         target: 'learning',
         button: 'Học tập',
       },
-      { title: 'Khám phá bài học', text: 'Dùng Mục lục để tới hình và mô hình. Kéo thanh số liệu hoặc chọn cách xử lý tình huống Triết học để so sánh kết quả giả định. Trong bài Vĩ mô 5.1 và 5.4, bấm Thử đồ thị rồi chọn ví dụ hoặc kéo AD và SRAS để xem cân bằng mới. Thử lại không đổi điểm hay tài nguyên.' },
+      { title: 'Khám phá bài học', text: 'Dùng Mục lục để tới hình và mô hình. Kéo thanh số liệu hoặc chọn cách xử lý tình huống Triết học để so sánh kết quả giả định. Trong bài Vĩ mô 5.1 và 5.4, bấm Thử đồ thị rồi chọn ví dụ hoặc kéo AD và SRAS để xem cân bằng mới. Bài 5.4 có thêm hai nút Sau cú sốc để xem nền kinh tế về dài hạn. Thử lại không đổi điểm hay tài nguyên.' },
       { title: 'Tính toán', text: 'Chọn Tiền tệ, Vĩ mô hoặc Hiến pháp rồi vào Tính toán. Tra công thức, chọn đáp án và xem lời giải. Làm lại các câu sai để hoàn thành chương. Mỗi chương chỉ thưởng một lần.' },
       { title: 'Tóm tắt chương', text: 'Học xong mọi bài của một chương thì bản tóm tắt chương mở ra, nằm ở đầu chương đó. Mở lại lúc nào cũng được để ôn các ý cần nhớ.' },
       { title: 'Xem lại bài khi sai', text: 'Dưới câu sai có nút Xem lại bài. Nút này mở bài học ngay mục nói về câu đó, kể cả khi bài chưa tới lượt. Đọc xong bấm Về câu vừa làm để làm tiếp.' },

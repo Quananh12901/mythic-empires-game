@@ -153,9 +153,9 @@ describe('ngân hàng câu hỏi Kinh tế vĩ mô', () => {
   const V = vimo as QuestionBank;
   const all = V.chapters.flatMap((c) => c.questions);
 
-  it('có 8 chương, 303 câu 4 đáp án, 88 câu Đúng/Sai, mã riêng và đủ lời giải', () => {
+  it('có 8 chương, 478 câu 4 đáp án, 88 câu Đúng/Sai, mã riêng và đủ lời giải', () => {
     expect(V.chapters.map((c) => c.id)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-    expect(all.filter((q) => q.options.length === 4)).toHaveLength(99 + 25 + 179);
+    expect(all.filter((q) => q.options.length === 4)).toHaveLength(478);
     expect(all.filter((q) => q.options.length === 2)).toHaveLength(88);
     expect(new Set(all.map((q) => q.id)).size).toBe(all.length);
     for (const q of all) {
@@ -163,7 +163,7 @@ describe('ngân hàng câu hỏi Kinh tế vĩ mô', () => {
       expect(q.explain.length).toBeGreaterThan(0);
       expect(q.answer).toBeLessThan(q.options.length);
     }
-    expect(all.filter((q) => q.src === 'LMS')).toHaveLength(25 + 179);
+    expect(all.filter((q) => q.src === 'LMS')).toHaveLength(25 + 104 + 75 + 99 + 76);
   });
 
   it('câu giữ thứ tự đáp án thì không bị xáo', () => {

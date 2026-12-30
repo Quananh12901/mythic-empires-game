@@ -5,8 +5,10 @@
 // Nguồn:
 // - Trang web: mảng `const qz=` (quiz 4 đáp án), `const tf=` (Đúng/Sai) và mảng `const D=` của
 //   phần "Ôn tập LMS: Chương 1". Script cắt đúng các khối đó và chạy trong vm cách ly.
-// - data-src/vimo/lms_c2_c3.json: câu LMS chương 2, 3 chép từ trang xem lại bài trên LMS HUB.
-// - data-src/vimo/lms_explain_c*.json: lời giải viết cho các câu LMS chương 2, 3.
+// - data-src/vimo/lms_c2_c3.json, lms_c4.json: trang xem lại bài trên LMS HUB.
+// - data-src/vimo/lms_c5.json: đề và lựa chọn từ phiên làm bài đã hoàn tất.
+// - data-src/vimo/lms_explain_c*.json: lời giải cho các câu LMS.
+// Dùng --lms-only để giữ lại phần câu hỏi của web khi không có trang HTML.
 // - data-src/vimo/lms_overrides.json: sửa đáp án của câu LMS (nhãn sót, đáp án nhắc "(a) và (b)").
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,8 +21,9 @@ if (!src) {
   console.error('Thiếu đường dẫn trang html.');
   process.exit(1);
 }
-const html = fs.readFileSync(src, 'utf8');
 const readJson = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
+const saved = src === '--lms-only' ? readJson('src/config/learning/vimo.json').chapters : null;
+const html = saved ? '' : fs.readFileSync(src, 'utf8');
 
 /** Cắt mảng `const <name>=[...]` (tìm sau chuỗi `after` nếu có) bằng cách đếm ngoặc, rồi chạy trong vm. */
 function grab(name, after = '') {
@@ -50,7 +53,8 @@ function grab(name, after = '') {
 }
 
 const titles = new Map(
-  [...html.matchAll(/<section class="view" id="v-c(\d)">[\s\S]*?<h1>([^<]*)<\/h1>/g)].map((m) => [Number(m[1]), m[2].trim()]),
+  saved ? saved.map(({ id, title }) => [id, title]) :
+    [...html.matchAll(/<section class="view" id="v-c(\d)">[\s\S]*?<h1>([^<]*)<\/h1>/g)].map((m) => [Number(m[1]), m[2].trim()]),
 );
 if (titles.size !== 8) throw new Error(`Cần 8 chương, tìm thấy ${titles.size}`);
 
@@ -79,27 +83,38 @@ const mcq = (ch, kind, srcLabel, q, options, answer, explain) => {
   return item;
 };
 
-// Quiz của trang: [chương, câu hỏi, đáp án[], chỉ số đúng, lời giải]
-for (const [ch, q, opts, ans, why] of grab('qz')) mcq(ch, 'q', 'Quiz', q, opts, ans, why);
+const lms = {
+  ...readJson('data-src/vimo/lms_c2_c3.json'),
+  4: readJson('data-src/vimo/lms_c4.json'),
+  5: readJson('data-src/vimo/lms_c5.json'),
+};
+if (saved) {
+  for (const c of saved) for (const q of c.questions) {
+    if (q.src !== 'Đúng/Sai' && !(q.src === 'LMS' && c.id in lms)) push(c.id, q);
+  }
+} else {
+  for (const [ch, q, opts, ans, why] of grab('qz')) mcq(ch, 'q', 'Quiz', q, opts, ans, why);
+  for (const x of grab('D', 'id="lmsC1List"')) mcq(1, 'lms', 'LMS', x.q, x.o, x.a, x.w);
+}
 
-// LMS chương 1 trên trang: { q, o, a, w }
-for (const x of grab('D', 'id="lmsC1List"')) mcq(1, 'lms', 'LMS', x.q, x.o, x.a, x.w);
-
-// LMS chương 2, 3 chép từ LMS HUB.
-const lms = readJson('data-src/vimo/lms_c2_c3.json');
-const explain = { ...readJson('data-src/vimo/lms_explain_c2.json'), ...readJson('data-src/vimo/lms_explain_c3.json') };
 const overrides = readJson('data-src/vimo/lms_overrides.json');
 for (const ch of Object.keys(lms).sort()) {
+  const explain = readJson(`data-src/vimo/lms_explain_c${ch}.json`);
   for (const x of lms[ch]) {
     const id = `vm${ch}lms${(counter.get(`${ch}lms`) ?? 0) + 1}`;
     const o = overrides[id] ?? {};
-    mcq(ch, 'lms', 'LMS', x.q, o.options ?? x.o, x.a, explain[id]);
+    const item = mcq(ch, 'lms', 'LMS', o.q ?? x.q, o.options ?? x.o, x.a, explain[id]);
+    if (o.fixedOrder) item.fixedOrder = true;
   }
 }
 
 // Đúng/Sai: [chương, phát biểu, 1 đúng / 0 sai, lời giải]
-for (const [ch, q, ans, why] of grab('tf')) {
-  push(ch, { id: nextId(ch, 'tf'), q: String(q).trim(), options: ['Đúng', 'Sai'], answer: ans ? 0 : 1, explain: String(why ?? '').trim(), level: 1, src: 'Đúng/Sai', fixedOrder: true });
+if (saved) {
+  for (const c of saved) for (const q of c.questions) if (q.src === 'Đúng/Sai') push(c.id, q);
+} else {
+  for (const [ch, q, ans, why] of grab('tf')) {
+    push(ch, { id: nextId(ch, 'tf'), q: String(q).trim(), options: ['Đúng', 'Sai'], answer: ans ? 0 : 1, explain: String(why ?? '').trim(), level: 1, src: 'Đúng/Sai', fixedOrder: true });
+  }
 }
 
 // Kiểm tra dữ liệu trước khi ghi.

@@ -1,7 +1,7 @@
 {
  "lessons": [
   { "id": "vm4.1", "title": "Tiền là gì: chức năng, các loại tiền và cách đo lượng tiền",
-    "ids": ["vm4q1", "vm4q2", "vm4q3", "vm4tf1", "vm4tf5", "vm4tf6"],
+    "ids": ["vm4q1", "vm4q2", "vm4q3", "vm4tf1", "vm4tf5", "vm4tf6", "vm4lms3", "vm4lms5", "vm4lms9", "vm4lms15", "vm4lms24", "vm4lms29", "vm4lms32", "vm4lms41", "vm4lms44", "vm4lms47", "vm4lms51", "vm4lms62", "vm4lms65", "vm4lms67", "vm4lms70", "vm4lms72", "vm4lms73", "vm4lms78"],
     "extra": [
      { "id": "vmx4q1", "src": "4.1 Tính thanh khoản", "q": "Tài sản nào sau đây có tính thanh khoản cao nhất?",
        "options": ["Một căn hộ chung cư", "Tiền mặt", "Bức tranh sơn dầu quý", "Trái phiếu doanh nghiệp kỳ hạn 10 năm"], "answer": 1,
@@ -11,7 +11,7 @@
        "explain": "Giữ sức mua từ hiện tại sang tương lai là chức năng cất giữ giá trị của tiền." }
     ] },
   { "id": "vm4.2", "title": "Ngân hàng tạo ra tiền: dự trữ một phần, số nhân tiền và đòn bẩy",
-    "ids": ["vm4q4", "vm4q5", "vm4q9", "vm4tf2", "vm4tf3", "vm4tf7"],
+    "ids": ["vm4q4", "vm4q5", "vm4q9", "vm4tf2", "vm4tf3", "vm4tf7", "vm4lms1", "vm4lms10", "vm4lms17", "vm4lms26", "vm4lms27", "vm4lms33", "vm4lms34", "vm4lms37", "vm4lms38", "vm4lms49", "vm4lms50", "vm4lms66", "vm4lms71", "vm4lms85", "vm4lms89", "vm4lms91", "vm4lms92", "vm4lms98", "vm4lms99"],
     "extra": [
      { "id": "vmx4q3", "src": "4.2 Dự trữ một phần", "q": "Ngân hàng nhận 1.000 tiền gửi, tỷ lệ dự trữ 15% và cho vay phần còn lại. Ngân hàng cho vay:",
        "options": ["150", "850", "1.000", "667"], "answer": 1,
@@ -21,7 +21,7 @@
        "explain": "Tỷ số đòn bẩy = tổng tài sản ÷ vốn chủ sở hữu = 2.000 ÷ 100 = 20." }
     ] },
   { "id": "vm4.3", "title": "Ngân hàng trung ương và các công cụ kiểm soát cung tiền",
-    "ids": ["vm4q6", "vm4q7", "vm4q8", "vm4q10", "vm4tf4", "vm4tf8"],
+    "ids": ["vm4q6", "vm4q7", "vm4q8", "vm4q10", "vm4tf4", "vm4tf8", "vm4lms2", "vm4lms7", "vm4lms16", "vm4lms18", "vm4lms21", "vm4lms23", "vm4lms30", "vm4lms36", "vm4lms39", "vm4lms43", "vm4lms53", "vm4lms56", "vm4lms57", "vm4lms59", "vm4lms69", "vm4lms74", "vm4lms75", "vm4lms76", "vm4lms77", "vm4lms82", "vm4lms83", "vm4lms84", "vm4lms93", "vm4lms94", "vm4lms95", "vm4lms97"],
     "extra": [
      { "id": "vmx4q5", "src": "4.3 Đổ xô rút tiền", "q": "Người dân mất niềm tin, rút ồ ạt tiền gửi để giữ tiền mặt. Nếu ngân hàng trung ương không can thiệp, cung tiền sẽ:",
        "options": ["Tăng vì tiền mặt tăng", "Không đổi", "Giảm vì dự trữ ngân hàng và số nhân tiền giảm", "Tăng gấp đôi"], "answer": 2,

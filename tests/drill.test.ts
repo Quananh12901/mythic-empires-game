@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { SUBJECTS } from '../src/config/learning/subjects';
+import { lessonRef } from '../src/config/learning/lessonRefs';
+import chapter4 from '../data-src/vimo/lms_c4.json';
+import chapter5 from '../data-src/vimo/lms_c5.json';
+import overrides from '../data-src/vimo/lms_overrides.json';
 import calcJson from '../src/config/learning/vimoCalc.json';
 import type { SaveData } from '../src/core/types';
 import { PlayerManager } from '../src/systems/PlayerManager';
@@ -25,12 +29,32 @@ function setup(data: SaveData = createDefaultSave(0)) {
 const bad = (it: DrillItem) => (it.correctIndex + 1) % it.choices.length;
 
 describe('đề làm hết theo chương', () => {
-  it('Đề LMS Vĩ mô có đủ câu của 3 chương đầu, môn khác không có đề', () => {
+  it('Đề LMS Vĩ mô có đủ câu của 5 chương đầu, môn khác không có đề', () => {
     const { drills } = setup();
-    expect(drills.chapters('lms', 'vimo').map((c) => [c.id, c.questions.length])).toEqual([[1, 25], [2, 104], [3, 75]]);
+    expect(drills.chapters('lms', 'vimo').map((c) => [c.id, c.questions.length])).toEqual([[1, 25], [2, 104], [3, 75], [4, 99], [5, 76]]);
     expect(drills.remaining('lms', 'vimo', 2)).toHaveLength(104);
     expect(drills.chapters('lms', 'triet')).toEqual([]);
     expect(drills.chapters('calc', 'triet')).toEqual([]);
+  });
+
+  it.each([4, 5])('chương %i giữ đúng đáp án LMS khi xáo, có lời giải và đường về bài học', (chapter) => {
+    const { drills } = setup();
+    const items = drills.remaining('lms', 'vimo', chapter);
+    const original = chapter === 4 ? chapter4 : chapter5;
+    expect(items).toHaveLength(original.length);
+    const edits: Record<string, { q?: string; options?: string[] }> = overrides;
+    items.forEach((item, i) => {
+      const id = `vm${chapter}lms${i + 1}`;
+      const source = original[i];
+      const choices = edits[id]?.options ?? source.o;
+      expect(item.sourceId).toBe(id);
+      expect(item.prompt).toBe(edits[id]?.q ?? source.q);
+      expect(new Set(item.choices).size).toBe(4);
+      expect(new Set(item.choices)).toEqual(new Set(choices));
+      expect(item.choices[item.correctIndex]).toBe(choices[source.a]);
+      expect(item.explanation).toBeTruthy();
+      expect(lessonRef(id)?.lessonId).toMatch(/^vm/);
+    });
   });
 
   it('còn câu sai thì chưa thưởng; làm lại đúng hết mới thưởng, và chỉ một lần', () => {

@@ -10,6 +10,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
+- 30/12/2026 · Cập nhật nội dung sau 0.20.0, nhánh `lms-vi-mo-chuong-4-5`. Học tập → Vĩ mô → Đề LMS có thêm chương 4 (99 câu từ trang xem lại LMS HUB) và chương 5 (76 câu từ phiên làm bài đạt điểm tối đa). Đã giữ nguyên 391 câu cũ. Hai tệp `data-src/vimo/lms_c4.json` và `lms_c5.json` lưu đề trước khi biên tập. Lời giải, các chỗ hiệu chỉnh và cách chạy `tools/import_macro.mjs --lms-only` xem README. Chủ game yêu cầu gộp vào `main` và đăng lên Cloudflare Pages.
+
 - 28/12/2026 · Chủ game chỉ giữ phần Học tập của đợt này. Đã gỡ bản thử boss cộng đồng khỏi dự án, không cần thay đổi máy chủ hoặc cơ sở dữ liệu. Xem [bản bàn giao kiểm tra Học tập](docs/BAN_GIAO_HOC_TAP_CHO_CLAUDE.md) để đối chiếu mã, dữ liệu và kết quả kiểm tra. Phát hành trong bản 0.19.0.
 
 - Mốc thử cục bộ sau 0.18.0 (28/12/2026), Học tập. Bốn môn có mục lục, truy cập nhanh hình, bốn mô phỏng kéo số. Năm tình huống có hai nhánh ở Triết học. Thêm 30 bài tính Tiền tệ và 6 bài tính Hiến pháp có ba bước giải, dùng tiến độ và thưởng cũ. Xem `Experiments.ts`, `scenarios.ts`, `study.css`, `ttnhCalc.json`, `lhpCalc.json` và `tests/study.test.ts`. Giữ mức thuộc cả câu riêng của Tính toán khi tải lại. Đã kiểm tra kiểu, kiểm thử phép tính, liên kết, làm lại và thưởng. Chrome 1280×800 và 375×812 đã thử đủ nhánh, thanh kéo, xoay mô hình, ôn đúng/sai, xem lại bài, kiểm tra cuối bài, mở tóm tắt, bỏ thi và tải lại. Phát hành trong bản 0.19.0.
@@ -47,6 +49,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 | Bản | Nội dung |
 | --- | --- |
+| Nhánh `lms-vi-mo-chuong-4-5`, 30/12/2026 | Bổ sung 175 câu LMS Vĩ mô, có giải thích và liên kết bài học. Cập nhật dữ liệu lộ trình, `tools/link_overrides.json` và kiểm thử trong `drill.test.ts`, `learningBank.test.ts`, `subjects.test.ts`. |
 | 0.3–0.4 | Cảnh làng, học tập, mở đầu, cảnh báo đòn, đỡ và phản công |
 | 0.5–0.6 | Chân dung, nhịp đánh, dấu hiệu tuyệt kỹ, sửa tỉ lệ Ngộ Không, sân thử tướng |
 | 0.7 | Thiên Long, Liên Nguyệt, Phượng Hoàng, cảnh Bảo vệ thành và hiệu ứng môi trường |
@@ -98,6 +101,12 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
 - Đánh làng: mở `?dev`, vào Viễn chinh, chọn **Đánh làng**. Thả quân bằng tay ít nhất một trận, rồi bấm **Tự đánh**. Giữ làng: bấm **Xếp quân**, dời vài lính, tải lại trang xem còn nguyên không, rồi giữ một màn. Đấu người chơi: thử ở cổng 8788 (`npm run cf:dev`), không đăng nhập ở cổng 5173 vì máy chủ Vite chuyển `/api` tới trang thật.
+
+### Kết quả nhập đề LMS Vĩ mô (30/12/2026)
+
+- `npm run typecheck` đạt. Lần đầu `npm test` có một bài Thú triều quá 30 giây. Chạy lại `npm test -- --maxWorkers=3 --testTimeout=120000` đạt 1.496/1.496 bài trong 110 tệp.
+- Đối chiếu 175 câu với dữ liệu nguồn và mục bài học, kiểm tra chuỗi 76 đáp án chương 5. Không đổi mã, nội dung hay liên kết bài học của các câu cũ.
+- Trên Chrome `/?dev` ở 1280×609 và 375×812, thử hai câu đầu mỗi chương, chấm đúng và sai, xem lời giải, mở bài 4.2 và 5.2 rồi quay lại. Đã thấy tiến độ chương 4 sau khi tải lại. Bảng không tràn ngang, không thấy lỗi console trong lượt thử cuối. Chưa làm trọn cả hai đề bằng tay.
 
 ### Kết quả của nhánh `tuong-than-thoai` (28/12/2026)
 
@@ -197,6 +206,8 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Đã mở lại bản lưu khách mẫu từ 0.7.0 trên 0.8.0. Nền văn minh, tướng, người chơi, nhà, tài nguyên và cờ trận mở đầu khớp trước và sau khi chuyển bản. Thao tác thử tướng bằng cảm ứng mô phỏng không làm đổi bản lưu chơi chính.
 
 ## Việc còn lại
+
+- LMS cho xem lại trực tiếp chương 5 từ 23:59 ngày 31/12/2026. Có thể đối chiếu thêm câu 17 và 64 với trang xem lại khi mở. Bản ôn tập đã giải thích hai lỗi diễn đạt và giữ vị trí đáp án của lượt làm.
 
 - Dương Tiễn: chủ game xem tranh và chơi thử, xác nhận "PT 5.000" đúng là bảo hiểm 5.000 lượt.
 - Chủ game chơi thử Thú triều, các chế độ làng và sáu boss trên trang thật, cho biết chỗ cần chỉnh.

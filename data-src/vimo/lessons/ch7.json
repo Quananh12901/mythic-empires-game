@@ -5,7 +5,7 @@
   { "id": "vm7.2", "title": "Vì sao luôn có thất nghiệp: tìm việc, lương tối thiểu, công đoàn và lương hiệu quả",
     "ids": ["vm7q3", "vm7q4", "vm7q5", "vm7tf3"] },
   { "id": "vm7.3", "title": "Tăng trưởng tiền và lạm phát: lý thuyết số lượng tiền và hiệu ứng Fisher",
-    "ids": ["vm7q6", "vm7q7", "vm7tf4"],
+    "ids": ["vm7q6", "vm7q7", "vm7tf4", "vm4lms4", "vm4lms8", "vm4lms12", "vm4lms14", "vm4lms20", "vm4lms22", "vm4lms25", "vm4lms28", "vm4lms42", "vm4lms54", "vm4lms60", "vm4lms61", "vm4lms63", "vm4lms68", "vm4lms79", "vm4lms81", "vm4lms86", "vm4lms87", "vm4lms88"],
     "extra": [
      { "id": "vmx7q1", "src": "7.3 Phương trình số lượng", "q": "GDP danh nghĩa là 1.200 tỷ, lượng tiền là 300 tỷ. Tốc độ lưu thông của tiền là:",
        "options": ["0,25", "4", "900", "1.500"], "answer": 1,
@@ -15,7 +15,7 @@
        "explain": "Tiền in thêm làm giá tăng, mỗi đồng tiền mọi người đang giữ mất bớt giá trị, giống một khoản thuế đánh lên người giữ tiền." }
     ] },
   { "id": "vm7.4", "title": "Chi phí của lạm phát",
-    "ids": ["vm7q8", "vm7q9", "vm7tf5", "vm7tf8"] },
+    "ids": ["vm7q8", "vm7q9", "vm7tf5", "vm7tf8", "vm4lms6", "vm4lms11", "vm4lms13", "vm4lms40", "vm4lms45", "vm4lms55", "vm4lms58", "vm4lms64"] },
   { "id": "vm7.5", "title": "Đường Phillips: đánh đổi ngắn hạn giữa lạm phát và thất nghiệp",
     "ids": ["vm7q10", "vm7q11", "vm7tf6", "vm7tf7"] },
   { "id": "vm7.6", "title": "Cú sốc cung, chi phí giảm lạm phát và kỳ vọng hợp lý",

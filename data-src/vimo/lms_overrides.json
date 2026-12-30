@@ -6,5 +6,281 @@
    "Tổng thu nhập của mọi người trong nền kinh tế.",
    "Tổng chi tiêu về hàng hóa và dịch vụ trong nền kinh tế."
   ]
+ },
+ "vm4lms10": {
+  "q": "Một nền kinh tế có 10.000 USD tiền mặt, tất cả được gửi vào một ngân hàng. Tài khoản chữ T của ngân hàng ghi tài sản gồm 750 USD dự trữ và 9.250 USD cho vay, bên nợ gồm 10.000 USD tiền gửi. Tỷ lệ dự trữ của ngân hàng này là"
+ },
+ "vm4lms85": {
+  "q": "Một nền kinh tế có 10.000 USD tiền mặt, tất cả được gửi vào một ngân hàng. Tài khoản chữ T của ngân hàng ghi tài sản gồm 750 USD dự trữ và 9.250 USD cho vay, bên nợ gồm 10.000 USD tiền gửi. Nếu tất cả các giao dịch đều thông qua hệ thống ngân hàng và tất cả các ngân hàng trong nền kinh tế đều có cùng tỷ lệ dự trữ như ngân hàng này thì giá trị của số nhân tiền của nền kinh tế là"
+ },
+ "vm4lms99": {
+  "q": "Một nền kinh tế có 10.000 USD tiền mặt, tất cả được gửi vào một ngân hàng. Tài khoản chữ T của ngân hàng ghi tài sản gồm 750 USD dự trữ và 9.250 USD cho vay, bên nợ gồm 10.000 USD tiền gửi. Nếu tất cả các giao dịch đều thông qua hệ thống ngân hàng và tất cả các ngân hàng trong nền kinh tế đều có cùng tỷ lệ dự trữ như ngân hàng này, thì khi tiền gửi ở ngân hàng này tăng 150 USD sẽ có khả năng làm tăng tổng lượng tiền gửi ở tất cả các ngân hàng một lượng là"
+ },
+ "vm4lms26": {
+  "q": "Một ngân hàng hoạt động theo chế độ 100% dự trữ. Tất cả 500 đô la tiền mặt trong nền kinh tế được gửi vào ngân hàng. Khi đó, cung tiền trong nền kinh tế này là:"
+ },
+ "vm4lms32": {
+  "options": [
+   "Tiền gửi tiết kiệm có thời hạn của cá nhân tại các ngân hàng thương mại.",
+   "Tiền gửi tiết kiệm của các cá nhân tại các tổ chức tín dụng nông thôn.",
+   "Tiền gửi có thể viết séc của khu vực tư nhân tại các ngân hàng thương mại.",
+   "Cả hai khoản tiền gửi tiết kiệm nêu trong các phương án."
+  ],
+  "fixedOrder": true
+ },
+ "vm4lms9": {
+  "options": [
+   "Cả ba phương án còn lại đều đúng.",
+   "gồm các khoản tiền gửi có thể viết séc tại các ngân hàng thương mại.",
+   "là một tài sản có thể sử dụng để thực hiện các giao dịch.",
+   "gồm những đồng tiền giấy trong tay công chúng ngoài hệ thống ngân hàng."
+  ]
+ },
+ "vm4lms14": {
+  "options": [
+   "lãi suất danh nghĩa điều chỉnh theo tỷ lệ 1:1 với tỷ lệ lạm phát.",
+   "các biến thực chịu tác động lớn của hệ thống tiền tệ.",
+   "Cả ba phương án còn lại đều đúng.",
+   "tỷ lệ tăng trưởng của cung tiền có liên quan ngược chiều với vòng quay của tiền."
+  ]
+ },
+ "vm4lms15": {
+  "options": [
+   "là phương tiện dự trữ giá trị hoàn hảo.",
+   "là tài sản có tính thanh khoản cao nhất.",
+   "Cả ba phương án còn lại đều đúng.",
+   "có giá trị nội tại , bất kể ở hình thái nào."
+  ]
+ },
+ "vm4lms16": {
+  "options": [
+   "Lượng tiền trong nền kinh tế phụ thuộc một phần vào hành vi của các ngân hàng.",
+   "Ngân hàng trung ương có thể hoàn toàn kiểm soát lượng cung tiền",
+   "Cả ba phương án còn lại đều sai.",
+   "Lượng tiền trong nền kinh tế không phụ thuộc vào hành vi của người gửi tiền."
+  ]
+ },
+ "vm4lms20": {
+  "options": [
+   "1.",
+   "Cả ba phương án còn lại đều sai.",
+   "4.",
+   "1/2."
+  ]
+ },
+ "vm4lms50": {
+  "options": [
+   "Cả ba phương án còn lại đều sai.",
+   "quản lý lượng tiền trong lưu thông.",
+   "huy động tiền gửi và cho vay.",
+   "kiểm soát mức lãi suất."
+  ]
+ },
+ "vm4lms51": {
+  "options": [
+   "Cả ba phương án còn lại đều đúng.",
+   "đơn vị hạch toán.",
+   "phương tiện trao đổi.",
+   "phương tiện cất trữ giá trị."
+  ]
+ },
+ "vm4lms55": {
+  "options": [
+   "Thuế lạm phát.",
+   "Cả ba phương án còn lại đều đúng.",
+   "Chi phí mòn giày.",
+   "Chi phí thực đơn."
+  ]
+ },
+ "vm4lms64": {
+  "options": [
+   "Cả ba phương án còn lại đều sai.",
+   "4,8%.",
+   "1,2%.",
+   "2,8%."
+  ]
+ },
+ "vm4lms75": {
+  "options": [
+   "lãi suất tăng.",
+   "giá trị của tiền tăng.",
+   "Cả ba phương án còn lại đều sai.",
+   "ngân hàng trung ương thực hiện nghiệp vụ mua trái phiếu trên thị trường mở."
+  ]
+ },
+ "vm4lms78": {
+  "options": [
+   "Cả ba phương án còn lại đều đúng.",
+   "hiệu quả hơn là trao đổi trực tiếp hàng hóa lấy hàng hóa .",
+   "cho phép chuyên môn hóa sâu hơn.",
+   "khiến giao dịch dễ dàng hơn."
+  ]
+ },
+ "vm4lms79": {
+  "options": [
+   "là sự tăng lên trong thuế thu nhập do thiếu sự chỉ số hóa.",
+   "chuyển của cải từ chính phủ sang các hộ gia đình.",
+   "Cả ba phương án còn lại đều đúng.",
+   "là một loại thuế đánh vào người nắm giữ tiền."
+  ]
+ },
+ "vm4lms89": {
+  "options": [
+   "ngân hàng không tác động đến cung tiền.",
+   "Cả ba phương án còn lại đều đúng.",
+   "ngân hàng không chấp nhận tiền gửi.",
+   "các khoản cho vay là khoản mục tài sản duy nhất của ngân hàng."
+  ]
+ },
+ "vm5lms1": {
+  "options": [
+   "Cả ba phương án còn lại đều đúng.",
+   "lượng vốn tăng lên.",
+   "nhập cư từ nước ngoài ngày càng tăng.",
+   "công nghệ tiến bộ."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms2": {
+  "options": [
+   "Giá cổ phiếu tăng làm cho mọi người cảm thấy giàu có hơn.",
+   "Chính phủ tăng chi tiêu.",
+   "Doanh nghiệp tăng đầu tư.",
+   "Cả ba phương án còn lại đều đúng."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms3": {
+  "options": [
+   "Cả ba khoản chi tiêu ở các phương án còn lại.",
+   "chi tiêu của Chính phủ.",
+   "chi tiêu đầu tư tư nhân.",
+   "chi tiêu tiêu dùng hộ gia đình."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms7": {
+  "options": [
+   "sản lượng, nhưng mức giá chung không bị ảnh hưởng.",
+   "cả mức giá chung và sản lượng.",
+   "mức giá chung, nhưng sản lượng không bị ảnh hưởng.",
+   "Cả ba phương án còn lại đều sai."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms26": {
+  "options": [
+   "Cả ba phương án còn lại đều sai.",
+   "giảm.",
+   "tăng.",
+   "bằng với tỷ lệ thất nghiệp tự nhiên."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms32": {
+  "options": [
+   "tăng tiền lương tối thiểu.",
+   "Cả ba phương án còn lại đều sai.",
+   "tăng mức trợ cấp thất nghiệp một cách hào phóng hơn.",
+   "tăng thuế đối với chi tiêu đầu tư."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms34": {
+  "options": [
+   "không có lạm phát.",
+   "không có thất nghiệp.",
+   "Cả ba phương án còn lại đều sai.",
+   "sản lượng ổn định ở mức sản lượng tiềm năng."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms35": {
+  "options": [
+   "Cả ba trường hợp còn lại đều có thể xảy ra.",
+   "cả mức giá và GDP thực đều không đổi.",
+   "mức giá tăng và GDP thực giảm.",
+   "mức giá giảm và GDP thực tăng."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms37": {
+  "q": "Trong mô hình tổng cung – tổng cầu (AS-AD), đường tổng cầu…"
+ },
+ "vm5lms38": {
+  "options": [
+   "Sự gia tăng của vốn vật chất.",
+   "Sự tiến bộ của khoa học công nghệ.",
+   "Cả ba phương án còn lại đều đúng.",
+   "Sự gia tăng của lực lượng lao động."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms46": {
+  "options": [
+   "Cả ba phương án còn lại đều đúng.",
+   "chính phủ tăng thuế thu nhập.",
+   "chính phủ giảm thuế đầu vào của sản xuất.",
+   "chính phủ tăng chi tiêu cho quốc phòng."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms48": {
+  "options": [
+   "đường tổng cầu sang trái.",
+   "đường tổng cung dài hạn sang trái.",
+   "Cả ba phương án còn lại đều sai.",
+   "đường tổng cung dài hạn sang phải."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms54": {
+  "options": [
+   "đo lường hoạt động kinh tế và thu nhập thực tế.",
+   "thay đổi cùng chiều với thất nghiệp.",
+   "Cả ba phương án còn lại đều đúng.",
+   "không được điều chỉnh theo lạm phát."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms60": {
+  "options": [
+   "nhập cư nước ngoài tăng.",
+   "vốn tăng.",
+   "có tiến bộ công nghệ.",
+   "Cả ba phương án còn lại đều đúng."
+  ],
+  "fixedOrder": true,
+  "q": "Trong mô hình AS-AD, đường tổng cung dài hạn sẽ dịch sang phải nếu"
+ },
+ "vm5lms72": {
+  "options": [
+   "Không biện pháp nào trong hai biện pháp (1) và (2).",
+   "Lựa chọn (1) và (2) đúng.",
+   "cắt giảm chi tiêu (2).",
+   "giảm thuế (1)."
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms74": {
+  "options": [
+   "Sự gia tăng trong mức giá chung của nền kinh tế",
+   "Cả ba phương án còn lại đều sai.",
+   "Sự gia tăng trong mức giá kỳ vọng của nền kinh tế",
+   "Sự gia tăng trong vốn vật chất"
+  ],
+  "fixedOrder": true
+ },
+ "vm5lms17": {
+  "q": "Trong mô hình tổng cung – tổng cầu (AS–AD), sự thay đổi nào dưới đây thể hiện giá trị trên trục tung tăng lên?"
+ },
+ "vm5lms64": {
+  "q": "Trong mô hình tổng cung – tổng cầu (AS–AD), vì sao tổng lượng cầu hàng hóa và dịch vụ giảm khi mức giá chung tăng?"
+ },
+ "vm5lms14": {
+  "q": "Trong mô hình AS-AD, yếu tố nào sau đây thay đổi sẽ gây ra sự di chuyển dọc (trượt dọc) trên đường tổng cầu?"
+ },
+ "vm5lms70": {
+  "q": "Trong mô hình tổng cung – tổng cầu (AS – AD), tổng lượng cầu hàng hóa và dịch vụ tăng khi mức giá chung giảm vì…"
  }
 }

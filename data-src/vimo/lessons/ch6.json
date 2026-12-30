@@ -1,7 +1,7 @@
 {
  "lessons": [
   { "id": "vm6.1", "title": "Chính sách tiền tệ tác động đến tổng cầu: lý thuyết sở thích thanh khoản",
-    "ids": ["vm6q1", "vm6q2", "vm6q3", "vm6q9", "vm6tf3", "vm6tf5", "vm6tf6"] },
+    "ids": ["vm6q1", "vm6q2", "vm6q3", "vm6q9", "vm6tf3", "vm6tf5", "vm6tf6", "vm4lms19", "vm4lms31", "vm4lms46", "vm4lms48", "vm4lms52", "vm4lms96"] },
   { "id": "vm6.2", "title": "Chính sách tài khóa tác động đến tổng cầu: số nhân và hiệu ứng lấn át",
     "ids": ["vm6q4", "vm6q5", "vm6q6", "vm6q10", "vm6tf1", "vm6tf2", "vm6tf7"] },
   { "id": "vm6.3", "title": "Dùng chính sách để ổn định nền kinh tế: chủ động hay bị động",

@@ -1,6 +1,6 @@
 {
  "source": "Ôn Kinh tế vĩ mô MES303",
- "importedAt": "2026-12-13",
+ "importedAt": "2026-12-30",
  "chapters": [
   {
    "id": 1,
@@ -4303,6 +4303,1412 @@
      "src": "Quiz"
     },
     {
+     "id": "vm4lms1",
+     "q": "Trong tài khoản chữ T của ngân hàng,",
+     "options": [
+      "cả tiền gửi và dự trữ đều là nợ.",
+      "tiền gửi là tài sản và dự trữ là nợ.",
+      "cả tiền gửi và dự trữ đều là tài sản.",
+      "dự trữ là tài sản và tiền gửi là nợ."
+     ],
+     "answer": 3,
+     "explain": "Ngân hàng sở hữu khoản dự trữ và có nghĩa vụ trả tiền cho người gửi. Vì vậy dự trữ nằm bên tài sản, tiền gửi nằm bên nợ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms2",
+     "q": "Hành động nào trong số những hành động sau đây có tác động tổng hợp làm tăng cả lượng cung tiền và số nhân tiền?",
+     "options": [
+      "Ngân hàng trung ương bán trái phiếu và giảm dự trữ bắt buộc.",
+      "Ngân hàng trung ương mua trái phiếu và tăng dự trữ bắt buộc.",
+      "Ngân hàng trung ương bán trái phiếu và tăng dự trữ bắt buộc.",
+      "Ngân hàng trung ương mua trái phiếu và giảm dự trữ bắt buộc."
+     ],
+     "answer": 3,
+     "explain": "Mua trái phiếu bơm thêm dự trữ vào ngân hàng. Hạ tỷ lệ dự trữ bắt buộc làm tăng số nhân 1/r, nên cùng một khoản dự trữ có thể tạo nhiều tiền gửi hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms3",
+     "q": "Hiện tại, tiền đồng (VND), đơn vị tiền tệ chính thức của nước ta do Ngân hàng Nhà nước Việt Nam phát hành là",
+     "options": [
+      "tiền pháp định (tiền danh nghĩa) có giá trị nội tại.",
+      "tiền hàng hóa không có giá trị nội tại.",
+      "tiền pháp định (tiền danh nghĩa) không có giá trị nội tại.",
+      "tiền hàng hóa có giá trị nội tại."
+     ],
+     "answer": 2,
+     "explain": "Đồng Việt Nam được chấp nhận nhờ quy định pháp luật và lòng tin vào đồng tiền. Giá trị vật liệu của tờ tiền không quyết định sức mua của nó.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms4",
+     "q": "Mệnh đề nào không đúng trong các mệnh đề sau đây?",
+     "options": [
+      "Lạm phát là tình trạng giá cả tăng lên.",
+      "Lạm phát làm giảm giá trị của tiền tệ.",
+      "Nguyên nhân của lạm phát là do giá cả tăng lên.",
+      "Giá trị của tiền là lượng hàng hoá mà tiền có thể mua được."
+     ],
+     "answer": 2,
+     "explain": "Sự tăng liên tục của mức giá chung là biểu hiện của lạm phát. Dùng chính hiện tượng ấy để giải thích nguyên nhân là lập luận vòng tròn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms5",
+     "q": "Điều gì phân biệt tiền hàng hóa với tiền pháp định?",
+     "options": [
+      "Tiền hàng hóa có tính thanh khoản hơn tiền pháp định.",
+      "Tiền pháp định có thể được sử dụng làm phương tiện trao đổi còn tiền hàng hóa thì không.",
+      "Tiền hàng hóa có giá trị nội tại, trong khi tiền pháp định không có.",
+      "Tiền hàng hóa được chính phủ phát hành, còn tiền pháp định thì không."
+     ],
+     "answer": 2,
+     "explain": "Vàng vẫn có giá trị sử dụng khi không dùng để thanh toán. Tiền pháp định có sức mua nhờ được chấp nhận làm tiền.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms6",
+     "q": "Nếu mọi người kỳ vọng mức giá tăng nhưng thực tế mức giá lại giảm thì",
+     "options": [
+      "người cho vay được lợi nhưng người nắm giữ nhiều tiền mặt bị thiệt.",
+      "cả người cho vay và người nắm giữ nhiều tiền mặt cùng bị thiệt.",
+      "người cho vay và người nắm giữ nhiều tiền mặt cùng được lợi.",
+      "người nắm giữ nhiều tiền mặt được lợi nhưng người cho vay bị thiệt."
+     ],
+     "answer": 2,
+     "explain": "Mức giá thấp hơn dự kiến làm tăng sức mua của cả tiền mặt đang giữ và khoản trả nợ cố định mà người cho vay nhận về.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms7",
+     "q": "Để giảm lượng cung tiền, ngân hàng trung ương có thể",
+     "options": [
+      "bán trái phiếu chính phủ hoặc tăng lãi suất chiết khấu.",
+      "mua trái phiếu chính phủ hoặc giảm lãi suất chiết khấu.",
+      "mua trái phiếu chính phủ hoặc tăng lãi suất chiết khấu.",
+      "bán trái phiếu chính phủ hoặc giảm lãi suất chiết khấu."
+     ],
+     "answer": 0,
+     "explain": "Khi bán trái phiếu, ngân hàng trung ương thu tiền về. Tăng lãi suất chiết khấu cũng hạn chế cung tiền vì ngân hàng thương mại vay dự trữ với chi phí cao hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms8",
+     "q": "Ngân hàng trung ương có thể làm tăng mức giá cả chung bằng cách thực hiện",
+     "options": [
+      "mua trái phiếu chính phủ và tăng lãi suất chiết khấu.",
+      "bán trái phiếu chính phủ và tăng lãi suất chiết khấu.",
+      "bán trái phiếu chính phủ và giảm lãi suất chiết khấu.",
+      "mua trái phiếu chính phủ và giảm lãi suất chiết khấu."
+     ],
+     "answer": 3,
+     "explain": "Mua trái phiếu và hạ lãi suất chiết khấu đều thúc đẩy cung tiền. Khi sản lượng và tốc độ lưu thông tiền không đổi, cung tiền tăng làm mức giá tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms9",
+     "q": "Tiền",
+     "options": [
+      "Cả ba phương án còn lại đều đúng.",
+      "gồm các khoản tiền gửi có thể viết séc tại các ngân hàng thương mại.",
+      "là một tài sản có thể sử dụng để thực hiện các giao dịch.",
+      "gồm những đồng tiền giấy trong tay công chúng ngoài hệ thống ngân hàng."
+     ],
+     "answer": 0,
+     "explain": "Tiền mặt trong tay công chúng và tiền gửi có thể viết séc đều dùng được để thanh toán. Cả ba mô tả đều đúng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms10",
+     "q": "Một nền kinh tế có 10.000 USD tiền mặt, tất cả được gửi vào một ngân hàng. Tài khoản chữ T của ngân hàng ghi tài sản gồm 750 USD dự trữ và 9.250 USD cho vay, bên nợ gồm 10.000 USD tiền gửi. Tỷ lệ dự trữ của ngân hàng này là",
+     "options": [
+      "8,12%.",
+      "7,5%.",
+      "92,5%.",
+      "100%."
+     ],
+     "answer": 1,
+     "explain": "Tỷ lệ dự trữ bằng dự trữ chia cho tiền gửi. Lấy 750 / 10.000 = 0,075, tức 7,5%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms11",
+     "q": "Của cải được tái phân phối từ người cho vay sang người đi vay khi lạm phát được kỳ vọng",
+     "options": [
+      "thấp và lạm phát thực tế cũng thấp.",
+      "thấp nhưng lạm phát thực tế cao.",
+      "cao nhưng lạm phát thực tế thấp.",
+      "cao và lạm phát thực tế cũng cao."
+     ],
+     "answer": 1,
+     "explain": "Lạm phát cao hơn dự kiến làm số tiền trả nợ mua được ít hàng hóa hơn dự tính. Người đi vay được lợi và người cho vay chịu thiệt.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms12",
+     "q": "Khi mức giá tăng lên, giá trị của tiền",
+     "options": [
+      "tăng lên, và mọi người mong muốn giữ ít tiền hơn.",
+      "giảm xuống, và mọi người mong muốn giữ nhiều tiền hơn.",
+      "tăng lên, và mọi người mong muốn giữ nhiều tiền hơn.",
+      "giảm xuống, và mọi người mong muốn giữ ít tiền hơn."
+     ],
+     "answer": 1,
+     "explain": "Một đơn vị tiền mua được 1/P đơn vị hàng hóa. Khi P tăng, sức mua giảm và người dân cần nhiều tiền danh nghĩa hơn để mua cùng lượng hàng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms13",
+     "q": "Khi lạm phát tăng, mọi người có xu hướng đến ngân hàng",
+     "options": [
+      "ít thường xuyên hơn, làm tăng chi phí tái phân phối của cải.",
+      "thường xuyên hơn, làm tăng chi phí thực đơn.",
+      "thường xuyên hơn, làm tăng chi phí mòn giày.",
+      "ít thường xuyên hơn, làm giảm mức độ nghiêm trọng của thuế lạm phát."
+     ],
+     "answer": 2,
+     "explain": "Lạm phát khiến việc giữ tiền mặt tốn kém hơn. Người dân rút từng khoản nhỏ nhiều lần, mất thêm thời gian và công sức đi lại.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms14",
+     "q": "Hiệu ứng Fisher nói rằng",
+     "options": [
+      "lãi suất danh nghĩa điều chỉnh theo tỷ lệ 1:1 với tỷ lệ lạm phát.",
+      "các biến thực chịu tác động lớn của hệ thống tiền tệ.",
+      "Cả ba phương án còn lại đều đúng.",
+      "tỷ lệ tăng trưởng của cung tiền có liên quan ngược chiều với vòng quay của tiền."
+     ],
+     "answer": 0,
+     "explain": "Theo hệ thức Fisher, lãi suất danh nghĩa xấp xỉ lãi suất thực cộng lạm phát kỳ vọng. Khi lãi suất thực ổn định, lạm phát kỳ vọng tăng một điểm phần trăm thì lãi suất danh nghĩa cũng tăng một điểm.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms15",
+     "q": "Tiền giấy",
+     "options": [
+      "là phương tiện dự trữ giá trị hoàn hảo.",
+      "là tài sản có tính thanh khoản cao nhất.",
+      "Cả ba phương án còn lại đều đúng.",
+      "có giá trị nội tại , bất kể ở hình thái nào."
+     ],
+     "answer": 1,
+     "explain": "Tiền giấy dùng ngay để thanh toán mà không cần bán hay chuyển đổi. Sức mua của nó vẫn có thể giảm khi giá cả tăng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms16",
+     "q": "Phát biểu nào dưới đây là đúng?",
+     "options": [
+      "Lượng tiền trong nền kinh tế phụ thuộc một phần vào hành vi của các ngân hàng.",
+      "Ngân hàng trung ương có thể hoàn toàn kiểm soát lượng cung tiền",
+      "Cả ba phương án còn lại đều sai.",
+      "Lượng tiền trong nền kinh tế không phụ thuộc vào hành vi của người gửi tiền."
+     ],
+     "answer": 0,
+     "explain": "Ngân hàng quyết định giữ bao nhiêu dự trữ dư và cho vay bao nhiêu. Quyết định đó làm thay đổi quy mô tiền gửi mà hệ thống tạo ra.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms17",
+     "q": "Nếu tất cả các ngân hàng thương mại đều không cho vay số tiền huy động được, thì số nhân tiền sẽ là",
+     "options": [
+      "0.",
+      "1.",
+      "10.",
+      "100."
+     ],
+     "answer": 1,
+     "explain": "Giữ lại toàn bộ tiền gửi tương ứng với tỷ lệ dự trữ 100%. Số nhân bằng 1/1 = 1, nên không có tiền gửi mới từ cho vay.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms18",
+     "q": "Trong hệ thống ngân hàng dự trữ một phần, cung tiền có thể giảm ngay cả khi Ngân hàng Trung ương không thực hiện công cụ chính sách tiền tệ nào nếu:",
+     "options": [
+      "người dân rút tiền gửi để giữ tiền mặt và ngân hàng tăng dự trữ dư thừa.",
+      "người dân gửi nhiều tiền mặt vào ngân hàng hơn.",
+      "Ngân hàng Trung ương giảm lãi suất chiết khấu.",
+      "ngân hàng tăng cường cho vay."
+     ],
+     "answer": 0,
+     "explain": "Rút tiền mặt làm giảm dự trữ của ngân hàng. Giữ thêm dự trữ dư cũng làm giảm cho vay. Cả hai đều làm giảm khả năng tạo tiền gửi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms19",
+     "q": "Điều nào sau đây có nhiều khả năng xảy ra nhất trong một nền kinh tế nếu cầu tiền nhiều hơn cung tiền?",
+     "options": [
+      "Số tiền đầu tư sẽ tăng lên.",
+      "Lãi suất sẽ tăng.",
+      "Đường cầu tiền sẽ dịch chuyển sang trái.",
+      "Lãi suất sẽ giảm."
+     ],
+     "answer": 1,
+     "explain": "Khi thiếu tiền để nắm giữ, người dân bán trái phiếu để lấy tiền. Giá trái phiếu giảm kéo lợi suất tăng, giúp thị trường tiền tệ trở về cân bằng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms20",
+     "q": "Theo phương trình số lượng tiền M.V = P.Y, nếu P = 2, Y = 6.000, và M = 3.000, thì V =",
+     "options": [
+      "1.",
+      "Cả ba phương án còn lại đều sai.",
+      "4.",
+      "1/2."
+     ],
+     "answer": 2,
+     "explain": "Từ MV = PY, suy ra V = PY/M = 2 × 6.000 / 3.000 = 4 vòng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms21",
+     "q": "Nếu người dân giữ tỷ lệ tiền mặt nhiều hơn thì lượng cung tiền sẽ … và ngân hàng trung ương có thể khắc phục bằng cách ….",
+     "options": [
+      "giảm; mua trái phiếu chính phủ .",
+      "giảm; bán trái phiếu chính phủ.",
+      "tăng; bán trái phiếu chính phủ.",
+      "Tăng; mua trái phiếu chính phủ."
+     ],
+     "answer": 0,
+     "explain": "Giữ thêm tiền mặt làm giảm phần tiền được gửi lại để ngân hàng cho vay. Ngân hàng trung ương có thể mua trái phiếu để bơm tiền bù lại.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms22",
+     "q": "Thuật ngữ siêu lạm phát đề cập đến",
+     "options": [
+      "sự giảm xuống trong tỷ lệ lạm phát.",
+      "giai đoạn lạm phát rất cao.",
+      "sự lan rộng của lạm phát từ nước này sang nước khác.",
+      "lạm phát đi kèm suy thoái."
+     ],
+     "answer": 1,
+     "explain": "Siêu lạm phát là tình trạng mức giá chung tăng cực nhanh, làm tiền mất sức mua trong thời gian rất ngắn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms23",
+     "q": "Giả sử hệ thống ngân hàng có tổng dự trữ 200 tỷ đồng, yêu cầu dự trữ là 10% tiền gửi, và các hộ gia đình không giữ tiền mặt. Ngân hàng Trung ương muốn giảm cung tiền xuống 1.600 tỷ đồng. Trong hoạt động thị trường mở, Ngân hàng Nhà nước cần:",
+     "options": [
+      "mua 20 tỷ đồng trái phiếu.",
+      "mua 40 tỷ đồng trái phiếu.",
+      "bán 20 tỷ đồng trái phiếu.",
+      "bán 40 tỷ đồng trái phiếu."
+     ],
+     "answer": 3,
+     "explain": "Để duy trì 1.600 tỷ đồng tiền gửi với tỷ lệ dự trữ 10%, hệ thống cần 160 tỷ đồng. Phải rút 200 − 160 = 40 tỷ đồng dự trữ qua bán trái phiếu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms24",
+     "q": "Trường hợp nào sau đây là ví dụ của hàng đổi hàng ?",
+     "options": [
+      "Một người thợ hớt tóc cắt tóc cho người thợ sửa ống nước để đổi lại người này sẽ sửa vòi nước bị rò rỉ cho anh ta.",
+      "Một bà mẹ đưa cho một người 200 nghìn đồng để đổi lại sẽ nhận được dịch vụ giữ trẻ từ người này.",
+      "Tất cả các trường hợp trên đều là ví dụ của hàng đổi hàng.",
+      "Chủ nhà đưa cho người diệt côn trùng một tấm séc trị giá 1 triệu đồng để nhận được dịch vụ diệt côn trùng."
+     ],
+     "answer": 0,
+     "explain": "Hai người trao đổi trực tiếp dịch vụ cắt tóc và sửa vòi nước. Không có tiền làm trung gian.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms25",
+     "q": "Theo lý thuyết số lượng tiền với phương trình M × V = P × Y, một nền kinh tế có vận tốc lưu thông tiền V ổn định ở mức 5, sản lượng thực Y = 2.000 tỷ đô la và đang tăng 2,5% mỗi năm. Ngân hàng Trung ương hiện đang kiểm soát cung tiền M = 800 tỷ đô la. Nếu Ngân hàng Trung ương muốn duy trì mức giá ổn định (lạm phát = 0%), Ngân hàng Trung ương cần điều chỉnh cung tiền như thế nào?",
+     "options": [
+      "Giảm cung tiền 2,5% để giữ giá ổn định.",
+      "Tăng cung tiền 2,5% để giữ giá ổn định.",
+      "Giữ nguyên cung tiền để giá ổn định.",
+      "Tăng cung tiền 5% để giữ giá ổn định."
+     ],
+     "answer": 1,
+     "explain": "Khi V và P cố định, M phải tăng cùng tỷ lệ với Y. Cung tiền cần tăng 2,5%, từ 800 lên 820 tỷ đô la.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms26",
+     "q": "Một ngân hàng hoạt động theo chế độ 100% dự trữ. Tất cả 500 đô la tiền mặt trong nền kinh tế được gửi vào ngân hàng. Khi đó, cung tiền trong nền kinh tế này là:",
+     "options": [
+      "250 đô la.",
+      "Lớn hơn 500 đô la vì ngân hàng tạo thêm tiền.",
+      "0 đô la.",
+      "500 đô la."
+     ],
+     "answer": 3,
+     "explain": "Sau khi gửi tiền, công chúng có 0 đô la tiền mặt và 500 đô la tiền gửi. Ngân hàng giữ toàn bộ dự trữ nên cung tiền vẫn là 500 đô la.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms27",
+     "q": "Hệ thống ngân hàng có tổng tiền gửi D = 5.000 tỷ đô la, dự trữ R = 500 tỷ đô la, cho vay L = 4.500 tỷ đô la. Ngân hàng trung ương muốn tăng cung tiền thêm 20% bằng cách giảm tỷ lệ dự trữ bắt buộc. Giả sử các ngân hàng không nắm giữ dự trữ dôi dư cả trước và sau khi chính sách thay đổi (bỏ qua tiền mặt trong lưu thông), tỷ lệ dự trữ bắt buộc mới phải là bao nhiêu?",
+     "options": [
+      "8,33%.",
+      "5%.",
+      "10%.",
+      "6,25%."
+     ],
+     "answer": 0,
+     "explain": "Tiền gửi mục tiêu là 5.000 × 1,2 = 6.000 tỷ đô la. Với 500 tỷ dự trữ, tỷ lệ mới là 500 / 6.000 ≈ 8,33%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms28",
+     "q": "Các biến kinh tế có giá trị đo lường bằng đơn vị tiền tệ được gọi là",
+     "options": [
+      "các biến danh nghĩa.",
+      "các biến cổ điển.",
+      "các biến thực.",
+      "các biến phân đôi."
+     ],
+     "answer": 0,
+     "explain": "Biến danh nghĩa đo bằng đơn vị tiền như đồng hoặc đô la. Biến thực đo lượng hàng hóa, dịch vụ hoặc giá tương đối.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms29",
+     "q": "Các nhà kinh tế học sử dụng thuật ngữ tiền để đề cập đến",
+     "options": [
+      "tất cả tài sản, nhưng tài sản thực không được coi là tiền.",
+      "các loại của cải thường được người bán chấp nhận để đổi lấy hàng hóa và dịch vụ.",
+      "tất cả tài sản, bao gồm cả các tài sản thực và tài sản tài chính.",
+      "tất cả của cải."
+     ],
+     "answer": 1,
+     "explain": "Tiền là phần của cải người bán thường chấp nhận để thanh toán. Nhiều tài sản khác có giá trị nhưng phải bán trước khi chi tiêu.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms30",
+     "q": "Lượng cung tiền tăng khi ngân hàng trung ương",
+     "options": [
+      "mua trái phiếu. Mức độ tăng càng lớn khi tỷ lệ dự trữ càng nhỏ.",
+      "bán trái phiếu. Mức độ tăng càng lớn khi tỷ lệ dự trữ càng lớn.",
+      "bán trái phiếu. Mức độ tăng càng lớn khi tỷ lệ dự trữ càng nhỏ.",
+      "mua trái phiếu. Mức độ tăng càng lớn khi tỷ lệ dự trữ càng lớn."
+     ],
+     "answer": 0,
+     "explain": "Khi ngân hàng trung ương mua trái phiếu, dự trữ tăng. Tỷ lệ dự trữ r càng nhỏ thì số nhân 1/r càng lớn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms31",
+     "q": "Khi một ngân hàng trung ương bán chứng khoán trên thị trường mở, chuỗi sự kiện nào sau đây có thể xảy ra nhất?",
+     "options": [
+      "Cung tiền giảm, lãi suất tăng và tổng cầu giảm.",
+      "Cung tiền tăng, lãi suất giảm và tổng cầu tăng.",
+      "Cung tiền tăng, lãi suất tăng và tổng cầu giảm.",
+      "Lãi suất tăng, thâm hụt ngân sách chính phủ tăng và xu hướng thặng dư thương mại."
+     ],
+     "answer": 0,
+     "explain": "Bán chứng khoán hút tiền về, làm lãi suất cân bằng tăng. Vay vốn đắt hơn làm đầu tư giảm và kéo tổng cầu xuống.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms32",
+     "q": "Khoản mục nào dưới đây thuộc M2 nhưng không thuộc M1?",
+     "options": [
+      "Tiền gửi tiết kiệm có thời hạn của cá nhân tại các ngân hàng thương mại.",
+      "Tiền gửi tiết kiệm của các cá nhân tại các tổ chức tín dụng nông thôn.",
+      "Tiền gửi có thể viết séc của khu vực tư nhân tại các ngân hàng thương mại.",
+      "Cả hai khoản tiền gửi tiết kiệm nêu trong các phương án."
+     ],
+     "answer": 3,
+     "explain": "Theo cách phân loại của bài, M2 bao gồm cả hai khoản tiết kiệm. Tiền gửi có thể viết séc đã thuộc M1 nên không thỏa điều kiện đề bài.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms33",
+     "q": "Nếu một ngân hàng thương mại không có dự trữ vượt mức và yêu cầu dự trữ bắt buộc là 10% thì giá trị của các khoản vay mới mà ngân hàng này có thể phát hành là bao nhiêu nếu một khách hàng mới gửi 10.000 USD?",
+     "options": [
+      "90.333 USD.",
+      "10.000 USD.",
+      "9.000 USD.",
+      "100.000 USD."
+     ],
+     "answer": 2,
+     "explain": "Ngân hàng giữ 10.000 × 10% = 1.000 USD dự trữ. Phần có thể cho vay ngay là 10.000 − 1.000 = 9.000 USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms34",
+     "q": "Trong hệ thống ngân hàng dự trữ một phần, không có dự trữ dư và công chúng không nắm giữ tiền mặt, nếu ngân hàng trung ương mua 100 triệu USD trái phiếu thì",
+     "options": [
+      "cả dự trữ và lượng cung tiền đều tăng 100 triệu USD.",
+      "cả dự trữ và lượng cung tiền đều tăng nhiều hơn 100 triệu USD.",
+      "cả dự trữ và lượng cung tiền đều tăng ít hơn 100 triệu USD.",
+      "dự trữ tăng 100 triệu USD và lượng cung tiền tăng nhiều hơn 100 triệu USD."
+     ],
+     "answer": 3,
+     "explain": "Mua trái phiếu bổ sung 100 triệu USD dự trữ. Khi 0 < r < 1 và các khoản vay được gửi lại, mức tăng tiền gửi là 100/r triệu USD, lớn hơn 100 triệu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms35",
+     "q": "Lãi suất thực là 8% và lãi suất danh nghĩa là 10,5%. Nền kinh tế đang có lạm phát hay giảm phát?",
+     "options": [
+      "Giảm phát; 20,5%.",
+      "Lạm phát; 2,5%.",
+      "Lạm phát; 20,5%.",
+      "Giảm phát; 2,5%."
+     ],
+     "answer": 1,
+     "explain": "Theo công thức gần đúng, lạm phát bằng lãi suất danh nghĩa trừ lãi suất thực, tức 10,5% − 8% = 2,5%. Kết quả dương cho thấy có lạm phát.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms36",
+     "q": "Cục Dự trữ Liên bang Hoa Kỳ có thể tăng cung tiền bằng cách",
+     "options": [
+      "bán vàng dự trữ cho ngân hàng.",
+      "mua vàng từ ngân hàng trung ương nước ngoài.",
+      "mua trái phiếu chính phủ trên thị trường mở.",
+      "bán ngoại tệ nắm giữ."
+     ],
+     "answer": 2,
+     "explain": "Fed thanh toán cho người bán trái phiếu bằng tiền mới, qua đó bổ sung dự trữ và tăng khả năng cho vay của hệ thống.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms37",
+     "q": "Giả sử tỷ lệ dự trữ bắt buộc đối với tiền gửi là 10%, các ngân hàng luôn cho vay tối đa và không nắm giữ dự trữ dôi dư. Hãy so sánh mức gia tăng tối đa của tổng cung tiền trong hai trường hợp độc lập: (1) Người dân gửi thêm 1.000 USD tiền mặt vào tài khoản tiền gửi; (2) Ngân hàng trung ương mua 1.000 USD trái phiếu chính phủ trên thị trường mở.",
+     "options": [
+      "Trường hợp 1: Tăng 10.000 USD; Trường hợp 2: Tăng 9.000 USD.",
+      "Trường hợp 1: Tăng 9.000 USD; Trường hợp 2: Tăng 9.000 USD.",
+      "Trường hợp 1: Tăng 10.000 USD; Trường hợp 2: Tăng 10.000 USD.",
+      "Trường hợp 1: Tăng 9.000 USD; Trường hợp 2: Tăng 10.000 USD."
+     ],
+     "answer": 3,
+     "explain": "Số nhân bằng 10. Gửi 1.000 USD có sẵn tạo 10.000 USD tiền gửi nhưng làm tiền mặt giảm 1.000 USD, nên tăng ròng 9.000 USD. Mua trái phiếu bằng tiền mới làm tăng đủ 10.000 USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms38",
+     "q": "Một ngân hàng thương mại có thể tạo tiền bằng cách:",
+     "options": [
+      "tăng dự trữ.",
+      "bán trái phiếu cho Chính phủ.",
+      "huy động nhiều tiền gửi hơn.",
+      "cho vay một phần số tiền huy động được."
+     ],
+     "answer": 3,
+     "explain": "Người gửi vẫn có thể thanh toán bằng số dư tài khoản. Khoản ngân hàng cho vay lại tạo thêm tiền có thể chi tiêu cho người vay.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms39",
+     "q": "Lượng cung tiền giảm nếu",
+     "options": [
+      "các hộ gia đình nắm giữ tương đối nhiều tiền mặt hơn và tương đối ít tiền gửi hơn và các ngân hàng quyết định giữ tương đối nhiều dự trữ dư hơn và cho vay ít hơn.",
+      "các hộ gia đình nắm giữ tương đối nhiều tiền mặt hơn và tương đối ít tiền gửi hơn và các ngân hàng quyết định giữ tương đối ít dự trữ dư hơn và cho vay nhiều hơn.",
+      "các hộ gia đình nắm giữ tương đối ít tiền mặt hơn và tương đối nhiều tiền gửi hơn và các ngân hàng quyết định giữ tương đối nhiều dự trữ dư hơn và cho vay ít hơn.",
+      "các hộ gia đình nắm giữ tương đối ít tiền mặt hơn và tương đối nhiều tiền gửi hơn và các ngân hàng quyết định giữ tương đối ít dự trữ dư hơn và cho vay nhiều hơn."
+     ],
+     "answer": 0,
+     "explain": "Công chúng giữ nhiều tiền mặt làm giảm tiền quay lại ngân hàng. Các ngân hàng giữ nhiều dự trữ dư khiến phần đem cho vay cũng giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms40",
+     "q": "Cho lãi suất danh nghĩa là 6%, bạn có thể kiếm được lãi suất thực sau thuế cao nhất trong trường hợp nào sau đây?",
+     "options": [
+      "Lạm phát là 2%; thuế suất là 30%.",
+      "Lạm phát là 2%; thuế suất là 25%.",
+      "Lạm phát là 3%; thuế suất là 20%.",
+      "Lãi suất thực sau thuế là như nhau đối với tất cả các trường hợp trên."
+     ],
+     "answer": 1,
+     "explain": "Lãi suất thực sau thuế xấp xỉ 6% × (1 − thuế suất) − lạm phát. Với thuế 25% và lạm phát 2%, kết quả là 2,5%, cao hơn hai mức 2,2% và 1,8%.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms41",
+     "q": "Khi một nền kinh tế sử dụng bạc làm tiền, thì tiền của nền kinh tế đó",
+     "options": [
+      "có giá trị nội tại.",
+      "là tiền pháp định.",
+      "là phương tiện trao đổi nhưng không phải là đơn vị hạch toán.",
+      "là phương tiện dự trữ giá trị nhưng không phải là phương tiện trao đổi (a medium of exchange)."
+     ],
+     "answer": 0,
+     "explain": "Bạc có thể dùng làm trang sức và nguyên liệu sản xuất. Giá trị sử dụng ngoài chức năng thanh toán khiến bạc là tiền hàng hóa.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms42",
+     "q": "Theo phương trình số lượng tiền M.V = P.Y, nếu P = 4 và Y = 450 thì cặp giá trị nào sau đây là có thể?",
+     "options": [
+      "M = 400, V = 2.",
+      "M = 600, V = 3.",
+      "M = 200, V = 1.",
+      "M = 800, V = 4."
+     ],
+     "answer": 1,
+     "explain": "Tích PY bằng 4 × 450 = 1.800. Cặp M = 600 và V = 3 thỏa mãn vì 600 × 3 = 1.800.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms43",
+     "q": "Nếu tỷ lệ dự trữ bắt buộc là 15%, và ngân hàng không có dự trữ dư, và người dân chỉ giữ tiền gửi, không nắm giữ tiền mặt, thì khi ngân hàng trung ương bán 65 triệu USD trái phiếu ra công chúng, dự trữ của ngân hàng sẽ",
+     "options": [
+      "tăng 65 triệu USD và lượng cung tiền cuối cùng sẽ tăng 433,33 triệu USD.",
+      "tăng 65 triệu USD và lượng cung tiền cuối cùng sẽ tăng 266,67 triệu USD.",
+      "giảm 65 triệu USD và lượng cung tiền cuối cùng sẽ giảm 433,33 triệu USD.",
+      "giảm 65 triệu USD và lượng cung tiền cuối cùng sẽ giảm 266,67 triệu USD."
+     ],
+     "answer": 2,
+     "explain": "Người mua trả 65 triệu USD khiến dự trữ giảm đúng khoản này. Với tỷ lệ dự trữ 15%, cung tiền giảm 65 / 0,15 ≈ 433,33 triệu USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms44",
+     "q": "Tiền là tài sản có tính thanh khoản cao nhất bởi vì",
+     "options": [
+      "nó là phương tiện trao đổi.",
+      "nó là phương tiện dự trữ giá trị.",
+      "nó có giá trị nội tại (intrinsic value).",
+      "nó là đơn vị hạch toán."
+     ],
+     "answer": 0,
+     "explain": "Có thể dùng tiền trực tiếp để mua hàng. Tài sản khác thường cần thời gian và chi phí để đổi thành tiền.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms45",
+     "q": "Bình gửi tiền vào ngân hàng với lãi suất danh nghĩa là 6%, lạm phát kỳ vọng là 2%. Thuế suất là 20%. Lãi suất thực sau thuế của Bình sẽ là ... nếu lạm phát thực tế là 2% và lãi suất thực sau thuế của Bình sẽ … hơn nếu lạm phát thực tế cao hơn 2%.",
+     "options": [
+      "3,2%; thấp.",
+      "2,8%; thấp.",
+      "2,8 cao.",
+      "3,2%; cao."
+     ],
+     "answer": 1,
+     "explain": "Lãi danh nghĩa sau thuế là 6% × 0,8 = 4,8%. Trừ lạm phát 2% còn 2,8% thực. Lạm phát cao hơn sẽ làm mức lãi thực này giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms46",
+     "q": "Khi Cục Dự trữ Liên bang Hoa Kỳ mua chứng khoán chính phủ trên thị trường mở, điều nào sau đây sẽ giảm trong ngắn hạn?",
+     "options": [
+      "Lãi suất.",
+      "Tổng số tiền cho vay bởi các ngân hàng.",
+      "Thuế.",
+      "Đầu tư."
+     ],
+     "answer": 0,
+     "explain": "Fed mua chứng khoán làm tăng cung tiền. Với cầu tiền chưa đổi, lãi suất cân bằng ngắn hạn giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms47",
+     "q": "Thuật ngữ tính thanh khoản đề cập đến",
+     "options": [
+      "việc đo lường giá trị nội tại của tiền hàng hóa.",
+      "sự phù hợp của một tài sản với tư cách là phương tiện dự trữ giá trị.",
+      "một đồng tiền quay vòng bao nhiêu lần trong một năm nhất định.",
+      "sự dễ dàng chuyển thành phương tiện trao đổi của một tài sản."
+     ],
+     "answer": 3,
+     "explain": "Tài sản càng dễ chuyển thành phương tiện thanh toán với ít thời gian và chi phí thì tính thanh khoản càng cao.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms48",
+     "q": "Khi Ngân hàng Trung ương thực hiện chính sách tiền tệ mở rộng, trong ngắn hạn sẽ dẫn đến:",
+     "options": [
+      "lãi suất thực thấp hơn và mức giá chung thấp hơn.",
+      "lãi suất thực cao hơn và thu nhập thực tế cao hơn.",
+      "lãi suất thực thấp hơn và đầu tư nhiều hơn.",
+      "lãi suất thực cao hơn và mức giá chung thấp hơn."
+     ],
+     "answer": 2,
+     "explain": "Khi giá cả và kỳ vọng lạm phát chưa kịp điều chỉnh, cung tiền tăng làm lãi suất thực giảm. Chi phí vay thấp hơn khuyến khích đầu tư.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms49",
+     "q": "Nếu các ngân hàng thương mại muốn giữ 3% tiền gửi dưới dạng dự trữ và dân cư muốn giữ tiền mặt bằng 10% so với tiền gửi ngân hàng, thì số nhân tiền sẽ là",
+     "options": [
+      "36,7.",
+      "8,5.",
+      "10,0.",
+      "11,0."
+     ],
+     "answer": 1,
+     "explain": "Gọi c là tỷ lệ tiền mặt trên tiền gửi và r là tỷ lệ dự trữ. Số nhân (1 + c)/(r + c) = 1,10 / 0,13 ≈ 8,46, làm tròn thành 8,5.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms50",
+     "q": "Một trong những chức năng chính của ngân hàng thương mại là",
+     "options": [
+      "Cả ba phương án còn lại đều sai.",
+      "quản lý lượng tiền trong lưu thông.",
+      "huy động tiền gửi và cho vay.",
+      "kiểm soát mức lãi suất."
+     ],
+     "answer": 2,
+     "explain": "Ngân hàng thương mại nhận tiền gửi và chuyển một phần nguồn vốn này thành các khoản vay cho người cần vốn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms51",
+     "q": "Tiền giấy, các bức tranh hiếm, và những chiếc vòng đá quý đều là",
+     "options": [
+      "Cả ba phương án còn lại đều đúng.",
+      "đơn vị hạch toán.",
+      "phương tiện trao đổi.",
+      "phương tiện cất trữ giá trị."
+     ],
+     "answer": 3,
+     "explain": "Cả ba tài sản đều có thể giữ giá trị từ hiện tại sang tương lai. Tranh và đá quý khó dùng để thanh toán hằng ngày.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms52",
+     "q": "Cầu tiền ……..",
+     "options": [
+      "không phụ thuộc vào mức giá chung và lãi suất.",
+      "phụ thuộc vào lãi suất nhưng không phụ thuộc vào mức giá chung.",
+      "phụ thuộc vào qui mô thu nhập, mức giá chung và lãi suất.",
+      "phụ thuộc vào mức giá chung nhưng không phụ thuộc vào lãi suất."
+     ],
+     "answer": 2,
+     "explain": "Thu nhập và mức giá quyết định lượng tiền cần cho giao dịch. Lãi suất là chi phí cơ hội của việc giữ tiền thay vì tài sản sinh lãi.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms53",
+     "q": "Khi ngân hàng trung ương muốn thực hiện chính sách tiền tệ mở rộng, công cụ nào sau đây có thể làm tăng cung tiền trong nền kinh tế?",
+     "options": [
+      "Giảm lãi suất chiết khấu (discount rate) cho các khoản vay của ngân hàng thương mại từ Ngân hàng Trung ương.",
+      "Tăng tỷ lệ dự trữ bắt buộc.",
+      "Bán trái phiếu chính phủ ra công chúng.",
+      "Tăng lãi suất trả trên dự trữ mà ngân hàng thương mại gửi tại Ngân hàng Trung ương."
+     ],
+     "answer": 0,
+     "explain": "Lãi suất chiết khấu thấp làm giảm chi phí vay dự trữ từ ngân hàng trung ương. Ngân hàng thương mại có thể mở rộng cho vay.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms54",
+     "q": "Vòng quay của tiền",
+     "options": [
+      "bằng cung tiền chia cho GDP danh nghĩa.",
+      "tương tự như tỷ lệ tăng trưởng dài hạn của cung tiền.",
+      "là tỷ lệ mà ngân hàng trung ương bơm tiền vào nền kinh tế.",
+      "là số lần trung bình mà một tờ tiền điển hình được sử dụng để mua hàng hóa và dịch vụ mới được tạo ra mỗi năm."
+     ],
+     "answer": 3,
+     "explain": "Vòng quay V = PY/M đo số lần bình quân mỗi đơn vị tiền được chi để mua sản lượng cuối cùng sản xuất trong năm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms55",
+     "q": "Chi phí của lạm phát nào sau đây có thể là đáng kể ngay cả khi lạm phát thực tế và lạm phát kỳ vọng là như nhau?",
+     "options": [
+      "Thuế lạm phát.",
+      "Cả ba phương án còn lại đều đúng.",
+      "Chi phí mòn giày.",
+      "Chi phí thực đơn."
+     ],
+     "answer": 1,
+     "explain": "Ngay cả khi dự báo đúng, lạm phát vẫn làm giảm sức mua của tiền đang giữ, khiến người dân tốn công quản lý tiền mặt và doanh nghiệp tốn chi phí điều chỉnh giá.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms56",
+     "q": "Nếu Ngân hàng Trung ương muốn giảm cung tiền, công cụ nào sau đây KHÔNG phải là biện pháp phù hợp?",
+     "options": [
+      "Bán trái phiếu chính phủ.",
+      "Tăng lãi suất trả cho dự trữ.",
+      "Giảm lãi suất chiết khấu.",
+      "Tăng yêu cầu dự trữ bắt buộc."
+     ],
+     "answer": 2,
+     "explain": "Hạ lãi suất chiết khấu khuyến khích ngân hàng vay thêm dự trữ và mở rộng cho vay, đi ngược mục tiêu giảm cung tiền.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms57",
+     "q": "Các quyết định của các nhà hoạch định chính sách liên quan đến cung tiền tạo thành",
+     "options": [
+      "chính sách tài khóa.",
+      "chính sách hoạt động.",
+      "chính sách ngân hàng.",
+      "chính sách tiền tệ."
+     ],
+     "answer": 3,
+     "explain": "Chính sách tiền tệ gồm các quyết định của ngân hàng trung ương về cung tiền và điều kiện tiền tệ trong nền kinh tế.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms58",
+     "q": "Khi quyết định tiết kiệm bao nhiêu, mọi người quan tâm nhiều nhất đến",
+     "options": [
+      "lãi suất danh nghĩa sau thuế.",
+      "lãi suất danh nghĩa trước thuế.",
+      "lãi suất thực sau thuế.",
+      "lãi suất thực trước thuế."
+     ],
+     "answer": 2,
+     "explain": "Người tiết kiệm quan tâm đến lượng hàng hóa mua thêm được sau khi nộp thuế. Lãi suất thực sau thuế phản ánh phần sức mua tăng thêm đó.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms59",
+     "q": "Các yếu tố khác không đổi, các ngân hàng tăng dự trữ từ lượng tiền gửi của người dân sẽ làm lượng cung tiền… . . Để khắc phục điều này, ngân hàng trung ương có thể…",
+     "options": [
+      "tăng; bán trái phiếu chính phủ.",
+      "giảm; mua trái phiếu chính phủ.",
+      "giảm; bán trái phiếu chính phủ.",
+      "tăng; mua trái phiếu chính phủ."
+     ],
+     "answer": 1,
+     "explain": "Giữ tỷ lệ dự trữ cao hơn làm giảm số nhân tiền. Mua trái phiếu bổ sung dự trữ để bù lại phần cung tiền giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms60",
+     "q": "Mức giá giảm. Điều này có thể là do ngân hàng trung ương đã",
+     "options": [
+      "bán trái phiếu làm tăng cung tiền.",
+      "mua trái phiếu làm tăng cung tiền.",
+      "bán trái phiếu làm giảm cung tiền.",
+      "mua trái phiếu làm giảm cung tiền."
+     ],
+     "answer": 2,
+     "explain": "Bán trái phiếu hút tiền khỏi lưu thông. Theo P = MV/Y, khi V và Y không đổi, M giảm kéo P giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms61",
+     "q": "Sếp của bạn tăng số tiền bạn kiếm được cho mỗi giờ làm việc. Việc tăng lương này khiến",
+     "options": [
+      "tiền lương danh nghĩa của bạn tăng. Nếu lương danh nghĩa của bạn tăng theo tỷ lệ % lớn hơn mức giá thì tiền lương thực của bạn giảm.",
+      "tiền lương thực của bạn tăng. Nếu tiền lương thực của bạn tăng theo tỷ lệ % lớn hơn mức giá thì tiền lương danh nghĩa của bạn cũng tăng.",
+      "tiền lương thực của bạn giảm. Nếu tiền lương thực của bạn tăng theo tỷ lệ % lớn hơn mức giá thì tiền lương danh nghĩa của bạn cũng giảm.",
+      "tiền lương danh nghĩa của bạn tăng. Nếu lương danh nghĩa của bạn tăng theo tỷ lệ % lớn hơn mức giá thì tiền lương thực của bạn cũng tăng."
+     ],
+     "answer": 3,
+     "explain": "Tiền lương thực bằng tiền lương danh nghĩa chia cho mức giá. Chỉ khi tiền lương tăng nhanh hơn giá cả thì một giờ làm việc mới mua được nhiều hàng hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms62",
+     "q": "Sự tồn tại của tiền dẫn tới",
+     "options": [
+      "sự chuyên môn hóa sâu hơn và mức sống cao hơn.",
+      "mức sống cao hơn, nhưng không chuyên môn hóa sâu hơn.",
+      "sự chuyên môn hóa sâu hơn trong sản xuất, nhưng không dẫn tới mức sống cao hơn.",
+      "không chuyên môn hóa sâu hơn cũng chẳng dẫn tới mức sống cao hơn."
+     ],
+     "answer": 0,
+     "explain": "Có tiền, người bán không cần tìm đúng người vừa có thứ mình muốn vừa cần thứ mình bán. Trao đổi dễ hơn cho phép chuyên môn hóa và tăng năng suất.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms63",
+     "q": "Bằng chứng từ những trường hợp siêu lạm phát cho thấy tăng trưởng tiền và lạm phát",
+     "options": [
+      "không tương quan một cách rõ ràng, phù hợp với thuyết số lượng tiền.",
+      "có tương quan cùng chiều, phù hợp với thuyết số lượng tiền.",
+      "không tương quan một cách rõ ràng, không phù hợp với thuyết số lượng tiền.",
+      "có tương quan cùng chiều, không phù hợp với thuyết số lượng tiền."
+     ],
+     "answer": 1,
+     "explain": "Khi cung tiền tăng nhanh hơn nhiều so với sản lượng và vận tốc tiền ổn định, mức giá tăng nhanh. Đây là mối quan hệ cùng chiều trong thuyết số lượng tiền.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms64",
+     "q": "Bạn gửi tiền vào tài khoản và nhận được lãi suất thực là 4%. Lạm phát là 2%, và thuế suất là 20%. Lãi suất thực sau thuế của bạn là",
+     "options": [
+      "Cả ba phương án còn lại đều sai.",
+      "4,8%.",
+      "1,2%.",
+      "2,8%."
+     ],
+     "answer": 3,
+     "explain": "Lãi suất danh nghĩa xấp xỉ 4% + 2% = 6%. Sau thuế còn 6% × 0,8 = 4,8%. Trừ lạm phát 2% còn 2,8%.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms65",
+     "q": "Thành phần nào sau đây chiếm tỷ trọng lớn nhất trong khối lượng tiền M1?",
+     "options": [
+      "Đồng xu.",
+      "Tiền mặt trong lưu thông.",
+      "Tiền gửi thanh toán (tiền gửi không kỳ hạn).",
+      "Chứng chỉ bạc."
+     ],
+     "answer": 2,
+     "explain": "Theo đáp án LMS, tiền gửi thanh toán chiếm tỷ trọng lớn nhất trong trường hợp đang xét. Tỷ trọng thực tế còn phụ thuộc quốc gia và thời điểm thống kê.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms66",
+     "q": "Nếu ngân hàng Trung ương mua trái phiếu chính phủ trị giá 50 triệu đô la trong hoạt động thị trường mở và tỷ lệ dự trữ bắt buộc là 20%, thì mức tăng tối đa có thể có của cung tiền là bao nhiêu?",
+     "options": [
+      "100 triệu đô la.",
+      "50 triệu đô la.",
+      "250 triệu đô la.",
+      "200 triệu đô la."
+     ],
+     "answer": 2,
+     "explain": "Số nhân tối đa là 1/0,2 = 5. Với 50 triệu đô la dự trữ bổ sung, cung tiền có thể tăng 50 × 5 = 250 triệu đô la.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms67",
+     "q": "Tập hợp các tài sản nào trong số các tập hợp dưới đây được sắp xếp đúng theo thứ tự từ có tính thanh khoản cao nhất đến có tính thanh khoản thấp nhất?",
+     "options": [
+      "Tiền, xe ô tô, nhà, trái phiếu.",
+      "Trái phiếu, tiền, xe ô tô, nhà.",
+      "Tiền, trái phiếu, xe ô tô, nhà.",
+      "Trái phiếu, xe ô tô, tiền, nhà."
+     ],
+     "answer": 2,
+     "explain": "Tiền dùng để thanh toán ngay. Trái phiếu thường bán nhanh hơn ô tô, còn bán nhà thường mất nhiều thời gian và thủ tục hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms68",
+     "q": "Việc mua trái phiếu trên thị trường mở của ngân hàng trung ương khiến cung tiền",
+     "options": [
+      "giảm, khiến giá trị của tiền tăng.",
+      "giảm, khiến giá trị của tiền giảm.",
+      "tăng, khiến giá trị của tiền tăng.",
+      "tăng, khiến giá trị của tiền giảm."
+     ],
+     "answer": 3,
+     "explain": "Mua trái phiếu đưa thêm tiền vào lưu thông. Với cầu tiền không đổi, mỗi đơn vị tiền đổi được ít hàng hóa hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms69",
+     "q": "Khi ngân hàng trung ương giảm lãi suất chiết khấu, các ngân hàng thương mại sẽ…. , do đó lượng cung tiền …",
+     "options": [
+      "vay tiền từ ngân hàng trung ương ít hơn và cho công chúng vay ít hơn; giảm.",
+      "vay tiền từ ngân hàng trung ương nhiều hơn và cho công chúng vay ít hơn; giảm.",
+      "vay tiền từ ngân hàng trung ương ít hơn và cho công chúng vay nhiều hơn; tăng.",
+      "vay tiền từ ngân hàng trung ương nhiều hơn và cho công chúng vay nhiều hơn; tăng."
+     ],
+     "answer": 3,
+     "explain": "Chi phí vay dự trữ giảm khuyến khích các ngân hàng vay thêm từ ngân hàng trung ương. Khi họ cho vay nhiều hơn, tiền gửi và cung tiền tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms70",
+     "q": "Theo định nghĩa của kinh tế học, phát biểu nào sau đây đúng về tiền?",
+     "options": [
+      "Là toàn bộ tài sản mà một người sở hữu.",
+      "Là bất kỳ tài sản nào có giá trị nội tại.",
+      "Là mọi loại tài sản tài chính như cổ phiếu, trái phiếu.",
+      "Là tập hợp các tài sản được dùng thường xuyên để mua bán hàng hóa, dịch vụ."
+     ],
+     "answer": 3,
+     "explain": "Tiêu chí nhận biết tiền là khả năng dùng thường xuyên để thanh toán hàng hóa và dịch vụ. Chỉ có giá trị tài sản thôi thì chưa đủ.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms71",
+     "q": "Một nền kinh tế có tổng dự trữ ngân hàng là 100 tỷ USD, tỷ lệ dự trữ bắt buộc là 10%. Các ngân hàng không có dự trữ dôi dư và người dân không giữ tiền mặt. Nếu Ngân hàng Trung ương tăng tỷ lệ dự trữ bắt buộc lên 20% và mua vào 10 tỷ USD trái phiếu chính phủ trên thị trường mở, tổng cung tiền sẽ thay đổi như thế nào?",
+     "options": [
+      "Giảm đi 450 tỷ USD.",
+      "Giảm đi 500 tỷ USD.",
+      "Tăng thêm 50 tỷ USD.",
+      "Không thay đổi."
+     ],
+     "answer": 0,
+     "explain": "Trước thay đổi, cung tiền là 100 / 0,10 = 1.000 tỷ USD. Sau đó là (100 + 10) / 0,20 = 550 tỷ USD. Mức giảm là 450 tỷ USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms72",
+     "q": "Khoản mục nào sau đây không được tính trong M1?",
+     "options": [
+      "2 triệu đồng trong tài khoản thanh toán của bạn.",
+      "tờ tiền 50.000 đồng trong ví của bạn.",
+      "10 triệu đồng trong tài khoản tiết kiệm của bạn.",
+      "Tất cả các khoản mục trên đều được tính trong M1."
+     ],
+     "answer": 2,
+     "explain": "Theo cách phân loại của môn học, M1 gồm tiền mặt và các khoản tiền gửi dùng để thanh toán ngay. Tiền gửi tiết kiệm thuộc phần mở rộng của M2.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms73",
+     "q": "Tiền giấy là",
+     "options": [
+      "tài sản có tính thanh khoản thấp nhất và không phải là phương tiện dự trữ giá trị hoàn hảo.",
+      "tài sản có tính thanh khoản cao nhất và là phương tiện dự trữ giá trị hoàn hảo.",
+      "tài sản có tính thanh khoản cao nhất nhưng không phải là phương tiện dự trữ giá trị hoàn hảo.",
+      "tài sản có tính thanh khoản thấp nhất nhưng là phương tiện dự trữ giá trị hoàn hảo."
+     ],
+     "answer": 2,
+     "explain": "Tiền giấy có thể chi tiêu ngay nhưng khi mức giá tăng, cùng số tiền đó mua được ít hàng hơn. Vì vậy nó không giữ sức mua hoàn hảo.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms74",
+     "q": "Ngân hàng trung ương không làm việc gì trong số những việc sau đây?",
+     "options": [
+      "hoạt động với vai trò là người cho vay cuối cùng đối với các ngân hàng",
+      "kiểm soát cung tiền",
+      "cố gắng đảm bảo sự lành mạnh của hệ thống ngân hàng",
+      "cho các doanh nghiệp lớn vay"
+     ],
+     "answer": 3,
+     "explain": "Trong mô hình của bài, ngân hàng trung ương điều hành cung tiền, giám sát hệ thống và hỗ trợ ngân hàng thiếu thanh khoản. Cho doanh nghiệp vay thông thường là việc của ngân hàng thương mại.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms75",
+     "q": "Cung tiền tăng khi",
+     "options": [
+      "lãi suất tăng.",
+      "giá trị của tiền tăng.",
+      "Cả ba phương án còn lại đều sai.",
+      "ngân hàng trung ương thực hiện nghiệp vụ mua trái phiếu trên thị trường mở."
+     ],
+     "answer": 3,
+     "explain": "Ngân hàng trung ương trả tiền mua trái phiếu cho công chúng. Khoản thanh toán này bổ sung tiền cơ sở và tạo điều kiện cho hệ thống tăng cho vay.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms76",
+     "q": "Những quy định về",
+     "options": [
+      "mức dự trữ tối đa mà các ngân hàng có thể giữ lại từ các khoản tiền gửi được gọi là yêu cầu dự trữ bắt buộc.",
+      "mức độ mà các ngân hàng có thể mua và bán trái phiếu được gọi là yêu cầu thị trường mở.",
+      "mức dự trữ tối thiểu mà các ngân hàng phải giữ lại từ các khoản tiền gửi được gọi là yêu cầu dự trữ bắt buộc.",
+      "mức độ mà các ngân hàng có thể tạo ra các khoản cho vay mới được gọi là yêu cầu thị trường mở."
+     ],
+     "answer": 2,
+     "explain": "Dự trữ bắt buộc là mức tối thiểu ngân hàng phải giữ theo quy định. Ngân hàng có thể giữ thêm dự trữ vượt mức.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms77",
+     "q": "Với điều kiện các yếu tố khác không thay đổi, nếu tỷ lệ dự trữ bắt buộc tăng, thì tỷ lệ dự trữ",
+     "options": [
+      "tăng, số nhân tiền giảm, và lượng cung tiền giảm.",
+      "giảm, số nhân tiền tăng, và lượng cung tiền tăng.",
+      "tăng, số nhân tiền tăng, và lượng cung tiền tăng.",
+      "giảm, số nhân tiền giảm, và lượng cung tiền tăng."
+     ],
+     "answer": 0,
+     "explain": "Khi yêu cầu dự trữ tăng và r tăng theo, số nhân 1/r giảm. Cùng một lượng dự trữ chỉ còn hỗ trợ được ít tiền gửi hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms78",
+     "q": "Tiền",
+     "options": [
+      "Cả ba phương án còn lại đều đúng.",
+      "hiệu quả hơn là trao đổi trực tiếp hàng hóa lấy hàng hóa .",
+      "cho phép chuyên môn hóa sâu hơn.",
+      "khiến giao dịch dễ dàng hơn."
+     ],
+     "answer": 0,
+     "explain": "Tiền tách việc mua khỏi việc bán, giảm chi phí tìm người trao đổi và giúp mỗi người tập trung vào công việc mình có lợi thế. Cả ba nhận định đều đúng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms79",
+     "q": "Thuế lạm phát có nghĩa là",
+     "options": [
+      "là sự tăng lên trong thuế thu nhập do thiếu sự chỉ số hóa.",
+      "chuyển của cải từ chính phủ sang các hộ gia đình.",
+      "Cả ba phương án còn lại đều đúng.",
+      "là một loại thuế đánh vào người nắm giữ tiền."
+     ],
+     "answer": 3,
+     "explain": "Khi chính phủ tài trợ chi tiêu bằng phát hành tiền và giá cả tăng, người đang giữ tiền mất một phần sức mua. Phần mất đi này được gọi là thuế lạm phát.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms80",
+     "q": "Trường hợp nào sau đây có tỷ lệ lạm phát là 10% trong năm qua?",
+     "options": [
+      "Một năm trước, chỉ số giá có giá trị là 126 và bây giờ nó có giá trị là 140.",
+      "Một năm trước, chỉ số giá có giá trị là 145 và bây giờ nó có giá trị là 163.",
+      "Một năm trước, chỉ số giá có giá trị là 120 và bây giờ nó có giá trị là 132.",
+      "Một năm trước, chỉ số giá có giá trị là 110 và bây giờ nó có giá trị là 120."
+     ],
+     "answer": 2,
+     "explain": "Tốc độ tăng chỉ số giá là (132 − 120) / 120 × 100% = 10%. Mẫu số là chỉ số của năm trước.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms81",
+     "q": "Theo phương trình số lượng tiền tệ, một nền kinh tế có khối lượng tiền M = 600 tỷ đồng, tốc độ lưu thông tiền V = 6, và GDP danh nghĩa là 3.600 tỷ đồng. Nếu ngân hàng trung ương tăng khối lượng tiền lên thành 720 tỷ đồng, sản lượng thực tăng 10%, và V không đổi thì mức giá mới sẽ cao hơn mức giá cũ bao nhiêu phần trăm?",
+     "options": [
+      "10%.",
+      "32%.",
+      "20%.",
+      "9,1%."
+     ],
+     "answer": 3,
+     "explain": "Tỷ số mức giá mới trên mức giá cũ là (720/600) / 1,10 ≈ 1,0909 vì V không đổi. Mức giá tăng khoảng 9,1%.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms82",
+     "q": "Ngân hàng Trung ương muốn tăng cung tiền thêm 4.000 tỷ. Tỷ lệ dự trữ bắt buộc là 20%. Ngân hàng Trung ương cần mua bao nhiêu trái phiếu trên thị trường mở?",
+     "options": [
+      "2.000 tỷ.",
+      "400 tỷ.",
+      "800 tỷ.",
+      "1.000 tỷ."
+     ],
+     "answer": 2,
+     "explain": "Số nhân tiền là 1 / 0,2 = 5. Muốn cung tiền tăng 4.000 tỷ thì cần mua 4.000 / 5 = 800 tỷ đồng trái phiếu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms83",
+     "q": "Nếu ngân hàng trung ương thực hiện việc mua trái phiếu trên thị trường thì",
+     "options": [
+      "lượng cung tiền tăng ít hơn lượng trái phiếu được mua.",
+      "lượng cung tiền tăng nhiều hơn lượng trái phiếu được mua.",
+      "lượng cung tiền giảm nhiều hơn lượng trái phiếu được mua.",
+      "lượng cung tiền giảm ít hơn lượng trái phiếu được mua."
+     ],
+     "answer": 1,
+     "explain": "Trong mô hình dự trữ một phần, khoản tiền mua trái phiếu đi vào ngân hàng rồi được cho vay và gửi lại nhiều lần. Số nhân lớn hơn 1 khiến cung tiền tăng vượt khoản mua ban đầu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms84",
+     "q": "Các yếu tố khác không đổi, khi ngân hàng trung ương phát hành thêm tiền vào lưu thông sẽ dẫn đến",
+     "options": [
+      "Tất cả các câu trên đều đúng.",
+      "lượng cung tiền tăng.",
+      "thay đổi cầu về tiền.",
+      "thay đổi mức giá trong nền kinh tế."
+     ],
+     "answer": 1,
+     "explain": "Phát hành thêm tiền vào lưu thông trực tiếp làm tăng cung tiền. Phản ứng của mức giá còn phụ thuộc sản lượng và nhu cầu nắm giữ tiền.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms85",
+     "q": "Một nền kinh tế có 10.000 USD tiền mặt, tất cả được gửi vào một ngân hàng. Tài khoản chữ T của ngân hàng ghi tài sản gồm 750 USD dự trữ và 9.250 USD cho vay, bên nợ gồm 10.000 USD tiền gửi. Nếu tất cả các giao dịch đều thông qua hệ thống ngân hàng và tất cả các ngân hàng trong nền kinh tế đều có cùng tỷ lệ dự trữ như ngân hàng này thì giá trị của số nhân tiền của nền kinh tế là",
+     "options": [
+      "1,33.",
+      "13,33.",
+      "10,81.",
+      "10,00."
+     ],
+     "answer": 1,
+     "explain": "Tỷ lệ dự trữ là 750 / 10.000 = 0,075. Khi không có tiền mặt ngoài ngân hàng, số nhân tiền là 1 / 0,075 ≈ 13,33.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms86",
+     "q": "Bạn gửi tiền vào ngân hàng. Sự gia tăng giá trị của khoản tiền gửi tiết kiệm của bạn",
+     "options": [
+      "là biến thực, nhưng sự thay đổi số lượng hàng hóa bạn có thể mua bằng tiền tiết kiệm đó là biến danh nghĩa.",
+      "và sự thay đổi số lượng hàng hóa bạn có thể mua bằng tiền tiết kiệm đó đều là các biến thực.",
+      "và sự thay đổi số lượng hàng hóa bạn có thể mua bằng tiền tiết kiệm đó đều là các biến danh nghĩa.",
+      "là biến danh nghĩa, nhưng sự thay đổi số lượng hàng hóa bạn có thể mua bằng tiền tiết kiệm đó là biến thực."
+     ],
+     "answer": 3,
+     "explain": "Số dư tính bằng tiền là đại lượng danh nghĩa. Số hàng hóa mua được bằng khoản tiền đó phản ánh sức mua thực.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms87",
+     "q": "Khi đi mua sắm, bạn nhận thấy rằng một chiếc quần jean có giá 500.000 đồng và một chiếc áo phông có giá 250.000 đồng. Bạn tính giá tương đối của quần jean so với áo phông.",
+     "options": [
+      "Giá tính bằng tiền đồng của quần jean là biến danh nghĩa, giá tương đối của quần jean so với áo phông là biến thực.",
+      "Giá tính bằng tiền đồng của quần jean và giá tương đối của quần jean so với áo phông đều là các biến thực.",
+      "Giá tính bằng tiền đồng của quần jean và giá tương đối của quần jean so với áo phông đều là các biến danh nghĩa.",
+      "Giá tính bằng tiền đồng của quần jean là biến thực, giá tương đối của quần jean so với áo phông là biến danh nghĩa."
+     ],
+     "answer": 0,
+     "explain": "Giá 500.000 đồng đo bằng tiền. Giá tương đối bằng 500.000 / 250.000 = 2 áo phông cho một quần jean, nên là đại lượng thực.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms88",
+     "q": "Khi đồ thị về thị trường tiền tệ được vẽ với giá trị của tiền trên trục tung, nếu ngân hàng trung ương bán trái phiếu thì đường cung tiền",
+     "options": [
+      "dịch chuyển sang phải, dẫn đến giá trị của tiền được đo lường bằng lượng hàng hóa và dịch vụ tăng.",
+      "dịch chuyển sang trái, dẫn đến giá trị của tiền được đo lường bằng lượng hàng hóa và dịch vụ tăng.",
+      "dịch chuyển sang phải, dẫn đến giá trị của tiền được đo lường bằng lượng hàng hóa và dịch vụ giảm.",
+      "dịch chuyển sang trái, dẫn đến giá trị của tiền được đo lường bằng lượng hàng hóa và dịch vụ giảm."
+     ],
+     "answer": 1,
+     "explain": "Bán trái phiếu làm lượng tiền giảm nên đường cung tiền dịch trái. Với cầu tiền không đổi, giá trị cân bằng 1/P của tiền tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms89",
+     "q": "Trong hệ thống ngân hàng dự trữ 100%,",
+     "options": [
+      "ngân hàng không tác động đến cung tiền.",
+      "Cả ba phương án còn lại đều đúng.",
+      "ngân hàng không chấp nhận tiền gửi.",
+      "các khoản cho vay là khoản mục tài sản duy nhất của ngân hàng."
+     ],
+     "answer": 0,
+     "explain": "Khi dự trữ 100%, mỗi đồng tiền gửi tăng thêm thay thế đúng một đồng tiền mặt ngoài ngân hàng. Không có tiền mới từ cho vay.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms90",
+     "q": "Yếu tố khác không đổi, nếu xảy ra giảm phát thì",
+     "options": [
+      "lãi suất danh nghĩa sẽ lớn hơn lãi suất thực.",
+      "lãi suất thực sẽ lớn hơn lãi suất danh nghĩa.",
+      "Không câu nào ở trên nhất thiết đúng.",
+      "lãi suất danh nghĩa bằng lãi suất thực."
+     ],
+     "answer": 1,
+     "explain": "Lãi suất thực xấp xỉ lãi suất danh nghĩa trừ tỷ lệ lạm phát. Khi giảm phát, tỷ lệ này âm nên lãi suất thực cao hơn lãi suất danh nghĩa.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm4lms91",
+     "q": "Nếu bạn gửi 2 triệu đồng tiền mặt vào tài khoản tiền gửi không kỳ hạn tại một ngân hàng thương mại, thông qua quá trình tạo tiền của hệ thống ngân hàng, hành động này sẽ:",
+     "options": [
+      "làm giảm lượng cung tiền.",
+      "làm tăng lượng cung tiền.",
+      "không làm thay đổi lượng cung tiền.",
+      "có tác động không xác định được đối với lượng cung tiền."
+     ],
+     "answer": 1,
+     "explain": "Lúc gửi tiền, tiền mặt giảm và tiền gửi tăng cùng 2 triệu đồng. Khi ngân hàng cho vay một phần và tiền được gửi lại, hệ thống tạo thêm tiền gửi làm cung tiền tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms92",
+     "q": "Giả sử tỷ lệ dự trữ bắt buộc đối với các khoản tiền gửi là 10%, các ngân hàng không nắm giữ dự trữ dôi dư và người dân không giữ tiền mặt. Nếu ngân hàng trung ương mua 10 triệu USD trái phiếu chính phủ trên thị trường mở, đồng thời người dân rút 5 triệu USD từ tài khoản tiền gửi để chuyển thành tiền mặt cất giữ tại nhà, thì tổng cung tiền sẽ tăng thêm tối đa bao nhiêu?",
+     "options": [
+      "Tăng 95 triệu USD.",
+      "Tăng 50 triệu USD.",
+      "Tăng 100 triệu USD.",
+      "Tăng 55 triệu USD."
+     ],
+     "answer": 3,
+     "explain": "Dự trữ tăng ròng 10 − 5 = 5 triệu USD, nên tiền gửi tăng tối đa 5 / 0,1 = 50 triệu USD. Cộng 5 triệu tiền mặt công chúng giữ, cung tiền tăng 55 triệu USD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms93",
+     "q": "Trong hệ thống ngân hàng dự trữ một phần, tỷ lệ dự trữ bắt buộc tăng sẽ khiến",
+     "options": [
+      "giảm cả số nhân tiền và lượng cung tiền.",
+      "giảm số nhân tiền nhưng tăng lượng cung tiền.",
+      "tăng cả số nhân tiền và lượng cung tiền.",
+      "tăng số nhân tiền nhưng giảm lượng cung tiền."
+     ],
+     "answer": 0,
+     "explain": "Tỷ lệ dự trữ tăng làm số nhân 1/r giảm. Với dự trữ ban đầu không đổi, hệ thống tạo được ít tiền gửi hơn và cung tiền giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms94",
+     "q": "Để tăng lượng cung tiền thì ngân hàng trung ương sẽ",
+     "options": [
+      "tăng tỷ lệ dự trữ bắt buộc.",
+      "tạo ra tiền và sử dụng chúng để mua trái phiếu chính phủ từ công chúng.",
+      "bán trái phiếu chính phủ từ danh mục đầu tư của mình cho công chúng.",
+      "tăng lãi suất chiết khấu."
+     ],
+     "answer": 1,
+     "explain": "Khi mua trái phiếu từ công chúng, ngân hàng trung ương tạo thêm tiền cơ sở để thanh toán. Phần được gửi vào ngân hàng có thể tiếp tục tạo tiền qua cho vay.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms95",
+     "q": "Ngân hàng trung ương không thể hoàn toàn kiểm soát lượng tiền trong lưu thông vì",
+     "options": [
+      "Quốc hội cũng có thể thay đổi lượng cung tiền.",
+      "ngân hàng trung ương không biết toàn bộ tiền mặt của nền kinh tế nằm ở đâu.",
+      "lượng tiền trong nền kinh tế phụ thuộc một phần vào hành vi của người gửi tiền và của các ngân hàng.",
+      "ngân hàng trung ương không kiểm soát được cơ sở tiền ."
+     ],
+     "answer": 2,
+     "explain": "Người dân chọn tỷ lệ tiền mặt muốn giữ, còn ngân hàng chọn lượng dự trữ dư. Cả hai quyết định đều ảnh hưởng tới số nhân tiền.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms96",
+     "q": "Phát biểu nào dưới đây là đúng trong ngắn hạn?",
+     "options": [
+      "Nếu ngân hàng trung ương bán trái phiếu trên thị trường mở thì đường cung tiền dịch chuyển sang phải.",
+      "Nếu ngân hàng trung ương mua trái phiếu trên thị trường mở thì đường cung tiền dịch chuyển sang phải.",
+      "Nếu ngân hàng trung ương bán trái phiếu trên thị trường mở thì đường cung tiền dịch chuyển sang trái.",
+      "Nếu ngân hàng trung ương mua trái phiếu trên thị trường mở thì đường cung tiền dịch chuyển sang trái."
+     ],
+     "answer": 1,
+     "explain": "Mua trái phiếu làm tăng lượng tiền được cung ứng tại mỗi mức lãi suất, nên đường cung tiền dịch sang phải.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms97",
+     "q": "Nếu ngân hàng thương mại vay thêm 4 triệu đồng từ ngân hàng trung ương thì lượng cung tiền sẽ",
+     "options": [
+      "giảm 4 triệu đồng.",
+      "không đổi.",
+      "tăng nhiều hơn 4 triệu đồng.",
+      "tăng 4 triệu đồng."
+     ],
+     "answer": 2,
+     "explain": "Khoản vay bổ sung 4 triệu đồng dự trữ. Nếu các ngân hàng cho vay tiếp và tiền được gửi lại với số nhân lớn hơn 1, cung tiền tăng hơn 4 triệu đồng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms98",
+     "q": "Trong hệ thống ngân hàng dự trữ 100%, nếu người dân quyết định giảm lượng tiền mặt nắm giữ bằng cách tăng lượng tiền gửi không kỳ hạn nắm giữ thì",
+     "options": [
+      "M1 có thể tăng hoặc giảm.",
+      "M1 sẽ giảm.",
+      "M1 sẽ không thay đổi.",
+      "M1 sẽ tăng."
+     ],
+     "answer": 2,
+     "explain": "Tiền mặt và tiền gửi không kỳ hạn đều thuộc M1. Với dự trữ 100%, phần tiền gửi tăng đúng bằng phần tiền mặt giảm và không có khoản cho vay mới.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm4lms99",
+     "q": "Một nền kinh tế có 10.000 USD tiền mặt, tất cả được gửi vào một ngân hàng. Tài khoản chữ T của ngân hàng ghi tài sản gồm 750 USD dự trữ và 9.250 USD cho vay, bên nợ gồm 10.000 USD tiền gửi. Nếu tất cả các giao dịch đều thông qua hệ thống ngân hàng và tất cả các ngân hàng trong nền kinh tế đều có cùng tỷ lệ dự trữ như ngân hàng này, thì khi tiền gửi ở ngân hàng này tăng 150 USD sẽ có khả năng làm tăng tổng lượng tiền gửi ở tất cả các ngân hàng một lượng là",
+     "options": [
+      "1.666,67 USD.",
+      "866,67 USD.",
+      "vô hạn.",
+      "2.000 USD."
+     ],
+     "answer": 3,
+     "explain": "Tỷ lệ dự trữ bằng 750 / 10.000 = 7,5%. Tổng tiền gửi tăng tối đa 150 / 0,075 = 2.000 USD, gồm cả 150 USD ban đầu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
      "id": "vm4tf1",
      "q": "Thẻ tín dụng là một dạng tiền.",
      "options": [
@@ -4551,6 +5957,1086 @@
      "explain": "Đó là di chuyển dọc AD.",
      "level": 2,
      "src": "Quiz"
+    },
+    {
+     "id": "vm5lms1",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS-AD), đường tổng cung dài hạn dịch chuyển sang phải nếu...",
+     "options": [
+      "Cả ba phương án còn lại đều đúng.",
+      "lượng vốn tăng lên.",
+      "nhập cư từ nước ngoài ngày càng tăng.",
+      "công nghệ tiến bộ."
+     ],
+     "answer": 0,
+     "explain": "Tăng vốn, tăng nguồn lao động qua nhập cư và tiến bộ công nghệ đều có thể làm sản lượng tiềm năng tăng. Đường tổng cung dài hạn dịch sang phải.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms2",
+     "q": "Điều nào sau đây sẽ làm sản lượng tăng trong ngắn hạn?",
+     "options": [
+      "Giá cổ phiếu tăng làm cho mọi người cảm thấy giàu có hơn.",
+      "Chính phủ tăng chi tiêu.",
+      "Doanh nghiệp tăng đầu tư.",
+      "Cả ba phương án còn lại đều đúng."
+     ],
+     "answer": 3,
+     "explain": "Giá cổ phiếu tăng giúp hộ gia đình cảm thấy giàu hơn và tăng tiêu dùng. Tăng chi tiêu công hay đầu tư cũng đẩy tổng cầu sang phải, làm sản lượng ngắn hạn tăng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms3",
+     "q": "Các thành phần của tổng cầu là",
+     "options": [
+      "Cả ba khoản chi tiêu ở các phương án còn lại.",
+      "chi tiêu của Chính phủ.",
+      "chi tiêu đầu tư tư nhân.",
+      "chi tiêu tiêu dùng hộ gia đình."
+     ],
+     "answer": 0,
+     "explain": "Tổng cầu được tính theo C + I + G + NX. Ba khoản trong đề gồm tiêu dùng, đầu tư và chi tiêu chính phủ. Công thức đầy đủ còn có xuất khẩu ròng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms4",
+     "q": "Những thay đổi về mức giá ảnh hưởng đến thành phần nào của tổng cầu?",
+     "options": [
+      "Chỉ có tiêu dùng và đầu tư.",
+      "Chỉ có tiêu dùng và xuất khẩu ròng.",
+      "Cả tiêu dùng, đầu tư và xuất khẩu ròng.",
+      "Chỉ có tiêu dùng."
+     ],
+     "answer": 2,
+     "explain": "Mức giá tác động đến tiêu dùng qua sức mua của tài sản, đến đầu tư qua lãi suất và đến xuất khẩu ròng qua tỷ giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms5",
+     "q": "Trong mô hình tổng cung – tổng cầu, hiệu ứng của cải đề cập đến ý tưởng rằng khi mức giá giảm, của cải thực của các hộ gia đình",
+     "options": [
+      "tăng và kết quả là hộ gia đình tăng lượng tiền nắm giữ; đến lượt nó, làm lãi suất tăng và chi tiêu đầu tư giảm. Hiệu ứng này góp phần tạo nên độ dốc đi xuống của đường tổng cầu.",
+      "giảm và kết quả là hộ gia đình tăng lượng tiền nắm giữ; đến lượt nó, làm lãi suất tăng và chi tiêu đầu tư giảm. Hiệu ứng này góp phần tạo nên độ dốc đi lên của đường tổng cung.",
+      "tăng và kết quả là chi tiêu tiêu dùng tăng. Hiệu ứng này góp phần tạo nên độ dốc đi xuống của đường tổng cầu.",
+      "giảm và điều đó làm chi tiêu tiêu dùng tăng. Hiệu ứng này góp phần tạo nên độ dốc đi lên của đường tổng cung."
+     ],
+     "answer": 2,
+     "explain": "Cùng một số tiền mua được nhiều hàng hơn. Đây là một lý do đường AD dốc xuống.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms6",
+     "q": "Giả định các yếu tố khác không đổi, việc tiếp tục phát triển công nghệ sẽ dẫn đến",
+     "options": [
+      "mức giá chung và GDP thực tiếp tục tăng.",
+      "GDP thực tiếp tục tăng và mức giá chung tiếp tục giảm.",
+      "mức giá chung và GDP thực tiếp tục giảm.",
+      "GDP thực tiếp tục giảm và mức giá chung tiếp tục tăng."
+     ],
+     "answer": 1,
+     "explain": "Năng suất tăng làm tổng cung dịch phải. Với cùng đường cầu, sản lượng cao hơn đi kèm giá thấp hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms7",
+     "q": "Sự dịch chuyển của đường tổng cầu trong ngắn hạn có thể gây ra sự biến động trong",
+     "options": [
+      "sản lượng, nhưng mức giá chung không bị ảnh hưởng.",
+      "cả mức giá chung và sản lượng.",
+      "mức giá chung, nhưng sản lượng không bị ảnh hưởng.",
+      "Cả ba phương án còn lại đều sai."
+     ],
+     "answer": 1,
+     "explain": "Đường tổng cung ngắn hạn dốc lên nên giao điểm mới thay đổi ở cả hai trục.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms8",
+     "q": "Giai đoạn mà nền kinh tế có thu nhập giảm và thất nghiệp tăng được gọi là",
+     "options": [
+      "khủng hoảng.",
+      "suy thoái.",
+      "chu kỳ kinh doanh.",
+      "phục hồi."
+     ],
+     "answer": 1,
+     "explain": "Khi doanh nghiệp thu hẹp sản xuất, nhu cầu lao động và thu nhập thường giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms9",
+     "q": "Giả định các yếu tố khác không đổi, điều nào sau đây làm cho mức giá giảm và GDP thực tăng?",
+     "options": [
+      "Tổng cầu dịch chuyển sang trái.",
+      "Tổng cầu dịch chuyển sang phải.",
+      "Tổng cung dài hạn dịch chuyển sang phải.",
+      "Tổng cung dài hạn dịch chuyển sang trái."
+     ],
+     "answer": 2,
+     "explain": "Năng lực sản xuất lớn hơn làm sản lượng tiềm năng tăng. Tổng cầu giữ nguyên nên mức giá giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms10",
+     "q": "Trong thời kỳ suy thoái,",
+     "options": [
+      "doanh thu và lợi nhuận tăng.",
+      "doanh thu và lợi nhuận giảm.",
+      "doanh thu tăng, lợi nhuận giảm.",
+      "doanh thu giảm, lợi nhuận tăng."
+     ],
+     "answer": 1,
+     "explain": "Doanh nghiệp bán được ít hàng hơn trong khi nhiều chi phí cố định vẫn phải trả.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms11",
+     "q": "Phát biểu nào sau đây đúng?",
+     "options": [
+      "Trong những giai đoạn kinh tế thu hẹp, hầu hết các doanh nghiệp đều có doanh số bán hàng tăng.",
+      "Các cuộc suy thoái xảy ra định kỳ và dễ dự báo.",
+      "Khi GDP thực giảm, tỷ lệ thất nghiệp tăng.",
+      "Những biến động ngắn hạn trong hoạt động kinh tế chỉ xảy ra ở các quốc gia đang phát triển."
+     ],
+     "answer": 2,
+     "explain": "Sản xuất giảm khiến doanh nghiệp cần ít lao động hơn. Do đó thất nghiệp thường tăng khi GDP thực giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms12",
+     "q": "Yếu tố nào sau đây làm tăng cầu về hàng xuất khẩu của Việt Nam?",
+     "options": [
+      "Kinh tế thế giới tăng trưởng mạnh.",
+      "GDP thực của Việt Nam tăng.",
+      "GDP thực của thế giới giảm.",
+      "Giá cả hàng hóa và dịch vụ của thế giới giảm."
+     ],
+     "answer": 0,
+     "explain": "Thu nhập ở các nước đối tác tăng giúp họ mua thêm hàng nhập khẩu từ Việt Nam.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms13",
+     "q": "Tác động dài hạn của việc tăng tiêu dùng của hộ gia đình là",
+     "options": [
+      "cả sản lượng thực và mức giá chung của nền kinh tế đều tăng.",
+      "sản lượng thực tăng, mức giá chung của nền kinh tế không đổi.",
+      "sản lượng thực tăng, mức giá chung của nền kinh tế giảm.",
+      "sản lượng thực không đổi, mức giá chung của nền kinh tế tăng."
+     ],
+     "answer": 3,
+     "explain": "Tiêu dùng làm AD dịch phải. Khi năng lực sản xuất không đổi, sản lượng trở về mức tiềm năng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms14",
+     "q": "Trong mô hình AS-AD, yếu tố nào sau đây thay đổi sẽ gây ra sự di chuyển dọc (trượt dọc) trên đường tổng cầu?",
+     "options": [
+      "Thuế suất.",
+      "Cung tiền.",
+      "Lãi suất.",
+      "Mức giá."
+     ],
+     "answer": 3,
+     "explain": "Khi chỉ mức giá thay đổi, ta chuyển sang điểm khác trên cùng đường AD.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms15",
+     "q": "Yếu tố nào sau đây làm dịch chuyển đường tổng cầu sang trái?",
+     "options": [
+      "Lượng cung tiền tăng.",
+      "Mức giá chung tăng.",
+      "Lượng cung tiền giảm.",
+      "Mức giá chung giảm."
+     ],
+     "answer": 2,
+     "explain": "Tiền khan hiếm hơn đẩy lãi suất lên, khiến đầu tư và các khoản chi tiêu dựa vào vay vốn giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms16",
+     "q": "Giả sử nền kinh tế đang ở trạng thái cân bằng dài hạn. Nếu có sự cắt giảm thuế đồng thời với việc các mỏ dầu lớn vừa được phát hiện ở trong nước thì trong ngắn hạn",
+     "options": [
+      "GDP thực tăng và mức giá có thể tăng, giảm hoặc không đổi.",
+      "GDP thực giảm và mức giá có thể tăng, giảm hoặc không đổi.",
+      "mức giá tăng và GDP thực có thể tăng, giảm hoặc không đổi.",
+      "mức giá giảm và GDP thực có thể tăng, giảm hoặc không đổi."
+     ],
+     "answer": 0,
+     "explain": "Giảm thuế đẩy AD sang phải. Mỏ dầu mới đẩy tổng cung sang phải. Hai tác động cùng tăng sản lượng nhưng tác động lên giá trái chiều.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms17",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS–AD), sự thay đổi nào dưới đây thể hiện giá trị trên trục tung tăng lên?",
+     "options": [
+      "Mức giá chung tăng.",
+      "Thuế giảm.",
+      "Cung tiền giảm.",
+      "Đầu tư tư nhân giảm."
+     ],
+     "answer": 0,
+     "explain": "Đề LMS hỏi về quan hệ giữa hai biến nhưng thiếu lựa chọn đầy đủ. Bản ôn tập hỏi riêng về trục tung để giữ đáp án gốc. Mô hình AS–AD biểu diễn mức giá chung P trên trục tung và sản lượng thực Y trên trục hoành.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms18",
+     "q": "Nền kinh tế khởi đầu ở mức cân bằng dài hạn và tổng cầu sụt giảm, trong dài hạn mức giá",
+     "options": [
+      "sẽ thấp hơn và sản lượng sẽ bằng mức cân bằng dài hạn ban đầu.",
+      "sẽ như cũ và sản lượng sẽ thấp hơn mức cân bằng dài hạn ban đầu.",
+      "và sản lượng sẽ cao hơn mức cân bằng dài hạn ban đầu.",
+      "và sản lượng sẽ thấp hơn mức cân bằng dài hạn ban đầu."
+     ],
+     "answer": 0,
+     "explain": "Khi giá kỳ vọng điều chỉnh giảm, tổng cung ngắn hạn dịch phải cho đến khi sản lượng trở về mức tiềm năng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms19",
+     "q": "Một sự thu hẹp kinh tế do sự dịch chuyển đường tổng cầu sẽ khiến mức giá chung",
+     "options": [
+      "tăng trong ngắn hạn và giảm trở lại mức ban đầu trong dài hạn.",
+      "giảm trong ngắn hạn và tăng trở lại mức ban đầu trong dài hạn.",
+      "giảm trong ngắn hạn và giảm nhiều hơn nữa trong dài hạn.",
+      "tăng trong ngắn hạn và tăng nhiều hơn nữa trong dài hạn."
+     ],
+     "answer": 2,
+     "explain": "Sau lần giảm đầu tiên, điều chỉnh tiền lương và giá kỳ vọng tiếp tục kéo mức giá xuống.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms20",
+     "q": "Phát biểu nào dưới đây không đúng?",
+     "options": [
+      "Trong thời kỳ suy thoái, các công ty đã cắt giảm sản xuất và công nhân bị sa thải.",
+      "Suy thoái kinh tế là thời kỳ thu nhập thực tế giảm và tỷ lệ thất nghiệp giảm.",
+      "Khủng hoảng (kinh tế) là sự suy thoái (kinh tế) nghiêm trọng.",
+      "Mô hình tổng cung – tổng cầu (AS – AD) được hầu hết các nhà kinh tế học sử dụng để phân tích biến động nền kinh tế trong ngắn hạn."
+     ],
+     "answer": 1,
+     "explain": "Đề yêu cầu chọn câu sai. Trong suy thoái, thất nghiệp thường tăng khi thu nhập thực giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms21",
+     "q": "Theo mô hình tổng cung – tổng cầu, trong dài hạn, sự sụt giảm của cung tiền sẽ dẫn đến",
+     "options": [
+      "mức giá chung tăng nhưng GDP thực không đổi.",
+      "cả mức giá chung và GDP thực đều tăng.",
+      "mức giá chung giảm nhưng GDP thực không đổi.",
+      "cả mức giá chung và GDP thực đều giảm."
+     ],
+     "answer": 2,
+     "explain": "Trong mô hình cổ điển, nguồn lực và công nghệ quyết định GDP thực dài hạn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms22",
+     "q": "Giả định các yếu tố khác không đổi, đường tổng cung dài hạn dịch sang trái, mức giá chung của nền kinh tế",
+     "options": [
+      "tăng và sản lượng của nền kinh tế giảm.",
+      "và sản lượng của nền kinh tế đều tăng.",
+      "và sản lượng của nền kinh tế đều giảm.",
+      "giảm và sản lượng của nền kinh tế tăng."
+     ],
+     "answer": 0,
+     "explain": "Năng lực sản xuất giảm khiến cùng một đường tổng cầu cắt đường cung mới tại mức giá cao hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms23",
+     "q": "Khi nội tệ giảm giá thì quốc gia đó sẽ có",
+     "options": [
+      "xuất khẩu tăng, trong khi nhập khẩu giảm.",
+      "cả xuất khẩu và nhập khẩu đều giảm.",
+      "cả xuất khẩu và nhập khẩu đều tăng.",
+      "xuất khẩu giảm, trong khi nhập khẩu tăng."
+     ],
+     "answer": 0,
+     "explain": "Hàng nội trở nên rẻ hơn với người nước ngoài. Hàng nhập trở nên đắt hơn với người trong nước.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms24",
+     "q": "Nếu đường tổng cầu dịch chuyển sang trái, thì trong ngắn hạn,",
+     "options": [
+      "mức giá chung và GDP thực đều tăng.",
+      "mức giá chung tăng và GDP thực giảm.",
+      "mức giá chung giảm và GDP thực tăng.",
+      "mức giá chung và GDP thực đều giảm."
+     ],
+     "answer": 3,
+     "explain": "Nhu cầu mua yếu hơn khiến doanh nghiệp giảm sản lượng và chịu áp lực hạ giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms25",
+     "q": "Đường tổng cung là đường",
+     "options": [
+      "dốc lên cả trong ngắn hạn và dài hạn.",
+      "thẳng đứng trong dài hạn và dốc lên trong ngắn hạn.",
+      "thẳng đứng cả trong ngắn hạn và dài hạn.",
+      "dốc lên trong dài hạn và thẳng đứng trong ngắn hạn."
+     ],
+     "answer": 1,
+     "explain": "Giá và tiền lương điều chỉnh chậm trong ngắn hạn. Về dài hạn, sản lượng trở về mức tiềm năng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms26",
+     "q": "Trong thời kỳ suy thoái, tỷ lệ thất nghiệp",
+     "options": [
+      "Cả ba phương án còn lại đều sai.",
+      "giảm.",
+      "tăng.",
+      "bằng với tỷ lệ thất nghiệp tự nhiên."
+     ],
+     "answer": 2,
+     "explain": "Số việc làm giảm khi các doanh nghiệp cắt sản lượng và hạn chế tuyển dụng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms27",
+     "q": "Nếu đường tổng cầu dịch chuyển … nhanh hơn đường tổng cung dài hạn, thì … xảy ra.",
+     "options": [
+      "sang trái; tăng trưởng kinh tế",
+      "sang phải; đình lạm",
+      "sang trái; lạm phát",
+      "sang phải; lạm phát"
+     ],
+     "answer": 3,
+     "explain": "Chi tiêu tăng nhanh hơn lượng hàng nền kinh tế có thể cung ứng tạo áp lực tăng mức giá chung.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms28",
+     "q": "Điều nào sau đây sẽ khiến mức giá tăng và sản lượng giảm trong ngắn hạn?",
+     "options": [
+      "Đường tổng cung ngắn hạn dịch chuyển sang trái.",
+      "Đường tổng cầu dịch chuyển sang phải.",
+      "Đường tổng cung ngắn hạn dịch chuyển sang phải.",
+      "Đường tổng cầu dịch chuyển sang trái."
+     ],
+     "answer": 0,
+     "explain": "Ví dụ, dầu tăng giá khiến sản xuất tốn kém hơn. Doanh nghiệp giảm lượng cung ở mỗi mức giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms29",
+     "q": "Đình lạm là tình trạng xảy ra khi",
+     "options": [
+      "giá cả và GDP thực đều tăng do tổng cầu tăng.",
+      "đường tổng cung dịch chuyển sang trái, giá cả tăng và GDP thực giảm.",
+      "tổng cung và tổng cầu dịch chuyển ngược hướng với nhau.",
+      "giá cả cứng nhắc, không thay đổi."
+     ],
+     "answer": 1,
+     "explain": "Nền kinh tế vừa chịu lạm phát vừa đình trệ sản xuất. Thất nghiệp thường tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms30",
+     "q": "Giả sử nền kinh tế đang ở điểm cân bằng dài hạn. Nếu có sự tăng lên trong chi tiêu chính phủ cùng lúc với sự tăng cao của giá dầu, trong ngắn hạn,",
+     "options": [
+      "GDP thực sẽ giảm, mức giá chung có thể tăng, giảm hoặc không đổi.",
+      "mức giá chung sẽ tăng, GDP thực có thể tăng, giảm hoặc không đổi.",
+      "GDP thực sẽ tăng, mức giá chung có thể tăng, giảm hoặc không đổi.",
+      "mức giá chung sẽ giảm, GDP thực có thể tăng, giảm hoặc không đổi."
+     ],
+     "answer": 1,
+     "explain": "Chi tiêu tăng đẩy AD sang phải, dầu đắt đẩy SRAS sang trái. Cả hai cùng đẩy giá lên nhưng tác động lên sản lượng trái chiều.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms31",
+     "q": "Điều nào sau đây sẽ làm mức giá chung và GDP thực giảm trong ngắn hạn?",
+     "options": [
+      "Đường tổng cung ngắn hạn dịch chuyển sang trái.",
+      "Đường tổng cung ngắn hạn dịch chuyển sang phải.",
+      "Đường tổng cầu dịch chuyển sang trái.",
+      "Đường tổng cầu dịch chuyển sang phải."
+     ],
+     "answer": 2,
+     "explain": "Khi tổng cung ngắn hạn giữ nguyên, cầu giảm kéo cả hai biến xuống.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms32",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS – AD), đường tổng cung dài hạn sẽ dịch chuyển sang phải nếu Chính phủ",
+     "options": [
+      "tăng tiền lương tối thiểu.",
+      "Cả ba phương án còn lại đều sai.",
+      "tăng mức trợ cấp thất nghiệp một cách hào phóng hơn.",
+      "tăng thuế đối với chi tiêu đầu tư."
+     ],
+     "answer": 1,
+     "explain": "Tăng lương tối thiểu, trợ cấp thất nghiệp hoặc thuế đầu tư đều không bảo đảm làm tăng vốn, lao động hay năng suất để mở rộng sản lượng tiềm năng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms33",
+     "q": "Điều nào sau đây làm đường tổng cầu trong mô hình AS-AD dịch chuyển sang trái?",
+     "options": [
+      "Thuế tăng và người tiêu dùng cảm thấy giàu có hơn.",
+      "Thuế giảm và người tiêu dùng cảm thấy nghèo hơn.",
+      "Thuế giảm và người tiêu dùng cảm thấy giàu có hơn.",
+      "Thuế tăng và người tiêu dùng cảm thấy nghèo hơn."
+     ],
+     "answer": 3,
+     "explain": "Thu nhập khả dụng giảm và của cải cảm nhận giảm đều khiến hộ gia đình cắt tiêu dùng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms34",
+     "q": "Sự cân bằng tổng cung – tổng cầu trong ngắn hạn có nghĩa là",
+     "options": [
+      "không có lạm phát.",
+      "không có thất nghiệp.",
+      "Cả ba phương án còn lại đều sai.",
+      "sản lượng ổn định ở mức sản lượng tiềm năng."
+     ],
+     "answer": 2,
+     "explain": "Tại điểm cân bằng ngắn hạn, lượng cung bằng lượng cầu. Vẫn có thể có thất nghiệp, lạm phát hoặc chênh lệch giữa sản lượng thực và sản lượng tiềm năng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms35",
+     "q": "Giả sử nền kinh tế đang ở trạng thái cân bằng dài hạn. Trong một khoảng thời gian ngắn, nền kinh tế chứng kiến làn sóng nhập cư ồ ạt của lao động có trình độ cao, cùng với việc phát hiện một mỏ dầu lớn và trong lĩnh vực sản xuất điện ghi nhận những tiến bộ công nghệ quan trọng. Trong ngắn hạn, chúng ta dự đoán:",
+     "options": [
+      "Cả ba trường hợp còn lại đều có thể xảy ra.",
+      "cả mức giá và GDP thực đều không đổi.",
+      "mức giá tăng và GDP thực giảm.",
+      "mức giá giảm và GDP thực tăng."
+     ],
+     "answer": 3,
+     "explain": "Thêm lao động có kỹ năng, tài nguyên và công nghệ mới làm tổng cung dịch phải. Với tổng cầu không đổi, mức giá giảm và sản lượng tăng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms36",
+     "q": "Nền kinh tế đang ở trạng thái cân bằng dài hạn, chi phí cho yếu tố sản xuất (giá đầu vào) tăng làm",
+     "options": [
+      "đường tổng cung ngắn hạn dịch chuyển sang phải, mức giá chung tăng, GDP thực giảm xuống thấp hơn mức tiềm năng.",
+      "đường tổng cung ngắn hạn dịch chuyển sang trái, mức giá chung tăng, sản lượng tiềm năng giảm.",
+      "đường tổng cung ngắn hạn dịch chuyển sang trái, GDP thực giảm xuống thấp hơn mức tiềm năng.",
+      "đường tổng cung dài hạn dịch chuyển sang trái, GDP thực giảm, sản lượng tiềm năng tăng."
+     ],
+     "answer": 2,
+     "explain": "Chi phí cao làm doanh nghiệp giảm sản xuất. Một cú sốc chi phí tạm thời không nhất thiết làm giảm sản lượng tiềm năng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms37",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS-AD), đường tổng cầu…",
+     "options": [
+      "thẳng đứng trong dài hạn.",
+      "dốc xuống vì lý do tương tự như đường cầu thị trường dốc xuống.",
+      "cho thấy mối quan hệ nghịch biến giữa mức giá chung và tổng lượng cầu của tất cả các hàng hóa và dịch vụ.",
+      "Tất cả những điều trên là chính xác."
+     ],
+     "answer": 2,
+     "explain": "Khi giá giảm, sức mua tăng và lãi suất có xu hướng giảm, từ đó thúc đẩy chi tiêu.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms38",
+     "q": "Điều nào sau đây giải thích tại sao sản lượng tăng trong hầu hết các năm?",
+     "options": [
+      "Sự gia tăng của vốn vật chất.",
+      "Sự tiến bộ của khoa học công nghệ.",
+      "Cả ba phương án còn lại đều đúng.",
+      "Sự gia tăng của lực lượng lao động."
+     ],
+     "answer": 2,
+     "explain": "Nhiều lao động hơn, vốn vật chất lớn hơn và công nghệ tốt hơn giúp nền kinh tế tạo ra nhiều hàng hóa và dịch vụ hơn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms39",
+     "q": "Trong thời kỳ suy thoái kinh tế,",
+     "options": [
+      "việc làm và thu nhập tăng.",
+      "việc làm giảm, thu nhập tăng.",
+      "việc làm và thu nhập giảm.",
+      "việc làm tăng, thu nhập giảm."
+     ],
+     "answer": 2,
+     "explain": "Doanh nghiệp giảm sản xuất khiến số người có việc và thu nhập từ lao động cùng giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms40",
+     "q": "Khi lãi suất giảm,",
+     "options": [
+      "doanh nghiệp muốn vay mượn nhiều hơn để xây nhà máy và mua thiết bị mới, hộ gia đình muốn vay mượn ít hơn để chi tiêu.",
+      "doanh nghiệp muốn vay mượn ít hơn để xây nhà máy và mua thiết bị mới, hộ gia đình muốn vay mượn ít hơn để chi tiêu.",
+      "doanh nghiệp muốn vay mượn ít hơn để xây nhà máy và mua thiết bị mới, hộ gia đình muốn vay mượn nhiều hơn để chi tiêu.",
+      "doanh nghiệp muốn vay mượn nhiều hơn để xây nhà máy và mua thiết bị mới, hộ gia đình muốn vay mượn nhiều hơn để chi tiêu."
+     ],
+     "answer": 3,
+     "explain": "Chi phí vay thấp hơn khuyến khích mua máy móc, xây nhà máy và chi tiêu của hộ gia đình.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms41",
+     "q": "Đường tổng cầu dịch chuyển là do yếu tố nào sau đây thay đổi?",
+     "options": [
+      "Lãi suất.",
+      "Sản lượng tiềm năng.",
+      "Mức giá chung.",
+      "Năng lực sản xuất quốc gia."
+     ],
+     "answer": 0,
+     "explain": "Khi lãi suất thay đổi do chính sách tiền tệ ở cùng mức giá, đầu tư thay đổi và AD dịch chuyển.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms42",
+     "q": "Yếu tố nào sau đây chỉ làm đường tổng cung ngắn hạn dịch chuyển lên trên (sang trái)?",
+     "options": [
+      "Giá nhân công giảm.",
+      "Chi phí sản xuất tăng.",
+      "Chi tiêu của chính phủ tăng.",
+      "Quy mô vốn sản xuất tăng."
+     ],
+     "answer": 1,
+     "explain": "Một đợt tăng chi phí tạm thời làm giảm lượng cung tại mỗi mức giá trong khi nguồn lực dài hạn giữ nguyên.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms43",
+     "q": "Một sự mở rộng kinh tế gây ra chỉ bởi sự dịch chuyển đường tổng cầu theo thời gian sẽ làm mức giá kỳ vọng",
+     "options": [
+      "giảm, làm đường tổng cầu dịch sang phải.",
+      "giảm, làm đường tổng cung dịch sang phải.",
+      "tăng, làm đường tổng cầu dịch sang trái.",
+      "tăng, làm đường tổng cung dịch sang trái."
+     ],
+     "answer": 3,
+     "explain": "Khi giá kỳ vọng cao hơn, tiền lương danh nghĩa và chi phí có xu hướng tăng, kéo sản lượng về mức tiềm năng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms44",
+     "q": "Trong mô hình AS-AD, đường tổng cung dài hạn",
+     "options": [
+      "là đường thẳng đứng tại mức sản lượng tiềm năng.",
+      "là đường dốc lên (thể hiện mối quan hệ đồng biến giữa tổng lượng cung với mức giá chung) và có hệ số góc không đổi.",
+      "là đường dốc xuống (thể hiện mối quan hệ nghịch biến giữa tổng lượng cung với mức giá chung).",
+      "là đường dốc lên (thể hiện mối quan hệ đồng biến giữa tổng lượng cung với mức giá chung) và có hệ số góc thay đổi ở mỗi vị trí sản lượng."
+     ],
+     "answer": 0,
+     "explain": "Khi nguồn lực và công nghệ cố định, thay đổi mức giá không làm thay đổi sản lượng dài hạn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms45",
+     "q": "Một sự mở rộng kinh tế bằng việc dịch chuyển đường tổng cầu sẽ làm mức giá",
+     "options": [
+      "giảm trong ngắn hạn và còn giảm nữa trong dài hạn.",
+      "giảm trong ngắn hạn và tăng lại lên mức ban đầu trong dài hạn.",
+      "tăng trong ngắn hạn nhưng sẽ trở về mức ban đầu trong dài hạn.",
+      "tăng trong ngắn hạn và thậm chí còn tăng nhiều hơn trong dài hạn."
+     ],
+     "answer": 3,
+     "explain": "AD dịch phải làm giá tăng lần đầu. Giá kỳ vọng tăng khiến SRAS dịch trái, đẩy giá lên thêm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms46",
+     "q": "Đường tổng cầu trong mô hình AS-AD dịch chuyển sang phải khi",
+     "options": [
+      "Cả ba phương án còn lại đều đúng.",
+      "chính phủ tăng thuế thu nhập.",
+      "chính phủ giảm thuế đầu vào của sản xuất.",
+      "chính phủ tăng chi tiêu cho quốc phòng."
+     ],
+     "answer": 3,
+     "explain": "Mua hàng hóa và dịch vụ quốc phòng trực tiếp làm tăng thành phần G của tổng cầu.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms47",
+     "q": "Điều nào sau đây sẽ làm mức giá chung và GDP thực tăng trong ngắn hạn?",
+     "options": [
+      "Đường tổng cung ngắn hạn dịch chuyển sang phải.",
+      "Đường tổng cầu dịch chuyển sang trái.",
+      "Đường tổng cung ngắn hạn dịch chuyển sang trái.",
+      "Đường tổng cầu dịch chuyển sang phải."
+     ],
+     "answer": 3,
+     "explain": "Khi tổng cầu dịch phải dọc theo đường tổng cung ngắn hạn dốc lên, doanh nghiệp tăng sản lượng để đáp ứng nhu cầu lớn hơn và mức giá cân bằng cũng tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms48",
+     "q": "Việc khám phá ra một mỏ dầu lớn ở Vũng Tàu sẽ làm dịch chuyển",
+     "options": [
+      "đường tổng cầu sang trái.",
+      "đường tổng cung dài hạn sang trái.",
+      "Cả ba phương án còn lại đều sai.",
+      "đường tổng cung dài hạn sang phải."
+     ],
+     "answer": 3,
+     "explain": "Trữ lượng dầu có thể khai thác tăng làm tăng sản lượng tiềm năng. Đường tổng cung dài hạn vì thế dịch sang phải.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms49",
+     "q": "Giả định các yếu tố khác không đổi, công nghệ mới tốt hơn, hiện đại hơn được sử dụng thì trong dài hạn,",
+     "options": [
+      "sản lượng tăng, mức giá giảm.",
+      "cả mức giá và sản lượng đều tăng.",
+      "cả sản lượng và mức giá đều giảm.",
+      "sản lượng giảm, mức giá tăng."
+     ],
+     "answer": 0,
+     "explain": "Năng suất tăng làm tổng cung dài hạn dịch phải khi tổng cầu giữ nguyên.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms50",
+     "q": "Khi thuế giảm, tiêu dùng của hộ gia đình sẽ",
+     "options": [
+      "tăng, tổng cầu giảm và đường tổng cầu trượt dọc sang trái.",
+      "tăng, tổng cầu tăng và đường tổng cầu dịch chuyển sang phải.",
+      "giảm, tổng cầu tăng và đường tổng cầu dịch chuyển sang phải.",
+      "giảm, tổng cầu giảm và đường tổng cầu dịch chuyển sang trái."
+     ],
+     "answer": 1,
+     "explain": "Thuế thu nhập thấp hơn làm phần thu nhập hộ gia đình có thể sử dụng tăng lên.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms51",
+     "q": "Tổng cầu sụt giảm trong khi tổng cung ngắn hạn và dài hạn không thay đổi thì",
+     "options": [
+      "giá tăng trong ngắn hạn và giảm trong dài hạn.",
+      "xuất hiện suy thoái trong ngắn hạn.",
+      "trong dài hạn, tổng cung giảm.",
+      "xuất hiện lạm phát."
+     ],
+     "answer": 1,
+     "explain": "Khi bắt đầu ở mức tiềm năng, sản lượng cân bằng mới thấp hơn mức tiềm năng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms52",
+     "q": "Với các yếu tố khác không đổi, sự gia tăng lượng vốn mà các doanh nghiệp muốn mua ban đầu sẽ làm dịch chuyển",
+     "options": [
+      "đường tổng cung sang phải.",
+      "đường tổng cung sang trái.",
+      "đường tổng cầu sang trái.",
+      "đường tổng cầu sang phải."
+     ],
+     "answer": 3,
+     "explain": "Mua thêm máy móc làm chi đầu tư tăng ngay. Khi vốn mới đi vào sử dụng, năng lực sản xuất mới tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms53",
+     "q": "Trong trường hợp nào có thể chắc chắn GDP sẽ tăng trong ngắn hạn?",
+     "options": [
+      "Chính phủ giảm chi tiêu và tăng thuế.",
+      "Chính phủ tăng chi tiêu và giảm thuế.",
+      "Chính phủ giảm chi tiêu và giảm thuế.",
+      "Chính phủ tăng chi tiêu và tăng thuế."
+     ],
+     "answer": 1,
+     "explain": "Chi tiêu công tăng trực tiếp và giảm thuế kích thích tiêu dùng. Cả hai cùng đẩy AD sang phải.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms54",
+     "q": "GDP thực",
+     "options": [
+      "đo lường hoạt động kinh tế và thu nhập thực tế.",
+      "thay đổi cùng chiều với thất nghiệp.",
+      "Cả ba phương án còn lại đều đúng.",
+      "không được điều chỉnh theo lạm phát."
+     ],
+     "answer": 0,
+     "explain": "GDP thực loại trừ tác động của biến động giá để phản ánh thay đổi về lượng sản phẩm và dịch vụ.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms55",
+     "q": "Giả định các yếu tố khác không đổi, đường tổng cung dài hạn dịch sang phải, mức giá chung của nền kinh tế",
+     "options": [
+      "giảm và sản lượng của nền kinh tế tăng.",
+      "tăng và sản lượng của nền kinh tế giảm.",
+      "và sản lượng của nền kinh tế đều tăng.",
+      "và sản lượng của nền kinh tế đều giảm."
+     ],
+     "answer": 0,
+     "explain": "Nếu AD giữ nguyên, giao điểm mới nằm thấp hơn và xa hơn về bên phải.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms56",
+     "q": "Khi lượng cung tiền giảm",
+     "options": [
+      "lãi suất tăng và do đó đường tổng cầu dịch chuyển sang phải.",
+      "lãi suất giảm và do đó đường tổng cầu dịch chuyển sang phải.",
+      "lãi suất tăng và do đó đường tổng cầu dịch chuyển sang trái.",
+      "lãi suất giảm và do đó đường tổng cầu dịch chuyển sang trái."
+     ],
+     "answer": 2,
+     "explain": "Chi phí vay tăng làm giảm đầu tư và tiêu dùng dựa vào tín dụng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms57",
+     "q": "Hầu hết các nhà kinh tế học sử dụng mô hình tổng cung – tổng cầu (AS – AD) chủ yếu để phân tích",
+     "options": [
+      "tác động của chính sách vĩ mô đến giá cả hàng hóa cá nhân.",
+      "các biến động ngắn hạn và quá trình tự điều chỉnh đưa nền kinh tế về trạng thái cân bằng dài hạn",
+      "năng suất và tăng trưởng kinh tế.",
+      "tác động dài hạn của các chính sách thương mại quốc tế."
+     ],
+     "answer": 1,
+     "explain": "Mô hình cho thấy cú sốc làm sản lượng lệch khỏi tiềm năng và cách điều chỉnh kỳ vọng giúp thu hẹp chênh lệch.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms58",
+     "q": "Khi nội tệ tăng giá thì quốc gia đó sẽ có",
+     "options": [
+      "xuất khẩu giảm, trong khi nhập khẩu tăng.",
+      "cả xuất khẩu và nhập khẩu đều tăng.",
+      "xuất khẩu tăng, trong khi nhập khẩu giảm.",
+      "cả xuất khẩu và nhập khẩu đều giảm."
+     ],
+     "answer": 0,
+     "explain": "Khi nội tệ lên giá, hàng nội đắt hơn với người nước ngoài còn hàng ngoại rẻ hơn với người trong nước. Xuất khẩu giảm và nhập khẩu tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms59",
+     "q": "Các biến số trên trục tung và trục hoành của đường tổng cung và tổng cầu tương ứng là",
+     "options": [
+      "việc làm, tỷ lệ lạm phát.",
+      "sản lượng thực tế, việc làm.",
+      "giá trị đồng tiền, mức giá.",
+      "mức giá, sản lượng thực."
+     ],
+     "answer": 3,
+     "explain": "Trục tung đo mức giá chung P, còn trục hoành đo sản lượng thực Y. Giao điểm của hai đường xác định cặp giá trị cân bằng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms60",
+     "q": "Trong mô hình AS-AD, đường tổng cung dài hạn sẽ dịch sang phải nếu",
+     "options": [
+      "nhập cư nước ngoài tăng.",
+      "vốn tăng.",
+      "có tiến bộ công nghệ.",
+      "Cả ba phương án còn lại đều đúng."
+     ],
+     "answer": 3,
+     "explain": "Nhập cư làm tăng nguồn lao động, tích lũy vốn bổ sung tư liệu sản xuất và tiến bộ công nghệ nâng năng suất. Cả ba đều có thể làm sản lượng tiềm năng tăng.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms61",
+     "q": "Trong mô hình AS-AD, về lâu dài (trong dài hạn), một sự gia tăng của tổng cầu sẽ dẫn đến kết quả nào sau đây?",
+     "options": [
+      "Cả mức giá chung và sản lượng thực tế đều không đổi.",
+      "Mức giá chung tăng nhưng sản lượng thực tế không đổi.",
+      "Mức giá chung không đổi và sản lượng thực tế tăng.",
+      "Mức giá chung tăng và sản lượng thực tế tăng."
+     ],
+     "answer": 1,
+     "explain": "Khi LRAS giữ nguyên, tăng tổng cầu chỉ làm mức giá cân bằng dài hạn cao hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms62",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS – AD), đường tổng cầu cho biết",
+     "options": [
+      "lượng hàng hóa và dịch vụ được sản xuất ra trong nước mà các hộ gia đình, doanh nghiệp, chính phủ và người tiêu dùng nước ngoài muốn mua tại mỗi mức giá.",
+      "lượng lao động và các yếu tố đầu vào khác mà các doanh nghiệp muốn mua tại mỗi mức giá.",
+      "lượng hàng hóa và dịch vụ được sản xuất ra trong nước mà các hộ gia đình muốn mua tại mỗi mức giá.",
+      "lượng lao động và các yếu tố đầu vào khác mà các doanh nghiệp muốn mua tại mỗi tỷ lệ lạm phát."
+     ],
+     "answer": 0,
+     "explain": "Các bên mua gồm hộ gia đình, doanh nghiệp, chính phủ và người mua nước ngoài.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms63",
+     "q": "Nền kinh tế đang ở điểm cân bằng dài hạn, nếu người dân cảm thấy lạc quan hơn về tương lai thì",
+     "options": [
+      "đường tổng cung sẽ dịch sang phải.",
+      "đường tổng cầu sẽ dịch sang trái.",
+      "đường tổng cung sẽ dịch sang trái.",
+      "đường tổng cầu sẽ dịch sang phải."
+     ],
+     "answer": 3,
+     "explain": "Kỳ vọng thu nhập tương lai cao hơn khiến người dân có xu hướng tăng tiêu dùng hiện tại.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms64",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS–AD), vì sao tổng lượng cầu hàng hóa và dịch vụ giảm khi mức giá chung tăng?",
+     "options": [
+      "tài sản thực giảm, lãi suất tăng và nội tệ tăng giá.",
+      "tài sản thực giảm, lãi suất tăng và nội tệ giảm giá.",
+      "tài sản thực tăng, lãi suất giảm và nội tệ tăng giá.",
+      "tài sản thực tăng, lãi suất giảm và nội tệ giảm giá."
+     ],
+     "answer": 0,
+     "explain": "Đề LMS ghi nhầm “tăng” ở phần lượng cầu. Khi mức giá tăng, sức mua của tiền giảm, lãi suất tăng và nội tệ lên giá. Tiêu dùng, đầu tư và xuất khẩu ròng đều có xu hướng giảm, khiến lượng cầu giảm.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms65",
+     "q": "Trong mô hình AS – AD, sự dịch chuyển sang trái của đường AD có thể gây ra bởi",
+     "options": [
+      "tăng niềm tin của người tiêu dùng và các doanh nghiệp vào triển vọng phát triển của nền kinh tế trong tương lai.",
+      "giảm chi tiêu chính phủ.",
+      "tăng cung tiền danh nghĩa.",
+      "giảm thuế."
+     ],
+     "answer": 1,
+     "explain": "Chính phủ mua ít hàng hóa và dịch vụ hơn làm tổng chi tiêu dự kiến giảm ở mỗi mức giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms66",
+     "q": "Trong mô hình AS-AD, vị trí của đường tổng cung dài hạn",
+     "options": [
+      "ở điểm mà nền kinh tế sẽ không tăng trưởng nữa.",
+      "dịch sang phải khi cung tiền tăng.",
+      "được quyết định bởi công nghệ và nguồn lực khả dụng.",
+      "tại điểm mà tỷ lệ thất nghiệp bằng không."
+     ],
+     "answer": 2,
+     "explain": "Lao động, vốn, tài nguyên và năng suất quyết định lượng hàng hóa và dịch vụ có thể sản xuất lâu dài.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms67",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS-AD), đường tổng cung dài hạn...",
+     "options": [
+      "dịch chuyển sang phải khi mức giá tăng.",
+      "nằm ở điểm có tỷ lệ thất nghiệp bằng 0.",
+      "được định vị ở điểm mà nền kinh tế sẽ ngừng phát triển.",
+      "được xác định bởi những yếu tố quyết định đầu ra trong mô hình cổ điển."
+     ],
+     "answer": 3,
+     "explain": "Nguồn lực và công nghệ quyết định sản lượng tiềm năng. Đường tổng cung dài hạn thẳng đứng tại mức sản lượng đó.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms68",
+     "q": "Yếu tố nào sau đây làm dịch chuyển tổng cầu sang phải?",
+     "options": [
+      "Lượng cung tiền giảm.",
+      "Mức giá chung tăng.",
+      "Mức giá chung giảm.",
+      "Lượng cung tiền tăng."
+     ],
+     "answer": 3,
+     "explain": "Trong ngắn hạn, tiền dồi dào làm lãi suất giảm và khuyến khích chi tiêu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms69",
+     "q": "Khi đường tổng cung dài hạn dịch chuyển sang phải, với điều kiện các yếu tố khác không đổi, mức giá chung",
+     "options": [
+      "tăng và sản lượng thực giảm.",
+      "và sản lượng thực đều giảm.",
+      "và sản lượng thực đều tăng.",
+      "giảm và sản lượng thực tăng."
+     ],
+     "answer": 3,
+     "explain": "Đường AD dốc xuống nên sản lượng tiềm năng cao hơn đi kèm mức giá cân bằng thấp hơn.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms70",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS – AD), tổng lượng cầu hàng hóa và dịch vụ tăng khi mức giá chung giảm vì…",
+     "options": [
+      "tài sản thực giảm, lãi suất tăng và nội tệ tăng giá.",
+      "tài sản thực tăng, lãi suất tăng và nội tệ tăng giá.",
+      "tài sản thực tăng, lãi suất giảm và nội tệ giảm giá.",
+      "tài sản thực giảm, lãi suất giảm và nội tệ giảm giá."
+     ],
+     "answer": 2,
+     "explain": "Sức mua tăng khuyến khích tiêu dùng, lãi suất giảm kích thích đầu tư và đồng nội tệ giảm giá giúp tăng xuất khẩu ròng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms71",
+     "q": "Trong dài hạn, tiến bộ công nghệ",
+     "options": [
+      "và sự gia tăng lượng cung tiền đều làm cho mức giá giảm.",
+      "và sự gia tăng lượng cung tiền đều làm cho mức giá tăng.",
+      "làm cho mức giá tăng, trong khi sự gia tăng lượng cung tiền làm cho mức giá giảm.",
+      "làm cho mức giá giảm, trong khi sự gia tăng lượng cung tiền làm cho mức giá tăng."
+     ],
+     "answer": 3,
+     "explain": "Trong dài hạn, công nghệ mở rộng năng lực cung ứng, còn tiền tệ mở rộng làm tăng tổng cầu.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms72",
+     "q": "Trong mô hình tổng cung – tổng cầu (AS-AD), đường tổng cầu dịch chuyển sang trái khi chính phủ...",
+     "options": [
+      "Không biện pháp nào trong hai biện pháp (1) và (2).",
+      "Lựa chọn (1) và (2) đúng.",
+      "cắt giảm chi tiêu (2).",
+      "giảm thuế (1)."
+     ],
+     "answer": 2,
+     "explain": "Cắt chi tiêu làm G giảm. Giảm thuế thường kích thích tiêu dùng nên có tác động ngược lại.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms73",
+     "q": "Trong mô hình tổng cung – tổng cầu, sự tăng lên của thuế sẽ làm",
+     "options": [
+      "đường tổng cung dịch chuyển sang phải.",
+      "đường tổng cung dịch chuyển sang trái.",
+      "đường tổng cầu dịch chuyển sang trái.",
+      "đường tổng cầu dịch chuyển sang phải."
+     ],
+     "answer": 2,
+     "explain": "Khi thuế thu nhập tăng, thu nhập khả dụng và tiêu dùng giảm, khiến lượng cầu hàng hóa và dịch vụ giảm ở mỗi mức giá.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms74",
+     "q": "Điều nào sau đây làm dịch chuyển cả đường tổng cung ngắn hạn và dài hạn sang phải?",
+     "options": [
+      "Sự gia tăng trong mức giá chung của nền kinh tế",
+      "Cả ba phương án còn lại đều sai.",
+      "Sự gia tăng trong mức giá kỳ vọng của nền kinh tế",
+      "Sự gia tăng trong vốn vật chất"
+     ],
+     "answer": 3,
+     "explain": "Thêm máy móc và nhà xưởng giúp sản xuất nhiều hơn trong cả ngắn hạn lẫn dài hạn.",
+     "level": 2,
+     "src": "LMS",
+     "fixedOrder": true
+    },
+    {
+     "id": "vm5lms75",
+     "q": "Điều nào sau đây làm mức giá sụt giảm và sản lượng gia tăng trong ngắn hạn?",
+     "options": [
+      "Đường tổng cầu dịch sang trái.",
+      "Đường tổng cung ngắn hạn dịch sang trái.",
+      "Đường tổng cầu dịch sang phải.",
+      "Đường tổng cung ngắn hạn dịch sang phải."
+     ],
+     "answer": 3,
+     "explain": "Doanh nghiệp cung ứng được nhiều hơn ở mỗi mức giá. Với AD không đổi, giá giảm và sản lượng tăng.",
+     "level": 2,
+     "src": "LMS"
+    },
+    {
+     "id": "vm5lms76",
+     "q": "Trong trường hợp nào sau đây đường tổng cầu chắc chắn sẽ dịch chuyển sang trái?",
+     "options": [
+      "Mọi người muốn tiết kiệm nhiều hơn cho lúc nghỉ hưu và chính phủ giảm thuế.",
+      "Mọi người muốn tiết kiệm ít hơn cho lúc nghỉ hưu và chính phủ tăng thuế.",
+      "Mọi người muốn tiết kiệm nhiều hơn cho lúc nghỉ hưu và chính phủ tăng thuế.",
+      "Mọi người muốn tiết kiệm ít hơn cho lúc nghỉ hưu và chính phủ giảm thuế."
+     ],
+     "answer": 2,
+     "explain": "Tăng tiết kiệm cho hưu trí làm giảm tiêu dùng hiện tại. Thuế tăng cũng làm giảm phần thu nhập có thể chi tiêu.",
+     "level": 2,
+     "src": "LMS"
     },
     {
      "id": "vm5tf1",

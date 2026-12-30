@@ -21,7 +21,7 @@ describe('môn học', () => {
     expect(SUBJECTS.vimo.examBank).toHaveLength(8);
     expect(SUBJECTS.ttnh.examBank).toHaveLength(6);
     for (const s of Object.values(SUBJECTS)) for (const c of s.examBank) for (const q of c.questions) expect(q.options.length).toBeGreaterThanOrEqual(4);
-    expect(SUBJECTS.vimo.examBank.reduce((n, c) => n + c.questions.length, 0)).toBe(303);
+    expect(SUBJECTS.vimo.examBank.reduce((n, c) => n + c.questions.length, 0)).toBe(478);
   });
 
   it('đổi môn thì câu hỏi lấy từ môn mới và ghi vào bản lưu', async () => {

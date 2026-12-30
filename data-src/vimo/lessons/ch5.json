@@ -1,7 +1,7 @@
 {
  "lessons": [
   { "id": "vm5.1", "title": "Ba sự thật về biến động kinh tế và cách nhìn ngắn hạn",
-    "ids": [],
+    "ids": ["vm5lms3", "vm5lms8", "vm5lms10", "vm5lms11", "vm5lms17", "vm5lms20", "vm5lms26", "vm5lms34", "vm5lms39", "vm5lms54", "vm5lms57", "vm5lms59", "vm5lms62"],
     "extra": [
      { "id": "vmx5q1", "src": "5.1 Biến động kinh tế", "q": "Trong suy thoái, thành phần chi tiêu nào thường giảm mạnh nhất so với tỷ trọng của nó trong GDP?",
        "options": ["Tiêu dùng", "Đầu tư", "Mua sắm của chính phủ", "Chi chuyển nhượng"], "answer": 1,
@@ -14,11 +14,11 @@
        "explain": "Trong dài hạn tiền chỉ ảnh hưởng tới biến danh nghĩa. Trong ngắn hạn biến thực và biến danh nghĩa gắn bó, nên tiền có thể ảnh hưởng tới sản lượng." }
     ] },
   { "id": "vm5.2", "title": "Đường tổng cầu: vì sao dốc xuống và vì sao dịch chuyển",
-    "ids": ["vm5q1", "vm5q2", "vm5q3", "vm5q10", "vm5tf1", "vm5tf5"] },
+    "ids": ["vm5q1", "vm5q2", "vm5q3", "vm5q10", "vm5tf1", "vm5tf5", "vm5lms2", "vm5lms4", "vm5lms5", "vm5lms12", "vm5lms14", "vm5lms15", "vm5lms23", "vm5lms33", "vm5lms37", "vm5lms40", "vm5lms41", "vm5lms46", "vm5lms50", "vm5lms52", "vm5lms53", "vm5lms56", "vm5lms58", "vm5lms63", "vm5lms64", "vm5lms65", "vm5lms68", "vm5lms70", "vm5lms72", "vm5lms73", "vm5lms76"] },
   { "id": "vm5.3", "title": "Đường tổng cung dài hạn và ngắn hạn",
-    "ids": ["vm5q4", "vm5q5", "vm5q9", "vm5tf2", "vm5tf6", "vm5tf7"] },
+    "ids": ["vm5q4", "vm5q5", "vm5q9", "vm5tf2", "vm5tf6", "vm5tf7", "vm5lms1", "vm5lms6", "vm5lms9", "vm5lms22", "vm5lms25", "vm5lms27", "vm5lms32", "vm5lms38", "vm5lms42", "vm5lms44", "vm5lms48", "vm5lms49", "vm5lms55", "vm5lms60", "vm5lms66", "vm5lms67", "vm5lms69", "vm5lms74"] },
   { "id": "vm5.4", "title": "Hai nguyên nhân của biến động kinh tế: cú sốc tổng cầu và cú sốc tổng cung",
-    "ids": ["vm5q6", "vm5q7", "vm5q8", "vm5tf3", "vm5tf4", "vm5tf8"] }
+    "ids": ["vm5q6", "vm5q7", "vm5q8", "vm5tf3", "vm5tf4", "vm5tf8", "vm5lms7", "vm5lms13", "vm5lms16", "vm5lms18", "vm5lms19", "vm5lms21", "vm5lms24", "vm5lms28", "vm5lms29", "vm5lms30", "vm5lms31", "vm5lms35", "vm5lms36", "vm5lms43", "vm5lms45", "vm5lms47", "vm5lms51", "vm5lms61", "vm5lms71", "vm5lms75"] }
  ],
  "tests": [
   { "id": "vmt5q1", "q": "Trong mô hình AD–AS, trục tung và trục hoành lần lượt là:",

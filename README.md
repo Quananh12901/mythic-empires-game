@@ -1355,11 +1355,15 @@ Tiến độ trên web học tập (khoá `onthi-ttnh-v1`) và bản lưu của 
 
 ### Môn Kinh tế vĩ mô
 
-`src/config/learning/vimo.json` có 8 chương: 303 câu bốn đáp án và 88 câu Đúng/Sai. Nguồn gồm câu trắc nghiệm và câu Đúng/Sai của web học tập "Ôn Kinh tế vĩ mô MES303", 25 câu LMS chương 1 có sẵn trên web đó, và 179 câu ôn tập chương 2, 3 chép từ LMS HUB (`data-src/vimo/lms_c2_c3.json`). LMS chương 4 đến 8 chưa mở nên chưa có câu. Lời giải câu LMS do Claude viết (`data-src/vimo/lms_explain_c2.json`, `lms_explain_c3.json`), `lms_overrides.json` sửa đáp án có nhãn "(a) và (b)".
+`src/config/learning/vimo.json` có 8 chương, gồm 478 câu bốn đáp án và 88 câu Đúng/Sai. Web học tập "Ôn Kinh tế vĩ mô MES303" cung cấp 99 câu trắc nghiệm, 88 câu Đúng/Sai và 25 câu LMS chương 1. Các câu LMS khác nằm trong `data-src/vimo/`.
+
+- Chương 2 và 3 có 179 câu trong `lms_c2_c3.json`. Chương 4 có 99 câu từ trang xem lại trên LMS HUB trong `lms_c4.json`.
+- Chương 5 có 76 câu trong `lms_c5.json`, lấy từ phiên làm bài đã hoàn tất với 76/76 điểm. LMS cho xem lại trực tiếp từ 23:59 ngày 31/12/2026. Chưa nhập đề LMS chương 6–8.
+- `lms_explain_cN.json` chứa lời giải biên soạn cho game. `lms_overrides.json` lưu riêng phần chỉnh cách diễn đạt, gồm các lựa chọn nhắc đến thứ tự, bảng chữ T và câu 32 chương 4. Chương 5 câu 17 hỏi riêng về trục tung vì đề thiếu lựa chọn nêu đủ hai biến. Câu 64 sửa chiều thay đổi lượng cầu. Cả hai giữ đáp án đã chọn và có ghi chú trong lời giải.
 
 Mã câu: `vm<chương>q<số>` (câu trắc nghiệm của web), `vm<chương>lms<số>` (LMS), `vm<chương>tf<số>` (Đúng/Sai). Câu có đáp án kiểu "Tất cả đều đúng", "Cả (a) và (b)" và mọi câu Đúng/Sai được đánh `fixedOrder: true` để không xáo thứ tự đáp án.
 
-Cập nhật: tải trang web học tập Vĩ mô như bước 1, 2 ở trên, rồi chạy `node tools/import_macro.mjs page.html` và `npm test`.
+Khi chỉ cập nhật LMS, giữ nguyên thứ tự các câu cũ để bảo toàn tiến độ. Chạy `node tools/import_macro.mjs --lms-only`, `node tools/build_vimo_lessons.mjs`, `node tools/link_questions.mjs` rồi `npm test`. Khi cập nhật cả web học tập, thay lệnh đầu bằng `node tools/import_macro.mjs page.html` với trang đã tải như bước 1, 2 ở trên.
 
 #### Bài học Vĩ mô
 
@@ -1387,7 +1391,7 @@ Hai môn này dùng chung một cách dựng. Nguồn để sửa là `assets-sr
 ### Đề LMS và Tính toán
 
 - Hai thẻ dùng chung một cách chơi và chỉ hiện với môn có trường `drills` tương ứng trong `subjects.ts`.
-- **Đề LMS** có 204 câu LMS của 3 chương đầu: 25, 104 và 75 câu.
+- **Đề LMS** có 379 câu của 5 chương đầu, lần lượt là 25, 104, 75, 99 và 76 câu.
 - **Tiền tệ → Tính toán** có 30 bài tính chia theo sáu chương, từ tài sản thuần, các khối tiền, lợi suất, tỷ giá, lãi ngân hàng, số nhân và Fisher đến đọc ngân sách, tốc độ và dung lượng dữ liệu. **Hiến pháp → Tính toán** có 6 bài về bầu cử và biểu quyết ở chương 5 và 6. Chọn chương rồi bấm **Bắt đầu làm**. Lời giải ba bước chỉ hiện sau khi chọn. Mã câu riêng trong `ttnhCalc.json` và `lhpCalc.json` giữ nguyên khi sửa đề. Hai trường `src` và `section` chỉ bài và tên mục, chạy lại `node tools/link_questions.mjs` sau khi đổi. Các câu này không vào ngân hàng Ôn tập hay Thi thử.
 - **Vĩ mô → Tính toán** có bài dùng công thức của cả 8 chương. `src/config/learning/vimoCalc.json` ghi công thức từng chương, `pick` là mã câu lấy từ ngân hàng có sẵn, `questions` là 53 câu soạn thêm (mã `vmc<chương>q<số>`, hiện nhãn "Soạn thêm"). Người chơi mở được bảng công thức trong lúc làm.
 - Người chơi làm hết câu của chương, không tính giờ, biết đúng sai và lời giải ngay. Kết quả lưu sau từng câu nên nghỉ giữa chừng được.

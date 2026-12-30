@@ -160,7 +160,8 @@
     "vm3lms58",
     "vm3lms61",
     "vm3lms65",
-    "vm3lms70"
+    "vm3lms70",
+    "vm4lms80"
    ]
   },
   {
@@ -174,7 +175,9 @@
     "vm2tf11",
     "vm3lms18",
     "vm3lms43",
-    "vm3lms59"
+    "vm3lms59",
+    "vm4lms35",
+    "vm4lms90"
    ],
    "extra": [
     {

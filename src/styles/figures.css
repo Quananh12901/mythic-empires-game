@@ -149,3 +149,41 @@
   .fig-nodes { margin-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .fig-read.jump { animation: none; } }
+
+/* Đồ thị AD–AS trong hai bài về biến động ngắn hạn. */
+.fig-adas { position: relative; container-type: inline-size; }
+.lesson-reader .fig-adas figcaption { padding-right: 86px; min-height: 30px; margin-bottom: 10px; }
+.adas { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px 18px; align-items: center; }
+.adas-reset { position: absolute; right: 10px; top: 6px; padding: 0 12px; }
+.adas-graph { border-radius: 10px; background: #091e30; overflow: hidden; }
+.adas-plot svg { display: block; width: 100%; fill: #dfedf5; font: 600 15px var(--font-body); }
+.adas-demand { color: #ffd26b; }
+.adas-supply { color: #79ceff; }
+.adas-plot :is(.adas-demand,.adas-supply) { fill: currentColor; font-weight: 800; }
+.adas-plot :is(.adas-demand,.adas-supply) path { stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
+.adas-plot :is(.adas-demand,.adas-supply) path:first-child { stroke-width: 2; stroke-dasharray: 5 6; opacity: .55; }
+.adas-plot text { paint-order: stroke; stroke: #091e30; stroke-width: 3px; stroke-linejoin: round; }
+.adas-metrics { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); text-align: center; color: #c3d9e6; font-size: 13px; padding: 7px 0; }
+.adas-metrics span + span { border-left: 1px solid var(--line); }
+.adas-metrics b { display: block; color: white; font-size: 17px; font-variant-numeric: tabular-nums; }
+.adas-controls, .adas-examples { display: grid; gap: 10px; }
+.adas-examples { margin-bottom: 6px; }
+.adas-examples .fig-btn { padding: 6px; color: var(--paper); border-color: var(--line); }
+.adas-examples .fig-btn:hover { border-color: var(--sea); }
+.adas-examples .fig-btn[aria-pressed=true] { color: #092836; background: var(--sea); }
+.adas-slider { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0 4px; font-size: 14px; }
+.adas-slider span { font-variant-numeric: tabular-nums; font-weight: 700; }
+.adas-slider input { grid-column: 1 / -1; width: 100%; min-width: 0; margin: 0; height: 44px; color: inherit; accent-color: currentColor; cursor: pointer; touch-action: pan-y; }
+.adas-result, .adas-key { grid-column: 1 / -1; }
+.adas-result { font-size: 15px; line-height: 1.5; }
+.adas-result strong { color: var(--sea); }
+.adas-key { font-size: 13px; color: #b8d1de; }
+@container (max-width: 590px) {
+  .adas { grid-template-columns: 100%; gap: 10px; }
+  .adas-graph { width: min(100%, 390px); justify-self: center; }
+  .adas-controls { gap: 0; }
+  .adas-examples { grid-template-columns: 1.55fr 1fr; gap: 6px; margin-bottom: 10px; }
+  .adas-examples .fig-btn { font-size: 13px; }
+  .adas-slider { font-size: 13px; }
+  .adas-result { font-size: 14px; }
+}

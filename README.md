@@ -1314,6 +1314,7 @@ Môn đang chọn lưu trong `learning.subject` (`'ttnh'`, `'vimo'`, `'lhp'` ho�
 Cả 134 bài của bốn môn đều có hình. Hình khai báo bằng dữ liệu trong `src/content/learning/figures/<môn>.ts`, mỗi hình ghi loại, mục `##` nó nằm trong (`at`, đếm từ 1) và các ô `"tranh|nhãn|chú thích"`. `ui/panels/learning/figures/renderFigure.ts` vẽ ra và chèn sau đoạn đầu của mục.
 
 - Loại hình: các bước, vòng lặp, so sánh cột, mốc thời gian, tầng, vòng lồng nhau, trung tâm và nhánh, hai bên cân, thanh số liệu, đồ thị cung cầu kéo được (`chartFigure.ts`) và mô hình 3D.
+- Trong **Vĩ mô → Bài học → Chương 5**, mở bài **5.1** hoặc **5.4** rồi bấm **Thử đồ thị**. Chọn tăng chi tiêu chính phủ hoặc giá dầu tăng, kéo riêng AD và SRAS rồi bấm **Đặt lại** để so sánh. Mô phỏng ngắn hạn dùng chỉ số minh họa gốc 100, giữ LRAS cố định và không ghi tiến độ. Xem `adAsFigure.ts` và `systems/learning/adAs.ts`.
 - Sáu mô hình 3D nằm trong `ui/panels/learning/figures/models/`: tạo tiền, đun nước qua điểm nút, đường xoáy ốc, bộ máy nhà nước, ba tầng xã hội, chuỗi khối. Kéo để xoay, có thanh trượt hoặc nút đi kèm. Phần tính toán ở `systems/learning/modelMath.ts` và `curves.ts`.
 - Three.js nằm trong file riêng và chỉ tải khi người học cuộn tới gần một mô hình. Máy không mở được WebGL thì hiện một dòng báo, bài vẫn đọc được.
 - Tranh nhỏ trong ô vẽ bằng SVG ở `figures/pictures.ts`.

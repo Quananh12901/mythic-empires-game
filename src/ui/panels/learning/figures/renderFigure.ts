@@ -1,6 +1,7 @@
 import type { Cell, Figure } from '../../../../content/learning/figures/types';
 import { h } from '../../../dom';
 import { chartFigure } from './chartFigure';
+import { adAsFigure } from './adAsFigure';
 import { modelFigure } from './modelFigure';
 import { picture } from './pictures';
 
@@ -56,13 +57,16 @@ function body(f: Figure): HTMLElement {
     }
     case 'chart':
       return chartFigure(f);
+    case 'adas':
+      return adAsFigure();
     case 'model':
       return modelFigure(f.model);
   }
 }
 
 export function renderFigure(f: Figure): HTMLElement {
-  return h('figure.fig', { class: `fig-${f.t}-box` }, h('figcaption', {}, f.title), body(f), f.note ? h('p.fig-note', {}, f.note) : null);
+  const cls = f.t === 'adas' ? 'fig-chart-box fig-adas' : `fig-${f.t}-box`;
+  return h('figure.fig', { class: cls }, h('figcaption', {}, f.title), body(f), f.note ? h('p.fig-note', {}, f.note) : null);
 }
 
 /** Chèn hình vào bài: đặt sau đoạn đầu tiên của mục, để người học đọc mở đầu rồi mới nhìn hình. */

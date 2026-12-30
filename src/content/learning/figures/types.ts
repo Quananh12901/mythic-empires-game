@@ -33,6 +33,7 @@ export type Figure = { at: number; title: string; note?: string } & (
   | { t: 'sides'; left: { name: string; cells: Cell[] }; right: { name: string; cells: Cell[] }; sign: string }
   /** Đồ thị cung cầu kéo được. `eq`: hai đường lấy giao điểm. */
   | { t: 'chart'; x: string; y: string; curves: Curve[]; eq: [string, string]; moves: Move[] }
+  | { t: 'adas' }
   | { t: 'model'; model: ModelId }
 );
 

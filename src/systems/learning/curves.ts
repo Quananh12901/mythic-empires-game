@@ -20,3 +20,11 @@ export function crossing(p: CurveShape, q: CurveShape, shifts: Shifts): { x: num
   if (Math.abs(det) < 1e-9) throw new Error(`Hai đường ${p.k} và ${q.k} không cắt nhau`);
   return { x: (c1 * b2 - c2 * b1) / det, y: (a1 * c2 - a2 * c1) / det };
 }
+
+/** Hai đầu mút của đường khi đã dịch `s`, cắt trong khung 0..1. */
+export function curveEnds(c: CurveShape, s: number): [number, number, number, number] {
+  if (c.d === 'vert') return [0.5 + s, 0.02, 0.5 + s, 0.98];
+  const lo = Math.max(0.04, 0.04 + s);
+  const hi = Math.min(0.96, 0.96 + s);
+  return c.d === 'down' ? [lo, 1 - lo + s, hi, 1 - hi + s] : [lo, lo - s, hi, hi - s];
+}

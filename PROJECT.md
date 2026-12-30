@@ -10,6 +10,8 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
+- 30/12/2026 · Vĩ mô chương 5, nhánh `mo-phong-adas-chuong-5`. Bấm **Thử đồ thị** trong bài 5.1 hoặc 5.4 để chọn tăng chi tiêu chính phủ, giá dầu tăng hoặc kéo AD và SRAS độc lập. Mô hình chỉ xét ngắn hạn với LRAS cố định và chỉ số gốc 100. Không đổi bài 5.2, 5.3, tiến độ hoặc thưởng. Xem `figures/vimo.ts`, `adAsFigure.ts`, `systems/learning/adAs.ts`, `curves.ts` và `tests/adAs.test.ts`. Đã qua kiểm tra kiểu, 1.507 kiểm thử và build production (Vite cảnh báo kích thước gói chính). Chrome `?dev` 1280×800 và 375×812 đã thử chuyển động, giảm hiệu ứng, kéo cả hai thanh, đặt lại, kiểm tra cuối bài, tóm tắt, ôn đúng/sai, quay về câu sai, bỏ thi và mô hình 3D. Chưa thử trên điện thoại vật lý.
+
 - 30/12/2026 · Cập nhật nội dung sau 0.20.0, nhánh `lms-vi-mo-chuong-4-5`. Học tập → Vĩ mô → Đề LMS có thêm chương 4 (99 câu từ trang xem lại LMS HUB) và chương 5 (76 câu từ phiên làm bài đạt điểm tối đa). Đã giữ nguyên 391 câu cũ. Hai tệp `data-src/vimo/lms_c4.json` và `lms_c5.json` lưu đề trước khi biên tập. Lời giải, các chỗ hiệu chỉnh và cách chạy `tools/import_macro.mjs --lms-only` xem README. Chủ game yêu cầu gộp vào `main` và đăng lên Cloudflare Pages.
 
 - 28/12/2026 · Chủ game chỉ giữ phần Học tập của đợt này. Đã gỡ bản thử boss cộng đồng khỏi dự án, không cần thay đổi máy chủ hoặc cơ sở dữ liệu. Xem [bản bàn giao kiểm tra Học tập](docs/BAN_GIAO_HOC_TAP_CHO_CLAUDE.md) để đối chiếu mã, dữ liệu và kết quả kiểm tra. Phát hành trong bản 0.19.0.

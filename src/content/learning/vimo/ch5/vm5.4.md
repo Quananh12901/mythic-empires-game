@@ -13,7 +13,7 @@ Biến động xảy ra khi một trong hai đường AD hoặc AS **dịch chuy
 
 Giả sử một làn sóng bi quan quét qua nền kinh tế, có thể vì một vụ bê bối chính trị hay thị trường chứng khoán sụp đổ. Hộ gia đình cắt chi tiêu, doanh nghiệp hoãn mua máy móc. **AD dịch trái**.
 
-**Ngắn hạn**: nền kinh tế đi dọc đường SRAS tới điểm mới, **sản lượng giảm và mức giá giảm**. Doanh nghiệp bán được ít hàng, giảm sản xuất và việc làm. Nền kinh tế rơi vào **suy thoái**.
+Khi **tổng cầu giảm** vì người dân và doanh nghiệp cắt chi tiêu, điểm cân bằng đi dọc đường SRAS xuống dưới và sang trái. Trong **ngắn hạn**, **sản lượng và mức giá cùng giảm**. Doanh nghiệp bán được ít hàng, giảm sản xuất và việc làm. Nền kinh tế rơi vào **suy thoái**.
 
 **Dài hạn**: theo thời gian, mọi người nhận ra mức giá đã thấp hơn và **điều chỉnh kỳ vọng xuống**. Lương và giá được thỏa thuận lại thấp hơn, **SRAS dịch phải**. Nền kinh tế trở về **sản lượng tự nhiên**, nhưng ở **mức giá thấp hơn**.
 

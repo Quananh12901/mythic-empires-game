@@ -1,5 +1,5 @@
 import type { Curve, Figure } from '../../../../content/learning/figures/types';
-import { crossing, type Shifts } from '../../../../systems/learning/curves';
+import { crossing, curveEnds, type Shifts } from '../../../../systems/learning/curves';
 import { h } from '../../../dom';
 
 type ChartSpec = Extract<Figure, { t: 'chart' }>;
@@ -11,14 +11,6 @@ const px = (x: number) => PAD.l + x * (W - PAD.l - PAD.r);
 const py = (y: number) => PAD.t + (1 - y) * (H - PAD.t - PAD.b);
 const COLORS = ['#ffcf5c', '#6cc6ff', '#ff8f7a'];
 
-/** Hai đầu mút của đường khi đã dịch `s`, cắt trong khung 0..1. */
-function ends(c: Curve, s: number): [number, number, number, number] {
-  if (c.d === 'vert') return [0.5 + s, 0.02, 0.5 + s, 0.98];
-  const lo = Math.max(0.04, 0.04 + s);
-  const hi = Math.min(0.96, 0.96 + s);
-  return c.d === 'down' ? [lo, 1 - lo + s, hi, 1 - hi + s] : [lo, lo - s, hi, hi - s];
-}
-
 /** Đồ thị cung cầu có thanh trượt: kéo một đường, điểm cân bằng chạy theo, lời giải đổi theo. */
 export function chartFigure(f: ChartSpec): HTMLElement {
   const shifts: Shifts = {};
@@ -29,11 +21,11 @@ export function chartFigure(f: ChartSpec): HTMLElement {
 
   const draw = () => {
     const line = (c: Curve, s: number, ghost: boolean) => {
-      const [x1, y1, x2, y2] = ends(c, s);
+      const [x1, y1, x2, y2] = curveEnds(c, s);
       return `<line x1="${px(x1)}" y1="${py(y1)}" x2="${px(x2)}" y2="${py(y2)}" stroke="${color(c.k)}" stroke-width="${ghost ? 2 : 3.5}" ${ghost ? 'stroke-dasharray="5 6" opacity="0.5"' : ''} stroke-linecap="round"/>`;
     };
     const label = (c: Curve) => {
-      const [, , x2, y2] = ends(c, shifts[c.k] ?? 0);
+      const [, , x2, y2] = curveEnds(c, shifts[c.k] ?? 0);
       return c.d === 'vert'
         ? `<text x="${px(x2) + 6}" y="${py(0.95)}" fill="${color(c.k)}">${c.k}</text>`
         : `<text x="${px(x2) + 6}" y="${py(y2) + 4}" fill="${color(c.k)}">${c.k}</text>`;

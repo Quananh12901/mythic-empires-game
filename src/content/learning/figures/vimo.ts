@@ -69,6 +69,7 @@ export const FIGURES: FigureSet = {
     cols(2, 'Bốn công cụ', ['document|Thị trường mở|Mua trái phiếu: cung tiền tăng', 'handshake|Cho ngân hàng vay|Tăng lãi suất chiết khấu: cung tiền giảm', 'safe|Dự trữ bắt buộc|Tăng: cung tiền giảm', 'coins|Trả lãi cho dự trữ|Tăng: cung tiền giảm']),
   ],
   'vm5.1': [
+    { t: 'adas', at: 5, title: 'Cân bằng AD–AS' },
     cols(1, 'Ba sự thật về biến động kinh tế', ['cloud|Bất thường, khó dự báo|', 'chain|Các đại lượng biến động cùng nhau|Đầu tư dao động mạnh nhất', 'chartdown|Sản lượng giảm|Thất nghiệp tăng']),
   ],
   'vm5.2': [
@@ -79,10 +80,7 @@ export const FIGURES: FigureSet = {
     chart(2, 'Kéo đường tổng cung ngắn hạn', 'GDP thực', 'Mức giá', [down('AD'), up('SRAS'), vert('LRAS')], ['AD', 'SRAS'], [{ k: 'SRAS', name: 'Tổng cung ngắn hạn', less: 'SRAS dịch trái, ví dụ khi mức giá kỳ vọng tăng. Sản lượng xuống dưới mức tự nhiên.', more: 'SRAS dịch phải, ví dụ khi mức giá kỳ vọng giảm. Sản lượng tăng, mức giá giảm.' }], 'LRAS đứng yên tại sản lượng tự nhiên: mức giá không làm nó dịch chuyển.'),
   ],
   'vm5.4': [
-    chart(1, 'Tự tạo một cú sốc', 'GDP thực', 'Mức giá', [down('AD'), up('SRAS'), vert('LRAS')], ['AD', 'SRAS'], [
-      { k: 'AD', name: 'Tổng cầu', less: 'Cú sốc cầu: sản lượng và mức giá cùng giảm, như Đại suy thoái.', more: 'Tổng cầu tăng: sản lượng và mức giá cùng tăng trong ngắn hạn.' },
-      { k: 'SRAS', name: 'Tổng cung ngắn hạn', less: 'Đình lạm: sản lượng giảm trong khi giá tăng, như khủng hoảng giá dầu thập niên 1970.', more: 'Tổng cung tăng: sản lượng tăng, mức giá giảm.' },
-    ]),
+    { t: 'adas', at: 1, title: 'Cú sốc AD–AS' },
   ],
   'vm6.1': [
     chart(3, 'Thị trường tiền tệ', 'Lượng tiền', 'Lãi suất', [down('Cầu tiền'), vert('Cung tiền')], ['Cầu tiền', 'Cung tiền'], [

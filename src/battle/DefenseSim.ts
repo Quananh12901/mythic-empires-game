@@ -95,6 +95,8 @@ export interface DefenseUnit {
 export interface DefenseResult {
   outcome: 'victory' | 'defeat' | 'aborted';
   stage: number;
+  /** Tổng số đợt của trận. */
+  totalWaves: number;
   /** Đợt đã dọn sạch. */
   wavesCleared: number;
   time: number;
@@ -127,6 +129,8 @@ export interface DefenseConfig {
   /** Tướng thống lĩnh theo đội hình. Bỏ trống thì chỉ có lính. */
   commander?: { heroId: HeroId; level: number };
   seed?: number;
+  /** Số đợt quái. Mặc định DEFENSE_WAVES (5); trận giữ ô bị phản công rút gọn còn 3. */
+  waves?: number;
 }
 
 function mulberry32(seed: number) {
@@ -144,6 +148,8 @@ const LANE_MID = (FIELD.laneTop + FIELD.laneBottom) / 2;
 
 export class DefenseSim {
   readonly stage: number;
+  /** Tổng số đợt của trận. */
+  readonly totalWaves: number;
   readonly units: DefenseUnit[] = [];
   readonly castle: { hp: number; maxHp: number; def: number; hurtAt: number; nextArrow: number };
   time = 0;
@@ -169,6 +175,7 @@ export class DefenseSim {
 
   constructor(readonly cfg: DefenseConfig) {
     this.stage = Math.max(1, Math.floor(cfg.stage));
+    this.totalWaves = Math.max(1, Math.floor(cfg.waves ?? DEFENSE_WAVES));
     this.rand = mulberry32(cfg.seed ?? 11);
     this.arrow = castleStats(cfg.castleLevel);
     this.castle = { hp: this.arrow.hp, maxHp: this.arrow.hp, def: this.arrow.def, hurtAt: -1e9, nextArrow: FIRST_WAVE_AT_MS };
@@ -408,8 +415,8 @@ export class DefenseSim {
     }
     if (this.ended) return;
     if (this.castle.hp <= 0) this.finish('defeat');
-    else if (this.wave >= DEFENSE_WAVES && !this.spawnQueue.length && !this.enemies().length) {
-      this.waveCleared = DEFENSE_WAVES;
+    else if (this.wave >= this.totalWaves && !this.spawnQueue.length && !this.enemies().length) {
+      this.waveCleared = this.totalWaves;
       this.finish('victory');
     }
   }
@@ -420,9 +427,9 @@ export class DefenseSim {
       this.waveCleared = this.wave;
       this.nextWaveAt = Math.min(this.nextWaveAt, this.time + WAVE_GAP_MS);
     }
-    if (this.wave < DEFENSE_WAVES && this.time >= this.nextWaveAt) {
+    if (this.wave < this.totalWaves && this.time >= this.nextWaveAt) {
       this.wave++;
-      const list = waveEnemies(this.stage, this.wave);
+      const list = waveEnemies(this.stage, this.wave, this.totalWaves);
       list.forEach((type, i) => this.spawnQueue.push({ t: this.time + i * SPAWN_INTERVAL_MS, type, wave: this.wave }));
       this.nextWaveAt = this.time + WAVE_MAX_MS;
       this.events.push({ type: 'wave', t: this.time, wave: this.wave });
@@ -628,6 +635,7 @@ export class DefenseSim {
     this.result = {
       outcome,
       stage: this.stage,
+      totalWaves: this.totalWaves,
       wavesCleared: this.waveCleared,
       time: this.time,
       castleHp: Math.max(0, this.castle.hp),

@@ -19,6 +19,8 @@ export interface GameEvents {
   /** Cấp lính hoặc tiến độ bảo vệ thành thay đổi. */
   'army:changed': { id: string };
   'learning:changed': void;
+  /** Ô đất, sản xuất hoặc phản công của Viễn chinh lãnh thổ thay đổi. */
+  'territory:changed': void;
   'save:written': { at: number };
 
   // Giao diện -> thế giới
@@ -32,9 +34,9 @@ export interface GameEvents {
   /** Mở Đại sảnh tướng. */
   'ui:openHeroes': void;
   /** Vào đấu trường PvE. */
-  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number } | void;
+  'ui:enterArena': { roster?: ArenaRosterId; trial?: boolean; tower?: number; tile?: string } | void;
   /** Chiến thắng một trận Viễn chinh hoặc Bảo vệ thành. */
-  'battle:victory': { source: 'arena' | 'defense' | 'tower'; roster?: string; stage?: number };
+  'battle:victory': { source: 'arena' | 'defense' | 'tower' | 'territory'; roster?: string; stage?: number };
   /** Tiến độ nhiệm vụ hằng ngày thay đổi. */
   'quest:changed': void;
   /** Mở trình xem chuyển động Kael (chỉ ?dev). */
@@ -44,7 +46,8 @@ export interface GameEvents {
   /** Mở bảng Quân đoàn. */
   'ui:openArmy': void;
   /** Vào màn bảo vệ thành ở màn chơi cho trước. */
-  'ui:enterDefense': { stage: number };
+  /** `tile` có giá trị: trận giữ ô bị phản công (3 đợt, màn theo cấp ô). */
+  'ui:enterDefense': { stage: number; tile?: string };
   /** Rời đấu trường về làng. */
   'ui:leaveArena': void;
 

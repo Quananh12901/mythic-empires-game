@@ -280,3 +280,11 @@ Người dùng muốn vào game phải đăng ký, đăng nhập để có tài 
 - 166 kiểm thử qua.
 - Tam Quốc và Lữ Bố (commit 9e7a968, b8404eb, b2a8541) đã bị `git reset` bỏ lúc 17:41. Người dùng chê: kỹ năng y hệt Ngộ Không, hiệu ứng rối, khung hình dính viền trắng. Các commit vẫn còn trong reflog nếu cần tham khảo. Khung Lữ Bố cũ không có tranh gốc trong `assets-src/`, 5 chân dung là một ảnh giống nhau, khung bậc V có quầng trắng và có khung dính mảnh khung bên cạnh.
 - Việc còn dở khi tạm dừng (06/12): trang Netlify vẫn chạy bản đăng lúc khoảng 17:30, còn Lữ Bố cũ; cần đăng lại (`npx netlify-cli deploy --prod` trong `Mythic-Empires/`) để gỡ. Các sửa gắn lại sau lần reset (README phần Tài khoản, `AccountScreen.ts`, `account.css`, `tests/civChoice.test.ts`) chưa commit. Chưa tạo tài khoản thử nào trên trang thật, nên phần ghi vào Netlify Blobs chưa được kiểm chứng ở đó. Làm lại Lữ Bố cần người dùng gửi sprite gốc sạch nền.
+
+## 12/12/2026 · Bước 2: Viễn chinh lãnh thổ (bản đồ chiếm ô)
+
+- Thiết kế: `docs/superpowers/specs/2026-12-12-vien-chinh-lanh-tho-design.md`. Nhánh `vien-chinh-lanh-tho`, chồng lên `can-bang-huong-a`.
+- `src/config/territory.ts`: bản đồ sinh bằng code theo nền văn minh (7 vùng × 9 ô = 63 ô), hằng số phản công/sản xuất, thưởng, đội quái của ô (tạm dùng quái Tháp thử thách; `tile.faction` ghi phe giữ ô để bước 3 thay bằng quân phe đó).
+- `src/systems/TerritoryManager.ts`: logic thuần (chiếm, sản xuất có sức chứa, phản công bằng mốc tuyệt đối có hạt giống, mất ô). `SaveData.territory` mới, có `sanitizeTerritory`; bản cũ mở ra là trống.
+- Trận chiếm ô dùng ArenaScene (`tile`), trận giữ ô dùng DefenseScene với `DefenseSim` 3 đợt (`cfg.waves`). Rút lui giữa trận giữ ô tính là thua.
+- Giao diện: tab "Lãnh thổ" trong `CampaignPanel`, bản đồ SVG trong `src/ui/territory/TerritoryView.ts`. Tranh bản đồ thật còn thiếu (xem bảng trong README).

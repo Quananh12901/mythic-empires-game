@@ -478,7 +478,7 @@ Mã kỹ năng: `magma_slam` (Nham Chùy), `flame_chains` (Hỏa Xích), `meteor
 
 ## Tháp thử thách
 
-Tab **Tháp thử thách** trong bảng Viễn chinh. 60 tầng, quái mạnh dần theo tầng (máu thêm 14%, đánh thêm 6% mỗi tầng). Tầng 5, 10, 15 và cứ thế tiếp là tầng boss: Cổ Thụ ở tầng 5, 15, 25 và tiếp theo, Viêm Ma Vương ở tầng 10, 20, 30 và tiếp theo; từ tầng 20 boss có thêm 2 quái hộ vệ. Tầng thường có từ 2 đến 11 quái chọn ngẫu nhiên theo số tầng (cùng tầng luôn ra cùng đội hình), có thêm quái tinh anh từ tầng 6.
+Tab **Tháp thử thách** trong bảng Viễn chinh. 60 tầng, mỗi tầng có cấp tướng đề xuất tăng đều từ cấp 1 (tầng 1) tới cấp 100 (tầng 60), tính bằng `towerLevel`. Chỉ số quái tính từ tướng ở cấp đề xuất (`BattleConfig.enemyLevel`), không theo cấp thật của người chơi, nên tướng cấp cao leo dễ hơn. Ngoài ra máu quái thêm 1% và sức đánh thêm 0,8% mỗi tầng. Màn chuẩn bị trận hiện cấp đề xuất, tô màu cảnh báo khi tướng thấp hơn. Tầng 5, 10, 15 và cứ thế tiếp là tầng boss: Cổ Thụ ở tầng 5, 15, 25 và tiếp theo, Viêm Ma Vương ở tầng 10, 20, 30 và tiếp theo; từ tầng 20 boss có thêm 2 quái hộ vệ. Tầng thường có từ 2 đến 11 quái chọn ngẫu nhiên theo số tầng (cùng tầng luôn ra cùng đội hình), có thêm quái tinh anh từ tầng 6.
 
 - Mỗi tầng thưởng một lần, lần đầu qua. Tầng boss thưởng gấp đôi, thêm tri thức và kinh nghiệm tướng.
 - Thắng xong bấm **Lên tầng N** để đánh tiếp ngay, hoặc **Đánh lại tầng**.
@@ -662,6 +662,7 @@ Công trình đã có tranh 5 bậc riêng, cùng giàn giáo 5 giai đoạn và
 | Ưu tiên | Tài nguyên | Hiện đang dùng | Yêu cầu |
 | --- | --- | --- | --- |
 | Cao | Tường thành: một trụ và hai đoạn nối (hướng xuống phải, hướng xuống trái), 5 bậc | Khối đá vẽ bằng code, 5 màu đá theo bậc | PNG nền trong suốt, góc nhìn giống tranh công trình, mỗi đoạn chiếm 1 ô. Tấm `assets-src/buildings/wall_tiers.png` (06/12) vẽ mỗi bậc thành một pháo đài vuông nên không ghép thành đường tường liền được; cần vẽ lại theo trụ và đoạn nối |
+| Cao | Tranh bản đồ Viễn chinh lãnh thổ: nền thế giới (vùng nhà ở giữa, bốn vùng phe, hai vùng hoang), biểu tượng ô (rừng, mỏ, làng, đền, thủ phủ), cờ phe giữ ô | Bản đồ SVG vẽ bằng code trong `src/ui/territory/TerritoryView.ts` (vòng tròn vùng, biểu tượng emoji, nét nối) | Tranh nền 2000×2000 nhìn từ trên xuống, chừa vùng giữa cho thành; bộ biểu tượng ô 128×128 nền trong suốt; cờ 5 phe. Vẽ bằng Gemini bản web theo `docs/HUONG_DAN_TRANH_GEMINI.md`. Toạ độ ô ở `src/config/territory.ts` |
 | Thấp | Nền màn đăng nhập và chọn nền văn minh | Nền xanh đậm vẽ bằng CSS và biểu tượng Nhà chính | Tranh phong cảnh 1920×1080, chừa khoảng giữa cho khung đăng nhập |
 | Trung bình | Ảnh đại diện người chơi | Cắt từ tượng ở Đại sảnh anh hùng | PNG vuông 256×256, vài lựa chọn nếu muốn cho người chơi chọn |
 | Trung bình | Tranh Nhà chính bậc VI đến X | Tranh bậc V | Chỉ cần khi mở lên 50 cấp |

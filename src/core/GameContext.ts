@@ -14,6 +14,7 @@ import { RewardService } from '../systems/learning/RewardService';
 import { PlayerManager } from '../systems/PlayerManager';
 import { ResourceManager } from '../systems/ResourceManager';
 import { SaveManager, type LoadResult } from '../systems/SaveManager';
+import { TerritoryManager, type TerritoryEvent } from '../systems/TerritoryManager';
 import { TroopManager } from '../systems/TroopManager';
 import { bus } from './EventBus';
 import type { SaveData } from './types';
@@ -30,6 +31,9 @@ export class GameContext {
   readonly rewards: RewardService;
   readonly heroes: HeroManager;
   readonly troops: TroopManager;
+  readonly territory: TerritoryManager;
+  /** Phản công và ô mất trong lúc đóng trang, để báo cho người chơi khi vào game. */
+  readonly startupTerritoryEvents: TerritoryEvent[];
   readonly learning: LearningService;
   readonly lessons: LessonService;
 
@@ -44,6 +48,7 @@ export class GameContext {
     this.heroes = new HeroManager(this.data, this.resources, this.buildings);
     this.troops = new TroopManager(this.data, this.resources);
     this.rewards = new RewardService(this.data, this.resources, this.player, this.heroes);
+    this.territory = new TerritoryManager(this.data, this.resources, this.rewards);
     const extra = (extraJson as { questions: BankQuestion[] }).questions;
     const curriculum = new Curriculum(
       curriculumJson as CurriculumDef,
@@ -84,9 +89,12 @@ export class GameContext {
     bus.on('learning:changed', persist);
     bus.on('hero:changed', persist);
     bus.on('army:changed', persist);
+    bus.on('territory:changed', persist);
 
     // Hoàn tất các việc đã xong khi trang đóng.
     this.buildings.tick();
+    // Phản công đến hẹn hoặc quá hạn trong lúc đóng trang được tính lại ở đây.
+    this.startupTerritoryEvents = this.territory.tick();
   }
 }
 

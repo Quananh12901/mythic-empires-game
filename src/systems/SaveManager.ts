@@ -4,6 +4,7 @@ import { LEGACY_SAVE_KEY, MAP_TILES, SAVE_BACKUP_KEY, SAVE_KEY } from '../config
 import { CIVS, type CivId } from '../config/civilizations';
 import { HEROES, heroesOfCiv, TEAM_SIZE, type HeroId } from '../config/heroes';
 import { STARTING_RESOURCES } from '../config/resources';
+import { buildTerritoryMap, type FactionId } from '../config/territory';
 import { bus } from '../core/EventBus';
 import {
   RESOURCE_TYPES,
@@ -13,6 +14,7 @@ import {
   type ChapterTestRecord,
   type HeroesSave,
   type LearningStats,
+  type TerritorySave,
   type Resources,
   type SaveData,
 } from '../core/types';
@@ -57,6 +59,7 @@ export function createDefaultSave(now = Date.now(), civ: CivId | null = null): S
     rewardLog: [],
     heroes: defaultHeroes(civ),
     army: defaultArmy(),
+    territory: defaultTerritory(),
     civ,
     origin: 'new',
   };
@@ -140,6 +143,39 @@ export function sanitizeArmy(raw: unknown): ArmySave {
     }
   }
   out.bestStage = Math.max(0, int(o.bestStage, 0));
+  return out;
+}
+
+/** Chưa chiếm ô nào. */
+export function defaultTerritory(): TerritorySave {
+  return { held: {}, raid: null, nextRaidAt: 0, raidSeq: 0, lastLoss: null };
+}
+
+/**
+ * Sửa dữ liệu lãnh thổ: bỏ ô không có trên bản đồ của nền văn minh, mốc thời gian không vượt `now`,
+ * phản công phải nhắm một ô đang giữ. Thiếu trường (bản lưu cũ) thì bắt đầu trống.
+ */
+export function sanitizeTerritory(raw: unknown, civ: CivId | null, now = Date.now()): TerritorySave {
+  const out = defaultTerritory();
+  if (!isObj(raw)) return out;
+  const map = buildTerritoryMap(civ);
+  if (isObj(raw.held)) {
+    for (const [id, r] of Object.entries(raw.held)) {
+      if (!map.tiles[id] || !isObj(r)) continue;
+      const since = Math.min(now, Math.max(0, num(r.since, now)));
+      out.held[id] = { since, lastCollect: Math.min(now, Math.max(since, num(r.lastCollect, since))) };
+    }
+  }
+  out.nextRaidAt = Math.max(0, num(raw.nextRaidAt, 0));
+  out.raidSeq = Math.max(0, int(raw.raidSeq, 0));
+  const rd = raw.raid;
+  if (isObj(rd) && typeof rd.tileId === 'string' && out.held[rd.tileId]) {
+    const from = typeof rd.from === 'string' && (rd.from === 'wild' || rd.from in CIVS) ? (rd.from as FactionId) : 'wild';
+    const startedAt = Math.max(0, num(rd.startedAt, now));
+    out.raid = { tileId: rd.tileId, from, startedAt, expiresAt: Math.max(startedAt, num(rd.expiresAt, startedAt)) };
+  }
+  const ll = raw.lastLoss;
+  if (isObj(ll) && typeof ll.tileId === 'string' && map.tiles[ll.tileId]) out.lastLoss = { tileId: ll.tileId, at: Math.max(0, num(ll.at, 0)) };
   return out;
 }
 
@@ -270,6 +306,7 @@ export function sanitizeV2(raw: unknown, now = Date.now()): SaveData | null {
     rewardLog: Array.isArray(o.rewardLog) ? o.rewardLog.slice(-200) : [],
     heroes: sanitizeHeroes(o.heroes, sanitizeCiv(o.civ)),
     army: sanitizeArmy(o.army),
+    territory: sanitizeTerritory(o.territory, sanitizeCiv(o.civ), now),
     civ: sanitizeCiv(o.civ),
     origin: typeof o.origin === 'string' ? o.origin : 'v2',
   };

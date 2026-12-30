@@ -23,7 +23,7 @@ export function towerLevel(floor: number): number {
 /** Máu quái nhân thêm mỗi tầng sau tầng 1 (nhỏ, vì công tướng mẫu đã tăng theo cấp đề xuất). */
 export const TOWER_HP_STEP = 0.01;
 /** Sức đánh quái nhân thêm mỗi tầng sau tầng 1. */
-export const TOWER_ATK_STEP = 0.015;
+export const TOWER_ATK_STEP = 0.008;
 
 export interface TowerEnemy {
   unit: ForestUnitId;

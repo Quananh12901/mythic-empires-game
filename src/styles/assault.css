@@ -199,6 +199,21 @@
 .raid-ui:not([data-role='attack'])[data-phase='scout'] .d-skills-slot { display: none; }
 .raid-ui[data-role='hold']:not([data-phase='scout']) :is(.rd-row.troops, .rd-gap) { display: none; }
 
+/* Trận trực diện: thanh so sức xanh bên ta, đỏ bên địch, gặp nhau ở chỗ hai bên cân nhau. */
+.raid-ui.field .rd-fill { overflow: hidden; background: linear-gradient(90deg, #ff8a70, #d8402c); }
+.raid-ui.field .rd-fill i { border-radius: 0; background: linear-gradient(90deg, #2f8fc4, #7fdcff); box-shadow: 1px 0 0 1px #fff5d6; }
+.rd-tally:has(.rd-side) { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+.rd-side[data-side='ally'] { color: #8fe0ff; }
+.rd-side[data-side='enemy'] { color: #ffab98; }
+.raid-ui[data-sandbox='edit'] :is(.auto-btn-group, .speed, .d-cmd-wrap), .raid-ui[data-nohero] :is(.d-skills-slot, .d-cmd-wrap) { display: none; }
+/* Thử trận có nhiều thẻ: tướng một hàng, lính một hàng ở mọi cỡ màn đủ cao. */
+@media (min-width: 761px) and (min-height: 620px) {
+  .raid-ui[data-sandbox='edit'] .rd-cards { display: grid; justify-items: center; gap: 0; padding: 3px 9px 8px; }
+  .raid-ui[data-sandbox='edit'] .rd-gap { display: none; }
+  .raid-ui[data-sandbox='edit'] .rd-row { display: flex; gap: 6px; max-width: 100%; padding: 8px 2px 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .raid-ui[data-sandbox='edit'] .rd-card { --card: 56px; }
+}
+
 .rd-dock .d-skills-slot { transition: opacity .25s, filter .25s; }
 .rd-dock .d-skills-slot[data-idle] { opacity: .5; filter: saturate(.35); pointer-events: none; }
 .rd-dock .d-skills-slot[data-idle] .cd { visibility: hidden; }
@@ -266,6 +281,7 @@
   .rd-wave { font-size: 14.5px; }
   .rd-desk { width: 100%; padding: 6px 7px; gap: 6px; }
   .rd-desk .btn { flex: 1; min-height: 42px; padding: 4px 8px; font-size: 14px; }
+  .rd-desk .btn:nth-last-child(n + 4), .rd-desk .btn:nth-last-child(n + 4) ~ .btn { padding-inline: 4px; font-size: 13.5px; }
 }
 @media (min-width: 560px) and (max-height: 500px) {
   .rd-top { inset: calc(5px + var(--safe-top)) calc(6px + var(--safe-right)) auto calc(6px + var(--safe-left)); gap: 7px; }

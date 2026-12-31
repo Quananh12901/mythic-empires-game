@@ -284,9 +284,11 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     row.addEventListener(
       'wheel',
       (e) => {
-        if (row.scrollWidth <= row.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+        const line = (e.target as Element).closest<HTMLElement>('.rd-row');
+        const strip = line && line.scrollWidth > line.clientWidth ? line : row;
+        if (strip.scrollWidth <= strip.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
         e.preventDefault();
-        row.scrollLeft += e.deltaY;
+        strip.scrollLeft += e.deltaY;
       },
       { passive: false },
     );

@@ -93,6 +93,9 @@ export const mirror = <T extends FieldSpot>(s: T): T => ({ ...s, along: -s.along
 
 const half = (v: number): number => Math.round(v * 2) / 2;
 
+/** Hai tướng đứng cạnh nhau trong đội hình xếp sẵn cách nhau chừng này ô. */
+const HERO_GAP = 3.5;
+
 /** Chia `n` người thành hàng ngang đều nhau quanh giữa sân. */
 const row = (n: number, i: number, gap: number): number => half((i - (n - 1) / 2) * gap);
 
@@ -112,22 +115,27 @@ export function fieldFormation(heroes: readonly HeroId[], army: RaidArmy): Field
   for (const id of heroes) lines[heroStats(id, 1).range > 140 ? 3 : 1].heroes.push(id);
   let along = -(FIELD.gap + 1);
   for (const l of lines) {
-    const wide = l.kinds.some((k) => raidTraits(k).space >= 4) ? 2 : 1.25;
+    // Nhìn nghiêng nên người đứng sau bị che nhiều hơn ta tưởng: giãn ngang rộng để thấy rõ từng người.
+    const wide = l.kinds.some((k) => raidTraits(k).space >= 4) ? 3 : 2;
     // Tướng đứng giữa hàng, lính chia hai cánh.
-    l.heroes.forEach((heroId, i) => out.heroes.push({ heroId, along: half(along), across: row(l.heroes.length, i, 2) }));
-    const clear = l.heroes.length ? l.heroes.length + 0.5 : 0;
+    l.heroes.forEach((heroId, i) => out.heroes.push({ heroId, along: half(along), across: row(l.heroes.length, i, HERO_GAP) }));
+    const clear = l.heroes.length ? (l.heroes.length * HERO_GAP) / 2 : 0;
     const per = Math.max(2, Math.floor(((FIELD.half - clear) * 2) / wide / 2) * 2);
     for (let i = 0; i < l.kinds.length; i++) {
       const line = Math.floor(i / per);
       const n = Math.min(per, l.kinds.length - line * per);
       const k = i % per;
       const across = clear ? (k % 2 ? 1 : -1) * (clear + 0.5 + Math.floor(k / 2) * wide) : row(n, k, wide);
-      out.troops.push({ kind: l.kinds[i], along: half(along - line * wide), across: half(across) });
+      out.troops.push({ kind: l.kinds[i], along: half(along - line * 1.5), across: half(across) });
     }
     const deep = Math.ceil(l.kinds.length / per);
-    if (deep || l.heroes.length) along -= Math.max(1, deep) * wide + 0.75;
-    along = Math.max(along, -(FIELD.gap + FIELD.depth - 0.5));
+    if (deep || l.heroes.length) along -= Math.max(1, deep) * 1.5 + 0.75;
   }
+  // Đông quá thì các hàng ép sát lại cho vừa bề sâu của vùng.
+  const front = FIELD.gap + 1;
+  const deepest = Math.max(front, ...[...out.heroes, ...out.troops].map((s) => -s.along));
+  const k = (FIELD.depth - 1.5) / (deepest - front);
+  if (k < 1) for (const s of [...out.heroes, ...out.troops]) s.along = -(front + Math.floor((-s.along - front) * k * 2) / 2);
   return out;
 }
 

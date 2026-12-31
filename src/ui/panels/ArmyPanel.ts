@@ -5,14 +5,13 @@ import { raidTraits, VILLAGE_COUNT } from '../../config/assault';
 import { CIV_ORDER, CIVS, type CivId } from '../../config/civilizations';
 import type { CampaignMode } from '../../config/expedition';
 import { HEROES } from '../../config/heroes';
-import { laneTroopCost } from '../../config/lane';
 import { SIEGE_TROOP_DEFS, siegeTroopDef } from '../../config/siegeTroops';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { formatNumber } from '../../utils/format';
 import { chipRow } from '../campaign/ModeStage';
 import { MODE_HEAD, modeArt } from '../campaign/Hub';
-import { button, costRow, resourceIcon } from '../common';
+import { button, costRow } from '../common';
 import { h, icon } from '../dom';
 import { openModal } from '../Modal';
 import { toast } from '../Toast';
@@ -116,9 +115,7 @@ function soldierCard(def: TroopDef): SoldierCard {
           'p.sq-kind',
           {},
           def.flying ? 'Bay' : def.melee ? 'Cận chiến' : 'Tầm xa',
-          siege
-            ? h('span', { title: 'Số chỗ quân một lính chiếm khi đánh làng' }, `${raidTraits(def.kind).space} chỗ`)
-            : h('span', { title: 'Vàng trong trận để gọi một lính' }, 'Gọi', resourceIcon('gold', 'cost-icon'), String(laneTroopCost(def.kind))),
+          h('span', { title: 'Số chỗ quân một lính chiếm khi ra trận' }, `${raidTraits(def.kind).space} chỗ`),
         ),
         siege ? h('p.sq-hint', {}, siege.hint) : null,
         h('div.sq-bar', { role: 'img', 'aria-label': `Cấp ${shown} trên ${TROOP_MAX_LEVEL}` }, bar),

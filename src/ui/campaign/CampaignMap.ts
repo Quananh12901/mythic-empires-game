@@ -17,7 +17,7 @@ import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { chestState, claimChest, stageMask, starsOfChapter, totalStars } from '../../systems/campaignStars';
 import { adventureBest, adventureNextStage } from '../../systems/DailyQuestManager';
-import { bossDetails, bossIn } from '../battle/BossSheet';
+import { bossIn, fieldBossNotes } from '../battle/BossSheet';
 import { button, rewardRow } from '../common';
 import { h, icon } from '../dom';
 import { dragScroll } from '../dragScroll';
@@ -103,7 +103,7 @@ export function campaignMapView(): CampaignMapHandle {
       h('h3.campaign-title', {}, st.title),
       h('p.campaign-lore', {}, st.lore),
       h('div.enemy-faces', {}, ...enemyFaces(st)),
-      ...(boss ? [h('p.boss-tip', {}, boss.tip), bossDetails(boss)] : []),
+      ...(boss ? fieldBossNotes(boss) : []),
       h(
         'ul.star-goals',
         {},

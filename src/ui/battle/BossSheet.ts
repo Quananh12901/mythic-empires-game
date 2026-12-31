@@ -1,6 +1,7 @@
 /** Thẻ thông tin boss Đấu trường: cách đánh, nội tại và bộ chiêu. Dùng ở bảng chuẩn bị, trang ải, trang tháp và lúc tạm dừng. */
 import { BOSSES, bossIconUrl, isBossId, type BossDef } from '../../config/bosses';
 import type { ForestUnitId } from '../../config/forest';
+import { TIDE_BOSSES } from '../../config/tide';
 import { h } from '../dom';
 
 /** Boss (có bộ chiêu riêng) đầu tiên trong danh sách quái của một trận. */
@@ -26,5 +27,13 @@ export function bossSheet(def: BossDef): HTMLElement {
   );
 }
 
-/** Mục mở ra được trong trang ải và trang tháp. */
-export const bossDetails = (def: BossDef): HTMLElement => h('details.boss-more', {}, h('summary', {}, 'Xem nội tại và bộ chiêu'), bossSheet(def));
+/**
+ * Cách đánh và bộ chiêu của boss trên sân trống, cho trang ải và trang tháp. Ở đó boss dùng bộ chiêu của Thú triều: không có
+ * nội tại, thanh Thế và nút Đỡ như trong Đấu trường.
+ */
+export function fieldBossNotes(def: BossDef): HTMLElement[] {
+  const kit = TIDE_BOSSES[def.id];
+  const moves = kit.moves.map((id) => def.moves.find((m) => m.id === id)!).sort((a, b) => a.phase - b.phase);
+  const lines = moves.map((m) => h('p', {}, h('b', {}, m.name), m.phase > 1 ? h('small', {}, `Từ giai đoạn ${m.phase}`) : null, h('br'), m.text.replace(' rồi Đỡ', '')));
+  return [h('p.boss-tip', {}, kit.fieldTip ?? kit.tip), h('details.boss-more', {}, h('summary', {}, 'Xem bộ chiêu'), h('div.boss-sheet', { style: `--boss:${def.css}` }, ...lines))];
+}

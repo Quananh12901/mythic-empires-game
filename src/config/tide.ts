@@ -99,6 +99,8 @@ export interface TideBossDef {
   moves: readonly BossSkillId[];
   /** Cách đánh, hiện ở trang chuẩn bị. */
   tip: string;
+  /** Cách đánh trên sân trống (Vượt ải, Tháp), khi lời ở trên có nhắc tới nhà và tháp canh. */
+  fieldTip?: string;
 }
 
 export const TIDE_BOSSES: Record<BossId, TideBossDef> = {
@@ -125,6 +127,7 @@ export const TIDE_BOSSES: Record<BossId, TideBossDef> = {
     speed: 1.15,
     moves: ['blizzardEye', 'iceBloom', 'iceLance', 'iceWall'],
     tip: 'Hoa băng làm tháp canh ngừng bắn. Khi bão nổi lên thì đứng sát Nữ Hoàng.',
+    fieldTip: 'Hoa băng nở dưới chân từng tướng, rời chỗ đang đứng ngay. Khi bão nổi lên thì đứng sát Nữ Hoàng.',
   },
   pharaoh: {
     hp: 2050,
@@ -133,6 +136,7 @@ export const TIDE_BOSSES: Record<BossId, TideBossDef> = {
     speed: 1.1,
     moves: ['raBeam', 'sunMark', 'sunSweep', 'quicksand', 'scarabCall'],
     tip: 'Mặt trời đặt trên đầu tướng sẽ nổ, hãy chạy xa nhà mình. Pharaoh gục lần đầu thì đứng dậy.',
+    fieldTip: 'Mặt trời đặt trên đầu tướng sẽ nổ, hãy chạy xa đồng đội. Pharaoh gục lần đầu thì đứng dậy.',
   },
   shadowLord: {
     hp: 2650,
@@ -149,6 +153,7 @@ export const TIDE_BOSSES: Record<BossId, TideBossDef> = {
     speed: 1.15,
     moves: ['memoryTide', 'hushBell', 'mindOrbs'],
     tip: 'Chuông Lặng làm tướng không tung được chiêu và tháp ngừng bắn. Sóng quên lãng lan từ trong ra ngoài.',
+    fieldTip: 'Chuông Lặng làm tướng không tung được chiêu. Sóng quên lãng lan từ trong ra ngoài, đợi sóng qua rồi bước vào trong.',
   },
 };
 

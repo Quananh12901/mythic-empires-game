@@ -30,7 +30,8 @@ Game xây vương quốc 2.5D isometric (TypeScript, Phaser 3, Vite). Người c
 - Đã có: thành luỹ isometric và tiến hóa công trình 25 cấp; 251 câu hỏi; tài khoản trên Cloudflare (đăng ký, đăng nhập, đồng bộ bản lưu); 4 nền văn minh, mỗi nền có một tướng 5 bậc và 4 loại lính:
   - Kael (Long tộc), Tôn Ngộ Không (phe Hầu)
   - Lữ Bố (Tam Quốc), Chú Cuội (Nguyệt Tộc), làm lại ngày 07/12 bằng `HeroSheetRig.ts`, `config/lubu.ts`, `config/chucuoi.ts`, `sheetHeroes.json`
-- Chế độ chơi: Đấu trường PvE (Vượt ải và Tháp), Viễn chinh Chương 1 (rừng, boss Cổ Thụ), Nhiệm vụ hằng ngày.
+- Chế độ chơi: Đấu trường PvE (Trí Chiến, Đối luyện, Ải Thu Phục, Phòng thử chiêu), Nhiệm vụ hằng ngày.
+- Từ 31/12/2026, Vượt ải, Tháp và đánh chiếm ô Lãnh thổ đánh trên sân làng trống (`AssaultSim` với `field`), cùng chế độ Thử trận tự xếp cả hai phe (README mục "Đánh trên sân trống và Thử trận"). Chủ game yêu cầu Thử trận chỉ dùng tướng và lính đang có.
 - Từ 24/12/2026 (bản 0.10.0), các chế độ chính là Đánh làng, Giữ làng và Đấu người chơi, cùng đánh trên sân làng (`AssaultSim`, README mục "Đánh làng và Giữ làng"). Thú triều cũng dùng sân này, thay cho Tử thủ (README mục "Thú triều"). Ngày 29/12/2026 người dùng yêu cầu gỡ Thủ thành và Công thành ba ngả (mục "Lối chơi cũ"): đừng đưa lại nếu họ không yêu cầu. `DefenseSim` và `battle/defense/` còn vì `AssaultSim` kế thừa; đừng xoá các trường kỷ lục cũ trong bản lưu (README mục "DefenseSim sau khi gỡ Thủ thành và Công thành").
 
 ### Việc còn dở / chưa kiểm chứng

@@ -6,6 +6,15 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 Đọc [hồ sơ dự án](PROJECT.md) để nắm bản đang làm, quyết định về tạo hình, cách chạy thử và phần cần kiểm tra tiếp. [AGENTS.md](AGENTS.md) hướng dẫn phiên lập trình sau cập nhật hồ sơ.
 
+## Sau bản 0.20.0
+
+Nhánh `san-trong-sandbox`, 31/12/2026, chưa phát hành.
+
+- **Đánh trên sân làng trống:** Vượt ải, Tháp và đánh chiếm ô ở Lãnh thổ rời sân ngang của Đấu trường sang sân làng như Săn boss, không có công trình. Bạn đặt tướng và lính ở vùng xanh, địch đứng sẵn ở vùng đỏ, bấm Bắt đầu thì hai bên lao vào nhau. Ải, tầng, sao, rương và phần thưởng đã có giữ nguyên.
+- **Thử trận:** chế độ mới trong Viễn chinh. Tự xếp cả hai phe bằng tướng và lính đang có rồi cho đánh nhau. Không có thưởng.
+
+Cách code ghi ở mục [Đánh trên sân trống và Thử trận](#đánh-trên-sân-trống-và-thử-trận).
+
 ## Có gì mới trong bản 0.20.0
 
 Phát hành ngày 29/12/2026.
@@ -747,7 +756,7 @@ Ngày 29/12/2026, chủ game yêu cầu gỡ hai chế độ Thủ thành và C�
 
 ## Vượt ải: bản đồ, sao và rương
 
-30 ải chia sáu chương, 5 ải một chương, vẽ trên một bản đồ kéo ngang (`src/ui/campaign/CampaignMap.ts`, toạ độ ải ở `src/config/campaignMap.ts`). Mỗi chương có sân và địa thế riêng, địa thế bắt đầu từ ải 3:
+30 ải chia sáu chương, 5 ải một chương, vẽ trên một bản đồ kéo ngang (`src/ui/campaign/CampaignMap.ts`, toạ độ ải ở `src/config/campaignMap.ts`). Từ 31/12/2026 các ải đánh trên [sân làng trống](#đánh-trên-sân-trống-và-thử-trận). Bảng dưới ghi sân và địa thế của sân ngang cũ, trận trên sân mới không có địa thế:
 
 | Chương | Tên | Sân | Địa thế |
 | --- | --- | --- | --- |
@@ -1005,6 +1014,18 @@ Màn số `n` là quân của làng địch số `n` kéo sang, cùng tướng l
 - **Trận đấu:** ba đợt địch tới từ ba hướng, đợt cuối có tướng lĩnh. Cờ đánh số chỉ chỗ đổ bộ. Nhà chính còn đứng khi hết địch hoặc hết 3 phút 30 giây là thắng. Tướng gục thì đứng dậy sau 20 giây với 60% máu.
 - **Thưởng:** lần đầu giữ được màn `n` nhận thưởng với mã `hold:stage:<n>`. Tiến độ tách khỏi Thủ thành cũ. Thua không mất gì.
 - **Đánh thử:** đem quân mình đánh làng mình. Làng dựng đúng như người khác gặp ở Đấu người chơi.
+
+### Đánh trên sân trống và Thử trận
+
+Vượt ải, Tháp, đánh chiếm ô Lãnh thổ và Thử trận dùng `AssaultSim` với `role: 'hold'` và `field: FieldSpec`, không có công trình. Hai phe đứng hai bên đường giữa rồi cùng tiến lên.
+
+- **Chỗ đứng:** `src/config/field.ts`. Ghi theo hai trục `along` (về phía địch, phe mình là số âm) và `across`, nên một đội hình dùng được cho màn ngang (địch bên phải) và màn dọc (địch phía trên).
+- **Quân địch:** `src/battle/assault/fieldSides.ts` đổi quân có sẵn của từng chế độ sang sân mới, vẫn nhân `enemyBuffFor`. Boss dùng bộ chiêu của Thú triều và được bù sức ở `fieldBoss`, đo bằng cách cho cùng một đội đánh cùng một ải ở cả hai sân.
+- **Đợt tiếp viện:** ô Lãnh thổ ra nhiều đợt. Tướng còn đứng hồi 30% máu trước mỗi đợt, vì lính đã ngã không gọi thêm được.
+- **Thử trận:** hai phe cùng cấp tướng, cấp lính và cộng hưởng. Tướng phe đỏ được bù sức ở `sandboxFoe` vì phe xanh có tướng thống lĩnh với đủ bộ chiêu. Hết giờ thì bên còn nhiều máu hơn thắng.
+- **Nhớ đội hình:** `src/systems/fieldStore.ts`, khoá `mythicEmpires.fieldLayouts` trên máy, không nằm trong bản lưu vương quốc.
+- **Không còn trên sân mới:** nút Đỡ, thanh Thế, địa thế, mỏ vàng và gọi lính giữa trận. Trí Chiến, Đối luyện, Ải Thu Phục, Phòng thử chiêu và trận mở đầu vẫn ở Đấu trường.
+- Kiểm thử ở `tests/field.test.ts`.
 
 ### Thú triều
 

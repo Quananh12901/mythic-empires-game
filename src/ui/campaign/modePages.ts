@@ -5,15 +5,15 @@ import { COURTS, homeCourt, type Court } from '../../config/courts';
 import { FOREST_UNITS, type ForestUnitId } from '../../config/forest';
 import { heroFullArt } from '../../config/heroArt';
 import { HEROES, type HeroId } from '../../config/heroes';
-import { TERRAINS, towerTerrain, towerZone } from '../../config/terrain';
+import { TERRAINS, towerZone } from '../../config/terrain';
 import { isBossFloor, TOWER_MAX_FLOOR, towerBoss, towerEnemies, towerLevel, towerReward } from '../../config/tower';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { towerBest, towerNextFloor } from '../../systems/DailyQuestManager';
-import { bossDetails, bossIn } from '../battle/BossSheet';
+import { bossIn, fieldBossNotes } from '../battle/BossSheet';
 import { button } from '../common';
 import { h, icon } from '../dom';
-import { chipRow, faceRow, foe, kindsOf, modeStage, pickRow, stageNote, unitPic, type ChipDef } from './ModeStage';
+import { chipRow, faceRow, foe, kindsOf, modeStage, pickRow, unitPic, type ChipDef } from './ModeStage';
 
 /** Trận đang xem ở từng trang, nhớ giữa các lần mở bảng. null: trận kế tiếp chưa qua. */
 let floorPick: number | null = null;
@@ -68,7 +68,6 @@ export function towerPage(render: () => void): HTMLElement {
   const units = towerEnemies(floor).map((e) => e.unit);
   const rw = towerReward(floor);
   const done = floor <= best;
-  const hazard = towerTerrain(floor);
   const need = adviceFor(towerLevel(floor));
   const kit = bossIn(units);
   const pick = (f: number) => {
@@ -99,7 +98,7 @@ export function towerPage(render: () => void): HTMLElement {
       title: boss ? FOREST_UNITS[towerBoss(floor)].name : COURTS[zone.court].name,
       sub: boss ? `Boss giữ tầng ${floor}` : undefined,
       // Tầng chỉ có một mình boss thì hình lớn bên cạnh đã đủ, không cần hàng hình quái.
-      body: [kit && units.length === 1 ? null : faceRow(units), ...(kit ? [h('p.boss-tip', {}, kit.tip), bossDetails(kit)] : []), hazard ? stageNote(TERRAINS[hazard].name, TERRAINS[hazard].hint) : null],
+      body: [kit && units.length === 1 ? null : faceRow(units), ...(kit ? fieldBossNotes(kit) : [])],
       ...need,
       reward: done ? { label: 'Đã nhận thưởng của tầng này' } : { label: `Thưởng lần đầu: +${rw.heroXp} XP tướng`, resources: rw.resources },
       locked: floor > next ? `Qua tầng ${floor - 1} để mở` : undefined,

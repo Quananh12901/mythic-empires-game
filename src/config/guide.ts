@@ -7,6 +7,7 @@ import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
 import { DUONGTIEN_TUNING } from './duongtien';
 import { HUNT, HUNT_PASS_CORRECT } from './hunt';
+import { FIELD, SANDBOX } from './field';
 import { FREE_SPIN_CORRECT, LEGENDARY_PITY, MYTHIC_PITY, RARITY_TOTAL, rarityWeight, SHARDS_BY_RANK } from './gacha';
 import { PVP } from './pvp';
 import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
@@ -24,7 +25,7 @@ import { WITS, WITS_STAGES } from './wits';
 const vn = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
 
 /** Nơi nút trong hướng dẫn mở ra. */
-export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hunt' | 'hold' | 'tide' | 'pvp' | 'map' | 'quests' | 'wish';
+export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hunt' | 'hold' | 'tide' | 'pvp' | 'map' | 'sandbox' | 'quests' | 'wish';
 
 /** Phần trạng thái game mà danh sách việc đầu tiên cần đọc. */
 export interface GuideProgress {
@@ -273,7 +274,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
     items: [
       {
         title: 'Trước trận',
-        text: 'Thẻ trước trận ghi mục tiêu, cấp đề xuất và đội hình. Chạm chân dung để đổi tướng cầm lái. Ở Vượt ải và Tháp, chạm vùng sáng trên sân để đổi chỗ đứng. Đồng hồ chỉ chạy khi bạn bấm Bắt đầu.',
+        text: 'Thẻ trước trận ghi mục tiêu, cấp đề xuất và đội hình. Chạm chân dung để đổi tướng cầm lái. Ở Vượt ải, Tháp và Lãnh thổ, bạn đặt tướng và lính trong vùng xanh trước, địch đứng sẵn ở vùng đỏ. Đồng hồ chỉ chạy khi bạn bấm Bắt đầu.',
       },
       {
         title: 'Tự đánh',
@@ -336,6 +337,18 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Vượt ải',
       },
       {
+        title: 'Đánh trên sân trống',
+        text: `Vượt ải, Tháp và đánh chiếm ô ở Lãnh thổ diễn ra trên sân làng không có công trình. Bấm Bắt đầu thì hai bên cùng lao vào nhau. Chọn thẻ rồi chạm vùng xanh để đặt lính, chạm người đã đặt để dời hoặc cất đi. Đội hình được nhớ cho trận sau. Lính đã ngã không gọi thêm được giữa trận. Khi địch có quân tới tiếp, tướng còn đứng hồi ít nhất ${FIELD.waveHeal * 100}% máu trước mỗi đợt.`,
+        target: 'stages',
+        button: 'Vượt ải',
+      },
+      {
+        title: 'Thử trận',
+        text: `Bạn tự xếp cả phe xanh và phe đỏ bằng tướng và lính mình đang có, tối đa ${SANDBOX.heroes} tướng và ${SANDBOX.space} chỗ quân mỗi phe, rồi bấm Bắt đầu để xem hai bên đánh nhau. Nút Đổi bên cho hai phe đổi đội hình. Hết ${SANDBOX.timeMs / 60_000} phút mà chưa phân thắng bại thì bên còn nhiều máu hơn thắng. Không tốn gì và không có thưởng.`,
+        target: 'sandbox',
+        button: 'Thử trận',
+      },
+      {
         title: 'Trí Chiến',
         text: `${WITS_STAGES.length} boss chỉ thua câu trả lời đúng. Đúng thì tướng ra đòn, sai thì boss đánh lại. Đúng liên tiếp và đúng nhanh thì đòn mạnh hơn. Đúng ${WITS.shieldEvery} câu liền có Khiên Tri Thức chặn một lần sai. Mỗi trận được bỏ 2 đáp án sai một lần. Mỗi boss có một tật riêng ghi trên trang. Bạn chọn môn và phạm vi câu hỏi trước khi vào trận.`,
         target: 'wits',
@@ -344,15 +357,11 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần. Cứ 10 tầng đổi sang một vùng mới.` },
       {
         title: 'Boss',
-        text: `Boss ở Vượt ải, Tháp và Lãnh thổ có ba giai đoạn, hai nội tại và bộ chiêu riêng. Vùng đỏ trên sàn sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm vào khung tướng để tự điều khiển rồi đi ra. Bấm Chiêu của boss trước trận hoặc Tạm dừng giữa trận để xem cách né từng chiêu.`,
+        text: `Boss ở Vượt ải, Tháp và Lãnh thổ có ba giai đoạn và bộ chiêu riêng. Vùng đỏ trên đất sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm thẻ tướng để tự điều khiển rồi đi ra. Mở mục Xem bộ chiêu ở trang ải hoặc trang tháp để biết cách né từng chiêu.`,
       },
       {
         title: 'Thế của boss',
-        text: `Thanh vàng dưới máu boss là Thế. Làm choáng boss hoặc Đỡ chuẩn thì Thế tụt. Đỡ chuẩn là bấm Đỡ khi vòng quanh tướng chuyển vàng. Hết Thế, boss đứng im ${String(BOSS_RULES.breakMs / 1000).replace('.', ',')} giây và nhận thêm ${Math.round(BOSS_RULES.breakTaken * 100)}% sát thương. Khi boss còn Thế, đánh dồn quá nhanh sẽ làm thanh chuyển xanh và phần dồn thêm chỉ còn ${Math.round(BOSS_RULES.hide.over * 100)}%. Vì vậy hãy giữ chiêu lớn cho lúc boss vỡ thế.`,
-      },
-      {
-        title: 'Địa thế',
-        text: 'Ở Tháp, Vượt ải và Lãnh thổ, mỗi vùng có hiện tượng riêng. Vòng tròn hiện trên sàn trước khi tác động. Vòng xanh lá ở rừng hồi máu, các vòng khác gây sát thương, choáng hoặc giữ chân. Quái đứng trong vòng cũng bị, nên bạn có thể dụ chúng vào. Đỡ đúng lúc thì tránh được. Địa thế bắt đầu có từ ải 3 và tầng 3.',
+        text: `Boss trong Đấu trường, như ở Phòng thử chiêu, có thanh vàng dưới máu gọi là Thế. Làm choáng boss hoặc Đỡ chuẩn thì Thế tụt. Đỡ chuẩn là bấm Đỡ khi vòng quanh tướng chuyển vàng. Hết Thế, boss đứng im ${String(BOSS_RULES.breakMs / 1000).replace('.', ',')} giây và nhận thêm ${Math.round(BOSS_RULES.breakTaken * 100)}% sát thương. Khi boss còn Thế, đánh dồn quá nhanh sẽ làm thanh chuyển xanh và phần dồn thêm chỉ còn ${Math.round(BOSS_RULES.hide.over * 100)}%. Vì vậy hãy giữ chiêu lớn cho lúc boss vỡ thế.`,
       },
       {
         title: 'Lãnh thổ',
@@ -361,7 +370,6 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Lãnh thổ',
       },
       { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một. Không có thưởng.' },
-      { title: 'Vàng trong trận', text: 'Ở các chế độ có mua lính trong trận, bạn dùng vàng kiếm ngay tại sân, không trừ vàng của làng. Thợ mỏ đào vàng trong suốt trận, thuê thêm thì có vàng nhanh hơn.' },
     ],
   },
   {
@@ -387,7 +395,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         ],
       },
       {
-        title: 'Đánh làng, Giữ làng, Thú triều, Đấu người chơi',
+        title: 'Đánh làng, Giữ làng, Thú triều, Đấu người chơi, Vượt ải, Tháp, Lãnh thổ, Thử trận',
         rows: [
           { action: 'Cầm thẻ lính hoặc tướng', desktop: '1 đến 9', touch: 'Chạm thẻ' },
           { action: 'Thả một người', desktop: 'Bấm mặt sân ngoài vùng đỏ', touch: 'Chạm mặt sân ngoài vùng đỏ' },
@@ -398,21 +406,19 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm thẻ tướng khác' },
-          { action: 'Dời người đã xếp (Giữ làng, Thú triều)', desktop: 'Bấm người đó rồi bấm chỗ mới', touch: 'Chạm người đó rồi chạm chỗ mới' },
+          { action: 'Dời người đã xếp trước trận', desktop: 'Bấm người đó rồi bấm chỗ mới', touch: 'Chạm người đó rồi chạm chỗ mới' },
           { action: 'Chọn Ân Điển (Thú triều)', desktop: '1, 2, 3', touch: 'Chạm thẻ' },
           { action: 'Xem tầm bắn của tháp', desktop: 'Bấm vào tháp', touch: 'Chạm vào tháp' },
           { action: 'Xem khắp sân, phóng to', desktop: 'Kéo chuột, con lăn chuột', touch: 'Kéo một ngón, chụm hai ngón' },
         ],
       },
       {
-        title: 'Vượt ải, Tháp, Lãnh thổ, Đối luyện',
+        title: 'Đối luyện, Ải Thu Phục, Phòng thử chiêu',
         rows: [
           { action: 'Tung chiêu', desktop: '1, 2, 3', touch: 'Nút chiêu' },
           { action: 'Đỡ đòn, phản công khi vòng chuyển vàng', desktop: 'F', touch: 'Nút Đỡ' },
           { action: 'Tạm dừng trận', desktop: 'P', touch: 'Nút tạm dừng' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },
-          { action: 'Gọi lính', desktop: 'Phím số ghi trên nút lính', touch: 'Bảng Triệu hồi' },
-          { action: 'Thuê thợ mỏ', desktop: 'M', touch: 'Nút thợ mỏ' },
           { action: 'Di chuyển tướng', desktop: 'Mũi tên hoặc W A S D', touch: 'Chạm mặt sân' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm khung tướng' },
         ],

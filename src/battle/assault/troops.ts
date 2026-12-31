@@ -98,6 +98,13 @@ function think(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind, at: Pt):
     m.way = m.foe && sim.hunt.berth(sim, u, Math.max(0.3, t.range - 0.2), false);
     return;
   }
+  if (sim.field) {
+    // Sân trống: loài nào, lính nào cũng tìm người gần nhất. Chỉ còn kẻ bay thì lính đánh gần vẫn nhảy lên với tới.
+    m.aim = m.wall = -1;
+    m.foe = nearestDefender(sim, u, at, t.range, Infinity, flying || t.range > 2) ?? nearestDefender(sim, u, at, t.range, Infinity, true);
+    m.way = m.foe && toTile(m.foe.x, m.foe.y);
+    return;
+  }
   if (t.blast) {
     thinkBreaker(sim, u, m, at);
     return;

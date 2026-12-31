@@ -68,7 +68,7 @@ export function thinkRaid(sim: AssaultSim, m: Mind, who: { id: number; x: number
     if (i !== undefined) m.aim = i;
     else m.foe = focus;
   } else {
-    m.foe = !sim.hunt ? nearestDefender(sim, who, at, reach, FOE_TILES, true) : sim.hunt.aloft ? null : sim.hunt.unit;
+    m.foe = !sim.hunt ? nearestDefender(sim, who, at, reach, sim.field ? Infinity : FOE_TILES, true) : sim.hunt.aloft ? null : sim.hunt.unit;
     if (m.aim >= 0 && sim.buildings[m.aim].gone) m.aim = -1;
     if (m.aim < 0) m.aim = nearestBuilding(sim, at.x, at.y, undefined, 1 + (who.id % 7));
   }
@@ -345,7 +345,7 @@ export function setupHome(sim: AssaultSim): void {
     sim.homeOf.set(id, p);
     u.x = f.x;
     u.y = f.y;
-    u.facing = f.x >= sim.midX ? 1 : -1;
+    u.facing = sim.outward(f.x);
     sim.mind(u.id).home = p;
   }
 }
@@ -358,7 +358,7 @@ export function moveHome(sim: AssaultSim, id: HeroId, p: Pt): void {
   sim.homeOf.set(id, p);
   u.x = f.x;
   u.y = f.y;
-  u.facing = f.x >= sim.midX ? 1 : -1;
+  u.facing = sim.outward(f.x);
   sim.mind(u.id).home = p;
 }
 
@@ -455,7 +455,7 @@ export function tickHandOver(sim: AssaultSim): void {
     sim.raidQueue.push({ type: 'hero', t: sim.time, heroId: id, state: 'down', x, y });
   };
   for (const a of sim.allyHeroes) if (!a.alive) fell(a.heroId, a.x, a.y);
-  if (sim.hold) reviveHome(sim);
+  if (sim.hold && !sim.field) reviveHome(sim);
   if (c.alive || sim.waiting.has(lead)) return;
   c.reviveAt = Infinity;
   fell(lead, c.x, c.y);

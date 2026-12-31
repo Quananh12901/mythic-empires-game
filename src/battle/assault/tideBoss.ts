@@ -113,10 +113,10 @@ export const TB = {
   tideMult: 0.7,
 } as const;
 
-export function spawnBoss(sim: AssaultSim, id: BossId, wave: number, at: Pt): TideBoss {
+export function spawnBoss(sim: AssaultSim, id: BossId, wave: number, at: Pt, own?: { hp: number; atk: number; def: number }): TideBoss {
   const def = FOREST_UNITS[id];
-  const s = TIDE_BOSSES[id];
-  const power = tidePower(wave);
+  const s = { ...TIDE_BOSSES[id], ...(own && { hp: own.hp, atk: own.atk, def: own.def }) };
+  const power = own ? 1 : tidePower(wave);
   const p = toField(at.x, at.y);
   const u = sim.add({
     side: 'enemy',
@@ -687,8 +687,10 @@ export function startMove(sim: AssaultSim, b: TideBoss, move: BossMoveDef, aim: 
 /** Đi về Nhà chính; gặp người ở gần thì đánh người, gặp nhà sát bên thì đánh nhà đó. */
 function think(sim: AssaultSim, u: DefenseUnit, m: Mind, at: Pt): void {
   m.thinkAt = sim.time + THINK_MS;
+  // Sân trống: không có nhà để phá, boss tìm người gần nhất dù ở xa.
+  const sight = sim.field ? Infinity : TIDE_BOSS.foeTiles;
   if (m.foe && (!m.foe.alive || tilesBetween(u.x, u.y, m.foe.x, m.foe.y) > TIDE_BOSS.foeTiles + 1.5)) m.foe = null;
-  m.foe ??= nearestDefender(sim, u, at, TIDE_BOSS.range, TIDE_BOSS.foeTiles, true);
+  m.foe ??= nearestDefender(sim, u, at, TIDE_BOSS.range, sight, true);
   if (m.foe) {
     const p = toTile(m.foe.x, m.foe.y);
     if (sim.grid.clear(at.x, at.y, p.x, p.y)) {

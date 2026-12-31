@@ -8,15 +8,37 @@ import { raidTraits, type RaidArmy } from '../../config/assault';
 import { MAP_TILES } from '../../config/constants';
 import { HEROES, type HeroId } from '../../config/heroes';
 import { blockedTiles, guardArmy, guardUsed, openSpot, type GuardLayout } from '../../systems/garrison';
-import type { RaidPick } from '../../ui/assault/AssaultHud';
+import { sideAt, tileSpot } from '../../config/field';
+import type { DeskState, RaidPick } from '../../ui/assault/AssaultHud';
 import type { GuardDesk } from './job';
+
+/** Người vừa được nhấc lên: thẻ để cầm và tên để báo. */
+export interface Lifted {
+  pick: RaidPick;
+  name: string;
+}
+
+/** Bàn xếp quân mà cảnh dùng ở pha chuẩn bị: quân giữ làng, đội hình trên sân trống, hoặc hai phe của Thử trận. */
+export interface Board {
+  /** Số quân đang xếp, để ghi lên thẻ. */
+  state(): DeskState;
+  /** Còn chỗ cho một lính loại này không. */
+  room(kind: number): boolean;
+  /** Đặt thẻ đang cầm xuống điểm (x, y). `pour`: đang giữ tay để đặt nhiều. Trả về lý do khi không đặt được. */
+  place(pick: RaidPick, x: number, y: number, pour?: boolean): string | null;
+  /** Người đứng ở điểm vừa chạm, hoặc null. */
+  lift(x: number, y: number, reach: number): Lifted | null;
+  /** Lấy lại cách xếp sẵn. */
+  preset(): void;
+  clear(): void;
+}
 
 /** Hai người đứng cách nhau ít nhất chừng này ô. */
 const GAP = 0.6;
 /** Giữ tay để đặt nhiều: mỗi người đứng cách nhau chừng này, và không lan quá `reach` ô quanh ngón tay. */
 const POUR = { gap: 0.9, reach: 5 };
 
-export class GuardArranger {
+export class GuardArranger implements Board {
   private army: RaidArmy = {};
   private blockedMap: Uint8Array;
   used = 0;
@@ -27,6 +49,10 @@ export class GuardArranger {
   ) {
     this.blockedMap = blockedTiles(sim.raid.plan.buildings);
     this.count();
+  }
+
+  state(): DeskState {
+    return { tally: [{ text: `Chỗ quân ${this.used}/${this.desk.space}` }], placed: (k) => this.placed(k), room: (k) => this.room(k) };
   }
 
   layout(): GuardLayout {
@@ -55,6 +81,8 @@ export class GuardArranger {
 
   /** Vì sao không đứng được ở ô này; null là đứng được. */
   private blocked(p: Pt, self: HeroId | null): string | null {
+    const { field } = this.sim;
+    if (field && sideAt(tileSpot(field.spec.angle, p)) !== 'ally') return 'Đặt trong vùng xanh bên mình';
     if (p.x < 0 || p.y < 0 || p.x > MAP_TILES || p.y > MAP_TILES) return 'Chỗ này ngoài làng rồi';
     if (!this.sim.grid.openAt(p.x, p.y)) return 'Chỗ này vướng công trình hoặc tường';
     const l = this.layout();
@@ -84,7 +112,7 @@ export class GuardArranger {
   }
 
   /** Người đứng ở điểm vừa chạm: lính thì nhấc khỏi sân, tướng thì giữ nguyên chỗ. Trả về thẻ để cầm lên đặt lại. */
-  lift(x: number, y: number, reach: number): { pick: RaidPick; name: string } | null {
+  lift(x: number, y: number, reach: number): Lifted | null {
     let best: { id: number; pick: RaidPick; name: string } | null = null;
     let bd = reach;
     const check = (u: { x: number; y: number }, tall: number, got: { id: number; pick: RaidPick; name: string }) => {

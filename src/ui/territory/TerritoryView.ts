@@ -124,7 +124,7 @@ export function territoryView(): TerritoryViewHandle {
               onClick: () => {
                 setFightSetting('autoSkill', true);
                 setFightSetting('autoAdvance', true);
-                bus.emit('ui:enterArena', { tile: easiestAttackable.id });
+                bus.emit('ui:enterAssault', { kind: 'conquer', tile: easiestAttackable.id, auto: true });
               },
             })
           : null,
@@ -301,7 +301,7 @@ export function territoryView(): TerritoryViewHandle {
         'div.campaign-actions',
         {},
         check.ok ? null : h('span.muted', {}, check.reason),
-        button(claimed ? 'Chiếm lại' : 'Đánh chiếm', { variant: t.kind === 'capital' ? 'red' : 'gold', disabled: !check.ok, onClick: () => bus.emit('ui:enterArena', { tile: t.id }) }),
+        button(claimed ? 'Chiếm lại' : 'Đánh chiếm', { variant: t.kind === 'capital' ? 'red' : 'gold', disabled: !check.ok, onClick: () => bus.emit('ui:enterAssault', { kind: 'conquer', tile: t.id }) }),
       );
     }
     return h(

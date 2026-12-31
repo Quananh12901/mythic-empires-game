@@ -67,7 +67,7 @@ function svgPath(d: string, cls: string): SVGPathElement {
 function playStage(id: number, auto: boolean): void {
   if (auto) setFightSetting('autoSkill', true);
   setFightSetting('autoAdvance', auto);
-  bus.emit('ui:enterArena', { campaign: id, trial: false });
+  bus.emit('ui:enterAssault', { kind: 'stage', no: id, auto });
 }
 
 export function campaignMapView(): CampaignMapHandle {

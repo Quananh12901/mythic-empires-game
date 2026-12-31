@@ -10,6 +10,7 @@ import type { GuardPost, HeroPost } from '../../systems/garrison';
 import type { ItemSpec } from '../../systems/itemSquad';
 import type { VillagePlan } from '../../systems/villageGen';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
+import type { FieldSpec } from './field';
 import type { Pt, Rect } from './grid';
 import type { ZoneShape } from './tideTypes';
 
@@ -52,6 +53,8 @@ export interface AssaultConfig {
   wavePower?: number;
   /** Thú triều (đi cùng role 'hold'): quái và boss tới từng đợt, không có đợt cuối. `seed` đổi hướng quái tới. */
   tide?: { seed: number };
+  /** Trận trực diện trên sân trống (đi cùng role 'hold'): quân hai bên đứng sẵn, vào trận là lao vào nhau. Xem field.ts. */
+  field?: FieldSpec;
   loot: Loot;
   seed?: number;
   autoSkill?: boolean;

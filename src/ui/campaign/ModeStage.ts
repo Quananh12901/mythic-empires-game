@@ -77,7 +77,7 @@ export interface StageInfo {
   /** Chưa mở: hiện lý do thay cho nút vào trận. */
   locked?: string;
   go: { label: string; onClick: () => void };
-  auto?: { title: string; onClick: () => void };
+  auto?: { title: string; onClick: () => void; label?: string };
   /** Nút thứ hai cạnh nút vào trận. */
   extra?: HTMLElement;
 }
@@ -113,7 +113,7 @@ export function modeStage(o: StageInfo): HTMLElement {
             'div.ms-go',
             {},
             button(o.go.label, { variant: 'gold', onClick: o.go.onClick }),
-            o.auto ? button(h('span', {}, icon('bolt'), ' Tự đánh'), { variant: 'ghost', title: o.auto.title, onClick: o.auto.onClick }) : null,
+            o.auto ? button(h('span', {}, icon('bolt'), ` ${o.auto.label ?? 'Tự đánh'}`), { variant: 'ghost', title: o.auto.title, onClick: o.auto.onClick }) : null,
             o.extra ?? null,
           ),
     ),

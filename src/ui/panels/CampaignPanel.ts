@@ -10,6 +10,7 @@ import { holdPage } from '../campaign/holdPage';
 import { duelPage, towerPage } from '../campaign/modePages';
 import { huntPage } from '../campaign/huntPage';
 import { tidePage } from '../campaign/tidePage';
+import { sandboxPage } from '../campaign/sandboxPage';
 import { witsView } from '../campaign/WitsView';
 import { button, rewardRow } from '../common';
 import { h } from '../dom';
@@ -101,6 +102,8 @@ export function openCampaign(initialTab?: CampaignMode | 'campaign' | 'train'): 
         return [tidePage(render)];
       case 'duel':
         return [duelPage(render)];
+      case 'sandbox':
+        return [sandboxPage()];
       case 'wits':
         return [witsView()];
       case 'quests':

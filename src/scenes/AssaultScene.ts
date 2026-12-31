@@ -1,5 +1,6 @@
 /**
- * Cảnh trận trên sân làng: đi đánh làng khác, giữ làng mình trước các đợt địch hoặc trước Thú triều, hoặc chỉ xếp quân giữ làng.
+ * Cảnh trận trên sân làng: đi đánh làng khác, giữ làng mình trước các đợt địch hoặc trước Thú triều, chỉ xếp quân giữ làng,
+ * và các trận trực diện trên sân trống (Vượt ải, Tháp, đánh chiếm ô, Thử trận).
  * Trận nào thì `scenes/assault/job.ts` mô tả; dữ liệu trận nằm trong AssaultSim; làng, đạn, biến cố, xếp quân và
  * bảng kết quả ở các module trong scenes/assault.
  */
@@ -10,12 +11,14 @@ import { ArmyRenderer, preloadArmyAssets } from '../battle/ArmyRenderer';
 import { AssaultSim } from '../battle/assault/AssaultSim';
 import { smoothView } from '../battle/smoothView';
 import { AutoRaid } from '../battle/assault/autoRaid';
+import { fieldUnits } from '../battle/assault/fieldSides';
 import { STEP_X, toField } from '../battle/assault/grid';
 import { landingPoint } from '../battle/assault/waves';
 import type { DefenseUnit } from '../battle/DefenseSim';
-import { fightSettings } from '../battle/fightSettings';
+import { fightSettings, setFightSetting } from '../battle/fightSettings';
 import { preloadSunBoss } from '../battle/heroes/nhatthuc/art';
 import { preloadFighters } from '../battle/heroArt';
+import type { HeroId } from '../config/heroes';
 import { ensureForestSheets } from '../battle/SheetRig';
 import { preloadShikigami } from '../battle/ShikigamiRenderer';
 import { preloadSpells } from '../battle/SpellArt';
@@ -31,7 +34,7 @@ import { closeAllModals, confirmDialog } from '../ui/Modal';
 import { toast } from '../ui/Toast';
 import { CameraController } from '../world/CameraController';
 import { queueBossArt } from './arena/bossArt';
-import { GuardArranger } from './assault/arrange';
+import { GuardArranger, type Board } from './assault/arrange';
 import { beastBar, beastHeight, BeastView, drawHexes, tapGap } from './assault/beastView';
 import { SUN_TALL } from './assault/hunt/sunBody';
 import { HuntView } from './assault/hunt/HuntView';
@@ -39,9 +42,13 @@ import { ZoneView } from './assault/bossZones';
 import { HeroMarks, preloadFaces, type HeroMark } from './assault/heroMarks';
 import { drawInfo, infoText } from './assault/info';
 import * as raidEvents from './assault/events';
+import { FieldView, zoneCorners } from './assault/fieldView';
+import { SandboxBoard } from './assault/sandboxBoard';
+import { sandboxGap } from '../systems/fieldStore';
 import { jobFoes, jobKinds, raidJob, type RaidJob } from './assault/job';
 import { LandingMark } from './assault/landing';
-import { quitAsk, settleRaid, type RaidOutcome } from './assault/outcome';
+import { quitAsk, settleRaid, type OutcomeAction, type RaidOutcome } from './assault/outcome';
+import { h } from '../ui/dom';
 import { RaidAdapter, type AssaultData } from './assault/shared';
 import { ShotView } from './assault/shots';
 import { FIELD_H, FIELD_W, preloadVillage, RAID_AREA, VillageView } from './assault/village';
@@ -54,6 +61,10 @@ const HOLD_MS = 230;
 const POUR_MS = 110;
 /** Mức phóng (px CSS trên một px sân) lúc mới vào, và mức gần nhất khi bắt đầu điều khiển tướng. */
 const START_ZOOM = { min: 0.13, max: 0.42 };
+/** Sân trống nhỏ hơn cả ngôi làng nên được phóng gần hơn. */
+const FIELD_ZOOM_MAX = 0.6;
+/** Đang bật tự đánh tiếp: thắng xong chờ chừng này rồi vào trận kế tiếp. */
+const NEXT_WAIT_MS = 1500;
 /** Độ phóng lúc lái tướng: màn hẹp thì đứng xa hơn để vẫn thấy chừng 1250 px sân. */
 const PILOT_ZOOM = { min: 0.3, max: 0.42, view: 1250 };
 /** Kéo sân xong thì máy quay chờ chừng này rồi mới quay về theo tướng. */
@@ -93,7 +104,12 @@ export class AssaultScene extends HeroFieldScene {
   private marks!: HeroMarks;
 
   private job!: RaidJob;
-  private arranger: GuardArranger | null = null;
+  private arranger: Board | null = null;
+  /** Vạch hai vùng của trận trên sân trống. */
+  private fieldView: FieldView | null = null;
+  /** Tướng đã đủ tranh để đứng trên sân (lúc xếp hai phe của Thử trận, tranh tải khi cần). */
+  private readonly drawn = new Set<HeroId>();
+  private nextTimer = 0;
   private ctl!: CameraController;
   private adapter = new RaidAdapter();
   private foeAdapter = new RaidAdapter('enemy');
@@ -135,7 +151,14 @@ export class AssaultScene extends HeroFieldScene {
       const id = heroes.leader();
       this.leader = { heroId: id, level: heroes.level(id) || 1 };
     }
+    if (this.job.squad) {
+      const [lead, ...rest] = this.job.squad;
+      this.leader = { ...lead };
+      this.allies = rest;
+    }
     this.arranger = null;
+    this.fieldView = null;
+    this.drawn.clear();
     this.phase = 'deploy';
     this.piloting = false;
     this.manualCamUntil = 0;
@@ -166,7 +189,8 @@ export class AssaultScene extends HeroFieldScene {
     const foes = hunt ? [] : jobFoes(this.job);
     const fighters = [...this.squad, ...foes];
     preloadFighters(this, fighters);
-    preloadFaces(this, (this.job.desk ? fighters : foes).map((m) => m.heroId));
+    for (const m of fighters) this.drawn.add(m.heroId);
+    preloadFaces(this, (this.job.desk ? fighters : [...foes, ...(this.job.cards ?? [])]).map((m) => m.heroId));
     if (fighters.some((m) => m.heroId === 'megumi')) preloadShikigami(this);
   }
 
@@ -176,6 +200,16 @@ export class AssaultScene extends HeroFieldScene {
     if (to <= this.artTo) return done();
     const units = tideUnits(this.artTo + 1, to);
     this.artTo = to;
+    queueBossArt(this, units);
+    ensureForestSheets(this, units, () => {
+      if (this.sys.isActive()) done();
+    });
+  }
+
+  /** Trận trên sân trống: tải tranh quái và boss của đúng trận này. */
+  private loadField(done: () => void): void {
+    const units = fieldUnits(this.job.raid.field!);
+    if (!units.length) return done();
     queueBossArt(this, units);
     ensureForestSheets(this, units, () => {
       if (this.sys.isActive()) done();
@@ -193,7 +227,8 @@ export class AssaultScene extends HeroFieldScene {
       squad: this.squad,
       autoSkill: fs.autoSkill,
       shikigami: heroes.shikigami(),
-      items: equipment.specsFor(this.squad.map((m) => m.heroId)),
+      // Thử trận không dùng trang bị: phe đỏ không có thì phe xanh cũng không.
+      items: this.job.sandbox ? [] : equipment.specsFor(this.squad.map((m) => m.heroId)),
     });
     sim.setSpeed(fs.speed);
     return sim;
@@ -213,6 +248,7 @@ export class AssaultScene extends HeroFieldScene {
     this.shots = new ShotView(this);
     this.landing = new LandingMark(this);
     this.marks = new HeroMarks(this);
+    if (sim.field) this.fieldView = new FieldView(this, sim.field.spec.angle, !!this.job.sandbox);
     if (sim.tide) {
       this.beasts = new BeastView(this);
       this.zones = new ZoneView(this);
@@ -256,16 +292,20 @@ export class AssaultScene extends HeroFieldScene {
         name: this.job.name,
         loot: sim.raid.loot,
         army: sim.raid.army,
-        desk: this.job.desk,
+        desk: this.job.desk ?? this.job.board ?? null,
         waves: sim.raid.waves?.length ?? 0,
         hunt: !!sim.hunt,
-        tide: sim.tide ? { best: game().assault.bestTide } : undefined,
+        tide: sim.raid.tide ? { best: game().assault.bestTide } : undefined,
+        field: sim.field ? { sandbox: this.job.sandbox, chain: this.chainName(), noHero: sim.field.spec.noHero } : undefined,
         auto,
       },
       this.leader,
-      this.squad,
+      this.job.cards ?? this.squad,
     );
-    if (this.job.desk) {
+    if (this.job.board) {
+      this.arranger = new SandboxBoard(sim, this.job.board);
+      this.syncDesk();
+    } else if (this.job.desk) {
       this.arranger = new GuardArranger(sim, this.job.desk);
       this.syncDesk();
       this.landing.plan(this.landings(sim), sim.tide ? '1' : undefined);
@@ -274,7 +314,7 @@ export class AssaultScene extends HeroFieldScene {
     this.lastDpr = this.dpr;
     this.ctl = new CameraController(this, this.lastDpr, RAID_AREA);
     this.frameVillage();
-    this.setPick(auto || this.arranger ? null : this.nextPick());
+    this.setPick(auto || this.arranger || sim.field ? null : this.nextPick());
 
     this.bindHeroKeys();
     this.bindPicks();
@@ -282,19 +322,30 @@ export class AssaultScene extends HeroFieldScene {
     this.scale.on('resize', this.fit, this);
     this.events.once('shutdown', this.cleanup, this);
     const ready = () => {
-      if (auto) this.autoAt = this.time.now + AUTO_WAIT_MS;
+      if (auto || this.job.sandbox === 'fight') this.autoAt = this.time.now + AUTO_WAIT_MS;
       bus.emit('battle:loaded');
     };
-    if (sim.tide) this.loadAhead(1, ready);
+    if (sim.field) this.loadField(ready);
+    else if (sim.tide) this.loadAhead(1, ready);
     else ready();
   }
 
   /** Chỗ các đợt địch sẽ đổ bộ. Thú triều chỉ cho biết trước đợt đầu. */
   private landings(sim: AssaultSim): { x: number; y: number }[] {
+    if (sim.field) return [];
     return (sim.tide?.next.packs ?? sim.raid.waves ?? []).map((w) => landingPoint(sim, w.angle));
   }
 
+  /** Tên nút tự đánh tiếp của trận này; trận không có trận kế tiếp thì không có nút. */
+  private chainName(): string | undefined {
+    const names: Partial<Record<RaidJob['goal']['kind'], string>> = { stage: 'Tự vượt ải', floor: 'Tự leo tháp', conquer: 'Tự chinh phạt' };
+    return names[this.job.goal.kind];
+  }
+
   private cleanup(): void {
+    window.clearInterval(this.nextTimer);
+    this.fieldView?.destroy();
+    this.fieldView = null;
     this.scale.off('resize', this.fit, this);
     if (this.sim && !this.sim.ended) this.sim.abort();
     this.sim = null;
@@ -333,6 +384,7 @@ export class AssaultScene extends HeroFieldScene {
     sfx.unlock();
     if (this.arranging) {
       this.setPick(samePick(card, this.pick) ? null : card);
+      if ('hero' in card) this.fetchHero(card.hero);
       sfx.ui();
       return;
     }
@@ -401,7 +453,7 @@ export class AssaultScene extends HeroFieldScene {
     const out: HeroMark[] = sim
       .guardHeroes()
       .filter((u) => u.alive && u.id !== sim.hunt?.unit.id)
-      .map((u) => ({ key: `e${u.id}`, heroId: u.heroId, mine: false, x: u.x, y: u.y }));
+      .map((u) => ({ key: `e${u.id}`, heroId: u.heroId, mine: sim.unit(u.id)?.side === 'ally', x: u.x, y: u.y }));
     if (this.arranging) for (const [heroId, p] of sim.homeOf) out.push({ key: `a${heroId}`, heroId, mine: true, ...toField(p.x, p.y) });
     return out;
   }
@@ -414,11 +466,33 @@ export class AssaultScene extends HeroFieldScene {
   }
 
   private syncDesk(): void {
-    const a = this.arranger!;
-    this.hud.setDesk({ used: a.used, placed: (k) => a.placed(k), room: (k) => a.room(k) });
+    this.hud.setDesk(this.arranger!.state());
+  }
+
+  /** Tải tranh của một tướng vừa được cầm lên ở Thử trận. `done` chạy khi đã đủ tranh để đứng trên sân. */
+  private fetchHero(id: HeroId, done: () => void = () => {}): void {
+    if (this.drawn.has(id)) return done();
+    preloadFighters(this, [{ heroId: id, level: game().heroes.level(id) || 1 }]);
+    if (id === 'megumi') preloadShikigami(this);
+    const ready = () => {
+      if (!this.sys.isActive()) return;
+      this.drawn.add(id);
+      done();
+    };
+    if (!this.load.list.size && !this.load.inflight.size) return ready();
+    this.load.once(Phaser.Loader.Events.COMPLETE, ready);
+    if (!this.load.isLoading()) this.load.start();
   }
 
   private placeAt(x: number, y: number, pouring: boolean): boolean {
+    const { pick } = this;
+    if (pick && 'hero' in pick && !this.drawn.has(pick.hero)) {
+      this.hud.say('Đang tải hình tướng...', 1200);
+      this.fetchHero(pick.hero, () => {
+        if (this.arranging && samePick(this.pick, pick)) this.placeAt(x, y, pouring);
+      });
+      return false;
+    }
     const why = this.arranger!.place(this.pick!, x, y, pouring);
     const now = this.time.now;
     if (why) {
@@ -445,7 +519,8 @@ export class AssaultScene extends HeroFieldScene {
     sfx.ui();
     if (act === 'start') return this.beginHold();
     if (act === 'drill') return bus.emit('ui:enterAssault', { kind: 'drill', back: this.job.back });
-    if (act === 'preset') a.preset();
+    if (act === 'swap' && a instanceof SandboxBoard) a.swap();
+    else if (act === 'preset') a.preset();
     else a.clear();
     this.setPick(null);
     this.syncDesk();
@@ -453,6 +528,14 @@ export class AssaultScene extends HeroFieldScene {
 
   /** Xếp quân xong: đồng hồ chạy, địch bắt đầu kéo tới. */
   private beginHold(): void {
+    if (this.job.board && this.arranger instanceof SandboxBoard) {
+      // Xếp xong hai phe: dựng lại cảnh thành một trận thật từ đội hình vừa lưu.
+      const gap = sandboxGap(this.arranger.teams());
+      if (!gap) return bus.emit('ui:enterAssault', { kind: 'sandbox', go: true });
+      this.hud.say(gap, 2400, 'bad');
+      sfx.wrong();
+      return;
+    }
     this.setPick(null);
     this.autoAt = Infinity;
     this.landing.plan([]);
@@ -604,7 +687,7 @@ export class AssaultScene extends HeroFieldScene {
       if (got) {
         this.setPick(got.pick);
         this.syncDesk();
-        this.hud.say(`Đã nhấc ${got.name}. Chạm chỗ khác để đặt lại`, 2400);
+        this.hud.say(`Đã nhấc ${got.name}. Chạm chỗ khác để đặt lại${this.job.board ? ', hoặc chạm lại thẻ để cất đi' : ''}`, 2600);
         sfx.ui();
         return;
       }
@@ -676,6 +759,14 @@ export class AssaultScene extends HeroFieldScene {
     this.band = this.hud.clearBand();
     const box = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
     if (this.huntView) return this.huntCamera(sim, 1e4, this.time.now);
+    if (sim.field) {
+      for (const p of [...zoneCorners(sim.field.spec.angle, 'ally'), ...zoneCorners(sim.field.spec.angle, 'enemy')]) {
+        box.x0 = Math.min(box.x0, p.x);
+        box.x1 = Math.max(box.x1, p.x);
+        box.y0 = Math.min(box.y0, p.y);
+        box.y1 = Math.max(box.y1, p.y);
+      }
+    }
     for (const { rect: r } of [...sim.buildings, ...sim.walls]) {
       box.x0 = Math.min(box.x0, toField(r.x, r.y + r.size).x);
       box.x1 = Math.max(box.x1, toField(r.x + r.size, r.y).x);
@@ -693,7 +784,7 @@ export class AssaultScene extends HeroFieldScene {
     const { dpr } = this;
     const top = this.band.top * dpr;
     const bottom = this.band.bottom * dpr;
-    const zoom = Phaser.Math.Clamp(Math.min(width / (box.x1 - box.x0 + 420), (height - top - bottom) / (box.y1 - box.y0 + 380)), START_ZOOM.min * dpr, START_ZOOM.max * dpr);
+    const zoom = Phaser.Math.Clamp(Math.min(width / (box.x1 - box.x0 + (sim.field ? 120 : 420)), (height - top - bottom) / (box.y1 - box.y0 + (sim.field ? 230 : 380))), START_ZOOM.min * dpr, (sim.field ? FIELD_ZOOM_MAX : START_ZOOM.max) * dpr);
     this.ctl.setZoom(zoom);
     this.ctl.centerOn((box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2 - 40 + (bottom - top) / 2 / this.cameras.main.zoom);
   }
@@ -825,6 +916,7 @@ export class AssaultScene extends HeroFieldScene {
     this.beasts?.update(sim, dt);
     this.huntView?.update(sim, dt, now, !!this.pick && !sim.ended);
     this.zones?.update(sim);
+    this.fieldView?.update(dt, this.phase === 'deploy');
     if (sim.tide) drawHexes(this.statusGfx, sim);
     if (this.info && !drawInfo(this.infoGfx.clear(), sim.buildings[this.info.index], this.info.until - now, 1 / this.ctl.userZoom)) this.info = null;
 
@@ -884,11 +976,37 @@ export class AssaultScene extends HeroFieldScene {
     if (now - this.endedAt < (this.huntView?.endMs(sim) ?? POST_END_MS) || !this.outcome) return;
     this.phase = 'result';
     music.duck(3200);
-    const { card, actions } = this.outcome;
-    this.hud.showResult(
-      card,
-      actions.map((a) => ({ label: a.label, variant: a.variant, run: () => (a.goal ? bus.emit('ui:enterAssault', a.goal) : this.leave(a.open)) })),
-    );
+    const { card, actions, next } = this.outcome;
+    const run = (a: OutcomeAction) => () => {
+      window.clearInterval(this.nextTimer);
+      if (a.goal) bus.emit('ui:enterAssault', a.goal);
+      else this.leave(a.open);
+    };
+    // Thua trận thì tự tắt chuỗi tự đánh, để không đâm đầu lặp lại khi chưa đủ sức.
+    if (this.chainName() && sim.result?.outcome !== 'victory' && fightSettings().autoAdvance) setFightSetting('autoAdvance', false);
+    const chain = next?.goal && fightSettings().autoAdvance ? this.countdown(next) : null;
+    this.hud.showResult({ ...card, ...(chain && { banner: chain }) }, actions.map((a) => ({ label: a.label, variant: a.variant, run: run(a) })));
+  }
+
+  /** Dòng đếm ngược tới trận kế tiếp khi đang bật tự đánh tiếp, kèm nút dừng. */
+  private countdown(next: OutcomeAction): HTMLElement {
+    let left = NEXT_WAIT_MS;
+    const text = h('span', {}, '');
+    const write = () => (text.textContent = `Tự động "${next.label}" sau ${(left / 1000).toFixed(1)}s...`);
+    const stop = () => {
+      window.clearInterval(this.nextTimer);
+      setFightSetting('autoAdvance', false);
+      banner.remove();
+    };
+    const banner = h('div.auto-next-banner', {}, text, h('button.btn.btn-ghost.auto-stop-btn', { type: 'button', onclick: stop }, 'Dừng tự động'));
+    write();
+    this.nextTimer = window.setInterval(() => {
+      left -= 200;
+      if (left > 0) return write();
+      window.clearInterval(this.nextTimer);
+      bus.emit('ui:enterAssault', { ...next.goal!, auto: true });
+    }, 200);
+    return banner;
   }
 
   /** Trả thưởng ngay khi trận khép lại, đúng một lần, kể cả khi người chơi rời đi trước lúc bảng kết quả hiện. */

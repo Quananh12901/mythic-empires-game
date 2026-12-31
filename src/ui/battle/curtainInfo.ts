@@ -11,6 +11,7 @@ import { towerFloorLabel } from '../../config/tower';
 import { witsStage } from '../../config/wits';
 import { game } from '../../core/GameContext';
 import type { ArenaData } from '../../scenes/arena/shared';
+import { raidJob } from '../../scenes/assault/job';
 import type { AssaultData } from '../../scenes/assault/shared';
 import { villageMapUrl } from '../../world/BuildingArt';
 import type { CurtainInfo } from './Curtain';
@@ -64,5 +65,15 @@ export function assaultCurtain(d: AssaultData): CurtainInfo {
       return { mode: 'Quân giữ làng', title: 'Làng của bạn', art: home, tips: 'hold' };
     case 'drill':
       return { mode: 'Đánh thử', title: 'Làng của bạn', art: home, tips: 'assault' };
+    case 'stage':
+    case 'floor':
+    case 'conquer': {
+      // Tên và tranh nền lấy đúng của sân sắp vào.
+      const { name, plan } = raidJob(d);
+      const mode = d.kind === 'stage' ? `Vượt ải · Ải ${d.no}` : d.kind === 'floor' ? 'Tháp thử thách' : 'Lãnh thổ';
+      return { mode, title: d.kind === 'stage' ? adventureStage(d.no).title : name, art: villageMapUrl(plan.civ), tips: 'field' };
+    }
+    case 'sandbox':
+      return { mode: 'Thử trận', title: d.go ? 'Hai bên vào trận' : 'Xếp quân hai phe', art: home, tips: 'field' };
   }
 }

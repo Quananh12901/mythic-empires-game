@@ -3,7 +3,14 @@ import { reportResult } from '../../account/pvp';
 import type { AssaultSim } from '../../battle/assault/AssaultSim';
 import { RAID_GOALS, VILLAGE_COUNT, type RaidGoal } from '../../config/assault';
 import { STAR_BITS } from '../../config/campaignStars';
+import { ADVENTURE_MAX_STAGE, adventureStage } from '../../config/campaign';
 import type { AfterBattle } from '../../config/expedition';
+import { fielded, strength } from '../../battle/assault/field';
+import { SANDBOX, type FieldSide } from '../../config/field';
+import { tileReward } from '../../config/territory';
+import { TOWER_MAX_FLOOR, towerFloorLabel, towerReward } from '../../config/tower';
+import { recordStage } from '../../systems/campaignStars';
+import { adventureNextStage, grantAdventureStage, grantTowerFloor, towerNextFloor } from '../../systems/DailyQuestManager';
 import { HUNT } from '../../config/hunt';
 import { claimHunt } from '../../systems/huntReward';
 import { h } from '../../ui/dom';
@@ -27,6 +34,8 @@ export interface OutcomeAction {
 export interface RaidOutcome {
   card: Omit<ResultCardSpec, 'actions'>;
   actions: OutcomeAction[];
+  /** Trận kế tiếp khi đang bật tự đánh tiếp. */
+  next?: OutcomeAction;
   /** Dòng thưởng tới sau, khi còn phải chờ máy chủ ghi kết quả. */
   late?: Promise<ResultReward>;
 }
@@ -277,11 +286,144 @@ function drillOutcome(job: RaidJob, sim: AssaultSim, squad: number): RaidOutcome
   };
 }
 
+// ------------------------------------------------------------ trận trực diện trên sân trống
+
+const fieldStats = (sim: AssaultSim): ResultCardSpec['stats'] => {
+  const r = sim.raidResult!;
+  const troops = sim.raid.garrison.posts.length;
+  return [
+    ['Thời gian', fmtTime(r.timeMs)],
+    ['Địch đã hạ', `${r.lost}/${r.used}`],
+    ['Tướng đã ngã', `${sim.downed.size}/${sim.squadOrder.length}`],
+    troops ? ['Lính đã ngã', `${Math.max(0, troops - sim.troops().length)}/${troops}`] : null,
+  ];
+};
+
+/** Tổng máu còn lại của cả đội tướng chia cho tổng máu tối đa. Tướng đã gục tính là 0. */
+function teamHealth(sim: AssaultSim): number {
+  const team = [sim.commander!, ...sim.allyHeroes];
+  return team.reduce((s, u) => s + (u.alive ? Math.max(0, u.hp) : 0), 0) / Math.max(1, team.reduce((s, u) => s + u.maxHp, 0));
+}
+
+/** Vì sao thua: hết giờ, bỏ cuộc, hay cả đội đã gục. */
+function fieldLoss(sim: AssaultSim): string {
+  const left = fielded(sim, 'enemy');
+  const boss = sim.tide!.bosses.find((b) => b.unit.alive);
+  const foe = boss ? `${boss.unit.name} còn ${Math.max(1, Math.ceil((100 * boss.unit.hp) / boss.unit.maxHp))}% máu` : `địch còn ${left.length} quân`;
+  if (sim.time >= sim.endsAt) return `Hết giờ khi ${foe}.`;
+  return fielded(sim, 'ally').length ? `Bạn đã dừng trận khi ${foe}.` : `Cả đội đã gục khi ${foe}.`;
+}
+
+/** Phần chung của ải, tầng tháp và ô đất: bảng kết quả, nút đánh lại và nút sang trận kế tiếp. */
+function fieldOutcome(o: { sim: AssaultSim; goal: RaidGoal; won: boolean; title: string; note: string; home: OutcomeAction; reward?: ResultReward | null; stars?: ResultCardSpec['stars']; next?: OutcomeAction; replay: boolean }): RaidOutcome {
+  const { sim, won, next } = o;
+  return {
+    card: {
+      tone: won ? 'victory' : sim.time >= sim.endsAt ? 'timeout' : 'defeat',
+      title: o.title,
+      note: o.note,
+      stars: o.stars,
+      reward: o.reward,
+      stats: fieldStats(sim),
+      foot: won ? null : 'Thử đổi chỗ đứng, thêm lính đỡ đòn ở hàng trước, hoặc nâng cấp tướng rồi đánh lại.',
+    },
+    actions: [o.home, ...(won ? [] : [NEW_FORCE]), ...(o.replay ? [{ label: 'Đánh lại', variant: next ? ('ghost' as const) : ('gold' as const), goal: o.goal }] : []), ...(next ? [next] : [])],
+    next,
+  };
+}
+
+const firstReward = (r: { resources: ResultReward['resources']; xp: number; heroXp: number }): ResultReward => ({ label: `Thưởng lần đầu: +${r.xp} XP, +${r.heroXp} XP tướng`, resources: r.resources });
+
+function stageOutcome(goal: RaidGoal & { kind: 'stage' }, sim: AssaultSim, won: boolean): RaidOutcome {
+  const { no } = goal;
+  const st = adventureStage(no);
+  let reward: ResultReward | null = null;
+  let stars: ResultCardSpec['stars'] = null;
+  if (won) {
+    bus.emit('battle:victory', { source: 'campaign', stage: no });
+    // Ghi sao trước khi cộng ải đã qua: sau đó mốc "Thắng trận" không còn là mới.
+    stars = { id: no, ...recordStage(no, { won, seconds: sim.raidResult!.timeMs / 1000, health: teamHealth(sim) }) };
+    const pay = grantAdventureStage(no);
+    if (pay.firstClear) reward = firstReward(st.reward);
+    else if (pay.repeatReward) reward = { label: `Thưởng đánh lại: +${pay.repeatReward.heroXp} XP tướng`, resources: { gold: pay.repeatReward.gold } };
+  }
+  const more = won && no < ADVENTURE_MAX_STAGE && no < adventureNextStage();
+  return fieldOutcome({
+    sim, goal, won, stars, reward, replay: true,
+    title: won ? 'Qua ải' : 'Chưa qua ải',
+    note: won ? `Đã qua ải ${no}: ${st.title}.` : fieldLoss(sim),
+    home: { label: 'Về bản đồ', variant: 'ghost', open: 'stages' },
+    next: more ? { label: `Sang ải ${no + 1}`, variant: 'gold', goal: { kind: 'stage', no: no + 1 } } : undefined,
+  });
+}
+
+function floorOutcome(goal: RaidGoal & { kind: 'floor' }, sim: AssaultSim, won: boolean): RaidOutcome {
+  const { no } = goal;
+  let reward: ResultReward | null = null;
+  if (won) {
+    bus.emit('battle:victory', { source: 'tower', stage: no });
+    if (grantTowerFloor(no)) reward = firstReward(towerReward(no));
+  }
+  const more = won && no < TOWER_MAX_FLOOR && no < towerNextFloor();
+  return fieldOutcome({
+    sim, goal, won, reward, replay: true,
+    title: won ? 'Qua tầng' : 'Chưa qua tầng',
+    note: won ? `Đã qua ${towerFloorLabel(no)}.` : fieldLoss(sim),
+    home: { label: 'Về tháp', variant: 'ghost', open: 'tower' },
+    next: more ? { label: `Lên tầng ${no + 1}`, variant: 'gold', goal: { kind: 'floor', no: no + 1 } } : undefined,
+  });
+}
+
+function conquerOutcome(goal: RaidGoal & { kind: 'conquer' }, job: RaidJob, sim: AssaultSim, won: boolean): RaidOutcome {
+  const { territory } = game();
+  const tile = territory.tile(goal.tile)!;
+  let reward: ResultReward | null = null;
+  if (won) {
+    const got = territory.conquer(tile.id);
+    if (got) bus.emit('battle:victory', { source: 'territory' });
+    if (got?.firstTime) reward = firstReward(tileReward(tile));
+  }
+  const near = won ? Object.values(territory.map.tiles).filter((t) => t.id !== tile.id && territory.canAttack(t.id).ok).sort((a, b) => a.level - b.level)[0] : undefined;
+  return fieldOutcome({
+    sim, goal, won, reward, replay: !won,
+    title: won ? 'Đã chiếm ô' : 'Chưa chiếm được ô',
+    note: won ? `Đã chiếm ${job.name}. Ô bắt đầu gửi tài nguyên về thành.` : fieldLoss(sim),
+    home: { label: 'Về lãnh thổ', variant: 'ghost', open: 'map' },
+    next: near ? { label: `Đánh ${near.name} (cấp ${near.level})`, variant: 'gold', goal: { kind: 'conquer', tile: near.id } } : undefined,
+  });
+}
+
+/** Thử trận: không thưởng, không đổi tiến trình. Chỉ nói bên nào thắng và còn lại bao nhiêu. */
+function sandboxOutcome(sim: AssaultSim, won: boolean): RaidOutcome {
+  const line = (side: FieldSide) => `${fielded(sim, side).length} quân, ${Math.ceil(strength(sim, side) * 100)}% máu`;
+  const stopped = sim.time < sim.endsAt && fielded(sim, 'ally').length > 0 && fielded(sim, 'enemy').length > 0;
+  return {
+    card: {
+      tone: stopped ? 'aborted' : won ? 'victory' : 'defeat',
+      title: stopped ? 'Đã dừng trận' : won ? 'Phe xanh thắng' : 'Phe đỏ thắng',
+      note: sim.time >= sim.endsAt ? `Hết ${SANDBOX.timeMs / 60_000} phút, tính theo máu còn lại của hai bên.` : stopped ? 'Trận dừng khi hai bên vẫn còn quân.' : `${won ? 'Phe đỏ' : 'Phe xanh'} đã hết quân.`,
+      stats: [
+        ['Thời gian', fmtTime(sim.raidResult!.timeMs)],
+        ['Phe xanh còn', line('ally')],
+        ['Phe đỏ còn', line('enemy')],
+      ],
+      foot: 'Thử trận không có thưởng và không đổi tiến trình của bạn.',
+    },
+    actions: [
+      { label: 'Về Viễn chinh', variant: 'ghost', open: 'sandbox' },
+      { label: 'Đánh lại', variant: 'blue', goal: { kind: 'sandbox', go: true } },
+      { label: 'Xếp lại quân', variant: 'gold', goal: { kind: 'sandbox' } },
+    ],
+  };
+}
+
 /** Câu hỏi lại trước khi bỏ ngang trận đang đánh. null: rời được ngay, không mất gì. */
 export function quitAsk(job: RaidJob, sim: AssaultSim, fighting: boolean): { title: string; text: string; yes: string } | null {
   const { kind } = job.goal;
   if (kind === 'pvp' && !fighting) return { title: 'Rời làng này?', text: 'Lượt đánh đã tính rồi, rời đi là thua trận này.', yes: 'Chịu thua' };
   if (!fighting || kind === 'drill') return null;
+  if (kind === 'sandbox') return { title: 'Dừng trận?', text: 'Trận thử dừng ngay. Đội hình hai bên vẫn được nhớ.', yes: 'Dừng trận' };
+  if (sim.field) return { title: 'Bỏ cuộc?', text: `Trận này tính là thua, chưa ${kind === 'stage' ? 'qua ải' : kind === 'floor' ? 'qua tầng' : 'chiếm được ô'}. Bạn không mất gì.`, yes: 'Bỏ cuộc' };
   if (kind === 'pvp') return { title: 'Rút quân?', text: sim.stars ? `Trận kết thúc ngay. Bạn thắng với ${sim.stars} sao.` : 'Trận kết thúc ngay. Bạn chưa có sao nào nên tính là thua.', yes: 'Rút quân' };
   if (kind === 'hunt') return { title: 'Rút quân?', text: 'Rời trận khi La Hầu còn sống sẽ không nhận được thưởng.', yes: 'Rút quân' };
   if (job.role === 'attack') return { title: 'Rút quân?', text: `Trận kết thúc ngay. Bạn giữ ${sim.stars ? `${sim.stars} sao và số của cải đang có` : 'số của cải đang có, chưa có sao nào'}.`, yes: 'Rút quân' };
@@ -296,6 +438,7 @@ export function quitAsk(job: RaidJob, sim: AssaultSim, fighting: boolean): { tit
 /** Gọi đúng một lần khi trận khép lại, kể cả khi người chơi rời đi trước lúc bảng kết quả hiện. */
 export function settleRaid(job: RaidJob, sim: AssaultSim, squad: number): RaidOutcome {
   const { goal } = job;
+  const won = sim.result?.outcome === 'victory';
   switch (goal.kind) {
     case 'hunt':
       return huntOutcome(sim, squad);
@@ -309,6 +452,14 @@ export function settleRaid(job: RaidJob, sim: AssaultSim, squad: number): RaidOu
       return tileOutcome(goal.tile, job, sim);
     case 'pvp':
       return pvpOutcome(goal.battle, sim, squad);
+    case 'stage':
+      return stageOutcome(goal, sim, won);
+    case 'floor':
+      return floorOutcome(goal, sim, won);
+    case 'conquer':
+      return conquerOutcome(goal, job, sim, won);
+    case 'sandbox':
+      return sandboxOutcome(sim, won);
     default:
       return drillOutcome(job, sim, squad);
   }

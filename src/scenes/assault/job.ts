@@ -1,14 +1,23 @@
 /** Bản mô tả một trận trên sân làng: làng nào, ai giữ, ai đánh. AssaultScene chỉ đọc bản này, không hỏi đang ở chế độ gì. */
 import { homeGuardSpace, VILLAGE_COUNT, villageSpec, type RaidArmy, type RaidGoal } from '../../config/assault';
 import { huntSide } from '../../config/hunt';
-import { HEROES } from '../../config/heroes';
+import type { HeroId } from '../../config/heroes';
+import { ADVENTURE_MAX_STAGE, adventureStage } from '../../config/campaign';
 import type { AfterBattle } from '../../config/expedition';
+import { fieldAngle, fieldSpace, SANDBOX, spotTile, tileSpot, type FieldLayout, type FieldSide } from '../../config/field';
 import { holdStage } from '../../config/hold';
+import type { CivId } from '../../config/civilizations';
+import type { TeamMemberSpec } from '../../config/teamSynergy';
+import { chapterZone, tileZone, towerZone, type TerrainId } from '../../config/terrain';
 import { tideSeed } from '../../config/tide';
+import { TOWER_MAX_FLOOR, towerFloorLabel } from '../../config/tower';
 import { game } from '../../core/GameContext';
 import { holdSide, pvpSide, tideSide, tilePlan, tileSide, villageSide } from '../../battle/assault/setup';
+import type { FieldSpec } from '../../battle/assault/field';
+import { conquerField, floorField, sandboxField, stageField } from '../../battle/assault/fieldSides';
 import type { AssaultConfig } from '../../battle/assault/types';
 import { arrangeGuard, suggestGuard, type GuardLayout } from '../../systems/garrison';
+import { ownedKinds, sandboxPreset, sandboxTeams, saveSandbox, saveSquad, squadLayout, squadPreset } from '../../systems/fieldStore';
 import { pvpSource } from '../../systems/pvpVillage';
 import type { VillagePlan } from '../../systems/villageGen';
 
@@ -24,6 +33,18 @@ export interface GuardDesk {
   save?: (layout: GuardLayout | null) => void;
 }
 
+/** Bàn xếp quân của Thử trận: hai phe, chỉ gồm tướng và lính người chơi đang có. */
+export interface SandboxDesk {
+  kinds: number[];
+  space: number;
+  teams: Record<FieldSide, FieldLayout>;
+  preset: () => Record<FieldSide, FieldLayout>;
+  save: (t: Record<FieldSide, FieldLayout>) => void;
+  level: (id: HeroId) => number;
+  troopLevels: readonly number[];
+  troopPower: number;
+}
+
 export interface RaidJob {
   goal: RaidGoal;
   /** 'attack': đi đánh. 'hold': giữ làng trước các đợt địch. 'plan': chỉ xếp quân, không có trận. */
@@ -34,6 +55,14 @@ export interface RaidJob {
   raid: JobRaid;
   desk: GuardDesk | null;
   back: AfterBattle;
+  /** Thử trận: 'edit' là đang xếp hai phe, 'fight' là đang đánh. */
+  sandbox?: 'edit' | 'fight';
+  /** Bàn xếp hai phe của Thử trận. */
+  board?: SandboxDesk;
+  /** Đội tướng riêng của trận; bỏ trống thì dùng đội hình ở Đại sảnh tướng. */
+  squad?: TeamMemberSpec[];
+  /** Tướng có thẻ ở dải thẻ, khi khác với đội ra trận. */
+  cards?: TeamMemberSpec[];
 }
 
 const NO_LOOT = { gold: 0, wood: 0, stone: 0 };
@@ -137,6 +166,115 @@ function drillJob(back?: AfterBattle): RaidJob {
   return { goal: { kind: 'drill' }, role: 'attack', name: 'Đánh thử làng mình', plan, raid: { ...raid, army: assault.army(), loot: NO_LOOT }, desk: null, back: back ?? 'hold' };
 }
 
+// ------------------------------------------------------------ trận trực diện trên sân trống
+
+/** Mặt đất theo vùng: mượn tranh nền làng của phe có cảnh hợp nhất. null là đồng cỏ. */
+const ZONE_GROUND: Record<TerrainId, CivId | null> = { forest: null, shadow: 'nguyettoc', inferno: 'longtoc', sky: 'hoaquason', frost: 'nguyettoc', desert: 'hoangco', mine: 'tamquoc' };
+
+const facingAngle = (): number => fieldAngle(window.innerHeight > window.innerWidth);
+const emptyPlan = (name: string, civ: CivId | null): VillagePlan => ({ civ, name, level: 1, buildings: [] });
+
+/** Đội hình ghi theo trục của sân đổi sang chỗ đứng theo ô, và ngược lại. */
+const toGuard = (l: FieldLayout, angle: number): GuardLayout => ({
+  heroes: l.heroes.map((h) => ({ heroId: h.heroId, ...spotTile(angle, h) })),
+  troops: l.troops.map((t) => ({ kind: t.kind, ...spotTile(angle, t) })),
+});
+const toField = (l: GuardLayout, angle: number): FieldLayout => {
+  const near = (v: number) => Math.round(v * 2) / 2;
+  const spot = (p: { x: number; y: number }) => {
+    const s = tileSpot(angle, p);
+    return { along: near(s.along), across: near(s.across) };
+  };
+  return { heroes: l.heroes.map((h) => ({ heroId: h.heroId, ...spot(h) })), troops: l.troops.map((t) => ({ kind: t.kind, ...spot(t) })) };
+};
+
+/** Ải, tầng tháp hoặc ô đất: địch đứng sẵn bên kia sân, người chơi xếp đội của mình rồi bắt đầu. */
+function fieldJob(goal: RaidGoal, name: string, civ: CivId | null, back: AfterBattle, spec: (lead: HeroId, angle: number) => FieldSpec): RaidJob {
+  const { assault, heroes } = game();
+  const active = heroes.activeTeam();
+  const team = active.length ? active : [heroes.leader()];
+  const angle = facingAngle();
+  const kinds = assault.guardKinds;
+  const space = fieldSpace(assault.space);
+  const field = spec(team[0], angle);
+  return {
+    goal,
+    role: 'hold',
+    name,
+    plan: emptyPlan(name, civ),
+    raid: { role: 'hold', field, ...ownSide(toGuard(squadLayout(team, kinds, space), angle)), army: {}, loot: NO_LOOT, seed: (Math.random() * 1e9) | 0 },
+    desk: { kinds, space, preset: () => toGuard(squadPreset(team, kinds, space), angle), save: (l) => saveSquad(l && toField(l, angle)) },
+    back,
+  };
+}
+
+function stageJob(goal: RaidGoal & { kind: 'stage' }): RaidJob {
+  const no = Math.max(1, Math.min(ADVENTURE_MAX_STAGE, Math.floor(goal.no) || 1));
+  const st = adventureStage(no);
+  return fieldJob({ kind: 'stage', no }, `Ải ${no}: ${st.title}`, ZONE_GROUND[chapterZone(st.chapter)], 'stages', (lead, angle) => stageField(no, lead, angle));
+}
+
+function floorJob(goal: RaidGoal & { kind: 'floor' }): RaidJob {
+  const no = Math.max(1, Math.min(TOWER_MAX_FLOOR, Math.floor(goal.no) || 1));
+  return fieldJob({ kind: 'floor', no }, towerFloorLabel(no), ZONE_GROUND[towerZone(no)], 'tower', (lead, angle) => floorField(no, lead, angle));
+}
+
+/** Ô không còn đánh được (vừa chiếm xong, chưa nối đường) thì trả về null. */
+function conquerJob(goal: RaidGoal & { kind: 'conquer' }): RaidJob | null {
+  const { territory, data } = game();
+  const tile = territory.tile(goal.tile);
+  if (!tile || !territory.canAttack(tile.id).ok) return null;
+  const zone = tileZone(tile);
+  const civ = tile.faction !== 'wild' ? tile.faction : zone ? ZONE_GROUND[zone] : data.civ;
+  return fieldJob(goal, tile.name, civ, 'map', (lead, angle) => conquerField(tile, lead, angle));
+}
+
+/** Thử trận: xếp hai phe, hoặc đánh bằng hai phe đã xếp. */
+function sandboxJob(goal: RaidGoal & { kind: 'sandbox' }): RaidJob {
+  const { assault, heroes, troops, buildings, data } = game();
+  const owned = heroes.owned();
+  const level = (id: HeroId) => heroes.level(id) || 1;
+  const kinds = ownedKinds(data.civ, owned, assault.guardKinds);
+  const active = heroes.activeTeam();
+  const team = active.length ? active : [heroes.leader()];
+  const teams = sandboxTeams(owned, team, kinds);
+  const own = { level, troopLevels: troops.levels(), troopPower: buildings.bonusTotal('forge', 'troopPower') };
+  const angle = facingAngle();
+  const name = 'Thử trận';
+  const base = { goal, role: 'hold' as const, name, plan: emptyPlan(name, data.civ), back: 'sandbox' as const };
+  const lead = teams.ally.heroes[0]?.heroId ?? team[0];
+  if (!goal.go) {
+    return {
+      ...base,
+      raid: { role: 'hold', field: { angle, level: 1, timeMs: SANDBOX.timeMs, even: true, noHero: true, waves: [{}] }, garrison: { level: 1, posts: [] }, army: {}, loot: NO_LOOT, seed: 1 },
+      desk: null,
+      sandbox: 'edit',
+      board: { kinds, space: SANDBOX.space, teams, preset: () => sandboxPreset(team, kinds), save: saveSandbox, ...own },
+      squad: [{ heroId: lead, level: level(lead) }],
+      cards: owned.map((heroId) => ({ heroId, level: level(heroId) })),
+    };
+  }
+  const squad = teams.ally.heroes.map((h) => ({ heroId: h.heroId, level: level(h.heroId) }));
+  const shiki = heroes.shikigami();
+  return {
+    ...base,
+    raid: {
+      role: 'hold',
+      field: sandboxField(teams, own, angle),
+      keeperFullKit: true,
+      keeperShiki: (Object.keys(shiki) as (keyof typeof shiki)[]).filter((id) => shiki[id]),
+      ...ownSide(toGuard(teams.ally, angle)),
+      army: {},
+      loot: NO_LOOT,
+      seed: (Math.random() * 1e9) | 0,
+    },
+    desk: null,
+    sandbox: 'fight',
+    squad: squad.length ? squad : [{ heroId: lead, level: level(lead) }],
+    cards: squad,
+  };
+}
+
 export function raidJob(goal: RaidGoal): RaidJob {
   switch (goal.kind) {
     case 'hunt': {
@@ -157,14 +295,29 @@ export function raidJob(goal: RaidGoal): RaidJob {
       return homeJob(goal.back);
     case 'drill':
       return drillJob(goal.back);
+    case 'stage':
+      return stageJob(goal);
+    case 'floor':
+      return floorJob(goal);
+    case 'conquer':
+      return conquerJob(goal) ?? homeJob('map');
+    case 'sandbox':
+      return sandboxJob(goal);
   }
 }
 
 /** Mọi loại lính có mặt trong trận, để tải tranh. */
 export function jobKinds(j: RaidJob): number[] {
   const of = (a: RaidArmy) => Object.keys(a).map(Number);
-  return [...new Set([...of(j.raid.army), ...j.raid.garrison.posts.map((p) => p.kind), ...(j.desk?.kinds ?? []), ...(j.raid.waves ?? []).flatMap((w) => of(w.army))])];
+  const field = (j.raid.field?.waves ?? []).flatMap((w) => (w.troops ?? []).map((t) => t.kind));
+  return [...new Set([...of(j.raid.army), ...j.raid.garrison.posts.map((p) => p.kind), ...(j.desk?.kinds ?? j.board?.kinds ?? []), ...(j.raid.waves ?? []).flatMap((w) => of(w.army)), ...field])];
 }
 
 /** Tướng địch trong trận: tướng giữ làng hoặc tướng dẫn quân tới. */
-export const jobFoes = (j: RaidJob): { heroId: keyof typeof HEROES; level: number }[] => [...(j.raid.keepers ?? []), ...(j.raid.waves ?? []).flatMap((w) => w.heroes ?? [])];
+export const jobFoes = (j: RaidJob): { heroId: HeroId; level: number }[] => [
+  ...(j.raid.keepers ?? []),
+  ...(j.raid.waves ?? []).flatMap((w) => w.heroes ?? []),
+  ...(j.raid.field?.waves ?? []).flatMap((w) => w.heroes ?? []),
+  // Đang xếp hai phe của Thử trận: tranh của những tướng đã đứng sẵn trên sân.
+  ...(j.board ? [...j.board.teams.ally.heroes, ...j.board.teams.enemy.heroes].map((h) => ({ heroId: h.heroId, level: j.board!.level(h.heroId) })) : []),
+];

@@ -31,7 +31,7 @@ export function placeGuard(sim: AssaultSim, p: GuardPost): DefenseUnit {
   const g = sim.raid.garrison;
   const u = spawnSoldier(sim, sim.homeSide, p.kind, g.levels?.[p.kind] ?? g.level, g.power ?? 0, at);
   sim.mind(u.id).home = at;
-  u.facing = u.x >= sim.midX ? 1 : -1;
+  u.facing = sim.outward(u.x);
   return u;
 }
 
@@ -148,6 +148,20 @@ export function nearestRaider(sim: AssaultSim, u: { x: number; y: number }, home
   return best;
 }
 
+/** Đồng đội biết đánh ở gần nhất, để lính hồi máu đi theo. */
+function nearestMate(sim: AssaultSim, u: DefenseUnit): GuardFoe | null {
+  let best: GuardFoe | null = null;
+  let bd = Infinity;
+  for (const f of sim.homeFolk()) {
+    if (f === u || !f.alive || ('kind' in f && (f.shiki || (f.heal > 0 && f.atk === 0)))) continue;
+    const d = tilesBetween(u.x, u.y, f.x, f.y);
+    if (d >= bd) continue;
+    bd = d;
+    best = f;
+  }
+  return best;
+}
+
 function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   u.moving = false;
   if (sim.time < u.stunnedUntil) {
@@ -171,8 +185,13 @@ function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
     m.thinkAt = sim.time + 240 + (u.id % 5) * 14;
     const home = (m.home ??= at);
     if (healer) m.foe = sim.army(u.side).filter((o) => o !== u && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
-    else m.foe = combat.taunter(sim, u) ?? nearestRaider(sim, u, home, CHASE_TILES, t.range, walk === 'fly' || t.range > 2);
-    const goal = m.foe ? toTile(m.foe.x, m.foe.y) : home;
+    else {
+      const leash = sim.field ? Infinity : CHASE_TILES;
+      m.foe = combat.taunter(sim, u) ?? nearestRaider(sim, u, home, leash, t.range, walk === 'fly' || t.range > 2) ?? (sim.field ? nearestRaider(sim, u, home, leash, t.range, true) : null);
+    }
+    // Sân trống: lính hồi máu đi theo đồng đội gần nhất thay vì đứng chờ ở chỗ cũ.
+    const mate = healer && !m.foe && sim.field ? nearestMate(sim, u) : null;
+    const goal = m.foe ? toTile(m.foe.x, m.foe.y) : mate ? (tilesBetween(u.x, u.y, mate.x, mate.y) > 2.6 ? toTile(mate.x, mate.y) : at) : home;
     m.way = walk === 'fly' ? goal : guardWay(sim, at, goal);
   }
   const f = m.foe;

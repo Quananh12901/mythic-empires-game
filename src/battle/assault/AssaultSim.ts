@@ -9,7 +9,8 @@
  *
  * Hai vai (`raid.role`): 'attack' là người chơi đi đánh, làng thuộc phe 'enemy'; 'hold' là người chơi giữ làng mình,
  * công trình và quân gác thuộc phe 'ally', kẻ đổ bộ thuộc phe 'enemy'. Thú triều (`raid.tide`) là giữ làng trước quái và
- * boss tới từng đợt không dứt, xem tide.ts.
+ * boss tới từng đợt không dứt, xem tide.ts. Trận trực diện (`raid.field`) cũng đi với vai 'hold' nhưng không có làng: hai phe
+ * đứng hai bên sân trống rồi lao vào nhau, xem field.ts.
  */
 import { troopDef } from '../../config/army';
 import { ASSAULT, HOLD, type RaidArmy } from '../../config/assault';
@@ -29,6 +30,7 @@ import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as wukongDef from '../heroes/wukong/defense';
 import { willRise } from './beasts';
 import { setupGarrison, setupKeepers, tickDefenders } from './defenders';
+import { beginField, checkField, facingOf, newField, setupField, strength, tickField, type FieldState } from './field';
 import { RaidGrid, STEP_X, STEP_Y, tilesBetween, toField, toTile, type FlowField, type Pt } from './grid';
 import { commanderAct, deployHero, faceWall, setupHome, tickHandOver, tickRaidHeroes } from './heroes';
 import { setupHunt, type Eclipse } from './hunt';
@@ -76,6 +78,8 @@ export class AssaultSim extends DefenseSim {
   readonly waves: WaveState = newWaves();
   /** Thú triều: đợt quái, boss, vùng chiêu. Trận khác thì null. */
   readonly tide: TideState | null;
+  /** Trận trực diện trên sân trống: đợt quân và thanh so sức. Dùng chung sổ boss và vùng chiêu của `tide`. Trận khác thì null. */
+  readonly field: FieldState | null;
   /** Săn boss: La Hầu. Trận khác thì null. */
   readonly hunt: Eclipse | null;
   override readonly blessings: BlessingState | null;
@@ -152,7 +156,8 @@ export class AssaultSim extends DefenseSim {
       items: raid.items ? [...raid.items] : undefined,
     });
     this.hold = raid.role === 'hold';
-    this.tide = raid.tide ? newTide(raid.tide.seed) : null;
+    this.field = raid.field ? newField(raid.field) : null;
+    this.tide = raid.tide || raid.field ? newTide(raid.tide?.seed ?? raid.seed ?? 1) : null;
     this.blessings = raid.tide ? new BlessingState(raid.seed ?? 11, TIDE_BLESSINGS) : null;
     this.homeSide = this.hold ? 'ally' : 'enemy';
     this.raidSide = this.hold ? 'enemy' : 'ally';
@@ -166,7 +171,7 @@ export class AssaultSim extends DefenseSim {
     const c = this.commander!;
     setupVillage(this);
     setupGarrison(this);
-    if (this.hold) setupHome(this);
+    if (this.hold && !raid.field?.noHero) setupHome(this);
     else {
       // Chưa ai ra trận: tướng thống lĩnh nằm chờ ngoài sân, Phó tướng ở hàng dự bị.
       for (const m of this.squadOrder) this.waiting.add(m.heroId);
@@ -178,6 +183,10 @@ export class AssaultSim extends DefenseSim {
       c.x = MID.x;
       c.y = MID.y;
     }
+    if (this.field) {
+      for (const u of [...this.units, ...this.allyHeroes]) u.facing = facingOf('ally');
+      setupField(this);
+    }
     this.hunt = raid.hunt ? setupHunt(this) : null;
     this.trapSource = { ...c, id: -1, side: this.homeSide, hero: null, kind: -1, alive: false };
     this.look(c);
@@ -187,6 +196,7 @@ export class AssaultSim extends DefenseSim {
 
   get percent(): number {
     if (this.hunt) return 100 - Math.ceil(100 * this.hunt.unit.hp / this.hunt.unit.maxHp);
+    if (this.field) return Math.floor(100 * (1 - strength(this, 'enemy')));
     return this.buildings.length ? Math.floor((100 * this.fallen) / this.buildings.length) : 100;
   }
 
@@ -195,9 +205,14 @@ export class AssaultSim extends DefenseSim {
     return Math.max(0, this.endsAt - (this.raidResult ? this.startedAt + this.raidResult.timeMs : this.time));
   }
 
+  /** Người đứng ở `x` quay mặt về đâu: giữ làng thì nhìn ra ngoài, sân trống thì nhìn sang phe địch. */
+  outward(x: number): 1 | -1 {
+    return this.field || x >= this.midX ? 1 : -1;
+  }
+
   /** Trận này được đánh trong bao lâu. */
   private get fightMs(): number {
-    return this.hunt ? HUNT.timeMs : this.hold ? HOLD.timeMs : ASSAULT.timeMs;
+    return this.field ? this.field.spec.timeMs : this.hunt ? HUNT.timeMs : this.hold ? HOLD.timeMs : ASSAULT.timeMs;
   }
 
   /** Trận đã chạy được bao lâu. */
@@ -446,7 +461,7 @@ export class AssaultSim extends DefenseSim {
         const hp = a?.maxHp ?? this.commander!.maxHp;
         return { heroId: m.heroId, level: m.level, hp, maxHp: hp, energy: s?.energy ?? this.heroBank.get(m.heroId)?.state.energy ?? 0, alive: false, reviveLeftMs: 0, active: false, waiting: true, x: 0, y: 0 };
       }
-      return { ...s!, reviveLeftMs: this.hold && !s!.alive ? Math.max(1, this.reviveIn(m.heroId)) : 0 };
+      return { ...s!, reviveLeftMs: this.hold && !this.field && !s!.alive ? Math.max(1, this.reviveIn(m.heroId)) : 0 };
     });
   }
 
@@ -516,7 +531,8 @@ export class AssaultSim extends DefenseSim {
     this.startedAt = this.time;
     this.endsAt = this.time + this.fightMs;
     this.waves.nextAt = this.time + HOLD.firstMs;
-    if (this.tide) beginTide(this);
+    if (this.field) beginField(this);
+    else if (this.tide) beginTide(this);
     this.hunt?.start(this);
     this.itemSquad.delay(this.time);
   }
@@ -561,7 +577,7 @@ export class AssaultSim extends DefenseSim {
       used: this.used,
       // Đi đánh: lính mình đã thả và đã mất. Giữ làng: địch đã đổ bộ và đã bị hạ.
       lost: Math.max(0, this.used - (this.hold ? this.raiders() : this.troops()).length),
-      ...(this.tide && { tide: { cleared: this.tide.cleared, kills: this.tide.kills, bosses: this.tide.bossKills } }),
+      ...(this.tide && !this.field && { tide: { cleared: this.tide.cleared, kills: this.tide.kills, bosses: this.tide.bossKills } }),
     };
     for (const u of [...this.units, ...this.allyHeroes]) u.moving = false;
     super.finish(outcome);
@@ -614,7 +630,8 @@ export class AssaultSim extends DefenseSim {
     this.runScheduled();
     if (frozen) for (const u of this.units) u.moving = false;
     else {
-      if (this.tide) tickTide(this);
+      if (this.field) tickField(this);
+      else if (this.tide) tickTide(this);
       else if (this.hold) tickWaves(this);
       tickTowers(this);
       tickShots(this);
@@ -651,6 +668,7 @@ export class AssaultSim extends DefenseSim {
     this.endsAt += dt;
     for (const b of this.buildings) if (b.tower) b.tower.next += dt;
     this.waves.nextAt += dt;
+    if (this.field?.nextAt) this.field.nextAt += dt;
     for (const l of this.waves.queue) l.at += dt;
     for (const s of this.shots) s.at += dt;
     for (const t of this.traps) if (t.fireAt) t.fireAt += dt;
@@ -703,6 +721,7 @@ export class AssaultSim extends DefenseSim {
   }
 
   private checkEnd(): void {
+    if (this.field) return checkField(this);
     if (this.hold) return this.checkHold();
     if (this.hunt ? !this.hunt.unit.alive : this.fallen >= this.buildings.length) this.finish('victory');
     else if (this.time >= this.endsAt) this.surrender();

@@ -1,7 +1,7 @@
 import { TIDE } from './tide';
 
 /** Mẹo hiện trên màn chờ vào trận. Mỗi mẹo là một điều dùng được ngay trong trận sắp vào. */
-export type TipMode = 'arena' | 'assault' | 'hunt' | 'hold' | 'tide' | 'wits';
+export type TipMode = 'arena' | 'assault' | 'hunt' | 'hold' | 'tide' | 'wits' | 'field';
 
 const COMMON = [
   'Chạm khung tướng để tự điều khiển. Chạm lần nữa thì tướng lại tự đánh.',
@@ -14,8 +14,6 @@ export const TIPS: Record<TipMode, readonly string[]> = {
     ...COMMON,
     'Bấm Đỡ ngay khi vòng quanh tướng chuyển vàng để phản đòn.',
     'Hạ quái đánh xa trước, chúng đứng sau và bắn liên tục.',
-    'Mỗi ải Vượt ải có ba sao. Mốc nào đạt rồi thì giữ luôn, không cần đạt cả ba trong một trận.',
-    'Mỏ vàng trên sân cho vàng để gọi lính. Thuê thêm thợ mỏ sớm thì có nhiều lính hơn.',
     'Vùng đỏ trên sàn sắp nổ, vòng xanh lá là chỗ an toàn. Tướng dẫn đầu không tự né: bấm vào khung tướng rồi tự đi ra.',
     'Choáng và Đỡ lúc vòng chuyển vàng làm tụt thanh Thế của boss. Hết Thế thì boss đứng im 3,4 giây.',
     'Thanh Thế chuyển xanh là boss đang cản đòn dồn. Giữ chiêu lớn cho lúc nó vỡ thế.',
@@ -57,6 +55,16 @@ export const TIPS: Record<TipMode, readonly string[]> = {
     'Vùng đỏ trên đất sắp nổ. Phó tướng tự né, tướng dẫn đầu thì bạn phải tự điều khiển.',
     'Dừng giữa chừng vẫn nhận thưởng của các đợt đã quét sạch.',
     'Mỗi ngày bầy quái tới từ những hướng khác. Xem cờ đỏ trước khi bắt đầu.',
+  ],
+  field: [
+    ...COMMON,
+    'Địch đứng sẵn ở vùng đỏ lúc xếp quân. Nhìn xem con nào to, con nào bắn xa rồi hãy đặt quân.',
+    'Đặt lính đỡ đòn ở hàng trước, lính bắn xa và lính hồi máu ở hàng sau.',
+    'Quân đứng tản ra hai cánh thì ít người trúng chiêu diện rộng hơn đứng dồn một chỗ.',
+    'Đội hình bạn xếp được nhớ lại cho trận sau. Bấm Xếp sẵn để máy xếp giúp.',
+    'Mỗi ải Vượt ải có ba sao. Mốc nào đạt rồi thì giữ luôn, không cần đạt cả ba trong một trận.',
+    'Vùng đỏ trên đất sắp nổ. Phó tướng tự né, tướng dẫn đầu thì bạn phải tự điều khiển.',
+    'Muốn thử một đội hình lạ mà không sợ thua thì vào Thử trận trong bảng Viễn chinh.',
   ],
   wits: [
     'Boss đứng chờ khi có câu hỏi. Đọc kỹ rồi hãy chọn.',

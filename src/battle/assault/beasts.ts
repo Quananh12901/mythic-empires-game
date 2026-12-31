@@ -11,11 +11,11 @@ import { toField, type Pt } from './grid';
 /** Độc của Bọ Cạp Vương: số nhịp, cách nhau bao lâu, mỗi nhịp bằng mấy phần cú chích. */
 const VENOM = { ticks: 3, everyMs: 900, mult: 0.3 } as const;
 
-/** Dựng một con quái của đợt `wave` tại ô `at`. */
-export function spawnBeast(sim: AssaultSim, id: BeastId, wave: number, at: Pt): DefenseUnit {
+/** Dựng một con quái của đợt `wave` tại ô `at`. Trận trên sân trống tự tính sẵn máu và sức đánh (`own`). */
+export function spawnBeast(sim: AssaultSim, id: BeastId, wave: number, at: Pt, own?: { hp: number; atk: number; def: number }): DefenseUnit {
   const def = FOREST_UNITS[id];
-  const s = BEASTS[id];
-  const power = tidePower(wave);
+  const s = own ?? sim.field?.spec.call?.[id] ?? BEASTS[id];
+  const power = sim.field ? 1 : tidePower(wave);
   const p = toField(at.x, at.y);
   const u = sim.add({
     side: 'enemy',

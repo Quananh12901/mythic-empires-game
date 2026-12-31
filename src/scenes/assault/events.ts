@@ -75,7 +75,7 @@ function onRaidEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent): void 
     case 'waveSoon': {
       const who = ev.heroes.map((id) => HEROES[id].name).join(', ');
       scene.landing.show([ev], sim.time + ev.inMs);
-      scene.hud.say(`Đợt ${ev.n}/${ev.of}: ${who ? `${who} kéo quân` : 'địch'} tới từ ${sideOf(sim, ev.x, ev.y)}`, ev.inMs + 600, 'bad');
+      scene.hud.say(`Đợt ${ev.n}/${ev.of}: ${who ? `${who} kéo quân` : 'địch'} tới từ ${sideOf(sim, ev.x, ev.y)}${sim.field ? '. Tướng còn đứng được hồi máu' : ''}`, ev.inMs + 600, 'bad');
       sfx.horn();
       break;
     }

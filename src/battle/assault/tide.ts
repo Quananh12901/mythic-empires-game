@@ -75,7 +75,7 @@ function spawnDue(sim: AssaultSim): void {
 }
 
 /** Xác Ướp và Pharaoh đứng dậy một lần. */
-function raise(sim: AssaultSim): void {
+export function raise(sim: AssaultSim): void {
   const t = sim.tide!;
   for (const u of sim.units) {
     if (u.alive || !willRise(sim, u)) continue;
@@ -123,15 +123,12 @@ function clock(sim: AssaultSim): void {
   t.next = tideWave(w.n + 1, t.seed);
 }
 
-/** Đếm quái đã hạ và xem những đợt nào không còn con nào: đợt thứ n chỉ tính khi mọi đợt trước nó cũng sạch. */
-function tally(sim: AssaultSim): void {
+/** Đếm quái và boss vừa gục, dọn boss đã chết hẳn. `standing` nhận từng con còn đứng hoặc sắp đứng dậy. */
+export function tallyFallen(sim: AssaultSim, standing: (u: DefenseUnit) => void): void {
   const t = sim.tide!;
-  if (sim.time < t.tallyAt) return;
-  t.tallyAt = sim.time + TALLY_MS;
-  const busy = new Set(t.queue.map((s) => s.wave));
   for (const u of sim.units) {
     if (!u.beast) continue;
-    if (u.alive || willRise(sim, u)) busy.add(t.waveOf.get(u.id) ?? t.wave);
+    if (u.alive || willRise(sim, u)) standing(u);
     else if (!t.counted.has(u.id)) {
       t.counted.add(u.id);
       t.kills++;
@@ -140,8 +137,17 @@ function tally(sim: AssaultSim): void {
       sim.raidQueue.push({ type: 'bossDown', t: sim.time, unit: u.id, boss: u.beast, x: u.x, y: u.y });
     }
   }
-  while (t.cleared < t.wave && !busy.has(t.cleared + 1)) swept(sim, ++t.cleared);
   t.bosses = t.bosses.filter((b) => b.unit.alive || willRise(sim, b.unit));
+}
+
+/** Xem những đợt nào không còn con nào: đợt thứ n chỉ tính khi mọi đợt trước nó cũng sạch. */
+function tally(sim: AssaultSim): void {
+  const t = sim.tide!;
+  if (sim.time < t.tallyAt) return;
+  t.tallyAt = sim.time + TALLY_MS;
+  const busy = new Set(t.queue.map((s) => s.wave));
+  tallyFallen(sim, (u) => busy.add(t.waveOf.get(u.id) ?? t.wave));
+  while (t.cleared < t.wave && !busy.has(t.cleared + 1)) swept(sim, ++t.cleared);
 }
 
 /** Đợt `n` vừa sạch: sửa nhà, chọn Ân Điển. Sau boss thì lính gác và tướng đã gục cũng quay lại. */

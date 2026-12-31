@@ -70,7 +70,7 @@ export function onTideEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent)
       if (seen(scene, ev.x, ev.y, 0)) fx.number(ev.x, ev.y - 88, formatNumber(ev.amount), 'enemy', '#c8f06a');
       return true;
     case 'bossEnter':
-      enter(scene, ev.boss, ev);
+      enter(scene, ev.boss, ev, !!sim.field);
       return true;
     case 'bossDown':
       down(scene, ev.boss, ev);
@@ -107,7 +107,7 @@ function soon(scene: AssaultScene, sim: AssaultSim, ev: Extract<RaidEvent, { typ
   if (boss) sfx.rumble();
 }
 
-function enter(scene: AssaultScene, id: BossId, at: Pt): void {
+function enter(scene: AssaultScene, id: BossId, at: Pt, field: boolean): void {
   const { fx } = scene;
   const def = BOSSES[id];
   const h = beastHeight(id);
@@ -117,7 +117,7 @@ function enter(scene: AssaultScene, id: BossId, at: Pt): void {
   for (const [i, k] of [1, 1.7, 2.6].entries()) fx.groundRing(at.x, at.y + 2, ringOf(120 * k), i % 2 ? 0xffffff : def.color, i * 140, 0.95);
   pillar(scene, at.x, at.y, def.color, h * 2.6, h * 0.7, { life: 900, alpha: 0.75 });
   fx.dust(at.x, at.y, pick(scene, 14, 4), 1.9);
-  scene.hud.tide?.title({ small: 'Boss xông vào làng', big: def.name, line: def.phases[0].cry, css: def.css, ms: 2800 });
+  scene.hud.tide?.title({ small: field ? 'Boss xuất hiện' : 'Boss xông vào làng', big: def.name, line: def.phases[0].cry, css: def.css, ms: 2800 });
 }
 
 function down(scene: AssaultScene, id: BossId, at: Pt): void {

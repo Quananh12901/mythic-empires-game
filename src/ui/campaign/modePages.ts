@@ -40,7 +40,7 @@ function fightTower(floor: number, auto: boolean): void {
   if (auto) setFightSetting('autoSkill', true);
   setFightSetting('autoAdvance', auto);
   floorPick = null;
-  bus.emit('ui:enterArena', { tower: floor, trial: false });
+  bus.emit('ui:enterAssault', { kind: 'floor', no: floor, auto });
 }
 
 /** Thẻ nhảy theo từng mười màn, chỉ cần khi đã có hơn một trang. */

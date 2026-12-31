@@ -3,13 +3,16 @@
  * rồi đồng hồ, đợt địch, phần làng còn đứng. Phần tướng nằm ở HeroHud.
  */
 import type { AssaultSim } from '../../battle/assault/AssaultSim';
+import { fielded, strength } from '../../battle/assault/field';
 import type { DefenseSim } from '../../battle/DefenseSim';
+import { fightSettings, setFightSetting } from '../../battle/fightSettings';
 import { troopDef } from '../../config/army';
 import { RAID_GOALS, type RaidArmy, type RaidLoot } from '../../config/assault';
 import type { BlessingId } from '../../config/blessings';
 import { CIVS } from '../../config/civilizations';
 import { HEROES, heroTierOf, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { RESOURCE_INFO } from '../../config/resources';
+import type { FieldSide } from '../../config/field';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { NO_KEYS } from '../../utils/keyHint';
@@ -27,7 +30,7 @@ export type RaidPick = { kind: number } | { hero: HeroId };
 export const samePick = (a: RaidPick | null, b: RaidPick | null): boolean =>
   !!a && !!b && ('kind' in a ? 'kind' in b && a.kind === b.kind : 'hero' in b && a.hero === b.hero);
 
-export type DeskAction = 'preset' | 'clear' | 'drill' | 'start';
+export type DeskAction = 'preset' | 'clear' | 'swap' | 'drill' | 'start';
 
 export interface AssaultHudCallbacks extends HeroHudCallbacks {
   /** Chạm một thẻ ở dải thả quân. */
@@ -53,15 +56,22 @@ export interface RaidHudInfo {
   /** Thú triều: kỷ lục trước trận này (số đợt đã quét sạch). */
   hunt?: boolean;
   tide?: { best: number };
+  /** Trận trực diện trên sân trống. `sandbox`: Thử trận, đang xếp hai phe hay đang đánh. `chain`: tên nút tự đánh tiếp sau khi thắng. */
+  field?: { sandbox?: 'edit' | 'fight'; chain?: string; noHero?: boolean };
   /** Lúc vào trận nút Tự thả quân đang bật. */
   auto: boolean;
 }
 
 /** Số lính đang xếp trên sân. */
 export interface DeskState {
-  used: number;
+  /** Dòng chỗ quân ở góc trái; Thử trận có một dòng cho mỗi phe. */
+  tally: readonly { text: string; side?: FieldSide }[];
   placed: (kind: number) => number;
   room: (kind: number) => boolean;
+  /** Chữ trên thẻ lính thay cho số lính (Thử trận: số của hai phe). */
+  badge?: (kind: number) => string;
+  /** Chữ trên thẻ tướng: đang đứng ở phe nào. */
+  heroTag?: (id: HeroId) => string;
 }
 
 const LOOT_TYPES = ['gold', 'wood', 'stone'] as const;
@@ -111,9 +121,13 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     this.root.dataset.role = info.role;
     this.autoDeploy = info.auto;
     const attack = info.role === 'attack';
-    this.tide = info.tide ? new TideHud(this.root, info.tide.best, cb.onBless, (text, ms, tone) => this.say(text, ms, tone)) : null;
+    // Trận trực diện mượn thanh máu boss và lời báo lớn của Thú triều.
+    this.tide = info.tide || info.field ? new TideHud(this.root, info.tide?.best ?? 0, cb.onBless, (text, ms, tone) => this.say(text, ms, tone)) : null;
     this.root.classList.toggle('hunt', !!info.hunt);
     this.root.classList.toggle('tide', !!info.tide);
+    this.root.classList.toggle('field', !!info.field);
+    if (info.field?.sandbox) this.root.dataset.sandbox = info.field.sandbox;
+    if (info.field?.noHero) this.root.dataset.nohero = '';
 
     // 1. Góc trái: của cải đã cướp (hoặc chỗ quân giữ làng, số địch còn lại), thẻ tướng đang điều khiển
     const lootEls: Record<string, HTMLElement> = {};
@@ -132,7 +146,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     const time = h('span.rd-time', { role: 'timer' }, fmtTime(180_000));
     const starEls = attack ? RAID_GOALS.map((goal) => h('span.star', { title: goal, 'aria-label': goal })) : [];
     const wave = h('b.rd-wave');
-    const percent = h('b.rd-pct', { title: attack ? 'Phần làng đã phá' : 'Phần làng còn đứng' }, '0%');
+    const percent = h('b.rd-pct', { title: attack ? 'Phần làng đã phá' : info.field ? 'Máu còn lại của phe bạn và phe địch' : 'Phần làng còn đứng' }, '0%');
     const fill = h('i');
     const score = h(
       'div.rd-score.frame',
@@ -142,13 +156,25 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     );
     this.hunt = info.hunt ? new HuntHud(this.root, time) : null;
     if (this.hunt) score.replaceChildren(...this.hunt.parts);
-    score.hidden = info.role === 'plan';
+    score.hidden = info.role === 'plan' || info.field?.sandbox === 'edit';
 
     // 3. Góc phải: tự động, tốc độ, tùy chọn, rút quân
     const tools = this.buildTools({
       autoTitle: attack ? 'Bật hoặc tắt nhanh: tự tung chiêu và tự thả quân' : 'Bật hoặc tắt tự tung chiêu',
       switches: [
         ...this.skillSwitches(),
+        ...(info.field?.chain
+          ? [
+              {
+                label: info.field.chain,
+                desc: 'Thắng thì tự vào trận kế tiếp, thua thì dừng',
+                main: false,
+                counted: true,
+                get: () => fightSettings().autoAdvance,
+                set: (on: boolean) => setFightSetting('autoAdvance', on),
+              },
+            ]
+          : []),
         ...(attack
           ? [
               {
@@ -166,12 +192,12 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
             ]
           : []),
       ],
-      leave: { label: 'Rời', title: 'Rời làng này', run: () => this.cb.onLeave() },
+      leave: { label: 'Rời', title: info.field ? 'Rời trận này' : 'Rời làng này', run: () => this.cb.onLeave() },
     });
 
     // 4. Đáy: hàng chiêu, dải thẻ thả quân
     const skillsSlot = h('div.d-skills-slot');
-    const cardRow = h('div.rd-cards', { role: 'group', 'aria-label': attack ? 'Thả quân' : 'Xếp quân giữ làng' });
+    const cardRow = h('div.rd-cards', { role: 'group', 'aria-label': attack ? 'Thả quân' : info.field ? 'Xếp quân' : 'Xếp quân giữ làng' });
     this.buildCards(cardRow);
     const hint = h('p.rd-hint', { 'aria-live': 'polite' });
     const deskRow = h('div.rd-desk', {}, ...(info.desk ? this.deskButtons() : []));
@@ -199,20 +225,23 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
   private deskButtons(): HTMLElement[] {
     const act = (label: string, act: DeskAction, variant: string, title: string) => h('button.btn', { type: 'button', class: `btn-${variant}`, title, onclick: () => this.cb.onDesk(act) }, label);
     return [
-      act('Dọn hết', 'clear', 'ghost', 'Bỏ hết lính khỏi sân để xếp lại từ đầu'),
+      act('Dọn hết', 'clear', 'ghost', this.info.field?.sandbox ? 'Bỏ hết tướng và lính của cả hai phe' : 'Bỏ hết lính khỏi sân để xếp lại từ đầu'),
+      ...(this.info.field?.sandbox ? [act('Đổi bên', 'swap', 'ghost', 'Hai phe đổi đội hình cho nhau')] : []),
       act('Xếp sẵn', 'preset', 'blue', 'Để máy xếp quân giúp bạn'),
-      this.info.role === 'plan' ? act('Đánh thử', 'drill', 'gold', 'Đem quân của bạn đánh vào làng này xem có giữ nổi không') : act('Bắt đầu', 'start', 'gold', 'Xếp xong, sẵn sàng đón địch'),
+      this.info.role === 'plan' ? act('Đánh thử', 'drill', 'gold', 'Đem quân của bạn đánh vào làng này xem có giữ nổi không') : act('Bắt đầu', 'start', 'gold', this.info.field ? 'Hai bên lao vào đánh nhau' : 'Xếp xong, sẵn sàng đón địch'),
     ];
   }
 
   /** Số lính trên sân vừa đổi: cập nhật chỗ quân và số trên từng thẻ. */
   setDesk(d: DeskState): void {
-    const { space } = this.info.desk!;
-    this.els.tally.replaceChildren('Chỗ quân ', h('b', {}, `${d.used}/${space}`));
+    this.els.tally.replaceChildren(...d.tally.map((t) => h('span.rd-side', { 'data-side': t.side }, t.text)));
     for (const c of this.cards) {
-      if (!('kind' in c.pick)) continue;
+      if ('hero' in c.pick) {
+        if (d.heroTag) c.tag!.textContent = d.heroTag(c.pick.hero);
+        continue;
+      }
       const n = d.placed(c.pick.kind);
-      c.count!.textContent = `×${n}`;
+      c.count!.textContent = d.badge?.(c.pick.kind) ?? `×${n}`;
       c.btn.classList.toggle('empty', n === 0);
       c.btn.classList.toggle('full', !d.room(c.pick.kind));
     }
@@ -299,6 +328,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     if (sim.ended) text = '';
     else if (sim.hunt && pick) text = `${'hero' in pick ? HEROES[pick.hero].name : troopDef(pick.kind).name}: chạm ngoài vùng đỏ để thả${'kind' in pick ? ', giữ để thả nhiều' : ''}`;
     else if (sim.hunt && sim.phase === 'scout') text = 'Chọn một thẻ rồi chạm ngoài vùng đỏ để thả';
+    else if (plan && this.info.field) text = this.fieldHint(pick);
     else if (plan && pick) text = 'kind' in pick ? `${troopDef(pick.kind).name}: chạm chỗ trống để đặt, giữ để đặt nhiều` : `${HEROES[pick.hero].name}: chạm chỗ trống để đổi chỗ đứng`;
     else if (plan && this.info.tide) text = 'Cờ đỏ là chỗ đợt quái đầu tiên tràn vào. Chọn thẻ để đặt quân chặn đường';
     else if (plan) text = this.info.waves ? 'Cờ đỏ là chỗ từng đợt địch đổ bộ. Chọn thẻ để đặt quân chặn đường' : 'Chọn một thẻ để đặt quân. Chạm người trên sân để dời chỗ';
@@ -317,6 +347,15 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     setHidden(this.els.hint, !text || now > this.hintUntil);
   }
 
+  /** Lời nhắc lúc xếp quân trên sân trống. */
+  private fieldHint(pick: RaidPick | null): string {
+    const box = this.info.field!.sandbox === 'edit';
+    if (!pick) return box ? 'Chọn thẻ rồi chạm vùng xanh hoặc vùng đỏ để đặt. Chạm người trên sân để dời hoặc cất đi' : 'Địch ở vùng đỏ. Chọn thẻ để đặt quân trong vùng xanh, rồi bấm Bắt đầu';
+    const name = 'hero' in pick ? HEROES[pick.hero].name : troopDef(pick.kind).name;
+    const where = box ? 'chạm vùng xanh hoặc vùng đỏ để đặt' : 'chạm vùng xanh để đặt';
+    return `${name}: ${where}${'kind' in pick ? ', giữ để đặt nhiều' : ''}`;
+  }
+
   // ------------------------------------------------------------ mỗi khung hình
 
   setPhase(phase: 'scout' | 'fight' | 'result'): void {
@@ -327,8 +366,10 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
       role === 'plan'
         ? ['Xong', 'Mọi thay đổi đã được lưu']
         : phase !== 'fight'
-          ? ['Rời', 'Rời làng này']
-          : this.tide
+          ? ['Rời', this.info.field ? 'Rời trận này' : 'Rời làng này']
+          : this.info.field?.sandbox
+            ? ['Dừng', 'Dừng trận và quay lại xếp quân']
+          : this.info.tide
             ? ['Dừng', 'Kết thúc trận và nhận thưởng cho các đợt đã sạch']
             : role === 'hold'
               ? ['Bỏ cuộc', 'Bỏ trận này, tính là thua']
@@ -377,9 +418,13 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     if (now < this.slowAt) return;
     this.slowAt = now + SLOW_MS;
     // Thú triều không giới hạn thời gian nên đồng hồ đếm lên.
-    const left = this.tide ? Infinity : sim.timeLeftMs;
-    this.put('time', fmtTime(this.tide ? sim.elapsedMs : Math.ceil(left / 1000) * 1000));
+    const left = this.info.tide ? Infinity : sim.timeLeftMs;
+    this.put('time', fmtTime(this.info.tide ? sim.elapsedMs : Math.ceil(left / 1000) * 1000));
     this.els.time.classList.toggle('urgent', sim.phase === 'fight' && left <= 30_000);
+    if (sim.field) {
+      this.updateField(sim);
+      return this.updateCards(sim);
+    }
     const pct = sim.hold ? 100 - sim.percent : sim.percent;
     this.put('percent', `${pct}%`);
     setPercent(this.els.fill, 'width', pct);
@@ -402,6 +447,18 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     this.put('tally', foes ? `Địch trên sân: ${foes}` : sim.ended ? 'Hết địch' : 'Đang chờ địch');
   }
 
+  /** Trận trực diện: thanh so sức hai bên, đợt địch, và mỗi bên còn mấy người. */
+  private updateField(sim: AssaultSim): void {
+    const { wave, spec } = sim.field!;
+    const of = spec.waves.length;
+    const fighting = sim.phase !== 'scout';
+    const [us, them] = fighting ? [strength(sim, 'ally'), strength(sim, 'enemy')] : [1, 1];
+    this.put('percent', `${Math.ceil(us * 100)}% | ${Math.ceil(them * 100)}%`);
+    setPercent(this.els.fill, 'width', us + them ? (100 * us) / (us + them) : 50);
+    this.put('wave', of > 1 ? `Đợt ${Math.max(1, wave)}/${of}` : '');
+    if (fighting) this.put('tally', `Bên bạn ${fielded(sim, 'ally').length}, địch ${fielded(sim, 'enemy').length}`);
+  }
+
   /** Thú triều: đang ở đợt nào, trên sân còn bao nhiêu quái, đợt kế tiếp tới sau bao lâu. */
   private updateTide(sim: AssaultSim): void {
     const t = sim.tide!;
@@ -419,6 +476,8 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
   }
 
   private updateCards(sim: AssaultSim): void {
+    // Đang xếp hai phe thì chữ trên thẻ do setDesk ghi, chưa có ai ra trận.
+    if (this.info.field?.sandbox === 'edit') return;
     const roster = sim.squadRoster();
     for (const c of this.cards) {
       if ('kind' in c.pick) {

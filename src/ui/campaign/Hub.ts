@@ -42,6 +42,7 @@ export const MODE_HEAD: Record<CampaignMode, { title: string; text: string }> = 
   duel: { title: 'Đối luyện', text: 'Cho hai tướng của bạn đấu một đấu một.' },
   pvp: { title: 'Đấu người chơi', text: 'Xếp quân giữ làng mình, rồi đem quân đánh thẳng vào làng của người khác.' },
   wits: { title: 'Trí Chiến', text: 'Đánh boss bằng câu trả lời đúng. Đúng liên tiếp thì đòn càng mạnh.' },
+  sandbox: { title: 'Thử trận', text: 'Tự xếp tướng và lính cho cả hai bên rồi cho lao vào đánh nhau, để thử đội hình và chiến thuật. Không tốn gì và không có thưởng.' },
   quests: { title: 'Nhiệm vụ hằng ngày', text: 'Ba việc mỗi ngày, làm mới lúc nửa đêm.' },
 };
 
@@ -89,6 +90,7 @@ function modeCards(): ModeCard[] {
     { id: 'wits', line: wits >= WITS_STAGES.length ? 'Đã thắng cả sáu boss' : `Boss ${wits + 1}/${WITS_STAGES.length}: ${FOREST_UNITS[witsStage(wits + 1).boss].name}` },
     { id: 'tower', line: `Tầng ${towerBest()}/${TOWER_MAX_FLOOR}` },
     { id: 'duel', line: 'Thử sức hai tướng' },
+    { id: 'sandbox', line: 'Tự xếp quân cho cả hai bên' },
   ];
 }
 

@@ -49,7 +49,16 @@ export type RaidGoal =
   /** Xếp quân giữ làng, không có trận. `back`: trang mở lại khi xong. */
   | { kind: 'home'; back?: AfterBattle }
   /** Đem quân mình đánh thử làng mình. */
-  | { kind: 'drill'; back?: AfterBattle };
+  | { kind: 'drill'; back?: AfterBattle }
+  // ---- Trận trực diện trên sân trống, xem config/field.ts
+  /** Ải số `no` của Vượt ải. */
+  | { kind: 'stage'; no: number }
+  /** Tầng `no` của Tháp. */
+  | { kind: 'floor'; no: number }
+  /** Đánh chiếm một ô đất chưa giữ. */
+  | { kind: 'conquer'; tile: string }
+  /** Thử trận. Không có `go`: xếp quân hai phe. `go`: đánh bằng hai đội hình vừa xếp. */
+  | { kind: 'sandbox'; go?: true };
 
 /** Giữ làng: địch đổ bộ theo đợt, Nhà chính còn đứng tới hết giờ hoặc tới khi hết địch là giữ được. */
 export const HOLD = {

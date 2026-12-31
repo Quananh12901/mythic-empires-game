@@ -8,7 +8,7 @@ Game xây vương quốc 2.5D isometric. Người chơi trả lời câu hỏi h
 
 ## Sau bản 0.20.0
 
-Nhánh `san-trong-sandbox`, 31/12/2026, chưa phát hành.
+Nhánh `san-trong-sandbox`, gộp vào `main` ngày 31/12/2026.
 
 - **Đánh trên sân làng trống:** Vượt ải, Tháp và đánh chiếm ô ở Lãnh thổ rời sân ngang của Đấu trường sang sân làng như Săn boss, không có công trình. Bạn đặt tướng và lính ở vùng xanh, địch đứng sẵn ở vùng đỏ, bấm Bắt đầu thì hai bên lao vào nhau. Ải, tầng, sao, rương và phần thưởng đã có giữ nguyên.
 - **Thử trận:** chế độ mới trong Viễn chinh. Tự xếp cả hai phe bằng tướng và lính đang có rồi cho đánh nhau. Không có thưởng.

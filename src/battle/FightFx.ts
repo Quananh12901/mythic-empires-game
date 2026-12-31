@@ -1,7 +1,7 @@
 import type { HeroId } from '../config/heroes';
 import Phaser from 'phaser';
 import { formatNumber } from '../utils/format';
-import { fightSettings } from './fightSettings';
+import { fightSettings, hiddenBy } from './fightSettings';
 
 /**
  * Hiệu ứng chiến đấu chạy theo đồng hồ hiển thị do cảnh truyền vào (không theo đồng hồ của Phaser),
@@ -830,6 +830,7 @@ export class FightFx {
 
   /** Dòng chữ tên tuyệt kỹ, bật lên giữa màn. `form`: tướng ra chiêu đang ở dạng biến hình (đổi chân dung cạnh tên). */
   banner(x: number, y: number, text: string, sub?: string, hero?: HeroId, form?: boolean): void {
+    if (fightSettings().hideCallouts) return;
     if (this.presentBanner) return this.presentBanner(text, sub, hero, form);
     const style = { fontFamily: '"Be Vietnam Pro", sans-serif', fontStyle: '900', color: '#ffe08a', stroke: '#3a1d05', strokeThickness: 8 };
     const t = this.scene.add.text(x, y, text, { ...style, fontSize: '46px' }).setOrigin(0.5).setDepth(this.depthTop + 80);
@@ -872,8 +873,7 @@ export class FightFx {
   /** Số sát thương bay lên. */
   /** `tint`: màu thay cho màu mặc định của loại số (ví dụ số ngả đỏ theo tầng Huyết Mạch). */
   number(x: number, y: number, text: string, kind: 'normal' | 'big' | 'heal' | 'enemy' | 'shield', tint?: string): void {
-    // Cài đặt "Ẩn số sát thương": bỏ số sát thương, vẫn giữ số hồi máu và khiên.
-    if (fightSettings().hideDamage && kind !== 'heal' && kind !== 'shield') return;
+    if (fightSettings()[hiddenBy(kind, text)]) return;
     const color = tint ?? (kind === 'heal' ? '#7dff9a' : kind === 'enemy' ? '#ff8a8a' : kind === 'shield' ? '#9fe3ff' : kind === 'big' ? '#ffd76a' : '#ffffff');
     const look: LabelLook = kind === 'big' || kind === 'normal' ? kind : 'small';
     const t = this.label(look, text, color);

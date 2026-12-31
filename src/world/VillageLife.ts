@@ -68,24 +68,28 @@ export class VillageLife {
   private alpha = 1;
   private scale = 1;
   private rosterKey = '';
+  /** Cài đặt "Ẩn dân làng, thú và mây" đang tắt. */
+  private shown = true;
+  private flowers: readonly TrailPoint[] = [];
 
   constructor(
     private scene: Phaser.Scene,
     private night: boolean,
   ) {
     ensureVillageTextures(scene);
-    if (!fightSettings().reducedFx) this.makeClouds();
+    this.refresh();
   }
 
   /** Làng đổi bố cục: thêm bớt dân theo số nhà, tìm lại đường cho người bị chặn. */
   sync(buildings: readonly BuildingInstance[], flowers: readonly TrailPoint[]): void {
     this.buildings = buildings;
+    this.flowers = flowers;
     this.sites = buildings.map((b) => ({ x: b.x, y: b.y, size: getDef(b.type).size }));
     const built = new Map<BuildingTypeId, number>();
     for (const b of buildings) if (b.level > 0) built.set(b.type, (built.get(b.type) ?? 0) + 1);
     const hall = buildings.find((b) => b.type === 'townhall');
     const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
-    const roster = villagerRoster(built, hall?.level ?? 1, fightSettings().reducedFx ? 5 : phone ? 9 : undefined);
+    const roster = !this.shown ? [] : villagerRoster(built, hall?.level ?? 1, fightSettings().reducedFx ? 5 : phone ? 9 : undefined);
     const key = roster.join();
     if (key !== this.rosterKey) {
       this.rosterKey = key;
@@ -99,6 +103,21 @@ export class VillageLife {
     this.makeAnimals();
     this.makeButterflies(flowers);
     this.setAlpha(this.alpha);
+  }
+
+  /** Cài đặt vừa đổi: thêm bớt dân theo mức hiệu ứng, ẩn hoặc hiện người, thú và mây. */
+  refresh(): void {
+    const { reducedFx, hideLife } = fightSettings();
+    this.shown = !hideLife;
+    if (this.shown && !reducedFx) {
+      if (!this.clouds.length) this.makeClouds();
+    } else {
+      for (const im of [...this.clouds, ...this.flock]) im.destroy();
+      this.clouds = [];
+      this.flock = [];
+    }
+    if (this.buildings.length) this.sync(this.buildings, this.flowers);
+    if (!this.shown) this.hush();
   }
 
   setAlpha(a: number): void {
@@ -272,7 +291,7 @@ export class VillageLife {
   private makeAnimals(): void {
     this.animals.forEach((a) => (a.im.destroy(), a.shadow.destroy()));
     this.animals = [];
-    if (!this.scene.textures.exists(PROP_SHEET.key)) return;
+    if (!this.shown || !this.scene.textures.exists(PROP_SHEET.key)) return;
     const near = (type: BuildingTypeId, gap: number, i: number) => {
       const b = this.buildings.find((v) => v.type === type && v.level > 0);
       if (!b) return null;
@@ -340,7 +359,7 @@ export class VillageLife {
   private makeButterflies(flowers: readonly TrailPoint[]): void {
     this.butterflies.forEach((b) => b.im.destroy());
     this.butterflies = [];
-    if (this.night || fightSettings().reducedFx || !this.scene.textures.exists(PROP_SHEET.key)) return;
+    if (!this.shown || this.night || fightSettings().reducedFx || !this.scene.textures.exists(PROP_SHEET.key)) return;
     const n = Math.min(5, flowers.length);
     for (let i = 0; i < n; i++) {
       const at = flowers[Math.floor((i * flowers.length) / n)];
@@ -389,7 +408,7 @@ export class VillageLife {
         this.flock.forEach((d) => d.destroy());
         this.flock = [];
       }
-    } else if (!this.night && !fightSettings().reducedFx && this.scene.textures.exists(PROP_SHEET.key) && (this.flockIn -= dt) <= 0) {
+    } else if (this.shown && !this.night && !fightSettings().reducedFx && this.scene.textures.exists(PROP_SHEET.key) && (this.flockIn -= dt) <= 0) {
       this.flockIn = 22_000 + Math.random() * 20_000;
       const dir = Math.random() < 0.5 ? 1 : -1;
       const y = 160 + Math.random() * (MAP_IMAGE_H - 360);

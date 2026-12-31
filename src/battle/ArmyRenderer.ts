@@ -4,6 +4,7 @@ import { pickTroopFrame, troopDef } from '../config/army';
 import armyMetaJson from '../config/armyFrames.json';
 import type { TroopUnit, TroopVisualEvent } from './BattleSim';
 import type { FightFx } from './FightFx';
+import { fightSettings } from './fightSettings';
 
 interface TroopSheetMeta {
   name: string;
@@ -115,6 +116,7 @@ export class ArmyRenderer {
   update(sim: ArmySource, visTime: number): void {
     const t = sim.time;
     this.bars.clear();
+    this.bars.setVisible(!fightSettings().hideBars);
     this.groundFx.clear();
 
     for (const ev of sim.consumeTroopEvents()) {

@@ -22,13 +22,13 @@ import type { Resources } from '../../core/types';
 import { formatNumber } from '../../utils/format';
 import type { AfterBattle } from '../../config/expedition';
 import type { WitsSummary } from '../../scenes/arena/wits';
-import { audioControls } from '../audioControls';
 import { bossIn, bossPassives } from '../battle/BossSheet';
 import { oneLookBar, oneLookChips, swapForm, swarmSize, warmForm, type TriBarSpec } from '../battle/oneLookBar';
 import { prepCard } from '../battle/PrepCard';
 import { resultCard } from '../battle/ResultCard';
 import { setBar, setChips, setDisabled, setHidden, setSkill, setText, type Chip } from '../battle/write';
 import { h, icon } from '../dom';
+import { battleOptions } from '../options';
 import { slotKey, withKey } from '../../utils/keyHint';
 
 export interface ArenaHudCallbacks {
@@ -512,16 +512,8 @@ export class ArenaHud {
       setFightSetting('speed', this.speed);
       this.cb.onSpeed(this.speed);
     });
-    const optBtn = h('button.a-btn', { type: 'button', title: 'Tùy chọn hiển thị', 'aria-label': 'Tùy chọn hiển thị' }, icon('gear'));
-    const opts = h('div.a-opts.frame');
-    opts.hidden = true;
-    const toggle = (label: string, key: 'shake' | 'reducedFx' | 'hideDamage') => {
-      const input = h('input', { type: 'checkbox', checked: fightSettings()[key] }) as HTMLInputElement;
-      input.addEventListener('change', () => setFightSetting(key, input.checked));
-      return h('label.a-toggle', {}, input, h('span', {}, label));
-    };
-    opts.append(...audioControls(), toggle('Rung màn hình', 'shake'), toggle('Giảm hiệu ứng', 'reducedFx'), toggle('Ẩn số sát thương', 'hideDamage'));
-    optBtn.addEventListener('click', () => (opts.hidden = !opts.hidden));
+    const optBtn = h('button.a-btn', { type: 'button', title: 'Cài đặt', 'aria-label': 'Cài đặt' }, icon('gear'));
+    const opts = battleOptions(optBtn);
     const leave = h('button.a-btn.leave', { type: 'button' }, 'Rời');
     leave.addEventListener('click', () => {
       this.cancelCountdown();

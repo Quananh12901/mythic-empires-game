@@ -15,10 +15,10 @@ import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { slotKey, withKey } from '../../utils/keyHint';
-import { audioControls } from '../audioControls';
 import { oneLookBar, oneLookChips, swapForm, swarmSize, warmForm, type TriBarSpec } from '../battle/oneLookBar';
 import { setBar, setChips, setDisabled, setHidden, setSkill, setText, type Chip } from '../battle/write';
 import { h, icon } from '../dom';
+import { battleOptions } from '../options';
 
 /** Nút của phần tướng: đổi tướng, chiêu, thức thần, tốc độ, rời trận. */
 export interface HeroHudCallbacks {
@@ -214,17 +214,8 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
 
     const leave = h('button.a-btn.leave', { type: 'button', title: o.leave.title, onclick: () => o.leave.run() }, o.leave.label);
 
-    // Tùy chọn hiển thị trong trận: âm thanh, rung, giảm hiệu ứng, ẩn số sát thương (giữ qua các trận).
-    const optBtn = h('button.a-btn', { type: 'button', title: 'Tùy chọn hiển thị', 'aria-label': 'Tùy chọn hiển thị' }, icon('gear'));
-    const opts = h('div.a-opts.frame');
-    opts.hidden = true;
-    const toggle = (label: string, key: 'shake' | 'reducedFx' | 'hideDamage') => {
-      const input = h('input', { type: 'checkbox', checked: fightSettings()[key] }) as HTMLInputElement;
-      input.addEventListener('change', () => setFightSetting(key, input.checked));
-      return h('label.a-toggle', {}, input, h('span', {}, label));
-    };
-    opts.append(...audioControls(), toggle('Rung màn hình', 'shake'), toggle('Giảm hiệu ứng', 'reducedFx'), toggle('Ẩn số sát thương', 'hideDamage'));
-    optBtn.addEventListener('click', () => (opts.hidden = !opts.hidden));
+    const optBtn = h('button.a-btn', { type: 'button', title: 'Cài đặt', 'aria-label': 'Cài đặt' }, icon('gear'));
+    const opts = battleOptions(optBtn);
 
     return h('div.a-tools.d-tools-compact', {}, autoGroup, speedBtn, optBtn, leave, opts);
   }

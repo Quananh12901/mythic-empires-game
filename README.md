@@ -15,6 +15,17 @@ Nhánh `san-trong-sandbox`, gộp vào `main` ngày 31/12/2026.
 
 Cách code ghi ở mục [Đánh trên sân trống và Thử trận](#đánh-trên-sân-trống-và-thử-trận).
 
+### Bảng Cài đặt chung
+
+Mở bằng bánh răng ở góc làng hoặc bánh răng trong trận. Mọi mục chỉ đổi phần nhìn và phần nghe, không đổi kết quả trận, và được nhớ trên trình duyệt đó (khoá `mythicEmpires.fightSettings`).
+
+- **Đồ họa:** độ nét hình (Tự động như trước nay, Nét nhất, Vừa, Nhẹ máy), giảm hiệu ứng, rung màn hình, làng ban đêm.
+- **Ẩn bớt trong trận:** số sát thương, số hồi máu và khiên, chỉ số, thanh máu trên sân, huy hiệu tướng, tên chiêu và chữ lớn, đồng hồ và khung điểm, lời nhắc.
+- **Ẩn bớt trong làng:** ô việc cần làm, nút phóng to thu nhỏ, dân làng cùng thú và mây.
+- **Âm thanh** chuyển từ bảng Hồ sơ sang đây.
+
+Thêm một mục ẩn mới: thêm khoá vào `HIDE_KEYS` (`src/battle/fightSettings.ts`), chữ vào `src/config/hideOptions.ts`, rồi ẩn bằng lớp trên body trong `src/styles/options.css` hoặc hỏi `fightSettings()` ở chỗ vẽ. `tests/options.test.ts` bắt mục thiếu chữ hoặc chưa có chỗ dùng.
+
 ## Có gì mới trong bản 0.20.0
 
 Phát hành ngày 29/12/2026.
@@ -1225,7 +1236,7 @@ src/
     EnemyRig.ts           Đối thủ tập luyện
     HeroPerformer.ts      Âm thanh và hiệu ứng của từng đòn
     FightFx.ts            Hiệu ứng trận chạy theo đồng hồ hiển thị, bảng đếm combo
-    fightSettings.ts      Tùy chọn âm thanh, rung, giảm hiệu ứng
+    fightSettings.ts      Cài đặt chung: đồ họa, các mục ẩn, âm thanh, tốc độ và tự động
   audio/
     audioCore.ts          AudioContext dùng chung, kênh nhạc và kênh tiếng động
     score.ts              Bản nhạc viết bằng nốt (làng, trận, boss)

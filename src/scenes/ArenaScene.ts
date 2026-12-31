@@ -1340,6 +1340,7 @@ export class ArenaScene extends Phaser.Scene {
     enemyDraw.drawEnemyStatuses(this, sim, dtVis);
     arenaEvents.handleEvents(this, sim, heroView.ctx);
     this.shikiR?.update(sim, this.vis);
+    this.bars.setVisible(!fightSettings().hideBars);
     enemyDraw.drawBars(this, sim);
     this.subHeroes.update(sim.allyHeroes, sim.consumeAllyEvents(), this.bars, this.vis, this.phase !== 'deploy');
     enemyDraw.drawZone(this);

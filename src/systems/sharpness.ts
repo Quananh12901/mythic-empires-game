@@ -8,6 +8,8 @@
  * nên hạ xong phải đo lại: không đỡ thì trả về như cũ và nghỉ một lúc mới thử tiếp.
  */
 
+import type { SharpnessMode } from '../battle/fightSettings';
+
 /** Các nấc độ nét (điểm ảnh canvas trên một px CSS). Độ nét gốc của màn hình đứng trước dãy này. */
 const STEPS = [1.5, 1.2, 1, 0.8];
 /** Không xuống dưới nửa độ nét gốc: tranh nhoè hẳn mà cũng đỡ thêm chẳng bao nhiêu. */
@@ -30,6 +32,14 @@ const WORTH = 0.9;
 const REST_MS = 60_000;
 /** Bị hạ hai lần từ cùng một nấc thì thôi, không lên lại nấc đó nữa. */
 const MAX_FAILS = 2;
+
+/** Độ nét người chơi tự chọn trong Cài đặt, hoặc null khi để máy tự lo (SharpnessGuard). `base`: độ nét gốc của màn hình. */
+export function chosenSharpness(mode: SharpnessMode, base: number): number | null {
+  if (mode === 'auto') return null;
+  if (mode === 'high') return base;
+  // Màn hình thường (base 1) giảm ít hơn màn hình Retina, kẻo tranh nhoè hẳn.
+  return mode === 'medium' ? Math.max(Math.min(base, 0.8), base * 0.75) : Math.max(Math.min(base, 0.6), base * 0.5);
+}
 
 export class SharpnessGuard {
   /** Độ nét đang cho phép. */

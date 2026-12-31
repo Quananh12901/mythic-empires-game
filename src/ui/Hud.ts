@@ -24,6 +24,7 @@ import { HEROES, heroTierOf } from '../config/heroes';
 import { openGuide } from './panels/GuidePanel';
 import { openHeroes } from './panels/HeroPanel';
 import { openLearning } from './panels/LearningPanel';
+import { openOptions } from './panels/OptionsPanel';
 import { openSettings } from './panels/SettingsPanel';
 import { openShop } from './panels/ShopPanel';
 import { openWish } from './panels/WishPanel';
@@ -53,7 +54,7 @@ export class Hud {
 
   constructor() {
     this.root = document.getElementById('hud')!;
-    this.root.append(this.buildPlayer(), this.buildResources(), this.buildSide(), this.buildBottom(), mapControls(openGuide, openSettings));
+    this.root.append(this.buildPlayer(), this.buildResources(), this.buildSide(), this.buildBottom(), mapControls(openGuide, openOptions));
     this.info = new BuildingInfoPanel(this.root);
     new LayoutBar(this.root);
     this.bind();

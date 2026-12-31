@@ -4,15 +4,25 @@
  */
 export type FightSpeed = 1 | 2 | 3;
 
-export interface FightSettings {
+/** Độ nét hình: tự hạ khi máy chậm (mặc định), hoặc giữ cố định một mức. Cách tính ở systems/sharpness.ts. */
+export type SharpnessMode = 'auto' | 'high' | 'medium' | 'low';
+export const SHARPNESS_MODES: readonly SharpnessMode[] = ['auto', 'high', 'medium', 'low'];
+
+/**
+ * Những thứ người chơi ẩn được, chỉ đổi phần nhìn, không đổi kết quả trận. Mặc định tất cả đều hiện.
+ * Phần nằm trên giao diện DOM ẩn bằng lớp CSS trên body (ui/hideParts.ts), phần vẽ trên sân tự hỏi `fightSettings()`.
+ */
+export const HIDE_KEYS = ['hideDamage', 'hideHeal', 'hideBars', 'hideStats', 'hideClock', 'hideCallouts', 'hideMarks', 'hideHints', 'hideGoal', 'hideCamera', 'hideLife'] as const;
+export type HideKey = (typeof HIDE_KEYS)[number];
+
+export interface FightSettings extends Record<HideKey, boolean> {
   sound: boolean;
   /** Âm lượng nhạc nền và tiếng động, 0 đến 1. `sound` tắt thì cả hai im. */
   musicVolume: number;
   sfxVolume: number;
   shake: boolean;
   reducedFx: boolean;
-  /** Ẩn số sát thương bật ra trong trận (đỡ giật máy khi đánh đông quân). */
-  hideDamage: boolean;
+  sharpness: SharpnessMode;
   /** Tốc độ trận (x1, x2, x3), giữ qua các trận. */
   speed: FightSpeed;
   /** Tướng dẫn đầu tự tung chiêu và biến hình, cả khi người chơi đang điều khiển lẫn khi tướng tự đánh. */
@@ -35,7 +45,18 @@ const DEFAULTS: FightSettings = {
   sfxVolume: 0.8,
   shake: true,
   reducedFx: false,
+  sharpness: 'auto',
   hideDamage: false,
+  hideHeal: false,
+  hideBars: false,
+  hideStats: false,
+  hideClock: false,
+  hideCallouts: false,
+  hideMarks: false,
+  hideHints: false,
+  hideGoal: false,
+  hideCamera: false,
+  hideLife: false,
   speed: 1,
   autoSkill: true,
   autoSub: true,
@@ -49,9 +70,17 @@ const listeners = new Set<() => void>();
 
 const volume = (v: unknown, d: number) => (typeof v === 'number' && v >= 0 && v <= 1 ? v : d);
 
-/** Báo khi có thiết lập đổi (bộ âm thanh cập nhật âm lượng ngay). */
-export function onFightSettingChange(fn: () => void): void {
+/** Báo khi có thiết lập đổi (bộ âm thanh cập nhật âm lượng ngay). Trả về hàm thôi nghe. */
+export function onFightSettingChange(fn: () => void): () => void {
   listeners.add(fn);
+  return () => void listeners.delete(fn);
+}
+
+/** Đồ họa và các mục ẩn lúc mới chơi. Máy đang bật "giảm chuyển động" thì tắt rung và giảm hiệu ứng sẵn. */
+export function displayDefaults(): Pick<FightSettings, 'sharpness' | 'reducedFx' | 'shake' | HideKey> {
+  const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const { sharpness, shake, reducedFx } = DEFAULTS;
+  return { sharpness, shake: shake && !calm, reducedFx: reducedFx || calm, ...(Object.fromEntries(HIDE_KEYS.map((k) => [k, DEFAULTS[k]])) as Record<HideKey, boolean>) };
 }
 
 export function fightSettings(): FightSettings {
@@ -62,15 +91,16 @@ export function fightSettings(): FightSettings {
   } catch {
     stored = {};
   }
-  const reduceMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const base = displayDefaults();
   const sp = stored.speed === 3 ? 3 : stored.speed === 2 ? 2 : 1;
   current = {
     sound: typeof stored.sound === 'boolean' ? stored.sound : DEFAULTS.sound,
     musicVolume: volume(stored.musicVolume, DEFAULTS.musicVolume),
     sfxVolume: volume(stored.sfxVolume, DEFAULTS.sfxVolume),
-    shake: typeof stored.shake === 'boolean' ? stored.shake : DEFAULTS.shake && !reduceMotion,
-    reducedFx: typeof stored.reducedFx === 'boolean' ? stored.reducedFx : DEFAULTS.reducedFx || reduceMotion,
-    hideDamage: typeof stored.hideDamage === 'boolean' ? stored.hideDamage : DEFAULTS.hideDamage,
+    shake: typeof stored.shake === 'boolean' ? stored.shake : base.shake,
+    reducedFx: typeof stored.reducedFx === 'boolean' ? stored.reducedFx : base.reducedFx,
+    sharpness: SHARPNESS_MODES.includes(stored.sharpness as SharpnessMode) ? stored.sharpness! : base.sharpness,
+    ...(Object.fromEntries(HIDE_KEYS.map((k) => [k, typeof stored[k] === 'boolean' ? stored[k] : base[k]])) as Record<HideKey, boolean>),
     speed: sp,
     autoSkill: typeof stored.autoSkill === 'boolean' ? stored.autoSkill : DEFAULTS.autoSkill,
     autoSub: typeof stored.autoSub === 'boolean' ? stored.autoSub : DEFAULTS.autoSub,
@@ -82,6 +112,12 @@ export function fightSettings(): FightSettings {
   return current;
 }
 
+/** Trả đồ họa và các mục ẩn về như lúc mới chơi. Âm thanh, tốc độ và các mục tự động giữ nguyên. */
+export function resetDisplay(): void {
+  const d = displayDefaults();
+  for (const key of Object.keys(d) as (keyof typeof d)[]) setFightSetting(key, d[key]);
+}
+
 export function setFightSetting<K extends keyof FightSettings>(key: K, value: FightSettings[K]): void {
   const s = fightSettings();
   s[key] = value;
@@ -91,4 +127,11 @@ export function setFightSetting<K extends keyof FightSettings>(key: K, value: Fi
   } catch {
     // bộ nhớ bị chặn: giữ trong phiên
   }
+}
+
+/** Công tắc ẩn của một dòng chữ bay: số sát thương, số hồi máu và khiên, hay lời báo không có số ("Né", "Gạt đòn"). */
+export function hiddenBy(kind: 'normal' | 'big' | 'heal' | 'enemy' | 'shield', text: string): HideKey {
+  if (kind === 'heal') return 'hideHeal';
+  if (kind === 'shield') return /^(Khiên )?[+-]?\d/.test(text) ? 'hideHeal' : 'hideCallouts';
+  return 'hideDamage';
 }

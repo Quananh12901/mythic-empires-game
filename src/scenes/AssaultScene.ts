@@ -938,6 +938,7 @@ export class AssaultScene extends HeroFieldScene {
     this.foeArmy?.update(this.foeAdapter, sim.time);
 
     this.bars.clear();
+    this.bars.setVisible(!fightSettings().hideBars);
     this.statusGfx.clear();
     this.village.update(dt, now, !!this.pick && !sim.ended && !sim.hold && !sim.hunt);
     this.village.drawBars(this.bars, this.statusGfx);
@@ -959,7 +960,7 @@ export class AssaultScene extends HeroFieldScene {
     this.shikiR?.update(shikiSource(sim), sim.time);
     this.shots.update(sim.time);
     this.landing.update(sim.time, this.band, this.dpr);
-    this.marks.update(this.heroMarks(sim), this.dpr);
+    this.marks.update(fightSettings().hideMarks ? [] : this.heroMarks(sim), this.dpr);
 
     this.hud.update(sim);
     const lead = sim.cmdState?.heroId ?? null;

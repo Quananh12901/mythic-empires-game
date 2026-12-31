@@ -24,9 +24,13 @@ export function mapControls(guide: () => void, settings: () => void) {
   updateTheme();
   theme.onclick = () => {
     night = !night;
-    updateTheme();
     bus.emit('ui:night', night);
   };
+  // Bảng Cài đặt cũng đổi được ngày đêm.
+  bus.on('ui:night', (on) => {
+    night = on;
+    updateTheme();
+  });
   const camera = (action: 'home' | 'in' | 'out', label: string) =>
     h('button.map-tool', {
       type: 'button', class: 'cam-' + action, title: label, 'aria-label': label,
@@ -36,6 +40,6 @@ export function mapControls(guide: () => void, settings: () => void) {
     h('button.map-tool.edit-btn', { type: 'button', onclick: () => bus.emit('ui:editVillage'), 'aria-label': 'Sửa làng', title: 'Sửa làng: xếp lại công trình và tường' }, icon('layout')),
     camera('out', 'Thu nhỏ'), camera('in', 'Phóng to'), camera('home', 'Về Nhà chính'), theme,
     h('button.map-tool.guide-btn', { type: 'button', onclick: guide, 'aria-label': 'Hướng dẫn chơi', title: 'Hướng dẫn chơi (?)' }, '?'),
-    h('button.map-tool', { type: 'button', onclick: settings, 'aria-label': 'Hồ sơ và cài đặt', title: 'Hồ sơ và cài đặt' }, icon('gear')),
+    h('button.map-tool', { type: 'button', onclick: settings, 'aria-label': 'Cài đặt', title: 'Cài đặt' }, icon('gear')),
   );
 }

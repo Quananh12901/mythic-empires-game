@@ -6,14 +6,14 @@ import { formatNumber } from '../../utils/format';
 import { button } from '../common';
 import { h } from '../dom';
 import { confirmDialog, openModal } from '../Modal';
-import { audioControls } from '../audioControls';
 import { startPrologue } from '../prologue';
 import { playIntroFilm } from '../story/IntroFilm';
 import { currentAge } from '../../systems/ages';
 import { toast } from '../Toast';
 import { openGuide } from './GuidePanel';
+import { openOptions } from './OptionsPanel';
 
-/** Hồ sơ người chơi và thiết lập lưu trữ. */
+/** Hồ sơ người chơi và bản lưu. Đồ họa, ẩn bớt và âm thanh ở OptionsPanel. */
 export function openSettings(): void {
   const ctx = game();
   openModal({
@@ -53,7 +53,6 @@ export function openSettings(): void {
           account ? row('Tài khoản', account.username) : null,
           civ ? row('Nền văn minh', civ.name) : null,
         ),
-        h('div.audio-box', {}, ...audioControls()),
         h(
           'div.save-info',
           {},
@@ -72,6 +71,14 @@ export function openSettings(): void {
         h(
           'div.actions',
           {},
+          button('Cài đặt', {
+            variant: 'blue',
+            title: 'Đồ họa, ẩn bớt chỉ số, âm thanh',
+            onClick: () => {
+              m.close();
+              openOptions();
+            },
+          }),
           button('Hướng dẫn chơi', {
             variant: 'ghost',
             onClick: () => {

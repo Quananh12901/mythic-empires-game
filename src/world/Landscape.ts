@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { fightSettings } from '../battle/fightSettings';
+import { fightSettings, onFightSettingChange } from '../battle/fightSettings';
 import type { CivId } from '../config/civilizations';
 import { getDef } from '../config/buildings';
 import { MAP_IMAGE_H as H, MAP_IMAGE_W as W } from '../config/constants';
@@ -127,7 +127,17 @@ export class Landscape {
       tint: [0xffd065,0xffef9c,0xfffcdf], blendMode: Phaser.BlendModes.ADD,
     }).setDepth(3010);
     this.motes.setVisible(!fightSettings().reducedFx);
+    // Bật tắt trong bảng Cài đặt thì làng đổi ngay. Các mục khác (âm lượng, tốc độ) đổi thì không phải dựng lại dân làng.
+    const look = () => `${fightSettings().reducedFx}${fightSettings().hideLife}`;
+    let was = look();
+    const off = onFightSettingChange(() => {
+      if (look() === was) return;
+      was = look();
+      this.life.refresh();
+      this.setPlacing(this.placing);
+    });
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      off();
       scene.textures.remove(this.ground.key);
       scene.textures.remove(this.dusk.key);
     });

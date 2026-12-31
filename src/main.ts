@@ -28,6 +28,7 @@ import './styles/boss.css';
 import './styles/layout.css';
 import './styles/study.css';
 import './styles/flashcards.css';
+import './styles/options.css';
 import { showTitle } from './account/TitleScreen';
 
 import Phaser from 'phaser';
@@ -54,7 +55,7 @@ import { AssaultScene } from './scenes/AssaultScene';
 import type { AssaultData } from './scenes/assault/shared';
 import { BootScene, warmVillage } from './scenes/BootScene';
 import { WorldScene } from './scenes/WorldScene';
-import { SharpnessGuard } from './systems/sharpness';
+import { chosenSharpness, SharpnessGuard } from './systems/sharpness';
 import { accountSaveKey, applyCiv, claimDeviceSave, heroesFor, readDeviceSave, SaveManager, sessionStore, type LoadResult } from './systems/SaveManager';
 import { setupDevPanel } from './ui/dev/DevPanel';
 import { setupEvolutionBanner } from './ui/EvolutionBanner';
@@ -65,6 +66,8 @@ import { blinkHome, CURTAIN_IN_MS, showCurtain, type CurtainInfo } from './ui/ba
 import { arenaCurtain, assaultCurtain } from './ui/battle/curtainInfo';
 import { initDailyQuests } from './systems/DailyQuestManager';
 import { Hud } from './ui/Hud';
+import { fightSettings } from './battle/fightSettings';
+import { setupHideParts } from './ui/hideParts';
 import { closeAllModals } from './ui/Modal';
 import { showHeroJoin } from './ui/heroes/HeroJoin';
 import { showSyncStopped } from './ui/syncStopped';
@@ -230,6 +233,7 @@ async function boot(): Promise<void> {
   await waitForFonts();
   setupToasts();
   initDailyQuests();
+  setupHideParts();
   new Hud();
   setupEvolutionBanner(document.getElementById('hud')!);
   setupAgeMoments();
@@ -244,7 +248,7 @@ async function boot(): Promise<void> {
   useLightArcs();
   let screenDpr = currentDpr();
   let sharp = new SharpnessGuard(screenDpr);
-  let dpr = screenDpr;
+  let dpr = chosenSharpness(fightSettings().sharpness, screenDpr) ?? screenDpr;
   const phaserGame = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -297,8 +301,9 @@ async function boot(): Promise<void> {
       screenDpr = currentDpr();
       sharp = new SharpnessGuard(screenDpr);
     }
-    if (sharp.cap !== dpr) {
-      dpr = sharp.cap;
+    const want = chosenSharpness(fightSettings().sharpness, screenDpr) ?? sharp.cap;
+    if (want !== dpr) {
+      dpr = want;
       phaserGame.registry.set('dpr', dpr);
     }
     phaserGame.scale.resize(Math.round(window.innerWidth * dpr), Math.round(window.innerHeight * dpr));
@@ -309,12 +314,19 @@ async function boot(): Promise<void> {
   window.visualViewport?.addEventListener('resize', resize);
 
   // Đo từng khung hình. Đổi độ nét ở ngay đầu khung, trước khi vẽ, để không lộ khung nào trống.
+  // Độ nét người chơi chọn cố định thì không đo nữa.
+  const measuring = () => fightSettings().sharpness === 'auto';
+  let mode = fightSettings().sharpness;
   let last = 0;
   let began = 0;
   let code = 0;
   phaserGame.events.on(Phaser.Core.Events.PRE_STEP, () => {
     const now = performance.now();
-    if (last && sharp.frame(now - last, code)) resize();
+    if (mode !== fightSettings().sharpness) {
+      mode = fightSettings().sharpness;
+      last = 0;
+      resize();
+    } else if (last && measuring() && sharp.frame(now - last, code)) resize();
     last = now;
     began = performance.now();
   });
@@ -328,7 +340,7 @@ async function boot(): Promise<void> {
     const go = () => {
       leaving = false;
       document.body.classList.add('in-arena');
-      if (sharp.newScene()) resize();
+      if (measuring() && sharp.newScene()) resize();
       // Đánh lại hay sang làng kế thì làng mình đã ngủ sẵn.
       if (phaserGame.scene.isActive('World')) phaserGame.scene.sleep('World');
       phaserGame.scene.start(key, data);
@@ -385,7 +397,7 @@ async function boot(): Promise<void> {
   bus.on('ui:leaveArena', (after) => {
     for (const k of ['Arena', 'Assault', 'AnimLab', 'WukongLab']) if (phaserGame.scene.isActive(k) || phaserGame.scene.isPaused(k)) phaserGame.scene.stop(k);
     document.body.classList.remove('in-arena');
-    if (sharp.newScene()) resize();
+    if (measuring() && sharp.newScene()) resize();
     phaserGame.scene.wake('World');
     blinkHome();
     if (showTrial) showTrial();

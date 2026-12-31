@@ -301,7 +301,7 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       m.thinkAt = 0;
       continue;
     }
-    if (!veiled && dist <= range + 14) {
+    if (!veiled && dist <= range + 14 + sim.bulkReach(a, target)) {
       if (Math.abs(target.x - a.x) > 3) a.facing = target.x >= a.x ? 1 : -1;
       if (sim.time < a.nextAttack) {
         // Giữa hai đòn, tướng dịch dần về chỗ của mình để cả đội vây quanh boss.

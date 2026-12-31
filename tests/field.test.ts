@@ -232,6 +232,77 @@ describe('Thử trận', () => {
   });
 });
 
+describe('hai thân không dính vào nhau', () => {
+  const flip = (l: FieldLayout): FieldLayout => ({ heroes: l.heroes.map(mirror), troops: [] });
+  const vs = (a: HeroId[], b: HeroId[], level: number) => {
+    const [ally, enemy] = [fieldFormation(a, {}), fieldFormation(b, {})];
+    return fight(sandbox(ally, flip(enemy), level), ally, level);
+  };
+
+  it.each<[HeroId[], HeroId[], number]>([
+    [['kael'], ['lubu'], 100],
+    [['lubu'], ['lubu'], 80],
+    [['wukong', 'lubu', 'kael'], ['lubu', 'kael'], 100],
+  ])('%s gặp %s: lướt vào thân nhau thì tách ra ngay', (a, b, level) => {
+    const sim = vs(a, b, level);
+    sim.begin();
+    const since = new Map<string, number>();
+    let longest = 0;
+    let near = 0;
+    let stuck = 0;
+    for (let i = 0; !sim.ended && i < 60_000; i++) {
+      sim.tick(10);
+      for (const u of fielded(sim, 'ally')) {
+        for (const t of fielded(sim, 'enemy')) {
+          const d = sim.sdist(u, t);
+          const key = `${u.id}:${t.id}`;
+          if (d < 200) near++;
+          if (d >= 60) {
+            since.delete(key);
+            continue;
+          }
+          stuck++;
+          if (!since.has(key)) since.set(key, sim.time);
+          longest = Math.max(longest, sim.time - since.get(key)!);
+        }
+      }
+    }
+    expect(near).toBeGreaterThan(300);
+    expect(stuck / near).toBeLessThan(0.12);
+    expect(longest).toBeLessThan(900);
+  });
+
+  it('Kael hóa rồng đứng cách xa hơn lúc còn hình người, và vẫn đánh tới nhau', () => {
+    const sim = vs(['kael'], ['lubu'], 100);
+    sim.begin();
+    const [c, foe] = [sim.commander!, fielded(sim, 'enemy')[0]];
+    const gaps: number[] = [];
+    let [hurt, dealt] = [false, false];
+    for (let i = 0; !sim.ended && i < 60_000; i++) {
+      const [hp, his] = [c.hp, foe.hp];
+      sim.tick(10);
+      const d = sim.sdist(c, foe);
+      if (!sim.cmdState!.dragon || !foe.alive || d > 200) continue;
+      gaps.push(d);
+      hurt ||= c.hp < hp;
+      dealt ||= foe.hp < his;
+    }
+    gaps.sort((x, y) => x - y);
+    expect(gaps[Math.floor(gaps.length / 2)]).toBeGreaterThan(110);
+    expect([hurt, dealt]).toEqual([true, true]);
+  });
+
+  it('chỉ tách trên sân trống: trận trong làng không cộng thêm tầm', () => {
+    const sim = vs(['kael'], ['lubu'], 100);
+    const foe = fielded(sim, 'enemy')[0];
+    sim.cmdState!.dragon = true;
+    expect(sim.bulkReach(foe, sim.commander!)).toBeGreaterThan(0);
+    const village = new AssaultSim({ role: 'attack', plan: { civ: null, name: '', level: 1, buildings: [] }, army: {}, loot: { gold: 0, wood: 0, stone: 0 }, seed: 1, troopLevels: LEVELS, squad: [{ heroId: 'kael', level: 100 }], garrison: { level: 1, posts: [] } });
+    village.cmdState!.dragon = true;
+    expect(village.bulkReach(village.commander!, village.commander!)).toBe(0);
+  });
+});
+
 describe('kho đội hình', () => {
   const box = new Map<string, string>();
   beforeEach(() => {

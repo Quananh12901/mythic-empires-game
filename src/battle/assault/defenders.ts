@@ -274,7 +274,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
       return true;
     }
   }
-  if (dist > range + 14) return false;
+  if (dist > range + 14 + sim.bulkReach(u, foe)) return false;
   if (sim.time < u.next) return true;
   g.action = 'basic';
   u.actionStart = sim.time;

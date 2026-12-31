@@ -1023,6 +1023,7 @@ Vượt ải, Tháp, đánh chiếm ô Lãnh thổ và Thử trận dùng `Assau
 - **Quân địch:** `src/battle/assault/fieldSides.ts` đổi quân có sẵn của từng chế độ sang sân mới, vẫn nhân `enemyBuffFor`. Boss dùng bộ chiêu của Thú triều và được bù sức ở `fieldBoss`, đo bằng cách cho cùng một đội đánh cùng một ải ở cả hai sân.
 - **Đợt tiếp viện:** ô Lãnh thổ ra nhiều đợt. Tướng còn đứng hồi 30% máu trước mỗi đợt, vì lính đã ngã không gọi thêm được.
 - **Thử trận:** hai phe cùng cấp tướng, cấp lính và cộng hưởng. Tướng phe đỏ được bù sức ở `sandboxFoe` vì phe xanh có tướng thống lĩnh với đủ bộ chiêu. Hết giờ thì bên còn nhiều máu hơn thắng.
+- **Giữ khoảng cách:** `src/battle/assault/bodies.ts`. Sau chiêu lướt, hai người khác phe đứng lọt vào thân nhau thì trượt ra và đứng cạnh nhau. Thân to (Kael hóa rồng, Pháp Tướng, Mahoraga) giữ xa hơn, và người đánh nó cũng với xa hơn đúng phần đó. Chỉ có trên sân trống.
 - **Nhớ đội hình:** `src/systems/fieldStore.ts`, khoá `mythicEmpires.fieldLayouts` trên máy, không nằm trong bản lưu vương quốc.
 - **Không còn trên sân mới:** nút Đỡ, thanh Thế, địa thế, mỏ vàng và gọi lính giữa trận. Trí Chiến, Đối luyện, Ải Thu Phục, Phòng thử chiêu và trận mở đầu vẫn ở Đấu trường.
 - Kiểm thử ở `tests/field.test.ts`.

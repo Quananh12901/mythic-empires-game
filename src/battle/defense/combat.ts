@@ -270,7 +270,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     if (Math.abs(subT.x - u.x) > 2) u.facing = subT.x >= u.x ? 1 : -1;
   } else if (target) {
     const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
-    const pad = shikiDef.shikiPad(target);
+    const pad = Math.max(shikiDef.shikiPad(target), sim.bulkReach(u, target));
     inRange = d <= effRange + pad;
     const side = sc ? Math.sign(u.x - target.x) || -1 : u.side === 'ally' ? -1 : 1;
     goalX = target.x + side * (Math.min(effRange * 0.8, effRange - 8) + pad);

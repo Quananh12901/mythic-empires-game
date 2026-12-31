@@ -1673,6 +1673,11 @@ export class DefenseSim {
     return best;
   }
 
+  /** `by` đánh một đối thủ thân to thì với xa hơn tầm của mình chừng này (px). Chỉ sân trống có tính (assault/bodies.ts). */
+  bulkReach(_by: GuardFoe, _foe: GuardFoe): number {
+    return 0;
+  }
+
   isBossUnit(e: DefenseUnit): boolean {
     return !!e.guard || (!!e.enemyType && !!ENEMY_TYPES[e.enemyType].boss);
   }

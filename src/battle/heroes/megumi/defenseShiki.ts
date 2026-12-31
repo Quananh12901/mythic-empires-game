@@ -242,9 +242,9 @@ export function shikiAct(sim: DefenseSim, u: DefenseUnit, dt: number): void {
     b.specialAt = sim.time + d.specialEveryMs;
     return;
   }
-  if (sim.sdist(u, target) > u.range + shikiPad(u) - 4) {
+  if (sim.sdist(u, target) > u.range + shikiPad(u) + sim.bulkReach(u, target) - 4) {
     const side = Math.sign(u.x - target.x) || -1;
-    stepTo(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u)), target.y, shikiSpeed(sim, u), dt);
+    stepTo(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u) + sim.bulkReach(u, target)), target.y, shikiSpeed(sim, u), dt);
     return;
   }
   if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;
@@ -572,11 +572,11 @@ export function pilotShikiAct(sim: DefenseSim, u: DefenseUnit, dt: number): void
     return;
   }
   if (!target) return;
-  if (sim.sdist(u, target) > u.range + shikiPad(u) - 4) {
+  if (sim.sdist(u, target) > u.range + shikiPad(u) + sim.bulkReach(u, target) - 4) {
     // Vừa tự đi tới chỗ khác thì đứng yên chờ, hết lúc đó mới tự lao vào địch gần nhất (giống tướng).
     if (rooted || (sim.time < sim.pilotHoldUntil && sim.focusTargetId === null)) return;
     const side = Math.sign(u.x - target.x) || -1;
-    stepTo(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u)), target.y, shikiSpeed(sim, u) * 1.12, dt);
+    stepTo(sim, u, target.x + side * (Math.min(u.range * 0.8, u.range - 8) + shikiPad(u) + sim.bulkReach(u, target)), target.y, shikiSpeed(sim, u) * 1.12, dt);
     return;
   }
   if (Math.abs(target.x - u.x) > 2) u.facing = target.x >= u.x ? 1 : -1;

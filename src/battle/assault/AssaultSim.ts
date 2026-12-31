@@ -29,6 +29,7 @@ import { DEAD_KEEP_MS, DEF_MAX_FRAME_MS, DEF_STEP_MS, type CommanderSkillCast, t
 import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as wukongDef from '../heroes/wukong/defense';
 import { willRise } from './beasts';
+import { bulkReach, keepApart } from './bodies';
 import { setupGarrison, setupKeepers, tickDefenders } from './defenders';
 import { beginField, checkField, facingOf, newField, setupField, strength, tickField, type FieldState } from './field';
 import { RaidGrid, STEP_X, STEP_Y, tilesBetween, toField, toTile, type FlowField, type Pt } from './grid';
@@ -372,6 +373,10 @@ export class AssaultSim extends DefenseSim {
     if (!this.hold && u.side !== 'enemy') this.look(who, u.shiki?.id !== 'nue');
   }
 
+  override bulkReach(by: GuardFoe, foe: GuardFoe): number {
+    return this.field ? bulkReach(this, by, foe) : 0;
+  }
+
   override shikiWay(u: DefenseUnit, x: number, y: number): { x: number; y: number } {
     if (u.side !== this.homeSide || u.shiki!.id === 'nue') return { x, y };
     const p = guardWay(this, toTile(u.x, u.y), toTile(x, y));
@@ -655,6 +660,7 @@ export class AssaultSim extends DefenseSim {
     }
     commanderAct(this, dt);
     this.watchCast();
+    if (this.field && !frozen) keepApart(this, dt);
     tickHandOver(this);
     sweepVillage(this);
     this.sweepBodies();

@@ -3,9 +3,10 @@ import type { BattleSim } from '../../BattleSim';
 import * as aid from '../../arena/aid';
 import * as combat from '../../arena/combat';
 import { ARENA, type AnyHitKind, type Unit } from '../../arena/types';
-import { healFactor } from '../../../config/counters';
-import { DUONGTIEN_TUNING as T, dropGiant, feedGiant, giantCap, giantPower, isGiant, moveGiant } from '../../../config/duongtien';
-import { aim, announce, cue, fitX, fitY, gain, inCircle, slow, stun } from '../arenaCast';
+import { mend } from '../../../config/counters';
+import { DUONGTIEN_TUNING as T, feedGiant, giantCap, giantPower } from '../../../config/duongtien';
+import { dropGiant, isGiant, moveGiant } from '../../../config/giant';
+import { aim, announce, breakFree, cue, fitX, fitY, gain, inCircle, slow, stun } from '../arenaCast';
 import { makeTriKit, triFoeThink, type ArenaHeroKit } from '../arenaKit';
 import * as form from './arenaForm';
 
@@ -176,7 +177,7 @@ export const arenaKit: ArenaHeroKit = {
     const before = h.cooldowns.shield;
     combat.raiseShield(sim, h, c);
     if (h.cooldowns.shield === before) return;
-    form.breakFree(h);
+    breakFree(h);
     aid.heal(sim, h, h.maxHp * c.healPct);
     cue(sim, h, 'duongtien', 'mystic', h, h, 0, c.duration);
   },
@@ -197,10 +198,7 @@ export const arenaKit: ArenaHeroKit = {
     return most;
   },
   extraHeal(sim, _ac, att, dealt) {
-    const steal = isGiant(att) ? giantPower(att, sim.time).lifesteal : 0;
-    const got = Math.min(att.maxHp - att.hp, Math.round(dealt * steal * healFactor(att, sim.time)));
-    att.hp += got;
-    return got;
+    return isGiant(att) ? mend(att, dealt * giantPower(att, sim.time).lifesteal, sim.time) : 0;
   },
   onHitLanded(sim, ac, att, tgt, kind) {
     if (!COUNTED.has(kind) || !sim.canAt(ac, att.level, 'thauthi')) return;

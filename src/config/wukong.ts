@@ -147,6 +147,6 @@ export const WUKONG_TUNING = {
     hitAt: stepStart(WUKONG_ANIMS.havoc, 2) + 300,
     mult: 3.0,
   },
-  /** Phân thân: đánh bằng gậy như bản thể, sức đánh theo tỉ lệ, không nhận sát thương. */
-  clone: { atkPct: 0.6, attackInterval: 900, moveSpeed: 210, range: 96, alpha: 0.9, tint: 0xffe2a0 },
+  /** Phân thân: đánh bằng gậy như bản thể, sức đánh theo tỉ lệ, không nhận sát thương. `alpha` dùng trên sân làng, trên 1 vì `WukongRig` còn nhân 0,55. */
+  clone: { atkPct: 0.6, attackInterval: 900, moveSpeed: 210, range: 96, alpha: 1.6, tint: 0xffe2a0 },
 };

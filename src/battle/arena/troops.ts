@@ -7,6 +7,7 @@ import * as combat from './combat';
 import * as bosses from './bosses/core';
 import { troopDef, troopStats, WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
+import { blinded } from '../../config/counters';
 import { FOREST_UNITS, forestIdOf } from '../../config/forest';
 import { ARENA, type Unit, type TroopUnit, type AllyHeroUnit, ENEMY_PUNCH, ATTACK_DY, TAUNT_RADIUS } from './types';
 
@@ -200,6 +201,10 @@ export function enemyAttackGap(sim: BattleSim, u: Unit): number {
 /** Một đòn của địch trúng Phó tướng nếu còn trong tầm `maxDist`. */
 export function hitAlly(sim: BattleSim, u: Unit, g: AllyHeroUnit, mult: number, maxDist = Infinity): void {
   if (!u.alive || !g.alive || sim.dist(u, g) > maxDist) return;
+  if (blinded(u, sim.time, () => sim.rand())) {
+    sim.allyQueue.push({ type: 'miss', t: sim.time, x: g.x, y: g.y });
+    return;
+  }
   let raw = u.atk * mult;
   if ((sim.weakened.get(u.id) ?? 0) > sim.time) raw *= WEAKEN_ATK_MULT;
   if (!u.boss) {

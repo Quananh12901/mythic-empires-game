@@ -7,27 +7,24 @@ import { isSheetHero, type SheetHeroAnim } from '../../battle/HeroSheetRig';
 import { WukongRig } from '../../battle/WukongRig';
 import { CIVS } from '../../config/civilizations';
 import { COMMANDER } from '../../config/defense';
-import { giantSize, isGiant } from '../../config/duongtien';
+import { giantSize, isGiant } from '../../config/giant';
 import { formKey, HEROES, heroTierOf, SKILL_TUNING } from '../../config/heroes';
+import { avatarFists } from '../../config/kael';
 import { WUKONG_TUNING } from '../../config/wukong';
-import { actionPose, type HeroActionKind } from '../../heroes/actions';
+import { actionPose, type ActionPose, type HeroActionKind } from '../../heroes/actions';
+import { aloftDepth } from '../../battle/heroes/kael/formVfx';
+import { dismissPuff } from '../../battle/heroes/wukong/vfx';
+import { avatarLift } from '../../heroes/bloodMoves';
 import { restPose } from '../../heroes/combo';
 import { cloudFlight, wukongFrameFor, type WukongState } from '../../heroes/wukongArt';
 import { CINE_HERO_DEPTH, WUKONG_SCALE } from './shared';
 
+/** Phân thân của mọi Ngộ Không trên sân: tướng đang cầm, Phó tướng và tướng địch. */
 export function drawClones(scene: HeroFieldScene, sim: DefenseSim): void {
-  if (!scene.leader || scene.leader.heroId !== 'wukong') {
-    if (scene.cloneRigs.size) {
-      scene.cloneRigs.forEach((r) => r.destroy());
-      scene.cloneRigs.clear();
-      scene.cloneStates.clear();
-    }
-    return;
-  }
   const t = sim.time;
-  const tier = heroTierOf(scene.leader.level, HEROES.wukong);
   const seen = new Set<number>();
-  for (const cl of sim.clones) {
+  for (const cl of sim.foeClones.length ? [...sim.clones, ...sim.foeClones] : sim.clones) {
+    const tier = heroTierOf(cl.level, HEROES.wukong);
     seen.add(cl.id);
     let rig = scene.cloneRigs.get(cl.id);
     if (!rig) {
@@ -41,8 +38,6 @@ export function drawClones(scene: HeroFieldScene, sim: DefenseSim): void {
       scene.cloneStates.set(cl.id, { state, since: acting ? cl.actionStart : t });
     }
     const st = scene.cloneStates.get(cl.id)!;
-    const lifeLeft = cl.expireAt - t;
-    const fade = lifeLeft < 400 ? Math.max(0.15, lifeLeft / 400) : 1;
     rig.update({
       frame: wukongFrameFor(state, t - st.since),
       tier,
@@ -50,7 +45,7 @@ export function drawClones(scene: HeroFieldScene, sim: DefenseSim): void {
       y: cl.y,
       facing: cl.facing,
       scale: WUKONG_SCALE * 0.94,
-      alpha: WUKONG_TUNING.clone.alpha * fade,
+      alpha: WUKONG_TUNING.clone.alpha,
       tint: WUKONG_TUNING.clone.tint,
       hurt: 0,
       time: t,
@@ -60,6 +55,8 @@ export function drawClones(scene: HeroFieldScene, sim: DefenseSim): void {
   }
   for (const [id, rig] of scene.cloneRigs) {
     if (!seen.has(id)) {
+      // Hết giờ thì tan thành một cụm mây, rơi vài sợi lông.
+      dismissPuff(scene.fx, rig.body.x, rig.body.y, rig.height(WUKONG_SCALE));
       rig.destroy();
       scene.cloneRigs.delete(id);
       scene.cloneStates.delete(id);
@@ -73,9 +70,9 @@ export function leaderColor(scene: HeroFieldScene): number {
   return parseInt(CIVS[civ].color.slice(1), 16);
 }
 
+const KAEL_ACTS: ReadonlySet<string> = new Set<HeroActionKind>(['combo', 'ultimate', 'transform', 'storm', 'upper', 'rampage', 'chase', 'avatar']);
 export function mapKaelKind(kind?: CommanderSkillKind): HeroActionKind {
-  if (kind === 'combo' || kind === 'ultimate' || kind === 'transform' || kind === 'upper' || kind === 'rampage' || kind === 'godfist') return kind;
-  return 'basic';
+  return kind && KAEL_ACTS.has(kind) ? (kind as HeroActionKind) : 'basic';
 }
 
 export function mapWukongState(kind: CommanderSkillKind | undefined, acting: boolean, moving: boolean): WukongState {
@@ -86,6 +83,7 @@ export function mapWukongState(kind: CommanderSkillKind | undefined, acting: boo
 
 export function mapSheetAnim(kind: CommanderSkillKind | undefined, acting: boolean, moving: boolean): SheetHeroAnim {
   if (kind === 'channel') return 'skill3';
+  if (kind === 'swallow') return 'gulp';
   if (kind === 'skill1' || kind === 'skill2' || kind === 'skill3' || kind === 'saint1' || kind === 'saint2' || kind === 'saint3') return kind;
   if (acting) return 'basic';
   return moving ? 'run' : 'idle';
@@ -108,12 +106,12 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
   let depthY = c.y;
   // Kael Long Hóa to gấp rưỡi: luôn vẽ trên quái đứng sát (cả lúc đứng yên) và tầm xét nở theo thân rồng,
   // để rồng không lúc bị quái đè lúc đè quái như ở màn Vượt ải.
-  // Pháp Tướng của Dương Tiễn cũng vậy.
+  // Dạng khổng lồ của Dương Tiễn và La Hầu cũng vậy.
   const dragonLead = lead.heroId === 'kael' && !!st.dragon;
   const giant = giantSize(st, t);
   const lift = dragonLead ? 170 * SKILL_TUNING.longhoa.scale * 0.85 : 160 * giant;
   if (acting || dragonLead || giant > 1) for (const e of sim.enemies()) if (Math.abs(e.x - c.x) < lift) depthY = Math.max(depthY, e.y + 0.5);
-  const lit = cast?.kind === 'godfist' || (lead.heroId === 'duongtien' && (cast?.kind === 'skill3' || cast?.kind === 'saint3'));
+  const lit = lead.heroId === 'duongtien' && (cast?.kind === 'skill3' || cast?.kind === 'saint3');
   if (lit && (scene.cineDimTarget > 0 || scene.cineDim.alpha > 0.02)) depthY = CINE_HERO_DEPTH;
   let top: number;
 
@@ -121,12 +119,17 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
     const hand = c.swings % 2 ? 'L' : 'R';
     const actionKind = cast ? mapKaelKind(cast.kind) : 'basic';
     const elapsed = cast ? t - cast.start : t - c.actionStart;
-    const pose = acting ? actionPose(actionKind, elapsed, hand) : restPose();
-    const dragonScale = st.dragon ? SKILL_TUNING.longhoa.scale * 0.85 : 1;
+    const pose: ActionPose = acting ? actionPose(actionKind, elapsed, hand, avatarFists(st)) : restPose();
+    // Đang hóa rồng: lớn dần, nửa sau đổi sang tranh rồng, như ở Đấu trường.
+    const full = SKILL_TUNING.longhoa.scale * 0.85;
+    const dragonScale = st.dragon ? full : 1 + (full - 1) * (pose.grow ?? 0);
+    const asDragon = st.dragon || !!pose.swapped;
+    const rise = acting && actionKind === 'avatar' ? avatarLift(elapsed, scene.kaelRig.height(dragonScale)) : 0;
     scene.kaelRig.update({
-      depthY,
-      form: st.dragon ? 'dragon' : formKey(heroTierOf(lead.level)),
+      depthY: rise > 0 ? aloftDepth(scene.fx) : depthY,
+      form: asDragon ? 'dragon' : formKey(heroTierOf(lead.level)),
       pose,
+      lift: rise,
       x: c.x,
       y: c.y,
       facing: c.facing,
@@ -137,7 +140,7 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
       alpha: fadeOut,
     });
     scene.kaelRig.setVisible(fadeOut > 0);
-    top = scene.kaelRig.height(dragonScale);
+    top = scene.kaelRig.height(dragonScale) + rise;
   } else if (scene.wkRig && lead.heroId === 'wukong') {
     const state = mapWukongState(cast?.kind, acting, c.moving);
     const startRef = cast ? cast.start : acting ? c.actionStart : t;
@@ -198,7 +201,7 @@ export function drawCommander(scene: HeroFieldScene, sim: DefenseSim): void {
 
   const body = lead.heroId === 'kael' ? scene.kaelRig?.body
     : lead.heroId === 'wukong' ? scene.wkRig?.body : scene.shRig?.body;
-  scene.signature.draw(lead.heroId, t, c.alive ? body : undefined, top - Math.max(0, c.y - (body?.y ?? c.y)), false, undefined, st);
+  scene.signature.draw(lead.heroId, t, c.alive ? body : undefined, top - Math.max(0, c.y - (body?.y ?? c.y)), c.y, st);
   const color = leaderColor(scene);
   const ringW = scene.auraRing.width || 1;
   scene.auraRing

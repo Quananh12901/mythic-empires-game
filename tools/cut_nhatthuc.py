@@ -1,20 +1,26 @@
 """Tranh của La Hầu (Thần Nhật Thực, hai tay cầm lưỡi hái), cắt từ các tấm Gemini trong assets-src/heroes/.
 
-Sáu tấm dáng nền xanh lá `gemini/nhatthuc_1..6.png`, mỗi tấm hai hàng bốn dáng (tên hàng ở ROWS):
-- boss.webp: cả 48 dáng cho con boss ở chế độ Săn boss, cắt sát mép và xếp khít vào một tấm
-- t1.webp, skills_t1.webp: 24 dáng cho La Hầu của người chơi (lưới 4×3 như mọi tướng một bộ hình)
+Bảy tấm dáng nền xanh lá `gemini/nhatthuc_1..7.png`, mỗi tấm hai hàng bốn dáng (tên hàng ở ROWS):
+- boss.webp: 48 dáng cho con boss ở chế độ Săn boss, cắt sát mép và xếp khít vào một tấm
+- t1.webp, skills_t1.webp: 28 dáng cho La Hầu của người chơi (lưới 4 cột như mọi tướng một bộ hình, hàng thứ tư của
+  skills_t1 là lúc nuốt chửng mặt trời)
+Dạng Toàn Thực (hai nắm đấm lửa, số đo ở FORM):
+- nhatthuc_tf.png, nhatthuc_tf_skills.png -> tf.webp, tf_skills.webp   lưới bốn cột
+- nhatthuc_dam.png     -> tám dáng đấm luân phiên hai tay, xếp vào hai tấm trên (FORM_ROWS)
+- nhatthuc_namdam.png  -> quyen.webp nắm đấm lửa bay: tay vàng, tay đen, mỗi tay hai khung
 Tranh hiệu ứng nền đen, đổi độ sáng thành độ trong nên vẽ được trên cỏ sáng mà không ngả màu:
 - nhatthuc_vetlua.png  -> lua.webp   tám hình lửa: vệt chém, vòng quét, sao va chạm, cột lửa...
 - nhatthuc_nono.png    -> no.webp    tám khung mặt trời đen nổ tung
 - nhatthuc_nhathoa.png -> hoa.webp   nhật hoa quanh mặt trời đen sau lưng
 - nhatthuc_luoihai.png -> hai.webp   lưỡi hái bay một mình
+- nhatthuc_mattroi.png -> nhat.webp  bốn mặt trời: nguyên, rạn vỏ, vỡ tung, mặt trời đen
 Tranh mặt đất nhìn thẳng từ trên xuống, nền trắng:
 - nhatthuc_an.png      -> an.webp    vành ấn nhật thực, dùng cho giữa sân và cho vùng báo chiêu
 - nhatthuc_datno.png   -> dat.webp   mảng đất vỡ, khe nứt đầy dung nham
-Tranh giao diện: canmat.webp (dải cận mặt), chân dung, tranh toàn thân, bảy biểu tượng chiêu, thẻ chế độ.
+Tranh giao diện: canmat.webp (dải cận mặt), chân dung và tranh toàn thân của hai dạng, biểu tượng chiêu, thẻ chế độ.
 
 Chỗ đứng, tâm mặt trời trên ngực của từng dáng và khung của mọi tấm ghi vào src/config/nhatthucFrames.json.
-Cỡ ô của t1 và skills_t1 ghi vào src/config/sheetHeroes.json.
+Cỡ ô của t1, skills_t1 và hai tấm dạng Toàn Thực ghi vào src/config/sheetHeroes.json.
 
 Chạy: python tools/cut_nhatthuc.py
 """
@@ -38,9 +44,11 @@ ART = ROOT / 'public/assets'
 BODY, BOSS, HERO = 643, 400, 280
 # Mỗi hàng dáng: số tấm, hàng, tỉ lệ kéo về cùng cỡ người, mặt đất, chỗ đứng (giữa hai bàn chân), tâm mặt trời trên ngực.
 # Đo bằng mắt trên tấm gốc. Dáng bay lấy chỗ đứng ở dưới thân, dáng quỳ và nằm có mặt đất riêng.
+# Hàng dưới của tấm 1 là dáng bay cũ, chỉ thấy một chân nên không dùng nữa.
 ROWS = {
     'idle': (1, 0, 1.0, 747, [355, 1035, 1713, 2395], [(375, 321), (1055, 322), (1734, 320), (2415, 322)]),
-    'walk': (1, 1, 0.955, 1494, [370, 1048, 1735, 2413], [(427, 1029), (1102, 1028), (1783, 1033), (2459, 1031)]),
+    'walk': (7, 0, 0.95, 690, [425, 1103, 1785, 2466], [(485, 349), (1163, 349), (1845, 349), (2526, 349)]),
+    'gulp': (7, 1, 0.95, 1496, [395, 1073, 1752, 2395], [(422, 1025), (1100, 1025), (1763, 1037), (2426, 1014)]),
     'cut': (2, 0, 1.0, 746, [360, 1021, 1640, 2372], [(358, 351), (1057, 351), (1690, 330), (2376, 312)]),
     'spin': (2, 1, 0.985, 1497, [325, 1052, 1705, 2424], [(370, 1096), (1052, 1080), (1699, 1069), (2426, 1035)]),
     'dash': (3, 0, 1.05, 704, [352, 1040, 1640, 2440], [(488, 443), (1186, 399), (1741, 360), (2496, 393)]),
@@ -53,8 +61,28 @@ ROWS = {
     'rise': (6, 1, 0.99, 1498, [391, 1058, 1690, 2420], [(425, 1095), (1109, 1087), (1722, 1047), (2448, 1066)]),
 }
 # Hai tấm của người chơi: đứng, chạy, chém; rồi lướt, xoáy, thả mặt trời đen.
-SHEETS = {'t1': ['idle', 'walk', 'cut'], 'skills_t1': ['dash', 'spin', 'sun']}
+SHEETS = {'t1': ['idle', 'walk', 'cut'], 'skills_t1': ['dash', 'spin', 'sun', 'gulp']}
+# Boss không nuốt mặt trời kiểu này.
+HERO_ONLY = {'gulp'}
 
+# Dạng Toàn Thực: chiều cao lúc đứng yên trên tấm gốc và trong ô (hiện to gấp đôi trên sân nên cần nhiều điểm ảnh hơn).
+# Mỗi tấm 12 dáng: chỗ đứng ngay dưới thắt lưng, để thân không giật khi đổi khung, và mặt đất của ba hàng. Đo bằng mắt.
+FORM_BODY, FORM_TALL = 541, 500
+FORM = {
+    'tf': ([311, 895, 1479, 2063, 322, 911, 1495, 2077, 309, 883, 1477, 2053], [567, 1134, 1734]),
+    'tf_skills': ([311, 895, 1479, 2063, 319, 911, 1495, 2064, 309, 886, 1473, 2061], [567, 1134, 1734]),
+}
+# Tấm đấm: tay vàng ở phía người xem, vung ra thì xoay lưng lại; tay đen ở phía xa, vung ra thì ngực mở. Hai tấm trên vẽ cả hai cú đấm
+# bằng cùng một cánh tay, chỉ đổi màu nắm đấm, nên nhìn như đấm một tay: các dáng đấm của chúng không dùng nữa.
+# Thứ tự: vàng lấy đà, vàng thẳng, thủ, đen thẳng, vàng móc lên, đen móc lên, vàng đấm thấp, đen đấm thấp.
+PUNCH, PUNCH_FIT = ([314, 1037, 1693, 2406, 361, 1032, 1717, 2411], [755, 1518]), 0.951
+FORM_ROWS = {
+    'tf': [('tf', i) for i in range(8)] + [('dam', i) for i in range(4)],
+    'tf_skills': [('tf_skills', i) for i in range(5)] + [('dam', 1), ('dam', 3)] + [('tf_skills', i) for i in range(7, 12)] + [('dam', i) for i in range(4, 8)],
+}
+
+# Bốn mặt trời trên tấm gốc: tâm và bán kính đĩa. Mặt trời đang vỡ thì không có đĩa, chỉ có từng mảng đá.
+SUNS = [(490, 498, 287), (1468, 495, 285), (486, 1488, 0), (1468, 1481, 282)]
 # Tám hình lửa: khung trên tấm gốc và chỗ neo (tâm vòng, đầu sao băng, chân cột lửa).
 FIRE = {
     'arc': ((20, 210, 670, 620), (344, 400)),
@@ -67,21 +95,24 @@ FIRE = {
     'halo': ((2060, 990, 2700, 1330), (2377, 1195)),
 }
 BLAST = [(340, 422), (1027, 425), (1702, 425), (2380, 425), (340, 1120), (1020, 1120), (1700, 1120), (2380, 1120)]
-SKILLS = ['nhatquyen', 'xungnhat', 'tuphach', 'nhatgiap', 'hacnhat', 'thuctam', 'tanquang']
+SKILLS = ['nhatquyen', 'xungnhat', 'tuphach', 'nhatgiap', 'hacnhat']
+FORM_SKILLS = ['phequang', 'toanthuc', 'songhoa', 'hopnhat', 'cuunhat', 'toainhat', 'camlo', 'giaothuc']
+# Dấu sao của Gemini theo cỡ tấm: tấm có sao nằm gọn giữa nền trơn để đo độ mờ, và chỗ của nó.
+STARS = {
+    (1530, 2720): ('gemini/nhatthuc_5', np.s_[1380:1440, 2570:2630]),
+    (1752, 2336): ('gemini/nhatthuc_tf', np.s_[1601:1661, 2185:2245]),
+}
 
 
 def rgb(name):
     return np.asarray(Image.open(SRC / f'{name}.png').convert('RGB')).astype(np.float32).copy()
 
 
-def star(area=np.s_[1380:1440, 2570:2630]):
-    """Độ mờ của dấu sao trắng Gemini in ở góc dưới phải, đo trên tấm có sao nằm gọn giữa nền trơn."""
-    a = np.clip(np.minimum(*np.moveaxis(rgb('gemini/nhatthuc_5')[area][..., [0, 2]], 2, 0)) / 255, 0, 1)
-    return area, np.where(a < 0.02, 0, a)[..., None]
-
-
 def unstar(c):
-    area, a = star()
+    """Trả lại màu gốc dưới dấu sao trắng mờ Gemini in ở góc dưới phải."""
+    clean, area = STARS[c.shape[:2]]
+    a = np.clip(np.minimum(*np.moveaxis(rgb(clean)[area][..., [0, 2]], 2, 0)) / 255, 0, 1)
+    a = np.where(a < 0.02, 0, a)[..., None]
     c[area] = np.clip((c[area] - 255 * a) / (1 - a), 0, 255)
     return c
 
@@ -93,10 +124,13 @@ def key_green(c):
     mix = np.clip((amount(c) / amount(bg) - 0.02) / 0.95, 0, 1)
     alpha = 1 - mix
     out = np.clip((c - mix[..., None] * bg) / np.maximum(alpha, 0.06)[..., None], 0, 255)
-    # Ánh lửa mờ hắt ra nền bị tính thành vàng chanh: kéo về cam.
+    # Ánh lửa mờ hắt ra nền bị tính thành vàng chanh: kéo về cam, càng mờ càng ngả cam vì vàng mờ trên cỏ trông như xanh.
     edge = mix > 0.004
-    out[..., 1] = np.where(edge, np.minimum(out[..., 1], out[..., 0] * 0.86), out[..., 1])
+    warm = 0.86 - 0.32 * np.clip((mix - 0.08) / 0.4, 0, 1)
+    out[..., 1] = np.where(edge, np.minimum(out[..., 1], out[..., 0] * warm), out[..., 1])
     out[..., 2] = np.where(edge, np.minimum(out[..., 2], out[..., 1]), out[..., 2])
+    # Quầng sáng loãng thì bớt đi, chỉ giữ phần sát ngọn lửa: quầng rộng phủ lên cỏ sẽ thành màu ô liu.
+    alpha = np.where(edge & (out[..., 0] > 190), alpha * np.clip(alpha * 1.5, 0, 1), alpha)
     return np.dstack([out, np.where(alpha < 0.03, 0, alpha) * 255]).astype(np.uint8)
 
 
@@ -122,8 +156,8 @@ def key_white(c, solid, paper):
     return np.where(inside[..., None], c, out), np.where(inside, 1, alpha)
 
 
-def figures(n):
-    """Tám dáng của một tấm, theo hàng rồi theo cột: (điểm ảnh cắt sát, khung trên tấm gốc)."""
+def figures(n, rows=2):
+    """Các dáng của một tấm, mỗi hàng bốn dáng, theo hàng rồi theo cột: (điểm ảnh cắt sát, khung trên tấm gốc)."""
     data = key_green(unstar(rgb(f'gemini/nhatthuc_{n}')))
     lab, k = label(data[..., 3] > 90)
     ys, xs = np.nonzero(lab)
@@ -137,9 +171,9 @@ def figures(n):
         piece = data[cut].copy()
         piece[..., 3] = np.where(mine, piece[..., 3], 0)
         out.append((Image.fromarray(piece, 'RGBA'), box))
-    out.sort(key=lambda p: ((p[1][1] + p[1][3]) / 2 > data.shape[0] / 2, p[1][0]))
-    if len(out) != 8:
-        raise ValueError(f'nhatthuc_{n}: đếm được {len(out)} hình, cần 8')
+    out.sort(key=lambda p: ((p[1][1] + p[1][3]) / 2 // (data.shape[0] / rows), p[1][0]))
+    if len(out) != rows * 4:
+        raise ValueError(f'nhatthuc_{n}: đếm được {len(out)} hình, cần {rows * 4}')
     return out
 
 
@@ -196,7 +230,7 @@ def trimmed(im):
 
 
 def boss(all_poses):
-    items = {name: sizes[BOSS] for name, sizes in all_poses.items()}
+    items = {name: sizes[BOSS] for name, sizes in all_poses.items() if name[:-1] not in HERO_ONLY}
     width = 3072
     spots, height = pack({name: p[0] for name, p in items.items()}, width)
     sheet = Image.new('RGBA', (width, height + height % 2))
@@ -209,21 +243,74 @@ def boss(all_poses):
 
 
 def hero(all_poses):
-    """Hai lưới 4×3 cùng cỡ ô cho La Hầu của người chơi."""
-    every = [all_poses[f'{row}{i}'][HERO] for rows in SHEETS.values() for row in rows for i in range(4)]
+    """Hai lưới bốn cột cùng cỡ ô cho La Hầu của người chơi."""
+    return grid({name: [all_poses[f'{row}{i}'][HERO][:3] for row in rows for i in range(4)] for name, rows in SHEETS.items()}, HERO)
+
+
+def grid(sheets, tall):
+    """Xếp các dáng (ảnh, chỗ đứng x, mặt đất y) thành lưới bốn cột, mọi tấm cùng một cỡ ô và một điểm đặt chân."""
+    every = [p for items in sheets.values() for p in items]
     ax, ay = int(max(p[1] for p in every)) + 3, int(max(p[2] for p in every)) + 3
     fw = ax + int(max(p[0].width - p[1] for p in every)) + 3
     fh = ay + int(max(p[0].height - p[2] for p in every)) + 3
     fw, fh = fw + fw % 2, fh + fh % 2
-    sheets = {}
-    for name, rows in SHEETS.items():
-        sheet = Image.new('RGBA', (fw * 4, fh * 3))
-        for r, row in enumerate(rows):
-            for i in range(4):
-                im, sx, gy, _ = all_poses[f'{row}{i}'][HERO]
-                sheet.paste(im, (i * fw + ax - round(sx), r * fh + ay - round(gy)))
-        sheets[name] = sheet
-    return sheets, dict(fw=fw, fh=fh, anchorX=ax, anchorY=ay, refHeight=HERO)
+    out = {}
+    for name, items in sheets.items():
+        out[name] = Image.new('RGBA', (fw * 4, fh * -(-len(items) // 4)))
+        for i, (im, sx, gy) in enumerate(items):
+            out[name].paste(im, (i % 4 * fw + ax - round(sx), i // 4 * fh + ay - round(gy)))
+    return out, dict(fw=fw, fh=fh, anchorX=ax, anchorY=ay, refHeight=tall)
+
+
+def form():
+    """Hai lưới bốn cột của dạng Toàn Thực: tf ba hàng, tf_skills bốn hàng."""
+    used = {p for row in FORM_ROWS.values() for p in row}
+    cut = {}
+    for name, (stand, ground) in {**FORM, 'dam': PUNCH}.items():
+        k = FORM_TALL / FORM_BODY * (PUNCH_FIT if name == 'dam' else 1)
+        for i, (im, box) in enumerate(figures(name, len(ground))):
+            if (name, i) in used:
+                cut[name, i] = (scaled(im, round(im.width * k), round(im.height * k)), (stand[i] - box[0]) * k, (ground[i // 4] - box[1]) * k)
+    return grid({name: [cut[p] for p in row] for name, row in FORM_ROWS.items()}, FORM_TALL)
+
+
+def fists(w=640, h=360):
+    """Nắm đấm lửa bay sang phải: hàng đầu tay vàng, hàng sau tay đen. Ghi chỗ giữa nắm tay theo tỉ lệ ô."""
+    data = key_green(unstar(rgb('gemini/nhatthuc_namdam')))
+    sheet = Image.new('RGBA', (w * 2, h * 2))
+    for i in range(4):
+        x, y = i % 2 * 1360, i // 2 * 765
+        sheet.paste(scaled(Image.fromarray(data[y:y + 765, x:x + 1360], 'RGBA'), w, h), (i % 2 * w, i // 2 * h))
+    save(sheet, 'quyen', 84)
+    return {'quyen': dict(fw=w, fh=h, x=0.785, y=0.525)}
+
+
+def suns(cell=512, half=484):
+    """Bốn mặt trời nền đen. Trong đĩa và trên đá thì đặc hẳn, quầng lửa quanh rìa theo độ sáng. Ghi bán kính đĩa theo px của ô."""
+    c = unstar_dark(rgb('gemini/nhatthuc_mattroi'))
+    out = np.asarray(Image.fromarray(key_black(c), 'RGBA')).astype(np.float32)
+    # Mảng đá: tối mà không rực như lửa. Xét trên ảnh đã làm nhoè để tia sáng không bị lốm đốm.
+    calm = np.asarray(Image.fromarray(c.astype(np.uint8)).filter(ImageFilter.GaussianBlur(5))).astype(np.float32)
+    top = calm.max(axis=2)
+    rock = np.clip((top - 30) / 16, 0, 1) * np.clip((0.8 - (top - calm.min(axis=2)) / np.maximum(top, 1)) / 0.08, 0, 1)
+    sheet = Image.new('RGBA', (cell * 2, cell * 2))
+    yy, xx = np.mgrid[:half * 2, :half * 2]
+    for i, (mx, my, disc) in enumerate(SUNS):
+        cut = np.s_[my - half:my + half, mx - half:mx + half]
+        full = np.clip((disc - np.hypot(xx - half, yy - half)) / 5, 0, 1) if disc else rock[cut]
+        im = out[cut].copy()
+        im[..., :3] = im[..., :3] * (1 - full[..., None]) + c[cut] * full[..., None]
+        im[..., 3] = np.maximum(im[..., 3], full * 255)
+        sheet.paste(scaled(soft(Image.fromarray(im.astype(np.uint8), 'RGBA'), 60), cell, cell), (i % 2 * cell, i // 2 * cell))
+    save(sheet, 'nhat', 84)
+    return {'nhat': dict(cell=cell, r=round(SUNS[0][2] / (half * 2) * cell, 1))}
+
+
+def unstar_dark(c):
+    """Dấu sao nằm trên nền đen: xoá hẳn."""
+    h, w, _ = c.shape
+    c[int(h * .915):int(h * .965), int(w * .915):int(w * .965)] = 0
+    return c
 
 
 def fire(k=0.8):
@@ -257,9 +344,8 @@ def blast(cell=400, half=336):
 
 
 def corona(size=768):
-    c = rgb('gemini/nhatthuc_nhathoa')
+    c = unstar_dark(rgb('gemini/nhatthuc_nhathoa'))
     h, w, _ = c.shape
-    c[int(h * .915):int(h * .965), int(w * .915):int(w * .965)] = 0  # dấu sao nằm trên nền đen
     im = Image.fromarray(key_black(c), 'RGBA')
     save(soft(scaled(im, size, size), 30), 'hoa', 82)
     # Tâm và bán kính đĩa đen: vùng tối liền ở giữa tấm.
@@ -307,28 +393,32 @@ def screens():
     save(face.crop((800, 110, 1860, 1170)).resize((508, 508), Image.LANCZOS), ART / 'hero-art/nhatthuc.webp', 90)
     card = Image.fromarray(unstar(rgb('gemini/nhatthuc_the')).astype(np.uint8))
     save(card.resize((960, 540), Image.LANCZOS), ART / 'campaign/mode_hunt.webp', 82)
-    full = Image.fromarray(clear_star(rgb('full/nhatthuc')).astype(np.uint8))
-    save(full.resize((960, 1280), Image.LANCZOS), ART / 'hero-art/full/nhatthuc.webp', 82)
-    grid = Image.open(SRC / 'icons/nhatthuc.png').convert('RGB')
-    step, trim = grid.width / 3, 7
-    for i, skill in enumerate(SKILLS):
-        x, y = i % 3 * step, i // 3 * step
-        box = [x + trim, y + trim, x + step - trim, y + step - trim]
-        if skill == 'tanquang':  # chỉ lấy đôi mắt và vết nứt sáng
-            box = [x + step * .14, y + step * .24, x + step * .86, y + step * .96]
-        grid.crop([round(v) for v in box]).resize((144, 144), Image.LANCZOS).save(OUT / f'skill_{skill}.webp', quality=90, method=6)
+    for name in ('nhatthuc', 'nhatthuc_toanthuc'):
+        full = Image.fromarray(clear_star(rgb(f'full/{name}')).astype(np.uint8))
+        save(full.resize((960, 1280), Image.LANCZOS), ART / f'hero-art/full/{name}.webp', 82)
+    save(full.crop((477, 321, 1275, 1119)).resize((508, 508), Image.LANCZOS), ART / 'hero-art/nhatthuc-giant.webp', 90)
+    for sheet, skills in (('nhatthuc', SKILLS), ('nhatthuc_toanthuc', FORM_SKILLS)):
+        icons = Image.open(SRC / f'icons/{sheet}.png').convert('RGB')
+        step, trim = icons.width / 3, 7
+        for i, skill in enumerate(skills):
+            x, y = i % 3 * step, i // 3 * step
+            box = [round(v) for v in (x + trim, y + trim, x + step - trim, y + step - trim)]
+            icons.crop(box).resize((144, 144), Image.LANCZOS).save(OUT / f'skill_{skill}.webp', quality=90, method=6)
     return {}
 
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     with Pool(6) as pool:
-        rest = [pool.apply_async(job) for job in (fire, blast, corona, scythe, ground, screens)]
+        rest = [pool.apply_async(job) for job in (fire, blast, corona, scythe, ground, fists, suns, screens)]
+        total = pool.apply_async(form)
         every = {}
-        for part in pool.map(poses, range(1, 7)):
+        for part in pool.map(poses, range(1, 8)):
             every |= part
         sheet, frames = boss(every)
         grids, cell = hero(every)
+        giants, big = total.get()
+        grids |= giants
         writes = [pool.apply_async(save, (sheet, 'boss', 78), dict(method=4, alpha_quality=80))]
         writes += [pool.apply_async(save, (im, name, 86), dict(method=4)) for name, im in grids.items()]
         art = {}
@@ -336,8 +426,8 @@ def main():
             art |= job.get()
         for job in writes:
             job.get()
-    write_meta({'nhatthuc': cell})
-    print('ô', cell)
+    write_meta({'nhatthuc': cell}, {'nhatthuc': big})
+    print('ô', cell, big)
     row = lambda items: ',\n'.join(f'    "{name}": {json.dumps(v)}' for name, v in items)
     lua = art.pop('lua')
     with open(ROOT / 'src/config/nhatthucFrames.json', 'w', encoding='utf-8', newline='\n') as f:

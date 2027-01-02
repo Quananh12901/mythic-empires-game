@@ -181,6 +181,7 @@
 .campaign-rec.warn { color: #ffb29f; font-weight: 600; }
 .cmap-card .campaign-title { font-size: 23px; line-height: 1.15; }
 .enemy-faces { display: flex; flex-wrap: wrap; gap: 8px; }
+.foe-waves { margin: 0; font-size: 13.5px; line-height: 1.4; }
 .enemy-face { position: relative; width: 50px; height: 50px; border-radius: 11px; border: 1px solid #8ba7b566; background: radial-gradient(#29536a, #0a1d2b); }
 .enemy-face.boss { width: 62px; height: 62px; border-color: #ff9d83; background: radial-gradient(#76303a, #250d16); }
 .enemy-face i { position: absolute; inset: 2px; background: 0 0/400% 200% no-repeat; }

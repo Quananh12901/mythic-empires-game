@@ -213,12 +213,16 @@ export class AssaultManager {
     return this.save.tide ?? 0;
   }
 
-  /** Khép sổ một trận Thú triều: trận nào cũng có của nhặt được, mỗi đợt quét sạch lần đầu có thêm thưởng riêng. */
-  endTide(cleared: number): TidePayout {
+  /**
+   * Khép sổ một trận Thú triều mở đầu từ đợt `from`: trận nào cũng có của nhặt được ở những đợt đã đánh, mỗi đợt quét sạch lần
+   * đầu có thêm thưởng riêng.
+   */
+  endTide(cleared: number, from = 1): TidePayout {
     const had = this.bestTide;
-    const { heroXp, ...loot } = tideLoot(cleared);
-    const out: TidePayout = { fresh: Math.max(0, cleared - had), resources: { ...loot }, xp: 0, heroXp };
-    if (cleared <= 0) return out;
+    const swept = Math.max(0, cleared - from + 1);
+    const { heroXp, ...loot } = tideLoot(swept);
+    const out: TidePayout = { fresh: swept ? Math.max(0, cleared - had) : 0, resources: { ...loot }, xp: 0, heroXp };
+    if (!swept) return out;
     this.resources.add(loot);
     this.heroes.addXp(heroXp);
     if (!out.fresh) return out;

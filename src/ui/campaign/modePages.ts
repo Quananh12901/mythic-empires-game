@@ -1,4 +1,5 @@
 /** Trang của Tháp và Đối luyện trong bảng Viễn chinh, và vài mảnh dùng chung cho các trang khác. */
+import { floorField } from '../../battle/assault/fieldSides';
 import { setFightSetting } from '../../battle/fightSettings';
 import { CIVS } from '../../config/civilizations';
 import { COURTS, homeCourt, type Court } from '../../config/courts';
@@ -13,7 +14,7 @@ import { towerBest, towerNextFloor } from '../../systems/DailyQuestManager';
 import { bossIn, fieldBossNotes } from '../battle/BossSheet';
 import { button } from '../common';
 import { h, icon } from '../dom';
-import { chipRow, faceRow, foe, kindsOf, modeStage, pickRow, unitPic, type ChipDef } from './ModeStage';
+import { chipRow, fieldFoes, foe, kindsOf, modeStage, pickRow, unitPic, type ChipDef } from './ModeStage';
 
 /** Trận đang xem ở từng trang, nhớ giữa các lần mở bảng. null: trận kế tiếp chưa qua. */
 let floorPick: number | null = null;
@@ -97,8 +98,7 @@ export function towerPage(render: () => void): HTMLElement {
       done: done ? 'Đã qua' : undefined,
       title: boss ? FOREST_UNITS[towerBoss(floor)].name : COURTS[zone.court].name,
       sub: boss ? `Boss giữ tầng ${floor}` : undefined,
-      // Tầng chỉ có một mình boss thì hình lớn bên cạnh đã đủ, không cần hàng hình quái.
-      body: [kit && units.length === 1 ? null : faceRow(units), ...(kit ? fieldBossNotes(kit) : [])],
+      body: [...fieldFoes((...who) => floorField(floor, ...who)), ...(kit ? fieldBossNotes(kit) : [])],
       ...need,
       reward: done ? { label: 'Đã nhận thưởng của tầng này' } : { label: `Thưởng lần đầu: +${rw.heroXp} XP tướng`, resources: rw.resources },
       locked: floor > next ? `Qua tầng ${floor - 1} để mở` : undefined,

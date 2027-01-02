@@ -239,17 +239,17 @@
   "nguumavuong": {
     "tiers": {
       "1": {
-        "fw": 300,
+        "fw": 298,
         "fh": 276,
-        "anchorX": 142,
+        "anchorX": 140,
         "anchorY": 270,
         "refHeight": 262
       }
     },
     "skills": {
-      "fw": 300,
+      "fw": 298,
       "fh": 276,
-      "anchorX": 142,
+      "anchorX": 140,
       "anchorY": 270,
       "refHeight": 262
     }
@@ -259,7 +259,7 @@
       "1": {
         "fw": 334,
         "fh": 256,
-        "anchorX": 162,
+        "anchorX": 161,
         "anchorY": 252,
         "refHeight": 246
       }
@@ -267,7 +267,7 @@
     "skills": {
       "fw": 334,
       "fh": 256,
-      "anchorX": 162,
+      "anchorX": 161,
       "anchorY": 252,
       "refHeight": 246
     }
@@ -355,7 +355,7 @@
     "tiers": {
       "1": {
         "fw": 378,
-        "fh": 328,
+        "fh": 326,
         "anchorX": 191,
         "anchorY": 316,
         "refHeight": 280
@@ -363,10 +363,17 @@
     },
     "skills": {
       "fw": 378,
-      "fh": 328,
+      "fh": 326,
       "anchorX": 191,
       "anchorY": 316,
       "refHeight": 280
+    },
+    "transform": {
+      "fw": 576,
+      "fh": 532,
+      "anchorX": 297,
+      "anchorY": 521,
+      "refHeight": 500
     }
   }
 }

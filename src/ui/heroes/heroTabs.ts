@@ -1,4 +1,4 @@
-import { allyKitSkillName, canSubDragon, subKitFor } from '../../config/allyKit';
+import { allyKitSkillName, subKitFor } from '../../config/allyKit';
 import { CIVS } from '../../config/civilizations';
 import { DUONGTIEN_TUNING } from '../../config/duongtien';
 import { ITEMS } from '../../config/equipment';
@@ -6,11 +6,13 @@ import { shardsToUnlock, WISH_BOXES } from '../../config/gacha';
 import { oneLook } from '../../config/heroArt';
 import {
   hallTierForHeroTier,
+  hasSkill,
   HEROES,
   heroStats,
   heroTierEnd,
   heroTierOf,
-  DUONGTIEN_FORM_SKILLS,
+  GIANT_NAMES,
+  GIANT_SKILLS,
   KAEL_DRAGON_SKILLS,
   rarityOfHero,
   TEAM_SIZE,
@@ -20,6 +22,7 @@ import {
   type SkillDef,
 } from '../../config/heroes';
 import { SHIKIGAMI, SHIKIGAMI_IDS, TAMING_BOSS } from '../../config/megumi';
+import { SUN } from '../../config/nhatthuc';
 import { rarityOf } from '../../config/rarity';
 import { computeTeamSynergy } from '../../config/teamSynergy';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -254,7 +257,7 @@ const SKILL_KIND_LABEL: Record<SkillDef['kind'], string> = {
 
 /** Một câu mách cách dùng bộ chiêu trong trận. */
 const PLAY_TIPS: Record<HeroId, string> = {
-  kael: 'Long Hóa mở ở cấp 100. Bấm để hóa rồng, bấm lại để trở về hình người.',
+  kael: 'Ra đòn liên tục và dùng Bão Quyền để mau đầy Long Huyết. Từ cấp 100, đủ 100% thì bấm vào Kael để hóa rồng và đổi sang bộ chiêu khác. Kael là rồng tới khi bạn bấm 3. Đánh trúng càng nhiều thì Pháp Tướng Quyền càng nhiều cú đấm, nên hãy để dành nó cho lúc cần kết liễu.',
   wukong: `Đại Náo Thiên Cung gọi ${WUKONG_TUNING.dainao.count} phân thân đánh cùng trong ${WUKONG_TUNING.dainao.life / 1000} giây. Phân thân không bị đánh trúng.`,
   lubu: 'Ba chiêu tự bấm: đột kích đẩy lùi, chém lửa thiêu đốt, rồi đòn Ma Thần làm choáng cả vùng.',
   chucuoi: 'Ba chiêu tự bấm. Cây Đa Lên Trăng phủ Lãnh Địa Mặt Trăng lên sân trong 15 giây.',
@@ -265,7 +268,7 @@ const PLAY_TIPS: Record<HeroId, string> = {
   nhaiti: 'Sát thủ máu mỏng. Vào bằng Ảnh Tập, thoát bằng Liên Ảnh Trảm, để dành Nhai Tí Tất Báo cho kẻ sắp hết máu.',
   giacatluong: 'Quân sư đánh xa. Trói chân bằng Bát Trận Đồ, thổi lùi kẻ áp sát, thắp Thất Tinh Đăng trước khi vào chỗ nguy.',
   hangnga: 'Chuyên hồi máu, tự đánh yếu. Đem theo Phó tướng để cả đội cùng được chữa. Để dành Linh Dược cho lúc có người gục.',
-  nhatthuc: 'Bấm 1 để áp sát, rồi 2 để xoay lưỡi hái chém bốn nhịp. Thả Hắc Nhật khi đối thủ tụ lại.',
+  nhatthuc: `Ra đòn liên tục để ăn mặt trời, đừng đứng ngoài. Dùng Hắc Nhật gom địch lại rồi vừa xoay Nhật Luân vừa đi qua giữa đám. Từ cấp 100, ăn hết mặt trời là hóa Toàn Thực ${SUN.form.ms / 1000} giây và không thể gục. Gặp đám đông thì bấm 3 đập mặt trời sớm, vì đập sớm nổ mạnh hơn.`,
   thanhsuong: 'Đứng xa và bắn liên tục để gom Kiếm Ý. Địch áp sát thì nhảy lùi. Kiếm Ý đầy thì thả Kiếm Triều.',
   duongtien: `Đang bay bằng Hóa Ưng thì không trúng đòn, nên dùng chiêu này để vào gần hoặc để tránh. Mở Thiên Nhãn lúc địch còn đông. Từ cấp 100, mở xong là hóa Pháp Tướng ${DUONGTIEN_TUNING.phaptuong.ms / 1000} giây với bộ chiêu khác. Lúc đó bấm 1 rồi bấm 2 luôn, xích giật cả đám về xong là núi úp xuống ngay.`,
 };
@@ -295,8 +298,9 @@ export function skillsTab(id: HeroId): Node[] {
   if (id === 'kael') {
     out.push(label('Bộ chiêu khi hóa rồng'), h('div.hall-skill-list', {}, ...KAEL_DRAGON_SKILLS.map((s) => skillCard(s, 'Dạng rồng', level >= 100))));
   }
-  if (id === 'duongtien') {
-    out.push(label('Bộ chiêu khi hóa Pháp Tướng'), h('div.hall-skill-list', {}, ...DUONGTIEN_FORM_SKILLS.map((s) => skillCard(s, 'Pháp Tướng', level >= 100))));
+  const giant = GIANT_NAMES[id];
+  if (giant) {
+    out.push(label(`Bộ chiêu khi hóa ${giant.name}`), h('div.hall-skill-list', {}, ...GIANT_SKILLS[id]!.map((s) => skillCard(s, giant.name, level >= 100))));
   }
   return out;
 }
@@ -407,7 +411,7 @@ export function teamTab(id: HeroId, act: HallActions): Node[] {
         : h('span.hall-note', {}, 'Xây Đại sảnh anh hùng để mở thêm ô.'),
     ),
     h('div.hall-team-row', {}, ...Array.from({ length: TEAM_SIZE }, (_, i) => slot(i))),
-    note('Ô 1 là Chủ tướng do bạn điều khiển. Tướng ở ô 2 đến 5 là Phó tướng, tự đánh cùng trong mọi trận theo đội. Cả đội cùng nhận XP khi bạn học.'),
+    note('Ô 1 là Chủ tướng do bạn điều khiển. Tướng ở ô 2 đến 5 là Phó tướng, tự đánh cùng trong mọi trận theo đội và mạnh như khi đứng ô 1. Cả đội cùng nhận XP khi bạn học.'),
     synergyBox(slots),
   ];
 }
@@ -442,7 +446,7 @@ function synergyBox(slots: number): HTMLElement {
         {},
         h('strong', {}, `${HEROES[m.heroId].name}: `),
         kit.length
-          ? `tự dùng ${kit.map((k) => allyKitSkillName(m.heroId, k.skillId)).join(', ')}${canSubDragon(m) ? ', tự hóa rồng khi gặp địch' : ''}`
+          ? `tự dùng ${kit.map((k) => allyKitSkillName(m.heroId, k.skillId)).join(', ')}${m.heroId === 'kael' && hasSkill('kael', m.level, 'longhoa') ? ', đủ Long Huyết thì tự hóa rồng' : ''}`
           : 'chưa mở chiêu nào, chỉ đánh thường',
       );
     }),

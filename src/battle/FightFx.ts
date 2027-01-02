@@ -58,6 +58,8 @@ export class FightFx {
   soft = false;
   /** Sân cỏ sáng (mọi sân nhìn từ xa). */
   meadow = false;
+  /** Màu bụi tung lên khỏi mặt đất, cảnh đặt theo nền đang đánh. */
+  dirt = 0xffffff;
   /** Đang vẽ đè thay vì cộng sáng (kit `flatly`): trên nền cỏ, trắng cộng vào xanh thành xanh chanh. */
   flat = false;
   /** Lớp hiệu ứng nằm trên nhân vật; lớp đất nằm dưới. */
@@ -525,7 +527,7 @@ export class FightFx {
       const a = Math.random() * Math.PI;
       const dir = facing ? -facing * (0.3 + Math.random()) : Math.cos(a);
       const sp = (30 + Math.random() * 60) * size;
-      const d = this.img('fx-dust', x, y, 0xffffff, false, y + 2);
+      const d = this.img('fx-dust', x, y, this.dirt, false, y + 2);
       d.setAlpha(0.8);
       const life = 520 + Math.random() * 400;
       this.add([d], life, (u) => {
@@ -721,78 +723,6 @@ export class FightFx {
     if (!this.scene.textures.exists(key)) return;
     const g = this.scene.add.image(x, y, key).setOrigin(originX, originY).setScale(sx, sy).setTint(tint).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
     this.add([g], life, (u) => g.setAlpha(alpha * (1 - u)), delay);
-  }
-
-  /**
-   * Bóng rồng nguyên thủy khổng lồ sau lưng Kael, cùng tư thế đấm. Hiện dần, đứng yên suốt nhịp Ngưng (`holdMs`),
-   * rồi lao theo cú đấm và tan khi sóng quyền bùng ra.
-   */
-  dragonSpirit(key: string, x: number, y: number, sx: number, sy: number, originX: number, originY: number, facing: 1 | -1, holdMs: number, depth: number): void {
-    if (!this.scene.textures.exists(key)) return;
-    const tail = 520;
-    const life = holdMs + tail;
-    const s = this.scene.add.image(x, y, key).setOrigin(originX, originY).setTint(0xffc94a).setDepth(depth).setBlendMode(Phaser.BlendModes.ADD);
-    const rim = this.scene.add.image(x, y, key).setOrigin(originX, originY).setTint(0xfff3c4).setDepth(depth + 0.01).setBlendMode(Phaser.BlendModes.ADD);
-    const cut = holdMs / life;
-    this.add([s, rim], life, (u) => {
-      if (u < cut) {
-        const k = easeOut(Math.min(1, u / (cut * 0.5)));
-        const breathe = 1 + 0.015 * Math.sin(u * 40);
-        s.setScale(sx * (0.92 + 0.08 * k) * breathe, sy * (0.92 + 0.08 * k) * breathe).setAlpha(0.42 * k).setX(x);
-        rim.setScale(sx * 1.01, sy * 1.01).setAlpha(0.12 * k).setX(x);
-      } else {
-        const v = (u - cut) / (1 - cut);
-        const e = easeOut(v);
-        s.setX(x + facing * 140 * e).setScale(sx * (1 + 0.15 * e), sy * (1 + 0.05 * e)).setAlpha(0.6 * (1 - v));
-        rim.setX(x + facing * 160 * e).setAlpha(0.3 * (1 - v));
-      }
-    });
-  }
-
-  /**
-   * Sóng quyền của Long Thần Nhất Quyền: luồng sáng bắn thẳng theo hướng đấm, vòng xung kích và đá văng dọc đường.
-   * `y`: độ cao nắm đấm, `groundY`: mặt đất.
-   */
-  fistWave(x: number, y: number, facing: 1 | -1, length: number, groundY: number, scale = 1): void {
-    const reduced = this.reduced;
-    const beam = this.img('fx-streak', x, y, HOT, true, this.depthTop + 20);
-    const halo = this.img('fx-streak', x, y, GOLD, true, this.depthTop + 19);
-    beam.setOrigin(0, 0.5);
-    halo.setOrigin(0, 0.5);
-    if (facing < 0) {
-      beam.setFlipX(true).setOrigin(1, 0.5);
-      halo.setFlipX(true).setOrigin(1, 0.5);
-    }
-    this.add([beam, halo], 620, (u) => {
-      const reach = easeOut(Math.min(1, u / 0.35));
-      const thick = u < 0.35 ? 1 : 1 - (u - 0.35) / 0.65;
-      beam.setScale((length / 128) * reach, 0.9 * scale * thick).setAlpha(thick);
-      halo.setScale((length / 128) * reach * 1.04, 2.4 * scale * thick).setAlpha(0.55 * thick);
-    });
-    const burst = this.img('fx-shock', x, y, HOT, true, this.depthTop + 21);
-    this.add([burst], 420, (u) => burst.setScale((0.5 + 2.2 * easeOut(u)) * scale).setAlpha(1 - u));
-    const flare = this.img('fx-flare', x, y, 0xffffff, true, this.depthTop + 22);
-    this.add([flare], 300, (u) => flare.setScale((1.2 + 3 * easeOut(u)) * scale).setAlpha(1 - u));
-    const rings = reduced ? 2 : 5;
-    for (let i = 0; i < rings; i++) {
-      const k = (i + 1) / rings;
-      this.groundRing(x + facing * length * k * 0.95, groundY, (1.2 + 0.8 * k) * scale, i % 2 ? HOT : GOLD, 220 * k, 0.85);
-    }
-    this.groundRing(x, groundY, 3 * scale, HOT, 0, 0.95);
-    this.dust(x, groundY, reduced ? 4 : 12, 1.6 * scale, -facing);
-    if (!reduced) this.rocks(x + facing * 30, groundY, 12, facing, 1.3 * scale);
-  }
-
-  /** Nứt đất dọc đường lướt: chuỗi bụi và vòng nhỏ từ `x0` tới `x1`. */
-  groundCrack(x0: number, x1: number, y0: number, y1: number, scale = 1): void {
-    const n = this.reduced ? 3 : 7;
-    for (let i = 0; i <= n; i++) {
-      const k = i / n;
-      const x = x0 + (x1 - x0) * k;
-      const y = y0 + (y1 - y0) * k;
-      this.groundRing(x, y, 0.7 * scale, GOLD, 30 * i, 0.55);
-      if (!this.reduced || i % 2 === 0) this.dust(x, y, 2, 0.9 * scale, Math.sign(x1 - x0) || 1);
-    }
   }
 
   /** Gạt đòn (Long Bộ Tá Lực): vòng cung sáng xanh trước mặt. */

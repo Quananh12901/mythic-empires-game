@@ -3,25 +3,36 @@ import type { DefenseSim } from '../DefenseSim';
 import * as megumiDef from '../heroes/megumi/defense';
 import * as combat from './combat';
 import * as aid from './aid';
+import { commanderDef } from './commander';
+import * as solo from './solo';
+import { spawnWukongClones } from '../heroes/wukong/defense';
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { HEROES, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
   allyKitFor,
+  castFed,
+  dimStrike,
   formHurt,
   formMods,
-  allyKitTargets,
   engageOffset,
-  primaryMult,
+  killFed,
+  kitHits,
   settleMoving,
-  spreadHeroes, hitGapOf, hitSkill, swingHits } from '../../config/allyKit';
-import { dropGiant, feedGiant } from '../../config/duongtien';
+  showsNow,
+  spreadHeroes,
+  hitGapOf,
+  hitSkill,
+  type AllyKitSkill,
+} from '../../config/allyKit';
+import { dropForms } from '../../config/giant';
+import { soloCut, soloEdge, soloLanded, soloSafe, soloSlain } from '../../config/soloTraits';
 import { heroStats } from '../../config/heroes';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD } from '../../config/defense';
 import { laneSide } from '../../config/lane';
-import { absorbWard, healFactor, isSilenced, rallyDamage } from '../../config/counters';
+import { absorbWard, blinded, defFactor, isDimmed, isSilenced, mend, rallyDamage } from '../../config/counters';
 import { type DefenseUnit, type GuardFoe, GUARD_ZONE, GUARD_REVIVE_MS, LANE_MID } from './types';
 import { defenseKitOf } from '../heroes/defenseKit';
 
@@ -61,7 +72,7 @@ export function spawnGuards(sim: DefenseSim, list: readonly { heroId: HeroId; le
       slot: i,
       homeX,
       homeY,
-      cd: [0, 1600 + i * 500, 4200 + i * 700, 7000 + i * 900],
+      cd: [0, 1600 + i * 500, 4200 + i * 700, 7000 + i * 900, 8000 + i * 900],
       cast: null,
       action: null,
       nextAssist: 1800 + i * 500,
@@ -82,9 +93,13 @@ export function guardFoes(sim: DefenseSim): GuardFoe[] {
 
 export function hurtGuardFoe(sim: DefenseSim, f: GuardFoe, raw: number, by: DefenseUnit): number {
   if ('kind' in f) return combat.damageUnit(sim, f, raw, undefined, by);
-  if (!f.alive) return 0;
+  if (!f.alive || soloSafe(f, sim.time)) return 0;
+  if (blinded(by, sim.time, () => sim.rand())) {
+    sim.allyQueue.push({ type: 'miss', t: sim.time, x: f.x, y: f.y });
+    return 0;
+  }
   const taluc = SKILL_TUNING.taluc;
-  if (f.dragon && sim.heroRand() < taluc.chance) {
+  if (f.dragon && !isDimmed(f, sim.time) && sim.heroRand() < taluc.chance) {
     // Long Bộ Tá Lực: gạt đòn rồi phản một cú nếu kẻ đánh còn trong tầm.
     sim.allyQueue.push({ type: 'parry', t: sim.time, allyId: f.id, x: f.x, y: f.y });
     sim.schedule(taluc.counterDelay, 0, () => {
@@ -92,10 +107,12 @@ export function hurtGuardFoe(sim: DefenseSim, f: GuardFoe, raw: number, by: Defe
     });
     return 0;
   }
-  const loss = Math.min(f.hp, absorbWard(f, formHurt(f, raw, sim.time), sim.time));
+  const me = solo.fighterOf(f);
+  const loss = Math.min(f.hp, absorbWard(f, formHurt(f, raw * rallyDamage(by, sim.time) * soloCut(f, f, solo.worldOf(sim, me)), sim.time), sim.time));
   f.hp -= loss;
   f.hurtAt = sim.time;
-  if (f.hp <= 0) subDown(sim, f);
+  if (loss > 0) solo.wasHit(sim, me, by);
+  if (f.hp <= 0 && !solo.rises(sim, me)) subDown(sim, f);
   return loss;
 }
 
@@ -104,18 +121,54 @@ export function subDown(sim: DefenseSim, a: AllyHeroUnit & { reviveAt: number })
   a.alive = false;
   a.deadAt = sim.time;
   a.reviveAt = sim.time + 14_000;
-  a.dragon = false;
-  dropGiant(a);
+  dropForms(a);
   defenseKitOf(a.heroId).onSideDown?.(sim, 'ally');
 }
 
-/** Một đòn của Phó tướng lên một quái (kèm hệ số và hút máu của dạng đang mang). */
-export function subStrike(sim: DefenseSim, a: AllyHeroUnit, e: DefenseUnit, mult: number, isAssist: boolean): void {
+/** Một đòn của Phó tướng lên một quái, kèm nội tại, hệ số và hút máu của dạng đang mang. `sk`: chiêu đang ra, thiếu là đòn đánh thường. */
+export function subStrike(sim: DefenseSim, a: AllyHeroUnit & { reviveAt: number }, e: DefenseUnit, mult: number, isAssist: boolean, sk?: AllyKitSkill): void {
+  if (!e.alive) return;
+  if (blinded(a, sim.time, () => sim.rand())) {
+    sim.allyQueue.push({ type: 'miss', t: sim.time, x: e.x, y: e.y });
+    return;
+  }
   const m = formMods(a, sim.time);
-  const dealt = combat.damageUnit(sim, e, a.atk * m.atk * mult * rallyDamage(a, sim.time), undefined, undefined, `${a.heroId}:${a.castSkill?.skillId ?? 'basic'}`);
-  if (m.lifesteal > 0) a.hp = Math.min(a.maxHp, a.hp + Math.round(dealt * m.lifesteal * healFactor(a, sim.time)));
-  if (!e.alive && !e.struct) feedGiant(a, sim.time);
-  sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist });
+  const w = solo.worldOf(sim, solo.fighterOf(a));
+  const edge = soloEdge(a, a, e, sk, w);
+  const raw = a.atk * m.atk * mult * edge.mult * rallyDamage(a, sim.time);
+  const dealt = combat.damageUnit(sim, e, raw, edge.pierce ? e.def * (1 - edge.pierce) : undefined, undefined, `${a.heroId}:${sk?.skillId ?? 'basic'}`, false, a);
+  if (m.lifesteal > 0) mend(a, dealt * m.lifesteal, sim.time);
+  const ray = dealt > 0 ? soloLanded(a, a, e, dealt, edge.crit, sk, w) : null;
+  if (!e.alive && !e.struct) {
+    killFed(a, sim.time);
+    soloSlain(a, a, sk, w);
+  } else if (e.alive && sim.dimmable(e)) dimStrike(a.heroId, a.level, a, e, sim.time);
+  sim.allyQueue.push({ type: 'hit', t: sim.time, allyId: a.id, heroId: a.heroId, fromX: a.x, fromY: a.y, x: e.x, y: e.y, damage: dealt, isAssist, skillId: sk?.skillId });
+  if (ray && e.alive) subStrike(sim, a, e, ray.mult, isAssist, ray);
+}
+
+/** Giáp thật của một đích, để tính phần giáp bị xuyên qua và ước lượng đòn kết liễu. */
+export const armourOf = (sim: DefenseSim, f: GuardFoe): number =>
+  ('kind' in f ? (f.hero ? commanderDef(sim) : f.def) : f.def * formMods(f, sim.time).def) * defFactor(f, sim.time);
+
+/** Một đòn của tướng phe địch lên một đích phe ta. Cùng nội tại và hệ số với Phó tướng. */
+export function guardStrike(sim: DefenseSim, u: DefenseUnit, f: GuardFoe, mult: number, isAssist: boolean, sk?: AllyKitSkill): void {
+  if (!f.alive) return;
+  const g = u.guard!;
+  const m = formMods({ ...g, hp: u.hp, maxHp: u.maxHp }, sim.time);
+  const w = solo.worldOf(sim, solo.fighterOf(u));
+  const edge = soloEdge(g, u, f, sk, w);
+  const armour = edge.pierce ? armourOf(sim, f) : 0;
+  const through = (100 + armour) / (100 + armour * (1 - edge.pierce));
+  const dealt = hurtGuardFoe(sim, f, u.atk * m.atk * (u.weakenUntil > sim.time ? WEAKEN_ATK_MULT : 1) * mult * edge.mult * through, u);
+  if (m.lifesteal > 0) mend(u, dealt * m.lifesteal, sim.time);
+  const ray = dealt > 0 ? soloLanded(g, u, f, dealt, edge.crit, sk, w) : null;
+  if (!f.alive) {
+    killFed(g, sim.time);
+    soloSlain(g, u, sk, w);
+  } else if (!('kind' in f) || sim.dimmable(f)) dimStrike(g.heroId, u.level, u, f, sim.time);
+  sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: f.x, y: f.y, damage: dealt, isAssist, skillId: sk?.skillId });
+  if (ray && f.alive) guardStrike(sim, u, f, ray.mult, isAssist, ray);
 }
 
 export function tickGuards(sim: DefenseSim, dt: number): void {
@@ -151,6 +204,7 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
       continue;
     }
     u.moving = false;
+    solo.tick(sim, solo.fighterOf(u));
     if (u.impact && sim.time >= u.impact) {
       u.impact = 0;
       resolveGuardAction(sim, u);
@@ -193,7 +247,8 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
 
     // Câm lặng (trang bị Mộng Hồ Tiêu): tướng trấn thủ chỉ đánh thường.
     if (!isSilenced(u, sim.time) && sim.time >= g.nextAssist) {
-      const sk = allyKitFor(g.heroId, u.level).find((k) => sim.time >= (g.cd[k.slot] ?? 0) && dist <= k.range);
+      const self = solo.fighterOf(u);
+      const sk = solo.choose(sim, self, allyKitFor(g.heroId, u.level), target, dist, () => true);
       if (sk) {
         g.cast = sk;
         g.hitsLeft = sk.hits ?? 1;
@@ -203,12 +258,14 @@ export function tickGuards(sim: DefenseSim, dt: number): void {
         u.actionEnd = sim.time + sk.castMs;
         g.cd[sk.slot] = sim.time + sk.cooldownMs;
         g.nextAssist = sim.time + sk.castMs + ALLY_SKILL_GAP_MS;
+        const from = u.x;
         if (sk.dash) {
           const gap = Math.max(sk.dashGap ?? 40, Math.abs(target.x - u.x) - sk.dash);
           u.x = Math.max(g.homeX - GUARD_ZONE - 40, Math.min(me.gateX + 20, target.x - u.facing * gap));
           u.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, u.y + (target.y - u.y) * 0.5));
           if (gap < 0) u.facing = u.facing === 1 ? -1 : 1;
         }
+        solo.begin(sim, self, sk, target, from);
         continue;
       }
     }
@@ -246,23 +303,22 @@ export function tickFoeMoon(sim: DefenseSim, guards: readonly DefenseUnit[]): vo
   for (const o of sim.army('enemy')) heal(o, cfg.troopHealPctPerSec);
   const caster = guards.find((o) => o.guard!.heroId === 'chucuoi');
   if (!caster) return;
-  for (const f of guardFoes(sim)) {
-    const dealt = hurtGuardFoe(sim, f, caster.atk * cfg.moonDotMult, caster);
-    if (dealt > 0) sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: caster.id, heroId: 'chucuoi', fromX: f.x, fromY: f.y, x: f.x, y: f.y, damage: dealt });
-  }
+  for (const f of guardFoes(sim)) guardStrike(sim, caster, f, cfg.moonDotMult, true, allyKitFor('chucuoi', caster.level)[0]);
+}
+
+/**
+ * Chiêu của tướng địch làm choáng `f`. Tướng thống lĩnh của người chơi không bị, để tay điều khiển vẫn chạy.
+ * Phó tướng chỉ bị khi tướng địch dùng đủ bộ chiêu (Thử trận), vì ở đó hai phe phải như nhau.
+ */
+export function stunByGuard(sim: DefenseSim, f: GuardFoe, ms: number): void {
+  if ('kind' in f ? f.hero : !sim.cfg.foeFullKit) return;
+  f.stunnedUntil = Math.max(f.stunnedUntil ?? 0, sim.time + ms);
 }
 
 /** Đòn của tướng trấn thủ chạm mục tiêu: đánh thường hoặc một chiêu trong bộ chiêu. */
 export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
   const g = u.guard!;
-  const mods = formMods({ ...g, hp: u.hp, maxHp: u.maxHp }, sim.time);
-  const atk = u.atk * mods.atk * (u.weakenUntil > sim.time ? WEAKEN_ATK_MULT : 1);
-  const strike = (f: GuardFoe, raw: number): number => {
-    const dealt = hurtGuardFoe(sim, f, raw, u);
-    if (mods.lifesteal > 0) u.hp = Math.min(u.maxHp, u.hp + Math.round(dealt * mods.lifesteal * healFactor(u, sim.time)));
-    if (!f.alive) feedGiant(g, sim.time);
-    return dealt;
-  };
+  const me = solo.fighterOf(u);
   if (g.cast?.summon && g.action !== 'basic') {
     megumiDef.subSummon(sim, u, g.cast, 'enemy');
     return;
@@ -273,16 +329,14 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
   const whole = g.cast;
   const sk = whole && hitSkill(whole, g.hitsLeft);
   if (!sk || g.action === 'basic') {
-    if (Math.hypot(primary.x - u.x, (primary.y - u.y) * 1.4) > u.range * mods.range + 60) return;
-    for (const s of swingHits(g, u, u.swings, primary, foes)) {
-      const dealt = strike(s.foe, atk * s.mult);
-      sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: s.foe.x, y: s.foe.y, damage: dealt });
-    }
+    if (Math.hypot(primary.x - u.x, (primary.y - u.y) * 1.4) <= u.range * formMods({ ...g, hp: u.hp, maxHp: u.maxHp }, sim.time).range + 60) solo.swing(sim, me, primary);
     return;
   }
   if (sk.shape !== 'field') u.facing = primary.x >= u.x ? 1 : -1;
-  const first = !sk.hits || g.hitsLeft === sk.hits;
+  const beat = (sk.hits ?? 1) - g.hitsLeft;
+  const first = beat <= 0;
   const last = g.hitsLeft <= 1;
+  const show = showsNow(sk, g.hitsLeft);
   if (g.hitsLeft > 1) {
     g.hitsLeft--;
     u.impact = sim.time + hitGapOf(sk, g.hitsLeft);
@@ -293,28 +347,28 @@ export function resolveGuardAction(sim: DefenseSim, u: DefenseUnit): void {
     sim.foeMoonUntil = sim.time + cfg.domainDuration;
     sim.events.push({ type: 'heroFx', t: sim.time, fx: 'moonDomain', x: u.x, y: u.y, on: true });
   }
+  if (sk.clones) spawnWukongClones(sim, sk.clones.count, sk.clones.life, u);
   const hitTargets: { x: number; y: number }[] = [];
-  for (const f of allyKitTargets(sk, u, primary, foes)) {
+  for (const { foe: f, mult } of kitHits(sk, g, u, primary, foes, beat, solo.FIELD)) {
     if (!f.alive) continue;
     if ('kind' in f) {
-      if (sk.wetMs) f.wetUntil = Math.max(f.wetUntil, sim.time + sk.wetMs);
       if (sk.burnMs && !f.hero) {
         f.burnUntil = sim.time + sk.burnMs;
         f.burnTickAt = sim.time + 1000;
-        f.burnDmg = Math.max(1, Math.round(atk * 0.35));
+        f.burnDmg = Math.max(1, Math.round(u.atk * formMods({ ...g, hp: u.hp, maxHp: u.maxHp }, sim.time).atk * sk.burnMult!));
       }
       if (sk.slowMs) f.slowedUntil = Math.max(f.slowedUntil, sim.time + sk.slowMs);
-      // Không làm choáng tướng thống lĩnh của người chơi để tay điều khiển vẫn chạy.
-      if (sk.stunMs && !f.hero) f.stunnedUntil = Math.max(f.stunnedUntil, sim.time + sk.stunMs);
-      if (sk.rootMs || sk.pushPx || sk.yank) aid.hinder(sim, u, f, { rootMs: sk.rootMs, pushPx: sk.pushPx, yank: sk.yank });
+      if (sk.rootMs || sk.pushPx || sk.yank) aid.hinder(sim, u, f, { rootMs: sk.rootMs, pushPx: sk.pushPx, yank: sk.yank }, primary);
     }
-    const dealt = strike(f, atk * (f === primary ? primaryMult(sk, f) : (sk.splashMult ?? sk.mult)));
+    if (sk.stunMs) stunByGuard(sim, f, sk.stunMs);
     hitTargets.push({ x: f.x, y: f.y });
-    sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: u.id, heroId: g.heroId, fromX: u.x, fromY: u.y, x: f.x, y: f.y, damage: dealt, isAssist: true });
+    guardStrike(sim, u, f, mult, true, sk);
+    if (sk.devour && 'kind' in f && f.alive && sim.controllable(f) && f.hp <= f.maxHp * sk.devour) guardStrike(sim, u, f, (f.maxHp * 20) / u.atk, true, sk);
   }
+  if (first) solo.linger(sim, me, sk, { x: primary.x, y: primary.y });
+  if (hitTargets.length) castFed(g, sk, last, sim.time);
   aid.squadAid(sim, 'enemy', u, sk, first, last);
-  // Chiêu nhiều nhịp: tên chiêu và hiệu ứng mở đầu chỉ hiện ở nhịp đầu.
-  if (!first) return;
+  if (!show) return;
   const healPct = (sk.selfHealPct ?? 0) + (sk.teamHealPct ?? 0);
   if (healPct > 0 && u.hp < u.maxHp) {
     const gain = Math.min(u.maxHp - u.hp, Math.max(1, Math.round(u.maxHp * healPct)));

@@ -2,6 +2,7 @@
 import type { BattleSim } from '../BattleSim';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { SKILL_TUNING } from '../../config/heroes';
+import { KAEL } from '../../config/kael';
 import { MEGUMI_CHANNEL, SHIKIGAMI } from '../../config/megumi';
 import { FOREST_UNITS, forestIdOf } from '../../config/forest';
 import { isBossId } from '../../config/bosses';
@@ -102,6 +103,9 @@ export function backOff(hero: Unit, foe: Unit, side: number, gap: number): void 
   hero.x = Math.min(ARENA.width - edge(hero), Math.max(edge(hero), x));
 }
 
+/** Chiêu lướt xuyên qua hoặc bay qua đầu hàng địch: Nhai Tí tan vào bóng, Dương Tiễn hóa chim ưng, Kael lướt trong Bão Quyền và ở trên không khi tung Pháp Tướng Quyền. */
+const PASSES: ReadonlySet<string> = new Set(['nhaitiSkill1', 'nhaitiSkill2', 'duongtienSkill1', 'storm', 'dragonAvatar']);
+
 /** Đẩy các đơn vị cùng phe ra khỏi nhau để không chồng hình. */
 export function separate(sim: BattleSim): void {
   const alive = sim.units.filter((u) => u.alive);
@@ -118,13 +122,11 @@ export function separate(sim: BattleSim): void {
         // Hành Tự Bí lướt xuyên qua hàng địch: không đẩy địch theo trong lúc lướt.
         const passing = (w: Unit) =>
           (w.action?.kind === 'diephamSkill1' && !!w.action.dash && sim.time < w.action.start + w.action.dash.endOffset) ||
-          // Long Thần Nhất Quyền lướt xuyên qua hàng địch trong lúc chiến trường đứng yên: không xô ai.
-          w.action?.kind === 'dragonGodFist' ||
+          // Long Thần Truy Kích chạy từ kẻ này sang kẻ khác và lao xuyên qua: không xô ai.
+          (w.action?.kind === 'dragonChase' && sim.time < w.action.start + KAEL.chase.dashEnd) ||
           // Lao Húc tự đặt vị trí từng bước, dừng sẵn ở đúng khoảng cách.
           w.action?.kind === 'mahoRush' ||
-          // Nhai Tí tan vào bóng rồi lướt xuyên qua hàng địch.
-          // Dương Tiễn hóa chim ưng bay qua đầu.
-          (!!w.action?.dash && (w.action.kind === 'nhaitiSkill1' || w.action.kind === 'nhaitiSkill2' || w.action.kind === 'duongtienSkill1') && sim.time < w.action.start + w.action.dash.endOffset);
+          (!!w.action?.dash && PASSES.has(w.action.kind) && sim.time < w.action.start + w.action.dash.endOffset);
         if (passing(a) || passing(b)) continue;
         // Hai thân thường 58, nhỏ hơn tầm đánh 68 - 4. Rồng hay boss to thì giãn thêm, và reachTo cộng đúng phần đó.
         const gap = sim.bodyGap(hero, foe);

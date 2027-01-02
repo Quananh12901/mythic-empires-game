@@ -591,6 +591,64 @@ class Sfx {
     this.burst(ctx, { dur: 1, freq: 500, q: 0.5, gain: 0.3, type: 'lowpass' });
   }
 
+  /**
+   * Hai chiêu cuối của Kael. Bão Quyền: `rush` lao đi, `step` mỗi lần lướt, `coil` nén lại, `blast` cú đấm nổ.
+   * Pháp Tướng Quyền: `rise` bật lên, `giant` pháp tướng gầm, `fist` mỗi nắm đấm lửa cắm xuống, `merge` nhập vào người, `crash` cú rơi cuối.
+   */
+  dragon(kind: 'rush' | 'step' | 'coil' | 'blast' | 'rise' | 'giant' | 'fist' | 'merge' | 'crash', i = 0): void {
+    const ctx = this.ready(`dragon:${kind}`, kind === 'fist' ? 45 : 60);
+    if (!ctx) return;
+    switch (kind) {
+      case 'rush':
+        this.burst(ctx, { dur: 0.26, freq: 1500, q: 0.5, gain: 0.5 });
+        this.burst(ctx, { dur: 0.16, freq: 4200, q: 0.7, gain: 0.16, type: 'highpass' });
+        this.tone(ctx, { from: 90, to: 300, dur: 0.18, gain: 0.3 });
+        break;
+      case 'step':
+        this.burst(ctx, { dur: 0.07, freq: 2100 + 190 * i, q: 0.9, gain: 0.34 });
+        this.tone(ctx, { from: 420 + 34 * i, to: 150, dur: 0.07, gain: 0.1, type: 'triangle' });
+        break;
+      case 'coil':
+        this.tone(ctx, { from: 46, to: 150, dur: 0.28, gain: 0.5, attack: 0.2 });
+        this.tone(ctx, { from: 180, to: 760, dur: 0.27, gain: 0.05, type: 'sawtooth', attack: 0.2 });
+        this.burst(ctx, { dur: 0.26, freq: 800, q: 1.4, gain: 0.2 });
+        break;
+      case 'blast':
+        this.tone(ctx, { from: 150, to: 24, dur: 0.95, gain: 1 });
+        this.burst(ctx, { dur: 0.55, freq: 260, q: 0.5, gain: 0.95, type: 'lowpass' });
+        this.burst(ctx, { dur: 0.08, freq: 2300, q: 0.7, gain: 0.8 });
+        for (let k = 0; k < 8; k++) this.burst(ctx, { dur: 0.05, freq: 1300 + 160 * k, q: 1.5, gain: 0.3, delay: k * 0.014 });
+        break;
+      case 'rise':
+        this.tone(ctx, { from: 54, to: 210, dur: 0.42, gain: 0.5, attack: 0.16 });
+        this.burst(ctx, { dur: 0.6, freq: 420, q: 0.5, gain: 0.55, type: 'lowpass', delay: 0.12 });
+        this.burst(ctx, { dur: 0.7, freq: 2700, q: 0.6, gain: 0.1, delay: 0.2 });
+        break;
+      case 'giant':
+        this.tone(ctx, { from: 74, to: 42, dur: 1.25, gain: 0.42, type: 'sawtooth', attack: 0.07 });
+        this.tone(ctx, { from: 112, to: 61, dur: 1.2, gain: 0.22, type: 'sawtooth', attack: 0.07 });
+        this.burst(ctx, { dur: 1.1, freq: 340, q: 0.6, gain: 0.75 });
+        this.burst(ctx, { dur: 0.9, freq: 1900, q: 0.5, gain: 0.12, delay: 0.05 });
+        break;
+      case 'fist':
+        this.burst(ctx, { dur: 0.16, freq: (i % 2 ? 620 : 820) + Math.random() * 180, q: 0.7, gain: 0.5 });
+        this.tone(ctx, { from: i % 2 ? 128 : 156, to: 40, dur: 0.22, gain: 0.55 });
+        break;
+      case 'merge':
+        this.tone(ctx, { from: 82, to: 460, dur: 0.4, gain: 0.3, attack: 0.3 });
+        this.burst(ctx, { dur: 0.42, freq: 1300, q: 0.9, gain: 0.3 });
+        this.burst(ctx, { dur: 0.3, freq: 3600, q: 0.7, gain: 0.14, type: 'highpass', delay: 0.16 });
+        break;
+      case 'crash':
+        this.tone(ctx, { from: 124, to: 20, dur: 1.9, gain: 1 });
+        this.tone(ctx, { from: 86, to: 38, dur: 1.3, gain: 0.24, type: 'sawtooth', attack: 0.05 });
+        this.burst(ctx, { dur: 1.4, freq: 190, q: 0.5, gain: 1, type: 'lowpass' });
+        this.burst(ctx, { dur: 0.12, freq: 1800, q: 0.7, gain: 0.85 });
+        for (let k = 0; k < 8; k++) this.burst(ctx, { dur: 0.1, freq: 480 + Math.random() * 1700, q: 1.3, gain: 0.24, delay: 0.14 + k * 0.08 + Math.random() * 0.05 });
+        break;
+    }
+  }
+
   ultimate(): void {
     const ctx = this.ready('ult', 300);
     if (!ctx) return;

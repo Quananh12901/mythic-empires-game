@@ -23,77 +23,8 @@ export interface TeamSynergySummary {
   multiCivAlliance: boolean;
 }
 
-export const ASSIST_SKILL_INFO: Record<HeroId, { name: string; desc: string; cooldownMs: number }> = {
-  kael: {
-    name: 'Long Quyền Xung Kích',
-    desc: 'Mỗi 6,5 giây tung sóng quyền rồng xuyên qua hàng địch phía trước.',
-    cooldownMs: 6500,
-  },
-  wukong: {
-    name: 'Lốc Gậy Như Ý',
-    desc: 'Mỗi 6,5 giây xoay lốc vàng đánh lan quanh thân và miễn nhiễm sát thương ngắn.',
-    cooldownMs: 6500,
-  },
-  lubu: {
-    name: 'Họa Kích Trảm Viêm',
-    desc: 'Mỗi 6,5 giây chém sóng trăng khuyết lửa gây sát thương rộng và thiêu đốt 3 giây.',
-    cooldownMs: 6500,
-  },
-  chucuoi: {
-    name: 'Ánh Trăng Cội Đa',
-    desc: 'Mỗi 6,5 giây phóng sóng trăng làm chậm địch và hồi máu cho Chủ tướng cùng đồng minh.',
-    cooldownMs: 6500,
-  },
-  diepham: {
-    name: 'Thánh Quyền Chấn Địa',
-    desc: 'Mỗi 6,5 giây tung luân bàn quyền vàng diện rộng, đẩy lùi và làm choáng 1 giây.',
-    cooldownMs: 6500,
-  },
-  vanlong: {
-    name: 'Lôi Châu Giáng Thế',
-    desc: 'Đánh xa 300px; mỗi 6,5 giây phóng sét chuỗi nhảy qua tối đa 3 kẻ địch và làm ướt.',
-    cooldownMs: 6500,
-  },
-  megumi: {
-    name: 'Bầy Sói Bóng',
-    desc: 'Mỗi 6,5 giây gọi Ngọc Khuyển từ bóng cắn đối thủ gần nhất và gây chảy máu.',
-    cooldownMs: 6500,
-  },
-  nguumavuong: {
-    name: 'Man Ngưu Mở Đường',
-    desc: 'Mỗi 6,5 giây húc vào hàng địch, đẩy lùi và làm choáng kẻ trúng đòn.',
-    cooldownMs: 6500,
-  },
-  nhaiti: {
-    name: 'Bóng Sau Lưng',
-    desc: 'Mỗi 6,5 giây tan vào bóng rồi hiện ra sau lưng mục tiêu, chém một nhát nặng.',
-    cooldownMs: 6500,
-  },
-  giacatluong: {
-    name: 'Gió Đông Trợ Trận',
-    desc: 'Đánh xa 300px; mỗi 6,5 giây thổi gió đẩy lùi và làm chậm cả hàng địch.',
-    cooldownMs: 6500,
-  },
-  hangnga: {
-    name: 'Trăng Rằm Soi Bạn',
-    desc: 'Đánh xa 280px; mỗi 6,5 giây gọi trăng rằm trúng địch và hồi máu cho cả đội.',
-    cooldownMs: 6500,
-  },
-  nhatthuc: { name: 'Hắc Nhật Trấn Trận', desc: 'Lao vào giữa địch, xoay lưỡi hái rồi thả Hắc Nhật.', cooldownMs: 4800 },
-  thanhsuong: {
-    name: 'Phi Kiếm Hộ Trận',
-    desc: 'Đánh xa 330px; mỗi 6,5 giây phóng ba thanh kiếm xuyên hàng địch và làm chậm.',
-    cooldownMs: 6500,
-  },
-  duongtien: {
-    name: 'Thiên Nhãn Trợ Trận',
-    desc: 'Hóa chim ưng bổ nhào, bổ nứt đất, rồi mở Thiên Nhãn chém ngang hàng địch và hóa khổng lồ.',
-    cooldownMs: 6500,
-  },
-};
-
 /**
- * Tính hiệu ứng cộng hưởng và trợ chiến của đội hình 5 ô:
+ * Chỉ số cả đội được cộng thêm theo đội hình 5 ô. Chiêu và nội tại của Phó tướng nằm ở config/allyKit.ts và config/soloTraits.ts.
  * - Ô 1 là Chủ tướng điều khiển chính.
  * - Ô 2..5 là các Phó tướng trực tiếp xuất chiến cùng Chủ tướng trên sân Đấu trường & Quân đoàn,
  *   đồng thời cộng % chỉ số và Năng lượng khởi đầu theo cấp & bậc tiến hóa.

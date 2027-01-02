@@ -21,7 +21,7 @@ const enum Art {
 export const SKILL_ART: Partial<Record<HeroId, readonly string[]>> = {
   lubu: ['horse', 'halberd'],
   diepham: ['cauldron'],
-  kael: ['dragon_fist'],
+  kael: ['dragon_fist', 'fire_giant', 'fire_fist', 'fire_burst', 'fire_ring', 'dragon_open', 'dragon_shut', 'dragon_body'],
   megumi: ['mahoraga_fist'],
   nguumavuong: ['bull_charge', 'bull_rear', 'bull_roar'],
   nhaiti: ['wolf_open', 'wolf_shut'],
@@ -139,12 +139,6 @@ export class SpellArt {
       case 'kael': {
         if (a === 'transform') {
           this.paint(Art.Drake, x - f * 0.22 * h, y - h * 0.32, h * 1.93, flash(ms, 15, 850), back, -0.16 * f, f);
-        } else if (a === 'dragongodfist' || a === 'godfist') {
-          const c = SKILL_TUNING.longthan;
-          const strike = c.still + c.eyes + c.dash + c.freeze;
-          const leap = clamp((ms - strike) / 500);
-          this.paint(Art.Drake, x + f * h * (-0.35 + 2.1 * leap), y - h * (0.39 - 0.3 * leap), 2.06 * h,
-            flash(ms, strike - c.freeze, c.freeze + 480), back, f * (0.25 * leap - 0.08), f);
         } else if (a === 'ultimate') {
           release(Art.Drake, SKILL_TUNING.thienlong.hitAt, 1.94, 470, 0.24);
         } else if (/combo|rampage|upper/.test(a)) {

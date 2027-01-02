@@ -326,6 +326,8 @@ function daoTroi(fx: FightFx, c: CastFx): void {
     const t = u * life, e = easeIn(clamp01(t / fall)), sq = t > fall ? 0.1 * Math.exp(-(t - fall) / 45) : 0;
     im.setPosition(toX - f * h * (c.arena ? 0.1 : 0.3), toY + h * 0.1 - (1 - e) * h * 1.5).setScale(f * k * (1 + sq), k * (1 - sq)).setAlpha(0.96 * clamp01(t / 70) * clamp01((life - t) / 200));
   }, { delay: landAt - fall, depth: c.arena ? toY - 2 : fx.depthTop - 30 }).setOrigin(0.5, 0.985);
+  // Phó tướng không báo lúc chạm đất: tự vẽ hố chân.
+  if (c.aimed) at(fx, landAt, () => stompCrater(fx, toX, toY, h, f));
 }
 
 /** Dấu chân khổng lồ lún nứt đất. */
@@ -458,6 +460,10 @@ export const vfx: HeroVfx = {
     else if (t.kind === 'diephamFinal' || t.kind === 'diephamSkill3' || t.kind === 'diephamStomp' || t.kind === 'diephamFist') shards(fx, t.x, t.y, t.groundY, 3, t.h * 1.4, t.h * 0.08, t.facing);
     else lightPunch(fx, t, t.kind === 'strike' ? 0.85 : 0.75);
     return true;
+  },
+  // Phó tướng ở Thánh Thể gọi từng nắm đấm trời. Tướng đang cầm đi đường `heroFx`.
+  cue(fx, c) {
+    if (c.cue === 'fist') skyFist(fx, c.toX, c.toY, c.h * (c.arena ? 1 : FAR), c.toX >= c.x ? 1 : -1, c.x, c.y, 0, c.n);
   },
   // Thánh Thể: đỉnh nhỏ trấn sau vai, thỉnh thoảng một cổ tự rời thân bay lên.
   frame(fx, { body, groundY, h, t }) {

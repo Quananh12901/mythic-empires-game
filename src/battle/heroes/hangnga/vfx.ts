@@ -6,7 +6,7 @@ import { HANGNGA_TUNING as T } from '../../../config/hangnga';
 import type { FightFx } from '../../FightFx';
 import { bigArt, feetOf, firstHit, flat, hitSlot, live, onFloor, rim, sizeOf, slotOf, TAU, WHITE, type Spot } from '../../vfx/cast';
 import { at, clamp01, dim, easeIn, easeOut, envelope, flash, groundWave, motes, pillar, qty, rand, smoke, sparks, sprite } from '../../vfx/kit';
-import type { CastFx, CueFx, FrameFx, HeroVfx, HitFx } from '../heroVfx';
+import type { CastFx, CueFx, FrameFx, HeroBody, HeroVfx, HitFx } from '../heroVfx';
 import { texBeam, texBloom, texDrop, texLotus, texPhases, texVeil } from './art';
 
 const ROSE = 0xff9ad5;
@@ -242,9 +242,26 @@ function hit(fx: FightFx, e: HitFx): boolean {
   return true;
 }
 
+/** Cụm mây dưới chân ra lần cuối lúc nào. */
+const clouds = new WeakMap<HeroBody, number>();
+
+/** Đang lướt đi: từng cụm mây hồng nhạt đỡ gót hài rồi tan lại phía sau. */
+function rideCloud(fx: FightFx, f: FrameFx): void {
+  const air = (f.groundY - f.body.y) / f.h, last = clouds.get(f.body) ?? 0;
+  if (air < 0.03 || air > 0.18 || (f.t >= last && f.t - last < 95)) return;
+  clouds.set(f.body, f.t);
+  const side = f.body.scaleX < 0 ? -1 : 1;
+  // Hai cụm một lượt, cụm trước đón sẵn chỗ sắp lướt tới nên mây không bị bỏ lại sau lưng.
+  for (const [ahead, k] of [[0.2, 0.34], [0.02, 0.44]] as const) {
+    smoke(fx, f.body.x + side * f.h * ahead, f.groundY - f.h * 0.03, 1, f.h * k, Math.random() < 0.4 ? BLUSH : WHITE, { spread: f.h * 0.1, rise: f.h * 0.04, life: 480, drift: -side * f.h * 0.1, alpha: 0.72, depth: f.body.depth + (Math.random() < 0.5 ? 0.2 : -0.2) });
+  }
+}
+
 /** Thỉnh thoảng một bông quế rơi quanh mình. */
 function frame(fx: FightFx, f: FrameFx): void {
-  if (fx.reduced || fx.load > 200 || Math.random() > f.dt / 900 || !live(f.body)) return;
+  if (fx.reduced || fx.load > 200 || !live(f.body)) return;
+  rideCloud(fx, f);
+  if (Math.random() > f.dt / 900) return;
   blooms(fx, f.body.x, f.body.y - f.h * 1.05, 1, f.h * 0.5, f.h * 0.85, { fall: f.h * 0.95, life: 1300, depth: f.body.depth + (Math.random() < 0.5 ? 0.3 : -0.3) });
 }
 

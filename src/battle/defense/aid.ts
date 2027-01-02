@@ -2,7 +2,8 @@
 import type { DefenseSim } from '../DefenseSim';
 import type { AllyHeroUnit } from '../BattleSim';
 import { yankSteps, type AllyKitSkill, type Yank } from '../../config/allyKit';
-import { addWard, applyMark, healFactor } from '../../config/counters';
+import { addWard, applyMark, healFactor, mend } from '../../config/counters';
+import { soloMend, soloSpill } from '../../config/soloTraits';
 import * as cmd from './commander';
 import type { DefenseSide, DefenseUnit, GuardFoe } from './types';
 
@@ -22,15 +23,13 @@ export function heroesOf(sim: DefenseSim, side: DefenseSide): GuardFoe[] {
 /** Hồi máu cho một tướng (Trọng thương vẫn giảm). Trả về phần hồi thừa. */
 export function heal(sim: DefenseSim, f: GuardFoe, amount: number): number {
   const want = Math.round(amount * healFactor(f, sim.time));
-  const gain = Math.max(0, Math.min(f.maxHp - f.hp, want));
-  if (gain > 0) {
-    if (isUnit(f) && f.hero) cmd.healCommander(sim, amount);
-    else {
-      f.hp += gain;
-      (isUnit(f) ? sim.guardQueue : sim.allyQueue).push({ type: 'heal', t: sim.time, x: f.x, y: f.y, amount: gain });
-    }
+  const room = f.maxHp - f.hp;
+  if (isUnit(f) && f.hero) cmd.healCommander(sim, amount);
+  else {
+    const gain = mend(f, amount, sim.time);
+    if (gain > 0) (isUnit(f) ? sim.guardQueue : sim.allyQueue).push({ type: 'heal', t: sim.time, x: f.x, y: f.y, amount: gain });
   }
-  return Math.max(0, want - gain);
+  return Math.max(0, want - room);
 }
 
 /** Lính của một phe được hồi `pct` máu tối đa của từng người. */
@@ -67,8 +66,8 @@ export function yank(sim: DefenseSim, by: { x: number; y: number; facing: 1 | -1
   }
 }
 
-/** Khiêu khích, trói chân, hất lùi, giật về kẻ vừa trúng chiêu của `by`. Boss, tướng và công trình không bị. */
-export function hinder(sim: DefenseSim, by: { id: number; x: number; y: number; facing: 1 | -1; alive: boolean }, e: DefenseUnit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number; yank?: Yank }): void {
+/** Khiêu khích, trói chân, hất lùi, giật về kẻ vừa trúng chiêu của `by` (`hub`: mục tiêu chính, tâm của cú hút `center`). Boss, tướng và công trình không bị. */
+export function hinder(sim: DefenseSim, by: { id: number; x: number; y: number; facing: 1 | -1; alive: boolean }, e: DefenseUnit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number; yank?: Yank }, hub: { x: number; y: number } = by): void {
   if (!sim.controllable(e)) return;
   if (fx.tauntMs) {
     e.tauntUntil = sim.time + fx.tauntMs;
@@ -76,15 +75,16 @@ export function hinder(sim: DefenseSim, by: { id: number; x: number; y: number; 
   }
   if (fx.rootMs) e.rootedUntil = Math.max(e.rootedUntil ?? 0, sim.time + fx.rootMs);
   if (fx.pushPx) sim.pushUnit(e, by.facing * fx.pushPx);
-  if (fx.yank) yank(sim, by, e, fx.yank);
+  if (fx.yank) yank(sim, fx.yank.center ? { x: hub.x, y: hub.y, facing: 1, alive: true } : by, e, fx.yank);
 }
 
 /** Phần hỗ trợ trong một nhịp chiêu của Phó tướng (`ally`) hoặc tướng trấn thủ địch (`enemy`). */
-export function squadAid(sim: DefenseSim, side: DefenseSide, by: GuardFoe | AllyHeroUnit, sk: AllyKitSkill, first: boolean, last: boolean): void {
+export function squadAid(sim: DefenseSim, side: DefenseSide, by: GuardFoe, sk: AllyKitSkill, first: boolean, last: boolean): void {
   const wardUntil = sim.time + (sk.wardMs ?? 0);
   if (sk.selfWardPct && first) addWard(by, by.maxHp * sk.selfWardPct, wardUntil, sim.time);
   if (sk.squadHealPct) {
-    for (const f of heroesOf(sim, side)) heal(sim, f, f.maxHp * sk.squadHealPct);
+    const id = isUnit(by) ? by.guard!.heroId : by.heroId;
+    for (const f of heroesOf(sim, side)) soloSpill(id, by.level, f, heal(sim, f, f.maxHp * sk.squadHealPct * soloMend(id, by.level, f)), sim.time);
     healTroops(sim, side, by, sk.squadHealPct);
   }
   if (!last) return;

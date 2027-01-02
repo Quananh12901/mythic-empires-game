@@ -191,6 +191,8 @@ export interface SheetUnitState {
   seen?: number;
   /** Phủ màu lên hình (nguội đá, đóng băng). */
   tint?: number;
+  /** Bị đánh văng: cao khỏi mặt đất (px), xoay quanh giữa thân (radian), và đã tan tới đâu (0..1). */
+  thrown?: { lift: number; spin: number; fade: number };
 }
 
 /** Thời gian nháy trắng khi trúng đòn (ms). */
@@ -269,7 +271,7 @@ export class SheetRig {
     }
     // Boss lớn gục: khựng lại một nhịp rồi mới đổ và tan.
     const fall = this.def.boss && this.boss ? Math.max(0, s.deadT - BOSS_FALL_MS * 0.42) / (BOSS_FALL_MS * 0.58) : s.deadT / (clipMs(this.def.clips.defeat) + 160);
-    const fade = Math.min(1, Math.max(0, fall));
+    const fade = s.thrown?.fade ?? Math.min(1, Math.max(0, fall));
     const alpha = (s.alive ? Math.min(1, s.spawnT / 300) : 1 - fade) * (s.seen ?? 1);
     this.setVisible(alpha > 0.01);
     if (alpha <= 0.01) return;
@@ -288,23 +290,26 @@ export class SheetRig {
       : .105 * Math.cos((phase - .5) * Math.PI);
     const step = s.moving && s.attackT < 0 && !s.skill ? 3.5 * Math.sin(s.time * this.def.clips.run.fps * .00157) ** 2 : 0;
     const fallen = s.fallen ?? 0;
-    const lean = fallen > 0 ? (this.def.skills ? -0.05 : -0.3) * fallen : s.alive ? (s.attackT < 0 && !s.skill ? .012 * Math.sin(s.time / 345 + s.y) : surge * .48) : -.59 * fade;
+    const lean = s.thrown ? 0 : fallen > 0 ? (this.def.skills ? -0.05 : -0.3) * fallen : s.alive ? (s.attackT < 0 && !s.skill ? .012 * Math.sin(s.time / 345 + s.y) : surge * .48) : -.59 * fade;
+    // Thân xoay quanh giữa người, không quanh gót chân.
+    const mid = this.heightPx * 0.45;
+    const air = s.thrown ? { x: -Math.sin(s.thrown.spin) * mid, y: (Math.cos(s.thrown.spin) - 1) * mid - s.thrown.lift } : null;
     const advance = s.alive ? surge * this.heightPx : 0;
     for (const im of [this.im, this.flash]) {
       if (im.texture.key !== key) im.setTexture(key, frame);
       else if (im.frame.name !== frame) im.setFrame(frame);
       im.setOrigin(anchor.anchorX / meta.fw, anchor.anchorY / meta.fh);
-      im.setPosition(x + (light ? 0 : advance * s.facing), s.y - (light ? 0 : step));
-      im.setRotation(light ? 0 : lean * s.facing);
+      im.setPosition(x + (air?.x ?? (light ? 0 : advance * s.facing)), s.y + (air?.y ?? (light ? 0 : -step)));
+      im.setRotation(s.thrown?.spin ?? (light ? 0 : lean * s.facing));
       im.setScale(S * s.facing, S * (1 - 0.1 * fallen));
-      im.setDepth((s.alive ? s.y : s.y - 40) + (im === this.flash ? 0.01 : 0));
+      im.setDepth((s.alive || s.thrown ? s.y : s.y - 40) + (im === this.flash ? 0.01 : 0));
     }
     this.im.setAlpha(alpha * (1 - 0.35 * fallen));
     if (s.tint === undefined) this.im.clearTint();
     else this.im.setTint(s.tint);
     this.backlight?.setPosition(x, s.y - this.heightPx * .55).setDepth(-1)
       .setVisible(!fightSettings().reducedFx).setAlpha((.24 + .13 * hurtK) * alpha);
-    const flash = s.alive ? (s.hurtAge >= 0 && s.hurtAge < FLASH_MS ? 1 - s.hurtAge / FLASH_MS : 0) : this.boss && this.def.boss ? Math.max(0, 1 - s.deadT / 260) : 0;
+    const flash = s.alive ? (s.hurtAge >= 0 && s.hurtAge < FLASH_MS ? 1 - s.hurtAge / FLASH_MS : 0) : s.thrown ? Math.max(0, 1 - s.deadT / 130) : this.boss && this.def.boss ? Math.max(0, 1 - s.deadT / 260) : 0;
     // Tranh nhiều chi tiết: phủ trắng 60% là đủ thấy đòn trúng mà không xoá mất hình khi bị đánh liên hoàn.
     this.flash.setAlpha(0.6 * flash * alpha);
     const w = this.heightPx * 0.8;

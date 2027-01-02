@@ -81,7 +81,7 @@ export const DIEPHAM_TUNING = {
     invulnMs: 1200,
   },
   /**
-   * Chiêu 3: Hoang Cổ Thánh Thể Hiển Hóa (skills hàng 2, rồi tấm tf). Phím 3 là công tắc như Long Hóa của Kael:
+   * Chiêu 3: Hoang Cổ Thánh Thể Hiển Hóa (skills hàng 2, rồi tấm tf). Phím 3 là công tắc:
    * bấm để biến hình, bấm lại để trở về hình người. Mỗi giây ở dạng Thánh Thể tốn energyPerSec năng lượng;
    * trong lúc đó không hồi năng lượng (cả tự hồi lẫn đánh trúng, trúng đòn, chiêu). Hết năng lượng thì tự trở về,
    * dưới minEnergy thì không bật được. Hết trận tự trở về.

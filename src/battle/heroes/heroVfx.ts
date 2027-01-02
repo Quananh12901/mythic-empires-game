@@ -43,6 +43,8 @@ export interface CastFx {
   h: number;
   /** Hình tướng đang vẽ, để làm tàn ảnh hoặc bám theo khi đang lướt. */
   body?: HeroBody;
+  /** Phó tướng: số nắm đấm của Pháp Tướng Quyền (Kael). */
+  n?: number;
 }
 
 /** Một đòn của tướng vừa trúng. */
@@ -77,9 +79,13 @@ export interface FrameFx {
   dt: number;
   /** Số tầng đang giữ (Kiếm Ý của Thanh Sương). */
   stacks?: number;
-  /** Đang hóa Pháp Tướng (Dương Tiễn), và đang ở pha Dương hay pha Âm. */
+  /** Đang ở dạng khổng lồ. Dương Tiễn thì thêm đang ở pha Dương hay pha Âm. */
   giant?: boolean;
   yang?: boolean;
+  /** La Hầu đã ăn bao nhiêu phần mặt trời (0 tới 100). */
+  eaten?: number;
+  /** Long Huyết Kael đã tích ở hình người (0 tới 100). */
+  blood?: number;
 }
 
 /**
@@ -93,17 +99,19 @@ export interface CueFx {
   y: number;
   toX: number;
   toY: number;
-  /** Bán kính, số thứ tự hoặc số lượng, tuỳ nhịp. Với `veilWard` là mã người được che, với `chain` là mã kẻ bị xích. */
+  /** Bán kính, số thứ tự hoặc số lượng, tuỳ nhịp. Với `veilWard` là mã người được che, với `chain` và `brand` là mã kẻ bị xích, kẻ dính ám kình. */
   n: number;
   ms: number;
   facing: 1 | -1;
   h: number;
   body?: HeroBody;
-  /** Chỗ đứng hiện tại của người được che hoặc kẻ bị xích, để hình đi theo. */
-  follow?: () => { x: number; y: number } | undefined;
+  /** Chỗ đứng hiện tại của người được che hoặc kẻ bị xích, để hình đi theo. `alive`: người đó còn sống không. */
+  follow?: () => { x: number; y: number; alive?: boolean } | undefined;
+  /** Kẻ bị nhắm là boss khổng lồ: mỗi lần gọi trả về một độ cao khác trên thân nó, để nắm đấm không chụm hết vào chân. */
+  lift?: () => number;
 }
 /** Nhịp có hình bám theo một người trên sân: `n` là mã của người đó. */
-export const FOLLOWS: ReadonlySet<HeroCueKind> = new Set<HeroCueKind>(['veilWard', 'chain']);
+export const FOLLOWS: ReadonlySet<HeroCueKind> = new Set<HeroCueKind>(['veilWard', 'chain', 'brand']);
 
 export interface HeroVfx {
   /** Vẽ lúc bắt đầu động tác. Trả true khi đã thay hẳn tranh phép vẽ sẵn của `SpellArt` cho động tác này. */
@@ -114,6 +122,8 @@ export interface HeroVfx {
   cue?(fx: FightFx, c: CueFx): void;
   /** Tướng đổi cỡ giữa trận: bật giảm hiệu ứng vẫn phải biết thân và chiều cao thật, không thì chiêu vẽ sai chỗ. */
   resizes?: boolean;
+  /** Tên các chiêu đã có hình lớn riêng quanh người: không phóng hoa văn của tướng lên, kẻo nó thành cái bong bóng bọc lấy tướng. */
+  bare?: RegExp;
 }
 
 const KITS: Record<HeroId, HeroVfx> = { chucuoi, diepham, duongtien, giacatluong, hangnga, kael, lubu, megumi, nguumavuong, nhaiti, nhatthuc, thanhsuong, vanlong, wukong };

@@ -9,9 +9,8 @@ import { type ShikiSource, type ShikiUnitLike } from '../../battle/ShikigamiRend
 export const POST_END_MS = 1400;
 export const FOE_TINT = 0xe0525a;
 export const KAEL_BASE = 0.55;
-/** Lớp tối dừng thời gian của Long Thần Nhất Quyền: tối cả sân, bóng rồng và Kael vẽ trên nó. */
+/** Lớp tối lúc Dương Tiễn dừng thời gian: tối cả sân, Dương Tiễn vẽ trên nó. */
 export const CINE_DIM_DEPTH = 4740;
-export const CINE_SPIRIT_DEPTH = 4750;
 export const CINE_HERO_DEPTH = 4760;
 export const WUKONG_SCALE = WUKONG_TUNING.scale.arena * 0.92;
 

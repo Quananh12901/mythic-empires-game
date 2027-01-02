@@ -8,7 +8,7 @@ import { SKILL_TUNING } from '../../../config/heroes';
 import { ARENA, type Unit } from '../../arena/types';
 import { triFoeThink, type ArenaHeroKit } from '../arenaKit';
 import { FOE_SAINT_ENERGY } from '../../arena/types';
-import { healFactor } from '../../../config/counters';
+import { mend } from '../../../config/counters';
 
 /** Thánh Thể Quyền: chuỗi 3 đấm luân phiên hai tay, đòn 3 nặng và đẩy lùi. Ở dạng Thánh Thể mỗi cú có sóng vàng đánh lan. */
 export function startDiephamBasic(sim: BattleSim, h: Unit, target: Unit): void {
@@ -253,14 +253,14 @@ export function startDiephamFists(sim: BattleSim): void {
   h.nextAttack = a.end + 80;
   sim.emit({ type: 'saintFx', t: sim.time, unit: h.id, fx: 'call', x: h.x, y: h.y, toX: h.x + h.facing * c.range, facing: h.facing, delay: 0 });
 
-  // Điểm rơi: lần lượt nhắm vào các kẻ địch trong tầm (gần trước), thiếu thì rải đều về phía trước.
+  // Điểm rơi: lần lượt nhắm vào các kẻ địch trong tầm (gần trước), hết lượt thì quay lại. Không có ai thì rải đều về phía trước.
   const inRange = sim.foes(h)
     .filter((e) => (e.x - h.x) * h.facing >= -40 && (e.x - h.x) * h.facing <= c.range)
     .sort((p, q) => Math.abs(p.x - h.x) - Math.abs(q.x - h.x));
   const spots: { x: number; y: number }[] = [];
   for (let i = 0; i < c.fists; i++) {
     const e = inRange[i % Math.max(1, inRange.length)];
-    if (e && i < inRange.length * 2) spots.push({ x: e.x + (i >= inRange.length ? h.facing * 26 : 0), y: e.y });
+    if (e) spots.push({ x: e.x + (Math.floor(i / inRange.length) % 2 ? h.facing * 26 : 0), y: e.y });
     else spots.push({ x: h.x + h.facing * (110 + (i * (c.range - 110)) / Math.max(1, c.fists - 1)), y: h.y + ((i % 3) - 1) * 40 });
   }
   spots.forEach((p, i) => {
@@ -316,9 +316,7 @@ export const arenaKit: ArenaHeroKit = {
   // Khí Huyết Như Long: máu dưới 50% thì hồi theo sát thương gây ra.
   extraHeal(sim, ac, att, dealt, isDot) {
     if (isDot || !sim.canAt(ac, att.level, 'khihuyet') || att.hp / att.maxHp >= DIEPHAM_TUNING.khihuyet.hpThreshold) return 0;
-    const kh = Math.min(att.maxHp - att.hp, Math.round(dealt * DIEPHAM_TUNING.khihuyet.lifesteal * healFactor(att, sim.time)));
-    att.hp += kh;
-    return kh;
+    return mend(att, dealt * DIEPHAM_TUNING.khihuyet.lifesteal, sim.time);
   },
   // Kim Huyết Bất Diệt: mỗi trận một lần, gục thì đứng dậy với 30% máu và bất tử thoáng chốc.
   preventDeath(sim, kc, u) {

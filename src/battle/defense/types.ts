@@ -14,7 +14,7 @@ import { type LaneFoe, type LaneOrder } from '../../config/lane';
 import { type CounterMarks } from '../../config/counters';
 import type { FortBuild, FortEventAct, FortPiece, FortRoute, FortType } from '../../config/fort';
 import type { ForestUnitId } from '../../config/forest';
-import type { GiantForm } from '../../config/duongtien';
+import type { GiantForm } from '../../config/giant';
 import type { ItemId } from '../../config/equipment';
 import { type ItemSpec } from '../../systems/itemSquad';
 
@@ -55,7 +55,7 @@ export type CommanderSkillKind =
   | 'transform'
   | 'upper'
   | 'rampage'
-  | 'godfist'
+  | 'chase'
   | 'cloud'
   | 'spin'
   | 'clone'
@@ -66,6 +66,11 @@ export type CommanderSkillKind =
   | 'saint1'
   | 'saint2'
   | 'saint3'
+  /** La Hầu nuốt chửng mặt trời. */
+  | 'swallow'
+  /** Kael: Bão Quyền (hình người) và Pháp Tướng Quyền (chiêu kết thúc dạng rồng). */
+  | 'storm'
+  | 'avatar'
   | 'channel';
 
 export interface CommanderSkillCast {
@@ -86,6 +91,10 @@ export interface CommanderSkillCast {
 
 export interface DefenseClone {
   id: number;
+  /** Ngộ Không đang làm Phó tướng hoặc tướng địch thả ra. Thiếu: của tướng đang cầm. */
+  ownerId?: number;
+  /** Cấp của người thả, để vẽ đúng bậc tranh. */
+  level: number;
   x: number;
   y: number;
   facing: 1 | -1;
@@ -149,7 +158,7 @@ export interface CommanderState extends GiantForm {
     skill3: boolean;
     ultimate: boolean;
     transform: boolean;
-    /** Kael đã bấm Bách Liệt Quyền (Cuồng Long khi là rồng): ra đòn khi áp sát, giữ lệnh tới `comboUntil`. */
+    /** Kael đã bấm Bách Liệt Quyền (Cuồng Long khi là rồng): ra đòn khi có địch trong tầm gọi (`KAEL.flurry`), giữ lệnh tới `comboUntil`. */
     combo: boolean;
     comboUntil: number;
     /** Phím chiêu bấm lúc đang dở chiêu trước (tướng có `queues`): xong chiêu đó thì ra ngay. */
@@ -265,7 +274,7 @@ export interface GuardState extends GiantForm {
   homeY: number;
   cd: number[];
   cast: AllyKitSkill | null;
-  action: 'basic' | 'skill1' | 'skill2' | 'skill3' | 'transform' | null;
+  action: 'basic' | 'skill1' | 'skill2' | 'skill3' | null;
   nextAssist: number;
   reviveAt: number;
   foe: GuardFoe | null;
@@ -307,15 +316,13 @@ export type DefenseHeroFxKind =
   | 'shield'
   | 'heal'
   | 'dodge'
+  /** Kẻ đánh đang mờ mắt nên đánh trượt. */
+  | 'miss'
   | 'parry'
   | 'transform'
   | 'saint'
   | 'revive'
   | 'moonDomain'
-  | 'godStill'
-  | 'godEyes'
-  | 'godDash'
-  | 'godFreeze'
   | 'bloodline'
   | 'bolt'
   | 'storm'

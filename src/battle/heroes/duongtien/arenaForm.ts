@@ -4,20 +4,17 @@ import * as aid from '../../arena/aid';
 import * as combat from '../../arena/combat';
 import * as enemies from '../../arena/enemies';
 import { ARENA, type Unit } from '../../arena/types';
-import { DUONGTIEN_TUNING as T, growGiant, isChop, isGiant, shrinkGiant } from '../../../config/duongtien';
-import { aim, announce, cue, fitX, fitY, gain, inCircle, slow, stun } from '../arenaCast';
+import { DUONGTIEN_TUNING as T, isChop } from '../../../config/duongtien';
+import { growGiant, isGiant, shrinkGiant } from '../../../config/giant';
+import { aim, announce, breakFree, cue, fitX, fitY, gain, inCircle, slow, stun } from '../arenaCast';
 
 type Spot = { x: number; y: number };
-
-export function breakFree(h: Unit): void {
-  h.stunnedUntil = h.rootedUntil = h.slowedUntil = 0;
-}
 
 /** Pháp Thiên Tượng Địa: hóa Pháp Tướng, hai chiêu đầu của dạng này dùng được ngay. */
 export function grow(sim: BattleSim, h: Unit): void {
   const c = T.phaptuong;
   const cd = h.cooldowns;
-  growGiant(h, sim.time);
+  growGiant(h, 'duongtien', sim.time);
   h.scale = c.size;
   h.basicSwings = 0;
   cd.skill1 = Math.min(cd.skill1, sim.time);

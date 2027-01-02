@@ -151,6 +151,18 @@ describe('kỷ lục và thưởng Thú triều', () => {
     expect(assault.bestTide).toBe(8);
   });
 
+  it('bắt đầu từ chặng sau thì của nhặt được chỉ tính các đợt đã đánh', () => {
+    const { assault } = setup();
+    assault.endTide(22);
+    const { heroXp, ...plain } = tideLoot(4);
+    expect(assault.endTide(19, 16)).toEqual({ fresh: 0, resources: plain, xp: 0, heroXp });
+    // Thua ngay ở đợt mở đầu thì không có gì, kể cả khi các đợt trước coi như đã sạch.
+    expect(assault.endTide(15, 16)).toMatchObject({ fresh: 0, xp: 0, heroXp: 0, resources: { gold: 0 } });
+    const next = assault.endTide(23, 16);
+    expect([next.fresh, next.resources.gold]).toEqual([1, tideLoot(8).gold + totals(23, 23).gold]);
+    expect(assault.bestTide).toBe(23);
+  });
+
   it('chưa quét sạch đợt nào thì không có gì', () => {
     const { assault, resources, heroes } = setup();
     const before = [JSON.stringify(resources.all), heroes.owned().map((id) => heroes.get(id)!.xp)];

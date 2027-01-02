@@ -1,20 +1,23 @@
 /** Quân và tướng giữ làng: lính đứng gác đúng chỗ đã xếp, địch tới gần thì xông ra; tướng lĩnh canh quanh Nhà chính. */
 import { troopDef, troopStats } from '../../config/army';
-import { ALLY_SKILL_GAP_MS, allyKitFor, canSubDragon, formMods, keepGiant, settleMoving, subKitFor, takeForm } from '../../config/allyKit';
+import { ALLY_SKILL_GAP_MS, allyKitFor, formMods, keepForm, settleMoving, subKitFor, takeForm } from '../../config/allyKit';
 import { raidTraits } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { isSilenced } from '../../config/counters';
-import { SKILL_TUNING } from '../../config/heroes';
+import { chaseTick } from '../../config/kael';
 import { heroSpots, type GuardLayout, type GuardPost } from '../../systems/garrison';
 import * as combat from '../defense/combat';
 import { chillMult } from '../defense/fort';
 import * as guards from '../defense/guards';
+import * as solo from '../defense/solo';
+import { fitField } from '../defense/subCommanders';
 import type { DefenseSide, DefenseUnit, GuardFoe } from '../defense/types';
 import * as megumiDef from '../heroes/megumi/defense';
 import type { AssaultSim } from './AssaultSim';
 import { tilesBetween, toField, toTile, type Pt } from './grid';
 import { guardWay, unstick, walkTo } from './move';
 import { isAirborne } from './towers';
+import { lastWaveIn } from './waves';
 
 /** Lính giữ làng đuổi kẻ địch tối đa chừng này ô quanh chỗ gác, tướng lĩnh quanh chỗ đứng của mình. */
 const CHASE_TILES = 9;
@@ -116,18 +119,20 @@ export function spawnSoldier(sim: AssaultSim, side: DefenseSide, kind: number, l
 const moonOf = (sim: AssaultSim, side: DefenseSide): boolean => (side === 'ally' ? sim.isMoonDomainActive() : sim.isFoeMoonActive());
 const against = (side: DefenseSide): DefenseSide => (side === 'ally' ? 'enemy' : 'ally');
 
-/** Lãnh Địa Mặt Trăng: phe mở trăng ra đòn nhanh hơn, phe kia ra đòn và đi chậm lại. */
+/** Lãnh Địa Mặt Trăng: phe mở trăng ra đòn nhanh hơn, phe kia ra đòn và đi chậm lại. Đang Xung phong cũng ra đòn nhanh hơn. */
 export function moonCooldown(sim: AssaultSim, u: DefenseUnit, cd: number): number {
   const t = CHUCUOI_TUNING.caydalentrang;
+  const rush = sim.rushAspd(u.side);
+  if (rush) cd = Math.max(220, Math.round(cd / (1 + rush)));
   if (moonOf(sim, u.side)) cd = Math.max(220, Math.round(cd / (1 + t.allyAspdBonus)));
   return moonOf(sim, against(u.side)) ? Math.round(cd / t.enemyAtkSpeedMult) : cd;
 }
 
-/** Hệ số bước chân: bị làm chậm, nhiễm lạnh, đêm trăng của phe kia. */
+/** Hệ số bước chân: bị làm chậm, nhiễm lạnh, đêm trăng của phe kia, và lúc Xung phong. */
 export function pace(sim: AssaultSim, u: DefenseUnit): number {
   const slow = sim.time < u.slowedUntil ? CHUCUOI_TUNING.tramcanhda.slowFactor : 1;
   const moon = moonOf(sim, against(u.side)) ? CHUCUOI_TUNING.caydalentrang.enemyMoveMult : 1;
-  return slow * moon * chillMult(sim, u);
+  return slow * moon * chillMult(sim, u) * sim.rushMove(u.side);
 }
 
 /** Mã mục tiêu trong `DefenseUnit.target`: Phó tướng là số âm. */
@@ -184,13 +189,17 @@ function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   if (sim.time >= m.thinkAt) {
     m.thinkAt = sim.time + 240 + (u.id % 5) * 14;
     const home = (m.home ??= at);
+    // Trên sân trống và với viện binh của làng: không gác chỗ nào cả, tìm địch khắp nơi.
+    const free = !!sim.field || !!m.hunts;
     if (healer) m.foe = sim.army(u.side).filter((o) => o !== u && o.hp < o.maxHp && !(o.heal > 0 && o.atk === 0)).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0] ?? null;
     else {
-      const leash = sim.field ? Infinity : CHASE_TILES;
-      m.foe = combat.taunter(sim, u) ?? nearestRaider(sim, u, home, leash, t.range, walk === 'fly' || t.range > 2) ?? (sim.field ? nearestRaider(sim, u, home, leash, t.range, true) : null);
+      const near = (leash: number, air = walk === 'fly' || t.range > 2) => nearestRaider(sim, u, home, leash, t.range, air);
+      m.foe = combat.taunter(sim, u) ?? near(free ? Infinity : CHASE_TILES) ?? (free ? near(Infinity, true) : null);
+      // Giữ làng: không còn đợt nào nữa thì khỏi gác, cả làng ra đuổi nốt kẻ còn sót.
+      if (!m.foe && lastWaveIn(sim)) m.foe = near(Infinity);
     }
-    // Sân trống: lính hồi máu đi theo đồng đội gần nhất thay vì đứng chờ ở chỗ cũ.
-    const mate = healer && !m.foe && sim.field ? nearestMate(sim, u) : null;
+    // Lính hồi máu không có chỗ gác thì đi theo đồng đội gần nhất thay vì đứng chờ ở chỗ cũ.
+    const mate = healer && !m.foe && free ? nearestMate(sim, u) : null;
     const goal = m.foe ? toTile(m.foe.x, m.foe.y) : mate ? (tilesBetween(u.x, u.y, mate.x, mate.y) > 2.6 ? toTile(mate.x, mate.y) : at) : home;
     m.way = walk === 'fly' ? goal : guardWay(sim, at, goal);
   }
@@ -216,22 +225,38 @@ function garrisonAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   if (walkTo(sim, u, at, m.way, (t.speed * pace(sim, u) * dt) / 1000, walk) < 0.08) m.thinkAt = Math.min(m.thinkAt, sim.time);
 }
 
+/** Kael địch hóa rồng chạy Long Thần Truy Kích giữa hai nhịp đấm. Quanh đó hết người thì thu quyền. */
+function chase(sim: AssaultSim, u: DefenseUnit): void {
+  const g = u.guard!;
+  const on = chaseTick(g, u, sim.time - u.actionStart, {
+    foes: guards.guardFoes(sim).filter((f) => f.alive),
+    wide: (f) => sim.bulkReach(u, f),
+    fit: (p) => fitField(sim, p),
+    lock: (f) => (g.foe = f),
+    last: (f) => 'kind' in f && !!f.struct,
+  });
+  if (!on) u.impact = u.actionEnd = 0;
+}
+
 /** Đòn đang vung và trạng thái choáng của một tướng địch. Trả về true khi nhịp này tướng rảnh tay. */
 export function heroReady(sim: AssaultSim, u: DefenseUnit): boolean {
   const g = u.guard!;
   u.moving = false;
+  if (g.cast?.chase && sim.time < u.actionEnd) chase(sim, u);
   if (u.impact && sim.time >= u.impact) {
     u.impact = 0;
     guards.resolveGuardAction(sim, u);
   }
-  if (!keepGiant(g, sim.time, u.actionEnd, g.cd) && sim.time < u.stunnedUntil) {
+  if (!keepForm(g, sim.time, u.actionEnd, g.cast, g.cd) && sim.time < u.stunnedUntil) {
     u.impact = 0;
     u.actionEnd = 0;
     g.action = null;
     return false;
   }
+  solo.tick(sim, solo.fighterOf(u));
   if (sim.time < u.actionEnd) return false;
-  if (sim.cfg.foeFullKit) takeForm(g, u.level, g.action, g.cast, g.cd, sim.time);
+  if (g.cast?.chase) unstick(sim, u, u.side === sim.homeSide);
+  if (sim.cfg.foeFullKit) takeForm(g, u.level, g.cast, g.cd, sim.time);
   g.action = null;
   g.cast = null;
   return true;
@@ -245,16 +270,10 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
   g.foe = foe;
   const free = skills && !isSilenced(u, sim.time);
   const body = { ...g, level: u.level };
-  if (free && sim.cfg.foeFullKit && canSubDragon(body)) {
-    g.action = 'transform';
-    u.actionStart = sim.time;
-    u.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;
-    sim.guardQueue.push({ type: 'transform', t: sim.time, allyId: u.id, heroId: g.heroId, x: u.x, y: u.y });
-    return true;
-  }
   if (free && sim.time >= g.nextAssist) {
-    const kit = sim.cfg.foeFullKit ? subKitFor(body) : allyKitFor(g.heroId, u.level);
-    const sk = kit.find((k) => sim.time >= (g.cd[k.slot] ?? 0) && dist <= k.range && (!k.summon || megumiDef.canSubSummon(sim, k.summon, 'enemy')));
+    const kit = sim.cfg.foeFullKit ? subKitFor(body, sim.time) : allyKitFor(g.heroId, u.level);
+    const me = solo.fighterOf(u);
+    const sk = solo.choose(sim, me, kit, foe, dist, (k) => !k.summon || megumiDef.canSubSummon(sim, k.summon, 'enemy'));
     if (sk) {
       g.cast = sk;
       g.hitsLeft = sk.hits ?? 1;
@@ -264,6 +283,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
       u.actionEnd = sim.time + sk.castMs;
       g.cd[sk.slot] = sim.time + sk.cooldownMs;
       g.nextAssist = sim.time + sk.castMs + ALLY_SKILL_GAP_MS;
+      const from = u.x;
       if (sk.dash) {
         const gap = Math.max(sk.dashGap ?? 40, Math.abs(foe.x - u.x) - sk.dash);
         u.x = foe.x - u.facing * gap;
@@ -271,6 +291,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
         if (gap < 0) u.facing = u.facing === 1 ? -1 : 1;
         unstick(sim, u, u.side === sim.homeSide);
       }
+      solo.begin(sim, me, sk, foe, from);
       return true;
     }
   }
@@ -280,7 +301,7 @@ export function heroStrike(sim: AssaultSim, u: DefenseUnit, foe: GuardFoe, range
   u.actionStart = sim.time;
   u.impact = sim.time + u.windupMs;
   u.actionEnd = sim.time + u.actionMs;
-  u.next = sim.time + Math.round(u.cooldownMs / (aspd + (sim.isFoeMoonActive() ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0)));
+  u.next = sim.time + Math.round(u.cooldownMs / (aspd + sim.rushAspd(u.side) + (sim.isFoeMoonActive() ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0)));
   u.swings++;
   return true;
 }
@@ -296,7 +317,7 @@ function keeperAct(sim: AssaultSim, u: DefenseUnit, dt: number): void {
   const range = u.range * mods.range;
   if (sim.time >= m.thinkAt) {
     m.thinkAt = sim.time + 200;
-    m.foe = nearestRaider(sim, u, home, KEEPER_TILES, (range + 60) / 68, true);
+    m.foe = nearestRaider(sim, u, home, m.hunts ? Infinity : KEEPER_TILES, (range + 60) / 68, true);
     m.way = guardWay(sim, at, m.foe ? toTile(m.foe.x, m.foe.y) : home);
   }
   const foe = m.foe?.alive ? m.foe : null;

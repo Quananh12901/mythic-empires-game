@@ -14,13 +14,15 @@ import { WEAKEN_ATK_MULT } from '../../config/army';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { SKILL_TUNING } from '../../config/heroes';
 import { applyAdapt, parryAdaptNotch, parryChanceVs } from '../../systems/shikigami';
-import { formMods } from '../../config/allyKit';
-import { dropGiant, giantCap } from '../../config/duongtien';
+import { formCap, formMods } from '../../config/allyKit';
+import { dropForms } from '../../config/giant';
+import { soloCut, soloSafe } from '../../config/soloTraits';
+import * as solo from './solo';
 import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, ENEMY_TYPES, FIELD, SIEGE_FIELD, SIEGE_RAM_KIND, WAR_ORDER_TUNING } from '../../config/defense';
 import { MINER_KIND, LANE } from '../../config/lane';
 import { KILL_GOLD } from '../../config/battleGold';
-import { absorbWard, adaptedDamage, applyMark, defFactor, exorciseDamageMult, FOE_COUNTERS, rallyDamage } from '../../config/counters';
+import { absorbWard, adaptedDamage, applyMark, blinded, defFactor, exorciseDamageMult, FOE_COUNTERS, isDimmed, rallyDamage } from '../../config/counters';
 import {
   SUB_ID_BASE,
   ENEMY_AGGRO_PX,
@@ -181,7 +183,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       if (sim.cmdState?.dragon) sp *= SKILL_TUNING.longhoa.moveMult;
       if (sim.cmdState && sim.time < sim.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
       if (sim.isWarDrumActive()) sp *= 1 + WAR_ORDER_TUNING.drum.moveBonus;
-      sp *= fortMode.chillMult(sim, u);
+      sp *= fortMode.chillMult(sim, u) * sim.rushMove(u.side);
       const maxX = Math.min(sim.maxUnitX(), sim.siegeWallX());
       if (hasVec) {
         u.impact = 0;
@@ -247,7 +249,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
   const holdingManualPos = u.hero && sim.time < sim.holdUntil && sim.focusedTargetId() === null;
 
   // Kỹ năng tự động vốn có của Ngộ Không (Cân Đẩu Vân / Thất Thập Nhị Biến).
-  // Bách Liệt Quyền / Cuồng Long của Kael chỉ ra khi đã bấm (requestCombo), không tự dùng nữa.
+  // Chiêu 1 của Kael không đi qua đây: bấm rồi thì nó ra ngay ở móc `tick`.
   if (u.hero && target && sim.cmdState && !holdingManualPos) {
     const st = sim.cmdState;
     const d = Math.hypot(target.x - u.x, (target.y - u.y) * 1.4);
@@ -317,7 +319,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
         cd = Math.max(240, Math.round(u.cooldownMs / aspd));
         u.swings++;
         if (target && sim.cmdState?.dragon && u.swings % SKILL_TUNING.balongtrao.every === 0) {
-          // Bá Long Trảo Quyền: cú thứ 4 là đấm móc hất tung quái
+          // Bá Long Trảo Quyền: cú thứ 4 là cú đấm thẳng nặng, làm choáng quái
           const cast = cmd.beginCast(sim, 'upper', SKILL_TUNING.balongtrao.duration, u.x, u.y);
           sim.schedule(SKILL_TUNING.balongtrao.hitAt, cast.token, () => {
             if (!target) hitFoeCastle(sim, u, u.atk * SKILL_TUNING.balongtrao.mult);
@@ -338,8 +340,9 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
       } else if (u.side === 'enemy' && sim.isMoonDomainActive()) {
         cd = Math.round(u.cooldownMs / CHUCUOI_TUNING.caydalentrang.enemyAtkSpeedMult);
       }
-      u.impact = sim.time + u.windupMs;
-      u.actionEnd = sim.time + Math.min(u.actionMs, cd);
+      const own = u.hero && sim.cmdState ? defenseKitOf(sim.cmdState.heroId).swing?.(sim.cmdState) : null;
+      u.impact = sim.time + (own?.hitAt ?? u.windupMs);
+      u.actionEnd = sim.time + Math.min(own?.ms ?? u.actionMs, cd);
       u.next = sim.time + cd;
     }
     return;
@@ -347,7 +350,7 @@ export function act(sim: DefenseSim, u: DefenseUnit, dt: number): void {
 
   if (holdingManualPos) return;
 
-  let sp = u.speed;
+  let sp = u.speed * sim.rushMove(u.side);
   if (u.hero && sim.cmdState?.dragon) sp *= SKILL_TUNING.longhoa.moveMult;
   if (u.hero && sim.cmdState && sim.time < sim.cmdState.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
   if (u.side === 'ally' && sim.isWarDrumActive()) sp *= 1 + WAR_ORDER_TUNING.drum.moveBonus;
@@ -446,7 +449,7 @@ export function resolve(sim: DefenseSim, u: DefenseUnit): void {
     const kit = defenseKitOf(st.heroId);
     let mult = kit.basicHit?.(sim, st, u, tgt) ?? 1;
 
-    if (u.strike) mult *= 1.45;
+    if (u.strike) mult *= COMMANDER.heavyMult;
     cmd.dealHeroDamage(sim, tgt, mult, kit.basicHitOpts ?? {});
 
     // Đòn thống lĩnh lan, hoặc đòn lan riêng của tướng (sóng quyền Thánh Thể của Diệp Phàm)
@@ -455,7 +458,7 @@ export function resolve(sim: DefenseSim, u: DefenseUnit): void {
     } else if (u.strike) {
       for (const o of sim.enemies()) {
         if (o !== tgt && Math.hypot(o.x - tgt.x, o.y - tgt.y) <= COMMANDER.strikeRadius) {
-          cmd.dealHeroDamage(sim, o, 0.85);
+          cmd.dealHeroDamage(sim, o, COMMANDER.heavySplash);
         }
       }
     }
@@ -531,27 +534,33 @@ export function noteMahoragaParried(sim: DefenseSim, attacker: DefenseUnit): voi
   if (notch !== null) sim.events.push({ type: 'adapt', t: sim.time, unit: attacker.id, level: notch, parry: true });
 }
 
-/** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. `sure`: đòn không gạt được. */
-export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string, sure = false): number {
+/** Trừ máu theo phòng thủ của mục tiêu (kèm né/gạt/khiên/bất tử của tướng), gục thì phát sự kiện. `sure`: đòn không gạt được. `sub`: người đánh khi đó là Phó tướng. */
+export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrideDef?: number, attacker?: DefenseUnit, move?: string, sure = false, sub?: AllyHeroUnit & { reviveAt: number }): number {
   if (!v.alive || v.immune) return 0;
+  if (v.guard && soloSafe(v.guard, sim.time)) return 0;
+  if (attacker && !sure && blinded(attacker, sim.time, () => sim.rand())) {
+    // Lính đánh trượt thì thôi, chỉ hiện chữ khi có tướng trong đó.
+    if (v.hero || v.guard || attacker.hero || attacker.guard) sim.events.push({ type: 'heroFx', t: sim.time, fx: 'miss', x: v.x, y: v.y });
+    return 0;
+  }
   if (v.struct) raw *= fortMode.structMult(attacker);
-  // Lính (mã kind từ 0) và quái Thú triều phá công trình nhanh hơn. Tướng đánh đúng sức thật.
-  if (v.troopTaken !== undefined && attacker && (attacker.kind >= 0 || attacker.beast)) raw *= v.troopTaken;
-  if (v.guard && (v.guard.dragon || v.guard.giantUntil !== undefined)) {
-    // Kael trấn thủ dạng rồng: giáp của Long Hóa, và Long Bộ Tá Lực gạt đòn rồi phản khi kẻ đánh ở gần. Dương Tiễn hóa Pháp Tướng có thêm giáp và trần mỗi đòn.
+  // Lính (mã kind từ 0) và quái Thú triều phá công trình nhanh hơn. Tướng đánh đúng sức thật, tới khi làng vỡ.
+  if (v.troopTaken !== undefined) raw *= sim.routMult() * (attacker && (attacker.kind >= 0 || attacker.beast) ? v.troopTaken : 1);
+  if (v.guard) {
+    // Tướng địch: giáp và nội tại đỡ đòn của dạng đang mang. Kael dạng rồng còn gạt đòn rồi phản khi kẻ đánh ở gần (Long Bộ Tá Lực).
     const m = formMods({ ...v.guard, hp: v.hp, maxHp: v.maxHp }, sim.time);
     const taluc = SKILL_TUNING.taluc;
-    if (v.guard.dragon && attacker && !sure && sim.heroRand() < parryChanceVs(taluc.chance, attacker.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
+    const by = attacker ?? sub;
+    if (v.guard.dragon && by && !sure && !isDimmed(v, sim.time) && sim.heroRand() < parryChanceVs(taluc.chance, attacker?.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
       sim.guardQueue.push({ type: 'parry', t: sim.time, allyId: v.id, x: v.x, y: v.y });
-      noteMahoragaParried(sim, attacker);
+      if (attacker) noteMahoragaParried(sim, attacker);
       sim.schedule(taluc.counterDelay, 0, () => {
-        if (!v.alive || !attacker.alive || sim.sdist(v, attacker) > v.range * m.range * 1.8) return;
-        const dealt = guards.hurtGuardFoe(sim, attacker, v.atk * m.atk * taluc.counterMult, v);
-        sim.guardQueue.push({ type: 'hit', t: sim.time, allyId: v.id, heroId: 'kael', fromX: v.x, fromY: v.y, x: attacker.x, y: attacker.y, damage: dealt });
+        if (v.alive && by.alive && sim.sdist(v, by) <= v.range * m.range * 1.8) guards.guardStrike(sim, v, by, taluc.counterMult, false);
       });
       return 0;
     }
     overrideDef = (overrideDef ?? v.def) * m.def;
+    raw *= soloCut(v.guard, v, solo.worldOf(sim, solo.fighterOf(v)));
   }
 
   if (attacker && attacker.side !== v.side) {
@@ -574,7 +583,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
       return 0;
     }
     // Long Bộ Tá Lực: Kael dạng rồng có 60% gạt đòn và phản quyền ngay lập tức
-    if (st.dragon && sim.hasCommanderSkill('longlan') && sim.heroRand() < parryChanceVs(SKILL_TUNING.taluc.chance, attacker?.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
+    if (st.dragon && sim.hasCommanderSkill('longlan') && !isDimmed(v, sim.time) && sim.heroRand() < parryChanceVs(SKILL_TUNING.taluc.chance, attacker?.shiki?.adapt ? (attacker.shiki.parryAdapt ?? 0) : undefined)) {
       sim.events.push({ type: 'heroFx', t: sim.time, fx: 'parry', x: v.x, y: v.y, facing: v.facing });
       if (attacker) noteMahoragaParried(sim, attacker);
       if (attacker && attacker.alive) {
@@ -629,7 +638,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     dmg = adaptedDamage(v, sim.time, dmg, ad.damage);
     if (ad.notch !== null) sim.events.push({ type: 'adapt', t: sim.time, unit: v.id, level: ad.notch });
   }
-  if (v.guard) dmg = giantCap(v.guard, v.maxHp, dmg);
+  if (v.guard) dmg = formCap(v.guard, v, dmg, sim.time);
   dmg = absorbWard(v, dmg, sim.time);
   if (dmg <= 0) return 0;
   dmg = Math.min(v.hp, dmg);
@@ -637,6 +646,10 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
   if (sim.blessings && v.side === 'enemy' && !sim.isBossUnit(v) && v.hp - dmg <= v.maxHp * BLESSING_TUNING.executeHp * sim.bless('execute')) dmg = v.hp;
   v.hp -= dmg;
   v.hurtAt = sim.time;
+  if (v.guard) {
+    solo.wasHit(sim, solo.fighterOf(v), attacker ?? sub);
+    if (v.hp <= 0 && solo.rises(sim, solo.fighterOf(v))) return dmg;
+  }
   if (v.hp <= 0) {
     v.alive = false;
     v.deadAt = sim.time;
@@ -650,8 +663,7 @@ export function damageUnit(sim: DefenseSim, v: DefenseUnit, raw: number, overrid
     sim.events.push({ type: 'death', t: sim.time, unit: v.id, side: v.side, x: v.x, y: v.y });
     if (v.shiki) megumiDef.onShikiDeath(sim, v);
     if (v.guard) {
-      v.guard.dragon = false;
-      dropGiant(v.guard);
+      dropForms(v.guard);
       defenseKitOf(v.guard.heroId).onSideDown?.(sim, 'enemy');
     }
   }

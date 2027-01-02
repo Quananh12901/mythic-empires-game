@@ -18,6 +18,8 @@ export const CORONA_KEY = skillArtKey('nhatthuc', 'hoa');
 export const SCYTHE_KEY = skillArtKey('nhatthuc', 'hai');
 export const SEAL_KEY = skillArtKey('nhatthuc', 'an');
 export const PATCH_KEY = skillArtKey('nhatthuc', 'dat');
+export const SUN_KEY = skillArtKey('nhatthuc', 'nhat');
+export const FIST_KEY = skillArtKey('nhatthuc', 'quyen');
 export const BOSS_KEY = 'nt-boss';
 /** Dải tranh cận mặt, do giao diện DOM hiện lúc sang pha. */
 export const CLOSE_UP = 'assets/heroes/nhatthuc/canmat.webp';
@@ -56,6 +58,13 @@ export const CORONA = frames.hoa;
 /** Vành ấn: cỡ tranh và bán kính vòng ngoài. Mảng đất vỡ: cỡ tranh và bán kính mảng đá. */
 export const SEAL = frames.an;
 export const PATCH = frames.dat;
+/** Bốn hình mặt trời vẽ tay: còn nguyên, nứt, đang vỡ, và mặt trời đen viền lửa. `SUN_R`: bán kính đĩa trong tranh (px). */
+export const SOL = { whole: 0, cracked: 1, bursting: 2, black: 3 } as const;
+export type SunFace = keyof typeof SOL;
+export const SUN_R = frames.nhat.r;
+/** Nắm đấm lửa quay sang phải: điểm neo ở đốt tay. Hai khung đầu tay vàng, hai khung sau tay đen. `FIST_TALL`: bề cao nắm tay trong tranh (px). */
+export const FIST = frames.quyen;
+export const FIST_TALL = 163;
 
 export function preloadSunBoss(scene: Scene): void {
   if (!hasOrQueued(scene, BOSS_KEY)) scene.load.image(BOSS_KEY, 'assets/heroes/nhatthuc/boss.webp');
@@ -137,6 +146,42 @@ export const texSwirl = (s: Scene) => makeTex(s, 'nt-swirl', 640, 640, (ctx) => 
     }
   }
 });
+
+/** Mặt trời bị bóng đen ăn dần: `PHASES` hình trong một tấm, hình cuối chỉ còn một vành sáng. Cắt từ tranh, nên lượt vẽ sẵn lúc tranh chưa tải xong thì bỏ qua. */
+export const PHASES = 12;
+const PHASE_CELL = 176;
+/** Bán kính đĩa mặt trời trong mỗi ô của tấm trên (px). */
+export const PHASE_R = (frames.nhat.r * PHASE_CELL) / frames.nhat.cell;
+export const texPhases = (s: Scene) => !s.textures.exists(SUN_KEY) ? '__MISSING' : makeTex(s, 'nt-phases', PHASE_CELL * 4, PHASE_CELL * 3, (ctx) => {
+  const art = s.textures.get(SUN_KEY).getSourceImage() as HTMLImageElement;
+  const c = PHASE_CELL / 2, { cell } = frames.nhat, r = PHASE_R;
+  ctx.imageSmoothingQuality = 'high';
+  for (let i = 0; i < PHASES; i++) {
+    ctx.save();
+    ctx.translate((i % 4) * PHASE_CELL + c, Math.floor(i / 4) * PHASE_CELL + c);
+    ctx.drawImage(art, 0, 0, cell, cell, -c, -c, PHASE_CELL, PHASE_CELL);
+    if (i) {
+      // Bóng đen trượt từ góc dưới vào giữa, chỉ thấy phần nằm trong đĩa mặt trời.
+      const far = (1 - i / (PHASES - 1)) * 1.94 * r, x = -Math.cos(0.7) * far, y = Math.sin(0.7) * far;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.01, 0, TAU);
+      ctx.clip();
+      const g = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 0.94);
+      for (const [at, col] of [[0, '#050208'], [0.8, '#0a0309'], [0.94, '#4a0f0c'], [1, 'rgba(150,40,14,0)']] as const) g.addColorStop(at, col);
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.94, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+});
+/** Hình thứ `i` của tấm trên, dùng làm tên khung. */
+export function phaseFrame(scene: Scene, i: number): string {
+  const tex = scene.textures.get(texPhases(scene)), name = `p${i}`;
+  if (!tex.has(name)) tex.add(name, 0, (i % 4) * PHASE_CELL, Math.floor(i / 4) * PHASE_CELL, PHASE_CELL, PHASE_CELL);
+  return name;
+}
 
 /** Mặt trời chưa bị che: lõi trắng ngà, rìa cam. */
 export const texSun = (s: Scene) => makeTex(s, 'nt-sun', 256, 256, (ctx) => {

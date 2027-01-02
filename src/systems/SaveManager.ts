@@ -137,7 +137,8 @@ export function sanitizeHeroes(raw: unknown, civ: CivId | null = null, gachaUnlo
       // Tướng săn được giữ nguyên khi đổi phe, độc lập với Giếng Ước.
       if (!def.bossOnly && !fromWish && (mustWish(def.id) || (civ && def.civ !== civ && !def.anyCiv))) continue;
       out.roster[id] = {
-        level: Math.min(def.maxLevel, Math.max(1, int((p as { level?: unknown }).level, 1))),
+        // Tướng có cấp khởi đầu (La Hầu) chưa bao giờ thấp hơn cấp đó, kể cả bản lưu nhận tướng này lúc còn về đội ở cấp 1.
+        level: Math.min(def.maxLevel, Math.max(def.startLevel ?? 1, int((p as { level?: unknown }).level, 1))),
         xp: Math.max(0, int((p as { xp?: unknown }).xp, 0)),
       };
     }

@@ -188,12 +188,18 @@ describe('Tướng giữ làng của người chơi dùng bộ chiêu thật', (
     return g;
   };
 
-  it('Kael hóa rồng khi có địch, gục thì hết dạng rồng', () => {
+  it('Kael đánh đủ Long Huyết thì hóa rồng và là rồng tới khi gục', () => {
     const sim = solo('kael');
-    const seen = new Set<string>();
-    const g = run(sim, () => sim.consumeGuardEvents().forEach((e) => seen.add(e.type === 'assist' ? e.skillId! : e.type)));
+    const seen: string[] = [];
+    const g = run(sim, () => sim.consumeGuardEvents().forEach((e) => e.type === 'assist' && seen.push(e.skillId!)), 45_000);
+    for (const k of ['baoquyen', 'longhoa', 'cuonglong']) expect(seen).toContain(k);
+    const on = seen.indexOf('longhoa');
+    // Sau tiếng gầm chỉ còn chiêu của rồng.
+    for (const k of ['cuonglong', 'longthan']) if (seen.includes(k)) expect(seen.indexOf(k)).toBeGreaterThan(on);
+    expect(seen.slice(on + 1).every((k) => k === 'cuonglong' || k === 'longthan')).toBe(true);
     expect(sim.guardHeroes()[0].dragon).toBe(true);
-    for (const k of ['transform', 'longthan', 'cuonglong']) expect(seen).toContain(k);
+    // Giữa lúc hóa rồng và lúc truy kích thì không ai chạm được Kael, nên đợi hết đoạn đó.
+    g.guard!.solo!.safeUntil = 0;
     damageUnit(sim, g, 1e9);
     expect(g.alive).toBe(false);
     expect(g.guard!.dragon).toBe(false);

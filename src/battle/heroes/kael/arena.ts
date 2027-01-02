@@ -1,17 +1,52 @@
-/** Kael ở Đấu trường: Bách Liệt Quyền, Thiên Long, Long Hoá, Dã Long Huyết, Bá Long Trảo Quyền, Cuồng Long Loạn Vũ, Long Thần Nhất Quyền. */
+/** Kael ở Đấu trường: Bách Liệt Quyền, Thiên Long, Dã Long Huyết, Bá Long Trảo Quyền, Cuồng Long Loạn Vũ. Bão Quyền, lúc hóa rồng, Long Thần Truy Kích và Pháp Tướng Quyền ở arenaForm.ts. */
 import type { BattleSim } from '../../BattleSim';
 import * as enemies from '../../arena/enemies';
 import * as combat from '../../arena/combat';
+import { avatarSkill, finishes } from '../../../config/allyKit';
+import { defFactor } from '../../../config/counters';
 import { SKILL_TUNING } from '../../../config/heroes';
+import { feedBlood, flurryHits, flurryOf, flurryPrey, flurrySlide, isBloodFull, KAEL, moveBlood, type FlurryField } from '../../../config/kael';
 import { COMBO, type Hand } from '../../../heroes/combo';
 import { rampageBeats } from '../../../heroes/dragonMoves';
-import { ARENA, type DragonFxKind, type Unit, ATTACK_DY } from '../../arena/types';
+import { ATTACK_DY, type Unit, type UnitAction } from '../../arena/types';
+import { cue, fitX, fitY } from '../arenaCast';
 import type { ArenaHeroKit } from '../arenaKit';
-import { FOE_DRAGON_HP } from '../../arena/types';
+import { asks, fed, keep, revert } from './arenaForm';
+
+const edgeTo = (sim: BattleSim, h: Unit, e: Unit): number => sim.dist(h, e) - sim.bodyExtra(h, e);
+const stuck = (sim: BattleSim, h: Unit): boolean => sim.time < h.rootedUntil && !h.frenzy;
+/** Long Huyết đầy, sắp hóa rồng hoặc đang gầm: chiêu 1 chờ một chút để ra luôn chiêu của rồng. */
+const turning = (sim: BattleSim, h: Unit): boolean => !h.dragon && isBloodFull(h) && sim.can(h.level, 'longhoa') && (!asks(sim, h) || !!h.wake);
+
+/** Đã bấm chiêu 1 và có địch trong `call`: ra chiêu ngay, kể cả đang lái tướng hay đang dở cú đánh thường. Bị choáng hoặc địch ở quá xa thì giữ lệnh. */
+function answer(sim: BattleSim, h: Unit): void {
+  if (!sim.pending.combo || turning(sim, h) || !sim.canCombo().ok || sim.time < sim.cinematicUntil || (sim.time < h.stunnedUntil && !sim.steadfast(h))) return;
+  const c = flurryOf(h.dragon);
+  const far = stuck(sim, h) ? c.reach : c.call;
+  // Đích đang chọn ở quá xa thì đánh kẻ gần nhất.
+  const foe = [sim.nearest(h), ...sim.foes(h).sort((p, q) => edgeTo(sim, h, p) - edgeTo(sim, h, q))].find((e) => e && edgeTo(sim, h, e) <= far);
+  if (!foe) return;
+  sim.pending.combo = false;
+  // Dạng rồng: Cuồng Long Loạn Vũ thay Bách Liệt Quyền, cùng hồi chiêu.
+  if (h.dragon) startRampage(sim, h, foe);
+  else startCombo(sim, h, foe);
+}
+
+/** Mở chiêu 1 mà địch còn ngoài tầm đấm: trượt tới trước cú đầu tiên. */
+function closeIn(sim: BattleSim, h: Unit, a: UnitAction, foe: Unit): void {
+  const to = stuck(sim, h) ? null : flurrySlide(h, foe, edgeTo(sim, h, foe), sim.dist(h, foe), h.dragon);
+  if (!to) return;
+  const ms = KAEL.flurry.slideMs;
+  a.dash = { fromX: h.x, fromY: h.y, toX: fitX(to.x), toY: fitY(to.y), startOffset: 0, endOffset: ms };
+  cue(sim, h, 'kael', 'surge', h, { x: a.dash.toX, y: a.dash.toY }, 0, ms);
+  // Tới nơi thì thôi giữ chỗ, để hai thân vẫn tách nhau được như lúc đứng đánh.
+  sim.schedule(a.start + ms + 10, a.token, () => (a.dash = undefined));
+}
 
 export function startCombo(sim: BattleSim, h: Unit, target: Unit): void {
   const a = sim.beginAction(h, 'combo', COMBO.duration, target.id);
   sim.comboHitsThisAction = 0;
+  closeIn(sim, h, a, target);
   for (const hit of COMBO.hits) {
     sim.schedule(a.start + hit.at, a.token, () => {
       const t = combat.resolveTarget(sim, h, a);
@@ -47,48 +82,6 @@ export function startUltimate(sim: BattleSim): void {
   h.nextAttack = a.end;
 }
 
-export function startTransform(sim: BattleSim): void {
-  const h = sim.hero;
-  const tune = SKILL_TUNING.longhoa;
-  const target = sim.nearest(h);
-  if (target) sim.face(h, target.x - h.x, 1);
-  const a = sim.beginAction(h, 'transform', tune.castTime);
-  h.cooldowns.dragon = a.end + tune.toggleCooldown;
-  // hiệu lực bắt đầu khi biến hình xong; mã riêng để huỷ hành động không làm mất hiệu lực
-  const buffToken = ++sim.tokenSeq;
-  sim.schedule(a.end, buffToken, () => {
-    // Đổi sang tướng khác giữa lúc biến hình thì bỏ, đừng biến tướng mới thành rồng.
-    if (sim.ended || !h.alive || sim.heroId !== 'kael') return;
-    h.dragon = true;
-    h.scale = tune.scale;
-    sim.emit({ type: 'transform', t: sim.time, unit: h.id, on: true });
-  });
-  h.nextAttack = a.end;
-}
-
-/** Bấm Long Hóa khi đang là rồng: trở về hình người ngay, chờ một nhịp ngắn mới bấm lại được. */
-export function toggleOffDragon(sim: BattleSim): void {
-  revertTransform(sim);
-  sim.hero.cooldowns.dragon = sim.time + SKILL_TUNING.longhoa.toggleCooldown;
-}
-
-export function revertTransform(sim: BattleSim): void {
-  const h = sim.hero;
-  if (!h.dragon) return;
-  h.dragon = false;
-  h.scale = 1;
-  h.basicSwings = 0;
-  if (h.frenzy) {
-    h.frenzy = false;
-    sim.emit({ type: 'dragonFx', t: sim.time, unit: h.id, fx: 'frenzyOff', x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });
-  }
-  if (h.action?.kind === 'dragonRampage') {
-    sim.cancelToken(h.action.token);
-    h.action = null;
-  }
-  sim.emit({ type: 'transform', t: sim.time, unit: h.id, on: false });
-}
-
 /** Phần máu đã mất, 0 đến 1 (Dã Long Huyết). */
 export function missingHp(u: Unit): number {
   return Math.max(0, Math.min(1, 1 - u.hp / u.maxHp));
@@ -98,22 +91,10 @@ export function missingHp(u: Unit): number {
 export function updateFrenzy(sim: BattleSim): void {
   const h = sim.hero;
   const on = h.dragon && sim.can(h.level, 'huyetmach') && h.hp / h.maxHp < SKILL_TUNING.dalong.frenzyHp;
+  if (on) h.rootedUntil = h.stunnedUntil = 0;
   if (on === h.frenzy) return;
   h.frenzy = on;
-  if (on) {
-    h.rootedUntil = 0;
-    h.stunnedUntil = 0;
-  }
-  sim.emit({ type: 'dragonFx', t: sim.time, unit: h.id, fx: on ? 'frenzyOn' : 'frenzyOff', x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });
-}
-
-/** Đối thủ mạnh nhất (máu tối đa lớn nhất, bằng nhau thì gần hơn): đích của Long Thần Nhất Quyền. */
-export function strongestFoe(sim: BattleSim, h: Unit): Unit | null {
-  let best: Unit | null = null;
-  for (const o of sim.foes(h)) {
-    if (!best || o.maxHp > best.maxHp || (o.maxHp === best.maxHp && sim.dist(h, o) < sim.dist(h, best))) best = o;
-  }
-  return best;
+  sim.emit({ type: 'dragonFx', t: sim.time, unit: h.id, fx: on ? 'frenzyOn' : 'frenzyOff' });
 }
 
 /** Bá Long Trảo Quyền: cú thứ 4 là đấm thẳng tay phải thật nặng, địch thường choáng. */
@@ -135,26 +116,36 @@ export function startUppercut(sim: BattleSim, h: Unit, target: Unit): void {
   });
 }
 
-/** Cuồng Long Loạn Vũ: mỗi nhịp đánh mọi địch quanh thân, càng đông càng nặng. */
+/** Cuồng Long Loạn Vũ: mưa nắm đấm bay về phía một kẻ địch, đồng thời đánh mọi địch quanh thân. Càng đông người ăn đủ đòn càng nặng. */
 export function startRampage(sim: BattleSim, h: Unit, target: Unit): void {
   const tune = SKILL_TUNING.cuonglong;
+  const c = KAEL.flurry.dragon;
+  const floor: FlurryField<Unit> = { flat: 2, bulk: (e) => sim.bodyExtra(h, e) };
   const a = sim.beginAction(h, 'dragonRampage', tune.duration, target.id);
   sim.comboHitsThisAction = 0;
+  closeIn(sim, h, a, target);
+  let prey: Unit | undefined = target;
   rampageBeats().forEach((beat, i) => {
     const hand: Hand = i % 2 === 0 ? 'L' : 'R';
+    sim.schedule(a.start + beat.at - c.flyMs, a.token, () => {
+      prey = flurryPrey(h, prey, sim.foes(h), floor);
+      if (prey) {
+        a.targetId = prey.id;
+        sim.face(h, prey.x - h.x, 1);
+      }
+      cue(sim, h, 'kael', 'fist', h, prey ?? { x: h.x + (h.facing * c.reach) / 2, y: h.y }, i, c.flyMs);
+    });
     sim.schedule(a.start + beat.at, a.token, () => {
       const radius = sim.reach(h) * tune.radius;
-      const near = sim.foes(h).filter((e) => Math.abs(e.x - h.x) <= radius + Math.max(0, sim.bodyGap(h, e) - 58) && Math.abs(e.y - h.y) <= ATTACK_DY * 1.6);
-      if (!near.length) {
+      const near = (e: Unit): boolean => Math.abs(e.x - h.x) <= radius + sim.bodyExtra(h, e) && Math.abs(e.y - h.y) <= ATTACK_DY * 1.6;
+      const hits = flurryHits(h, prey, sim.foes(h), near, floor);
+      if (!hits.length) {
         sim.emit({ type: 'whiff', t: sim.time, attacker: h.id, kind: 'flurry', index: i + 1 });
         return;
       }
-      const crowd = Math.min(near.length, tune.crowdMax);
-      const mult = beat.mult * (1 + tune.crowdBonus * (crowd - 1));
-      // Quay mặt về phía đông địch hơn cho cú kế tiếp.
-      const right = near.filter((e) => e.x >= h.x).length;
-      sim.face(h, right * 2 >= near.length ? 1 : -1, 0);
-      for (const e of near) combat.dealDamage(sim, h, e, mult, 'dragonRampage', hand, i + 1);
+      const crowd = Math.min(hits.filter((s) => s.share === 1).length, tune.crowdMax);
+      const mult = beat.mult * (1 + tune.crowdBonus * Math.max(0, crowd - 1));
+      for (const { foe, share } of hits) combat.dealDamage(sim, h, foe, mult * share, 'dragonRampage', hand, i + 1);
       sim.comboHitsThisAction++;
       sim.maxComboHits = Math.max(sim.maxComboHits, sim.comboHitsThisAction);
     });
@@ -163,98 +154,66 @@ export function startRampage(sim: BattleSim, h: Unit, target: Unit): void {
   h.nextAttack = a.end + 150;
 }
 
-/**
- * Long Thần Nhất Quyền. Mốc (ms từ lúc bấm): Tĩnh 0, Mở mắt `still`, Lướt tới `still+eyes`, chạm ngực ở `contact`,
- * Ngưng tới `burst` (sát thương và sóng quyền), rồi hồi thế. Chiến trường đứng yên tới `burst`;
- * nếu cú đấm hạ gục đích thì dừng thêm `killPause`.
- */
-export function startGodFist(sim: BattleSim): void {
-  const h = sim.hero;
-  const g = SKILL_TUNING.longthan;
-  const target = strongestFoe(sim, h);
-  if (!target) return;
-  h.energy -= g.cost;
-  h.cooldowns.ultimate = sim.time + g.cooldown;
-  const dashAt = g.still + g.eyes;
-  const contact = dashAt + g.dash;
-  const burst = contact + g.freeze;
-  const total = burst + g.recover;
-  const facing: 1 | -1 = target.x >= h.x ? 1 : -1;
-  h.facing = facing;
-  const a = sim.beginAction(h, 'dragonGodFist', total, target.id);
-  // Đứng sát trước mặt đích, phía Kael đang đứng; sát mép sân thì sang phía bên kia.
-  const stand = sim.reachTo(h, target) - 18;
-  let toX = target.x - facing * stand;
-  if (toX < 40 || toX > ARENA.width - 40) toX = target.x + facing * stand;
-  toX = Math.min(ARENA.width - 40, Math.max(40, toX));
-  const toY = target.y;
-  a.dash = { fromX: h.x, fromY: h.y, toX, toY, startOffset: dashAt, endOffset: contact };
-  h.dodgeFrom = sim.time;
-  h.dodgeUntil = a.end;
-  sim.cinematicUntil = a.start + burst;
-  sim.cinematicBy = h.id;
-  const fx = (kind: DragonFxKind, x: number, y: number, tx: number, ty: number) =>
-    sim.emit({ type: 'dragonFx', t: sim.time, unit: h.id, fx: kind, x, y, toX: tx, toY: ty, facing: h.facing, targetId: target.id });
-  fx('godStill', h.x, h.y, h.x, h.y);
-  sim.schedule(a.start + g.still, a.token, () => fx('godEyes', h.x, h.y, h.x, h.y));
-  sim.schedule(a.start + dashAt, a.token, () => {
-    const f: 1 | -1 = target.x >= h.x ? 1 : -1;
-    h.facing = f;
-    fx('godDash', h.x, h.y, toX, toY);
-  });
-  sim.schedule(a.start + contact, a.token, () => {
-    h.facing = target.x >= h.x ? 1 : -1;
-    fx('godFreeze', h.x, h.y, target.x, target.y);
-  });
-  sim.schedule(a.start + burst, a.token, () => {
-    const f = h.facing;
-    const ox = target.alive ? target.x : h.x + f * stand;
-    const oy = target.alive ? target.y : h.y;
-    fx('godBurst', ox, oy, ox + f * g.waveLength, oy);
-    const struck: Unit[] = [];
-    if (target.alive) {
-      combat.dealDamage(sim, h, target, g.mult, 'dragonGodFist', 'R');
-      struck.push(target);
-    }
-    for (const e of sim.foes(h)) {
-      if (e === target) continue;
-      const dx = (e.x - ox) * f;
-      if (dx > -40 && dx < g.waveLength && Math.abs(e.y - oy) < g.waveWidth / 2 + 30) {
-        combat.dealDamage(sim, h, e, g.waveMult, 'dragonGodWave', 'R');
-        struck.push(e);
-      }
-    }
-    for (const e of struck) if (e.alive) e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + g.stunMs);
-    if (!target.alive) {
-      sim.cinematicUntil = sim.time + g.killPause;
-      sim.cinematicBy = h.id;
-      fx('godKill', h.x, h.y, ox, oy);
-    }
-  });
-  h.nextAttack = a.end;
+/** Động tác không bị choáng cắt ngang. */
+const UNBROKEN: ReadonlySet<string> = new Set(['storm', 'transform', 'dragonChase', 'dragonAvatar']);
+
+/** Các chiêu nhiều đòn, không được Long Mạch Tuần Hoàn tính. */
+const FLURRIES: ReadonlySet<string> = new Set(['combo', 'dragonRampage', 'storm', 'dragonChase', 'dragonAvatar']);
+
+/** Kael của máy: người chơi chỉ còn `e` và Pháp Tướng Quyền đủ sức hạ nó. Chưa tới lúc đó thì giữ dạng rồng. */
+function canFinish(sim: BattleSim, h: Unit, e: Unit): boolean {
+  if (sim.foes(h).length > 1 || sim.allyHeroes.some((a) => a.alive)) return false;
+  const t = SKILL_TUNING.longhoa;
+  const armour = e.def * (e.dragon ? 1 + t.def : 1) * defFactor(e, sim.time);
+  return finishes(avatarSkill(h), (h.atk * (1 + t.dmg) * 100) / (100 + armour), e.hp + e.shield);
 }
 
 export const arenaKit: ArenaHeroKit = {
-  // Bật Long Hóa ngay khi mở khoá (không tự tắt), tung tuyệt kỹ khi địch trong tầm, bấm Bách Liệt Quyền khi đối thủ ở gần.
+  // Bão Quyền mở đường, tuyệt kỹ khi địch trong tầm, chiêu 1 khi đối thủ ở gần. Là rồng thì không bao giờ bấm thay Pháp Tướng Quyền:
+  // chủ game yêu cầu Kael giữ dạng rồng tới khi chính người chơi bấm chiêu đó.
   autoThink(sim, h, d) {
-    if (!h.dragon && sim.canTransform().ok) sim.requestTransform();
+    if (!h.dragon && d <= KAEL.storm.range && sim.canTransform().ok) sim.requestTransform();
     else if (d <= 480 && sim.canUltimate().ok) sim.requestUltimate();
-    else if (d <= sim.reach(h) * 2 && sim.canCombo().ok) sim.requestCombo();
+    else if (edgeTo(sim, h, sim.nearest(h)!) <= flurryOf(h.dragon).think && sim.canCombo().ok) sim.requestCombo();
   },
-  // Tướng địch: hóa rồng khi máu xuống thấp, tuyệt kỹ khi đủ năng lượng, Bách Liệt Quyền khi đối thủ ở gần.
   foeThink(sim, h, near) {
-    if (!h.dragon && h.hp / h.maxHp < FOE_DRAGON_HP && sim.canTransform().ok) sim.requestTransform();
+    const e = sim.nearest(h)!;
+    const third = h.dragon ? canFinish(sim, h, e) : sim.dist(h, e) <= KAEL.storm.range;
+    if (third && sim.canTransform().ok) sim.requestTransform();
     else if (near && sim.canUltimate().ok) sim.requestUltimate();
-    else if (near && sim.canCombo().ok) sim.requestCombo();
+    else if (edgeTo(sim, h, e) <= flurryOf(h.dragon).think && sim.canCombo().ok) sim.requestCombo();
   },
-  // Long Mạch Tuần Hoàn: đòn trúng ngoài chuỗi Bách Liệt / Cuồng Long rút ngắn hồi chiêu Bách Liệt và Thiên Long.
-  onHitLanded(sim, ac, att) {
+  tick(sim, h) {
+    if (sim.can(h.level, 'longhoa')) keep(sim, h);
+    answer(sim, h);
+  },
+  // Cuồng Bạo thì không bị khống chế. Đang lướt Bão Quyền hay Long Thần Truy Kích, đang hóa rồng, đang tung Pháp Tướng Quyền cũng không ai ngắt được.
+  steadfast: (_sim, u) => u.frenzy || UNBROKEN.has(u.action?.kind ?? ''),
+  onEnd: revert,
+  // Long Mạch Tuần Hoàn: đòn trúng rút ngắn hồi chiêu Bách Liệt và Thiên Long. Các chiêu nhiều đòn không tính, kẻo đánh đông người là hồi xong ngay.
+  onHitLanded(sim, ac, att, _tgt, kind) {
+    if (sim.canAt(ac, att.level, 'longhoa')) fed(sim, att, kind);
     if (!sim.canAt(ac, att.level, 'longmach')) return;
-    const ak = att.action?.kind;
-    if (ak !== 'combo' && ak !== 'dragonRampage') {
+    if (!FLURRIES.has(att.action?.kind ?? '')) {
       const cut = SKILL_TUNING.longmach.cdCutMs;
       att.cooldowns.combo = Math.max(Math.min(att.cooldowns.combo, sim.time), att.cooldowns.combo - cut);
       att.cooldowns.ultimate = Math.max(Math.min(att.cooldowns.ultimate, sim.time), att.cooldowns.ultimate - cut);
     }
   },
+  onWitsHit(sim, att, kind) {
+    if (sim.can(att.level, 'longhoa')) fed(sim, att, kind, KAEL.blood.witsFeed);
+  },
+  onHurt(sim, tc, tgt) {
+    if (sim.canAt(tc, tgt.level, 'longhoa')) feedBlood(tgt, 'hurt', sim.time);
+  },
+  onKill(sim, ac, att) {
+    if (sim.canAt(ac, att.level, 'longhoa')) feedBlood(att, 'kill', sim.time);
+  },
+  // Đổi tướng: Long Huyết và dạng rồng đi theo Kael sang vai mới, nút thứ ba hồi tiếp từ chỗ đang dở.
+  onBecameSub(sim, _fromId, _from, to) {
+    const h = sim.player.hero;
+    moveBlood(h, to);
+    if (to.skillCd) to.skillCd[4] = Math.max(sim.time + 1500, sim.heroBank.get('kael')?.cooldowns.dragon ?? 0);
+  },
+  onBecameCommander: (_sim, _fromId, from, to) => moveBlood(from, to),
 };

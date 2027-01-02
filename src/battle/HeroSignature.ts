@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { HeroId } from '../config/heroes';
-import { isGiant, isYang, type GiantForm } from '../config/duongtien';
+import { isYang } from '../config/duongtien';
+import { isGiant, type GiantForm } from '../config/giant';
 import { HERO_LIGHT } from '../config/heroArt';
 import { fightSettings } from './fightSettings';
 import type { FightFx } from './FightFx';
@@ -13,7 +14,7 @@ type Paint = Phaser.GameObjects.Graphics;
 type Strike = { x: number; y: number; facing: number; heavy: boolean; born: number };
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 /** Hoa văn có trên dưới: chỉ đung đưa, không quay tròn. */
-const SWAYS: ReadonlySet<HeroId> = new Set<HeroId>(['lubu', 'chucuoi', 'nguumavuong', 'giacatluong', 'duongtien']);
+const SWAYS: ReadonlySet<HeroId> = new Set<HeroId>(['lubu', 'chucuoi', 'nguumavuong', 'giacatluong', 'duongtien', 'nhatthuc']);
 
 /** Chỉ nhận tọa độ vẽ và mốc thời gian. Không tạo tween, đồng hồ hoặc đối tượng Phaser khi trúng đòn. */
 export class HeroSignature {
@@ -83,9 +84,9 @@ export class HeroSignature {
     this.select(id, t);
     if (own) this.spells.clear();
     else this.spells.cast(action, t, user, aim);
-    this.grand = /skill3|havoc|transform|ultimate|godfist|diephamFists|saint2/i.test(action);
+    this.grand = /skill3|havoc|transform|ultimate|chase|diephamFists|saint2|swallow/i.test(action);
     this.duration = this.grand ? 1470 : 620;
-    this.castAt = t;
+    this.castAt = heroVfx(id).bare?.test(action) ? -Infinity : t;
   }
 
   hit(id: HeroId, t: number, x: number, y: number, facing: number, heavy: boolean) {
@@ -97,8 +98,11 @@ export class HeroSignature {
     this.strikes.push({ x, y, facing, heavy, born: t });
   }
 
-  /** `form`: số tầng tướng đang giữ (Kiếm Ý của Thanh Sương) và dạng Pháp Tướng (Dương Tiễn). */
-  draw(id: HeroId, t: number, body: Body | undefined, size: number, warning = false, ground?: number, form: GiantForm & { pearl?: number } = {}) {
+  /**
+   * `ground`: mặt đất dưới chân, vì thân có thể đang nhảy hoặc bay. `mirror`: sàn bóng, có hình phản chiếu.
+   * `form`: số tầng tướng đang giữ (Kiếm Ý của Thanh Sương) và dạng khổng lồ (Dương Tiễn, La Hầu).
+   */
+  draw(id: HeroId, t: number, body: Body | undefined, size: number, ground: number, form: GiantForm & { pearl?: number } = {}, { warning = false, mirror: shiny = false } = {}) {
     if (!body?.visible || fightSettings().reducedFx) {
       if (this.actor) this.clear();
       if (heroVfx(id).resizes) {
@@ -115,7 +119,7 @@ export class HeroSignature {
     const x = body.x, y = body.y - 0.55 * h;
     this.spells.draw(id, t, body, h, warning);
     const dt = t - this.lastTime;
-    if (dt > 0 && dt < 200) heroVfx(id).frame?.(this.fx, { body, groundY: ground ?? body.y, h: this.size, t, dt, stacks: form.pearl, giant: isGiant(form), yang: isYang(form, t) });
+    if (dt > 0 && dt < 200) heroVfx(id).frame?.(this.fx, { body, groundY: ground, h: this.size, t, dt, stacks: form.pearl, giant: isGiant(form), yang: isYang(form, t), eaten: form.eaten, blood: form.blood });
     if (dt > 200 || Math.abs(x - this.lastX) > h) {
       this.vx = this.vy = 0;
     } else if (dt > 0) {
@@ -131,24 +135,23 @@ export class HeroSignature {
     const power = Math.min(1, u * 6, (1 - u) * 3.5);
     // Bóng phản chiếu dùng cùng khung vừa vẽ. Chiếu một lần qua mặt sàn,
     // giữ ánh sáng nằm sâu hơn vòng báo đòn, kể cả khi tướng nhảy.
-    const feet = ground ?? body.y;
-    const lift = Math.max(0, feet - body.y);
+    const lift = Math.max(0, ground - body.y);
     const mirror = this.reflection;
-    mirror.setVisible(ground !== undefined && !warning && lift < h && !this.compact);
+    mirror.setVisible(shiny && !warning && lift < h && !this.compact);
     if (mirror.visible) {
       if (mirror.frame !== body.frame) mirror.setTexture(body.texture.key, body.frame.name);
       mirror.setOrigin(body.originX, body.originY).setFlip(body.flipX, body.flipY)
-        .setPosition(body.x, feet + 4 + lift * .42).setScale(body.scaleX, -body.scaleY * .42)
+        .setPosition(body.x, ground + 4 + lift * .42).setScale(body.scaleX, -body.scaleY * .42)
         .setAlpha(.145 * (1 - lift / h) * body.alpha);
     }
     this.glow.setVisible(power > .01 && !warning);
-    if (this.glow.visible) this.glow.setPosition(x, feet).setTint(edge)
+    if (this.glow.visible) this.glow.setPosition(x, ground).setTint(edge)
       .setDisplaySize(h * (1.32 + power), h * .55).setAlpha(power * .44);
     const rotation = SWAYS.has(id) ? Math.sin(t / 550) * 0.09 : t * (id === 'wukong' ? -0.001 : 0.00072);
     const scale = h * (1.18 + power * (this.grand ? 0.67 : 0.29) + 0.04 * Math.sin(t / 325));
     // Tướng tan vào bóng (Nhai Tí) thì hoa văn và vệt sáng cũng mờ theo.
     const opacity = (0.085 + (this.grand ? 0.39 : 0.28) * power) * (warning ? 0.72 : 1) * body.alpha;
-    // Pháp Tướng đã có mặt trời hoặc nhật thực sau lưng.
+    // Dạng khổng lồ đã có mặt trời hoặc nhật thực sau lưng.
     this.crest.setPosition(x, y - power * h * 0.11).setDepth(body.depth - 0.35)
       .setDisplaySize(scale, scale).setRotation(rotation).setAlpha(opacity).setVisible(!isGiant(form));
 

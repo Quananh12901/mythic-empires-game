@@ -115,7 +115,6 @@ export class SunBody {
   private was: { frame: SunFrame; at: number } = { frame: 'idle0', at: -1e9 };
   private walkUntil = 0;
   private hot = 0;
-  private alpha = 1;
   private ward = 0;
 
   constructor(
@@ -169,10 +168,10 @@ export class SunBody {
   }
 
   /**
-   * `clock` là đồng hồ boss, `t` là đồng hồ trận, `charge` 0..1 là mức gồng của chiêu đang báo,
-   * `cover`: tướng người chơi đang ở sau lưng boss nên phải nhìn xuyên qua được.
+   * `clock` là đồng hồ boss, `t` là đồng hồ trận, `charge` 0..1 là mức gồng của chiêu đang báo.
+   * Thân luôn đặc: tướng đứng sau lưng thì bị che như thật (chủ game chốt 02/01/2027).
    */
-  update(h: Eclipse, clock: number, t: number, dt: number, charge: number, cover: boolean): void {
+  update(h: Eclipse, clock: number, t: number, dt: number, charge: number): void {
     const u = h.unit;
     const frame = this.pose(h, clock, t);
     if (frame !== this.frame) {
@@ -194,9 +193,8 @@ export class SunBody {
     const x = this.x + this.facing * ((kick?.[0] ?? 0) * punch - 9 * tense) + Math.sin(t / 7) * 1.7 * tense;
     const y = this.y - this.lift;
     const depth = this.y;
-    this.alpha = lerp(this.alpha, cover ? 0.5 : 1, ease(dt, 130));
     const dead = u.alive ? 0 : Math.max(0, Math.min(1, (t - (u.deadAt ?? t) - 2100) / 900));
-    const alpha = this.alpha * (1 - 0.9 * dead);
+    const alpha = 1 - 0.9 * dead;
     const seen = this.lift < 1200;
     this.put(this.image, frame, x, y, sx, sy, alpha, depth, seen);
     const old = still ? 0 : 1 - age / BLEND_MS;

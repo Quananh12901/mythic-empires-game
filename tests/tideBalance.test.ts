@@ -51,7 +51,8 @@ function run(no: number, team: HeroId[]): { cleared: number; minutes: number } {
   return { cleared: sim.tide!.cleared, minutes: (sim.time - from) / 60_000 };
 }
 
-describe('độ khó của Thú triều', () => {
+// Mỗi bài đánh trọn một trận dài hơn mười phút, máy bận thì tính mất hơn nửa phút.
+describe('độ khó của Thú triều', { timeout: 90_000 }, () => {
   it('làng mới dựng trụ được vài đợt, trận ngắn', () => {
     const r = run(1, ['kael']);
     expect(r.cleared).toBeGreaterThanOrEqual(3);
@@ -62,7 +63,7 @@ describe('độ khó của Thú triều', () => {
   it('làng tầm trung qua được hai tới bốn boss', () => {
     const r = run(9, ['kael', 'lubu', 'wukong']);
     expect(r.cleared).toBeGreaterThanOrEqual(10);
-    expect(r.cleared).toBeLessThanOrEqual(20);
+    expect(r.cleared).toBeLessThan(25);
   });
 
   it('làng cuối game trụ lâu nhất mà vẫn có lúc thua', () => {

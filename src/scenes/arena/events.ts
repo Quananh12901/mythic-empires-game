@@ -16,6 +16,7 @@ import { type PerformCtx } from '../../battle/HeroPerformer';
 import { HERO_VFX_KEYS, isSheetHero } from '../../battle/HeroSheetRig';
 import { DIEPHAM_SAINT_SKILLS } from '../../config/diepham';
 import { SKILL_TUNING } from '../../config/heroes';
+import { KAEL } from '../../config/kael';
 import { type HitKind } from '../../heroes/combo';
 import { frameMeta, texKey } from '../../heroes/kaelArt';
 import { troopDef } from '../../config/army';
@@ -25,9 +26,10 @@ import { FOLLOWS, heroVfx } from '../../battle/heroes/heroVfx';
 import * as oneLookFx from '../../battle/heroes/oneLookFx';
 import { oneLook } from '../../config/heroArt';
 import * as kaelArenaFx from '../../battle/heroes/kael/arenaFx';
+import { cueSound } from '../../battle/heroes/kael/cueSound';
 import * as diephamArenaFx from '../../battle/heroes/diepham/arenaFx';
 import * as vanlongArenaFx from '../../battle/heroes/vanlong/arenaFx';
-import { NO_KEYS, slotKey, withKey } from '../../utils/keyHint';
+import { NO_KEYS, slotKey } from '../../utils/keyHint';
 
 export function handleEvents(scene: ArenaScene, sim: BattleSim, ctx: PerformCtx | null): void {
   const events = scene.pending;
@@ -117,6 +119,9 @@ export function foeArmySource(scene: ArenaScene, sim: BattleSim): ArmySource {
   };
 }
 
+/** Kael đang ra những chiêu này thì mọi đòn đều hụt: không hiện chữ "Né" liên tục. */
+const UNTOUCHED: ReadonlySet<string> = new Set(['dragonChase', 'storm', 'transform', 'dragonAvatar']);
+
 export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, ctx: PerformCtx | null): void {
   {
     switch (e.type) {
@@ -124,6 +129,8 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         if (e.unit === sim.player.hero.id) {
           const user = sim.player.hero;
           scene.signature.cast(scene.heroId, e.t, e.action, user, sim.unit(user.action?.targetId ?? -1) ?? sim.nearest(user));
+          // Kael hóa rồng: máy quay ghé sát một nhịp.
+          if (e.action === 'transform' && !scene.fx.reduced) scene.lookAt({ x: user.x, y: user.y - 120, k: 0.16 }, 900);
         } else if (sim.foe && e.unit === sim.foe.hero.id) {
           // Đang trong khung nhìn của tướng địch (withFoeView): vẽ chiêu của nó bằng bộ hiệu ứng riêng của nó.
           const foe = sim.foe.hero;
@@ -160,7 +167,7 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         scene.fx.quiet = own || !!att.shiki;
         if (!own && att === sim.player.hero && e.kind !== 'lubuBurn' && e.kind !== 'moonDot') {
           scene.signature.hit(scene.heroId, scene.vis, tgt.x, (top + tgt.y) * 0.5, tgt.x < att.x ? -1 : 1,
-            !!e.crit || /skill|ultimate|slam|havoc|godfist|storm|bolt|stomp|heavy|final|finisher|riposte/i.test(e.kind));
+            !!e.crit || /skill|ultimate|slam|havoc|dragonBurst|storm|bolt|stomp|heavy|final|finisher|riposte/i.test(e.kind));
         }
         if (e.kind === 'riposte') {
           const y = (top + tgt.y) * 0.5;
@@ -234,6 +241,18 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
             scene.fx.dust(tgt.x, tgt.y, 4, 1, att.facing);
             stage.knock(scene, tgt.id);
             sfx.boom();
+          } else if (k === 'storm' || k === 'dragonChase') {
+            // Lướt tới đấm: một tiếng mỗi cú dù trúng mấy người. Vệt tay do formVfx.ts vẽ.
+            scene.fx.spark(tgt.x, tgt.y - (76 + Math.random() * 40) * BASE * tgt.scale, e.hand ?? 'R', e.index! > KAEL.chase.hops ? 1.7 : 0.95, att.facing);
+            if (scene.lastRampageSfx !== e.index) {
+              scene.lastRampageSfx = e.index ?? -1;
+              sfx.punch(e.hand ?? 'R', 'flurry', e.index ?? 0);
+            }
+          } else if (k === 'dragonMeteor') {
+            scene.fx.spark(tgt.x, tgt.y - 60 * BASE * tgt.scale, e.hand ?? 'R', 0.8, att.facing);
+          } else if (k === 'stormLast' || k === 'dragonRoar' || k === 'dragonBurst' || k === 'dragonAvatar') {
+            if (k !== 'dragonRoar') scene.fx.spark(tgt.x, tgt.y - 84 * BASE * tgt.scale, 'R', k === 'dragonAvatar' ? 2.4 : 2, att.facing);
+            stage.knock(scene, tgt.id);
           } else if (k === 'dragonRampage') {
             // Loạn vũ trúng nhiều địch một lúc: tia ở từng địch, chỉ một tiếng đấm mỗi nhịp. Cú cuối nổ lớn, địch bật lùi.
             const last = e.index === SKILL_TUNING.cuonglong.hits;
@@ -252,14 +271,11 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
             scene.counterSide = scene.parrySide;
             scene.perf.hit(local, e.hand ?? 'R', 'cross', 0);
             stage.knock(scene, tgt.id);
-          } else if (k === 'dragonGodFist' || k === 'dragonGodWave') {
-            scene.fx.spark(tgt.x, tgt.y - 90 * BASE * tgt.scale, 'R', k === 'dragonGodFist' ? 2.4 : 1.4, att.facing);
-            stage.knock(scene, tgt.id);
           } else if (k !== 'enemy') {
             scene.perf.hit(local, e.hand ?? 'R', k as HitKind, e.index ?? 0);
             if (k === 'finisher') stage.knock(scene, tgt.id);
           }
-          const big = k === 'finisher' || k === 'ultimate' || k === 'dragonUpper' || k === 'dragonGodFist' || (k === 'dragonRampage' && e.index === SKILL_TUNING.cuonglong.hits);
+          const big = k === 'finisher' || k === 'ultimate' || k === 'dragonUpper' || k === 'dragonBurst' || k === 'stormLast' || k === 'dragonAvatar' || (k === 'dragonRampage' && e.index === SKILL_TUNING.cuonglong.hits);
           const act = att.action;
           // Huyết Mạch: số sát thương ngả dần sang đỏ theo tầng.
           const blood = att.passiveStacks / SKILL_TUNING.huyetmach.maxStacks;
@@ -269,12 +285,18 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
             : k === 'dragonCounter'
               ? `${formatNumber(e.damage)} phản đòn`
               : formatNumber(e.damage);
-          if ((act?.kind === 'combo' || act?.kind === 'dragonRampage') && k !== 'ultimate' && k !== 'dragonCounter') {
-            // Đánh liên hoàn: cộng dồn vào bảng đếm, chỉ cú Long Quyền bung số lớn riêng.
+          const around = act?.kind === 'storm' || act?.kind === 'dragonChase', aloft = act?.kind === 'dragonAvatar';
+          if ((act?.kind === 'combo' || act?.kind === 'dragonRampage' || around || aloft) && k !== 'ultimate' && k !== 'dragonCounter') {
+            // Đánh liên hoàn: cộng dồn vào bảng đếm, chỉ cú kết bung số lớn riêng.
             if (scene.comboTally.token !== act.token) scene.comboTally = { token: act.token, hits: 0, total: 0 };
             scene.comboTally.hits += 1;
             scene.comboTally.total += e.damage;
-            scene.fx.comboCounter(att.x + att.facing * 70 * BASE, att.y - scene.heroRig.height(att.scale) - 84, scene.comboTally.hits, scene.comboTally.total, e.kind === 'finisher');
+            // Bão Quyền và Long Thần Truy Kích chạy quanh đích nên bảng đếm treo trên đích. Pháp Tướng Quyền chiếm cả phía trên nên bảng nằm dưới chân.
+            const prey = (around && sim.unit(act.targetId ?? -1)) || tgt;
+            const [cx, cy] = around
+              ? [prey.x, prey.y - (sim.heroIdOf(prey) ? heroDraw.heroHeight(scene, prey) : enemyDraw.enemyHeight(prey)) - 96]
+              : aloft ? [att.x, att.y + 64] : [att.x + att.facing * 70 * BASE, att.y - scene.heroRig.height(att.scale) - 84];
+            scene.fx.comboCounter(cx, cy, scene.comboTally.hits, scene.comboTally.total, k === 'finisher' || k === 'stormLast' || k === 'dragonBurst' || k === 'dragonAvatar');
             if (big) scene.fx.number(tgt.x, top - 6, label, 'big', tint);
           } else {
             scene.fx.number(tgt.x + (Math.random() - 0.5) * 20, top - 6, label, big ? 'big' : 'normal', tint);
@@ -304,7 +326,8 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
           facing: u.facing, h: heroDraw.heroHeight(scene, u), body: heroDraw.heroBody(scene, u),
           follow: FOLLOWS.has(e.cue) ? () => sim.unit(e.n) ?? sim.allyHeroes.find((a) => a.id === e.n) : undefined,
         });
-        oneLookFx.cueSound(e.cue, e.n);
+        if (e.heroId === 'kael') cueSound(scene, e, (title, sub) => scene.fx.banner(u.x, u.y + 70, title, sub, 'kael'));
+        else oneLookFx.arenaCue(scene, e);
         break;
       }
       case 'saint': {
@@ -386,8 +409,9 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
         break;
       case 'bloodline': {
         // Long Huyết bùng phát: hai vòng sóng đỏ, lóe đỏ, tên nội tại dưới chân (trên đầu là bảng đếm combo).
+        // Đang giữa một chiêu lớn của Kael thì thôi, kẻo che mất chiêu. Thẻ tướng vẫn báo đầy tầng.
         const u = sim.unit(e.unit);
-        if (u) {
+        if (u && !UNTOUCHED.has(u.action?.kind ?? '')) {
           const sc = u.scale;
           scene.fx.groundRing(u.x, u.y + 2, 2.6 * sc, 0xff3a3a, 0, 0.95);
           scene.fx.groundRing(u.x, u.y + 2, 3.6 * sc, 0xff7a4a, 140, 0.8);
@@ -413,7 +437,11 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
           scene.parryAt = scene.vis;
           scene.fx.number(u.x, u.y - heroDraw.heroHeight(scene, u) - 4, 'Gạt', 'shield');
           sfx.whoosh();
-        } else if (sim.heroIdOf(u) && u.action?.kind !== 'dragonGodFist') scene.fx.number(u.x, u.y - heroDraw.heroHeight(scene, u) - 4, 'Né', 'shield');
+        } else if (e.miss) {
+          // Kẻ đánh đang mờ mắt (Phệ Quang của La Hầu). Lính đánh lính mà trượt thì không hiện chữ.
+          const by = sim.unit(e.attacker);
+          if (sim.heroIdOf(u) || (by && sim.heroIdOf(by))) scene.fx.number(u.x, u.y - 128 * BASE * u.scale, 'Trượt', 'shield');
+        } else if (sim.heroIdOf(u) && !UNTOUCHED.has(u.action?.kind ?? '')) scene.fx.number(u.x, u.y - heroDraw.heroHeight(scene, u) - 4, 'Né', 'shield');
         break;
       }
       case 'dragonFx':
@@ -466,11 +494,12 @@ export function handleEvent(scene: ArenaScene, sim: BattleSim, e: BattleEvent, c
       case 'transform': {
         const u = sim.unit(e.unit)!;
         if (!e.on) {
+          // Về hình người ngay trong vụ nổ của Pháp Tướng Quyền thì vụ nổ đó đã che hết.
+          if (u.action?.kind === 'dragonAvatar') break;
           scene.fx.transformBurst(u.x, u.y, 120);
           sfx.shield(false);
         } else {
-          scene.fx.groundRing(u.x, u.y, 3, 0xffc94a);
-          scene.fx.banner(u.x, u.y - 180, 'Nguyên Thủy Long Hóa', sim.wits ? 'Long Thần Nhất Quyền' : withKey('Long Thần Nhất Quyền', 'Phím 2'), 'kael');
+          scene.fx.banner(u.x, u.y - 180, 'Nguyên Thủy Long Hóa', sim.wits ? 'Long Thần Truy Kích' : 'Đổi cả ba chiêu', 'kael');
         }
         break;
       }

@@ -15,7 +15,6 @@ import * as movement from '../arena/movement';
 import type { AnyHitKind, Unit } from '../arena/types';
 import * as diephamArena from '../heroes/diepham/arena';
 import { arenaKitOf } from '../heroes/arenaKit';
-import * as kaelArena from '../heroes/kael/arena';
 import { witsMove, type WitsMove } from './moves';
 import type { WitsTier } from './rules';
 
@@ -26,7 +25,7 @@ export type WitsPhase = 'wait' | 'hero' | 'foe';
 export const WITS_SPOTS = { left: 446, right: 752, y: 472 } as const;
 
 /** Sát thương theo thời gian (cháy, chảy máu, ánh trăng): không nằm trong lượt nào nên bỏ qua. */
-const DOT: ReadonlySet<AnyHitKind> = new Set(['lubuBurn', 'moonDot', 'shikiBleed']);
+const DOT: ReadonlySet<AnyHitKind> = new Set(['lubuBurn', 'moonDot', 'shikiBleed', 'nhatthucHalo']);
 /** Phần sát thương của lượt để dành cho Trí Lực Nhất Kích. */
 const FINISH_SHARE = 0.42;
 /** Lượt dài nhất (ms): quá mốc này thì chốt đòn luôn dù chiêu chưa ra được. */
@@ -40,7 +39,6 @@ const RUSH = { hero: 1.6, foe: 2.4, back: 1.9 } as const;
 
 /** Đòn càng nặng thì lấy càng nhiều từ phần đang có. */
 function bite(kind: AnyHitKind): number {
-  if (kind === 'dragonGodFist') return 0.75;
   const im = impactOf(kind);
   return im.stop >= 80 ? 0.75 : im.stop > 0 ? 0.5 : 0.26;
 }
@@ -76,6 +74,11 @@ export class WitsDuel {
     return this.sim.player.hero;
   }
 
+  /** Đầu lượt của tướng, chiêu của lượt chưa ra: lúc Kael đủ Long Huyết được hóa rồng. */
+  get opening(): boolean {
+    return this.phase === 'hero' && this.step === 'act' && !this.cast;
+  }
+
   /** Lượt của tướng: gây `share` phần máu tối đa của boss bằng chiêu bậc `tier`. */
   heroTurn(share: number, tier: WitsTier): void {
     const { sim, hero } = this;
@@ -102,7 +105,6 @@ export class WitsDuel {
     this.blows = this.skill ? 1 : 2;
     foe.nextAttack = sim.time;
     // Đứt chuỗi thì trở lại hình người.
-    kaelArena.revertTransform(sim);
     diephamArena.endSaint(sim);
     arenaKitOf(sim.player.heroId).onEnd?.(sim, this.hero);
   }
@@ -239,6 +241,7 @@ export class WitsDuel {
       this.life.foe = Math.max(1, this.life.foe - damage);
       hero.dealt += damage;
       hero.hitsLanded++;
+      if (att === hero) arenaKitOf(sim.player.heroId).onWitsHit?.(sim, hero, kind);
     } else if (this.phase === 'foe' && tgt === hero && att === foe) {
       if (this.blocked) {
         sim.emit({ type: 'wits', t: sim.time, fx: 'shield', unit: hero.id, target: foe.id, amount: 0 });

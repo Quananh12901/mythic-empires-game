@@ -7,7 +7,7 @@ import { HEROES, type HeroId } from '../src/config/heroes';
 import { allWukongFrames, wukongPose } from '../src/heroes/wukongArt';
 import { pickSheetHeroFrame } from '../src/battle/HeroSheetRig';
 import { WUKONG_TUNING } from '../src/config/wukong';
-import { stride } from '../src/battle/heroMotion';
+import { flies, hover, stride } from '../src/battle/heroMotion';
 
 describe('Hình ảnh tướng', () => {
   const ids = Object.keys(HEROES) as HeroId[];
@@ -77,6 +77,15 @@ describe('Hình ảnh tướng', () => {
         }
       }
     }
+  });
+
+  it('tướng áo dài và La Hầu rời mặt đất lúc di chuyển rồi đáp xuống khi đứng lại, tướng khác chạy bộ', () => {
+    for (const id of ids) {
+      expect(hover(id, 'run', false) > 0.04, id).toBe(flies(id));
+      expect(hover(id, 'idle', false), id).toBe(0);
+      expect(hover(id, 'basic', false), id).toBe(0);
+    }
+    expect(ids.filter(flies).sort()).toEqual(['giacatluong', 'hangnga', 'nhatthuc']);
   });
 
   it('lấy đà rồi vung kích, không vượt quá 11% chiều cao tướng', () => {

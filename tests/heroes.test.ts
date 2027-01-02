@@ -3,6 +3,7 @@ import { ARENA, BattleSim, MAX_FRAME_MS, X1_TEMPO, type BattleEvent, type EnemyS
 import { DEV_SAVE_KEY, SAVE_KEY } from '../src/config/constants';
 import { MAX_LEVEL } from '../src/config/evolution';
 import { HERO_MAX_LEVEL, heroStats, heroTierOf, heroXpToNext, isAwakeningLevel, SKILL_TUNING } from '../src/config/heroes';
+import { KAEL } from '../src/config/kael';
 import { bus } from '../src/core/EventBus';
 import type { SaveData } from '../src/core/types';
 import { COMBO, COMBO_CONFIG, sampleBasic, sampleCombo } from '../src/heroes/combo';
@@ -200,20 +201,19 @@ describe('combo Bách Liệt Quyền', () => {
     expect(hits[12].damage).toBeGreaterThan(hits[11].damage * 5);
   });
 
-  it('Long Hóa giữa combo huỷ đòn còn lại, không tính trùng', () => {
+  it('đầy Long Huyết giữa combo: đánh trọn 13 đòn rồi mới hóa rồng', () => {
     const sim = battle(100, { startEnergy: 100 });
     let comboStart = -1;
     sim.on((e) => {
       if (e.type === 'action' && e.action === 'combo' && comboStart < 0) comboStart = e.t;
-      if (e.type === 'hit' && e.index === 5) sim.requestTransform();
+      if (e.type === 'hit' && e.index === 5) Object.assign(sim.hero, { blood: 100, wake: true });
     });
     runPressingCombo(sim, 1500);
     sim.run(3500);
-    const hits = comboHits(sim.log).filter((e) => e.t >= comboStart && e.t < comboStart + 2500);
-    const idx = hits.map((e) => e.index);
-    expect(new Set(idx).size).toBe(idx.length);
-    expect(idx.length).toBeLessThan(13);
-    expect(sim.log.some((e) => e.type === 'cancel' && e.action === 'combo' && e.dropped > 0)).toBe(true);
+    const hits = comboHits(sim.log).filter((e) => e.t >= comboStart && e.t < comboStart + COMBO.duration);
+    expect(hits.map((e) => e.index)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    const wake = sim.log.find((e) => e.type === 'transform' && e.on);
+    expect(wake!.t).toBeGreaterThanOrEqual(comboStart + COMBO.duration);
   });
 });
 
@@ -239,36 +239,36 @@ describe('trận đấu', () => {
     expect(sim.time).toBe(timeAtEnd);
   });
 
-  it('Long Hóa là công tắc: bấm để hóa rồng, giữ mãi, bấm lại để trở về, không tốn năng lượng', () => {
-    const sim = battle(100, { startEnergy: 0 });
-    expect(sim.canTransform().ok).toBe(true);
+  it('nút thứ ba: hình người là Bão Quyền, không hóa rồng ngay. Đầy Long Huyết rồi bấm thì hóa rồng, Pháp Tướng Quyền đưa về hình người', () => {
+    const sim = battle(100, { startEnergy: 0, enemies: [{ name: 'Hình nhân', look: 'shadow', hpMult: 100_000, atkMult: 0, x: 520, y: 450 }] });
     expect(sim.requestTransform()).toBe(true);
     sim.run(20);
-    expect(sim.hero.action?.kind).toBe('transform');
+    expect(sim.hero.action?.kind).toBe('storm');
     expect(sim.requestTransform()).toBe(false);
+    sim.run(KAEL.storm.duration);
+    expect(sim.hero.dragon).toBeFalsy();
+    // đầy Long Huyết và đã bấm hóa rồng
+    Object.assign(sim.hero, { blood: 100, wake: true });
+    sim.run(20);
+    expect(sim.hero.action?.kind).toBe('transform');
     sim.run(SKILL_TUNING.longhoa.castTime + 20);
     expect(sim.hero.dragon).toBe(true);
     expect(sim.hero.scale).toBe(1.8);
-    // vẫn là rồng sau rất lâu
-    sim.hero.hp = sim.hero.maxHp * 10;
-    sim.run(30_000);
-    expect(sim.hero.dragon).toBe(true);
-    expect(sim.log.filter((e) => e.type === 'transform' && !e.on)).toHaveLength(0);
-    // bấm lại: trở về ngay
+    // mới hóa rồng thì chưa tung được chiêu kết
+    expect(sim.canTransform().ok).toBe(false);
+    sim.run(KAEL.lockMs);
     expect(sim.requestTransform()).toBe(true);
     sim.run(20);
+    expect(sim.hero.action?.kind).toBe('dragonAvatar');
+    sim.run(KAEL.avatar.duration);
     expect(sim.hero.dragon).toBe(false);
     expect(sim.hero.scale).toBe(1);
-    // ngay sau đó phải chờ một nhịp ngắn
-    expect(sim.canTransform().ok).toBe(false);
-    sim.run(SKILL_TUNING.longhoa.toggleCooldown);
-    expect(sim.canTransform().ok).toBe(true);
   });
 
   it('Long Hóa: đối thủ không đứng lọt vào thân rồng nhưng vẫn đánh tới', () => {
     const wolves: EnemySpec[] = [0, 1, 2].map((i) => ({ name: 'Sói', look: 'shadow', hpMult: 100_000, atkMult: 1, x: 520 + i * 30, y: 440 + i * 12 }));
     const sim = battle(100, { startEnergy: 0, enemies: wolves });
-    sim.requestTransform();
+    Object.assign(sim.hero, { blood: 100, wake: true });
     sim.run(SKILL_TUNING.longhoa.castTime + 20);
     expect(sim.hero.dragon).toBe(true);
     sim.hero.hp = sim.hero.maxHp * 10;
@@ -306,10 +306,14 @@ describe('trận đấu', () => {
     expect(sim.log.some((e) => e.type === 'bloodline')).toBe(false);
   });
 
-  it('Long Hóa vẫn khoá dưới cấp 100', () => {
+  it('Bão Quyền mở ở cấp 61. Dưới cấp 100 thì không tích Long Huyết, không hóa rồng', () => {
+    expect(battle(60).canTransform()).toEqual({ ok: false, reason: 'Mở ở cấp 61' });
     const sim = battle(99, { startEnergy: 100 });
-    expect(sim.canTransform()).toEqual({ ok: false, reason: 'Mở ở cấp 100' });
-    expect(sim.requestTransform()).toBe(false);
+    expect(sim.requestTransform()).toBe(true);
+    sim.hero.hp = sim.hero.maxHp * 100;
+    runPressingCombo(sim, 20_000);
+    expect(sim.hero.blood ?? 0).toBe(0);
+    expect(sim.log.some((e) => e.type === 'transform')).toBe(false);
   });
 
   it('Bách Liệt Quyền hồi chiêu 5 giây', () => {
@@ -326,7 +330,7 @@ describe('trận đấu', () => {
 
   it('Long Hóa tăng sát thương 70%, máu dưới 30% thì hồi máu 15% sát thương gây ra', () => {
     const sim = battle(100, { startEnergy: 100 });
-    sim.requestTransform();
+    Object.assign(sim.hero, { blood: 100, wake: true });
     sim.run(1000);
     sim.hero.hp = 1;
     sim.run(3000);
@@ -347,7 +351,7 @@ describe('trận đấu', () => {
 
   it('kết thúc trận khi đang Long Hóa phải hoàn nguyên, không giữ hiệu ứng', () => {
     const sim = battle(100, { startEnergy: 100 });
-    sim.requestTransform();
+    Object.assign(sim.hero, { blood: 100, wake: true });
     sim.run(2000);
     expect(sim.hero.dragon).toBe(true);
     sim.abort();
@@ -386,7 +390,7 @@ describe('trận đấu', () => {
   it('trận tập luyện mặc định có kết quả trong giới hạn thời gian', () => {
     for (const level of [1, 10, 21, 61, 100]) {
       const sim = new BattleSim({ heroId: 'kael', level, drop: { x: 300, y: 470 }, startEnergy: level === 100 ? 100 : 0 });
-      if (level === 100) sim.requestTransform();
+      if (level === 100) Object.assign(sim.hero, { blood: 100, wake: true });
       sim.run(90_000);
       expect(sim.ended, `cấp ${level}`).toBe(true);
       expect(['victory', 'defeat', 'timeout']).toContain(sim.result!.outcome);

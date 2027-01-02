@@ -7,7 +7,7 @@ import { adventureStage } from '../../config/campaign';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { CIVS } from '../../config/civilizations';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
-import { isGiant } from '../../config/duongtien';
+import { isGiant } from '../../config/giant';
 import { BOSS_HEX, type BossDef } from '../../config/bosses';
 import { isSilenced } from '../../config/counters';
 import { ROSTER_LABELS, rosterUnits, type ArenaRosterId } from '../../config/forest';
@@ -18,6 +18,7 @@ import { towerEnemies, towerFloorLabel, towerLevel } from '../../config/tower';
 import { triSkillHero } from '../../config/triSkillHeroes';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
+import { bloodChip, thirdSkill } from '../battle/bloodBar';
 import type { Resources } from '../../core/types';
 import { formatNumber } from '../../utils/format';
 import type { AfterBattle } from '../../config/expedition';
@@ -37,6 +38,7 @@ export interface ArenaHudCallbacks {
   onPause: () => void;
   onUltimate: () => void;
   onTransform: () => void;
+  onWake?: () => void;
   /** Bách Liệt Quyền của Kael (phím 1). */
   onCombo?: () => void;
   onSkill1?: () => void;
@@ -305,6 +307,7 @@ export class ArenaHud {
     const pairs: [HTMLElement | undefined, string][] = [
       [this.els.combo, 'bachliet'],
       [this.els.ult, 'thienlong'],
+      [this.els.tf, 'baoquyen'],
     ];
     for (const [b, id] of pairs) {
       if (!b || b.classList.contains('locked')) continue;
@@ -391,7 +394,14 @@ export class ArenaHud {
     const hp = h('div.a-bar.hp', {}, h('div.fill'), h('div.shield'), h('span.txt'));
     const en = h('div.a-bar.energy', {}, h('div.fill'), h('span.txt'));
     en.hidden = this.heroId === 'kael' && !this.has('kael', this.level, 'thienlong');
-    const status = h('div.a-status');
+    const status = h('div.a-status', {
+      // Kael đầy Long Huyết: bấm nhãn để hóa rồng, không đổi quyền điều khiển.
+      onclick: (e: Event) => {
+        if (!(e.target as HTMLElement).closest('.chip.wake')) return;
+        e.stopPropagation();
+        this.cb.onWake?.();
+      },
+    });
     const card = h(
       'div.a-hero.frame.pilot-frame',
       {
@@ -599,12 +609,12 @@ export class ArenaHud {
       extraEls.sk3 = sk3;
     } else {
       const cloud = wk ? skill('candau', 'Tự động') : null;
-      // Kael: Bách Liệt Quyền phải bấm (phím 1), Thiên Long phím 2, Long Hóa phím 3. Ngộ Không giữ nguyên.
+      // Kael: Bách Liệt Quyền phải bấm (phím 1), Thiên Long phím 2, Bão Quyền phím 3. Ngộ Không giữ nguyên.
       const combo = wk ? skill('bienhoa', 'Tự động') : skill('bachliet', slotKey(1), () => this.cb.onCombo?.());
       const ult = wk
         ? skill('phanthan', `${WUKONG_TUNING.phanthan.cost} năng lượng`, () => this.cb.onUltimate())
         : skill('thienlong', withKey(`${SKILL_TUNING.thienlong.cost} NL`, 'Phím 2'), () => this.cb.onUltimate());
-      const tf = skill(wk ? 'dainao' : 'longhoa', wk ? 'Đầy 100' : withKey('Hóa rồng', 'Phím 3'), () => this.cb.onTransform());
+      const tf = skill(wk ? 'dainao' : 'baoquyen', wk ? 'Đầy 100' : slotKey(3), () => this.cb.onTransform());
       skills = h('div.a-skills', { 'data-hero': this.heroId }, cloud, combo, ult, tf);
       extraEls.combo = combo;
       extraEls.ult = ult;
@@ -701,12 +711,12 @@ export class ArenaHud {
       return;
     }
     const chips: Chip[] = [];
+    if (hero.dragon || this.has('kael', hero.level, 'longhoa')) chips.push(bloodChip(hero, sim.canWake()));
     if (hero.shield > 0) chips.push({ cls: 'shield', text: `Khiên ${formatNumber(hero.shield)}` });
     if (hero.passiveStacks > 0) {
       const full = hero.passiveStacks >= SKILL_TUNING.huyetmach.maxStacks;
       chips.push({ cls: full ? 'stack full' : 'stack', text: full ? 'Huyết mạch thức tỉnh' : `Huyết mạch ${hero.passiveStacks}/${SKILL_TUNING.huyetmach.maxStacks}` });
     }
-    if (hero.dragon) chips.push({ cls: 'dragon', text: 'Long Hóa đang bật' });
     if (sim.parryActive(hero)) chips.push({ cls: 'shield', text: 'Tá Lực' });
     if (hero.frenzy) chips.push({ cls: 'stack full', text: 'Cuồng Bạo' });
     if (sim.allyHeroes.length) {
@@ -724,22 +734,20 @@ export class ArenaHud {
       const left = inCombo ? 0 : hero.cooldowns.combo - sim.time;
       const c = sim.canCombo();
       setDisabled(this.els.combo, !c.ok);
-      setSkill(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : slotKey(1));
+      setSkill(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ vào tầm' : slotKey(1));
     }
     if (this.has('kael', hero.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = hero.cooldowns.ultimate - sim.time;
       setDisabled(this.els.ult, !c.ok);
       const ut = hero.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
-      setSkill(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonGodFist' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : withKey(`${ut.cost} NL`, 'Phím 2'));
+      setSkill(this.els.ult, left, ut.cooldown, c.ok, hero.action?.kind === 'dragonChase' ? 'Đang thi triển' : left > 0 ? 'Hồi chiêu' : withKey(`${ut.cost} NL`, 'Phím 2'));
     }
-    if (this.has('kael', hero.level, 'longhoa')) {
+    if (this.has('kael', hero.level, 'baoquyen')) {
       const c = sim.canTransform();
-      const changing = hero.action?.kind === 'transform';
-      const left = changing ? 0 : hero.cooldowns.dragon - sim.time;
+      const b = thirdSkill(hero, hero.action?.kind, hero.cooldowns.dragon, sim.time);
       setDisabled(this.els.tf, !c.ok);
-      setSkill(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Đang biến hình' : withKey(hero.dragon ? 'Về người' : 'Hóa rồng', 'Phím 3'));
-      this.els.tf.classList.toggle('active', hero.dragon);
+      setSkill(this.els.tf, b.left, b.total, c.ok, b.label ?? slotKey(3));
     }
   }
 
@@ -896,7 +904,7 @@ export class ArenaHud {
     const hero = sim.hero;
     const T = WUKONG_TUNING;
     const chips: Chip[] = [];
-    const clones = sim.activeClones();
+    const clones = sim.activeClones().filter((c) => c.ownerId === hero.id);
     if (clones.length) {
       const left = Math.max(...clones.map((c) => c.expireAt)) - sim.time;
       chips.push({ cls: 'dragon', text: `Phân thân ${clones.length} · ${Math.max(0, Math.ceil(left / 1000))} giây` });

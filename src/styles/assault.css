@@ -189,6 +189,8 @@
 /* Thanh máu boss chiếm cột trái, nên dòng báo ngắn đứng bên phải nó, gần giữa màn nhất có thể. */
 .raid-ui:has(.td-boss) > .rd-note { --bar: 370px; --lane: 280px; left: max(50% - var(--lane), var(--bar) + var(--safe-left)); right: max(50% - var(--lane), 8px + var(--safe-right)); translate: none; width: fit-content; margin-inline: auto; text-wrap: balance; }
 .raid-ui.tide .bless-owned { top: 34%; }
+/* Các Ân Điển đang có đứng ở mép phải nên bộ đếm dời vào trong. */
+.raid-ui.tide > .rd-streak { right: calc(100px + var(--safe-right)); }
 
 /* Ba nút xếp quân nằm đúng chỗ hàng chiêu cho tới lúc vào trận. */
 .rd-desk { display: flex; align-items: center; gap: 7px; padding: 8px 9px; border: 1.5px solid var(--edge); border-radius: 15px; background: var(--ink); box-shadow: var(--rim); }
@@ -214,6 +216,33 @@
   .raid-ui[data-sandbox='edit'] .rd-card { --card: 56px; }
 }
 
+/* Nút Xung phong: vòng Khí thế chạy quanh mép, đầy vòng thì nút sáng lên và bấm được. */
+.charge-btn { --s: 68px; position: relative; flex: none; align-self: center; width: var(--s); height: var(--s); padding: 0; border: 0; border-radius: 17px; background: #1a0d0a; box-shadow: 0 0 0 1.5px #06101a, 0 5px 14px #0009; color: #fff; font-family: var(--font-body); cursor: pointer; touch-action: manipulation; user-select: none; }
+.charge-btn[hidden] { display: none; }
+.charge-btn .cb-ring { position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(#ffcf5a calc(var(--fill, 0) * 360deg), #51301f 0); }
+.charge-btn img { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 12px; object-fit: cover; }
+.charge-btn:disabled { cursor: default; }
+.charge-btn:disabled:not(.on) img { filter: saturate(.7) brightness(.72); }
+.charge-btn .cb-name { position: absolute; left: 5px; right: 5px; bottom: 5px; padding: 7px 0 2px; border-radius: 0 0 12px 12px; background: linear-gradient(0deg, #000000e0 45%, transparent); font-size: 9.5px; font-weight: 800; line-height: 1.15; text-align: center; white-space: nowrap; letter-spacing: -.02em; }
+.charge-btn kbd { position: absolute; left: 7px; top: 7px; padding: 0 5px; border-radius: 5px; background: #06141fd9; border: 1px solid #ffffff40; color: #fff3cf; font: 700 11px/1.45 var(--font-body); }
+.charge-btn .cb-secs { position: absolute; inset: 0; display: grid; place-items: center; padding-bottom: 6px; font-size: 27px; text-shadow: 0 2px 5px #000, 0 0 2px #000; }
+.charge-btn .cb-secs:empty { display: none; }
+.charge-btn:focus-visible { outline: 3px solid #a9fcff; outline-offset: 2px; }
+.charge-btn.ready { animation: cb-ready .8s ease-in-out infinite alternate; }
+.charge-btn.ready:hover { filter: brightness(1.14); }
+.charge-btn.ready:active { scale: .95; }
+.charge-btn.on .cb-ring { background: conic-gradient(#ff7a3a calc(var(--fill, 0) * 360deg), #51301f 0); }
+.charge-btn.on { box-shadow: 0 0 0 1.5px #06101a, 0 0 20px #ff7a3acc; }
+@keyframes cb-ready { from { box-shadow: 0 0 0 1.5px #06101a, 0 0 9px #ffc94a99; } to { box-shadow: 0 0 0 2px #fff0b8, 0 0 24px 4px #ffc94a; } }
+
+/* Chuỗi hạ liên tiếp: to và nóng dần theo số người. */
+.arena-ui > .rd-streak { --hot: #ffe39a; position: absolute; right: calc(22px + var(--safe-right)); top: 27%; z-index: 7; display: grid; justify-items: end; line-height: 1; pointer-events: none; }
+.arena-ui > .rd-streak[hidden], .raid-ui[data-phase='result'] > .rd-streak { display: none; }
+.rd-streak span { padding-right: 3px; font: 700 17px/1.1 var(--font-title); color: #fff1cb; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.rd-streak b { transform-origin: 80% 60%; font-family: var(--font-title); font-weight: 800; font-size: calc(46px + 30px * var(--grow, 0)); font-variant-numeric: tabular-nums; color: var(--hot); -webkit-text-stroke: 1.5px #2b0f04; paint-order: stroke fill; text-shadow: 0 3px 0 #3d1a05, 0 0 20px color-mix(in srgb, var(--hot) 60%, transparent); }
+.rd-streak[data-level='2'] { --hot: #ffb13d; }
+.rd-streak[data-level='3'] { --hot: #ff7444; }
+
 .rd-dock .d-skills-slot { transition: opacity .25s, filter .25s; }
 .rd-dock .d-skills-slot[data-idle] { opacity: .5; filter: saturate(.35); pointer-events: none; }
 .rd-dock .d-skills-slot[data-idle] .cd { visibility: hidden; }
@@ -231,6 +260,10 @@
 }
 @media (min-width: 1081px) and (min-height: 501px) {
   .defense-ui .rd-dock { --four: 326px; width: max-content; max-width: calc(100vw - 20px); }
+}
+@media (max-width: 1200px) {
+  .charge-btn { --s: 60px; border-radius: 15px; }
+  .charge-btn .cb-name { font-size: 8.5px; letter-spacing: -.03em; }
 }
 @media (max-width: 1080px) {
   .rd-score { min-width: 236px; padding-inline: 13px; }
@@ -267,6 +300,13 @@
   .raid-ui:has(.td-boss) > .rd-note { --bar: 8px; top: calc(208px + var(--safe-top)); }
   .raid-ui:has(.td-boss + .td-boss) > .rd-note { top: calc(284px + var(--safe-top)); }
   .rd-dock .rd-hint { padding: 3px 11px; font-size: 12.5px; }
+  .charge-btn { --s: 58px; order: 2; }
+  .charge-btn img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+  .charge-btn .cb-name { left: 4px; right: 4px; bottom: 4px; }
+  .charge-btn .cb-secs { font-size: 23px; }
+  .arena-ui > .rd-streak { right: 12px; top: 34%; }
+  .rd-streak span { font-size: 15px; }
+  .rd-streak b { font-size: calc(36px + 22px * var(--grow, 0)); }
   .rd-cards { width: 100%; padding: 10px 7px 7px; gap: 5px; }
   .rd-card { --card: 54px; }
   .rd-cards.split { display: grid; justify-items: center; gap: 0; padding: 3px 7px 7px; }
@@ -305,6 +345,13 @@
   .defense-ui .rd-dock { --four: 204px; }
   .raid-ui .a-skills .a-skill:first-child .lbl { padding-inline: 0; white-space: normal; }
   .rd-dock .rd-hint { padding: 2px 11px; font-size: 12px; }
+  .charge-btn { --s: 54px; border-radius: 13px; order: 2; }
+  .charge-btn img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: 10px; }
+  .charge-btn .cb-name { left: 4px; right: 4px; bottom: 4px; font-size: 8px; }
+  .charge-btn .cb-secs { font-size: 21px; }
+  .arena-ui > .rd-streak { right: calc(10px + var(--safe-right)); top: 25%; }
+  .rd-streak span { font-size: 13.5px; }
+  .rd-streak b { font-size: calc(30px + 18px * var(--grow, 0)); }
   .rd-cards { padding: 8px 6px 5px; gap: 4px; }
   .rd-card { --card: 45px; border-radius: 9px; }
   .rd-count { font-size: 12px; min-width: 22px; padding: 0 3px; }
@@ -315,7 +362,8 @@
   .rd-desk .btn { min-height: 40px; padding: 3px 10px; font-size: 13px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rd-time.urgent { animation: none; }
+  .rd-time.urgent, .charge-btn.ready { animation: none; }
+  .charge-btn.ready { box-shadow: 0 0 0 2px #fff0b8, 0 0 18px #ffc94a; }
 }
 
 /* Săn boss: khung giữa màn là thanh máu La Hầu, vạch ba pha, khiên phủ lên trên và dòng báo chiêu. */

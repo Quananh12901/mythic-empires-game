@@ -101,9 +101,7 @@ export class HuntView {
     this.clock = Math.max(this.clock, Math.min(h.clock, t - (h.stamp - h.clock)));
     const { clock } = this;
     this.zones.update(h, clock, t);
-    const lead = sim.commander;
-    const behind = !!lead?.alive && lead.y < this.body.y - 6 && lead.y > this.body.y - SUN_TALL * 0.92 && Math.abs(lead.x - this.body.x) < 120;
-    this.body.update(h, clock, t, dt, this.zones.charge, behind && this.scene.phase === 'fight');
+    this.body.update(h, clock, t, dt, this.zones.charge);
     this.placeSun(h, clock, t, dt);
     this.drawNoDrop(now, holding);
     // Đòn vào khiên không trừ máu: hiện một dòng tổng phần khiên đã chặn, thay cho loạt số 0.
@@ -114,7 +112,7 @@ export class HuntView {
     if (!h.unit.alive && !this.dead) this.fall(now);
     const dark = h.zones.some((z) => !z.struck && z.part === 'dark' && clock >= z.warnAt);
     const pull = h.zones.find((z) => !z.struck && z.part === 'sun');
-    const want = dark ? 1 : h.act?.id === 'totality' ? 0.55 : pull ? 0.2 + 0.5 * clamp((clock - pull.warnAt) / (pull.hitAt - pull.warnAt)) : 0;
+    const want = !h.unit.alive ? 0 : dark ? 1 : h.act?.id === 'totality' ? 0.55 : pull ? 0.2 + 0.5 * clamp((clock - pull.warnAt) / (pull.hitAt - pull.warnAt)) : 0;
     this.night += (want - this.night) * (1 - Math.exp(-dt / 220));
     this.sky.update(this.scene.cameras.main.worldView, dt, t, h.phase, this.night, sim.phase !== 'scout' && h.unit.alive);
   }
@@ -259,7 +257,7 @@ export class HuntView {
         this.feel.slow(520, 0.3);
         this.quake(SHAKE_PX.heavy, 400);
         this.look(1100, 1.2, now);
-        hud.hunt?.call('Vỡ khiên!', 'Dồn hết chiêu vào', 'open', 1900);
+        hud.hunt?.open('Vỡ khiên!', 'Dồn hết chiêu vào', 1900);
         sfx.eclipse('break');
         return;
       case 'open':
@@ -445,7 +443,7 @@ export class HuntView {
         this.feel.slow(460, 0.26);
         this.quake(SHAKE_PX.heavy, 900);
         sfx.eclipse('nova');
-        this.scene.hud.hunt?.call('Kiệt sức!', 'Giáp mỏng, dồn chiêu ngay', 'open', SUN_FIGHT.blacksun.open);
+        this.scene.hud.hunt?.open('Kiệt sức!', 'Giáp mỏng, dồn chiêu ngay', SUN_FIGHT.blacksun.open);
         return;
       }
       case 'dark': {

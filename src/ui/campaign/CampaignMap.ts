@@ -1,4 +1,5 @@
 import { sfx } from '../../audio/Sfx';
+import { stageField } from '../../battle/assault/fieldSides';
 import { fightSettings, setFightSetting } from '../../battle/fightSettings';
 import {
   ADVENTURE_CHAPTERS,
@@ -7,7 +8,6 @@ import {
   adventureStage,
   adventureStagesOfChapter,
   type AdventureChapterNo,
-  type AdventureStageDef,
 } from '../../config/campaign';
 import { CAMPAIGN_MAP, CHAPTER_LABELS, roadPath, stageNode, tokenSide } from '../../config/campaignMap';
 import { CHEST_STEPS, chestReward, STAR_BITS, STARS_PER_STAGE, starGoals } from '../../config/campaignStars';
@@ -23,6 +23,7 @@ import { h, icon } from '../dom';
 import { dragScroll } from '../dragScroll';
 import { starRow } from '../stars';
 import { toast } from '../Toast';
+import { fieldFoes } from './ModeStage';
 
 /**
  * Bản đồ chiến dịch Vượt ải: tranh thế giới cuộn ngang, 30 ải nằm trên con đường vẽ trong tranh, sao từng ải,
@@ -48,13 +49,6 @@ export function enemyFace(unit: ForestUnitId, count = 1): HTMLElement {
     h('i', { style: `background-image:url(${def.sheets.base.path}.webp)` }),
     count > 1 ? h('b', {}, `×${count}`) : null,
   );
-}
-
-/** Các loại quái của một ải, gộp con trùng, boss đứng đầu. */
-function enemyFaces(st: AdventureStageDef): HTMLElement[] {
-  const count = new Map<ForestUnitId, number>();
-  for (const e of st.enemies) count.set(e.unit, (count.get(e.unit) ?? 0) + 1);
-  return [...count].sort((a, b) => Number(!!FOREST_UNITS[b[0]].boss) - Number(!!FOREST_UNITS[a[0]].boss)).map(([u, n]) => enemyFace(u, n));
 }
 
 function svgPath(d: string, cls: string): SVGPathElement {
@@ -102,7 +96,7 @@ export function campaignMapView(): CampaignMapHandle {
       ),
       h('h3.campaign-title', {}, st.title),
       h('p.campaign-lore', {}, st.lore),
-      h('div.enemy-faces', {}, ...enemyFaces(st)),
+      ...fieldFoes((...who) => stageField(id, ...who)).filter((n) => n !== null),
       ...(boss ? fieldBossNotes(boss) : []),
       h(
         'ul.star-goals',

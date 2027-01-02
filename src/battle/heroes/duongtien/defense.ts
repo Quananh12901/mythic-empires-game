@@ -4,12 +4,11 @@ import * as combat from '../../defense/combat';
 import * as cmd from '../../defense/commander';
 import * as siegeMode from '../../defense/siege';
 import type { DefenseUnit } from '../../defense/types';
-import { DUONGTIEN_TUNING as T, dropGiant, feedGiant, giantCap, giantPower, isGiant, moveGiant } from '../../../config/duongtien';
-import { aim, cue, fitX, fitY, inCircle, slow, span, stun } from '../defenseCast';
+import { DUONGTIEN_TUNING as T, feedGiant, giantCap, giantPower } from '../../../config/duongtien';
+import { dropGiant, isGiant, moveGiant } from '../../../config/giant';
+import { aim, breakFree, cue, daze, fitX, fitY, inCircle, slow, span, stun } from '../defenseCast';
 import type { DefenseHeroKit } from '../defenseKit';
 import * as form from './defenseForm';
-
-const { daze } = form;
 
 type Spot = { x: number; y: number };
 
@@ -179,7 +178,7 @@ export const defenseKit: DefenseHeroKit = {
     const cfg = T.huyencong;
     if (isGiant(st) || !sim.hasCommanderSkill('huyencong') || ratio > cfg.hpThreshold) return false;
     cmd.raiseAutoShield(sim, c, st, cfg);
-    form.breakFree(c);
+    breakFree(c);
     cmd.healCommander(sim, c.maxHp * cfg.healPct);
     cue(sim, 'duongtien', 'mystic', c, c, 0, cfg.duration);
     return true;

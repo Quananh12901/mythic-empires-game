@@ -10,7 +10,7 @@ import { HOLD } from '../src/config/assault';
 import { BLESSING_IDS } from '../src/config/blessings';
 import { BOSS_IDS, bossMove, isBossId, type BossId, type BossSkillId } from '../src/config/bosses';
 import { FOREST_UNITS, type ForestUnitId } from '../src/config/forest';
-import { BEASTS, isBeast, isBossWave, TIDE, TIDE_BLESSINGS, TIDE_BOSSES, TIDE_LEGS, tideLeg, tideLoot, tideReward, tideSpace, tideUnits, tideWave } from '../src/config/tide';
+import { BEASTS, isBeast, isBossWave, TIDE, TIDE_BLESSINGS, TIDE_BOSSES, TIDE_LEGS, tideGifts, tideLeg, tideLoot, tideReward, tideSpace, tideStarts, tideUnits, tideWave } from '../src/config/tide';
 import type { PlacedBuilding } from '../src/systems/villageGen';
 
 const HALL: PlacedBuilding = { type: 'townhall', x: 19, y: 19, level: 10 };
@@ -132,9 +132,63 @@ describe('đồng hồ đợt', () => {
     expect(waves.length).toBeGreaterThan(3);
     waves.forEach((w, i) => {
       expect(w.n).toBe(i + 1);
-      expect(w.t - soon[i].t).toBeGreaterThanOrEqual(TIDE.warnMs - 10);
+      expect(w.t - soon[i].t).toBeGreaterThanOrEqual(TIDE.warnMs * (i ? TIDE.hurry : 1) - 10);
       expect(soon[i].points).toEqual(w.points);
     });
+  });
+
+  it('dọn nhanh thì đợt sau tới ngay, dọn chậm thì vẫn được nghỉ đủ', () => {
+    const gap = (killAfter: number): number => {
+      const sim = tide();
+      let came = 0;
+      let swept = 0;
+      let next = 0;
+      for (const e of play(sim, 40_000, () => {
+        for (const u of sim.defenders()) Object.assign(u, { hp: 1e9, maxHp: 1e9, atk: 0 });
+        if (sim.tide!.wave && sim.time - sim.tide!.cameAt >= killAfter) wipe(sim);
+      })) {
+        if (e.type === 'tideWave' && e.n === 1) came = e.t;
+        if (e.type === 'tideClear' && e.n === 1) swept = e.t;
+        if (e.type === 'tideWave' && e.n === 2) next = e.t;
+      }
+      expect(swept - came).toBeGreaterThanOrEqual(killAfter);
+      return next - swept;
+    };
+    expect(gap(TIDE.swiftMs - 4000)).toBeLessThan(TIDE.clearMs * TIDE.hurry + 300);
+    expect(gap(TIDE.swiftMs + 2000)).toBeGreaterThanOrEqual(TIDE.clearMs - 10);
+  });
+
+  it('kỷ lục đủ xa thì được bắt đầu từ chặng sau', () => {
+    expect(tideStarts(0)).toEqual([1]);
+    expect(tideStarts(10)).toEqual([1]);
+    expect(tideStarts(11)).toEqual([1, 6]);
+    expect(tideStarts(22)).toEqual([1, 6, 11, 16]);
+    expect([1, 2, 3, 6, 16].map(tideGifts)).toEqual([0, 0, 1, 2, 7]);
+  });
+
+  it('bắt đầu từ đợt 16: chọn đủ Ân Điển rồi quái của đợt đó mới ra', () => {
+    const sim = tide(tideSide(5, 16));
+    sim.begin();
+    const from = sim.time;
+    let picks = 0;
+    while (sim.blessings!.offer) {
+      expect(sim.blessings!.waiting).toBe(tideGifts(16) - picks - 1);
+      sim.run(500);
+      expect(sim.time, 'trận đứng yên lúc chọn').toBe(from);
+      sim.pickBlessing(sim.blessings!.offer![0]);
+      picks++;
+    }
+    expect(picks).toBe(tideGifts(16));
+    const seen: RaidEvent[] = [];
+    for (let i = 0; i < 120; i++) {
+      sim.run(100);
+      wipe(sim);
+      if (sim.blessings!.offer) sim.pickBlessing(sim.blessings!.offer[0]);
+      seen.push(...sim.consumeRaidEvents());
+    }
+    expect(seen.find((e) => e.type === 'tideWave')).toMatchObject({ n: 16 });
+    expect(seen.find((e) => e.type === 'tideClear')).toMatchObject({ n: 16 });
+    expect(sim.tide!.cleared).toBeGreaterThanOrEqual(16);
   });
 
   it('quét sạch thì đợt sau tới sớm, chưa sạch thì vẫn tới sau một lúc', () => {
@@ -441,6 +495,32 @@ describe('vùng chiêu', () => {
     sim.run(200);
     expect(sub.rootedUntil ?? 0).toBeLessThan(sim.time);
     expect(c.rootedUntil).toBeGreaterThan(sim.time);
+  });
+
+  it('người chơi đang cho tướng chạy khỏi vùng đỏ thì máy khoan tung chiêu, vùng tan rồi mới tung', () => {
+    const { sim, b } = duel('treantBoss', { autoSkill: true, squad: [{ heroId: 'lubu', level: 40 }], posts: [{ heroId: 'lubu', x: 30.4, y: 30 }] });
+    const c = sim.commander!;
+    const cds = sim.cmdState!.cooldowns;
+    b.unit.next = Infinity;
+    Object.assign(b.unit, { hp: 1e8, maxHp: 1e8 });
+    // Đứng sát boss để vùng đỏ dưới chân tướng trùm luôn cả boss.
+    place(c, 30, 29.6);
+    Object.assign(c, { stunnedUntil: 0 });
+    Object.assign(cds, { skill1: 0, skill2: 0 });
+    sim.cmdState!.cast = null;
+    c.actionEnd = sim.time;
+    startMove(sim, b, bossMove('rootCage')!, { key: c.id, ...toTile(c.x, c.y) });
+    b.nextMove = Infinity;
+    expect(sim.tide!.zones.some((z) => inZone(z, toTile(b.unit.x, b.unit.y)))).toBe(true);
+    const out = toField(37, 31);
+    sim.commandMoveTo(out.x, out.y);
+    while (sim.tide!.zones.length) {
+      sim.run(20);
+      if (sim.tide!.zones.length) expect([cds.skill1, cds.skill2]).toEqual([0, 0]);
+    }
+    expect(sim.time >= (c.rootedUntil ?? 0)).toBe(true);
+    for (let t = 0; t < 8000 && !cds.skill1 && !cds.skill2; t += 50) sim.run(50);
+    expect(Math.max(cds.skill1, cds.skill2)).toBeGreaterThan(0);
   });
 
   it('Chuông Lặng làm tướng không tung được chiêu một lúc', () => {

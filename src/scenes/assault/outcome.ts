@@ -21,6 +21,7 @@ import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import type { ResultCardSpec, ResultReward } from '../../ui/battle/ResultCard';
 import { fmtTime } from '../../ui/defense/HeroHud';
+import { formatNumber } from '../../utils/format';
 import type { RaidJob } from './job';
 
 /** Nút trên bảng kết quả: vào trận khác (`goal`), hoặc về làng mở một bảng (`open`). */
@@ -69,16 +70,20 @@ const attackNote = (sim: AssaultSim, name: string): string => {
 
 function huntOutcome(sim: AssaultSim, squad: number): RaidOutcome {
   const { heroes, resources } = game();
+  const had = !!heroes.get('nhatthuc');
   const drop = claimHunt(sim, heroes, resources);
   const joined = drop === 'joined';
+  const spareXp = `${formatNumber(HUNT.duplicateXp)} XP`;
   if (drop) bus.emit('battle:victory', { source: 'hunt' });
   return {
     card: {
       tone: drop ? 'victory' : 'defeat',
       title: joined ? 'La Hầu đã gia nhập!' : drop ? 'Đã hạ La Hầu' : 'La Hầu vẫn đứng vững',
       note: !drop ? `Boss còn ${100 - sim.percent}% máu. Hạ boss mới nhận được thưởng.`
-        : joined ? 'Tướng Thần thoại cấp 1 đã có trong Đại sảnh.'
-        : drop === 'duplicate' ? 'Đã có La Hầu. Nhận thêm 2.000 XP cho ngài.' : 'La Hầu chưa gia nhập. Mỗi lần thắng có 1% cơ hội.',
+        : joined ? `Tướng Thần thoại cấp ${HEROES.nhatthuc.startLevel ?? 1} đã có trong Đại sảnh.`
+        : drop === 'duplicate' ? `Bạn đã có La Hầu nên nhận thêm ${spareXp} cho tướng này.`
+        : had ? `Bạn đã có La Hầu. Mỗi lần thắng có 1% cơ hội nhận thêm ${spareXp} cho tướng này.`
+        : 'La Hầu chưa gia nhập. Mỗi lần thắng có 1% cơ hội.',
       banner: joined ? h('img.hunt-joined', { src: HEROES.nhatthuc.portrait(1), alt: 'La Hầu' }) : null,
       stats: attackStats(sim, squad),
       reward: drop ? { label: 'Chiến lợi phẩm', resources: HUNT.reward } : null,
@@ -197,16 +202,18 @@ function tideOutcome(sim: AssaultSim): RaidOutcome {
   const { assault } = game();
   const r = sim.raidResult!;
   const { cleared, kills, bosses } = r.tide!;
+  const from = sim.raid.tide!.from ?? 1;
+  const swept = cleared - from + 1;
   const best = assault.bestTide;
   const record = cleared > best;
-  const pay = assault.endTide(cleared);
-  if (cleared) bus.emit('battle:victory', { source: 'tide', stage: cleared });
+  const pay = assault.endTide(cleared, from);
+  if (swept) bus.emit('battle:victory', { source: 'tide', stage: cleared });
   return {
     card: {
-      tone: cleared ? 'victory' : 'defeat',
-      title: !cleared ? 'Chưa quét sạch đợt nào' : record && best ? `Kỷ lục mới: ${cleared} đợt` : `Quét sạch ${cleared} đợt`,
+      tone: swept ? 'victory' : 'defeat',
+      title: !swept ? 'Chưa quét sạch đợt nào' : record && best ? `Kỷ lục mới: ${cleared} đợt` : from > 1 ? `Quét sạch tới đợt ${cleared}` : `Quét sạch ${cleared} đợt`,
       note: `${tideEnd(sim)} Làng thật của bạn không mất gì.`,
-      reward: cleared
+      reward: swept
         ? { label: pay.fresh ? `Của nhặt được và thưởng ${pay.fresh} đợt mới: +${pay.xp} XP, +${pay.heroXp} XP tướng` : `Của nhặt được: +${pay.heroXp} XP tướng`, resources: pay.resources }
         : null,
       stats: [
@@ -215,12 +222,12 @@ function tideOutcome(sim: AssaultSim): RaidOutcome {
         ['Boss đã hạ', String(bosses)],
         ['Công trình đã mất', `${sim.fallen}/${sim.buildings.length}`],
       ],
-      foot: !cleared ? 'Đặt lính chặn phía có cờ đỏ, và xây thêm tháp canh ở phía đó.' : best ? `Kỷ lục ${record ? 'cũ' : 'của bạn'} là ${best} đợt.` : null,
+      foot: !swept ? 'Đặt lính chặn phía có cờ đỏ, và xây thêm tháp canh ở phía đó.' : best ? `Kỷ lục ${record ? 'cũ' : 'của bạn'} là ${best} đợt.` : null,
     },
     actions: [
       { label: 'Xem các đợt', variant: 'ghost', open: 'tide' },
       NEW_FORCE,
-      { label: 'Chơi lại', variant: 'gold', goal: { kind: 'tide' } },
+      { label: 'Chơi lại', variant: 'gold', goal: { kind: 'tide', from } },
     ],
   };
 }
@@ -428,7 +435,7 @@ export function quitAsk(job: RaidJob, sim: AssaultSim, fighting: boolean): { tit
   if (kind === 'hunt') return { title: 'Rút quân?', text: 'Rời trận khi La Hầu còn sống sẽ không nhận được thưởng.', yes: 'Rút quân' };
   if (job.role === 'attack') return { title: 'Rút quân?', text: `Trận kết thúc ngay. Bạn giữ ${sim.stars ? `${sim.stars} sao và số của cải đang có` : 'số của cải đang có, chưa có sao nào'}.`, yes: 'Rút quân' };
   if (sim.tide) {
-    const n = sim.tide.cleared;
+    const n = sim.tide.cleared - (sim.raid.tide?.from ?? 1) + 1;
     return { title: 'Dừng trận?', text: n ? `Trận kết thúc ngay. Bạn nhận thưởng cho ${n} đợt đã quét sạch.` : 'Trận kết thúc ngay. Bạn chưa quét sạch đợt nào nên không có thưởng.', yes: 'Dừng trận' };
   }
   if (kind === 'tile') return { title: 'Bỏ ô này?', text: `Bỏ cuộc là mất ${job.name}.`, yes: 'Bỏ ô' };

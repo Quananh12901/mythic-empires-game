@@ -1,7 +1,7 @@
 /** Quân đổ bộ trong trận Đánh làng và quái của Thú triều: tự chọn mục tiêu, tìm đường, phá tường, đánh và chữa thương. Khoảng cách tính bằng ô lưới. */
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { raidTraits, type BuildingRole, type RaidTraits } from '../../config/assault';
-import { healFactor } from '../../config/counters';
+import { mend as restore } from '../../config/counters';
 import { COMMANDER } from '../../config/defense';
 import { BEASTS, isBeast, TIDE_BOSS } from '../../config/tide';
 import * as combat from '../defense/combat';
@@ -316,9 +316,8 @@ export function strike(sim: AssaultSim, u: DefenseUnit, t: RaidTraits, m: Mind):
 const xy = (p: Pt): [number, number] => [p.x, p.y];
 
 function mend(sim: AssaultSim, u: DefenseUnit, p: GuardFoe): void {
-  const amount = Math.min(p.maxHp - p.hp, Math.round(u.heal * healFactor(p, sim.time)));
+  const amount = restore(p, u.heal, sim.time);
   if (amount <= 0) return;
-  p.hp += amount;
   sim.events.push({ type: 'heal', t: sim.time, unit: u.id, target: p.id, amount, fromX: u.x, fromY: u.y, x: p.x, y: p.y });
 }
 

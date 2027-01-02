@@ -8,6 +8,7 @@
  * - Hồi máu: hồi theo % máu tối đa, cũng bị Trọng thương giảm.
  * - Phá giáp: giảm phòng thủ. Câm lặng: không dùng được chiêu, không biến hình.
  * - Chiến ý (tăng sức): gây thêm sát thương, đánh nhanh hơn. Khiên: chặn một lượng sát thương.
+ * - Mờ mắt (Phệ Quang của La Hầu): đánh hay trượt, không gạt được đòn, và một phần máu hồi được chảy sang La Hầu.
  */
 
 export interface CounterMarks {
@@ -35,6 +36,13 @@ export interface CounterMarks {
   braceUntil?: number;
   /** Bát Trận Đồ ở Đấu trường: quái đứng yên tới mốc này, vẫn ra đòn được. Trận khác dùng `rootedUntil`. */
   snareUntil?: number;
+  /** Phệ Quang của La Hầu: mờ mắt tới mốc này. `dimOwed`: máu La Hầu đã nuốt của người này, lấy về ở đòn trúng kế tiếp. */
+  dimUntil?: number;
+  dimOwed?: number;
+  /** Giao Thực của La Hầu: ấn mặt trời (tay vàng) và ấn đêm (tay đen) còn tới mốc nào, và từ mốc nào thì nổ tiếp được. */
+  sunBrandUntil?: number;
+  nightBrandUntil?: number;
+  eruptAgainAt?: number;
 }
 
 export const COUNTERS = {
@@ -60,6 +68,8 @@ export const COUNTERS = {
   rally: { name: 'Chiến ý', dmg: 0.25, aspd: 0.2, desc: 'Gây thêm 25% sát thương, đánh nhanh hơn 20%.' },
   ward: { name: 'Khiên', desc: 'Chặn sát thương tới khi vỡ hoặc hết giờ.' },
   revive: { name: 'Hồi sinh', desc: 'Đồng đội vừa gục đứng dậy.' },
+  /** `miss`: phần đòn đánh trượt. `steal`: phần máu hồi được chảy sang La Hầu. */
+  dim: { name: 'Mờ mắt', ms: 3000, miss: 0.2, steal: 0.3, desc: 'Đánh trượt 20% số đòn, không gạt được đòn, 30% lượng máu hồi chảy sang La Hầu.' },
 } as const;
 
 /**
@@ -87,8 +97,33 @@ export function isExorcised(u: CounterMarks, now: number): boolean {
 /** Hệ số nhân cho mọi lượng hồi máu của đơn vị. `shikiRegen`: hồi máu tự nhiên của thức thần (Trừ tà chặn hẳn). */
 export function healFactor(u: CounterMarks, now: number, shikiRegen = false): number {
   if (shikiRegen && isExorcised(u, now)) return 0;
-  return isGrievous(u, now) ? 1 - COUNTERS.grievous.healCut : 1;
+  return (isGrievous(u, now) ? 1 - COUNTERS.grievous.healCut : 1) * (active(u.dimUntil, now) ? 1 - COUNTERS.dim.steal : 1);
 }
+
+/** Hồi máu cho một người, đã tính Trọng thương và Mờ mắt. Trả về lượng thật sự hồi được. */
+export function mend(u: CounterMarks & { hp: number; maxHp: number }, amount: number, now: number): number {
+  const gain = Math.max(0, Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, now))));
+  u.hp += gain;
+  if (gain > 0 && active(u.dimUntil, now)) u.dimOwed = (u.dimOwed ?? 0) + (gain * COUNTERS.dim.steal) / (1 - COUNTERS.dim.steal);
+  return gain;
+}
+
+/** Phệ Quang: làm `foe` mờ mắt và lấy về phần máu đã nuốt của nó. */
+export function dim(foe: CounterMarks, now: number): number {
+  const owed = foe.dimOwed ?? 0;
+  foe.dimOwed = 0;
+  foe.dimUntil = now + COUNTERS.dim.ms;
+  return owed;
+}
+
+/** Đang mờ mắt: không gạt được đòn nào. */
+export const isDimmed = (u: CounterMarks, now: number): boolean => active(u.dimUntil, now);
+
+/** Kẻ đang mờ mắt đánh trượt đòn này. Chỉ gọi `roll` khi đang mờ mắt, để trận không có La Hầu giữ nguyên chuỗi ngẫu nhiên. */
+export const blinded = (u: CounterMarks | undefined, now: number, roll: () => number): boolean => !!u && active(u.dimUntil, now) && roll() < COUNTERS.dim.miss;
+
+/** Khiên trang bị còn lại. */
+export const wardLeft = (u: CounterMarks, now: number): number => (active(u.wardUntil, now) ? (u.wardHp ?? 0) : 0);
 
 /** Sát thương lên thức thần bị Trừ tà. */
 export function exorciseDamageMult(u: CounterMarks, now: number, isShiki: boolean): number {
@@ -140,8 +175,7 @@ export function rallyAspd(u: CounterMarks | undefined, now: number): number {
 
 /** Thêm khiên (lấy lượng lớn hơn nếu đang có khiên còn hạn). */
 export function addWard(u: CounterMarks, amount: number, until: number, now: number): void {
-  const left = active(u.wardUntil, now) ? (u.wardHp ?? 0) : 0;
-  u.wardHp = Math.max(left, Math.round(amount));
+  u.wardHp = Math.max(wardLeft(u, now), Math.round(amount));
   u.wardUntil = until;
 }
 

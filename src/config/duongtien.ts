@@ -1,6 +1,6 @@
 /**
  * Thông số kỹ năng của Dương Tiễn (Nhị Lang Thần), tướng Thần thoại chỉ mở được bằng Rương Vàng ở Giếng Ước.
- * Sức ngang Kael ở cấp 100: tests/duongtien.test.ts cho hai tướng đấu tay đôi nhiều trận để giữ mốc này.
+ * Ở cấp 100 thắng mọi tướng khác trong đấu tay đôi, trừ Kael và La Hầu: tests/duongtien.test.ts giữ mốc này.
  *
  * Một bộ tranh cho mọi bậc:
  * - t1 (4×3): hàng 0 đứng, hàng 1 chạy, hàng 2 đâm đao.
@@ -9,6 +9,8 @@
  * - tf (4×3): hàng 0 đứng, hàng 1 bước, hàng 2 quét đao.
  * - tf_skills (4×3): hàng 0 Thiên La Địa Võng, hàng 1 Di Sơn Trấn Yêu, hàng 2 Thiên Cẩu Thực Nhật.
  */
+import type { GiantForm } from './giant';
+
 export const DUONGTIEN_TUNING = {
   scale: { arena: 0.47, defense: 0.43, village: 0.172 },
   /** Đánh thường Tam Tiêm Đao: đâm thẳng, kẻ đứng sau đích cũng trúng. */
@@ -179,65 +181,27 @@ export function hoaungLift(elapsedMs: number): number {
   return c.peak * (u < 0.45 ? Math.sin(((u / 0.45) * Math.PI) / 2) : u < 0.62 ? 1 : 1 - ((u - 0.62) / 0.38) ** 2.4);
 }
 
-/** Dạng Pháp Tướng của một người: bắt đầu lúc nào, còn tới lúc nào (thiếu là đang ở hình người), và vừa hết lúc nào. */
-export interface GiantForm {
-  giantFrom?: number;
-  giantUntil?: number;
-  giantOffAt?: number;
-}
-
-export const isGiant = (f: GiantForm): boolean => f.giantUntil !== undefined;
-
-export function growGiant(f: GiantForm, now: number, ms: number = DUONGTIEN_TUNING.phaptuong.ms): void {
-  f.giantFrom = now;
-  f.giantUntil = now + ms;
-  f.giantOffAt = undefined;
-}
-
-export function shrinkGiant(f: GiantForm, now: number): void {
-  f.giantFrom = f.giantUntil = undefined;
-  f.giantOffAt = now;
-}
-
-/** Bỏ dạng này ngay, không có đoạn thu nhỏ: lúc gục hoặc khi thân này đổi sang tướng khác. */
-export function dropGiant(f: GiantForm): void {
-  f.giantFrom = f.giantUntil = f.giantOffAt = undefined;
-}
-
-/** Đổi tướng giữa chừng: dạng này đi theo Dương Tiễn sang thân mới. */
-export function moveGiant(from: GiantForm, to: GiantForm): void {
-  to.giantFrom = from.giantFrom;
-  to.giantUntil = from.giantUntil;
-  dropGiant(from);
-}
+const isStatue = (f: GiantForm): boolean => f.giantOf === 'duongtien' && f.giantUntil !== undefined;
 
 /** Phong Thần Bảng: hạ một kẻ địch thì Pháp Tướng kéo dài thêm. */
 export function feedGiant(f: GiantForm, now: number): void {
   const { phaptuong, phongthan } = DUONGTIEN_TUNING;
-  if (f.giantUntil === undefined) return;
+  if (f.giantUntil === undefined || !isStatue(f)) return;
   f.giantUntil = Math.max(f.giantUntil, Math.min(now + phaptuong.ms, Math.max(now, f.giantUntil) + phongthan.ms));
 }
 
 /** Vạn Pháp Bất Xâm: một đòn không lấy quá chừng này máu. */
-export const giantCap = (f: GiantForm, maxHp: number, dmg: number): number => (isGiant(f) ? Math.min(dmg, Math.ceil(maxHp * DUONGTIEN_TUNING.vanphap.hitCap)) : dmg);
+export const giantCap = (f: GiantForm, maxHp: number, dmg: number): number => (isStatue(f) ? Math.min(dmg, Math.ceil(maxHp * DUONGTIEN_TUNING.vanphap.hitCap)) : dmg);
 
 /** Cú đánh thường thứ `swing` của Pháp Tướng là cú bổ từ trên xuống. */
 export const isChop = (swing: number): boolean => swing % DUONGTIEN_TUNING.hoanhtao.every === 0;
 
 /** Âm Dương Luân Chuyển đang ở pha Dương. Không ở dạng Pháp Tướng thì không có pha nào. */
 export const isYang = (f: GiantForm, now: number): boolean =>
-  f.giantFrom !== undefined && Math.floor(Math.max(0, now - f.giantFrom) / DUONGTIEN_TUNING.amduong.every) % 2 === 0;
+  isStatue(f) && f.giantFrom !== undefined && Math.floor(Math.max(0, now - f.giantFrom) / DUONGTIEN_TUNING.amduong.every) % 2 === 0;
 
 /** Hệ số sát thương và phần hút máu của Pháp Tướng lúc này, đã tính Âm Dương Luân Chuyển. */
 export function giantPower(f: GiantForm, now: number): { dmg: number; lifesteal: number } {
   const { phaptuong, amduong } = DUONGTIEN_TUNING;
   return isYang(f, now) ? { dmg: (1 + phaptuong.dmg) * (1 + amduong.dmg), lifesteal: 0 } : { dmg: 1 + phaptuong.dmg, lifesteal: amduong.heal };
-}
-
-/** Cỡ thân đang vẽ: lớn dần trong `growMs` đầu của dạng Pháp Tướng, thu về trong `growMs` sau khi hết dạng. */
-export function giantSize(f: GiantForm, now: number): number {
-  const c = DUONGTIEN_TUNING.phaptuong;
-  const since = f.giantUntil !== undefined ? now - (f.giantFrom ?? 0) : f.giantOffAt !== undefined ? c.growMs - (now - f.giantOffAt) : 0;
-  const u = Math.max(0, Math.min(1, since / c.growMs));
-  return 1 + (c.size - 1) * u * u * (3 - 2 * u);
 }

@@ -10,6 +10,10 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
+- 01 và 02/01/2027 · Đã gộp vào `main`, chưa đăng lên trang thật. Chủ game thấy trận trên sân làng chưa đã và cho toàn quyền chỉnh. Đã thêm: bầy địch theo số Phó tướng, Khí thế và Xung phong (phím R), bảy nền sân, máy quay tới gần chỗ đánh, khoảnh khắc lớn, viện binh và làng vỡ ở Đánh làng, nhịp đợt nhanh hơn ở Giữ làng và Thú triều, bắt đầu Thú triều từ chặng đã qua. Kael đổi sang Long Huyết với ba chiêu mới, đủ Long Huyết thì người chơi bấm vào Kael để hóa rồng. La Hầu vẽ lại và đổi trọn bộ chiêu, có dạng Toàn Thực hai nắm đấm lửa. Phó tướng mạnh như thống lĩnh. Ba tướng chạy đổi hai chân. Xem README mục "Trận đánh và tướng làm lại, 01 và 02/01/2027".
+  - Đã qua `npm run typecheck` và 1.728 kiểm thử. Đã xem trong trình duyệt ở 1280×800, 375×812, 667×375 và 1024×768, có số đo ở mục "Kết quả đợt 01 và 02/01/2027".
+  - Bản sao trước khi làm lại La Hầu: `backup_truoc_lam_lai_la_hau_20261228` cạnh thư mục dự án.
+
 - 31/12/2026 · Nhánh `san-trong-sandbox` sau 0.20.0, đã gộp vào `main`. Vượt ải, Tháp và đánh chiếm ô Lãnh thổ chuyển sang sân làng trống, thêm chế độ **Thử trận** tự xếp cả hai phe. Đã qua kiểm tra kiểu, toàn bộ kiểm thử và bản dựng. Hình trận đã xem qua bản dựng Canvas không có trình duyệt. Chủ game đã chạy thử trên máy và báo ổn. Chưa kiểm tra giao diện trên điện thoại. Xem README mục "Đánh trên sân trống và Thử trận".
 
 - 30/12/2026 · Cập nhật trên nhánh `main` sau 0.20.0, **Flashcard và luyện từng mục**. Bốn môn, 134 bài, 623 mục chính và 176 mục nhỏ. Bộ thẻ dùng 1.591 câu đã liên kết với bài và 283 câu điền khuyết mới. Trong bài có thể luyện lại từng mục, xem lời giải và quay lại chỗ đang đọc. Thẻ Flashcard cho chọn chương và bài, ghim thẻ, ôn theo lịch và làm riêng các câu còn sai. Xem `src/config/learning/{recallDeck.ts,sectionCards.json}`, `src/systems/learning/recall.ts`, `LessonService.ts`, `LearningPanel.ts`, `Flashcards.ts`, `PracticeRound.ts` và `flashcards.css`. Lưu `learning.cards` theo mã câu. Bản v2 chưa có thẻ nhận câu sai từ hộp 0. Bản v1 bắt đầu với lịch trống. Tự luyện không phát thưởng hoặc mở bài. Không đổi máy chủ. Chủ game yêu cầu đẩy GitHub và đăng lên Cloudflare Pages.
@@ -52,6 +56,12 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 10. Ngày 26/12/2026: chủ game muốn thêm cho mỗi nền văn minh một tướng, giao toàn quyền thiết kế. Tướng mới chỉ cần một bộ hình, độ hiếm theo sức mạnh. Sau đó chủ game muốn game chạy mượt hơn.
 11. Ngày 27/12/2026: chủ game muốn một tướng thật ngầu, mạnh ngang Kael cấp 100, tỷ lệ 0,001%, quay bằng vàng, "PT 5.000" (hiểu là bảo hiểm 5.000 lượt). Năm tướng của năm nền văn minh phải quay mới có, không tặng khi chọn phe. Chủ game chê bản đầu mượn tranh Lữ Bố và muốn tướng này nhìn độc quyền, khác hẳn mọi tướng còn lại.
 12. Ngày 28/12/2026: chủ game muốn Dương Tiễn lúc biến hình có bộ chiêu mới và bộ nội tại mới, giống Kael khi Long Hóa. Bộ chiêu do Claude chọn, gọi là Pháp Tướng.
+13. Ngày 28/12/2026 và 01/01/2027: **La Hầu** chỉ có hai tay. Khi bay vẫn thấy đủ hai chân. Hình người cầm lưỡi hái. Biến hình thì bỏ lưỡi hái, đánh bằng hai nắm đấm lửa luân phiên hai tay và đổi cả bộ chiêu. Tỷ lệ nhận 1% mỗi trận thắng Săn boss.
+14. Ngày 01/01/2027: tướng mới hoặc tướng làm lại phải có nội tại và chiêu độc quyền, không lặp chiêu cũ bằng hình khác, không mạnh nhờ bơm chỉ số. Tướng chạy phải đổi hai chân, hoặc bay.
+15. Ngày 01 và 02/01/2027: **Kael** đánh để tích Long Huyết, đủ rồi thì người chơi bấm vào Kael để hóa rồng hoặc để dành. Chiêu 2 khi là rồng hồi 8 giây. Nút thứ ba ở hình người là Bão Quyền, khi là rồng là Pháp Tướng Quyền, tung xong thì về hình người. Chiêu 2 khi là rồng phải đấm một cú rồi đổi chỗ đấm tiếp, không đứng yên. Giữ nguyên sức mạnh của Kael.
+16. Ngày 01/01/2027: một tướng làm Phó tướng mạnh như lúc làm thống lĩnh.
+17. Ngày 01/01/2027: trận trên sân làng phải đánh đã hơn. Claude được tùy ý quyết định cách làm, cả phần nền sân.
+18. Ngày 02/01/2027: chiêu 1 của Kael lúc là rồng bấm là ra, không cần áp sát. Dạng rồng giữ tới khi người chơi bấm chiêu cuối, không có giới hạn giờ. Không nâng sức Dương Tiễn và La Hầu cho ngang Kael.
 
 ## Các mốc đã làm
 
@@ -70,6 +80,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Nhánh `thu-trieu`, 24/12/2026, bản 0.12.0 | Thú triều thay Tử thủ: 13 loài quái và sáu boss tràn từng đợt vào làng của người chơi, vùng báo chiêu trên sân làng, Ân Điển, thưởng từng đợt, kỷ lục mới (`army.assault.tide`). |
 | Nhánh `tuong-moi`, 26/12/2026, bản 0.17.0 | Năm tướng một bộ hình: Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga, Thanh Sương. Độ hiếm cố định, số mảnh để mở theo độ hiếm. Vẽ giữa hai bước mô phỏng, giải nén tranh ngoài luồng chính, bảng trận chỉ ghi khi số đổi, tìm đường nhanh gấp tám, tự giảm độ nét. |
 | Nhánh `tuong-than-thoai`, 27/12/2026, bản 0.18.0 | Dương Tiễn với bảy chiêu, bộ tranh riêng và Hao Thiên Khuyển chạy theo. Dạng Pháp Tướng có bảy chiêu và bộ tranh khác. Bấm trước chiêu kế (`queues`). Bậc Thần thoại ở Rương Vàng, bảo hiểm 5.000 lượt, màn mở rương có con mắt mở ra. `mustWish`: năm tướng một bộ hình không còn được tặng khi chọn phe. |
+| 01 và 02/01/2027 | Trận trên sân làng: bầy địch, Khí thế và Xung phong, bảy nền sân, máy quay, khoảnh khắc lớn, viện binh, làng vỡ, nhịp đợt, Thú triều bắt đầu từ chặng sau. Kael: Long Huyết, Bão Quyền, Long Thần Truy Kích, Pháp Tướng Quyền. La Hầu: 24 tấm tranh, bộ chiêu mới, dạng Toàn Thực. Phó tướng đủ sức. Hàng chạy của ba tướng. |
 
 ## Bản đồ mã nguồn
 
@@ -80,6 +91,9 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Thức thần và Mahoraga | `src/battle/ShikigamiRenderer.ts`, `spiritPose.ts`, `guardianLight.ts`, `mahoragaFlurry.ts`, `src/config/megumiFrames.json` |
 | Năm tướng một bộ hình | `src/config/heroArt.ts` (`ONE_LOOK_IDS`), `src/config/{nguumavuong,nhaiti,giacatluong,hangnga,thanhsuong}.ts`, `src/battle/heroes/<mã tướng>/`, `src/battle/heroes/oneLookFx.ts`, `src/battle/vfx/cast.ts`, `tests/newHeroes.test.ts` |
 | Dương Tiễn | `src/config/duongtien.ts`, `src/battle/heroes/duongtien/`, `src/config/allyKit.ts` (Phó tướng ở dạng Pháp Tướng), `src/ui/battle/oneLookBar.ts` (nút và chân dung đổi theo dạng), `tests/duongtien.test.ts`. Tranh: `tools/cut_duongtien.py`, `src/config/duongtienFrames.json`, `docs/TRANH_DUONG_TIEN.md` |
+| Kael | `src/config/kael.ts`, `SKILL_TUNING` trong `src/config/heroes.ts`, `src/battle/heroes/kael/`, `src/heroes/{bloodMoves,dragonMoves}.ts`, `src/ui/battle/bloodBar.ts`, `tests/kaelBlood.test.ts`, `tests/kaelDragon.test.ts` |
+| La Hầu (tướng) | `src/config/nhatthuc.ts`, `src/config/giant.ts`, `src/battle/heroes/nhatthuc/`, `tests/nhatthuc.test.ts`. Tranh: `tools/cut_nhatthuc.py`, `src/config/nhatthucFrames.json`, `docs/TRANH_LA_HAU_VA_KAEL.md` |
+| Phó tướng và tướng địch tự đánh | `src/config/{allyKit,soloTraits}.ts`, `src/battle/arena/allies.ts`, `src/battle/defense/solo.ts`, `tests/soloHeroes.test.ts` |
 | Giếng Ước, ai được tặng tướng nào | `src/config/gacha.ts`, `src/systems/GachaManager.ts`, `mustWish` trong `src/config/heroes.ts`, `heroesFor` và `sanitizeHeroes` trong `src/systems/SaveManager.ts`, `src/ui/wish/`, `tests/gacha.test.ts` |
 | Quái và đòn đánh | `src/config/forest.ts`, `src/battle/SheetRig.ts` |
 | Boss Đấu trường | `src/config/bosses.ts`, `src/battle/arena/bosses/`, `src/scenes/arena/boss*.ts`, `src/ui/arena/BossBar.ts`, `tests/bosses.test.ts` |
@@ -88,6 +102,9 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 | Bản đồ Vượt ải, sao, rương, trang chế độ | `src/config/campaignMap.ts`, `campaignStars.ts`, `src/ui/campaign/` |
 | Trí Chiến | `src/config/wits.ts`, `src/battle/wits/`, `src/scenes/arena/wits.ts`, `src/ui/arena/WitsPanel.ts` |
 | Thú triều | `src/config/tide.ts`, `src/battle/assault/{tide,beasts,tideBoss,zones}.ts`, `src/scenes/assault/{beastView,bossZones,tideEvents}.ts`, `src/ui/assault/TideHud.ts`, `src/ui/campaign/tidePage.ts`, `tests/tide.test.ts`, `tests/tideBalance.test.ts` |
+| Săn boss | `src/config/hunt.ts`, `src/battle/assault/{hunt,huntMoves,huntTypes}.ts`, `src/scenes/assault/hunt/`, `src/systems/{huntPass,huntReward}.ts`, `src/ui/assault/HuntHud.ts`, `src/ui/campaign/huntPage.ts`, `tests/hunt.test.ts` |
+| Trận trên sân trống, Thử trận | `src/config/{field,battlefields}.ts`, `src/battle/assault/{field,fieldSides,horde,bodies}.ts`, `src/scenes/assault/{fieldView,sandboxBoard}.ts`, `src/systems/fieldStore.ts`, `tools/cut_battlefields.py`, `tests/field.test.ts` |
+| Khí thế, viện binh, khoảnh khắc lớn, máy quay | `src/battle/assault/{charge,relief}.ts`, `src/scenes/assault/{drama,fling,warFlag,hotSpot,ambience}.ts`, `src/ui/assault/{BigTitle,ChargeButton}.ts`, `tests/charge.test.ts`, `tests/relief.test.ts` |
 | Đánh làng, Giữ làng, trận giữ ô | `src/config/assault.ts`, `hold.ts`, `towers.ts`, `siegeTroops.ts`, `src/battle/assault/`, `src/scenes/AssaultScene.ts`, `src/scenes/assault/`, `src/ui/assault/`, `src/systems/garrison.ts`, `villageGen.ts` |
 | Đấu người chơi | `src/config/pvp.ts`, `src/systems/pvpVillage.ts`, `server/pvp.ts`, `src/account/pvp.ts`, `src/ui/panels/PvpPanel.ts` |
 | Mô phỏng và phần vẽ đội tướng trên sân rộng | `src/battle/DefenseSim.ts`, `src/battle/defense/`, `src/scenes/defense/`, `src/ui/defense/` |
@@ -109,6 +126,17 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 - Xem lại với màn hình điện thoại dọc, ngang và khi bật Giảm hiệu ứng. So sánh thanh máu, vòng báo đòn, độ rõ của nút điều khiển. Kiểm tra bản lưu khách ở cùng địa chỉ và cùng hồ sơ trình duyệt. Sân thử dùng dữ liệu riêng.
 
 - Đánh làng: mở `?dev`, vào Viễn chinh, chọn **Đánh làng**. Thả quân bằng tay ít nhất một trận, rồi bấm **Tự đánh**. Giữ làng: bấm **Xếp quân**, dời vài lính, tải lại trang xem còn nguyên không, rồi giữ một màn. Đấu người chơi: thử ở cổng 8788 (`npm run cf:dev`), không đăng nhập ở cổng 5173 vì máy chủ Vite chuyển `/api` tới trang thật.
+
+### Kết quả đợt 01 và 02/01/2027
+
+- `npm run typecheck` sạch, 1.728 kiểm thử qua. Chia ba phần chạy cùng lúc bằng `npx vitest run --shard=1/3 --maxWorkers=2` (rồi 2/3, 3/3). Bản ghi vàng đã ghi lại vì cố ý đổi lối đánh.
+- Thời gian trận, năm tướng đúng cấp: Vượt ải và Tháp 30 đến 60 giây (trước chưa tới 20), ải có boss 47 đến 65 giây. Đánh làng 3, 8, 13, 18, 24: 34, 41, 82, 110, 92 giây, đều ba sao. Giữ làng màn 8, 15, 24: 40, 45, 28 giây (màn 15 trước đó 210 giây).
+- Thú triều: đội mạnh đứng chờ 24 đến 32% thời gian, trước là 37 đến 47%.
+- Săn boss 820.000 máu: năm tướng cấp 80 khoảng 200 giây, cấp 100 khoảng 100 giây.
+- Đấu tay đôi cấp 100, 60 trận mỗi cặp, máy tự ra chiêu: Kael thắng hết. La Hầu thắng hết mười tướng, thắng Diệp Phàm 88%, Dương Tiễn 70%, Kael 2%. Dương Tiễn thắng hết mười một tướng, thua La Hầu 75%, thua Kael 100%.
+- Tốc độ vẽ cảnh làng cháy ở 667×375: trung bình 3,9 ms mỗi khung, 95% số khung dưới 7,7 ms.
+- Đã xem trên trình duyệt ngày 02/01/2027: La Hầu làm thống lĩnh trên sân trống, phân thân của Ngộ Không phe địch, chiêu 1 của Kael đánh nhiều địch, boss La Hầu nhảy và lao. Mọi bảng và tám loại trận mở được, không lỗi. Chưa thử trên điện thoại thật.
+- Boss La Hầu luôn vẽ đặc, tướng đứng sau lưng thì bị che. Chủ game chốt ngày 02/01/2027 vì làm mờ nhìn xấu.
 
 ### Kết quả nhập đề LMS Vĩ mô (30/12/2026)
 
@@ -215,6 +243,7 @@ Bốn tấm Mahoraga gốc ở `public/assets/heroes/megumi/shiki/mahoraga_*.web
 
 ## Việc còn lại
 
+- Chủ game chơi thử đợt 01 và 02/01/2027, rồi quyết định commit, đẩy GitHub và đăng lên Cloudflare.
 - LMS cho xem lại trực tiếp chương 5 từ 23:59 ngày 31/12/2026. Có thể đối chiếu thêm câu 17 và 64 với trang xem lại khi mở. Bản ôn tập đã giải thích hai lỗi diễn đạt và giữ vị trí đáp án của lượt làm.
 
 - Dương Tiễn: chủ game xem tranh và chơi thử, xác nhận "PT 5.000" đúng là bảo hiểm 5.000 lượt.

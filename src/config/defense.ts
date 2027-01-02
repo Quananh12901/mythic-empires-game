@@ -140,6 +140,9 @@ export const COMMANDER = {
   strikeEvery: 4,
   strikeMult: 2.4,
   strikeRadius: 120,
+  /** Đòn thống lĩnh đánh vào đích mạnh gấp chừng này, người đứng quanh đích chịu `heavySplash` lần công. */
+  heavyMult: 1.45,
+  heavySplash: 0.85,
   reviveMs: 12_000,
   /** Tướng chỉ đuổi quái trong vùng này: tối đa `leash` px tính từ cổng, hoặc `aheadOfTroops` px trước lính đi đầu nếu lính đã tiến xa hơn. */
   leash: 560,

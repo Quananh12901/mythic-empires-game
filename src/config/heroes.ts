@@ -1,9 +1,12 @@
+import { COUNTERS } from './counters';
 import { DUONGTIEN_TUNING } from './duongtien';
 import { GIACAT_TUNING } from './giacatluong';
 import { HANGNGA_TUNING } from './hangnga';
 import { heroPortrait } from './heroArt';
+import { KAEL } from './kael';
 import { NGUU_TUNING } from './nguumavuong';
 import { NHAITI_TUNING } from './nhaiti';
+import { SUN } from './nhatthuc';
 import { heroRarity, rarityOf, type RarityDef, type RarityTier } from './rarity';
 import { THANHSUONG_TUNING } from './thanhsuong';
 /**
@@ -13,7 +16,7 @@ import { THANHSUONG_TUNING } from './thanhsuong';
  * Giả định cân bằng (chưa chốt, chỉnh tại đây):
  * - Chỉ số tăng 6% chỉ số gốc mỗi cấp, nhân thêm hệ số bậc (bảng TIER_STAT_MULT).
  * - Mỗi câu học tập đúng cho 15 XP tướng (25% thêm mỗi mức khó). Đủ để lên cấp 10 sau khoảng 40 câu.
- * - Năng lượng: +4 mỗi đòn trúng, +2 khi bị đánh, +2 mỗi giây. Long Hóa không tốn năng lượng, bấm để bật hoặc tắt.
+ * - Năng lượng: +4 mỗi đòn trúng, +2 khi bị đánh, +2 mỗi giây. Long Hóa không tốn năng lượng: Kael đánh để tích Long Huyết, đầy thì bấm vào Kael để hóa rồng (config/kael.ts).
  */
 
 import type { CivId } from './civilizations';
@@ -95,6 +98,8 @@ export interface HeroDef {
   wishOnly?: boolean;
   /** Chỉ chiêu mộ bằng chiến thắng trên sân làng. */
   bossOnly?: boolean;
+  /** Cấp lúc mới về đội. Bỏ trống là cấp 1. */
+  startLevel?: number;
 }
 
 /** Tướng phải quay ở Giếng Ước mới có, không tặng sẵn khi chọn nền văn minh. */
@@ -119,6 +124,7 @@ const NHAITI_DIR = 'assets/heroes/nhaiti';
 const GIACAT_DIR = 'assets/heroes/giacatluong';
 const HANGNGA_DIR = 'assets/heroes/hangnga';
 const THANHSUONG_DIR = 'assets/heroes/thanhsuong';
+const NHATTHUC_DIR = 'assets/heroes/nhatthuc';
 const DUONGTIEN_DIR = 'assets/heroes/duongtien';
 
 /** Số trong mô tả chiêu của các tướng một bộ tranh lấy thẳng từ tệp số liệu, để chỉnh cân bằng không phải sửa chữ. */
@@ -156,7 +162,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
         unlockLevel: 1,
         kind: 'active',
         icon: `${KAEL_DIR}/skill_bachliet.webp`,
-        description: 'Bấm để dùng, hồi chiêu 5 giây: 13 đòn trong 2,5 giây, kết thúc bằng một cú Long Quyền.',
+        description: 'Bấm để dùng, hồi chiêu 5 giây. Địch còn cách một quãng thì Kael trượt tới ngay. Đánh 13 đòn trong 2,5 giây, đòn cuối là một cú Long Quyền.',
       },
       {
         id: 'longlan',
@@ -183,22 +189,29 @@ export const HEROES: Record<HeroId, HeroDef> = {
         description: 'Tuyệt kỹ. Gọi rồng vàng lao qua chiến trường, gây sát thương lớn lên mọi đối thủ phía trước.',
       },
       {
+        id: 'baoquyen',
+        name: 'Bão Quyền',
+        unlockLevel: 61,
+        kind: 'active',
+        icon: `${KAEL_DIR}/skill_baoquyen.webp`,
+        description: `Bấm để dùng, hồi chiêu ${sec(KAEL.storm.cooldown)} giây. Kael lao tới một kẻ địch, lướt quanh nó và đấm ${KAEL.storm.hits} cú từ ${KAEL.storm.hits} phía, lùi lại lấy đà rồi tung một cú đấm nổ làm choáng ${sec(KAEL.storm.stun)} giây mọi kẻ đứng gần. Trong lúc lướt, Kael không trúng đòn. Từ cấp 100, một lần Bão Quyền trúng đủ tích được ${KAEL.storm.hits * KAEL.blood.feed.storm + KAEL.blood.feed.blast}% Long Huyết.`,
+      },
+      {
         id: 'longmach',
         name: 'Long Mạch Tuần Hoàn',
         unlockLevel: 81,
         kind: 'passive',
         icon: `${KAEL_DIR}/skill_huyetmach.webp`,
         description:
-          'Nội tại. Mỗi đòn trúng ngoài chuỗi Bách Liệt Quyền (Cuồng Long khi là rồng) giảm 0,2 giây hồi chiêu của Bách Liệt Quyền và Thiên Long Phá Giới (Long Thần Nhất Quyền khi là rồng). Khi Huyết Mạch đủ 15 tầng, Bách Liệt Quyền hồi xong ngay.',
+          'Nội tại. Mỗi đòn trúng giảm 0,2 giây hồi chiêu của Bách Liệt Quyền và Thiên Long Phá Giới (khi là rồng thì của Cuồng Long Loạn Vũ và Long Thần Truy Kích). Đòn của Bách Liệt Quyền, Bão Quyền, Cuồng Long Loạn Vũ, Long Thần Truy Kích và Pháp Tướng Quyền không tính. Khi Huyết Mạch đủ 15 tầng, Bách Liệt Quyền hồi xong ngay.',
       },
       {
         id: 'longhoa',
         name: 'Nguyên Thủy Long Hóa',
         unlockLevel: 100,
-        kind: 'transform',
+        kind: 'passive',
         icon: `${KAEL_DIR}/skill_longhoa.webp`,
-        description:
-          'Bấm để hóa rồng, bấm lại để trở về hình người. Khi là rồng: to gấp 1,8 lần, tăng 70% sát thương, 50% phòng thủ, 45% tốc đánh, chạy nhanh hơn 25%, hồi máu bằng 5% sát thương gây ra (15% khi máu dưới 30%).',
+        description: `Nội tại. Đánh trúng, bị đánh và hạ địch đều tích Long Huyết. Đủ 100% thì bấm vào Kael (phím T) để hóa rồng: to gấp 1,8 lần, thêm 70% sát thương, 50% phòng thủ, 45% tốc đánh, chạy nhanh hơn 25%, hồi máu bằng 5% sát thương gây ra, và cả bộ chiêu đổi sang bộ của rồng. Dạng rồng không có giới hạn thời gian. Kael chỉ trở về hình người khi bạn bấm Pháp Tướng Quyền, khi gục hoặc khi hết trận.`,
       },
     ],
   },
@@ -1009,22 +1022,81 @@ export const HEROES: Record<HeroId, HeroDef> = {
     ],
   },
   nhatthuc: {
-    id: 'nhatthuc', name: 'La Hầu', title: 'Thần Nhật Thực', epithet: 'Kẻ Nuốt Mặt Trời',
-    rank: 5, role: 'Đấu sĩ lưỡi hái', civ: 'hoangco', bossOnly: true,
+    id: 'nhatthuc',
+    name: 'La Hầu',
+    title: 'Thần Nhật Thực',
+    epithet: 'Kẻ Nuốt Mặt Trời',
+    rank: 5,
+    role: 'Đấu sĩ lưỡi hái',
+    civ: 'hoangco',
+    bossOnly: true,
+    // Trận Săn boss cần đội quanh cấp 100 mới thắng, nên La Hầu theo về ở cấp 61 với đủ ba chiêu, không phải nuôi lại từ cấp 1.
+    startLevel: 61,
     personality: 'Kiêu hãnh, chỉ cúi đầu trước người đánh bại mình',
     tierNames: ['Tàn Dương', 'Xích Diệm', 'Hắc Liêm', 'Hắc Nhật', 'Thiên Thực'],
-    tierLevels: HERO_TIER_LEVELS, maxLevel: HERO_MAX_LEVEL,
-    base: { hp: 1550, atk: 99, def: 39, attackInterval: 650, moveSpeed: 185, range: 125 },
+    tierLevels: HERO_TIER_LEVELS,
+    maxLevel: HERO_MAX_LEVEL,
+    // Chỉ số gốc không hơn Dương Tiễn. Phần trội nằm ở nhật thực tích dần và dạng Toàn Thực.
+    base: { hp: 1260, atk: 90, def: 34, attackInterval: 700, moveSpeed: 185, range: 118 },
     portrait: (tier) => heroPortrait('nhatthuc', false, tier),
     lore: 'Mưa lửa sắp đổ xuống một ngôi làng thì La Hầu vung lưỡi hái chém đôi mặt trời, rồi nhốt nửa còn cháy vào ngực mình. Khi dân làng trở về, bãi đất trống chỉ còn một người đứng canh. Ai đánh thắng thì La Hầu theo người đó.',
     skills: [
-      { id: 'nhatquyen', name: 'Tàn Nhật Trảm', unlockLevel: 1, kind: 'basic', icon: 'assets/heroes/nhatthuc/skill_nhatquyen.webp', description: 'Vung lưỡi hái chém mục tiêu.' },
-      { id: 'xungnhat', name: 'Xung Nhật', unlockLevel: 1, kind: 'mobility', icon: 'assets/heroes/nhatthuc/skill_xungnhat.webp', description: 'Lướt tới mục tiêu, né mọi đòn trên đường, rồi chém một nhát gây choáng quanh chỗ dừng.' },
-      { id: 'tuphach', name: 'Nhật Luân', unlockLevel: 21, kind: 'active', icon: 'assets/heroes/nhatthuc/skill_tuphach.webp', description: 'Xoay lưỡi hái chém bốn nhịp quanh mình. Địch đứng trong tầm chịu cả bốn đòn.' },
-      { id: 'nhatgiap', name: 'Nhật Giáp', unlockLevel: 41, kind: 'shield', icon: 'assets/heroes/nhatthuc/skill_nhatgiap.webp', description: 'Khi máu xuống 55%, tạo khiên bằng 25% máu tối đa trong 5,2 giây. Hồi sau 14,5 giây.' },
-      { id: 'hacnhat', name: 'Hắc Nhật', unlockLevel: 61, kind: 'ultimate', icon: 'assets/heroes/nhatthuc/skill_hacnhat.webp', description: 'Dùng 55 năng lượng, thả mặt trời đen xuống mục tiêu. Ba đợt sóng lan ra, đợt cuối gây choáng.' },
-      { id: 'thuctam', name: 'Thực Tâm', unlockLevel: 81, kind: 'passive', icon: 'assets/heroes/nhatthuc/skill_thuctam.webp', description: 'Gây thêm 28% sát thương lên mục tiêu còn từ 40% máu trở xuống.' },
-      { id: 'tanquang', name: 'Tàn Quang', unlockLevel: 100, kind: 'passive', icon: 'assets/heroes/nhatthuc/skill_tanquang.webp', description: 'Cứ mất 10% máu, mọi đòn mạnh thêm 4,8%.' },
+      {
+        id: 'nhatquyen',
+        name: 'Tàn Nhật Trảm',
+        unlockLevel: 1,
+        kind: 'basic',
+        icon: `${NHATTHUC_DIR}/skill_nhatquyen.webp`,
+        description: `Đánh thường. Lưỡi hái quét trúng mọi kẻ địch đứng trước mặt. Mỗi lần ra đòn trúng, La Hầu ăn bớt mặt trời sau lưng. Ăn ${SUN.stages[0]}% thì mỗi nhát ném thêm một lưỡi lửa bay xuyên qua cả hàng. Ăn ${SUN.stages[1]}% thì có vòng lửa đốt quanh người. Ăn hết thì nuốt chửng mặt trời, lửa nổ quanh mình và hồi ${pct(SUN.swallow.heal)} máu.`,
+      },
+      {
+        id: 'xungnhat',
+        name: 'Xung Nhật',
+        unlockLevel: 1,
+        kind: 'mobility',
+        icon: `${NHATTHUC_DIR}/skill_xungnhat.webp`,
+        description: `Chiêu 1 chủ động. Lướt tới chém một nhát làm choáng ${sec(SUN.skills[0].stun)} giây, đang lướt thì không trúng đòn. Mặt trời đứng lại ở chỗ cũ, một nhịp sau bay về sau lưng La Hầu và đốt mọi kẻ địch nằm giữa đường. Hồi chiêu ${sec(SUN.skills[0].cooldown)} giây.`,
+      },
+      {
+        id: 'tuphach',
+        name: 'Nhật Luân',
+        unlockLevel: 21,
+        kind: 'active',
+        icon: `${NHATTHUC_DIR}/skill_tuphach.webp`,
+        description: `Chiêu 2 chủ động. Xoay lưỡi hái chém ${SUN.skills[1].hits} nhịp quanh mình. Trong lúc xoay vẫn đi được, nên kéo La Hầu qua giữa đám địch. Hồi chiêu ${sec(SUN.skills[1].cooldown)} giây.`,
+      },
+      {
+        id: 'nhatgiap',
+        name: 'Nhật Giáp',
+        unlockLevel: 41,
+        kind: 'shield',
+        icon: `${NHATTHUC_DIR}/skill_nhatgiap.webp`,
+        description: `Khi máu dưới ${pct(SUN.guard.hpThreshold)}, nhận khiên bằng ${pct(SUN.guard.shieldPct)} máu tối đa trong ${sec(SUN.guard.duration)} giây. Khiên vỡ hoặc hết giờ thì nổ quanh mình, gây đúng lượng sát thương đã chặn. Hồi chiêu ${sec(SUN.guard.cooldown)} giây.`,
+      },
+      {
+        id: 'hacnhat',
+        name: 'Hắc Nhật',
+        unlockLevel: 61,
+        kind: 'ultimate',
+        icon: `${NHATTHUC_DIR}/skill_hacnhat.webp`,
+        description: `Chiêu 3 tuyệt kỹ (${SUN.cost} năng lượng). Thả mặt trời đen hút cả đám địch vào giữa rồi nổ ${SUN.skills[2].hits} đợt, đợt cuối làm choáng ${sec(SUN.skills[2].stun)} giây. Boss vẫn trúng đòn nhưng không bị hút. Hồi chiêu ${sec(SUN.skills[2].cooldown)} giây.`,
+      },
+      {
+        id: 'phequang',
+        name: 'Phệ Quang',
+        unlockLevel: 81,
+        kind: 'passive',
+        icon: `${NHATTHUC_DIR}/skill_phequang.webp`,
+        description: `Nội tại. Kẻ trúng đòn bị mờ mắt ${sec(COUNTERS.dim.ms)} giây. Lúc đó nó không gạt được đòn, đánh trượt ${pct(COUNTERS.dim.miss)} số đòn, và ${pct(COUNTERS.dim.steal)} lượng máu nó hồi được chảy sang La Hầu. Boss không bị mờ mắt.`,
+      },
+      {
+        id: 'toanthuc',
+        name: 'Toàn Thực',
+        unlockLevel: 100,
+        kind: 'passive',
+        icon: `${NHATTHUC_DIR}/skill_toanthuc.webp`,
+        description: `Nội tại. Nuốt chửng mặt trời xong, La Hầu hóa khổng lồ ${sec(SUN.form.ms)} giây, bỏ lưỡi hái và đánh bằng hai nắm đấm lửa với bộ chiêu riêng. Dạng này gây thêm ${pct(SUN.form.dmg)} sát thương, không bị khống chế và không thể gục. Hết giờ thì đập nát mặt trời, nổ cả vùng quanh mình.`,
+      },
     ],
   },
   duongtien: {
@@ -1041,7 +1113,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
     tierNames: ['Thiếu Niên Quán Giang', 'Môn Đồ Ngọc Tuyền', 'Nhị Lang Chân Quân', 'Tư Pháp Thiên Thần', 'Hiển Thánh Chân Quân'],
     tierLevels: HERO_TIER_LEVELS,
     maxLevel: HERO_MAX_LEVEL,
-    // Ngang Kael ở cấp 100. Chỉ số gốc ngang các tướng cận chiến, phần trội nằm ở Thiên Nhãn và dạng khổng lồ.
+    // Chỉ số gốc ngang các tướng cận chiến, phần trội nằm ở Thiên Nhãn và dạng khổng lồ.
     base: { hp: 1260, atk: 92, def: 34, attackInterval: 700, moveSpeed: 186, range: 112 },
     portrait: (tier) => heroPortrait('duongtien', false, tier),
     lore: 'Cháu gọi Ngọc Đế bằng cậu, thuở thiếu niên vác búa bổ núi cứu mẹ. Con mắt thứ ba giữa trán nhìn thấu mọi phép biến hóa. Ra trận luôn có Hao Thiên Khuyển chạy theo. Từng đấu với Ngộ Không hơn 300 hiệp mà chưa phân thắng bại.',
@@ -1110,7 +1182,7 @@ export const HEROES: Record<HeroId, HeroDef> = {
 export const SKILL_TUNING = {
   // Đòn thường nặng hơn 15% (trước 0,9 và 1,05) bù cho công gốc hạ 80 → 72; Bách Liệt Quyền không đổi.
   basic: { jabMult: 1.05, crossMult: 1.2, jabHitAt: 110, crossHitAt: 130, energy: 4 },
-  // Phải bấm mới ra chiêu (trước tự dùng). Bấm khi chưa áp sát thì giữ lệnh queueMs để kịp chạy tới đối thủ.
+  // Phải bấm mới ra chiêu (trước tự dùng). Địch ở ngoài tầm gọi (`KAEL.flurry` trong config/kael.ts) thì giữ lệnh queueMs để kịp chạy tới.
   bachliet: { cooldown: 5000, firstAt: 1200, queueMs: 2500 },
   longlan: { cooldown: 14000, hpThreshold: 0.7, shieldPct: 0.24, duration: 6000 },
   // Vẫn tối đa +30% như trước (20 × 1,5%) nhưng đầy nhanh hơn. Đầy tầng: Long Quyền chí mạng ×1,5.
@@ -1118,10 +1190,10 @@ export const SKILL_TUNING = {
   // Long Mạch Tuần Hoàn (cấp 81): mỗi đòn trúng ngoài chuỗi Bách Liệt / Cuồng Long giảm hồi chiêu Bách Liệt và Thiên Long.
   longmach: { cdCutMs: 200 },
   thienlong: { cost: 50, cooldown: 12000, castTime: 1500, hitAt: 650, mult: 4.2, width: 150, length: 640 },
-  // Long Hóa là công tắc: bấm để hóa rồng, bấm lại để trở về. Không tốn năng lượng, chỉ chờ một nhịp ngắn giữa hai lần bấm.
+  // Long Hóa: đủ Long Huyết thì bấm vào Kael để hóa rồng (02/01/2027). Cách tích và hai chiêu mới của nút thứ ba ở config/kael.ts.
   // 17/12: chạy nhanh hơn 25% (moveMult), tốc đánh +45% (trước +30%), hút máu 5% sát thương (trước 15%).
-  longhoa: { toggleCooldown: 1500, castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.45, moveMult: 1.25, lifesteal: 0.05 },
-  // ---- Bộ chiêu dạng rồng: thay bộ chiêu hình người khi Long Hóa đang bật (xem KAEL_DRAGON_SKILLS).
+  longhoa: { castTime: 700, scale: 1.8, dmg: 0.7, def: 0.5, aspd: 0.45, moveMult: 1.25, lifesteal: 0.05 },
+  // ---- Bộ chiêu dạng rồng: thay bộ chiêu hình người khi Kael đang là rồng (xem KAEL_DRAGON_SKILLS).
   // Bá Long Trảo Quyền: cứ 4 cú đánh thường thì cú thứ 4 là đấm thẳng thật nặng, địch thường choáng `airMs`.
   balongtrao: { every: 4, mult: 1.6, hitAt: 180, duration: 460, airMs: 550 },
   // Cuồng Long Loạn Vũ: thay Bách Liệt Quyền, cùng hồi chiêu. Mỗi nhịp đánh mọi địch quanh thân;
@@ -1133,30 +1205,14 @@ export const SKILL_TUNING = {
   // Dã Long Huyết: theo phần máu đã mất, tối đa +40% tốc đánh. Dưới 30% máu: Cuồng Bạo, không bị khống chế,
   // và hút máu tăng lên 15% sát thương (bình thường 5%, theo Long Hóa). 17/12: thay cho cách cộng dần theo máu mất.
   dalong: { aspdMax: 0.4, lowHpLifesteal: 0.15, frenzyHp: 0.3 },
-  // Long Thần Nhất Quyền: thay Thiên Long Phá Giới. Năm nhịp (ms): Tĩnh, Mở mắt, Lướt, Ngưng, Bùng.
-  // Từ đầu tới lúc Bùng, cả chiến trường đứng yên; Kael không bị đánh trúng suốt chiêu.
-  longthan: {
-    cost: 50,
-    cooldown: 12000,
-    still: 400,
-    eyes: 220,
-    dash: 280,
-    freeze: 600,
-    recover: 1000,
-    mult: 6,
-    critMult: 1.5,
-    waveMult: 2,
-    waveLength: 560,
-    waveWidth: 150,
-    stunMs: 2000,
-    killPause: 300,
-  },
+  // Long Thần Truy Kích: thay Thiên Long Phá Giới. Nhịp đấm và sát thương ở KAEL.chase (config/kael.ts).
+  longthan: { cost: 50, cooldown: 8000 },
   energy: { max: 100, perHit: 4, perHurt: 2, perSecond: 2 },
 };
 
 /**
  * Bộ chiêu dạng rồng của Kael (Long Hóa). Mỗi chiêu thay một chiêu hình người (`replaces`), dùng chung mốc mở khoá
- * và hồi chiêu của chiêu đó. Thanh kỹ năng và bảng Tướng đọc danh sách này.
+ * và nút bấm của chiêu đó. Thanh kỹ năng và bảng Tướng đọc danh sách này.
  */
 export const KAEL_DRAGON_SKILLS = [
   {
@@ -1171,7 +1227,7 @@ export const KAEL_DRAGON_SKILLS = [
     replaces: 'bachliet',
     name: 'Cuồng Long Loạn Vũ',
     icon: `${KAEL_DIR}/skill_cuonglong.webp`,
-    description: 'Bấm để dùng, hồi chiêu 5 giây. Đấm dồn dập chín cú vào mọi địch quanh thân, khựng lại lấy đà rồi tung cú cuối thật nặng. Càng đông địch, mỗi đòn càng nặng.',
+    description: 'Bấm là dùng ngay, không cần đứng sát địch. Hồi chiêu 5 giây. Kael đấm chín cú, nắm đấm bay tới kẻ bị nhắm và trúng mọi địch quanh thân. Cú thứ mười nặng gấp 3,5 lần. Kẻ chỉ đứng trên đường bay chịu một nửa sát thương. Càng đông địch quanh thân, mỗi đòn càng nặng.',
   },
   {
     id: 'taluc',
@@ -1190,10 +1246,16 @@ export const KAEL_DRAGON_SKILLS = [
   {
     id: 'longthan',
     replaces: 'thienlong',
-    name: 'Long Thần Nhất Quyền',
+    name: 'Long Thần Truy Kích',
     icon: `${KAEL_DIR}/skill_longthan.webp`,
-    description:
-      'Tuyệt kỹ dạng rồng. Cả chiến trường đứng lặng, Kael lướt tới đối thủ mạnh nhất và tung một cú đấm chí mạng. Sóng quyền xuyên ra sau, làm choáng mọi địch trên đường 2 giây.',
+    description: `Tuyệt kỹ dạng rồng. Kael bứt tốc tới đấm một cú rồi đổi chỗ, tới chỗ mới lại đấm, tất cả ${KAEL.chase.hops} cú. Đông địch thì mỗi người một cú rồi quay vòng. Một địch thì ăn trọn từ hai phía. Mỗi cú gài một vết ám kình. Cuối cùng Kael lao xuyên qua kẻ dính nhiều vết nhất và mọi vết nổ cùng lúc, luôn chí mạng, làm choáng ${sec(KAEL.chase.stun)} giây. Trong lúc lao, Kael không trúng đòn.`,
+  },
+  {
+    id: 'phaptuongquyen',
+    replaces: 'baoquyen',
+    name: 'Pháp Tướng Quyền',
+    icon: `${KAEL_DIR}/skill_phaptuongquyen.webp`,
+    description: `Chiêu kết thúc dạng rồng. Kael nhảy lên, sau lưng hiện ra một Kael khổng lồ bằng lửa, đấm luân phiên hai tay từ ${KAEL.avatar.base} tới ${KAEL.avatar.max} cú xuống khắp sân. Lúc là rồng đánh trúng càng nhiều thì càng nhiều cú. Sau đó cả hai nhập làm một, lao xuống nổ một vòng lửa làm choáng ${sec(KAEL.avatar.stun)} giây, rồi Kael trở về hình người. Bạn không bấm thì Kael vẫn là rồng, kể cả khi đang bật tự chiêu. Khi làm Phó tướng, Kael chỉ tung chiêu này để hạ kẻ địch cuối cùng của trận.`,
   },
 ] as const;
 
@@ -1252,6 +1314,69 @@ export const DUONGTIEN_FORM_SKILLS = [
     description: `Nội tại. Hạ một kẻ địch thì Pháp Tướng kéo dài thêm ${sec(FORM.phongthan.ms)} giây và hồi ${FORM.phongthan.energy} năng lượng. Thời gian còn lại không vượt quá ${sec(FORM.phaptuong.ms)} giây.`,
   },
 ] as const;
+
+/** Bộ chiêu của La Hầu khi hóa Toàn Thực: bỏ lưỡi hái, đánh bằng hai nắm đấm lửa. `replaces`: chiêu của hình người bị thay. Phệ Quang vẫn còn tác dụng. */
+export const NHATTHUC_FORM_SKILLS = [
+  {
+    id: 'songhoa',
+    replaces: 'nhatquyen',
+    name: 'Song Hỏa Quyền',
+    icon: `${NHATTHUC_DIR}/skill_songhoa.webp`,
+    description: 'Đánh thường của dạng Toàn Thực. Mỗi lần đánh đấm đủ hai tay, tay vàng rồi tới tay đen. Mỗi cú phóng ra một nắm đấm lửa bay xuyên cả hàng địch trước mặt.',
+  },
+  {
+    id: 'hopnhat',
+    replaces: 'xungnhat',
+    name: 'Hợp Nhật Quyền',
+    icon: `${NHATTHUC_DIR}/skill_hopnhat.webp`,
+    description: `Chiêu 1. Hai nắm đấm lửa khổng lồ từ hai phía ép cả đám địch vào giữa rồi đập vào nhau, làm choáng ${sec(SUN.hopnhat.stun)} giây. Boss vẫn trúng đòn nhưng không bị ép. Hồi chiêu ${sec(SUN.hopnhat.cooldown)} giây.`,
+  },
+  {
+    id: 'cuunhat',
+    replaces: 'tuphach',
+    name: 'Cửu Nhật Quyền',
+    icon: `${NHATTHUC_DIR}/skill_cuunhat.webp`,
+    description: `Chiêu 2. Tám mặt trời đen vây kín đám địch, không ai chạy ra được. Nắm đấm vàng và đen lần lượt lao ra từ từng mặt trời. Mặt trời thứ chín giáng cú cuối, làm choáng ${sec(SUN.cuunhat.stun)} giây. Hồi chiêu ${sec(SUN.cuunhat.cooldown)} giây.`,
+  },
+  {
+    id: 'camlo',
+    replaces: 'nhatgiap',
+    name: 'Cam Lộ',
+    icon: `${NHATTHUC_DIR}/skill_camlo.webp`,
+    description: `Nội tại. La Hầu từng uống trộm nước bất tử nên ở dạng này không thể gục. Đòn chí tử chỉ rút ngắn thời gian giữ dạng, mỗi 1% máu vượt quá mất ${sec(SUN.form.msPerPct)} giây.`,
+  },
+  {
+    id: 'toainhat',
+    replaces: 'hacnhat',
+    name: 'Toái Nhật Quyền',
+    icon: `${NHATTHUC_DIR}/skill_toainhat.webp`,
+    description: `Chiêu 3 tuyệt kỹ, không tốn năng lượng. Moi mặt trời trong ngực ra rồi đập nát bằng hai tay. Vụ nổ trúng mọi kẻ quanh mình, làm choáng ${sec(SUN.toainhat.stun)} giây và hồi ${pct(SUN.toainhat.heal)} máu, rồi La Hầu về hình người. Đập càng sớm nổ càng mạnh. Hết giờ thì tự đập.`,
+  },
+  {
+    id: 'giaothuc',
+    replaces: 'toanthuc',
+    name: 'Giao Thực',
+    icon: `${NHATTHUC_DIR}/skill_giaothuc.webp`,
+    description: `Nội tại. Tay vàng để lại lửa mặt trời, tay đen để lại lửa nhật thực. Kẻ nào dính đủ cả hai thì nổ, chịu thêm ${pct(SUN.giaothuc.mult)} sát thương và lan ${pct(SUN.giaothuc.splash)} sang những người đứng cạnh.`,
+  },
+] as const;
+
+export interface FormSkill {
+  id: string;
+  replaces: string;
+  name: string;
+  icon: string;
+  description: string;
+}
+
+/** Bộ chiêu của dạng khổng lồ ở cấp 100 (config/giant.ts). */
+export const GIANT_SKILLS: Partial<Record<HeroId, readonly FormSkill[]>> = { duongtien: DUONGTIEN_FORM_SKILLS, nhatthuc: NHATTHUC_FORM_SKILLS };
+
+/** Dạng khổng lồ: nội tại mở dạng đó và tên gọi của nó. */
+export const GIANT_NAMES: Partial<Record<HeroId, { skillId: string; name: string }>> = {
+  duongtien: { skillId: 'phaptuong', name: 'Pháp Tướng' },
+  nhatthuc: { skillId: 'toanthuc', name: 'Toàn Thực' },
+};
 
 export function heroDef(id: HeroId): HeroDef {
   return HEROES[id];

@@ -10,7 +10,7 @@ describe('Khung hình Kael rồng', () => {
   it('không tải và không hiện khung đấm nét vẽ cũ', () => {
     const loaded = fightFrames('dragon');
     expect(loaded.some((f) => OLD.test(f))).toBe(false);
-    for (const kind of ['basic', 'upper', 'rampage', 'godfist'] as const)
+    for (const kind of ['basic', 'upper', 'rampage', 'chase', 'avatar'] as const)
       for (let t = 0; t < 2600; t += 20)
         for (const hand of ['L', 'R'] as const) {
           const f = selectCombatFrame('dragon', actionPose(kind, t, hand), t);

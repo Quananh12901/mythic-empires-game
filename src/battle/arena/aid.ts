@@ -1,7 +1,8 @@
 /** Chiêu hỗ trợ ở Đấu trường: hồi máu, phủ khiên, gọi Phó tướng đứng dậy; và khiêu khích, trói chân, hất lùi quái thường. */
 import type { BattleSim } from '../BattleSim';
 import { yankSteps, type AllyKitSkill, type Yank } from '../../config/allyKit';
-import { addWard, applyMark, healFactor } from '../../config/counters';
+import { addWard, applyMark, healFactor, mend } from '../../config/counters';
+import { soloMend, soloSpill } from '../../config/soloTraits';
 import * as enemies from './enemies';
 import * as movement from './movement';
 import { ARENA, type AllyHeroUnit, type Team, type Unit } from './types';
@@ -20,9 +21,8 @@ export function friends(sim: BattleSim, team: Team): Friend[] {
 /** Hồi máu cho một đồng đội (Trọng thương vẫn giảm). Trả về phần hồi thừa. */
 export function heal(sim: BattleSim, f: Friend, amount: number): number {
   const want = Math.round(amount * healFactor(f, sim.time));
-  const gain = Math.max(0, Math.min(f.maxHp - f.hp, want));
+  const gain = mend(f, amount, sim.time);
   if (gain > 0) {
-    f.hp += gain;
     if (isUnit(f)) sim.emit({ type: 'heroHeal', t: sim.time, unit: f.id, amount: gain });
     else sim.allyQueue.push({ type: 'heal', t: sim.time, x: f.x, y: f.y, amount: gain });
   }
@@ -69,8 +69,8 @@ export function yank(sim: BattleSim, by: { x: number; y: number; facing: 1 | -1;
   }
 }
 
-/** Khiêu khích, trói chân, hất lùi, giật về kẻ vừa trúng chiêu của `by`. Boss, tướng và vật cản không bị. */
-export function hinder(sim: BattleSim, by: { id: number; x: number; y: number; facing: 1 | -1; alive: boolean }, e: Unit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number; yank?: Yank }): void {
+/** Khiêu khích, trói chân, hất lùi, giật về kẻ vừa trúng chiêu của `by` (`hub`: mục tiêu chính, tâm của cú hút `center`). Boss, tướng và vật cản không bị. */
+export function hinder(sim: BattleSim, by: { id: number; x: number; y: number; facing: 1 | -1; alive: boolean }, e: Unit, fx: { tauntMs?: number; rootMs?: number; pushPx?: number; yank?: Yank }, hub: { x: number; y: number } = by): void {
   if (!e.alive || enemies.isBoss(e) || sim.heroCtx(e)) return;
   if (fx.tauntMs) {
     e.tauntUntil = sim.time + fx.tauntMs;
@@ -78,7 +78,7 @@ export function hinder(sim: BattleSim, by: { id: number; x: number; y: number; f
   }
   if (fx.rootMs) e.snareUntil = Math.max(e.snareUntil ?? 0, sim.time + fx.rootMs);
   if (fx.pushPx) push(e, by.facing * fx.pushPx);
-  if (fx.yank) yank(sim, by, e, fx.yank);
+  if (fx.yank) yank(sim, fx.yank.center ? { x: hub.x, y: hub.y, facing: 1, alive: true } : by, e, fx.yank);
 }
 
 /** Phần hỗ trợ trong một nhịp chiêu của Phó tướng (gọi trước khi trừ `hitsLeft`). */
@@ -87,7 +87,7 @@ export function squadAid(sim: BattleSim, a: AllyHeroUnit, sk: AllyKitSkill): voi
   const wardUntil = sim.time + (sk.wardMs ?? 0);
   if (sk.selfWardPct && (!sk.hits || left >= sk.hits)) addWard(a, a.maxHp * sk.selfWardPct, wardUntil, sim.time);
   if (sk.squadHealPct) {
-    for (const f of friends(sim, 'hero')) heal(sim, f, f.maxHp * sk.squadHealPct);
+    for (const f of friends(sim, 'hero')) soloSpill(a.heroId, a.level, f, heal(sim, f, f.maxHp * sk.squadHealPct * soloMend(a.heroId, a.level, f)), sim.time);
     healTroops(sim, sk.squadHealPct);
   }
   if (left > 1) return;

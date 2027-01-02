@@ -4,14 +4,15 @@
  * Sân nhìn từ xa: không có sự kiện từng cú, nên `cast` hẹn giờ theo đúng bảng mốc của chiêu.
  */
 import { SKILL_TUNING } from '../../../config/heroes';
+import { KAEL } from '../../../config/kael';
 import { COMBO, COMBO_CONFIG, type Hand, type HitKind } from '../../../heroes/combo';
 import type { FightFx } from '../../FightFx';
-import { afterimages, at, clamp01, dim, easeIn, easeOut, groundWave, implode, motes, rand, speedLines, sprite } from '../../vfx/kit';
-import { texNeedle, texWave } from '../../vfx/textures';
+import { at, clamp01, dim, easeIn, easeOut, groundWave, implode, motes, rand, ribbon, speedLines, sprite } from '../../vfx/kit';
+import { texWave } from '../../vfx/textures';
 import { SHAKE_PX, shakeScreen } from '../../screenShake';
-import { texScale } from './art';
-import type { CastFx, HeroBody, HeroVfx } from '../heroVfx';
-import { arm, armOf, bite, breath, cinders, claw, cone, eyeOf, fire, fistShot, heat, longBody, phantomFist, pop, rings, scorch, shards, slab, slabRing, soot, trench, EMBERS, type Facing, type Pt } from './forms';
+import * as form from './formVfx';
+import type { CastFx, CueFx, HeroBody, HeroVfx } from '../heroVfx';
+import { arm, armOf, bite, blaze, breath, cinders, cone, eyeOf, fireWave, fistShot, longBody, phantomFist, pop, rings, scorch, shards, slab, slabRing, soot, trench, EMBERS, type Facing, type Pt } from './forms';
 
 const EMBER = 0xe8481a;
 
@@ -52,7 +53,7 @@ export function finisher(fx: FightFx, fist: Pt, facing: Facing, groundY: number,
 /** Tụ lực trước Long Quyền: than hút vào nắm đấm, vòng nén khép lại. */
 function gatherFist(fx: FightFx, p: Pt, facing: Facing, h: number, ms: number): void {
   implode(fx, p.x, p.y, h * 0.55, ms, EMBERS, 14, { additive: false });
-  for (let i = 0; i < 2; i++) closing(fx, p, facing, h * (0.9 - i * 0.2), ms * 0.5, i * ms * 0.42);
+  for (let i = 0; i < 2; i++) closing(fx, p, facing, h * (0.66 - i * 0.16), ms * 0.5, i * ms * 0.42);
 }
 /** Vòng nén khép về một điểm: khí bị ép vào nắm đấm. */
 function closing(fx: FightFx, p: Pt, facing: Facing, size: number, ms: number, delay = 0): void {
@@ -64,33 +65,45 @@ function closing(fx: FightFx, p: Pt, facing: Facing, size: number, ms: number, d
 
 // ------------------------------------------------------------------ Thiên Long Phá Giới
 
-/** Rồng rướn từ đất sau lưng, vòng qua đầu Kael rồi chúi vào nắm đấm (đơn vị h, gốc ở nắm đấm, quay phải). */
-const REAR: readonly (readonly [number, number])[] = [[-1.2, 0.62], [-1.42, 0.24], [-1.3, -0.22], [-0.92, -0.62], [-0.46, -0.66], [-0.16, -0.36], [0, 0]];
-const REAR_PATH = (() => {
-  const out: { x: number; y: number; s: number }[] = [];
-  const g = (i: number) => REAR[Math.min(REAR.length - 1, Math.max(0, i))];
-  for (let i = 0; i < REAR.length - 1; i++) for (let j = 0; j < 12; j++) {
+type Rail = readonly { x: number; y: number; s: number }[];
+/** Nối các điểm (đơn vị h, quay phải) thành một đường cong trơn, kèm quãng đường `s` tới từng điểm. */
+function rail(pts: readonly (readonly [number, number])[]): Rail {
+  const out: { x: number; y: number; s: number }[] = [], last = pts.length - 1;
+  const g = (i: number) => pts[Math.min(last, Math.max(0, i))];
+  const push = (x: number, y: number) => {
+    const q = out[out.length - 1];
+    out.push({ x, y, s: q ? q.s + Math.hypot(x - q.x, y - q.y) : 0 });
+  };
+  for (let i = 0; i < last; i++) for (let j = 0; j < 12; j++) {
     const t = j / 12, [p0, p1, p2, p3] = [g(i - 1), g(i), g(i + 1), g(i + 2)];
     const f = (k: 0 | 1) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t * t + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * t ** 3);
-    const x = f(0), y = f(1), q = out[out.length - 1];
-    out.push({ x, y, s: q ? q.s + Math.hypot(x - q.x, y - q.y) : 0 });
+    push(f(0), f(1));
   }
-  const q = out[out.length - 1];
-  out.push({ x: 0, y: 0, s: q.s + Math.hypot(q.x, q.y) });
+  push(...(pts[last] as [number, number]));
   return out;
-})();
-/** Độ dài đoạn rướn (đơn vị h). */
-const COIL = REAR_PATH[REAR_PATH.length - 1].s;
+}
+const sizeOfRail = (r: Rail): number => r[r.length - 1].s;
+/** Điểm cách đầu đường `want` (đơn vị h). */
+function onRail(r: Rail, want: number): Pt {
+  let i = 1;
+  while (i < r.length - 1 && r[i].s < want) i++;
+  const p = r[i - 1], q = r[i], k = clamp01((want - p.s) / (q.s - p.s || 1));
+  return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k };
+}
+
+/** Rồng rướn từ đất sau lưng, vòng qua đầu Kael rồi chúi vào nắm đấm (gốc ở nắm đấm). */
+const REAR = rail([[-1.2, 0.62], [-1.42, 0.24], [-1.3, -0.22], [-0.92, -0.62], [-0.46, -0.66], [-0.16, -0.36], [0, 0]]);
+const COIL = sizeOfRail(REAR);
+/** Rồng dựng lên lúc Kael hóa rồng: trồi từ đất sau lưng, uốn hình chữ S rồi ngóc đầu qua vai (gốc ở chân Kael). */
+const RISE = rail([[-0.3, 0.05], [-0.8, -0.14], [-1.06, -0.6], [-0.92, -1.12], [-0.64, -1.34], [-0.3, -1.42]]);
+
 /** Đường rồng bay: s âm là đoạn rướn sau lưng, s dương lao thẳng và uốn lượn. */
 function dragonPath(h: number, sway: number, wave: (s: number, u: number) => number) {
   return (s: number, u: number): Pt => {
     if (s >= 0) return { x: s, y: wave(s, u) };
-    const want = Math.max(0, COIL + s / h);
-    let i = 1;
-    while (i < REAR_PATH.length - 1 && REAR_PATH[i].s < want) i++;
-    const p = REAR_PATH[i - 1], q = REAR_PATH[i], k = clamp01((want - p.s) / (q.s - p.s || 1));
+    const want = Math.max(0, COIL + s / h), p = onRail(REAR, want);
     const w = Math.sin(want * 4.5 - u * 11) * sway * Math.min(1, want) * clamp01((COIL - want) * 2);
-    return { x: (p.x + (q.x - p.x) * k + w) * h, y: (p.y + (q.y - p.y) * k) * h };
+    return { x: (p.x + w) * h, y: p.y * h };
   };
 }
 
@@ -138,7 +151,7 @@ export function skyDragon(fx: FightFx, fist: Pt, facing: Facing, length: number,
     at(fx, ms, () => {
       slab(fx, px, groundY + (i % 2 ? h * 0.12 : -h * 0.08), h * rand(0.26, 0.44), facing * rand(0.2, 0.5), 800);
       cinders(fx, px, groundY - h * 0.1, facing, h, 3, { angle: -1.2, spread: 0.6 });
-      if (i % 2) fire(fx, px, groundY + 2, 2, h * 0.42, h * 0.2, 520);
+      if (i % 2) blaze(fx, px, groundY + 3, h * 0.5, 480, { single: true });
       if (i % 3 === 1) soot(fx, px, groundY, h * 0.8, 2, { life: 800 });
     });
   }
@@ -148,73 +161,118 @@ export function skyDragon(fx: FightFx, fist: Pt, facing: Facing, length: number,
 
 // ------------------------------------------------------------------ Long Hoá và chiêu dạng rồng
 
-/** Nguyên Thuỷ Long Hoá: đất nứt dưới chân, vuốt xé toạc từ trong ra, đầu rồng gầm dựng lên. */
+/** Nguyên Thủy Long Hóa: đất nứt dưới chân, vòng lửa và than hút vào người. Nửa sau của động tác là `dragonBurst`. */
 function dragonForm(fx: FightFx, c: CastFx): void {
-  const { x, y, h, facing } = c, half = SKILL_TUNING.longhoa.castTime / 2;
+  const { x, y, h } = c, half = SKILL_TUNING.longhoa.castTime / 2;
   dim(fx, 0x1a0408, 0.55, half + 700);
   scorch(fx, x, y, h * 1.05, 1700);
   implode(fx, x, y - h * 0.5, h * 0.95, half, EMBERS, 18, { additive: false });
-  for (let i = 0; i < 2; i++) closing(fx, { x, y: y - h * 0.5 }, facing, h * 2.1, half * 0.65, i * half * 0.35);
+  fireWave(fx, x, y, h * 1.9, h * 0.3, half, { alpha: 0.95 });
 }
-export function dragonBurst(fx: FightFx, x: number, y: number, facing: Facing, h: number, depth: number): void {
-  const mid = y - h * 0.6;
+/** Kael vỡ ra thành rồng: lửa phụt khỏi đất, hồn rồng trồi lên sau lưng, uốn qua vai rồi gầm, sau đó tan thành vảy. */
+export function dragonBurst(fx: FightFx, x: number, y: number, facing: Facing, h: number): void {
+  // Xếp theo mặt đất, sau lưng Kael: độ sâu của thân Kael đổi theo kẻ đang đánh nên không dựa vào được.
+  const mid = y - h * 0.6, LIFE = 1080, UP = 0.26, top = sizeOfRail(RISE), deep = y - 24;
   pop(fx, x, mid, h * 1.5);
-  bite(fx, x - facing * h * 0.25, y - h * 0.75, facing, h * 2.3, h * 0.6, { rot: -0.75, life: 950, depth: depth - 0.45, snap: 0.6 });
-  claw(fx, x, mid, facing, h * 1.5, { life: 360 });
-  claw(fx, x, mid, -facing as Facing, h * 1.3, { life: 360, delay: 70 });
-  groundWave(fx, x, y, h * 1.5, EMBER, 460, { additive: false });
-  slabRing(fx, x, y, h * 0.95, h * 0.46, 10, 1000);
-  fire(fx, x, y + 2, 10, h * 0.85, h * 0.75, 700, { depth: depth - 0.3 });
+  blaze(fx, x - facing * h * 0.2, y + 4, h * 1.25, 560, { depth: deep });
+  fireWave(fx, x, y, h * 0.2, h * 0.95, 480);
+  // Tiếng gầm lúc hóa rồng xong: vòng lửa chạy ra tới hết tầm làm choáng.
+  fireWave(fx, x, y, h * 0.4, KAEL.roar.radius, 560, { delay: SKILL_TUNING.longhoa.castTime / 2 });
+  slabRing(fx, x, y, h * 0.95, h * 0.4, 10, 1000);
   soot(fx, x, y, h * 1.4, 8, { spread: h });
   shards(fx, x, mid, 1, h * 1.2, 16, 5, { angle: -Math.PI / 2, spread: 1.7, speed: 3.6, life: 850 });
+  longBody(fx, x, y, facing, LIFE, deep + 0.1, (s, u) => {
+    const q = Math.max(0, s / h), p = onRail(RISE, q);
+    return { x: (p.x + Math.sin(q * 3.6 - u * 10) * 0.045 * Math.min(1, q)) * h, y: p.y * h };
+  }, (u) => ({
+    head: h * top * easeOut(clamp01(u / UP)), start: 0, length: h * 3, thick: h * 0.58,
+    // trồi lên thì ngậm miệng, tới nơi thì há ra gầm, rung theo tiếng gầm
+    open: u < UP * 0.8 ? 0 : 0.85 + 0.15 * Math.sin(u * 90),
+    alpha: clamp01(u * 16) * clamp01((1 - u) * 3.4),
+  }));
+  at(fx, LIFE * 0.7, () => shards(fx, x - facing * h * 0.4, y - h * 1.1, facing, h, 12, 2, { angle: -1.3, spread: 1.4, speed: 1.8, life: 800 }));
 }
 
 /**
- * Cuồng Long Loạn Vũ: gầm phun lửa, rồi mưa nắm đấm. Mỗi nhịp một quyền lớn, bốn quyền nhỏ nối đuôi lấp kín khoảng giữa hai nhịp.
+ * Cuồng Long Loạn Vũ: gầm phun lửa, rồi mưa nắm đấm (`volley`, mỗi nhịp mô phỏng báo một lần).
  * Sau cú thứ chín thì lặng: than và khí hút về nắm đấm. Rồi cú cuối nổ một lần thật lớn.
  */
 function rampage(fx: FightFx, c: CastFx): void {
-  const t = SKILL_TUNING.cuonglong, { h, body } = c, u = h * 0.78, flurry = t.hits - 1, pause = t.firstAt + (flurry - 1) * t.gap + 130;
-  scorch(fx, c.x, c.y, h * 0.85, t.duration);
-  const eye = eyeOf(body, c.x, c.y, c.facing, h);
-  breath(fx, eye.x + c.facing * h * 0.08, eye.y + h * 0.06, c.facing, u, 6, h * 0.55, { rot: 0.1 });
+  const t = SKILL_TUNING.cuonglong, { h, body } = c, pause = t.firstAt + (t.hits - 2) * t.gap + 130;
   const side = (): Facing => (body && body.scaleX < 0 ? -1 : 1);
-  for (let i = 0; i < flurry; i++) {
-    const hand: Hand = i % 2 ? 'R' : 'L';
-    at(fx, t.firstAt + i * t.gap, () => {
-      const a = armOf(body);
-      if (!a || !body) return;
-      const f = side(), { fist } = a, from = { x: body.x + f * h * 0.22, y: body.y - h * 0.5 };
-      arm(fx, a.shoulder, fist, hand, u, 150);
-      fistShot(fx, from.x, fist.y, f, h, { size: 0.42 + 0.03 * (i % 3), reach: 0.95, life: 210, tilt: hand === 'L' ? -0.08 : 0.1 });
-      const small = fx.reduced ? 1 : i === flurry - 1 ? 2 : 4;
-      for (let j = 0; j < small; j++) {
-        const lane = (((i * 4 + j) * 0.618) % 1) - 0.5;
-        fistShot(fx, from.x - f * h * 0.06, from.y + lane * h * 0.72, f, h, { size: rand(0.24, 0.34), reach: rand(0.72, 1.05), tilt: lane * 0.5, delay: ((j + 1) * t.gap) / (small + 1), life: 170 });
-      }
-      cone(fx, fist.x + f * h * 0.06, fist.y, f, h * 0.5, { life: 150, rot: hand === 'L' ? 0.18 : -0.12 });
-      cinders(fx, fist.x, fist.y, f, u, 4);
-      if (i % 3 === 2) {
-        slabRing(fx, c.x + f * h * 0.25, body.y, h * 0.5, h * 0.22, 5, 480);
-        soot(fx, c.x + f * h * 0.3, body.y, u, 2, { life: 600 });
-      }
-    });
-  }
+  // Kael có thể còn đang trượt tới: chờ đứng yên rồi mới gầm.
+  at(fx, KAEL.flurry.slideMs, () => {
+    if (!body?.active) return;
+    const f = side(), eye = eyeOf(body, body.x, body.y, f, h);
+    scorch(fx, body.x, body.y, h * 0.85, t.duration);
+    breath(fx, eye.x + f * h * 0.08, eye.y + h * 0.06, f, h * 0.78, 6, h * 0.55, { rot: 0.1 });
+  });
   at(fx, pause, () => {
     if (body?.active) gatherFist(fx, { x: body.x - side() * h * 0.2, y: body.y - h * 0.46 }, side(), h * 1.15, t.finalAt - pause - 40);
   });
-  // Nắm đấm lớn rời tay sớm một chút để chạm đích đúng lúc địch mất máu.
-  at(fx, t.finalAt - 50, () => {
-    if (body?.active) fistShot(fx, body.x + side() * h * 0.2, body.y - h * 0.5, side(), h, { size: 0.95, reach: 1.15, life: 420 });
-  });
-  at(fx, t.finalAt, () => {
+}
+
+/** Báo nhịp xong thì chờ một khung hình, để thân đã quay về phía kẻ bị nhắm và tay đã vươn ra. */
+const TURN = 12;
+/**
+ * Một nhịp mưa nắm đấm bay tới tận chỗ kẻ bị nhắm: một quyền lớn, bốn quyền nhỏ nối đuôi lấp kín khoảng giữa hai nhịp.
+ * Nhịp cuối là một nắm đấm khổng lồ, đất trồi lên dọc đường bay. Địch đứng sát thì đấm thẳng ra trước mặt, không chúi xuống.
+ */
+function volley(fx: FightFx, c: CueFx): void {
+  at(fx, TURN, () => {
+    const t = SKILL_TUNING.cuonglong, { h, body, n } = c;
     if (!body?.active) return;
-    const f = side(), y = body.y - h * 0.5, x = body.x + f * h * 0.95;
-    heavy(fx, x, y, body.y, f, h * 1.25);
-    trench(fx, body.x + f * h * 0.4, body.x + f * h * 1.9, body.y, h, 6, 140);
-    groundWave(fx, x, body.y, h * 1.5, EMBER, 460, { additive: false, alpha: 0.8 });
-    shakeScreen(fx.scene, fx.soft ? SHAKE_PX.medium : SHAKE_PX.heavy, 220);
+    const f: Facing = c.toX < body.x ? -1 : 1, hand: Hand = n % 2 ? 'R' : 'L', last = n === t.hits - 1, u = h * 0.78;
+    const a = armOf(body), from = { x: body.x + f * h * 0.22, y: body.y - h * 0.5 };
+    /** Đường tới đích: độ chếch, quãng bay (theo h), và `far` từ 0 (địch đứng sát) tới 1 (địch ở xa). */
+    const aim = (y0: number) => {
+      const dx = Math.max(h * 0.1, (c.toX - from.x) * f), dy = c.toY - h * 0.34 - (c.lift?.() ?? 0) - y0, span = Math.hypot(dx, dy) / h;
+      const far = clamp01((span - 0.6) * 1.6);
+      return { tilt: Math.atan2(dy, dx) * far, span, far };
+    };
+    const { tilt, span, far } = aim(from.y), tipX = from.x + f * Math.cos(tilt) * Math.max(0.75, span) * h;
+    const foot = { x: body.x + (c.toX - body.x) * far, y: body.y + (c.toY - body.y) * far };
+    if (last) {
+      fistShot(fx, from.x, from.y, f, h, { size: 0.95, reach: Math.max(1.15, span), life: 420 - 130 * far, tilt });
+      at(fx, c.ms - TURN, () => {
+        heavy(fx, tipX, from.y + Math.sin(tilt) * Math.max(0.75, span) * h, foot.y, f, h * 1.25);
+        trench(fx, body.x + f * h * 0.4, Math.max(h * 1.9, (tipX - body.x) * f + h * 0.6) * f + body.x, body.y, h, 6 + Math.round(4 * far), 140, { endY: foot.y });
+        groundWave(fx, tipX, foot.y, h * 1.5, EMBER, 460, { additive: false, alpha: 0.8 });
+        shakeScreen(fx.scene, fx.soft ? SHAKE_PX.medium : SHAKE_PX.heavy, 220);
+      });
+      return;
+    }
+    if (a) {
+      arm(fx, a.shoulder, a.fist, hand, u, 150);
+      cone(fx, a.fist.x + f * h * 0.06, a.fist.y, f, h * 0.5, { life: 150, rot: tilt + (hand === 'L' ? 0.18 : -0.12) });
+      cinders(fx, a.fist.x, a.fist.y, f, u, 4);
+    }
+    const reach = Math.max(0.95, span + 0.08);
+    fistShot(fx, from.x, a?.fist.y ?? from.y, f, h, { size: 0.42 + 0.03 * (n % 3) + 0.05 * far, reach, life: 210, tilt: tilt + (hand === 'L' ? -0.08 : 0.1) / reach });
+    const small = fx.reduced ? 1 : n === t.hits - 2 ? 2 : 4;
+    for (let j = 0; j < small; j++) {
+      const lane = (((n * 4 + j) * 0.618) % 1) - 0.5, y = from.y + lane * h * 0.72, to = aim(y);
+      fistShot(fx, from.x - f * h * 0.06, y, f, h, {
+        size: rand(0.24, 0.34) + 0.04 * far, reach: Math.max(0.95, to.span) * rand(0.76, 1.1), tilt: to.tilt * 0.8 + (lane * 0.5) / reach,
+        delay: c.ms - TURN + ((j + 1) * t.gap) / (small + 1), life: 170,
+      });
+    }
+    if (n % 3 === 2) {
+      slabRing(fx, foot.x + f * h * 0.25 * (1 - far), foot.y, h * 0.5, h * 0.22, 5, 480);
+      soot(fx, foot.x + f * h * 0.3 * (1 - far), foot.y, u, 2, { life: 600 });
+    }
   });
+}
+
+/** Mở chiêu 1 mà địch còn xa: Kael trượt sát đất tới cho vừa tầm đấm, kéo theo bóng đỏ. */
+function surge(fx: FightFx, c: CueFx): void {
+  const { h, ms } = c, dx = c.toX - c.x, dy = c.toY - c.y, f: Facing = dx < 0 ? -1 : 1;
+  fx.dust(c.x, c.y, 5, h / 170, -f);
+  form.streak(fx, c.body, ms, 3);
+  ribbon(fx, (t) => ({ x: c.x + dx * t, y: c.y + dy * t - h * 0.46 }), h * 0.28, 0xff4a20, ms + 150, { tail: 0.9, core: 0xffd9a8, additive: false, alpha: 0.75, depth: fx.depthTop - 12 });
+  if (Math.hypot(dx, dy) < h) return;
+  speedLines(fx, f, 0xffb070, 220, 8);
+  slabRing(fx, c.x, c.y, h * 0.3, h * 0.2, 5, 520);
 }
 
 /** Cú đấm thẳng dồn cả thân: phễu nén, ba vòng khí, mảnh vỡ và phiến đất trồi quanh chỗ trúng. */
@@ -228,47 +286,7 @@ export function heavy(fx: FightFx, x: number, y: number, groundY: number, facing
   soot(fx, x, groundY, h * 0.8, 4);
 }
 
-// ------------------------------------------------------------------ Long Thần Nhất Quyền: năm nhịp
-
-/** Tĩnh: gió ngừng, than hồng trôi ngược về nắm đấm, vòng nén khép chậm dần. */
-export function godStill(fx: FightFx, x: number, y: number, facing: Facing, h: number): void {
-  const ms = SKILL_TUNING.longthan.still + SKILL_TUNING.longthan.eyes, p = { x: x - facing * h * 0.1, y: y - h * 0.5 };
-  implode(fx, p.x, p.y, h * 1.15, ms, EMBERS, 26);
-  for (let i = 0; i < 3; i++) closing(fx, p, facing, h * (1.9 - 0.35 * i), ms * 0.42, i * ms * 0.26);
-  scorch(fx, x, y, h * 0.7, ms + 900);
-  // sỏi bật khỏi đất, lơ lửng
-  for (let i = 0; i < (fx.reduced ? 3 : 9); i++) slab(fx, x + rand(-0.85, 0.85) * h, y + rand(-0.1, 0.16) * h, h * rand(0.06, 0.15), rand(-0.8, 0.8), ms + 500, rand(0, ms * 0.6));
-}
-
-/** Mở mắt: khe mắt rồng đỏ rực kéo vệt dài, tim đập một nhịp. */
-export function godEyes(fx: FightFx, eye: Pt, facing: Facing, h: number): void {
-  const d = fx.depthTop + 20;
-  sprite(fx, texNeedle(fx.scene), eye.x, eye.y, 0xff2a14, 620, (im, u) => {
-    const w = easeOut(clamp01(u / 0.18));
-    im.setPosition(eye.x - facing * h * 0.02, eye.y - h * 0.02 * u).setScale(-facing * (h / 256) * (0.25 + 0.75 * w) * (1 - 0.4 * u), (h / 256) * 1.7 * (1 - 0.6 * u)).setAlpha(clamp01((1 - u) * 1.6)).setRotation(facing * 0.12);
-  }, { depth: d }).setOrigin(0.93, 0.5);
-  sprite(fx, 'fx-star', eye.x, eye.y, 0xffd0a0, 420, (im, u) => im.setDisplaySize(h * 0.34 * (1 - 0.5 * u), h * 0.12 * (1 - u))
-    .setAlpha(1 - u), { depth: d + 1 });
-  sprite(fx, 'fx-glow', eye.x, eye.y, 0xff1a0a, 620, (im, u) => im.setScale((h * 0.5) / 128).setAlpha(0.8 * (1 - u)), { depth: d - 1 });
-  for (const k of [0, 130]) groundWave(fx, eye.x - facing * h * 0.2, eye.y + h * 0.75, h * (k ? 1 : 0.7), 0xc42412, 360, { delay: k, additive: false, depth: fx.depthTop - 40 });
-  breath(fx, eye.x + facing * h * 0.08, eye.y + h * 0.05, facing, h * 0.42, 3, h * 0.24, { rot: 0.35, life: 300, delay: 90 });
-}
-
-/** Lướt: bóng rồng đỏ kéo dọc đường, đất xé hai bên. */
-export function godDash(fx: FightFx, body: HeroBody | undefined, x: number, y: number, toX: number, toY: number, facing: Facing, h: number): void {
-  const ms = SKILL_TUNING.longthan.dash, dir: Facing = toX === x ? facing : toX > x ? 1 : -1;
-  speedLines(fx, dir, 0xff9a50, 360, 14);
-  if (body) {
-    const dx = toX - x, dy = toY - y;
-    afterimages(fx, body, body.x + dx, body.y + dy, 5, 0x7a120c, 460, { solid: true, additive: false, stagger: ms / 6, alpha: 0.75, depth: fx.depthTop - 245 });
-    afterimages(fx, body, body.x + dx, body.y + dy, 5, 0xff6a20, 300, { stagger: ms / 6, alpha: 0.5, depth: fx.depthTop - 244 });
-  }
-  trench(fx, x, toX, (y + toY) / 2, h, Math.min(10, 3 + Math.round(Math.abs(toX - x) / (h * 0.3))), ms * 0.9, { size: 0.24, life: 1100 });
-  scorch(fx, (x + toX) / 2, (y + toY) / 2, Math.max(h * 0.5, Math.abs(toX - x) * 0.45), 1500, ms * 0.4);
-  soot(fx, x, y, h, 5, { drift: -dir * h * 0.4 });
-}
-
-/** Gầm (đòn kết liễu, Cuồng Bạo): sóng đỏ loang trên đất, phiến đá bật quanh chân, hơi lửa phụt lên. */
+/** Tiếng gầm lúc vào Cuồng Bạo: sóng đỏ loang trên đất, phiến đá bật quanh chân, hơi lửa phụt lên. */
 export function roarBlast(fx: FightFx, body: HeroBody | undefined, x: number, y: number, facing: Facing, h: number): void {
   const m = eyeOf(body, x, y, facing, h);
   for (const k of [0, 90, 180]) groundWave(fx, x, y, h * (1 + k / 160), EMBER, 420, { delay: k, additive: false, alpha: 0.8 });
@@ -276,64 +294,6 @@ export function roarBlast(fx: FightFx, body: HeroBody | undefined, x: number, y:
   scorch(fx, x, y, h * 0.9);
   breath(fx, m.x + facing * h * 0.08, m.y + h * 0.05, facing, h * 0.8, 9, h * 0.7, { rot: -0.45 });
   soot(fx, x, y, h, 5, { spread: h * 0.8 });
-}
-
-/** Ngưng: khí nén đứng im thành phễu trước nắm đấm, tàn than treo giữa không trung. */
-export function godFreeze(fx: FightFx, fist: Pt, facing: Facing, h: number): void {
-  const ms = SKILL_TUNING.longthan.freeze, { x, y } = fist;
-  cone(fx, x + facing * h * 0.08, y, facing, h * 0.62, { life: 200, push: 0.12 });
-  // Ba vòng nén mỏng khép về đầu nắm đấm, vòng sau hiện khi vòng trước đã siết xong.
-  for (let i = 0; i < 3; i++) sprite(fx, texWave(fx.scene), x, y, i === 2 ? 0xffb050 : EMBER, ms - i * 110, (im, u) => {
-    const k = (0.95 - 0.2 * i) * (1 - 0.62 * easeOut(u));
-    im.setPosition(x + facing * h * (0.1 + 0.12 * i), y).setScale((h * k * 0.34) / 512, (h * k) / 512).setAlpha(0.9 * clamp01(u * 8) * clamp01((1 - u) * 12));
-  }, { delay: i * 110, depth: fx.depthTop + 3 });
-  for (let i = 0; i < (fx.reduced ? 5 : 18); i++) {
-    const px = x + rand(-1.5, 1) * h, py = y + rand(-0.75, 0.55) * h, s = (h * rand(0.02, 0.055)) / 64;
-    sprite(fx, i % 3 ? 'fx-dot' : texScale(fx.scene), px, py, i % 3 ? EMBERS[i % 4] : 0xffffff, ms, (im, u) => im.setPosition(px, py - h * 0.015 * u).setScale(s * (i % 3 ? 3 : 1.7)).setAlpha(clamp01(u * 9) * clamp01((1 - u) * 20)), { additive: i % 3 > 0, depth: fx.depthTop - 200 }).setRotation(i);
-  }
-  heat(fx, x, y, h * 0.55, ms, 0.55);
-}
-
-/** Bóng rồng nguyên thuỷ sau lưng, cùng tư thế: khối đỏ sẫm có viền than, lao theo cú đấm rồi tan. */
-export function godSpirit(fx: FightFx, key: string, x: number, y: number, sx: number, sy: number, ox: number, oy: number, facing: Facing, depth: number): void {
-  if (!fx.scene.textures.exists(key)) return;
-  const hold = SKILL_TUNING.longthan.freeze, life = hold + 520, cut = hold / life;
-  for (const [tint, add, k, a] of [[0x4a0c0c, false, 1.05, 0.55], [0xb5341a, false, 1, 0.62], [0xffa050, true, 1, 0.75]] as const) {
-    sprite(fx, key, x, y, tint, life, (im, u) => {
-      const v = u < cut ? 0 : (u - cut) / (1 - cut), e = easeOut(v), up = easeOut(clamp01(u / (cut * 0.5)));
-      const breathe = 1 + 0.012 * Math.sin(u * 40);
-      im.setPosition(x + facing * 170 * e, y).setScale(sx * k * (0.9 + 0.1 * up) * breathe * (1 + 0.18 * e), sy * k * (0.9 + 0.1 * up) * breathe * (1 + 0.05 * e)).setAlpha(a * up * (1 - v));
-    }, { additive: add, depth: depth + (add ? 0.02 : k > 1 ? 0 : 0.01) }).setOrigin(ox, oy);
-  }
-}
-
-/** Bùng: nền than loé đỏ một nhịp, đầu rồng khổng lồ gầm xuyên đích, phễu nén nổ dây chuyền, đất rẽ đôi. */
-export function godBurst(fx: FightFx, fist: Pt, facing: Facing, length: number, groundY: number, h: number): void {
-  const { x, y } = fist;
-  if (!fx.reduced && !fx.soft) {
-    // Nền đỏ gắt sau lưng Kael: dáng tướng thành bóng rõ trong đúng khoảnh khắc chạm.
-    const v = fx.scene.cameras.main.worldView, bg = fx.scene.add.rectangle(v.centerX, v.centerY, v.width * 1.2, v.height * 1.2, 0xb52a0c).setDepth(4745);
-    fx.add([bg], 130, (u) => bg.setAlpha(0.6 * (1 - u)));
-  }
-  pop(fx, x, y, h * 1.5);
-  speedLines(fx, facing, 0xffa050, 420, 18);
-  // Dừng trước mép khung nhìn để cả cái đầu còn trọn trên màn; màn dọc hẹp thì đầu nhỏ lại.
-  const view = fx.scene.cameras.main.worldView, room = facing > 0 ? view.right - x : x - view.x;
-  const size = Math.min(h * 1.75, Math.max(h * 1.1, room * 1.05));
-  const reach = Math.max(h * 0.12, Math.min(length * 0.92 - h * 1.5, h * 1.3, room - size * 0.62));
-  bite(fx, x + facing * h * 0.02, y - h * 0.06, facing, size, reach, { life: 900, snap: 0.55 });
-  cone(fx, x + facing * h * 0.25, y, facing, h * 1.15, { life: 280, push: 0.9 });
-  rings(fx, x + facing * h * 0.6, y, facing, h * 1.1, 5, length * 0.95, { life: 620, gap: 58 });
-  trench(fx, x, x + facing * length, groundY, h, 16, 340, { size: 0.42, life: 1300 });
-  for (let i = 0; i < 4; i++) scorch(fx, x + facing * length * (0.05 + 0.29 * i), groundY, h * (0.62 - 0.05 * i), 1900, i * 80);
-  groundWave(fx, x, groundY, h * 1.6, EMBER, 520, { additive: false });
-  for (let i = 0; i < 5; i++) {
-    const px = x + facing * length * (0.12 + 0.2 * i);
-    fire(fx, px, groundY + 2, 3, h * 0.55, h * 0.24, 760, { delay: 90 + i * 60 });
-    soot(fx, px, groundY, h * 1.1, 3, { delay: 160 + i * 60, drift: facing * h * 0.35, life: 1300 });
-  }
-  shards(fx, x, y, facing, h * 1.1, 16, 5, { speed: 5, life: 900 });
-  cinders(fx, x, y, facing, h, 26, { speed: 7, spread: 0.5 });
 }
 
 // ------------------------------------------------------------------ nối vào trận
@@ -357,15 +317,24 @@ export const vfx: HeroVfx = {
       case 'transform':
         dragonForm(fx, c);
         // Đấu trường có mốc transformBurst riêng (HeroPerformer).
-        if (!c.arena) at(fx, SKILL_TUNING.longhoa.castTime / 2, () => dragonBurst(fx, c.x, c.y, facing, h * 1.4, body?.depth ?? c.y));
+        if (!c.arena) at(fx, SKILL_TUNING.longhoa.castTime / 2, () => dragonBurst(fx, c.x, c.y, facing, h * 1.4));
         return true;
       case 'dragonRampage':
       case 'rampage':
         rampage(fx, c);
         return true;
-      case 'dragonGodFist':
-      case 'godfist':
-        return true; // năm nhịp vẽ theo sự kiện god* của trận
+      // Ba chiêu này vẽ theo nhịp báo ra (`cue`). Phó tướng không báo nhịp nên tự vẽ cả chiêu.
+      case 'storm':
+        if (c.aimed) form.stormAlone(fx, c);
+        return true;
+      case 'dragonChase':
+      case 'chase':
+        if (c.aimed) form.chaseAlone(fx, c);
+        return true;
+      case 'dragonAvatar':
+      case 'avatar':
+        if (c.aimed) form.avatarAlone(fx, c);
+        return true;
     }
     return false;
   },
@@ -374,11 +343,13 @@ export const vfx: HeroVfx = {
     const { x, y, groundY, facing, h } = e;
     if (e.arena) {
       if (e.kind === 'dragonUpper') heavy(fx, x, y, groundY, facing, h);
-      else if (e.kind === 'ultimate' || e.kind === 'dragonGodFist' || e.kind === 'dragonGodWave') {
+      else if (e.kind === 'ultimate') {
         // Phễu nén và đầu rồng đã chiếm chỗ: chỉ thêm mảnh vỡ ở đích.
         shards(fx, x, y, facing, h, 5, 1);
         cinders(fx, x, y, facing, h, 6);
       } else if (e.kind === 'dragonCounter') rings(fx, x, y, facing, h * 0.6, 2, h * 0.5);
+      else if (e.kind === 'storm' || e.kind === 'dragonChase' || e.kind === 'dragonMeteor') cinders(fx, x, y, facing, h * 0.8, 2);
+      else if (e.kind === 'stormLast' || e.kind === 'dragonBurst' || e.kind === 'dragonAvatar') cinders(fx, x, y, facing, h, 5);
       return true;
     }
     if (e.kind === 'basic' || e.kind === 'dragonBasic') {
@@ -386,16 +357,31 @@ export const vfx: HeroVfx = {
       const u = Math.min(h, 130), fist = { x: x - facing * u * 0.14, y };
       strike(fx, { x: fist.x - facing * u * 0.42, y: y - u * 0.04 }, fist, facing, u, swing ? 'L' : 'R', swing ? 'jab' : 'cross', 0, e.kind === 'dragonBasic');
     } else {
-      cinders(fx, x, y, facing, Math.min(h, 130), 4);
-      if (e.crit) pop(fx, x, y, e.targetH * 0.7);
+      // Ba chiêu đấm dồn đã có cú đấm vẽ riêng theo nhịp: ở mỗi người trúng chỉ thêm tàn lửa.
+      const flurry = e.kind !== 'strike';
+      cinders(fx, x, y, facing, Math.min(h, 130), flurry ? 2 : 4);
+      if (e.crit && !flurry) pop(fx, x, y, e.targetH * 0.7);
     }
     return true;
   },
 
-  // Tàn than rơi quanh thân; dạng rồng thở ra hơi nóng theo nhịp.
+  cue(fx, c) {
+    if (c.cue === 'fist') volley(fx, c);
+    else if (c.cue === 'surge') surge(fx, c);
+    else form.cue(fx, c);
+  },
+  resizes: true,
+  bare: /^storm$|avatar|transform|ultimate|rampage|chase/i,
+
+  // Tàn than rơi quanh thân, Long Huyết càng đầy càng dày; gần đầy thì người nóng rực lên theo nhịp tim. Dạng rồng thở ra hơi nóng.
   frame(fx, f) {
-    const dragon = f.body.texture.key.startsWith('kael-dragon');
-    if (fx.reduced || Math.random() > f.dt * (dragon ? 0.006 : 0.0022)) return;
+    if (fx.reduced) return;
+    const dragon = f.body.texture.key.startsWith('kael-dragon'), blood = dragon ? 0 : f.blood ?? 0;
+    if (blood >= 70 && Math.floor(f.t / 460) !== Math.floor((f.t - f.dt) / 460)) {
+      const k = (blood - 70) / 30;
+      sprite(fx, 'fx-glow', f.body.x, f.body.y - f.h * 0.5, 0xff3a14, 430, (im, u) => im.setPosition(f.body.x, f.body.y - f.h * 0.5).setScale((f.h * (0.8 + 0.5 * k) * (0.8 + 0.4 * easeOut(u))) / 128).setAlpha((0.35 + 0.35 * k) * (1 - u)), { depth: f.body.depth - 0.2 });
+    }
+    if (Math.random() > f.dt * (dragon ? 0.006 : 0.0022 + blood * 0.00009)) return;
     const { body, h } = f, side: Facing = body.scaleX < 0 ? -1 : 1;
     if (dragon && Math.random() < 0.18) {
       const e = eyeOf(body, body.x, body.y, side, h);

@@ -1240,6 +1240,7 @@ body.in-arena #game { background: #0d1222; }
 .a-status .chip.shield { color: #9fe3ff; }
 .a-status .chip.stack { color: #ff9a9a; }
 .a-status .chip.stack.full { color: #ffe0d6; background: rgba(190, 30, 40, 0.55); box-shadow: 0 0 8px rgba(255, 60, 60, 0.6); }
+.a-status .chip.wake { cursor: pointer; pointer-events: auto; color: #fff; background: #c8321e; }
 .a-status .chip.dragon { color: var(--gold-200); background: rgba(196, 138, 42, 0.35); }
 .a-status .chip.yang { color: #17131f; background: #f3efff; }
 .a-status .chip.yin { color: #e6deff; background: #17131f; box-shadow: inset 0 0 0 1px #9a86d8; }

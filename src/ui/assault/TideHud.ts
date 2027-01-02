@@ -12,6 +12,7 @@ import { formatNumber } from '../../utils/format';
 import { BlessingPicker } from '../defense/BlessingPicker';
 import { setBar, setText } from '../battle/write';
 import { h } from '../dom';
+import { BigTitle, type Title } from './BigTitle';
 
 const clamp = (k: number): number => Math.max(0, Math.min(1, k));
 const percent = (share: number): string => `${Math.round(share * 100)}%`;
@@ -88,15 +89,6 @@ class BossRow {
   }
 }
 
-export interface TideTitle {
-  small: string;
-  big: string;
-  /** Câu boss nói. */
-  line?: string;
-  css?: string;
-  ms: number;
-}
-
 /** Các lời báo nối nhau: lời trước hiện đủ lâu rồi mới tới lời sau. */
 class Turns {
   private list: { show: () => void; hold: number }[] = [];
@@ -120,6 +112,9 @@ class Turns {
   }
 }
 
+/** Trận mở đầu từ đợt `from` đã quét sạch tới đợt `n`. */
+export const sweptText = (n: number, from: number): string => (n < from ? 'Chưa quét sạch đợt nào' : from > 1 ? `Đã quét sạch tới đợt ${n}` : `Đã quét sạch ${n} đợt`);
+
 /** Dòng báo ngắn đứng ít nhất chừng này (ms) trước khi nhường cho dòng sau. */
 const NOTE_HOLD_MS = 1300;
 
@@ -128,8 +123,7 @@ export class TideHud {
   readonly bars = h('div.td-bosses');
   private readonly rows = new Map<number, BossRow>();
   private readonly picker: BlessingPicker;
-  private banner: HTMLElement | null = null;
-  private bannerTimer = 0;
+  private readonly banner: BigTitle;
   private last = performance.now();
   /** Dòng báo ngắn và lời báo lớn chờ tới lượt. Trong lúc chọn Ân Điển thì cả hai đứng lại. */
   private readonly notes = new Turns();
@@ -138,12 +132,15 @@ export class TideHud {
   private broke = false;
 
   constructor(
-    private root: HTMLElement,
+    root: HTMLElement,
     private best: number,
+    /** Đợt mở đầu của trận. */
+    private from: number,
     onBless: (id: BlessingId) => void,
     private say: (text: string, ms: number, tone?: 'info' | 'bad') => void,
   ) {
     this.picker = new BlessingPicker(root, onBless, TIDE_BLESSING_TEXT);
+    this.banner = new BigTitle(root);
   }
 
   /** Hàng biểu tượng các Ân Điển đang có. */
@@ -164,11 +161,11 @@ export class TideHud {
     const dt = Math.min(250, now - this.last);
     this.last = now;
     const offer = sim.ended ? null : (sim.blessings?.offer ?? null);
-    this.picker.update(offer, sim.blessings?.stacks ?? {}, dt);
+    this.picker.update(offer, sim.blessings?.stacks ?? {}, dt, sim.blessings?.waiting);
     if (!offer) {
       this.titles.tick(dt);
       // Lời báo lớn đang hiện thì dòng ngắn bị ẩn (assault.css), nên chờ tới khi nó tắt.
-      if (!this.banner) this.notes.tick(dt);
+      if (!this.banner.shown) this.notes.tick(dt);
     }
     const { bosses } = sim.tide!;
     for (const b of bosses) {
@@ -191,23 +188,11 @@ export class TideHud {
     this.notes.add(() => this.say(text, ms, tone), Math.min(ms, NOTE_HOLD_MS));
   }
 
-  /** Lời báo lớn giữa màn, hiện ngay và thay lời cũ. */
-  title(t: TideTitle): void {
+  /** Lời báo lớn giữa màn, hiện ngay và thay lời cũ. `soft`: đang có lời khác thì nhường. */
+  title(t: Title, soft = false): void {
+    if (soft && this.banner.shown) return;
     this.titles.hold(t.ms);
-    this.show(t);
-  }
-
-  private show(t: TideTitle): void {
-    this.clearTitle();
-    this.banner = h('div.boss-phase.td-title', { style: `--boss:${t.css ?? '#ffd76a'};animation-duration:${t.ms}ms`, role: 'status' }, h('span', {}, t.small), h('strong', {}, t.big), t.line ? h('q', {}, t.line) : null);
-    this.root.append(this.banner);
-    this.bannerTimer = window.setTimeout(() => this.clearTitle(), t.ms);
-  }
-
-  private clearTitle(): void {
-    window.clearTimeout(this.bannerTimer);
-    this.banner?.remove();
-    this.banner = null;
+    this.banner.show(t);
   }
 
   /** Đợt `n` vừa sạch. `rest`: vừa qua đợt boss nên được nghỉ. */
@@ -216,18 +201,18 @@ export class TideHud {
     const record = !this.broke && this.best > 0 && n > this.best;
     if (record) this.broke = true;
     if (!rest && !record) return this.note(`Đợt ${n} đã sạch. ${mended}`, 2400);
-    const t: TideTitle = {
+    const t: Title = {
       small: record ? 'Kỷ lục mới' : 'Qua đợt boss',
-      big: `Đã quét sạch ${n} đợt`,
+      big: sweptText(n, this.from),
       line: rest ? `${mended}. Lính và tướng đã gục quay lại.` : undefined,
       css: '#9dffb8',
       ms: 2600,
     };
-    this.titles.add(() => this.show(t), t.ms);
+    this.titles.add(() => this.banner.show(t), t.ms);
   }
 
   destroy(): void {
-    this.clearTitle();
+    this.banner.clear();
     this.picker.destroy();
   }
 }

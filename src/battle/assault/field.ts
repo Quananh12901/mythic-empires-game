@@ -6,7 +6,7 @@
  * (troops.ts, waves.ts), boss và vùng chiêu như ở Thú triều (tideBoss.ts, zones.ts). File này lo đợt quân và lúc khép trận.
  */
 import { isBossId } from '../../config/bosses';
-import { FIELD, spotTile, type FieldSide } from '../../config/field';
+import { FIELD, HORDE, spotTile, type FieldSide } from '../../config/field';
 import type { ForestUnitId } from '../../config/forest';
 import type { BeastId } from '../../config/tide';
 import type { HeroId } from '../../config/heroes';
@@ -14,6 +14,7 @@ import * as guards from '../defense/guards';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
 import type { AssaultSim } from './AssaultSim';
 import { spawnBeast, willRise } from './beasts';
+import { enroll, enrollAllies } from './charge';
 import { spawnSoldier } from './defenders';
 import { toField } from './grid';
 import { raise, tallyFallen } from './tide';
@@ -49,6 +50,7 @@ export interface FieldHero {
   level: number;
   hp?: number;
   atk?: number;
+  def?: number;
   along: number;
   across: number;
 }
@@ -57,8 +59,10 @@ export interface FieldWave {
   beasts?: readonly FieldBeast[];
   troops?: readonly FieldTroop[];
   heroes?: readonly FieldHero[];
-  /** Tướng của người chơi hồi chừng này máu trước khi đợt này ra, khi muốn nhiều hơn mức chung `FIELD.waveHeal`. */
+  /** Tướng của người chơi hồi chừng này máu trước khi đợt này ra. Thiếu thì theo mức chung `FIELD.waveHeal`. */
   heal?: number;
+  /** Đợt trước còn chừng này phần quân thì đợt này đã kéo tới. Thiếu thì chờ quét sạch. */
+  rush?: number;
 }
 
 export interface FieldSpec {
@@ -82,19 +86,23 @@ export interface FieldState {
   wave: number;
   /** Lúc đợt kế tiếp ra; 0 là chưa hẹn. */
   nextAt: number;
+  /** Số địch trên sân lúc đợt gần nhất vừa ra, để biết khi nào đợt đó sắp hết. */
+  sent: number;
+  /** Lúc đợt gần nhất vừa ra. */
+  sentAt: number;
   /** Từ lúc nào một bên đã hết quân; 0 là cả hai còn. */
   doneAt: number;
   /** Tổng máu từng phe đã đưa ra sân, để vẽ thanh so sức. */
   full: Record<FieldSide, number>;
 }
 
-export const newField = (spec: FieldSpec): FieldState => ({ spec, wave: 0, nextAt: 0, doneAt: 0, full: { ally: 0, enemy: 0 } });
+export const newField = (spec: FieldSpec): FieldState => ({ spec, wave: 0, nextAt: 0, sent: 0, sentAt: 0, doneAt: 0, full: { ally: 0, enemy: 0 } });
 
 const fighter = (u: DefenseUnit): boolean => u.alive && !u.shiki;
 
-/** Người còn đánh được của một phe, không kể thức thần và phân thân. */
+/** Người còn đánh được của một phe, không kể thức thần, phân thân và công trình. */
 export function fielded(sim: AssaultSim, side: FieldSide): GuardFoe[] {
-  const out: GuardFoe[] = sim.units.filter((u) => u.side === side && fighter(u));
+  const out: GuardFoe[] = sim.units.filter((u) => u.side === side && fighter(u) && !sim.structs.has(u.id));
   if (side === 'ally') for (const a of sim.allyHeroes) if (a.alive) out.push(a);
   return out;
 }
@@ -117,6 +125,7 @@ export function spawnFoeHero(sim: AssaultSim, h: FieldHero): DefenseUnit {
   u.name = u.name.replace(' trấn thủ', '');
   u.maxHp = u.hp = Math.round(u.maxHp * (h.hp ?? 1));
   u.atk = Math.round(u.atk * (h.atk ?? 1) * 10) / 10;
+  u.def = Math.round(u.def * (h.def ?? 1));
   return u;
 }
 
@@ -127,16 +136,17 @@ export function spawnFoeTroop(sim: AssaultSim, t: FieldTroop): DefenseUnit {
   return u;
 }
 
-/** Đưa một đợt địch ra sân. `late`: tiếp viện, ra từ dải cuối sân. */
+/** Đưa một đợt địch ra sân. `late`: tiếp viện, ra từ dải cuối sân. Đợt bầy (`rush`) đã ghi sẵn chỗ tràn ra. */
 function sendWave(sim: AssaultSim, index: number, late: boolean): void {
   const f = sim.field!;
   const w = f.spec.waves[index];
   if (!w) return;
   const from = sim.units.length;
-  const spot = <T extends { along: number; across: number }>(s: T): T => (late ? { ...s, along: Math.min(FIELD.gap + FIELD.depth, FIELD.back + (s.along - 5) * 0.4) } : s);
+  const placed = w.rush !== undefined;
+  const spot = <T extends { along: number; across: number }>(s: T): T => (late && !placed ? { ...s, along: Math.min(FIELD.gap + FIELD.depth, FIELD.back + (s.along - 5) * 0.4) } : s);
   for (const b of w.beasts ?? []) {
     const p = spotTile(f.spec.angle, spot(b));
-    if (isBossId(b.id)) spawnBoss(sim, b.id, index + 1, p, b);
+    if (isBossId(b.id)) spawnBoss(sim, b.id, index + 1, p, { ...b, hp: Math.round(b.hp * (1 + FIELD.bossPerMate * (sim.squadOrder.length - 1))) });
     else spawnBeast(sim, b.id, index + 1, p, b);
   }
   for (const t of w.troops ?? []) {
@@ -149,11 +159,15 @@ function sendWave(sim: AssaultSim, index: number, late: boolean): void {
     sim.used++;
     if (late) sim.raidQueue.push({ type: 'captain', t: sim.time, heroId: h.heroId, x: u.x, y: u.y });
   }
-  for (const u of sim.units.slice(from)) {
+  const fresh = sim.units.slice(from);
+  for (const u of fresh) {
     u.facing = facingOf('enemy');
     f.full.enemy += u.maxHp;
   }
+  enroll(sim, 'enemy', fresh);
   f.wave = index + 1;
+  f.sent = foesLeft(sim);
+  f.sentAt = sim.time;
 }
 
 /** Dựng sân: đợt địch đầu tiên đứng sẵn để người chơi nhìn mà xếp quân. */
@@ -181,6 +195,7 @@ export function beginField(sim: AssaultSim): void {
     for (const [id, at] of b.ready) b.ready.set(id, at + ms);
   }
   f.full.ally = fielded(sim, 'ally').reduce((s, u) => s + u.maxHp, 0);
+  enrollAllies(sim);
 }
 
 /** Điểm giữa chỗ đợt kế tiếp sẽ ra (toạ độ sân). */
@@ -205,20 +220,24 @@ export function tickField(sim: AssaultSim): void {
   const { waves } = f.spec;
   raise(sim);
   tallyFallen(sim, () => {});
-  if (f.wave >= waves.length || foesLeft(sim)) return;
+  if (f.wave >= waves.length) return;
   if (!f.nextAt) {
-    f.nextAt = sim.time + FIELD.waveMs;
+    const { rush = 0 } = waves[f.wave];
+    if (foesLeft(sim) > f.sent * rush) return;
+    const inMs = rush ? HORDE.warnMs : FIELD.waveMs;
+    f.nextAt = sim.time + inMs;
     const p = waveDoor(sim);
-    sim.raidQueue.push({ type: 'waveSoon', t: sim.time, n: f.wave + 1, of: waves.length, ...p, inMs: FIELD.waveMs, heroes: (waves[f.wave].heroes ?? []).map((h) => h.heroId) });
+    sim.raidQueue.push({ type: 'waveSoon', t: sim.time, n: f.wave + 1, of: waves.length, ...p, inMs, heroes: (waves[f.wave].heroes ?? []).map((h) => h.heroId) });
   }
   if (sim.time < f.nextAt) return;
   f.nextAt = 0;
-  restHeroes(sim, Math.max(FIELD.waveHeal, waves[f.wave].heal ?? 0));
+  restHeroes(sim, waves[f.wave].heal ?? FIELD.waveHeal);
   sendWave(sim, f.wave, true);
   sim.raidQueue.push({ type: 'wave', t: sim.time, n: f.wave, of: waves.length, ...waveDoor(sim) });
 }
 
-const foesLeft = (sim: AssaultSim): boolean => sim.units.some((u) => u.side === 'enemy' && (fighter(u) || willRise(sim, u)));
+/** Số địch còn trên sân, kể cả con đang nằm chờ đứng dậy. */
+const foesLeft = (sim: AssaultSim): number => sim.units.reduce((n, u) => n + (u.side === 'enemy' && (fighter(u) || willRise(sim, u)) ? 1 : 0), 0);
 
 /** Phe mình còn ai đánh được không: tướng, lính biết đánh, thức thần, phân thân. */
 function oursLeft(sim: AssaultSim): boolean {

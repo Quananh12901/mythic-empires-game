@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim, type BattleEvent, type EnemySpec } from '../src/battle/BattleSim';
 import { KAEL_DRAGON_SKILLS, SKILL_TUNING } from '../src/config/heroes';
+import { CHASE_LEGS, chaseAt, KAEL, wakeDragon } from '../src/config/kael';
 
 type Hit = Extract<BattleEvent, { type: 'hit' }>;
 type Fx = Extract<BattleEvent, { type: 'dragonFx' }>;
@@ -9,12 +10,17 @@ type Fx = Extract<BattleEvent, { type: 'dragonFx' }>;
 const dummies = (n: number, atkMult = 0, hpMult = 100_000): EnemySpec[] =>
   Array.from({ length: n }, (_, i) => ({ name: 'Hình nhân', look: 'shadow', hpMult, atkMult, x: 470 + (i % 2) * 20, y: 420 + i * 22 }));
 
+/** Cho đầy Long Huyết, bấm hóa rồng rồi chờ. Giữ Long Huyết đầy để bài kiểm thử xem dạng rồng bao lâu tùy ý. */
+function wake(sim: BattleSim): void {
+  Object.assign(sim.hero, { blood: 100, wake: true });
+  sim.run(SKILL_TUNING.longhoa.castTime + 30);
+  expect(sim.hero.dragon).toBe(true);
+}
+
 /** Trận cấp 100 đã hóa rồng xong. */
 function dragonBattle(enemies: EnemySpec[], startEnergy = 0, seed = 7): BattleSim {
   const sim = new BattleSim({ heroId: 'kael', level: 100, drop: { x: 400, y: 450 }, enemies, startEnergy, seed });
-  sim.requestTransform();
-  sim.run(SKILL_TUNING.longhoa.castTime + 30);
-  expect(sim.hero.dragon).toBe(true);
+  wake(sim);
   return sim;
 }
 
@@ -32,8 +38,8 @@ const heroHits = (sim: BattleSim, kind?: string): Hit[] =>
 const dragonFx = (sim: BattleSim, fx: Fx['fx']): Fx[] => sim.log.filter((e): e is Fx => e.type === 'dragonFx' && e.fx === fx);
 
 describe('Kael dạng rồng: bộ chiêu riêng', () => {
-  it('danh sách chiêu rồng thay đúng 5 chiêu hình người', () => {
-    expect(KAEL_DRAGON_SKILLS.map((s) => s.replaces)).toEqual(['longquyen', 'bachliet', 'longlan', 'huyetmach', 'thienlong']);
+  it('danh sách chiêu rồng thay đúng 6 chiêu hình người', () => {
+    expect(KAEL_DRAGON_SKILLS.map((s) => s.replaces)).toEqual(['longquyen', 'bachliet', 'longlan', 'huyetmach', 'thienlong', 'baoquyen']);
   });
 
   it('Bá Long Trảo Quyền: cú đánh thường thứ 4 là đấm móc, hất địch thường lên không', () => {
@@ -112,11 +118,10 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     expect(sim.hero.frenzy).toBe(true);
     expect(sim.hero.rootedUntil).toBe(0);
     expect(dragonFx(sim, 'frenzyOn')).toHaveLength(1);
-    sim.hero.hp = sim.hero.maxHp * 10; // không để hình nhân hạ gục trong lúc chờ
-    sim.hero.hp = sim.hero.maxHp * 0.2;
-    sim.run(SKILL_TUNING.longhoa.toggleCooldown);
-    expect(sim.requestTransform()).toBe(true);
-    sim.run(50);
+    sim.run(KAEL.lockMs);
+    expect(sim.requestTransform()).toBe(true); // Pháp Tướng Quyền: đánh xong thì về hình người
+    sim.run(KAEL.avatar.duration);
+    expect(sim.hero.dragon).toBe(false);
     expect(sim.hero.frenzy).toBe(false);
     expect(dragonFx(sim, 'frenzyOff')).toHaveLength(1);
   });
@@ -148,11 +153,8 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
   it('dạng rồng chạy nhanh hơn dạng người', () => {
     const far = (dragon: boolean) => {
       const sim = new BattleSim({ heroId: 'kael', level: 100, drop: { x: 200, y: 450 }, enemies: dummies(1), seed: 3 });
-      if (dragon) {
-        sim.requestTransform();
-        sim.run(SKILL_TUNING.longhoa.castTime + 30);
-        expect(sim.hero.dragon).toBe(true);
-      } else {
+      if (dragon) wake(sim);
+      else {
         sim.run(SKILL_TUNING.longhoa.castTime + 30);
       }
       const x0 = sim.hero.x;
@@ -171,7 +173,7 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     expect(SKILL_TUNING.longhoa.moveMult).toBeGreaterThan(1);
   });
 
-  it('Long Thần Nhất Quyền thay Thiên Long Phá Giới khi là rồng', () => {
+  it('Long Thần Truy Kích thay Thiên Long Phá Giới khi là rồng', () => {
     const human = new BattleSim({ heroId: 'kael', level: 100, drop: { x: 400, y: 450 }, enemies: dummies(1), startEnergy: 100 });
     human.requestUltimate();
     human.run(50);
@@ -180,78 +182,14 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
     const sim = dragonBattle(dummies(1), 100);
     expect(sim.requestUltimate()).toBe(true);
     sim.run(20);
-    expect(sim.hero.action?.kind).toBe('dragonGodFist');
+    expect(sim.hero.action?.kind).toBe('dragonChase');
     expect(sim.hero.energy).toBeLessThanOrEqual(100 - SKILL_TUNING.longthan.cost + 5);
-    // đang thi triển thì không bấm lại, không tắt Long Hóa được
+    // đang thi triển thì không bấm lại, không tung Pháp Tướng Quyền được
     expect(sim.canUltimate().ok).toBe(false);
     expect(sim.canTransform().ok).toBe(false);
   });
 
-  it('Long Thần Nhất Quyền: chiến trường đứng yên tới nhịp Bùng, đấm chí mạng đối thủ mạnh nhất, sóng quyền làm choáng', () => {
-    const g = SKILL_TUNING.longthan;
-    const enemies: EnemySpec[] = [
-      { name: 'Võ sinh', look: 'shadow', hpMult: 100_000, atkMult: 1, x: 520, y: 450 },
-      { name: 'Giáo đầu', look: 'shadowBoss', hpMult: 200_000, atkMult: 1, x: 700, y: 455 },
-      { name: 'Võ sinh', look: 'shadow', hpMult: 100_000, atkMult: 1, x: 820, y: 450 },
-    ];
-    const sim = dragonBattle(enemies, 100);
-    // máu cao để chắc sống; không vượt máu tối đa vì phản đòn Tá Lực hút máu sẽ kéo về mức tối đa
-    sim.hero.maxHp *= 10;
-    sim.hero.hp = sim.hero.maxHp * 0.6;
-    sim.requestUltimate();
-    sim.run(20);
-    const start = sim.hero.action!.start;
-    const burstAt = start + g.still + g.eyes + g.dash + g.freeze;
-    const before = sim.enemies().map((e) => ({ x: e.x, y: e.y }));
-    const hpBefore = sim.hero.hp;
-    sim.run(burstAt - sim.time - 20);
-    // đối thủ không nhúc nhích, không đòn nào trúng Kael trong lúc dừng hình
-    sim.enemies().forEach((e, i) => {
-      expect(e.x).toBeCloseTo(before[i].x, 0);
-      expect(e.y).toBeCloseTo(before[i].y, 0);
-    });
-    // không mất máu (có thể tăng nhẹ nếu một cú phản đòn Tá Lực từ trước đó vừa trúng)
-    expect(sim.hero.hp).toBeGreaterThanOrEqual(hpBefore);
-    expect(sim.log.some((e) => e.type === 'hit' && e.target === sim.hero.id && e.t > start)).toBe(false);
-    // đã lướt tới sát đích (giáo đầu, máu nhiều nhất)
-    const boss = sim.enemies()[1];
-    expect(Math.abs(sim.hero.x - boss.x)).toBeLessThan(260);
-    expect(['godStill', 'godEyes', 'godDash', 'godFreeze'].every((k) => dragonFx(sim, k as Fx['fx']).length === 1)).toBe(true);
-
-    sim.run(60);
-    const fist = heroHits(sim, 'dragonGodFist');
-    expect(fist).toHaveLength(1);
-    expect(fist[0].target).toBe(boss.id);
-    expect(fist[0].crit).toBe(true);
-    expect(dragonFx(sim, 'godBurst')).toHaveLength(1);
-    // võ sinh phía sau đích nằm trên đường sóng quyền, võ sinh phía trước thì không
-    const wave = heroHits(sim, 'dragonGodWave');
-    expect(wave.map((h) => h.target)).toContain(sim.enemies()[2].id);
-    expect(sim.enemies()[2].stunnedUntil).toBeGreaterThanOrEqual(burstAt + g.stunMs - 20);
-    expect(boss.stunnedUntil).toBeGreaterThanOrEqual(burstAt + g.stunMs - 20);
-    // hết chiêu thì trận chạy tiếp bình thường
-    sim.run(g.recover + g.stunMs + 500);
-    expect(sim.hero.action?.kind).not.toBe('dragonGodFist');
-    // địch đánh lại Kael (trúng hoặc bị Tá Lực gạt). Bách Liệt giờ phải bấm, Kael chỉ đánh thường nên
-    // cú đấm của địch hay bị đòn của Kael cắt ngang: chờ thêm một lúc cho địch kịp ra đòn.
-    sim.run(2000);
-    expect(sim.log.some((e) => e.t > burstAt && ((e.type === 'hit' && e.target === sim.hero.id) || (e.type === 'dodge' && e.parry)))).toBe(true);
-  });
-
-  it('Long Thần Nhất Quyền hạ gục đích thì dừng thêm một nhịp', () => {
-    const enemies: EnemySpec[] = [{ name: 'Võ sinh', look: 'shadow', hpMult: 1, atkMult: 0, x: 620, y: 450 }, ...dummies(1)];
-    enemies[1] = { ...enemies[1], hpMult: 0.5, x: 900 };
-    const sim = new BattleSim({ heroId: 'kael', level: 100, drop: { x: 300, y: 450 }, enemies, startEnergy: 100 });
-    sim.requestTransform();
-    sim.run(SKILL_TUNING.longhoa.castTime + 30);
-    // Hai đối thủ máu bằng nhau: lấy đứa gần hơn. Nâng máu tối đa đứa đầu để chắc là đích.
-    sim.enemies()[0].maxHp += 1;
-    sim.requestUltimate();
-    sim.run(3000);
-    expect(dragonFx(sim, 'godKill').length).toBe(1);
-  });
-
-  it('kết thúc trận giữa Long Thần Nhất Quyền không để lại dừng hình hay Long Hóa', () => {
+  it('kết thúc trận giữa Long Thần Truy Kích không để lại sự kiện hay dạng rồng', () => {
     const sim = dragonBattle(dummies(1), 100);
     sim.requestUltimate();
     sim.run(500);
@@ -261,12 +199,99 @@ describe('Kael dạng rồng: bộ chiêu riêng', () => {
   });
 });
 
+describe('Long Thần Truy Kích', () => {
+  const C = KAEL.chase;
+  /** Bia đứng rải theo `xs`, máu dày, không đánh lại. */
+  const row = (...xs: number[]): EnemySpec[] => xs.map((x, i) => ({ name: 'Bia', look: 'shadow', hpMult: 100_000, atkMult: 0, x, y: 440 + (i % 2) * 30 }));
+  type Cue = Extract<BattleEvent, { type: 'heroCue' }>;
+  const cues = (sim: BattleSim, kind: string, from: number): Cue[] => sim.log.filter((e): e is Cue => e.type === 'heroCue' && e.cue === kind && e.t >= from);
+
+  /** Tung chiêu rồi chạy tới hết. Trả về lúc bắt đầu chiêu và chỗ Kael đứng ở mỗi cú đấm. */
+  function chase(sim: BattleSim) {
+    // Long Mạch và đòn phản của Tá Lực cũng đánh vào bia: chỉ xem đúng chiêu này.
+    for (let i = 0; i < 200 && !sim.canUltimate().ok; i++) sim.run(10);
+    sim.hero.energy = 100;
+    expect(sim.requestUltimate()).toBe(true);
+    sim.run(10);
+    const start = sim.hero.action!.start;
+    const at = Array.from({ length: C.hops }, (_, i) => {
+      sim.run(start + chaseAt(i) - sim.time);
+      return { x: sim.hero.x, y: sim.hero.y };
+    });
+    sim.run(10);
+    return { start, at };
+  }
+
+  it('một đối thủ: đấm nhiều cú, cú nào cũng từ một chỗ khác, qua lại hai bên', () => {
+    const sim = dragonBattle(row(620), 100);
+    const foe = sim.enemies()[0];
+    const { start, at } = chase(sim);
+    expect(cues(sim, 'brand', start)).toHaveLength(C.hops);
+    at.slice(1).forEach((p, i) => expect(Math.hypot(p.x - at[i].x, p.y - at[i].y), `cú ${i + 2}`).toBeGreaterThan(C.minHop));
+    const sides = at.map((p) => Math.sign(p.x - foe.x));
+    expect(new Set(sides).size).toBe(2);
+    expect(sides.slice(1).filter((s, i) => s !== sides[i]).length).toBeGreaterThanOrEqual(C.hops - 2);
+  });
+
+  it('đông đối thủ: mỗi người một cú rồi mới quay vòng', () => {
+    const sim = dragonBattle(row(300, 460, 620, 780), 100);
+    const { start } = chase(sim);
+    const struck = cues(sim, 'brand', start).map((e) => e.n);
+    expect(struck).toHaveLength(C.hops);
+    expect(new Set(struck.slice(0, 4)).size).toBe(4);
+    expect(new Set(struck.slice(4, 8)).size).toBe(4);
+  });
+
+  it('mọi vết ám kình nổ cùng lúc: chí mạng, choáng, càng nhiều vết càng nặng', () => {
+    const sim = dragonBattle(row(300, 620, 780), 100);
+    const { start } = chase(sim);
+    sim.run(start + C.burstAt - sim.time - 10);
+    expect(heroHits(sim, 'dragonBurst')).toHaveLength(0);
+    sim.run(20);
+    const burst = heroHits(sim, 'dragonBurst');
+    expect(burst).toHaveLength(3);
+    expect(new Set(burst.map((h) => h.t)).size).toBe(1);
+    expect(burst.every((h) => h.crit)).toBe(true);
+    for (const e of sim.enemies()) expect(e.stunnedUntil).toBeGreaterThanOrEqual(start + C.burstAt + C.stun);
+    const marks = new Map(cues(sim, 'sunder', start).map((e) => [Math.round(e.x), e.n]));
+    const total = [...marks.values()].reduce((a, b) => a + b, 0);
+    expect(total).toBe(C.hops);
+    const by = burst.map((h) => ({ n: marks.get(Math.round(sim.unit(h.target)!.x))!, damage: h.damage })).sort((a, b) => a.n - b.n);
+    expect(by.at(-1)!.n).toBeGreaterThan(by[0].n);
+    expect(by.at(-1)!.damage).toBeGreaterThan(by[0].damage);
+  });
+
+  it('từ lúc bứt tốc tới lúc ám kình nổ thì không đòn nào trúng Kael, và trận không bị dừng', () => {
+    const sim = dragonBattle(dummies(6, 1), 100);
+    sim.hero.maxHp *= 10;
+    sim.hero.hp = sim.hero.maxHp * 0.6;
+    const { start } = chase(sim);
+    expect(sim.cinematicUntil).toBeLessThan(start);
+    sim.run(start + C.burstAt - sim.time + 20);
+    expect(sim.log.some((e) => e.type === 'hit' && e.target === sim.hero.id && e.t > start + CHASE_LEGS[0].at)).toBe(false);
+  });
+
+  it('hạ hết đối thủ quanh mình thì thu quyền ngay, không đấm vào khoảng không', () => {
+    const sim = dragonBattle(row(330, 1150), 100);
+    const [near, far] = sim.enemies();
+    for (let i = 0; i < 200 && !sim.canUltimate().ok; i++) sim.run(10);
+    far.x = 1150;
+    expect(sim.requestUltimate()).toBe(true);
+    sim.run(10);
+    expect(sim.hero.action?.kind).toBe('dragonChase');
+    near.hp = 1;
+    sim.run(C.from + C.gap);
+    expect(near.alive).toBe(false);
+    expect(sim.hero.action?.kind).not.toBe('dragonChase');
+  });
+});
+
 describe('Kael dạng rồng trong màn bảo vệ thành', () => {
   it('tướng thống lĩnh hóa rồng chạy nhanh hơn', async () => {
     const { DefenseSim } = await import('../src/battle/DefenseSim');
     const far = (dragon: boolean) => {
       const sim = new DefenseSim({ stage: 1, castleLevel: 1, commander: { heroId: 'kael', level: 100 } });
-      if (dragon) expect(sim.requestTransform()).toBe(true);
+      if (dragon) wakeDragon(sim.cmdState!, sim.time);
       sim.run(1000);
       expect(!!sim.cmdState?.dragon).toBe(dragon);
       const c = sim.commander!;

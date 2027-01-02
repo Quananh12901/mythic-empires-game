@@ -1,13 +1,13 @@
 /** Tướng trong trận Đánh làng: thả từng tướng, điều khiển tướng thống lĩnh đi quanh tường, Phó tướng tự đánh. */
-import { canSubDragon, hitGapOf, hitSkill, formMods, keepGiant, settleMoving, spreadHeroes, swingHits, takeForm } from '../../config/allyKit';
+import { hitGapOf, hitSkill, formMods, keepForm, settleMoving, spreadHeroes, takeForm } from '../../config/allyKit';
 import { HOLD } from '../../config/assault';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
-import { COMMANDER } from '../../config/defense';
+import { dropForms } from '../../config/giant';
 import { SKILL_TUNING, type HeroId } from '../../config/heroes';
 import * as combat from '../defense/combat';
 import { commanderReach, commanderSteady } from '../defense/commander';
 import { chillMult } from '../defense/fort';
-import * as guards from '../defense/guards';
+import * as solo from '../defense/solo';
 import * as subCmd from '../defense/subCommanders';
 import type { DefenseUnit } from '../defense/types';
 import type { AssaultSim, RaidHero } from './AssaultSim';
@@ -47,14 +47,18 @@ export function wallInReach(sim: AssaultSim, m: Mind, at: Pt, range: number): nu
   return rectDist(w.rect, at.x, at.y) <= Math.min(2.5, heroReach(range)) + 0.1 ? m.wall : -1;
 }
 
-/** Giữ làng: chọn kẻ địch gần nhất quanh chỗ gác, không có ai thì về chỗ. Tường nhà mình thì đi qua được. */
-function thinkHome(sim: AssaultSim, m: Mind, who: { x: number; y: number }, at: Pt, range: number, focus: DefenseUnit | null): void {
+/**
+ * Giữ làng: chọn kẻ địch gần nhất quanh chỗ gác. Quanh đó đã yên thì ra đuổi kẻ còn sót ở nơi khác, không còn ai mới về chỗ.
+ * Tướng đang được lái (`steered`) thì không tự chạy xa. Tường nhà mình thì đi qua được.
+ */
+function thinkHome(sim: AssaultSim, m: Mind, who: { x: number; y: number }, at: Pt, range: number, focus: DefenseUnit | null, steered = false): void {
   const home = (m.home ??= at);
+  const near = (leash: number) => nearestRaider(sim, who, home, leash, heroReach(range), true);
   m.thinkAt = sim.time + THINK_MS;
   m.aim = -1;
   m.wall = -1;
   // Thú triều: mỗi đợt phải quét sạch mới tính, nên tướng đi săn khắp làng thay vì chỉ quanh chỗ gác.
-  m.foe = focus ?? nearestRaider(sim, who, home, sim.tide ? Infinity : HOME_TILES, heroReach(range), true);
+  m.foe = focus ?? near(sim.tide ? Infinity : HOME_TILES) ?? (steered ? null : near(Infinity));
   m.way = guardWay(sim, at, m.foe ? toTile(m.foe.x, m.foe.y) : home);
 }
 
@@ -153,8 +157,10 @@ export function commanderAct(sim: AssaultSim, dt: number): void {
     }
   } else if (!stunned && !c.impact && sim.time >= c.actionEnd && sim.time >= m.thinkAt) {
     const id = sim.focusTargetId;
-    const focus = id !== null ? (sim.unit(id) ?? null) : null;
-    (sim.hold ? thinkHome : thinkRaid)(sim, m, c, at, range, focus?.alive ? focus : null);
+    const focus = (id !== null && sim.unit(id)) || null;
+    const aim = focus?.alive ? focus : null;
+    if (sim.hold) thinkHome(sim, m, c, at, range, aim, sim.steered);
+    else thinkRaid(sim, m, c, at, range, aim);
   }
   const holding = !order && sim.time < sim.holdUntil && sim.focusedTargetId() === null;
   if (!order && !holding) sim.heroWall = wallInReach(sim, m, at, range);
@@ -208,7 +214,7 @@ function manualStep(sim: AssaultSim, dt: number): number {
   let sp = c.speed * 1.12;
   if (st.dragon) sp *= SKILL_TUNING.longhoa.moveMult;
   if (sim.time < st.hasteUntil) sp *= CHUCUOI_TUNING.nguyetanh.hasteMult;
-  return sp * chillMult(sim, c) * dt * sim.tilesPerPx;
+  return sp * chillMult(sim, c) * sim.rushMove('ally') * dt * sim.tilesPerPx;
 }
 
 function steerTo(sim: AssaultSim, c: DefenseUnit, p: Pt): void {
@@ -234,7 +240,7 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       continue;
     }
     // Trúng chiêu làm choáng của boss Thú triều: đòn đang ra bị bỏ dở.
-    const giant = keepGiant(a, sim.time, a.actionEnd, a.skillCd);
+    const giant = keepForm(a, sim.time, a.actionEnd, a.castSkill, a.skillCd);
     if (sim.time < (a.stunnedUntil ?? 0) && !giant) {
       a.moving = false;
       a.impact = a.actionEnd = 0;
@@ -242,9 +248,12 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       a.castSkill = null;
       continue;
     }
+    solo.tick(sim, solo.fighterOf(a));
+    if (sim.ended) return;
     if (moon && a.hp < a.maxHp && sim.time % 1000 < dt) a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.05)));
     a.moving = false;
     sim.look(a);
+    if (subCmd.chaseOn(sim, a) && sim.time >= a.actionEnd) unstick(sim, a, sim.hold);
     if (a.impact && sim.time >= a.impact) {
       a.impact = 0;
       const sk = a.castSkill;
@@ -256,26 +265,19 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
         }
       } else {
         const v = sim.unit(a.targetId);
-        const aura = sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1;
-        if (v?.alive) for (const s of swingHits(a, a, a.swings, v, sim.enemies())) guards.subStrike(sim, a, s.foe, s.mult * aura, false);
+        if (v?.alive) solo.swing(sim, solo.fighterOf(a), v);
       }
     }
     if (sim.time < a.actionEnd) continue;
-    takeForm(a, a.level, a.actionKind, a.castSkill, a.skillCd, sim.time);
+    if (a.castSkill?.chase) unstick(sim, a, sim.hold);
+    takeForm(a, a.level, a.castSkill, a.skillCd, sim.time);
     a.actionKind = null;
     a.castSkill = null;
-    if (sim.autoSub && canSubDragon(a)) {
-      a.actionKind = 'transform';
-      a.actionStart = sim.time;
-      a.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;
-      sim.allyQueue.push({ type: 'transform', t: sim.time, allyId: a.id, heroId: a.heroId, x: a.x, y: a.y });
-      continue;
-    }
     const mods = formMods(a, sim.time);
     const range = a.range * mods.range;
     const m = sim.mind(a.id);
     const at = toTile(a.x, a.y);
-    const step = a.moveSpeed * mods.move * chillMult(sim, a) * dt * sim.tilesPerPx;
+    const step = a.moveSpeed * mods.move * chillMult(sim, a) * sim.rushMove('ally') * dt * sim.tilesPerPx;
     if (zoned(sim) && evade(sim, a, i, at, step)) {
       m.thinkAt = 0;
       continue;
@@ -313,7 +315,7 @@ export function tickRaidHeroes(sim: AssaultSim, dt: number): void {
       a.actionStart = sim.time;
       a.impact = sim.time + 260;
       a.actionEnd = sim.time + 520;
-      a.nextAttack = sim.time + Math.round(a.attackInterval / (mods.aspd + (moon ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0)));
+      a.nextAttack = sim.time + Math.round(a.attackInterval / (mods.aspd + sim.rushAspd('ally') + (moon ? CHUCUOI_TUNING.caydalentrang.allyAspdBonus : 0)));
       a.swings++;
       continue;
     }
@@ -427,7 +429,8 @@ function ready(sim: AssaultSim, a: RaidHero, x: number, y: number): void {
   a.deadAt = 0;
   a.nextAttack = sim.time + 400;
   a.nextAssist = sim.time + 1400;
-  a.skillCd = [0, sim.time + 1400, sim.time + 3800, sim.time + 5500];
+  a.skillCd = [0, sim.time + 1400, sim.time + 3800, sim.time + 5500, sim.time + 6500];
+  dropForms(a);
   sim.forgetMind(a.id);
 }
 

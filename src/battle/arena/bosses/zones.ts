@@ -134,7 +134,7 @@ function strike(sim: BattleSim, z: BossZone, boss: Unit): void {
 
 /** Kéo một người về phía `to` với tốc độ `speed` px/giây. Đang lướt hay bay thì không kéo được. */
 function drag(p: Unit | AllyHeroUnit, to: Pt, speed: number, dt: number): void {
-  if ('action' in p && (p.action?.dash || p.action?.cloud || p.action?.kind === 'dragonGodFist')) return;
+  if ('action' in p && (p.action?.dash || p.action?.cloud)) return;
   const d = floorDist(p, to);
   if (d < 14) return;
   const k = Math.min(1, (speed * dt) / 1000 / d);
@@ -193,7 +193,7 @@ export function tickZones(sim: BattleSim, dt: number): void {
   if (drop.size) sim.bossZones = sim.bossZones.filter((z) => !drop.has(z));
 }
 
-/** Sân dừng hình (tuyệt kỹ của Kael): mọi vùng chờ thêm đúng chừng đó. */
+/** Sân dừng hình (tuyệt kỹ của Dương Tiễn): mọi vùng chờ thêm đúng chừng đó. */
 export function shiftZones(sim: BattleSim, ms: number): void {
   for (const z of sim.bossZones) {
     if (z.warnAt > sim.time - ms) z.warnAt += ms;
@@ -315,3 +315,19 @@ export function evadeAlly(sim: BattleSim, a: AllyHeroUnit, idx: number, dt: numb
  */
 export const keepsOut = (sim: BattleSim, from: Pt, to: Pt): boolean =>
   sim.bossZones.some((z) => sim.steeredAt >= z.warnAt && visible(sim, z, 0) && !z.chase && feared(sim, z, to, 8) && !feared(sim, z, from, 8));
+
+/**
+ * Người chơi đang cho tướng chạy ra khỏi vùng đỏ, hoặc đã ra rồi mà địch `foe` còn ở trong đó: máy khoan tung chiêu hộ, kẻo tướng
+ * đứng lại múa chiêu giữa vùng hay bị chiêu lướt đưa trở vào. Xét cả chỗ đứng sát bên địch, nơi chiêu lướt thường dừng lại.
+ */
+export function dodging(sim: BattleSim, h: Unit, foe: Pt): boolean {
+  if (!sim.bossZones.length) return false;
+  const going = !!sim.moveOrder || Math.hypot(sim.moveVec.x, sim.moveVec.y) > 0.05;
+  const k = Math.min(1, sim.reach(h) / Math.max(1, Math.hypot(foe.x - h.x, foe.y - h.y)));
+  const beside = { x: foe.x + (h.x - foe.x) * k, y: foe.y + (h.y - foe.y) * k };
+  return sim.bossZones.some((z) => {
+    if (z.chase || !visible(sim, z, 0)) return false;
+    if (feared(sim, z, h, going ? 8 : 0)) return going;
+    return sim.steeredAt >= z.warnAt && (feared(sim, z, foe, 8) || feared(sim, z, beside, 8));
+  });
+}

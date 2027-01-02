@@ -4,25 +4,17 @@ import * as aid from '../../defense/aid';
 import * as cmd from '../../defense/commander';
 import * as siegeMode from '../../defense/siege';
 import type { CommanderState, DefenseUnit } from '../../defense/types';
-import { DUONGTIEN_TUNING as T, growGiant, isChop, isGiant, shrinkGiant } from '../../../config/duongtien';
-import { aim, cue, fitX, fitY, inCircle, slow, span, stun } from '../defenseCast';
+import { DUONGTIEN_TUNING as T, isChop } from '../../../config/duongtien';
+import { growGiant, isGiant, shrinkGiant } from '../../../config/giant';
+import { aim, breakFree, cue, daze, fitX, fitY, inCircle, slow, span } from '../defenseCast';
 
 type Spot = { x: number; y: number };
-
-/** Choáng quái và lính. Tướng trấn thủ, boss và công trình không bị. */
-export function daze(sim: DefenseSim, e: DefenseUnit, ms: number): void {
-  if (sim.controllable(e)) stun(sim, e, ms);
-}
-
-export function breakFree(c: DefenseUnit): void {
-  c.stunnedUntil = c.rootedUntil = c.slowedUntil = 0;
-}
 
 /** Pháp Thiên Tượng Địa: hóa Pháp Tướng, hai chiêu đầu của dạng này dùng được ngay. */
 export function grow(sim: DefenseSim, c: DefenseUnit, st: CommanderState): void {
   const { ms, ultAfter } = T.phaptuong;
   const cd = st.cooldowns;
-  growGiant(st, sim.time);
+  growGiant(st, 'duongtien', sim.time);
   c.swings = 0;
   cd.skill1 = Math.min(cd.skill1, sim.time);
   cd.skill2 = Math.min(cd.skill2, sim.time);

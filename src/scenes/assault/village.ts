@@ -5,6 +5,7 @@ import { RAID_SCALE, STEP_X, STEP_Y, toField, toTile } from '../../battle/assaul
 import type { RaidBuilding, RaidTrap, RaidWall } from '../../battle/assault/types';
 import type { FightFx } from '../../battle/FightFx';
 import { hasOrQueued } from '../../battle/loadGuard';
+import { groundArt, type GroundId } from '../../config/battlefields';
 import { BUILDINGS, buildingImageUrl, textureFor } from '../../config/buildings';
 import type { CivId } from '../../config/civilizations';
 import { MAP_IMAGE_H, MAP_IMAGE_W, MAP_TILES } from '../../config/constants';
@@ -12,9 +13,12 @@ import type { BuildingTypeId } from '../../core/types';
 import { footprintBottom } from '../../systems/iso';
 import type { VillagePlan } from '../../systems/villageGen';
 import { wallShape } from '../../systems/wallShape';
+import { flames, smoke } from '../../battle/vfx/kit';
 import { applyBuildingTexture, villageMapUrl } from '../../world/BuildingArt';
 import type { CameraArea } from '../../world/CameraController';
 import { addWallFrames, createWallImage, WALL_SHEET, wallArmFrames, wallNodeFrame } from '../../world/WallArt';
+import { fieldArea } from './fieldView';
+import { seen } from './shared';
 
 export const FIELD_W = MAP_IMAGE_W * RAID_SCALE;
 export const FIELD_H = MAP_IMAGE_H * RAID_SCALE;
@@ -43,14 +47,20 @@ const RUBBLE: Partial<Record<BuildingTypeId, number>> = {
 };
 /** Đống đổ nát nằm sát đất: người đi qua và vùng chiêu của boss luôn vẽ đè lên nó. */
 const RUBBLE_DEPTH = 0.2;
+/** Làng vỡ: cứ chừng này (ms) có thêm một lượt lửa, mỗi lượt nhiều nhất chừng này nhà. */
+const FIRE_MS = 170;
+const FIRE_MAX = 6;
 const rubbleKey = (type: BuildingTypeId): string => `rubble_${RUBBLE[type] ?? 3}`;
 
-/** Xếp hàng tranh của làng sắp đánh: mặt đất, công trình đúng bậc, đống đổ nát, tường. */
-export function preloadVillage(scene: Phaser.Scene, plan: VillagePlan): void {
+/** Xếp hàng tranh của làng sắp đánh: mặt đất, công trình đúng bậc, đống đổ nát, tường. `ground`: tranh chiến trường của trận trên sân trống. */
+export function preloadVillage(scene: Phaser.Scene, plan: VillagePlan, ground?: GroundId): void {
   const want = (key: string, url: string) => {
     if (!hasOrQueued(scene, key)) scene.load.image(key, url);
   };
-  want(groundKey(plan.civ), villageMapUrl(plan.civ));
+  if (ground) {
+    const art = groundArt(ground);
+    want(art.key, art.url);
+  } else want(groundKey(plan.civ), villageMapUrl(plan.civ));
   want(WALL_SHEET.key, WALL_SHEET.url);
   for (const b of plan.buildings) {
     if (b.type === 'wall') continue;
@@ -76,13 +86,16 @@ export class VillageView {
   private zoneStamp = '';
   private zoneAlpha = 0;
   private flashUntil = 0;
+  private fireAt = 0;
 
   constructor(
     private scene: Phaser.Scene,
     private fx: FightFx,
     private sim: AssaultSim,
+    ground?: GroundId,
   ) {
-    this.drawGround();
+    if (ground && sim.field) this.drawBattlefield(ground, fieldArea(sim.field.spec.angle));
+    else this.drawGround();
     this.zone = scene.add.graphics().setDepth(ZONE_DEPTH).setAlpha(0);
     this.houses = sim.buildings.map((b) => this.addHouse(b));
     if (!scene.textures.get(WALL_SHEET.key).has('u1')) addWallFrames(scene);
@@ -104,6 +117,14 @@ export class VillageView {
           .setDepth(GROUND_DEPTH);
       }
     }
+  }
+
+  /** Trận trên sân trống: một tấm tranh chiến trường vừa khít vùng máy quay được nhìn. */
+  private drawBattlefield(id: GroundId, a: CameraArea): void {
+    this.scene.add
+      .image(a.x + a.w / 2, a.y + a.h / 2, groundArt(id).key)
+      .setDisplaySize(a.w, a.h)
+      .setDepth(GROUND_DEPTH);
   }
 
   private place(img: Phaser.GameObjects.Image, type: BuildingTypeId, texture: string, at: { x: number; y: number }): void {
@@ -238,7 +259,26 @@ export class VillageView {
       const hidden = !!hero && hero.y < b.y && hero.y > top && Math.abs(hero.x - b.x) < half * 0.85 && b.rect.size > 2;
       img.alpha += ((hidden ? 0.45 : 1) - img.alpha) * Math.min(1, dt / 120);
     });
+    if (sim.relief?.routed) this.burn(t);
     this.updateZone(dt, now, zone);
+  }
+
+  /** Làng vỡ: lửa liếm từ cửa và mái của những nhà còn đứng trong khung nhìn. */
+  private burn(t: number): void {
+    if (t < this.fireAt) return;
+    const { fx, sim } = this;
+    this.fireAt = t + FIRE_MS * (fx.reduced ? 3 : 1);
+    const near = sim.buildings.map((_, i) => i).filter((i) => !sim.buildings[i].gone && seen(this.scene, sim.buildings[i].x, sim.buildings[i].y));
+    const most = fx.load > 420 ? 1 : fx.load > 240 ? 3 : FIRE_MAX;
+    for (let n = 0; n < most && near.length; n++) {
+      const [i] = near.splice(Math.floor(Math.random() * near.length), 1);
+      const b = sim.buildings[i];
+      const { top, half } = this.houses[i];
+      const x = b.x + (Math.random() - 0.5) * half * 1.1;
+      const y = b.y - Math.random() * (b.y - top) * 0.6;
+      flames(fx, x, y, 1, 90 + b.rect.size * 26, 0xff7a2a, { spread: 16, life: 620, depth: b.y + 1, additive: false });
+      if (n % 2) smoke(fx, x, y - 70, 1, 130, 0x4a4038, { rise: 130, life: 1300, alpha: 0.45, depth: b.y + 2 });
+    }
   }
 
   private updateZone(dt: number, now: number, on: boolean): void {

@@ -85,6 +85,8 @@ export class ArmyRenderer {
   private orbs: Phaser.GameObjects.Image[] = [];
   private bolts: Phaser.GameObjects.Image[] = [];
   private bombs: Phaser.GameObjects.Image[] = [];
+  /** Lính đã trao hình đi để vẽ lúc văng: không vẽ hồn bay lên cho người đó. */
+  private readonly given = new Set<number>();
 
   constructor(
     private scene: Phaser.Scene,
@@ -96,7 +98,19 @@ export class ArmyRenderer {
     this.bars = scene.add.graphics().setDepth(4720);
   }
 
+  /** Trao hình của một người lính vừa gục cho phần vẽ xác văng (fling.ts). Từ đó người nhận tự vẽ và tự gỡ. */
+  release(id: number): { sprite: Phaser.GameObjects.Sprite; shadow: Phaser.GameObjects.Image } | null {
+    const s = this.slots.get(id);
+    if (!s?.sprite.visible) return null;
+    s.flash.destroy();
+    s.guardGlow.destroy();
+    this.slots.delete(id);
+    this.given.add(id);
+    return { sprite: s.sprite, shadow: s.shadow };
+  }
+
   reset(): void {
+    this.given.clear();
     this.slots.forEach((s) => {
       s.sprite.destroy();
       s.flash.destroy();
@@ -482,7 +496,7 @@ export class ArmyRenderer {
         break;
       }
       case 'dissolve': {
-        this.playDissolve(ev.kind, ev.x, ev.y, ev.facing);
+        if (!this.given.delete(ev.troopId)) this.playDissolve(ev.kind, ev.x, ev.y, ev.facing);
         break;
       }
       case 'impact': {

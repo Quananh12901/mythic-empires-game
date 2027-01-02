@@ -13,10 +13,11 @@
  * đứng hai bên sân trống rồi lao vào nhau, xem field.ts.
  */
 import { troopDef } from '../../config/army';
-import { ASSAULT, HOLD, type RaidArmy } from '../../config/assault';
+import { ASSAULT, HOLD, RELIEF, type RaidArmy } from '../../config/assault';
 import type { BlessingId } from '../../config/blessings';
 import { isBossId } from '../../config/bosses';
 import { MAP_TILES } from '../../config/constants';
+import { CHARGE } from '../../config/field';
 import type { HeroId } from '../../config/heroes';
 import { HUNT } from '../../config/hunt';
 import { TIDE_BLESSINGS } from '../../config/tide';
@@ -29,6 +30,7 @@ import { DEAD_KEEP_MS, DEF_MAX_FRAME_MS, DEF_STEP_MS, type CommanderSkillCast, t
 import * as shikiDef from '../heroes/megumi/defenseShiki';
 import * as wukongDef from '../heroes/wukong/defense';
 import { willRise } from './beasts';
+import { charging, enroll, enrollVillage, newCharge, shiftCharge, startCharge, tickCharge, type ChargeState } from './charge';
 import { bulkReach, keepApart } from './bodies';
 import { setupGarrison, setupKeepers, tickDefenders } from './defenders';
 import { beginField, checkField, facingOf, newField, setupField, strength, tickField, type FieldState } from './field';
@@ -36,6 +38,7 @@ import { RaidGrid, STEP_X, STEP_Y, tilesBetween, toField, toTile, type FlowField
 import { commanderAct, deployHero, faceWall, setupHome, tickHandOver, tickRaidHeroes } from './heroes';
 import { setupHunt, type Eclipse } from './hunt';
 import { guardWay, newMind, slide, type Walk } from './move';
+import { newRelief, shiftRelief, tickRelief, type ReliefState } from './relief';
 import { beginTide, newTide, tickTide, tideBlessed } from './tide';
 import { shiftBosses, tickBosses } from './tideBoss';
 import type { TideState } from './tideTypes';
@@ -44,7 +47,7 @@ import { tickTroops } from './troops';
 import type { AssaultConfig, Mind, RaidBuilding, RaidEvent, RaidResult, RaidShot, RaidTrap, RaidWall } from './types';
 import { canDrop, lootTaken, setupVillage, sweepVillage } from './village';
 import { newWaves, tickCaptains, tickWaves, type WaveState } from './waves';
-import { shiftZones, tickZones } from './zones';
+import { dodging, shiftZones, tickZones } from './zones';
 import type { Body } from '../smoothView';
 
 export type RaidHero = AllyHeroUnit & { reviveAt: number };
@@ -81,6 +84,10 @@ export class AssaultSim extends DefenseSim {
   readonly tide: TideState | null;
   /** Trận trực diện trên sân trống: đợt quân và thanh so sức. Dùng chung sổ boss và vùng chiêu của `tide`. Trận khác thì null. */
   readonly field: FieldState | null;
+  /** Khí thế và Xung phong. Đấu người chơi và đánh thử làng mình thì null. */
+  readonly charge: ChargeState | null;
+  /** Đánh làng máy: viện binh và lúc làng vỡ. Trận khác thì null. */
+  readonly relief: ReliefState | null;
   /** Săn boss: La Hầu. Trận khác thì null. */
   readonly hunt: Eclipse | null;
   override readonly blessings: BlessingState | null;
@@ -158,7 +165,9 @@ export class AssaultSim extends DefenseSim {
     });
     this.hold = raid.role === 'hold';
     this.field = raid.field ? newField(raid.field) : null;
-    this.tide = raid.tide || raid.field ? newTide(raid.tide?.seed ?? raid.seed ?? 1) : null;
+    this.charge = raid.noCharge ? null : newCharge(!!raid.field?.even);
+    this.relief = this.hold || raid.hunt || raid.noCharge ? null : newRelief();
+    this.tide = raid.tide || raid.field ? newTide(raid.tide?.seed ?? raid.seed ?? 1, raid.tide?.from) : null;
     this.blessings = raid.tide ? new BlessingState(raid.seed ?? 11, TIDE_BLESSINGS) : null;
     this.homeSide = this.hold ? 'ally' : 'enemy';
     this.raidSide = this.hold ? 'enemy' : 'ally';
@@ -189,6 +198,8 @@ export class AssaultSim extends DefenseSim {
       setupField(this);
     }
     this.hunt = raid.hunt ? setupHunt(this) : null;
+    if (this.hunt) enroll(this, 'enemy', [this.hunt.unit], CHARGE.hunt);
+    else if (!this.hold) enrollVillage(this);
     this.trapSource = { ...c, id: -1, side: this.homeSide, hero: null, kind: -1, alive: false };
     this.look(c);
   }
@@ -362,6 +373,11 @@ export class AssaultSim extends DefenseSim {
     return super.isBossUnit(e) || isBossId(e.beast);
   }
 
+  override finalBout(side: 'ally' | 'enemy'): boolean {
+    if (this.field) return side === 'enemy' || this.field.wave >= this.field.spec.waves.length;
+    return !!this.hunt && side === 'ally';
+  }
+
   override pickBlessing(id: BlessingId): boolean {
     if (!super.pickBlessing(id)) return false;
     tideBlessed(this, id);
@@ -399,6 +415,10 @@ export class AssaultSim extends DefenseSim {
 
   override army(side: DefenseSide): DefenseUnit[] {
     return super.army(side).filter((u) => !this.structs.has(u.id));
+  }
+
+  override dimmable(e: DefenseUnit): boolean {
+    return super.dimmable(e) && !this.structs.has(e.id) && e !== this.hunt?.unit;
   }
 
   override controllable(e: GuardFoe): e is DefenseUnit {
@@ -542,6 +562,28 @@ export class AssaultSim extends DefenseSim {
     this.itemSquad.delay(this.time);
   }
 
+  /** Người chơi bấm Xung phong. */
+  requestCharge(): boolean {
+    return this.phase === 'fight' && !this.ended && startCharge(this, 'ally');
+  }
+
+  override routMult(): number {
+    return this.relief?.routed ? RELIEF.rout : 1;
+  }
+
+  override dodging(foe: Pt): boolean {
+    const c = this.commander;
+    return !!c && !!(this.tide ?? this.hunt) && dodging(this, toTile(c.x, c.y), toTile(foe.x, foe.y));
+  }
+
+  override rushMove(side: DefenseSide): number {
+    return charging(this, side) ? CHARGE.move : 1;
+  }
+
+  override rushAspd(side: DefenseSide): number {
+    return charging(this, side) ? CHARGE.aspd : 0;
+  }
+
   canDrop(x: number, y: number): boolean {
     return canDrop(this, toTile(x, y));
   }
@@ -614,6 +656,7 @@ export class AssaultSim extends DefenseSim {
     for (const u of this.units) if (!this.structs.has(u.id)) add(u);
     this.allyHeroes.forEach(add);
     this.clones.forEach(add);
+    this.foeClones.forEach(add);
     if (this.tide) for (const z of this.tide.zones) if (z.chase && !z.place) add(z);
   }
 
@@ -635,9 +678,11 @@ export class AssaultSim extends DefenseSim {
     this.runScheduled();
     if (frozen) for (const u of this.units) u.moving = false;
     else {
+      tickCharge(this);
       if (this.field) tickField(this);
       else if (this.tide) tickTide(this);
       else if (this.hold) tickWaves(this);
+      else if (this.relief) tickRelief(this);
       tickTowers(this);
       tickShots(this);
       tickTraps(this);
@@ -647,6 +692,7 @@ export class AssaultSim extends DefenseSim {
       this.look(c);
       cmd.tickStatuses(this, dt);
       this.onFoot(this.clones, () => wukongDef.tickClones(this, dt));
+      if (this.foeClones.length) this.onFoot(this.foeClones, () => wukongDef.tickFoeClones(this, dt));
       tickRaidHeroes(this, dt);
       this.onFoot(
         this.units.filter((u) => u.alive && u.shiki && u.shiki.id !== 'nue'),
@@ -674,12 +720,16 @@ export class AssaultSim extends DefenseSim {
     this.endsAt += dt;
     for (const b of this.buildings) if (b.tower) b.tower.next += dt;
     this.waves.nextAt += dt;
+    this.waves.cameAt += dt;
     if (this.field?.nextAt) this.field.nextAt += dt;
+    shiftCharge(this, dt);
+    shiftRelief(this, dt);
     for (const l of this.waves.queue) l.at += dt;
     for (const s of this.shots) s.at += dt;
     for (const t of this.traps) if (t.fireAt) t.fireAt += dt;
     if (!this.tide) return;
     this.tide.nextAt += dt;
+    this.tide.cameAt += dt;
     for (const s of this.tide.queue) s.at += dt;
     shiftZones(this, dt);
     shiftBosses(this, dt);

@@ -80,6 +80,8 @@ export interface ArenaHeroKit {
   attackMods?(sim: BattleSim, ac: HeroCtx, att: Unit, tgt: Unit, kind: AnyHitKind, hit: ArenaHitMods): void;
   /** Đòn của tướng này vừa trúng (không tính sát thương theo thời gian). */
   onHitLanded?(sim: BattleSim, ac: HeroCtx, att: Unit, tgt: Unit, kind: AnyHitKind): void;
+  /** Trí Chiến: đòn của tướng vừa trúng boss. Sát thương ở đó theo câu trả lời nên `onHitLanded` không chạy. */
+  onWitsHit?(sim: BattleSim, att: Unit, kind: AnyHitKind): void;
   /** Máu hồi thêm theo sát thương vừa gây ra; trả lượng đã hồi. */
   extraHeal?(sim: BattleSim, ac: HeroCtx, att: Unit, dealt: number, isDot: boolean, crit: boolean): number;
   /** Tướng này vừa hạ một kẻ địch. */

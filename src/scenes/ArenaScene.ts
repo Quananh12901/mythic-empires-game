@@ -55,6 +55,7 @@ import type { AfterBattle } from '../config/expedition';
 import { recordStage } from '../systems/campaignStars';
 import { TOWER_MAX_FLOOR, towerEnemies, towerLevel, towerReward, towerUnits } from '../config/tower';
 import { toast } from '../ui/Toast';
+import { onKael, WakeCue } from './wakeCue';
 import { ItemStrip } from '../ui/itemStrip';
 import { WITS_STAGES, witsStage } from '../config/wits';
 import { WITS_SPOTS } from '../battle/wits/WitsDuel';
@@ -160,6 +161,7 @@ export class ArenaScene extends Phaser.Scene {
   phase: 'deploy' | 'fight' | 'result' = 'deploy';
   /** Người chơi đang trực tiếp điều khiển tướng. Tắt thì tướng tự đánh; ấn khung tướng để bật/tắt. */
   piloting = false;
+  private readonly wakeCue = new WakeCue();
   narrow = false;
   camX = NARROW_VIEW_W / 2 + 60;
   camY = 0;
@@ -184,7 +186,7 @@ export class ArenaScene extends Phaser.Scene {
   counterAt = -1e9;
   counterSide = 0;
   deadAt = new Map<number, number>();
-  /** Lớp tối khi dừng hình (Long Thần Nhất Quyền) và độ tối đang hướng tới. */
+  /** Lớp tối khi dừng hình (tuyệt kỹ của Dương Tiễn) và độ tối đang hướng tới. */
   cineDim!: Phaser.GameObjects.Rectangle;
   cineDimTarget = 0;
   /** Đồng hồ vẽ của đối thủ: đứng yên trong lúc dừng hình nên nhịp thở, bước chạy cũng dừng. */
@@ -401,6 +403,7 @@ export class ArenaScene extends Phaser.Scene {
         onPause: () => this.pauseBattle(),
         onUltimate: () => this.sim?.requestUltimate(),
         onTransform: () => this.sim?.requestTransform(),
+        onWake: () => this.wakeKael(),
         onCombo: () => this.sim?.requestCombo(),
         onSkill1: () => this.sim?.requestSkill1(),
         onSkill2: () => this.sim?.requestSkill2(),
@@ -555,7 +558,7 @@ export class ArenaScene extends Phaser.Scene {
       else if (this.sim.heroId === 'kael') this.sim.requestCombo();
       else this.sim.requestUltimate();
     });
-    // Kael: 1 Bách Liệt Quyền, 2 Thiên Long Phá Giới, 3 Long Hóa. Ngộ Không: 1 Phân Thân, 2 Đại Náo.
+    // Kael: 1 Bách Liệt Quyền, 2 Thiên Long Phá Giới, 3 Bão Quyền. Ngộ Không: 1 Phân Thân, 2 Đại Náo.
     this.input.keyboard?.on('keydown-TWO', () => {
       if (this.phase !== 'fight' || !this.sim) return;
       if (this.sim.pilotingShiki) this.sim.requestMahoragaSkill(2);
@@ -573,6 +576,7 @@ export class ArenaScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-E', () => this.togglePilotShiki());
     // V: dùng trang bị đặc biệt của tướng đang điều khiển.
     this.input.keyboard?.on('keydown-V', () => this.useItem());
+    this.input.keyboard?.on('keydown-T', () => this.wakeKael());
     // Megumi: 4 Trấn Bóng (đứng yên cường hóa thức thần), dùng được cả khi đang điều khiển Mahoraga.
     this.input.keyboard?.on('keydown-FOUR', () => {
       if (this.phase === 'fight') this.sim?.requestChannel();
@@ -882,7 +886,7 @@ export class ArenaScene extends Phaser.Scene {
       const foeId = this.sim?.foeHero?.id ?? -999;
       for (const [uid, rig] of this.wkRigs) {
         const u = this.sim?.unit(uid);
-        if (uid === foeId || u?.ownerId === foeId) continue;
+        if (uid === foeId || u?.ownerId === foeId || this.sim?.allyHeroes.some((a) => a.id === u?.ownerId)) continue;
         rig.destroy();
         this.wkRigs.delete(uid);
         this.wkState.delete(uid);
@@ -985,6 +989,13 @@ export class ArenaScene extends Phaser.Scene {
     this.fx.groundRing(sim.hero.x, sim.hero.y + 3, 1.5, 0xffd76a, 0, 0.9);
   }
 
+  /** Kael đầy Long Huyết: hóa rồng (phím T, chạm vào Kael hoặc nhãn trên khung tướng). */
+  private wakeKael(): boolean {
+    if (this.phase !== 'fight' || !this.sim?.requestWake()) return false;
+    sfx.ui();
+    return true;
+  }
+
   onPointer(p: Phaser.Input.Pointer, isDown = false): void {
     sfx.unlock();
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
@@ -1007,6 +1018,7 @@ export class ArenaScene extends Phaser.Scene {
       this.skipBossIntro();
       return;
     }
+    if (sim.canWake() && onKael(sim.hero, w.x, w.y) && this.wakeKael()) return;
     // Chưa ấn khung tướng thì tướng đang tự đánh: chạm sân không ra lệnh gì.
     if (!this.piloting) return;
 
@@ -1302,7 +1314,7 @@ export class ArenaScene extends Phaser.Scene {
     const dtVis = dt * (this.phase === 'deploy' ? 1 : sim.speed);
     const cine = this.phase === 'fight' && !sim.ended && sim.time < sim.cinematicUntil;
     if (!cine) this.enemyVis += dtVis;
-    if (!cine && sim.hero.action?.kind !== 'dragonGodFist') this.cineDimTarget = 0;
+    if (!cine) this.cineDimTarget = 0;
     const dimA = this.cineDim.alpha + (this.cineDimTarget - this.cineDim.alpha) * Math.min(1, dtVis / (this.cineDimTarget > this.cineDim.alpha ? 90 : 160));
     this.cineDim
       .setPosition(view.centerX, view.centerY)
@@ -1329,6 +1341,7 @@ export class ArenaScene extends Phaser.Scene {
         return ctx;
       });
     }
+    heroDraw.drawSubClones(this, sim, dtVis);
     for (const e of sim.enemies()) {
       // Tướng địch, phân thân và lính địch có bộ vẽ riêng.
       if (sim.heroIdOf(e) || e.troopKind !== null || e.shiki) continue;
@@ -1350,11 +1363,12 @@ export class ArenaScene extends Phaser.Scene {
     const late = !risk?.zone || risk.remaining < 700;
     this.guardCue = !!risk && late && sim.guard.readyAt <= sim.time && (risk.skill || (this.guided && sim.guard.readyAt === 0 && sim.time < 5000));
     const body = heroDraw.heroBody(this, sim.hero);
-    this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), !!risk,
-      this.arenaFloorImg.texture.key === COURTS[this.court].key ? sim.hero.y : undefined, sim.hero);
+    this.signature.draw(this.heroId, this.vis, sim.hero.alive ? body : undefined, heroDraw.heroHeight(this, sim.hero), sim.hero.y, sim.hero,
+      { warning: !!risk, mirror: this.arenaFloorImg.texture.key === COURTS[this.court].key });
     drawTerrainWarning(this, sim);
     this.bossFloor.update(sim, bossLive);
     drawSignals(this, sim, risk);
+    if (this.phase === 'fight') this.wakeCue.update(sim, sim.hero, this.fx, this.time.now);
     this.hud.panel.update(sim, risk, this.phase === 'fight' && !intro && !sim.ended);
     this.itemStrip.update(this.phase === 'fight' && !sim.ended ? sim.itemStatus() : [], sim.heroId);
     this.army.update(sim, this.vis);

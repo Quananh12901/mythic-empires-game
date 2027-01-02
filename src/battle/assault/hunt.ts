@@ -1,12 +1,13 @@
 /**
  * La Hầu trong trận Săn boss: chọn chiêu, đi lại, vùng sát thương và ba pha nhật thực. Từng chiêu nằm ở huntMoves.ts.
- * Mọi mốc giờ theo `clock`. Đồng hồ này chỉ chạy khi trận chạy, nên tuyệt kỹ ngưng thời gian của Kael dừng được cả boss.
+ * Mọi mốc giờ theo `clock`. Đồng hồ này chỉ chạy khi trận chạy, nên tuyệt kỹ dừng hình của Dương Tiễn dừng được cả boss.
  * `at` là tâm boss. `unit.x/y` là điểm nhận đòn: lúc một người ra tay thì nằm trên mép thân gần người đó nhất (`face`),
  * nên người đánh gần đứng quanh chân boss chứ không chui vào giữa hình.
  */
 import { WEAKEN_ATK_MULT } from '../../config/army';
 import { MAP_TILES } from '../../config/constants';
 import { isSilenced } from '../../config/counters';
+import { bossTeamHp } from '../../config/enemyBuff';
 import { HUNT, SUN_FIGHT, type SunMoveId } from '../../config/hunt';
 import type { AllyHeroUnit } from '../arena/types';
 import { hurtGuardFoe } from '../defense/guards';
@@ -79,8 +80,10 @@ export class Eclipse implements HazardBook {
   constructor(
     readonly unit: DefenseUnit,
     seed: number,
+    /** Số Phó tướng người chơi mang theo. */
+    mates = 0,
   ) {
-    unit.hp = unit.maxHp = HUNT.hp;
+    unit.hp = unit.maxHp = Math.round(HUNT.hp * bossTeamHp(mates));
     unit.atk = HUNT.atk;
     unit.def = HUNT.def;
     unit.name = 'La Hầu';
@@ -570,5 +573,5 @@ export class Eclipse implements HazardBook {
 }
 
 export function setupHunt(sim: AssaultSim): Eclipse {
-  return new Eclipse(sim.units.find((u) => u.guard?.heroId === 'nhatthuc')!, sim.raid.seed ?? 5);
+  return new Eclipse(sim.units.find((u) => u.guard?.heroId === 'nhatthuc')!, sim.raid.seed ?? 5, sim.squadOrder.length - 1);
 }

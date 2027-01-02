@@ -11,6 +11,7 @@ import {
   type HeroId,
 } from '../config/heroes';
 import { DEFAULT_SHIKIGAMI, SHIKIGAMI_IDS, type ShikigamiId } from '../config/megumi';
+import type { TeamMemberSpec } from '../config/teamSynergy';
 import { bus } from '../core/EventBus';
 import type { HeroProgress, SaveData } from '../core/types';
 import type { BuildingManager } from '../systems/BuildingManager';
@@ -100,6 +101,13 @@ export class HeroManager {
     return this.team()
       .slice(0, this.teamSlots())
       .filter((id): id is HeroId => !!id);
+  }
+
+  /** Đội ra trận, người đầu là thống lĩnh, và các Phó tướng kèm cấp. Chưa xếp ai thì tướng dẫn đầu đi một mình. */
+  battleSquad(): { team: HeroId[]; mates: TeamMemberSpec[] } {
+    const active = this.activeTeam();
+    const team = active.length ? active : [this.leader()];
+    return { team, mates: team.slice(1).map((heroId) => ({ heroId, level: this.level(heroId) || 1 })) };
   }
 
   /**
@@ -194,18 +202,18 @@ export class HeroManager {
     bus.emit('hero:changed', { id });
   }
 
-  /** Thêm tướng mới chiêu mộ vào bản lưu ở cấp 1. */
+  /** Thêm tướng mới chiêu mộ vào bản lưu, ở cấp lúc mới về đội của tướng đó. */
   unlock(id: HeroId): boolean {
     if (this.data.heroes.roster[id] || !(id in HEROES)) return false;
-    this.data.heroes.roster[id] = { level: 1, xp: 0 };
+    this.data.heroes.roster[id] = { level: HEROES[id].startLevel ?? 1, xp: 0 };
     bus.emit('hero:changed', { id });
     return true;
   }
 
-  /** Chỉ dùng trong chế độ nhà phát triển: thêm tướng chưa có vào bản lưu thử, cấp 1. */
+  /** Chỉ dùng trong chế độ nhà phát triển: thêm tướng chưa có vào bản lưu thử. */
   devGrant(id: HeroId): void {
     if (this.data.heroes.roster[id] || !(id in HEROES)) return;
-    this.data.heroes.roster[id] = { level: 1, xp: 0 };
+    this.data.heroes.roster[id] = { level: HEROES[id].startLevel ?? 1, xp: 0 };
     // Tướng phải quay ở Giếng Ước: ghi như đã quay ra, không thì lần mở lại bản lưu sẽ bỏ tướng này.
     const g = this.data.gacha;
     if (mustWish(id) && g && !g.unlocked.includes(id)) g.unlocked.push(id);

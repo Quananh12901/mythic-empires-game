@@ -1,4 +1,5 @@
 import { setFightSetting } from '../../battle/fightSettings';
+import { bossTeamHp } from '../../config/enemyBuff';
 import { HUNT } from '../../config/hunt';
 import { heroFullArt } from '../../config/heroArt';
 import { bus } from '../../core/EventBus';
@@ -16,6 +17,7 @@ export function huntPage(): HTMLElement {
   const owned = !!game().heroes.get('nhatthuc');
   const pass = huntPass(game().data);
   const ready = pass.left > 0;
+  const mates = Math.max(0, game().heroes.activeTeam().length - 1);
   const play = (auto: boolean) => {
     if (auto) setFightSetting('autoSkill', true);
     bus.emit('ui:enterAssault', { kind: 'hunt', auto });
@@ -27,7 +29,7 @@ export function huntPage(): HTMLElement {
     art: heroFullArt('nhatthuc'), cast: [],
     tag: 'THẦN THOẠI  ·  LƯỠI HÁI', done: owned ? 'Đã có' : undefined,
     title: 'La Hầu · Thần Nhật Thực',
-    sub: `${formatNumber(HUNT.hp)} máu  ·  3 giai đoạn  ·  ${HUNT.timeMs / 60000} phút`,
+    sub: `${formatNumber(Math.round(HUNT.hp * bossTeamHp(mates)))} máu  ·  3 giai đoạn  ·  ${HUNT.timeMs / 60000} phút`,
     body: [
       skill('nhatquyen', 'Tàn Nhật Trảm', 'Chém vòng cung trước mặt. Vòng ra sau lưng.'),
       skill('tuphach', 'Phi Nhật Luân', 'Ném lưỡi hái bay ra rồi quay về. Rời đường bay.'),

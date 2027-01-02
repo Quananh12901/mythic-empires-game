@@ -9,6 +9,7 @@ import { HUNT, SUN_FIGHT, SUN_MOVES, type SunMoveId } from '../../config/hunt';
 import { formatNumber } from '../../utils/format';
 import { setBar, setText } from '../battle/write';
 import { h } from '../dom';
+import { BigTitle, type Title } from './BigTitle';
 
 const clamp = (k: number): number => Math.max(0, Math.min(1, k));
 const BOSS = 'La Hầu';
@@ -46,15 +47,10 @@ function lineOf(sim: AssaultSim, e: Eclipse): Line {
   return { tone: 'calm', name: `Pha ${e.phase + 1}`, hint: `Nhật thực ${HUNT.phases[e.phase].toLowerCase()}`, k: 0 };
 }
 
-export interface HuntTitle {
-  small?: string;
-  big: string;
-  line?: string;
-  ms: number;
-  tone?: 'sun' | 'open';
-  /** Kèm dải cận mặt La Hầu. */
-  face?: boolean;
-}
+/** Dải cận mặt La Hầu, và màu lời báo: lửa lúc boss ra đòn, vàng lúc boss sơ hở. */
+const FACE = 'assets/heroes/nhatthuc/canmat.webp';
+const SUN = '#ff8a4a';
+const OPEN = '#ffe08a';
 
 export class HuntHud {
   private readonly pct = h('b.rd-pct', { title: `Máu còn lại của ${BOSS}` }, '100%');
@@ -69,13 +65,10 @@ export class HuntHud {
   private readonly life = h('div.foe-life.bb-life', {}, this.trail, this.fill, this.ward, h('em', {}, ...HUNT.levels.map((at) => h('s.phase', { style: `left:${at * 100}%` }))));
   /** Các phần của khung giữa màn, đặt vào khung điểm của AssaultHud. */
   readonly parts: HTMLElement[];
-  private banner: HTMLElement | null = null;
-  private timer = 0;
+  private readonly banner: BigTitle;
 
-  constructor(
-    private root: HTMLElement,
-    time: HTMLElement,
-  ) {
+  constructor(root: HTMLElement, time: HTMLElement) {
+    this.banner = new BigTitle(root, 'sun-title');
     this.parts = [h('div.rd-line', {}, time, h('strong.hb-name', {}, BOSS, this.stage), this.pct), this.life, this.line];
   }
 
@@ -102,44 +95,29 @@ export class HuntHud {
   // ------------------------------------------------------------ lời báo lớn
 
   enter(): void {
-    this.show({ small: 'Thần Nhật Thực', big: BOSS, line: 'Bãi đất này ta canh. Muốn qua thì bước lên.', ms: 2300, face: true });
+    this.banner.show({ small: 'Thần Nhật Thực', big: BOSS, line: 'Bãi đất này ta canh. Muốn qua thì bước lên.', css: SUN, ms: 2300, face: FACE });
   }
 
   /** Sang pha `n` (1 hoặc 2). */
   phase(n: number): void {
-    this.show({ small: `Pha ${n + 1}`, big: `Nhật thực ${HUNT.phases[n].toLowerCase()}`, line: n > 1 ? 'Mặt trời tắt rồi. Các ngươi thấy đường không?' : 'Nắng chỉ còn một vành. Ở lại đến hết đi.', ms: 2500, face: true });
+    this.banner.show({ small: `Pha ${n + 1}`, big: `Nhật thực ${HUNT.phases[n].toLowerCase()}`, line: n > 1 ? 'Mặt trời tắt rồi. Các ngươi thấy đường không?' : 'Nắng chỉ còn một vành. Ở lại đến hết đi.', css: SUN, ms: 2500, face: FACE });
   }
 
-  call(big: string, line: string, tone: HuntTitle['tone'], ms: number): void {
-    this.show({ big, line, tone, ms: Math.min(ms, 2200) });
+  /** La Hầu đang sơ hở. */
+  open(big: string, line: string, ms: number): void {
+    this.banner.show({ big, line, css: OPEN, ms: Math.min(ms, 2200) });
   }
 
   fallen(): void {
-    this.show({ small: BOSS, big: 'Đã gục', line: 'Đánh hay lắm. Trời sáng rồi.', ms: 3600, tone: 'open' });
+    this.banner.show({ small: BOSS, big: 'Đã gục', line: 'Đánh hay lắm. Trời sáng rồi.', css: OPEN, ms: 3600 });
   }
 
-  private show(t: HuntTitle): void {
-    this.clear();
-    const face = t.face ? h('img', { src: 'assets/heroes/nhatthuc/canmat.webp', alt: '', draggable: 'false' }) : null;
-    this.banner = h(
-      'div.boss-phase.td-title.sun-title',
-      { class: t.face ? 'face' : '', style: `--boss:${t.tone === 'open' ? '#ffe08a' : '#ff8a4a'};animation-duration:${t.ms}ms`, role: 'status' },
-      face,
-      t.small ? h('span', {}, t.small) : null,
-      h('strong', {}, t.big),
-      t.line ? h('q', {}, t.line) : null,
-    );
-    this.root.append(this.banner);
-    this.timer = window.setTimeout(() => this.clear(), t.ms);
-  }
-
-  private clear(): void {
-    window.clearTimeout(this.timer);
-    this.banner?.remove();
-    this.banner = null;
+  /** Lời báo của phe mình: nhường chỗ khi đang có lời báo về La Hầu. */
+  title(t: Title): void {
+    if (!this.banner.shown) this.banner.show(t);
   }
 
   destroy(): void {
-    this.clear();
+    this.banner.clear();
   }
 }

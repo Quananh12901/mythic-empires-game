@@ -387,7 +387,7 @@ function tickShoves(sim: BattleSim): void {
   if (!sim.shoves.length) return;
   for (const s of sim.shoves) {
     const h = s.who >= 1000 ? sim.allyHeroes.find((a) => a.id === s.who) : sim.unit(s.who);
-    if (!h?.alive || ('action' in h && (h.action?.dash || h.action?.cloud || h.action?.kind === 'dragonGodFist'))) {
+    if (!h?.alive || ('action' in h && (h.action?.dash || h.action?.cloud))) {
       s.end = 0;
       continue;
     }

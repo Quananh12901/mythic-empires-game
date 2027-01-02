@@ -10,6 +10,7 @@ import { SHIKIGAMI, TAMING_BOSS, type ShikigamiId } from '../../config/megumi';
 import { WUKONG_TUNING } from '../../config/wukong';
 import { isSilenced } from '../../config/counters';
 import { isBossId } from '../../config/bosses';
+import { bossTeamHp } from '../../config/enemyBuff';
 import { clipMs, FOREST_UNITS, forestIdOf, forestLook, impactMs, type ForestSkillDef } from '../../config/forest';
 import {
   ARENA,
@@ -56,13 +57,15 @@ export function spawnEnemySpecs(sim: BattleSim, list: readonly EnemySpec[], buff
   const cfg = sim.cfg;
   for (const e of list) {
     const fd = e.forest ? FOREST_UNITS[e.forest] : null;
+    // Trí Chiến giữ boss theo luật trả lời câu hỏi, không dùng bộ chiêu Đấu trường.
+    const boss = !!fd && isBossId(fd.id) && !cfg.wits;
     const u = sim.addUnit({
       team: 'enemy',
       name: e.name,
       look: fd ? forestLook(fd.id) : e.look,
       x: e.x,
       y: e.y,
-      hp: Math.round(sim.enemyRef.atk * e.hpMult * buff.hpMult),
+      hp: Math.round(sim.enemyRef.atk * e.hpMult * buff.hpMult * (boss ? bossTeamHp(sim.allyHeroes.length) : 1)),
       atk: Math.round(sim.enemyRef.atk * e.atkMult * buff.atkMult * sim.enemyDefNorm * 10) / 10,
       def: 10,
       range: fd?.range ?? (e.look === 'shadowBoss' ? 80 : 68),
@@ -75,8 +78,7 @@ export function spawnEnemySpecs(sim: BattleSim, list: readonly EnemySpec[], buff
       sim.beginAction(u, 'spawn', clipMs(fd.clips.spawn));
       u.nextSkill = 2600 + sim.rand() * 800;
       for (const sk of fd.skills) u.skillReady[sk.id] = sk.belowHp ? 0 : 1500 + sim.rand() * 2000;
-      // Trí Chiến giữ boss theo luật trả lời câu hỏi, không dùng bộ chiêu Đấu trường.
-      if (isBossId(fd.id) && !cfg.wits) bosses.init(sim, u, fd.id);
+      if (boss && isBossId(fd.id)) bosses.init(sim, u, fd.id);
     }
   }
 }

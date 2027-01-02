@@ -19,6 +19,13 @@ export const ENEMY_BUFF_FULL_LEVEL = 61;
 export type EnemyBuff = { readonly hpMult: number; readonly atkMult: number };
 
 /**
+ * Từ 01/01/2027 Phó tướng đánh đủ sức như lúc làm thống lĩnh, nên mỗi Phó tướng mang theo làm boss trâu thêm chừng này.
+ * Đánh một mình thì boss giữ nguyên máu. Đo bằng cách cho cùng một đội đánh cùng một boss trước và sau khi bỏ nén sức.
+ */
+export const BOSS_HP_PER_MATE = 0.14;
+export const bossTeamHp = (mates: number): number => 1 + BOSS_HP_PER_MATE * Math.min(4, Math.max(0, mates));
+
+/**
  * Mức tăng sức của quái theo cấp trận (cấp đề xuất của màn, hoặc cấp tướng thống lĩnh khi màn không có cấp đề xuất).
  * Tăng thẳng từ ENEMY_BUFF_FLOOR ở cấp 10 lên ENEMY_BUFF ở cấp 61. Không rõ cấp thì lấy mức đầy đủ.
  */

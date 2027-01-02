@@ -28,6 +28,8 @@ describe('Mahoraga thích nghi với Long Bộ Tá Lực', () => {
       enemyHero: { heroId: 'kael', level: 90, x: 700, y: 470, hpMult: 8 },
       shikigami: ALL,
     });
+    // Megumi sống lâu để Mahoraga có đủ thời gian thích nghi: Kael hóa rồng ngay từ đầu trận đánh rất đau.
+    s.hero.hp = s.hero.maxHp = 1e8;
     let at = 0;
     const seq: boolean[] = [];
     let mahoId = -1;

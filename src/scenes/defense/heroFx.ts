@@ -6,10 +6,8 @@ import { SHAKE_PX, shakeScreen } from '../../battle/screenShake';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
 import { SKILL_TUNING } from '../../config/heroes';
-import { frameMeta, poseFrame, texKey } from '../../heroes/kaelArt';
 import { formatNumber } from '../../utils/format';
-import { KAEL_BASE, CINE_SPIRIT_DEPTH } from './shared';
-import { eyeOf } from '../../battle/heroes/kael/forms';
+import { KAEL_BASE } from './shared';
 import * as kaelVfx from '../../battle/heroes/kael/vfx';
 import * as kaelDefenseFx from '../../battle/heroes/kael/defenseFx';
 import * as wukongDefenseFx from '../../battle/heroes/wukong/defenseFx';
@@ -24,6 +22,9 @@ import * as oneLookFx from '../../battle/heroes/oneLookFx';
 import { oneLook } from '../../config/heroArt';
 import type { HeroId } from '../../config/heroes';
 import { moonAmbient } from '../../battle/heroes/chucuoi/domain';
+
+/** Kael đang giữa một chiêu lớn: không thêm chữ "Né" hay vòng sáng của nội tại lên trên. */
+const bigCast = (scene: HeroFieldScene): boolean => /^(storm|avatar|transform|chase)$/.test(scene.sim?.cmdState?.cast?.kind ?? '');
 
 export function playCommanderSkillFx(scene: HeroFieldScene, e: Extract<DefenseEvent, { type: 'heroSkill' }>): void {
   playCommanderSkillFxByHero(e.heroId)?.(scene, e);
@@ -42,7 +43,12 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
       }
       break;
     case 'dodge':
+      // Kael đang ra những chiêu này thì mọi đòn đều hụt: khỏi hiện chữ liên tục.
+      if (bigCast(scene)) break;
       scene.fx.number(e.x, e.y - 115, 'Né', 'shield');
+      break;
+    case 'miss':
+      scene.fx.number(e.x, e.y - 115, 'Trượt', 'shield');
       break;
     case 'parry':
       scene.fx.parryFlash(e.x + (e.facing ?? 1) * 44, e.y - 68, e.facing ?? 1, 1.1);
@@ -65,45 +71,12 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
       sfx.roar();
       break;
     case 'bloodline':
+      // Đang giữa một chiêu lớn của Kael thì thôi, kẻo che mất chiêu.
+      if (bigCast(scene)) break;
       scene.fx.banner(e.x, e.y - 150, 'Huyết Mạch Thức Tỉnh');
       scene.fx.groundRing(e.x, e.y + 2, 2.4, 0xff3a3a, 0, 0.95);
       sfx.roar();
       break;
-    case 'godStill':
-      // Tĩnh: chiến trường tối lại và đứng yên, chỉ còn Kael sáng.
-      scene.cineDimTarget = scene.fx.reduced ? 0.45 : 0.7;
-      kaelVfx.godStill(scene.fx, e.x, e.y, e.facing ?? 1, kaelHeight(scene));
-      break;
-    case 'godEyes': {
-      const f = e.facing ?? 1, h = kaelHeight(scene);
-      kaelVfx.godEyes(scene.fx, eyeOf(scene.kaelRig?.body, e.x, e.y, f, h), f, h);
-      sfx.rumble();
-      shakeScreen(scene, SHAKE_PX.medium, 160);
-      break;
-    }
-    case 'godDash': {
-      // Lướt: tàn ảnh dọc đường, mặt đất nứt theo.
-      kaelVfx.godDash(scene.fx, scene.kaelRig?.body, e.x, e.y, e.toX ?? e.x, e.toY ?? e.y, e.facing ?? 1, kaelHeight(scene));
-      sfx.whoosh();
-      break;
-    }
-    case 'godFreeze': {
-      // Ngưng: nắm đấm chạm ngực, im lặng, tên chiêu, bóng rồng nguyên thủy khổng lồ sau lưng.
-      const f = e.facing ?? 1;
-      const size = KAEL_BASE * kaelDragonScale(scene);
-      const frame = poseFrame('dragon', 'crossR', 0);
-      if (scene.textures.exists(texKey(frame))) {
-        const m = frameMeta(frame);
-        const ox = (m.anchorX ?? m.w / 2) / m.w;
-        const oy = (m.anchorY ?? m.h) / m.h;
-        const big = size * 2.6;
-        kaelVfx.godSpirit(scene.fx, texKey(frame), e.x - f * 70 * size, e.y + 8, big * f, big, ox, oy, f, CINE_SPIRIT_DEPTH);
-      }
-      const fist = scene.kaelRig?.fist();
-      if (fist) kaelVfx.godFreeze(scene.fx, fist, f, kaelHeight(scene));
-      scene.fx.banner(e.x, e.y + 70, 'Long Thần Nhất Quyền');
-      break;
-    }
     case 'moonDomain':
       sfx.shield(true);
       shakeScreen(scene, SHAKE_PX.light, 140);
@@ -131,13 +104,11 @@ export function playCommanderSubFx(scene: HeroFieldScene, e: Extract<DefenseEven
       vanlongVfx.fieldJet(scene.fx, e.x, e.y, e.toX ?? e.x + 200, e.toY ?? e.y, (e.toX ?? e.x) < e.x ? -1 : 1, scene.signature.height);
       break;
     case 'dragonWave':
-      // Bùng: lớp tối tan, sóng quyền xuyên qua hàng quái. Thiên Long (dạng người) dùng chung sự kiện này.
-      scene.cineDimTarget = 0;
+      // Thiên Long Phá Giới: rồng lao xuyên qua hàng quái.
       {
         const f = e.facing ?? 1, h = kaelHeight(scene), len = Math.abs((e.toX ?? e.x + 520) - e.x);
         const fist = scene.kaelRig?.fist() ?? { x: e.x + f * h * 0.5, y: e.y - h * 0.6 };
-        if (scene.sim?.cmdState?.dragon) kaelVfx.godBurst(scene.fx, fist, f, len, e.y, h);
-        else kaelVfx.skyDragon(scene.fx, fist, f, len, e.y, h, (scene.kaelRig?.body.depth ?? e.y) - 0.2);
+        kaelVfx.skyDragon(scene.fx, fist, f, len, e.y, h, (scene.kaelRig?.body.depth ?? e.y) - 0.2);
       }
       sfx.ultimate();
       sfx.boom();
@@ -174,10 +145,9 @@ function kaelHeight(scene: HeroFieldScene): number {
   return 190 * KAEL_BASE * kaelDragonScale(scene);
 }
 
-/** Lớp tối của Long Thần Nhất Quyền: hiện khi thời gian ngưng, tan khi cú đấm bùng ra. */
+/** Lớp tối của tuyệt kỹ Dương Tiễn: hiện khi thời gian ngưng, tan khi trận chạy tiếp. */
 export function updateCineDim(scene: HeroFieldScene, sim: DefenseSim, dt: number): void {
-  const cast = sim.cmdState?.cast;
-  if (sim.time >= sim.cinematicUntil && cast?.kind !== 'godfist') scene.cineDimTarget = 0;
+  if (sim.time >= sim.cinematicUntil) scene.cineDimTarget = 0;
   const cur = scene.cineDim.alpha;
   const a = cur + (scene.cineDimTarget - cur) * Math.min(1, dt / (scene.cineDimTarget > cur ? 90 : 160));
   const view = scene.cameras.main.worldView;

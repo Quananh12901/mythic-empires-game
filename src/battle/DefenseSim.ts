@@ -3,6 +3,7 @@ import { BlessingState } from './defense/blessings';
 import { BLESSING_TUNING, type BlessingId } from '../config/blessings';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import { isBloodFull } from '../config/kael';
 import { hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import type { CivId } from '../config/civilizations';
 import { triSkillHero } from '../config/triSkillHeroes';
@@ -17,6 +18,7 @@ import {
   type ShikiStatus,
 } from '../systems/shikigami';
 import { formMods } from '../config/allyKit';
+import { soloFromLead, soloToLead } from '../config/soloTraits';
 import { fieldHeroStats } from './defense/heroField';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import type { AllyHeroUnit, AllyVisualEvent } from './BattleSim';
@@ -40,7 +42,7 @@ import {
 } from '../config/defense';
 import { MINER_KIND, LANE, LANE_FIELD, laneFoeCastle, laneTroopCost, type LaneFoe, type LaneFoeUnit, type LaneOrder } from '../config/lane';
 import { DEFENSE_ECONOMY, WAR_ORDER_GOLD, type BattleEconomy } from '../config/battleGold';
-import { healFactor } from '../config/counters';
+import { mend } from '../config/counters';
 import { FORT, FORT_FIELD, fortFoeBuff, type EngineType, type FortAim, type FortBuild, type FortRoute, type FortType } from '../config/fort';
 import { ItemSquad, type ItemHolder, type ItemStatus, type ItemUnitLike } from '../systems/itemSquad';
 
@@ -128,6 +130,8 @@ export class DefenseSim {
   /** Trang bị đặc biệt của đội: tướng thống lĩnh bấm để dùng, Phó tướng tự dùng. */
   readonly itemSquad: ItemSquad;
   readonly clones: DefenseClone[] = [];
+  /** Phân thân của Ngộ Không phe địch. Để riêng nên không tính là quân ta còn trên sân. */
+  readonly foeClones: DefenseClone[] = [];
   readonly allyHeroes: (AllyHeroUnit & { reviveAt: number })[] = [];
   guardQueue: AllyVisualEvent[] = [];
   /** Chú Cuội trấn thủ đưa trận lên Lãnh Địa Mặt Trăng tới mốc này (đấu người chơi). */
@@ -197,7 +201,7 @@ export class DefenseSim {
   seq = 0;
   tokenSeq = 0;
   acc = 0;
-  /** Long Thần Nhất Quyền dừng thời gian: tới mốc này chỉ tướng thống lĩnh còn cử động (giống Đấu trường). */
+  /** Dương Tiễn dừng thời gian: tới mốc này chỉ tướng thống lĩnh còn cử động (giống Đấu trường). */
   cinematicUntil = 0;
   events: DefenseEvent[] = [];
   scheduled: { t: number; token: number; fn: () => void }[] = [];
@@ -510,9 +514,15 @@ export class DefenseSim {
         deadAt: u.deadAt,
         swings: u.swings,
         dragon: g.dragon,
+        giantOf: g.giantOf,
         giantFrom: g.giantFrom,
         giantUntil: g.giantUntil,
         giantOffAt: g.giantOffAt,
+        eaten: g.eaten,
+        blood: g.blood,
+        solo: g.solo,
+        wardHp: u.wardHp,
+        wardUntil: u.wardUntil,
         castSkill: g.cast,
       });
     }
@@ -752,7 +762,7 @@ export class DefenseSim {
     return st.unlockAll || hasSkill(st.heroId, st.level, skillId);
   }
 
-  /** Tướng đang điều khiển là Kael (phím Q/W/E: Bách Liệt Quyền, Thiên Long, Long Hóa). */
+  /** Tướng đang điều khiển là Kael (phím Q/W/E: Bách Liệt Quyền, Thiên Long, Bão Quyền). */
   isKaelCommander(): boolean {
     return this.cmdState?.heroId === 'kael';
   }
@@ -826,12 +836,12 @@ export class DefenseSim {
     if (!cmd.cmdReady(this)) return { ok: false, reason: 'Đang bận' };
     if (this.time < st.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
     if (st.energy < ult.cost(st)) return { ok: false, reason: 'Chưa đủ năng lượng' };
-    return { ok: true };
+    return ult.check?.(this, st) ?? { ok: true };
   }
 
   /**
    * Bách Liệt Quyền của Kael (Cuồng Long Loạn Vũ khi là rồng). Phải bấm mới ra chiêu như các chiêu khác;
-   * bấm khi chưa áp sát thì giữ lệnh `SKILL_TUNING.bachliet.queueMs` để Kael chạy tới.
+   * có địch trong tầm gọi (`KAEL.flurry`) thì ra ngay, xa hơn thì giữ lệnh `SKILL_TUNING.bachliet.queueMs` để Kael chạy tới.
    */
   canCombo(): { ok: boolean; reason?: string } {
     const st = this.cmdState;
@@ -850,7 +860,7 @@ export class DefenseSim {
     return true;
   }
 
-  /** Đã bấm Bách Liệt Quyền và đang chờ áp sát quái. */
+  /** Đã bấm Bách Liệt Quyền và đang chờ quái vào tầm gọi. */
   comboQueued(): boolean {
     return !!this.cmdState?.pending.combo;
   }
@@ -889,7 +899,7 @@ export class DefenseSim {
     const st = this.cmdState, def = st?.cast && defenseKitOf(st.heroId).queues ? triSkillHero(st.heroId) : undefined;
     if (!st?.cast || !def || this.ended || !this.hasCommanderSkill(def.ids[slot - 1])) return false;
     const ready = slot === 3 ? st.cooldowns.ultimate : st.cooldowns[`skill${slot}`];
-    return ready <= st.cast.end && (slot < 3 || st.energy >= def.skill3Cost);
+    return ready <= st.cast.end && (slot < 3 || (defenseKitOf(st.heroId).skill3Energy?.(st).ok ?? st.energy >= def.skill3Cost));
   }
 
   private orderSkill(slot: 1 | 2 | 3): boolean {
@@ -897,6 +907,18 @@ export class DefenseSim {
     if (!p) return false;
     if (this.canQueue(slot)) p.next = slot;
     else p[`skill${slot}`] = true;
+    return true;
+  }
+
+  /** Kael đã đầy Long Huyết và đang chờ người chơi bấm hóa rồng. */
+  canWake(): boolean {
+    const st = this.cmdState;
+    return !!st && !this.ended && !!this.commander?.alive && this.isKaelCommander() && !st.wake && isBloodFull(st) && this.hasCommanderSkill('longhoa');
+  }
+
+  requestWake(): boolean {
+    if (!this.canWake()) return false;
+    this.cmdState!.wake = true;
     return true;
   }
 
@@ -1079,7 +1101,7 @@ export class DefenseSim {
       impact: 0,
       nextAttack: this.time + 240,
       nextAssist: this.time + 1500,
-      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 5000],
+      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 5000, this.time + 6000],
       castSkill: null,
       targetId: -1,
       hurtAt: -1e9,
@@ -1088,6 +1110,8 @@ export class DefenseSim {
       reviveAt: outAlive ? 0 : outReviveAt,
       dragon: outAlive && outId === 'kael' && outSt.dragon,
     };
+    const gone = this.allyHeroes[subIdx];
+    gone.solo = soloFromLead(outId, outSt, c, gone, this.time);
 
     const inBase = heroStats(targetId, inLv);
     const lead = fieldHeroStats(inBase, this.synergy);
@@ -1131,6 +1155,7 @@ export class DefenseSim {
     nextSt.cast = null;
     // Kael phó tướng đã hóa rồng thì vào tay người chơi vẫn là rồng.
     nextSt.dragon = !!sub.dragon;
+    soloToLead(targetId, sub, nextSt, this.time);
     this.cmdState = nextSt;
     // Thức thần ở lại sân, đi theo Megumi sang vai mới.
     const outKit = defenseKitOf(outId);
@@ -1444,6 +1469,7 @@ export class DefenseSim {
     for (const u of this.units) if (!u.struct) add(u);
     this.allyHeroes.forEach(add);
     this.clones.forEach(add);
+    this.foeClones.forEach(add);
   }
 
   /** Chạy thẳng `ms` mô phỏng (kiểm thử). */
@@ -1568,6 +1594,8 @@ export class DefenseSim {
   // ---- Trấn Bóng: đứng yên kết ấn, cường hóa thức thần (cùng luật với BattleSim)
 
   channelReadyAt = 0;
+  /** Người chơi tự bấm Trấn Bóng: giữ tới khi bị ngắt, máy không tự thôi. */
+  channelByHand = false;
 
   canChannel(): { ok: boolean; reason?: string } {
     if (!megumiDef.isMegumiCommander(this)) return { ok: false };
@@ -1586,6 +1614,7 @@ export class DefenseSim {
     }
     if (!this.canChannel().ok) return false;
     megumiDef.startChannel(this);
+    this.channelByHand = true;
     return true;
   }
 
@@ -1678,8 +1707,38 @@ export class DefenseSim {
     return 0;
   }
 
+  /** Hạ hết địch đang đứng trên sân là `side` thắng ngay, không còn đợt nào sau. Trận có công trình phải phá hay phải giữ thì không có lúc đó. */
+  finalBout(_side: 'ally' | 'enemy'): boolean {
+    return false;
+  }
+
   isBossUnit(e: DefenseUnit): boolean {
     return !!e.guard || (!!e.enemyType && !!ENEMY_TYPES[e.enemyType].boss);
+  }
+
+  /** Phệ Quang làm mờ mắt được: lính, quái và tướng. Boss và công trình thì không. */
+  dimmable(e: DefenseUnit): boolean {
+    return !e.struct && (!!e.guard || !this.isBossUnit(e));
+  }
+
+  /** Ngôi làng đã vỡ (battle/assault/relief.ts) thì mọi đòn lên công trình mạnh gấp chừng này. */
+  routMult(): number {
+    return 1;
+  }
+
+  /** Người chơi đang lái tướng tránh vùng chiêu của boss, `foe` còn ở trong đó: máy khoan tung chiêu hộ (trận trên sân làng). */
+  dodging(_foe: { x: number; y: number }): boolean {
+    return false;
+  }
+
+  /** Phe `side` đang Xung phong (trận trên sân làng) thì chạy nhanh gấp chừng này. */
+  rushMove(_side: DefenseSide): number {
+    return 1;
+  }
+
+  /** Phần tốc đánh cộng thêm lúc Xung phong. */
+  rushAspd(_side: DefenseSide): number {
+    return 0;
   }
 
   /** Đơn vị bị thức thần khống chế được. Tướng của người chơi và tướng trấn thủ thì không, để tay điều khiển vẫn chạy. */
@@ -1800,11 +1859,7 @@ export class DefenseSim {
         const t = u as DefenseUnit;
         t.slowedUntil = Math.max(t.slowedUntil, until);
       },
-      heal: (u: ItemUnitLike, amount: number) => {
-        const got = Math.max(0, Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, this.time))));
-        u.hp += got;
-        return got;
-      },
+      heal: (u: ItemUnitLike, amount: number) => mend(u, amount, this.time),
       revive: (pct: number) => {
         // Tướng thống lĩnh đang gục đứng dậy trước, sau đó tới Phó tướng gục gần nhất.
         if (c && !c.alive && this.cmdState) {
@@ -1852,7 +1907,7 @@ export class DefenseSim {
     this.ended = true;
     this.spawnQueue = [];
     this.scheduled = [];
-    this.clones.length = 0;
+    this.clones.length = this.foeClones.length = 0;
     const base: DefenseResult = {
       outcome,
       stage: this.stage,

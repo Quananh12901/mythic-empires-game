@@ -121,9 +121,8 @@ export function startDaiNao(sim: BattleSim): void {
   h.nextAttack = a.end;
 }
 
-/** Phân thân đứng quanh bản thể, đánh cùng, tự biến mất khi hết `life`. */
-export function spawnClone(sim: BattleSim, i: number, total: number, life: number): void {
-  const h = sim.hero;
+/** Thả phân thân thứ `i` quanh `h` (tướng đang cầm, hoặc Ngộ Không đang làm Phó tướng). Nó đánh cùng rồi tự biến mất khi hết `life`. */
+export function spawnClone(sim: BattleSim, i: number, total: number, life: number, h: Pick<Unit, 'id' | 'team' | 'x' | 'y' | 'facing' | 'atk' | 'level' | 'alive'> = sim.hero): void {
   if (!h.alive || sim.ended) return;
   const c = WUKONG_TUNING.clone;
   const slots =
@@ -173,7 +172,13 @@ export function dismissClone(sim: BattleSim, u: Unit): void {
   sim.emit({ type: 'clone', t: sim.time, unit: u.id, owner: u.ownerId ?? 0, on: false });
 }
 
+/** Ngộ Không `id` rời sân hoặc gục: phân thân của nó tan theo. */
+export function dismissClonesOf(sim: BattleSim, id: number): void {
+  for (const u of sim.units) if (u.ownerId === id && u.look === 'wukongClone') dismissClone(sim, u);
+}
+
 export const arenaKit: ArenaHeroKit = {
+  onAllyDown: (sim, a) => dismissClonesOf(sim, a.id),
   autoThink(sim, h) {
     if (sim.canTransform().ok) sim.requestTransform();
     else if ((!sim.can(h.level, 'dainao') || h.energy < 78) && !sim.units.some((o) => o.alive && o.ownerId === h.id) && sim.canUltimate().ok) {

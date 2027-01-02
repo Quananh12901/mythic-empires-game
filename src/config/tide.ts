@@ -17,6 +17,9 @@ export const TIDE = {
   /** Quét sạch đợt trước thì đợt sau tới sau `clearMs`, hạ xong boss thì được nghỉ `restMs`. */
   clearMs: 4500,
   restMs: 11_000,
+  /** Quét sạch một đợt trong chừng này thì mọi khoảng chờ tới đợt sau nhân với `hurry`: đội mạnh khỏi đứng đợi. */
+  swiftMs: 10_000,
+  hurry: 0.45,
   /** Chưa quét sạch thì đợt sau vẫn tới sau chừng này. */
   gapMs: 42_000,
   bossGapMs: 75_000,
@@ -31,6 +34,8 @@ export const TIDE = {
   restMend: 0.4,
   /** Cứ chừng này đợt thì được chọn một Ân Điển. */
   blessEvery: 2,
+  /** Được bắt đầu từ đầu một chặng khi kỷ lục hơn đợt đó ít nhất chừng này. */
+  headStart: 5,
 } as const;
 
 /** Ân Điển dùng ở Thú triều, và mức cộng của những thẻ có nghĩa khác so với Thủ thành. */
@@ -228,6 +233,16 @@ export function tideLeg(n: number): TideLeg {
 
 /** Đợt `n` có boss không. */
 export const isBossWave = (n: number): boolean => n > 0 && n % TIDE.legWaves === 0;
+
+/** Những đợt được chọn làm đợt mở đầu khi kỷ lục là `best`: đợt 1, và đầu các chặng đã qua đủ xa. */
+export function tideStarts(best: number): number[] {
+  const out = [1];
+  for (let n = 1 + TIDE.legWaves; n + TIDE.headStart <= best; n += TIDE.legWaves) out.push(n);
+  return out;
+}
+
+/** Số Ân Điển được chọn sẵn khi trận bắt đầu từ đợt `from`, bằng số đã có nếu đánh từ đợt 1. */
+export const tideGifts = (from: number): number => Math.floor((from - 1) / TIDE.blessEvery);
 
 export interface TidePack {
   /** Hướng tràn tới, tính từ tâm làng theo ô lưới (radian). */

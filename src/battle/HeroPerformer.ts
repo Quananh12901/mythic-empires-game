@@ -61,7 +61,7 @@ export class HeroPerformer {
         this.shake(500, 0.004);
         break;
       case 'transformBurst':
-        dragonBurst(p.fx, p.x, p.y, p.facing, bodyH(p), p.rig.body.depth);
+        dragonBurst(p.fx, p.x, p.y, p.facing, bodyH(p));
         this.shake(380, 0.012);
         break;
       case 'dragonDash': {

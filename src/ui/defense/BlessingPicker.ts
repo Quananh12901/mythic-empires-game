@@ -1,5 +1,5 @@
 import { sfx } from '../../audio/Sfx';
-import { BLESSING_AUTO_MS, BLESSING_IDS, BLESSING_MAX, BLESSINGS, type BlessingId } from '../../config/blessings';
+import { BLESSING_AUTO_MS, BLESSING_IDS, BLESSING_MAX, BLESSING_QUEUE_MS, BLESSINGS, type BlessingId } from '../../config/blessings';
 import { h } from '../dom';
 
 /** Bảng chọn Ân Điển giữa trận và hàng biểu tượng các phúc lành đang có. */
@@ -8,6 +8,7 @@ export class BlessingPicker {
   private overlay: HTMLElement | null = null;
   private shown: BlessingId[] | null = null;
   private left = 0;
+  private full = BLESSING_AUTO_MS;
   private bar: HTMLElement | null = null;
   private ownedKey = '';
 
@@ -21,8 +22,8 @@ export class BlessingPicker {
     window.addEventListener('keydown', this.onKey, true);
   }
 
-  /** Gọi mỗi khung. `dt` là thời gian thực; hết giờ thì lấy thẻ đầu. */
-  update(offer: BlessingId[] | null, stacks: Partial<Record<BlessingId, number>>, dt: number): void {
+  /** Gọi mỗi khung. `dt` là thời gian thực; hết giờ thì lấy thẻ đầu. `waiting`: số lượt chọn nữa sau lượt này. */
+  update(offer: BlessingId[] | null, stacks: Partial<Record<BlessingId, number>>, dt: number, waiting = 0): void {
     const key = BLESSING_IDS.map((id) => stacks[id] ?? 0).join();
     if (key !== this.ownedKey) {
       this.ownedKey = key;
@@ -32,10 +33,10 @@ export class BlessingPicker {
         ),
       );
     }
-    if (offer !== this.shown) this.show(offer, stacks);
+    if (offer !== this.shown) this.show(offer, stacks, waiting);
     if (!this.shown) return;
     this.left -= dt;
-    if (this.bar) this.bar.style.transform = `scaleX(${Math.max(0, this.left / BLESSING_AUTO_MS)})`;
+    if (this.bar) this.bar.style.transform = `scaleX(${Math.max(0, this.left / this.full)})`;
     if (this.left <= 0) this.pick(this.shown[0]);
   }
 
@@ -49,19 +50,19 @@ export class BlessingPicker {
     this.owned.remove();
   }
 
-  private show(offer: BlessingId[] | null, stacks: Partial<Record<BlessingId, number>>): void {
+  private show(offer: BlessingId[] | null, stacks: Partial<Record<BlessingId, number>>, waiting: number): void {
     this.overlay?.remove();
     this.overlay = this.bar = null;
     this.shown = offer;
     if (!offer) return;
     sfx.ui();
-    this.left = BLESSING_AUTO_MS;
+    this.left = this.full = waiting ? BLESSING_QUEUE_MS : BLESSING_AUTO_MS;
     this.bar = h('i');
     this.overlay = h(
       'div.bless-overlay',
       { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Chọn Ân Điển' },
       h('h2', {}, 'Chọn một Ân Điển'),
-      h('p', {}, 'Có tác dụng tới hết trận. Trận đang tạm dừng.'),
+      h('p', {}, waiting ? `Có tác dụng tới hết trận. Còn ${waiting} lượt chọn nữa.` : 'Có tác dụng tới hết trận. Trận đang tạm dừng.'),
       h(
         'div.bless-cards',
         {},

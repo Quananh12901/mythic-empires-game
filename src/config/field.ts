@@ -24,10 +24,123 @@ export const FIELD = {
   /** Thời gian một trận thường, và trận có boss. Lãnh thổ tính theo số đợt. */
   timeMs: 120_000,
   bossMs: 210_000,
+  /** Mỗi đợt bầy kéo thêm thì trận được đánh thêm chừng này. */
+  extraMs: 20_000,
+  /** Mỗi Phó tướng mang theo làm boss trên sân này trâu thêm chừng này. */
+  bossPerMate: 0.5,
   /** Tướng còn đứng hồi chừng này máu trước mỗi đợt tiếp viện của địch, vì lính đã ngã không gọi thêm được giữa trận. */
   waveHeal: 0.3,
   /** Đợt tiếp viện của địch ra từ dải cuối sân. */
   back: 11,
+} as const;
+
+/**
+ * Bầy địch kéo thêm theo số Phó tướng (battle/assault/horde.ts). Các trận trên sân này soạn cho một tướng; năm tướng cùng vào
+ * mà giữ nguyên số địch thì trận xong trong chưa tới 20 giây. Máu tính bằng `hpMult` như ở config/forest.ts.
+ */
+export const HORDE = {
+  /** Nhóm Phó tướng yếu hơn chừng này (một tướng đúng cấp là 1) thì địch không kéo thêm. */
+  from: 0.3,
+  /** Phó tướng thấp cấp: lấy tỉ số sức đánh so với lúc đúng cấp, mũ chừng này. */
+  young: 1.6,
+  /** Từ mức này thì có một, hai, rồi ba đợt bầy ra trước đội địch đã soạn. */
+  waves: [0.3, 1.5, 2.6],
+  /** Ải thường soạn cho một tướng chỉ đánh chừng mười giây là xong, nên đi một mình cũng gặp một bầy nhỏ cỡ này. Ải có boss thì không. */
+  solo: 0.5,
+  /**
+   * Tổng máu của bầy bằng `size` × (sức nhóm Phó tướng mũ `grow`) lần đội địch đã soạn. Đội đã soạn ít hoặc nhiều
+   * máu quá thì kéo về khoảng `normal`.
+   * Thêm một tướng thì đội vừa đánh mạnh hơn vừa chịu đòn lâu hơn, nên sức đội tăng nhanh hơn số người.
+   */
+  size: 2.5,
+  grow: 1.35,
+  normal: [46, 60],
+  /** Ải có boss: phần của bầy, vì riêng boss đã trâu thêm theo số Phó tướng. */
+  bossShare: 0.8,
+  /** Chia bầy cho các đợt; phần cuối là hộ vệ đi cùng đội đã soạn. */
+  split: [[0.62, 0.38], [0.34, 0.42, 0.24], [0.22, 0.27, 0.31, 0.2]],
+  /** Máu của con nhỏ và con đầu đàn so với con cùng loài ở ải, ở cấp 1. Lên cấp 100 thì nhân thêm `hpLate`. */
+  hp: 1.3,
+  leadHp: 2,
+  hpLate: 1.6,
+  /**
+   * Sức đánh của con nhỏ so với con cùng loài khi đủ bốn Phó tướng, ở cấp 1 và cấp 100; ít Phó tướng hơn thì giảm theo. Con đầu
+   * đàn nhân thêm `leadAtk`. Tướng cấp cao có hút máu, khiên và chiêu quét cả bầy, nên đội năm tướng cấp 100 chỉ thấy đau khi
+   * bầy đánh mạnh hơn hẳn lúc cấp thấp. Phần mạnh thêm dồn về các cấp cuối (`curve`), lúc tướng đã đủ chiêu và dạng biến hình.
+   */
+  atk: [1.5, 6.5],
+  curve: 2.2,
+  leadAtk: 1.25,
+  /** Phần máu dành cho con đầu đàn, và số con đầu đàn tối đa mỗi đợt. */
+  leadShare: 0.34,
+  leads: 2,
+  /** Số con nhỏ mỗi đợt. Chạm trần thì mỗi con dai hơn, trong khoảng `stretch`. */
+  min: 5,
+  max: 15,
+  stretch: [0.7, 2.2],
+  /** Cứ chừng này con thì có một con thuộc loài đi xen. */
+  mixEvery: 4,
+  /** Đợt trước còn chừng này phần quân thì đợt sau đã kéo tới, báo trước `warnMs`, để trận không bị ngắt quãng. */
+  rush: 0.35,
+  warnMs: 900,
+  /** Tướng hồi chừng này máu trước mỗi đợt bầy. */
+  heal: 0.12,
+  /** Chỗ đứng (ô): khoảng cách ngang và dọc giữa hai con, nửa bề ngang của bầy, chỗ tràn ra ở cuối sân và hai bên sườn. */
+  gap: 2.3,
+  step: 1.9,
+  wide: 9,
+  door: 14.5,
+  flank: 15,
+  /** Bầy ít hơn chừng này thì không chia ra đánh sườn. */
+  flankFrom: 8,
+  /** Ô đất vùng hoang đã sẵn 3 tới 5 đợt nên bầy của mỗi đợt chỉ bằng chừng này. */
+  tileShare: 0.35,
+  /**
+   * Lính của nền văn minh khác: thêm mấy người cho mỗi Phó tướng, máu và sức đánh tính như quái (theo sức đánh của tướng cùng
+   * cấp, sức đánh còn nhân đường cong `atk` ở trên). Lính lên cấp chậm hơn tướng nhiều, lấy nguyên chỉ số thì cấp cao chỉ chạm là tan.
+   */
+  troopsPerMate: 2.5,
+  troopHp: 11,
+  troopAtk: 0.14,
+} as const;
+
+/**
+ * Khí thế và Xung phong của mọi trận trên sân làng (battle/assault/charge.ts). Khí thế tính theo phần quân địch đã hạ chứ không
+ * theo số máu, nên trận cấp nào cũng được Xung phong vài lần.
+ */
+export const CHARGE = {
+  max: 100,
+  /** Vào trận đã có sẵn chừng này. */
+  start: 30,
+  perSecond: 1,
+  /** Hạ trọn một đợt quái hay lính được chừng này; đợt toàn boss hoặc tướng thì được `leadPack`. */
+  pack: 60,
+  leadPack: 140,
+  /** Đánh làng: phá trọn ngôi làng. Một nửa nằm ở công trình, mỗi cái như nhau, một nửa ở quân canh và tướng giữ làng. */
+  village: 220,
+  /** Một đợt viện binh của làng, và tướng dẫn đợt đó. */
+  relief: 40,
+  reliefCaptain: 30,
+  /** Thú triều: một đợt quái, và mỗi boss. */
+  tide: 34,
+  tideBoss: 50,
+  /** Săn boss: rút cạn máu La Hầu. */
+  hunt: 260,
+  /** Một tướng, một lính phe mình vừa ngã. */
+  heroFall: 25,
+  troopFall: 2,
+  everyMs: 100,
+  /** Xung phong kéo dài chừng này; chạy nhanh gấp `move`, mỗi giây ra thêm `aspd` phần đòn, và có Chiến ý (thêm 25% sát thương). */
+  ms: 6000,
+  move: 1.35,
+  aspd: 0.3,
+  /** Tiếng hô hất lùi và làm choáng địch trong chừng này ô quanh mỗi người. */
+  shoutTiles: 2.6,
+  pushPx: 80,
+  stunMs: 600,
+  /** Máy bấm giúp khi số địch trong chừng này ô đáng giá ít nhất `crowd` phần của một đợt, hoặc có tướng hay boss ở đó. */
+  nearTiles: 5,
+  crowd: 0.3,
 } as const;
 
 /** Số tướng và số chỗ quân tối đa của mỗi phe ở Thử trận. */
@@ -44,10 +157,11 @@ export function fieldBoss(level: number): { hp: number; atk: number } {
 }
 
 /**
- * Bù sức cho tướng phe đỏ ở Thử trận. Phe xanh có tướng thống lĩnh với bộ chiêu đầy đủ và vòng cổ vũ quanh mình, phe đỏ thì
- * không, và chênh lệch này lớn dần khi mở thêm chiêu theo cấp. Đo bằng hai đội giống hệt nhau, đứng đối xứng.
+ * Bù sức cho tướng phe đỏ ở Thử trận. Tướng nào cũng mạnh như nhau dù làm thống lĩnh hay không, nhưng tướng thống lĩnh của phe
+ * xanh không bị choáng và cổ vũ quân quanh mình. Qua cấp 60 tướng mở thêm chiêu làm choáng nên phần lợi đó mới đáng kể.
+ * Đo bằng hai đội giống hệt nhau, đứng đối xứng: mỗi bên thắng khoảng một nửa.
  */
-export const sandboxFoe = (level: number): number => 1.22 + 0.28 * Math.max(0, Math.min(1, (level - 30) / 50));
+export const sandboxFoe = (level: number): number => 1 + 0.07 * Math.max(0, Math.min(1, (level - 60) / 3));
 
 export type FieldSide = 'ally' | 'enemy';
 

@@ -70,10 +70,12 @@ export interface DefenseHeroKit {
   canSkillExtra?(sim: DefenseSim, slot: 1 | 2): CanResult;
   /** Bấm chiêu khác lúc đang dở một chiêu thì giữ phím lại, xong chiêu là ra ngay. Bấm tiếp phím khác thì theo phím sau. */
   queues?: boolean;
+  /** Đồng hồ của chiêu 1 và chiêu 2, để Xung phong làm hai chiêu này hồi xong ngay. Thiếu thì là `skill1` và `skill2`. */
+  quick?: readonly (keyof CommanderState['cooldowns'])[];
   /** Thay phép kiểm năng lượng của chiêu 3 (mặc định: đủ `skill3Cost`). */
   skill3Energy?(st: CommanderState): CanResult;
-  /** Chiêu cuối của tướng không thuộc nhóm 3 chiêu (Kael, Ngộ Không). */
-  ultimate?: { skillId: string; cost(st: CommanderState): number; cast(sim: DefenseSim): void };
+  /** Chiêu cuối của tướng không thuộc nhóm 3 chiêu (Kael, Ngộ Không). `check` chạy sau khi đã đủ năng lượng. */
+  ultimate?: { skillId: string; cost(st: CommanderState): number; check?(sim: DefenseSim, st: CommanderState): CanResult; cast(sim: DefenseSim): void };
   /** Biến hình của tướng không thuộc nhóm 3 chiêu. `check` chạy sau khi đã mở khoá và rảnh tay. */
   transform?: { skillId: string; check(sim: DefenseSim, st: CommanderState): CanResult; cast(sim: DefenseSim): void };
 
@@ -99,6 +101,8 @@ export interface DefenseHeroKit {
   /** Sau khi một đòn tướng gây sát thương (đích có thể đã gục). `dealt`: máu đích vừa mất. */
   afterHit?(sim: DefenseSim, st: CommanderState, foe: DefenseUnit, dealt: number, crit: boolean): void;
 
+  /** Nhịp đánh thường của dạng đang ở: lúc trúng cú đầu và lúc xong động tác (ms). Thiếu hoặc null thì theo nhịp chung của tướng. */
+  swing?(st: CommanderState): { hitAt: number; ms: number } | null;
   /** Đòn đánh thường trúng quái: hiệu ứng riêng, trả hệ số sát thương (mặc định 1). */
   basicHit?(sim: DefenseSim, st: CommanderState, u: DefenseUnit, tgt: DefenseUnit): number;
   /** Tuỳ chọn cho đòn đánh thường (Vân Long: đòn nước, nạp ngọc). */

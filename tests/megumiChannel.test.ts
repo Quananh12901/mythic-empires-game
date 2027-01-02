@@ -38,6 +38,22 @@ describe('Trấn Bóng ở Đấu trường', () => {
     expect(sim.channelInfo()!.active).toBe(false);
   });
 
+  it('máy tự dùng thì giữ 5 giây rồi thả để tướng ra chiêu khác', () => {
+    const sim = new BattleSim({ heroId: 'megumi', level: 81, drop: { x: 320, y: 470 }, shikigami: ALL, autoSkill: true, timeLimit: 90_000 });
+    let start = 0;
+    let longest = 0;
+    for (let t = 0; t < 60_000 && !sim.ended; t += 50) {
+      sim.advance(50);
+      for (const u of sim.units) if (u.alive) u.hp = u.maxHp;
+      const on = sim.channelInfo()!.active;
+      if (on && !start) start = sim.time;
+      if (!on) start = 0;
+      if (start) longest = Math.max(longest, sim.time - start);
+    }
+    expect(longest).toBeGreaterThan(MEGUMI_CHANNEL.subMs - 400);
+    expect(longest).toBeLessThan(MEGUMI_CHANNEL.subMs + 400);
+  });
+
   it('di chuyển hoặc bấm lại thì ngừng, cường hóa tắt theo', () => {
     for (const stop of ['move', 'press'] as const) {
       const { sim, u } = arena();

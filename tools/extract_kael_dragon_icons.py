@@ -3,7 +3,7 @@ Cắt 5 biểu tượng chiêu dạng rồng của Kael (Long Hóa) từ tấm G
 
 Đầu vào: assets-src/Kael/kael_dragon_icons_3x2.png
   hàng trên: Bá Long Trảo Quyền, Cuồng Long Loạn Vũ, Long Bộ Tá Lực
-  hàng dưới: Dã Long Huyết, Long Thần Nhất Quyền, ô trống (dấu sao Gemini)
+  hàng dưới: Dã Long Huyết, Long Thần Truy Kích (vẽ cho tên cũ Long Thần Nhất Quyền), ô trống (dấu sao Gemini)
 Đầu ra: public/assets/heroes/kael/skill_<mã>.webp, 256×256 như các biểu tượng Kael khác.
 
 Chạy trong thư mục Mythic-Empires/:  python tools/extract_kael_dragon_icons.py   (hoặc npm run kael-dragon)

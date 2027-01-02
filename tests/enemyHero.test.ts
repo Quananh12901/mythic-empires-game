@@ -48,12 +48,12 @@ describe('tướng địch', () => {
     expect(sim.player.hero.cooldowns.skill1).toBe(0);
   });
 
-  it('Kael địch hóa rồng khi máu thấp và tung tuyệt kỹ', () => {
+  it('Kael địch đánh đủ Long Huyết thì hóa rồng và tung tuyệt kỹ', () => {
     const sim = new BattleSim(duel('lubu', 'kael'));
     sim.hero.hp = sim.hero.maxHp = 1e8;
     sim.run(90_000);
     expect(sim.log.some((e) => e.type === 'transform' && byFoe(sim)(e) && e.on)).toBe(true);
-    expect(sim.log.some((e) => e.type === 'action' && byFoe(sim)(e) && (e.action === 'ultimate' || e.action === 'dragonGodFist'))).toBe(true);
+    expect(sim.log.some((e) => e.type === 'action' && byFoe(sim)(e) && (e.action === 'ultimate' || e.action === 'dragonChase'))).toBe(true);
   });
 
   it('tướng địch cấp thấp chỉ dùng chiêu đã mở', () => {
@@ -85,9 +85,11 @@ describe('tướng địch', () => {
   it('Long Hóa của Kael người chơi không bị tướng Kael địch tắt hộ', () => {
     const sim = new BattleSim({ ...duel('kael', 'kael'), unlockAllSkills: true });
     sim.hero.hp = sim.hero.maxHp = 1e8;
-    expect(sim.requestTransform()).toBe(true);
+    Object.assign(sim.hero, { blood: 100, wake: true });
     sim.run(3000);
     expect(sim.player.hero.dragon).toBe(true);
+    // Long Huyết hai bên cũng tách riêng: Kael địch còn đang tích
+    expect(sim.foeHero!.dragon).toBe(false);
     // năng lượng hai bên tách riêng
     sim.foeHero!.energy = 0;
     sim.player.hero.energy = 100;

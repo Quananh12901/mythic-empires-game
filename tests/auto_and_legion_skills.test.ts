@@ -134,7 +134,7 @@ describe('Tự động kỹ năng & tốc độ x3 trong Đấu trường (Battl
           e.type === 'clone' ||
           e.type === 'saint' ||
           e.type === 'moonDomain' ||
-          (e.type === 'action' && (e.action === 'ultimate' || e.action === 'havoc' || e.action === 'dragonGodFist'))
+          (e.type === 'action' && (e.action === 'ultimate' || e.action === 'havoc' || e.action === 'dragonChase'))
         ) {
           usedSpecial = true;
         }

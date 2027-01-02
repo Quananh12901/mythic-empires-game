@@ -178,7 +178,7 @@ export abstract class HeroFieldScene extends Phaser.Scene {
     this.cloneStates.clear();
   }
 
-  /** Lãnh Địa Mặt Trăng (cả trận lên cung trăng, lá đa rơi) và màn tối của Long Thần Nhất Quyền. */
+  /** Lãnh Địa Mặt Trăng (cả trận lên cung trăng, lá đa rơi) và màn tối lúc Dương Tiễn dừng thời gian. */
   protected updateScreenFx(sim: DefenseSim, dt: number): void {
     heroFx.updateMoonDomain(this, sim, dt);
     heroFx.updateCineDim(this, sim, dt);
@@ -191,7 +191,6 @@ export abstract class HeroFieldScene extends Phaser.Scene {
     this.kaelRig?.setVisible(false);
     this.wkRig?.setVisible(false);
     this.shRig?.setVisible(false);
-    if (this.activeRigHero === 'wukong' && heroId !== 'wukong') this.dropClones();
     if (heroId === 'kael') {
       if (!this.kaelRig) this.kaelRig = new KaelRig(this, KAEL_BASE);
     } else if (heroId === 'wukong') {
@@ -274,13 +273,20 @@ export abstract class HeroFieldScene extends Phaser.Scene {
     else sfx.ui();
   }
 
+  /** Kael đầy Long Huyết: hóa rồng (phím T, chạm vào Kael hoặc nhãn trên khung tướng). Trả về false khi chưa hóa được. */
+  wakeKael(): boolean {
+    if (this.phase !== 'fight' || !this.sim?.requestWake()) return false;
+    sfx.ui();
+    return true;
+  }
+
   /** Chiêu theo ô 1, 2, 3 (phím Q, W, E) của tướng đang điều khiển, hoặc của Mahoraga khi đang nắm Mahoraga. */
   castSlot(slot: 1 | 2 | 3): void {
     const sim = this.sim;
     if (this.phase !== 'fight' || !sim) return;
     if (sim.pilotingShiki) sim.requestMahoragaSkill(slot);
     else if (sim.isTriSkillCommander()) [() => sim.requestSkill1(), () => sim.requestSkill2(), () => sim.requestSkill3()][slot - 1]();
-    // Kael: Q Bách Liệt Quyền, W Thiên Long Phá Giới, E Long Hóa. Ngộ Không: Q Phân Thân, W Đại Náo.
+    // Kael: Q Bách Liệt Quyền, W Thiên Long Phá Giới, E Bão Quyền. Ngộ Không: Q Phân Thân, W Đại Náo.
     else if (sim.isKaelCommander()) [() => sim.requestCombo(), () => sim.requestUltimate(), () => sim.requestTransform()][slot - 1]();
     else if (slot === 1) sim.requestUltimate();
     else if (slot === 2) sim.requestTransform();
@@ -294,6 +300,7 @@ export abstract class HeroFieldScene extends Phaser.Scene {
     kb?.on('keydown-E', () => this.castSlot(3));
     kb?.on('keydown-F', () => this.togglePilotShiki());
     kb?.on('keydown-V', () => this.useItem());
+    kb?.on('keydown-T', () => this.wakeKael());
     // Trấn Bóng dùng được cả khi đang điều khiển Mahoraga.
     kb?.on('keydown-G', () => {
       if (this.phase === 'fight') this.sim?.requestChannel();

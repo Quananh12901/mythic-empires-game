@@ -34,6 +34,16 @@ export function slow(sim: DefenseSim, e: DefenseUnit, ms: number): void {
   if (e.alive) e.slowedUntil = Math.max(e.slowedUntil, sim.time + ms);
 }
 
+/** Choáng quái và lính. Tướng trấn thủ, boss và công trình không bị. */
+export function daze(sim: DefenseSim, e: DefenseUnit, ms: number): void {
+  if (sim.controllable(e)) stun(sim, e, ms);
+}
+
+/** Gỡ mọi khống chế đang dính. */
+export function breakFree(c: DefenseUnit): void {
+  c.stunnedUntil = c.rootedUntil = c.slowedUntil = 0;
+}
+
 /** Khiên của chiêu: giữ lượng lớn hơn nếu đang có khiên. */
 export function giveShield(sim: DefenseSim, pct: number, ms: number): void {
   const c = sim.commander!;

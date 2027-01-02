@@ -15,12 +15,12 @@ export const STARS_PER_STAGE = STAR_BITS.length;
 export const STAR_HEALTH_RATE = 0.5;
 
 /**
- * Giờ mốc từng ải (giây trong trận). Ải thường lấy từ thời gian thắng của năm tướng khi đánh một mình, tự tung chiêu,
- * đúng cấp đề xuất: khoảng một nửa số tướng đạt được, nên cần thêm Phó tướng, lính hoặc vài cấp là chắc chắn đạt.
- * Ải boss lấy từ đội hai tướng kèm lính, ải 5 lấy từ một tướng kèm lính.
+ * Giờ mốc từng ải (giây trong trận), đo lại ngày 02/01/2027 khi địch bắt đầu kéo ra nhiều đợt. Mỗi ải đánh thử bằng đội 1, 2,
+ * 3 và 5 tướng có kèm lính, đúng cấp đề xuất, tự tung chiêu. Mốc nằm quanh giờ thắng ở giữa của các đội, nên đi mấy tướng cũng
+ * với tới, và cao hơn vài cấp là chắc chắn đạt. Ải boss tính theo đội từ ba tướng trở lên. Đổi số quái ở `HORDE` thì đo lại.
  */
 const PAR_SECONDS: readonly number[] = [
-  15, 18, 22, 32, 68, 12, 14, 26, 35, 68, 16, 24, 30, 30, 58, 36, 36, 68, 64, 70, 20, 23, 33, 40, 84, 16, 26, 30, 32, 68,
+  34, 35, 35, 36, 68, 30, 30, 32, 35, 68, 32, 32, 35, 35, 66, 36, 38, 68, 68, 72, 36, 36, 38, 42, 84, 36, 36, 38, 38, 72,
 ];
 
 export const stageParSeconds = (id: number): number => PAR_SECONDS[Math.min(PAR_SECONDS.length, Math.max(1, Math.floor(id))) - 1];

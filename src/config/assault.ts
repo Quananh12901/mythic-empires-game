@@ -40,8 +40,8 @@ export type RaidGoal =
   | { kind: 'village'; no: number }
   /** Giữ làng mình ở màn `stage`. */
   | { kind: 'hold'; stage: number }
-  /** Thú triều: giữ làng mình trước quái và boss, không có đợt cuối. */
-  | { kind: 'tide' }
+  /** Thú triều: giữ làng mình trước quái và boss, không có đợt cuối. `from`: đợt mở đầu. */
+  | { kind: 'tide'; from?: number }
   /** Giữ ô đất đang bị phản công. */
   | { kind: 'tile'; tile: string }
   /** Đánh làng của người chơi khác. */
@@ -70,11 +70,39 @@ export const HOLD = {
   /** Hai đợt cách nhau tối đa chừng này; hết địch thì đợt sau tới sau `clearMs`. */
   gapMs: 34_000,
   clearMs: 6000,
+  /** Dọn sạch một đợt trong chừng này thì mọi khoảng chờ tới đợt sau nhân với `hurry`. */
+  swiftMs: 10_000,
+  hurry: 0.45,
   /** Địch đổ bộ cách công trình ít nhất chừng này ô, để lính canh và tháp kịp chặn. */
   landGap: 5,
   /** Tướng gục thì chừng này sau đứng dậy ở chỗ gác với một phần máu. */
   reviveMs: 20_000,
   reviveHp: 0.6,
+} as const;
+
+/**
+ * Viện binh của làng máy (battle/assault/relief.ts): người giữ làng đã ngã hết, hoặc làng đã mất chừng ấy nhà, thì quân các làng
+ * bên kéo tới đánh giáp mặt. Quân đông theo số Phó tướng người chơi mang theo; đi một mình thì không có.
+ */
+export const RELIEF = {
+  /** Từ làng số mấy thì có đợt thứ nhất, đợt thứ hai. */
+  from: [3, 10],
+  /** Làng mất chừng này phần trăm nhà thì đợt đó tới dù còn người giữ. Mất quá `over` thì không ai tới nữa. */
+  at: [40, 68],
+  over: 88,
+  warnMs: 2600,
+  /** Lệch chừng này (radian) so với hướng của đội tấn công. */
+  flank: 0.9,
+  /** Chỗ quân mỗi đợt: `space`, cộng `perMate` cho mỗi Phó tướng. Đánh nhẹ tay hơn bầy địch trên sân trống, vì còn tháp bắn giúp. */
+  space: 3,
+  perMate: 2.5,
+  atk: 0.8,
+  /** Tướng làng bên dẫn đợt cuối, từ làng số này trở đi. Mỗi Phó tướng của người chơi cho người đó thêm chừng này phần máu. */
+  captainFrom: 10,
+  captainHp: 0.35,
+  /** Làng vỡ: lửa lan khắp làng, mỗi giây đốt chừng này phần máu của từng công trình, và mọi đòn lên công trình mạnh gấp `rout`. */
+  burn: 0.05,
+  rout: 2.5,
 } as const;
 
 // ------------------------------------------------------------ quân trong trận đánh làng

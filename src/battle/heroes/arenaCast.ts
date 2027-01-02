@@ -46,6 +46,11 @@ export function root(sim: BattleSim, e: Unit, ms: number): void {
   else e.snareUntil = Math.max(e.snareUntil ?? 0, sim.time + ms);
 }
 
+/** Gỡ mọi khống chế đang dính. */
+export function breakFree(h: Unit): void {
+  h.stunnedUntil = h.rootedUntil = h.slowedUntil = 0;
+}
+
 /** Đối thủ đứng trong vòng tròn quanh `at` (chiều sâu nén một nửa như mọi khoảng cách trên sàn, tính tới mép thân to). */
 export function inCircle(sim: BattleSim, h: Unit, at: { x: number; y: number }, radius: number): Unit[] {
   return sim.foes(h).filter((e) => sim.dist(at, e) <= radius + sim.bodyExtra(h, e));

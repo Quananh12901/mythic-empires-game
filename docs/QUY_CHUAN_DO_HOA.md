@@ -115,3 +115,5 @@ Ngộ Không giữ dáng đứng ngầu của `celestial.webp`, không dùng dá
 - `<tên>-field.png`: nền của Thủ thành và Công thành đã gỡ; `<tên>-lanes-field` còn dùng để cắt nền thẻ lính.
 - `village-<nền văn minh>.png`: bản đồ làng cũ, 1672x941. Từ bản 0.9.0 game dùng bản nét hơn ở `assets-src/village/map_<nền văn minh>.png`, xuất bằng `python tools/cut_sheets.py maps`. Có bản đó thì `apply_scenes.py` bỏ qua bản cũ. Bãi cỏ giữa phải khớp `meadow.webp`, vì lưới xây dựng phủ đúng khung ảnh (game kéo ảnh ra 2280x1283).
 - `blessings.png`: 10 biểu tượng, tấm 5x2 nền hồng.
+
+Bảy nền sân trống (Vượt ải, Tháp, Lãnh thổ, Thử trận) để riêng ở `assets-src/battlefields/`, xuất bằng `python tools/cut_battlefields.py`. Câu lệnh vẽ và cách thêm vùng mới ở `docs/TRANH_CHIEN_TRUONG.md`.

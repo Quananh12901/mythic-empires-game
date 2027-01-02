@@ -252,6 +252,7 @@ export function empowerShikis(sim: BattleSim, h: ShikiOwner, ms: number): number
 export function startMegumiChannel(sim: BattleSim): void {
   const h = sim.hero;
   h.skillReady.channel = sim.time + MEGUMI_CHANNEL.cooldown;
+  if (h === sim.player.hero) sim.channelByHand = false;
   if (h === sim.player.hero && sim.pilotShikiId === null) sim.moveOrder = null;
   sim.beginAction(h, 'megumiChannel', MEGUMI_CHANNEL.duration);
   sim.emit({ type: 'heroSkill', t: sim.time, unit: h.id, heroId: 'megumi', slot: 4, x: h.x, y: h.y, toX: h.x, toY: h.y, facing: h.facing });

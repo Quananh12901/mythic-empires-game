@@ -1,5 +1,6 @@
 /**
- * Hình vẽ riêng của Kael: đầu rồng có hàm rời, thân rồng dài, nón khí nén, vệt tay, móng cào, vảy, sừng, phiến đá, lửa than.
+ * Hình riêng của Kael. Tranh Gemini: đầu và thân rồng lửa, nắm đấm lửa, pháp tướng lửa, lửa bùng, vòng lửa.
+ * Vẽ bằng code: nón khí nén, vòng nén, vệt tay, bóng nắm đấm, vảy, sừng, phiến đá, lưỡi lửa.
  * Vẽ sẵn màu và viền tối để vẫn rõ trên nền cỏ sáng khi hoà thường; hoà cộng chỉ dùng làm điểm nhấn.
  */
 import type Phaser from 'phaser';
@@ -9,8 +10,6 @@ type Ctx = CanvasRenderingContext2D;
 type P = readonly [number, number];
 
 const INK = '#24060a';
-const BLOOD = '#7a1410';
-const EMBER = '#d23a16';
 const HOT = '#ff8a24';
 const GOLD = '#ffd873';
 
@@ -58,181 +57,54 @@ const inked = (c: Ctx, fill: string | CanvasGradient, line = 5) => {
   c.fill();
 };
 
-/** Vảy lợp ngói phủ một vùng đã cắt (clip). Vảy quay đuôi về bên trái. */
-const scaleField = (c: Ctx, x0: number, y0: number, x1: number, y1: number, r: number) => {
-  for (let row = 0, y = y0; y < y1; y += r * 0.82, row++) {
-    for (let x = x1 + (row % 2) * r * 0.75; x > x0; x -= r * 1.5) {
-      c.beginPath();
-      c.arc(x, y, r, Math.PI * 0.62, Math.PI * 1.38);
-      c.strokeStyle = 'rgba(30,4,6,.62)';
-      c.lineWidth = r * 0.2;
-      c.stroke();
-      c.beginPath();
-      c.arc(x + r * 0.2, y, r, Math.PI * 0.8, Math.PI * 1.36);
-      c.strokeStyle = 'rgba(255,170,70,.55)';
-      c.lineWidth = r * 0.11;
-      c.stroke();
-    }
-  }
-};
-
 // ------------------------------------------------------------------ rồng
 
-/** Chỗ nối cổ và bản lề hàm, theo tỉ lệ của ảnh đầu rồng. */
-export const HEAD = { neckX: 0.3, neckY: 0.45, jawX: 186 / 256, jawY: 121 / 256 } as const;
+/**
+ * Rồng lửa (tools/cut_skill_art.py): đầu há miệng, đầu nghiến răng cắt cùng khung, và dải thân quay đầu sang phải.
+ * `neckX`, `neckY`: chỗ cổ nối vào thân, theo tỉ lệ khung đầu. `w`: bề ngang khung đầu, px.
+ */
+export const DRAGON = { open: 'fxart-dragon_open', shut: 'fxart-dragon_shut', body: 'fxart-dragon_body', w: 615, neckX: 0.3, neckY: 0.66 } as const;
 
-/** Nét vẽ đầu rồng trong bộ tranh phép có sẵn (khoá 'combat-elements', ô 10). Chưa tải thì chỉ còn nền tự vẽ. */
-const inkArt = (s: Phaser.Scene, c: Ctx, alpha: number) => {
-  if (!s.textures.exists('combat-elements')) return;
-  const f = s.textures.getFrame('combat-elements', 10);
-  c.imageSmoothingQuality = 'high';
-  c.globalAlpha = alpha;
-  c.drawImage(f.source.image as CanvasImageSource, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, 512, 512);
-  c.globalAlpha = 1;
-};
+/** Nắm đấm lửa của pháp tướng (tools/cut_skill_art.py). `tipX`: chỗ đầu nắm đấm theo bề ngang. */
+export const FIRE_FIST = { key: 'fxart-fire_fist', h: 150, tipX: 0.9 } as const;
 
-const JAW_CLIP: readonly P[] = [[372, 236], [398, 240], [470, 270], [470, 380], [330, 380], [330, 306], [366, 290]];
+/**
+ * Pháp tướng lửa: bốn dáng xếp 2×2 trong một tấm, chồng khít ở thắt lưng. 0 thủ thế gầm, 1 đấm tay xa, 2 đấm tay gần, 3 kéo tay gần ra sau lấy đà.
+ * `fists`, `shoulders` (vai của tay đang vung), `mouth`: lệch so với thắt lưng, px của tấm tranh, khi quay phải.
+ */
+export const GIANT = {
+  w: 680, h: 515, waistX: 330, waistY: 317,
+  fists: [[145, -112], [244, -46], [300, 29], [-128, -13]],
+  shoulders: [[0, -140], [100, -127], [50, -142], [-70, -150]],
+  mouth: [92, -186],
+} as const;
 
-/** Hàm dưới và khoang miệng, vẽ riêng để đầu rồng ngoạm được. */
-export const texJaw = (s: Phaser.Scene) => makeTex(s, 'kl-jaw', 512, 512, (c) => {
-  smooth(c, [[352, 214], [404, 226], [424, 262], [432, 296], [444, 300], [440, 330], [418, 350], [388, 348], [376, 316], [340, 296], [330, 250]]);
-  inked(c, grad(c, 340, 230, 440, 340, [[0, '#4a0b0c'], [0.55, '#a8260f'], [1, '#e06a1c']]), 7);
-  smooth(c, [[384, 232], [414, 244], [424, 290], [430, 310], [414, 316], [396, 280]]);
-  c.fillStyle = grad(c, 390, 240, 430, 310, [[0, '#ffe08a'], [0.5, '#ff7a1c'], [1, '#8c1a0c']]);
-  c.fill();
-  // nanh dưới
-  for (const [x, y, h] of [[438, 302, 26], [424, 308, 15], [412, 296, 12]]) {
-    lick(c, x, y, x + 4, y - h * 0.5, x + 5, y - h, 5);
-    inked(c, '#fff0cf', 3);
-  }
-  // râu cằm
-  for (let i = 0; i < 5; i++) {
-    lick(c, 424 - i * 11, 342 - i * 2, 404 - i * 13, 366, 380 - i * 16, 376 + (i % 2) * 14, 6);
-    inked(c, i % 2 ? HOT : EMBER, 3);
-  }
-  c.save();
-  poly(c, JAW_CLIP);
-  c.clip();
-  inkArt(s, c, 0.9);
-  c.restore();
-});
+/** Khoá tranh pháp tướng, đã chia sẵn bốn khung `g0`…`g3`. Chưa tải được tranh thì trả null. */
+export function fireGiant(s: Phaser.Scene): string | null {
+  const key = 'fxart-fire_giant';
+  if (!s.textures.exists(key)) return null;
+  const t = s.textures.get(key);
+  if (!t.has('g0')) for (let i = 0; i < 4; i++) t.add(`g${i}`, 0, (i % 2) * GIANT.w, Math.floor(i / 2) * GIANT.h, GIANT.w, GIANT.h);
+  return key;
+}
 
-/** Đầu rồng nhìn ngang, quay phải: sừng ngà, bờm lửa, sọ phủ vảy đỏ than. */
-export const texHead = (s: Phaser.Scene) => makeTex(s, 'kl-head', 512, 512, (c) => {
-  const rnd = seeded(808);
-  // bờm lửa phía sau
-  for (let i = 0; i < 24; i++) {
-    const k = (i * 0.618) % 1, x = 300 - 90 * Math.sin(k * Math.PI) + rnd() * 30, y = 136 + k * 166;
-    const tx = 10 + rnd() * 120, ty = y + (k - 0.45) * 190 - 20 + rnd() * 44;
-    lick(c, x, y, (x + tx) / 2 + 20, y - 40 + rnd() * 70, tx, ty, 13 + rnd() * 12);
-    inked(c, grad(c, x, y, tx, ty, [[0, '#ffb13c'], [0.35, '#e8481a'], [1, '#6d0f0e']]), 5);
-  }
-  // sừng
-  for (const [x, y, cx, cy, tx, ty, w] of [[372, 142, 300, 128, 288, 54, 11], [336, 134, 236, 112, 198, 30, 14], [300, 176, 268, 150, 256, 124, 8]]) {
-    lick(c, x, y, cx, cy, tx, ty, w);
-    inked(c, grad(c, x, y, tx, ty, [[0, '#4a1712'], [0.4, '#b98a55'], [1, '#fff1cf']]), 5);
-  }
-  // sọ và cổ
-  const skull: readonly P[] = [
-    [494, 188], [500, 208], [484, 226], [446, 222], [408, 230], [386, 246], [380, 282], [344, 292], [286, 296], [220, 316], [160, 318], [126, 290],
-    [128, 214], [176, 160], [236, 144], [310, 132], [352, 124], [384, 134], [404, 150], [424, 178], [446, 188], [472, 182],
-  ];
-  smooth(c, skull);
-  inked(c, grad(c, 0, 110, 0, 330, [[0, '#4c0d10'], [0.32, '#a3230f'], [0.7, '#d9541a'], [1, '#f3a63c']]), 8);
-  c.save();
-  smooth(c, skull);
-  c.clip();
-  scaleField(c, 70, 120, 372, 340, 17);
-  // khối: lưng cổ và gáy tối, má bắt lửa
-  c.fillStyle = grad(c, 110, 0, 260, 0, [[0, 'rgba(36,4,8,.75)'], [1, 'rgba(36,4,8,0)']]);
-  c.fillRect(0, 0, 512, 512);
-  const cheek = c.createRadialGradient(340, 256, 8, 340, 256, 90);
-  cheek.addColorStop(0, 'rgba(255,170,60,.55)');
-  cheek.addColorStop(1, 'rgba(255,120,30,0)');
-  c.fillStyle = cheek;
-  c.fillRect(0, 0, 512, 512);
-  // mảng tối dưới gò mày, sáng sống mũi
-  c.fillStyle = 'rgba(30,2,6,.5)';
-  smooth(c, [[350, 172], [420, 172], [446, 196], [420, 214], [360, 212]]);
-  c.fill();
-  c.strokeStyle = '#ffb860';
-  c.lineWidth = 5;
-  c.beginPath();
-  c.moveTo(398, 140); c.quadraticCurveTo(424, 176, 488, 190);
-  c.stroke();
-  c.restore();
-  // nanh trên
-  for (const [x, h] of [[482, 24], [468, 34], [450, 20], [434, 24], [418, 15]]) {
-    lick(c, x, 220, x - 2, 220 + h * 0.5, x - 7, 220 + h, 6);
-    inked(c, '#fff3d6', 3);
-  }
-  inkArt(s, c, 1);
-  // mắt
-  const eye = c.createRadialGradient(408, 190, 2, 408, 190, 34);
-  for (const [at, col] of [[0, '#ffffff'], [0.25, '#ffe58a'], [0.5, 'rgba(255,90,20,.8)'], [1, 'rgba(255,40,10,0)']] as const) eye.addColorStop(at, col);
-  c.fillStyle = eye;
-  c.fillRect(370, 150, 80, 80);
-});
+/** Bụi lửa phụt lên từ đất. `footX`, `footY`: chân lửa, px của tranh. */
+export const FIRE_BURST = { key: 'fxart-fire_burst', w: 596, h: 445, footX: 298, footY: 436 } as const;
 
-/** Thân rồng trải thẳng, đầu bên phải: đuôi thon, vảy lợp, bụng vàng, bờm lửa dọc lưng, hai cặp móng. */
-export const texBody = (s: Phaser.Scene) => makeTex(s, 'kl-body', 1024, 256, (c) => {
-  const rnd = seeded(4242);
-  const half = (x: number) => 4 + 50 * Math.min(1, (x / 620) ** 0.75) * (x > 900 ? 1 - (x - 900) / 900 : 1);
-  const mid = 138;
-  // chùm lửa đuôi
-  for (let i = 0; i < 7; i++) {
-    lick(c, 120, mid, 60, mid - 50 + i * 16, 4 + rnd() * 26, mid - 78 + i * 26, 12);
-    inked(c, grad(c, 120, 0, 0, 0, [[0, '#ffb23e'], [0.5, EMBER], [1, BLOOD]]), 5);
+/** Vòng lửa nằm trên đất nhìn nghiêng. `midX`, `midY`: tâm vòng, `radius`: bán kính ngang, px của tranh. */
+export const FIRE_RING = { w: 768, h: 450, midX: 378, midY: 273, radius: 303 } as const;
+
+/** Khoá tranh vòng lửa, đã chia sẵn nửa xa `back` và nửa gần `front` để tướng đứng lọt giữa vòng. Chưa tải được tranh thì trả null. */
+export function fireRing(s: Phaser.Scene): string | null {
+  const key = 'fxart-fire_ring';
+  if (!s.textures.exists(key)) return null;
+  const t = s.textures.get(key);
+  if (!t.has('back')) {
+    t.add('back', 0, 0, 0, FIRE_RING.w, FIRE_RING.midY);
+    t.add('front', 0, 0, FIRE_RING.midY, FIRE_RING.w, FIRE_RING.h - FIRE_RING.midY);
   }
-  // bờm lưng
-  for (let x = 1010; x > 90; x -= 27) {
-    const h = half(x), tall = 26 + h * 0.75 + rnd() * 18;
-    lick(c, x, mid - h + 6, x - 22, mid - h - tall * 0.7, x - 58 - rnd() * 20, mid - h - tall, 13);
-    inked(c, grad(c, 0, mid - h, 0, mid - h - tall, [[0, '#ffc04c'], [0.45, '#ee5418'], [1, '#7a1210']]), 5);
-  }
-  // chân móng
-  for (const x of [420, 800]) {
-    for (const back of [1, 0]) {
-      const px = x + back * 46, base = mid + half(px) * 0.55;
-      smooth(c, [[px - 24, base - 8], [px + 20, base - 8], [px + 30, base + 30], [px + 52, base + 44], [px + 36, base + 60], [px + 2, base + 46]]);
-      inked(c, back ? '#5a0f0e' : '#b8300f', 6);
-      for (let i = 0; i < 3; i++) {
-        lick(c, px + 34 + i * 7, base + 56 - i * 9, px + 56 + i * 6, base + 60 - i * 10, px + 66 + i * 8, base + 74 - i * 13, 6);
-        inked(c, '#fff0cc', 3);
-      }
-    }
-  }
-  const outline: P[] = [];
-  for (let x = 60; x <= 1024; x += 24) outline.push([x, mid - half(x)]);
-  for (let x = 1024; x >= 60; x -= 24) outline.push([x, mid + half(x)]);
-  poly(c, outline);
-  inked(c, grad(c, 0, mid - 54, 0, mid + 54, [[0, '#430a0e'], [0.3, '#a5220f'], [0.62, '#e0591a'], [0.72, '#ffc65a'], [1, '#b56a1e']]), 9);
-  c.save();
-  poly(c, outline);
-  c.clip();
-  scaleField(c, 40, mid - 54, 1050, mid + 16, 16);
-  // đốt bụng
-  for (let x = 1020; x > 60; x -= 19) {
-    const h = half(x);
-    c.strokeStyle = 'rgba(92,30,8,.8)';
-    c.lineWidth = 3;
-    c.beginPath();
-    c.moveTo(x, mid + h * 0.36);
-    c.quadraticCurveTo(x - 15, mid + h * 0.7, x - 4, mid + h);
-    c.stroke();
-  }
-  // khe nóng giữa lớp vảy
-  c.strokeStyle = 'rgba(255,196,84,.85)';
-  c.lineWidth = 3;
-  for (let i = 0; i < 13; i++) {
-    let x = 160 + i * 66, y = mid - 26 + rnd() * 24;
-    c.beginPath();
-    c.moveTo(x, y);
-    for (let j = 0; j < 4; j++) c.lineTo((x += 10 + rnd() * 10), (y += (rnd() - 0.5) * 24));
-    c.stroke();
-  }
-  c.restore();
-});
+  return key;
+}
 
 // ------------------------------------------------------------------ nắm đấm
 
@@ -337,15 +209,6 @@ export const texFist = (s: Phaser.Scene) => makeTex(s, 'kl-fist', 256, 160, (c) 
     c.beginPath();
     c.arc(230, y, 10, -1.3, 1.1);
     c.stroke();
-  }
-});
-
-/** Ba rãnh móng cào: mép than tối, trong nóng đỏ. Quét từ trên trái xuống dưới phải. */
-export const texClaw = (s: Phaser.Scene) => makeTex(s, 'kl-claw', 512, 512, (c) => {
-  for (const [ox, oy, k] of [[-86, 56, 0.84], [4, 0, 1], [90, -56, 0.86]]) {
-    const p0: P = [256 + ox - 170 * k, 256 + oy - 190 * k], p1: P = [256 + ox + 70 * k, 256 + oy - 60 * k], p2: P = [256 + ox + 130 * k, 256 + oy + 200 * k];
-    const at = (t: number): P => [(1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * p1[0] + t * t * p2[0], (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * p1[1] + t * t * p2[1]];
-    brush(c, 300 + ox, at, (t) => 25 * k * Math.sin(Math.PI * t) ** 0.8 + 1);
   }
 });
 

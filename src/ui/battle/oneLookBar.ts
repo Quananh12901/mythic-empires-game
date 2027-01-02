@@ -1,15 +1,16 @@
-import { SUN } from '../../config/nhatthuc';
 /**
  * Ba ô chiêu và huy hiệu trạng thái của các tướng một bộ tranh (`ONE_LOOK_IDS`),
  * dùng chung cho thanh Đấu trường và thanh của các trận trên sân rộng.
  */
-import { DUONGTIEN_TUNING, isYang, type GiantForm } from '../../config/duongtien';
+import { DUONGTIEN_TUNING, isYang } from '../../config/duongtien';
+import type { GiantForm } from '../../config/giant';
 import { GIACAT_TUNING } from '../../config/giacatluong';
 import { HANGNGA_TUNING } from '../../config/hangnga';
 import { heroPortrait, type OneLookId } from '../../config/heroArt';
-import { DUONGTIEN_FORM_SKILLS, hasSkill, HEROES, type HeroId } from '../../config/heroes';
+import { GIANT_NAMES, GIANT_SKILLS, hasSkill, HEROES, type HeroId } from '../../config/heroes';
 import { NGUU_TUNING } from '../../config/nguumavuong';
 import { NHAITI_TUNING } from '../../config/nhaiti';
+import { SUN, sunStage } from '../../config/nhatthuc';
 import { THANHSUONG_TUNING } from '../../config/thanhsuong';
 import { TRI_SKILL_HEROES } from '../../config/triSkillHeroes';
 
@@ -52,11 +53,13 @@ const BAR: Record<OneLookId, Pick<TriBarSpec, 'cds' | 'casting'>> = {
 };
 
 /** Ba chiêu của dạng biến hình. Mã chiêu vẫn là của hình người vì mở khoá tính theo đó. */
-const FORM_BAR: Partial<typeof BAR> = {
+const FORM_BAR: Partial<Record<OneLookId, Partial<TriBarSpec>>> = {
   duongtien: {
     cds: [DUONGTIEN_TUNING.thienla.cooldown, DUONGTIEN_TUNING.dison.cooldown, DUONGTIEN_TUNING.thucnhat.cooldown],
     casting: ['Quăng xích', 'Nhổ núi'],
   },
+  // Toái Nhật Quyền dùng được bất cứ lúc nào trong dạng này và không tốn năng lượng.
+  nhatthuc: { cds: [SUN.hopnhat.cooldown, SUN.cuunhat.cooldown, SUN.toainhat.rest], cost3: 0, casting: ['Ép địch', 'Vây đấm'] },
 };
 
 export function oneLookBar(id: OneLookId, form = false): TriBarSpec {
@@ -70,7 +73,7 @@ export function swapForm(id: OneLookId, form: boolean, face: HTMLImageElement | 
   TRI_SKILL_HEROES[id]!.ids.forEach((skill, i) => {
     const b = buttons[i];
     if (!b || b.classList.contains('locked')) return;
-    const s = (form && DUONGTIEN_FORM_SKILLS.find((k) => k.replaces === skill)) || HEROES[id].skills.find((k) => k.id === skill)!;
+    const s = (form && GIANT_SKILLS[id]?.find((k) => k.replaces === skill)) || HEROES[id].skills.find((k) => k.id === skill)!;
     (b.querySelector('img') as HTMLImageElement).src = s.icon;
     b.title = s.name + sep + s.description;
     b.setAttribute('aria-label', s.name);
@@ -80,7 +83,8 @@ export function swapForm(id: OneLookId, form: boolean, face: HTMLImageElement | 
 
 /** Tải sẵn chân dung và biểu tượng của dạng biến hình, để lúc đổi giữa trận ô chiêu không trống. */
 export function warmForm(id: HeroId, level: number): void {
-  if (id === 'duongtien' && hasSkill(id, level, 'phaptuong')) for (const src of [heroPortrait(id, true), ...DUONGTIEN_FORM_SKILLS.map((s) => s.icon)]) new Image().src = src;
+  const form = GIANT_NAMES[id];
+  if (form && hasSkill(id, level, form.skillId)) for (const src of [heroPortrait(id, true), ...GIANT_SKILLS[id]!.map((s) => s.icon)]) new Image().src = src;
 }
 
 /** Những thứ tướng đang tích, hai loại trận đưa vào giống nhau. */
@@ -94,7 +98,7 @@ export interface OneLookState {
   lamps?: number;
   /** Tầng Kiếm Ý của Thanh Sương, số đòn đã đếm cho mắt thứ ba của Dương Tiễn. */
   stacks: number;
-  /** Dạng Pháp Tướng của Dương Tiễn. */
+  /** Dạng khổng lồ và phần mặt trời La Hầu đã ăn. */
   form?: GiantForm;
   /** Số địch đang bị Nhai Tí ghi thù. */
   grudges: number;
@@ -133,6 +137,13 @@ export function oneLookChips(id: OneLookId, s: OneLookState): BarChip[] {
     }
     // Hiện cả lúc bằng 0: ẩn đi thì hàng huy hiệu trống, các nút bên dưới trên điện thoại nhảy lên xuống sau mỗi lần đếm đủ.
     if (hasSkill(id, s.level, 'thauthi')) out.push({ cls: s.stacks >= every - 1 ? 'stack.full' : 'stack', text: `Thần Nhãn ${s.stacks}/${every}` });
+  } else if (id === 'nhatthuc' && s.form) {
+    const until = s.form.giantUntil;
+    if (until !== undefined) out.push({ cls: 'dragon', text: `Toàn Thực ${Math.ceil(Math.max(1, until - s.now) / 1000)}s`, title: 'Không thể gục. Hết giờ thì đập nát mặt trời' });
+    else {
+      const n = Math.floor(s.form.eaten ?? 0);
+      out.push({ cls: sunStage(s.form) >= 2 ? 'stack.full' : 'stack', text: `Nhật thực ${n}%`, title: 'Ra đòn trúng để ăn dần mặt trời. Đủ 100% thì nuốt chửng' });
+    }
   }
   return out;
 }

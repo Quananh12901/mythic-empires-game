@@ -1,7 +1,9 @@
-/** Vạch sân của trận trực diện: vùng xanh của phe mình, vùng đỏ của phe địch, dải trống ở giữa. Vào trận thì mờ đi, chỉ còn đường giữa. */
+/** Mặt sân của trận trực diện: tranh chiến trường, vùng xanh của phe mình, vùng đỏ của phe địch, dải trống ở giữa. Vào trận thì các vạch tan hết. */
 import type Phaser from 'phaser';
 import { toField, type Pt } from '../../battle/assault/grid';
-import { FIELD, spotTile, type FieldSide } from '../../config/field';
+import { GROUND_RATIO, GROUND_W } from '../../config/battlefields';
+import { FIELD, fieldAngle, spotTile, type FieldSide } from '../../config/field';
+import type { CameraArea } from '../../world/CameraController';
 
 const DEPTH = -3;
 const TINT: Record<FieldSide, number> = { ally: 0x58c8ff, enemy: 0xff5a48 };
@@ -15,6 +17,15 @@ export function zoneCorners(angle: number, side: FieldSide): Pt[] {
     const p = spotTile(angle, { along, across });
     return toField(p.x, p.y);
   });
+}
+
+/** Phần đất của trận: đúng bằng tấm tranh chiến trường, tâm tranh ở giữa sân. Máy quay không ra khỏi đây nên mép sân luôn là cảnh vẽ. */
+export function fieldArea(angle: number): CameraArea {
+  const mid = spotTile(angle, { along: 0, across: 0 });
+  const c = toField(mid.x, mid.y);
+  const w = angle === fieldAngle(true) ? GROUND_W.portrait : GROUND_W.landscape;
+  const h = w * GROUND_RATIO;
+  return { x: c.x - w / 2, y: c.y - h / 2, w, h, maxZoom: 1.35 };
 }
 
 export class FieldView {
@@ -49,7 +60,7 @@ export class FieldView {
   update(dt: number, arranging: boolean): void {
     this.alpha += ((arranging ? 1 : 0) - this.alpha) * (1 - Math.exp(-dt / 220));
     this.zones.setAlpha(this.alpha);
-    this.mid.setAlpha(0.35 + 0.65 * this.alpha);
+    this.mid.setAlpha(this.alpha);
   }
 
   destroy(): void {

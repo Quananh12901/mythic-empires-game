@@ -11,7 +11,7 @@ import * as bosses from './bosses/core';
 import { troopDef, WEAKEN_ATK_MULT } from '../../config/army';
 import { ARENA_ECONOMY } from '../../config/battleGold';
 import { DIEPHAM_TUNING } from '../../config/diepham';
-import { SKILL_TUNING } from '../../config/heroes';
+import { hasSkill, SKILL_TUNING } from '../../config/heroes';
 import { MEGUMI_CHANNEL } from '../../config/megumi';
 import { applyAdapt, parryAdaptNotch, parryChanceVs } from '../../systems/shikigami';
 import { WUKONG_TUNING } from '../../config/wukong';
@@ -20,17 +20,19 @@ import {
   absorbWard,
   adaptedDamage,
   applyMark,
+  blinded,
   defFactor,
   exorciseDamageMult,
   FOE_COUNTERS,
-  healFactor,
+  mend,
   rallyDamage,
 } from '../../config/counters';
+import { KAEL } from '../../config/kael';
 import { type AnyHitKind, type UnitAction, type Unit } from './types';
 import { arenaKitOf, type ArenaHitMods } from '../heroes/arenaKit';
 
 /** Sát thương theo thời gian: không làm khựng, không cho năng lượng, không bị thế đỡ chặn. */
-const DOT_KINDS: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>(['lubuBurn', 'moonDot', 'shikiBleed', 'giacatluongTrap']);
+const DOT_KINDS: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>(['lubuBurn', 'moonDot', 'shikiBleed', 'giacatluongTrap', 'nhatthucHalo']);
 /** Tuyệt kỹ nhiều nhịp, đòn dội và đòn lan nhỏ: trúng nhưng không hoàn năng lượng. */
 const NO_ENERGY: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>([
   'vanlongStorm',
@@ -52,6 +54,22 @@ const NO_ENERGY: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>([
   'duongtienShock',
   'duongtienGiantSkill3',
   'duongtienDevour',
+  'nhatthucSkill2',
+  'nhatthucSkill3',
+  'nhatthucSweep',
+  'nhatthucCrescent',
+  'nhatthucTrail',
+  'nhatthucSwallow',
+  'nhatthucShell',
+  'nhatthucErupt',
+  'nhatthucGiantSkill1',
+  'nhatthucGiantSkill2',
+  'nhatthucGiantSkill3',
+  'storm',
+  'dragonChase',
+  'dragonRoar',
+  'dragonMeteor',
+  'dragonAvatar',
 ]);
 /** Thiên Nhãn và Thiên Cẩu Thực Nhật (Dương Tiễn): không né và không gạt được. Đỡ tay vẫn chặn. */
 const SURE_HIT: ReadonlySet<AnyHitKind> = new Set<AnyHitKind>(['duongtienSkill3', 'duongtienCut', 'duongtienRay', 'duongtienGiantSkill3', 'duongtienDevour']);
@@ -70,14 +88,6 @@ export function heroAttack(sim: BattleSim, h: Unit, target: Unit): void {
   const kit = sim.triKit();
   if (kit) {
     if (sim.time >= h.nextAttack) kit.basic(h, target);
-    return;
-  }
-  // Bách Liệt Quyền chỉ ra khi người chơi (hoặc AI) đã bấm, không còn tự dùng khi hết hồi chiêu.
-  if (sim.pending.combo && sim.can(h.level, 'bachliet') && sim.time >= h.cooldowns.combo) {
-    sim.pending.combo = false;
-    // Dạng rồng: Cuồng Long Loạn Vũ thay Bách Liệt Quyền, cùng hồi chiêu.
-    if (h.dragon) kaelArena.startRampage(sim, h, target);
-    else kaelArena.startCombo(sim, h, target);
     return;
   }
   if (sim.time >= h.nextAttack) startBasic(sim, h, target);
@@ -183,6 +193,10 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
     sim.emit({ type: 'dodge', t: sim.time, unit: tgt.id, attacker: att.id });
     return;
   }
+  if (!sure && !lingering && !DOT_KINDS.has(kind) && blinded(att, sim.time, () => sim.rand())) {
+    sim.emit({ type: 'dodge', t: sim.time, unit: tgt.id, attacker: att.id, miss: true });
+    return;
+  }
   // Ngữ cảnh của người ra đòn và của tướng bị đánh: không phụ thuộc ngữ cảnh đang chạy.
   const ac = sim.ctxOf(att);
   const tc = sim.heroCtx(tgt);
@@ -232,9 +246,9 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       }
     }
     if (att.dragon) raw *= 1 + tune.longhoa.dmg;
-    // Long Thần Nhất Quyền luôn chí mạng.
-    if (kind === 'dragonGodFist') {
-      raw *= tune.longthan.critMult;
+    // Ám kình của Long Thần Truy Kích nổ thì luôn chí mạng.
+    if (kind === 'dragonBurst') {
+      raw *= KAEL.chase.crit;
       crit = true;
     }
     if (sim.isSaint(att)) raw *= 1 + DIEPHAM_TUNING.hienhoa.dmg;
@@ -246,13 +260,14 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
       armorFactor = hit.armorFactor;
       if (hit.crit) crit = true;
     }
-    if (sim.canAt(ac, att.level, 'hoanhan')) {
-      const hn = WUKONG_TUNING.hoanhan;
-      if (tgt.look.startsWith('shadow')) raw *= 1 + hn.illusionBonus;
-      if (sim.rand() < hn.critChance) {
-        raw *= hn.critMult;
-        crit = true;
-      }
+  }
+  // Phân thân của Ngộ Không đang làm Phó tướng không có ngữ cảnh riêng, nhưng vẫn mang Hoả Nhãn.
+  if (ac ? sim.canAt(ac, att.level, 'hoanhan') : att.look === 'wukongClone' && hasSkill('wukong', att.level, 'hoanhan')) {
+    const hn = WUKONG_TUNING.hoanhan;
+    if (tgt.look.startsWith('shadow')) raw *= 1 + hn.illusionBonus;
+    if (sim.rand() < hn.critChance) {
+      raw *= hn.critMult;
+      crit = true;
     }
   }
   const def = tgt.def * (tgt.dragon ? 1 + tune.longhoa.def : 1) * (sim.isSaint(tgt) ? 1 + DIEPHAM_TUNING.hienhoa.def : 1) * armorFactor * defFactor(tgt, sim.time);
@@ -284,8 +299,8 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
   if (!isDot) tgt.hurtAt = sim.time;
   const actual = hpLoss + absorbed;
   let heal = 0;
-  // Thức thần của Megumi phó tướng: tính thành tích cho tướng chính như mọi Phó tướng khác.
-  const owner = att.ownerId !== null ? (sim.unit(att.ownerId) ?? (att.shiki ? sim.player.hero : undefined)) : undefined;
+  // Thức thần và phân thân của Phó tướng: tính thành tích cho tướng chính như mọi Phó tướng khác.
+  const owner = att.ownerId !== null ? (sim.unit(att.ownerId) ?? sim.player.hero) : undefined;
   if (owner) {
     // phân thân: cộng vào thành tích của bản thể, không cho năng lượng
     owner.dealt += actual;
@@ -310,8 +325,7 @@ export function dealDamage(sim: BattleSim, att: Unit, tgt: Unit, mult: number, k
     if (att.dragon && !isDot) {
       const low = sim.canAt(ac, att.level, 'huyetmach') && att.hp / att.maxHp < tune.dalong.frenzyHp;
       const steal = low ? tune.dalong.lowHpLifesteal : tune.longhoa.lifesteal;
-      heal = Math.min(att.maxHp - att.hp, Math.round(actual * steal * healFactor(att, sim.time)));
-      att.hp += heal;
+      heal = mend(att, actual * steal, sim.time);
     }
     const extra = arenaKitOf(ac.heroId).extraHeal;
     if (extra) heal += extra(sim, ac, att, actual, isDot, crit);

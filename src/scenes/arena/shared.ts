@@ -45,8 +45,8 @@ export const WK_FADE_MS = 320;
 export const BASE = 0.6;
 export const POST_END_MS = 2600;
 /**
- * Lớp tối của Long Thần Nhất Quyền: trên viền tối (4700), dưới thanh máu (4790+) và hiệu ứng (5000).
- * Kael và bóng rồng được vẽ trên lớp này trong lúc dừng hình.
+ * Lớp tối của tuyệt kỹ Dương Tiễn: trên viền tối (4700), dưới thanh máu (4790+) và hiệu ứng (5000).
+ * Dương Tiễn và hình phía sau lưng được vẽ trên lớp này trong lúc dừng hình.
  */
 export const CINE_DIM_DEPTH = 4740;
 export const CINE_SPIRIT_DEPTH = 4750;

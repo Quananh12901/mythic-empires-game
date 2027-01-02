@@ -1,7 +1,8 @@
-import { stride } from './heroMotion';
+import { hover, stride } from './heroMotion';
 import { fightSettings } from './fightSettings';
 import { hasOrQueued } from './loadGuard';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import { SUN } from '../config/nhatthuc';
 import duongtienFrames from '../config/duongtienFrames.json';
 import type Phaser from 'phaser';
 import { artTierOf, oneLook, type OneLookId } from '../config/heroArt';
@@ -13,7 +14,7 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
  * Diệp Phàm và Megumi dùng lưới 4×2 cho cả di chuyển lẫn chiến đấu. Thánh Thể là tấm riêng.
  * Riêng Ảnh Vương dùng 12 tư thế (4×3).
  * Tướng một bộ tranh (`ONE_LOOK_IDS`) dùng `t1.webp` và `skills_t1.webp` (4×3) cho mọi bậc.
- * Pháp Tướng của Dương Tiễn có hai tấm riêng cùng kiểu lưới: `tf.webp` và `tf_skills.webp`.
+ * Dạng khổng lồ (Pháp Tướng của Dương Tiễn, Toàn Thực của La Hầu) có hai tấm riêng cùng kiểu lưới: `tf.webp` và `tf_skills.webp`.
  * - Các tấm VFX 4×4 (`256×256` mỗi ô) nền đen, vẽ bằng chế độ hoà trộn `ADD` / `SCREEN`.
  */
 
@@ -21,8 +22,8 @@ import sheetHeroMeta from '../config/sheetHeroes.json';
 const DIEPHAM_BACK_END = DIEPHAM_TUNING.basic.backEnd;
 
 export type SheetHeroId = 'lubu' | 'chucuoi' | 'diepham' | 'vanlong' | 'megumi' | OneLookId;
-/** saint1..3: bộ chiêu của dạng biến hình (Thánh Thể của Diệp Phàm, Pháp Tướng của Dương Tiễn). */
-export type SheetHeroAnim = 'idle' | 'run' | 'basic' | 'skill1' | 'skill2' | 'skill3' | 'saint1' | 'saint2' | 'saint3';
+/** saint1..3: bộ chiêu của dạng biến hình (Thánh Thể của Diệp Phàm, dạng khổng lồ của Dương Tiễn và La Hầu). `gulp`: La Hầu nuốt chửng mặt trời. */
+export type SheetHeroAnim = 'idle' | 'run' | 'basic' | 'skill1' | 'skill2' | 'skill3' | 'saint1' | 'saint2' | 'saint3' | 'gulp';
 
 interface SheetCellMeta {
   fw: number;
@@ -55,13 +56,13 @@ export const heroSkillsSheetKey = (id: SheetHeroId, tier = 3) => {
 const SKILL_ART: Partial<Record<SheetHeroId, Record<string, { fw: number; fh: number }>>> = {
   duongtien: duongtienFrames.art,
   // Tấm `lua` gồm nhiều hình khác cỡ, chia khung ở heroes/nhatthuc/art.ts.
-  nhatthuc: { lua: { fw: 1400, fh: 1238 }, no: { fw: 400, fh: 400 }, hoa: { fw: 768, fh: 768 }, hai: { fw: 720, fh: 293 }, an: { fw: 1200, fh: 1200 }, dat: { fw: 900, fh: 900 } },
+  nhatthuc: { lua: { fw: 1400, fh: 1238 }, no: { fw: 400, fh: 400 }, hoa: { fw: 768, fh: 768 }, hai: { fw: 720, fh: 293 }, an: { fw: 1200, fh: 1200 }, dat: { fw: 900, fh: 900 }, nhat: { fw: 512, fh: 512 }, quyen: { fw: 640, fh: 360 } },
 };
-/** Trong số đó, những tấm chỉ dạng Pháp Tướng dùng tới. */
-const FORM_ART: ReadonlySet<string> = new Set(['thiencau', 'nui', 'xich', 'moc']);
+/** Trong số đó, những tấm chỉ dạng khổng lồ dùng tới. */
+const FORM_ART: ReadonlySet<string> = new Set(['thiencau', 'nui', 'xich', 'moc', 'quyen']);
 export const skillArtKey = (id: SheetHeroId, name: string) => `sh-${id}-${name}`;
 
-/** Tấm của dạng biến hình (Thánh Thể, Pháp Tướng), và tấm ra chiêu của Pháp Tướng. */
+/** Tấm của dạng biến hình (Thánh Thể, dạng khổng lồ), và tấm ra chiêu của dạng khổng lồ. */
 export const heroTransformSheetKey = (id: SheetHeroId) => `sh-${id}-tf`;
 const heroFormSkillsKey = (id: SheetHeroId) => `sh-${id}-tf-skills`;
 
@@ -100,7 +101,7 @@ const SHADOW_POSES: Partial<Record<SheetHeroAnim, readonly number[]>> = {
 
 /**
  * Xếp hàng tấm hình của các bậc cho trước; vào trận thì kèm tấm kỹ năng và hiệu ứng.
- * `giant`: Dương Tiễn đủ cấp hóa Pháp Tướng, tải thêm hai tấm và các tranh của dạng đó.
+ * `giant`: tướng đủ cấp hóa dạng khổng lồ, tải thêm hai tấm và các tranh của dạng đó.
  */
 export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: readonly number[], withCombatAssets = true, giant = false): void {
   const dir = `assets/heroes/${id}`;
@@ -114,7 +115,7 @@ export function preloadSheetHero(scene: Phaser.Scene, id: SheetHeroId, tiers: re
   }
   if (id === 'megumi' || !withCombatAssets) return;
   const tfm = META[id].transform;
-  const forms = !tfm ? [] : id !== 'duongtien' ? [[heroTransformSheetKey(id), painted(id, 6)]] : giant ? [[heroTransformSheetKey(id), `${dir}/tf.webp`], [heroFormSkillsKey(id), `${dir}/tf_skills.webp`]] : [];
+  const forms = !tfm ? [] : !GIANT_LOOKS[id] ? [[heroTransformSheetKey(id), painted(id, 6)]] : giant ? [[heroTransformSheetKey(id), `${dir}/tf.webp`], [heroFormSkillsKey(id), `${dir}/tf_skills.webp`]] : [];
   for (const [key, file] of forms) {
     if (!hasOrQueued(scene, key)) scene.load.spritesheet(key, file, { frameWidth: tfm!.fw, frameHeight: tfm!.fh });
   }
@@ -185,42 +186,83 @@ function paintedPose(id: 'megumi' | 'diepham', anim: SheetHeroAnim, ms: number, 
   }
 }
 
-type Strike = 'basic' | 'skill1' | 'skill2' | 'skill3';
+type Strike = 'basic' | 'skill1' | 'skill2' | 'skill3' | 'gulp';
 /** Lúc đổi sang khung thứ hai, ba, tư của một động tác, tính theo phần của cả động tác: lấy đà, vung, trúng, thu thế. */
-const BEATS: Record<Strike, readonly number[]> = { basic: [0.24, 0.5, 0.78], skill1: [0.18, 0.5, 0.8], skill2: [0.25, 0.48, 0.8], skill3: [0.26, 0.6, 0.82] };
+const BEATS: Record<Strike, readonly number[]> = { basic: [0.24, 0.5, 0.78], skill1: [0.18, 0.5, 0.8], skill2: [0.25, 0.48, 0.8], skill3: [0.26, 0.6, 0.82], gulp: [0.22, 0.42, SUN.swallow.at / SUN.swallow.duration - 0.03] };
 /** Tướng có nhịp riêng: khung trúng đòn phải rơi đúng lúc sát thương nổ. */
-const OWN_BEATS: Partial<Record<SheetHeroId, Record<Strike, readonly number[]>>> = {
+const OWN_BEATS: Partial<Record<SheetHeroId, Partial<Record<Strike, readonly number[]>>>> = {
   duongtien: { basic: [0.22, 0.38, 0.74], skill1: [0.15, 0.55, 0.69], skill2: [0.36, 0.425, 0.8], skill3: [0.18, 0.64, 0.86] },
-  nhatthuc: { basic: [0.2, 0.42, 0.74], skill1: [0.11, 0.38, 0.6], skill2: [0.25, 0.48, 0.8], skill3: [0.14, 0.3, 0.42] },
+  nhatthuc: { basic: [0.2, 0.42, 0.74], skill1: [0.11, 0.5, 0.78], skill3: [0.14, 0.3, 0.42] },
 };
-/** Chiêu có dáng lặp lại: từ phần nào của động tác thì hiện khung nào. La Hầu xoay lưỡi hái hai vòng. */
-const LOOP_POSES: Partial<Record<SheetHeroId, Partial<Record<Strike, readonly (readonly [from: number, frame: number])[]>>>> = {
-  nhatthuc: { skill2: [[0, 0], [0.2, 1], [0.34, 2], [0.5, 1], [0.66, 2], [0.86, 3]] },
-};
+/** Dáng theo thời gian: từ phần nào của động tác thì hiện khung nào. */
+type Poses = readonly (readonly [from: number, frame: number])[];
+const poseAt = (poses: Poses, u: number): number => poses.reduce((f, [from, frame]) => (u >= from ? frame : f), poses[0][1]);
+
+/** La Hầu xoay lưỡi hái: mỗi nhịp chém là một vòng, mặt trước rồi lưng. */
+const [, SPIN] = SUN.skills;
+const WHEEL: Poses = [[0, 0], ...Array.from({ length: SPIN.hits * 2 }, (_, i) => [(SPIN.at - 50 + (i * SPIN.gap) / 2) / SPIN.duration, i % 2 ? 1 : 2] as const), [0.95, 3]];
+/** Chiêu có dáng lặp lại. */
+const LOOP_POSES: Partial<Record<SheetHeroId, Partial<Record<Strike, Poses>>>> = { nhatthuc: { skill2: WHEEL } };
 
 /** Vòng đứng thở của Lữ Bố và Chú Cuội: ba ô đầu, đi rồi về. */
 const BREATH = [0, 1, 2, 1];
 
-/**
- * Dáng ra chiêu của Pháp Tướng: từ phần nào của động tác thì hiện khung nào. `basic` và `chop` ở hàng cuối tấm `tf`, còn lại ở tấm `tf_skills`.
- * `skill3`: lúc vừa hóa xong mà động tác Khai Thiên Nhãn chưa hết, giơ đao gầm lên.
- */
-const GIANT_POSES: Partial<Record<SheetHeroAnim | 'chop', readonly (readonly [from: number, frame: number])[]>> = {
-  basic: [[0, 8], [0.29, 9], [0.4, 10], [0.7, 11]],
-  chop: [[0, 11], [0.36, 10], [0.45, 9]],
-  saint1: [[0, 0], [0.3, 1], [0.64, 2], [0.86, 3]],
-  saint2: [[0, 4], [0.34, 5], [0.6, 6], [0.86, 7]],
-  saint3: [[0, 8], [0.36, 9], [0.62, 10], [0.9, 11]],
-  skill3: [[0, 8]],
-};
-/** Người to gấp đôi bước dài gấp đôi nên chân đổi chậm hơn (ms mỗi khung). */
-const GIANT_STEP = 165;
+/** Tướng lướt trên không thay cho chạy bộ (`flies` ở heroMotion.ts): hai ô áo bay đổi nhau chậm như gió lùa, không có bước chân. */
+const GLIDES: Partial<Record<SheetHeroId, readonly number[]>> = { giacatluong: [4, 5], hangnga: [4, 7] };
 
-function giantFrame(anim: SheetHeroAnim, ms: number, duration: number, chop: boolean): { texKey: string; frame: number; meta: SheetCellMeta } {
-  const id = 'duongtien', meta = META[id].transform!, pose = GIANT_POSES[chop && anim === 'basic' ? 'chop' : anim];
-  if (!pose) return { texKey: heroTransformSheetKey(id), frame: anim === 'run' ? 4 + (Math.floor(ms / GIANT_STEP) % 4) : BREATH[Math.floor(ms / 300) % BREATH.length], meta };
-  const u = Math.min(1, ms / Math.max(1, duration));
-  return { texKey: anim === 'basic' ? heroTransformSheetKey(id) : heroFormSkillsKey(id), frame: pose.reduce((f, [from, frame]) => (u >= from ? frame : f), pose[0][1]), meta };
+/**
+ * Dáng của dạng khổng lồ. `step`, `rest`: ms mỗi khung lúc chạy và lúc đứng.
+ * `poses`: `basic` và `chop` ở hàng cuối tấm `tf`, còn lại ở tấm `tf_skills`.
+ */
+interface GiantLook {
+  step: number;
+  rest: number;
+  poses: Partial<Record<SheetHeroAnim | 'chop', Poses>>;
+}
+const { songhoa, hopnhat, cuunhat, toainhat } = SUN;
+/** Cửu Nhật Quyền: tám cú luân phiên vàng, đen. Đấm thẳng, móc lên, đấm thấp, rồi lại đấm thẳng. */
+const NINE_FISTS = [5, 6, 12, 13, 14, 15, 5, 6];
+
+const GIANT_LOOKS: Partial<Record<SheetHeroId, GiantLook>> = {
+  duongtien: {
+    // Người to gấp đôi bước dài gấp đôi nên chân đổi chậm hơn.
+    step: 165,
+    rest: 300,
+    poses: {
+      basic: [[0, 8], [0.29, 9], [0.4, 10], [0.7, 11]],
+      chop: [[0, 11], [0.36, 10], [0.45, 9]],
+      saint1: [[0, 0], [0.3, 1], [0.64, 2], [0.86, 3]],
+      saint2: [[0, 4], [0.34, 5], [0.6, 6], [0.86, 7]],
+      saint3: [[0, 8], [0.36, 9], [0.62, 10], [0.9, 11]],
+      // Vừa hóa xong mà động tác Khai Thiên Nhãn chưa hết: giơ đao gầm lên.
+      skill3: [[0, 8]],
+    },
+  },
+  nhatthuc: {
+    // Bay chứ không chạy: bốn khung chỉ khác nhau ở tóc lửa và vạt áo.
+    step: 110,
+    rest: 210,
+    poses: {
+      // Tay vàng (gần người xem) thu về rồi vung qua trước ngực, sau đó tay đen (phía xa) vung ra.
+      basic: [[0, 8], [(songhoa.hits[0] - 35) / songhoa.duration, 9], [0.5, 10], [(songhoa.hits[1] - 35) / songhoa.duration, 11]],
+      saint1: [[0, 0], [hopnhat.from / hopnhat.duration, 1], [(hopnhat.hitAt - 35) / hopnhat.duration, 2], [0.8, 3]],
+      saint2: [
+        [0, 4],
+        ...Array.from({ length: cuunhat.fists }, (_, i) => [(cuunhat.from - 30 + i * cuunhat.gap) / cuunhat.duration, NINE_FISTS[i % NINE_FISTS.length]] as const),
+        [(cuunhat.from + cuunhat.fists * cuunhat.gap + 20) / cuunhat.duration, 9],
+        [(cuunhat.lastAt - 50) / cuunhat.duration, 7],
+      ],
+      saint3: [[0, 8], [0.24, 9], [(toainhat.at - 50) / toainhat.duration, 10], [0.8, 11]],
+      // Vừa nuốt xong mặt trời: dang hai nắm đấm gầm lên.
+      gulp: [[0, 11]],
+    },
+  },
+};
+
+function giantFrame(id: SheetHeroId, look: GiantLook, anim: SheetHeroAnim, ms: number, duration: number, chop: boolean): { texKey: string; frame: number; meta: SheetCellMeta } {
+  const meta = META[id].transform!, pose = look.poses[chop && anim === 'basic' ? 'chop' : anim] ?? look.poses[anim];
+  if (!pose) return { texKey: heroTransformSheetKey(id), frame: anim === 'run' ? 4 + (Math.floor(ms / look.step) % 4) : BREATH[Math.floor(ms / look.rest) % BREATH.length], meta };
+  return { texKey: anim === 'basic' ? heroTransformSheetKey(id) : heroFormSkillsKey(id), frame: poseAt(pose, Math.min(1, ms / Math.max(1, duration))), meta };
 }
 
 /** Chọn khoá sheet và chỉ số khung (0..11) theo trạng thái động tác. */
@@ -243,7 +285,9 @@ export function pickSheetHeroFrame(
     return { texKey: heroTierSheetKey(id, t), frame, meta: sheetHeroCellMeta(id, t) };
   }
   const saint = !!opts.saint && !!META[id].transform;
-  if (saint && id === 'duongtien') return giantFrame(anim, Math.max(0, elapsedMs), durationMs, opts.comboStep === 2);
+  const look = GIANT_LOOKS[id];
+  // La Hầu đập mặt trời xong thì hết dạng khổng lồ ngay, động tác còn lại vẫn dùng tranh của dạng đó trong lúc thân thu nhỏ.
+  if (look && (saint || anim.startsWith('saint'))) return giantFrame(id, look, anim, Math.max(0, elapsedMs), durationMs, opts.comboStep === 2);
   const baseKey = saint ? heroTransformSheetKey(id) : heroTierSheetKey(id, t);
   const baseMeta = sheetHeroCellMeta(id, t, false, saint);
   if (id === 'megumi' || id === 'diepham') {
@@ -257,16 +301,17 @@ export function pickSheetHeroFrame(
     return { texKey: baseKey, frame: f, meta: baseMeta };
   }
   if (anim === 'run') {
-    const f = 4 + (Math.floor(Math.max(0, elapsedMs) / 95) % 4);
+    const ms = Math.max(0, elapsedMs), glide = GLIDES[id];
+    const f = glide ? glide[Math.floor(ms / 260) % glide.length] : 4 + (Math.floor(ms / 95) % 4);
     return { texKey: baseKey, frame: f, meta: baseMeta };
   }
   // Đòn thường ở hàng cuối tấm chính, ba chiêu là ba hàng của tấm kỹ năng.
   const u = Math.max(0, Math.min(0.999, elapsedMs / Math.max(1, durationMs)));
   const move = anim as Strike;
   const loop = LOOP_POSES[id]?.[move];
-  const sub = loop ? loop.reduce((f, [from, frame]) => (u >= from ? frame : f), 0) : (OWN_BEATS[id]?.[move] ?? BEATS[move]).filter((at) => u >= at).length;
+  const sub = loop ? poseAt(loop, u) : (OWN_BEATS[id]?.[move] ?? BEATS[move]).filter((at) => u >= at).length;
   if (move === 'basic') return { texKey: heroTierSheetKey(id, t), frame: 8 + sub, meta: sheetHeroCellMeta(id, t, false) };
-  return { texKey: heroSkillsSheetKey(id, t), frame: (Number(move.slice(-1)) - 1) * 4 + sub, meta: sheetHeroCellMeta(id, t, true) };
+  return { texKey: heroSkillsSheetKey(id, t), frame: (move === 'gulp' ? 3 : Number(move.slice(-1)) - 1) * 4 + sub, meta: sheetHeroCellMeta(id, t, true) };
 }
 
 export interface HeroSheetUpdate {
@@ -285,7 +330,7 @@ export interface HeroSheetUpdate {
   aura?: number;
   time: number;
   depthY?: number;
-  /** Đang ở dạng biến hình (Thánh Thể, Pháp Tướng): dùng tấm tf. */
+  /** Đang ở dạng biến hình (Thánh Thể, dạng khổng lồ): dùng tấm tf. */
   saint?: boolean;
   /** Đòn thứ mấy trong chuỗi 3 đòn (0..2). */
   comboStep?: number;
@@ -298,8 +343,11 @@ export class HeroSheetRig {
   private shadow: Phaser.GameObjects.Image;
   private auraGlow: Phaser.GameObjects.Image;
   private shieldRing: Phaser.GameObjects.Image;
-  /** Tỉ lệ của hình so với `scale` nhận vào: tranh Pháp Tướng vẽ ở cỡ khác tranh hình người. */
+  /** Tỉ lệ của hình so với `scale` nhận vào: tranh dạng khổng lồ vẽ ở cỡ khác tranh hình người. */
   private unit = 1;
+  /** Đang bay cách đất bao nhiêu phần chiều cao, và lúc vẽ khung trước. */
+  private air = 0;
+  private seen = 0;
 
   constructor(
     private scene: Phaser.Scene,
@@ -352,7 +400,7 @@ export class HeroSheetRig {
     }
     if (!this.scene.textures.exists(texKey)) {
       // Tấm ra chiêu hoặc tấm biến hình chưa kịp tải thì lùi về khung đánh thường của bậc hiện tại
-      const fallback = pickSheetHeroFrame(this.heroId, s.tier, /^(skill|saint)/.test(s.anim) ? 'basic' : s.anim, s.elapsedMs, s.durationMs, { comboStep: s.comboStep });
+      const fallback = pickSheetHeroFrame(this.heroId, s.tier, /^(skill|saint|gulp)/.test(s.anim) ? 'basic' : s.anim, s.elapsedMs, s.durationMs, { comboStep: s.comboStep });
       texKey = fallback.texKey;
       if (!this.scene.textures.exists(texKey)) {
         this.setVisible(false);
@@ -370,12 +418,17 @@ export class HeroSheetRig {
 
     this.scene.textures.get(texKey).setFilter(0 as Phaser.Textures.FilterMode);
     const { meta, frame } = picked;
-    this.unit = this.heroId === 'duongtien' ? sheetHeroCellMeta(this.heroId, 1).refHeight / meta.refHeight : 1;
+    this.unit = GIANT_LOOKS[this.heroId] ? sheetHeroCellMeta(this.heroId, 1).refHeight / meta.refHeight : 1;
     const k = s.scale * this.unit;
-    const motion = fightSettings().reducedFx ? null : stride(this.heroId, s.anim, s.elapsedMs, s.durationMs ?? 540, s.hurt);
+    const motion = fightSettings().reducedFx ? null : stride(this.heroId, s.anim, s.elapsedMs, s.durationMs ?? 540, s.hurt, !!s.saint);
     const size = this.height(s.scale);
     const px = s.x + (motion?.advance ?? 0) * size * s.facing;
-    const lift = (s.lift ?? 0) + (motion?.rise ?? 0) * size;
+    // Cất cánh và đáp xuống từ từ. Đồng hồ nhảy quãng dài (trận mới, đổi tướng) thì lấy luôn độ cao mới.
+    const dt = s.time - this.seen;
+    this.seen = s.time;
+    const sky = hover(this.heroId, s.anim, !!s.saint);
+    this.air = dt > 0 && dt < 400 ? this.air + (sky - this.air) * (1 - Math.exp(-dt / 90)) : sky;
+    const lift = (s.lift ?? 0) + ((motion?.rise ?? 0) + this.air) * size;
     const py = s.y - lift;
     const depth = s.depthY ?? s.y;
     const ox = meta.anchorX / meta.fw;

@@ -160,7 +160,6 @@ function array(fx: FightFx, c: CastFx): void {
   plumes(fx, hand.x, hand.y, 4, h, f, 1.2, 60);
   // vòng ngắm mờ báo chỗ trận sắp mở
   sprite(fx, texBagua(fx.scene), p.x, p.y, 0x9fbcff, b.openAt, (im, u) => im.setScale(((radius * 2) / 700) * (1.15 - 0.3 * u), ((radius * 2) / 700) * (1.15 - 0.3 * u) * 0.42).setAlpha(0.35 * u), { depth: fx.depthGround + 0.5 });
-  if (c.aimed) at(fx, b.openAt, () => openArray(fx, p, radius * 0.9, 1750, h));
 }
 
 // ------------------------------------------------------------------ Thất Tinh Đăng
@@ -176,7 +175,8 @@ interface Lamps {
   f: number;
   body?: HeroBody;
 }
-const lampSets = new WeakMap<FightFx, Lamps>();
+/** Bộ đèn đang cháy của từng Gia Cát Lượng, theo thân của người đó: hai phe có thể cùng thắp. */
+const lampSets = new WeakMap<object, Lamps>();
 
 /** Chỗ treo ngọn đèn thứ `i`: chòm Bắc Đẩu trên đầu tướng. */
 function hook(s: Pick<Lamps, 'x' | 'y' | 'h' | 'f' | 'body'>, i: number): Spot {
@@ -186,7 +186,7 @@ function hook(s: Pick<Lamps, 'x' | 'y' | 'h' | 'f' | 'body'>, i: number): Spot {
 
 function lampLight(fx: FightFx, ms: number, s: Lamps): void {
   const { scene } = fx, key = 'fxart-star_lamp', has = scene.textures.exists(key);
-  lampSets.set(fx, s);
+  lampSets.set(s.body ?? fx, s);
   const links = scene.add.graphics().setBlendMode('ADD').setDepth(fx.depthTop - 24);
   const lamps = DIPPER.map(() => scene.add.image(s.x, s.y, has ? key : texStar(scene)).setDepth(fx.depthTop - 20));
   const halos = DIPPER.map(() => scene.add.image(s.x, s.y, 'fx-glow').setTint(BLUE).setBlendMode('ADD').setDepth(fx.depthTop - 22));
@@ -257,14 +257,6 @@ function sevenStars(fx: FightFx, c: CastFx): void {
   }, { additive: false, depth: fx.depthGround + 0.6 });
   flash(fx, 0x9fbcff, 110, s.lightAt);
   motes(fx, x, y - h * 0.4, 14, h * 1.2, h * 1.4, [PALE, GOLD], { delay: s.lightAt, life: 1200, size: h / 100 });
-  if (!c.aimed) return;
-  // Phó tướng không báo nhịp: bảy sao rơi liền tay, mỗi 200 ms một ngôi.
-  const fall = 170, set: Lamps = { age: 0, out: Array(7).fill(-1), x, y, h, f, body };
-  at(fx, s.lightAt - fall - 20, () => lampLight(fx, 7 * 200 + fall, set));
-  for (let k = 0; k < s.lamps; k++) at(fx, s.lightAt - fall + k * 200, () => {
-    snuff(fx, set, 6 - k);
-    fallingStar(fx, { x: c.toX + rand(-0.4, 0.4) * h, y: c.toY + rand(-0.12, 0.12) * h }, h * 0.9, f, fall, k);
-  });
 }
 
 // ------------------------------------------------------------------ Không Thành Kế
@@ -305,7 +297,7 @@ function cue(fx: FightFx, c: CueFx): void {
   else if (c.cue === 'star') fallingStar(fx, { x: c.toX, y: c.toY }, h, c.toX >= x ? 1 : -1, c.ms, c.n);
   else if (c.cue === 'lamps') lampLight(fx, c.ms, { age: 0, out: Array(7).fill(-1), x, y, h, f: c.facing, body: c.body });
   else if (c.cue === 'lampOut') {
-    const s = lampSets.get(fx);
+    const s = lampSets.get(c.body ?? fx);
     if (s) snuff(fx, s, c.n);
     if (!c.ms) return;
     // Đèn tắt thay mạng: cột sao dựng quanh thân, báo rõ bằng chữ.
@@ -343,9 +335,25 @@ function hit(fx: FightFx, e: HitFx): boolean {
   return true;
 }
 
+/** Dải gió đỡ dưới chân ra lần cuối lúc nào. */
+const winds = new WeakMap<HeroBody, number>();
+
+/** Đang lướt đi: gió cuộn thành dải dưới chân, người đi tới đâu gió tan lại phía sau tới đó. */
+function rideWind(fx: FightFx, f: FrameFx): void {
+  const air = (f.groundY - f.body.y) / f.h, last = winds.get(f.body) ?? 0;
+  if (air < 0.03 || air > 0.16 || !live(f.body) || (f.t >= last && f.t - last < 130)) return;
+  winds.set(f.body, f.t);
+  const side = f.body.scaleX < 0 ? -1 : 1, { x } = f.body, y = f.groundY - f.h * 0.035, k = (f.h * rand(0.72, 0.9)) / 560, up = rand(-0.02, 0.03) * f.h;
+  sprite(fx, texGust(fx.scene, Math.random() < 0.5 ? 0 : 1), x, y, WHITE, 430, (im, u) => {
+    im.setPosition(x - side * f.h * (0.06 + 0.2 * u), y - up * u).setScale(side * k * (0.7 + 0.5 * easeOut(u)), k * 0.62 * (1 - 0.35 * u)).setAlpha(0.72 * envelope(u, 0.18, 0.6));
+  }, { additive: false, depth: f.body.depth + (up > 0 ? 0.2 : -0.2) });
+}
+
 /** Thỉnh thoảng một sợi lông hạc rời quạt. */
 function frame(fx: FightFx, f: FrameFx): void {
-  if (fx.reduced || fx.load > 200 || Math.random() > f.dt / 1500) return;
+  if (fx.reduced || fx.load > 200) return;
+  rideWind(fx, f);
+  if (Math.random() > f.dt / 1500) return;
   plumes(fx, f.body.x, f.groundY - f.h * 0.6, 1, f.h * 0.8, Math.random() < 0.5 ? 1 : -1, 0.5);
 }
 

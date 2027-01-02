@@ -9,7 +9,7 @@ import '../../styles/heroTrial.css';
 const keys: Record<HeroId, string[]> = {
   wukong: ['phanthan', 'dainao'],
   megumi: ['trieuhoi', 'hieulenh', 'daitrieuhoi', 'tranbong'],
-  kael: ['bachliet', 'thienlong', 'longhoa'],
+  kael: ['bachliet', 'thienlong', 'baoquyen'],
   vanlong: ['thuylongquyen', 'longchau', 'cuuthienloivu'],
   lubu: ['xichtho', 'bavuong', 'mathan'],
   chucuoi: ['nguyetanh', 'tramcanhda', 'caydalentrang'],
@@ -26,7 +26,7 @@ const keys: Record<HeroId, string[]> = {
 const guide: Record<HeroId, string> = {
   wukong: 'Bấm 2 để gọi gậy Như Ý giáng xuống. Cân Đẩu Vân tự kích hoạt khi địch ở xa.',
   megumi: 'Bấm 3 gọi thức thần, rồi bấm 2 để chúng đồng loạt tung chiêu.',
-  kael: 'Bấm 3 để hóa rồng, rồi bấm 2 tung Long Thần Nhất Quyền.',
+  kael: 'Đánh trúng để tích Long Huyết, đủ 100% thì bấm vào Kael (phím T) để hóa rồng. Khi là rồng, bấm 2 để lướt đấm liên tiếp (Long Thần Truy Kích), bấm 3 tung Pháp Tướng Quyền rồi về hình người. Không bấm 3 thì vẫn là rồng.',
   vanlong: 'Bấm 3 gọi mưa sét. Khi ngọc đầy, bấm 2 để phóng sét mạnh nhất.',
   lubu: 'Bấm 3 để nhảy vào đội hình địch và nện kích gây choáng.',
   chucuoi: 'Bấm 3 mở Lãnh Địa Mặt Trăng rồi bấm 2 chém sóng lá đa.',
@@ -35,7 +35,7 @@ const guide: Record<HeroId, string> = {
   nhaiti: 'Bấm 1 hiện ra sau lưng địch. Để dành phím 3 cho lúc địch đã mất nhiều máu.',
   giacatluong: 'Bấm 2 trải trận đồ trói chân địch, bấm 1 thổi lùi, bấm 3 thắp bảy ngọn đèn.',
   hangnga: 'Bấm 1 và 2 để hồi máu cả đội. Bấm 3 khi có Phó tướng vừa gục.',
-  nhatthuc: 'Bấm 1 lao vào, 2 xoay lưỡi hái, 3 thả Hắc Nhật. Máu càng thấp, đòn càng nặng.',
+  nhatthuc: 'Bấm 1 lao vào, 2 xoay lưỡi hái, 3 thả Hắc Nhật. Đánh trúng để ăn dần mặt trời, đủ 100% thì hóa Toàn Thực.',
   thanhsuong: 'Đứng xa đánh thường cho đầy Kiếm Ý, rồi bấm 2 thả cả đàn kiếm.',
   duongtien: 'Bấm 1 để bay vào, bấm 2 bổ nứt đất, bấm 3 mở Thiên Nhãn rồi hóa Pháp Tướng. Ở dạng đó, 1 giật xích, 2 úp núi, 3 gọi chó trời nuốt mặt trời.',
 };

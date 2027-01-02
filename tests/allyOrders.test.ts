@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import { allyKitFor } from '../src/config/allyKit';
+import { CHASE_LEGS, KAEL } from '../src/config/kael';
 import type { TeamMemberSpec } from '../src/config/teamSynergy';
 import { resolveAllyKitSkill } from '../src/battle/arena/allies';
 
@@ -80,31 +81,49 @@ describe('Tướng đi cùng', () => {
   });
 });
 
-describe('Long Thần Nhất Quyền ở Thủ thành', () => {
-  it('dừng thời gian: quái đứng yên tới lúc cú đấm bùng ra', () => {
+describe('Long Thần Truy Kích trên sân làng', () => {
+  it('lướt từ quái này sang quái khác, mỗi cú một chỗ đứng, rồi mọi vết ám kình nổ cùng lúc', () => {
     const s = defense([]);
-    for (let i = 0; i < 400 && s.enemies().filter((e) => e.alive).length < 3; i++) s.run(100);
+    for (let i = 0; i < 400 && s.enemies().filter((e) => e.alive).length < 4; i++) s.run(100);
     const st = s.cmdState!;
     s.setAutoSkill(false);
     st.dragon = true;
+    st.blood = 100;
     st.energy = 100;
     st.cooldowns.ultimate = 0;
     st.cast = null;
+    const near = s.enemies().filter((e) => e.alive);
+    for (const e of near) e.hp = e.maxHp = 1e9;
+    s.commander!.x = near[0].x - 200;
+    s.commander!.y = near[0].y;
+    s.consumeEvents();
     expect(s.requestUltimate()).toBe(true);
     s.run(50);
-    expect(s.cmdState?.cast?.kind).toBe('godfist');
-    expect(s.cinematicUntil).toBeGreaterThan(s.time);
-    const before = s.enemies().filter((e) => e.alive).map((e) => ({ id: e.id, x: e.x, y: e.y }));
-    expect(before.length).toBeGreaterThan(0);
-    s.run(Math.max(0, s.cinematicUntil - s.time - 20));
-    for (const b of before) {
-      const e = s.enemies().find((u) => u.id === b.id);
-      if (!e) continue;
-      expect(e.x).toBeCloseTo(b.x, 3);
-      expect(e.y).toBeCloseTo(b.y, 3);
-    }
-    const events = s.consumeEvents();
-    const kinds = events.filter((e) => e.type === 'heroFx').map((e) => (e as { fx: string }).fx);
-    expect(kinds).toEqual(expect.arrayContaining(['godStill', 'godEyes', 'godDash', 'godFreeze']));
+    expect(s.cmdState?.cast?.kind).toBe('chase');
+    expect(s.cinematicUntil).toBeLessThanOrEqual(s.time);
+    s.run(KAEL.chase.duration);
+    const cues = s.consumeEvents().flatMap((e) => (e.type === 'heroCue' ? [e] : []));
+    const legs = cues.filter((e) => e.cue === 'chase');
+    expect(legs).toHaveLength(CHASE_LEGS.length);
+    for (const e of legs.slice(1, KAEL.chase.hops)) expect(Math.hypot(e.toX - e.x, e.toY - e.y)).toBeGreaterThan(20);
+    expect(new Set(cues.filter((e) => e.cue === 'brand').map((e) => e.n)).size).toBeGreaterThan(1);
+    const burst = cues.filter((e) => e.cue === 'sunder');
+    expect(burst.length).toBeGreaterThan(1);
+    expect(new Set(burst.map((e) => e.t)).size).toBe(1);
+  });
+
+  it('không có địch ở gần thì không bấm được, và không mất năng lượng', () => {
+    const s = defense([]);
+    s.setAutoSkill(false);
+    const st = s.cmdState!;
+    st.dragon = true;
+    st.blood = st.energy = 100;
+    st.cooldowns.ultimate = 0;
+    expect(s.enemies().some((e) => e.alive)).toBe(false);
+    expect(s.canUltimate().ok).toBe(false);
+    s.requestUltimate();
+    s.run(100);
+    expect(st.cast).toBeNull();
+    expect(st.energy).toBe(100);
   });
 });

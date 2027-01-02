@@ -92,7 +92,7 @@ describe('trận Giữ làng', () => {
     const soon = seen.filter((e) => e.type === 'waveSoon');
     expect(waves.map((e) => e.n)).toEqual([1, 2, 3]);
     waves.forEach((w, i) => {
-      expect(w.t - soon[i].t).toBeGreaterThanOrEqual(HOLD.warnMs - 10);
+      expect(w.t - soon[i].t).toBeGreaterThanOrEqual(HOLD.warnMs * (i ? HOLD.hurry : 1) - 10);
       expect([soon[i].x, soon[i].y]).toEqual([w.x, w.y]);
     });
     expect(soon.map((e) => e.heroes)).toEqual([[], [], [s.from.hero.heroId]]);

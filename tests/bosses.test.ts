@@ -304,6 +304,27 @@ describe('tự né', () => {
     }
   });
 
+  it('bật Tự chiêu mà người chơi cho tướng chạy khỏi vùng đỏ thì máy khoan tung chiêu, không lướt ngược vào', () => {
+    for (const [heroId, level] of [['kael', 100], ['lubu', 50], ['diepham', 100], ['vanlong', 60]] as const) {
+      const { sim, boss, hero } = watch('infernoLord', { heroId, level, autoSkill: true });
+      hero.x = 660;
+      hero.y = 470;
+      hero.action = null;
+      cast(sim, boss, 'lavaHammer');
+      const z = sim.bossZones[0];
+      // Chiêu đang dở thì làm nốt, sau đó tướng phải chạy ra.
+      sim.commandMoveTo(z.x - z.r - 60, 470);
+      sim.run(2400);
+      expect(inZone(z, hero), heroId).toBe(false);
+      while (sim.bossZones.includes(z)) {
+        sim.run(20);
+        if (sim.bossZones.includes(z)) expect(inZone(z, hero), heroId).toBe(false);
+      }
+      // Vùng tan thì máy lại tung chiêu như thường.
+      expect(until(sim, () => !!hero.action, 6000), heroId).toBe(true);
+    }
+  });
+
   it('Phó tướng chọn hướng né một lần rồi giữ, không giật qua giật lại', () => {
     const { sim, boss, hero } = watch('infernoLord', { allies: [{ heroId: 'lubu', level: 50 }] });
     const a = sim.allyHeroes[0];

@@ -1,6 +1,6 @@
 /**
  * Khối hiệu ứng riêng của Kael (Thái Cổ Long Quyền), dùng chung cho đấu trường và sân nhìn từ xa.
- * Nét nhận ra: vòng khí nén hình nón ở đầu nắm đấm, đầu rồng ngoạm, móng ba vệt, vảy sừng văng, đất trồi phiến.
+ * Nét nhận ra: vòng khí nén hình nón ở đầu nắm đấm, đầu rồng ngoạm, vảy sừng văng, đất trồi phiến, lửa vẽ tay.
  * Mọi cỡ tính theo `h` (chiều cao Kael). Lớp hoà thường làm thân hình, hoà cộng chỉ nhấn trong chớp mắt.
  */
 import Phaser from 'phaser';
@@ -8,7 +8,7 @@ import type { FightFx } from '../../FightFx';
 import { frameMeta, hasFrame, shoulderOf } from '../../../heroes/kaelArt';
 import type { Hand } from '../../../heroes/combo';
 import { at, clamp01, crack, easeIn, easeOut, envelope, qty, rand, smoke, sparks, sprite, type LayerOpts } from '../../vfx/kit';
-import { HEAD, texArmL, texArmR, texBody, texClaw, texCone, texFire, texFist, texHead, texHorn, texJaw, texRing, texScale, texSlab } from './art';
+import { DRAGON, FIRE_BURST, FIRE_RING, fireRing, texArmL, texArmR, texCone, texFire, texFist, texHorn, texRing, texScale, texSlab } from './art';
 import type { HeroBody } from '../heroVfx';
 
 export type Facing = 1 | -1;
@@ -99,8 +99,14 @@ export function phantomFist(fx: FightFx, x: number, y: number, facing: Facing, h
 }
 
 /** Tranh và màu của một nắm đấm bay. */
-export interface FistLook { art: string; trail: number; glow: number }
-const DRAGON_FIST: FistLook = { art: 'fxart-dragon_fist', trail: 0xff6a20, glow: 0xff7a2a };
+export interface FistLook {
+  art: string;
+  trail: number;
+  glow: number;
+  /** Vệt đuôi trên cỏ vẽ đặc bằng màu này. Để vệt phát sáng thì lửa đỏ cộng với cỏ xanh thành vàng đất. */
+  onGrass?: number;
+}
+const DRAGON_FIST: FistLook = { art: 'fxart-dragon_fist', trail: 0xff6a20, glow: 0xff7a2a, onGrass: 0xff5a24 };
 
 /**
  * Một nắm đấm quấn băng của mưa quyền dạng rồng: bật ra từ (x, y), phình to dần, khựng ở cuối tầm rồi nổ một chớp nhỏ.
@@ -110,27 +116,14 @@ export function fistShot(fx: FightFx, x: number, y: number, facing: Facing, h: n
   const { tilt = 0, size = 0.4, reach = 0.8, delay = 0, life = 190, look = DRAGON_FIST } = o, fly = 0.5;
   const art = fx.scene.textures.exists(look.art), key = art ? look.art : texFist(fx.scene), s = (h * size) / (art ? 152 : 160);
   const tip = { x: x + facing * Math.cos(tilt) * h * reach, y: y + Math.sin(tilt) * h * reach };
+  const solid = fx.meadow ? look.onGrass : undefined;
   // Vệt đuôi lửa kéo sau nắm đấm, rồi tới nắm đấm đặc.
-  for (const trail of [true, false]) sprite(fx, key, x, y, trail ? look.trail : 0xffffff, life, (im, u) => {
+  for (const trail of [true, false]) sprite(fx, key, x, y, trail ? (solid ?? look.trail) : 0xffffff, life, (im, u) => {
     const go = easeOut(clamp01((u - (trail ? 0.1 : 0)) / fly)), k = s * (0.55 + 0.45 * go);
     im.setPosition(x + (tip.x - x) * go, y + (tip.y - y) * go).setScale(facing * k * (trail ? 1.9 : 1), k * (trail ? 0.8 : 1))
       .setAlpha((trail ? 0.5 : 1) * clamp01(u * 9) * clamp01((1 - u) * 3.2));
-  }, { additive: trail, depth: fx.depthTop - (trail ? 3 : 1), delay }).setOrigin(0.8, 0.5).setRotation(tilt * facing);
+  }, { additive: trail && solid === undefined, depth: fx.depthTop - (trail ? 3 : 1), delay }).setOrigin(0.8, 0.5).setRotation(tilt * facing);
   pop(fx, tip.x, tip.y, h * size * 1.5, delay + life * fly * 0.8, look.glow);
-}
-
-/** Ba rãnh móng xé qua điểm (x, y). `rot` khi quay phải; 0 là bổ chéo xuống. */
-export function claw(fx: FightFx, x: number, y: number, facing: Facing, size: number, o: LayerOpts & { rot?: number; life?: number; flip?: boolean } = {}): void {
-  const { rot = 0, life = 300 } = o, s = size / 512, key = texClaw(fx.scene), fy = o.flip ? -1 : 1;
-  const dir = Math.atan2(fy * 0.79, 0.61) + rot;
-  const step = (im: Phaser.GameObjects.Image, u: number) => {
-    const e = easeOut(clamp01(u / 0.3)), q = (e - 1) * size * 0.2;
-    im.setPosition(x + facing * Math.cos(dir) * q, y + Math.sin(dir) * q);
-    im.setScale(facing * s * (0.62 + 0.38 * e), fy * s * (0.4 + 0.6 * e)).setAlpha(clamp01((1 - u) * 1.9));
-  };
-  const d = o.depth ?? fx.depthTop + 3;
-  sprite(fx, key, x, y, 0xffffff, life, step, { ...o, additive: false, depth: d }).setRotation(rot * facing);
-  sprite(fx, key, x, y, 0xff9a50, 110, step, { ...o, additive: true, depth: d + 0.1, alpha: 0.6 }).setRotation(rot * facing);
 }
 
 // ------------------------------------------------------------------ mảnh văng, đất, lửa
@@ -156,12 +149,12 @@ export function slab(fx: FightFx, x: number, y: number, size: number, tilt: numb
     im.setPosition(x, y + size * 0.24 * sink).setScale(flip * s, s * Math.max(0.02, up * (1 - 0.7 * sink))).setAlpha(clamp01((1 - u) * 4));
   }, { additive: false, depth: y + 1, delay }).setOrigin(0.5, 0.96).setRotation(tilt);
 }
-/** Hàng phiến đá trồi lần lượt từ x0 tới x1, ngả theo hướng quyền; nhỏ to xen kẽ hai bên đường đấm. */
-export function trench(fx: FightFx, x0: number, x1: number, y: number, h: number, n: number, ms: number, o: { size?: number; life?: number; delay?: number } = {}): void {
-  const dir = Math.sign(x1 - x0) || 1, count = qty(fx, n);
+/** Hàng phiến đá trồi lần lượt từ x0 tới x1, ngả theo hướng quyền; nhỏ to xen kẽ hai bên đường đấm. `endY`: đường chếch thì đầu kia ở hàng này. */
+export function trench(fx: FightFx, x0: number, x1: number, y: number, h: number, n: number, ms: number, o: { size?: number; life?: number; delay?: number; endY?: number } = {}): void {
+  const dir = Math.sign(x1 - x0) || 1, count = qty(fx, n), slope = (o.endY ?? y) - y;
   for (let i = 0; i < count; i++) {
     const k = (i + 0.5) / count, back = i % 2 ? -1 : 1, sz = h * (o.size ?? 0.42) * (0.62 + 0.55 * k) * rand(0.75, 1.15);
-    slab(fx, x0 + (x1 - x0) * k + rand(-0.08, 0.08) * h, y + back * h * 0.13 + rand(0, 0.05) * h, sz, dir * rand(0.2, 0.55), (o.life ?? 900) * rand(0.85, 1.2), (o.delay ?? 0) + ms * k);
+    slab(fx, x0 + (x1 - x0) * k + rand(-0.08, 0.08) * h, y + slope * k + back * h * 0.13 + rand(0, 0.05) * h, sz, dir * rand(0.2, 0.55), (o.life ?? 900) * rand(0.85, 1.2), (o.delay ?? 0) + ms * k);
   }
 }
 /** Vành phiến đá trồi quanh chân, ngả ra ngoài. */
@@ -172,16 +165,36 @@ export function slabRing(fx: FightFx, x: number, y: number, radius: number, size
   }
 }
 
-/** Lửa than liếm lên từ đất. */
-export function fire(fx: FightFx, x: number, y: number, n: number, height: number, spread: number, life = 560, o: LayerOpts = {}): void {
-  for (let i = qty(fx, n); i > 0; i--) {
-    const sx = x + rand(-1, 1) * spread, k = rand(0.55, 1.1), ph = Math.random() * 6, f = Math.random() < 0.5 ? -1 : 1;
-    sprite(fx, texFire(fx.scene, i), sx, y, 0xffffff, life * rand(0.65, 1.1), (im, u) => {
-      const s = (height / 240) * k;
-      im.setScale(f * s * (1.05 - 0.4 * u), s * easeOut(clamp01(u / 0.25)) * (1 + 0.14 * Math.sin(u * 20 + ph)) * (1 - 0.35 * u)).setAlpha(clamp01((1 - u) * 2.4) * (o.alpha ?? 1));
-      im.setRotation(0.12 * Math.sin(u * 13 + ph));
-    }, { ...o, additive: false, depth: o.depth ?? y + 2, delay: (o.delay ?? 0) + rand(0, life * 0.25) }).setOrigin(0.5, 0.95);
+/** Lửa tàn thì ngả đỏ sẫm dần. Chỉ làm mờ thì lửa vàng trên nền sân thành màu nhợt. */
+const dying = (u: number): number => {
+  const k = clamp01((u - 0.45) / 0.5);
+  return (255 << 16) | (Math.round(255 - 165 * k) << 8) | Math.round(255 - 215 * k);
+};
+
+/** Bụi lửa phụt lên từ đất, cao `height`. Hai lớp lật ngược nhau, nhấp nhô lệch nhịp cho ngọn lửa động đậy. `single`: chỉ một lớp. */
+export function blaze(fx: FightFx, x: number, y: number, height: number, life: number, o: { depth?: number; delay?: number; single?: boolean } = {}): void {
+  if (!fx.scene.textures.exists(FIRE_BURST.key)) return;
+  const s = height / FIRE_BURST.footY, depth = o.depth ?? y + 2, turn = Math.random() < 0.5 ? -1 : 1;
+  for (const front of o.single || fx.reduced || fx.load > 240 ? [true] : [false, true]) {
+    const f = front ? turn : -turn, k = front ? 1 : 1.14;
+    sprite(fx, FIRE_BURST.key, x, y, front ? 0xffffff : 0xffa070, life, (im, u) => {
+      const grow = easeOut(clamp01(u / 0.2)), sway = Math.sin((u * life) / 46 + (front ? 0 : 1.7));
+      im.setScale(f * s * k * (0.5 + 0.5 * grow + 0.14 * u), s * k * (0.2 + 0.8 * grow) * (1 + 0.06 * sway) * (1 - 0.3 * easeIn(u)));
+      im.setAlpha((front ? 1 : 0.8) * clamp01(u * 16) * clamp01((1 - u) * 2.2));
+      if (front) im.setTint(dying(u));
+    }, { additive: false, depth: depth + (front ? 0.02 : 0), delay: o.delay }).setOrigin(FIRE_BURST.footX / FIRE_BURST.w, FIRE_BURST.footY / FIRE_BURST.h);
   }
+}
+
+/** Vòng lửa chạy từ bán kính `from` tới `to` (lớn vào nhỏ thì khép lại, nhanh dần). Nửa xa nằm sau lưng người đứng trong vòng, nửa gần nằm trước mặt họ. */
+export function fireWave(fx: FightFx, x: number, y: number, from: number, to: number, life: number, o: { delay?: number; alpha?: number } = {}): void {
+  const key = fireRing(fx.scene);
+  if (!key) return;
+  const f = Math.random() < 0.5 ? -1 : 1;
+  for (const far of [true, false]) sprite(fx, key, x, y, 0xffffff, life, (im, u) => {
+    const r = from + (to - from) * (to < from ? easeIn(u) : easeOut(u)), s = r / FIRE_RING.radius;
+    im.setScale(f * s, s * 1.1 * (1 + 0.04 * Math.sin((u * life) / 40))).setDepth(y + r * (far ? -0.42 : 0.42)).setTint(dying(u)).setAlpha((o.alpha ?? 1) * clamp01(u * 12) * clamp01((1 - u) * 2.4));
+  }, { additive: false, delay: o.delay }).setFrame(far ? 'back' : 'front').setOrigin(FIRE_RING.midX / FIRE_RING.w, far ? 1 : 0);
 }
 
 /** Hơi thở nóng phụt theo hướng `rot`: lưỡi lửa ngắn cuốn thành khói than. */
@@ -217,17 +230,18 @@ interface HeadRig { root: Phaser.GameObjects.Container; set(x: number, y: number
 
 /** Đầu rồng có hàm rời. `open`: 0 ngậm, 1 há hết. Gốc đặt ở chỗ nối cổ. */
 export function headRig(fx: FightFx, depth: number): HeadRig {
-  const sc = fx.scene, ox = -HEAD.neckX * 512, oy = -HEAD.neckY * 512;
-  const jaw = sc.add.image(ox + HEAD.jawX * 512, oy + HEAD.jawY * 512, texJaw(sc)).setOrigin(HEAD.jawX, HEAD.jawY);
-  const skull = sc.add.image(ox, oy, texHead(sc)).setOrigin(0);
-  const root = sc.add.container(0, 0, [jaw, skull]).setDepth(depth);
+  const sc = fx.scene;
+  const face = (key: string) => sc.add.image(0, 0, sc.textures.exists(key) ? key : '__DEFAULT').setOrigin(DRAGON.neckX, DRAGON.neckY);
+  const wide = face(DRAGON.open), shut = face(DRAGON.shut);
+  const root = sc.add.container(0, 0, [wide, shut]).setDepth(depth);
   return {
     root,
     set(x, y, facing, size, rot, open, alpha) {
-      const s = size / 512;
+      const s = (size * 1.22) / DRAGON.w, roar = open > 0.42;
       root.setPosition(x, y).setScale(facing * s, s).setRotation(facing * rot).setAlpha(alpha);
-      jaw.setRotation(-0.5 * (1 - open));
-      skull.setRotation(-0.1 * open);
+      // Há to thì ngẩng lên, sập hàm thì chúi xuống.
+      wide.setVisible(roar).setRotation(-0.16 * open);
+      shut.setVisible(!roar).setRotation(0.1 - 0.2 * open);
     },
   };
 }
@@ -262,7 +276,7 @@ export function longBody(
   const sc = fx.scene, N = fx.reduced ? 18 : 40;
   const pts = Array.from({ length: N }, () => new Phaser.Math.Vector2());
   const webgl = sc.game.renderer.type === Phaser.WEBGL;
-  const rope = webgl ? sc.add.rope(x, y, texBody(sc), undefined, pts, true).setDepth(depth) : null;
+  const rope = webgl && sc.textures.exists(DRAGON.body) ? sc.add.rope(x, y, DRAGON.body, undefined, pts, true).setDepth(depth) : null;
   const head = headRig(fx, depth + 0.02);
   fx.add(rope ? [rope, head.root] : [head.root], life, (u) => {
     const d = drive(u), s = d.thick / 256;

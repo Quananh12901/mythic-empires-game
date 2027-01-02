@@ -91,6 +91,8 @@ export class BeastView {
   private readonly floor: Phaser.GameObjects.Graphics;
   /** Mốc cú nổ gần nhất của từng boss. */
   readonly lastHit = new Map<number, number>();
+  /** Con đã trao hình đi để vẽ lúc văng: không dựng lại hình cho nó nữa. */
+  private readonly given = new Set<number>();
 
   constructor(private scene: Phaser.Scene) {
     this.g = scene.add.graphics().setDepth(4690);
@@ -106,6 +108,15 @@ export class BeastView {
     this.floor.destroy();
   }
 
+  /** Trao hình của một con vừa gục cho phần vẽ xác văng (fling.ts). Từ đó người nhận tự vẽ và tự gỡ. */
+  release(id: number): SheetRig | null {
+    const v = this.views.get(id);
+    if (!v) return null;
+    this.views.delete(id);
+    this.given.add(id);
+    return v.rig;
+  }
+
   update(sim: AssaultSim, dt: number): void {
     const t = sim.time;
     const tide = sim.tide!;
@@ -116,6 +127,7 @@ export class BeastView {
       const id = u.beast;
       if (!id) continue;
       here.add(u.id);
+      if (this.given.has(u.id)) continue;
       const boss = tide.bosses.find((b) => b.unit === u);
       if (!SheetRig.available(id)) {
         this.stand(u, id);
@@ -156,6 +168,7 @@ export class BeastView {
       this.views.delete(id);
       this.lastHit.delete(id);
     }
+    for (const id of this.given) if (!here.has(id)) this.given.delete(id);
     for (const [id, im] of this.charges) {
       const b = tide.bosses.find((o) => o.unit.id === id);
       if (b?.act && b.unit.alive && t < b.act.hitAt && t >= b.hiddenUntil) continue;

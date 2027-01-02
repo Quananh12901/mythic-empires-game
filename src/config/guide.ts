@@ -1,14 +1,18 @@
 import { AGES } from './ages';
 import { BLESSING_AUTO_MS, BLESSING_MAX } from './blessings';
-import { ASSAULT, HOLD, VILLAGE_COUNT } from './assault';
+import { ASSAULT, HOLD, RELIEF, VILLAGE_COUNT } from './assault';
 import { BOSS_RULES } from './bosses';
 import { ADVENTURE_MAX_STAGE } from './campaign';
 import { CHEST_STEPS, STAR_HEALTH_RATE } from './campaignStars';
 import { BUILDINGS } from './buildings';
+import { COUNTERS } from './counters';
 import { DUONGTIEN_TUNING } from './duongtien';
+import { BOSS_HP_PER_MATE } from './enemyBuff';
 import { HUNT, HUNT_PASS_CORRECT } from './hunt';
-import { FIELD, SANDBOX } from './field';
+import { CHARGE, FIELD, HORDE, SANDBOX } from './field';
 import { FREE_SPIN_CORRECT, LEGENDARY_PITY, MYTHIC_PITY, RARITY_TOTAL, rarityWeight, SHARDS_BY_RANK } from './gacha';
+import { HEROES } from './heroes';
+import { SUN } from './nhatthuc';
 import { PVP } from './pvp';
 import { ITEM_PITY, ITEM_PULL_COST } from './equipment';
 import { CAPITAL_REGION_BONUS, RAID_MIN_HELD, RAID_WINDOW_MS, TILE_CAPACITY_HOURS } from './territory';
@@ -23,6 +27,10 @@ import { WITS, WITS_STAGES } from './wits';
 
 /** Số viết kiểu Việt: 5.000 và 0,001. */
 const vn = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 3 });
+/** Phần trăm của một tỉ lệ: 0,35 thành 35. */
+const pct = (k: number) => vn(Math.round(k * 1000) / 10);
+/** Mili giây đổi ra giây. */
+const sec = (ms: number) => vn(ms / 1000);
 
 /** Nơi nút trong hướng dẫn mở ra. */
 export type GuideTarget = 'learning' | 'shop' | 'townhall' | 'heroes' | 'army' | 'stages' | 'tower' | 'wits' | 'assault' | 'hunt' | 'hold' | 'tide' | 'pvp' | 'map' | 'sandbox' | 'quests' | 'wish';
@@ -232,7 +240,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
   {
     id: 'heroes',
     label: 'Tướng, lính',
-    intro: 'Tướng ở ô 1 dẫn đầu trận đánh. Các tướng còn lại trong đội hình vào trận làm Phó tướng.',
+    intro: 'Tướng ở ô 1 dẫn đầu trận đánh. Các tướng còn lại trong đội hình vào trận làm Phó tướng. Phó tướng có đủ chiêu, đủ nội tại và mạnh như khi dẫn đầu.',
     items: [
       {
         title: 'Nâng tướng',
@@ -260,6 +268,12 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Giếng Ước',
       },
       {
+        title: 'Biến hình',
+        text: `Từ cấp 100, Kael và La Hầu có dạng thứ hai với bộ chiêu khác. Kael đánh trúng, bị đánh và hạ địch đều tích Long Huyết. Đủ 100% thì bấm vào Kael trên sân (hoặc phím T) để hóa rồng. Không bấm thì Kael vẫn là người. Kael giữ dạng rồng tới khi bạn bấm Pháp Tướng Quyền. La Hầu đánh trúng thì ăn dần mặt trời sau lưng. Ăn hết thì La Hầu bỏ lưỡi hái, đánh bằng hai nắm đấm lửa trong tối đa ${sec(SUN.form.ms)} giây.`,
+        target: 'heroes',
+        button: 'Tướng',
+      },
+      {
         title: 'Bậc độ hiếm',
         text: 'Năm bậc: Phổ thông, Hiếm, Sử thi, Huyền thoại, Thần thoại. Tướng chính bắt đầu ở Phổ thông và lên một bậc mỗi lần thức tỉnh, tới bậc V là Thần thoại. Ngưu Ma Vương, Nhai Tí, Gia Cát Lượng, Hằng Nga, Thanh Sương và Dương Tiễn có độ hiếm cố định theo sức mạnh.',
       },
@@ -282,7 +296,15 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Tự đánh',
-        text: 'Bấm Tự đánh thì tướng tự tung chiêu. Ở Đánh làng, máy thả quân giúp bạn. Ở Vượt ải và Tháp, thắng xong tự sang trận kế cho tới khi thua. Trong trận, tắt hoặc bật ở nút Tự động.',
+        text: 'Bấm Tự đánh thì tướng tự tung chiêu. Ở Đánh làng, máy thả quân giúp bạn. Ở Vượt ải và Tháp, thắng xong tự sang trận kế cho tới khi thua. Trong trận, tắt hoặc bật ở nút Tự động. Khi bạn đang cho tướng chạy khỏi vùng đỏ, máy khoan tung chiêu để tướng không đứng lại.',
+      },
+      {
+        title: 'Khí thế và Xung phong',
+        text: `Hạ địch thì thanh Khí thế quanh nút Xung phong đầy dần. Khi đầy, bấm nút đó hoặc phím R. Trong ${sec(CHARGE.ms)} giây, cả phe bạn chạy nhanh hơn ${pct(CHARGE.move - 1)}%, đánh nhanh hơn ${pct(CHARGE.aspd)}% và gây thêm ${pct(COUNTERS.rally.dmg)}% sát thương. Hai chiêu đầu của mọi tướng hồi xong ngay. Địch đứng gần bị đẩy lùi và choáng ${sec(CHARGE.stunMs)} giây. Bật Tự chiêu tướng thì máy tự bấm giúp bạn. Mọi trận trên sân làng đều có nút này, trừ Đấu người chơi và Đánh thử.`,
+      },
+      {
+        title: 'Góc nhìn trong trận',
+        text: 'Máy quay tự đi theo chỗ đang đánh nhau. Khi bạn kéo màn hình, máy quay chờ 4 giây rồi mới đi tiếp. Khi bạn phóng to hoặc thu nhỏ bằng tay, game giữ mức đó tới hết trận. Ở Đánh làng, Giữ làng và Thú triều, máy quay cũng thôi tự đi sau khi bạn phóng to hoặc thu nhỏ. Bật Giảm hiệu ứng thì máy quay trong làng đứng yên.',
       },
       {
         title: 'Đánh làng',
@@ -291,8 +313,14 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         button: 'Đánh làng',
       },
       {
+        title: 'Viện binh của làng',
+        text: `Từ làng ${RELIEF.from[0]}, quân các làng bên kéo tới cứu khi người giữ làng ngã hết hoặc khi bạn phá được ${RELIEF.at[0]}% số nhà. Từ làng ${RELIEF.from[1]} có hai đợt, đợt sau có tướng dẫn đầu. Mang càng nhiều Phó tướng thì viện binh càng đông. Đội chỉ có một tướng thì không gặp viện binh. Khi làng không còn ai giữ, nhà cửa cháy dần và đòn của bạn phá nhà mạnh gấp ${vn(RELIEF.rout)} lần.`,
+        target: 'assault',
+        button: 'Đánh làng',
+      },
+      {
         title: 'Săn boss · La Hầu',
-        text: `Mỗi lượt săn cần trả lời đúng ${HUNT_PASS_CORRECT} câu trắc nghiệm ở Học tập hoặc Trí Chiến. Lượt cộng dồn, chỉ trừ khi trận bắt đầu. Dùng đội hình Đánh làng trên sân trống, thả quân ngoài vùng đỏ hoặc bấm Tự đánh. Vòng ra sau lưng khi La Hầu chém, rời đường bay của lưỡi hái, né sang bên khi ngài lao tới, vào sát chân khi Hắc Nhật xuất hiện. Ở 65% và 30% máu, ngài gọi Toàn Thực: phá khiên hoặc vào vòng sáng. Hạ boss trong ${HUNT.timeMs / 60000} phút mới có thưởng. Mỗi chiến thắng độc lập có 1% nhận La Hầu Thần thoại cấp 1. Nếu đã có, lần rơi tiếp theo cho ${HUNT.duplicateXp.toLocaleString('vi-VN')} XP riêng cho La Hầu.`,
+        text: `Mỗi lượt săn cần trả lời đúng ${HUNT_PASS_CORRECT} câu trắc nghiệm ở Học tập hoặc Trí Chiến. Lượt cộng dồn, chỉ trừ khi trận bắt đầu. Dùng đội hình Đánh làng trên sân trống, thả quân ngoài vùng đỏ hoặc bấm Tự đánh. Vòng ra sau lưng khi La Hầu chém, rời đường bay của lưỡi hái, né sang bên khi ngài lao tới, vào sát chân khi Hắc Nhật xuất hiện. Ở 65% và 30% máu, ngài gọi Toàn Thực: phá khiên hoặc vào vòng sáng. Mỗi Phó tướng bạn mang theo làm máu La Hầu tăng ${pct(BOSS_HP_PER_MATE)}%. Hạ boss trong ${HUNT.timeMs / 60000} phút mới có thưởng. Mỗi trận thắng có ${vn(HUNT.chance * 100)}% cơ hội nhận tướng La Hầu ở cấp ${HEROES.nhatthuc.startLevel}. Khi bạn đã có La Hầu, lần trúng sau đổi thành ${HUNT.duplicateXp.toLocaleString('vi-VN')} XP cho tướng này.`,
         target: 'hunt',
         button: 'Săn boss',
       },
@@ -304,19 +332,25 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Giữ làng',
-        text: `Địch kéo tới làng bạn theo ba đợt, đợt cuối có tướng lĩnh. Bấm Xếp quân để đặt lính và tướng quanh làng. Cờ đánh số chỉ nơi từng đợt sẽ tới. Nhà chính còn đứng tới hết trận là thắng. Tướng gục thì đứng dậy sau ${HOLD.reviveMs / 1000} giây. Thua cũng không mất gì.`,
+        text: `Địch kéo tới làng bạn theo ba đợt, đợt cuối có tướng lĩnh. Bấm Xếp quân để đặt lính và tướng quanh làng. Cờ đánh số chỉ nơi từng đợt sẽ tới. Dẹp xong một đợt trong ${sec(HOLD.swiftMs)} giây thì đợt sau tới sớm hơn. Nhà chính còn đứng tới hết trận là thắng. Tướng gục thì đứng dậy sau ${HOLD.reviveMs / 1000} giây. Thua cũng không mất gì.`,
         target: 'hold',
         button: 'Giữ làng',
       },
       {
         title: 'Thú triều',
-        text: `Quái và boss tràn từng đợt vào làng bạn. Cứ ${TIDE.legWaves} đợt có một boss. Đợt sau mạnh hơn đợt trước và không có đợt cuối. Nhà sập thì tới hết trận mới có lại. Nhà chính sập thì trận kết thúc. Quét sạch càng nhiều đợt thì thưởng càng nhiều, bấm Dừng giữa chừng vẫn nhận thưởng. Làng thật không mất gì.`,
+        text: `Quái và boss tràn từng đợt vào làng bạn. Cứ ${TIDE.legWaves} đợt có một boss. Đợt sau mạnh hơn đợt trước và không có đợt cuối. Dẹp xong một đợt trong ${sec(TIDE.swiftMs)} giây thì đợt sau tới sớm hơn. Nhà sập thì tới hết trận mới có lại. Nhà chính sập thì trận kết thúc. Quét sạch càng nhiều đợt thì thưởng càng nhiều, bấm Dừng giữa chừng vẫn nhận thưởng. Làng thật không mất gì.`,
+        target: 'tide',
+        button: 'Thú triều',
+      },
+      {
+        title: 'Chọn đợt mở đầu',
+        text: `Khi kỷ lục Thú triều từ ${1 + TIDE.legWaves + TIDE.headStart} đợt trở lên, góc trên trang Thú triều có ô chọn đợt mở đầu, ví dụ đợt ${1 + TIDE.legWaves} hoặc đợt ${1 + TIDE.legWaves * 2}. Vào trận, bạn chọn đủ số Ân Điển của các đợt đã bỏ qua rồi mới đánh. Tài nguyên chỉ tính cho những đợt bạn đánh thật. Kỷ lục và thưởng lần đầu vẫn tính như cũ.`,
         target: 'tide',
         button: 'Thú triều',
       },
       {
         title: 'Boss ở Thú triều',
-        text: `Boss đánh cả người lẫn nhà. Vùng đỏ trên đất sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm thẻ tướng để tự điều khiển rồi đi ra. Hạ xong boss thì nhà còn đứng hồi ${Math.round(TIDE.restMend * 100)}% máu và bạn có ${TIDE.restMs / 1000} giây nghỉ.`,
+        text: `Boss đánh cả người lẫn nhà. Vùng đỏ trên đất sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm thẻ tướng để tự điều khiển rồi đi ra. Hạ xong boss thì nhà còn đứng hồi ${Math.round(TIDE.restMend * 100)}% máu và bạn có tối đa ${TIDE.restMs / 1000} giây nghỉ.`,
       },
       {
         title: 'Ân Điển',
@@ -342,7 +376,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       },
       {
         title: 'Đánh trên sân trống',
-        text: `Vượt ải, Tháp và đánh chiếm ô ở Lãnh thổ diễn ra trên sân làng không có công trình. Bấm Bắt đầu thì hai bên cùng lao vào nhau. Chọn thẻ rồi chạm vùng xanh để đặt lính, chạm người đã đặt để dời hoặc cất đi. Đội hình được nhớ cho trận sau. Lính đã ngã không gọi thêm được giữa trận. Khi địch có quân tới tiếp, tướng còn đứng hồi ít nhất ${FIELD.waveHeal * 100}% máu trước mỗi đợt.`,
+        text: `Vượt ải, Tháp và đánh chiếm ô ở Lãnh thổ diễn ra trên sân làng không có công trình. Bấm Bắt đầu thì hai bên cùng lao vào nhau. Chọn thẻ rồi chạm vùng xanh để đặt lính, chạm người đã đặt để dời hoặc cất đi. Đội hình được nhớ cho trận sau. Lính đã ngã không gọi thêm được giữa trận. Mang càng nhiều Phó tướng thì địch càng đông và chia thành nhiều đợt. Thẻ ải và thẻ tháp ghi sẵn số quái theo đội bạn đang mang. Trước mỗi đợt quân tới tiếp, tướng còn đứng hồi ít nhất ${pct(HORDE.heal)}% máu. Trước đợt có boss thì hồi ít nhất ${pct(FIELD.waveHeal)}%.`,
         target: 'stages',
         button: 'Vượt ải',
       },
@@ -361,11 +395,11 @@ export const GUIDE_TABS: readonly GuideTab[] = [
       { title: 'Tháp', text: `${TOWER_MAX_FLOOR} tầng khó dần, cứ 5 tầng gặp một boss. Mỗi tầng thưởng một lần. Cứ 10 tầng đổi sang một vùng mới.` },
       {
         title: 'Boss',
-        text: `Boss ở Vượt ải, Tháp và Lãnh thổ có ba giai đoạn và bộ chiêu riêng. Vùng đỏ trên đất sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm thẻ tướng để tự điều khiển rồi đi ra. Mở mục Xem bộ chiêu ở trang ải hoặc trang tháp để biết cách né từng chiêu.`,
+        text: `Boss ở Vượt ải, Tháp và Lãnh thổ có ba giai đoạn và bộ chiêu riêng. Vùng đỏ trên đất sắp nổ, vòng xanh lá là chỗ an toàn. Phó tướng tự né. Tướng dẫn đầu không tự né: bấm thẻ tướng để tự điều khiển rồi đi ra. Mang theo Phó tướng thì boss có bầy quái đi cùng, và mỗi Phó tướng làm máu boss tăng ${pct(FIELD.bossPerMate)}%. Mở mục Xem bộ chiêu ở trang ải hoặc trang tháp để biết cách né từng chiêu.`,
       },
       {
         title: 'Thế của boss',
-        text: `Boss trong Đấu trường, như ở Phòng thử chiêu, có thanh vàng dưới máu gọi là Thế. Làm choáng boss hoặc Đỡ chuẩn thì Thế tụt. Đỡ chuẩn là bấm Đỡ khi vòng quanh tướng chuyển vàng. Hết Thế, boss đứng im ${String(BOSS_RULES.breakMs / 1000).replace('.', ',')} giây và nhận thêm ${Math.round(BOSS_RULES.breakTaken * 100)}% sát thương. Khi boss còn Thế, đánh dồn quá nhanh sẽ làm thanh chuyển xanh và phần dồn thêm chỉ còn ${Math.round(BOSS_RULES.hide.over * 100)}%. Vì vậy hãy giữ chiêu lớn cho lúc boss vỡ thế.`,
+        text: `Boss trong Đấu trường, như ở Phòng thử chiêu, có thanh vàng dưới máu gọi là Thế. Làm choáng boss hoặc Đỡ chuẩn thì Thế tụt. Đỡ chuẩn là bấm Đỡ khi vòng quanh tướng chuyển vàng. Hết Thế, boss đứng im ${String(BOSS_RULES.breakMs / 1000).replace('.', ',')} giây và nhận thêm ${Math.round(BOSS_RULES.breakTaken * 100)}% sát thương. Khi boss còn Thế, đánh dồn quá nhanh sẽ làm thanh chuyển xanh và phần dồn thêm chỉ còn ${Math.round(BOSS_RULES.hide.over * 100)}%. Vì vậy hãy giữ chiêu lớn cho lúc boss vỡ thế. Mỗi Phó tướng bạn mang vào Đấu trường làm máu boss tăng ${pct(BOSS_HP_PER_MATE)}%.`,
       },
       {
         title: 'Lãnh thổ',
@@ -399,7 +433,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         ],
       },
       {
-        title: 'Đánh làng, Giữ làng, Thú triều, Đấu người chơi, Vượt ải, Tháp, Lãnh thổ, Thử trận',
+        title: 'Đánh làng, Giữ làng, Thú triều, Săn boss, Đấu người chơi, Vượt ải, Tháp, Lãnh thổ, Thử trận',
         rows: [
           { action: 'Cầm thẻ lính hoặc tướng', desktop: '1 đến 9', touch: 'Chạm thẻ' },
           { action: 'Thả một người', desktop: 'Bấm mặt sân ngoài vùng đỏ', touch: 'Chạm mặt sân ngoài vùng đỏ' },
@@ -408,6 +442,8 @@ export const GUIDE_TABS: readonly GuideTab[] = [
           { action: 'Điều khiển tướng đã ra sân', desktop: 'Bấm thẻ tướng', touch: 'Chạm thẻ tướng' },
           { action: 'Di chuyển, chọn mục tiêu cho tướng', desktop: 'Mũi tên hoặc bấm mặt sân', touch: 'Chạm mặt sân' },
           { action: 'Tung chiêu', desktop: 'Q, W, E', touch: 'Nút chiêu' },
+          { action: 'Hóa rồng khi Kael đủ Long Huyết', desktop: 'T hoặc bấm vào Kael', touch: 'Chạm vào Kael' },
+          { action: 'Xung phong khi đầy Khí thế (trừ Đấu người chơi)', desktop: 'R', touch: 'Nút Xung phong' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị' },
           { action: 'Đổi tướng điều khiển', desktop: 'Tab', touch: 'Chạm thẻ tướng khác' },
           { action: 'Dời người đã xếp trước trận', desktop: 'Bấm người đó rồi bấm chỗ mới', touch: 'Chạm người đó rồi chạm chỗ mới' },
@@ -420,6 +456,7 @@ export const GUIDE_TABS: readonly GuideTab[] = [
         title: 'Đối luyện, Ải Thu Phục, Phòng thử chiêu',
         rows: [
           { action: 'Tung chiêu', desktop: '1, 2, 3', touch: 'Nút chiêu' },
+          { action: 'Hóa rồng khi Kael đủ Long Huyết', desktop: 'T hoặc bấm vào Kael', touch: 'Chạm vào Kael' },
           { action: 'Đỡ đòn, phản công khi vòng chuyển vàng', desktop: 'F', touch: 'Nút Đỡ' },
           { action: 'Tạm dừng trận', desktop: 'P', touch: 'Nút tạm dừng' },
           { action: 'Dùng trang bị đặc biệt', desktop: 'V', touch: 'Ô trang bị bên trái' },

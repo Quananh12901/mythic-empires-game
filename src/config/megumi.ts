@@ -260,7 +260,7 @@ export const MEGUMI_TUNING = {
    */
   defenseShiki: { hp: 1, atk: 1 },
   /** Đánh thường: cầu bóng bay xa, sát thương thấp. */
-  basic: { duration: 560, hitAt: 330, mult: 0.55, range: 330, projectileSpeed: 900 },
+  basic: { duration: 560, hitAt: 330, mult: 1, range: 330, projectileSpeed: 900 },
   /** Số thức thần cùng lúc trên sân theo bậc tướng. */
   slots: (tier: number): number => (tier >= 4 ? 3 : 2),
   /** Kế Thừa: mỗi thức thần chết cộng một tầng cho các con còn lại và con gọi sau. */

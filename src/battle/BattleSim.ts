@@ -5,6 +5,7 @@ import { CHUCUOI_TUNING } from '../config/chucuoi';
 import { TerrainField } from './arena/terrain';
 import { enemyBuffFor, type EnemyBuff } from '../config/enemyBuff';
 import { DIEPHAM_TUNING } from '../config/diepham';
+import { isBloodFull } from '../config/kael';
 import { HEROES, hasSkill, heroStats, SKILL_TUNING, type HeroId } from '../config/heroes';
 import { ONE_LOOK_IDS } from '../config/heroArt';
 import {
@@ -26,12 +27,13 @@ import {
   type ShikiStatus,
 } from '../systems/shikigami';
 import { formMods } from '../config/allyKit';
+import { soloFromLead, soloToLead } from '../config/soloTraits';
 import { computeTeamSynergy, type TeamMemberSpec, type TeamSynergySummary } from '../config/teamSynergy';
 import { triSkillHero } from '../config/triSkillHeroes';
 import { longchauMult } from '../config/vanlong';
 import { WUKONG_TUNING } from '../config/wukong';
 import { type Hand } from '../heroes/combo';
-import { healFactor, isSilenced, rallyAspd } from '../config/counters';
+import { isDimmed, isSilenced, mend, rallyAspd } from '../config/counters';
 import { BOSS_RULES, isBossId } from '../config/bosses';
 import { ItemSquad, type ItemHolder, type ItemStatus, type ItemUnitLike } from '../systems/itemSquad';
 import { FOREST_UNITS, forestIdOf } from '../config/forest';
@@ -79,6 +81,7 @@ import {
   type SavedArenaHeroState,
 } from './arena/types';
 import * as kaelArena from './heroes/kael/arena';
+import * as kaelForm from './heroes/kael/arenaForm';
 import * as wukongArena from './heroes/wukong/arena';
 import * as diephamArena from './heroes/diepham/arena';
 import * as megumiArena from './heroes/megumi/arena';
@@ -104,7 +107,7 @@ export {
   type WukongHitKind,
   type SheetHeroHitKind,
   type ShikiFxKind,
-  type DragonHitKind,
+  type KaelHitKind,
   type AnyHitKind,
   type DragonFxKind,
   type CloudMove,
@@ -140,6 +143,7 @@ const BASIC_ACTS: ReadonlySet<string> = new Set([
   ...ONE_LOOK_IDS.map((id) => `${id}Basic`),
   'duongtienGiantBasic',
   'duongtienGiantChop',
+  'nhatthucGiantBasic',
 ]);
 
 export class BattleSim {
@@ -197,7 +201,7 @@ export class BattleSim {
   spreadRand: () => number;
   maxComboHits = 0;
   /**
-   * Long Thần Nhất Quyền: tới mốc này cả chiến trường đứng yên (đối thủ, lính hai phe), chỉ Kael cử động.
+   * Dương Tiễn mở Thiên Nhãn hay gọi Thiên Cẩu: tới mốc này cả chiến trường đứng yên (đối thủ, lính hai phe), chỉ Dương Tiễn cử động.
    * Đối thủ bị huỷ đòn đang dở nên không có cú nào trúng trong lúc dừng hình.
    */
   cinematicUntil = 0;
@@ -586,7 +590,7 @@ export class BattleSim {
   busyWithHeroSkill(): boolean {
     const k = this.hero.action?.kind;
     // Tướng 3 chiêu đặt tên động tác theo cùng một kiểu (`lubuSkill1`, `nhaitiSkill3`…).
-    return !!k && (/Skill[123]$/.test(k) || k === 'diephamStomp' || k === 'diephamFists' || k === 'diephamRevert');
+    return !!k && (/Skill[123]$/.test(k) || k === 'diephamStomp' || k === 'diephamFists' || k === 'diephamRevert' || k === 'nhatthucSwallow');
   }
 
   /** Kiểm tra Chiêu 1 của Lữ Bố (Xích Thố Đột Kích) hoặc Chú Cuội (Nguyệt Ảnh Lướt). */
@@ -626,7 +630,7 @@ export class BattleSim {
     const cost = this.skill3Cost();
     if (!this.can(h.level, id)) return { ok: false, reason: this.unlockText(id) };
     const k = h.action?.kind;
-    if (k?.endsWith('Skill3') || k === 'diephamRevert' || this.time < h.stunnedUntil) {
+    if (k?.endsWith('Skill3') || k === 'diephamRevert' || k === 'nhatthucSwallow' || this.time < h.stunnedUntil) {
       return { ok: false, reason: 'Đang thi triển' };
     }
     const own = arenaKitOf(this.heroId).skill3Check?.(this, h, k);
@@ -670,7 +674,8 @@ export class BattleSim {
 
   /**
    * Bách Liệt Quyền (Kael), hoặc Cuồng Long Loạn Vũ khi đang là rồng. Phải bấm mới ra chiêu như các chiêu khác
-   * (trước đây tự dùng khi hết hồi chiêu). Bấm khi chưa áp sát thì giữ lệnh `SKILL_TUNING.bachliet.queueMs` để chạy tới.
+   * (trước đây tự dùng khi hết hồi chiêu). Có địch trong tầm gọi (`KAEL.flurry`) thì ra ngay, xa hơn thì giữ lệnh
+   * `SKILL_TUNING.bachliet.queueMs` để chạy tới.
    */
   canCombo(): { ok: boolean; reason?: string } {
     if (this.isTriSkillHero || this.isWukong) return { ok: false };
@@ -680,7 +685,7 @@ export class BattleSim {
     if (!this.can(h.level, 'bachliet')) return { ok: false, reason: this.unlockText('bachliet') };
     const k = h.action?.kind;
     if (k === 'combo' || k === 'dragonRampage') return { ok: false, reason: 'Đang đánh' };
-    if (k === 'ultimate' || k === 'transform' || k === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
+    if (k && kaelForm.BIG_ACTS.has(k)) return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.combo) return { ok: false, reason: 'Đang hồi chiêu' };
     return { ok: true };
   }
@@ -692,7 +697,7 @@ export class BattleSim {
     return true;
   }
 
-  /** Đã bấm Bách Liệt Quyền và đang chờ áp sát đối thủ. */
+  /** Đã bấm Bách Liệt Quyền và đang chờ đối thủ vào tầm gọi. */
   comboQueued(): boolean {
     return this.pending.combo;
   }
@@ -705,29 +710,44 @@ export class BattleSim {
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
     if (!this.can(h.level, 'thienlong')) return { ok: false, reason: this.unlockText('thienlong') };
-    if (h.action?.kind === 'ultimate' || h.action?.kind === 'transform' || h.action?.kind === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
+    if (h.action && kaelForm.BIG_ACTS.has(h.action.kind)) return { ok: false, reason: 'Đang thi triển' };
     if (this.time < h.cooldowns.ultimate) return { ok: false, reason: 'Đang hồi chiêu' };
-    // Dạng rồng: Long Thần Nhất Quyền thay Thiên Long Phá Giới, cần có đối thủ để lướt tới.
+    // Dạng rồng: Long Thần Truy Kích thay Thiên Long Phá Giới, cần có đối thủ để lao tới.
     const cost = h.dragon ? SKILL_TUNING.longthan.cost : SKILL_TUNING.thienlong.cost;
     if (h.energy < cost) return { ok: false, reason: `Cần ${cost} năng lượng` };
-    if (h.dragon && !kaelArena.strongestFoe(this, h)) return { ok: false, reason: 'Không có đối thủ' };
+    if (h.dragon && !this.nearest(h)) return { ok: false, reason: 'Không có đối thủ' };
     return { ok: true };
   }
 
   /**
-   * Nút kỹ năng thứ hai: Long Hóa (Kael) hoặc Đại Náo Thiên Cung (Ngộ Không).
-   * Long Hóa là công tắc: khi đang là rồng, bấm lần nữa để trở về hình người.
+   * Nút thứ ba: Đại Náo Thiên Cung (Ngộ Không), Bão Quyền (Kael) hoặc Pháp Tướng Quyền khi Kael đã hóa rồng.
+   * Kael hóa rồng bằng lệnh riêng: `requestWake`.
    */
   canTransform(): { ok: boolean; reason?: string } {
     if (this.hushed()) return { ok: false, reason: 'Đang bị câm lặng' };
     if (this.isWukong) return wukongArena.canDaiNao(this);
     const h = this.hero;
     if (this.ended || !h.alive) return { ok: false, reason: 'Trận đã kết thúc' };
-    if (!this.can(h.level, 'longhoa')) return { ok: false, reason: this.unlockText('longhoa') };
-    if (h.action?.kind === 'transform') return { ok: false, reason: 'Đang biến hình' };
-    if (h.action?.kind === 'ultimate' || h.action?.kind === 'dragonGodFist') return { ok: false, reason: 'Đang thi triển' };
-    if (this.time < h.cooldowns.dragon) return { ok: false, reason: 'Chờ một chút' };
+    if (!h.dragon && !this.can(h.level, 'baoquyen')) return { ok: false, reason: this.unlockText('baoquyen') };
+    const k = h.action?.kind;
+    if (k === 'transform') return { ok: false, reason: 'Đang biến hình' };
+    if (k === 'combo' || k === 'dragonRampage') return { ok: false, reason: 'Đang đánh' };
+    if (k && kaelForm.BIG_ACTS.has(k)) return { ok: false, reason: 'Đang thi triển' };
+    if (this.time < h.cooldowns.dragon) return { ok: false, reason: 'Đang hồi chiêu' };
+    if (!this.nearest(h)) return { ok: false, reason: 'Không có đối thủ' };
     return { ok: true };
+  }
+
+  /** Kael đã đầy Long Huyết và đang chờ người chơi bấm hóa rồng. */
+  canWake(): boolean {
+    const h = this.hero;
+    return !this.ended && h.alive && this.heroId === 'kael' && !this.wits && !h.wake && isBloodFull(h) && this.can(h.level, 'longhoa');
+  }
+
+  requestWake(): boolean {
+    if (!this.canWake()) return false;
+    this.hero.wake = true;
+    return true;
   }
 
   /** Số phân thân đang có mặt. */
@@ -910,7 +930,7 @@ export class BattleSim {
     }
     this.player.pending = noPending();
     for (const cl of [...this.units]) {
-      if (cl.ownerId === ph.id && cl.alive && !cl.shiki) wukongArena.dismissClone(this, cl);
+      if ((cl.ownerId === ph.id || cl.ownerId === this.allyHeroes[subIdx].id) && cl.alive && !cl.shiki) wukongArena.dismissClone(this, cl);
     }
     arenaKitOf(outId).onSwapOut?.(this);
     const outStats = { atk: ph.atk, maxHp: ph.maxHp };
@@ -924,8 +944,9 @@ export class BattleSim {
       dragon: ph.dragon,
       saint: ph.saint,
       reviveUsed: ph.reviveUsed,
-      shield: ph.shield,
-      shieldUntil: ph.shieldUntil,
+      // Khiên đang mang đi theo tướng sang vai Phó tướng.
+      shield: 0,
+      shieldUntil: 0,
       moonDomainUntil: this.player.moonDomainUntil,
       savedAt: this.time,
     });
@@ -946,7 +967,7 @@ export class BattleSim {
     const inLv = sub.level;
 
     const outBase = heroStats(outId, outLv);
-    const subMaxHp = Math.round(outBase.hp * 0.72 * (1 + this.synergy.hpBonusPct / 100));
+    const subMaxHp = Math.round(outBase.hp * (1 + this.synergy.hpBonusPct / 100));
     this.allyHeroes[subIdx] = {
       id: sub.id,
       heroId: outId,
@@ -956,7 +977,7 @@ export class BattleSim {
       facing: outFacing,
       hp: outAlive ? Math.max(1, Math.round(subMaxHp * outRatio)) : 0,
       maxHp: subMaxHp,
-      atk: Math.round(outBase.atk * 0.56 * (1 + this.synergy.atkBonusPct / 100)),
+      atk: Math.round(outBase.atk * (1 + this.synergy.atkBonusPct / 100)),
       def: Math.round(outBase.def * (1 + this.synergy.defBonusPct / 100)),
       range: outBase.range,
       moveSpeed: outBase.moveSpeed,
@@ -969,7 +990,7 @@ export class BattleSim {
       impact: 0,
       nextAttack: this.time + 240,
       nextAssist: this.time + 1500,
-      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 5000],
+      skillCd: [0, this.time + 1500, this.time + 3500, this.time + 5000, this.time + 6000],
       castSkill: null,
       targetId: -1,
       hurtAt: -1e9,
@@ -977,6 +998,8 @@ export class BattleSim {
       swings: 0,
       dragon: outAlive && outId === 'kael' && ph.dragon,
     };
+    const gone = this.allyHeroes[subIdx];
+    gone.solo = soloFromLead(outId, ph, ph, gone, this.time);
     // Tầng lạnh và ấn nguyền đi theo từng tướng, không ở lại với người điều khiển.
     if (outHex || sub.hex) {
       this.allyHeroes[subIdx].hex = outHex;
@@ -1041,6 +1064,7 @@ export class BattleSim {
     ph.reviveUsed = saved?.reviveUsed ?? false;
     ph.shield = saved && this.time < saved.shieldUntil ? saved.shield : 0;
     ph.shieldUntil = saved?.shieldUntil ?? 0;
+    soloToLead(targetId, sub, ph, this.time);
     ph.scale = ph.dragon ? SKILL_TUNING.longhoa.scale : 1;
     ph.basicSwings = 0;
     ph.stunnedUntil = 0;
@@ -1333,8 +1357,8 @@ export class BattleSim {
         this.pending.transform = false;
         if (this.canTransform().ok) {
           if (this.isWukong) wukongArena.startDaiNao(this);
-          else if (h.dragon) kaelArena.toggleOffDragon(this);
-          else kaelArena.startTransform(this);
+          else if (h.dragon) kaelForm.startAvatar(this);
+          else kaelForm.startStorm(this);
         }
       }
       if (this.pending.ultimate) {
@@ -1343,7 +1367,7 @@ export class BattleSim {
           const kit = this.triKit();
           if (this.isWukong) wukongArena.startPhanThan(this);
           else if (kit) kit.skill3();
-          else if (h.dragon) kaelArena.startGodFist(this);
+          else if (h.dragon) kaelForm.startChase(this);
           else kaelArena.startUltimate(this);
         }
       }
@@ -1352,7 +1376,7 @@ export class BattleSim {
 
   tick(dt: number): void {
     const frozen = this.time < this.cinematicUntil;
-    // Dừng hình của Long Thần Nhất Quyền: lính hai phe và Phó tướng cũng đứng yên.
+    // Dừng hình vì chiêu của Dương Tiễn: lính hai phe và Phó tướng cũng đứng yên.
     if (!frozen) {
       troops.march(this, dt);
       allies.marchAllyHeroes(this, dt);
@@ -1470,7 +1494,8 @@ export class BattleSim {
         continue;
       }
       const d = this.dist(u, target);
-      const uc = this.ctxOf(u);
+      // Phân thân do một Phó tướng gọi ra không có ngữ cảnh riêng, nó đánh y như phân thân của tướng chính.
+      const uc = this.ctxOf(u) ?? (u.look === 'wukongClone' ? this.player : null);
       const hc = this.heroCtx(u);
       const holdingManualPos = u === this.player.hero && this.pilotShikiId === null && this.time < this.holdUntil && this.focusedTargetId() === null;
       if (!holdingManualPos && hc && arenaKitOf(hc.heroId).approach?.(this, hc, u, target, d)) continue;
@@ -1574,6 +1599,9 @@ export class BattleSim {
 
   // ---- Trấn Bóng: đứng yên kết ấn, cường hóa thức thần
 
+  /** Người chơi tự bấm Trấn Bóng: giữ tới khi bị ngắt, máy không tự thôi. */
+  channelByHand = false;
+
   canChannel(): { ok: boolean; reason?: string } {
     const h = this.hero;
     if (this.heroId !== 'megumi') return { ok: false, reason: 'Không hỗ trợ' };
@@ -1596,6 +1624,7 @@ export class BattleSim {
       }
       if (!this.canChannel().ok) return false;
       megumiArena.startMegumiChannel(this);
+      this.channelByHand = true;
       return true;
     });
   }
@@ -1694,11 +1723,7 @@ export class BattleSim {
         const t = u as Unit;
         t.slowedUntil = Math.max(t.slowedUntil, until);
       },
-      heal: (u: ItemUnitLike, amount: number) => {
-        const got = Math.max(0, Math.min(u.maxHp - u.hp, Math.round(amount * healFactor(u, this.time))));
-        u.hp += got;
-        return got;
-      },
+      heal: (u: ItemUnitLike, amount: number) => mend(u, amount, this.time),
       revive: (pct: number) => {
         // Phó tướng gục gần nhất đứng dậy tại chỗ.
         const down = this.allyHeroes.filter((a) => !a.alive).sort((p, q) => q.deadAt - p.deadAt)[0];
@@ -1810,7 +1835,7 @@ export class BattleSim {
   /** Long Bộ Tá Lực: luôn bật suốt thời gian Kael ở dạng rồng, không hồi chiêu, không cần máu thấp. */
   parryActive(u: Unit): boolean {
     const c = this.heroCtx(u);
-    return !!c && u.dragon && this.canAt(c, u.level, 'longlan');
+    return !!c && u.dragon && this.canAt(c, u.level, 'longlan') && !isDimmed(u, this.time);
   }
 
   /** Tắt lãnh địa và trả tướng đang chạy về hình thường (hết trận hoặc tướng địch gục). */
@@ -1819,7 +1844,6 @@ export class BattleSim {
       this.moonDomainUntil = 0;
       this.emit({ type: 'moonDomain', t: this.time, on: false, duration: 0, unit: this.hero.id });
     }
-    kaelArena.revertTransform(this);
     diephamArena.endSaint(this);
     arenaKitOf(this.heroId).onEnd?.(this, this.hero);
   }

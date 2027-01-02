@@ -31,6 +31,7 @@ export function handleRaidEvents(scene: AssaultScene, sim: AssaultSim): void {
 
 function onRaidEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent): void {
   const { fx, village } = scene;
+  scene.drama?.onRaid(sim, ev);
   if (sim.tide && onTideEvent(scene, sim, ev)) return;
   switch (ev.type) {
     case 'shot': {
@@ -74,8 +75,9 @@ function onRaidEvent(scene: AssaultScene, sim: AssaultSim, ev: RaidEvent): void 
       break;
     case 'waveSoon': {
       const who = ev.heroes.map((id) => HEROES[id].name).join(', ');
+      const from = `tới từ ${sideOf(sim, ev.x, ev.y)}`;
       scene.landing.show([ev], sim.time + ev.inMs);
-      scene.hud.say(`Đợt ${ev.n}/${ev.of}: ${who ? `${who} kéo quân` : 'địch'} tới từ ${sideOf(sim, ev.x, ev.y)}${sim.field ? '. Tướng còn đứng được hồi máu' : ''}`, ev.inMs + 600, 'bad');
+      scene.hud.say(ev.relief ? `${who ? `${who} dẫn viện binh` : 'Viện binh của làng'} kéo ${from}` : `Đợt ${ev.n}/${ev.of}: ${who ? `${who} kéo quân` : 'địch'} ${from}${sim.field ? '. Tướng còn đứng được hồi máu' : ''}`, ev.inMs + 600, 'bad');
       sfx.horn();
       break;
     }

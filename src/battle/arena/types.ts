@@ -2,7 +2,7 @@
 import { type HeroId } from '../../config/heroes';
 import { type ShikigamiId } from '../../config/megumi';
 import { type AdaptState } from '../../systems/shikigami';
-import { type AllyKitSkill, type AllyKitSlot } from '../../config/allyKit';
+import { type AllyKitSkill, type AllyKitSlot, type KitCue } from '../../config/allyKit';
 import { type TeamMemberSpec } from '../../config/teamSynergy';
 import { type Hand, type HitKind } from '../../heroes/combo';
 import { type CounterMarks } from '../../config/counters';
@@ -13,7 +13,7 @@ import { type TerrainId } from '../../config/terrain';
 import { type ForestSkillId, type ForestUnitId } from '../../config/forest';
 import type { BossSkillId } from '../../config/bosses';
 import type { OneLookId } from '../../config/heroArt';
-import type { GiantForm } from '../../config/duongtien';
+import type { GiantForm, GiantId } from '../../config/giant';
 import type { BossEvent, BossProp, BossState, HexState } from './bosses/types';
 
 
@@ -38,8 +38,8 @@ export const ARENA = { width: 1200, height: 640, floorTop: 330, floorBottom: 600
 
 /** Động tác của các tướng một bộ tranh: <mã tướng>Basic, <mã tướng>Skill1..3. Đòn trúng dùng chung tên này. */
 export type OneLookAct = `${OneLookId}${'Basic' | 'Skill1' | 'Skill2' | 'Skill3'}`;
-/** Động tác của Dương Tiễn khi hóa Pháp Tướng. Đuôi tên giống hình người để các chỗ hỏi "đang ra chiêu mấy" nhận ra luôn. */
-export type GiantAct = `duongtienGiant${'Basic' | 'Skill1' | 'Skill2' | 'Skill3'}`;
+/** Động tác ở dạng khổng lồ (config/giant.ts). Đuôi tên giống hình người để các chỗ hỏi "đang ra chiêu mấy" nhận ra luôn. */
+export type GiantAct = `${GiantId}Giant${'Basic' | 'Skill1' | 'Skill2' | 'Skill3'}`;
 
 export type Team = 'hero' | 'enemy';
 export type ActionKind =
@@ -85,6 +85,8 @@ export type ActionKind =
   | GiantAct
   /** Pháp Tướng: cú đánh thường thứ ba bổ từ trên xuống. */
   | 'duongtienGiantChop'
+  /** La Hầu nuốt chửng mặt trời. */
+  | 'nhatthucSwallow'
   | 'shikiSpawn'
   | 'shikiAttack'
   | 'shikiSpecial'
@@ -95,7 +97,10 @@ export type ActionKind =
   | 'mahoJudge'
   | 'shikiFlurry'
   | 'dragonRampage'
-  | 'dragonGodFist';
+  /** Kael: Bão Quyền ở hình người, Long Thần Truy Kích của dạng rồng, Pháp Tướng Quyền khép lại dạng rồng. */
+  | 'storm'
+  | 'dragonChase'
+  | 'dragonAvatar';
 /** Loại đòn của Ngộ Không. */
 export type WukongHitKind = 'staff' | 'cloud' | 'spin' | 'slam' | 'havoc';
 /** Loại đòn của Lữ Bố và Chú Cuội. */
@@ -162,7 +167,9 @@ export type SheetHeroHitKind =
   | 'duongtienChop'
   | 'duongtienShock'
   | 'duongtienYank'
-  | 'duongtienDevour';
+  | 'duongtienDevour'
+  /** La Hầu: kẻ đứng cạnh trúng nhát quét, lưỡi lửa bay, mặt trời bay về, vòng lửa quanh người, nuốt mặt trời, Nhật Giáp nổ, Giao Thực nổ. */
+  | `nhatthuc${'Sweep' | 'Crescent' | 'Trail' | 'Halo' | 'Swallow' | 'Shell' | 'Erupt'}`;
 /** Các nhịp riêng trong chiêu của tướng mà phần vẽ cần biết đúng lúc, đúng chỗ (móc `cue` trong vfx.ts của tướng). */
 export type HeroCueKind =
   /** Ngưu Ma Vương dậm nứt đất. */
@@ -192,14 +199,45 @@ export type HeroCueKind =
   | 'mountain'
   | 'enroll'
   /** Vạn Pháp Bất Xâm vừa chặn bớt một đòn quá nặng. */
-  | 'ward';
+  | 'ward'
+  /** La Hầu: nhật thực sang nấc mới (`n`), lưỡi lửa bay đi, mặt trời bay về, bắt đầu nuốt (`ms` tới lúc nổ), Nhật Giáp nổ (`n` bán kính). Toàn Thực dùng chung `giant`. */
+  | 'eclipse'
+  | 'crescent'
+  | 'trail'
+  | 'swallow'
+  | 'shell'
+  /** Toàn Thực: một nắm đấm lửa bay đi (`n` là 0 tay vàng, 1 tay đen; Diệp Phàm: nắm đấm trời thứ `n`), Giao Thực nổ trên một kẻ (`n` bán kính lan), Cam Lộ vừa đổi thời gian lấy mạng. */
+  | 'fist'
+  | 'erupt'
+  | 'nectar'
+  /** Chiêu 1 của Kael: trượt tới cho vừa tầm đấm trong `ms`. Mưa nắm đấm của dạng rồng báo bằng `fist`, `n` là cú thứ mấy từ 0. */
+  | 'surge'
+  /** Bão Quyền: lướt một nhịp (`n` số thứ tự, `ms` thời gian lướt), đứng lấy đà (`ms` tới cú đấm nổ). */
+  | 'gust'
+  | 'gather'
+  /** Pháp Tướng Quyền: nhảy lên (`n` số nắm đấm), ném một nắm đấm lửa (`n` chẵn tay trái, lẻ tay phải), pháp tướng nhập vào Kael. */
+  | 'rise'
+  | 'meteor'
+  | 'merge'
+  /** Cú đấm cuối nổ (`n` bán kính), của cả hai chiêu trên. */
+  | 'burst'
+  /**
+   * Long Thần Truy Kích: chạy một chặng (`n` số thứ tự trong `CHASE_LEGS`, `ms` thời gian chạy), vết ám kình cháy trên một kẻ (`n` là mã kẻ đó,
+   * `ms` tới lúc nổ), ám kình nổ (`n` số vết, `ms` là thứ tự của kẻ này trong loạt nổ, từ 0).
+   */
+  | 'chase'
+  | 'brand'
+  | 'sunder';
 /** Hiệu ứng chiêu của thức thần (để cảnh vẽ). */
 export type ShikiFxKind = 'howl' | 'tongue' | 'wave' | 'chain' | 'stomp' | 'water' | 'heal' | 'rush' | 'slam' | 'judgement' | 'charge';
-/** Loại đòn dạng rồng của Kael: đấm móc, loạn vũ, phản đòn Tá Lực, Long Thần Nhất Quyền và sóng quyền của nó. */
-export type DragonHitKind = 'dragonUpper' | 'dragonRampage' | 'dragonCounter' | 'dragonGodFist' | 'dragonGodWave';
-export type AnyHitKind = HitKind | 'riposte' | 'enemy' | 'ultimate' | 'item' | WukongHitKind | SheetHeroHitKind | DragonHitKind;
-/** Các nhịp hiển thị của chiêu dạng rồng. */
-export type DragonFxKind = 'godStill' | 'godEyes' | 'godDash' | 'godFreeze' | 'godBurst' | 'godKill' | 'frenzyOn' | 'frenzyOff';
+/**
+ * Loại đòn riêng của Kael. Hình người: tám cú lướt và cú đấm nổ của Bão Quyền. Dạng rồng: cú thứ tư nặng, loạn vũ, phản đòn Tá Lực,
+ * các cú đấm của Long Thần Truy Kích và lúc ám kình nổ, tiếng gầm lúc hóa rồng, nắm đấm lửa và cú nện cuối của Pháp Tướng Quyền.
+ */
+export type KaelHitKind = 'storm' | 'stormLast' | `dragon${'Upper' | 'Rampage' | 'Counter' | 'Chase' | 'Burst' | 'Roar' | 'Meteor' | 'Avatar'}`;
+export type AnyHitKind = HitKind | 'riposte' | 'enemy' | 'ultimate' | 'item' | WukongHitKind | SheetHeroHitKind | KaelHitKind;
+/** Nhịp hiển thị của dạng rồng: vào và ra khỏi Cuồng Bạo. */
+export type DragonFxKind = 'frenzyOn' | 'frenzyOff';
 
 export interface CloudMove {
   plan: CloudPlan;
@@ -235,7 +273,7 @@ export interface UnitAction {
   skill?: ForestSkillId;
   /** Chiêu của boss Đấu trường. */
   move?: BossSkillId;
-  /** Cú đánh thường dạng rồng là cú đấm móc (Bá Long Trảo Quyền). */
+  /** Cú thứ tư của đòn đánh thường dạng rồng: cú đấm thẳng nặng (Bá Long Trảo Quyền). */
   variant?: 'upper';
 }
 
@@ -277,10 +315,10 @@ export interface Unit extends CounterMarks, GiantForm {
   /** Diệp Phàm: còn được lướt Hành Tự Bí lần hai trước mốc này; `dashCdEnd` là lúc hồi chiêu đầy đủ kết thúc. */
   dashRecastUntil: number;
   dashCdEnd: number;
-  /** Long Hóa đang bật. Là công tắc nên không có hạn giờ, chỉ tắt khi bấm lại hoặc trận kết thúc. */
+  /** Kael đang là rồng, tới khi tung Pháp Tướng Quyền, gục hoặc hết trận. */
   dragon: boolean;
   nextHand: Hand;
-  /** dragon: lúc được bấm Long Hóa lần tiếp theo (bật hoặc tắt). */
+  /** dragon: lúc bấm được nút thứ ba của Kael (Bão Quyền hoặc Pháp Tướng Quyền). */
   cooldowns: {
     combo: number;
     shield: number;
@@ -362,9 +400,10 @@ export type BattleEvent =
   | { type: 'heroCue'; t: number; unit: number; heroId: HeroId; cue: HeroCueKind; x: number; y: number; toX: number; toY: number; n: number; ms: number }
   | { type: 'guard'; t: number; unit: number; attacker: number; perfect: boolean }
   | { type: 'hit'; t: number; attacker: number; target: number; damage: number; absorbed: number; heal: number; kind: AnyHitKind; hand?: Hand; index?: number; killed: boolean; crit?: boolean }
-  | { type: 'dodge'; t: number; unit: number; attacker: number; parry?: boolean }
-  /** Nhịp hiển thị chiêu dạng rồng của Kael. `toX/toY`: điểm đến (lướt) hoặc cuối sóng quyền. */
-  | { type: 'dragonFx'; t: number; unit: number; fx: DragonFxKind; x: number; y: number; toX: number; toY: number; facing: 1 | -1; targetId?: number }
+  /** `miss`: kẻ đánh đang mờ mắt nên đánh trượt. */
+  | { type: 'dodge'; t: number; unit: number; attacker: number; parry?: boolean; miss?: boolean }
+  /** Kael dạng rồng vào hoặc ra khỏi Cuồng Bạo. */
+  | { type: 'dragonFx'; t: number; unit: number; fx: DragonFxKind }
   /** Huyết Mạch Long Đế vừa đủ tầng (Long Huyết bùng phát). */
   | { type: 'bloodline'; t: number; unit: number }
   | { type: 'clone'; t: number; unit: number; owner: number; on: boolean }
@@ -467,7 +506,7 @@ export interface AllyHeroUnit extends CounterMarks, GiantForm {
   attackInterval: number;
   alive: boolean;
   moving: boolean;
-  actionKind: 'basic' | 'assist' | 'skill1' | 'skill2' | 'skill3' | 'transform' | null;
+  actionKind: 'basic' | 'assist' | 'skill1' | 'skill2' | 'skill3' | null;
   actionStart: number;
   actionEnd: number;
   impact: number;
@@ -496,12 +535,17 @@ export interface AllyHeroUnit extends CounterMarks, GiantForm {
 
 export type AllyVisualEvent =
   | { type: 'assist'; t: number; allyId: number; heroId: HeroId; x: number; y: number; toX: number; toY: number; facing: 1 | -1; targets: { x: number; y: number }[]; skillId?: string; slot?: AllyKitSlot }
-  | { type: 'hit'; t: number; allyId: number; heroId: HeroId; fromX: number; fromY: number; x: number; y: number; damage: number; isAssist?: boolean }
+  | { type: 'hit'; t: number; allyId: number; heroId: HeroId; fromX: number; fromY: number; x: number; y: number; damage: number; isAssist?: boolean; /** Chiêu gây ra đòn này. */ skillId?: string }
   | { type: 'heal'; t: number; x: number; y: number; amount: number }
-  /** Kael bắt đầu hóa rồng. */
-  | { type: 'transform'; t: number; allyId: number; heroId: HeroId; x: number; y: number }
   /** Kael dạng rồng gạt được một đòn (Long Bộ Tá Lực). */
-  | { type: 'parry'; t: number; allyId: number; x: number; y: number };
+  | { type: 'parry'; t: number; allyId: number; x: number; y: number }
+  /** Nội tại tự bật khiên, hoặc kéo tướng dậy lúc sắp gục. */
+  | { type: 'guard'; t: number; allyId: number; heroId: HeroId; x: number; y: number; ms: number }
+  | { type: 'rise'; t: number; allyId: number; heroId: HeroId; x: number; y: number; /** Số đèn Thất Tinh còn cháy. */ lamps?: number }
+  /** Nhịp giữa chiêu: trận đồ mở, đèn thắp, sao rơi, nắm đấm trời bay đi. Vẽ bằng móc `cue` của tướng. */
+  | { type: 'cue'; t: number; allyId: number; heroId: HeroId; cue: KitCue; x: number; y: number; toX: number; toY: number; n: number; ms: number }
+  /** Đòn vào chỗ này trượt vì kẻ đánh đang mờ mắt. */
+  | { type: 'miss'; t: number; x: number; y: number };
 
 /** Megumi đang làm chủ thức thần: tướng trên sân hoặc Phó tướng. */
 export type ShikiOwner = Unit | AllyHeroUnit;
@@ -577,7 +621,7 @@ export interface BattleConfig {
 
 /**
  * Chiêu đang chờ. `combo` là Bách Liệt Quyền / Cuồng Long Loạn Vũ của Kael: bấm thì giữ lệnh tới `comboUntil`,
- * ra đòn ngay khi Kael áp sát đối thủ (cần đứng trong tầm như đánh thường).
+ * ra đòn ngay khi có địch trong tầm gọi (`KAEL.flurry`).
  */
 export type PendingSkills = {
   ultimate: boolean;
@@ -648,10 +692,9 @@ export const ATTACK_DY = 34;
 /** Tầm đánh của lính địch cận chiến và đánh xa (px sàn). */
 export const TROOP_MELEE_RANGE = 70;
 export const TROOP_RANGED_RANGE = 300;
-/** AI tướng địch: tầm tung chiêu, năng lượng tối thiểu để Diệp Phàm biến Thánh Thể, ngưỡng máu Kael hóa rồng. */
+/** AI tướng địch: tầm tung chiêu, năng lượng tối thiểu để Diệp Phàm biến Thánh Thể. */
 export const FOE_SKILL_RANGE = 260;
 export const FOE_SAINT_ENERGY = 70;
-export const FOE_DRAGON_HP = 0.6;
 /**
  * Lính đỡ đòn (Khiên Hầu, Long Vệ…) kéo đối thủ thường trong bán kính này (khoảng cách sàn, chiều sâu nhân 2)
  * về phía mình khi nó đứng gần đối thủ hơn tướng. Boss không bị kéo.

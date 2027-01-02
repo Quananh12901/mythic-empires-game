@@ -7,6 +7,7 @@ Tách nền đen và cắt tranh tướng do Gemini vẽ (assets-src/heroes/gemi
   ô 300×300, mây đặt tại (146, 286).
 - Năm tướng một bậc (ONE_LOOK): 24 tư thế 4×6 trên nền một màu -> t1.webp và skills_t1.webp. Ô rộng vừa đủ tư thế
   xoải nhất của từng tướng; cỡ ô và điểm đặt chân ghi vào src/config/sheetHeroes.json.
+  Tướng có trong RUNS lấy bốn khung chạy từ tấm riêng <tướng>_chay.png, vì tấm chính vẽ mọi khung cùng một chân đưa trước.
 
 Phần tranh chỉ chiếm góc trên trái của tấm gốc (lề phải và dưới để trống cho dấu của Gemini), nên cắt theo LAYOUT.
 
@@ -20,7 +21,7 @@ import sys
 from multiprocessing import Pool
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, 'assets-src', 'heroes', 'gemini')
@@ -34,6 +35,42 @@ VL = dict(w=0.9, h=0.92, cell=300, ax=146, ay=286)
 
 # Tướng một bậc: chiều cao thế đứng trong ô (px).
 ONE_LOOK = {'nguumavuong': 262, 'nhaiti': 246, 'giacatluong': 252, 'hangnga': 250, 'thanhsuong': 250}
+
+# Dáng chạy đổi chân. Tấm <tướng>_chay.png có 8 tư thế (4×2, đánh số từ 1), lấy bốn tư thế theo đúng thứ tự một chu kỳ:
+# chân gần vươn trước, chân gần trụ hoặc chân xa co lên, chân xa vươn trước, chân gần co lên trước.
+# Gemini tô hai chân như nhau nên nhìn không biết chân nào, phải nhuộm lại: chân xa luôn tối, chân gần luôn sáng.
+# `k`: tỉ lệ thu nhỏ để đầu và thân bằng đúng các khung khác. `paint`: tư thế -> danh sách (kiểu nhuộm, đa giác theo
+# điểm ảnh của tư thế đã cắt). Đa giác lấn ra nền cũng không sao, chỉ cạnh giáp thân mới cần đúng nét vẽ.
+# Kiểu nhuộm: 'fur' tô lông cho chân vẽ đen đặc; 'dusk' chìm về xanh đen; 'shade', 'deep' hạ sáng; 'light' nâng sáng.
+RUNS = {
+    'nguumavuong': dict(k=0.39, poses=(1, 2, 5, 8), paint={
+        1: [('fur', [(60, 480), (200, 480), (262, 520), (262, 580), (190, 585), (140, 660), (60, 660)])],
+        2: [('warm', [(140, 480), (255, 480), (300, 520), (300, 565), (235, 565), (215, 630), (140, 630)])],
+        5: [('fur', [(400, 525), (500, 525), (545, 655), (545, 680), (440, 680), (400, 590)])],
+        8: [('fur', [(80, 500), (262, 500), (262, 590), (195, 590), (170, 690), (80, 690)])],
+    }),
+    'nhaiti': dict(k=0.343, poses=(1, 2, 5, 7), paint={
+        1: [('dusk', [(20, 570), (20, 480), (95, 425), (130, 415), (170, 425), (200, 422), (225, 420), (285, 429), (300, 420), (318, 402), (330, 396),
+                      (330, 438), (312, 455), (300, 475), (288, 502), (262, 530), (150, 540), (110, 570)])],
+        5: [('dusk', [(418, 370), (440, 386), (462, 402), (486, 409), (496, 421), (530, 430), (530, 560), (632, 580), (632, 642), (540, 642), (460, 606),
+                      (458, 540), (436, 490), (422, 481), (404, 456), (398, 440), (406, 405), (416, 385)])],
+    }),
+    'thanhsuong': dict(k=0.348, poses=(1, 4, 3, 8), paint={
+        1: [('shade', [(50, 575), (50, 480), (70, 466), (112, 473), (150, 468), (190, 450), (197, 443), (211, 440), (224, 410), (230, 410), (257, 440),
+                       (277, 463), (265, 481), (245, 499), (200, 506), (110, 512), (92, 575)])],
+        4: [('deep', [(272, 405), (300, 390), (326, 367), (350, 357), (364, 361), (402, 394), (418, 430), (408, 462), (388, 480), (366, 482), (343, 498),
+                      (322, 478), (304, 460), (325, 444), (325, 430), (312, 424)]),
+             ('deep', [(298, 490), (327, 518), (308, 547), (308, 580), (316, 612), (290, 618), (244, 562), (244, 540), (270, 518)]),
+             ('light', [(26, 580), (70, 552), (95, 520), (120, 490), (136, 475), (138, 460), (155, 450), (171, 430), (196, 415), (214, 407), (222, 411),
+                        (245, 437), (206, 481), (196, 497), (172, 513), (142, 541), (108, 577), (106, 622), (118, 645), (26, 645)])],
+        3: [('deep', [(264, 391), (300, 375), (330, 365), (346, 371), (376, 396), (406, 440), (426, 470), (424, 500), (444, 560), (462, 583), (522, 572),
+                      (535, 597), (455, 650), (428, 612), (383, 520), (354, 502), (348, 476), (343, 461), (300, 428)]),
+             ('light', [(34, 560), (34, 520), (56, 470), (74, 455), (100, 465), (130, 462), (170, 448), (180, 441), (190, 435), (205, 430), (213, 412),
+                        (222, 407), (249, 440), (265, 460), (246, 486), (226, 499), (185, 503), (102, 505), (78, 545)])],
+        8: [('shade', [(40, 660), (40, 580), (70, 556), (98, 525), (124, 490), (137, 480), (139, 462), (155, 454), (165, 440), (178, 426), (212, 408),
+                       (222, 403), (255, 436), (211, 491), (196, 514), (166, 522), (112, 572), (102, 592), (102, 625), (112, 645), (106, 660)])],
+    }),
+}
 
 
 # Ngưỡng nền: (độ sáng tối đa, cỡ và độ sáng trung bình của khoảng nền lọt giữa thân). Quần tối của Ngộ Không
@@ -256,10 +293,12 @@ def rosy(c):
     return np.clip(c + (pink - c) * k[..., None], 0, 255)
 
 
-def key_colour(im, lo=0.05, hi=0.94):
+def key_colour(im, lo=0.05, hi=0.94, star=True):
     """Tách nền một màu (hồng, hoặc xanh lá cho Hằng Nga vì áo hồng) theo lượng màu nền lẫn trong từng điểm,
-    rồi trừ màu nền khỏi mép để không còn viền hồng hay viền xanh."""
-    rgb = clear_star(np.asarray(im.convert('RGB')).astype(np.float32))
+    rồi trừ màu nền khỏi mép để không còn viền hồng hay viền xanh. `star=False`: dấu sao không đè lên hình nào, khỏi xoá."""
+    rgb = np.asarray(im.convert('RGB')).astype(np.float32)
+    if star:
+        rgb = clear_star(rgb)
     bg = np.median(np.concatenate([rgb[:6].reshape(-1, 3), rgb[:, -10:].reshape(-1, 3)]), axis=0)
     high, low = ([1], [0, 2]) if bg[1] > 200 else ([0, 2], [1])
 
@@ -299,6 +338,71 @@ def trunk(im):
     return (np.nonzero(np.asarray(core))[1].mean() - 4) * 4 + 2
 
 
+def dye(im, kind, points):
+    """Nhuộm một chân của dáng chạy (xem RUNS)."""
+    mask = Image.new('L', im.size)
+    ImageDraw.Draw(mask).polygon(points, fill=255)
+    m = np.asarray(mask.filter(ImageFilter.GaussianBlur(1.5))).astype(np.float32)[..., None] / 255
+    a = np.asarray(im).astype(np.float32)
+    c, lum = a[..., :3], a[..., :3].max(axis=2, keepdims=True)
+    if kind == 'fur':
+        # Chân vẽ đen đặc: tô nâu sẫm, giữa ống chân sáng hơn mép để ra khối tròn, mép vẫn đen làm nét viền.
+        black = (lum[..., 0] < 46) & (a[..., 3] > 128) & (m[..., 0] > 0.5)
+        soft = np.asarray(Image.fromarray((black * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(13))).astype(np.float32) / 255
+        lit = np.roll(soft, (4, 7), (0, 1)) - np.roll(soft, (-4, -7), (0, 1))
+        k = np.clip((soft - 0.42) * 1.9 - lit * 1.5, 0, 1)[..., None]
+        new = np.where(black[..., None], np.array([30, 23, 22], np.float32) + k * np.array([62, 43, 35], np.float32), c)
+    elif kind == 'warm':
+        new = c * 0.72 + np.array([78, 57, 48], np.float32) * 0.28
+    elif kind == 'dusk':
+        new = c * 0.42 + np.array([42, 44, 64], np.float32) * 0.58
+    elif kind == 'shade':
+        new = c * np.array([0.72, 0.74, 0.84], np.float32)
+    elif kind == 'deep':
+        new = c * np.array([0.58, 0.61, 0.73], np.float32)
+    else:
+        # Nét viền giữ nguyên, chỉ phần vải sáng lên.
+        new = c * (1 + 0.34 * np.clip((lum - 80) / 50, 0, 1))
+    a[..., :3] = np.clip(c + (new - c) * m, 0, 255)
+    return Image.fromarray(a.astype(np.uint8), 'RGBA')
+
+
+def run_poses(hero):
+    """Bốn khung chạy từ tấm riêng, đã nhuộm chân và thu về cỡ của tấm chính: (ảnh, từ mép trái tới giữa thân, từ mép trên tới đất)."""
+    run = RUNS[hero]
+    im = key_colour(Image.open(os.path.join(SRC, f'{hero}_chay.png')), star=False)
+    alpha = np.asarray(im.getchannel('A')).copy()
+    alpha[int(im.height * .87):, int(im.width * .92):] = 0   # dấu sao ở góc
+    lab, n = label(alpha > 40)
+    size = np.bincount(lab.ravel(), minlength=n + 1).astype(np.float64)
+    ys, xs = np.nonzero(lab)
+    cx, cy = (np.bincount(lab[ys, xs], v, n + 1) / np.maximum(size, 1) for v in (xs, ys))
+    size[0] = 0
+    big = sorted((i for i in range(1, n + 1) if size[i] > 40000), key=lambda i: (cy[i] > im.height / 2, cx[i]))
+    if len(big) != 8:
+        sys.exit(f'{hero}: tấm dáng chạy có {len(big)} hình, cần 8')
+    # Mảnh rời (đuôi tóc, dải lụa) về với hình gần nhất. Nhai Tí đứng chờm cột nhau nên không cắt theo cột được.
+    own = np.zeros(n + 1, int)
+    for i in range(1, n + 1):
+        if size[i] >= 12:
+            own[i] = 1 + (big.index(i) if i in big else min(range(8), key=lambda b: (cx[i] - cx[big[b]]) ** 2 + (cy[i] - cy[big[b]]) ** 2))
+    who = own[lab]
+    out = []
+    for p in run['poses']:
+        m = who == p
+        yy, xx = np.nonzero(m.any(axis=1))[0], np.nonzero(m.any(axis=0))[0]
+        # Viền 6 điểm quanh hình: các đa giác trong RUNS đo theo ảnh cắt như vậy.
+        cut = np.asarray(im.crop((int(xx[0]) - 6, int(yy[0]) - 6, int(xx[-1]) + 7, int(yy[-1]) + 7))).copy()
+        cut[..., 3] = np.where(m, alpha, 0)[int(yy[0]) - 6:int(yy[-1]) + 7, int(xx[0]) - 6:int(xx[-1]) + 7]
+        cut = Image.fromarray(cut)
+        for kind, points in run['paint'].get(p, ()):
+            cut = dye(cut, kind, points)
+        cut = cut.crop((3, 3, cut.width - 3, cut.height - 3))
+        k = run['k']
+        out.append((scaled(cut, round(cut.width * k), round(cut.height * k)), round(trunk(cut) * k), round((cut.height - 3) * k)))
+    return out
+
+
 def one_look(hero):
     im = key_colour(Image.open(os.path.join(SRC, f'{hero}_t1.png')))
     ink = np.asarray(im.getchannel('A')) > 90
@@ -319,6 +423,8 @@ def one_look(hero):
     k = ONE_LOOK[hero] / (poses[0][2] - 3)
     # (ảnh đã thu, từ mép trái tới giữa thân, từ mép trên tới mặt đất)
     small = [(scaled(p, round(p.width * k), round(p.height * k)), round(mx * k), round(gy * k)) for p, mx, gy in poses]
+    if hero in RUNS:
+        small[4:8] = run_poses(hero)
     ax = max(mx for _, mx, _ in small) + 2
     ay = max(gy for _, _, gy in small) + 2
     fw = ax + max(p.width - mx for p, mx, _ in small) + 2

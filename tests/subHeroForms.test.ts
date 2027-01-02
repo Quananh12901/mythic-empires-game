@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
 import { DefenseSim } from '../src/battle/DefenseSim';
+import { SKILL_TUNING } from '../src/config/heroes';
 import type { TeamMemberSpec } from '../src/config/teamSynergy';
 
 const ALL = { divineDogs: true, toad: true, nue: true, maxElephant: true, roundDeer: true, mahoraga: true };
@@ -68,22 +69,49 @@ describe('Megumi làm Phó tướng', () => {
 });
 
 describe('Kael làm Phó tướng', () => {
-  it('cấp 100 thì hóa rồng và dùng chiêu rồng ở cả hai loại trận', () => {
+  it('cấp 100: đánh đủ Long Huyết thì hóa rồng rồi là rồng mãi, chỉ dùng chiêu của rồng, ở cả hai loại trận', () => {
     for (const s of [arena([{ heroId: 'kael', level: 100 }]), defense([{ heroId: 'kael', level: 100 }])]) {
-      const used = new Set<string>();
-      let turned = false;
-      for (let i = 0; i < 600 && !s.ended && used.size < 2; i++) {
+      const used: string[] = [];
+      for (let i = 0; i < 900 && !s.ended; i++) {
+        // Địch trâu để trận đủ dài.
+        for (const e of s.enemies()) e.hp = e.maxHp;
+        s.allyHeroes[0].hp = s.allyHeroes[0].maxHp;
         s.run(100);
-        for (const ev of s.consumeAllyEvents()) {
-          if (ev.type === 'transform') turned = true;
-          if (ev.type === 'assist' && ev.skillId) used.add(ev.skillId);
-        }
+        for (const ev of s.consumeAllyEvents()) if (ev.type === 'assist' && ev.skillId) used.push(ev.skillId);
       }
-      expect(turned).toBe(true);
+      const on = used.indexOf('longhoa');
+      expect(on).toBeGreaterThanOrEqual(0);
+      expect(used.slice(0, on).every((k) => !['cuonglong', 'longthan'].includes(k))).toBe(true);
+      expect(new Set(used.slice(on + 1))).toEqual(new Set(['cuonglong', 'longthan']));
       expect(s.allyHeroes[0].dragon).toBe(true);
-      expect([...used].every((k) => k === 'cuonglong' || k === 'longthan')).toBe(true);
-      expect(used.size).toBeGreaterThanOrEqual(1);
     }
+  });
+
+  it('Đấu trường: chỉ còn một địch và Pháp Tướng Quyền đủ sức hạ nó thì mới tung, xong là về hình người', () => {
+    const s = arena([{ heroId: 'kael', level: 100 }]);
+    const sub = s.allyHeroes[0];
+    s.hero.atk = 0;
+    const used: string[] = [];
+    const weak = sub.atk * (1 + SKILL_TUNING.longhoa.dmg) * 5.5;
+    for (let i = 0; i < 6000 && !used.includes('phaptuongquyen'); i++) {
+      const [last, ...rest] = s.enemies().filter((e) => e.alive);
+      last.def = 0;
+      last.hp = sub.dragon && !rest.length ? weak : last.maxHp;
+      // Hóa rồng xong mới cho những kẻ khác gục, để biết chúng còn đứng thì Kael chưa tung.
+      if (!sub.dragon) for (const e of rest) e.hp = e.maxHp;
+      sub.hp = sub.maxHp;
+      s.hero.hp = s.hero.maxHp;
+      s.run(10);
+      for (const ev of s.consumeAllyEvents()) if (ev.type === 'assist' && ev.skillId) {
+        used.push(ev.skillId);
+        if (ev.skillId === 'phaptuongquyen') expect(s.enemies().filter((e) => e.alive)).toHaveLength(1);
+      }
+    }
+    expect(used.at(-1)).toBe('phaptuongquyen');
+    for (const e of s.enemies()) if (e.alive) e.hp = e.maxHp = 1e9;
+    s.run(4000);
+    expect(sub.dragon).toBe(false);
+    expect(sub.blood ?? 0).toBeLessThan(60);
   });
 
   it('dưới cấp 100 thì giữ dạng người', () => {
@@ -110,7 +138,7 @@ describe('Công tắc tự chiêu', () => {
     for (let i = 0; i < 600 && !s.ended; i++) {
       s.run(100);
       for (const ev of s.consumeAllyEvents()) {
-        if (ev.type === 'assist' || ev.type === 'transform') sub++;
+        if (ev.type === 'assist') sub++;
         else if (ev.type === 'hit' && !ev.isAssist) basic++;
       }
       if (s instanceof DefenseSim ? s.cmdState?.cast : /Skill\d/.test(s.hero.action?.kind ?? '')) lead++;

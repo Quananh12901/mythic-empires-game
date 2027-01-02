@@ -7,8 +7,10 @@ import { createFightTextures } from '../battle/fightTextures';
 import { HeroPerformer, type PerformCtx } from '../battle/HeroPerformer';
 import { KaelRig } from '../battle/KaelRig';
 import { SKILL_TUNING } from '../config/heroes';
+import { KAEL } from '../config/kael';
 import { bus } from '../core/EventBus';
 import { actionCues, actionDuration, actionPose, cuesBetween, type Cue, type HeroActionKind } from '../heroes/actions';
+import { avatarLift } from '../heroes/bloodMoves';
 import { COMBO, type Hand } from '../heroes/combo';
 import { allFrames, frameMeta, poseFrame, preloadKaelFrames, selectCombatFrame, type FormKey } from '../heroes/kaelArt';
 import { h } from '../ui/dom';
@@ -41,7 +43,9 @@ const ACTION_LABELS: [LabAction, string][] = [
   ['cross', 'Đấm thẳng phải'],
   ['combo', 'Bách Liệt Quyền'],
   ['ultimate', 'Thiên Long Phá Giới'],
+  ['storm', 'Bão Quyền'],
   ['transform', 'Biến hình Long Hóa'],
+  ['avatar', 'Pháp Tướng Quyền'],
 ];
 
 const SPEEDS = [0.25, 0.5, 1, 2];
@@ -177,6 +181,11 @@ export class AnimLabScene extends Phaser.Scene {
       const from = this.form === 'dragon' ? 't5' : this.form;
       return { form: p.swapped ? 'dragon' : from, scale: 1 + (SKILL_TUNING.longhoa.scale - 1) * grow, aura: !!p.swapped };
     }
+    // Pháp Tướng Quyền là chiêu của rồng, nện xong thì về hình người.
+    if (this.action === 'avatar') {
+      const on = this.t < KAEL.avatar.blastAt;
+      return { form: on ? 'dragon' : this.form === 'dragon' ? 't5' : this.form, scale: on ? SKILL_TUNING.longhoa.scale : 1, aura: on };
+    }
     if (this.form === 'dragon' || this.dragonActive()) return { form: 'dragon', scale: SKILL_TUNING.longhoa.scale, aura: true };
     return { form: this.form, scale: 1, aura: false };
   }
@@ -215,7 +224,7 @@ export class AnimLabScene extends Phaser.Scene {
       if (this.loop) {
         this.fireCues(this.prevT, dur + LOOP_GAP);
         if (this.action === 'transform') {
-          // Long Hóa là công tắc: giữ dạng rồng cho đến khi bấm lại nút.
+          // Trong trình xem, dạng rồng giữ cho đến khi bấm lại nút.
           this.dragonUntil = Number.POSITIVE_INFINITY;
           if (this.form !== 'dragon') this.setAction('combo');
         }
@@ -276,6 +285,7 @@ export class AnimLabScene extends Phaser.Scene {
     this.rig.update({
       form: look.form,
       pose,
+      lift: a === 'avatar' && inAction ? avatarLift(this.t, this.rig.height(look.scale)) : 0,
       x: this.heroX(),
       y: VIEW.floorY,
       facing: this.facing,

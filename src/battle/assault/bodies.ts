@@ -6,7 +6,8 @@
  * vào thân đối thủ thì trượt dần ra (`keepApart`). Khoảng cách giữ luôn nhỏ hơn tầm đánh, nên không ai bị đẩy khỏi tầm.
  */
 import { isBossId } from '../../config/bosses';
-import { isGiant } from '../../config/duongtien';
+import { isGiant } from '../../config/giant';
+import { KAEL } from '../../config/kael';
 import type { DefenseUnit, GuardFoe } from '../defense/types';
 import { shikiPad } from '../heroes/megumi/defenseShiki';
 import type { AssaultSim } from './AssaultSim';
@@ -67,9 +68,12 @@ const casting = (sim: AssaultSim, u: GuardFoe) => (u === sim.commander ? sim.cmd
 function passing(sim: AssaultSim, u: GuardFoe): boolean {
   if ('kind' in u && (u.shiki?.id === 'nue' || (u.kind >= 0 && !u.shiki && sim.flies(u.kind)))) return true;
   if ('kind' in u && u.shiki?.action?.kind === 'mahoRush') return true;
+  // Kael tự đánh đang chạy từ kẻ này sang kẻ khác.
+  if (('kind' in u ? u.guard?.cast : u.castSkill)?.chase) return true;
   const cast = casting(sim, u);
   if (!cast) return false;
   const age = sim.time - cast.start;
+  if (cast.kind === 'chase') return age < KAEL.chase.dashEnd;
   return !!cast.cloud || (!!cast.dashEnd && age >= (cast.dashStart ?? 0) && age <= cast.dashEnd);
 }
 

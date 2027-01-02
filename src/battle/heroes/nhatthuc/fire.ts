@@ -5,9 +5,9 @@
  */
 import Phaser from 'phaser';
 import type { FightFx } from '../../FightFx';
-import { clamp01, easeIn, easeOut, envelope, qty, rand, sprite } from '../../vfx/kit';
+import { clamp01, easeIn, easeOut, envelope, flatly, groundWave, qty, rand, sprite, type LayerOpts } from '../../vfx/kit';
 import { texSlash } from '../../vfx/textures';
-import { BLAST_KEY, CORONA, CORONA_KEY, FIRE_H, FIRE_KEY, FIRE_R, fireFrame, HUE, PATCH, PATCH_KEY, SHARDS, texMoon, texScorch, texShard, type FireShape } from './art';
+import { BLAST_KEY, CORONA, CORONA_KEY, FIRE_H, FIRE_KEY, FIRE_R, fireFrame, FIST, FIST_KEY, FIST_TALL, HUE, PATCH, PATCH_KEY, SHARDS, SOL, SUN_KEY, SUN_R, texMoon, texScorch, texShard, type FireShape, type SunFace } from './art';
 
 export interface PaintOpts {
   delay?: number;
@@ -26,15 +26,22 @@ export const GROUND = 0.5625;
 /** Sân đã đông hoặc bật Giảm hiệu ứng thì bỏ quầng. */
 const halo = (fx: FightFx, k: number) => (fx.reduced || fx.load > 340 ? 0 : k);
 
-/** Vẽ một hình trong tấm lửa, kèm quầng sáng. `step` tự đặt chỗ, cỡ, độ mờ. */
-export function paint(fx: FightFx, name: FireShape, x: number, y: number, step: (im: Img, u: number) => void, o: PaintOpts = {}): void {
-  const f = fireFrame(fx.scene, name);
-  if (!f) return;
+/** Lửa nửa trong trên cỏ ngả xanh nhợt, nhuộm màu này thì ra lại màu lửa. */
+export const ON_GRASS = 0xff9c4c;
+
+/** Vòng sóng lửa loang trên đất. Trên cỏ thì vẽ đè: cộng sáng vào màu cỏ ra xanh chanh. */
+export function wave(fx: FightFx, x: number, y: number, radius: number, tint: number, life: number, o: LayerOpts & { squash?: number } = {}): void {
+  flatly(fx, fx.flat || fx.meadow, () => groundWave(fx, x, y, radius, fx.meadow && tint !== HUE.fire ? ON_GRASS : tint, life, o));
+}
+
+/** Vẽ một khung tranh kèm lớp quầng cộng sáng. `step` tự đặt chỗ, cỡ, độ mờ, khung. */
+export function layered(fx: FightFx, key: string, frame: string | number, x: number, y: number, origin: readonly [number, number], step: (im: Img, u: number) => void, o: PaintOpts = {}): void {
+  if (!fx.scene.textures.exists(key)) return;
   const glow = halo(fx, o.glow ?? 0.4);
   const depth = o.depth ?? fx.depthTop;
   const list: Img[] = [];
   for (let i = 0; i < (glow > 0 ? 2 : 1); i++) {
-    const im = fx.scene.add.image(x, y, FIRE_KEY, f.frame).setOrigin(f.ox, f.oy).setDepth(depth + i * 0.05);
+    const im = fx.scene.add.image(x, y, key, frame).setOrigin(...origin).setDepth(depth + i * 0.05);
     if (i) im.setBlendMode(ADD);
     list.push(im);
   }
@@ -43,6 +50,38 @@ export function paint(fx: FightFx, name: FireShape, x: number, y: number, step: 
     im.setAlpha(im.alpha * (o.alpha ?? 1) * (i ? glow : 1));
   }), o.delay ?? 0);
 }
+
+/** Một hình trong tấm lửa. */
+export function paint(fx: FightFx, name: FireShape, x: number, y: number, step: (im: Img, u: number) => void, o: PaintOpts = {}): void {
+  const f = fireFrame(fx.scene, name);
+  if (f) layered(fx, FIRE_KEY, f.frame, x, y, [f.ox, f.oy], step, o);
+}
+
+/** Một mặt trời vẽ tay. `step` đặt bán kính đĩa bằng `im.setScale(r / SUN_R)`. */
+export function disc(fx: FightFx, face: SunFace, x: number, y: number, step: (im: Img, u: number) => void, o: PaintOpts = {}): void {
+  layered(fx, SUN_KEY, SOL[face], x, y, [0.5, 0.5], step, { glow: 0.35, ...o });
+}
+
+/**
+ * Nhật thực giữa vụ nổ: đĩa đen viền lửa bật ra, treo một nhịp rồi sập vào một điểm. Đừng cho nó mờ đi: đĩa đen nửa trong trông như bong bóng.
+ * `from`: cỡ lúc đầu, để nối tiếp một mặt trời đang có sẵn ở đó.
+ */
+export function eclipse(fx: FightFx, x: number, y: number, r: number, o: PaintOpts & { from?: number; spin?: number } = {}): void {
+  const { from = 0, spin = 1.2, life = 520 } = o;
+  disc(fx, 'black', x, y, (im, u) => {
+    const open = from + (1 - from) * easeOut(clamp01(u * 5)), hold = clamp01(u / 0.66), shut = easeIn(clamp01((u - 0.66) / 0.34));
+    im.setRotation(u * spin).setScale((r / SUN_R) * open * (1 + 0.14 * Math.sin(Math.PI * hold)) * (1 - shut)).setAlpha(1);
+  }, { ...o, life });
+}
+
+/** Một nắm đấm lửa, đốt tay nằm đúng chỗ `step` đặt. Lửa quanh tay đổi hai khung qua lại. `night`: tay đen. */
+export function knuckles(fx: FightFx, night: boolean, x: number, y: number, step: (im: Img, u: number) => void, o: PaintOpts = {}): void {
+  const life = o.life ?? 480, first = night ? 2 : 0;
+  layered(fx, FIST_KEY, first, x, y, [FIST.x, FIST.y], (im, u) => step(im.setFrame(first + (Math.floor((u * life) / 52) % 2)), u), { glow: 0.3, ...o });
+}
+
+/** Quay nắm đấm về hướng `turn` (radian), bề cao nắm tay `tall` px. Quay sang trái thì lật lại để ngón tay không lộn ngược. */
+export const aimFist = (im: Img, turn: number, tall: number, stretch = 1): Img => im.setRotation(turn).setScale((tall / FIST_TALL) * stretch, (tall / FIST_TALL) * (Math.cos(turn) < -0.01 ? -1 : 1));
 
 export interface CutOpts extends PaintOpts {
   /** Ép dẹt theo mặt đất; 1 là lưỡi chém dựng đứng trước mặt người xem. */

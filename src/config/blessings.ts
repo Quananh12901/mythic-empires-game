@@ -6,6 +6,8 @@ export const BLESSING_DEFENSE_WAVE = 2;
 export const BLESSING_MAX = 3;
 /** Không chọn thì máy tự lấy thẻ đầu tiên sau chừng này (thời gian thực). */
 export const BLESSING_AUTO_MS = 12_000;
+/** Còn nhiều lượt nối nhau (Thú triều bắt đầu từ chặng sau) thì mỗi lượt chỉ đợi chừng này. */
+export const BLESSING_QUEUE_MS = 5000;
 
 export type BlessingId = 'steel' | 'wall' | 'arrows' | 'gold' | 'might' | 'blood' | 'horn' | 'execute' | 'frost' | 'spirit';
 

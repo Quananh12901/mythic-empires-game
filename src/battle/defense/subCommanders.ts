@@ -1,34 +1,36 @@
 /** Phó tướng phe ta (ô 2–5 đội hình) trên sân Bảo vệ thành và Công thành: ra sân, di chuyển, đánh và tung chiêu trợ chiến. */
 import type { DefenseSim } from '../DefenseSim';
 import * as megumiDef from '../heroes/megumi/defense';
+import { spawnWukongClones } from '../heroes/wukong/defense';
 import * as guards from './guards';
 import * as laneMode from './lane';
 import * as siegeMode from './siege';
 import * as cmd from './commander';
 import * as fortMode from './fort';
 import * as aid from './aid';
+import * as solo from './solo';
 import { fieldHeroStats } from './heroField';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
-import { heroStats, SKILL_TUNING } from '../../config/heroes';
+import { heroStats } from '../../config/heroes';
 import {
   ALLY_SKILL_GAP_MS,
-  canSubDragon,
   hitGapOf,
   hitSkill,
+  castFed,
   formMods,
-  keepGiant,
+  keepForm,
   subKitFor,
-  swingHits,
   takeForm,
-  allyKitTargets,
   engageOffset,
-  primaryMult,
+  kitHits,
   settleMoving,
+  showsNow,
   spreadHeroes,
   type AllyKitSkill,
 } from '../../config/allyKit';
+import { dropForms } from '../../config/giant';
+import { chaseTick } from '../../config/kael';
 import { type TeamMemberSpec, type TeamSynergySummary } from '../../config/teamSynergy';
-import type { AllyHeroUnit } from '../BattleSim';
 import { COMMANDER, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';
 import { FORT_FIELD } from '../../config/fort';
 import { LANE, type LaneOrder } from '../../config/lane';
@@ -62,7 +64,7 @@ export function spawnSubCommanders(sim: DefenseSim, list: readonly TeamMemberSpe
       impact: 0,
       nextAttack: 400 + idx * 160,
       nextAssist: 1400 + idx * 450,
-      skillCd: [0, 1400 + idx * 500, 3800 + idx * 700, 5500 + idx * 700],
+      skillCd: [0, 1400 + idx * 500, 3800 + idx * 700, 5500 + idx * 700, 6500 + idx * 700],
       castSkill: null,
       targetId: -1,
       hurtAt: -1e9,
@@ -91,6 +93,7 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
         a.y = LANE_MID + (idx % 2 === 0 ? -32 : 32);
         a.actionKind = null;
         a.impact = 0;
+        dropForms(a);
       }
       continue;
     }
@@ -99,8 +102,11 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
       a.hp = Math.min(a.maxHp, a.hp + Math.max(1, Math.round(a.maxHp * 0.05)));
     }
     a.moving = false;
-    keepGiant(a, sim.time, a.actionEnd, a.skillCd);
+    keepForm(a, sim.time, a.actionEnd, a.castSkill, a.skillCd);
+    solo.tick(sim, solo.fighterOf(a));
+    if (sim.ended) return;
 
+    chaseOn(sim, a);
     if (a.impact && sim.time >= a.impact) {
       a.impact = 0;
       if (a.targetId === BASTION_TARGET || a.targetId === ENEMY_CASTLE_TARGET) {
@@ -120,24 +126,15 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
           }
         } else {
           const victim = sim.unit(a.targetId) ?? curFoes[0];
-          const aura = sim.commander?.alive ? 1 + COMMANDER.auraAtk : 1;
-          if (victim?.alive) for (const s of swingHits(a, a, a.swings, victim, curFoes)) guards.subStrike(sim, a, s.foe, s.mult * aura, false);
+          if (victim?.alive) solo.swing(sim, solo.fighterOf(a), victim);
         }
       }
     }
 
     if (sim.time < a.actionEnd) continue;
-    takeForm(a, a.level, a.actionKind, a.castSkill, a.skillCd, sim.time);
+    takeForm(a, a.level, a.castSkill, a.skillCd, sim.time);
     a.actionKind = null;
     a.castSkill = null;
-    // Kael đủ cấp thì hóa rồng khi trận đã có địch, giữ dạng rồng tới khi gục.
-    if (sim.autoSub && canSubDragon(a) && (sim.mode === 'siege' || sim.enemies().length > 0)) {
-      a.actionKind = 'transform';
-      a.actionStart = sim.time;
-      a.actionEnd = sim.time + SKILL_TUNING.longhoa.castTime;
-      sim.allyQueue.push({ type: 'transform', t: sim.time, allyId: a.id, heroId: a.heroId, x: a.x, y: a.y });
-      continue;
-    }
 
     const mods = formMods(a, sim.time);
     const range = a.range * mods.range;
@@ -273,11 +270,34 @@ export function tickSubCommanders(sim: DefenseSim, dt: number): void {
   settleMoving(sim.allyHeroes, before, 0.012 * dt);
 }
 
+/** Kael hóa rồng chạy Long Thần Truy Kích giữa hai nhịp đấm. Quanh đó hết người thì thu quyền. Trả về false khi không chạy chiêu này. */
+export function chaseOn(sim: DefenseSim, a: DefenseSim['allyHeroes'][number]): boolean {
+  if (!a.castSkill?.chase || sim.time >= a.actionEnd) return false;
+  const on = chaseTick(a, a, sim.time - a.actionStart, {
+    foes: sim.enemies(),
+    wide: (e) => sim.bulkReach(a, e),
+    fit: (p) => fitField(sim, p),
+    lock: (e) => (a.targetId = e.id),
+    last: (e) => !!e.struct,
+  });
+  if (!on) a.impact = a.actionEnd = 0;
+  return true;
+}
+
+/** Giữ một chỗ đứng trong sân. */
+export const fitField = (sim: DefenseSim, p: { x: number; y: number }): { x: number; y: number } => ({
+  x: Math.max(FIELD.gateX + 20, Math.min(sim.maxUnitX(), p.x)),
+  y: Math.max(sim.laneTop, Math.min(sim.laneBottom, p.y)),
+});
+
+type Sub = DefenseSim['allyHeroes'][number];
+
 /** Chọn và bắt đầu một chiêu trong bộ chiêu của tướng phụ. Trả true nếu đã ra chiêu. */
-export function startSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, target: DefenseUnit, dist: number, limit: number): boolean {
+export function startSubCommanderKitSkill(sim: DefenseSim, a: Sub, target: DefenseUnit, dist: number, limit: number): boolean {
   const cds = a.skillCd;
   if (!cds || !sim.autoSub) return false;
-  const sk = subKitFor(a).find((k) => sim.time >= (cds[k.slot] ?? 0) && dist <= k.range && (!k.summon || megumiDef.canSubSummon(sim, k.summon)));
+  const me = solo.fighterOf(a);
+  const sk = solo.choose(sim, me, subKitFor(a, sim.time), target, dist, (k) => !k.summon || megumiDef.canSubSummon(sim, k.summon));
   if (!sk) return false;
   a.hitsLeft = sk.hits ?? 1;
   a.targetId = target.id;
@@ -291,6 +311,7 @@ export function startSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, targ
   cds[sk.slot] = sim.time + sk.cooldownMs;
   a.nextAssist = sim.time + sk.castMs + ALLY_SKILL_GAP_MS;
   a.facing = target.x >= a.x ? 1 : -1;
+  const from = a.x;
   if (sk.dash) {
     // Lướt tới gần mục tiêu, chừa khoảng trống và không vượt quá giới hạn tiến quân.
     const gap = Math.max(sk.dashGap ?? 40, Math.abs(target.x - a.x) - sk.dash);
@@ -299,10 +320,11 @@ export function startSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, targ
     a.y = Math.max(sim.laneTop, Math.min(sim.laneBottom, a.y + (target.y - a.y) * 0.5));
     if (gap < 0) a.facing = a.facing === 1 ? -1 : 1;
   }
+  solo.begin(sim, me, sk, target, from);
   return true;
 }
 
-export function resolveSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, sk: AllyKitSkill, foes: DefenseUnit[]): void {
+export function resolveSubCommanderKitSkill(sim: DefenseSim, a: Sub, sk: AllyKitSkill, foes: DefenseUnit[]): void {
   if (sk.summon) {
     megumiDef.subSummon(sim, a, sk);
     return;
@@ -318,24 +340,27 @@ export function resolveSubCommanderKitSkill(sim: DefenseSim, a: AllyHeroUnit, sk
   const primary = (sim.unit(a.targetId)?.alive ? sim.unit(a.targetId) : undefined) ?? foes[0];
   if (!primary) return;
   if (sk.shape !== 'field') a.facing = primary.x >= a.x ? 1 : -1;
+  if (sk.clones) spawnWukongClones(sim, sk.clones.count, sk.clones.life, a);
+  const beat = (sk.hits ?? 1) - (a.hitsLeft ?? 1);
   const hitTargets: { x: number; y: number }[] = [];
-  for (const e of allyKitTargets(sk, a, primary, foes)) {
+  for (const { foe: e, mult } of kitHits(sk, a, a, primary, foes, beat, solo.FIELD)) {
     if (!e.alive) continue;
-    if (sk.wetMs) e.wetUntil = Math.max(e.wetUntil, sim.time + sk.wetMs);
     if (sk.burnMs) {
       e.burnUntil = sim.time + sk.burnMs;
       e.burnTickAt = sim.time + 1000;
-      e.burnDmg = Math.max(1, Math.round(a.atk * 0.35));
+      e.burnDmg = Math.max(1, Math.round(a.atk * formMods(a, sim.time).atk * sk.burnMult!));
     }
     if (sk.slowMs) e.slowedUntil = Math.max(e.slowedUntil, sim.time + sk.slowMs);
     if (sk.stunMs) e.stunnedUntil = Math.max(e.stunnedUntil, sim.time + sk.stunMs);
-    aid.hinder(sim, a, e, sk);
+    aid.hinder(sim, a, e, sk, primary);
     hitTargets.push({ x: e.x, y: e.y });
-    guards.subStrike(sim, a, e, e === primary ? primaryMult(sk, e) : (sk.splashMult ?? sk.mult), true);
+    guards.subStrike(sim, a, e, mult, true, sk);
+    if (sk.devour && e.alive && sim.controllable(e) && e.hp <= e.maxHp * sk.devour) guards.subStrike(sim, a, e, (e.maxHp * 20) / a.atk, true, sk);
   }
+  if (beat === 0) solo.linger(sim, solo.fighterOf(a), sk, { x: primary.x, y: primary.y });
+  if (hitTargets.length) castFed(a, sk, (a.hitsLeft ?? 1) <= 1, sim.time);
   aid.squadAid(sim, 'ally', a, sk, !sk.hits || (a.hitsLeft ?? 1) >= sk.hits, (a.hitsLeft ?? 1) <= 1);
-  // Chiêu nhiều nhịp: tên chiêu và hiệu ứng mở đầu chỉ hiện ở nhịp đầu.
-  if (sk.hits && (a.hitsLeft ?? sk.hits) < sk.hits) return;
+  if (!showsNow(sk, a.hitsLeft)) return;
   if (sk.selfHealPct && a.hp < a.maxHp) {
     const gain = Math.min(a.maxHp - a.hp, Math.max(1, Math.round(a.maxHp * sk.selfHealPct)));
     a.hp += gain;

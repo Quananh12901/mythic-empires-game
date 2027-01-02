@@ -260,6 +260,22 @@ export const stepsIn = (sim: AssaultSim, from: Pt, to: Pt, react = REACT_MS): bo
 export const keepsOut = (sim: AssaultSim, from: Pt, to: Pt): boolean =>
   bookOf(sim).zones.some((z) => sim.steeredAt - sim.time + nowOf(sim) >= z.warnAt && visible(sim, z, 0) && !z.chase && inZone(z, to, 0.12) && !inZone(z, from, 0.12));
 
+/**
+ * Người chơi đang cho tướng chạy ra khỏi vùng đỏ, hoặc đã ra rồi mà địch ở `foe` còn trong đó: máy khoan tung chiêu hộ, kẻo tướng
+ * đứng lại múa chiêu giữa vùng hay bị chiêu lướt đưa trở vào. Xét cả chỗ đứng sát bên địch, nơi chiêu lướt thường dừng lại.
+ */
+export function dodging(sim: AssaultSim, at: Pt, foe: Pt): boolean {
+  const going = !!sim.moveOrder || Math.hypot(sim.moveVec.x, sim.moveVec.y) > 0.05;
+  const k = Math.min(1, 1.6 / Math.max(0.1, Math.hypot(foe.x - at.x, foe.y - at.y)));
+  const beside = { x: foe.x + (at.x - foe.x) * k, y: foe.y + (at.y - foe.y) * k };
+  const steeredAt = sim.steeredAt - sim.time + nowOf(sim);
+  return bookOf(sim).zones.some((z) => {
+    if (z.chase || !visible(sim, z, 0)) return false;
+    if (inZone(z, at, going ? 0.12 : 0)) return going;
+    return steeredAt >= z.warnAt && (inZone(z, foe, 0.12) || inZone(z, beside, 0.12));
+  });
+}
+
 /** Chỗ gần nhất để bước ra khỏi các vùng đang phủ `at`; null nếu không cần tránh. Đã chọn chỗ thì giữ tới khi ra khỏi vùng. */
 export function escapeTile(sim: AssaultSim, at: Pt, key: number, react = REACT_MS): Pt | null {
   const t = bookOf(sim);

@@ -109,7 +109,7 @@ describe('trận đánh làng', () => {
   });
 
   it('hết giờ thì khép trận, chưa có sao là thua', () => {
-    const sim = raid([HALL, { type: 'house', x: 4, y: 4, level: 5 }], { army: { 1: 1 }, troopLevels: Array(30).fill(1) });
+    const sim = raid([HALL, { type: 'house', x: 4, y: 4, level: 5 }], { army: { 1: 1 }, troopLevels: Array(30).fill(1), noCharge: true });
     sim.waiting.delete('kael');
     sim.deploy(1, ...at(40, 40));
     sim.units.find((u) => u.kind === 1)!.atk = 0.001;
@@ -278,7 +278,7 @@ describe('tướng trong trận đánh làng', () => {
 
   it('tướng nào cũng ra sân, tung được từng chiêu và làm công trình mất máu', () => {
     for (const id of heroes) {
-      const sim = raid([HALL, { type: 'house', x: 14, y: 20, level: 25 }, { type: 'academy', x: 26, y: 20, level: 25 }], { squad: [{ heroId: id, level: 100 }] });
+      const sim = raid([HALL, { type: 'house', x: 14, y: 20, level: 25 }, { type: 'academy', x: 26, y: 20, level: 25 }], { squad: [{ heroId: id, level: 100 }], noCharge: true });
       expect(sim.deployHero(id, ...at(12.4, 21.5))).toBe(true);
       sim.run(800);
       const casts = new Set<string>();

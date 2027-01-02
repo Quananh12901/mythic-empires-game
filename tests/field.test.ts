@@ -3,11 +3,11 @@ import { AssaultSim } from '../src/battle/assault/AssaultSim';
 import { fielded, type FieldSpec } from '../src/battle/assault/field';
 import { toTile } from '../src/battle/assault/grid';
 import { conquerField, floorField, sandboxField, stageField } from '../src/battle/assault/fieldSides';
-import { civTroops } from '../src/config/army';
+import { civTroops, troopStats } from '../src/config/army';
 import { raidTraits } from '../src/config/assault';
 import { adventureStage } from '../src/config/campaign';
-import { armyOf, cleanLayout, FIELD, fieldAngle, fieldFormation, fieldSpace, layoutSpace, mirror, SANDBOX, sideAt, spotTile, tileSpot, type FieldLayout } from '../src/config/field';
-import { HEROES, type HeroId } from '../src/config/heroes';
+import { armyOf, cleanLayout, FIELD, fieldAngle, fieldFormation, fieldSpace, HORDE, layoutSpace, mirror, SANDBOX, sideAt, spotTile, tileSpot, type FieldLayout } from '../src/config/field';
+import { HEROES, heroStats, type HeroId } from '../src/config/heroes';
 import { buildTerritoryMap, tileWaves } from '../src/config/territory';
 import { towerLevel } from '../src/config/tower';
 import { suggestGuard } from '../src/systems/garrison';
@@ -199,6 +199,79 @@ describe('trận trực diện', () => {
   });
 });
 
+describe('bầy địch kéo theo số Phó tướng', () => {
+  const FIVE: HeroId[] = ['lubu', 'vanlong', 'chucuoi', 'wukong', 'nhaiti'];
+  const mates = (n: number, level: number) => FIVE.slice(1, 1 + n).map((heroId) => ({ heroId, level }));
+  const foes = (spec: FieldSpec) => spec.waves.flatMap((w) => w.beasts ?? []);
+  const hp = (spec: FieldSpec) => foes(spec).reduce((s, b) => s + b.hp, 0);
+  const tiles = Object.values(buildTerritoryMap('longtoc').tiles);
+  const stage = (no: number, n: number, level = adventureStage(no).recommendedLevel) => stageField(no, 'lubu', ANGLES[0], mates(n, level));
+
+  it('đi một mình: ải có boss giữ nguyên, ải thường chỉ thêm một bầy nhỏ đi trước', () => {
+    expect(stage(10, 0).waves).toHaveLength(1);
+    const spec = stage(12, 0);
+    expect(spec.waves).toHaveLength(2);
+    expect(spec.waves[0].beasts!.length).toBeLessThanOrEqual(8);
+    expect(spec.waves[1].beasts!.map((b) => b.id)).toEqual(expect.arrayContaining(['lavaGolem', 'salamander']));
+  });
+
+  it('thêm Phó tướng thì địch thêm máu, thêm đợt, nhưng mỗi đợt không quá đông', () => {
+    for (const no of [2, 12, 20, 29]) {
+      const specs = [0, 1, 2, 4].map((n) => stage(no, n));
+      for (let i = 1; i < specs.length; i++) {
+        expect(hp(specs[i]), `ải ${no}`).toBeGreaterThan(hp(specs[i - 1]) * 1.2);
+        expect(specs[i].waves.length).toBeGreaterThanOrEqual(specs[i - 1].waves.length);
+      }
+      expect(specs[3].waves).toHaveLength(4);
+      for (const w of specs[3].waves) expect(w.beasts!.length).toBeLessThanOrEqual(HORDE.max + HORDE.leads + 5);
+    }
+  });
+
+  it('Phó tướng còn non hầu như không kéo thêm địch', () => {
+    expect(hp(stage(22, 4, 10))).toBeLessThan(hp(stage(22, 0)) * 1.25);
+    expect(hp(stage(22, 4, 100))).toBeGreaterThan(hp(stage(22, 0)) * 3);
+  });
+
+  it('đợt sau kéo tới khi đợt trước chưa bị quét sạch', () => {
+    const l = fieldFormation(FIVE, suggestGuard(kindsOf('lubu'), 12));
+    const sim = fight(stage(22, 4), l, 100);
+    sim.begin();
+    const left: number[] = [];
+    for (let i = 0; !sim.ended && i < 60_000; i++) {
+      const [n, wave] = [fielded(sim, 'enemy').length, sim.field!.wave];
+      sim.tick(10);
+      if (sim.field!.wave > wave) left.push(n);
+    }
+    expect(left).toHaveLength(3);
+    for (const n of left) expect(n).toBeGreaterThan(0);
+  });
+
+  it('ô đất: quái hoang và lính giữ ô đều kéo thêm, và lính ở ô cấp cao vẫn đủ dai', () => {
+    const wild = tiles.find((t) => t.faction === 'wild' && t.level > 20)!;
+    const size = (spec: FieldSpec) => spec.waves.map((w) => (w.beasts?.length ?? 0) + (w.troops?.length ?? 0));
+    const more = (t: typeof wild) => [0, 4].map((n) => conquerField(t, 'lubu', ANGLES[0], mates(n, t.level)));
+    for (const t of [wild, tiles.find((x) => x.faction !== 'wild' && x.level > 20)!]) {
+      const [solo, five] = more(t).map(size);
+      expect(five).toHaveLength(solo.length);
+      five.forEach((n, i) => expect(n, t.name).toBeGreaterThan(solo[i] + 3));
+    }
+    for (const lv of [20, 95]) {
+      const t = tiles.filter((x) => x.faction !== 'wild').sort((a, b) => Math.abs(a.level - lv) - Math.abs(b.level - lv))[0];
+      const last = more(t)[1].waves[1].troops!.at(-1)!;
+      const blows = (troopStats(last.kind, last.level).hp * last.hp!) / heroStats('lubu', t.level).atk;
+      expect(blows, t.name).toBeGreaterThan(5);
+      expect(blows, t.name).toBeLessThan(40);
+    }
+  });
+
+  it.each([2, 12, 22, 30])('đội năm tướng đúng cấp đề xuất qua được ải %i mà không nhàn', (no) => {
+    const level = adventureStage(no).recommendedLevel;
+    const sim = toEnd(fight(stage(no, 4), fieldFormation(FIVE, suggestGuard(kindsOf('lubu'), 12)), level));
+    expect(sim.result?.outcome).toBe('victory');
+    expect(sim.time).toBeGreaterThan(25_000);
+  });
+});
+
 describe('Thử trận', () => {
   const team: HeroId[] = ['lubu', 'vanlong'];
   const side = fieldFormation(team, suggestGuard(kindsOf('lubu'), 16));
@@ -280,6 +353,7 @@ describe('hai thân không dính vào nhau', () => {
     let [hurt, dealt] = [false, false];
     for (let i = 0; !sim.ended && i < 60_000; i++) {
       const [hp, his] = [c.hp, foe.hp];
+      sim.requestWake();
       sim.tick(10);
       const d = sim.sdist(c, foe);
       if (!sim.cmdState!.dragon || !foe.alive || d > 200) continue;

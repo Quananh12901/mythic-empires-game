@@ -21,8 +21,10 @@ import { setBar, setDisabled, setHidden, setPercent, setText } from '../battle/w
 import { resourceIcon } from '../common';
 import { fmtTime, HeroHud, type HeroHudCallbacks } from '../defense/HeroHud';
 import { h, icon } from '../dom';
+import { BigTitle, type Title } from './BigTitle';
+import { ChargeButton } from './ChargeButton';
 import { HuntHud } from './HuntHud';
-import { TideHud } from './TideHud';
+import { sweptText, TideHud } from './TideHud';
 
 /** Thẻ đang cầm trên tay: một loại lính, hoặc một tướng chưa ra trận. */
 export type RaidPick = { kind: number } | { hero: HeroId };
@@ -40,6 +42,8 @@ export interface AssaultHudCallbacks extends HeroHudCallbacks {
   onDesk: (act: DeskAction) => void;
   /** Thú triều: chọn một Ân Điển. */
   onBless: (id: BlessingId) => void;
+  /** Ra lệnh Xung phong. */
+  onCharge: () => void;
 }
 
 export interface RaidHudInfo {
@@ -55,9 +59,11 @@ export interface RaidHudInfo {
   waves: number;
   /** Thú triều: kỷ lục trước trận này (số đợt đã quét sạch). */
   hunt?: boolean;
-  tide?: { best: number };
+  tide?: { best: number; from: number };
   /** Trận trực diện trên sân trống. `sandbox`: Thử trận, đang xếp hai phe hay đang đánh. `chain`: tên nút tự đánh tiếp sau khi thắng. */
   field?: { sandbox?: 'edit' | 'fight'; chain?: string; noHero?: boolean };
+  /** Trận này có Khí thế: thêm nút Xung phong. */
+  charge: boolean;
   /** Lúc vào trận nút Tự thả quân đang bật. */
   auto: boolean;
 }
@@ -108,6 +114,9 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
   readonly tide: TideHud | null;
   /** Phần riêng của Săn boss: thanh máu La Hầu và lời báo lớn. */
   readonly hunt: HuntHud | null;
+  private readonly charge: ChargeButton | null;
+  /** Lời báo lớn của Đánh làng và Giữ làng. */
+  private readonly big: BigTitle;
 
   constructor(
     parent: HTMLElement,
@@ -119,10 +128,11 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     super(parent, 'assault', cb, leader, squad);
     this.root.classList.add('raid-ui');
     this.root.dataset.role = info.role;
+    this.big = new BigTitle(this.root);
     this.autoDeploy = info.auto;
     const attack = info.role === 'attack';
     // Trận trực diện mượn thanh máu boss và lời báo lớn của Thú triều.
-    this.tide = info.tide || info.field ? new TideHud(this.root, info.tide?.best ?? 0, cb.onBless, (text, ms, tone) => this.say(text, ms, tone)) : null;
+    this.tide = info.tide || info.field ? new TideHud(this.root, info.tide?.best ?? 0, info.tide?.from ?? 1, cb.onBless, (text, ms, tone) => this.say(text, ms, tone)) : null;
     this.root.classList.toggle('hunt', !!info.hunt);
     this.root.classList.toggle('tide', !!info.tide);
     this.root.classList.toggle('field', !!info.field);
@@ -201,7 +211,8 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     this.buildCards(cardRow);
     const hint = h('p.rd-hint', { 'aria-live': 'polite' });
     const deskRow = h('div.rd-desk', {}, ...(info.desk ? this.deskButtons() : []));
-    const bottomDock = h('div.d-bottom-dock.rd-dock', {}, hint, h('div.d-dock-row', {}, skillsSlot, deskRow), cardRow);
+    this.charge = info.charge ? new ChargeButton(cb.onCharge, attack && !info.hunt ? 'hạ địch và phá nhà' : 'hạ địch') : null;
+    const bottomDock = h('div.d-bottom-dock.rd-dock', {}, hint, h('div.d-dock-row', {}, this.charge?.el ?? null, skillsSlot, deskRow), cardRow);
     // Giữ sẵn chỗ cho nút chiêu thứ tư để dải thẻ không nhích khi đổi tướng.
     bottomDock.classList.toggle('four', squad.some((m) => FOUR_KEYS.includes(m.heroId)));
 
@@ -209,12 +220,14 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     note.hidden = true;
     const pop = h('div.rd-pop', { 'aria-hidden': 'true' });
     pop.hidden = true;
+    const streak = h('div.rd-streak', { 'aria-hidden': 'true' });
+    streak.hidden = true;
     const result = h('div.a-result');
     result.hidden = true;
 
-    this.root.replaceChildren(h('div.rd-top', {}, h('div.rd-left', {}, loot, cmdWrap, this.tide?.bars ?? null), score, h('div.rd-right', {}, tools)), note, pop, bottomDock, result, ...(this.tide ? [this.tide.owned] : []));
+    this.root.replaceChildren(h('div.rd-top', {}, h('div.rd-left', {}, loot, cmdWrap, this.tide?.bars ?? null), score, h('div.rd-right', {}, tools)), note, pop, streak, bottomDock, result, ...(this.tide ? [this.tide.owned] : []));
     this.watchDock(bottomDock);
-    this.els = { cmdWrap, skillsSlot, deskRow, bottomDock, cardRow, hint, note, pop, result, score, haul, tally, time, wave, percent, fill, leave: tools.querySelector<HTMLElement>('.leave')!, ...lootEls };
+    this.els = { cmdWrap, skillsSlot, deskRow, bottomDock, cardRow, hint, note, pop, streak, result, score, haul, tally, time, wave, percent, fill, leave: tools.querySelector<HTMLElement>('.leave')!, ...lootEls };
     starEls.forEach((el, i) => (this.els[`star${i}`] = el));
     if (this.leader) this.rebuildCommanderAndSkills(this.leader.heroId, this.leader.level);
     this.setPhase('scout');
@@ -415,6 +428,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     this.updateHint(sim);
     this.tide?.update(sim);
     this.hunt?.update(sim);
+    this.charge?.update(sim);
 
     const now = performance.now();
     if (now < this.slowAt) return;
@@ -464,13 +478,15 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
   /** Thú triều: đang ở đợt nào, trên sân còn bao nhiêu quái, đợt kế tiếp tới sau bao lâu. */
   private updateTide(sim: AssaultSim): void {
     const t = sim.tide!;
+    const { from } = this.info.tide!;
     const best = Math.max(this.info.tide!.best, t.cleared);
-    this.put('wave', sim.phase === 'scout' ? (best ? `Kỷ lục ${best} đợt` : 'Chưa có kỷ lục') : t.wave ? `Đợt ${t.wave}` : 'Sắp có quái');
+    const came = t.wave >= from;
+    this.put('wave', sim.phase === 'scout' ? (best ? `Kỷ lục ${best} đợt` : 'Chưa có kỷ lục') : came ? `Đợt ${t.wave}` : 'Sắp có quái');
     if (sim.phase === 'scout') return;
     const foes = sim.defenders().filter((u) => u.alive).length + t.queue.length;
     const secs = Math.max(0, Math.ceil((t.nextAt - sim.time) / 1000));
     const next = `đợt ${t.next.n} sau ${secs} giây`;
-    this.put('tally', sim.ended ? `Đã quét sạch ${t.cleared} đợt` : foes ? `Còn ${foes} quái, ${next}` : t.wave ? `Hết quái, ${next}` : `Đợt ${t.next.n} tới sau ${secs} giây`);
+    this.put('tally', sim.ended ? sweptText(t.cleared, from) : foes ? `Còn ${foes} quái, ${next}` : came ? `Hết quái, ${next}` : `Đợt ${t.next.n} tới sau ${secs} giây`);
   }
 
   private put(key: string, text: string): void {
@@ -527,6 +543,27 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
     ).onfinish = () => (pop.hidden = true);
   }
 
+  /** Lời báo lớn giữa màn, dùng chung cho mọi chế độ. `soft`: đang có lời khác thì nhường. */
+  title(t: Title, soft = false): void {
+    if (this.tide) this.tide.title(t, soft);
+    else if (this.hunt) this.hunt.title(t);
+    else if (!soft || !this.big.shown) this.big.show(t);
+  }
+
+  /** Chuỗi hạ liên tiếp đang tới `n` người; 0 là chuỗi đã đứt. Mỗi người thêm vào thì con số nảy lên một cái. */
+  setStreak(n: number): void {
+    const { streak } = this.els;
+    if (!n) return void (streak.hidden = true);
+    const grow = Math.min(1, n / 30);
+    streak.style.setProperty('--grow', grow.toFixed(2));
+    streak.dataset.level = n >= 20 ? '3' : n >= 10 ? '2' : '1';
+    const count = h('b', {}, `×${n}`);
+    streak.replaceChildren(h('span', {}, 'Hạ liên tiếp'), count);
+    streak.hidden = false;
+    if (fightSettings().reducedFx) return;
+    count.animate([{ transform: 'scale(1.55) rotate(-4deg)' }, { transform: 'scale(1)' }], { duration: 190, easing: 'cubic-bezier(.2, 1.3, .4, 1)' });
+  }
+
   /** Dòng báo ngắn dưới thanh điểm: thông tin tháp vừa chạm, chỗ không thả được. */
   say(text: string, ms = 2200, tone: 'info' | 'bad' = 'info'): void {
     window.clearTimeout(this.noteTimer);
@@ -561,6 +598,7 @@ export class AssaultHud extends HeroHud<AssaultHudCallbacks> {
 
   override destroy(): void {
     window.clearTimeout(this.noteTimer);
+    this.big.clear();
     this.tide?.destroy();
     this.hunt?.destroy();
     super.destroy();

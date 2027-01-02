@@ -4,7 +4,7 @@ import { MAP_TILES } from './constants';
 
 /** Săn boss: La Hầu, Thần Nhật Thực. */
 export const HUNT = {
-  hp: 780_000,
+  hp: 820_000,
   atk: 11_000,
   def: 230,
   /** Giáp lúc kiệt sức: đòn trúng nặng hơn hẳn. */

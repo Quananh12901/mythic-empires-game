@@ -26,6 +26,8 @@ export interface RigState {
   tint?: number;
   /** Độ sâu vẽ thay cho y, để khi ra đòn tay tướng không bị đối thủ đứng sát che. */
   depthY?: number;
+  /** Đang ở trên không bao nhiêu px: cả người, quầng sáng và hào quang nhấc lên, bóng nằm lại dưới đất và nhỏ đi. */
+  lift?: number;
   /** Ép dùng một khung cụ thể thay cho khung chọn theo tư thế (lách né và đấm phản của Long Bộ Tá Lực). */
   frame?: string;
 }
@@ -115,7 +117,9 @@ export class KaelRig {
 
     const trem = p.tremble ? Math.sin(t * 0.11) * p.tremble + Math.sin(t * 0.27) * p.tremble * 0.4 : 0;
     const px = s.x + s.facing * (p.lunge + reachAlign + trem) * S;
-    const py = s.y + bob * S;
+    const lift = s.lift ?? 0;
+    const air = s.y - lift;
+    const py = air + bob * S;
     const rot = lean * s.facing;
     const alpha = s.alpha ?? 1;
     const depth = s.depthY ?? s.y;
@@ -133,9 +137,9 @@ export class KaelRig {
     const wide = chosenPose === 'finisher' ? 1.35 : chosenPose === 'idle' ? 0.8 : 1.1;
     this.shadow
       .setPosition(s.x + s.facing * (p.lunge + reachAlign) * S * 0.5, s.y + 2)
-      .setScale(S * 1.25 * wide, S * 1.1)
-      .setDepth(depth - 1)
-      .setAlpha(0.5 * alpha);
+      .setScale((S * 1.25 * wide) / (1 + lift / 260), (S * 1.1) / (1 + lift / 260))
+      .setDepth(lift > 1 ? s.y - 1 : depth - 1)
+      .setAlpha((0.5 * alpha) / (1 + lift / 320));
     this.shadow.setVisible(this.visible);
 
     // ánh sáng tụ ở nắm tay
@@ -156,7 +160,7 @@ export class KaelRig {
     // hào quang rồng
     if (s.dragonAura) {
       const pulse = 0.22 + 0.08 * Math.sin(t * 0.008);
-      this.aura.setPosition(s.x, s.y - 85 * S).setScale(S * 9, S * 11).setAlpha(pulse * alpha).setDepth(depth - 0.5).setVisible(this.visible);
+      this.aura.setPosition(s.x, air - 85 * S).setScale(S * 9, S * 11).setAlpha(pulse * alpha).setDepth(depth - 0.5).setVisible(this.visible);
     } else this.aura.setVisible(false);
 
     // Huyết Mạch Long Đế: quầng huyết khí đậm dần theo tầng; đủ tầng thì đập nhanh, có vòng đỏ dưới chân.
@@ -166,7 +170,7 @@ export class KaelRig {
       const beat = full ? 0.5 + 0.5 * Math.abs(Math.sin(t * 0.006)) : 0.5 + 0.5 * Math.sin(t * 0.003);
       const a = (0.06 + 0.22 * blood + (full ? 0.12 * beat : 0.04 * beat)) * alpha;
       this.bloodAura
-        .setPosition(s.x, s.y - 80 * S)
+        .setPosition(s.x, air - 80 * S)
         .setScale(S * (6 + 2.5 * blood), S * (8.5 + 3 * blood))
         .setAlpha(a)
         .setDepth(depth - 0.6)
@@ -186,7 +190,7 @@ export class KaelRig {
 
     if (s.shield && s.shield > 0) {
       const sh = 0.3 + 0.12 * Math.sin(t * 0.012);
-      this.shieldImg.setPosition(s.x, s.y - 80 * S).setScale(S * 1.1, S * 1.35).setAlpha(sh * Math.min(1, s.shield) * alpha).setDepth(depth + 0.04).setVisible(this.visible);
+      this.shieldImg.setPosition(s.x, air - 80 * S).setScale(S * 1.1, S * 1.35).setAlpha(sh * Math.min(1, s.shield) * alpha).setDepth(depth + 0.04).setVisible(this.visible);
     } else this.shieldImg.setVisible(false);
   }
 

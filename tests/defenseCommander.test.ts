@@ -46,10 +46,12 @@ describe('tướng thống lĩnh trong màn bảo vệ thành', () => {
   });
 
   it('tướng tự đánh quái và cứ vài đòn có một đòn thống lĩnh đánh lan', () => {
-    const s = new DefenseSim({ stage: 1, castleLevel: 1, seed: 3, commander: { heroId: 'kael', level: 60 } });
-    const evs = collect(s, 40_000, 100, true);
-    const hits = evs.filter((e): e is Extract<DefenseEvent, { type: 'hit' }> => e.type === 'hit' && e.attacker === s.commander!.id);
-    expect(hits.length).toBeGreaterThan(COMMANDER.strikeEvery + 1);
+    // Một trận có khi quái gục hết trước cú kết, nên gộp ba trận.
+    const hits = [1, 2, 3].flatMap((seed) => {
+      const s = new DefenseSim({ stage: 1, castleLevel: 1, seed, commander: { heroId: 'kael', level: 60 } });
+      return collect(s, 40_000, 100, true).filter((e): e is Extract<DefenseEvent, { type: 'hit' }> => e.type === 'hit' && e.attacker === s.commander!.id);
+    });
+    expect(hits.length).toBeGreaterThan(3 * (COMMANDER.strikeEvery + 1));
     expect(hits.some((e) => e.strike)).toBe(true);
     expect(hits.filter((e) => e.strike).length).toBeLessThan(hits.length / 2);
   });
@@ -107,7 +109,8 @@ describe('tướng thống lĩnh trong màn bảo vệ thành', () => {
       if (c.alive) maxX = Math.max(maxX, c.x);
     }
     expect(s.result?.outcome).toBe('victory');
-    expect(maxX).toBeLessThanOrEqual(FIELD.gateX + COMMANDER.leash);
+    // Bão Quyền lướt quanh đích nên vượt mốc được tối đa 140 (`fitX`), xong chiêu thì quay về.
+    expect(maxX).toBeLessThanOrEqual(FIELD.gateX + COMMANDER.leash + 140);
 
     const t = new DefenseSim({ stage: 1, castleLevel: 1, commander: { heroId: 'kael', level: 1 } });
     t.summon(1);

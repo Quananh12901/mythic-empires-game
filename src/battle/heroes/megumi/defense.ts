@@ -83,6 +83,7 @@ export function empowerShikis(sim: DefenseSim, ms: number, side: DefenseSide = '
 export function startChannel(sim: DefenseSim): void {
   const c = sim.commander!;
   sim.channelReadyAt = sim.time + MEGUMI_CHANNEL.cooldown;
+  sim.channelByHand = false;
   if (sim.pilotShikiId === null) sim.moveOrder = null;
   cmd.beginCast(sim, 'channel', MEGUMI_CHANNEL.duration, c.x, c.y, {}, 4);
 }

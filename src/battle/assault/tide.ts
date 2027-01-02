@@ -6,11 +6,13 @@ import type { BlessingId } from '../../config/blessings';
 import { isBossId } from '../../config/bosses';
 import { HOLD } from '../../config/assault';
 import { FOREST_UNITS } from '../../config/forest';
-import { isBossWave, TIDE, TIDE_BLESS, tideWave } from '../../config/tide';
+import { CHARGE } from '../../config/field';
+import { BEASTS, isBossWave, TIDE, TIDE_BLESS, tideGifts, tideSpace, tideWave } from '../../config/tide';
 import { mulberry32, type DefenseUnit } from '../defense/types';
 import type { AssaultSim } from './AssaultSim';
 import { dropLine } from './autoRaid';
 import { spawnBeast, willRise } from './beasts';
+import { enroll } from './charge';
 import { placeGuard } from './defenders';
 import { toTile } from './grid';
 import { risenBoss, spawnBoss } from './tideBoss';
@@ -22,15 +24,18 @@ const TALLY_MS = 200;
 /** Hai con liền nhau trong một bầy ra cách nhau chừng này. */
 const FILE_MS = 90;
 
-export function newTide(seed: number): TideState {
+/** `from`: đợt mở đầu. Các đợt trước nó coi như đã quét sạch. */
+export function newTide(seed: number, from = 1): TideState {
   return {
     seed,
     rand: mulberry32((seed ^ 0x51ed270b) >>> 0),
-    wave: 0,
-    cleared: 0,
-    next: tideWave(1, seed),
+    wave: from - 1,
+    cleared: from - 1,
+    next: tideWave(from, seed),
     nextAt: 0,
     warned: false,
+    cameAt: 0,
+    pace: 1,
     queue: [],
     waveOf: new Map(),
     risen: new Set(),
@@ -47,10 +52,11 @@ export function newTide(seed: number): TideState {
   };
 }
 
-/** Bắt đầu trận: nhớ chỗ gác của từng lính và hẹn đợt đầu. */
+/** Bắt đầu trận: nhớ chỗ gác của từng lính và hẹn đợt đầu. Vào giữa chừng thì chọn bù Ân Điển của các đợt đã bỏ qua. */
 export function beginTide(sim: AssaultSim): void {
   const t = sim.tide!;
   t.nextAt = sim.time + TIDE.firstMs;
+  for (let i = tideGifts(t.next.n); i > 0; i--) sim.blessings?.owe(sim);
   t.posts = sim.units
     .filter((u) => u.alive && u.side === 'ally' && u.kind >= 0 && !u.shiki)
     .map((u) => ({ unit: u.id, post: { kind: u.kind, ...(sim.mind(u.id).home ?? toTile(u.x, u.y)) } }));
@@ -68,8 +74,8 @@ function spawnDue(sim: AssaultSim): void {
     t.queue.shift();
     const at = dropLine(sim, s.angle, s.side);
     if (!at) continue;
-    if (isBossId(s.id)) spawnBoss(sim, s.id, s.wave, at);
-    else spawnBeast(sim, s.id, s.wave, at);
+    if (isBossId(s.id)) enroll(sim, 'enemy', [spawnBoss(sim, s.id, s.wave, at).unit], CHARGE.tideBoss);
+    else enroll(sim, 'enemy', [spawnBeast(sim, s.id, s.wave, at)], (CHARGE.tide * BEASTS[s.id].traits.space) / tideSpace(s.wave));
     room--;
   }
 }
@@ -100,18 +106,21 @@ export function raise(sim: AssaultSim): void {
 
 function clock(sim: AssaultSim): void {
   const t = sim.tide!;
+  const warn = TIDE.warnMs * t.pace;
   // Đợt trước chưa ra hết khỏi bìa rừng thì đợt sau chờ.
-  if (t.queue.length) t.nextAt = Math.max(t.nextAt, sim.time + TIDE.warnMs);
+  if (t.queue.length) t.nextAt = Math.max(t.nextAt, sim.time + warn);
   const w = t.next;
   const points = () => w.packs.map((p) => landingPoint(sim, p.angle));
-  if (!t.warned && sim.time >= t.nextAt - TIDE.warnMs) {
+  if (!t.warned && sim.time >= t.nextAt - warn) {
     t.warned = true;
-    t.nextAt = Math.max(t.nextAt, sim.time + TIDE.warnMs);
+    t.nextAt = Math.max(t.nextAt, sim.time + warn);
     sim.raidQueue.push({ type: 'tideSoon', t: sim.time, n: w.n, leg: w.leg.name, bosses: [...w.bosses], points: points(), inMs: t.nextAt - sim.time });
   }
   if (sim.time < t.nextAt) return;
   t.wave = w.n;
   t.warned = false;
+  t.cameAt = sim.time;
+  t.pace = 1;
   t.nextAt = sim.time + (w.bosses.length ? TIDE.bossGapMs : TIDE.gapMs);
   for (const p of w.packs) {
     const row = Math.min(8, p.beasts.length);
@@ -161,7 +170,10 @@ function swept(sim: AssaultSim, n: number): void {
     for (const u of [sim.commander!, ...sim.allyHeroes]) if (!u.alive) u.deadAt = Math.min(u.deadAt, sim.time - HOLD.reviveMs);
   }
   sim.raidQueue.push({ type: 'tideClear', t: sim.time, n, rest });
-  if (n === t.wave) t.nextAt = Math.min(t.nextAt, sim.time + (rest ? TIDE.restMs : TIDE.clearMs));
+  if (n === t.wave) {
+    if (sim.time - t.cameAt < TIDE.swiftMs) t.pace = TIDE.hurry;
+    t.nextAt = Math.min(t.nextAt, sim.time + (rest ? TIDE.restMs : TIDE.clearMs) * t.pace);
+  }
   if (n % TIDE.blessEvery === 0) sim.blessings?.owe(sim);
 }
 

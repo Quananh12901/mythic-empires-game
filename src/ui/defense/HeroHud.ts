@@ -5,7 +5,7 @@ import { CIVS } from '../../config/civilizations';
 import { COMMANDER } from '../../config/defense';
 import { DIEPHAM_SAINT_SKILLS, DIEPHAM_TUNING } from '../../config/diepham';
 import type { AfterBattle } from '../../config/expedition';
-import { isGiant } from '../../config/duongtien';
+import { isGiant } from '../../config/giant';
 import { heroPortrait, oneLook, type OneLookId } from '../../config/heroArt';
 import { HEROES, hasSkill, heroTierOf, KAEL_DRAGON_SKILLS, SKILL_TUNING, type HeroId } from '../../config/heroes';
 import { LUBU_TUNING } from '../../config/lubu';
@@ -13,6 +13,7 @@ import { MAHORAGA_SKILLS, MEGUMI_CHANNEL, MEGUMI_SKILLS, SHIKIGAMI, SHIKIGAMI_ID
 import { triSkillHero } from '../../config/triSkillHeroes';
 import { VANLONG_TUNING } from '../../config/vanlong';
 import { WUKONG_TUNING } from '../../config/wukong';
+import { bloodChip, thirdSkill } from '../battle/bloodBar';
 import { formatCompact, formatNumber } from '../../utils/format';
 import { slotKey, withKey } from '../../utils/keyHint';
 import { oneLookBar, oneLookChips, swapForm, swarmSize, warmForm, type TriBarSpec } from '../battle/oneLookBar';
@@ -33,6 +34,7 @@ export interface HeroHudCallbacks {
   onSkill3?: () => void;
   onUltimate?: () => void;
   onTransform?: () => void;
+  onWake?: () => void;
   /** Bấm nút một thức thần của Megumi: gọi ra, bấm lại để thu về bóng. */
   onShiki?: (id: ShikigamiId) => void;
   /** Nắm hoặc thả quyền điều khiển Mahoraga (phím F). */
@@ -291,7 +293,14 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     const cmdHp = h('div.a-bar.hp.d-cmd-hp', {}, h('div.fill'), h('div.shield'), h('span.txt'));
     const cmdEn = h('div.a-bar.energy.d-cmd-en', {}, h('div.fill'), h('span.txt'));
     cmdEn.hidden = heroId === 'kael' && !hasSkill('kael', level, 'thienlong');
-    const cmdStatus = h('div.a-status.d-cmd-status');
+    const cmdStatus = h('div.a-status.d-cmd-status', {
+      // Kael đầy Long Huyết: bấm nhãn để hóa rồng, không đổi quyền điều khiển.
+      onclick: (e: Event) => {
+        if (!(e.target as HTMLElement).closest('.chip.wake')) return;
+        e.stopPropagation();
+        this.cb.onWake?.();
+      },
+    });
     const cmd = h(
       'div.d-cmd.frame.pilot-frame',
       {
@@ -517,12 +526,12 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
 
     const wk = heroId === 'wukong';
     const cloud = wk ? mkSkill('candau', 'Tự động') : null;
-    // Kael: Bách Liệt Quyền phải bấm (Q), Thiên Long W, Long Hóa E. Ngộ Không giữ nguyên.
+    // Kael: Bách Liệt Quyền phải bấm (Q), Thiên Long W, Bão Quyền E. Ngộ Không giữ nguyên.
     const combo = wk ? mkSkill('bienhoa', 'Tự động') : mkSkill('bachliet', slotKey(1, 'Q'), () => this.cb.onCombo?.());
     const ult = wk
       ? mkSkill('phanthan', withKey(`${WUKONG_TUNING.phanthan.cost}NL`, 'Q'), () => this.cb.onUltimate?.())
       : mkSkill('thienlong', withKey(`${SKILL_TUNING.thienlong.cost}NL`, 'W'), () => this.cb.onUltimate?.());
-    const tf = mkSkill(wk ? 'dainao' : 'longhoa', wk ? withKey('100NL', 'W') : withKey('Rồng', 'E'), () => this.cb.onTransform?.());
+    const tf = mkSkill(wk ? 'dainao' : 'baoquyen', wk ? withKey('100NL', 'W') : slotKey(3, 'E'), () => this.cb.onTransform?.());
     extraEls.combo = combo;
     extraEls.ult = ult;
     extraEls.tf = tf;
@@ -556,6 +565,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
     const pairs: [HTMLElement | undefined, string][] = [
       [this.els.combo, 'bachliet'],
       [this.els.ult, 'thienlong'],
+      [this.els.tf, 'baoquyen'],
     ];
     for (const [b, id] of pairs) {
       if (!b || b.classList.contains('locked')) continue;
@@ -604,7 +614,7 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
 
     // Giới hạn tối đa 3 badge ngắn gọn trên 1 hàng để thẻ tướng không bao giờ nở phình che sân
     const chips: Chip[] = [];
-    if (st.dragon) chips.push({ cls: 'dragon', text: 'Long Hóa' });
+    if (st.heroId === 'kael' && (st.dragon || sim.hasCommanderSkill('longhoa'))) chips.push(bloodChip(st, sim.canWake()));
     else if (st.saint) chips.push({ cls: 'dragon', text: 'Thánh Thể' });
     if (sim.isMoonDomainActive()) chips.push({ cls: 'dragon', text: `Trăng ${Math.max(1, Math.ceil((st.moonDomainUntil - sim.time) / 1000))}s` });
     if (sim.isWarDrumActive()) chips.push({ cls: 'dragon', text: 'Trống trận +35% tốc' });
@@ -622,7 +632,8 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
       chips.push(...oneLookChips(st.heroId, state));
     }
     if (st.shield > 0 && chips.length < 3) chips.push({ cls: 'shield', text: `Khiên ${formatCompact(st.shield)}` });
-    if (sim.clones.length && chips.length < 3) chips.push({ cls: 'dragon', text: `Phân thân ×${sim.clones.length}` });
+    const clones = sim.clones.filter((c) => c.ownerId === undefined).length;
+    if (clones && chips.length < 3) chips.push({ cls: 'dragon', text: `Phân thân ×${clones}` });
     if (st.heroId === 'kael' && st.passiveStacks > 0 && !st.dragon && chips.length < 3) chips.push({ cls: 'stack', text: `Huyết ${st.passiveStacks}/15` });
     setChips(this.els.cmdStatus, chips.slice(0, 3));
 
@@ -716,22 +727,20 @@ export abstract class HeroHud<C extends HeroHudCallbacks = HeroHudCallbacks> {
       const left = inCombo ? 0 : st.cooldowns.combo - sim.time;
       const c = sim.canCombo();
       setDisabled(this.els.combo, !c.ok);
-      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ áp sát' : slotKey(1, 'Q'));
+      setCd(this.els.combo, left, SKILL_TUNING.bachliet.cooldown, c.ok, inCombo ? 'Đang đánh' : sim.comboQueued() ? 'Chờ vào tầm' : slotKey(1, 'Q'));
     }
     if (hasSkill('kael', st.level, 'thienlong')) {
       const c = sim.canUltimate();
       const left = st.cooldowns.ultimate - sim.time;
       setDisabled(this.els.ult, !c.ok);
       const ut = st.dragon ? SKILL_TUNING.longthan : SKILL_TUNING.thienlong;
-      setCd(this.els.ult, left, ut.cooldown, c.ok, castKind === 'godfist' ? 'Thi triển' : withKey(`${ut.cost}NL`, 'W'));
+      setCd(this.els.ult, left, ut.cooldown, c.ok, castKind === 'chase' ? 'Thi triển' : withKey(`${ut.cost}NL`, 'W'));
     }
-    if (hasSkill('kael', st.level, 'longhoa')) {
+    if (hasSkill('kael', st.level, 'baoquyen')) {
       const c = sim.canTransform();
-      const changing = castKind === 'transform';
-      const left = changing ? 0 : st.cooldowns.transform - sim.time;
+      const b = thirdSkill(st, castKind, st.cooldowns.transform, sim.time);
       setDisabled(this.els.tf, !c.ok);
-      setCd(this.els.tf, left, SKILL_TUNING.longhoa.toggleCooldown, c.ok, changing ? 'Biến hình' : withKey(st.dragon ? 'Về người' : 'Rồng', 'E'));
-      this.els.tf?.classList.toggle('active', st.dragon);
+      setCd(this.els.tf, b.left, b.total, c.ok, b.label ?? slotKey(3, 'E'));
     }
   }
 

@@ -3,7 +3,7 @@ import type { BattleSim } from '../../BattleSim';
 import * as aid from '../../arena/aid';
 import * as combat from '../../arena/combat';
 import type { Unit } from '../../arena/types';
-import { healFactor } from '../../../config/counters';
+import { mend } from '../../../config/counters';
 import { LIENANH_MS, NHAITI_TUNING as T, tatbaoMult } from '../../../config/nhaiti';
 import { aim, announce, cue, fitX, fitY, gain } from '../arenaCast';
 import { makeTriKit, triFoeThink, type ArenaHeroKit } from '../arenaKit';
@@ -176,9 +176,7 @@ export const arenaKit: ArenaHeroKit = {
   // Khát Máu: đòn chí mạng hút máu.
   extraHeal(sim, ac, att, dealt, isDot, crit) {
     if (!crit || isDot || !sim.canAt(ac, att.level, 'khatmau')) return 0;
-    const got = Math.min(att.maxHp - att.hp, Math.round(dealt * T.khatmau.heal * healFactor(att, sim.time)));
-    att.hp += got;
-    return got;
+    return mend(att, dealt * T.khatmau.heal, sim.time);
   },
   // Thù Ấn: ai đánh trúng Nhai Tí thì bị ghi thù.
   onHurt(sim, tc, tgt, att) {

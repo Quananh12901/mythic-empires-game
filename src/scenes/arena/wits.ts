@@ -169,8 +169,9 @@ export class WitsFlow {
 
   /** Chiêu sẽ ra nếu trả lời đúng câu này. */
   private nextSkill(): ReturnType<typeof witsSkill> {
-    const { heroId, hero } = this.scene.sim!.player;
-    return witsSkill(heroId, tierOf(this.score.streak + 1), hero.giantUntil !== undefined);
+    const sim = this.scene.sim!;
+    const { heroId, hero } = sim.player;
+    return witsSkill(heroId, tierOf(this.score.streak + 1), hero, sim.can(hero.level, 'longhoa'));
   }
 
   private async choose(i: number): Promise<void> {

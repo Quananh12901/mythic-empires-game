@@ -1,13 +1,15 @@
 import { SKILL_TUNING } from '../config/heroes';
 import { BASIC_DURATION, COMBO, COMBO_CONFIG, restPose, sampleBasic, sampleCombo, sampleTransform, sampleUltimate, type Hand, type HitKind, type Pose } from './combo';
-import { godFistBeats, rampageBeats, sampleGodFist, sampleRampage, sampleUppercut } from './dragonMoves';
+import { KAEL } from '../config/kael';
+import { sampleAvatar, sampleChase, sampleStorm } from './bloodMoves';
+import { rampageBeats, sampleRampage, sampleUppercut } from './dragonMoves';
 
 /**
  * Nối hành động của tướng với tư thế và các mốc hiển thị. Đấu trường và trình xem dùng chung,
  * nên những gì thấy trong trình xem đúng là những gì xảy ra trong trận.
  */
 
-export type HeroActionKind = 'idle' | 'run' | 'basic' | 'combo' | 'ultimate' | 'transform' | 'upper' | 'rampage' | 'godfist';
+export type HeroActionKind = 'idle' | 'run' | 'basic' | 'combo' | 'ultimate' | 'transform' | 'upper' | 'rampage' | 'chase' | 'storm' | 'avatar';
 
 export type CueType = 'whoosh' | 'hit' | 'charge' | 'impact' | 'aftershock' | 'roar' | 'transformBurst' | 'dragonDash';
 
@@ -39,8 +41,12 @@ export function actionDuration(kind: HeroActionKind): number {
       return SKILL_TUNING.balongtrao.duration;
     case 'rampage':
       return SKILL_TUNING.cuonglong.duration;
-    case 'godfist':
-      return godFistBeats().end;
+    case 'chase':
+      return KAEL.chase.duration;
+    case 'storm':
+      return KAEL.storm.duration;
+    case 'avatar':
+      return KAEL.avatar.duration;
     default:
       return 1200;
   }
@@ -48,7 +54,8 @@ export function actionDuration(kind: HeroActionKind): number {
 
 export type ActionPose = Pose & { grow?: number; swapped?: boolean };
 
-export function actionPose(kind: HeroActionKind, ms: number, hand: Hand = 'L'): ActionPose {
+/** `fists`: số nắm đấm của Pháp Tướng Quyền, để Kael đấm cùng nhịp với pháp tướng. */
+export function actionPose(kind: HeroActionKind, ms: number, hand: Hand = 'L', fists?: number): ActionPose {
   // Lúc vẽ, động tác vừa bắt đầu có thể còn thiếu vài ms nữa mới tới mốc 0 (xem battle/smoothView.ts).
   const t = Math.max(0, ms);
   switch (kind) {
@@ -64,8 +71,12 @@ export function actionPose(kind: HeroActionKind, ms: number, hand: Hand = 'L'): 
       return sampleUppercut(t);
     case 'rampage':
       return sampleRampage(t);
-    case 'godfist':
-      return sampleGodFist(t);
+    case 'chase':
+      return sampleChase(t);
+    case 'storm':
+      return sampleStorm(t);
+    case 'avatar':
+      return sampleAvatar(t, fists);
     default:
       return restPose();
   }
@@ -118,8 +129,6 @@ export function actionCues(kind: HeroActionKind, hand: Hand = 'L'): Cue[] {
       cues.push({ at: pause, type: 'charge', dur: c.finalAt - pause });
       return cues.filter((q) => q.at >= 0);
     }
-    case 'godfist':
-      return [{ at: 0, type: 'charge', dur: godFistBeats().dash }];
     default:
       return [];
   }

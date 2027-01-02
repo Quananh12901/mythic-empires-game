@@ -9,9 +9,10 @@ import type { BuildingTypeId } from '../../core/types';
 import type { GuardPost, HeroPost } from '../../systems/garrison';
 import type { ItemSpec } from '../../systems/itemSquad';
 import type { VillagePlan } from '../../systems/villageGen';
-import type { DefenseUnit, GuardFoe } from '../defense/types';
+import type { DefenseSide, DefenseUnit, GuardFoe } from '../defense/types';
 import type { FieldSpec } from './field';
 import type { Pt, Rect } from './grid';
+import type { ReliefWave } from './relief';
 import type { ZoneShape } from './tideTypes';
 
 export type Loot = RaidLoot;
@@ -52,9 +53,16 @@ export interface AssaultConfig {
   waveLevel?: number;
   wavePower?: number;
   /** Thú triều (đi cùng role 'hold'): quái và boss tới từng đợt, không có đợt cuối. `seed` đổi hướng quái tới. */
-  tide?: { seed: number };
+  tide?: { seed: number; from?: number };
   /** Trận trực diện trên sân trống (đi cùng role 'hold'): quân hai bên đứng sẵn, vào trận là lao vào nhau. Xem field.ts. */
   field?: FieldSpec;
+  /** Đánh làng máy: quân các làng bên kéo tới khi làng hết người giữ. Xem relief.ts. */
+  relief?: readonly ReliefWave[];
+  /**
+   * Đấu người chơi và đánh thử làng mình: không ai có Khí thế, vì chủ làng vắng mặt không tự bấm Xung phong được. Làng cũng không
+   * vỡ khi hết người giữ.
+   */
+  noCharge?: true;
   loot: Loot;
   seed?: number;
   autoSkill?: boolean;
@@ -134,6 +142,8 @@ export interface Mind {
   foe: GuardFoe | null;
   /** Đang bị khiêu khích: bỏ công trình, chạy về phía tướng vừa gầm. */
   lured?: boolean;
+  /** Viện binh: đuổi địch khắp nơi chứ không đứng gác quanh chỗ của mình. */
+  hunts?: boolean;
   /** Điểm đòn đang nhắm tới (toạ độ sân), để vẽ đạn. */
   hitX: number;
   hitY: number;
@@ -146,9 +156,14 @@ export type RaidEvent =
   | { type: 'blast'; t: number; x: number; y: number }
   | { type: 'wallDown'; t: number; index: number; x: number; y: number }
   | { type: 'down'; t: number; index: number; role: BuildingRole; x: number; y: number; size: number }
-  | { type: 'waveSoon'; t: number; n: number; of: number; x: number; y: number; inMs: number; heroes: HeroId[] }
+  /** `relief`: đợt viện binh của ngôi làng đang bị đánh. */
+  | { type: 'waveSoon'; t: number; n: number; of: number; x: number; y: number; inMs: number; heroes: HeroId[]; relief?: true }
   | { type: 'wave'; t: number; n: number; of: number; x: number; y: number }
   | { type: 'captain'; t: number; heroId: HeroId; x: number; y: number }
+  /** Làng vỡ: hết người giữ, hết viện binh. (x, y) là giữa làng. */
+  | { type: 'rout'; t: number; x: number; y: number }
+  /** Phe `side` vừa Xung phong; (x, y) là giữa đội hình. */
+  | { type: 'charge'; t: number; side: DefenseSide; x: number; y: number }
   | { type: 'star'; t: number; stars: number }
   // ---- Thú triều
   | { type: 'tideSoon'; t: number; n: number; leg: string; bosses: BossId[]; points: Pt[]; inMs: number }

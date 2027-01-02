@@ -4,6 +4,8 @@ import * as megumiDef from '../heroes/megumi/defense';
 import * as laneMode from './lane';
 import * as siegeMode from './siege';
 import * as combat from './combat';
+import * as guards from './guards';
+import { allyKitFor } from '../../config/allyKit';
 import { CHUCUOI_TUNING } from '../../config/chucuoi';
 import { DIEPHAM_TUNING } from '../../config/diepham';
 import { heroStats, SKILL_TUNING, type HeroId } from '../../config/heroes';
@@ -15,15 +17,16 @@ import { WUKONG_TUNING } from '../../config/wukong';
 import { cloudFlight } from '../../heroes/wukongArt';
 import { COMMANDER, COMMANDER_KIND, FIELD, SIEGE_FIELD, WAR_ORDER_TUNING } from '../../config/defense';
 import { LANE } from '../../config/lane';
-import { healFactor, isSilenced, rallyDamage } from '../../config/counters';
+import { isSilenced, mend, rallyDamage } from '../../config/counters';
 import { type CommanderSkillKind, type CommanderSkillCast, type CommanderState, type DefenseUnit, LANE_MID } from './types';
 import { fieldHeroStats } from './heroField';
 import { defenseKitOf, type HeroHit, type HeroHitOpts } from '../heroes/defenseKit';
 
+/** Tướng thống lĩnh tung chiêu được không. Cú đấm thứ tư của rồng (`upper`) là đòn đánh thường nên chiêu chen ngang được. */
 export function cmdReady(sim: DefenseSim): boolean {
   const c = sim.commander;
   const st = sim.cmdState;
-  return !!c && !!st && !sim.ended && c.alive && (!st.cast || st.cast.kind === 'channel') && sim.time >= c.stunnedUntil && !isSilenced(c, sim.time);
+  return !!c && !!st && !sim.ended && c.alive && (!st.cast || st.cast.kind === 'channel' || st.cast.kind === 'upper') && sim.time >= c.stunnedUntil && !isSilenced(c, sim.time);
 }
 
 export function heroWindupMs(heroId: HeroId): number {
@@ -170,7 +173,7 @@ export function commanderAspd(sim: DefenseSim): number {
   if (sim.isMoonDomainActive()) aspd += CHUCUOI_TUNING.caydalentrang.allyAspdBonus;
   if (sim.isWarDrumActive()) aspd += WAR_ORDER_TUNING.drum.aspdBonus;
   aspd += defenseKitOf(st.heroId).aspd?.(sim, st) ?? 0;
-  return aspd;
+  return aspd + sim.rushAspd('ally');
 }
 
 export function gainEnergy(sim: DefenseSim, amount: number): void {
@@ -183,9 +186,8 @@ export function healCommander(sim: DefenseSim, amount: number): void {
   const c = sim.commander;
   if (!c || !c.alive || amount <= 0) return;
   // Trọng thương (đòn của boss, quái tinh anh) giảm mọi lượng hồi của tướng thống lĩnh.
-  const real = Math.min(c.maxHp - c.hp, Math.round(amount * healFactor(c, sim.time)));
+  const real = mend(c, amount, sim.time);
   if (real <= 0) return;
-  c.hp += real;
   sim.events.push({ type: 'heroFx', t: sim.time, fx: 'heal', x: c.x, y: c.y, amount: real });
 }
 
@@ -299,6 +301,8 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
     if ((sim.autoSkill || sim.megumiHolding()) && st.cast) {
       if (sim.canSkill3().ok) sim.requestSkill3();
       else if (sim.canSkill1().ok) sim.requestSkill1();
+      // Máy tự kết ấn thì chỉ giữ một lúc như khi làm Phó tướng, rồi ra Hiệu Lệnh và tự đánh.
+      else if (!sim.channelByHand && !sim.megumiHolding() && sim.time - st.cast.start >= MEGUMI_CHANNEL.subMs) megumiDef.stopChannel(sim);
     }
   }
   if (sim.megumiHolding()) {
@@ -341,12 +345,14 @@ export function commanderTick(sim: DefenseSim, dt: number): void {
 export function commanderAutoThink(sim: DefenseSim): void {
   const c = sim.commander;
   const st = sim.cmdState;
-  if (!c || !st || !cmdReady(sim)) return;
+  // Cú đánh đang vung thì chờ nó chạm đích đã, để tự tung chiêu không nuốt mất đòn.
+  if (!c || !st || c.impact || !cmdReady(sim)) return;
   const foes = sim.enemies().filter((e) => e.x <= sim.commanderReachX() + 260);
   const structX = sim.mode === 'siege' ? (sim.bastion?.alive ? sim.bastion.x : SIEGE_FIELD.enemyGateX) : (laneMode.laneStructure(sim)?.x ?? null);
   const near = combat.nearest(c, foes);
   const dist = near ? Math.hypot(near.x - c.x, (near.y - c.y) * 1.4) : structX !== null ? Math.abs(structX - c.x) : Infinity;
   if (!near && (structX === null || dist > 280)) return;
+  if (near && sim.dodging(near)) return;
 
   defenseKitOf(st.heroId).autoThink(sim, { c, st, foes, near, dist });
 }
@@ -467,8 +473,11 @@ export function tickStatuses(sim: DefenseSim, _dt: number): void {
         sim.events.push({ type: 'heal', t: sim.time, unit: c.id, target: tr.id, amount: amt, fromX: c.x, fromY: c.y, x: tr.x, y: tr.y });
       }
     }
+    // Ánh trăng là đòn của Chú Cuội, dù đang được cầm hay đang làm Phó tướng.
+    const cuoi = st.heroId === 'chucuoi' ? null : sim.allyHeroes.find((a) => a.heroId === 'chucuoi');
     for (const e of sim.enemies()) {
-      dealHeroDamage(sim, e, cfg.moonDotMult);
+      if (cuoi === null) dealHeroDamage(sim, e, cfg.moonDotMult);
+      else if (cuoi) guards.subStrike(sim, cuoi, e, cfg.moonDotMult, true, allyKitFor('chucuoi', cuoi.level)[0]);
     }
   }
 }

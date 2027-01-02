@@ -3,9 +3,14 @@
  * thẻ thông tin bên phải, hàng ô chọn trận ở dưới. Kiểu dáng ở src/styles/modes.css.
  */
 import { sfx } from '../../audio/Sfx';
+import type { FieldSpec } from '../../battle/assault/field';
+import { fieldBeasts } from '../../battle/assault/fieldSides';
 import { fightSettings } from '../../battle/fightSettings';
 import type { EnemyType } from '../../config/defense';
 import { FOREST_UNITS, type ForestUnitId } from '../../config/forest';
+import type { HeroId } from '../../config/heroes';
+import type { TeamMemberSpec } from '../../config/teamSynergy';
+import { game } from '../../core/GameContext';
 import type { Resources } from '../../core/types';
 import { button, rewardRow } from '../common';
 import { h, icon } from '../dom';
@@ -30,6 +35,20 @@ export const kindsOf = (units: readonly ForestUnitId[]): ForestUnitId[] => [...n
 /** Hàng hình quái kèm số lượng. */
 export function faceRow(units: readonly ForestUnitId[]): HTMLElement {
   return h('div.enemy-faces', {}, ...kindsOf(units).map((u) => enemyFace(u, units.filter((x) => x === u).length)));
+}
+
+/**
+ * Hàng hình quái của một trận trên sân trống, đếm theo đội đang mang: càng đông Phó tướng thì bầy càng đông, chia thành nhiều đợt.
+ * Trận chỉ có một con quái thì không cần hàng này: tranh lớn và tên trận đã nói rồi.
+ */
+export function fieldFoes(make: (lead: HeroId, angle: number, mates: readonly TeamMemberSpec[]) => FieldSpec): (HTMLElement | null)[] {
+  const { team, mates } = game().heroes.battleSquad();
+  const spec = make(team[0], 0, mates);
+  const units = fieldBeasts(spec);
+  return [
+    units.length > 1 ? faceRow(units) : null,
+    spec.waves.length > 1 ? h('p.muted.foe-waves', {}, `Quái ra ${spec.waves.length} đợt. Mang nhiều Phó tướng thì quái đông hơn.`) : null,
+  ];
 }
 
 /** Tranh quái đứng chờ: ô đầu tiên của tấm 4×2. */

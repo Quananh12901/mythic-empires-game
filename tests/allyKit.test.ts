@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BattleSim } from '../src/battle/BattleSim';
 import { DefenseSim } from '../src/battle/DefenseSim';
-import { ALLY_KIT, HERO_SPACING, allyKitFor, spreadHeroes, subKitFor } from '../src/config/allyKit';
+import { ALLY_KIT, HERO_SPACING, allyKitFor, hitGapOf, spreadHeroes, subKitFor, type AllyKitSkill } from '../src/config/allyKit';
 import { CHUCUOI_TUNING } from '../src/config/chucuoi';
 import { SKILL_TUNING } from '../src/config/heroes';
 import { LUBU_TUNING } from '../src/config/lubu';
@@ -10,8 +10,12 @@ import { WUKONG_TUNING } from '../src/config/wukong';
 import { COMBO_CONFIG } from '../src/heroes/combo';
 
 describe('Tướng đi cùng dùng đủ bộ chiêu', () => {
-  it('mỗi tướng có 3 chiêu, chiêu mở theo cấp và chiêu cuối được ưu tiên trước', () => {
-    for (const kit of Object.values(ALLY_KIT)) expect(kit.map((k) => k.slot).sort()).toEqual([1, 2, 3]);
+  it('mỗi tướng có ít nhất 3 chiêu ở các ô riêng, chiêu mở theo cấp và chiêu cuối được ưu tiên trước', () => {
+    for (const [id, kit] of Object.entries(ALLY_KIT)) {
+      const slots = kit.map((k) => k.slot);
+      expect(new Set(slots).size, id).toBe(slots.length);
+      expect(slots.length, id).toBeGreaterThanOrEqual(3);
+    }
     const high = allyKitFor('lubu', 100);
     expect(high.map((k) => k.slot)).toEqual([3, 2, 1]);
     const low = allyKitFor('lubu', 20);
@@ -32,6 +36,8 @@ describe('Tướng đi cùng dùng đủ bộ chiêu', () => {
     sim.advance(250);
     const slots = new Set<number>();
     for (let step = 0; step < 400 && !sim.ended && slots.size < 3; step++) {
+      // Giữ địch đứng vững để trận đủ dài cho chiêu cuối.
+      for (const e of sim.units) if (e.team !== 'hero') e.hp = e.maxHp = 1e7;
       sim.run(100);
       for (const ev of sim.consumeAllyEvents()) if (ev.type === 'assist' && ev.skillId && ev.slot) slots.add(ev.slot);
     }
@@ -93,9 +99,13 @@ describe('Mốc chiêu của Phó tướng', () => {
     expect(at('wukong', 'dainao').impactMs).toBe(WUKONG_TUNING.dainao.hitAt);
     expect(at('chucuoi', 'caydalentrang').impactMs).toBe(CHUCUOI_TUNING.caydalentrang.ascendStartAt);
     expect(at('vanlong', 'cuuthienloivu').hits).toBe(VANLONG_TUNING.cuuthienloivu.strikes);
-    const combo = at('kael', 'bachliet');
-    expect(combo.impactMs + (combo.hits! - 1) * combo.hitGapMs!).toBe(COMBO_CONFIG.finisher.hitAt);
-    for (const k of [...Object.values(ALLY_KIT).flat(), ...subKitFor({ heroId: 'kael', level: 100, dragon: true })])
-      expect(k.impactMs + ((k.hits ?? 1) - 1) * (k.hitGapMs ?? 0), k.skillId).toBeLessThan(k.castMs);
+    /** Mốc trúng của nhịp cuối. */
+    const lastBeat = (k: AllyKitSkill): number => {
+      let t = k.impactMs;
+      for (let left = (k.hits ?? 1) - 1; left > 0; left--) t += hitGapOf(k, left);
+      return t;
+    };
+    expect(lastBeat(at('kael', 'bachliet'))).toBe(COMBO_CONFIG.finisher.hitAt);
+    for (const k of [...Object.values(ALLY_KIT).flat(), ...subKitFor({ heroId: 'kael', level: 100, dragon: true })]) expect(lastBeat(k), k.skillId).toBeLessThan(k.castMs);
   });
 });

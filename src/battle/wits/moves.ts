@@ -1,6 +1,8 @@
 /** Trí Chiến: tướng dùng chiêu nào ở mỗi bậc của chuỗi đúng. */
-import { DUONGTIEN_FORM_SKILLS, HEROES, KAEL_DRAGON_SKILLS, type HeroId } from '../../config/heroes';
+import { GIANT_SKILLS, HEROES, KAEL_DRAGON_SKILLS, type HeroId } from '../../config/heroes';
 import { DIEPHAM_SAINT_SKILLS } from '../../config/diepham';
+import { isGiant, type GiantForm } from '../../config/giant';
+import { isBloodFull } from '../../config/kael';
 import type { BattleSim } from '../BattleSim';
 import type { ActionKind } from '../arena/types';
 import type { WitsTier } from './rules';
@@ -20,13 +22,14 @@ const move = (kinds: ActionKind | readonly ActionKind[], tail: number, press: Wi
   press,
 });
 
-/** Bậc 1 là chiêu đầu, bậc 2 là chiêu thứ hai, bậc 3 là tuyệt kỹ. Kael và Diệp Phàm biến hình ở bậc 3. */
+/** Bậc 1 là chiêu đầu, bậc 2 là chiêu thứ hai, bậc 3 là tuyệt kỹ. Diệp Phàm biến hình ở bậc 3. */
 const MOVES: Record<HeroId, Record<WitsTier, WitsMove>> = {
+  // Kael đủ Long Huyết thì mở lượt bằng hóa rồng rồi ra luôn chiêu của rồng. Bậc 3: Bão Quyền, là rồng thì Long Thần Truy Kích, lượt sau khép lại bằng Pháp Tướng Quyền.
   kael: {
-    1: move('combo', 250, (s, d) => d <= s.reach(s.hero) * 2 && s.requestCombo()),
-    2: move('ultimate', 450, (s, d) => d <= 480 && s.requestUltimate()),
-    3: move('dragonGodFist', 500, (s, d) => {
-      if (!s.hero.dragon) s.requestTransform();
+    1: move(['combo', 'dragonRampage'], 250, (s, d) => d <= s.reach(s.hero) * 2 && s.requestCombo()),
+    2: move(['ultimate', 'dragonChase'], 450, (s, d) => d <= 480 && s.requestUltimate()),
+    3: move(['storm', 'dragonChase', 'dragonAvatar'], 500, (s, d) => {
+      if (!freshDragon(s.hero)) s.requestTransform();
       else if (d <= 480) s.requestUltimate();
     }),
   },
@@ -87,10 +90,11 @@ const MOVES: Record<HeroId, Record<WitsTier, WitsMove>> = {
     2: move('hangngaSkill2', 300, (s, d) => d <= 330 && s.requestSkill2()),
     3: move('hangngaSkill3', 500, (s, d) => d <= 330 && s.requestSkill3()),
   },
+  // Ăn đủ mặt trời giữa lượt thì nuốt luôn trong lượt đó. Đã hóa Toàn Thực thì cùng nút ra chiêu của dạng mới.
   nhatthuc: {
-    1: move('nhatthucSkill1', 300, (s, d) => d <= 420 && s.requestSkill1()),
-    2: move('nhatthucSkill2', 300, (s, d) => d <= 230 && s.requestSkill2()),
-    3: move('nhatthucSkill3', 400, (s, d) => d <= 490 && s.requestSkill3()),
+    1: move(['nhatthucSkill1', 'nhatthucGiantSkill1', 'nhatthucSwallow'], 480, (s, d) => d <= 420 && s.requestSkill1()),
+    2: move(['nhatthucSkill2', 'nhatthucGiantSkill2', 'nhatthucSwallow'], 300, (s, d) => d <= 230 && s.requestSkill2()),
+    3: move(['nhatthucSkill3', 'nhatthucGiantSkill3', 'nhatthucSwallow'], 400, (s, d) => d <= 490 && s.requestSkill3()),
   },
   thanhsuong: {
     1: move('thanhsuongSkill1', 300, (s, d) => d <= 440 && s.requestSkill1()),
@@ -107,9 +111,14 @@ const MOVES: Record<HeroId, Record<WitsTier, WitsMove>> = {
 
 export const witsMove = (hero: HeroId, tier: WitsTier): WitsMove => MOVES[hero][tier];
 
-/** Kỹ năng ứng với từng bậc, để báo trước chiêu sắp ra. Bậc 3 của Kael và Diệp Phàm là chiêu sau khi biến hình. */
+/** Kael vừa hóa rồng, chưa ra chiêu nào của rồng. */
+const freshDragon = (h: Form): boolean => !!h.dragon && !h.dragonHits;
+
+type Form = GiantForm & { dragon?: boolean };
+
+/** Kỹ năng ứng với từng bậc, để báo trước chiêu sắp ra. Bậc 3 của Diệp Phàm là chiêu sau khi biến hình. */
 const SKILL_IDS: Record<HeroId, [string, string, string | null]> = {
-  kael: ['bachliet', 'thienlong', null],
+  kael: ['bachliet', 'thienlong', 'baoquyen'],
   wukong: ['bienhoa', 'phanthan', 'dainao'],
   lubu: ['xichtho', 'bavuong', 'mathan'],
   chucuoi: ['nguyetanh', 'tramcanhda', 'caydalentrang'],
@@ -125,13 +134,13 @@ const SKILL_IDS: Record<HeroId, [string, string, string | null]> = {
   duongtien: ['hoaung', 'phachson', 'thiennhan'],
 };
 
-/** `giant`: Dương Tiễn đang hóa Pháp Tướng nên chiêu sắp ra là chiêu của dạng đó. */
-export function witsSkill(hero: HeroId, tier: WitsTier, giant = false): { name: string; icon: string } {
+/** Chiêu sắp ra của tướng đang mang dạng `form`: ở dạng biến hình thì là chiêu của dạng đó. Kael đủ Long Huyết (`wakes`) thì lượt tới là rồng. */
+export function witsSkill(hero: HeroId, tier: WitsTier, form: Form = {}, wakes = true): { name: string; icon: string } {
   const id = SKILL_IDS[hero][tier - 1];
-  const s = id
-    ? ((giant && DUONGTIEN_FORM_SKILLS.find((k) => k.replaces === id)) || HEROES[hero].skills.find((k) => k.id === id)!)
-    : hero === 'kael'
-      ? KAEL_DRAGON_SKILLS.find((k) => k.replaces === 'thienlong')!
-      : DIEPHAM_SAINT_SKILLS[1];
+  const dragon = hero === 'kael' && (form.dragon || (wakes && isBloodFull(form)));
+  const changed = dragon ? KAEL_DRAGON_SKILLS : isGiant(form) ? GIANT_SKILLS[hero] : undefined;
+  // Là rồng mà chưa ra chiêu nào thì bậc 3 mở bằng Long Thần Truy Kích.
+  const swap = dragon && tier === 3 && !form.dragonHits ? 'thienlong' : id;
+  const s = id ? (changed?.find((k) => k.replaces === swap) ?? HEROES[hero].skills.find((k) => k.id === id)!) : DIEPHAM_SAINT_SKILLS[1];
   return { name: s.name, icon: s.icon };
 }

@@ -129,9 +129,12 @@ export class SunZones {
     this.pool.begin();
     this.discs.begin();
     this.charge = 0;
-    for (const z of h.zones) if (z.struck && z.part === 'trail') this.trail(z, clock, t);
-    for (const z of h.zones) if (!z.struck && clock >= z.warnAt) this.warn(z, clock, t);
-    for (const b of h.blades) this.blade(b, clock, t);
+    // La Hầu gục thì trận dừng ngay nên sổ vùng chiêu giữ nguyên: thôi vẽ, kẻo vòng báo nằm lại trên đất.
+    if (h.unit.alive) {
+      for (const z of h.zones) if (z.struck && z.part === 'trail') this.trail(z, clock, t);
+      for (const z of h.zones) if (!z.struck && clock >= z.warnAt) this.warn(z, clock, t);
+      for (const b of h.blades) this.blade(b, clock, t);
+    }
     this.pool.sweep();
     this.discs.sweep();
     if (!h.zones.length) this.fired.clear();

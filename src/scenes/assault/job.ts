@@ -6,13 +6,13 @@ import { ADVENTURE_MAX_STAGE, adventureStage } from '../../config/campaign';
 import type { AfterBattle } from '../../config/expedition';
 import { fieldAngle, fieldSpace, SANDBOX, spotTile, tileSpot, type FieldLayout, type FieldSide } from '../../config/field';
 import { holdStage } from '../../config/hold';
-import type { CivId } from '../../config/civilizations';
+import type { GroundId } from '../../config/battlefields';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
-import { chapterZone, tileZone, towerZone, type TerrainId } from '../../config/terrain';
-import { tideSeed } from '../../config/tide';
+import { chapterZone, tileZone, towerZone } from '../../config/terrain';
+import { tideSeed, tideStarts } from '../../config/tide';
 import { TOWER_MAX_FLOOR, towerFloorLabel } from '../../config/tower';
 import { game } from '../../core/GameContext';
-import { holdSide, pvpSide, tideSide, tilePlan, tileSide, villageSide } from '../../battle/assault/setup';
+import { holdSide, pvpSide, tideSide, tilePlan, tileSide, villageRelief, villageSide } from '../../battle/assault/setup';
 import type { FieldSpec } from '../../battle/assault/field';
 import { conquerField, floorField, sandboxField, stageField } from '../../battle/assault/fieldSides';
 import type { AssaultConfig } from '../../battle/assault/types';
@@ -52,6 +52,8 @@ export interface RaidJob {
   /** Tên hiện ở góc trái. */
   name: string;
   plan: VillagePlan;
+  /** Trận trên sân trống: tranh chiến trường. */
+  ground?: GroundId;
   raid: JobRaid;
   desk: GuardDesk | null;
   back: AfterBattle;
@@ -87,7 +89,16 @@ function villageJob(goal: RaidGoal & { kind: 'village' }): RaidJob {
   const no = Math.max(1, Math.min(assault.maxPlayable, VILLAGE_COUNT, Math.floor(goal.no) || 1));
   const spec = villageSpec(no, data.civ);
   const { plan, ...raid } = villageSide(spec);
-  return { goal: { kind: 'village', no }, role: 'attack', name: spec.name, plan, raid: { ...raid, army: assault.army(), loot: assault.loot(no) }, desk: null, back: 'assault' };
+  const { team, mates } = game().heroes.battleSquad();
+  return {
+    goal: { kind: 'village', no },
+    role: 'attack',
+    name: spec.name,
+    plan,
+    raid: { ...raid, relief: villageRelief(spec, team[0], mates, data.civ), army: assault.army(), loot: assault.loot(no) },
+    desk: null,
+    back: 'assault',
+  };
 }
 
 function holdJob(goal: RaidGoal & { kind: 'hold' }): RaidJob {
@@ -105,16 +116,17 @@ function holdJob(goal: RaidGoal & { kind: 'hold' }): RaidJob {
   };
 }
 
-/** Thú triều đánh vào làng mình. Mỗi ngày bầy quái tới từ những hướng khác. */
-function tideJob(): RaidJob {
+/** Thú triều đánh vào làng mình. Mỗi ngày bầy quái tới từ những hướng khác. Đợt mở đầu phải nằm trong các chặng đã qua. */
+function tideJob(goal: Extract<RaidGoal, { kind: 'tide' }>): RaidJob {
   const { assault } = game();
   const plan = assault.homePlan();
+  const from = goal.from && tideStarts(assault.bestTide).includes(goal.from) ? goal.from : 1;
   return {
-    goal: { kind: 'tide' },
+    goal: { kind: 'tide', from },
     role: 'hold',
     name: 'Làng của bạn',
     plan,
-    raid: { role: 'hold', ...tideSide(tideSeed(Date.now())), ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
+    raid: { role: 'hold', ...tideSide(tideSeed(Date.now()), from), ...ownSide(assault.guard(plan)), army: {}, loot: NO_LOOT },
     desk: homeDesk(plan),
     back: 'tide',
   };
@@ -168,11 +180,8 @@ function drillJob(back?: AfterBattle): RaidJob {
 
 // ------------------------------------------------------------ trận trực diện trên sân trống
 
-/** Mặt đất theo vùng: mượn tranh nền làng của phe có cảnh hợp nhất. null là đồng cỏ. */
-const ZONE_GROUND: Record<TerrainId, CivId | null> = { forest: null, shadow: 'nguyettoc', inferno: 'longtoc', sky: 'hoaquason', frost: 'nguyettoc', desert: 'hoangco', mine: 'tamquoc' };
-
 const facingAngle = (): number => fieldAngle(window.innerHeight > window.innerWidth);
-const emptyPlan = (name: string, civ: CivId | null): VillagePlan => ({ civ, name, level: 1, buildings: [] });
+const emptyPlan = (name: string): VillagePlan => ({ civ: null, name, level: 1, buildings: [] });
 
 /** Đội hình ghi theo trục của sân đổi sang chỗ đứng theo ô, và ngược lại. */
 const toGuard = (l: FieldLayout, angle: number): GuardLayout => ({
@@ -188,20 +197,20 @@ const toField = (l: GuardLayout, angle: number): FieldLayout => {
   return { heroes: l.heroes.map((h) => ({ heroId: h.heroId, ...spot(h) })), troops: l.troops.map((t) => ({ kind: t.kind, ...spot(t) })) };
 };
 
-/** Ải, tầng tháp hoặc ô đất: địch đứng sẵn bên kia sân, người chơi xếp đội của mình rồi bắt đầu. */
-function fieldJob(goal: RaidGoal, name: string, civ: CivId | null, back: AfterBattle, spec: (lead: HeroId, angle: number) => FieldSpec): RaidJob {
-  const { assault, heroes } = game();
-  const active = heroes.activeTeam();
-  const team = active.length ? active : [heroes.leader()];
+/** Ải, tầng tháp hoặc ô đất: địch đứng sẵn bên kia sân, người chơi xếp đội của mình rồi bắt đầu. Địch kéo quân theo số Phó tướng. */
+function fieldJob(goal: RaidGoal, name: string, ground: GroundId, back: AfterBattle, spec: (lead: HeroId, angle: number, mates: TeamMemberSpec[]) => FieldSpec): RaidJob {
+  const { assault } = game();
+  const { team, mates } = game().heroes.battleSquad();
   const angle = facingAngle();
   const kinds = assault.guardKinds;
   const space = fieldSpace(assault.space);
-  const field = spec(team[0], angle);
+  const field = spec(team[0], angle, mates);
   return {
     goal,
     role: 'hold',
     name,
-    plan: emptyPlan(name, civ),
+    plan: emptyPlan(name),
+    ground,
     raid: { role: 'hold', field, ...ownSide(toGuard(squadLayout(team, kinds, space), angle)), army: {}, loot: NO_LOOT, seed: (Math.random() * 1e9) | 0 },
     desk: { kinds, space, preset: () => toGuard(squadPreset(team, kinds, space), angle), save: (l) => saveSquad(l && toField(l, angle)) },
     back,
@@ -211,12 +220,12 @@ function fieldJob(goal: RaidGoal, name: string, civ: CivId | null, back: AfterBa
 function stageJob(goal: RaidGoal & { kind: 'stage' }): RaidJob {
   const no = Math.max(1, Math.min(ADVENTURE_MAX_STAGE, Math.floor(goal.no) || 1));
   const st = adventureStage(no);
-  return fieldJob({ kind: 'stage', no }, `Ải ${no}: ${st.title}`, ZONE_GROUND[chapterZone(st.chapter)], 'stages', (lead, angle) => stageField(no, lead, angle));
+  return fieldJob({ kind: 'stage', no }, `Ải ${no}: ${st.title}`, chapterZone(st.chapter), 'stages', (...who) => stageField(no, ...who));
 }
 
 function floorJob(goal: RaidGoal & { kind: 'floor' }): RaidJob {
   const no = Math.max(1, Math.min(TOWER_MAX_FLOOR, Math.floor(goal.no) || 1));
-  return fieldJob({ kind: 'floor', no }, towerFloorLabel(no), ZONE_GROUND[towerZone(no)], 'tower', (lead, angle) => floorField(no, lead, angle));
+  return fieldJob({ kind: 'floor', no }, towerFloorLabel(no), towerZone(no), 'tower', (...who) => floorField(no, ...who));
 }
 
 /** Ô không còn đánh được (vừa chiếm xong, chưa nối đường) thì trả về null. */
@@ -224,9 +233,7 @@ function conquerJob(goal: RaidGoal & { kind: 'conquer' }): RaidJob | null {
   const { territory, data } = game();
   const tile = territory.tile(goal.tile);
   if (!tile || !territory.canAttack(tile.id).ok) return null;
-  const zone = tileZone(tile);
-  const civ = tile.faction !== 'wild' ? tile.faction : zone ? ZONE_GROUND[zone] : data.civ;
-  return fieldJob(goal, tile.name, civ, 'map', (lead, angle) => conquerField(tile, lead, angle));
+  return fieldJob(goal, tile.name, tile.faction !== 'wild' ? tile.faction : (tileZone(tile) ?? data.civ ?? 'forest'), 'map', (...who) => conquerField(tile, ...who));
 }
 
 /** Thử trận: xếp hai phe, hoặc đánh bằng hai phe đã xếp. */
@@ -241,7 +248,7 @@ function sandboxJob(goal: RaidGoal & { kind: 'sandbox' }): RaidJob {
   const own = { level, troopLevels: troops.levels(), troopPower: buildings.bonusTotal('forge', 'troopPower') };
   const angle = facingAngle();
   const name = 'Thử trận';
-  const base = { goal, role: 'hold' as const, name, plan: emptyPlan(name, data.civ), back: 'sandbox' as const };
+  const base = { goal, role: 'hold' as const, name, plan: emptyPlan(name), ground: data.civ ?? ('forest' as const), back: 'sandbox' as const };
   const lead = teams.ally.heroes[0]?.heroId ?? team[0];
   if (!goal.go) {
     return {
@@ -286,7 +293,7 @@ export function raidJob(goal: RaidGoal): RaidJob {
     case 'hold':
       return holdJob(goal);
     case 'tide':
-      return tideJob();
+      return tideJob(goal);
     case 'tile':
       return tileJob(goal) ?? homeJob('map');
     case 'pvp':
@@ -309,7 +316,7 @@ export function raidJob(goal: RaidGoal): RaidJob {
 /** Mọi loại lính có mặt trong trận, để tải tranh. */
 export function jobKinds(j: RaidJob): number[] {
   const of = (a: RaidArmy) => Object.keys(a).map(Number);
-  const field = (j.raid.field?.waves ?? []).flatMap((w) => (w.troops ?? []).map((t) => t.kind));
+  const field = [...(j.raid.field?.waves ?? []), ...(j.raid.relief ?? [])].flatMap((w) => (w.troops ?? []).map((t) => t.kind));
   return [...new Set([...of(j.raid.army), ...j.raid.garrison.posts.map((p) => p.kind), ...(j.desk?.kinds ?? j.board?.kinds ?? []), ...(j.raid.waves ?? []).flatMap((w) => of(w.army)), ...field])];
 }
 
@@ -318,6 +325,7 @@ export const jobFoes = (j: RaidJob): { heroId: HeroId; level: number }[] => [
   ...(j.raid.keepers ?? []),
   ...(j.raid.waves ?? []).flatMap((w) => w.heroes ?? []),
   ...(j.raid.field?.waves ?? []).flatMap((w) => w.heroes ?? []),
+  ...(j.raid.relief ?? []).flatMap((w) => w.captain ?? []),
   // Đang xếp hai phe của Thử trận: tranh của những tướng đã đứng sẵn trên sân.
   ...(j.board ? [...j.board.teams.ally.heroes, ...j.board.teams.enemy.heroes].map((h) => ({ heroId: h.heroId, level: j.board!.level(h.heroId) })) : []),
 ];

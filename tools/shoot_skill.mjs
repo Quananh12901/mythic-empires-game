@@ -165,7 +165,7 @@ try {
     // Mỗi tướng một cách gọi chiêu: tướng 3 nút dùng requestSkill, Kael và Ngộ Không có tên riêng.
     const names = { kael: ['requestCombo', 'requestUltimate', 'requestTransform'], wukong: ['requestUltimate', 'requestTransform', 'requestTransform'] }[sim.heroId];
     const ask = names?.[n - 1] ?? `requestSkill${n}`;
-    const want = { kael: /combo|rampage|ultimate|godfist|transform/i, wukong: /clone|havoc/ }[sim.heroId] ?? new RegExp(`Skill${n}|saint|stomp|fists|channel`, 'i');
+    const want = { kael: /combo|rampage|ultimate|chase|storm|avatar/i, wukong: /clone|havoc/ }[sim.heroId] ?? new RegExp(`Skill${n}|saint|stomp|fists|channel`, 'i');
     let asked = false;
     for (let i = 0; i < 420; i++) {
       const h = sim.hero;

@@ -129,6 +129,9 @@ export interface TideState extends HazardBook {
   next: TideWave;
   nextAt: number;
   warned: boolean;
+  /** Lúc đợt gần nhất kéo tới, và hệ số của khoảng chờ sau nó (dọn nhanh thì ngắn lại). */
+  cameAt: number;
+  pace: number;
   queue: TideSpawn[];
   /** Quái nào thuộc đợt nào. */
   readonly waveOf: Map<number, number>;

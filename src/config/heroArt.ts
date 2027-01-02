@@ -9,8 +9,8 @@ export const oneLook = (id: HeroId): id is OneLookId => ONE_LOOK.has(id);
 /** Bậc tranh cần lấy khi tướng ở bậc tiến hóa `tier` (1..5). */
 export const artTierOf = (id: HeroId, tier: number): number => (ONE_LOOK.has(id) ? 1 : Math.min(5, Math.max(1, Math.floor(tier))));
 
-/** Chân dung riêng của dạng biến hình: Long Hóa của Kael, Pháp Tướng của Dương Tiễn. */
-const FORM_FACES: Partial<Record<HeroId, string>> = { kael: 'kael-dragon', duongtien: 'duongtien-giant' };
+/** Chân dung riêng của dạng biến hình: Long Hóa của Kael, Pháp Tướng của Dương Tiễn, Toàn Thực của La Hầu. */
+const FORM_FACES: Partial<Record<HeroId, string>> = { kael: 'kael-dragon', duongtien: 'duongtien-giant', nhatthuc: 'nhatthuc-giant' };
 
 /** Tranh đồng bộ cho hồ sơ, bản đồ, tuyệt kỹ và màn thức tỉnh. `form`: tướng đang ở dạng biến hình. */
 export function heroPortrait(id: HeroId, form = false, tier = 5): string {
@@ -20,10 +20,13 @@ export function heroPortrait(id: HeroId, form = false, tier = 5): string {
   return `assets/hero-art/${id}.webp`;
 }
 
-/** Tranh toàn thân (3:4) cho Đại sảnh tướng và Giếng Ước. Mỗi tướng một tranh, không đổi theo bậc. */
 /** Tướng có tranh toàn thân riêng cho dạng biến hình: Đại sảnh có nút đổi qua lại hai tranh. */
-const FORM_FULL: Partial<Record<HeroId, { art: string; name: string }>> = { duongtien: { art: 'duongtien_phaptuong', name: 'Pháp Tướng' } };
+const FORM_FULL: Partial<Record<HeroId, { art: string; name: string }>> = {
+  duongtien: { art: 'duongtien_phaptuong', name: 'Pháp Tướng' },
+  nhatthuc: { art: 'nhatthuc_toanthuc', name: 'Toàn Thực' },
+};
 export const formName = (id: HeroId): string | undefined => FORM_FULL[id]?.name;
+/** Tranh toàn thân (3:4) cho Đại sảnh tướng và Giếng Ước. Mỗi tướng một tranh, không đổi theo bậc. */
 export const heroFullArt = (id: HeroId, form = false): string => `assets/hero-art/full/${(form && FORM_FULL[id]?.art) || id}.webp`;
 
 export const HERO_LIGHT: Record<HeroId, { edge: number; core: number }> = {

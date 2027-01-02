@@ -40,9 +40,11 @@ for (const btn of document.querySelectorAll('.hud-side button, .learn-btn')) {
   await shut();
 }
 for (const [ev, arg, key] of [
-  ['ui:enterArena', { campaign: 1 }, 'Arena'],
-  ['ui:enterArena', { tower: 1 }, 'Arena'],
   ['ui:enterArena', { wits: 1 }, 'Arena'],
+  ['ui:enterAssault', { kind: 'stage', no: 1 }, 'Assault'],
+  ['ui:enterAssault', { kind: 'floor', no: 1 }, 'Assault'],
+  ['ui:enterAssault', { kind: 'sandbox' }, 'Assault'],
+  ['ui:enterAssault', { kind: 'hunt' }, 'Assault'],
   ['ui:enterAssault', { kind: 'village', no: 1 }, 'Assault'],
   ['ui:enterAssault', { kind: 'hold', stage: 1 }, 'Assault'],
   ['ui:enterAssault', { kind: 'tide' }, 'Assault'],
@@ -64,8 +66,11 @@ for (const [ev, arg, key] of [
 | `ui/panels/BulkUpgradePanel`, `systems/wallTimers` | Xây một dải tường, mở Xây dựng rồi Nâng hàng loạt, đổi số lượng, bấm đúp nút Nâng, bấm Hoàn thành nhanh khi đủ và khi thiếu tri thức, đóng bảng rồi chờ xong | Số trên nút bằng số được nâng, bấm đúp không nâng nhầm dòng dưới, mỗi dải tường chỉ vài thanh đếm giờ, xong cùng lúc và hiện một băng rôn |
 | `world/`, `systems/iso` | Kéo và phóng bản đồ, dời công trình, đặt tường, chạm tướng và dân làng, đổi đêm | Ô xanh đỏ khớp nền công trình, tướng đi vòng sau công trình bị che đúng, chạm tướng mở hồ sơ |
 | `systems/learning`, `ui/panels/learning` | Ôn tập một câu đúng và một câu sai, mở một bài học, học xong bài cuối chương rồi mở Tóm tắt chương, vào Thi thử rồi thoát. Bấm Xem lại bài ở câu sai rồi Về câu vừa làm. Triết học bài 2.7: kéo thanh nhiệt độ và xoay mô hình | Bài mở đúng mục, quay lại còn nguyên câu, hình không tràn ngang ở 375×812. Câu đúng cộng tài nguyên một lần, câu sai hiện đáp án, thoát giữa bài thi thì hỏi lại |
-| `battle/BattleSim`, `scenes/ArenaScene`, `ui/arena` | Vượt ải, Tháp, một ô Lãnh thổ, Đối luyện. Đánh hết ít nhất một trận | Thắng hiện thưởng và nút đi tiếp, Chơi lại chạy được, vàng của làng không bị trừ khi gọi lính. Tháp từ tầng 3: vòng báo Địa thế hiện trước khi đòn rơi |
-| `config/bosses`, `battle/arena/bosses`, `scenes/arena/boss*`, `ui/arena/BossBar` | Đánh ít nhất hai boss ở Vượt ải hoặc Tháp tới giai đoạn 3, mở Chiêu của boss trước trận và bảng Tạm dừng giữa trận, bật Giảm hiệu ứng. Tầng 60 để xem câu đố | Vùng đỏ hiện trước khi nổ, bước ra thì không mất máu. Hết Thế thì boss đứng im. Thanh boss không đè đồng hồ và nút ở 375×812 và 667×375 |
+| `battle/BattleSim`, `scenes/ArenaScene`, `ui/arena` | Trí Chiến, Đối luyện, Ải Thu Phục, phòng thử chiêu (`?dev&heroes=kael`). Đánh hết ít nhất một trận | Thắng hiện thưởng và nút đi tiếp, Chơi lại chạy được, vàng của làng không bị trừ khi gọi lính |
+| `config/field`, `config/battlefields`, `battle/assault/{field,fieldSides,horde,bodies}`, `scenes/assault/fieldView` | Một ải thường, một ải boss, một tầng Tháp, một ô Lãnh thổ, Thử trận. Đi một mình rồi đi đủ năm tướng | Số quái ghi trên thẻ bằng số quái ra sân. Đợt sau kéo tới khi đợt trước gần hết. Không ai đứng chồng lên nhau. Nền đúng với vùng. Ải đi một mình vẫn thắng được |
+| `battle/assault/{charge,relief}`, `scenes/assault/{drama,fling,warFlag,hotSpot,ambience}`, `ui/assault/{BigTitle,ChargeButton}` | Đánh làng từ số 10: bấm R khi Khí thế đầy, đánh tới lúc làng vỡ, kéo sân và phóng sân giữa trận, bật Giảm hiệu ứng | Xung phong 6 giây, viện binh được báo trước, lửa lan khắp làng. Máy quay không giật khỏi tay người chơi. Giảm hiệu ứng thì không quay chậm |
+| `config/hunt`, `battle/assault/hunt*`, `scenes/assault/hunt`, `ui/assault/HuntHud`, `systems/hunt*` | Săn boss với năm tướng cấp 80 trở lên, đánh qua cả ba pha | Vùng đỏ hiện trước khi nổ, khung hình luôn có boss và tướng, kiệt sức thì mất máu nhanh hơn, lượt săn chỉ trừ khi người đầu tiên xuống sân |
+| `config/bosses`, `battle/arena/bosses`, `scenes/arena/boss*`, `ui/arena/BossBar` | Đánh ít nhất hai boss ở phòng thử chiêu (`?dev&heroes=kael&foe=infernoLord`) tới giai đoạn 3, mở Chiêu của boss trước trận và bảng Tạm dừng giữa trận, bật Giảm hiệu ứng. Tầng 60 để xem câu đố | Vùng đỏ hiện trước khi nổ, bước ra thì không mất máu. Hết Thế thì boss đứng im. Thanh boss không đè đồng hồ và nút ở 375×812 và 667×375 |
 | `config/campaignStars`, `config/campaignMap`, `ui/campaign` | Bản đồ Vượt ải, từng trang chế độ, nút Tự đánh. Thắng một ải | Sao mới hiện ở thẻ kết quả rồi trên bản đồ, đủ sao thì rương mở được một lần. Ở 375×812 nút chính bám đáy bảng |
 | `config/wits`, `battle/wits`, `scenes/arena/wits`, `ui/arena/WitsPanel` | Trí Chiến: một câu đúng, một câu sai, bỏ 2 đáp án sai, đánh tới khi thắng. Phím 1 đến 5, Enter | Đúng thì boss mất máu, sai thì tướng mất máu và thấy lời giải, thưởng lần đầu chỉ nhận một lần |
 | `config/journey`, `config/ages`, `config/playerLevels`, `ui/story` | Vương quốc mới bằng Chơi ngay: phim, chọn nền văn minh, mục tiêu đầu, nhận quà, lên cấp. Nhà chính cấp 6 | Mỗi quà nhận một lần, chạm mục tiêu mở đúng nơi, bỏ qua phim được, làng đổi đồ trưng ở cấp 6 |
@@ -79,6 +84,9 @@ for (const [ev, arg, key] of [
 | `battle/DefenseSim`, `battle/defense`, `scenes/defense`, `ui/defense` | Đánh làng, Giữ làng, Thú triều | Tướng ra chiêu, đổi tướng, thanh dưới không che nhau ở 375×812. Thú triều: thẻ Ân Điển hiện và trận đứng yên tới khi chọn |
 | `battle/smoothView`, `ui/battle/write`, `systems/sharpness`, `world/offThreadImages`, `battle/assault/grid` | Tải lại trang rồi vào mỗi loại trận một lần, lái tướng đi ngang sân, đánh một làng tới lúc tường vỡ. Chạy lệnh giả máy vẽ chậm ở mục dưới | Tướng và máy quay trôi đều. Máu, năng lượng, hồi chiêu trên bảng khớp với trận. Không có ô xanh lá. Quân đi vòng tường còn đứng. Lúc độ nét giảm thì máy quay đứng yên, bấm vẫn trúng chỗ |
 | `config/heroes`, `heroes/`, tranh tướng | Tướng đó trong Đại sảnh tướng, Đấu trường và Giữ làng, ở cấp 1, 21 và 100 | Đủ chiêu theo cấp, chân chạm đất, không viền trắng, đúng hình theo bậc |
+| `config/kael`, `battle/heroes/kael`, `heroes/{bloodMoves,dragonMoves}` | `?dev&heroes=kael`, cấp 100: bấm 3, đánh cho đầy Long Huyết, khi là rồng bấm 1 từ xa, bấm 2, rồi bấm 3. Làm lại trên sân làng và khi Kael là Phó tướng | Chiêu 1 ra ngay lúc bấm. Dạng rồng giữ tới khi bấm 3, kể cả khi bật Tự chiêu. Bấm 3 xong về hình người. Hai tay đấm luân phiên |
+| `config/nhatthuc`, `config/giant`, `battle/heroes/nhatthuc` | `?dev&heroes=nhatthuc`, cấp 100: ba chiêu, chờ mặt trời bị ăn hết để hóa Toàn Thực, rồi ba chiêu của dạng đó | Bay thấy đủ hai chân. Toàn Thực đấm đổi tay, tay vàng rồi tay đen. Bấm 3 thì về hình người |
+| `config/{allyKit,soloTraits}`, `battle/arena/allies`, `battle/defense/solo` | Một trận ở Đấu trường và một trận trên sân làng với tướng đó làm Phó tướng | Phó tướng tung đủ chiêu. `tests/soloHeroes.test.ts` qua |
 | `config/duongtien`, `battle/heroes/duongtien` | Mở `?dev&heroes=duongtien`, Vào trận, bấm 3 để hóa Pháp Tướng. Bấm 1 rồi 2 liền tay, chờ đầy năng lượng rồi bấm 3. Xem thêm 375×812, một trận trên sân làng, Dương Tiễn làm Phó tướng, và bật Giảm hiệu ứng | Chân dung và ba nút đổi theo dạng rồi đổi về. Nút 2 hiện "Kế tiếp" và núi úp xuống ngay sau xích. Huy hiệu đổi Dương và Âm mỗi 4 giây. Mặt trời không nằm sau bảng máu trên điện thoại. Hết giờ thì thu về hình người, đủ bộ chiêu cũ |
 | `config/megumi`, `systems/shikigami` | Ải Thu Phục, trận thường với Megumi, điều khiển Mahoraga | E (Đấu trường) hoặc F (sân làng) đổi quyền điều khiển hai chiều |
 | `config/territory`, `TerritoryManager` | Trang Lãnh thổ: ô đánh được, ô đang giữ, thu hoạch. Gọi `__mythic.territory.spawnRaid(Date.now())` rồi giữ ô | Chỉ ô kề ô đang giữ hoặc ô sát thành đánh được. Trận giữ ô chơi như Giữ làng, thắng thì còn ô |
@@ -99,13 +107,16 @@ __mythic.data.gacha.goldSinceMythic = 4999;        // lượt Rương Vàng kế
 __mythic.heroes.devSetLevel('kael', 100);
 __mythic.heroes.setTeamSlot(0, 'kael');            // cho dẫn đầu
 __mythic.troops.devSetLevel(1, 20);                // lính mã 1 lên cấp 20
-__bus.emit('ui:enterArena', { campaign: 1 });      // hoặc { tower: 5 }, { duel: { me: 'kael', foe: 'wukong' } }, { taming: '<mã thức thần>' }, { wits: 1 }, { tile: 'nguyettoc:1' }
+__bus.emit('ui:enterArena', { wits: 1 });          // hoặc { duel: { me: 'kael', foe: 'wukong' } }, { taming: '<mã thức thần>' }
 __bus.emit('ui:enterAssault', { kind: 'village', no: 1 }); // hoặc { kind: 'hold', stage: 1 }, { kind: 'tide' }, { kind: 'home' } (xếp quân), { kind: 'drill' } (đánh thử)
+__bus.emit('ui:enterAssault', { kind: 'stage', no: 1 });   // ải Vượt ải; { kind: 'floor', no: 5 } là tầng Tháp, { kind: 'conquer', tile: 'nguyettoc:1' } là ô Lãnh thổ, { kind: 'sandbox' } là Thử trận
+__mythic.data.learning.correct += 10;              // thêm một lượt Săn boss, rồi __bus.emit('ui:enterAssault', { kind: 'hunt' })
+__phaser.scene.getScene('Assault').sim.charge.sides.ally.gauge = 100; // Khí thế đầy ngay
 // đang đánh Thú triều, chưa có quái trên sân: cho đợt 5 tới sau 4,6 giây (chỉ có khi chạy npm run dev)
 { const { tideWave } = await import('/src/config/tide.ts'); const s = __phaser.scene.getScene('Assault').sim, t = s.tide; Object.assign(t, { wave: 4, cleared: 4, next: tideWave(5, t.seed), nextAt: s.time + 4600, warned: false }); }
 __bus.emit('ui:leaveArena');
 document.querySelector('.prep-act .btn-gold').click(); // bấm Bắt đầu ở thẻ chuẩn bị
-__phaser.scene.getScene('Arena').sim;              // trạng thái trận, hai cảnh kia là 'Defense' và 'Assault'
+__phaser.scene.getScene('Arena').sim;              // trạng thái trận, trận trên sân làng là cảnh 'Assault'
 __phaser.scene.getScene('Arena').sim.finish('victory'); // kết thúc ngay để xem thẻ kết quả, thua là 'defeat'
 // giả máy vẽ chậm: sau khoảng 5 giây độ nét phải giảm, đọc bằng __phaser.registry.get('dpr'). Rời cảnh là hết.
 { const s = __phaser.scene.getScenes(true)[0]; for (let i = 0; i < 700; i++) s.add.image(0, 0, 'fx-glow').setScrollFactor(0).setDepth(4).setAlpha(0.002).setBlendMode('ADD').setDisplaySize(9000, 9000); }

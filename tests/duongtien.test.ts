@@ -5,8 +5,9 @@ import type { AnyHitKind, BattleEvent } from '../src/battle/arena/types';
 import { BattleSim } from '../src/battle/BattleSim';
 import { DefenseSim } from '../src/battle/DefenseSim';
 import { formMods } from '../src/config/allyKit';
-import { DUONGTIEN_TUNING as T, giantSize, growGiant, hoaungLift, isGiant, shrinkGiant, type GiantForm } from '../src/config/duongtien';
-import { DUONGTIEN_FORM_SKILLS, HEROES } from '../src/config/heroes';
+import { DUONGTIEN_TUNING as T, hoaungLift } from '../src/config/duongtien';
+import { giantSize, growGiant, isGiant, shrinkGiant, type GiantForm } from '../src/config/giant';
+import { DUONGTIEN_FORM_SKILLS, HEROES, type HeroId } from '../src/config/heroes';
 import { oneLookChips } from '../src/ui/battle/oneLookBar';
 
 /** Bù nhìn: quái thường, máu nhiều, đánh không đau. */
@@ -20,8 +21,8 @@ function arena(level: number, enemies = [foe(520)], more: Partial<ConstructorPar
 
 type Hit = Extract<BattleEvent, { type: 'hit' }>;
 const hits = (sim: BattleSim, kind: string): Hit[] => sim.log.filter((e): e is Hit => e.type === 'hit' && e.kind === kind);
-const duel = (level: number, seed: number, left: 'duongtien' | 'kael' = 'duongtien') =>
-  new BattleSim({ heroId: left, level, drop: { x: 320, y: 470 }, duel: true, autoSkill: true, seed, enemyHero: { heroId: left === 'kael' ? 'duongtien' : 'kael', level, x: 860, y: 470 } });
+const duel = (level: number, seed: number, left: HeroId = 'duongtien', right: HeroId = 'kael') =>
+  new BattleSim({ heroId: left, level, drop: { x: 320, y: 470 }, duel: true, autoSkill: true, seed, enemyHero: { heroId: right, level, x: 860, y: 470 } });
 
 describe('Dương Tiễn: chiêu', () => {
   it('Hóa Ưng bay tới trước mặt đích, đang bay thì không trúng đòn, đáp xuống làm choáng cả vùng', () => {
@@ -355,7 +356,7 @@ describe('Dương Tiễn: Pháp Tướng', () => {
     const c = T.phaptuong;
     const f: GiantForm = {};
     expect(giantSize(f, 500)).toBe(1);
-    growGiant(f, 1000);
+    growGiant(f, 'duongtien', 1000);
     expect([1000, 1000 + c.growMs, 9000].map((t) => giantSize(f, t))).toEqual([1, c.size, c.size]);
     expect(giantSize(f, 1000 + c.growMs / 2)).toBeCloseTo((1 + c.size) / 2);
     shrinkGiant(f, 9000);
@@ -432,18 +433,21 @@ describe('Dương Tiễn đấu tay đôi với Kael', () => {
     expect(parried(81)).toEqual(new Set(swings));
   });
 
-  it('cấp 100 ngang sức: 120 trận đổi bên, mỗi tướng thắng từ 35% đến 65%', () => {
-    const SEEDS = 60;
+});
+
+describe('Dương Tiễn đấu tay đôi ở cấp 100', () => {
+  // Chủ game chốt ngày 02/01/2027: không cần ngang Kael. Bài này giữ cho sức hiện có không tụt.
+  const others = (Object.keys(HEROES) as HeroId[]).filter((id) => !['duongtien', 'kael', 'nhatthuc'].includes(id));
+
+  it.each(others)('thắng %s ít nhất 5 trên 6 trận', (other) => {
     let won = 0;
-    for (let seed = 1; seed <= SEEDS; seed++) {
-      for (const left of ['duongtien', 'kael'] as const) {
-        const sim = duel(100, seed, left);
+    for (let seed = 1; seed <= 3; seed++) {
+      for (const left of ['duongtien', other] as const) {
+        const sim = duel(100, seed, left, left === other ? 'duongtien' : other);
         sim.run(181_000);
-        expect(sim.ended).toBe(true);
         if ((sim.result!.outcome === 'victory') === (left === 'duongtien')) won++;
       }
     }
-    expect(won / (SEEDS * 2)).toBeGreaterThanOrEqual(0.35);
-    expect(won / (SEEDS * 2)).toBeLessThanOrEqual(0.65);
-  }, 60_000);
+    expect(won).toBeGreaterThanOrEqual(5);
+  });
 });

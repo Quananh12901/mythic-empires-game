@@ -23,6 +23,11 @@ export class BlessingState {
     return this.stacks[id] ?? 0;
   }
 
+  /** Số lượt chọn còn chờ sau lượt đang mở. */
+  get waiting(): number {
+    return this.owed;
+  }
+
   /** Các đợt từ `from + 1` tới `to` vừa được dọn sạch. */
   onCleared(sim: DefenseSim, from: number, to: number): void {
     for (let w = from + 1; w <= to; w++) {

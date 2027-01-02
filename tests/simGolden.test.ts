@@ -145,6 +145,8 @@ function runDefense(name: string, cfg: DefenseConfig, ms: number, every = 7): { 
   const trace = new Trace(name);
   let step = 0;
   while (!sim.ended && sim.time < ms) {
+    // Người chơi bấm hóa rồng ngay khi Kael đủ Long Huyết.
+    sim.requestWake();
     drive(sim, step, every);
     sim.run(100);
     step++;
@@ -167,6 +169,8 @@ function runBattle(name: string, cfg: BattleConfig, ms: number, every = 7): { ha
   let logAt = 0;
   let step = 0;
   while (!sim.ended && sim.time < ms) {
+    // Người chơi bấm hóa rồng ngay khi Kael đủ Long Huyết.
+    sim.requestWake();
     drive(sim, step, every);
     sim.run(100);
     step++;

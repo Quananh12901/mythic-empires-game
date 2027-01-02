@@ -1,7 +1,8 @@
 /** Trang Thú triều trong bảng Viễn chinh: xem trước từng đợt quái, xếp quân giữ làng rồi vào trận. */
+import { sfx } from '../../audio/Sfx';
 import { setFightSetting } from '../../battle/fightSettings';
 import { FOREST_UNITS, type ForestUnitId } from '../../config/forest';
-import { BEASTS, isBossWave, TIDE_BOSSES, tideReward, tideWave, type TideWave } from '../../config/tide';
+import { BEASTS, isBossWave, TIDE, TIDE_BOSSES, tideGifts, tideReward, tideStarts, tideWave, type TideWave } from '../../config/tide';
 import { bus } from '../../core/EventBus';
 import { game } from '../../core/GameContext';
 import { villageMapUrl } from '../../world/BuildingArt';
@@ -14,6 +15,8 @@ import { villagePicture } from './villagePicture';
 
 /** Đợt đang xem, nhớ giữa các lần mở bảng. null: đợt kế tiếp chưa quét sạch. */
 let wavePick: number | null = null;
+/** Đợt mở đầu đã chọn. null: chặng xa nhất được phép. */
+let startPick: number | null = null;
 
 const beastsOf = (w: TideWave) => w.packs.flatMap((p) => p.beasts);
 /** Con đáng chú ý nhất của đợt: boss, không có boss thì con to nhất. */
@@ -28,9 +31,29 @@ function wayNotes(w: TideWave): HTMLElement[] {
   return [stageNote(FOREST_UNITS[id].name, BEASTS[id].text)];
 }
 
+/** Ô chọn đợt mở đầu. Chưa qua chặng nào đủ xa thì không có gì để chọn. */
+function startPicker(starts: readonly number[], from: number, render: () => void): HTMLElement | null {
+  if (starts.length < 2) return null;
+  const list = h(
+    'select',
+    { 'aria-label': 'Đợt mở đầu' },
+    ...starts.map((n) => h('option', { value: String(n) }, n > 1 ? `Bắt đầu từ đợt ${n}, có sẵn ${tideGifts(n)} Ân Điển` : 'Bắt đầu từ đợt 1')),
+  ) as HTMLSelectElement;
+  list.value = String(from);
+  list.addEventListener('change', () => {
+    sfx.ui();
+    startPick = Number(list.value);
+    render();
+  });
+  return list;
+}
+
 export function tidePage(render: () => void): HTMLElement {
   const { data, assault } = game();
   const best = assault.bestTide;
+  const starts = tideStarts(best);
+  const from = startPick !== null && starts.includes(startPick) ? startPick : starts[starts.length - 1];
+  const second = 1 + TIDE.legWaves;
   const next = best + 1;
   const n = wavePick ?? next;
   const w = tideWave(n);
@@ -44,15 +67,15 @@ export function tidePage(render: () => void): HTMLElement {
   const fight = (auto: boolean) => {
     if (auto) setFightSetting('autoSkill', true);
     wavePick = null;
-    bus.emit('ui:enterAssault', { kind: 'tide', auto });
+    bus.emit('ui:enterAssault', { kind: 'tide', from, auto });
   };
 
   return page(
     h(
       'div.ms-top',
       {},
-      h('p', {}, `${best ? `Kỷ lục: ${best} đợt` : 'Bạn chưa có kỷ lục'}. Trận luôn bắt đầu từ đợt 1.`),
-      button('Nâng cấp lính', { variant: 'ghost', onClick: () => bus.emit('ui:openArmy') }),
+      h('p', {}, `${best ? `Kỷ lục: ${best} đợt` : 'Bạn chưa có kỷ lục'}.${starts.length < 2 ? ` Quét sạch ${second + TIDE.headStart} đợt thì được bắt đầu từ đợt ${second}.` : ''}`),
+      h('div.ms-from', {}, startPicker(starts, from, render), button('Nâng cấp lính', { variant: 'ghost', onClick: () => bus.emit('ui:openArmy') })),
     ),
     pageChips('Chọn nhóm đợt', 'Đợt', n, next, next, pick),
     modeStage({

@@ -15,6 +15,22 @@ Nhánh `san-trong-sandbox`, gộp vào `main` ngày 31/12/2026.
 
 Cách code ghi ở mục [Đánh trên sân trống và Thử trận](#đánh-trên-sân-trống-và-thử-trận).
 
+### Trận đánh và tướng làm lại, 01 và 02/01/2027
+
+Chủ game thấy trận trên sân làng chưa đã và cho toàn quyền chỉnh.
+
+- **Địch ra theo bầy:** mang càng nhiều Phó tướng thì địch càng đông và chia nhiều đợt. Trận của năm tướng ở Vượt ải, Tháp và Lãnh thổ dài 30 đến 60 giây, trước đó chưa tới 20 giây.
+- **Khí thế và Xung phong:** hạ địch để đầy thanh Khí thế rồi bấm Xung phong, hoặc phím R. Xem mục [Khí thế và Xung phong](#khí-thế-và-xung-phong).
+- **Bảy nền sân mới** cho Vượt ải, Tháp, Lãnh thổ và Thử trận. Mỗi vùng một tranh, có tuyết, lá, tàn lửa hoặc bụi cát bay.
+- **Khoảnh khắc lớn:** kẻ gục văng đi và lăn trên đất, có bộ đếm hạ liên tiếp, quay chậm khi boss gục và khi người cuối cùng ngã.
+- **Máy quay** tự tới gần chỗ đang đánh nhau ở Đánh làng, Giữ làng và Thú triều.
+- **Đánh làng:** làng bên kéo quân tới cứu. Khi hết người giữ, cả làng bốc cháy.
+- **Giữ làng và Thú triều:** dọn nhanh một đợt thì đợt sau tới sớm hơn. Thú triều được bắt đầu từ một chặng đã qua.
+- **Kael:** đánh để tích Long Huyết rồi bấm vào Kael để hóa rồng. Ba chiêu mới là Bão Quyền, Long Thần Truy Kích và Pháp Tướng Quyền. Xem mục [Dạng rồng](#dạng-rồng).
+- **La Hầu:** vẽ lại với hai tay, bộ chiêu mới, dạng Toàn Thực đánh bằng hai nắm đấm lửa. Xem mục [La Hầu](#la-hầu).
+- **Phó tướng** đánh đủ sức như lúc làm thống lĩnh. Xem mục [Phó tướng](#phó-tướng).
+- **Chạy và bay:** Ngưu Ma Vương, Nhai Tí và Thanh Sương chạy đổi hai chân. Gia Cát Lượng, Hằng Nga và La Hầu lướt trên không.
+
 ### Bảng Cài đặt chung
 
 Mở bằng bánh răng ở góc làng hoặc bánh răng trong trận. Mọi mục chỉ đổi phần nhìn và phần nghe, không đổi kết quả trận, và được nhớ trên trình duyệt đó (khoá `mythicEmpires.fightSettings`).
@@ -28,7 +44,7 @@ Thêm một mục ẩn mới: thêm khoá vào `HIDE_KEYS` (`src/battle/fightSet
 
 ## Có gì mới trong bản 0.20.0
 
-Phát hành ngày 29/12/2026.
+Phát hành ngày 29/12/2026. Máu của boss, sức và bộ chiêu của La Hầu đã đổi sau đó, xem [đợt 01 và 02/01/2027](#trận-đánh-và-tướng-làm-lại-01-và-02012027).
 
 - **Săn boss La Hầu:** chế độ mới, cả đội hạ La Hầu · Thần Nhật Thực (780.000 máu, ba giai đoạn nhật thực) trong 6 phút trên sân làng trống. Mỗi chiến thắng nhận tài nguyên và có 1% chiêu mộ La Hầu.
 - **Bộ chiêu lưỡi hái:** La Hầu chém vòng, ném lưỡi hái, lao tới, giáng từ trời, gọi mưa nhật hoa, mặt trời đen và Toàn Thực khi sang pha.
@@ -410,23 +426,46 @@ Phím `[` và `]` giảm, tăng cấp công trình đang chọn.
 ### Cách chơi
 
 - Kael có sẵn từ đầu, cấp 1, đứng ô đầu đội hình. Trả lời đúng một câu học tập cho 15 XP tướng (thêm 25% mỗi mức khó). XP đi qua `RewardService`, nên mã thưởng trùng không cộng hai lần.
-- Nút Tướng, hoặc nút Mở Đại sảnh tướng trong bảng Đại sảnh anh hùng, mở Đại sảnh tướng. Bảng có chân dung theo bậc, cấp, XP, chỉ số, 6 kỹ năng kèm cấp mở, 5 bậc thức tỉnh, nút nâng cấp và đội hình 5 ô.
+- Nút Tướng, hoặc nút Mở Đại sảnh tướng trong bảng Đại sảnh anh hùng, mở Đại sảnh tướng. Bảng có chân dung theo bậc, cấp, XP, chỉ số, 8 kỹ năng kèm cấp mở, 5 bậc thức tỉnh, nút nâng cấp và đội hình 5 ô.
 - Cấp tướng từ 1 đến 100, không liên quan cấp tối đa của công trình. Lên cấp tốn XP và vàng. Cấp 21, 41, 61, 81 là thức tỉnh: tốn thêm tri thức, cần Đại sảnh anh hùng đủ bậc, đổi chân dung và có hiệu ứng toàn màn hình. Năm bậc là Bán Long, Long Quyền, Long Vương, Long Thần, Thái Cổ Long Quyền.
 - Mỗi bậc Đại sảnh anh hùng mở một ô đội hình. Một tướng chỉ đứng một ô. Đưa vào ô mới thì tướng rời ô cũ.
 - Trong làng, tướng dẫn đầu đi dạo quanh Đại sảnh anh hùng (hoặc Nhà chính). Tướng đi vòng qua công trình, có bóng, vẽ trước hay sau công trình theo vị trí chân, không nhận chạm và không chiếm ô, nên không cản việc xây.
-- Vào đấu trường bằng nút Vào đấu trường. Chạm vào vùng sáng bên trái để chọn chỗ thả, bấm Bắt đầu. Kael tự chạy tới và tự đánh thường. Người chơi bấm Bách Liệt Quyền (phím 1), Thiên Long Phá Giới (phím 2) và Nguyên Thủy Long Hóa (phím 3). Ở các trận trên sân làng là Q, W, E. Có thanh máu, năng lượng, hồi chiêu, x1 hoặc x2, bảng kết quả, Chơi lại và Về làng. Trận tập luyện không đổi dữ liệu vương quốc.
+- Vào đấu trường bằng nút Vào đấu trường. Chạm vào vùng sáng bên trái để chọn chỗ thả, bấm Bắt đầu. Kael tự chạy tới và tự đánh thường. Người chơi bấm Bách Liệt Quyền (phím 1), Thiên Long Phá Giới (phím 2) và Bão Quyền (phím 3). Ở các trận trên sân làng là Q, W, E. Có thanh máu, năng lượng, hồi chiêu, x1 hoặc x2, bảng kết quả, Chơi lại và Về làng. Trận tập luyện không đổi dữ liệu vương quốc.
 
 ### Kỹ năng
 
 | Cấp mở | Kỹ năng | Cách dùng |
 | --- | --- | --- |
 | 1 | Long Quyền | Đánh thường, thọc tay trái và đấm thẳng tay phải xen kẽ |
-| 1 | Bách Liệt Quyền | Bấm để dùng (phím 1 ở Đấu trường, Q ở sân làng), hồi chiêu 5 giây, 13 đòn trong 2,5 giây |
+| 1 | Bách Liệt Quyền | Bấm để dùng (phím 1 ở Đấu trường, Q ở sân làng), hồi chiêu 5 giây, 13 đòn trong 2,5 giây. Địch còn cách một quãng thì Kael trượt tới ngay |
 | 21 | Long Lân Hộ Thể | Tự bật khiên khi máu dưới 70% |
 | 41 | Huyết Mạch Long Đế | Nội tại, mỗi đòn trúng thêm 2% sát thương, tối đa 15 tầng (đầy sau khoảng 5 giây). Quầng huyết khí và số sát thương đỏ dần theo tầng. Đủ tầng thì Long Huyết bùng phát: sóng đỏ, chữ "Huyết Mạch Thức Tỉnh", từ đó cú Long Quyền kết combo luôn chí mạng ×1,5 |
 | 31 | Thiên Long Phá Giới | Bấm khi có 50 năng lượng, rồng vàng lao qua mọi đối thủ phía trước |
-| 81 | Long Mạch Tuần Hoàn | Nội tại. Mỗi đòn trúng ngoài chuỗi Bách Liệt Quyền / Cuồng Long giảm 0,2 giây hồi chiêu của Bách Liệt Quyền và Thiên Long Phá Giới (Long Thần Nhất Quyền khi là rồng). Huyết Mạch vừa đủ 15 tầng thì Bách Liệt Quyền hồi xong ngay (`SKILL_TUNING.longmach`) |
-| 100 | Nguyên Thủy Long Hóa | Công tắc, không tốn năng lượng: bấm để hóa rồng, bấm lại để trở về hình người. Giữa hai lần bấm chờ 1,5 giây. Khi là rồng: to gấp 1,8 lần, thêm 70% sát thương, 50% phòng thủ, 30% tốc đánh, hồi máu bằng 15% sát thương gây ra. Hết trận thì tự trở về. Long Hóa không phải bậc thứ sáu. Khi là rồng, Kael đổi sang bộ chiêu riêng (`KAEL_DRAGON_SKILLS`, tư thế trong `src/heroes/dragonMoves.ts`): Bá Long Trảo Quyền (cú thứ 4 đấm móc hất địch lên), Cuồng Long Loạn Vũ (thay Bách Liệt Quyền), Long Bộ Tá Lực (thay khiên, luôn bật khi là rồng: 60% gạt đòn và phản đòn), Dã Long Huyết (máu thấp đánh nhanh, hút máu nhiều; dưới 30% thì Cuồng Bạo) và Long Thần Nhất Quyền (thay Thiên Long Phá Giới: chiến trường dừng hình, một cú đấm chí mạng, sóng quyền làm choáng 2 giây). Biểu tượng cắt bằng `npm run kael-dragon` |
+| 61 | Bão Quyền | Phím 3 (E ở sân làng), hồi chiêu 9 giây. Lao tới một kẻ địch, lướt quanh nó và đấm 8 cú từ 8 phía, lùi lại lấy đà rồi tung cú đấm nổ làm choáng 0,9 giây. Trong lúc lướt không trúng đòn |
+| 81 | Long Mạch Tuần Hoàn | Nội tại. Mỗi đòn trúng giảm 0,2 giây hồi chiêu của Bách Liệt Quyền và Thiên Long Phá Giới (khi là rồng thì của Cuồng Long Loạn Vũ và Long Thần Truy Kích). Đòn của các chuỗi đấm và của Bão Quyền không tính. Huyết Mạch vừa đủ 15 tầng thì Bách Liệt Quyền hồi xong ngay (`SKILL_TUNING.longmach`) |
+| 100 | Nguyên Thủy Long Hóa | Nội tại. Đánh trúng, bị đánh và hạ địch đều tích Long Huyết, đủ 100% thì bấm vào Kael để hóa [rồng](#dạng-rồng) |
+
+### Dạng rồng
+
+Kael phải đánh đủ 100% Long Huyết mới hóa rồng được. Khi đủ, người chơi chọn lúc hóa rồng (yêu cầu ngày 02/01/2027): chạm vào Kael trên sân, bấm nhãn "Bấm để hóa rồng" trên khung tướng, hoặc phím T. Không bấm thì Kael vẫn là người, kể cả khi bật Tự chiêu. Kael làm Phó tướng, Kael của máy và Kael ở Trí Chiến thì đủ là tự hóa. Huy hiệu Long Huyết trên khung tướng ghi đã tích bao nhiêu phần trăm. Một lần Bão Quyền trúng đủ tích được 52%. Khi là rồng, Kael to gấp 1,8 lần, thêm 70% sát thương, 50% phòng thủ, 45% tốc đánh, chạy nhanh hơn 25% và hồi máu bằng 5% sát thương gây ra. Cả bộ chiêu đổi theo:
+
+| Thay cho | Chiêu | Cách dùng | Tác dụng |
+| --- | --- | --- | --- |
+| Long Quyền | Bá Long Trảo Quyền | Đánh thường | Hai tay đấm xen kẽ. Cú thứ 4 là cú đấm thẳng nặng, làm choáng |
+| Bách Liệt Quyền | Cuồng Long Loạn Vũ | Phím 1, hồi 5 giây | Bấm là ra đòn ngay, địch ở xa cũng được. Chín cú đấm bay tới kẻ bị nhắm, khựng lại, rồi cú thứ mười nặng gấp 3,5 lần |
+| Long Lân Hộ Thể | Long Bộ Tá Lực | Nội tại | 60% cơ hội gạt mỗi đòn đánh tới, mỗi lần gạt phản ngay một cú đấm |
+| Huyết Mạch Long Đế | Dã Long Huyết | Nội tại | Máu càng thấp đánh càng nhanh. Dưới 30% máu thì không bị khống chế và hút máu 15% |
+| Thiên Long Phá Giới | Long Thần Truy Kích | Phím 2, 50 năng lượng, hồi 8 giây | Bứt tốc tới đấm một cú rồi đổi chỗ, tất cả 10 cú. Mỗi cú gài một vết ám kình, cuối chiêu mọi vết nổ cùng lúc, luôn chí mạng, choáng 2 giây |
+| Bão Quyền | Pháp Tướng Quyền | Phím 3 | Kael khổng lồ bằng lửa hiện ra, đấm luân phiên hai tay từ 8 tới 16 cú xuống khắp sân, rồi nhập vào Kael lao xuống nổ một vòng lửa. Xong chiêu thì Kael trở về hình người |
+
+- **Không có giới hạn giờ** (chủ game yêu cầu ngày 02/01/2027). Kael là rồng cho tới khi người chơi bấm Pháp Tướng Quyền, khi gục hoặc khi hết trận. Bật Tự chiêu thì máy cũng không bấm chiêu này thay người chơi.
+- Kael làm Phó tướng chỉ tung Pháp Tướng Quyền khi đòn đó hạ được kẻ địch cuối cùng của trận.
+- Hóa rồng xong phải chờ 2,5 giây mới bấm được Pháp Tướng Quyền, để người đang bấm dồn Bão Quyền không mất luôn dạng rồng. Về hình người thì Bão Quyền chờ 4 giây.
+- Lúc là rồng đánh trúng càng nhiều thì Pháp Tướng Quyền càng nhiều cú đấm.
+- Trí Chiến chỉ có vài lượt nên tích Long Huyết nhanh gấp đôi.
+- Long Hóa không phải bậc tiến hóa thứ sáu. Sức của Kael được chủ game duyệt ngày 01/01/2027: đừng hạ xuống.
+- Số liệu ở `src/config/kael.ts` (`KAEL`) và `SKILL_TUNING` trong `heroes.ts`. Chiêu ở `src/battle/heroes/kael/{arenaForm,defenseForm}.ts`, hình ở `formVfx.ts`, tiếng ở `cueSound.ts`. Tư thế của dạng rồng ở `src/heroes/dragonMoves.ts`, của Bão Quyền ở `src/heroes/bloodMoves.ts`. Huy hiệu Long Huyết ở `src/ui/battle/bloodBar.ts`.
+- Kiểm thử ở `tests/kaelBlood.test.ts` và `tests/kaelDragon.test.ts`. Biểu tượng cắt bằng `npm run kael-dragon` và `python tools/cut_skill_art.py`.
 
 Thông số cân bằng nằm trong `src/config/heroes.ts` (`SKILL_TUNING`, tăng trưởng chỉ số, chi phí cấp) và `src/heroes/combo.ts` (`COMBO_CONFIG`). Đây là giả định ban đầu, chưa cân bằng qua chơi thật.
 
@@ -627,7 +666,7 @@ Mốc mở chiêu giống nhau: đánh thường và chiêu 1 có từ cấp 1, 
 | Nội tại cấp 81 | Mình Đồng Da Trâu: càng bị vây càng ít đau | Thù Ấn: thêm 25% sát thương lên kẻ đã đánh trúng mình | Liên Hoàn Kế: thêm 25% sát thương lên kẻ bị khống chế | Hương Quế Cung Hằng: hồi thêm 30% cho người dưới nửa máu | Song Kiếm Hợp Bích: cứ 3 đòn thường thêm một kiếm |
 | Nội tại cấp 100 | Bình Thiên Đại Thánh: trúng 10 đòn thì dậm nứt đất | Khát Máu: thêm 12% chí mạng, chí mạng thì hồi máu | Cẩm Nang Diệu Kế: dùng một chiêu thì các chiêu khác hồi nhanh hơn 1 giây | Trăng Tròn Viên Mãn: máu hồi thừa thành khiên | Kiếm Tâm Thông Minh: Kiếm Ý đầy thì kiếm xuyên qua hàng địch |
 
-**Sức mạnh đo bằng mô phỏng.** Đấu tay đôi với bảy tướng cũ ở cấp 35, 55, 75, 100, máy tự ra chiêu. Tháp thử thách: số tầng qua được trong 40 tầng thử, đi một mình và đi làm Phó tướng.
+**Sức mạnh đo bằng mô phỏng ngày 26/12/2026**, trước khi Tháp chuyển sang sân trống và Phó tướng đánh đủ sức. Đấu tay đôi với bảy tướng cũ ở cấp 35, 55, 75, 100, máy tự ra chiêu. Tháp thử thách: số tầng qua được trong 40 tầng thử, đi một mình và đi làm Phó tướng.
 
 | Tướng | Thắng tay đôi | Tháp, một mình | Tháp, làm Phó tướng |
 | --- | --- | --- | --- |
@@ -662,18 +701,15 @@ Nhị Lang Thần, độ hiếm cố định Thần thoại (`rank: 5`). Tướn
 | 81 | Thần Nhãn Thấu Thị | Nội tại | Cứ 6 đòn trúng thì mắt phóng một tia xuyên 60% phòng thủ. Địch không gạt được Hóa Ưng và Phách Sơn nữa |
 | 100 | Pháp Thiên Tượng Địa | Nội tại | Dùng xong Khai Thiên Nhãn thì hóa [Pháp Tướng](#pháp-tướng) trong 20 giây: to gấp 2, đánh xa hơn 45%, nhanh hơn 20%, thêm 35% sát thương, đổi sang bộ chiêu và nội tại riêng |
 
-**So với Kael ở cấp 100**, đo bằng mô phỏng, máy tự ra chiêu:
+**Sức ở cấp 100**, đo bằng 60 trận tay đôi ở Đấu trường với mỗi tướng, máy tự ra chiêu (02/01/2027):
 
-| | Kael | Dương Tiễn |
-| --- | --- | --- |
-| Máu, tấn công, phòng thủ | 16.031, 923, 389 | 15.303, 1.117, 413 |
-| 1.200 trận tay đôi với nhau | Thắng 51% | Thắng 49% |
-| Hạ 8 quái và một boss ở Đấu trường | 5,9 giây | 4,8 giây |
-| Thủ thành màn 30 | 271 giây | 272 giây |
-| Thủ thành màn 45 | 296 giây | 301 giây |
-| Một mình đánh làng 20, 30, 40 | 1, 0, 0 sao | 2, 1, 1 sao |
+| | Thắng Kael | Thắng La Hầu | Thắng Dương Tiễn | Thắng Diệp Phàm | Mười tướng còn lại |
+| --- | --- | --- | --- | --- | --- |
+| Kael | | 100% | 100% | 100% | 100% |
+| La Hầu | 2% | | 70% | 88% | 100% |
+| Dương Tiễn | 0% | 25% | | 100% | 100% |
 
-Ở cấp 100, Dương Tiễn thắng cả 48 trận tay đôi thử với từng tướng trong 11 tướng còn lại. Mốc ngang sức với Kael chỉ đúng ở cấp 100: thử ở cấp 30, 60, 80, 90 và 99, mỗi cấp 60 trận, Dương Tiễn thắng hết.
+Bản 0.18.0 cân Dương Tiễn ngang Kael. Ngày 01/01/2027 Kael đổi sang bộ chiêu mới và mạnh hơn hẳn. Ngày 02/01/2027 chủ game chốt giữ nguyên sức của cả ba tướng.
 
 ### Pháp Tướng
 
@@ -705,7 +741,51 @@ Dạng biến hình của Dương Tiễn, làm giống Long Hóa của Kael: tra
 - Tên, biểu tượng và lời tả của bảy chiêu ở `DUONGTIEN_FORM_SKILLS` trong `src/config/heroes.ts`. Đổi chân dung và nút trong trận: `swapForm` và `FORM_BAR` ở `src/ui/battle/oneLookBar.ts`.
 - Bấm trước chiêu kế: móc `queues` trong `arenaKit` và `defenseKit`. Hiện chỉ Dương Tiễn bật.
 - Tranh gốc cắt bằng `python tools/cut_duongtien.py`. Câu lệnh vẽ và cách vẽ lại ở `docs/TRANH_DUONG_TIEN.md`.
-- Kiểm thử ở `tests/duongtien.test.ts`, trong đó có 120 trận tay đôi với Kael để giữ mốc ngang sức.
+- Kiểm thử ở `tests/duongtien.test.ts`, trong đó có các trận tay đôi ở cấp 100 với mười một tướng khác để sức của Dương Tiễn không tụt.
+
+## La Hầu
+
+Thần Nhật Thực, độ hiếm cố định Thần thoại. Chỉ có được khi thắng [Săn boss](#săn-boss), mỗi trận thắng có 1% cơ hội. Tướng vào đội ở cấp 61 với đủ ba chiêu. Chủ game muốn La Hầu mạnh nhờ nội tại và chiêu độc quyền, không nhờ chỉ số.
+
+**Lối đánh.** Sau lưng La Hầu có một mặt trời. Mỗi lần ra đòn trúng, La Hầu ăn bớt nó. Ăn 35% thì mỗi nhát đánh thường ném thêm một lưỡi lửa. Ăn 70% thì có vòng lửa đốt quanh người. Ăn hết thì nuốt chửng mặt trời, lửa nổ quanh mình và hồi 8% máu.
+
+| Cấp | Chiêu | Cách dùng | Tác dụng |
+| --- | --- | --- | --- |
+| 1 | Tàn Nhật Trảm | Đánh thường | Lưỡi hái quét mọi kẻ địch trước mặt |
+| 1 | Xung Nhật | Phím 1, hồi 5 giây | Lướt tới chém, choáng 0,6 giây. Mặt trời đứng lại ở chỗ cũ, một nhịp sau bay về và đốt kẻ nằm giữa đường |
+| 21 | Nhật Luân | Phím 2, hồi 7,5 giây | Xoay lưỡi hái chém 6 nhịp, vừa xoay vừa đi được |
+| 41 | Nhật Giáp | Tự bật khi máu dưới 60% | Khiên 24% máu trong 5,2 giây. Khiên vỡ hoặc hết giờ thì nổ ra đúng lượng sát thương đã chặn |
+| 61 | Hắc Nhật | Phím 3, 55 năng lượng | Thả mặt trời đen hút đám địch vào giữa rồi nổ 3 đợt |
+| 81 | Phệ Quang | Nội tại | Kẻ trúng đòn bị mờ mắt 3 giây: không gạt được, đánh trượt 20%, và 30% máu nó hồi được chảy sang La Hầu |
+| 100 | Toàn Thực | Nội tại | Nuốt chửng mặt trời xong thì hóa dạng Toàn Thực trong tối đa 16 giây |
+
+**Dạng Toàn Thực.** La Hầu bỏ lưỡi hái, to gấp 2 và đánh bằng hai nắm đấm lửa, tay vàng và tay đen luân phiên. Dạng này gây thêm 35% sát thương và không bị khống chế.
+
+| Chiêu | Cách dùng | Tác dụng |
+| --- | --- | --- |
+| Song Hỏa Quyền | Đánh thường | Mỗi lần đánh đấm đủ hai tay, mỗi cú phóng một nắm đấm lửa bay xuyên hàng địch |
+| Hợp Nhật Quyền | Phím 1, hồi 5,5 giây | Hai nắm đấm khổng lồ ép đám địch vào giữa rồi đập vào nhau |
+| Cửu Nhật Quyền | Phím 2, hồi 8 giây | Tám mặt trời đen vây kín đám địch, nắm đấm lần lượt lao ra từ từng mặt trời, mặt trời thứ chín giáng cú cuối |
+| Toái Nhật Quyền | Phím 3, không tốn năng lượng | Đập nát mặt trời trong ngực, nổ cả vùng, hồi 14% máu rồi về hình người. Đập càng sớm nổ càng mạnh, hết giờ thì tự đập |
+| Giao Thực | Nội tại | Kẻ dính đủ lửa của hai tay thì nổ, chịu thêm 85% sát thương |
+| Cam Lộ | Nội tại | Không thể gục khi đang ở dạng này. Đòn chí tử chỉ rút ngắn thời gian giữ dạng |
+
+Ba yêu cầu của chủ game về hình: khi bay vẫn thấy đủ hai chân, dạng Toàn Thực phải đấm luân phiên hai tay thật, và chỉ có đúng hai tay.
+
+- Số liệu ở `src/config/nhatthuc.ts` (`SUN`). Chiêu của hình người ở `src/battle/heroes/nhatthuc/{arena,defense}.ts`, của Toàn Thực ở `{arenaForm,defenseForm}.ts`. Luật của mặt trời và hai loại lửa ở `sun.ts`, hình ở `vfx.ts`, `formVfx.ts`, `fire.ts` và `art.ts`.
+- Dạng biến hình có giờ của La Hầu và Dương Tiễn dùng chung `src/config/giant.ts`, hỏi bằng `isGiant()`.
+- Tranh gốc ở `assets-src/heroes/gemini/nhatthuc_*.png`, cắt bằng `python tools/cut_nhatthuc.py`. Câu lệnh vẽ ở `docs/TRANH_LA_HAU_VA_KAEL.md`.
+- Kiểm thử ở `tests/nhatthuc.test.ts`.
+
+## Phó tướng
+
+Từ 01/01/2027, một tướng làm Phó tướng đánh mạnh như lúc làm thống lĩnh (chủ game yêu cầu). Trước đó Phó tướng dùng bộ chiêu rút gọn và thiếu nhiều nội tại.
+
+- Cùng chỉ số, cùng hệ số chiêu, cùng thời gian hồi, cùng khiên và nội tại. Đo sát thương của mười bốn tướng ở hai vai: 92% đến 120% trên sân làng, 89% đến 133% ở Đấu trường.
+- Hai khác biệt còn lại của thống lĩnh: không bị choáng, và lính đứng gần đánh mạnh hơn.
+- Bộ chiêu khi tự đánh ở `src/config/allyKit.ts`, nội tại ở `src/config/soloTraits.ts`, phần chạy ở `src/battle/arena/allies.ts` và `src/battle/defense/solo.ts`. Tướng địch trên sân làng dùng cùng các tệp này.
+- **Boss nhiều máu hơn theo số Phó tướng:** mỗi người thêm 14% ở Đấu trường và Săn boss (`BOSS_HP_PER_MATE`), thêm 50% trên sân trống (`FIELD.bossPerMate`). Trí Chiến và boss Thú triều giữ nguyên. Đi một mình thì boss như cũ.
+- `tests/soloHeroes.test.ts` so sức hai vai của từng tướng. Thêm tướng mới thì thêm nội tại vào `soloTraits.ts`, không thì bài này hỏng.
 
 ## Nền văn minh
 
@@ -779,6 +859,7 @@ Ngày 29/12/2026, chủ game yêu cầu gỡ hai chế độ Thủ thành và C�
 | 6 | Lăng Mộ Sa Mạc | Sa Mạc Cổ | Hố cát lún: giữ chân |
 
 - **Ba sao mỗi ải:** thắng trận, cả đội còn từ 50% máu, thắng trong giờ mốc (`stageParSeconds`). Đạt ở lần đánh nào cũng được giữ, không cần đạt cả ba trong một trận.
+- **Giờ mốc đo lại ngày 02/01/2027** vì địch ra theo bầy nên trận dài hơn, ví dụ ải 1 từ 15 lên 34 giây. Mỗi ải một mốc cho mọi cỡ đội. Đổi `HORDE` trong `src/config/field.ts` thì đo lại `PAR_SECONDS`.
 - **Ba rương mỗi chương:** ở 5, 10 và 15 sao. Mã thưởng `campaign:stars:<chương>:<mốc>`.
 - Số liệu ở `src/config/campaignStars.ts`, tiến độ ở `src/systems/campaignStars.ts`, kiểm thử ở `tests/progress.test.ts`.
 
@@ -925,9 +1006,9 @@ Số liệu nằm trong `BOSS_RULES` ở `src/config/bosses.ts`.
 - **Giáp Thế:** boss nhận trọn sát thương tới 1,6% máu tối đa mỗi giây, dồn được tối đa 4% cho một lượt chiêu. Phần vượt quá chỉ còn 35%. Luật này tắt khi boss vỡ thế, khi nguội đá và khi đòn đánh vào khiên. Thanh Thế chuyển xanh và ghi "Giáp Thế" trong lúc đó.
 - **Giai đoạn:** mỗi lần sang giai đoạn, boss gầm, đẩy tướng ra xa và gồng 1,3 giây. Nó đánh nhanh hơn và mở thêm chiêu.
 - **Vùng chiêu:** vùng đỏ là sắp nổ, vòng xanh lá là chỗ an toàn. Vùng khoá chỗ ngay khi hiện ra, trừ Lời Nguyền Mặt Trời (dính theo tướng) và Thần Phạt Của Ra (đuổi theo tướng).
-- **Né:** tướng dẫn đầu không tự né, kể cả khi bật Tự động: người chơi bấm vào khung tướng rồi lái ra. Đã lái ra khỏi vùng thì tướng không tự đi vào lại vùng đó. Phó tướng tự bước ra sau 0,42 giây. Ở câu đố của Vô Minh, Phó tướng chạy tới vòng gần tướng nhất, nên không để lộ đáp án.
+- **Né:** tướng dẫn đầu không tự né, kể cả khi bật Tự động: người chơi bấm vào khung tướng rồi lái ra. Đã lái ra khỏi vùng thì tướng không tự đi vào lại vùng đó, và máy khoan tung chiêu cho tới khi vùng nổ xong (`dodging` trong `zones.ts`). Phó tướng tự bước ra sau 0,42 giây. Ở câu đố của Vô Minh, Phó tướng chạy tới vòng gần tướng nhất, nên không để lộ đáp án.
 - **Lính, Phó tướng và thức thần** trúng vùng của boss chịu 45%, 80% và 60% sát thương.
-- **Dừng hình:** Long Thần Nhất Quyền của Kael làm cả sân đứng lại. Mọi mốc giờ của boss được dời theo, nên boss không mất chiêu đang tụ.
+- **Dừng hình:** Khai Thiên Nhãn và Thiên Cẩu Thực Nhật của Dương Tiễn làm cả sân đứng lại. Mọi mốc giờ của boss được dời theo, nên boss không mất chiêu đang tụ.
 
 ### Mã và tranh
 
@@ -960,7 +1041,7 @@ Trang **Đối luyện** trong Viễn chinh. Chọn hai tướng đã có (đư�
 
 ## Hiệu ứng chiêu tướng
 
-Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấm, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng, Ngưu Ma Vương là nham thạch và đất nứt, Nhai Tí là khói ngọc đen, Gia Cát Lượng là nét gió và quẻ bát quái, Hằng Nga là ánh trăng ngọc trai, Thanh Sương là sương băng và kiếm, Dương Tiễn là nét mực đen viền trắng và ánh tím nhạt.
+Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấm, Tôn Ngộ Không là tường vân và gậy Như Ý, Lữ Bố là mực đen máu đỏ, Chú Cuội là trăng và rễ đa, Diệp Phàm là bánh xe đồng và đỉnh đồng, Vân Long là sóng khắc gỗ, Megumi là vũng bóng, Ngưu Ma Vương là nham thạch và đất nứt, Nhai Tí là khói ngọc đen, Gia Cát Lượng là nét gió và quẻ bát quái, Hằng Nga là ánh trăng ngọc trai, Thanh Sương là sương băng và kiếm, Dương Tiễn là nét mực đen viền trắng và ánh tím nhạt, La Hầu là lửa vẽ tay vàng và đen quanh một mặt trời bị ăn dần.
 
 - `src/battle/heroes/heroVfx.ts` khai báo ba móc `cast`, `hit`, `frame` và bảng tướng. Hình của từng tướng nằm trong `src/battle/heroes/<tướng>/vfx.ts` cùng các tệp tranh cạnh nó.
 - `src/battle/vfx/kit.ts` và `textures.ts` là đồ nghề chung. Hiệu ứng chạy theo đồng hồ hiển thị (`at()`), không dùng `scene.time` hay tween, để dừng hình lúc trúng đòn vẫn khớp.
@@ -976,7 +1057,7 @@ Mỗi tướng có lối vẽ riêng: Kael là rồng lửa và mưa nắm đấ
 
 ## Đánh làng và Giữ làng
 
-Hai chế độ này diễn ra trên một ngôi làng 60×60 ô, cùng lưới và cùng công trình với làng của người chơi. Thú triều, Đấu người chơi và trận giữ ô ở Lãnh thổ cũng dùng sân này.
+Hai chế độ này diễn ra trên một ngôi làng 60×60 ô, cùng lưới và cùng công trình với làng của người chơi. Thú triều, Đấu người chơi, Săn boss và trận giữ ô ở Lãnh thổ cũng dùng sân này.
 
 ### Đánh làng
 
@@ -988,6 +1069,8 @@ Có 25 làng chia 5 chương (`src/config/assault.ts`). Mỗi làng có tên, l�
 - **Chỗ quân:** 12 chỗ có sẵn, cộng thêm theo từng Doanh trại, tối đa 80. Lính ra trận không tốn tài nguyên và không mất sau trận.
 - **Tướng và công trình:** tướng, Phó tướng, tướng lĩnh địch và thức thần đánh bằng đúng chỉ số ở bảng Tướng trong mọi trận. Máu công trình bằng Độ bền ghi ở bảng công trình (`baseDurability` và `durability`). Lính và quái phá công trình mạnh gấp `ASSAULT.troopVsBuilding` lần, tường thì `troopVsWall` lần, để lính vẫn có việc. Hàng **Tướng ta** trên trang chọn trận tính bằng `squadFieldStats` (`battle/defense/heroField.ts`), cũng là hàm mà trận dùng.
 - **Quân canh:** lính đứng đúng chỗ đã xếp, địch tới gần thì xông ra, đuổi xa quá thì quay về. Tướng lĩnh canh quanh Nhà chính và dùng bộ chiêu rút gọn. Ở những làng đầu tướng lĩnh còn yếu, tới làng 14 mới đủ sức (`keeperPower`).
+- **Viện binh:** từ làng 3 có một đợt, từ làng 10 có hai đợt. Quân làng bên kéo tới khi người giữ đã ngã hết, hoặc khi làng mất 40% rồi 68% số nhà. Mất quá 88% thì không ai tới nữa. Từ làng 10, đợt cuối có một tướng dẫn. Mang càng nhiều Phó tướng thì viện binh càng đông. Đi một mình thì không có.
+- **Làng vỡ:** khi không còn ai giữ và viện binh đã hết, lửa lan khắp làng. Mỗi giây lửa đốt 5% máu từng công trình, đòn lên nhà mạnh gấp 2,5 lần và Khí thế đầy ngay. Luật ở `src/battle/assault/relief.ts`, số liệu ở `RELIEF` trong `src/config/assault.ts`, kiểm thử ở `tests/relief.test.ts`.
 
 ### Công trình phòng thủ và Doanh trại
 
@@ -1023,32 +1106,82 @@ Màn số `n` là quân của làng địch số `n` kéo sang, cùng tướng l
 
 - **Xếp quân:** chọn thẻ rồi chạm ô trống để đặt, chạm người đã đặt để nhấc lên. Bố trí lưu ở `army.assault.guard` và dùng luôn cho Đấu người chơi. Chưa xếp thì game dùng cách xếp sẵn (`src/systems/garrison.ts`). Chỗ quân canh bằng một nửa chỗ quân đi đánh cộng 3, tối đa 40.
 - **Trận đấu:** ba đợt địch tới từ ba hướng, đợt cuối có tướng lĩnh. Cờ đánh số chỉ chỗ đổ bộ. Nhà chính còn đứng khi hết địch hoặc hết 3 phút 30 giây là thắng. Tướng gục thì đứng dậy sau 20 giây với 60% máu.
+- **Nhịp đợt:** dọn sạch một đợt trong 10 giây thì thời gian chờ đợt sau còn 45% (`HOLD.swiftMs`, `HOLD.hurry`). Màn 15 với năm tướng trước đây mất 210 giây, nay khoảng 45 giây.
 - **Thưởng:** lần đầu giữ được màn `n` nhận thưởng với mã `hold:stage:<n>`. Tiến độ tách khỏi Thủ thành cũ. Thua không mất gì.
 - **Đánh thử:** đem quân mình đánh làng mình. Làng dựng đúng như người khác gặp ở Đấu người chơi.
+
+### Khí thế và Xung phong
+
+Có ở mọi trận trên sân làng, trừ Đấu người chơi và Đánh thử (`raid.noCharge`).
+
+- **Tích:** vào trận có sẵn 30%, mỗi giây thêm 1%. Hạ hết một đợt thường được 60%, đợt toàn boss hoặc tướng được 140%. Đánh làng được 220% cho cả ngôi làng, Săn boss được 260% cho cả thanh máu. Một tướng phe mình ngã thì thêm 25%.
+- **Dùng:** đầy 100% thì bấm nút Xung phong hoặc phím R. Bật Tự chiêu tướng thì máy bấm giúp khi địch đã ở gần.
+- **Tác dụng trong 6 giây:** cả phe chạy nhanh gấp 1,35 lần, thêm 30% tốc đánh và 25% sát thương. Ngay lúc hô, địch ở gần bị đẩy lùi và choáng 0,6 giây, chiêu 1 và chiêu 2 của mọi tướng hồi xong, ai đang bị choáng hoặc bị trói thì thoát ra.
+- **Thử trận:** phe đỏ cũng có Khí thế, tính giống hệt và tự dùng.
+- **Trong mã:** luật ở `src/battle/assault/charge.ts`, số liệu ở `CHARGE` trong `src/config/field.ts`, nút ở `src/ui/assault/ChargeButton.ts`, kiểm thử ở `tests/charge.test.ts`. Địch nào vào sân giữa trận cũng phải được `enroll`, không thì hạ nó không được Khí thế.
+
+### Máy quay và khoảnh khắc lớn
+
+- **Trên sân trống,** máy quay giữ khung hình quanh hai đội.
+- **Trong làng,** máy quay tới gần chỗ đánh nhau đông nhất (`src/scenes/assault/hotSpot.ts`, số liệu ở `VILLAGE_CAM` trong `AssaultScene.ts`). Ở Đánh làng, máy chỉ tự đi khi quân đã thả hết.
+- **Người chơi luôn được ưu tiên:** kéo sân thì máy nghỉ 4 giây. Tự phóng to hoặc thu nhỏ trong làng thì máy không tự đi nữa tới hết trận. Đang lái tướng thì máy theo tướng đó.
+- **Khoảnh khắc lớn** nằm ở `src/scenes/assault/drama.ts`: hai hàng quân va vào nhau, hạ liên tiếp, Xung phong, làng vỡ, boss gục, người cuối cùng ngã. Kẻ gục văng theo hướng đòn đánh (`fling.ts`), cờ cắm xuống lúc Xung phong (`warFlag.ts`).
+- **Không khí của sân** ở `ambience.ts`: tuyết, lá, cánh hoa, tàn lửa, đom đóm, bụi cát.
+- **Chữ lớn giữa màn** đi qua `hud.title()`. Mỗi lúc chỉ có một lời. Lời gọi với `soft` thì nhường lời đang hiện.
+- **Bật Giảm hiệu ứng** thì không quay chậm, không hất xác, không có hạt bay, và máy quay trong làng đứng yên.
+- Mọi thứ ở mục này chỉ đọc trận. Mô phỏng báo sự kiện, phần vẽ không tự đoán.
 
 ### Đánh trên sân trống và Thử trận
 
 Vượt ải, Tháp, đánh chiếm ô Lãnh thổ và Thử trận dùng `AssaultSim` với `role: 'hold'` và `field: FieldSpec`, không có công trình. Hai phe đứng hai bên đường giữa rồi cùng tiến lên.
 
 - **Chỗ đứng:** `src/config/field.ts`. Ghi theo hai trục `along` (về phía địch, phe mình là số âm) và `across`, nên một đội hình dùng được cho màn ngang (địch bên phải) và màn dọc (địch phía trên).
-- **Quân địch:** `src/battle/assault/fieldSides.ts` đổi quân có sẵn của từng chế độ sang sân mới, vẫn nhân `enemyBuffFor`. Boss dùng bộ chiêu của Thú triều và được bù sức ở `fieldBoss`, đo bằng cách cho cùng một đội đánh cùng một ải ở cả hai sân.
-- **Đợt tiếp viện:** ô Lãnh thổ ra nhiều đợt. Tướng còn đứng hồi 30% máu trước mỗi đợt, vì lính đã ngã không gọi thêm được.
-- **Thử trận:** hai phe cùng cấp tướng, cấp lính và cộng hưởng. Tướng phe đỏ được bù sức ở `sandboxFoe` vì phe xanh có tướng thống lĩnh với đủ bộ chiêu. Hết giờ thì bên còn nhiều máu hơn thắng.
+- **Quân địch:** `src/battle/assault/fieldSides.ts` đổi quân có sẵn của từng chế độ sang sân mới, vẫn nhân `enemyBuffFor`. Boss dùng bộ chiêu của Thú triều và được bù sức ở `fieldBoss`, đo bằng cách cho cùng một đội đánh cùng một ải ở cả hai sân. Mỗi Phó tướng cho boss thêm 50% máu.
+- **Bầy địch:** các ải, tầng tháp và ô đất soạn cho một tướng. Mang thêm Phó tướng thì có một, hai rồi ba đợt bầy ra trước đội đã soạn, mỗi đợt có con đầu đàn, đợt sau tràn ra cả hai bên sườn. Đi một mình thì ải thường chỉ thêm một bầy nhỏ, ải có boss giữ nguyên. Luật ở `src/battle/assault/horde.ts`, số liệu ở `HORDE` trong `src/config/field.ts`. Không dùng số ngẫu nhiên, nên cùng đội thì gặp cùng một bầy. Thẻ ải và thẻ tháp đếm bằng `fieldBeasts`.
+- **Nhịp đợt:** đợt trước còn 35% quân thì đợt sau đã kéo tới. Tướng còn đứng hồi 12% máu trước mỗi đợt bầy, 30% trước đợt có boss và trước mỗi đợt ở ô Lãnh thổ, vì lính đã ngã không gọi thêm được.
+- **Nền sân:** bảy tranh ở `src/config/battlefields.ts`, mỗi vùng một tranh. Ô Lãnh thổ của một nền văn minh dùng nền làng của nền đó. Sân tối (`isDarkGround`: núi lửa, bóng tối, hầm mỏ) đặt `fx.meadow` là `false` để ánh sáng của chiêu cộng thẳng lên nền. Màu bụi lấy từ `fx.dirt`. Cắt tranh bằng `python tools/cut_battlefields.py`, câu lệnh vẽ ở `docs/TRANH_CHIEN_TRUONG.md`.
+- **Thử trận:** hai phe cùng cấp tướng, cấp lính và cộng hưởng. Tướng phe đỏ được bù sức nhẹ ở `sandboxFoe` từ cấp 60, vì tướng thống lĩnh của phe xanh không bị choáng. Hết giờ thì bên còn nhiều máu hơn thắng.
 - **Giữ khoảng cách:** `src/battle/assault/bodies.ts`. Sau chiêu lướt, hai người khác phe đứng lọt vào thân nhau thì trượt ra và đứng cạnh nhau. Thân to (Kael hóa rồng, Pháp Tướng, Mahoraga) giữ xa hơn, và người đánh nó cũng với xa hơn đúng phần đó. Chỉ có trên sân trống.
 - **Nhớ đội hình:** `src/systems/fieldStore.ts`, khoá `mythicEmpires.fieldLayouts` trên máy, không nằm trong bản lưu vương quốc.
 - **Không còn trên sân mới:** nút Đỡ, thanh Thế, địa thế, mỏ vàng và gọi lính giữa trận. Trí Chiến, Đối luyện, Ải Thu Phục, Phòng thử chiêu và trận mở đầu vẫn ở Đấu trường.
 - Kiểm thử ở `tests/field.test.ts`.
 
+### Săn boss
+
+Một trận với La Hầu, Thần Nhật Thực, giữa bãi cỏ trống. Số liệu ở `src/config/hunt.ts`.
+
+- **Lượt săn:** trả lời đúng 10 câu trắc nghiệm thì được một lượt. Lượt cộng dồn, trả lời sai không bị trừ. Lượt chỉ trừ khi người đầu tiên xuống sân.
+- **Trận đấu:** 6 phút, 820.000 máu, sức đánh 11.000. Mỗi Phó tướng cho boss thêm 14% máu. Xếp quân như Đánh làng, cách boss ít nhất 5 ô. Ngày 02/01/2027 máu tăng từ 780.000 để bù cho Xung phong.
+- **Ba pha** theo ba kiểu nhật thực: Một phần, Hình khuyên khi còn 65% máu, Toàn phần khi còn 30%. Pha sau ra chiêu nhanh hơn, mạnh hơn và trời tối hơn.
+- **Tám chiêu.** Tên chiêu và cách né hiện dưới thanh máu:
+
+| Chiêu | Cách né |
+| --- | --- |
+| Tàn Nhật Trảm | Vòng ra sau lưng |
+| Nhất Trảm | Lùi ra |
+| Phi Nhật Luân | Rời đường bay, lưỡi hái còn quay về |
+| Xung Nhật | Né sang bên |
+| Thiên Trụy | Chạy khỏi cái bóng |
+| Mưa Nhật Hoa | Rời các vòng đỏ |
+| Hắc Nhật | Vào sát chân La Hầu |
+| Toàn Thực | Phá khiên, hoặc vào vòng sáng |
+
+- **Lúc kiệt sức:** sau Hắc Nhật và khi bị phá khiên Toàn Thực, La Hầu đứng yên vài giây, giáp giảm từ 230 còn 50.
+- **Thưởng:** 12.000 vàng, 8.000 gỗ, 5.000 đá và 1% cơ hội nhận tướng [La Hầu](#la-hầu) ở cấp 61. Đã có La Hầu thì lần trúng sau đổi thành 2.000 XP cho tướng này.
+- **Đo ngày 02/01/2027:** năm tướng cấp 80 hạ La Hầu trong khoảng 200 giây, năm tướng cấp 100 khoảng 100 giây, mỗi trận Xung phong 3 đến 5 lần.
+- **Trong mã:** nhịp đánh và ba pha ở `src/battle/assault/hunt.ts`, từng chiêu ở `huntMoves.ts`, lượt săn ở `src/systems/huntPass.ts`, thưởng ở `huntReward.ts`. Phần vẽ ở `src/scenes/assault/hunt/`, giao diện ở `src/ui/assault/HuntHud.ts` và `src/ui/campaign/huntPage.ts`, kiểm thử ở `tests/hunt.test.ts`.
+
 ### Thú triều
 
 Quái và boss tràn từng đợt vào làng của người chơi cho tới khi Nhà chính sập. Cách xếp quân dùng chung với Giữ làng. Số liệu ở `src/config/tide.ts`.
 
-- **Đợt quái:** quét sạch đợt trước thì đợt sau tới sau 4,5 giây. Chưa quét sạch thì đợt sau vẫn tới sau 42 giây, đợt có boss là 75 giây. Mỗi đợt máu và sức đánh của quái tăng 13%. Quái tới từ một phía ở ba đợt đầu, sau đó tăng dần lên ba phía. Mỗi ngày hướng tới khác nhau, cờ đỏ và mũi tên chỉ trước hướng của đợt kế.
+- **Đợt quái:** quét sạch đợt trước thì đợt sau tới sau 4,5 giây. Quét sạch trong 10 giây thì thời gian chờ còn 45% (`TIDE.swiftMs`, `TIDE.hurry`). Chưa quét sạch thì đợt sau vẫn tới sau 42 giây, đợt có boss là 75 giây. Mỗi đợt máu và sức đánh của quái tăng 13%. Quái tới từ một phía ở ba đợt đầu, sau đó tăng dần lên ba phía. Mỗi ngày hướng tới khác nhau, cờ đỏ và mũi tên chỉ trước hướng của đợt kế.
 - **Chặng:** 5 đợt là một chặng, mỗi chặng một bầy và một boss ở đợt cuối. Thứ tự boss là Cổ Thụ Ma Thần, Viêm Ma Vương, Nữ Hoàng Băng, Pharaoh Bất Tử, Chúa Tể Hắc Ám, Vô Minh. Qua đợt 30 thì quay lại từ chặng đầu, mỗi đợt boss có hai boss.
-- **Boss:** dùng tranh, tên chiêu và ba giai đoạn của Đấu trường, nhưng tầm chiêu tính theo ô làng và không có thanh Thế. Choáng chỉ ăn 35% thời gian, tối đa 0,6 giây, rồi boss miễn choáng 4 giây. Hạ xong boss thì nhà còn đứng hồi 40% máu và người chơi có 11 giây nghỉ.
-- **Né chiêu:** Phó tướng tự bước ra khỏi vùng đỏ. Tướng dẫn đầu chỉ né khi người chơi điều khiển, kể cả lúc bật Tự động.
+- **Bắt đầu từ chặng sau:** kỷ lục hơn đầu một chặng ít nhất 5 đợt thì được bắt đầu từ chặng đó (`tideStarts`). Người chơi chọn trước số Ân Điển đáng lẽ đã có (`tideGifts`). Của cải chỉ tính cho các đợt thật sự đánh. Bắt đầu từ đợt 36 thì tới được khoảng đợt 44 trong 227 giây, đánh từ đầu mất 661 giây để tới đợt 42.
+- **Boss:** dùng tranh, tên chiêu và ba giai đoạn của Đấu trường, nhưng tầm chiêu tính theo ô làng và không có thanh Thế. Choáng chỉ ăn 35% thời gian, tối đa 0,6 giây, rồi boss miễn choáng 4 giây. Hạ xong boss thì nhà còn đứng hồi 40% máu và người chơi có tối đa 11 giây nghỉ.
+- **Né chiêu:** Phó tướng tự bước ra khỏi vùng đỏ. Tướng dẫn đầu chỉ né khi người chơi điều khiển, kể cả lúc bật Tự động. Đã lái ra khỏi vùng đỏ thì máy không kéo tướng vào lại và khoan tung chiêu cho tới khi vùng nổ xong.
 - **Công trình:** nhà sập thì tới hết trận mới có lại. Nhà còn đứng hồi 6% máu sau mỗi đợt. Làng thật không mất gì.
-- **Ân Điển:** cứ quét sạch 2 đợt thì trận dừng để chọn 1 trong 3 thẻ. Sau 12 giây game tự lấy thẻ đầu.
+- **Ân Điển:** cứ quét sạch 2 đợt thì trận dừng để chọn 1 trong 3 thẻ. Sau 12 giây game tự lấy thẻ đầu. Khi chọn nhiều thẻ liền nhau ở đầu trận thì mỗi thẻ có 5 giây.
 - **Thưởng:** đợt `n` quét sạch lần đầu có thưởng với mã `tide:wave:<n>`, đợt có boss được gấp đôi. Kỷ lục lưu ở `army.assault.tide`. Kỷ lục Tử thủ cũ (`army.bestEndlessWave`) vẫn nằm trong bản lưu nhưng không hiện nữa.
 - **Mã:** đợt quái ở `src/battle/assault/tide.ts`, quái ở `beasts.ts`, boss ở `tideBoss.ts`, vùng chiêu ở `zones.ts`. Phần vẽ ở `src/scenes/assault/{beastView,bossZones,tideEvents}.ts`, giao diện ở `src/ui/assault/TideHud.ts` và `src/ui/campaign/tidePage.ts`.
 
@@ -1070,8 +1203,8 @@ Luật ở `src/systems/layoutEditor.ts` (không có Phaser, kiểm thử ở `t
 - `AssaultSim` (`src/battle/assault/`) kế thừa `DefenseSim`, nên tướng, thức thần và trang bị dùng đúng bộ chiêu `defenseKit`. Phần riêng của làng gồm lưới đường đi, tường, tháp, quân canh và các đợt đổ bộ nằm ở các tệp cạnh đó.
 - `src/scenes/assault/job.ts` biến một `RaidGoal` thành bản mô tả trận. `AssaultScene` chỉ đọc bản này nên không hỏi đang ở chế độ nào.
 - Thêm làng hoặc đổi quân canh: sửa `BORDER` và `CIV_VILLAGES` trong `src/config/assault.ts`.
-- Kiểm thử: `assault`, `assaultSim`, `assaultManager`, `garrison`, `hold`, `tide` và `tideBalance` trong `tests/`.
-- Thử nhanh ở `?dev`: `__bus.emit('ui:enterAssault', { kind: 'village', no: 1 })`, `{ kind: 'hold', stage: 1 }`, `{ kind: 'tide' }`, `{ kind: 'home' }` hoặc `{ kind: 'drill' }`.
+- Kiểm thử: `assault`, `assaultSim`, `assaultManager`, `garrison`, `hold`, `relief`, `charge`, `field`, `hunt`, `tide` và `tideBalance` trong `tests/`.
+- Thử nhanh ở `?dev`: `__bus.emit('ui:enterAssault', { kind: 'village', no: 1 })`, `{ kind: 'hold', stage: 1 }`, `{ kind: 'tide' }`, `{ kind: 'hunt' }`, `{ kind: 'stage', no: 1 }`, `{ kind: 'floor', no: 1 }`, `{ kind: 'sandbox' }`, `{ kind: 'home' }` hoặc `{ kind: 'drill' }`.
 
 ## Đấu người chơi
 
@@ -1102,6 +1235,8 @@ Trang "Lãnh thổ" trong Viễn chinh vẽ bản đồ bằng SVG (`src/ui/terr
 
 ### Đối thủ trong ô
 
+Từ 31/12/2026, trận chiếm ô đánh trên sân trống (`src/battle/assault/fieldSides.ts`). Hai gạch đầu dòng cuối của mục này nói về Đấu trường và nay chỉ còn đúng cho Đối luyện.
+
 - Vùng quái (Rừng, Hang Nham Thạch, vùng nhà) gặp quái của Tháp thử thách (`tileEnemies`).
 - Ô của nền văn minh khác gặp một tướng phe đó dẫn lính phe đó (`tileArmy`):
   - Ô thường có 2 lính (cận chiến, đánh xa). Ô tinh anh thêm lính đỡ đòn. Thủ phủ thêm lính hỗ trợ.
@@ -1112,7 +1247,7 @@ Trang "Lãnh thổ" trong Viễn chinh vẽ bản đồ bằng SVG (`src/ui/terr
 
 ### Giữ ô khi địch phản công
 
-Trận chiếm ô vẫn đánh ở Đấu trường. Trận giữ ô thì chơi như Giữ làng: ô có một ngôi làng nhỏ dựng theo cấp ô (`tilePlan` trong `src/battle/assault/setup.ts`), người chơi xếp quân rồi giữ Nhà chính trước ba đợt địch. Cách xếp quân ở đây chỉ dùng cho trận đó, không đổi bố trí của làng chính. Thắng thì giữ ô, thua thì mất ô.
+Trận chiếm ô đánh trên sân trống. Trận giữ ô thì chơi như Giữ làng: ô có một ngôi làng nhỏ dựng theo cấp ô (`tilePlan` trong `src/battle/assault/setup.ts`), người chơi xếp quân rồi giữ Nhà chính trước ba đợt địch. Cách xếp quân ở đây chỉ dùng cho trận đó, không đổi bố trí của làng chính. Thắng thì giữ ô, thua thì mất ô.
 
 ## Lò rèn
 
@@ -1164,11 +1299,17 @@ src/
     towers.ts             Tháp canh, bẫy và Doanh trại; siegeTroops.ts: sáu loại quân công thành
     pvp.ts                Luật Đấu người chơi, dùng chung với máy chủ
     bosses.ts             Nội tại, giai đoạn, chiêu và luật chung của sáu boss Đấu trường
+    field.ts              Sân trống: chỗ đứng, bầy địch (HORDE), Khí thế và Xung phong (CHARGE), Thử trận
+    battlefields.ts       Nền sân của từng vùng, màu bụi, sân nào tối
+    tide.ts, hunt.ts      Thú triều: loài quái, đợt, chặng; Săn boss La Hầu: máu, ba pha, nhịp chiêu
+    kael.ts, nhatthuc.ts, giant.ts  Long Huyết và dạng rồng của Kael; mặt trời của La Hầu; dạng biến hình có giờ
+    allyKit.ts, soloTraits.ts  Bộ chiêu và nội tại của tướng tự đánh (Phó tướng, tướng địch)
     courts.ts, terrain.ts Mười một sân đấu và địa thế của từng vùng
     guide.ts, tips.ts     Nội dung bảng Hướng dẫn và mẹo ở màn chờ
     villagers.ts, villageDecor.ts  Dân làng và đồ trưng theo kỷ nguyên
     wallFrames.json       Khung hình tường làng (do tools/cut_sheets.py tạo)
     duongtienFrames.json  Con mắt thứ ba, chó săn, chim ưng, búa của Dương Tiễn (do tools/cut_duongtien.py tạo)
+    nhatthucFrames.json   Chỗ đứng và tâm mặt trời của từng dáng La Hầu (do tools/cut_nhatthuc.py tạo)
     spriteMeta.json       Điểm neo của từng sprite (do tools/extract_sprites.py tạo)
   core/
     types.ts              Kiểu dữ liệu dùng chung, gồm cấu trúc bản lưu
@@ -1191,6 +1332,7 @@ src/
     villageGen.ts         Dựng làng địch từ mã sinh
     garrison.ts           Ai đứng gác ở ô nào; ownVillage.ts: làng và quân canh của người chơi
     pvpVillage.ts         Đọc làng của đối thủ từ bản lưu (máy chủ dùng chung)
+    fieldStore.ts         Nhớ đội hình trên sân trống; huntPass.ts, huntReward.ts: lượt săn và thưởng Săn boss
     learning/
       types.ts            Hợp đồng LearningProvider
       QuestionBankProvider.ts  Hỏi từ ngân hàng câu hỏi của web học tập (dùng hiện tại)
@@ -1205,14 +1347,17 @@ src/
     arena/                Phần vẽ của Đấu trường: heroDraw, enemyDraw, events, heroFx, stage, shared;
                           wits, witsFx: Trí Chiến; terrainFx: địa thế; bossZones, bossActors, bossEvents: boss
     defense/              Phần vẽ đội tướng trên sân rộng, HeroFieldScene và AssaultScene dùng: units, events, heroFx, shared
-    AssaultScene.ts       Sân làng: Đánh làng, Giữ làng, giữ ô, Đấu người chơi, xếp quân, Đánh thử
-    assault/              job (mô tả trận), village, shots, landing, heroMarks, info, arrange (xếp quân), events, outcome
+    AssaultScene.ts       Mọi trận trên sân làng và sân trống, xếp quân, Đánh thử
+    assault/              job (mô tả trận), village, shots, landing, heroMarks, info, arrange (xếp quân), events, outcome;
+                          fieldView, sandboxBoard: sân trống và Thử trận; beastView, bossZones, tideEvents: Thú triều;
+                          drama, fling, warFlag, hotSpot, ambience: khoảnh khắc lớn, máy quay, không khí sân; hunt/: Săn boss
     HeroFieldScene.ts     Phần điều khiển tướng của các trận theo đội trên sân rộng, AssaultScene kế thừa
     AnimLabScene.ts       Trình xem chuyển động Kael (chỉ ?dev)
   heroes/
     HeroManager.ts        Cấp, XP, thức tỉnh, đội hình tướng
     combo.ts              Nhịp combo 13 đòn và các tư thế theo thời gian
     actions.ts            Thời lượng, tư thế và mốc nghe nhìn của từng hành động
+    bloodMoves.ts, dragonMoves.ts  Tư thế Bão Quyền và tư thế của dạng rồng
     kaelArt.ts            Tên khung hình, điểm neo, chọn khung theo tư thế
   battle/
     BattleSim.ts          Mô phỏng trận thuần, bước 10 ms, hàng đợi sự kiện có huỷ
@@ -1220,9 +1365,12 @@ src/
     arena/                Các phần của BattleSim: combat, allies, troops, enemies, movement, heroAi, types;
                           bosses/: luật chung của boss và mỗi boss một tệp
     DefenseSim.ts         Mô phỏng gốc của các trận theo đội; AssaultSim kế thừa, xem mục DefenseSim
-    defense/              Các phần của DefenseSim: commander, combat, subCommanders, guards, lane, siege, waves, types
+    defense/              Các phần của DefenseSim: commander, combat, subCommanders, solo (vùng chiêu của tướng tự đánh),
+                          guards, lane, siege, waves, types
     assault/              Trận trên sân làng: AssaultSim, grid (lưới đường đi), village, towers, troops, defenders,
-                          heroes, waves (đợt đổ bộ), setup (dựng cấu hình), autoRaid (máy tự đánh)
+                          heroes, waves (đợt đổ bộ), setup (dựng cấu hình), autoRaid (máy tự đánh);
+                          field, fieldSides, horde, bodies: trận trên sân trống; charge: Khí thế; relief: viện binh, làng vỡ;
+                          tide, beasts, tideBoss, zones: Thú triều; hunt, huntMoves: Săn boss
     heroes/               Mỗi tướng một thư mục, tên thư mục là mã tướng:
                           arena.ts / defense.ts là chiêu và bộ móc chiêu (arenaKit, defenseKit),
                           arenaFx.ts / defenseFx.ts là hiệu ứng lúc tung chiêu. arenaKit.ts, defenseKit.ts
@@ -1261,11 +1409,11 @@ src/
     campaign/             Sảnh Viễn chinh, bản đồ Vượt ải, trang của từng chế độ: assaultPage, holdPage, modePages,
                           raidArmy: chọn quân đi đánh; villagePicture: ảnh nhỏ của làng
     battle/               Màn chờ kéo rèm, thẻ chuẩn bị, thẻ kết quả, dùng chung cho mọi trận;
-                          write.ts: ghi số lên bảng trận khi số đổi
+                          write.ts: ghi số lên bảng trận khi số đổi; bloodBar.ts: huy hiệu Long Huyết; oneLookBar.ts: nút chiêu
     heroes/               Đại sảnh tướng, màn chào tướng mới
     story/                Phim mở đầu, Kỷ Nguyên, Hành trình, màn lên cấp
     wish/                 Màn mở rương của Giếng Ước
-    assault/AssaultHud.ts Giao diện trận trên sân làng
+    assault/              AssaultHud: giao diện trận trên sân làng; TideHud, HuntHud, BigTitle, ChargeButton
     arena/ArenaHud.ts     Giao diện đấu trường; BossBar.ts: thanh boss; WitsPanel.ts: bảng câu hỏi của Trí Chiến
     army/SummonMenu.ts    Bảng nút gọi lính có cấp và giá, dùng chung hai chế độ
     defense/HeroHud.ts    Khung tướng và nút chiêu của AssaultHud; LanePanel.ts: vàng và thợ mỏ ở Đấu trường; BlessingPicker.ts: Ân Điển
@@ -1282,6 +1430,10 @@ tools/extract_sprites.py  Script tách sprite công trình
 tools/extract_kael.py     Script tách khung hình Kael
 tools/cut_sheets.py       Cắt các tấm lưới của Gemini: thẻ chế độ, rương, trang bị, dân làng, tường, lính, công trình phòng thủ
 tools/cut_duongtien.py    Cắt hai tấm tư thế, chó săn, chim ưng và búa của Dương Tiễn
+tools/cut_nhatthuc.py     Cắt mọi tranh của La Hầu: hai dạng, hiệu ứng lửa, ấn mặt đất, biểu tượng chiêu
+tools/cut_gemini_heroes.py  Cắt năm tướng một bộ hình và hàng chạy đổi hai chân (RUNS)
+tools/cut_skill_art.py    Cắt hình chiêu lẻ: Kael lửa, vòng lửa, rồng lửa, biểu tượng Xung phong
+tools/cut_battlefields.py Xuất bảy nền sân trống
 tools/extract_bosses.py   Cắt tranh Chúa Tể Hắc Ám, vật boss dựng, hiệu ứng và huy hiệu nội tại
 tools/export_story.py     Xuất tranh truyện mở đầu và bản đồ chiến dịch
 tools/apply_scenes.py     Xuất nền trận và biểu tượng Ân Điển

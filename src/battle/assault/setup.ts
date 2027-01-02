@@ -1,8 +1,9 @@
 /** Dựng cấu hình trận từ dữ liệu làng: bên giữ của làng máy, bên đánh của màn Giữ làng, ô đất bị phản công. */
 import { civTroops, TROOP_MAX_LEVEL } from '../../config/army';
-import { botSpec, keeperPower, villageSpec, villageTroopLevel, type VillageSpec } from '../../config/assault';
+import { botSpec, keeperPower, mixArmy, RELIEF, VILLAGE_COUNT, villageSpec, villageTroopLevel, type VillageSpec } from '../../config/assault';
 import type { CivId } from '../../config/civilizations';
 import { botName, isBot, type PvpBattle } from '../../config/pvp';
+import { HORDE } from '../../config/field';
 import { holdSpace, holdWaves, type HoldStage } from '../../config/hold';
 import type { HeroId } from '../../config/heroes';
 import type { TeamMemberSpec } from '../../config/teamSynergy';
@@ -10,10 +11,13 @@ import { raidStage, tileArmy, type FactionId, type TileDef } from '../../config/
 import { arrangeGuard, type GuardLayout } from '../../systems/garrison';
 import { guardOf, hallLevel } from '../../systems/ownVillage';
 import { buildVillage, type VillagePlan } from '../../systems/villageGen';
+import { foeScale } from './fieldSides';
+import { teamWeight, troopPower } from './horde';
+import type { ReliefWave } from './relief';
 import type { AssaultConfig } from './types';
 
 /** Bên giữ làng của một trận đi đánh. */
-export interface HomeSide extends Pick<AssaultConfig, 'plan' | 'garrison' | 'keeperPower' | 'keeperFullKit' | 'keeperShiki' | 'seed'> {
+export interface HomeSide extends Pick<AssaultConfig, 'plan' | 'garrison' | 'keeperPower' | 'keeperFullKit' | 'keeperShiki' | 'noCharge' | 'seed'> {
   keepers: ReturnType<typeof keepersOf>;
 }
 /** Bên kéo quân tới của một trận giữ làng. */
@@ -39,6 +43,25 @@ export function villageSide(spec: VillageSpec, plan: VillagePlan = buildVillage(
 }
 
 /**
+ * Viện binh của làng `spec` khi người chơi đem theo các Phó tướng `mates`: cùng loại lính với quân giữ làng, sức tính như bầy địch
+ * ở trận trên sân trống. Làng lớn có hai đợt, đợt cuối do tướng của làng bên dẫn tới.
+ */
+export function villageRelief(spec: VillageSpec, lead: HeroId, mates: readonly TeamMemberSpec[], own: CivId | null = null): ReliefWave[] {
+  const weight = teamWeight(mates, spec.hero.level);
+  const count = RELIEF.from.filter((no) => spec.no >= no).length;
+  if (weight < HORDE.from || !count) return [];
+  const level = villageTroopLevel(spec.no);
+  const kinds = Object.entries(mixArmy(spec.mix, Math.round(RELIEF.space + RELIEF.perMate * weight))).flatMap(([kind, n]) => Array<number>(n).fill(Number(kind)));
+  if (!kinds.length) return [];
+  const power = troopPower(kinds.map((kind) => ({ kind, level })), weight, foeScale(lead, spec.hero.level));
+  const troops = kinds.map((kind) => ({ kind, hp: power.hp, atk: power.atk * RELIEF.atk }));
+  const near = villageSpec(spec.no < VILLAGE_COUNT ? spec.no + 1 : spec.no - 1, own);
+  const k = keeperPower(spec.no);
+  const captain = { heroId: near.hero.heroId, level: spec.hero.level, hp: k * (1 + RELIEF.captainHp * weight), atk: k };
+  return Array.from({ length: count }, (_, i) => ({ level, troops, ...(spec.no >= RELIEF.captainFrom && i === count - 1 && { captain }) }));
+}
+
+/**
  * Sức của các tướng giữ làng ở Đấu người chơi, theo số tướng trong đội. Đội càng đông thì bên công càng dồn được sức
  * đánh từng người, nên bên thủ được cộng thêm để hai làng ngang nhau vẫn khó phá sạch.
  */
@@ -48,7 +71,7 @@ const rivalPower = (heroes: number): number => 1 + 0.08 * Math.max(0, heroes - 1
 export function pvpSide({ foe, name }: Pick<PvpBattle, 'foe' | 'name'>): HomeSide {
   if (isBot(foe)) {
     const spec = botSpec(foe.level, foe.seed);
-    return villageSide(spec, { ...buildVillage(spec), name: botName(foe.seed) });
+    return { ...villageSide(spec, { ...buildVillage(spec), name: botName(foe.seed) }), noCharge: true };
   }
   const layout = guardOf(foe);
   return {
@@ -58,6 +81,7 @@ export function pvpSide({ foe, name }: Pick<PvpBattle, 'foe' | 'name'>): HomeSid
     keeperPower: rivalPower(layout.heroes.length),
     keeperFullKit: true,
     keeperShiki: foe.shikigami,
+    noCharge: true,
     seed: 77,
   };
 }
@@ -71,9 +95,9 @@ export const holdSide = (s: HoldStage): RaidSide => ({
   seed: 4000 + s.stage,
 });
 
-/** Thú triều. `seed` đổi hướng quái tới. */
-export const tideSide = (seed: number): Pick<AssaultConfig, 'tide' | 'seed'> => ({
-  tide: { seed },
+/** Thú triều. `seed` đổi hướng quái tới, `from` là đợt mở đầu. */
+export const tideSide = (seed: number, from = 1): Pick<AssaultConfig, 'tide' | 'seed'> => ({
+  tide: { seed, from },
   seed: 7000 + seed,
 });
 

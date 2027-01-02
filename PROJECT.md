@@ -10,7 +10,7 @@ Hồ sơ giúp tiếp nối công việc. Mã nguồn là bản để sửa. N�
 
 ## Bản hiện tại
 
-- 01 và 02/01/2027 · Đã gộp vào `main`, chưa đăng lên trang thật. Chủ game thấy trận trên sân làng chưa đã và cho toàn quyền chỉnh. Đã thêm: bầy địch theo số Phó tướng, Khí thế và Xung phong (phím R), bảy nền sân, máy quay tới gần chỗ đánh, khoảnh khắc lớn, viện binh và làng vỡ ở Đánh làng, nhịp đợt nhanh hơn ở Giữ làng và Thú triều, bắt đầu Thú triều từ chặng đã qua. Kael đổi sang Long Huyết với ba chiêu mới, đủ Long Huyết thì người chơi bấm vào Kael để hóa rồng. La Hầu vẽ lại và đổi trọn bộ chiêu, có dạng Toàn Thực hai nắm đấm lửa. Phó tướng mạnh như thống lĩnh. Ba tướng chạy đổi hai chân. Xem README mục "Trận đánh và tướng làm lại, 01 và 02/01/2027".
+- 01 và 02/01/2027 · Đã gộp vào `main` và đăng lên trang thật ngày 02/01/2027 (`5e24df9`). Chủ game thấy trận trên sân làng chưa đã và cho toàn quyền chỉnh. Đã thêm: bầy địch theo số Phó tướng, Khí thế và Xung phong (phím R), bảy nền sân, máy quay tới gần chỗ đánh, khoảnh khắc lớn, viện binh và làng vỡ ở Đánh làng, nhịp đợt nhanh hơn ở Giữ làng và Thú triều, bắt đầu Thú triều từ chặng đã qua. Kael đổi sang Long Huyết với ba chiêu mới, đủ Long Huyết thì người chơi bấm vào Kael để hóa rồng. La Hầu vẽ lại và đổi trọn bộ chiêu, có dạng Toàn Thực hai nắm đấm lửa. Phó tướng mạnh như thống lĩnh. Ba tướng chạy đổi hai chân. Xem README mục "Trận đánh và tướng làm lại, 01 và 02/01/2027".
   - Đã qua `npm run typecheck` và 1.728 kiểm thử. Đã xem trong trình duyệt ở 1280×800, 375×812, 667×375 và 1024×768, có số đo ở mục "Kết quả đợt 01 và 02/01/2027".
   - Bản sao trước khi làm lại La Hầu: `backup_truoc_lam_lai_la_hau_20261228` cạnh thư mục dự án.
 
